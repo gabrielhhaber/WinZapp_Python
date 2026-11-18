@@ -1081,6 +1081,9 @@ DEFAULT_SETTINGS = {
         # the name; unread chats or unread messages (core/unread_badge.py, #919).
         "window_title_unread_position": "after",
         "window_title_unread_unit": "chats",
+        # Settings > Notifications: never show the unread count in the
+        # tray tooltip, so the tray shows only the app name.
+        "hide_tray_unread_count": False,
         # Message notifications let through per second when many arrive at
         # once (core.notification_burst).
         "notification_burst_limit": 3,
