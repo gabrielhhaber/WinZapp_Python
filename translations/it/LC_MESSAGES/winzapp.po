@@ -10415,6 +10415,15 @@ msgid "The usage guide could not be opened."
 msgstr "Impossibile aprire la guida all'uso."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
+msgctxt "hide_tray_unread_count_label"
+msgid ""
+"&Hide the unread message count in the system tray (show only the app name)"
+msgstr ""
+"&Rimuovi il conteggio dei messaggi non letti dall'area di notifica (mostra "
+"solo il nome dell'app)"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/history_search.py
 msgctxt "history_search_button"
 msgid "Searc&h"

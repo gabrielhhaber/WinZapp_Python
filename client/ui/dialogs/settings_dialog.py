@@ -800,6 +800,10 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._notifications_page, label=i18n.t("discount_muted_from_unread_badge_label")
         )
         notif_sizer.Add(self._discount_muted_check, 0, wx.ALL, 8)
+        self._hide_tray_unread_check = wx.CheckBox(
+            self._notifications_page, label=i18n.t("hide_tray_unread_count_label")
+        )
+        notif_sizer.Add(self._hide_tray_unread_check, 0, wx.ALL, 8)
 
         # Window title: where the unread count goes and what it counts
         # (core/unread_badge.py, issue 919).
@@ -2879,6 +2883,9 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         notify_reactions = self.main_window.settings.get("general", {}).get(
             "notify_reactions", True
         )
+        hide_tray_unread = self.main_window.settings.get("general", {}).get(
+            "hide_tray_unread_count", False
+        )
         if wanted(unit, "notifications"):
             self._keep_muted_silent_check.SetValue(keep_muted_silent)
             self._announce_edits_check.SetValue(announce_edits is True)
@@ -2890,6 +2897,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
                 1 if title_unread_first(self.main_window.settings) else 0)
             self._title_unit_choice.SetSelection(
                 1 if title_counts_messages(self.main_window.settings) else 0)
+            self._hide_tray_unread_check.SetValue(hide_tray_unread)
             self._notification_burst_spin.SetValue(burst_limit(self.main_window.settings))
 
         announce_sync = self.main_window.settings.get("general", {}).get("announce_sync_events", True)
@@ -5047,10 +5055,13 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self.main_window.settings.setdefault("general", {})[TITLE_UNIT_KEY] = (
                 TITLE_UNITS[max(self._title_unit_choice.GetSelection(), 0)]
             )
+            self.main_window.settings.setdefault("general", {})["hide_tray_unread_count"] = (
+                self._hide_tray_unread_check.GetValue()
+            )
             self.main_window.settings.setdefault("general", {})["notification_burst_limit"] = (
                 self._notification_burst_spin.GetValue()
             )
-            # The title and the tray icon follow the two options right away.
+            # The title and the tray icon follow the options right away.
             refresh_title = getattr(self.main_window, "_update_title", None)
             if refresh_title is not None:
                 refresh_title()
@@ -5519,6 +5530,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
                 selection = choice.GetSelection()
                 choice.SetItems([i18n.t(k) for k in keys])
                 choice.SetSelection(max(selection, 0))
+            self._hide_tray_unread_check.SetLabel(i18n.t("hide_tray_unread_count_label"))
             self._notification_burst_label.SetLabel(i18n.t("notification_burst_limit_label"))
         if ready(self, "speech"):
             self._announce_sync_check.SetLabel(i18n.t("announce_sync_events_label"))

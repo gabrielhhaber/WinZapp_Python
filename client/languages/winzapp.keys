@@ -1621,6 +1621,7 @@
   "group_typing_plural": "{names} are typing",
   "group_typing_singular": "{names} is typing",
   "help_guide_unavailable": "The usage guide could not be opened.",
+  "hide_tray_unread_count_label": "&Hide the unread message count in the system tray (show only the app name)",
   "history_search_button": "Searc&h",
   "history_search_empty_query": "Type what to search for.",
   "history_search_failed": "The search could not be completed.",
