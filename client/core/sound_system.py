@@ -719,13 +719,17 @@ CLASSIC_SOUNDS_FOLDER = "classic"
 # voicemsg_send gets voice_note_stop.wav: in 2016 stopping the recording and
 # sending the voice note was one action with this one sound — WhatsApp had
 # no separate "voice note sent" tone then (that arrived years later), so the
-# send moment is where the stop sound belongs.
+# send moment is where the stop sound belongs. voicemsg_discard gets
+# voice_note_error.wav: the 2016 set has no cancel tone of its own and the
+# error sound is its only "negative" one — requested by the user testing
+# the option.
 CLASSIC_EVENT_FILES: dict[str, str] = {
     "message_current": "incomingshort.m4a",
     "message_foreground": "incomingshort.m4a",
     "message_background": "incomingshort.m4a",
     "voicemsg_startrecording": "voice_note_start.wav",
     "voicemsg_send": "voice_note_stop.wav",
+    "voicemsg_discard": "voice_note_error.wav",
 }
 
 # A sound the option ADDS for a moment that has no Sound Events entry of its
