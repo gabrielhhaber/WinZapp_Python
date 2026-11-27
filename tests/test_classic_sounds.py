@@ -41,17 +41,16 @@ def test_the_classic_files_are_the_unmodified_apk_sounds():
 
 
 def test_the_option_covers_exactly_the_2016_events():
-    # Received messages (open conversation, another conversation, background),
-    # the recording start, the send moment — which 2016 played the stop
+    # Received messages in the OPEN conversation only (notifications keep
+    # their sounds — asked for by the user testing the option), the
+    # recording start, the send moment — which 2016 played the stop
     # sound for, there being no separate "voice note sent" tone then — and
     # discarding a recording, which gets the error sound, the 2016 set's
     # only "negative" one (it has no cancel tone of its own). The
     # text-message send sound is NOT here: 2016's is identical to the
     # current one, so there was nothing to replace.
     assert sorted(ss.CLASSIC_EVENT_FILES) == [
-        "message_background",
         "message_current",
-        "message_foreground",
         "voicemsg_discard",
         "voicemsg_send",
         "voicemsg_startrecording",
