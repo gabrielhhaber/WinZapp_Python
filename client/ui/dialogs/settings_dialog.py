@@ -25,6 +25,7 @@ from ui.dialogs.foreground_sound_choice import ForegroundSoundChoice
 from core.sound_system import (
     SOUND_EVENTS, discover_alert_tone_choices, resolve_alert_tone_path,
     DEFAULT_PACK_ID, import_soundpack, AlertPreviewController, sound_event_enabled,
+    classic_sounds_installed,
 )
 from core.audio_devices import (
     enumerate_output_devices, enumerate_input_devices, test_input_device,
@@ -1148,11 +1149,24 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
 
         # Opt-in old WhatsApp sounds (2016): replaces the mapped events with
         # the classic files from the default pack (core/sound_system.py
-        # CLASSIC_EVENT_FILES). A no-op on a WhatsApp-only sound install.
+        # CLASSIC_EVENT_FILES). A WhatsApp-only sound install prunes those
+        # files; there the checkbox is disabled with the reason next to it
+        # instead of silently doing nothing. The stored setting is left
+        # untouched either way, so it applies again as-is if the full sound
+        # set comes back.
         self._classic_sounds_cb = wx.CheckBox(
             self._sound_events_page, label=i18n.t("sound_classic_2016_label")
         )
         se_sizer.Add(self._classic_sounds_cb, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
+        self._classic_sounds_note = wx.StaticText(
+            self._sound_events_page, label=i18n.t("sound_classic_2016_unavailable")
+        )
+        se_sizer.Add(self._classic_sounds_note, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
+        if classic_sounds_installed(getattr(self.main_window, "_default_sound_pack", None)):
+            self._classic_sounds_note.Hide()
+        else:
+            self._classic_sounds_cb.Disable()
+            self._classic_sounds_cb.SetToolTip(i18n.t("sound_classic_2016_unavailable"))
 
 
         self._sound_pack_combo.Bind(wx.EVT_COMBOBOX, self._on_sound_pack_selected)
@@ -5462,6 +5476,9 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._typing_feedback.relabel()
             self._sound_event_files.relabel()
             self._classic_sounds_cb.SetLabel(i18n.t("sound_classic_2016_label"))
+            self._classic_sounds_note.SetLabel(i18n.t("sound_classic_2016_unavailable"))
+            if not self._classic_sounds_cb.IsEnabled():
+                self._classic_sounds_cb.SetToolTip(i18n.t("sound_classic_2016_unavailable"))
         packs = self.main_window._sound_packs
         if ready(self, "sounds"):
             pack_sel = self._sound_pack_combo.GetSelection()

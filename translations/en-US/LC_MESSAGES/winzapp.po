@@ -16637,6 +16637,16 @@ msgid "Use old &WhatsApp sounds (2016)"
 msgstr "Use old &WhatsApp sounds (2016)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
+msgctxt "sound_classic_2016_unavailable"
+msgid ""
+"This option requires the full sound set; it is not available when only "
+"WhatsApp's sounds are installed."
+msgstr ""
+"This option requires the full sound set; it is not available when only "
+"WhatsApp's sounds are installed."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "sound_event_ai_processing"
 msgid "AI processing in progress"
 msgstr "AI processing in progress"

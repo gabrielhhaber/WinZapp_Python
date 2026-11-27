@@ -746,6 +746,15 @@ def resolve_classic_sound_path(default_pack, event_key: str) -> str:
     return path if path and os.path.isfile(path) else ""
 
 
+def classic_sounds_installed(default_pack) -> bool:
+    """Whether every classic (2016) file is present in the default pack.
+    False on a WhatsApp-only sound install (core/sound_selection prunes
+    classic/); the Settings dialog disables the option there instead of
+    leaving a checkbox that would silently do nothing."""
+    keys = set(CLASSIC_EVENT_FILES) | set(CLASSIC_ONLY_EVENT_FILES)
+    return all(resolve_classic_sound_path(default_pack, key) for key in keys)
+
+
 # ── Soundpacks ───────────────────────────────────────────────────────────────
 # A soundpack is a subfolder of client/sounds/ containing a *.pack.json
 # manifest ({"name": ..., "events": {event_key: relative_path}, "alerts":

@@ -78,3 +78,14 @@ def test_a_whatsapp_only_install_leaves_the_classic_sounds_out():
     assert not sel.is_whatsapp_original("classic/voice_note_error.wav")
     # The provenance note is not a sound, so it stays either way.
     assert sel.is_whatsapp_original("classic/SOURCE.md")
+
+
+def test_classic_sounds_installed_reports_the_full_set():
+    assert ss.classic_sounds_installed(_default_pack())
+    assert not ss.classic_sounds_installed(None)
+
+
+def test_classic_sounds_installed_false_once_pruned(tmp_path):
+    shutil.copytree(PACK, tmp_path / "default")
+    sel.prune_to_whatsapp(str(tmp_path))
+    assert not ss.classic_sounds_installed(_default_pack(tmp_path / "default"))
