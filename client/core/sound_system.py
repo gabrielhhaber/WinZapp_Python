@@ -721,12 +721,11 @@ CLASSIC_SOUNDS_FOLDER = "classic"
 # no separate "voice note sent" tone then (that arrived years later), so the
 # send moment is where the stop sound belongs. voicemsg_discard gets
 # voice_note_error.wav: the 2016 set has no cancel tone of its own and the
-# error sound is its only "negative" one — requested by the user testing
-# the option.
+# error sound is its only "negative" one.
+# Notification events (message_foreground / message_background) are
+# deliberately absent: only the received tone of the open chat changes.
 CLASSIC_EVENT_FILES: dict[str, str] = {
     "message_current": "incomingshort.m4a",
-    "message_foreground": "incomingshort.m4a",
-    "message_background": "incomingshort.m4a",
     "voicemsg_startrecording": "voice_note_start.wav",
     "voicemsg_send": "voice_note_stop.wav",
     "voicemsg_discard": "voice_note_error.wav",

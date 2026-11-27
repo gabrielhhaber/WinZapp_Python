@@ -42,7 +42,7 @@ def test_the_classic_files_are_the_unmodified_apk_sounds():
 
 def test_the_option_covers_exactly_the_2016_events():
     # Received messages in the OPEN conversation only (notifications keep
-    # their sounds — asked for by the user testing the option), the
+    # their normal sounds), the
     # recording start, the send moment — which 2016 played the stop
     # sound for, there being no separate "voice note sent" tone then — and
     # discarding a recording, which gets the error sound, the 2016 set's
