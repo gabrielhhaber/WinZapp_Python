@@ -16874,7 +16874,7 @@ msgstr "Pokaż tekst wiadomości w okienku"
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "sound_classic_2016_label"
 msgid "Use old &WhatsApp sounds (2016)"
-msgstr "Używaj starych dźwięków &WhatsAppa (2016)"
+msgstr "&Używaj starych dźwięków WhatsAppa (2016)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
