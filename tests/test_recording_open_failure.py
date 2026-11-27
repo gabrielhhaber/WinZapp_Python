@@ -52,6 +52,8 @@ class _FakeMainWindow:
         self.effective_input_device_name = device_name
         # Only touched once an open succeeds and the panel is armed.
         self.voicemsg_startrecording_sound = types.SimpleNamespace(play=lambda: None)
+        # Touched on an open failure (the classic-sounds error tone).
+        self.voicemsg_errorrecording_sound = types.SimpleNamespace(play=lambda: None)
         self.settings = {"user_interface": {"voice_record_focus": "send"}}
         self.recording_status_calls = []
 

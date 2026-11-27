@@ -1146,6 +1146,14 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         se_btn_row.Add(self._deactivate_all_btn, 0)
         se_sizer.Add(se_btn_row, 0, wx.ALL, 8)
 
+        # Opt-in old WhatsApp sounds (2016): replaces the mapped events with
+        # the classic files from the default pack (core/sound_system.py
+        # CLASSIC_EVENT_FILES). A no-op on a WhatsApp-only sound install.
+        self._classic_sounds_cb = wx.CheckBox(
+            self._sound_events_page, label=i18n.t("sound_classic_2016_label")
+        )
+        se_sizer.Add(self._classic_sounds_cb, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
+
 
         self._sound_pack_combo.Bind(wx.EVT_COMBOBOX, self._on_sound_pack_selected)
         self._import_folder_btn.Bind(wx.EVT_BUTTON, self._on_import_sound_pack_folder)
@@ -3115,6 +3123,8 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self.main_window.refresh_sound_packs()
             self._pack_event_settings = {}
             self._reload_sound_pack_choices()
+            classic_sounds = self.main_window.settings.get("classic_sounds", {})
+            self._classic_sounds_cb.SetValue(classic_sounds.get("whatsapp_2016", False))
 
         # Alert tones
         tones = self.main_window.settings.get("alert_tones", {})
@@ -4878,6 +4888,8 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             # _pack_event_settings (every toggle/keystroke writes straight there).
             self.main_window.settings["sound_events"] = self._pack_event_settings
             self.main_window.settings["active_sound_pack"] = self._current_pack_id
+            self.main_window.settings.setdefault("classic_sounds", {})["whatsapp_2016"] = \
+                self._classic_sounds_cb.GetValue()
 
             # Alert tones
             private_choice = self._alert_choice_keys[self._alert_private_combo.GetSelection()]
@@ -5449,6 +5461,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._import_zip_btn.SetLabel(i18n.t("import_sound_pack_zip_button"))
             self._typing_feedback.relabel()
             self._sound_event_files.relabel()
+            self._classic_sounds_cb.SetLabel(i18n.t("sound_classic_2016_label"))
         packs = self.main_window._sound_packs
         if ready(self, "sounds"):
             pack_sel = self._sound_pack_combo.GetSelection()
