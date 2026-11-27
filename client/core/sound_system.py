@@ -749,8 +749,7 @@ def resolve_classic_sound_path(default_pack, event_key: str) -> str:
 def classic_sounds_installed(default_pack) -> bool:
     """Whether every classic (2016) file is present in the default pack.
     False on a WhatsApp-only sound install (core/sound_selection prunes
-    classic/); the Settings dialog disables the option there instead of
-    leaving a checkbox that would silently do nothing."""
+    classic/), where resolution quietly falls back to the active pack."""
     keys = set(CLASSIC_EVENT_FILES) | set(CLASSIC_ONLY_EVENT_FILES)
     return all(resolve_classic_sound_path(default_pack, key) for key in keys)
 
