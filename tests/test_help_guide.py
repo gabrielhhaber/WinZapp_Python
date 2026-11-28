@@ -54,7 +54,7 @@ class TestOnOpenHelpGuideSpeaksWhenItCannotOpen:
         spoken = []
         stub = type("Stub", (), {})()
         stub.i18n = type("I18n", (), {"language": "en-US", "t": lambda self, key: key})()
-        stub.speak_output = spoken.append
+        stub.speak_output = type("Speech", (), {"output": lambda self, text: spoken.append(text)})()
         return WindowChromeMixin._on_open_help_guide, stub, spoken
 
     def test_announces_the_failure(self, monkeypatch):
