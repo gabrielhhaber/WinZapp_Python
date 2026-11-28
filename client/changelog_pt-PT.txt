@@ -56,6 +56,8 @@ CORREÇÕES
 
 - Abertura do WinZapp: num disco lento, o WinZapp podia parar ao iniciar com "Database call timed out after 20s" enquanto guardava a lista de contactos, e abrir normalmente na tentativa seguinte. Guardar muitos contactos passa a esperar tanto quanto as outras gravações em lote, e um contacto que não possa ser guardado no arranque já não impede o WinZapp de abrir.
 
+- Definições, IA online, "Tarefas...": mudar de tarefa com as setas na caixa de combinação, ou repor os contadores em "Utilização e falhas da IA...", mostrava um erro em vez de falar o resumo; o WinZapp volta a anunciar. O mesmo erro foi corrigido no aviso de que o guia de utilização não está disponível.
+
 V3.0.0.0
 
 Os destaques desta versão são o novo motor Neonize, mais rápido e leve, que se liga ao WhatsApp sem navegador (o WPPConnect continua disponível como alternativa), as chamadas de grupo e as ligações de chamada, e as melhorias de IA: resumos, ajuda de escrita, tradução de mensagens (online ou offline), e melhores transcrições e descrições. Traz também comunidades, canais, uma lista de contactos, uma janela de definições reorganizada e três novos idiomas.

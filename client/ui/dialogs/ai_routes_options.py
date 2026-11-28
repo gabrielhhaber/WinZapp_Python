@@ -149,7 +149,7 @@ class AIRoutesPanel(wx.Panel):
             self.providers.Thaw()
 
     def _say(self, text):
-        self._page.main_window.speak_output(text)
+        self._page.main_window.speak_output.output(text)
 
     def _task_name(self):
         return self._page._t(ai_routes.TASK_KEY[self._current()])

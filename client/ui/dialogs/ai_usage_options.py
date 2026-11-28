@@ -58,4 +58,4 @@ class AIUsagePanel(wx.Panel):
         page.app.update("ai_media", ai_usage.cleared)
         self.refresh()
         self.summary.SetFocus()
-        page.main_window.speak_output(page._t("ai_usage_cleared"))
+        page.main_window.speak_output.output(page._t("ai_usage_cleared"))
