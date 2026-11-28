@@ -56,7 +56,7 @@ FIXES
 
 - Opening WinZapp: on a slow disk, WinZapp could stop at startup with "Database call timed out after 20s" while it saved the address book, and open normally on the next try. Saving a large number of contacts now waits as long as the other bulk saves, and a contact that cannot be saved at startup no longer stops WinZapp from opening.
 
-- Settings, online AI, "Tasks...": changing the task with the arrow keys in the combo box, or clearing the counters in "AI usage and failures...", showed an error instead of speaking the summary; WinZapp announces it again. The same error was fixed in the notice that the usage guide is unavailable.
+- Impostazioni, IA online, "Provider per compito...": cambiare compito con le frecce nella casella combinata, o azzerare i contatori nella finestra di uso e errori dell'IA, mostrava un errore invece di leggere il riepilogo; WinZapp torna ad annunciarlo. Lo stesso errore è stato corretto nell'avviso che la guida all'uso non si può aprire.
 
 V3.0.0.0
 

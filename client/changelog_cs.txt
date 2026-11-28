@@ -56,7 +56,7 @@ OPRAVY
 
 - Spuštění WinZapp: na pomalém disku se WinZapp mohl při spuštění zastavit s chybou „Database call timed out after 20s“, když ukládal seznam kontaktů, a při dalším pokusu se normálně otevřel. Uložení velkého počtu kontaktů nyní čeká stejně dlouho jako ostatní hromadná ukládání a kontakt, který se při spuštění nepodaří uložit, už WinZapp neznemožní otevřít.
 
-- Settings, online AI, "Tasks...": changing the task with the arrow keys in the combo box, or clearing the counters in "AI usage and failures...", showed an error instead of speaking the summary; WinZapp announces it again. The same error was fixed in the notice that the usage guide is unavailable.
+- Nastavení, online AI, „Poskytovatelé pro jednotlivé úkoly...“: změna úkolu šipkami v rozbalovacím seznamu nebo vynulování počítadel v okně využití a selhání AI zobrazila chybu místo přečtení shrnutí; WinZapp ho opět oznámí. Stejná chyba byla opravena i v oznámení, že se návod k použití nepodařilo otevřít.
 
 V3.0.0.0
 

@@ -56,7 +56,7 @@ CORECTĂRI
 
 - Deschiderea WinZapp: pe un disc lent, WinZapp se putea opri la pornire cu „Database call timed out after 20s” în timp ce salva lista de contacte, și se deschidea normal la următoarea încercare. Salvarea unui număr mare de contacte așteaptă acum la fel de mult ca celelalte salvări în bloc, iar un contact care nu poate fi salvat la pornire nu mai împiedică deschiderea WinZapp.
 
-- Settings, online AI, "Tasks...": changing the task with the arrow keys in the combo box, or clearing the counters in "AI usage and failures...", showed an error instead of speaking the summary; WinZapp announces it again. The same error was fixed in the notice that the usage guide is unavailable.
+- Setări, IA online, „Furnizori pe sarcini...”: schimbarea sarcinii cu săgețile în caseta combinată sau resetarea contoarelor în fereastra de utilizare și erori IA afișa o eroare în loc să citească rezumatul; WinZapp îl anunță din nou. Aceeași eroare a fost corectată în mesajul că ghidul de utilizare nu a putut fi deschis.
 
 V3.0.0.0
 

@@ -56,7 +56,7 @@ FIXES
 
 - فتح WinZapp: على قرص بطيء، كان WinZapp قد يتوقف عند بدء التشغيل مع الرسالة "Database call timed out after 20s" أثناء حفظ قائمة جهات الاتصال، ثم يفتح بشكل طبيعي في المحاولة التالية. أصبح حفظ عدد كبير من جهات الاتصال ينتظر مثل عمليات الحفظ المجمّعة الأخرى، ولم تعد جهة اتصال يتعذر حفظها عند بدء التشغيل تمنع WinZapp من الفتح.
 
-- Settings, online AI, "Tasks...": changing the task with the arrow keys in the combo box, or clearing the counters in "AI usage and failures...", showed an error instead of speaking the summary; WinZapp announces it again. The same error was fixed in the notice that the usage guide is unavailable.
+- الإعدادات، الذكاء الاصطناعي عبر الإنترنت، "الموفّرون حسب نوع المهمة…": كان تغيير المهمة بمفاتيح الأسهم في القائمة المنسدلة، أو إعادة تعيين العدّادات في نافذة استخدام الذكاء الاصطناعي وإخفاقاته، يعرض خطأً بدل نطق الملخص؛ يعلن WinZapp الآن الملخص من جديد. وأُصلح الخطأ نفسه في إشعار تعذّر فتح دليل الاستخدام.
 
 V3.0.0.0
 

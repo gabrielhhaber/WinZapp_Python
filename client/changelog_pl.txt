@@ -56,7 +56,7 @@ POPRAWKI
 
 - Uruchamianie WinZapp: na wolnym dysku WinZapp mógł zatrzymać się przy starcie z komunikatem „Database call timed out after 20s” podczas zapisywania listy kontaktów, a przy kolejnej próbie otwierał się normalnie. Zapis dużej liczby kontaktów czeka teraz tak długo jak inne zapisy zbiorcze, a kontakt, którego nie da się zapisać przy starcie, nie uniemożliwia już otwarcia WinZapp.
 
-- Settings, online AI, "Tasks...": changing the task with the arrow keys in the combo box, or clearing the counters in "AI usage and failures...", showed an error instead of speaking the summary; WinZapp announces it again. The same error was fixed in the notice that the usage guide is unavailable.
+- Ustawienia, internetowa AI, „Dostawcy według zadań...”: zmiana zadania strzałkami w polu kombi lub zerowanie liczników w oknie użycia i błędów AI pokazywały błąd zamiast odczytać podsumowanie; WinZapp znów je ogłasza. Ten sam błąd naprawiono w komunikacie, że nie udało się otworzyć przewodnika użytkownika.
 
 V3.0.0.0
 
