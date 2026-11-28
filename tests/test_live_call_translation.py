@@ -189,11 +189,13 @@ def test_routes_are_independent_and_desktop_audio_never_reaches_gemini(monkeypat
         for _ in range(5):
             audio._emit_microphone_frame(silence, "")
         assert base64.b64decode(sio.emit.call_args.args[1]["pcm"]) == b"\x00\x08" * 960
-        take_count = sender.take.call_count
+        sender.take.return_value = None
+        sender.take.side_effect = None
         audio._emit_microphone_frame(local_mic, "")
+        assert base64.b64decode(sio.emit.call_args.args[1]["pcm"]) == silence
+        for _ in range(4):
+            audio._emit_microphone_frame(local_mic, "")
         assert base64.b64decode(sio.emit.call_args.args[1]["pcm"]) == local_mic
-        sender.take.assert_called_with(len(local_mic))
-        assert sender.take.call_count == take_count
         count = sender.feed.call_count
         audio.set_microphone_muted(True)
         audio._emit_microphone_frame(local_mic, "")
@@ -265,6 +267,57 @@ def test_playout_buffers_bursts_and_releases_the_final_partial_frame_once():
     assert buffer.take(len(frame), 1.63) is None
     assert buffer.take(len(frame), 1.74) == frame[:4].ljust(len(frame), b"\0")
     assert buffer.take(len(frame), 1.76) is None
+
+
+def test_one_late_packet_does_not_restart_the_local_startup_delay():
+    direction = LiveTranslationDirection("fake", "ar", OUTPUT_RATE, Mock(), play=Mock())
+    frame = b"\x11\x01" * (OUTPUT_RATE // 50)
+    next_frame = b"\x22\x01" * (OUTPUT_RATE // 50)
+    buffer = direction._output
+    buffer.push(frame * 16, 1.0)
+    for tick in range(16):
+        assert buffer.take(len(frame), 1.0 + tick * .02) == frame
+    assert buffer.take(len(frame), 1.32) is None
+    buffer.push(next_frame * 3, 1.335)
+    for tick in range(3):
+        assert buffer.take(len(frame), 1.34 + tick * .02) == next_frame
+    buffer.push(frame, 3.0)
+    assert buffer.take(len(frame), 3.0) is None
+
+
+def test_peer_hears_continuous_interpreter_when_microphone_speech_resumes():
+    audio = CallAudioSession(Mock(), CallAudioConfig(session="test"), sounddevice_module=object())
+    outgoing = LiveTranslationDirection("fake", "en", CALL_SAMPLE_RATE, Mock())
+    outgoing._ready = True
+    audio._live_translation = (Mock(), outgoing)
+    size = CALL_SAMPLE_RATE // 50
+    translated = b"\x00\x08" * size
+    microphone = b"\x00\x04" * size
+    sent = audio._transport.send_microphone = Mock()
+    outgoing._output.push(translated * 16, 0)
+    for _ in range(15):
+        audio._emit_microphone_frame(bytes(size * 2), "")
+    assert sent.call_args.args[0] == translated
+    for _ in range(15):
+        audio._emit_microphone_frame(microphone, "")
+        assert sent.call_args.args[0] == translated
+        assert outgoing._input[-1][1] == microphone
+    for _ in range(15):
+        audio._emit_microphone_frame(microphone, "")
+    assert sent.call_args.args[0] == microphone
+
+
+def test_quiet_interpreter_padding_releases_the_microphone():
+    gate = translation_module.OutgoingTranslationGate(CALL_SAMPLE_RATE)
+    samples = CALL_SAMPLE_RATE // 50
+    quiet = bytes(samples * 2)
+    voice = b"\x00\x04" * samples
+    for _ in range(15):
+        last = gate.select(quiet, lambda size: voice)
+    assert last == voice
+    for _ in range(8):
+        last = gate.select(voice, lambda size: b"\x01\x00" * samples)
+    assert last == voice
 
 
 def test_language_preferences_reuse_both_codes_and_validate_older_settings():
