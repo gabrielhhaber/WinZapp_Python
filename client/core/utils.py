@@ -1329,7 +1329,11 @@ DEFAULT_SETTINGS = {
         # voice back (migrate_echo_cancellation_default() for old installs).
         "echo_cancellation": True,
         # Steady-noise suppression (fans, hiss, hum) on the outgoing microphone.
-        "noise_suppression": False
+        "noise_suppression": False,
+        # DPDFNet neural noise reduction on the outgoing microphone, a separate
+        # choice from the one above (core/call_neural_denoise.py): it needs the
+        # noise reduction model downloaded and uses more processor.
+        "neural_noise_suppression": False
     },
     # Camera choice for video calls, deliberately its own section for the
     # same reason as call_audio_devices above: swap devices per-call without

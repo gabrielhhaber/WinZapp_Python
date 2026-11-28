@@ -394,6 +394,7 @@ class CallsMixin:
         exclusive_output = bool(audio_settings.get("exclusive_output", False))
         echo_cancellation = bool(audio_settings.get("echo_cancellation", True))
         noise_suppression = bool(audio_settings.get("noise_suppression", False))
+        neural_noise_suppression = bool(audio_settings.get("neural_noise_suppression", False))
         session_name = str(getattr(ws, "instance_name", "") or self.token).split(":", 1)[0]
         transport = None
         if bool(getattr(self, "_uses_neonize", lambda: False)()):
@@ -415,6 +416,7 @@ class CallsMixin:
                 exclusive_output=exclusive_output,
                 echo_cancellation=echo_cancellation,
                 noise_suppression=noise_suppression,
+                neural_noise_suppression=neural_noise_suppression,
                 neonize_audio=bool(getattr(self, "_uses_neonize", lambda: False)()),
             ),
             transport=transport,
@@ -1405,7 +1407,7 @@ class CallsMixin:
         """
         import sounddevice as sd
         from core.call_video import list_camera_devices
-        from ui.call_audio_options import confirm_exclusive_output
+        from ui.call_audio_options import confirm_exclusive_output, warn_neural_noise_model_missing
         if parent is None:
             call_window = getattr(self, "voice_call_window", None)
             parent = call_window if (call_window is not None and call_window.IsShown()) else self
@@ -1456,9 +1458,19 @@ class CallsMixin:
             noise_check = wx.CheckBox(
                 dialog, label=self.i18n.t("calls_noise_suppression_label"))
             noise_check.SetValue(bool(audio_cfg.get("noise_suppression", False)))
+            # Its own box, independent of the one above: the plain suppressor
+            # needs no download, this one needs the model. Ticked together, the
+            # neural one does the work (core/call_neural_denoise.py).
+            neural_check = wx.CheckBox(
+                dialog, label=self.i18n.t("calls_neural_noise_suppression_label"))
+            neural_check.SetValue(bool(audio_cfg.get("neural_noise_suppression", False)))
             for check in (exclusive_input_check, exclusive_output_check, echo_check,
-                          noise_check):
+                          noise_check, neural_check):
                 root.Add(check, 0, wx.ALL, 8)
+            neural_check.Bind(
+                wx.EVT_CHECKBOX,
+                lambda evt: warn_neural_noise_model_missing(dialog, self.i18n, evt),
+            )
             exclusive_output_check.Bind(
                 wx.EVT_CHECKBOX,
                 lambda evt: confirm_exclusive_output(
@@ -1497,6 +1509,7 @@ class CallsMixin:
                 audio_cfg["exclusive_output"] = exclusive_output_check.GetValue()
                 audio_cfg["echo_cancellation"] = echo_check.GetValue()
                 audio_cfg["noise_suppression"] = noise_check.GetValue()
+                audio_cfg["neural_noise_suppression"] = neural_check.GetValue()
                 # A device chosen here ends a quick switch's override of that
                 # call device (main_window/quick_audio_devices.py).
                 changed = tuple(kind for kind, combo in (("input", input_combo),

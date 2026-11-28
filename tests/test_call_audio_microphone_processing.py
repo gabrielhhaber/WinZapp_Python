@@ -187,7 +187,9 @@ def test_the_saved_call_settings_reach_the_audio_session(monkeypatch):
     class _Stub:
         ws = _WS()
         token = "acct:secret"
-        settings = {"call_audio_devices": {"echo_cancellation": False, "noise_suppression": True}}
+        settings = {"call_audio_devices": {
+            "echo_cancellation": False, "noise_suppression": True,
+            "neural_noise_suppression": True}}
 
         def call_audio_device(self, kind):
             return ""
@@ -195,8 +197,11 @@ def test_the_saved_call_settings_reach_the_audio_session(monkeypatch):
     CallsMixin._build_call_audio_session(_Stub())
     assert built[0].echo_cancellation is False
     assert built[0].noise_suppression is True
+    # Its own setting, independent of the plain suppressor above.
+    assert built[0].neural_noise_suppression is True
     # A missing key follows the shipped defaults: echo cancellation on.
     _Stub.settings = {"call_audio_devices": {}}
     CallsMixin._build_call_audio_session(_Stub())
     assert built[1].echo_cancellation is True
     assert built[1].noise_suppression is False
+    assert built[1].neural_noise_suppression is False
