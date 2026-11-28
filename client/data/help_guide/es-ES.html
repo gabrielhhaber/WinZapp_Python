@@ -609,6 +609,7 @@
 
 <h3>Traducción sin conexión y servicios de traducción</h3>
 <p>Traducción de mensajes: además de tus proveedores de IA en línea, "Proveedor", en la configuración de traducción, ofrece "Modelo sin conexión en este equipo" (doce modelos, SMaLL-100, M2M-100, mBART-50, NLLB-200 y MADLAD-400 en varios tamaños, descargados con "Descargar modelo" y ejecutados en el procesador o en la tarjeta gráfica; el texto nunca sale del equipo, así que no hay pregunta de consentimiento ni límite diario), los servicios de traducción LibreTranslate, DeepL, Google Cloud Translation, Microsoft Translator (con la región del recurso) y Google Translate, y Ollama y LM Studio como proveedores locales. En el modelo sin conexión, el idioma de origen se detecta o se elige.</p>
+<p>Ctrl+Mayús+F9 mueve el marcador 0 al mensaje actual. Ctrl+0 vuelve a él desde otro chat. El menú contextual de la lista de chats permite anunciar los cambios visibles de conexión de un contacto hasta desactivar la opción o desconectarse.</p>
 
   </section>
 
@@ -644,6 +645,7 @@
 <h3>Descarga automática</h3>
 <p>En Configuración &gt; Almacenamiento, "Descargar medios automáticamente" activa la descarga de medios y eliges los tipos. Al desmarcarla se detiene lo que está en curso; al marcarla (o al marcar un tipo más) empieza a descargar al instante y también se aplica a los medios de los mensajes que llegan mientras WinZapp está abierto. Aunque todo esté desactivado, abrir un medio manualmente lo descarga en ese momento. "Descargar medios" (menú Sincronización, Ctrl+Alt+Shift+B) lanza la descarga cuando quieras. WinZapp anuncia el progreso con voz, como "Descargando medios: 30 de 120 procesados (8 descargados)".</p>
 <p>En Ajustes &gt; Almacenamiento, "Limpieza de multimedia" libera espacio en disco borrando los archivos multimedia descargados de los chats que elijas; los mensajes se quedan. Eliges los chats (con una fila "Seleccionar todo" y un filtro de grupos/individuales), los tipos de multimedia (fotos y stickers, vídeos, audios, mensajes de voz, documentos) y un tamaño mínimo en MB. "Reunir datos" solo lee e indica cuántos archivos y cuántos MB coinciden, por tipo; "Continuar con la limpieza" pide confirmación (No es la opción por defecto) y luego borra exactamente lo mostrado. Los archivos que guardaste con Guardar como nunca se tocan, ni el contenido de mensajes sin enviar o de chats bloqueados. Los archivos limpiados se recuerdan: las descargas automáticas y las sincronizaciones no los vuelven a bajar, y una descarga explícita lo avisa; solo cerrar sesión o emparejar de nuevo los olvida, F5 no.</p>
+<p>En la información del chat, abre Multimedia, busca por remitente, nombre de archivo o sitio web y pulsa Intro. Pulsa Intro en el resultado para ir al mensaje original.</p>
 
   </section>
 
@@ -1295,6 +1297,7 @@
 <tr><td class="field-name">Ctrl+Alt+Shift+I</td><td>Resumir con IA los mensajes seleccionados</td></tr>
 <tr><td class="field-name">Alt+Shift+Y</td><td>Traducir los mensajes desde este hasta el final</td></tr>
 <tr><td class="field-name">Ctrl+Alt+Shift+Y</td><td>Traducir los mensajes seleccionados</td></tr>
+<tr><td class="field-name">Ctrl+Shift+F9</td><td>Mover el marcador 0 a este mensaje</td></tr>
 <tr><td class="field-name">Ctrl+R</td><td>Grabar mensaje de voz</td></tr>
 <tr><td class="field-name">Alt+2</td><td>Ir al último mensaje</td></tr>
 <tr><td class="field-name">Esc</td><td>Cerrar chat. Con mensajes marcados, el primer Esc solo los desmarca todos y únicamente el segundo cierra el chat, si la opción está activada en Configuración, Interfaz de usuario</td></tr>
@@ -1581,6 +1584,7 @@
 <p class="lead">Cada alpha nueva que trae funciones se añade a la guía. Esta lista muestra hasta qué alpha está completa la guía y qué se añadió en cada ronda.</p>
 <table class="field-table">
   <tr><th>Alpha</th><th>Qué entró en la guía</th></tr>
+  <tr><td class="field-name">Aún no publicado</td><td>En la información del chat, abre Multimedia, busca por remitente, nombre de archivo o sitio web y pulsa Intro. Pulsa Intro en el resultado para ir al mensaje original. Ctrl+Mayús+F9 mueve el marcador 0 al mensaje actual. Ctrl+0 vuelve a él desde otro chat. El menú contextual de la lista de chats permite anunciar los cambios visibles de conexión de un contacto hasta desactivar la opción o desconectarse.</td></tr>
   <tr><td class="field-name">Aún no publicado</td><td>Vídeos: en la ventana de IA de un vídeo, el nuevo botón "Entender el vídeo completo" cuenta en un solo texto lo que se ve y lo que se dice. Usa la transcripción ya guardada con el vídeo o transcribe lo que se dice en este equipo (una ventana de progreso con Cancelar); el sonido nunca sale del equipo. Un consentimiento propio, que se pide cada vez que se abre la ventana y nunca se recuerda, indica que se envían las imágenes tomadas del vídeo y el texto transcrito, y nombra a los proveedores. Si no se puede transcribir lo que se dice, se te explica el motivo y puedes describir solo las imágenes, y la respuesta indica entonces que solo incluye las imágenes. El texto enviado se limita a sus primeros 12.000 caracteres. Las preguntas de seguimiento y "Ejecutar de nuevo (nueva petición)" siguen funcionando; la respuesta no se coloca en la línea del mensaje, así que nunca sustituye la descripción ni la transcripción guardadas.</td></tr>
   <tr><td class="field-name">Aún no publicado</td><td>Configuración, IA en línea, "Tipos de contenido procesados...": dos opciones nuevas, ambas desactivadas por defecto, "Incluir el pie de foto al describir contenido" e "Incluir el mensaje citado al describir contenido". Al activarlas, ese texto, escrito por otras personas del chat, se envía junto con la solicitud de descripción, y un consentimiento aparte lo avisa.</td></tr>
   <tr><td class="field-name">Aún no publicado</td><td>Resumen de conversación: una nueva opción, desactivada por defecto, "Resumir también los mensajes más antiguos (varias peticiones)" (Configuración, IA en línea, "Tipos de contenido procesados..."), permite resumir un historial largo en hasta 6 partes más una petición que las une, en lugar de descartar los más antiguos. El consentimiento dice cuántas peticiones pueden hacerse, la ventana dice "Resumiendo la parte 2 de 5..." y, si una parte falla, no se muestra ningún resumen como si estuviera completo.</td></tr>

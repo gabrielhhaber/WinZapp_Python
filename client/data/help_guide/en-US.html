@@ -609,6 +609,7 @@
 
 <h3>Offline translation and translation services</h3>
 <p>Message translation: besides your online AI providers, "Provider" in the translation settings offers "Offline model on this computer" (twelve models, SMaLL-100, M2M-100, mBART-50, NLLB-200 and MADLAD-400 in several sizes, downloaded with "Download model" and run on the processor or the graphics card; the text never leaves the computer, so there is no consent question and no daily limit), the translation services LibreTranslate, DeepL, Google Cloud Translation, Microsoft Translator (with its resource region) and Google Translate, and Ollama and LM Studio as local providers. For the offline model, the source language is detected or chosen.</p>
+<p>Ctrl+Shift+F9 moves bookmark 0 to the current message. Ctrl+0 returns to it from another chat. In the chat list, the context menu can announce one contact’s visible online and offline changes until you turn it off or disconnect.</p>
 
   </section>
 
@@ -644,6 +645,7 @@
 <h3>Automatic download</h3>
 <p>In Settings &gt; Storage, "Automatically download media" turns on media download, and you choose the types. Unchecking it stops what is in progress; checking it (or checking one more type) starts downloading right away and also applies to the media of messages that arrive while WinZapp is open. Even with everything off, opening a media item manually downloads it right then. "Download media" (Sync menu, Ctrl+Alt+Shift+B) triggers the download whenever you want. WinZapp announces progress by voice, such as "Downloading media: 30 of 120 processed (8 downloaded)".</p>
 <p>Settings &gt; Storage &gt; "Media cleanup" frees disk space by deleting the downloaded media files of the conversations you choose; the messages stay. You pick the conversations (with a "Select all" row and a groups/individual filter), the media types (photos and stickers, videos, audios, voice messages, documents) and a minimum size in MB. "Gather data" only reads and tells how many files and how many MB match, per type; "Proceed with cleanup" asks for confirmation (No is the default) and then deletes exactly what was previewed. Files you saved with Save As are never touched, nor are the media of unsent messages or locked chats. The cleaned files are remembered, so automatic downloads and syncs do not fetch them again, and an explicit download says so; only a logout or a new pairing forgets them, not F5.</p>
+<p>In Chat info &gt; Media, search by sender, file name or website and press Enter. Press Enter on a result to go to the original message.</p>
 
   </section>
 
@@ -1295,6 +1297,7 @@
 <tr><td class="field-name">Ctrl+Alt+Shift+I</td><td>Summarize the selected messages with AI</td></tr>
 <tr><td class="field-name">Alt+Shift+Y</td><td>Translate the messages from this one to the end</td></tr>
 <tr><td class="field-name">Ctrl+Alt+Shift+Y</td><td>Translate the selected messages</td></tr>
+<tr><td class="field-name">Ctrl+Shift+F9</td><td>Move bookmark 0 to this message</td></tr>
 <tr><td class="field-name">Ctrl+R</td><td>Record voice message</td></tr>
 <tr><td class="field-name">Alt+2</td><td>Go to last message</td></tr>
 <tr><td class="field-name">Esc</td><td>Close chat. With messages selected, the first Esc only deselects them all and just the second one closes the chat, if the option is enabled in Settings, User Interface</td></tr>
@@ -1581,6 +1584,7 @@
 <p class="lead">Every new alpha that brings features is added to the guide. This list shows up to which alpha the guide is complete and what was added in each round.</p>
 <table class="field-table">
   <tr><th>Alpha</th><th>What went into the guide</th></tr>
+  <tr><td class="field-name">Not yet released</td><td>In Chat info &gt; Media, search by sender, file name or website and press Enter. Press Enter on a result to go to the original message. Ctrl+Shift+F9 moves bookmark 0 to the current message. Ctrl+0 returns to it from another chat. In the chat list, the context menu can announce one contact’s visible online and offline changes until you turn it off or disconnect.</td></tr>
   <tr><td class="field-name">Not yet released</td><td>Videos: in the AI window of a video, the new "Understand full video" button tells what is seen and what is said in one text. It uses the transcription already saved with the video, or transcribes the speech on this computer (a progress window with Cancel); the sound never leaves the computer. A consent of its own, asked every time the window opens and never remembered, says that the pictures taken from the video and the transcribed text are sent, and names the providers. If the speech cannot be transcribed you are told why and may describe only the images, and the answer then says it covers only the images. The text sent is limited to its first 12,000 characters. Follow-up questions and "Run again (new request)" keep working; the answer is not put in the message line, so it never replaces the saved description or transcription.</td></tr>
   <tr><td class="field-name">Not yet released</td><td>Settings, Online AI: the new "Providers by task..." button opens a window where each kind of task (voice messages, photos, stickers, videos, PDF, message summary and writing help) can have its own providers in its own order. Check "Use the general order for this task" to keep things as they are; otherwise use "Include or leave out" and the move buttons to build the route. A task with its own route only uses the providers in it (if none is ready, the action is not offered), and every provider still asks for your consent as before.</td></tr>
   <tr><td class="field-name">Not yet released</td><td>Chat summary: a new opt-in option, "Summarize older messages too (several requests)" (Settings, Online AI, "Types of media handled..."), lets a long backlog be summarized in up to 6 parts plus one request that joins them, instead of dropping the older messages. The consent says how many requests may be made, the window says "Summarizing part 2 of 5...", and if a part fails no summary is shown as if it were complete.</td></tr>

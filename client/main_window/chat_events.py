@@ -6,6 +6,7 @@ available here.
 """
 
 import logging
+from main_window.presence_watch import observe_watch
 from core.ack_status import status_rank as _status_rank, reached_status_rank
 from core.contact_presence import ONLINE, activity, cached, merge, visible_online
 from main_window.presence_visibility import refresh_missing_presence
@@ -522,6 +523,8 @@ class ChatEventsMixin:
             entry = merge(self, canonical, data, chat=presence_scope)
             if entry is previous:
                 continue  # An older event must not restart a typing timer/speech.
+            if not presence_scope:
+                observe_watch(self, chat_jid_norm, canonical, data, entry)
             new_lkp = entry.get("lastKnownPresence", "")
 
             # The list displays typing/recording, not online/offline. An

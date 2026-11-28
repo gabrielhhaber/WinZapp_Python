@@ -10740,6 +10740,11 @@ msgstr ""
 "Dosya boyutu ({size_mb} MB), WhatsApp'ın {limit_gb} GB ek sınırını aşıyor."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "media_jump_original"
+msgid "Go to original message"
+msgstr "Özgün mesaja git"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "media_max_days_label"
 msgid "Do&wnload media from up to (days): 0 = unlimited"
@@ -10750,6 +10755,11 @@ msgstr "En &fazla şu güne kadar olan medyaları indir (gün): 0 = sınırsız"
 msgctxt "media_max_mb_label"
 msgid "&Download media up to a maximum of (MB): 0 = unlimited"
 msgstr "&En fazla şu boyuta kadar olan medyaları indir (MB): 0 = sınırsız"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "media_search_submit"
+msgid "Search media by name, sender or link (press Enter)"
+msgstr "Medyada ada, gönderene veya bağlantıya göre ara (Enter tuşuna basın)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/main_window/sending.py
 #, python-brace-format
@@ -11199,6 +11209,12 @@ msgstr "dakika"
 msgctxt "most_used_reactions"
 msgid "Most used reactions"
 msgstr "En çok kullanılan tepkiler"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/conversation_panel/message_menu.py
+msgctxt "move_return_mark"
+msgid "Move bookmark 0 to this message"
+msgstr "0 numaralı yer imini bu mesaja taşı"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/message_menu.py
@@ -13075,6 +13091,7 @@ msgid "Online"
 msgstr "Çevrimiçi"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/main_window/chat_events.py
+#: client/main_window/presence_watch.py
 msgctxt "presence_unavailable"
 msgid "No presence information available"
 msgstr "Şu anda durum bilgisi yok"
@@ -17208,6 +17225,12 @@ msgstr "çıkartma"
 msgctxt "stop_recorded_audio_playback"
 msgid "Stop playback"
 msgstr "Oynatmayı durdur"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/conversation_panel/chat_menu.py
+msgctxt "stop_watch_contact"
+msgid "Stop announcing this contact’s online status"
+msgstr "Bu kişinin çevrimiçi durumunu duyurmayı durdur"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/storage_presentation.py
@@ -24092,6 +24115,24 @@ msgstr "&Gizlilik"
 msgctxt "wa_settings_tab_profile"
 msgid "&Profile"
 msgstr "&Profil"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/conversation_panel/chat_menu.py
+msgctxt "watch_contact"
+msgid "Announce this contact’s online status"
+msgstr "Bu kişinin çevrimiçi durumunu duyur"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "watch_contact_offline"
+msgid "{name} is offline"
+msgstr "{name} çevrimdışı"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "watch_contact_online"
+msgid "{name} is online"
+msgstr "{name} çevrimiçi"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/main.py
 #: client/ui/dialogs/connect.py

@@ -609,6 +609,7 @@
 
 <h3>Tradução offline e serviços de tradução</h3>
 <p>Tradução de mensagens: além dos seus provedores de IA online, "Provedor", nas configurações de tradução, oferece "Modelo offline neste computador" (doze modelos, SMaLL-100, M2M-100, mBART-50, NLLB-200 e MADLAD-400 em vários tamanhos, baixados com "Baixar modelo" e executados no processador ou na placa de vídeo; o texto nunca sai do computador, então não há pergunta de consentimento nem limite diário), os serviços de tradução LibreTranslate, DeepL, Google Cloud Translation, Microsoft Translator (com a região do recurso) e Google Translate, e Ollama e LM Studio como provedores locais. No modelo offline, o idioma de origem é detectado ou escolhido.</p>
+<p>Ctrl+Shift+F9 move o marcador 0 para a mensagem atual. Ctrl+0 volta a ela de outra conversa. O menu de contexto da lista de conversas permite anunciar as mudanças visíveis de conexão de um contato até desativar a opção ou perder a conexão.</p>
 
   </section>
 
@@ -644,6 +645,7 @@
 <h3>Download automático</h3>
 <p>Em Configurações &gt; Armazenamento, "Baixar mídias automaticamente" liga o download das mídias, e você escolhe os tipos. Desmarcar interrompe o que está em andamento; marcar (ou marcar mais um tipo) começa a baixar na hora e também vale para as mídias das mensagens que chegam enquanto o WinZapp está aberto. Mesmo com tudo desligado, abrir uma mídia manualmente a baixa na hora. "Baixar mídias" (menu Sincronização, Ctrl+Alt+Shift+B) dispara o download quando você quiser. O WinZapp avisa o progresso por voz, como "Baixando mídias: 30 de 120 processadas (8 baixadas)".</p>
 <p>Em Configurações &gt; Armazenamento, "Limpeza de mídia" libera espaço em disco apagando os arquivos de mídia baixados das conversas que você escolher; as mensagens ficam. Você escolhe as conversas (com a linha "Selecionar todas" e um filtro de grupos/individuais), os tipos de mídia (fotos e figurinhas, vídeos, áudios, mensagens de voz, documentos) e um tamanho mínimo em MB. "Reunir dados" só lê e informa quantos arquivos e quantos MB correspondem, por tipo; "Prosseguir com a limpeza" pede confirmação (Não é o padrão) e então apaga exatamente o que foi mostrado. Arquivos que você salvou com Salvar como nunca são tocados, nem a mídia de mensagens não enviadas ou de conversas trancadas. Os arquivos apagados são lembrados: os downloads automáticos e as sincronizações não os baixam de novo, e um download explícito avisa disso; só sair da conta ou parear de novo os esquece, o F5 não.</p>
+<p>Nos dados da conversa, abra Mídia, pesquise pelo remetente, nome do arquivo ou site e pressione Enter. Pressione Enter no resultado para ir à mensagem original.</p>
 
   </section>
 
@@ -1295,6 +1297,7 @@
 <tr><td class="field-name">Ctrl+Alt+Shift+I</td><td>Resumir com IA as mensagens selecionadas</td></tr>
 <tr><td class="field-name">Alt+Shift+Y</td><td>Traduzir as mensagens desta até o fim</td></tr>
 <tr><td class="field-name">Ctrl+Alt+Shift+Y</td><td>Traduzir as mensagens selecionadas</td></tr>
+<tr><td class="field-name">Ctrl+Shift+F9</td><td>Mover o marcador 0 para esta mensagem</td></tr>
 <tr><td class="field-name">Ctrl+R</td><td>Gravar mensagem de voz</td></tr>
 <tr><td class="field-name">Alt+2</td><td>Ir para a última mensagem</td></tr>
 <tr><td class="field-name">Esc</td><td>Fechar conversa. Com mensagens marcadas, o primeiro Esc apenas desmarca todas e só o segundo fecha a conversa, se a opção estiver ativada em Configurações, Interface do usuário</td></tr>
@@ -1581,6 +1584,7 @@
 <p class="lead">Cada alpha nova que traz funcionalidades é acrescentada ao guia. Esta lista mostra até que alpha o guia está completo e o que foi acrescentado em cada rodada.</p>
 <table class="field-table">
   <tr><th>Alpha</th><th>O que entrou no guia</th></tr>
+  <tr><td class="field-name">Ainda não lançada</td><td>Nos dados da conversa, abra Mídia, pesquise pelo remetente, nome do arquivo ou site e pressione Enter. Pressione Enter no resultado para ir à mensagem original. Ctrl+Shift+F9 move o marcador 0 para a mensagem atual. Ctrl+0 volta a ela de outra conversa. O menu de contexto da lista de conversas permite anunciar as mudanças visíveis de conexão de um contato até desativar a opção ou perder a conexão.</td></tr>
   <tr><td class="field-name">Ainda não lançada</td><td>Vídeos: na janela de IA de um vídeo, o novo botão "Entender o vídeo completo" conta num só texto o que se vê e o que se fala. Ele usa a transcrição já guardada com o vídeo ou transcreve a fala neste computador (uma janela de progresso com Cancelar); o som nunca sai do computador. Um consentimento próprio, pedido toda vez que a janela abre e nunca lembrado, diz que os quadros tirados do vídeo e o texto transcrito são enviados e cita os provedores. Se a fala não puder ser transcrita, o WinZapp diz o motivo e você pode descrever só as imagens, e a resposta então diz que cobre só as imagens. O texto enviado é limitado aos seus primeiros 12.000 caracteres. As perguntas de acompanhamento e "Executar novamente (nova solicitação)" continuam funcionando; a resposta não vai para a linha da mensagem, então nunca substitui a descrição nem a transcrição guardadas.</td></tr>
   <tr><td class="field-name">Ainda não lançada</td><td>Resumo de conversa: uma nova opção, desligada por padrão, "Resumir também as mensagens mais antigas (vários pedidos)" (Configurações, IA online, "Tipos de mídia processados..."), permite resumir um volume grande de mensagens em até 6 partes mais um pedido que as une, em vez de descartar as mais antigas. O consentimento diz quantos pedidos podem ser feitos, a janela diz "Resumindo a parte 2 de 5..." e, se uma parte falhar, nenhum resumo é mostrado como se estivesse completo.</td></tr>
   <tr><td class="field-name">Ainda não lançada</td><td>Resumo de conversa: uma nova opção, desligada por padrão, "Resumir também as mensagens mais antigas (vários pedidos)" (Configurações, IA online, "Tipos de mídia processados..."), permite resumir um volume grande de mensagens em até 6 partes mais um pedido que as une, em vez de descartar as mais antigas. O consentimento diz quantos pedidos podem ser feitos, a janela diz "Resumindo a parte 2 de 5..." e, se uma parte falhar, nenhum resumo é mostrado como se estivesse completo.</td></tr>

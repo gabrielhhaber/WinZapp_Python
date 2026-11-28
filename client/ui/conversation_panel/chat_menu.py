@@ -13,6 +13,7 @@ from ui.dialogs.clear_chat_confirm import confirm_clear_chat
 from ui.dialogs.archive_chat_confirm import confirm_archive_chat
 from ui.dialogs.delete_chat_confirm import confirm_delete_chat
 from core.utils import format_number
+from main_window.presence_watch import toggle_watch, watching
 
 
 class ChatMenuMixin:
@@ -184,6 +185,12 @@ class ChatMenuMixin:
             self.Bind(wx.EVT_MENU, self.on_context_menu_close, close_item)
 
         self._append_translation_chat_item(menu, jid)
+        if (jid.endswith(("@s.whatsapp.net", "@c.us", "@lid")) and not is_self
+                and getattr(mw, "_wa_connected", False) and not mw.is_chat_locked(jid)):
+            label = (i18n.t("stop_watch_contact") if watching(mw, jid)
+                     else i18n.t("watch_contact"))
+            watch = menu.Append(wx.ID_ANY, label)
+            self.Bind(wx.EVT_MENU, lambda event: toggle_watch(mw, jid), watch)
         refresh_popup_shortcuts(self, 'chats', menu)
         self.PopupMenu(menu)
         menu.Destroy()
