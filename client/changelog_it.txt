@@ -57,6 +57,10 @@ WHAT'S NEW
 
 - Away mode: its two options, "Consider me away after a period without using WinZapp" and the minutes without using WinZapp, are now directly in Settings > General, no longer inside the Notifications window.
 
+- Aggiornamento scaricato in attesa: se esce una versione più recente del canale scelto mentre WinZapp resta aperto, l'aggiornamento già scaricato che aspetta l'uscita (Impostazioni > Generale, installa all'uscita) o che hai lasciato per dopo viene sostituito da essa, senza chiedere e senza installare nulla. WinZapp scarica e controlla la nuova versione e solo allora cambia il pacchetto; se il download o il controllo fallisce, l'ultimo pacchetto verificato resta in attesa. Il canale e i controlli di integrità non cambiano.
+
+- Impostazioni > Generale, "Quando un aggiornamento di WinZapp finisce di scaricarsi in background": "Chiedi se installarlo adesso" apre la domanda di installazione appena il download termina; "Avvisami soltanto che è pronto, lo installo dal menu Guida" avvisa soltanto, e lo installi quando vuoi da Guida > Installa l'aggiornamento scaricato. Nessuna delle due scelte richiede di attivare l'installazione all'uscita.
+
 FIXES
 
 - Opening WinZapp: on a slow disk, WinZapp could stop at startup with "Database call timed out after 20s" while it saved the address book, and open normally on the next try. Saving a large number of contacts now waits as long as the other bulk saves, and a contact that cannot be saved at startup no longer stops WinZapp from opening.

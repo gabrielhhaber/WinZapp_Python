@@ -453,6 +453,7 @@ _ANOTHER_VALUE = {
     "alpha_updates_enabled": True,
     "background_update_downloads": True,
     "update_on_exit": True,
+    "update_ready_action": "notify",
     "wpp_all_updates": True,
     "show_tray_icon": False,
     "switch_behavior": "keep_open",
@@ -487,6 +488,7 @@ class _SettingsDialog(_Dialog):
         self._alpha_updates_check = _Radio()
         self._background_updates_check = _Radio()
         self._update_on_exit_check = _Radio()
+        self._update_ready_choice = _Combo()
         self._wpp_all_updates_check = _Radio()
         self._tray_icon_check = _Radio()
         self._custom_api_check = _Radio()
@@ -533,6 +535,8 @@ def _set_control(dialog, key, value):
         dialog._lang_combo.SetSelection(_LANGS.index(value))
     elif key == "wpp_engine":
         dialog._engine_choice.SetSelection(engines.index_of(value))
+    elif key == "update_ready_action":
+        dialog._update_ready_choice.SetSelection(("ask", "notify").index(value))
     elif key == "switch_behavior":
         dialog._switch_behavior_keep_open_rb.SetValue(value == "keep_open")
         dialog._switch_behavior_single_rb.SetValue(value != "keep_open")

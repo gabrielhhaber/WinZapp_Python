@@ -20,6 +20,7 @@ import wx
 
 import update_background
 from update_on_exit import UpdateOnExitMixin
+from update_replace import ReplaceReadyUpdateMixin
 import updater
 from core.update_handoff import InstallHandoff
 from app_settings import _DEFAULTS, _GENERAL_GLOBAL
@@ -122,7 +123,7 @@ class _MainWindow:
         self.exits += 1
 
 
-class _Checker(BackgroundDownloadMixin, UpdateOnExitMixin):
+class _Checker(BackgroundDownloadMixin, UpdateOnExitMixin, ReplaceReadyUpdateMixin):
     _do_install = UpdateChecker._do_install
     _check_once = UpdateChecker._check_once
 

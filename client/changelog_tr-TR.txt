@@ -57,6 +57,10 @@ YENİLİKLER
 
 - Uzakta kipi: iki seçeneği, "WinZapp kullanılmadan belirli bir süre geçtikten sonra beni uzakta say" ve WinZapp kullanılmayan dakika, artık Bildirimler penceresinde değil, doğrudan Ayarlar > Genel içinde.
 
+- Bekleyen indirilmiş güncelleme: WinZapp açıkken seçili kanalda daha yeni bir sürüm çıkarsa, çıkışı bekleyen (Ayarlar > Genel, çıkışta yükle) ya da sonraya bıraktığınız indirilmiş güncelleme, sormadan ve hiçbir şey yüklemeden onunla değiştirilir. WinZapp yeni sürümü indirip denetler ve paketi ancak ondan sonra değiştirir; indirme veya denetim başarısız olursa son doğrulanmış paket beklemeye devam eder. Kanal ve bütünlük denetimleri değişmez.
+
+- Ayarlar > Genel, "Bir WinZapp güncellemesinin indirilmesi arka planda bittiğinde": "Şimdi yüklemek isteyip istemediğimi sor" indirme biter bitmez yükleme sorusunu açar; "Yalnızca hazır olduğunu söyle, Yardım menüsünden ben yüklerim" yalnızca haber verir, siz istediğiniz zaman Yardım > İndirilen güncellemeyi yükle ile yüklersiniz. Hiçbir seçim çıkışta yüklemenin açılmasını gerektirmez.
+
 DÜZELTMELER
 
 - WinZapp'ı açma: yavaş bir diskte WinZapp, kişi listesini kaydederken başlangıçta "Database call timed out after 20s" hatasıyla durabiliyor, bir sonraki denemede normal açılıyordu. Çok sayıda kişiyi kaydetmek artık diğer toplu kayıtlar kadar bekliyor ve başlangıçta kaydedilemeyen bir kişi WinZapp'ın açılmasını artık engellemiyor.

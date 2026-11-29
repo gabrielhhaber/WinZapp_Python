@@ -57,6 +57,10 @@ NOVIDADES
 
 - Modo ausente: as duas opções, "Considerar-me ausente após algum tempo sem utilizar o WinZapp" e os minutos sem utilizar o WinZapp, passam a estar diretamente em Definições > Geral, e já não dentro da janela Notificações.
 
+- Atualização descarregada à espera: se sair uma versão mais recente do canal escolhido enquanto o WinZapp continua aberto, a atualização já descarregada que aguarda a saída (Configurações > Geral, instalar ao sair) ou que deixou para depois é substituída por ela, sem perguntar e sem instalar nada. O WinZapp descarrega e verifica a versão nova e só então troca o pacote; se a transferência ou a verificação falhar, o último pacote verificado continua à espera. O canal e as verificações de integridade não mudam.
+
+- Configurações > Geral, "Quando uma atualização do WinZapp terminar de ser descarregada em segundo plano": "Perguntar se quero instalar agora" abre a pergunta de instalação assim que a transferência termina; "Apenas avisar que está pronta; instalo-a a partir do menu Ajuda" apenas avisa, e instala quando quiser em Ajuda > Instalar atualização transferida. Nenhuma das duas escolhas exige ativar a instalação ao sair.
+
 CORREÇÕES
 
 - Abertura do WinZapp: num disco lento, o WinZapp podia parar ao iniciar com "Database call timed out after 20s" enquanto guardava a lista de contactos, e abrir normalmente na tentativa seguinte. Guardar muitos contactos passa a esperar tanto quanto as outras gravações em lote, e um contacto que não possa ser guardado no arranque já não impede o WinZapp de abrir.

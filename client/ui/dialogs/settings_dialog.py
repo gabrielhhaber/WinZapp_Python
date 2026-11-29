@@ -19,6 +19,7 @@ from core.chat_lock_vault import AUTO_LOCK_MINUTE_OPTIONS
 from ui.dialogs import engine_picker
 from core.i18n import LANGUAGE_NAMES
 from core.combo_search import bind_incremental_search
+from update_replace import ACTION_ASK, ACTION_NOTIFY
 from core.alert_tones import CUSTOM_PATH_CHECK_DELAY_MS, alert_tone_previewable
 from ui.dialogs.foreground_sound_choice import ForegroundSoundChoice
 from core.sound_system import (
@@ -69,6 +70,8 @@ _MOD_ALT     = 0x0001
 _MOD_CONTROL = 0x0002
 _MOD_SHIFT   = 0x0004
 _MOD_WIN     = 0x0008
+# The order of the "update ready" choice's items (update_replace.py).
+_UPDATE_READY_ACTIONS = (ACTION_ASK, ACTION_NOTIFY)
 
 
 class _HotkeyCaptureAccessible(wx.Accessible):
@@ -615,6 +618,18 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._general_page, label=i18n.t("update_on_exit_label")
         )
         gen_sizer.Add(self._update_on_exit_check, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
+
+        # What a WinZapp update downloaded in the background does when it
+        # finishes (update_replace.py): ask to install it, or only say it is
+        # ready. Independent of the install-on-exit option above.
+        self._update_ready_label = wx.StaticText(
+            self._general_page, label=i18n.t("update_ready_action_label"))
+        gen_sizer.Add(self._update_ready_label, 0, wx.LEFT | wx.RIGHT, 8)
+        self._update_ready_choice = wx.Choice(
+            self._general_page,
+            choices=[i18n.t("update_ready_action_ask"), i18n.t("update_ready_action_notify")])
+        self._update_ready_choice.SetSelection(0)
+        gen_sizer.Add(self._update_ready_choice, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
 
         self._hotkey_label = wx.StaticText(self._general_page, label=i18n.t("global_hotkey_label"))
         gen_sizer.Add(
@@ -2257,6 +2272,8 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
                 "alpha_updates_enabled": self._alpha_updates_check.GetValue(),
                 "background_update_downloads": self._background_updates_check.GetValue(),
                 "update_on_exit": self._update_on_exit_check.GetValue(),
+                "update_ready_action": _UPDATE_READY_ACTIONS[
+                    max(self._update_ready_choice.GetSelection(), 0)],
                 "switch_behavior": (
                     "keep_open" if self._switch_behavior_keep_open_rb.GetValue() else "single"
                 ),
@@ -2339,6 +2356,10 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._background_updates_check.SetValue(background_updates)
             self._update_on_exit_check.SetValue(
                 install_wide.get("general", {}).get("update_on_exit", False))
+            update_ready = install_wide.get("general", {}).get("update_ready_action", ACTION_ASK)
+            self._update_ready_choice.SetSelection(
+                _UPDATE_READY_ACTIONS.index(update_ready)
+                if update_ready in _UPDATE_READY_ACTIONS else 0)
 
         if wanted(unit, "advanced"):
             # Settings > Advanced (advanced_tab.py): off, the approved releases only.
@@ -2426,6 +2447,9 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             update_on_exit = self._update_on_exit_check.GetValue()
             if self._global_control_changed("update_on_exit", update_on_exit):
                 choices["update_on_exit"] = update_on_exit
+            update_ready = _UPDATE_READY_ACTIONS[max(self._update_ready_choice.GetSelection(), 0)]
+            if self._global_control_changed("update_ready_action", update_ready):
+                choices["update_ready_action"] = update_ready
 
         if ready(self, "advanced"):
             wpp_all_updates = self._wpp_all_updates_check.GetValue()
@@ -5180,6 +5204,11 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._alpha_updates_check.SetLabel(i18n.t("alpha_updates_label"))
             self._background_updates_check.SetLabel(i18n.t("background_updates_label"))
             self._update_on_exit_check.SetLabel(i18n.t("update_on_exit_label"))
+            self._update_ready_label.SetLabel(i18n.t("update_ready_action_label"))
+            selection = self._update_ready_choice.GetSelection()
+            self._update_ready_choice.SetItems([i18n.t("update_ready_action_ask"),
+                                                i18n.t("update_ready_action_notify")])
+            self._update_ready_choice.SetSelection(max(selection, 0))
             self._alpha_updates_check.SetToolTip(i18n.t("alpha_updates_tooltip"))
             self._language_label.SetLabel(i18n.t("language_label"))
             self._switch_behavior_box.SetLabel(i18n.t("acc_switch_behavior_label"))

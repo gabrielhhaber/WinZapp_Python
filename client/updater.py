@@ -37,6 +37,7 @@ from config import GITHUB_API_LATEST_RELEASE, GITHUB_API_LATEST_STABLE_RELEASE
 from update_reconfirm import ReconfirmMixin
 from update_background import BackgroundDownloadMixin, background_downloads_enabled
 from update_on_exit import UpdateOnExitMixin, update_on_exit_enabled
+from update_replace import ReplaceReadyUpdateMixin, is_replacement
 from update_package import discard_package, download_update_package, extraction_root
 from core.update_handoff import InstallHandoff
 from update_progress import UpdateProgressLifecycle, update_control_if_alive
@@ -1494,7 +1495,7 @@ class UpdateDialog(wx.Dialog):
 # ── UpdateChecker ─────────────────────────────────────────────────────────────
 
 class UpdateChecker(AlphaChannelChoiceMixin, BackgroundDownloadMixin, UpdateOnExitMixin,
-                    ReconfirmMixin):
+                    ReplaceReadyUpdateMixin, ReconfirmMixin):
     """
     Runs version checks in a background thread.
     Shows UpdateDialog on the main thread when a newer version is found.
@@ -1706,9 +1707,11 @@ class UpdateChecker(AlphaChannelChoiceMixin, BackgroundDownloadMixin, UpdateOnEx
             self._force = False
             self._schedule_retry()
             return
-        if getattr(self, "_background_version", ""):
+        if getattr(self, "_background_version", "") and not self._may_replace_ready_update():
             # Already accepted and downloading in the background: asking again
-            # would open a second prompt, and a Yes a second download.
+            # would open a second prompt, and a Yes a second download. (A
+            # package that is only waiting keeps being checked: a newer
+            # release replaces it, update_replace.py.)
             forced, self._force = self._force, False
             if forced:
                 wx.CallAfter(self._say_staged_or_background_update)
@@ -1794,6 +1797,19 @@ class UpdateChecker(AlphaChannelChoiceMixin, BackgroundDownloadMixin, UpdateOnEx
                 wx.CallAfter(self._show_no_update)
             else:
                 self._schedule_retry()
+            return
+
+        held_version = self._ready_update_version() if self._may_replace_ready_update() else ""
+        if held_version:
+            # A verified package already waits: never a second prompt, only a
+            # silent swap when this release is newer than it.
+            forced, self._force = self._force, False
+            if is_replacement(remote_version, held_version, is_newer):
+                self._replace_ready_update(remote_version, zip_url, sha256sums_url,
+                                           signature_url, release_is_alpha)
+            elif forced:
+                wx.CallAfter(self._say_staged_or_background_update)
+            self._schedule_retry()
             return
 
         logging.info("Auto-updater: Newer version %s is available!", remote_version)

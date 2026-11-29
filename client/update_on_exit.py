@@ -87,6 +87,10 @@ class UpdateOnExitMixin:
             mw.output(mw.i18n.t("update_on_exit_ready").format(
                 version=self._background_update_version()), interrupt=True)
             return
+        if getattr(self, "_pending_install", None):
+            mw.output(pending_install.ready_text(mw, self._background_update_version()),
+                      interrupt=True)
+            return
         self._say_background_update_running()
 
     def _continue_exit_without_install(self) -> None:
