@@ -65,7 +65,7 @@ DÜZELTMELER
 
 - Canlı arama çevirisi (deneysel): birebir aramalarda, çevrilen bölümler arasındaki kısa bir boşluktan sonra yorumlama artık baştaki beklemeyi yeniden başlatmaz; karşı tarafın duyduğu yorumlama, mikrofonunuz geri geldiğinde önce biter ve konuşmanız çevirmene gönderilmeye devam eder.
 
-- Bildirimler: iki ileti birkaç saniye arayla geldiğinde, yeni olan artık öncekinin kkaydolmasını beklemeden bildirim başlığını hemen değiştiriyor. Zaten açık bir sohbetle WinZapp penceresine döndüğünüzde, o sohbetin bildirimi de hiçbir şeyi okundu olarak işaretlemeden Windows Bildirim Merkezi'nden kaldırılır.
+- Bildirimler: iki ileti birkaç saniye arayla geldiğinde, yeni olan artık öncekinin kaybolmasını beklemeden önceki bildirimin yerini hemen alıyor. Zaten açık bir sohbetle WinZapp penceresine döndüğünüzde, o sohbetin bildirimi de hiçbir şeyi okundu olarak işaretlemeden Windows Bildirim Merkezi'nden kaldırılır.
 
 V3.0.0.0
 

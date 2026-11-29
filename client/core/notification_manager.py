@@ -1100,7 +1100,7 @@ class NotificationManager:
                 toaster.toastNotifier, self.TOAST_GRP,
             )
         except Exception:
-            pass
+            logging.debug("[NotificationManager] hiding the banner failed", exc_info=True)
         try:
             toaster.remove_toast_group(self.TOAST_GRP)
             return
