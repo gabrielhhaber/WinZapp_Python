@@ -22,9 +22,9 @@ import numpy as np
 
 from core.audio_devices import repair_device_name
 from core.call_audio_processing import CallAudioProcessor
-from core.call_neural_denoise import CallNeuralDenoiser, is_available as neural_noise_available
 from core.call_audio_resampling import MicrophonePCMEncoder, PerSenderResampler, StreamingMonoResampler
 from core.call_audio_output import render_output
+from core.call_neural_denoise import CallNeuralDenoiser, is_available as neural_noise_available
 from core.call_audio_transport import CallAudioTransport, SocketIOCallAudioTransport
 from core.call_audio_channels import MicrophoneDownmix, log_downmix_side, shared_channel_counts
 from core.call_desktop_audio import CallDesktopAudio, mix_desktop_pcm
@@ -1469,9 +1469,14 @@ class CallAudioSession:
         The module cannot switch its suppressor on while running, so the
         processor is rebuilt with it, and the echo canceller learns the echo
         path again (a few seconds). Runs on the sender thread, the only one
-        that uses the processor.
+        that uses the processor. The raw audio that follows is 60 ms ahead of
+        the cleaned audio before it, so the switch can be heard as one small
+        jump; accepted, once per call. Nothing is rebuilt once the session is
+        stopping, or stop() would be undone with a processor nobody closes.
         """
         self._neural_denoiser = None
+        if self._stop_event.is_set():
+            return
         try:
             processor = CallAudioProcessor(
                 echo_cancellation=self._config.echo_cancellation,

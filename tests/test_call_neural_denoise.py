@@ -289,5 +289,15 @@ def test_a_healthy_stage_stays(session_for):
 def test_stopping_the_session_drops_the_stage(session_for):
     session = session_for(neural=True)
     assert session._neural_denoiser is not None
-    session._neural_denoiser = None  # what stop() assigns; the field exists from __init__
-    assert CallAudioSession(N(), CallAudioConfig("t"))._neural_denoiser is None
+    session.stop(notify_bridge=False)
+    assert session._neural_denoiser is None and session._processor is None
+
+
+def test_a_fallback_racing_with_stop_does_not_bring_the_processor_back(session_for):
+    session = session_for(echo=True, neural=True)
+    stage = _Neural(raises=True)
+    session._neural_denoiser = stage
+    session._processor = None
+    session._stop_event.set()
+    session._denoise_microphone(stage, _pcm())
+    assert session._neural_denoiser is None and session._processor is None
