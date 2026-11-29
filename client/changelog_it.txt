@@ -61,6 +61,8 @@ FIXES
 
 - Impostazioni, IA online, "Provider per compito...": cambiare compito con le frecce nella casella combinata, o azzerare i contatori nella finestra di uso e errori dell'IA, mostrava un errore invece di leggere il riepilogo; WinZapp torna ad annunciarlo. Lo stesso errore è stato corretto nell'avviso che la guida all'uso non si può aprire.
 
+- Traduzione dal vivo delle chiamate (sperimentale): nelle chiamate singole, l'interpretazione non riavvia più l'attesa iniziale dopo una breve pausa tra parti tradotte, e l'interpretazione che l'altra persona sta ascoltando termina prima che torni il tuo microfono, senza smettere di inviare la tua voce al traduttore.
+
 V3.0.0.0
 
 The highlights of this release are the new Neonize engine, faster and lighter, which connects to WhatsApp without a browser (WPPConnect stays available as the alternative), group calls and call links, and AI improvements: summaries, writing help, message translation (online or offline), and better transcriptions and descriptions. It also brings communities, channels, a contacts list, a reorganized settings window and three new languages.
