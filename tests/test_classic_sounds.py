@@ -134,3 +134,90 @@ def test_listen_keeps_a_custom_file_over_the_classic_one(PACK, tmp_path):
 def test_listen_keeps_the_normal_file_for_an_event_without_a_classic_one(PACK):
     key = next(k for k, _f in ss.SOUND_EVENTS if k not in ss.CLASSIC_EVENT_FILES)
     assert _preview(PACK, key, classic=True) == _preview(PACK, key, classic=False)
+
+
+# The real dialog: the path field shows the file in use when the event has no
+# file of its own, so Listen must not mistake that text for the user's choice.
+class _Field:
+    def __init__(self):
+        self.value = ""
+
+    def GetValue(self):
+        return self.value
+
+    def ChangeValue(self, value):
+        self.value = value
+
+
+def _fake_dialog(pack, ticked, settings=None, key="message_current"):
+    import sys
+    from types import SimpleNamespace
+    sys.path.insert(0, str(ROOT / "client"))
+    index = [k for k, _f in ss.SOUND_EVENTS].index(key)
+    return SimpleNamespace(
+        main_window=SimpleNamespace(_sound_packs={"default": pack}, _default_sound_pack=pack),
+        _current_pack_id="default",
+        _pack_event_settings=settings or {},
+        _sound_events_list=SimpleNamespace(GetSelection=lambda: index, NOT_FOUND=-1),
+        _sound_event_path_field=_Field(),
+        _classic_sounds_ticked=lambda: ticked,
+    )
+
+
+def _listen_path(dialog):
+    from ui.dialogs.sound_event_files import SoundEventFiles
+    files = SoundEventFiles.__new__(SoundEventFiles)
+    files.dialog = dialog
+    return files.resolve()
+
+
+def _show(dialog, pack):
+    from ui.dialogs.sound_event_files import displayed_path
+    return displayed_path(pack, pack, "message_current", "", dialog._classic_sounds_ticked())
+
+
+def test_listen_plays_the_classic_file_although_the_field_shows_the_current_one(PACK):
+    pack = _default_pack(PACK)
+    dialog = _fake_dialog(pack, ticked=True)
+    # what the window does for an event with no file of its own
+    dialog._sound_event_path_field.ChangeValue(
+        ss.resolve_sound_event_path(pack, pack, "message_current", ""))
+    assert dialog._sound_event_path_field.GetValue()
+    assert _listen_path(dialog) == ss.resolve_classic_sound_path(pack, "message_current")
+
+
+def test_listen_plays_the_current_file_when_the_option_is_off(PACK):
+    pack = _default_pack(PACK)
+    dialog = _fake_dialog(pack, ticked=False)
+    dialog._sound_event_path_field.ChangeValue("whatever is shown")
+    assert _listen_path(dialog) == ss.resolve_sound_event_path(pack, pack, "message_current", "")
+
+
+def test_listen_keeps_the_stored_custom_file_of_the_event(PACK, tmp_path):
+    custom = tmp_path / "mine.wav"
+    custom.write_bytes(b"RIFF")
+    dialog = _fake_dialog(_default_pack(PACK), ticked=True,
+                          settings={"default": {"message_current": {"enabled": True, "path": str(custom)}}})
+    assert _listen_path(dialog) == str(custom)
+
+
+def test_ticked_without_the_files_falls_back_to_the_current_sound(PACK):
+    # Diagnostic for a saved "on" setting after the files stopped shipping:
+    # nothing to play from classic/, so the current sound plays (and so does
+    # the program).
+    for f in (PACK / ss.CLASSIC_SOUNDS_FOLDER).glob("*.*"):
+        if f.suffix != ".md":
+            f.unlink()
+    pack = _default_pack(PACK)
+    assert not ss.classic_sounds_installed(pack)
+    assert _listen_path(_fake_dialog(pack, ticked=True)) == \
+        ss.resolve_sound_event_path(pack, pack, "message_current", "")
+
+
+def test_the_field_shows_the_file_that_will_play(PACK):
+    pack = _default_pack(PACK)
+    shown_on = _show(_fake_dialog(pack, ticked=True), pack)
+    shown_off = _show(_fake_dialog(pack, ticked=False), pack)
+    assert shown_on == ss.resolve_classic_sound_path(pack, "message_current")
+    assert shown_off == ss.resolve_sound_event_path(pack, pack, "message_current", "")
+    assert shown_on != shown_off

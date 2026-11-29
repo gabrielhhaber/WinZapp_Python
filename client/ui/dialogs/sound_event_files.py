@@ -22,6 +22,12 @@ def preview_path(active_pack, default_pack, key, override_path, classic_on) -> s
     return resolved
 
 
+def displayed_path(active_pack, default_pack, key, override_path, classic_on) -> str:
+    """What the event's path field shows: the user's own file, else the file
+    that will play (the 2016 one when that option is on)."""
+    return override_path or preview_path(active_pack, default_pack, key, "", classic_on)
+
+
 class SoundEventFiles:
     def __init__(self, dialog, page, sizer):
         self.dialog = dialog
@@ -49,11 +55,14 @@ class SoundEventFiles:
             return ""
         key = SOUND_EVENTS[selected][0]
         mw = dialog.main_window
-        classic = getattr(dialog, "_classic_sounds_cb", None)
-        classic_on = bool(classic is not None and classic.IsEnabled() and classic.GetValue())
+        # The user's own file is the stored override of the event, never the
+        # path field's text: with no override the field shows the file in
+        # use today, which is not a choice of the user.
+        entry = dialog._pack_event_settings.get(dialog._current_pack_id, {}).get(key) or {}
+        override = (entry.get("path") or "").strip()
         return preview_path(mw._sound_packs.get(dialog._current_pack_id),
-                            mw._default_sound_pack, key,
-                            dialog._sound_event_path_field.GetValue().strip(), classic_on)
+                            mw._default_sound_pack, key, override,
+                            dialog._classic_sounds_ticked())
 
     def _stop(self, event):
         self.preview.stop()

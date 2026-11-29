@@ -3443,21 +3443,30 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         if override:
             display_path = override
         else:
-            from core.sound_system import resolve_sound_event_path
+            from ui.dialogs.sound_event_files import displayed_path
             pack = self.main_window._sound_packs.get(self._current_pack_id)
             default_pack = self.main_window._default_sound_pack
-            display_path = resolve_sound_event_path(pack, default_pack, key, "") or ""
+            # The file Listen plays and the program uses, so the field and the
+            # sound agree: the 2016 file when that option is on.
+            display_path = displayed_path(pack, default_pack, key, "",
+                                          self._classic_sounds_ticked()) or ""
         self._sound_event_path_field.ChangeValue(display_path)
+
+    def _classic_sounds_ticked(self) -> bool:
+        cb = getattr(self, "_classic_sounds_cb", None)
+        return bool(cb is not None and cb.IsEnabled() and cb.GetValue())
 
     def _on_classic_sounds_toggle(self, event):
         """Ticking the old-sounds box without the files asks to download them;
         the box stays ticked only when they are there."""
         event.Skip()
         if not self._classic_sounds_cb.GetValue():
+            self._update_sound_event_path_display()
             return
         i18n = self.main_window.i18n
         pack = self.main_window._default_sound_pack
         if classic_sounds_installed(pack):
+            self._update_sound_event_path_display()
             return
         ask = wx.MessageDialog(
             self, i18n.t("sound_classic_2016_download_prompt"),
@@ -3467,6 +3476,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         ask.Destroy()
         if answer != wx.ID_YES:
             self._classic_sounds_cb.SetValue(False)
+            self._update_sound_event_path_display()
             return
         import threading
         from core import classic_sounds_download as dl
@@ -3492,8 +3502,10 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         progress.Destroy()
         error = outcome.get("error")
         if error is None and classic_sounds_installed(pack):
+            self._update_sound_event_path_display()
             return
         self._classic_sounds_cb.SetValue(False)
+        self._update_sound_event_path_display()
         key = ("sound_classic_2016_download_not_writable"
                if error is not None and error.kind == "write"
                else "sound_classic_2016_download_failed")
