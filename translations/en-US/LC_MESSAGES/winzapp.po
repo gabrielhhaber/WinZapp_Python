@@ -23199,6 +23199,7 @@ msgid "WinZapp update"
 msgstr "WinZapp update"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/update_on_exit.py
+#: client/update_replace.py
 #, python-brace-format
 msgctxt "update_on_exit_ready"
 msgid ""
@@ -23238,6 +23239,34 @@ msgid ""
 msgstr ""
 "An update window is already open in another WinZapp account. Finish or close"
 " that window to update."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
+msgctxt "update_ready_action_ask"
+msgid "Ask whether to install it now"
+msgstr "Ask whether to install it now"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
+msgctxt "update_ready_action_label"
+msgid "When a WinZapp u&pdate finishes downloading in the background:"
+msgstr "When a WinZapp u&pdate finishes downloading in the background:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
+msgctxt "update_ready_action_notify"
+msgid "Only tell me it is ready, and I install it from the Help menu"
+msgstr "Only tell me it is ready, and I install it from the Help menu"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "update_ready_notify"
+msgid ""
+"WinZapp update {version} has been downloaded. Install it whenever you want "
+"from {menu} > {option}."
+msgstr ""
+"WinZapp update {version} has been downloaded. Install it whenever you want "
+"from {menu} > {option}."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/updater.py
 #, python-brace-format

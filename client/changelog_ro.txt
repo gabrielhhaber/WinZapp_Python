@@ -57,6 +57,10 @@ NOUTĂȚI
 
 - Modul absent: cele două opțiuni ale sale, „Consideră-mă absent după o perioadă fără să folosesc WinZapp” și minutele fără să folosesc WinZapp, sunt acum direct în Setări > Generale, nu în fereastra Notificări.
 
+- Actualizare descărcată în așteptare: dacă apare o versiune mai nouă a canalului ales cât timp WinZapp rămâne deschis, actualizarea deja descărcată care așteaptă ieșirea (Setări > Generale, instalare la ieșire) sau pe care ați lăsat-o pentru mai târziu este înlocuită de ea, fără întrebare și fără a instala nimic. WinZapp descarcă și verifică versiunea nouă și abia apoi schimbă pachetul; dacă descărcarea sau verificarea eșuează, ultimul pachet verificat rămâne în așteptare. Canalul și verificările de integritate nu se schimbă.
+
+- Setări > Generale, "Când o actualizare WinZapp termină de descărcat în fundal": "Întrebați-mă dacă doresc să o instalez acum" deschide întrebarea de instalare imediat ce se termină descărcarea; "Anunțați-mă doar că este gata; o instalez din meniul Ajutor" doar vă anunță, iar instalați când doriți din Ajutor > Instalează actualizarea descărcată. Niciuna dintre alegeri nu cere activarea instalării la ieșire.
+
 CORECTĂRI
 
 - Deschiderea WinZapp: pe un disc lent, WinZapp se putea opri la pornire cu „Database call timed out after 20s” în timp ce salva lista de contacte, și se deschidea normal la următoarea încercare. Salvarea unui număr mare de contacte așteaptă acum la fel de mult ca celelalte salvări în bloc, iar un contact care nu poate fi salvat la pornire nu mai împiedică deschiderea WinZapp.

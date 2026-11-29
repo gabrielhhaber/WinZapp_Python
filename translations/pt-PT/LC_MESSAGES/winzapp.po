@@ -23480,6 +23480,7 @@ msgid "WinZapp update"
 msgstr "Atualização do WinZapp"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/update_on_exit.py
+#: client/update_replace.py
 #, python-brace-format
 msgctxt "update_on_exit_ready"
 msgid ""
@@ -23521,6 +23522,36 @@ msgid ""
 msgstr ""
 "Já existe uma janela de atualização aberta noutra conta do WinZapp. Conclua "
 "ou feche essa janela para atualizar."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
+msgctxt "update_ready_action_ask"
+msgid "Ask whether to install it now"
+msgstr "Perguntar se quero instalar agora"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
+msgctxt "update_ready_action_label"
+msgid "When a WinZapp u&pdate finishes downloading in the background:"
+msgstr ""
+"Quando uma atuali&zação do WinZapp terminar de ser descarregada em segundo "
+"plano:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
+msgctxt "update_ready_action_notify"
+msgid "Only tell me it is ready, and I install it from the Help menu"
+msgstr "Apenas avisar que está pronta; instalo-a a partir do menu Ajuda"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "update_ready_notify"
+msgid ""
+"WinZapp update {version} has been downloaded. Install it whenever you want "
+"from {menu} > {option}."
+msgstr ""
+"A atualização {version} do WinZapp foi descarregada. Instale quando quiser "
+"em {menu} > {option}."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/updater.py
 #, python-brace-format

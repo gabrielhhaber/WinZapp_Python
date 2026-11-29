@@ -57,6 +57,10 @@ NOWOŚCI
 
 - Tryb nieobecności: jego dwie opcje, „Uznaj mnie za nieobecnego po okresie nieużywania WinZapp” i liczba minut bez używania WinZapp, są teraz bezpośrednio w Ustawienia > Ogólne, a nie w oknie Powiadomienia.
 
+- Pobrana aktualizacja czeka: jeśli w wybranym kanale pojawi się nowsze wydanie, gdy WinZapp jest otwarty, pobrana już aktualizacja, która czeka na zamknięcie programu (Ustawienia > Ogólne, instalacja przy wyjściu) albo którą odłożono na później, zostaje przez nie zastąpiona, bez pytania i bez instalowania czegokolwiek. WinZapp pobiera i sprawdza nową wersję i dopiero wtedy wymienia pakiet; jeśli pobieranie lub sprawdzenie się nie powiedzie, ostatni zweryfikowany pakiet nadal czeka. Kanał i sprawdzanie integralności się nie zmieniają.
+
+- Ustawienia > Ogólne, "Gdy aktualizacja WinZapp zakończy pobieranie w tle": "Zapytaj, czy zainstalować ją teraz" otwiera pytanie o instalację zaraz po pobraniu; "Tylko powiadom, że jest gotowa, zainstaluję ją z menu Pomoc" tylko powiadamia, a instalujesz, kiedy chcesz, z Pomoc > Zainstaluj pobraną aktualizację. Żaden z tych wyborów nie wymaga włączenia instalacji przy wyjściu.
+
 POPRAWKI
 
 - Uruchamianie WinZapp: na wolnym dysku WinZapp mógł zatrzymać się przy starcie z komunikatem „Database call timed out after 20s” podczas zapisywania listy kontaktów, a przy kolejnej próbie otwierał się normalnie. Zapis dużej liczby kontaktów czeka teraz tak długo jak inne zapisy zbiorcze, a kontakt, którego nie da się zapisać przy starcie, nie uniemożliwia już otwarcia WinZapp.

@@ -1094,6 +1094,8 @@ DEFAULT_SETTINGS = {
         # migration.
         "background_update_downloads": False,
         "update_on_exit": False,
+        # "ask" or "notify" (update_replace.py).
+        "update_ready_action": "ask",
         # Offer every WPPConnect Server release, not only the approved ones
         # (core/wpp_upstream.py). Off: the approved list, as since it existed.
         "wpp_all_updates": False,

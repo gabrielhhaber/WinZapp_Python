@@ -27,6 +27,14 @@ def ask_install_now(mw, text, title) -> bool:
                       announce=lambda: mw.output(text, interrupt=True))
 
 
+def ready_text(mw, version) -> str:
+    """A downloaded update that waits: where to install it."""
+    t = mw.i18n.t
+    return t("update_ready_notify").format(
+        version=version, menu=t("menu_help").replace("&", ""),
+        option=t("menu_install_pending_update").replace("&", ""))
+
+
 def app_pending(mw):
     """A WinZapp package waiting for the user: one left with "Install later"
     (`_pending_install`) or one the install-on-exit mode downloaded and holds
