@@ -4,6 +4,7 @@ Toto vydání přináší opravy oproti verzi 3.0.0.0.
 
 NOVINKY
 
+- Hlasové zprávy: stiskněte Shift+Enter na přijaté hlasové zprávě nebo zvukovém souboru, nebo zvolte "Přeložit zprávu" v místní nabídce, a přeložíte ji. WinZapp použije přepis již uložený u zprávy; pokud žádný není, přepíše ji vašimi online poskytovateli AI (s obvyklým oknem souhlasu) nebo pomocí Whisperu v tomto počítači a text přeloží nastaveným poskytovatelem překladu. Je-li zapnutý automatický překlad, přeloží se i příchozí hlasové zprávy přepsané automaticky, v rámci věkového limitu automatického překladu.
 - V nastavení zvuku v části přehrávání můžete zvolit, zda se při zahájení nahrávání mikrofonem pozastaví přehrávaná hlasová zpráva. Volba je ve výchozím nastavení zapnutá. V přehrávání pokračujte ručně od místa pozastavení.
 - V informacích o chatu na kartě Média zadejte odesílatele, název souboru nebo web a stiskněte Enter. Klávesou Enter přejdete z výsledku na původní zprávu. Ctrl+Shift+F9 přesune záložku 0 na aktuální zprávu. Ctrl+0 se na ni vrátí z jiného chatu. V kontextové nabídce seznamu chatů můžete zapnout hlášení dostupného stavu jednoho kontaktu až do vypnutí nebo odpojení.
 - Popisy pomocí AI: stisknutím Ctrl+Shift+I u fotky, nálepky nebo videa, které už má popis uložený u zprávy, se tento uložený text zobrazí okamžitě, bez nového požadavku a bez čerpání vašeho limitu. Tlačítko „Spustit znovu (nový požadavek)“ i doplňující otázky zůstávají k dispozici.

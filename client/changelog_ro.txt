@@ -4,6 +4,7 @@ Această versiune aduce corectări față de 3.0.0.0.
 
 NOUTĂȚI
 
+- Mesaje vocale: apasă Shift+Enter pe un mesaj vocal sau un fișier audio primit, ori alege "Tradu mesajul" din meniul contextual, pentru a-l traduce. WinZapp folosește transcrierea deja salvată cu mesajul; dacă nu există, îl transcrie cu furnizorii tăi de IA online (cu fereastra obișnuită de consimțământ) sau cu Whisper pe acest computer și traduce textul cu furnizorul de traducere configurat. Cu traducerea automată pornită, mesajele vocale primite și transcrise automat sunt traduse și ele, în limita de vechime a traducerii automate.
 - În setările audio, la redare, poți alege dacă începerea unei înregistrări la microfon pune pe pauză mesajul vocal pe care îl asculți. Opțiunea este activată implicit. Poți relua manual redarea din același loc.
 - În informațiile conversației, deschide fila Media, caută după expeditor, numele fișierului sau site și apasă Enter. Apasă Enter pe un rezultat pentru a ajunge la mesajul original. Ctrl+Shift+F9 mută marcajul 0 la mesajul curent. Ctrl+0 revine la el din altă conversație. Meniul contextual al listei de conversații poate anunța schimbările vizibile ale stării unui contact până la dezactivare sau deconectare.
 - Descrieri cu IA: la deschiderea Ctrl+Shift+I pe o fotografie, un sticker sau un videoclip care are deja o descriere salvată împreună cu mesajul, WinZapp afișează imediat acel text, fără o nouă cerere și fără să consume cota ta. "Rulează din nou (cerere nouă)" și întrebările suplimentare rămân disponibile.
