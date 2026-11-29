@@ -19,6 +19,7 @@ import wx
 from core.ordered_dispatch import voice_dispatcher
 from core.pending_timestamp import pending_send_timestamp
 from ui.conversation_panel.channel_conversation import refuse_in_channel
+from ui.conversation_panel.audio_playback import pause_voice_for_recording
 from main_window.typing_feedback import stop_typing_for_capture
 from core.message_queue import PendingMessage
 from core.message_resend import RESEND_PATH_KEY
@@ -209,6 +210,7 @@ class VoiceRecordingMixin:
             return
 
         stop_typing_for_capture(self.main_window)
+        pause_voice_for_recording(self)
         # This preference belongs to the recording, including its preview
         # and delayed send worker. Settings changes affect the next recording.
         self._recording_channel_mode = voice_recording_mode(

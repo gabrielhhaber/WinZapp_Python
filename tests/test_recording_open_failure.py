@@ -28,6 +28,7 @@ test_voice_recording_unavailable.py).
 
 import threading
 import types
+from unittest.mock import Mock
 
 import pytest
 
@@ -169,6 +170,38 @@ def scheduled(monkeypatch):
 
 def _boom(*_args, **_kwargs):
     raise OSError("no default host API")
+
+
+@pytest.mark.parametrize("preference,voice,playing,should_pause", [
+    (None, True, True, True), (False, True, True, False),
+    (True, False, True, False), (True, True, False, False),
+])
+def test_record_command_pauses_only_playing_voice_before_opening_mic(
+        scheduled, monkeypatch, preference, voice, playing, should_pause):
+    panel = _Stub()
+    if preference is not None:
+        panel.main_window.settings["user_interface"]["pause_voice_on_record"] = preference
+    panel._current_audio_id = "listening"
+    panel._current_audio_is_voice = voice
+    panel._is_audio_playing = playing
+    panel._audio_stream = Mock()
+    panel._audio_tempo_ctrl = None
+    panel._audio_timer = Mock()
+    panel._release_chain_held_repaints = Mock()
+    panel.toggle_current_audio_playback = ConversationsPanel.toggle_current_audio_playback.__get__(panel)
+    observed = []
+
+    def open_microphone(*args):
+        observed.append(panel._is_audio_playing)
+        raise OSError("test device")
+
+    patch_conversations_global(monkeypatch, "find_input_device_index", open_microphone)
+    ConversationsPanel.on_record_voice_message(panel, None)
+    assert scheduled[1].wait(5)
+    assert observed == [playing and not should_pause]
+    assert panel._audio_stream.pause.call_count == int(should_pause)
+    panel._audio_stream.play.assert_not_called()
+    assert panel._current_audio_id == "listening"
 
 
 def _dispatch(calls, *override):

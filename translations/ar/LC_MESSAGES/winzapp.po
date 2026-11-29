@@ -22272,6 +22272,12 @@ msgstr "رسائل للقفز إلى الأمام/الخلف باستخدام Pa
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
+msgctxt "ui_pause_voice_on_record"
+msgid "Pa&use the playing voice message when recording a new one"
+msgstr "إ&يقاف الرسالة الصوتية مؤقتًا عند بدء تسجيل رسالة جديدة"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_persist_message_drafts"
 msgid "Keep unsent te&xt as encrypted drafts after restarting WinZapp"
 msgstr "الاحتفاظ بالمسودات المشفرة بعد إ&غلاق WinZapp"

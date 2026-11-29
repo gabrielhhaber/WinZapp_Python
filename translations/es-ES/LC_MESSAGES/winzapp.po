@@ -22834,6 +22834,12 @@ msgstr "Mensajes a avanzar/retroceder con Page Up y Page Down:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
+msgctxt "ui_pause_voice_on_record"
+msgid "Pa&use the playing voice message when recording a new one"
+msgstr "&Pausar el mensaje de voz en reproducción al grabar uno nuevo"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_persist_message_drafts"
 msgid "Keep unsent te&xt as encrypted drafts after restarting WinZapp"
 msgstr "Guardar los borradores cifrados al reiniciar Win&Zapp"
