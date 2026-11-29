@@ -22,5 +22,9 @@ messages. The "WhatsApp sounds only" install choice (`core/sound_selection`)
 leaves this folder's sounds out; the option then falls back to the active
 pack for each event.
 
-These files remain property of WhatsApp LLC and ship here as-is, without
-modification.
+These files remain property of WhatsApp LLC. They are not shipped with
+WinZapp: when the option is turned on, WinZapp offers to download them. The
+download (`core/classic_sounds_download.py`) reads only these four entries out
+of the APK above with HTTP range requests (https, archive.org hosts only),
+checks each against the SHA-256 in the table and saves them, unmodified, in
+this folder. Nothing from the APK is executed and the APK is not saved.

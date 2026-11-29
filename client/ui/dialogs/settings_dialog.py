@@ -25,6 +25,7 @@ from ui.dialogs.foreground_sound_choice import ForegroundSoundChoice
 from core.sound_system import (
     SOUND_EVENTS, discover_alert_tone_choices, resolve_alert_tone_path,
     DEFAULT_PACK_ID, import_soundpack, AlertPreviewController, sound_event_enabled,
+    classic_sounds_installed,
 )
 from core.sound_selection import MODE_WHATSAPP, current_mode
 from app_paths import _outer_exe_dir
@@ -1168,6 +1169,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._classic_sounds_cb.SetToolTip(i18n.t("sound_classic_2016_unavailable"))
         else:
             self._classic_sounds_note.Hide()
+            self._classic_sounds_cb.Bind(wx.EVT_CHECKBOX, self._on_classic_sounds_toggle)
 
 
         self._sound_pack_combo.Bind(wx.EVT_COMBOBOX, self._on_sound_pack_selected)
@@ -3446,6 +3448,56 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             default_pack = self.main_window._default_sound_pack
             display_path = resolve_sound_event_path(pack, default_pack, key, "") or ""
         self._sound_event_path_field.ChangeValue(display_path)
+
+    def _on_classic_sounds_toggle(self, event):
+        """Ticking the old-sounds box without the files asks to download them;
+        the box stays ticked only when they are there."""
+        event.Skip()
+        if not self._classic_sounds_cb.GetValue():
+            return
+        pack = self.main_window._default_sound_pack
+        if classic_sounds_installed(pack):
+            return
+        ask = wx.MessageDialog(
+            self, i18n.t("sound_classic_2016_download_prompt"),
+            i18n.t("sound_classic_2016_label").replace("&", ""),
+            wx.YES_NO | wx.YES_DEFAULT | wx.ICON_QUESTION)
+        answer = ask.ShowModal()
+        ask.Destroy()
+        if answer != wx.ID_YES:
+            self._classic_sounds_cb.SetValue(False)
+            return
+        import threading
+        from core import classic_sounds_download as dl
+        outcome = {}
+
+        def work():
+            try:
+                dl.download_classic_sounds(pack["dir"])
+            except dl.DownloadError as exc:
+                outcome["error"] = exc
+            except Exception as exc:  # never leave the dialog waiting
+                outcome["error"] = dl.DownloadError(dl.NETWORK, str(exc))
+
+        worker = threading.Thread(target=work, daemon=True)
+        progress = wx.ProgressDialog(
+            i18n.t("sound_classic_2016_label").replace("&", ""),
+            i18n.t("sound_classic_2016_downloading"), parent=self,
+            style=wx.PD_APP_MODAL)
+        worker.start()
+        while worker.is_alive():
+            progress.Pulse()
+            wx.MilliSleep(100)
+        progress.Destroy()
+        error = outcome.get("error")
+        if error is None and classic_sounds_installed(pack):
+            return
+        self._classic_sounds_cb.SetValue(False)
+        key = ("sound_classic_2016_download_not_writable"
+               if error is not None and error.kind == "write"
+               else "sound_classic_2016_download_failed")
+        wx.MessageBox(i18n.t(key), i18n.t("sound_classic_2016_label").replace("&", ""),
+                      wx.OK | wx.ICON_WARNING, self)
 
     def _on_sound_pack_selected(self, event):
         idx = self._sound_pack_combo.GetSelection()

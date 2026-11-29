@@ -16828,6 +16828,40 @@ msgid "Show message text in PopUp"
 msgstr "Mostrar texto del mensaje en PopUp"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "sound_classic_2016_download_failed"
+msgid ""
+"The sounds could not be downloaded. Check your Internet connection and try "
+"again. The current sounds stay in use."
+msgstr ""
+"No se pudieron descargar los sonidos. Comprueba tu conexión a Internet e "
+"inténtalo de nuevo. Se siguen usando los sonidos actuales."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "sound_classic_2016_download_not_writable"
+msgid ""
+"The sounds could not be saved because the sounds folder cannot be written "
+"to. The current sounds stay in use."
+msgstr ""
+"No se pudieron guardar los sonidos porque no se puede escribir en la carpeta"
+" de sonidos. Se siguen usando los sonidos actuales."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
+msgctxt "sound_classic_2016_download_prompt"
+msgid ""
+"Download the old WhatsApp sounds now? They will be saved in the sounds "
+"folder."
+msgstr ""
+"¿Quieres descargar ahora los sonidos antiguos de WhatsApp? Se guardarán en "
+"la carpeta de sonidos."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
+msgctxt "sound_classic_2016_downloading"
+msgid "Downloading the sounds..."
+msgstr "Descargando los sonidos..."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "sound_classic_2016_label"
 msgid "Use old &WhatsApp sounds (2016)"

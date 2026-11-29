@@ -707,12 +707,11 @@ def sound_event_override_path(events_cfg, event_key: str) -> str:
 
 # ── Old WhatsApp sounds (2016) ─────────────────────────────────────────────
 # An opt-in set of sounds recovered from WhatsApp Messenger 2.16.318 for
-# Android (2016), shipped unmodified in the default pack's classic/ folder
-# (provenance: classic/SOURCE.md). Turned on from Settings > Sound Events
+# Android (2016), downloaded on request (core/classic_sounds_download.py) into
+# the default pack's classic/ folder (provenance: classic/SOURCE.md). Turned on from Settings > Sound Events
 # ("Use old WhatsApp sounds (2016)", settings key "classic_sounds" > "whatsapp_2016").
-# The WhatsApp-only install choice (core/sound_selection) leaves these files
-# out; resolution then falls back to the active pack, so the option is a
-# no-op there.
+# Until they are downloaded, or on a WhatsApp-only install (core/sound_selection
+# prunes classic/), resolution falls back to the active pack.
 CLASSIC_SOUNDS_FOLDER = "classic"
 
 # Events whose sound the option replaces, mapped to their file in classic/.
