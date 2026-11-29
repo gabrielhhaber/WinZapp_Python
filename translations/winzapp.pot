@@ -4017,6 +4017,22 @@ msgctxt "calls_nav"
 msgid "Calls alt+6"
 msgstr ""
 
+#: translations/en-US/LC_MESSAGES/winzapp.po client/ui/call_audio_options.py
+msgctxt "calls_neural_noise_model_missing"
+msgid ""
+"The neural noise reduction model has not been downloaded yet, so calls use "
+"the standard noise reduction until you download it. To get it, open "
+"Settings, Audio, \"Noise reducer settings...\" and choose \"Download noise "
+"reduction model\"."
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/main_window/calls.py
+msgctxt "calls_neural_noise_suppression_label"
+msgid ""
+"Enable neural microphone noise reduction during the call (needs the "
+"downloaded model; uses more processor)"
+msgstr ""
+
 #: translations/en-US/LC_MESSAGES/winzapp.po client/main_window/calls.py
 msgctxt "calls_noise_suppression_label"
 msgid "Enable microphone noise reduction during the call (fans, hiss)"
