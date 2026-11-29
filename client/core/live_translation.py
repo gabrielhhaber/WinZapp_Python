@@ -84,13 +84,18 @@ def _convert(resampler, pcm, source_rate, target_rate):
     return np.rint(output).clip(-32768, 32767).astype("<i2").tobytes()
 
 
+def _audible(samples):
+    # Testing both extrema also handles -32768 in int16 without overflow.
+    return samples.max(initial=0) >= 250 or samples.min(initial=0) <= -250
+
+
 def mix_translation(original, translation, gain):
     """Keep the peer audible under translated speech, with a short gain ramp."""
     if translation is None and gain == 1.0:
         return original, gain
     source = np.frombuffer(original, dtype="<i2").astype(np.float32)
     spoken = np.frombuffer(translation or bytes(len(original)), dtype="<i2").astype(np.float32)
-    audible = bool(np.max(np.abs(spoken), initial=0) >= 250)
+    audible = _audible(spoken)
     target = DUCKED_GAIN if audible else 1.0
     next_gain = target + (gain - target) * (0.25 if audible else 0.9)
     ramp = np.linspace(gain, next_gain, source.size, dtype=np.float32)
@@ -99,25 +104,36 @@ def mix_translation(original, translation, gain):
 
 
 class OutgoingTranslationGate:
-    """Send either the microphone or the interpreter, with microphone priority."""
+    """Start the interpreter in a microphone pause, then let its audio finish."""
 
     def __init__(self, sample_rate):
         self._pause_samples = round(sample_rate * MICROPHONE_PAUSE_SECONDS)
+        self._gap_samples = round(sample_rate * TranslationPlayout.CONTINUATION_SECONDS)
         self.reset()
 
     def reset(self):
         self._quiet_samples = 0
+        self._interpreter_hold = 0
 
     def select(self, microphone, take_translation):
         samples = np.frombuffer(microphone, dtype="<i2").astype(np.float32)
         energy = np.dot(samples, samples)
         if energy >= samples.size * MICROPHONE_SPEECH_RMS ** 2:
-            self.reset()
+            self._quiet_samples = 0
         else:
             self._quiet_samples = min(self._quiet_samples + samples.size, self._pause_samples)
-        if self._quiet_samples >= self._pause_samples:
+        if self._interpreter_hold or self._quiet_samples >= self._pause_samples:
             translated = take_translation(len(microphone))
+            if translated is not None and _audible(np.frombuffer(translated, dtype="<i2")):
+                self._interpreter_hold = self._gap_samples
+                return translated
+            if self._interpreter_hold:
+                # Don't insert a syllable of the microphone into a brief
+                # gap between two translated packets. feed() still gets it.
+                self._interpreter_hold = max(0, self._interpreter_hold - samples.size)
+                return translated if translated is not None else bytes(len(microphone))
             if translated is not None:
+                # A quiet microphone gave this frame to the interpreter.
                 return translated
         return microphone
 
