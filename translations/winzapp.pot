@@ -15712,8 +15712,14 @@ msgstr ""
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "sound_classic_2016_download_prompt"
 msgid ""
-"Download the old WhatsApp sounds now? They will be saved in the sounds "
+"Download the classic WhatsApp sounds now? They will be saved in the sounds "
 "folder."
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
+msgctxt "sound_classic_2016_download_title"
+msgid "Classic WhatsApp sounds"
 msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po

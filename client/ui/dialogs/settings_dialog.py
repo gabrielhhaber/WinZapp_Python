@@ -3470,7 +3470,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             return
         ask = wx.MessageDialog(
             self, i18n.t("sound_classic_2016_download_prompt"),
-            i18n.t("sound_classic_2016_label").replace("&", ""),
+            i18n.t("sound_classic_2016_download_title"),
             wx.YES_NO | wx.YES_DEFAULT | wx.ICON_QUESTION)
         answer = ask.ShowModal()
         ask.Destroy()
@@ -3492,7 +3492,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
 
         worker = threading.Thread(target=work, daemon=True)
         progress = wx.ProgressDialog(
-            i18n.t("sound_classic_2016_label").replace("&", ""),
+            i18n.t("sound_classic_2016_download_title"),
             i18n.t("sound_classic_2016_downloading"), parent=self,
             style=wx.PD_APP_MODAL)
         worker.start()
