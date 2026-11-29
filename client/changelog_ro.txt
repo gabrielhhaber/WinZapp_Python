@@ -65,6 +65,8 @@ CORECTĂRI
 
 - Traducerea apelurilor în timp real (experimental): în apelurile unu-la-unu, interpretarea nu mai reia așteptarea inițială după o scurtă pauză între părțile traduse, iar interpretarea pe care o aude cealaltă persoană se termină înainte să revină microfonul tău, fără a opri trimiterea vocii tale către traducător.
 
+- Notificări: când două mesaje sosesc la câteva secunde distanță, cel mai nou înlocuiește acum imediat bannerul celui anterior, în loc să aștepte ca cel anterior să dispară. La revenirea în fereastra WinZapp cu o conversație deja deschisă, notificarea acelei conversații este scoasă și din Centrul de notificări Windows, fără a marca nimic ca citit.
+
 V3.0.0.0
 
 Punctele principale ale acestei versiuni sunt noul motor Neonize, mai rapid și mai ușor, care se conectează la WhatsApp fără browser (WPPConnect rămâne disponibil ca alternativă), apelurile de grup și linkurile de apel, precum și îmbunătățirile AI: rezumate, ajutor la scriere, traducerea mesajelor (online sau offline) și transcrieri și descrieri mai bune. Aduce și comunități, canale, o listă de contacte, o fereastră de setări reorganizată și trei limbi noi.

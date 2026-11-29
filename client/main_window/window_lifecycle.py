@@ -20,6 +20,27 @@ if sys.platform == "win32":
     from core.tray_manager import TrayIcon
 
 
+def clear_open_conversation_toast(window) -> None:
+    """Take the open conversation's toast out of the notification area.
+
+    A message that arrives while the window is in the background, in the chat
+    that is already open, shows a toast; coming back to the window never opens
+    that chat again, so nothing removed it (issue #921). Only the banner goes:
+    nothing is marked as read here.
+    """
+    try:
+        from core.conversation_view import conversation_in_view
+        panel = getattr(window, "conversations_panel", None)
+        manager = getattr(window, "notification_manager", None)
+        if manager is None or not conversation_in_view(panel):
+            return
+        jid = (panel.conversation or {}).get("remoteJid", "")
+        if jid:
+            manager.clear_for_chat(jid)
+    except Exception:
+        logging.exception("[notify] clearing the open chat's toast failed")
+
+
 def _arm_hard_exit(seconds: float, reason: str, audit=None) -> threading.Timer:
     """os._exit(0) after `seconds`, whatever else is stuck by then.
 
@@ -124,6 +145,7 @@ class WindowLifecycleMixin:
         """Actually send the presence update after `_on_window_activate`'s debounce settles."""
         if active:
             self._last_activation_time = time.time()
+            clear_open_conversation_toast(self)
             getattr(self, "_away_interaction", lambda: None)()  # coming back to the window is being present
             # The Accounts menu is built once at startup from a registry
             # snapshot and shows only 'paired' accounts. If another account's

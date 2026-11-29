@@ -777,6 +777,28 @@ def toaster_aumid_candidates(app_id: str, fallback: str, packaged_aumid: str = "
     return candidates
 
 
+def hide_group_banners(history_items, notifier, group: str) -> int:
+    """Dismiss the on-screen banner of every toast of ``group``.
+
+    Removing a toast from the notification history takes it out of the
+    notification area but does not reliably dismiss a banner still showing:
+    the next toast then waited, queued behind that banner, until it timed
+    out (several seconds). ``ToastNotifier.hide`` is what dismisses it.
+    Best effort: a failure on one toast never stops the others. Returns how
+    many were hidden.
+    """
+    hidden = 0
+    for item in list(history_items or ()):
+        try:
+            if getattr(item, "group", None) != group:
+                continue
+            notifier.hide(item)
+            hidden += 1
+        except Exception:
+            continue
+    return hidden
+
+
 class _ClearRequest:
     """Queue item: remove the toast shown for ``jid`` (its chat was read)."""
 
@@ -1070,6 +1092,15 @@ class NotificationManager:
         toaster = self._toaster
         if toaster is None:
             return
+        # Dismiss a banner that is still on screen first; see hide_group_banners.
+        try:
+            from winrt.windows.ui.notifications import ToastNotificationManager
+            hide_group_banners(
+                ToastNotificationManager.history.get_history_with_id(toaster._AUMID),
+                toaster.toastNotifier, self.TOAST_GRP,
+            )
+        except Exception:
+            pass
         try:
             toaster.remove_toast_group(self.TOAST_GRP)
             return
