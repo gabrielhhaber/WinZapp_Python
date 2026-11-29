@@ -199,6 +199,8 @@ class ContactPresenceMixin:
         self._contact_presence_read_job = None
         self._contact_presence_inflight = False
         self._contact_presence_epoch = getattr(self, "_contact_presence_epoch", 0) + 1
+        self._presence_watch_jid = ""
+        self._presence_watch_state = None
         self._presence_cache.clear()
         self._contact_presence_attempts = {}
         self._subscribed_presence_cache = {}

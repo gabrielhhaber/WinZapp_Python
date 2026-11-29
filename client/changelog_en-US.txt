@@ -4,6 +4,7 @@ This release brings fixes on top of 3.0.0.0.
 
 WHAT'S NEW
 
+- In Chat info > Media, search by sender, file name or website and press Enter. Press Enter on a result to go to the original message. Ctrl+Shift+F9 moves bookmark 0 to the current message. Ctrl+0 returns to it from another chat. In the chat list, the context menu can announce one contact’s visible online and offline changes until you turn it off or disconnect.
 - AI descriptions: opening Ctrl+Shift+I on a photo, sticker or video that already has a description saved with its message now shows that saved text at once, without a new request and without using your quota. "Run again (new request)" and follow-up questions are still there.
 
 - AI chat summaries: the text sent for a summary now includes the AI description already saved with photos, stickers and videos, the options of polls (and their votes, when known) and a short excerpt of the message each reply quotes. When something asks you a question, a request, a date or a link, the summary ends with a short list of those items.

@@ -169,6 +169,7 @@ class AcceleratorsMixin:
         self.ID_SUMMARIZE_SELECTED  = wx.NewIdRef()  # summarize the selected messages (Ctrl+Alt+Shift+I)
         self.ID_TRANSLATE_FROM_HERE = wx.NewIdRef()  # translate from this message to the end (Alt+Shift+Y)
         self.ID_TRANSLATE_SELECTED  = wx.NewIdRef()  # translate the selected messages (Ctrl+Alt+Shift+Y)
+        self.ID_MOVE_RETURN_MARK = wx.NewIdRef()
         self.ID_ALT_FOCUS_LIST  = wx.NewIdRef()  # focus messages list     (Alt+<list-label mnemonic>)
         self.ID_ALT_R           = wx.NewIdRef()  # reply                   (Alt+R)
         self.ID_ALT_SHIFT_D     = wx.NewIdRef()  # message data            (Alt+Shift+D)
@@ -310,6 +311,7 @@ class AcceleratorsMixin:
             (CAS,              ord("I"),          self.ID_SUMMARIZE_SELECTED),
             (AS,               ord("Y"),          self.ID_TRANSLATE_FROM_HERE),
             (CAS,              ord("Y"),          self.ID_TRANSLATE_SELECTED),
+            (CS,               wx.WXK_F9,         self.ID_MOVE_RETURN_MARK),
             (wx.ACCEL_CTRL,    ord("R"),         self.ID_CTRL_R),
             (wx.ACCEL_ALT,     ord("2"),         self.ID_ALT_2),
             (wx.ACCEL_NORMAL,  wx.WXK_ESCAPE,    self.ID_ESC),
@@ -416,6 +418,8 @@ class AcceleratorsMixin:
         self.Bind(wx.EVT_MENU, self._on_summary_selected_shortcut,  id=self.ID_SUMMARIZE_SELECTED)
         self.Bind(wx.EVT_MENU, self._on_translate_from_here_shortcut, id=self.ID_TRANSLATE_FROM_HERE)
         self.Bind(wx.EVT_MENU, self._on_translate_selected_shortcut,  id=self.ID_TRANSLATE_SELECTED)
+        self.Bind(wx.EVT_MENU, lambda e: self._on_bookmark_set_or_jump(
+            0, replace_at=self.messages_list.GetFocusedItem()), id=self.ID_MOVE_RETURN_MARK)
         self.Bind(wx.EVT_MENU, self.on_record_voice_message,       id=self.ID_CTRL_R)
         self.Bind(wx.EVT_MENU, self._on_record_system_audio,       id=self.ID_CTRL_SHIFT_H)
         self.Bind(wx.EVT_MENU, self._on_accel_resend_message,      id=self.ID_CTRL_SHIFT_Y)

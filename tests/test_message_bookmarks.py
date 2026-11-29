@@ -530,3 +530,39 @@ class TestRemoveAfterFirstUse:
         panel._drop_bookmark_after_use(5, (CONV_A, "OLD"), temporary=False)
 
         assert panel._msg_bookmarks == {5: (CONV_A, "NEW")}
+
+def test_move_return_mark_replaces_only_zero_without_navigating():
+    panel = _Stub([_msg("first"), _msg("second")], focused_item=0)
+    panel._msg_bookmarks = {0: (CONV_B, "old"), 1: (CONV_A, "first")}
+    panel._on_bookmark_set_or_jump(0, replace_at=1)
+    panel._on_bookmark_set_or_jump(0, replace_at=-1)
+    assert panel._msg_bookmarks == {0: (CONV_A, "second"), 1: (CONV_A, "first")}
+    assert not panel.navigate_calls
+
+
+@pytest.mark.parametrize("moved", [False, True])
+def test_old_bookmark_reads_from_db_and_only_focuses_the_still_current_mark(monkeypatch, moved):
+    from types import SimpleNamespace
+    from unittest.mock import Mock
+    from ui.conversation_panel import bookmarks
+
+    jobs, callbacks = [], []
+    panel = _Stub([_msg("recent")])
+    target = _msg("old")
+    panel._msg_bookmarks[0] = (CONV_A, "old")
+    panel.main_window.db = SimpleNamespace(get_message_by_id=lambda jid, mid: target)
+    panel._resident_message_index = Mock(return_value=1)
+    monkeypatch.setattr(bookmarks, "threading", SimpleNamespace(
+        Thread=lambda target, daemon: SimpleNamespace(start=lambda: jobs.append(target))))
+    monkeypatch.setattr(bookmarks.wx, "CallAfter", lambda fn, *args: callbacks.append((fn, args)))
+    panel._on_bookmark_set_or_jump(0)
+    jobs.pop()()
+    if moved:
+        panel._on_bookmark_set_or_jump(0, replace_at=0)
+    fn, args = callbacks.pop()
+    fn(*args)
+    if moved:
+        panel._resident_message_index.assert_not_called()
+    else:
+        panel._resident_message_index.assert_called_once_with(target)
+        assert panel.messages_list.GetFocusedItem() == 1

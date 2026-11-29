@@ -10634,6 +10634,11 @@ msgstr ""
 "جيجابايت."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "media_jump_original"
+msgid "Go to original message"
+msgstr "انتقال إلى الرسالة الأصلية"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "media_max_days_label"
 msgid "Do&wnload media from up to (days): 0 = unlimited"
@@ -10644,6 +10649,11 @@ msgstr "تنزيل الوسائط من &حتى (أيام): 0 = غير محدود
 msgctxt "media_max_mb_label"
 msgid "&Download media up to a maximum of (MB): 0 = unlimited"
 msgstr "تنزيل الوسائط بحد أقص&ى (ميجابايت): 0 = غير محدود"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "media_search_submit"
+msgid "Search media by name, sender or link (press Enter)"
+msgstr "البحث في الوسائط بالاسم أو المرسل أو الرابط (اضغط Enter)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/main_window/sending.py
 #, python-brace-format
@@ -11092,6 +11102,12 @@ msgstr "دقائق"
 msgctxt "most_used_reactions"
 msgid "Most used reactions"
 msgstr "الأكثر استخدامًا من الردود"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/conversation_panel/message_menu.py
+msgctxt "move_return_mark"
+msgid "Move bookmark 0 to this message"
+msgstr "نقل العلامة 0 إلى هذه الرسالة"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/message_menu.py
@@ -12948,6 +12964,7 @@ msgid "Online"
 msgstr "متصل بالإنترنت"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/main_window/chat_events.py
+#: client/main_window/presence_watch.py
 msgctxt "presence_unavailable"
 msgid "No presence information available"
 msgstr "لا تتوفر معلومات الحضور"
@@ -17047,6 +17064,12 @@ msgstr "ملصق"
 msgctxt "stop_recorded_audio_playback"
 msgid "Stop playback"
 msgstr "إيقاف التشغيل"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/conversation_panel/chat_menu.py
+msgctxt "stop_watch_contact"
+msgid "Stop announcing this contact’s online status"
+msgstr "إيقاف إعلان تغيّر حالة اتصال جهة الاتصال هذه"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/storage_presentation.py
@@ -23803,6 +23826,24 @@ msgstr "&خصوصية"
 msgctxt "wa_settings_tab_profile"
 msgid "&Profile"
 msgstr "ال&ملف الشخصي"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/conversation_panel/chat_menu.py
+msgctxt "watch_contact"
+msgid "Announce this contact’s online status"
+msgstr "إعلان تغيّر حالة اتصال جهة الاتصال هذه"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "watch_contact_offline"
+msgid "{name} is offline"
+msgstr "{name} غير متصل الآن"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "watch_contact_online"
+msgid "{name} is online"
+msgstr "{name} متصل الآن"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/main.py
 #: client/ui/dialogs/connect.py

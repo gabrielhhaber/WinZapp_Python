@@ -33,6 +33,9 @@ from core.contact_identity import contact_identity_lines
 from core.group_operations import group_permissions
 from ui.dialogs.common_groups_tab import CommonGroupsTabMixin
 from ui.dialogs.conversation_starred_tab import ConversationStarredTabMixin
+from ui.dialogs.conversation_media_search import search_media
+from ui.dialogs.labelled_control import add_labelled
+from core.starred_list import StarredEntry
 from ui.dialogs.personal_presence import presence_line, stop_personal_presence, track_personal_presence
 from ui.dialogs.personal_presence_reader import capture_personal_reader_visit
 from main_window.profile_presence import refresh_dialog_presence
@@ -683,6 +686,10 @@ class ConversationDataDialog(ConversationStarredTabMixin, CommonGroupsTabMixin, 
             self._media_filter_radio, 0, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.TOP, 8
         )
 
+        self._media_query = ""
+        self._media_search = add_labelled(media_page, md_sizer, self._i18n.t("media_search_submit"),
+                                          lambda: wx.TextCtrl(media_page, style=wx.TE_PROCESS_ENTER))
+        self._media_search.Bind(wx.EVT_TEXT_ENTER, self._submit_media_search)
         self._media_list_label = wx.StaticText(
             media_page, label=self._i18n.t("group_media_list_label")
         )
@@ -724,6 +731,9 @@ class ConversationDataDialog(ConversationStarredTabMixin, CommonGroupsTabMixin, 
         self._media_save_btn.SetAccessible(AccessibleSaveAs())
         self._media_save_btn.Bind(wx.EVT_BUTTON, self._on_media_save_btn)
         media_btn_row.Add(self._media_save_btn, 0)
+        self._media_jump_btn = wx.Button(media_page, label=self._i18n.t("media_jump_original"))
+        self._media_jump_btn.Bind(wx.EVT_BUTTON, self._jump_to_media)
+        media_btn_row.Add(self._media_jump_btn, 0, wx.LEFT, 6)
         md_sizer.Add(media_btn_row, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
 
         self._media_label = wx.StaticText(
@@ -1255,6 +1265,8 @@ class ConversationDataDialog(ConversationStarredTabMixin, CommonGroupsTabMixin, 
         self._media_messages = filter_group_media_by_download(
             by_type, self._media_filter, getattr(self, "_downloaded_media_ids", ())
         )
+        if getattr(self, "_media_query", ""):
+            self._media_messages = search_media(self._mw, self._jid, self._media_messages, self._media_query)
 
         # Freeze/Thaw so the screen reader gets one event for the rebuild
         # instead of one per row.
@@ -1514,6 +1526,20 @@ class ConversationDataDialog(ConversationStarredTabMixin, CommonGroupsTabMixin, 
                 pass
             panel._suppress_selection_side_effects = False
 
+    def _submit_media_search(self, event):
+        self._media_query = self._media_search.GetValue().strip()
+        self._refresh_media_list()
+        if self._media_messages:
+            self._media_list.SetFocus()
+        else:
+            self._mw.speak_output.output(self._i18n.t("group_media_empty"))
+
+    def _jump_to_media(self, event):
+        message = self._selected_media_message()
+        if message and (message.get("key") or {}).get("id"):
+            self.starred_choice = StarredEntry(self._jid, message, "")
+            self.EndModal(wx.ID_OK)
+
     def _on_media_activated(self, event):
         """Enter on a media row does what Enter does in the message list, with
         one deliberate difference for photos and videos.
@@ -1528,6 +1554,9 @@ class ConversationDataDialog(ConversationStarredTabMixin, CommonGroupsTabMixin, 
         properly. Everything else (documents, voice messages, stickers) is
         unaffected and goes through the panel's own dispatch.
         """
+        if getattr(self, "_media_query", ""):
+            self._jump_to_media(event)
+            return
         msg = self._selected_media_message()
         panel = self._conversation_panel()
         if msg is None or panel is None or not self._panel_is_on_this_chat():
@@ -1559,6 +1588,9 @@ class ConversationDataDialog(ConversationStarredTabMixin, CommonGroupsTabMixin, 
         msg = self._selected_media_message()
         actionable = bool(msg) and group_media_category(msg) != "links" \
             and self._panel_is_on_this_chat()
+        jump = getattr(self, "_media_jump_btn", None)
+        if jump is not None:
+            jump.Enable(bool(msg))
         for btn in (getattr(self, "_media_open_btn", None),
                     getattr(self, "_media_save_btn", None)):
             if btn is not None:
