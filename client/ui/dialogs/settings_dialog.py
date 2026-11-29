@@ -1411,6 +1411,10 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._audio_page, label=i18n.t("ui_auto_play_voice_in_sequence")
         )
         audio_sizer.Add(self._auto_play_voice_in_sequence_cb, 0, wx.ALL, 8)
+        self._pause_voice_on_record_cb = wx.CheckBox(
+            self._audio_page, label=i18n.t("ui_pause_voice_on_record")
+        )
+        audio_sizer.Add(self._pause_voice_on_record_cb, 0, wx.ALL, 8)
 
         # Moving to the next voice note while several play in a row.
         self._auto_focus_next_audio_cb = wx.CheckBox(
@@ -2883,6 +2887,8 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         )
         if wanted(unit, "audio_playback"):
             self._auto_play_voice_in_sequence_cb.SetValue(bool(auto_play_voice_in_sequence))
+            self._pause_voice_on_record_cb.SetValue(self.main_window.settings.get(
+                "user_interface", {}).get("pause_voice_on_record", True))
 
         auto_focus_next_audio = self.main_window.settings.get("user_interface", {}).get(
             "auto_focus_next_audio", True
@@ -4468,6 +4474,9 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
                 "auto_play_voice_in_sequence"
             ] = self._auto_play_voice_in_sequence_cb.GetValue()
             self.main_window.settings.setdefault("user_interface", {})[
+                "pause_voice_on_record"
+            ] = self._pause_voice_on_record_cb.GetValue()
+            self.main_window.settings.setdefault("user_interface", {})[
                 "auto_focus_next_audio"
             ] = self._auto_focus_next_audio_cb.GetValue()
         if ready(self, "chats"):
@@ -5335,6 +5344,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._keep_search_after_open_cb.SetLabel(i18n.t("ui_keep_search_after_open"))
         if ready(self, "audio_playback"):
             self._auto_play_voice_in_sequence_cb.SetLabel(i18n.t("ui_auto_play_voice_in_sequence"))
+            self._pause_voice_on_record_cb.SetLabel(i18n.t("ui_pause_voice_on_record"))
             self._auto_focus_next_audio_cb.SetLabel(i18n.t("ui_auto_focus_next_audio"))
             self._hide_audio_speed_cb.SetLabel(i18n.t("audio_hide_speed_button"))
             self._hide_audio_progress_cb.SetLabel(i18n.t("audio_hide_progress_bar"))

@@ -4,6 +4,7 @@ Esta versão traz correções sobre a 3.0.0.0.
 
 NOVIDADES
 
+- Em Definições > Áudio > Reprodução de áudio, pode escolher se a mensagem de voz que está a ouvir fica em pausa ao iniciar uma gravação pelo microfone. A opção está ativa por predefinição. Pode retomar a reprodução no mesmo ponto.
 - Nos dados da conversa, abra Multimédia, pesquise pelo remetente, nome do ficheiro ou site e prima Enter. Prima Enter no resultado para ir para a mensagem original. Ctrl+Shift+F9 move o marcador 0 para a mensagem atual. Ctrl+0 regressa a ela a partir de outra conversa. O menu de contexto da lista de conversas permite anunciar as alterações visíveis do estado de um contacto até desativar a opção ou perder a ligação.
 - Descrições com IA: ao abrir Ctrl+Shift+I numa foto, autocolante ou vídeo que já tem uma descrição guardada com a mensagem, o WinZapp mostra esse texto de imediato, sem fazer um novo pedido e sem gastar a sua quota. "Executar novamente (novo pedido)" e as perguntas de acompanhamento continuam disponíveis.
 

@@ -1263,6 +1263,7 @@ DEFAULT_SETTINGS = {
         # Voice notes play one after the other. Off: each one ends on its own.
         "auto_play_voice_in_sequence": True,
         "auto_focus_next_audio": True,
+        "pause_voice_on_record": True,
         "selected_announcement_position": "end",
         # Where a chat row says how many new messages it has (issue 684):
         # "after" the name, as always, or "before" it (core/chat_row_text.py).

@@ -4,6 +4,7 @@ Bu sürüm 3.0.0.0 üzerine düzeltmeler getirir.
 
 YENİLİKLER
 
+- Ayarlar > Ses > Ses çalma bölümünde, mikrofonla kayda başladığınızda dinlediğiniz sesli mesajın duraklatılmasını seçebilirsiniz. Bu seçenek varsayılan olarak açıktır. Mesajı kaldığınız yerden elle sürdürebilirsiniz.
 - Sohbet bilgilerinde Medya sekmesini açın, göndereni, dosya adını veya siteyi aratıp Enter tuşuna basın. Özgün mesaja gitmek için sonuç üzerinde Enter tuşuna basın. Ctrl+Shift+F9, 0 numaralı yer imini geçerli mesaja taşır. Ctrl+0 başka bir sohbetten bu mesaja döner. Sohbet listesinin bağlam menüsünden bir kişinin görünür çevrimiçi durum değişikliklerini duyurabilirsiniz. Duyurular kapattığınızda veya bağlantı kesildiğinde sona erer.
 - Yapay zeka açıklamaları: iletiyle birlikte kaydedilmiş bir açıklaması olan bir fotoğraf, çıkartma veya videoda Ctrl+Shift+I açıldığında WinZapp bu kayıtlı metni hemen gösterir; yeni bir istek yapmaz ve kotanızı harcamaz. "Yeniden çalıştır (yeni istek)" ve ek sorular kullanılabilir kalır.
 

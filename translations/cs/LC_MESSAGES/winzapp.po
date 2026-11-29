@@ -22467,6 +22467,12 @@ msgstr "Počet zpráv pro skok dopředu/dozadu klávesami Page Up a Page Down:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
+msgctxt "ui_pause_voice_on_record"
+msgid "Pa&use the playing voice message when recording a new one"
+msgstr "P&ři nahrávání nové hlasové zprávy pozastavit přehrávanou zprávu"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_persist_message_drafts"
 msgid "Keep unsent te&xt as encrypted drafts after restarting WinZapp"
 msgstr "&Uchovat neodeslaný text jako šifrované koncepty po restartu WinZappu"
