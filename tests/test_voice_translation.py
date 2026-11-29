@@ -5,7 +5,9 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from core import voice_translation
-from core.message_translation import TranslationSettings, cached_translation, translated_body
+from core.message_translation import (
+    TranslationSettings, cached_translation, message_identity, translated_body,
+)
 from core.transcription import stored as stored_transcription
 from ui.conversation_panel import voice_translation as ui_voice_translation
 from ui.conversation_panel.voice_translation import VoiceTranslationMixin
@@ -294,7 +296,7 @@ def test_manual_translate_falls_back_to_local_whisper_for_audio_document_or_offl
 def test_maybe_auto_translate_voice_handles_local_and_online_transcriptions(monkeypatch):
     cfg = TranslationSettings(provider="google_web", language="pt-BR", automatic=True)
     panel = _FakePanel(translation_cfg=cfg)
-    panel._translation_candidate = lambda _m, _c: True
+    panel._voice_translation_candidate = lambda _m, _c: True
 
     monkeypatch.setattr(ui_voice_translation, "translate", lambda _cfg, _key, text, _tok: f"PT({text})")
     monkeypatch.setattr(ui_voice_translation, "submit", lambda work, done: done(work(), None))
@@ -330,9 +332,32 @@ def test_voice_translation_modules_are_provider_agnostic_and_privacy_safe():
 def test_auto_translate_voice_skips_messages_that_are_not_candidates(monkeypatch):
     cfg = TranslationSettings(provider="google_web", language="pt-BR", automatic=True)
     panel = _FakePanel(translation_cfg=cfg)
-    panel._translation_candidate = lambda _m, _c: False
+    panel._voice_translation_candidate = lambda _m, _c: False
     sent = []
     monkeypatch.setattr(ui_voice_translation, "submit", lambda *a, **k: sent.append(1))
     panel._maybe_auto_translate_voice("551199999@s.whatsapp.net", _voice_msg(msg_id="old"),
                                       SimpleNamespace(text="Good evening", language="en"))
     assert sent == [] and panel.presented == []
+
+
+def test_automatic_voice_candidate_applies_the_age_limit_to_real_voice_notes():
+    cfg = TranslationSettings(provider="google_web", language="pt-BR", automatic=True, max_age_minutes=5)
+    msg = _voice_msg(msg_id="age")
+    assert voice_translation.automatic_voice_candidate(msg, cfg, now=1000.0) is False  # no timestamp
+    msg["messageTimestamp"] = 900
+    assert voice_translation.automatic_voice_candidate(msg, cfg, now=1000.0) is True
+    msg["messageTimestamp"] = 100
+    assert voice_translation.automatic_voice_candidate(msg, cfg, now=1000.0) is False
+    own = _voice_msg(msg_id="mine", from_me=True)
+    own["messageTimestamp"] = 900
+    assert voice_translation.automatic_voice_candidate(own, cfg, now=1000.0) is False
+
+
+def test_voice_candidate_accepts_old_backlog_voice_notes():
+    cfg = TranslationSettings(provider="google_web", language="pt-BR", automatic=True, max_age_minutes=5)
+    panel = _FakePanel(translation_cfg=cfg)
+    msg = _voice_msg(msg_id="old")
+    msg["messageTimestamp"] = 1
+    assert panel._voice_translation_candidate(msg, cfg) is False
+    panel._translation_backlog_keys = {message_identity(msg)}
+    assert panel._voice_translation_candidate(msg, cfg) is True

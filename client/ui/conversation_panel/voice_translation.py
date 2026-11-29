@@ -35,6 +35,7 @@ from core.ai_media.prompts import first_question, instructions
 from core.ai_media.service import Operation, RequestToken, run_chain, submit
 from core.ai_media.transcript import spoken_answer
 from core.message_translation import (
+    NO_AGE_LIMIT_MINUTES,
     counts_against_limit,
     credential_id,
     message_identity,
@@ -47,6 +48,7 @@ from core.message_translation import (
 )
 from core.transcription import errors, stored as stored_transcription
 from core.voice_translation import (
+    automatic_voice_candidate,
     is_foreign_language,
     is_translatable_voice,
     saved_voice_transcription,
@@ -306,6 +308,13 @@ class VoiceTranslationMixin:
             jid, key, message, config, result.text.strip(), getattr(result, "language", ""), provider
         )
 
+    def _voice_translation_candidate(self, message, config) -> bool:
+        if automatic_voice_candidate(message, config):
+            return True
+        return (message_identity(message) in getattr(self, "_translation_backlog_keys", ())
+                and automatic_voice_candidate(
+                    message, replace(config, max_age_minutes=NO_AGE_LIMIT_MINUTES)))
+
     def _maybe_auto_translate_voice(self, jid: str, message: dict, result) -> None:
         """Automatically translate a newly transcribed foreign voice message."""
         mw = self.main_window
@@ -320,7 +329,7 @@ class VoiceTranslationMixin:
         config = self._translation_settings()
         if (not translation_model_ready(config)
                 or not config.automatic
-                or not self._translation_candidate(message, config)
+                or not self._voice_translation_candidate(message, config)
                 or not self._automatic_translation_enabled(jid, config)
                 or not is_foreign_language(getattr(result, "language", ""), config.language)):
             return

@@ -11,6 +11,7 @@ from core.i18n import LANGUAGE_NAMES
 from core.quote_recovery import RECOVERED_FROM_QUOTE
 from core.text_translation import languages
 from core.transcription import message_audio, stored as stored_transcription
+from core.transcription.auto_queue import too_old
 
 
 def is_translatable_voice(message) -> bool:
@@ -52,3 +53,13 @@ def is_foreign_language(detected_language: str, target_language: str) -> bool:
     if not detected or not target:
         return True
     return detected != target
+
+
+def automatic_voice_candidate(message, config, *, now=None) -> bool:
+    """Whether an incoming voice message is recent enough for automatic
+    translation (the text path's age limit; ``automatic_candidate`` needs
+    message text, which a voice note does not have)."""
+    if (not is_translatable_voice(message) or (message.get("key") or {}).get("fromMe")
+            or not message.get("messageTimestamp")):
+        return False
+    return not too_old(message, now=now, max_age=config.max_age_minutes * 60)
