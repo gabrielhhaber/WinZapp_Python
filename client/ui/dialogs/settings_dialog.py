@@ -3455,6 +3455,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         event.Skip()
         if not self._classic_sounds_cb.GetValue():
             return
+        i18n = self.main_window.i18n
         pack = self.main_window._default_sound_pack
         if classic_sounds_installed(pack):
             return
