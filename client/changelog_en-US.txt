@@ -4,6 +4,7 @@ This release brings fixes on top of 3.0.0.0.
 
 WHAT'S NEW
 
+- In Settings > Audio > Audio playback, you can choose whether starting a microphone recording pauses the voice message you are listening to. It is on by default. Resume the message manually from where you left off.
 - In Chat info > Media, search by sender, file name or website and press Enter. Press Enter on a result to go to the original message. Ctrl+Shift+F9 moves bookmark 0 to the current message. Ctrl+0 returns to it from another chat. In the chat list, the context menu can announce one contact’s visible online and offline changes until you turn it off or disconnect.
 - AI descriptions: opening Ctrl+Shift+I on a photo, sticker or video that already has a description saved with its message now shows that saved text at once, without a new request and without using your quota. "Run again (new request)" and follow-up questions are still there.
 

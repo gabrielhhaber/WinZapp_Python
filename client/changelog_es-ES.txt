@@ -4,6 +4,7 @@ Esta versión trae correcciones sobre la 3.0.0.0.
 
 NOVEDADES
 
+- En Ajustes > Audio > Reproducción de audio puedes elegir si al empezar a grabar con el micrófono se pausa el mensaje de voz que estás escuchando. La opción está activada por defecto. Puedes reanudarlo desde el mismo punto.
 - En la información del chat, abre Multimedia, busca por remitente, nombre de archivo o sitio web y pulsa Intro. Pulsa Intro en el resultado para ir al mensaje original. Ctrl+Mayús+F9 mueve el marcador 0 al mensaje actual. Ctrl+0 vuelve a él desde otro chat. El menú contextual de la lista de chats permite anunciar los cambios visibles de conexión de un contacto hasta desactivar la opción o desconectarse.
 - Descripciones con IA: al abrir Ctrl+Shift+I en una foto, un sticker o un vídeo que ya tiene una descripción guardada con el mensaje, WinZapp muestra ese texto al instante, sin hacer una nueva solicitud y sin gastar tu cuota. "Ejecutar de nuevo (nueva petición)" y las preguntas de seguimiento siguen disponibles.
 

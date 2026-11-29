@@ -22563,6 +22563,12 @@ msgstr "Messages to jump forward/backward with Page Up and Page Down:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
+msgctxt "ui_pause_voice_on_record"
+msgid "Pa&use the playing voice message when recording a new one"
+msgstr "Pa&use the playing voice message when recording a new one"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_persist_message_drafts"
 msgid "Keep unsent te&xt as encrypted drafts after restarting WinZapp"
 msgstr "Keep unsent te&xt as encrypted drafts after restarting WinZapp"
