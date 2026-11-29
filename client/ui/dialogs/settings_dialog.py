@@ -19,7 +19,7 @@ from core.chat_lock_vault import AUTO_LOCK_MINUTE_OPTIONS
 from ui.dialogs import engine_picker
 from core.i18n import LANGUAGE_NAMES
 from core.combo_search import bind_incremental_search
-from update_replace import ACTION_ASK, ACTION_NOTIFY, ready_action
+from update_replace import ACTION_ASK, ACTION_NOTIFY
 from core.alert_tones import CUSTOM_PATH_CHECK_DELAY_MS, alert_tone_previewable
 from ui.dialogs.foreground_sound_choice import ForegroundSoundChoice
 from core.sound_system import (
@@ -2356,8 +2356,10 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._background_updates_check.SetValue(background_updates)
             self._update_on_exit_check.SetValue(
                 install_wide.get("general", {}).get("update_on_exit", False))
-            self._update_ready_choice.SetSelection(_UPDATE_READY_ACTIONS.index(
-                ready_action(install_wide)))
+            update_ready = install_wide.get("general", {}).get("update_ready_action", ACTION_ASK)
+            self._update_ready_choice.SetSelection(
+                _UPDATE_READY_ACTIONS.index(update_ready)
+                if update_ready in _UPDATE_READY_ACTIONS else 0)
 
         if wanted(unit, "advanced"):
             # Settings > Advanced (advanced_tab.py): off, the approved releases only.

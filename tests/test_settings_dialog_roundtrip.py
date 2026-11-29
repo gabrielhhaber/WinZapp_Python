@@ -41,6 +41,13 @@ def _write(path):
 # tmp_path when the value depends on it), how to set the controls, and how to
 # tell the reopened dialog shows it. Every function receives (dialog, tmp_path).
 SCENARIOS = {
+    # Settings > General, what a finished background update download does
+    # (update_replace.py).
+    "update_ready_action": dict(
+        saves={("general", "update_ready_action"): "notify"},
+        set=lambda d, t: d._update_ready_choice.SetSelection(1),
+        shows=lambda d, t: d._update_ready_choice.GetSelection() == 1,
+    ),
     # Settings > General > Notifications (core/notification_burst.py).
     "notification_burst_limit": dict(
         saves={("general", "notification_burst_limit"): 7},

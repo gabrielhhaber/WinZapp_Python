@@ -26,6 +26,7 @@
         "alpha_updates_enabled": false,
         "background_update_downloads": false,
         "update_on_exit": false,
+        "update_ready_action": "ask",
         "wpp_all_updates": false,
         "noise_reduction_enabled": false,
         "voice_nr_engine": "neural",
