@@ -69,6 +69,8 @@ POPRAWKI
 
 - Tłumaczenie połączeń na żywo (eksperymentalne): w rozmowach jeden na jeden tłumaczenie nie rozpoczyna już od nowa początkowego buforowania po krótkiej przerwie między przetłumaczonymi fragmentami, a tłumaczenie słyszane przez rozmówcę kończy się, zanim wróci Twój mikrofon, bez wstrzymywania przesyłania Twojej mowy do tłumacza.
 
+- Powiadomienia: gdy dwie wiadomości przychodzą w odstępie kilku sekund, nowsza od razu zastępuje baner poprzedniej, zamiast czekać, aż poprzednia zniknie. Po powrocie do okna WinZapp z już otwartą rozmową powiadomienie tej rozmowy jest też usuwane z Centrum powiadomień systemu Windows, bez oznaczania czegokolwiek jako przeczytane.
+
 V3.0.0.0
 
 Najważniejsze w tej wersji to nowy silnik Neonize, szybszy i lżejszy, który łączy się z WhatsAppem bez przeglądarki (WPPConnect pozostaje dostępny jako alternatywa), połączenia grupowe i linki do połączeń oraz ulepszenia AI: podsumowania, pomoc w pisaniu, tłumaczenie wiadomości (online lub offline) oraz lepsze transkrypcje i opisy. Pojawiają się też społeczności, kanały, lista kontaktów, zreorganizowane okno ustawień oraz trzy nowe języki.

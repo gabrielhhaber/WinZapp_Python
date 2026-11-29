@@ -69,6 +69,8 @@ FIXES
 
 - Live call translation (experimental): in one-to-one calls, the interpretation no longer restarts its initial buffering after a short gap between translated parts, and the interpretation the other person is hearing finishes before your microphone returns, without stopping your speech from reaching the translator.
 
+- Notifications: when two messages arrive a few seconds apart, the newer one now replaces the banner of the previous one at once, instead of waiting for the previous one to disappear. When you return to the WinZapp window with a conversation already open, that conversation's notification is also removed from the Windows Notification Center, without marking anything as read.
+
 V3.0.0.0
 
 The highlights of this release are the new Neonize engine, faster and lighter, which connects to WhatsApp without a browser (WPPConnect stays available as the alternative), group calls and call links, and AI improvements: summaries, writing help, message translation (online or offline), and better transcriptions and descriptions. It also brings communities, channels, a contacts list, a reorganized settings window and three new languages.

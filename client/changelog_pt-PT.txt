@@ -69,6 +69,8 @@ CORREÇÕES
 
 - Tradução em direto de chamadas (experimental): em chamadas individuais, a interpretação não recomeça a espera inicial numa pequena pausa entre trechos traduzidos, e a interpretação que o outro lado está a ouvir termina antes de o seu microfone voltar, sem interromper o envio da sua fala ao tradutor.
 
+- Notificações: quando duas mensagens chegam com poucos segundos de diferença, a mais recente passa a substituir logo o banner da anterior, em vez de esperar que a anterior desapareça. Ao voltar à janela do WinZapp com uma conversa já aberta, a notificação dessa conversa também sai do Centro de Notificações do Windows, sem marcar nada como lido.
+
 V3.0.0.0
 
 Os destaques desta versão são o novo motor Neonize, mais rápido e leve, que se liga ao WhatsApp sem navegador (o WPPConnect continua disponível como alternativa), as chamadas de grupo e as ligações de chamada, e as melhorias de IA: resumos, ajuda de escrita, tradução de mensagens (online ou offline), e melhores transcrições e descrições. Traz também comunidades, canais, uma lista de contactos, uma janela de definições reorganizada e três novos idiomas.
