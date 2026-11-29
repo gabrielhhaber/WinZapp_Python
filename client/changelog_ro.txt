@@ -4,6 +4,7 @@ Această versiune aduce corectări față de 3.0.0.0.
 
 NOUTĂȚI
 
+- În informațiile conversației, deschide fila Media, caută după expeditor, numele fișierului sau site și apasă Enter. Apasă Enter pe un rezultat pentru a ajunge la mesajul original. Ctrl+Shift+F9 mută marcajul 0 la mesajul curent. Ctrl+0 revine la el din altă conversație. Meniul contextual al listei de conversații poate anunța schimbările vizibile ale stării unui contact până la dezactivare sau deconectare.
 - Descrieri cu IA: la deschiderea Ctrl+Shift+I pe o fotografie, un sticker sau un videoclip care are deja o descriere salvată împreună cu mesajul, WinZapp afișează imediat acel text, fără o nouă cerere și fără să consume cota ta. "Rulează din nou (cerere nouă)" și întrebările suplimentare rămân disponibile.
 
 - Rezumatul mesajelor cu IA: textul trimis pentru rezumat include acum descrierea IA deja salvată a fotografiilor, stickerelor și videoclipurilor, opțiunile sondajelor (și voturile, când sunt cunoscute) și un fragment din mesajul citat de fiecare răspuns. Când ceva îți cere un răspuns, o solicitare, o dată sau un link, rezumatul se încheie cu o listă scurtă a acestor elemente.

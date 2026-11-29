@@ -1866,7 +1866,8 @@ class WebSocketClient:
                                 "lastKnownPresence": p_state,
                             }
             else:
-                state = map_state(info.get("state"))
+                # A partial private update is not an explicit transition to offline.
+                state = map_state(info["state"]) if info.get("state") else ""
                 presences[chat_jid] = {
                     "lastKnownPresence": state,
                     "isOnline": info.get("isOnline"),

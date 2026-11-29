@@ -218,6 +218,10 @@ class MessageMenuMixin:
                 menu.AppendSeparator()
 
         # Message info (Alt+Shift+D)
+        mark = menu.Append(wx.ID_ANY, popup_item_label(
+            self, i18n.t("move_return_mark"), "messages.ID_MOVE_RETURN_MARK"))
+        self.Bind(wx.EVT_MENU, go(lambda e: self._on_bookmark_set_or_jump(
+            0, replace_at=self._find_index_by_msg_id(msg_id))), mark)
         data_item = menu.Append(wx.ID_ANY, f"{i18n.t('message_data')}\tAlt+Shift+D")
         self.Bind(
             wx.EVT_MENU,
