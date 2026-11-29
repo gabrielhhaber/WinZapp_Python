@@ -20,6 +20,7 @@ from core.message_translation import (
     translation_model_ready, uses_key,
 )
 from core.utils import link_preview_text
+from core.voice_translation import is_translatable_voice
 from ui.dialogs.translation_settings import ORDER, provider_label
 from ui.shortcut_bindings import popup_item_label
 
@@ -148,6 +149,8 @@ class TranslationActionsMixin:
         t = mw.i18n.t
         text = message_text(message)
         if not text:
+            if is_translatable_voice(message):
+                self._on_translate_voice_message(message)
             return
         config = self._translation_settings()
         if not config.provider:
@@ -277,9 +280,14 @@ class TranslationActionsMixin:
         if msg.get("messageType") == "extendedTextMessage":
             ext = (msg.get("message") or {}).get("extendedTextMessage") or {}
             framed = lambda text: link_preview_text(ext, text, self.main_window)  # noqa: E731
+        voice_text = None
+        if not message_text(msg) and is_translatable_voice(msg):
+            voice_fn = getattr(self, "_voice_translation_text", None)
+            voice_text = voice_fn(msg) if callable(voice_fn) else None
         return translated_body(
             body, results, msg, self.main_window.i18n.t, getattr(self, "_translation_display", None),
-            shown=lambda text: self._translation_for_reading(msg, text), framed=framed)
+            shown=lambda text: self._translation_for_reading(msg, text), framed=framed,
+            text=voice_text)
 
     def _present_translation(self, jid, key, config, original, answer, *, message, manual=False):
         self._set_translation_view(config)

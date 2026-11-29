@@ -242,3 +242,11 @@ class AutoAIMediaMixin:
                 except Exception as exc:
                     logging.warning("[ai-media] repainting an automatic text failed: %s",
                                     type(exc).__name__)
+            if not described:
+                maybe_translate = getattr(panel, "_maybe_auto_translate_voice", None)
+                if callable(maybe_translate):
+                    try:
+                        maybe_translate(remote_jid, current, result)
+                    except Exception as exc:
+                        logging.warning("[ai-media] automatic voice translation failed: %s",
+                                        type(exc).__name__)

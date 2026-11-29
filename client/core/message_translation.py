@@ -315,16 +315,19 @@ def message_identity(message):
     return None
 
 
-def cached_translation(results, message):
+def cached_translation(results, message, *, text=None):
+    source = message_text(message) if text is None else (text or "")
+    if not source:
+        return ""
     result = results.get(message_identity(message))
-    return result[2] if result and result[1] == message_text(message) and result[2] != result[1] else ""
+    return result[2] if result and result[1] == source and result[2] != result[1] else ""
 
 
-def translated_body(original, results, message, t, display=None, *, shown=None, framed=None):
+def translated_body(original, results, message, t, display=None, *, shown=None, framed=None, text=None):
     """The row text with the cached translation. ``shown`` turns the answer
     into what the row reads (mentions as names); ``framed`` wraps it the way
     the original body is wrapped (the link preview) when it replaces it."""
-    translated = cached_translation(results, message)
+    translated = cached_translation(results, message, text=text)
     if not translated:
         return original
     if shown is not None:

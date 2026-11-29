@@ -187,6 +187,7 @@ from ui.conversation_panel.panel_visibility import ConversationPanelVisibilityMi
 from ui.conversation_panel.ai_actions import AIActionsMixin
 from ui.conversation_panel.ai_full_video import AIFullVideoMixin
 from ui.conversation_panel.translation_actions import TranslationActionsMixin
+from ui.conversation_panel.voice_translation import VoiceTranslationMixin
 from ui.conversation_panel.translation_backlog import TranslationBacklogMixin
 from ui.conversation_panel.translation_to_end import TranslationToEndMixin
 from ui.conversation_panel.summary_actions import SummaryActionsMixin
@@ -253,6 +254,7 @@ class ConversationsPanel(
     AIActionsMixin,
     AIFullVideoMixin,
     TranslationActionsMixin,
+    VoiceTranslationMixin,
     TranslationBacklogMixin,
     TranslationToEndMixin,
     SummaryActionsMixin,

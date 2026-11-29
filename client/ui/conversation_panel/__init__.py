@@ -58,6 +58,7 @@ Where to look (and where new code goes):
     summary_voice_choice     asks how: local, online (own provider and consent) or not at all
     summary_voice_online     the online transcription worker of that step
     translation_actions      translating a message and the chats that translate on arrival
+    voice_translation        translating foreign voice messages (text + live audio dubbing)
     translation_backlog      translating what a chat already holds (on turning it on, selected messages)
     translation_to_end       translating from a message to the end of the chat; cancelling a run
     ai_writing               writing help on the draft

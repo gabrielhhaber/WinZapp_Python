@@ -23698,6 +23698,11 @@ msgstr ""
 "found)."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "voice_translate_transcribing"
+msgid "Transcribing voice message before translating..."
+msgstr "Transcribing voice message before translating..."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/whatsapp_privacy_panel.py
 msgctxt "wa_chats_section_label"
 msgid "Chats"

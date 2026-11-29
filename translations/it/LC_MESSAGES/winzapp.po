@@ -24136,6 +24136,11 @@ msgstr ""
 "(libreria audio non trovata)."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "voice_translate_transcribing"
+msgid "Transcribing voice message before translating..."
+msgstr "Trascrizione del messaggio vocale prima della traduzione..."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/whatsapp_privacy_panel.py
 msgctxt "wa_chats_section_label"
 msgid "Chats"
