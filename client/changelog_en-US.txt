@@ -4,6 +4,7 @@ This release brings fixes on top of 3.0.0.0.
 
 WHAT'S NEW
 
+- Voice messages: press Shift+Enter on a received voice message or audio file, or choose "Translate message" in its context menu, to translate it. WinZapp uses the transcription already saved with the message; without one it transcribes it with your online AI providers (with the usual consent window) or with Whisper on this computer, then translates the text with the translation provider you set up. With automatic translation on, incoming voice messages that are transcribed automatically are translated too, within the automatic translation age limit.
 - In Settings > Audio > Audio playback, you can choose whether starting a microphone recording pauses the voice message you are listening to. It is on by default. Resume the message manually from where you left off.
 - In Chat info > Media, search by sender, file name or website and press Enter. Press Enter on a result to go to the original message. Ctrl+Shift+F9 moves bookmark 0 to the current message. Ctrl+0 returns to it from another chat. In the chat list, the context menu can announce one contact’s visible online and offline changes until you turn it off or disconnect.
 - AI descriptions: opening Ctrl+Shift+I on a photo, sticker or video that already has a description saved with its message now shows that saved text at once, without a new request and without using your quota. "Run again (new request)" and follow-up questions are still there.
