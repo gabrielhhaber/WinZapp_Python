@@ -2347,12 +2347,6 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
 
         if wanted(unit, "general"):
             self._load_switch_behavior()
-            ui_now = self.main_window.settings.get("user_interface", {})
-            self._away_enabled_cb.SetValue(
-                self.main_window.settings.get("user_interface", {}).get("away_enabled", True)
-            )
-            self._away_minutes_spin.SetValue(away_minutes(ui_now))
-            self._away_minutes_spin.Enable(away_enabled(ui_now))
 
         if wanted(unit, "connection"):
             conn = install_wide.get("connection", {})
@@ -2656,6 +2650,14 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         convert_emoticons = self.main_window.settings.get("general", {}).get("convert_emoticons", True)
         if wanted(unit, "general"):
             self._convert_emoticons_check.SetValue(emoticon_setting_enabled(convert_emoticons))
+
+        if wanted(unit, "general"):
+            ui_now = self.main_window.settings.get("user_interface", {})
+            self._away_enabled_cb.SetValue(
+                self.main_window.settings.get("user_interface", {}).get("away_enabled", True)
+            )
+            self._away_minutes_spin.SetValue(away_minutes(ui_now))
+            self._away_minutes_spin.Enable(away_enabled(ui_now))
 
         # "off" unless the user chose otherwise — including for installs
         # whose settings.json predates the option and has no key at all.
