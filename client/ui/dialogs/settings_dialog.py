@@ -68,10 +68,10 @@ from ui.dialogs.settings_pages import ScrollingPage, SettingsPages, SubPageDialo
 # Win32 modifier constants for RegisterHotKey
 _MOD_ALT     = 0x0001
 _MOD_CONTROL = 0x0002
-# The order of the "update ready" choice's items (update_replace.py).
-_UPDATE_READY_ACTIONS = (ACTION_ASK, ACTION_NOTIFY)
 _MOD_SHIFT   = 0x0004
 _MOD_WIN     = 0x0008
+# The order of the "update ready" choice's items (update_replace.py).
+_UPDATE_READY_ACTIONS = (ACTION_ASK, ACTION_NOTIFY)
 
 
 class _HotkeyCaptureAccessible(wx.Accessible):
