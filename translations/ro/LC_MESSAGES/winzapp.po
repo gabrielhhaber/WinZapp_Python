@@ -23978,6 +23978,11 @@ msgstr ""
 "(biblioteca audio nu a fost găsită)."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "voice_translate_transcribing"
+msgid "Transcribing voice message before translating..."
+msgstr "Se transcrie mesajul vocal înainte de traducere..."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/whatsapp_privacy_panel.py
 msgctxt "wa_chats_section_label"
 msgid "Chats"

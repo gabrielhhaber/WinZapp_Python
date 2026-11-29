@@ -350,3 +350,10 @@ class AutoTranscriptionMixin:
                 except Exception as exc:
                     logging.warning("[transcription] repainting an automatic transcription "
                                     "failed: %s", type(exc).__name__)
+        maybe_voice = getattr(panel, "_maybe_auto_translate_voice", None)
+        if callable(maybe_voice):
+            try:
+                maybe_voice(remote_jid, current, result)
+            except Exception as exc:
+                logging.warning("[transcription] queueing automatic voice translation failed: %s",
+                                type(exc).__name__)

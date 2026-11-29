@@ -17,6 +17,7 @@ from ui.conversation_panel.channel_conversation import refuse_in_channel
 from core.quote_recovery import RECOVERED_FROM_QUOTE
 from core.message_resend import resend_request
 from core.message_translation import message_text
+from core.voice_translation import is_translatable_voice
 from core.reply_failure import is_missing_quote_failure
 from ui.conversation_panel.media_paths import (
     _SAVEABLE_MESSAGE_TYPES,
@@ -438,9 +439,9 @@ class MessageMenuMixin:
             )
             self.Bind(wx.EVT_MENU, self._on_action_save_as, save_audio_item)
 
-        # Text translation (ui/conversation_panel/translation_actions.py): the
-        # item carries the chord the user bound it to (Shift+Enter by default).
-        if message_text(msg):
+        # Text or voice translation (translation_actions.py / voice_translation.py):
+        # the item carries the chord the user bound it to (Shift+Enter by default).
+        if message_text(msg) or is_translatable_voice(msg):
             translation_item = menu.Append(wx.ID_ANY, self._translation_menu_label())
             self.Bind(wx.EVT_MENU, lambda event: self._on_translate_message(msg), translation_item)
         # From this message to the end, or cancel the run (translation_to_end.py).
