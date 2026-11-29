@@ -294,6 +294,7 @@ def test_manual_translate_falls_back_to_local_whisper_for_audio_document_or_offl
 def test_maybe_auto_translate_voice_handles_local_and_online_transcriptions(monkeypatch):
     cfg = TranslationSettings(provider="google_web", language="pt-BR", automatic=True)
     panel = _FakePanel(translation_cfg=cfg)
+    panel._translation_candidate = lambda _m, _c: True
 
     monkeypatch.setattr(ui_voice_translation, "translate", lambda _cfg, _key, text, _tok: f"PT({text})")
     monkeypatch.setattr(ui_voice_translation, "submit", lambda work, done: done(work(), None))
@@ -324,3 +325,14 @@ def test_voice_translation_modules_are_provider_agnostic_and_privacy_safe():
                     and isinstance(node.func.value, ast.Name) and node.func.value.id == "logging"):
                 names = {n.id for n in ast.walk(node) if isinstance(n, ast.Name)}
                 assert not names & {"text", "answer", "result", "msg_id", "jid", "api_key"}, (rel, node.lineno)
+
+
+def test_auto_translate_voice_skips_messages_that_are_not_candidates(monkeypatch):
+    cfg = TranslationSettings(provider="google_web", language="pt-BR", automatic=True)
+    panel = _FakePanel(translation_cfg=cfg)
+    panel._translation_candidate = lambda _m, _c: False
+    sent = []
+    monkeypatch.setattr(ui_voice_translation, "submit", lambda *a, **k: sent.append(1))
+    panel._maybe_auto_translate_voice("551199999@s.whatsapp.net", _voice_msg(msg_id="old"),
+                                      SimpleNamespace(text="Good evening", language="en"))
+    assert sent == [] and panel.presented == []

@@ -10,8 +10,9 @@ AI and translation architecture (`ai_actions.py`, `bulk_transcription.py`, and
   available, or local Whisper otherwise; then translates via the configured
   translation engine and presents through the same read-only dialog
   (`DISPLAY_SEPARATE`) or row/speech path (`DISPLAY_APPEND` / `DISPLAY_REPLACE`).
-* Automatic translation translates incoming foreign voice notes right after
-  automatic local Whisper or online AI transcription completes.
+* Automatic translation translates recent incoming foreign voice notes (the
+  same age filter as text) right after automatic local Whisper or online AI
+  transcription completes.
 
 Methods run with ``self`` bound to the ConversationsPanel instance.
 """
@@ -319,6 +320,7 @@ class VoiceTranslationMixin:
         config = self._translation_settings()
         if (not translation_model_ready(config)
                 or not config.automatic
+                or not self._translation_candidate(message, config)
                 or not self._automatic_translation_enabled(jid, config)
                 or not is_foreign_language(getattr(result, "language", ""), config.language)):
             return
