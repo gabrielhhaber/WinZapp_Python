@@ -55,6 +55,8 @@ NOWOŚCI
 
 - Połączenia, neuronowa redukcja szumów: nowe pole w ustawieniach połączenia, „Włącz neuronową redukcję szumów mikrofonu podczas połączenia”, czyści mikrofon tym samym modelem neuronowym co wiadomości głosowe, po kasowaniu echa. Jest niezależne od dotychczasowego pola redukcji szumów, które nie wymaga pobierania; gdy włączone są oba, pracuje neuronowa. Wymaga pobranego modelu redukcji szumów (Ustawienia, Dźwięk, „Ustawienia redukcji szumów...”), działa tylko na procesorze i dodaje około 60 ms opóźnienia do Twojego głosu. Jeśli modelu brakuje albo komputer nie nadąża, połączenie używa zwykłej redukcji szumów.
 
+- Tryb nieobecności: jego dwie opcje, „Uznaj mnie za nieobecnego po okresie nieużywania WinZapp” i liczba minut bez używania WinZapp, są teraz bezpośrednio w Ustawienia > Ogólne, a nie w oknie Powiadomienia.
+
 POPRAWKI
 
 - Uruchamianie WinZapp: na wolnym dysku WinZapp mógł zatrzymać się przy starcie z komunikatem „Database call timed out after 20s” podczas zapisywania listy kontaktów, a przy kolejnej próbie otwierał się normalnie. Zapis dużej liczby kontaktów czeka teraz tak długo jak inne zapisy zbiorcze, a kontakt, którego nie da się zapisać przy starcie, nie uniemożliwia już otwarcia WinZapp.

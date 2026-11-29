@@ -55,6 +55,8 @@ YENİLİKLER
 
 - Aramalar, sinirsel gürültü azaltma: arama ayarlarındaki yeni "Aramada mikrofon için sinirsel gürültü azaltmayı etkinleştir" kutusu, yankı giderici çalıştıktan sonra mikrofonunuzu sesli mesajlardaki sinirsel modelle temizler. Önceden var olan ve indirme gerektirmeyen gürültü azaltma kutusundan bağımsızdır; ikisi de açıksa işi sinirsel olan yapar. Gürültü azaltma modelinin indirilmiş olması gerekir (Ayarlar, Ses, "Gürültü azaltıcı ayarları..."), yalnızca işlemcide çalışır ve sesinize yaklaşık 60 ms gecikme ekler. Model yoksa veya bilgisayar yetişemezse arama normal gürültü azaltmayı kullanır.
 
+- Uzakta kipi: iki seçeneği, "WinZapp kullanılmadan belirli bir süre geçtikten sonra beni uzakta say" ve WinZapp kullanılmayan dakika, artık Bildirimler penceresinde değil, doğrudan Ayarlar > Genel içinde.
+
 DÜZELTMELER
 
 - WinZapp'ı açma: yavaş bir diskte WinZapp, kişi listesini kaydederken başlangıçta "Database call timed out after 20s" hatasıyla durabiliyor, bir sonraki denemede normal açılıyordu. Çok sayıda kişiyi kaydetmek artık diğer toplu kayıtlar kadar bekliyor ve başlangıçta kaydedilemeyen bir kişi WinZapp'ın açılmasını artık engellemiyor.
