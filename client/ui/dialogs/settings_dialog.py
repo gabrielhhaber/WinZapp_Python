@@ -648,6 +648,24 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
 
         gen_sizer.Add(switch_behavior_sizer, 0, wx.EXPAND | wx.ALL, 8)
 
+        # Away mode (core/away_mode.py): offline and nothing marked read after
+        # this many minutes without a key or a click in WinZapp.
+        self._away_enabled_cb = wx.CheckBox(
+            self._general_page, label=i18n.t("ui_away_enabled")
+        )
+        gen_sizer.Add(self._away_enabled_cb, 0, wx.ALL, 8)
+        self._away_minutes_label = wx.StaticText(
+            self._general_page, label=i18n.t("ui_away_minutes_label")
+        )
+        gen_sizer.Add(self._away_minutes_label, 0, wx.LEFT | wx.RIGHT | wx.TOP, 8)
+        self._away_minutes_spin = wx.SpinCtrl(
+            self._general_page, min=AWAY_MIN_MINUTES, max=AWAY_MAX_MINUTES,
+            initial=AWAY_DEFAULT_MINUTES,
+        )
+        gen_sizer.Add(self._away_minutes_spin, 0, wx.ALL, 8)
+        self._away_minutes_spin.Bind(wx.EVT_SPINCTRL, self._mark_dirty)
+        self._away_enabled_cb.Bind(wx.EVT_CHECKBOX, self._on_away_enabled_toggle)
+
         self._general_page.SetSizer(gen_sizer)
 
     def _build_notifications_controls(self):
@@ -736,24 +754,6 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         )
         notif_sizer.Add(self._notification_burst_spin, 0, wx.ALL, 8)
         self._notification_burst_spin.Bind(wx.EVT_SPINCTRL, self._mark_dirty)
-
-        # Away mode (core/away_mode.py): offline and nothing marked read after
-        # this many minutes without a key or a click in WinZapp.
-        self._away_enabled_cb = wx.CheckBox(
-            self._notifications_page, label=i18n.t("ui_away_enabled")
-        )
-        notif_sizer.Add(self._away_enabled_cb, 0, wx.ALL, 8)
-        self._away_minutes_label = wx.StaticText(
-            self._notifications_page, label=i18n.t("ui_away_minutes_label")
-        )
-        notif_sizer.Add(self._away_minutes_label, 0, wx.LEFT | wx.RIGHT | wx.TOP, 8)
-        self._away_minutes_spin = wx.SpinCtrl(
-            self._notifications_page, min=AWAY_MIN_MINUTES, max=AWAY_MAX_MINUTES,
-            initial=AWAY_DEFAULT_MINUTES,
-        )
-        notif_sizer.Add(self._away_minutes_spin, 0, wx.ALL, 8)
-        self._away_minutes_spin.Bind(wx.EVT_SPINCTRL, self._mark_dirty)
-        self._away_enabled_cb.Bind(wx.EVT_CHECKBOX, self._on_away_enabled_toggle)
 
         self._tray_icon_check = wx.CheckBox(
             self._notifications_page, label=i18n.t("tray_show_icon")
@@ -2639,12 +2639,6 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._discount_archived_check.SetValue(discount_archived)
             self._discount_muted_check.SetValue(discount_muted)
             self._notification_burst_spin.SetValue(burst_limit(self.main_window.settings))
-            ui_now = self.main_window.settings.get("user_interface", {})
-            self._away_enabled_cb.SetValue(
-                self.main_window.settings.get("user_interface", {}).get("away_enabled", True)
-            )
-            self._away_minutes_spin.SetValue(away_minutes(ui_now))
-            self._away_minutes_spin.Enable(away_enabled(ui_now))
 
         announce_sync = self.main_window.settings.get("general", {}).get("announce_sync_events", True)
         if wanted(unit, "speech"):
@@ -2656,6 +2650,14 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         convert_emoticons = self.main_window.settings.get("general", {}).get("convert_emoticons", True)
         if wanted(unit, "general"):
             self._convert_emoticons_check.SetValue(emoticon_setting_enabled(convert_emoticons))
+
+        if wanted(unit, "general"):
+            ui_now = self.main_window.settings.get("user_interface", {})
+            self._away_enabled_cb.SetValue(
+                self.main_window.settings.get("user_interface", {}).get("away_enabled", True)
+            )
+            self._away_minutes_spin.SetValue(away_minutes(ui_now))
+            self._away_minutes_spin.Enable(away_enabled(ui_now))
 
         # "off" unless the user chose otherwise — including for installs
         # whose settings.json predates the option and has no key at all.
@@ -4688,12 +4690,6 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self.main_window.settings.setdefault("general", {})["notification_burst_limit"] = (
                 self._notification_burst_spin.GetValue()
             )
-            ui_settings_away = self.main_window.settings.setdefault("user_interface", {})
-            ui_settings_away["away_enabled"] = self._away_enabled_cb.GetValue()
-            ui_settings_away[AWAY_MINUTES_KEY] = self._away_minutes_spin.GetValue()
-            refresh_away = getattr(self.main_window, "_refresh_away_state", None)
-            if refresh_away is not None:
-                refresh_away()
             # The title and the tray icon follow the two options right away.
             refresh_title = getattr(self.main_window, "_update_title", None)
             if refresh_title is not None:
@@ -4752,6 +4748,12 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
                     _sel if 0 <= _sel < len(SEARCH_NORMALIZATION_MODES) else 0
                 ]
             )
+            ui_settings_away = self.main_window.settings.setdefault("user_interface", {})
+            ui_settings_away["away_enabled"] = self._away_enabled_cb.GetValue()
+            ui_settings_away[AWAY_MINUTES_KEY] = self._away_minutes_spin.GetValue()
+            refresh_away = getattr(self.main_window, "_refresh_away_state", None)
+            if refresh_away is not None:
+                refresh_away()
 
         # Autostart
         from autostart import is_autostart_enabled
@@ -5133,11 +5135,11 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._discount_archived_check.SetLabel(i18n.t("discount_archived_from_unread_badge_label"))
             self._discount_muted_check.SetLabel(i18n.t("discount_muted_from_unread_badge_label"))
             self._notification_burst_label.SetLabel(i18n.t("notification_burst_limit_label"))
-            self._away_enabled_cb.SetLabel(i18n.t("ui_away_enabled"))
-            self._away_minutes_label.SetLabel(i18n.t("ui_away_minutes_label"))
         if ready(self, "speech"):
             self._announce_sync_check.SetLabel(i18n.t("announce_sync_events_label"))
         if ready(self, "general"):
+            self._away_enabled_cb.SetLabel(i18n.t("ui_away_enabled"))
+            self._away_minutes_label.SetLabel(i18n.t("ui_away_minutes_label"))
             self._spell_check_radio.SetLabel(i18n.t("spell_check_label"))
             for _i, _key in enumerate((
                 "spell_check_mode_windows",

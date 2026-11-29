@@ -22111,7 +22111,7 @@ msgstr "Automaticky &přehrávat hlasové zprávy za sebou"
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_away_enabled"
 msgid ""
-"Consider me a&way after a period without using WinZapp: show me offline and "
+"Consider &me away after a period without using WinZapp: show me offline and "
 "stop marking messages as read"
 msgstr ""
 "Považovat &mě za nepřítomného po určité době bez používání WinZapp: "
@@ -22120,8 +22120,8 @@ msgstr ""
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_away_minutes_label"
-msgid "&Minutes without using WinZapp before I am away:"
-msgstr "Minuty bez používání &WinZapp, po nichž jsem nepřítomný:"
+msgid "Minutes without using WinZapp &before I am away:"
+msgstr "Minuty &bez používání WinZapp, po nichž jsem nepřítomný:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py

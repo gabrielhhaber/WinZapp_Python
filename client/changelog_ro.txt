@@ -55,6 +55,8 @@ NOUTĂȚI
 
 - Apeluri, reducerea neuronală a zgomotului: o casetă nouă în setările apelului, "Activează reducerea neuronală a zgomotului microfonului în apel", curăță microfonul cu același model neuronal ca mesajele vocale, după anularea ecoului. Este separată de caseta de reducere a zgomotului care exista deja și nu necesită descărcare; cu ambele active, lucrează cea neuronală. Necesită modelul de reducere a zgomotului descărcat (Setări, Audio, "Setările reducerii zgomotului..."), rulează doar pe procesor și adaugă aproximativ 60 ms de întârziere vocii dumneavoastră. Dacă modelul lipsește sau computerul nu face față, apelul folosește reducerea obișnuită a zgomotului.
 
+- Modul absent: cele două opțiuni ale sale, „Consideră-mă absent după o perioadă fără să folosesc WinZapp” și minutele fără să folosesc WinZapp, sunt acum direct în Setări > Generale, nu în fereastra Notificări.
+
 CORECTĂRI
 
 - Deschiderea WinZapp: pe un disc lent, WinZapp se putea opri la pornire cu „Database call timed out after 20s” în timp ce salva lista de contacte, și se deschidea normal la următoarea încercare. Salvarea unui număr mare de contacte așteaptă acum la fel de mult ca celelalte salvări în bloc, iar un contact care nu poate fi salvat la pornire nu mai împiedică deschiderea WinZapp.

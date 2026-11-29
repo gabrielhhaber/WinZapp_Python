@@ -55,6 +55,8 @@ WHAT'S NEW
 
 - Calls, neural noise reduction: a new box in the call settings, "Enable neural microphone noise reduction during the call", cleans your microphone with the same neural model as voice messages, after the echo canceller. It is separate from the existing noise reduction box, which needs no download; with both on, the neural one does the work. It needs the noise reduction model downloaded (Settings, Audio, "Noise reducer settings..."), runs on the processor only and adds about 60 ms of delay to your voice. If the model is missing, or the computer cannot keep up, the call uses the standard noise reduction instead.
 
+- Away mode: its two options, "Consider me away after a period without using WinZapp" and the minutes without using WinZapp, are now directly in Settings > General, no longer inside the Notifications window.
+
 FIXES
 
 - Opening WinZapp: on a slow disk, WinZapp could stop at startup with "Database call timed out after 20s" while it saved the address book, and open normally on the next try. Saving a large number of contacts now waits as long as the other bulk saves, and a contact that cannot be saved at startup no longer stops WinZapp from opening.

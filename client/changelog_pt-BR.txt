@@ -55,6 +55,8 @@ NOVIDADES
 
 - Chamadas, redução de ruído neural: uma nova caixa nas configurações da chamada, "Ativar redução de ruído neural do microfone na chamada", limpa o seu microfone com o mesmo modelo neural das mensagens de voz, depois do cancelamento de eco. Ela é separada da caixa de redução de ruído que já existia, e que não precisa de download; com as duas ativas, a neural faz o trabalho. Precisa do modelo de redução de ruído baixado (Configurações, Áudio, "Configurações avançadas do redutor de ruído..."), roda só no processador e acrescenta cerca de 60 ms de atraso à sua voz. Se o modelo não estiver instalado, ou se o computador não der conta, a chamada usa a redução de ruído comum.
 
+- Modo ausente: as duas opções, "Considerar-me ausente depois de um tempo sem usar o WinZapp" e os minutos sem usar o WinZapp, agora ficam direto em Configurações > Geral, e não mais dentro da janela Notificações.
+
 CORREÇÕES
 
 - Abertura do WinZapp: em um disco lento, o WinZapp podia parar ao iniciar com "Database call timed out after 20s" enquanto salvava a lista de contatos, e abrir normalmente na tentativa seguinte. Salvar muitos contatos agora espera tanto quanto os outros salvamentos em lote, e um contato que não puder ser salvo na inicialização não impede mais o WinZapp de abrir.

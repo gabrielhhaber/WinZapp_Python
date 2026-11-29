@@ -22192,17 +22192,17 @@ msgstr "Sesli &mesajları otomatik olarak sırayla çal"
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_away_enabled"
 msgid ""
-"Consider me a&way after a period without using WinZapp: show me offline and "
+"Consider &me away after a period without using WinZapp: show me offline and "
 "stop marking messages as read"
 msgstr ""
-"&WinZapp kullanılmadan belirli bir süre geçtikten sonra beni uzakta say: "
-"çevrimdışı görün ve mesajları okundu olarak işaretlemeyi bırak"
+"WinZapp kullanılmadan belirli bir süre geçtikten sonra beni uzakta say: "
+"&çevrimdışı görün ve mesajları okundu olarak işaretlemeyi bırak"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_away_minutes_label"
-msgid "&Minutes without using WinZapp before I am away:"
-msgstr "U&zakta sayılmadan önce WinZapp kullanılmayan dakika:"
+msgid "Minutes without using WinZapp &before I am away:"
+msgstr "Uzakta sayılmadan &önce WinZapp kullanılmayan dakika:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
