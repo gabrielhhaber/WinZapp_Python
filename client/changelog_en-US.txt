@@ -53,6 +53,8 @@ WHAT'S NEW
 
 - Live captions in calls: during a call, "Live captions" (Ctrl+Shift+X, or its button in the call window) opens a window, without taking the focus from the call controls, that lists what the other person says as whole phrases, transcribed on this computer by the local Whisper model; pressing the command again moves to the window. "Copy" and "Save..." act only when you press them, nothing is saved by itself, and "Speak the captions aloud" is off by default. Live captions are refused while a message transcription or a dictation is using the model, and they turn themselves off if the call audio starts to suffer.
 
+- Calls, neural noise reduction: a new box in the call settings, "Enable neural microphone noise reduction during the call", cleans your microphone with the same neural model as voice messages, after the echo canceller. It is separate from the existing noise reduction box, which needs no download; with both on, the neural one does the work. It needs the noise reduction model downloaded (Settings, Audio, "Noise reducer settings..."), runs on the processor only and adds about 60 ms of delay to your voice. If the model is missing, or the computer cannot keep up, the call uses the standard noise reduction instead.
+
 FIXES
 
 - Opening WinZapp: on a slow disk, WinZapp could stop at startup with "Database call timed out after 20s" while it saved the address book, and open normally on the next try. Saving a large number of contacts now waits as long as the other bulk saves, and a contact that cannot be saved at startup no longer stops WinZapp from opening.

@@ -53,6 +53,8 @@ NOVIDADES
 
 - Legendas ao vivo nas ligações: durante uma ligação, "Legendas ao vivo" (Ctrl+Shift+X, ou o botão na janela da ligação) abre uma janela, sem tirar o foco dos controles da ligação, que lista o que a outra pessoa diz em frases completas, transcritas neste computador pelo modelo Whisper local; pressionar o comando de novo leva até a janela. "Copiar" e "Salvar..." agem só quando você os aciona, nada é salvo sozinho, e "Falar as legendas em voz alta" vem desligada. As legendas ao vivo são recusadas enquanto uma transcrição de mensagem ou um ditado usa o modelo, e se desligam sozinhas se o áudio da ligação começar a sofrer.
 
+- Chamadas, redução de ruído neural: uma nova caixa nas configurações da chamada, "Ativar redução de ruído neural do microfone na chamada", limpa o seu microfone com o mesmo modelo neural das mensagens de voz, depois do cancelamento de eco. Ela é separada da caixa de redução de ruído que já existia, e que não precisa de download; com as duas ativas, a neural faz o trabalho. Precisa do modelo de redução de ruído baixado (Configurações, Áudio, "Configurações avançadas do redutor de ruído..."), roda só no processador e acrescenta cerca de 60 ms de atraso à sua voz. Se o modelo não estiver instalado, ou se o computador não der conta, a chamada usa a redução de ruído comum.
+
 CORREÇÕES
 
 - Abertura do WinZapp: em um disco lento, o WinZapp podia parar ao iniciar com "Database call timed out after 20s" enquanto salvava a lista de contatos, e abrir normalmente na tentativa seguinte. Salvar muitos contatos agora espera tanto quanto os outros salvamentos em lote, e um contato que não puder ser salvo na inicialização não impede mais o WinZapp de abrir.

@@ -53,6 +53,8 @@ NOVIDADES
 
 - Legendas em direto nas chamadas: durante uma chamada, "Legendas em direto" (Ctrl+Shift+X, ou o botão na janela da chamada) abre uma janela, sem tirar o foco dos controlos da chamada, que lista o que a outra pessoa diz em frases completas, transcritas neste computador pelo modelo Whisper local; premir o comando de novo leva até à janela. "Copiar" e "Guardar..." atuam só quando os aciona, nada é guardado sozinho, e "Ler as legendas em voz alta" vem desligada. As legendas em direto são recusadas enquanto uma transcrição de mensagem ou um ditado usa o modelo, e desligam-se sozinhas se o áudio da chamada começar a sofrer.
 
+- Chamadas, redução de ruído neuronal: uma nova caixa nas definições da chamada, "Ativar redução de ruído neuronal do microfone na chamada", limpa o seu microfone com o mesmo modelo neuronal das mensagens de voz, depois do cancelamento de eco. É independente da caixa de redução de ruído que já existia, que não precisa de transferência; com as duas ativas, a neuronal faz o trabalho. Precisa do modelo de redução de ruído transferido (Definições, Áudio, "Definições do redutor de ruído..."), corre só no processador e acrescenta cerca de 60 ms de atraso à sua voz. Se o modelo não estiver instalado, ou se o computador não aguentar, a chamada usa a redução de ruído comum.
+
 CORREÇÕES
 
 - Abertura do WinZapp: num disco lento, o WinZapp podia parar ao iniciar com "Database call timed out after 20s" enquanto guardava a lista de contactos, e abrir normalmente na tentativa seguinte. Guardar muitos contactos passa a esperar tanto quanto as outras gravações em lote, e um contacto que não possa ser guardado no arranque já não impede o WinZapp de abrir.

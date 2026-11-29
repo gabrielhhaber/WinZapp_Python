@@ -53,6 +53,8 @@ NOVEDADES
 
 - Subtítulos en directo en las llamadas: durante una llamada, "Subtítulos en directo" (Ctrl+Shift+X, o su botón en la ventana de la llamada) abre una ventana, sin quitar el foco a los controles de la llamada, que enumera lo que dice la otra persona en frases completas, transcritas en este equipo por el modelo Whisper local; al pulsar el comando de nuevo se pasa a la ventana. "Copiar" y "Guardar..." actúan solo cuando los pulsas, nada se guarda solo, y "Leer los subtítulos en voz alta" viene desactivada. Los subtítulos en directo se rechazan mientras una transcripción de mensaje o un dictado usa el modelo, y se desactivan solos si el audio de la llamada empieza a resentirse.
 
+- Llamadas, reducción de ruido neuronal: una nueva casilla en los ajustes de la llamada, "Activar reducción de ruido neuronal del micrófono en la llamada", limpia tu micrófono con el mismo modelo neuronal de los mensajes de voz, después de la cancelación de eco. Es independiente de la casilla de reducción de ruido que ya existía, que no necesita descarga; con las dos activadas, trabaja la neuronal. Necesita el modelo de reducción de ruido descargado (Configuración, Audio, "Ajustes del reductor de ruido..."), funciona solo en el procesador y añade unos 60 ms de retraso a tu voz. Si falta el modelo, o el equipo no da abasto, la llamada usa la reducción de ruido normal.
+
 CORRECCIONES
 
 - Apertura de WinZapp: en un disco lento, WinZapp podía detenerse al iniciar con "Database call timed out after 20s" mientras guardaba la lista de contactos, y abrirse con normalidad al intentarlo de nuevo. Guardar muchos contactos ahora espera tanto como los demás guardados en lote, y un contacto que no se pueda guardar al iniciar ya no impide que WinZapp se abra.

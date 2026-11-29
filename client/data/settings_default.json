@@ -161,7 +161,8 @@
         "exclusive_input": false,
         "exclusive_output": false,
         "echo_cancellation": true,
-        "noise_suppression": false
+        "noise_suppression": false,
+        "neural_noise_suppression": false
     },
     "call_video_devices": {
         "camera_name": ""
