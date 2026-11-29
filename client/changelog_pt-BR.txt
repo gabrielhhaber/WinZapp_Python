@@ -58,6 +58,8 @@ CORREÇÕES
 
 - Configurações, IA online, "Tarefas...": trocar de tarefa com as setas na caixa de combinação, ou zerar os contadores em "Uso e falhas da IA...", mostrava um erro em vez de falar o resumo; o WinZapp volta a anunciar. O mesmo erro foi corrigido no aviso de que o guia de uso não está disponível.
 
+- Tradução ao vivo de ligações (experimental): em ligações individuais, a interpretação não recomeça a espera inicial numa pequena pausa entre trechos traduzidos, e a interpretação que o outro lado está ouvindo termina antes de o seu microfone voltar, sem interromper o envio da sua fala ao tradutor.
+
 V3.0.0.0
 
 Os destaques desta versão são o novo motor Neonize, mais rápido e leve, que conecta ao WhatsApp sem navegador (a WPPConnect continua disponível como alternativa), as ligações em grupo e os links de ligação, e as melhorias de IA: resumos, ajuda de escrita, tradução de mensagens (online ou offline), e transcrições e descrições melhores. Traz também comunidades, canais, uma lista de contatos, uma janela de configurações reorganizada e três novos idiomas.

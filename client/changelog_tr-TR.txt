@@ -58,6 +58,8 @@ DÜZELTMELER
 
 - Ayarlar, çevrimiçi yapay zekâ, "Görev başına sağlayıcılar...": açılır kutuda oku tuşlarıyla görev değiştirmek veya yapay zekâ kullanımı ve hataları penceresinde sayaçları sıfırlamak, özeti okumak yerine bir hata gösteriyordu; WinZapp özeti yeniden duyuruyor. Aynı hata, kullanım kılavuzunun açılamadığını bildiren iletide de düzeltildi.
 
+- Canlı arama çevirisi (deneysel): birebir aramalarda, çevrilen bölümler arasındaki kısa bir boşluktan sonra yorumlama artık baştaki beklemeyi yeniden başlatmaz; karşı tarafın duyduğu yorumlama, mikrofonunuz geri geldiğinde önce biter ve konuşmanız çevirmene gönderilmeye devam eder.
+
 V3.0.0.0
 
 Bu sürümün öne çıkanları, WhatsApp'a tarayıcı olmadan bağlanan, daha hızlı ve daha hafif yeni Neonize motoru (WPPConnect alternatif olarak kullanılabilir durumda kalır), grup aramaları ve arama bağlantıları ve yapay zekâ iyileştirmeleridir: özetler, yazma yardımı, mesaj çevirisi (çevrimiçi veya çevrimdışı) ile daha iyi yazıya dökmeler ve betimlemeler. Ayrıca topluluklar, kanallar, bir kişiler listesi, yeniden düzenlenmiş bir ayarlar penceresi ve üç yeni dil getirir.

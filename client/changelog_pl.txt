@@ -58,6 +58,8 @@ POPRAWKI
 
 - Ustawienia, internetowa AI, „Dostawcy według zadań...”: zmiana zadania strzałkami w polu kombi lub zerowanie liczników w oknie użycia i błędów AI pokazywały błąd zamiast odczytać podsumowanie; WinZapp znów je ogłasza. Ten sam błąd naprawiono w komunikacie, że nie udało się otworzyć przewodnika użytkownika.
 
+- Tłumaczenie połączeń na żywo (eksperymentalne): w rozmowach jeden na jeden tłumaczenie nie rozpoczyna już od nowa początkowego buforowania po krótkiej przerwie między przetłumaczonymi fragmentami, a tłumaczenie słyszane przez rozmówcę kończy się, zanim wróci Twój mikrofon, bez wstrzymywania przesyłania Twojej mowy do tłumacza.
+
 V3.0.0.0
 
 Najważniejsze w tej wersji to nowy silnik Neonize, szybszy i lżejszy, który łączy się z WhatsAppem bez przeglądarki (WPPConnect pozostaje dostępny jako alternatywa), połączenia grupowe i linki do połączeń oraz ulepszenia AI: podsumowania, pomoc w pisaniu, tłumaczenie wiadomości (online lub offline) oraz lepsze transkrypcje i opisy. Pojawiają się też społeczności, kanały, lista kontaktów, zreorganizowane okno ustawień oraz trzy nowe języki.
