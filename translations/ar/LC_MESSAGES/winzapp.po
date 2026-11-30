@@ -4303,16 +4303,13 @@ msgid "Calls alt+6"
 msgstr "المكالمات alt+6"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/ui/call_audio_options.py
-msgctxt "calls_neural_noise_model_missing"
+msgctxt "calls_neural_noise_download_prompt"
 msgid ""
-"The neural noise reduction model has not been downloaded yet, so calls use "
-"the standard noise reduction until you download it. To get it, open "
-"Settings, Audio, \"Noise reducer settings...\" and choose \"Download noise "
-"reduction model\"."
+"The neural noise reduction model has not been downloaded yet. Until it is, "
+"calls use the standard noise reduction."
 msgstr ""
-"لم يتم تنزيل نموذج تقليل الضوضاء العصبي بعد، لذلك تستخدم المكالمات تقليل "
-"الضوضاء العادي إلى أن تنزّله. لتنزيله، افتح الإعدادات ثم الصوت ثم \"إعدادات "
-"مخفض الضوضاء...\" واختر \"تنزيل نموذج تقليل الضوضاء\"."
+"لم يتم تنزيل نموذج تقليل الضوضاء العصبي بعد. وإلى أن يتم ذلك، تستخدم "
+"المكالمات تقليل الضوضاء العادي."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/main_window/calls.py
 msgctxt "calls_neural_noise_suppression_label"
@@ -19661,7 +19658,7 @@ msgstr ""
 "تم حذف الرسالة للجميع بينما كانت تُفرَّغ نصيًا، لذا تم التخلص من التفريغ "
 "النصي."
 
-#: translations/en-US/LC_MESSAGES/winzapp.po
+#: translations/en-US/LC_MESSAGES/winzapp.po client/ui/call_audio_options.py
 #: client/ui/dialogs/neteq_component_dialog.py
 #: client/ui/dialogs/noise_model_section.py
 #: client/ui/dialogs/noise_reducer_dialog.py
@@ -24584,6 +24581,17 @@ msgstr "&نعم"
 msgctxt "yesterday_at"
 msgid "Yesterday at {time}"
 msgstr "أمس في {time}"
+
+#~ msgctxt "calls_neural_noise_model_missing"
+#~ msgid ""
+#~ "The neural noise reduction model has not been downloaded yet, so calls use "
+#~ "the standard noise reduction until you download it. To get it, open "
+#~ "Settings, Audio, \"Noise reducer settings...\" and choose \"Download noise "
+#~ "reduction model\"."
+#~ msgstr ""
+#~ "لم يتم تنزيل نموذج تقليل الضوضاء العصبي بعد، لذلك تستخدم المكالمات تقليل "
+#~ "الضوضاء العادي إلى أن تنزّله. لتنزيله، افتح الإعدادات ثم الصوت ثم \"إعدادات "
+#~ "مخفض الضوضاء...\" واختر \"تنزيل نموذج تقليل الضوضاء\"."
 
 #~ msgctxt "pinned_messages_choose"
 #~ msgid "Select a pinned message and press Enter to go to it in the history."
