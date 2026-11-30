@@ -21,6 +21,39 @@ from core.noise_model_text import (
 from core.transcription import model_store
 from ui.dialogs.transcription_progress import TranscriptionProgressDialog
 
+def run_noise_model_download(parent, main_window) -> None:
+    """Download the noise reduction model from somewhere other than its tab.
+
+    The flow of the Audio tab's button, minus what only that window has: no
+    confirmation (the caller has already asked, with confirmation_text) and no
+    controls to refresh. In the background when Settings > General says so
+    (the main window then says the start and the outcome), otherwise behind
+    the progress dialog, with the outcome spoken once it is over.
+    """
+    i18n = main_window.i18n
+
+    def make_job(on_progress, on_finished):
+        return NoiseModelDownloadJob(on_progress=on_progress, on_finished=on_finished)
+
+    from update_background import background_downloads_enabled
+    if background_downloads_enabled(main_window.settings):
+        if not main_window.start_transcription_background_job(
+                make_job, i18n.t("noise_model_progress")):
+            main_window.speak_output.output(i18n.t("noise_reducer_background_busy"))
+        return
+    dialog = TranscriptionProgressDialog(
+        parent, i18n, main_window.speak_output, make_job,
+        i18n.t("noise_model_progress"),
+        title=i18n.t("noise_model_label").replace("&", ""),
+    )
+    try:
+        dialog.run()
+        result, error = dialog.result, dialog.error
+    finally:
+        dialog.Destroy()
+    main_window.speak_output.output(outcome_text(i18n, result, error))
+
+
 class NoiseModelSectionMixin:
     def _build_noise_model_section(self, parent, sizer):
         i18n = self.main_window.i18n

@@ -4398,17 +4398,13 @@ msgid "Calls alt+6"
 msgstr "Apeluri alt+6"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/ui/call_audio_options.py
-msgctxt "calls_neural_noise_model_missing"
+msgctxt "calls_neural_noise_download_prompt"
 msgid ""
-"The neural noise reduction model has not been downloaded yet, so calls use "
-"the standard noise reduction until you download it. To get it, open "
-"Settings, Audio, \"Noise reducer settings...\" and choose \"Download noise "
-"reduction model\"."
+"The neural noise reduction model has not been downloaded yet. Until it is, "
+"calls use the standard noise reduction."
 msgstr ""
-"Modelul neuronal de reducere a zgomotului nu a fost încă descărcat; până îl "
-"descărcați, apelurile folosesc reducerea obișnuită a zgomotului. Pentru a-l "
-"descărca, deschideți Setări, Audio, \"Setările reducerii zgomotului...\" și "
-"alegeți \"Descarcă modelul de reducere a zgomotului\"."
+"Modelul neuronal de reducere a zgomotului nu a fost încă descărcat. Până "
+"atunci, apelurile folosesc reducerea obișnuită a zgomotului."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/main_window/calls.py
 msgctxt "calls_neural_noise_suppression_label"
@@ -19771,7 +19767,7 @@ msgstr ""
 "Mesajul a fost șters pentru toată lumea în timp ce era transcris, așa că s-a"
 " renunțat la transcriere."
 
-#: translations/en-US/LC_MESSAGES/winzapp.po
+#: translations/en-US/LC_MESSAGES/winzapp.po client/ui/call_audio_options.py
 #: client/ui/dialogs/neteq_component_dialog.py
 #: client/ui/dialogs/noise_model_section.py
 #: client/ui/dialogs/noise_reducer_dialog.py
@@ -24900,6 +24896,18 @@ msgstr "&Da"
 msgctxt "yesterday_at"
 msgid "Yesterday at {time}"
 msgstr "Ieri la {time}"
+
+#~ msgctxt "calls_neural_noise_model_missing"
+#~ msgid ""
+#~ "The neural noise reduction model has not been downloaded yet, so calls use "
+#~ "the standard noise reduction until you download it. To get it, open "
+#~ "Settings, Audio, \"Noise reducer settings...\" and choose \"Download noise "
+#~ "reduction model\"."
+#~ msgstr ""
+#~ "Modelul neuronal de reducere a zgomotului nu a fost încă descărcat; până îl "
+#~ "descărcați, apelurile folosesc reducerea obișnuită a zgomotului. Pentru a-l "
+#~ "descărca, deschideți Setări, Audio, \"Setările reducerii zgomotului...\" și "
+#~ "alegeți \"Descarcă modelul de reducere a zgomotului\"."
 
 #~ msgctxt "pinned_messages_choose"
 #~ msgid "Select a pinned message and press Enter to go to it in the history."

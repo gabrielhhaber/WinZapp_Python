@@ -1391,8 +1391,7 @@ class CallAudioSession:
                         logging.info("[call_audio] microphone processing: %s",
                                      processor.diagnostics())
                     if neural is not None and self._mic_frames_sent % 250 == 0:
-                        logging.info("[call_audio] neural noise reduction: %s",
-                                     neural.diagnostics())
+                        self._log_neural_diagnostics(neural)
                     if self._mic_frames_sent == 1 or self._mic_frames_sent % 50 == 0:
                         logging.info(
                             "[call_audio] microphone sent session=%s frames=%s bytes=%s",
@@ -1462,6 +1461,21 @@ class CallAudioSession:
                             "falling back", neural.diagnostics())
             self._fall_back_from_neural()
         return cleaned
+
+    @staticmethod
+    def _log_neural_diagnostics(neural: CallNeuralDenoiser) -> None:
+        """The neural stage's state, and its levels at DEBUG only.
+
+        The levels (how much quieter the pauses come out than they went in) are
+        what tells whether the model is helping; they cost a measurement per
+        chunk, so they exist only while Settings > Advanced > Log level is
+        DEBUG and an ordinary user's log never carries them.
+        """
+        logging.info("[call_audio] neural noise reduction: %s", neural.diagnostics())
+        if logging.getLogger().isEnabledFor(logging.DEBUG):
+            levels = neural.levels()
+            if levels:
+                logging.debug("[call_audio] neural noise levels: %s", levels)
 
     def _fall_back_from_neural(self) -> None:
         """Drop the neural stage; WebRTC's suppressor replaces it.
