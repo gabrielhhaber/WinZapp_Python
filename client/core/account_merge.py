@@ -20,8 +20,13 @@ in-memory state has to be reconciled: ``merge_account_data()`` is called from
 * **Both copies must share the account key** (``secret.key``): the payload
   columns are encrypted, and rows are copied as they are. A different key
   means the folder is another account, and nothing is merged.
-* **This copy's database is backed up first** (``messages.db.before-merge``)
-  and the merge is one transaction, so a failure leaves it as it was.
+* **Only what is newer than the history both copies share is brought across.**
+  Messages and chats the user deleted here are still in the other copy; the
+  newest message both hold marks where the copies diverged, and anything at
+  or before it that this copy lacks is taken as deleted on purpose.
+* **This copy's database is backed up first** (a ``messages.db.before-merge-*``
+  file made with SQLite's backup API, WAL included) and the merge is one
+  transaction, so a failure leaves it as it was.
 """
 
 import json
@@ -30,12 +35,13 @@ import os
 import shutil
 import sqlite3
 import tempfile
+import time
 
 DB_NAME = "messages.db"
 KEY_NAME = "secret.key"
 PENDING_NAME = "pending_merge.json"
 COPIED_FROM_NAME = "copied_from.json"
-BACKUP_NAME = "messages.db.before-merge"
+BACKUP_PREFIX = "messages.db.before-merge-"
 #: Encrypted per-message files, named by message id.
 MEDIA_DIRS = ("media", "voice_messages")
 
@@ -144,6 +150,15 @@ def _missing_where(table, keys):
     return f'NOT EXISTS (SELECT 1 FROM main."{table}" m WHERE {on})'
 
 
+def _divergence_point(conn):
+    """Timestamp of the newest message both copies hold (0 when none)."""
+    row = conn.execute(
+        "SELECT MAX(s.timestamp) FROM src.messages s WHERE NOT "
+        + _missing_where("messages", _TABLES["messages"])
+    ).fetchone()
+    return row[0] or 0
+
+
 def count_missing(source_dir, own_dir):
     """How many messages the other copy has that this one lacks. 0 on any
     problem: it only decides whether to offer the merge."""
@@ -158,14 +173,28 @@ def count_missing(source_dir, own_dir):
                 if not _has_table(conn, "src", "messages"):
                     return 0
                 return conn.execute(
-                    "SELECT COUNT(*) FROM src.messages s WHERE "
-                    + _missing_where("messages", _TABLES["messages"])
+                    "SELECT COUNT(*) FROM src.messages s WHERE s.timestamp > ? AND "
+                    + _missing_where("messages", _TABLES["messages"]),
+                    (_divergence_point(conn),),
                 ).fetchone()[0]
             finally:
                 conn.close()
     except Exception:
         logging.exception("[account-merge] counting the missing messages failed")
         return 0
+
+
+def _backup_database(db_path, target):
+    """A consistent copy of a database in WAL mode (its -wal included)."""
+    source = sqlite3.connect(db_path, timeout=15)
+    try:
+        copy = sqlite3.connect(target)
+        try:
+            source.backup(copy)
+        finally:
+            copy.close()
+    finally:
+        source.close()
 
 
 def _copy_media(source_dir, own_dir):
@@ -178,10 +207,12 @@ def _copy_media(source_dir, own_dir):
         for entry in os.listdir(src):
             target = os.path.join(dst, entry)
             source = os.path.join(src, entry)
-            if os.path.exists(target) or not os.path.isfile(source):
+            if (os.path.exists(target) or entry.endswith(".tmp")
+                    or not os.path.isfile(source)):
                 continue
             try:
-                shutil.copy2(source, target)
+                shutil.copy2(source, target + ".tmp")
+                os.replace(target + ".tmp", target)
                 copied += 1
             except OSError:
                 logging.warning("[account-merge] a media file could not be copied")
@@ -190,26 +221,27 @@ def _copy_media(source_dir, own_dir):
 
 def merge_account_data(source_dir, own_dir):
     """Add what *source_dir* has and *own_dir* lacks; returns the counts as a
-    dict (``messages``, ``chats``, ``contacts``, ``files``).
+    dict (``messages``, ``chats``, ``files``).
 
     Raises MergeError before touching anything when the folders do not
-    qualify, and re-raises any other failure after restoring nothing needs
-    restoring: the rows go in as one transaction."""
+    qualify. Any other failure leaves the database as it was: the rows go in
+    as one transaction."""
     reason = check_source(source_dir, own_dir)
     if reason:
         raise MergeError(reason)
     own_db = os.path.join(own_dir, DB_NAME)
     if not os.path.isfile(own_db):
         raise MergeError("no-own-database")
-    counts = {"messages": 0, "chats": 0, "contacts": 0, "files": 0}
+    counts = {"messages": 0, "chats": 0, "files": 0}
     with tempfile.TemporaryDirectory(prefix="winzapp-merge-") as workdir:
         snap = _snapshot(source_dir, workdir)
-        shutil.copy2(own_db, os.path.join(own_dir, BACKUP_NAME))
+        _backup_database(own_db, os.path.join(own_dir, BACKUP_PREFIX + str(int(time.time()))))
         conn = sqlite3.connect(own_db, timeout=15, isolation_level=None)
         try:
             conn.execute("ATTACH DATABASE ? AS src", (snap,))
             conn.execute("BEGIN IMMEDIATE")
             try:
+                point = _divergence_point(conn) if _has_table(conn, "src", "messages") else 0
                 for table, keys in _TABLES.items():
                     if not (_has_table(conn, "main", table) and _has_table(conn, "src", table)):
                         continue
@@ -218,11 +250,17 @@ def merge_account_data(source_dir, own_dir):
                         continue
                     names = ", ".join(f'"{c}"' for c in cols)
                     picked = ", ".join(f's."{c}"' for c in cols)
+                    extra, params = "", ()
+                    if table == "messages":
+                        extra, params = " AND s.timestamp > ?", (point,)
+                    elif table == "chats":
+                        extra = (' AND (s."t" > ? OR EXISTS (SELECT 1 FROM main.messages m '
+                                 'WHERE m.remote_jid = s.jid))')
+                        params = (point,)
                     cursor = conn.execute(
                         f'INSERT OR IGNORE INTO main."{table}" ({names}) '
                         f'SELECT {picked} FROM src."{table}" s WHERE '
-                        + _missing_where(table, keys)
-                    )
+                        + _missing_where(table, keys) + extra, params)
                     if table in counts:
                         counts[table] = cursor.rowcount
                 _refresh_chat_last_message(conn)
@@ -303,3 +341,50 @@ def source_signature(source_dir):
 def mark_offered(own_dir, source_dir):
     _write_json(os.path.join(own_dir, COPIED_FROM_NAME),
                 {"source": source_dir, "offered": source_signature(source_dir)})
+
+
+# ── is the other copy open, and what to do at startup ────────────────────
+
+def copy_root(source_dir):
+    """The folder of the WinZapp that owns *source_dir*
+    (``<root>/data/accounts/<id>``), or None for any other layout."""
+    accounts = os.path.dirname(os.path.normpath(source_dir))
+    data = os.path.dirname(accounts)
+    if os.path.basename(accounts) == "accounts" and os.path.basename(data) == "data":
+        return os.path.dirname(data)
+    return None
+
+
+def other_copy_running(source_dir, is_alive=None):
+    """Whether the other copy may be open. Anything that cannot be verified
+    counts as open: its database must not be read while it is written."""
+    root = copy_root(source_dir)
+    if not root:
+        return True
+    try:
+        import installed_account_copy as installed
+        if is_alive is None:
+            from update_coord import lease_alive as is_alive
+        return installed.installed_running(root, is_alive)
+    except Exception:
+        logging.exception("[account-merge] could not tell whether the other copy is open")
+        return True
+
+
+def startup_plan(own_dir, is_running=other_copy_running):
+    """What the start of this account should do about another copy.
+
+    ``("merge", source)`` a merge the user asked for is due;
+    ``("blocked", source)`` it is due but the other copy is open (the request
+    is kept); ``("offer", source, count)`` the copy this account came from has
+    messages it lacks; None otherwise. The offer is made once per change of
+    the other copy's database."""
+    source = pending_source(own_dir)
+    if source:
+        return ("blocked", source) if is_running(source) else ("merge", source)
+    source, offered = origin(own_dir)
+    if not source or source_signature(source) == offered or is_running(source):
+        return None
+    missing = count_missing(source, own_dir)
+    mark_offered(own_dir, source)
+    return ("offer", source, missing) if missing else None

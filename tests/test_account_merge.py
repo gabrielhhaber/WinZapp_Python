@@ -47,7 +47,7 @@ def test_only_the_missing_messages_come_across(tmp_path):
     assert counts["messages"] == 1
     assert _ids(ours) == {"a", "b", "c"}
     assert _ids(theirs) == {"b", "c"}          # the other copy is only read
-    assert os.path.isfile(os.path.join(ours, merge.BACKUP_NAME))
+    assert any(n.startswith(merge.BACKUP_PREFIX) for n in os.listdir(ours))
 
 
 def test_a_row_both_hold_is_left_as_this_copy_has_it(tmp_path):
@@ -132,3 +132,54 @@ def test_pending_request_and_origin_roundtrip(tmp_path):
     assert merge.origin(own) == (other, 0)
     merge.mark_offered(own, other)
     assert merge.origin(own)[1] == merge.source_signature(other) > 0
+
+
+def test_what_was_deleted_here_does_not_come_back(tmp_path):
+    """Both copies hold m1..m3 and a chat; this one deleted m2 and the chat z."""
+    ours = _account(str(tmp_path / "ours"), messages=[("m1", "x@s", 1), ("m3", "x@s", 3)],
+                    chats=[("x@s", 3, "l")])
+    theirs = _account(
+        str(tmp_path / "theirs"),
+        messages=[("m1", "x@s", 1), ("m2", "x@s", 2), ("m3", "x@s", 3),
+                  ("z1", "z@s", 1), ("n1", "x@s", 4), ("w1", "w@s", 5)],
+        chats=[("x@s", 4, "l"), ("z@s", 1, "z"), ("w@s", 5, "w")])
+    counts = merge.merge_account_data(theirs, ours)
+    assert _ids(ours) == {"m1", "m3", "n1", "w1"}    # m2 and z1 stay deleted
+    conn = sqlite3.connect(os.path.join(ours, merge.DB_NAME))
+    assert {r[0] for r in conn.execute("SELECT jid FROM chats")} == {"x@s", "w@s"}
+    assert counts["messages"] == 2
+    assert merge.count_missing(theirs, ours) == 0
+
+
+def test_a_media_file_left_half_copied_is_never_what_it_keeps(tmp_path):
+    ours = _account(str(tmp_path / "ours"))
+    theirs = _account(str(tmp_path / "theirs"), media=["media/a.wzmedia", "media/b.wzmedia.tmp"])
+    merge.merge_account_data(theirs, ours)
+    assert os.listdir(os.path.join(ours, "media")) == ["a.wzmedia"]
+
+
+def test_copy_root_and_a_layout_it_cannot_verify_counts_as_open(tmp_path):
+    folder = os.path.join(str(tmp_path), "WinZapp", "data", "accounts", "id1")
+    assert merge.copy_root(folder) == os.path.join(str(tmp_path), "WinZapp")
+    assert merge.copy_root(str(tmp_path / "loose")) is None
+    assert merge.other_copy_running(str(tmp_path / "loose")) is True
+    assert merge.other_copy_running(folder, is_alive=lambda pid, created: False) is False
+
+
+def test_startup_plan_keeps_a_request_while_the_other_copy_is_open(tmp_path):
+    own = _account(str(tmp_path / "own"), messages=[("a", "x@s", 1)])
+    other = _account(str(tmp_path / "other"), messages=[("a", "x@s", 1), ("b", "x@s", 2)])
+    assert merge.startup_plan(own, lambda s: False) is None
+    merge.request_merge(own, other)
+    assert merge.startup_plan(own, lambda s: True) == ("blocked", other)
+    assert merge.pending_source(own) == other
+    assert merge.startup_plan(own, lambda s: False) == ("merge", other)
+
+
+def test_startup_plan_offers_once_per_change_of_the_other_copy(tmp_path):
+    own = _account(str(tmp_path / "own"), messages=[("a", "x@s", 1)])
+    other = _account(str(tmp_path / "other"), messages=[("a", "x@s", 1), ("b", "x@s", 2)])
+    merge.remember_origin(own, other)
+    assert merge.startup_plan(own, lambda s: True) is None        # open: not marked
+    assert merge.startup_plan(own, lambda s: False) == ("offer", other, 1)
+    assert merge.startup_plan(own, lambda s: False) is None       # asked once
