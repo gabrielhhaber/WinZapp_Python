@@ -401,6 +401,69 @@ msgid "Ctrl+Right"
 msgstr "Ctrl+Sağ"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "account_merge_done"
+msgid ""
+"Merge finished: {messages} messages, {chats} chats and {files} files added "
+"from the other copy."
+msgstr ""
+"Birleştirme tamamlandı: diğer kopyadan {messages} ileti, {chats} sohbet ve "
+"{files} dosya eklendi."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "account_merge_failed"
+msgid "The messages could not be merged. Nothing was changed."
+msgstr "İletiler birleştirilemedi. Hiçbir şey değişmedi."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "account_merge_not_a_copy"
+msgid ""
+"That folder does not hold another copy of this account, so nothing was "
+"merged."
+msgstr ""
+"Bu klasörde bu hesabın başka bir kopyası yok, bu yüzden hiçbir şey "
+"birleştirilmedi."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "account_merge_offer"
+msgid ""
+"The WinZapp this account was copied from has {count} messages this one does "
+"not have. Merge them now? Nothing in the other WinZapp is changed."
+msgstr ""
+"Bu hesabın kopyalandığı WinZapp'ta bunda olmayan {count} ileti var. Şimdi "
+"birleştirilsin mi? Diğer WinZapp'ta hiçbir şey değişmez."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "account_merge_other_running"
+msgid ""
+"The other WinZapp is open. Close it, then start this one again to merge the "
+"messages."
+msgstr ""
+"Diğer WinZapp açık. Onu kapatın ve iletileri birleştirmek için bunu yeniden "
+"başlatın."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "account_merge_pick_folder"
+msgid ""
+"Choose the folder of the other WinZapp copy of this account (the one with "
+"WinZapp.exe)"
+msgstr ""
+"Bu hesabın diğer WinZapp kopyasının klasörünü seçin (WinZapp.exe'nin "
+"bulunduğu klasör)"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "account_merge_restart"
+msgid ""
+"The messages the other copy has and this one lacks will be added when this account starts again. Close the other WinZapp first; nothing in it is changed.\n"
+"\n"
+"Close WinZapp now, then open it again to do the merge?"
+msgstr ""
+"Diğer kopyada olup bunda olmayan iletiler, bu hesap yeniden başladığında eklenecek. Önce diğer WinZapp'ı kapatın; onda hiçbir şey değişmez.\n"
+"\n"
+"Birleştirmek için WinZapp şimdi kapatılsın ve yeniden açılsın mı?"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/main_window/window_chrome.py
 msgctxt "account_switch_failed"
 msgid "Could not switch accounts. The other WinZapp process failed to start."
@@ -11003,6 +11066,12 @@ msgstr "Tüm sohbetleri okundu olarak işaretle"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/main_window/window_chrome.py
+msgctxt "menu_merge_account_copy"
+msgid "Merge messages from another copy..."
+msgstr "Başka bir kopyadaki iletileri birleştir..."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/main_window/window_chrome.py
 msgctxt "menu_reconnect_now"
 msgid "Reco&nnect now"
 msgstr "Şimdi yeniden &bağlan"
@@ -13083,7 +13152,7 @@ msgid ""
 "\n"
 "Use a copy of it here, without linking WhatsApp again? Nothing in the installed WinZapp is changed.\n"
 "\n"
-"Messages sent or received in one copy never appear in the other, and they cannot be recovered there. After the copy, use only one of them for your conversations, or expect incomplete histories.\n"
+"Messages sent or received in one copy do not appear in the other by themselves. To bring them across, use File > Merge messages from another copy, or accept the offer WinZapp makes when this copy starts.\n"
 "\n"
 "Both copies are the same linked device: never open them at the same time. Choose No to link a new device."
 msgstr ""
@@ -13091,7 +13160,7 @@ msgstr ""
 "\n"
 "WhatsApp'ı yeniden bağlamadan burada bir kopyası kullanılsın mı? Kurulu WinZapp'ta hiçbir şey değişmez.\n"
 "\n"
-"Bir kopyada gönderilen veya alınan iletiler diğerinde asla görünmez ve orada geri getirilemez. Kopyalamadan sonra konuşmalarınız için yalnızca birini kullanın, aksi halde geçmişler eksik kalır.\n"
+"Bir kopyada gönderilen veya alınan iletiler diğerinde kendiliğinden görünmez. Onları getirmek için Dosya > Başka bir kopyadaki iletileri birleştir komutunu kullanın veya WinZapp'ın bu kopya açılırken yaptığı teklifi kabul edin.\n"
 "\n"
 "İki kopya da aynı bağlı cihazdır: ikisini asla aynı anda açmayın. Yeni bir cihaz bağlamak için Hayır'ı seçin."
 

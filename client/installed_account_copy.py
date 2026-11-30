@@ -188,6 +188,11 @@ def copy_account(install_dir, data_root, account_id, written) -> None:
     written.append(account_target)
     _copy_tree(account_source, account_target,
                ignore=lambda folder, names: ["logs"] if _same_dir(folder, account_source) else [])
+    try:
+        from core.account_merge import remember_origin
+        remember_origin(account_target, account_source)
+    except Exception:
+        logging.exception("[portable] the origin of the copy could not be saved")
     for name in active_session_names(account_source):
         profile_target = os.path.join(data_root, "global", "api", "userDataDir", name)
         written.append(profile_target)

@@ -223,4 +223,4 @@ def test_the_offer_warns_in_every_locale_that_the_histories_diverge():
         with open(path, encoding="utf-8") as handle:
             text = handle.read()
         entry = text.split('msgctxt "portable_use_installed_account"', 1)[1].split("\n\n", 1)[0]
-        assert "Messages sent or received in one copy never appear in the other" in entry, path
+        assert "Messages sent or received in one copy do not appear in the other by themselves" in entry, path

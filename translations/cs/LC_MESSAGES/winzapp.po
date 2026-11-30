@@ -403,6 +403,68 @@ msgid "Ctrl+Right"
 msgstr "Ctrl+šipka doprava"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "account_merge_done"
+msgid ""
+"Merge finished: {messages} messages, {chats} chats and {files} files added "
+"from the other copy."
+msgstr ""
+"Sloučení dokončeno: z druhé kopie bylo přidáno {messages} zpráv, {chats} "
+"chatů a {files} souborů."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "account_merge_failed"
+msgid "The messages could not be merged. Nothing was changed."
+msgstr "Zprávy se nepodařilo sloučit. Nic nebylo změněno."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "account_merge_not_a_copy"
+msgid ""
+"That folder does not hold another copy of this account, so nothing was "
+"merged."
+msgstr ""
+"V této složce není další kopie tohoto účtu, proto nebylo nic sloučeno."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "account_merge_offer"
+msgid ""
+"The WinZapp this account was copied from has {count} messages this one does "
+"not have. Merge them now? Nothing in the other WinZapp is changed."
+msgstr ""
+"WinZapp, ze kterého byl tento účet zkopírován, má {count} zpráv, které tento"
+" nemá. Sloučit je nyní? Nic se v druhém WinZappu nezmění."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "account_merge_other_running"
+msgid ""
+"The other WinZapp is open. Close it, then start this one again to merge the "
+"messages."
+msgstr ""
+"Druhý WinZapp je otevřený. Zavřete ho a tento spusťte znovu, aby se zprávy "
+"sloučily."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "account_merge_pick_folder"
+msgid ""
+"Choose the folder of the other WinZapp copy of this account (the one with "
+"WinZapp.exe)"
+msgstr ""
+"Vyberte složku druhé kopie WinZappu pro tento účet (té se souborem "
+"WinZapp.exe)"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "account_merge_restart"
+msgid ""
+"The messages the other copy has and this one lacks will be added when this account starts again. Close the other WinZapp first; nothing in it is changed.\n"
+"\n"
+"Close WinZapp now, then open it again to do the merge?"
+msgstr ""
+"Zprávy, které má druhá kopie a tato nemá, budou přidány při dalším spuštění tohoto účtu. Nejprve zavřete druhý WinZapp; nic se v něm nezmění.\n"
+"\n"
+"Zavřít WinZapp nyní a znovu ho otevřít pro sloučení?"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/main_window/window_chrome.py
 msgctxt "account_switch_failed"
 msgid "Could not switch accounts. The other WinZapp process failed to start."
@@ -10963,6 +11025,12 @@ msgstr "Označit všechny chaty jako přečtené"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/main_window/window_chrome.py
+msgctxt "menu_merge_account_copy"
+msgid "Merge messages from another copy..."
+msgstr "Sloučit zprávy z jiné kopie..."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/main_window/window_chrome.py
 msgctxt "menu_reconnect_now"
 msgid "Reco&nnect now"
 msgstr "Znovu připo&jit"
@@ -13041,7 +13109,7 @@ msgid ""
 "\n"
 "Use a copy of it here, without linking WhatsApp again? Nothing in the installed WinZapp is changed.\n"
 "\n"
-"Messages sent or received in one copy never appear in the other, and they cannot be recovered there. After the copy, use only one of them for your conversations, or expect incomplete histories.\n"
+"Messages sent or received in one copy do not appear in the other by themselves. To bring them across, use File > Merge messages from another copy, or accept the offer WinZapp makes when this copy starts.\n"
 "\n"
 "Both copies are the same linked device: never open them at the same time. Choose No to link a new device."
 msgstr ""
@@ -13049,7 +13117,7 @@ msgstr ""
 "\n"
 "Použít tady jeho kopii bez nového propojení WhatsAppu? V nainstalovaném WinZappu se nic nezmění.\n"
 "\n"
-"Zprávy odeslané nebo přijaté v jedné kopii se v druhé nikdy neobjeví a nelze je tam obnovit. Po zkopírování používejte pro své konverzace jen jednu z nich, jinak budou historie neúplné.\n"
+"Zprávy odeslané nebo přijaté v jedné kopii se v druhé samy neobjeví. Přenesete je příkazem Soubor > Sloučit zprávy z jiné kopie nebo přijetím nabídky, kterou WinZapp učiní při spuštění této kopie.\n"
 "\n"
 "Obě kopie jsou stejné propojené zařízení: nikdy je neotevírejte současně. Pro propojení nového zařízení zvolte Ne."
 

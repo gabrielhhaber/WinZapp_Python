@@ -73,7 +73,7 @@ OPRAVY
 
 - Oznámení: když dvě zprávy přijdou během několika sekund po sobě, novější teď okamžitě nahradí banner té předchozí, místo aby čekala, až předchozí zmizí. Po návratu do okna WinZapp s již otevřenou konverzací se oznámení této konverzace také odstraní z Centra oznámení Windows, aniž by se cokoli označilo jako přečtené.
 
-- Kopie nainstalovaných účtů v přenosné verzi: otázka při prvním spuštění přenosné verze nyní upozorňuje, že obě kopie mají oddělené historie zpráv. Co odešlete nebo přijmete v jedné, se v druhé nikdy neobjeví a nelze to tam obnovit, proto pro konverzace používejte jen jednu z nich.
+- Kopie nainstalovaných účtů v přenosné verzi: otázka při prvním spuštění nyní upozorňuje, že obě kopie mají oddělené historie zpráv. Nový příkaz Soubor > Sloučit zprávy z jiné kopie... přidá do této kopie při příštím spuštění účtu zprávy, které má jen druhá kopie, včetně stažených souborů. Přenosná verze zkopírovaná z nainstalované také sama nabídne sloučení, když nainstalovaná má zprávy, které jí chybí. Nejprve zavřete druhý WinZapp; nic se v něm nezmění.
 
 V3.0.0.0
 

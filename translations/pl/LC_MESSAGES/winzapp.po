@@ -412,6 +412,69 @@ msgid "Ctrl+Right"
 msgstr "Ctrl+Strzałka w prawo"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "account_merge_done"
+msgid ""
+"Merge finished: {messages} messages, {chats} chats and {files} files added "
+"from the other copy."
+msgstr ""
+"Scalanie zakończone: dodano z drugiej kopii {messages} wiadomości, {chats} "
+"czatów i {files} plików."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "account_merge_failed"
+msgid "The messages could not be merged. Nothing was changed."
+msgstr "Nie udało się scalić wiadomości. Nic nie zostało zmienione."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "account_merge_not_a_copy"
+msgid ""
+"That folder does not hold another copy of this account, so nothing was "
+"merged."
+msgstr ""
+"W tym folderze nie ma drugiej kopii tego konta, więc nic nie zostało "
+"scalone."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "account_merge_offer"
+msgid ""
+"The WinZapp this account was copied from has {count} messages this one does "
+"not have. Merge them now? Nothing in the other WinZapp is changed."
+msgstr ""
+"WinZapp, z którego skopiowano to konto, ma {count} wiadomości, których tu "
+"brakuje. Scalić je teraz? Nic w drugim WinZappie się nie zmieni."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "account_merge_other_running"
+msgid ""
+"The other WinZapp is open. Close it, then start this one again to merge the "
+"messages."
+msgstr ""
+"Drugi WinZapp jest otwarty. Zamknij go i uruchom ten ponownie, aby scalić "
+"wiadomości."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "account_merge_pick_folder"
+msgid ""
+"Choose the folder of the other WinZapp copy of this account (the one with "
+"WinZapp.exe)"
+msgstr ""
+"Wybierz folder drugiej kopii WinZappa dla tego konta (tego z plikiem "
+"WinZapp.exe)"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "account_merge_restart"
+msgid ""
+"The messages the other copy has and this one lacks will be added when this account starts again. Close the other WinZapp first; nothing in it is changed.\n"
+"\n"
+"Close WinZapp now, then open it again to do the merge?"
+msgstr ""
+"Wiadomości, które ma druga kopia, a których brakuje w tej, zostaną dodane przy następnym uruchomieniu tego konta. Najpierw zamknij drugiego WinZappa; nic się w nim nie zmieni.\n"
+"\n"
+"Zamknąć teraz WinZappa i otworzyć go ponownie, aby scalić wiadomości?"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/main_window/window_chrome.py
 msgctxt "account_switch_failed"
 msgid "Could not switch accounts. The other WinZapp process failed to start."
@@ -11124,6 +11187,12 @@ msgstr "Oznacz wszystkie czaty jako przeczytane"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/main_window/window_chrome.py
+msgctxt "menu_merge_account_copy"
+msgid "Merge messages from another copy..."
+msgstr "Scal wiadomości z innej kopii..."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/main_window/window_chrome.py
 msgctxt "menu_reconnect_now"
 msgid "Reco&nnect now"
 msgstr "Połącz &ponownie teraz"
@@ -13234,7 +13303,7 @@ msgid ""
 "\n"
 "Use a copy of it here, without linking WhatsApp again? Nothing in the installed WinZapp is changed.\n"
 "\n"
-"Messages sent or received in one copy never appear in the other, and they cannot be recovered there. After the copy, use only one of them for your conversations, or expect incomplete histories.\n"
+"Messages sent or received in one copy do not appear in the other by themselves. To bring them across, use File > Merge messages from another copy, or accept the offer WinZapp makes when this copy starts.\n"
 "\n"
 "Both copies are the same linked device: never open them at the same time. Choose No to link a new device."
 msgstr ""
@@ -13242,7 +13311,7 @@ msgstr ""
 "\n"
 "Czy chcesz skopiować te konta do wersji przenośnej, bez ponownego łączenia urządzenia z WhatsAppem? Zainstalowana wersja pozostanie bez zmian.\n"
 "\n"
-"Wiadomości wysłane lub odebrane w jednej kopii nigdy nie pojawią się w drugiej i nie można ich tam odzyskać. Po skopiowaniu używaj do rozmów tylko jednej z nich, w przeciwnym razie historie będą niepełne.\n"
+"Wiadomości wysłane lub odebrane w jednej kopii nie pojawiają się same w drugiej. Aby je przenieść, użyj Plik > Scal wiadomości z innej kopii albo przyjmij propozycję, którą WinZapp składa przy uruchomieniu tej kopii.\n"
 "\n"
 "Dla każdego skopiowanego konta obie wersje będą korzystać z tego samego połączonego urządzenia. Nigdy nie uruchamiaj ich jednocześnie. Wybierz „Nie”, aby połączyć nowe urządzenie."
 

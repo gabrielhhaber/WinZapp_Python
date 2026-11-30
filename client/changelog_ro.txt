@@ -73,7 +73,7 @@ CORECTĂRI
 
 - Notificări: când două mesaje sosesc la câteva secunde distanță, cel mai nou înlocuiește acum imediat bannerul celui anterior, în loc să aștepte ca cel anterior să dispară. La revenirea în fereastra WinZapp cu o conversație deja deschisă, notificarea acelei conversații este scoasă și din Centrul de notificări Windows, fără a marca nimic ca citit.
 
-- Copia conturilor instalate în versiunea portabilă: întrebarea de la prima pornire a versiunii portabile avertizează acum că cele două copii au istorice de mesaje separate. Ce trimiteți sau primiți într-una nu apare niciodată în cealaltă și nu poate fi recuperat acolo, deci folosiți doar una dintre ele pentru conversații.
+- Copia conturilor instalate în versiunea portabilă: întrebarea de la prima pornire avertizează acum că cele două copii au istorice de mesaje separate. Noul Fișier > Îmbinați mesajele dintr-o altă copie... adaugă în această copie, la următoarea pornire a contului, mesajele pe care le are doar cealaltă copie, cu fișierele descărcate. Versiunea portabilă copiată din cea instalată oferă singură îmbinarea când cea instalată are mesaje care îi lipsesc. Închideți mai întâi celălalt WinZapp; nu se modifică nimic în el.
 
 V3.0.0.0
 

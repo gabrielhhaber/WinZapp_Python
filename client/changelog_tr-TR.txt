@@ -73,7 +73,7 @@ DÜZELTMELER
 
 - Bildirimler: iki ileti birkaç saniye arayla geldiğinde, yeni olan artık öncekinin kaybolmasını beklemeden önceki bildirimin yerini hemen alıyor. Zaten açık bir sohbetle WinZapp penceresine döndüğünüzde, o sohbetin bildirimi de hiçbir şeyi okundu olarak işaretlemeden Windows Bildirim Merkezi'nden kaldırılır.
 
-- Kurulu hesapların taşınabilir sürüme kopyalanması: taşınabilir sürümün ilk açılışındaki soru artık iki kopyanın ayrı ileti geçmişleri tuttuğunu belirtiyor. Birinde gönderdiğiniz veya aldığınız iletiler diğerinde asla görünmez ve orada geri getirilemez; konuşmalarınız için yalnızca birini kullanın.
+- Kurulu hesapların taşınabilir sürüme kopyalanması: ilk açılıştaki soru artık iki kopyanın ayrı ileti geçmişleri tuttuğunu belirtiyor. Yeni Dosya > Başka bir kopyadaki iletileri birleştir... komutu, hesap bir sonraki açılışında yalnızca diğer kopyada olan iletileri, indirilmiş dosyalarıyla birlikte bu kopyaya ekler. Kurulu sürümden kopyalanan taşınabilir sürüm, kurulu sürümde kendisinde olmayan iletiler varsa birleştirmeyi kendisi de önerir. Önce diğer WinZapp'ı kapatın; onda hiçbir şey değişmez.
 
 V3.0.0.0
 

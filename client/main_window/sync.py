@@ -380,6 +380,10 @@ class SyncMixin:
         self.create_basic_files()
         logging.info("[prepare_sync] basic files ready — opening DatabaseBridge")
 
+        # Another copy's messages are merged on the files, before the
+        # database is opened (issue #984).
+        self._merge_other_copy_at_startup()
+
         # Initialise DatabaseBridge (async→sync bridge)
         self.db = DatabaseBridge(data_path("messages.db"), self.key)
         logging.info("[prepare_sync] DatabaseBridge open — loading metadata")

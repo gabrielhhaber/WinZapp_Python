@@ -80,6 +80,7 @@ class WindowChromeMixin:
         self._ID_SETTINGS      = wx.NewIdRef()
         self._ID_WA_SETTINGS   = wx.NewIdRef()
         self._ID_EXPORT_SETTINGS = wx.NewIdRef()
+        self._ID_MERGE_ACCOUNT_COPY = wx.NewIdRef()
         self._ID_IMPORT_SETTINGS = wx.NewIdRef()
         self._ID_DISCONNECT    = wx.NewIdRef()
         self._ID_EXIT          = wx.NewIdRef()
@@ -127,6 +128,8 @@ class WindowChromeMixin:
         # deliberate actions and every letter here is already spoken for.
         file_menu.Append(self._ID_EXPORT_SETTINGS, self.i18n.t("menu_export_settings"))
         file_menu.Append(self._ID_IMPORT_SETTINGS, self.i18n.t("menu_import_settings"))
+        # Messages another copy of this account has (issue #984).
+        file_menu.Append(self._ID_MERGE_ACCOUNT_COPY, self.i18n.t("menu_merge_account_copy"))
         file_menu.AppendSeparator()
         file_menu.Append(
             self._ID_DISCONNECT,
@@ -276,6 +279,7 @@ class WindowChromeMixin:
         self.Bind(wx.EVT_MENU, self.on_ctrl_comma,     id=self._ID_SETTINGS)
         self.Bind(wx.EVT_MENU, self.open_whatsapp_settings, id=self._ID_WA_SETTINGS)
         self.Bind(wx.EVT_MENU, self._on_export_settings, id=self._ID_EXPORT_SETTINGS)
+        self.Bind(wx.EVT_MENU, self._on_merge_account_copy, id=self._ID_MERGE_ACCOUNT_COPY)
         self.Bind(wx.EVT_MENU, self._on_import_settings, id=self._ID_IMPORT_SETTINGS)
         self.Bind(wx.EVT_MENU, self._on_menu_disconnect, id=self._ID_DISCONNECT)
         self.Bind(wx.EVT_MENU, lambda e: self.quit_all_accounts(), id=self._ID_EXIT)
@@ -975,6 +979,9 @@ class WindowChromeMixin:
         )
         file_menu.FindItemById(self._ID_IMPORT_SETTINGS).SetItemLabel(
             self.i18n.t("menu_import_settings")
+        )
+        file_menu.FindItemById(self._ID_MERGE_ACCOUNT_COPY).SetItemLabel(
+            self.i18n.t("menu_merge_account_copy")
         )
         file_menu.FindItemById(self._ID_DISCONNECT).SetItemLabel(
             f"{self.i18n.t('menu_disconnect')}\tCtrl+Alt+Shift+D"

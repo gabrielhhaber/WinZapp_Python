@@ -73,7 +73,7 @@ POPRAWKI
 
 - Powiadomienia: gdy dwie wiadomości przychodzą w odstępie kilku sekund, nowsza od razu zastępuje baner poprzedniej, zamiast czekać, aż poprzednia zniknie. Po powrocie do okna WinZapp z już otwartą rozmową powiadomienie tej rozmowy jest też usuwane z Centrum powiadomień systemu Windows, bez oznaczania czegokolwiek jako przeczytane.
 
-- Kopia zainstalowanych kont w wersji przenośnej: pytanie przy pierwszym uruchomieniu wersji przenośnej informuje teraz, że obie kopie mają osobne historie wiadomości. To, co wyślesz lub odbierzesz w jednej, nigdy nie pojawi się w drugiej i nie można tego tam odzyskać, więc używaj do rozmów tylko jednej z nich.
+- Kopia zainstalowanych kont w wersji przenośnej: pytanie przy pierwszym uruchomieniu informuje teraz, że obie kopie mają osobne historie wiadomości. Nowe Plik > Scal wiadomości z innej kopii... dodaje do tej kopii, przy następnym uruchomieniu konta, wiadomości, które ma tylko druga kopia, razem z pobranymi plikami. Wersja przenośna skopiowana z zainstalowanej sama proponuje scalenie, gdy zainstalowana ma wiadomości, których jej brakuje. Najpierw zamknij drugiego WinZappa; nic się w nim nie zmieni.
 
 V3.0.0.0
 

@@ -410,6 +410,67 @@ msgid "Ctrl+Right"
 msgstr "Ctrl+Seta para a direita"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "account_merge_done"
+msgid ""
+"Merge finished: {messages} messages, {chats} chats and {files} files added "
+"from the other copy."
+msgstr ""
+"União concluída: {messages} mensagens, {chats} conversas e {files} ficheiros"
+" adicionados da outra cópia."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "account_merge_failed"
+msgid "The messages could not be merged. Nothing was changed."
+msgstr "Não foi possível unir as mensagens. Nada foi alterado."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "account_merge_not_a_copy"
+msgid ""
+"That folder does not hold another copy of this account, so nothing was "
+"merged."
+msgstr "Essa pasta não tem outra cópia desta conta, por isso nada foi unido."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "account_merge_offer"
+msgid ""
+"The WinZapp this account was copied from has {count} messages this one does "
+"not have. Merge them now? Nothing in the other WinZapp is changed."
+msgstr ""
+"O WinZapp de onde esta conta foi copiada tem {count} mensagens que este não "
+"tem. Unir agora? Nada no outro WinZapp é alterado."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "account_merge_other_running"
+msgid ""
+"The other WinZapp is open. Close it, then start this one again to merge the "
+"messages."
+msgstr ""
+"O outro WinZapp está aberto. Feche-o e arranque este de novo para unir as "
+"mensagens."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "account_merge_pick_folder"
+msgid ""
+"Choose the folder of the other WinZapp copy of this account (the one with "
+"WinZapp.exe)"
+msgstr ""
+"Escolha a pasta da outra cópia do WinZapp desta conta (a que tem o "
+"WinZapp.exe)"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "account_merge_restart"
+msgid ""
+"The messages the other copy has and this one lacks will be added when this account starts again. Close the other WinZapp first; nothing in it is changed.\n"
+"\n"
+"Close WinZapp now, then open it again to do the merge?"
+msgstr ""
+"As mensagens que a outra cópia tem e esta não tem serão adicionadas quando esta conta arrancar de novo. Feche antes o outro WinZapp; nada nele é alterado.\n"
+"\n"
+"Fechar o WinZapp agora e abri-lo de novo para fazer a união?"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/main_window/window_chrome.py
 msgctxt "account_switch_failed"
 msgid "Could not switch accounts. The other WinZapp process failed to start."
@@ -11115,6 +11176,12 @@ msgstr "Marcar todas as conversas como lidas"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/main_window/window_chrome.py
+msgctxt "menu_merge_account_copy"
+msgid "Merge messages from another copy..."
+msgstr "Unir mensagens de outra cópia..."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/main_window/window_chrome.py
 msgctxt "menu_reconnect_now"
 msgid "Reco&nnect now"
 msgstr "Restabelecer a &ligação agora"
@@ -13217,7 +13284,7 @@ msgid ""
 "\n"
 "Use a copy of it here, without linking WhatsApp again? Nothing in the installed WinZapp is changed.\n"
 "\n"
-"Messages sent or received in one copy never appear in the other, and they cannot be recovered there. After the copy, use only one of them for your conversations, or expect incomplete histories.\n"
+"Messages sent or received in one copy do not appear in the other by themselves. To bring them across, use File > Merge messages from another copy, or accept the offer WinZapp makes when this copy starts.\n"
 "\n"
 "Both copies are the same linked device: never open them at the same time. Choose No to link a new device."
 msgstr ""
@@ -13225,7 +13292,7 @@ msgstr ""
 "\n"
 "Usar uma cópia dela aqui, sem associar o WhatsApp novamente? Nada no WinZapp instalado é alterado.\n"
 "\n"
-"As mensagens enviadas ou recebidas numa cópia nunca aparecem na outra e não podem ser recuperadas lá. Depois da cópia, use só uma delas para as suas conversas, ou o histórico ficará incompleto.\n"
+"As mensagens enviadas ou recebidas numa cópia não aparecem sozinhas na outra. Para as trazer, use Ficheiro > Unir mensagens de outra cópia ou aceite a oferta que o WinZapp faz ao arrancar esta cópia.\n"
 "\n"
 "As duas cópias são o mesmo dispositivo associado: nunca abra as duas ao mesmo tempo. Escolha Não para associar um novo dispositivo."
 

@@ -73,7 +73,7 @@ CORREÇÕES
 
 - Notificações: quando duas mensagens chegam com poucos segundos de diferença, a mais nova agora substitui na hora o banner da anterior, em vez de esperar a anterior sumir. Ao voltar para a janela do WinZapp com uma conversa já aberta, a notificação dessa conversa também sai da Central de Notificações do Windows, sem marcar nada como lido.
 
-- Cópia das contas instaladas na versão portátil: a pergunta feita no primeiro início da portátil agora avisa que as duas cópias passam a ter históricos de mensagens separados. O que você envia ou recebe em uma nunca aparece na outra e não pode ser recuperado lá; use só uma delas para suas conversas.
+- Cópia das contas instaladas na versão portátil: a pergunta do primeiro início agora avisa que as duas cópias têm históricos de mensagens separados. O novo Arquivo > Mesclar mensagens de outra cópia... acrescenta a esta cópia, na próxima vez que a conta iniciar, as mensagens que só a outra cópia tem, com os arquivos já baixados. A portátil copiada da instalada também oferece a mesclagem sozinha quando a instalada tem mensagens que ela não tem. Feche antes o outro WinZapp; nada nele é alterado.
 
 V3.0.0.0
 
