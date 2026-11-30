@@ -12311,7 +12311,8 @@ msgstr "تعذّر استخدام تقليل الضوضاء العصبي؛ اس�
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/voice_recording.py
 msgctxt "noise_reduction_fallback_classic"
-msgid "Could not use the chosen noise reduction; basic noise reduction was used."
+msgid ""
+"Could not use the chosen noise reduction; basic noise reduction was used."
 msgstr "تعذّر استخدام تقليل الضوضاء المختار؛ استُخدم تقليل الضوضاء الأساسي."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po

@@ -12585,8 +12585,11 @@ msgstr ""
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/voice_recording.py
 msgctxt "noise_reduction_fallback_classic"
-msgid "Could not use the chosen noise reduction; basic noise reduction was used."
-msgstr "No se pudo usar la reducción de ruido elegida; se usó reducción de ruido básica."
+msgid ""
+"Could not use the chosen noise reduction; basic noise reduction was used."
+msgstr ""
+"No se pudo usar la reducción de ruido elegida; se usó reducción de ruido "
+"básica."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "noise_reduction_kept_pending"

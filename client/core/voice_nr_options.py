@@ -22,7 +22,7 @@ Defaults reproduce the published behavior exactly (neural, at send time),
 so current installs change nothing until the user chooses otherwise.
 """
 
-NR_ENGINES = ("neural", "speex", "webrtc", "basic")
+NR_ENGINES = ("neural", "basic", "speex", "webrtc")
 CLASSIC_ENGINES = ("speex", "webrtc")
 NR_MOMENTS = ("send", "record")
 NR_ON_FAILURE = ("basic", "keep_pending")

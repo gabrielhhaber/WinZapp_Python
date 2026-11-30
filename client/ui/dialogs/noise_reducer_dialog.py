@@ -77,8 +77,8 @@ class NoiseReducerDialog(NoiseReducerOptionsMixin, NoiseModelSectionMixin, wx.Di
         sizer.Add(self._voice_nr_engine_label, 0, wx.LEFT | wx.TOP | wx.RIGHT, 8)
         self._voice_nr_engine_combo = wx.ComboBox(
             self, style=wx.CB_READONLY,
-            choices=[i18n.t("voice_nr_engine_neural"), i18n.t("voice_nr_engine_speex"),
-                     i18n.t("voice_nr_engine_webrtc"), i18n.t("voice_nr_engine_basic")])
+            choices=[i18n.t("voice_nr_engine_neural"), i18n.t("voice_nr_engine_basic"),
+                     i18n.t("voice_nr_engine_speex"), i18n.t("voice_nr_engine_webrtc")])
         sizer.Add(self._voice_nr_engine_combo, 0, wx.EXPAND | wx.ALL, 8)
         self._voice_nr_engine_combo.Bind(wx.EVT_COMBOBOX, self._on_voice_nr_engine_changed)
         self._voice_nr_moment_label = wx.StaticText(

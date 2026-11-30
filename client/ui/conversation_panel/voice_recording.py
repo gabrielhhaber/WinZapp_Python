@@ -986,7 +986,7 @@ class VoiceRecordingMixin:
             if basic_only:
                 logging.info("[VOICE_TIMING] Applying the basic noise gate "
                              "(incremental slot was occupied)...")
-                chosen = voice_nr_engine(mw.settings)
+                chosen = voice_nr_engine(getattr(mw, "settings", None))
                 if chosen in CLASSIC_ENGINES:
                     # The user's own choice (Speex or WebRTC), not a fallback.
                     # When its library is missing the gate takes over below.
@@ -1010,7 +1010,7 @@ class VoiceRecordingMixin:
             logging.info("[VOICE_TIMING] Noise reduction engine: %s", engine)
             if engine != "neural" and not keep_pending and not (
                     engine in CLASSIC_ENGINES) and not (
-                    basic_only and voice_nr_engine(mw.settings) in CLASSIC_ENGINES):
+                    basic_only and voice_nr_engine(getattr(mw, "settings", None)) in CLASSIC_ENGINES):
                 # Never let the plain gate pass for the neural model.
                 announce = getattr(mw, "output", None)
                 if announce is not None:
