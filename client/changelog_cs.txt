@@ -75,6 +75,8 @@ OPRAVY
 
 - Kopie nainstalovaných účtů v přenosné verzi: otázka při prvním spuštění nyní upozorňuje, že obě kopie mají oddělené historie zpráv. Nový příkaz Soubor > Sloučit zprávy z jiné kopie... přidá do této kopie při příštím spuštění účtu zprávy, které má jen druhá kopie, včetně stažených souborů. Přenosná verze zkopírovaná z nainstalované také sama nabídne sloučení, když nainstalovaná má zprávy, které jí chybí. Nejprve zavřete druhý WinZapp; nic se v něm nezmění.
 
+- Hovory, nastavení hovoru: opětovný výběr výchozího (nebo uloženého) mikrofonu či reproduktoru v nastavení uvnitř hovoru nyní platí i po rychlé změně (Ctrl+Alt+Shift+H/G) ve stejném hovoru: pole ukazují používané zařízení, zatímco hovor dříve zůstával na starém zařízení. Při výběru "Výchozí" WinZapp znovu načte seznam zařízení Windows, takže se použije mikrofon, který se stal výchozím po spuštění WinZapp.
+
 V3.0.0.0
 
 Hlavními novinkami tohoto vydání jsou nový engine Neonize, rychlejší a lehčí, který se k WhatsAppu připojuje bez prohlížeče (WPPConnect zůstává k dispozici jako alternativa), skupinové hovory a odkazy na hovory a vylepšení AI: shrnutí, pomoc s psaním, překlad zpráv (online i offline) a lepší přepisy a popisy. Přináší také komunity, kanály, seznam kontaktů, přepracované okno nastavení a tři nové jazyky.

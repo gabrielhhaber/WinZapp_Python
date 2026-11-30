@@ -353,3 +353,23 @@ def test_a_switch_already_running_is_reported_as_not_started():
     window._call_audio_restart_pending = True
 
     assert window._restart_active_voice_call_audio(refresh_device_list=True) is False
+
+
+def test_the_call_settings_show_the_device_the_call_is_on_and_save_only_a_moved_box():
+    """A quick switch's override kept winning when the user re-picked the saved
+    device in the call settings (the boxes showed the saved one, so it was "no
+    change"): the call kept the old microphone."""
+    import inspect
+    source = inspect.getsource(MainWindow.open_call_audio_settings)
+    assert 'input_names, self.call_audio_device("input")' in source
+    assert 'output_names, self.call_audio_device("output")' in source
+    assert 'if input_combo.GetSelection() != shown_devices["input"]:' in source
+    assert 'if output_combo.GetSelection() != shown_devices["output"]:' in source
+
+
+def test_the_call_settings_read_the_device_list_again_when_the_call_reopens():
+    """"Default" is PortAudio's default of the moment it listed the devices; a
+    microphone made default in Windows afterwards was never reached."""
+    import inspect
+    source = inspect.getsource(MainWindow.open_call_audio_settings)
+    assert "self._restart_active_voice_call_audio(refresh_device_list=True)" in source
