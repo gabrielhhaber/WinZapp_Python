@@ -75,6 +75,8 @@ FIXES
 
 - Portable copy of the installed accounts: the first-start question now says that the two copies keep separate message histories. The new File > Merge messages from another copy... adds to this copy, the next time this account starts, the messages that only the other copy has, with their downloaded files. A portable copied from the installed one also offers the merge by itself when the installed copy has messages it lacks. Close the other WinZapp first; nothing in it is changed.
 
+- Calls, call settings: choosing the default (or the saved) microphone or speaker again in the settings inside a call now takes effect even after a quick switch (Ctrl+Alt+Shift+H/G) in the same call: the boxes show the device in use, and the call used to stay on the old device. Choosing "Default" makes WinZapp read Windows' device list again, so a microphone that became the default after WinZapp opened is used.
+
 V3.0.0.0
 
 The highlights of this release are the new Neonize engine, faster and lighter, which connects to WhatsApp without a browser (WPPConnect stays available as the alternative), group calls and call links, and AI improvements: summaries, writing help, message translation (online or offline), and better transcriptions and descriptions. It also brings communities, channels, a contacts list, a reorganized settings window and three new languages.

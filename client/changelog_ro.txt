@@ -75,6 +75,8 @@ CORECTĂRI
 
 - Copia conturilor instalate în versiunea portabilă: întrebarea de la prima pornire avertizează acum că cele două copii au istorice de mesaje separate. Noul Fișier > Îmbinați mesajele dintr-o altă copie... adaugă în această copie, la următoarea pornire a contului, mesajele pe care le are doar cealaltă copie, cu fișierele descărcate. Versiunea portabilă copiată din cea instalată oferă singură îmbinarea când cea instalată are mesaje care îi lipsesc. Închideți mai întâi celălalt WinZapp; nu se modifică nimic în el.
 
+- Apeluri, setările apelului: alegerea din nou, în setările din timpul apelului, a microfonului sau difuzorului implicit (sau a celui salvat) are acum efect chiar și după o schimbare rapidă (Ctrl+Alt+Shift+H/G) în același apel: casetele arată dispozitivul folosit, iar apelul rămânea pe dispozitivul vechi. Când alegeți "Implicit", WinZapp citește din nou lista de dispozitive din Windows, iar un microfon devenit implicit după deschiderea WinZapp este folosit.
+
 V3.0.0.0
 
 Punctele principale ale acestei versiuni sunt noul motor Neonize, mai rapid și mai ușor, care se conectează la WhatsApp fără browser (WPPConnect rămâne disponibil ca alternativă), apelurile de grup și linkurile de apel, precum și îmbunătățirile AI: rezumate, ajutor la scriere, traducerea mesajelor (online sau offline) și transcrieri și descrieri mai bune. Aduce și comunități, canale, o listă de contacte, o fereastră de setări reorganizată și trei limbi noi.

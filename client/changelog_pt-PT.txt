@@ -75,6 +75,8 @@ CORREÇÕES
 
 - Cópia das contas instaladas na versão portátil: a pergunta do primeiro arranque passa a avisar que as duas cópias têm históricos de mensagens separados. O novo Ficheiro > Unir mensagens de outra cópia... acrescenta a esta cópia, na próxima vez que a conta arrancar, as mensagens que só a outra cópia tem, com os ficheiros já descarregados. A portátil copiada da instalada também oferece a união sozinha quando a instalada tem mensagens que ela não tem. Feche antes o outro WinZapp; nada nele é alterado.
 
+- Chamadas, definições da chamada: voltar a escolher, nas definições dentro da chamada, o microfone ou o altifalante predefinido (ou o guardado) passa a valer mesmo depois de uma troca rápida (Ctrl+Alt+Shift+H/G) na mesma chamada: as caixas mostram o dispositivo em uso, e a chamada deixava de mudar e continuava no dispositivo antigo. Ao escolher "Predefinido", o WinZapp lê de novo a lista de dispositivos do Windows, e um microfone que passou a predefinido depois de o WinZapp abrir passa a ser usado.
+
 V3.0.0.0
 
 Os destaques desta versão são o novo motor Neonize, mais rápido e leve, que se liga ao WhatsApp sem navegador (o WPPConnect continua disponível como alternativa), as chamadas de grupo e as ligações de chamada, e as melhorias de IA: resumos, ajuda de escrita, tradução de mensagens (online ou offline), e melhores transcrições e descrições. Traz também comunidades, canais, uma lista de contactos, uma janela de definições reorganizada e três novos idiomas.

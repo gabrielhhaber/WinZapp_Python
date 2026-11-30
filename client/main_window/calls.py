@@ -1437,10 +1437,14 @@ class CallsMixin:
             except Exception:
                 output_names = []
             input_names = [name for _, name in enumerate_input_devices()]
+            # The device the call is ON (a quick switch's override included),
+            # not the saved one: with the saved one shown, choosing it again
+            # was "no change", the override stayed and the call kept sending
+            # from the old microphone.
             input_combo = add_combo("voice_call_recording_devices",
-                                    input_names, audio_cfg.get("input_device_name", ""))
+                                    input_names, self.call_audio_device("input"))
             output_combo = add_combo("voice_call_playback_devices",
-                                     output_names, audio_cfg.get("output_device_name", ""))
+                                     output_names, self.call_audio_device("output"))
             # Native checkboxes, one per option, so each is announced by its
             # own label. Two exclusive boxes, not one: holding the MICROPHONE
             # exclusively takes a device nothing else is using mid-call, while
@@ -1503,8 +1507,13 @@ class CallsMixin:
 
         def apply(_evt=None):
             if include_audio:
-                audio_cfg["input_device_name"] = "" if input_combo.GetStringSelection() == default_name else input_combo.GetStringSelection()
-                audio_cfg["output_device_name"] = "" if output_combo.GetStringSelection() == default_name else output_combo.GetStringSelection()
+                # Only a box the user moved is a device choice: the boxes show
+                # what the call is on, which may be a session override that
+                # must not be saved over the saved device.
+                if input_combo.GetSelection() != shown_devices["input"]:
+                    audio_cfg["input_device_name"] = "" if input_combo.GetStringSelection() == default_name else input_combo.GetStringSelection()
+                if output_combo.GetSelection() != shown_devices["output"]:
+                    audio_cfg["output_device_name"] = "" if output_combo.GetStringSelection() == default_name else output_combo.GetStringSelection()
                 audio_cfg["exclusive_input"] = exclusive_input_check.GetValue()
                 audio_cfg["exclusive_output"] = exclusive_output_check.GetValue()
                 audio_cfg["echo_cancellation"] = echo_check.GetValue()
@@ -1523,7 +1532,10 @@ class CallsMixin:
                 video_cfg["camera_name"] = "" if camera_combo.GetStringSelection() == default_name else camera_combo.GetStringSelection()
             self.save_settings()
             if include_audio and getattr(self, "_call_audio_session", None) is not None:
-                self._restart_active_voice_call_audio()
+                # PortAudio lists the devices once; "Default" meant the default
+                # of that moment, so a microphone made default in Windows
+                # since then was never reached. Read the list again.
+                self._restart_active_voice_call_audio(refresh_device_list=True)
             if (
                 include_camera
                 and getattr(self, "_call_camera_capture", None) is not None
