@@ -4,13 +4,13 @@
 <h3>Nagrywanie</h3>
 <table class="field-table">
   <tr><th>Skrót</th><th>Akcja</th></tr>
-  <tr><td class="field-name">Ctrl+R</td><td>Nagraj wiadomość głosową</td></tr>
-  <tr><td class="field-name">Ctrl+Shift+P</td><td>Wstrzymaj i wznów nagrywanie</td></tr>
-  <tr><td class="field-name">Ctrl+P</td><td>Odsłuchaj nagranie podczas wstrzymanego nagrywania</td></tr>
-  <tr><td class="field-name">Ctrl+Shift+D</td><td>Odrzuć nagranie</td></tr>
-  <tr><td class="field-name">Ctrl+Shift+H</td><td>Nagraj mikrofon i dźwięk komputera</td></tr>
+  <tr><td class="field-name">Ctrl+R</td><td>Rozpoczyna nagrywanie wiadomości głosowej</td></tr>
+  <tr><td class="field-name">Ctrl+Shift+P</td><td>Wstrzymuje lub wznawia nagrywanie</td></tr>
+  <tr><td class="field-name">Ctrl+P</td><td>Odtwarza nagranie podczas przerwy w nagrywaniu</td></tr>
+  <tr><td class="field-name">Ctrl+Shift+D</td><td>Odrzuca nagranie</td></tr>
+  <tr><td class="field-name">Ctrl+Shift+H</td><td>Rozpoczyna nagrywanie mikrofonu i dźwięku komputera</td></tr>
 </table>
-<p>W ustawieniach dźwięku, w opcjach odtwarzania, możesz wybrać, czy rozpoczęcie nagrywania mikrofonem wstrzyma odtwarzaną wiadomość głosową. Opcja jest domyślnie włączona. Odtwarzanie możesz wznowić od miejsca zatrzymania.</p>
+<p>W oknie „Odtwarzanie audio” (Ustawienia &gt; Dźwięk) można wybrać, czy rozpoczęcie nagrania z mikrofonu wstrzymuje odtwarzanie wiadomości głosowej. Opcja jest domyślnie włączona. Odtwarzanie można ręcznie wznowić od miejsca wstrzymania.</p>
 <ul>
   <li><strong>Kanały nagrywania wiadomości głosowych:</strong> Jest jeden przycisk nagrywania. W Ustawieniach &gt; Dźwięk opcja "Kanały nagrywania wiadomości głosowych" zawiera "Automatycznie (użyj kanałów urządzenia)" (domyślnie), "Mono (połącz lewy i prawy kanał)" i "Stereo (jeśli dostępne)". Tryby automatyczny i stereo zachowują dwa kanały, jeśli urządzenie je obsługuje; w przeciwnym razie używają mono. Mono oblicza średnią lewego i prawego kanału: wybierz je dla mikrofonu podłączonego tylko do INPUT 1 lub INPUT 2 interfejsu audio. Przy jednym aktywnym wejściu głośność po połączeniu jest mniejsza i nie ma automatycznego wzmocnienia. W trybie automatycznym nagranie, w którym jeden kanał jest całkowicie cichy, jest wysyłane w mono, z kanału, w którym jest dźwięk. Wybór zostaje ustalony na początku nagrania i dotyczy także odsłuchu podczas pauzy. Nie wpływa na połączenia ani nagrywanie mikrofonu z dźwiękiem komputera. Wiadomości głosowe stereo są odtwarzane także na iPhonie.</li>
   <li><strong>Mikrofon + dźwięk komputera:</strong> nagrywa w jednej wiadomości twój głos i to, co odtwarza komputer (film, muzykę, czytnik ekranu). Podczas nagrywania dwa suwaki regulują głośność pozostałych dźwięków i NVDA (bez NVDA drugi jest wyłączony); dotyczą tylko nagrania i są zapamiętywane dla każdego konta. Przed rozpoczęciem WinZapp ostrzega, że wszystko, co gra, trafi do nagrania, z opcją "Nie pokazuj ponownie" (opcja "Ostrzegaj przed nagrywaniem dźwięku komputera" przywraca ostrzeżenie). Jeśli WinZapp zawiesi się na sekundę lub dwie (wolny lub obciążony komputer), dźwięk z tej chwili jest pomijany, a nagrywanie trwa dalej. Nagranie jest wysyłane jako wiadomość głosowa, w stereo, gdy oba kanały zawierają dźwięk.</li>
@@ -22,12 +22,12 @@
   <li>Wiadomości głosowe mono są domyślnie kodowane z przepływnością 64 kb/s, a stereo — 128 kb/s. W Ustawieniach &gt; Dźwięk opcje "Przepływność wiadomości głosowych (kb/s)" (mono) i "Przepływność stereofonicznych wiadomości głosowych (kb/s)" pozwalają wybrać od 32 do 256 kb/s.</li>
 </ul>
 
-<h3>Dyktowanie w wiadomości</h3>
+<h3>Dyktowanie w polu wiadomości</h3>
 <table class="field-table">
   <tr><th>Skrót</th><th>Akcja</th></tr>
-  <tr><td class="field-name">Ctrl+Shift+J</td><td>Zaczyna dyktowanie w polu wiadomości; naciśnij ponownie, aby zatrzymać i wstawić tekst</td></tr>
+  <tr><td class="field-name">Ctrl+Shift+J</td><td>Rozpoczyna dyktowanie w polu wiadomości lub kończy je i wstawia tekst</td></tr>
 </table>
-<p>W polu wiadomości naciśnij <kbd>Ctrl+Shift+J</kbd>, aby dyktować: dźwięk nagrywania wiadomości głosowej informuje, że trwa nasłuchiwanie, mówisz, a ten sam klawisz je zatrzymuje. Mowa jest transkrybowana na tym komputerze za pomocą skonfigurowanej już lokalnej transkrypcji Whisper (obowiązuje twój słownik i wybory języka), a tekst trafia w miejsce kursora w wiadomości; zaznaczony tekst jest zastępowany, a <kbd>Ctrl+Z</kbd> go przywraca. WinZapp odczytuje wstawiony tekst (tylko pierwsze słowa, gdy jest długi), a fokus pozostaje w polu. Wiadomość nigdy nie jest wysyłana sama, dźwięk nigdy nie jest zapisywany ani nigdzie wysyłany i nic nie jest pobierane: jeśli nie ma gotowego modelu, WinZapp podaje powód. Podczas nasłuchiwania obowiązuje też opcja wyciszająca mowę WinZappa podczas nagrywania. Naciśnięcie klawisza podczas otwierania lub transkrypcji anuluje dyktowanie, podobnie jak opuszczenie rozmowy. Dyktowanie nie zaczyna się podczas nagrywania wiadomości głosowej ani rozmowy (informuje o tym), a nagrywanie wiadomości głosowej nie zaczyna się podczas dyktowania. Jedno dyktowanie trwa do 5 minut. Klawisz można zmienić na karcie Skróty klawiszowe w Ustawieniach.</p>
+<p>W polu wiadomości naciśnij <kbd>Ctrl+Shift+J</kbd>, aby rozpocząć dyktowanie. Dźwięk nagrywania wiadomości głosowej sygnalizuje, że mikrofon jest gotowy. Powiedz, co chcesz wpisać, i naciśnij ten sam skrót, by zakończyć nagrywanie. WinZapp transkrybuje mowę lokalnym modelem Whisper, z uwzględnieniem ustawień języka i słownika. Wynik wstawia przy kursorze, zastępując zaznaczenie. <kbd>Ctrl+Z</kbd> pozwala cofnąć wstawienie. Program odczytuje wstawiony tekst lub jego początek, jeśli tekst jest długi. Fokus pozostaje w polu wiadomości. Wiadomość wysyłasz samodzielnie. Dźwięk pozostaje na komputerze. Do transkrypcji WinZapp zapisuje tymczasowy plik i usuwa go po zakończeniu. Przy braku gotowego modelu podaje powód. Nasłuchiwanie uwzględnia opcję wyciszania mowy WinZappa podczas nagrywania. <kbd>Ctrl+Shift+J</kbd> podczas otwierania mikrofonu lub trwającej transkrypcji anuluje dyktowanie. Dyktowanie anuluje też opuszczenie czatu. Funkcja nie działa w trakcie połączenia ani nagrywania wiadomości głosowej. Podczas dyktowania nie można rozpocząć nagrywania wiadomości głosowej. Jedna sesja dyktowania trwa do pięciu minut. Skrót zmienisz w oknie „Skróty klawiszowe” (Ustawienia &gt; Interfejs).</p>
 
 <h3>Słuchanie</h3>
 <ul>

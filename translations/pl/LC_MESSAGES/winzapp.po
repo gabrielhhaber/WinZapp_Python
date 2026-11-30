@@ -6,7 +6,7 @@ msgstr ""
 "Project-Id-Version: WinZapp\n"
 "Report-Msgid-Bugs-To: https://github.com/gabrielhhaber/WinZapp_Python/issues\n"
 "POT-Creation-Date: 2026-11-22 03:21+0100\n"
-"PO-Revision-Date: 2026-11-22 20:09+0100\n"
+"PO-Revision-Date: 2026-11-30 13:01+0100\n"
 "Last-Translator: DJ Graco\n"
 "Language-Team: \n"
 "Language: pl\n"
@@ -784,11 +784,11 @@ msgid ""
 "picture. This replaces the earlier notice that captions are not sent. Chat "
 "names and senders are still not sent. Do you want to continue?"
 msgstr ""
-"Twoje ustawienia dodają do prośby o opis podpis oraz wiadomość, na którą ta "
-"odpowiada, jeśli istnieją. Przy tym pliku do: {providers} może trafić także "
-"ten tekst, napisany przez inne osoby na czacie, oprócz obrazu. Zastępuje to "
-"wcześniejszą informację, że podpisy nie są wysyłane. Nazwy czatów i nadawców"
-" nadal nie są wysyłane. Czy chcesz kontynuować?"
+"Zgodnie z ustawieniami do prośby o opis może zostać dołączony podpis lub "
+"wiadomość, na którą odpowiada opisywana wiadomość. Tekst może pochodzić od "
+"innych osób z czatu i trafić razem z obrazem do następujących dostawców: "
+"{providers}. Ta zgoda obejmuje wysłanie tekstu z podpisu lub cytatu. Nazwy "
+"czatów i nadawców nadal nie są wysyłane. Czy chcesz kontynuować?"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_context_quote_label"
@@ -997,8 +997,8 @@ msgid ""
 "Windows has no text recognition language installed. Add one in Settings, "
 "Time and language, Language and region."
 msgstr ""
-"W systemie Windows nie jest zainstalowany żaden język rozpoznawania tekstu. "
-"Dodaj go w Ustawieniach, Czas i język, Język i region."
+"Windows nie ma zainstalowanego języka rozpoznawania tekstu. Dodaj język w "
+"ustawieniach systemu, w sekcji Czas i język."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_error_ocr_unavailable"
@@ -1139,7 +1139,7 @@ msgstr "Krótki"
 #: client/ui/dialogs/ai_full_video.py
 msgctxt "ai_full_video"
 msgid "Understand full video"
-msgstr "Zrozum cały film"
+msgstr "Opisz obraz i treść wypowiedzi w filmie"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_full_video_busy"
@@ -1160,15 +1160,13 @@ msgid ""
 " Provider data policies apply; the answer can be wrong. Do you want to "
 "continue?"
 msgstr ""
-"Nieruchome klatki z tego filmu oraz tekst transkrypcji tego, co w nim "
-"słychać, wykonanej na tym komputerze, mogą zostać wysłane do: {providers}. "
-"Jeśli dostawców jest kilku, WinZapp użyje ich w podanej kolejności, "
-"przechodząc do następnego po nieudanej próbie. Dźwięk filmu nigdy nie jest "
-"wysyłany, ale tekst może zawierać prywatne słowa osób z nagrania. Mogą "
-"zostać wysłane także Twoje pytania i wcześniejsze odpowiedzi z tego okna. "
-"Może to wiązać się z opłatami za korzystanie z API. Obowiązują zasady "
-"przetwarzania danych danego dostawcy, a odpowiedź może być błędna. Czy "
-"chcesz kontynuować?"
+"WinZapp może wysłać klatki filmu i tekst transkrypcji do następujących "
+"dostawców: {providers}. W razie niepowodzenia spróbuje u następnego dostawcy"
+" w podanej kolejności. Dźwięk filmu pozostaje na tym komputerze. Tekst może "
+"zawierać prywatne wypowiedzi osób z nagrania. WinZapp może też wysłać Twoje "
+"pytania i wcześniejsze odpowiedzi z tego okna. Może to wiązać się z opłatami"
+" za korzystanie z API. Obowiązują zasady przetwarzania danych poszczególnych"
+" dostawców. Odpowiedź może zawierać błędy. Czy chcesz kontynuować?"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/ai_full_video.py
@@ -1177,14 +1175,14 @@ msgctxt "ai_full_video_cut_notice"
 msgid ""
 "The transcribed text is long: only its first {chars} characters are sent."
 msgstr ""
-"Tekst transkrypcji jest długi: wysyłanych jest tylko pierwszych {chars} "
-"znaków."
+"Transkrypcja jest długa. WinZapp wyśle tylko jej początkowy fragment. Limit "
+"znaków: {chars}."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
 msgctxt "ai_full_video_cut_status"
 msgid "Only the first {chars} characters of the transcribed speech were used."
-msgstr "Użyto tylko pierwszych {chars} znaków transkrypcji mowy."
+msgstr "Użyto początkowego fragmentu transkrypcji. Limit znaków: {chars}."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_full_video_declined"
@@ -1202,17 +1200,17 @@ msgid ""
 msgstr ""
 "Nie udało się wykonać transkrypcji mowy z tego filmu na tym komputerze. {reason}\n"
 "\n"
-"Opisać zamiast tego tylko obrazy? Odpowiedź nie obejmie tego, co jest mówione."
+"Czy opisać tylko obraz? Taki opis pominie treść wypowiedzi."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_full_video_images_only"
 msgid "This answer covers only the images, not what is said."
-msgstr "Ta odpowiedź obejmuje tylko obrazy, nie to, co jest mówione."
+msgstr "Opis obejmuje tylko obraz. Treść wypowiedzi została pominięta."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_full_video_no_speech"
 msgid "No speech was found in this video. Describing only the images."
-msgstr "W tym filmie nie znaleziono mowy. Opisuję tylko obrazy."
+msgstr "Nie wykryto mowy w filmie. Powstanie opis samego obrazu."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/ai_full_video.py
@@ -1366,8 +1364,7 @@ msgid ""
 "The server answered. This does not check that the chosen model can read "
 "pictures."
 msgstr ""
-"Serwer odpowiedział. To nie sprawdza, czy wybrany model potrafi odczytywać "
-"obrazy."
+"Serwer odpowiedział. Test nie sprawdza, czy wybrany model obsługuje obrazy."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_local_models_empty"
@@ -1375,8 +1372,9 @@ msgid ""
 "The server reports no installed models. Install one in Ollama or LM Studio, "
 "or type its identifier in the Model identifier field."
 msgstr ""
-"Serwer nie zgłasza żadnych zainstalowanych modeli. Zainstaluj model w Ollama"
-" lub LM Studio albo wpisz jego identyfikator w polu Identyfikator modelu."
+"Serwer nie zgłosił żadnych zainstalowanych modeli. Zainstaluj model w "
+"Ollamie lub LM Studio albo wpisz jego identyfikator w polu „Identyfikator "
+"modelu (dla zaawansowanych)”."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_local_no_model"
@@ -1384,8 +1382,8 @@ msgid ""
 "No model is chosen, so WinZapp does not use this provider. Use Get models "
 "and pick one."
 msgstr ""
-"Nie wybrano modelu, więc WinZapp nie używa tego dostawcy. Użyj opcji Pobierz"
-" listę modeli i wybierz jeden."
+"Nie wybrano modelu, więc WinZapp pomija tego dostawcę. Wybierz „Pobierz "
+"listę modeli”, a następnie wybierz model."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_local_provider_note"
@@ -1396,11 +1394,12 @@ msgid ""
 "pictures). It takes pictures, stickers, video frames and text, not voice "
 "messages or PDFs. Without a chosen model, WinZapp does not use it."
 msgstr ""
-"Model językowy działający na Twoim komputerze lub w Twojej sieci. Nie wymaga"
-" klucza API, a dopóki adres wskazuje ten komputer, nic nie jest wysyłane do "
-"dostawcy online. Wybierz zainstalowany model (model wizyjny, aby opisywać "
-"obrazy). Obsługuje zdjęcia, naklejki, klatki wideo i tekst, a nie wiadomości"
-" głosowe ani pliki PDF. Bez wybranego modelu WinZapp go nie używa."
+"Ten dostawca nie wymaga klucza API. Wybierz model obsługujący obrazy, jeśli "
+"chcesz opisywać zdjęcia, naklejki lub klatki filmu. Dostawca obsługuje także"
+" tekst. Nie obsługuje wiadomości głosowych ani plików PDF. Jeśli serwer i "
+"model działają na tym komputerze, dane pozostają lokalnie. Przy połączeniu "
+"ze zdalnym serwerem lub użyciu chmurowego modelu Ollama WinZapp poprosi o "
+"zgodę na wysłanie danych. Bez wybranego modelu WinZapp pomija tego dostawcę."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_local_remote_notice"
@@ -1425,7 +1424,7 @@ msgstr ""
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_local_state_bad_url"
 msgid "invalid address, not used"
-msgstr "nieprawidłowy adres, nieużywany"
+msgstr "nieprawidłowy adres, dostawca pomijany"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_local_state_cloud"
@@ -1435,7 +1434,7 @@ msgstr "model wybrany, działa w chmurze"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_local_state_no_model"
 msgid "no model chosen, not used"
-msgstr "nie wybrano modelu, nieużywany"
+msgstr "wymaga wybrania modelu, dostawca pomijany"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_local_state_ready"
@@ -1524,7 +1523,7 @@ msgstr "Szybka analiza"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_mode_receipt"
 msgid "Read receipt, bill or PIX proof"
-msgstr "Odczytaj paragon, rachunek lub potwierdzenie PIX"
+msgstr "Odczytaj paragon, rachunek lub potwierdzenie płatności PIX"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_mode_run"
@@ -1618,14 +1617,14 @@ msgstr "Konwertuj na dostępny tekst"
 #, python-brace-format
 msgctxt "ai_pdf_local_incomplete"
 msgid "Only the first {pages} pages were read."
-msgstr "Odczytano tylko pierwsze {pages} stron."
+msgstr "Odczytano początkowe strony pliku. Liczba odczytanych stron: {pages}."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/ai_local_actions.py
 #, python-brace-format
 msgctxt "ai_pdf_local_partial"
 msgid "{count} of {total} pages have no text and are missing here."
-msgstr "{count} z {total} stron nie ma tekstu i brakuje ich tutaj."
+msgstr "Brak tekstu na {count} z {total} stron. Pominięto je w wyniku."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/ai_local_actions.py
@@ -1634,8 +1633,8 @@ msgid ""
 "Text read from the PDF on this computer. Nothing was sent. Use Run again to "
 "have an AI also describe the pictures."
 msgstr ""
-"Tekst pliku PDF odczytano na tym komputerze. Nic nie zostało wysłane. Użyj "
-"opcji Wykonaj ponownie, aby SI opisała także obrazy."
+"Odczytano tekst z PDF na tym komputerze. Nic nie wysłano. Wybierz „Wykonaj "
+"ponownie (nowe żądanie)”, aby AI opisała również obrazy."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_pdf_reading_local"
@@ -1649,8 +1648,8 @@ msgid ""
 "This PDF has no text that can be read on this computer; it looks scanned. "
 "Asking the AI providers instead."
 msgstr ""
-"Ten plik PDF nie zawiera tekstu możliwego do odczytania na tym komputerze; "
-"wygląda na skan. Zapytam dostawców SI."
+"Nie znaleziono tekstu do odczytania w tym pliku PDF. Możliwe, że to skan. "
+"WinZapp spróbuje przetworzyć go za pomocą AI."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_privacy_link"
@@ -1817,13 +1816,13 @@ msgstr "&Użyj ogólnej kolejności dla tego zadania"
 #, python-brace-format
 msgctxt "ai_route_included"
 msgid "{provider} included, position {position}."
-msgstr "{provider} dodany, pozycja {position}."
+msgstr "Uwzględniono dostawcę {provider}. Pozycja {position}."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
 msgctxt "ai_route_left_out"
 msgid "{provider} left out of the route."
-msgstr "{provider} pominięty w trasie."
+msgstr "Pominięto dostawcę {provider} dla tego zadania."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
@@ -1831,13 +1830,13 @@ msgctxt "ai_route_left_out_empty"
 msgid ""
 "{provider} left out. The route is now empty, so the general order is used."
 msgstr ""
-"{provider} pominięty. Trasa jest teraz pusta, więc obowiązuje ogólna "
-"kolejność."
+"Pominięto dostawcę {provider}. Lista jest pusta, więc dla tego zadania "
+"obowiązuje ogólna kolejność."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_route_list_label"
 msgid "Pro&viders for this task (order = try order)"
-msgstr "Dostawc&y tego zadania (kolejność = kolejność prób)"
+msgstr "Dostawc&y dla tego zadania (w kolejności prób)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
@@ -1848,13 +1847,13 @@ msgstr "{provider}, pozycja {position}."
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_route_not_ready"
 msgid "not ready (off, or no key or model)"
-msgstr "niegotowy (wyłączony albo bez klucza lub modelu)"
+msgstr "niedostępny (wyłączony, bez klucza lub bez modelu)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
 msgctxt "ai_route_row_in"
 msgid "in the route, position {position}"
-msgstr "w trasie, pozycja {position}"
+msgstr "uwzględniony, pozycja {position}"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_route_row_out"
@@ -1865,13 +1864,13 @@ msgstr "pominięty"
 #, python-brace-format
 msgctxt "ai_route_summary_general"
 msgid "{task}: using the general order."
-msgstr "{task}: używa ogólnej kolejności."
+msgstr "{task}. Obowiązuje ogólna kolejność dostawców."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
 msgctxt "ai_route_summary_route"
 msgid "{task}: own route, providers in it: {count}."
-msgstr "{task}: własna trasa, dostawców w niej: {count}."
+msgstr "{task}. Własna kolejność. Liczba dostawców: {count}."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_route_task_audio"
@@ -1911,7 +1910,7 @@ msgstr "Pomoc w pisaniu"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_route_toggle_button"
 msgid "&Include or leave out"
-msgstr "&Włącz lub pomiń"
+msgstr "Uwzględnij lub &wyklucz dostawcę"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
@@ -1975,7 +1974,7 @@ msgstr "Odpowiedź nadchodzi."
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_streaming_label"
 msgid "&Show answers as they arrive"
-msgstr "Pokazuj odpowiedzi w &miarę ich nadchodzenia"
+msgstr "Pokazuj odpowiedzi w &miarę ich generowania"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/summary_actions.py client/ui/conversations.py
@@ -2069,9 +2068,8 @@ msgid ""
 "Part {part} of {total} could not be summarized, so no summary is shown: with"
 " a part missing it would look complete and it would not be."
 msgstr ""
-"Nie udało się podsumować części {part} z {total}, więc nie pokazujemy "
-"podsumowania: z brakującą częścią wyglądałoby na kompletne, a takie by nie "
-"było."
+"Nie udało się podsumować części {part} z {total}. Podsumowanie byłoby "
+"niepełne, więc go nie wyświetlono."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
@@ -2097,12 +2095,12 @@ msgid ""
 " Each request may be charged and goes to the providers above, in that order "
 "if one fails."
 msgstr ""
-"Ponieważ wybrano podsumowywanie także starszych wiadomości, długa zaległa "
-"rozmowa jest wysyłana w maksymalnie {parts} częściach po około 12 000 "
-"znaków, po jednym żądaniu na część, plus jedno ostatnie żądanie łączące "
-"podsumowania: łącznie do {requests} żądań. Każde żądanie może wiązać się z "
-"opłatą i trafia do dostawców wymienionych wyżej, w podanej kolejności, jeśli"
-" któryś zawiedzie."
+"Przy podsumowywaniu także starszych wiadomości WinZapp może podzielić długi "
+"czat na maksymalnie {parts} części po około 12 000 znaków. Wyśle po jednym "
+"żądaniu na część i dodatkowe żądanie, aby połączyć wyniki. Łączny limit "
+"żądań: {requests}. Każde żądanie może wiązać się z opłatą. Po nieudanej "
+"próbie WinZapp przejdzie do następnego dostawcy z listy powyżej, jeśli jest "
+"dostępny."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/ai_summary_parts.py
@@ -2111,8 +2109,8 @@ msgid ""
 "The final step that joins the parts failed. Below are the summaries of each "
 "part, in chronological order."
 msgstr ""
-"Ostatni krok, łączący części, nie powiódł się. Poniżej podsumowania "
-"poszczególnych części w kolejności chronologicznej."
+"Nie udało się połączyć podsumowań. Poniżej są podsumowania poszczególnych "
+"części w kolejności od najstarszej."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
@@ -2128,9 +2126,9 @@ msgid ""
 "messages. Follow-up questions are answered from the summaries of the parts, "
 "not from every message."
 msgstr ""
-"Podsumowanie powstało w {parts} częściach, połączonych w ostatnim kroku, i "
-"obejmuje wiadomości: {count}. Odpowiedzi na dodatkowe pytania powstają na "
-"podstawie podsumowań części, a nie każdej wiadomości."
+"Podsumowanie przygotowano na podstawie {parts} części. Liczba uwzględnionych"
+" wiadomości: {count}. Na pytania uzupełniające AI odpowiada na podstawie "
+"podsumowań poszczególnych części."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_summary_remember_consent"
@@ -2336,17 +2334,17 @@ msgstr ""
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ai_usage_button"
 msgid "Usa&ge summary..."
-msgstr "Podsumo&wanie użycia..."
+msgstr "Statystyki &wykorzystania AI..."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_usage_cleared"
 msgid "Usage counters reset."
-msgstr "Liczniki użycia zostały wyzerowane."
+msgstr "Wyzerowano liczniki żądań AI."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_usage_label"
 msgid "&Usage by provider"
-msgstr "&Użycie według dostawców"
+msgstr "Żądania AI &u poszczególnych dostawców"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
@@ -2358,12 +2356,12 @@ msgstr "Ostatnie niepowodzenie: {reason}"
 #, python-brace-format
 msgctxt "ai_usage_line"
 msgid "{provider}: {ok} answered, {failed} failed."
-msgstr "{provider}: odpowiedzi {ok}, niepowodzenia {failed}."
+msgstr "{provider}. Udane żądania: {ok}. Nieudane: {failed}."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_usage_none"
 msgid "Nothing counted yet."
-msgstr "Nic jeszcze nie zliczono."
+msgstr "Brak zarejestrowanych żądań AI."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_usage_reset"
@@ -2385,8 +2383,8 @@ msgid ""
 "Several still pictures taken from the video, joined into one image, are "
 "sent, without its sound and with its information removed."
 msgstr ""
-"Wysyłanych jest kilka klatek filmu, złożonych w jeden obraz, bez dźwięku i "
-"informacji zapisanych w pliku."
+"Do dostawcy trafia jeden obraz złożony z kilku klatek filmu. Dźwięk i "
+"metadane pliku pozostają na tym komputerze."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_video_several_frames_label"
@@ -2426,13 +2424,13 @@ msgid ""
 "apply; the suggestion may be wrong, and your draft is only replaced if you "
 "choose to. Do you want to continue?"
 msgstr ""
-"Aby zaproponować odpowiedź, ostatnich {count} wiadomości z tej rozmowy, wraz"
-" z nazwami ich autorów, oraz tekst, który piszesz, może zostać wysłanych do:"
-" {providers}. Jeśli dostawców jest kilku, WinZapp użyje ich w podanej "
-"kolejności. Może to wiązać się z opłatami za API. Nazwa rozmowy nie jest "
-"wysyłana. Obowiązują zasady przetwarzania danych danego dostawcy, a "
-"propozycja może być błędna; Twój szkic zostanie zastąpiony tylko wtedy, gdy "
-"tak zdecydujesz. Czy chcesz kontynuować?"
+"Aby zaproponować odpowiedź, WinZapp może wysłać do {count} ostatnich "
+"wiadomości z tego czatu, nazwy ich autorów i Twój szkic. Możliwi odbiorcy: "
+"{providers}. Po nieudanej próbie WinZapp może przejść do kolejnego dostawcy "
+"w podanej kolejności. Może to wiązać się z opłatami za korzystanie z API. "
+"Nazwa czatu pozostaje na tym komputerze. Obowiązują zasady przetwarzania "
+"danych danego dostawcy. Propozycja może zawierać błędy. WinZapp zastąpi Twój"
+" szkic tylko za Twoją zgodą. Czy chcesz kontynuować?"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/conversation_data_dialog.py
@@ -3488,8 +3486,8 @@ msgid ""
 "The local transcription is busy with a message or a dictation. Try again in "
 "a moment."
 msgstr ""
-"Lokalna transkrypcja jest zajęta wiadomością lub dyktowaniem. Spróbuj "
-"ponownie za chwilę."
+"Lokalna transkrypcja jest używana do przetwarzania wiadomości lub do "
+"dyktowania. Spróbuj ponownie za chwilę."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/main_window/call_captions.py
@@ -3506,8 +3504,7 @@ msgstr "Nie ma jeszcze napisów."
 #: client/main_window/call_captions.py
 msgctxt "call_captions_failed"
 msgid "Live captions stopped because the transcription failed."
-msgstr ""
-"Napisy na żywo zatrzymały się, ponieważ transkrypcja się nie powiodła."
+msgstr "Wyłączono napisy na żywo, ponieważ transkrypcja się nie powiodła."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/ui/call_captions_window.py
 msgctxt "call_captions_list_label"
@@ -3522,7 +3519,8 @@ msgstr "Napisy na żywo są dostępne tylko podczas połączenia."
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "call_captions_protected"
 msgid "Live captions turned themselves off to protect the call audio."
-msgstr "Napisy na żywo wyłączyły się same, aby chronić dźwięk połączenia."
+msgstr ""
+"Wyłączono napisy na żywo, aby dźwięk połączenia był odtwarzany bez zakłóceń."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/ui/call_captions_window.py
 msgctxt "call_captions_speak"
@@ -3535,15 +3533,17 @@ msgctxt "call_captions_started"
 msgid ""
 "Live captions on. Press the Live captions command again to move to them."
 msgstr ""
-"Napisy na żywo włączone. Naciśnij ponownie polecenie napisów na żywo, aby do"
-" nich przejść."
+"Włączono napisy na żywo. Użyj ponownie tego samego polecenia, aby przejść do"
+" okna napisów."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/main_window/call_captions.py
 #, python-brace-format
 msgctxt "call_captions_status_dropped"
 msgid "{count} phrases were skipped to keep up with the call."
-msgstr "Pominięto {count} zdań, aby nadążyć za połączeniem."
+msgstr ""
+"Liczba pominiętych fragmentów wypowiedzi: {count}. Transkrypcja nie nadąża "
+"za połączeniem."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "call_captions_status_ended"
@@ -3556,7 +3556,8 @@ msgstr ""
 msgctxt "call_captions_status_listening"
 msgid "Listening to the call. Each phrase appears here when it is complete."
 msgstr ""
-"Słucham połączenia. Każde zdanie pojawia się tutaj, gdy jest kompletne."
+"Trwa transkrypcja połączenia. Każdy fragment wypowiedzi pojawia się tutaj po"
+" zakończeniu."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "call_captions_status_stopped"
@@ -4446,9 +4447,9 @@ msgid ""
 "Settings, Audio, \"Noise reducer settings...\" and choose \"Download noise "
 "reduction model\"."
 msgstr ""
-"Model neuronowej redukcji szumów nie został jeszcze pobrany, więc do czasu "
-"jego pobrania połączenia używają zwykłej redukcji szumów. Aby go pobrać, "
-"otwórz Ustawienia, Dźwięk, „Ustawienia redukcji szumów...” i wybierz "
+"Model neuronowej redukcji szumów nie został jeszcze pobrany. Do tego czasu "
+"WinZapp stosuje w połączeniach zwykłą redukcję szumów. Aby pobrać model, "
+"przejdź do Ustawienia > Dźwięk > Ustawienia redukcji szumów... i wybierz "
 "„Pobierz model redukcji szumów”."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/main_window/calls.py
@@ -7394,7 +7395,7 @@ msgstr "&Silnik połączenia:"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "connection_engine_neonize"
 msgid "Neonize (direct connection, default)"
-msgstr "Neonize (połączenie bezpośrednie, domyślne)"
+msgstr "Neonize (domyślny silnik, połączenie bezpośrednie)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "connection_engine_wppconnect"
@@ -8160,7 +8161,8 @@ msgstr "Podyktowano: {text}"
 #, python-brace-format
 msgctxt "dictation_inserted_long"
 msgid "Dictated, {count} characters, starting with: {text}"
-msgstr "Podyktowano {count} znaków, na początku: {text}"
+msgstr ""
+"Wstawiono podyktowany tekst. Liczba znaków: {count}. Początek tekstu: {text}"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "dictation_menu_start"
@@ -8183,8 +8185,8 @@ msgid ""
 "The dictated text was not inserted, because the conversation changed or its "
 "field cannot take text."
 msgstr ""
-"Podyktowany tekst nie został wstawiony, ponieważ rozmowa się zmieniła lub "
-"jej pole nie przyjmuje tekstu."
+"Nie wstawiono podyktowanego tekstu. Zmieniono czat lub pole wiadomości nie "
+"przyjmuje tekstu."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "dictation_refused_call"
@@ -8192,8 +8194,7 @@ msgid ""
 "Dictation is not available during a call, because the call is using the "
 "microphone."
 msgstr ""
-"Dyktowanie nie jest dostępne podczas połączenia, ponieważ połączenie używa "
-"mikrofonu."
+"Podczas połączenia mikrofon jest zajęty. Dyktowanie jest wtedy niedostępne."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "dictation_refused_recording"
@@ -8215,7 +8216,7 @@ msgstr ""
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "dictation_transcribing"
 msgid "Transcribing the dictation on this computer..."
-msgstr "Transkrybuję dyktowanie na tym komputerze..."
+msgstr "Transkrypcja podyktowanej wypowiedzi na tym komputerze..."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/status_panel.py
 #: client/status_tab/status_voice.py client/ui/conversations.py
@@ -10001,7 +10002,7 @@ msgstr "Wpisz, czego szukać."
 #: client/ui/dialogs/history_search.py
 msgctxt "history_search_failed"
 msgid "The search could not be completed."
-msgstr "Nie udało się ukończyć wyszukiwania."
+msgstr "Wyszukiwanie nie powiodło się."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/history_search.py
@@ -10015,13 +10016,15 @@ msgstr "Wyniki: {count}"
 #, python-brace-format
 msgctxt "history_search_found_limit"
 msgid "Results: {count}. This is the limit; narrow the search to see others."
-msgstr "Wyniki: {count}. To limit; zawęź wyszukiwanie, aby zobaczyć inne."
+msgstr ""
+"Wyniki: {count}. Osiągnięto limit. Zawęź wyszukiwanie, aby zobaczyć inne "
+"wyniki."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/history_search.py
 msgctxt "history_search_label"
 msgid "&Search text"
-msgstr "&Tekst do wyszukania"
+msgstr "Szukany &tekst"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/history_search.py
@@ -10880,7 +10883,7 @@ msgstr ""
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "media_jump_original"
 msgid "Go to original message"
-msgstr "Przejdź do oryginalnej wiadomości"
+msgstr "Przejdź do wiadomości"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
@@ -10898,7 +10901,8 @@ msgstr "Pobieraj &multimedia o rozmiarze maksymalnie (MB): 0 = bez ograniczeń"
 msgctxt "media_search_submit"
 msgid "Search media by name, sender or link (press Enter)"
 msgstr ""
-"Szukaj multimediów według nazwy, nadawcy lub odnośnika (naciśnij Enter)"
+"Szukaj na karcie Media według nazwy pliku, nadawcy lub linku (naciśnij "
+"Enter)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/main_window/sending.py
 #, python-brace-format
@@ -11536,7 +11540,7 @@ msgstr "Dostępny nowy silnik Neonize"
 #: client/ui/dialogs/neteq_component_dialog.py
 msgctxt "neteq_component_button"
 msgid "Call &playback component"
-msgstr "Składnik od&twarzania połączeń"
+msgstr "Składnik od&twarzania dźwięku w połączeniach"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/neteq_component_dialog.py
@@ -11553,9 +11557,10 @@ msgid ""
 "GitHub? Download size: {size}. In calls with the Neonize engine it plays the"
 " other person's voice more smoothly when the connection is unstable."
 msgstr ""
-"Pobrać składnik odtwarzania połączeń (NetEQ) z wydań WinZappa w serwisie "
-"GitHub? Rozmiar pobierania: {size}. W połączeniach z silnikiem Neonize "
-"płynniej odtwarza głos rozmówcy, gdy łączność jest niestabilna."
+"Pobrać składnik odtwarzania dźwięku w połączeniach (NetEQ) z wydań WinZappa "
+"w serwisie GitHub? Rozmiar pobierania: {size}. Składnik pomaga płynniej "
+"odtwarzać głos rozmówcy w połączeniach przez Neonize, gdy łączność jest "
+"niestabilna."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "neteq_component_download_corrupted"
@@ -11563,8 +11568,8 @@ msgid ""
 "The downloaded call playback component is incomplete or damaged. Download it"
 " again."
 msgstr ""
-"Pobrany składnik odtwarzania połączeń jest niekompletny lub uszkodzony. "
-"Pobierz go ponownie."
+"Pobrany składnik odtwarzania dźwięku w połączeniach jest niekompletny lub "
+"uszkodzony. Pobierz go ponownie."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "neteq_component_download_failed"
@@ -11572,28 +11577,28 @@ msgid ""
 "The call playback component could not be downloaded. Check your connection "
 "and try again."
 msgstr ""
-"Nie udało się pobrać składnika odtwarzania połączeń. Sprawdź połączenie z "
-"internetem i spróbuj ponownie."
+"Nie udało się pobrać składnika odtwarzania dźwięku w połączeniach. Sprawdź "
+"łączność z internetem i spróbuj ponownie."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/core/call_neteq_component_text.py
 msgctxt "neteq_component_downloaded"
 msgid "Call playback component downloaded. It is used from the next call."
 msgstr ""
-"Pobrano składnik odtwarzania połączeń. Będzie używany od następnego "
-"połączenia."
+"Pobrano składnik odtwarzania dźwięku w połączeniach. Będzie używany od "
+"następnego połączenia."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/neteq_component_dialog.py
 msgctxt "neteq_component_label"
 msgid "Call &playback component (NetEQ)"
-msgstr "&Składnik odtwarzania połączeń (NetEQ)"
+msgstr "&Składnik odtwarzania dźwięku w połączeniach (NetEQ)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/neteq_component_dialog.py
 msgctxt "neteq_component_progress"
 msgid "Downloading the call playback component..."
-msgstr "Pobieranie składnika odtwarzania połączeń..."
+msgstr "Pobieranie składnika odtwarzania dźwięku w połączeniach..."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/neteq_component_dialog.py
@@ -11608,8 +11613,8 @@ msgid ""
 "Remove the call playback component? Calls with the Neonize engine will use "
 "the standard playback."
 msgstr ""
-"Usunąć składnik odtwarzania połączeń? Połączenia z silnikiem Neonize będą "
-"używać standardowego odtwarzania."
+"Usunąć składnik odtwarzania dźwięku w połączeniach? Neonize będzie korzystać"
+" ze standardowego trybu odtwarzania."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "neteq_component_remove_in_use"
@@ -11617,8 +11622,9 @@ msgid ""
 "The call playback component is in use and could not be removed. Close "
 "WinZapp, open it again and remove it before making a call."
 msgstr ""
-"Składnik odtwarzania połączeń jest używany i nie można go usunąć. Zamknij "
-"WinZappa, otwórz go ponownie i usuń składnik przed rozpoczęciem połączenia."
+"Składnik odtwarzania dźwięku w połączeniach jest używany i nie można go "
+"usunąć. Uruchom ponownie WinZappa i usuń składnik przed rozpoczęciem "
+"połączenia."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "neteq_component_removed"
@@ -11626,8 +11632,8 @@ msgid ""
 "Call playback component removed. Calls with the Neonize engine use the "
 "standard playback."
 msgstr ""
-"Usunięto składnik odtwarzania połączeń. Połączenia z silnikiem Neonize "
-"używają standardowego odtwarzania."
+"Usunięto składnik odtwarzania dźwięku w połączeniach. Neonize korzysta ze "
+"standardowego trybu odtwarzania."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
@@ -11636,8 +11642,8 @@ msgid ""
 "Not downloaded (download size: {size}). Calls with the Neonize engine use "
 "the standard playback."
 msgstr ""
-"Nie pobrano (rozmiar pobierania: {size}). Połączenia z silnikiem Neonize "
-"używają standardowego odtwarzania."
+"Składnik nie został pobrany. Rozmiar pobierania: {size}. Neonize korzysta ze"
+" standardowego trybu odtwarzania."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "neteq_component_state_bundled"
@@ -11645,8 +11651,8 @@ msgid ""
 "Included in this installation of WinZapp, so there is nothing to download. "
 "Calls with the Neonize engine use it."
 msgstr ""
-"Dołączony do tej instalacji WinZappa, więc nie ma nic do pobrania. "
-"Połączenia z silnikiem Neonize go używają."
+"Składnik jest dołączony do tej instalacji WinZappa. Neonize używa go podczas"
+" połączeń."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "neteq_component_state_incomplete"
@@ -11654,8 +11660,8 @@ msgid ""
 "Download incomplete or damaged. Calls with the Neonize engine use the "
 "standard playback until it is downloaded again."
 msgstr ""
-"Pobieranie niekompletne lub uszkodzone. Połączenia z silnikiem Neonize "
-"używają standardowego odtwarzania, dopóki składnik nie zostanie pobrany "
+"Pobrany składnik jest niekompletny lub uszkodzony. Neonize korzysta ze "
+"standardowego trybu odtwarzania, dopóki składnik nie zostanie pobrany "
 "ponownie."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -11673,8 +11679,8 @@ msgid ""
 "This version of WinZapp does not offer the component for download yet. Calls"
 " with the Neonize engine use the standard playback."
 msgstr ""
-"Ta wersja WinZappa nie oferuje jeszcze pobrania tego składnika. Połączenia z"
-" silnikiem Neonize używają standardowego odtwarzania."
+"Ta wersja WinZappa nie udostępnia jeszcze składnika do pobrania. Neonize "
+"korzysta ze standardowego trybu odtwarzania."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/main_window/settings.py
 #, python-brace-format
@@ -14492,20 +14498,20 @@ msgstr "{kind}: {position} z {total}."
 #, python-brace-format
 msgctxt "semantic_jump_no_next"
 msgid "No more after this one: {kind}."
-msgstr "Nie ma już kolejnych: {kind}."
+msgstr "{kind}. Brak kolejnych wiadomości tego rodzaju."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
 msgctxt "semantic_jump_no_previous"
 msgid "None before this one: {kind}."
-msgstr "Nie ma wcześniejszych: {kind}."
+msgstr "{kind}. Brak wcześniejszych wiadomości tego rodzaju."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/semantic_jump.py
 #, python-brace-format
 msgctxt "semantic_jump_none"
 msgid "Nothing found in this conversation: {kind}."
-msgstr "Nic nie znaleziono w tej rozmowie: {kind}."
+msgstr "{kind}. Brak wiadomości tego rodzaju w tym czacie."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "semantic_kind_audio"
@@ -14747,154 +14753,467 @@ msgid "WinZapp | Settings"
 msgstr "WinZapp | Ustawienia"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_ai_ask"
+msgid "Ask"
+msgstr "Wysyła pytanie do AI"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_ai_describe_image_menu"
+msgid "Describe"
+msgstr "Otwiera opis multimediów za pomocą AI"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_archive_chat"
+msgid "Archive chat"
+msgstr "Archiwizuje czat"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_archive_selected_chats"
+msgid "Archive selected chats"
+msgstr "Archiwizuje zaznaczone czaty"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_block_contact"
+msgid "Block"
+msgstr "Blokuje kontakt"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_call_answer_hotkey_label"
+msgid "Global hotkey to answer an incoming call from any window"
+msgstr "Odbiera połączenie przychodzące z dowolnego okna"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_call_end_hotkey_label"
+msgid "Global hotkey to reject an incoming call or end the call in progress"
+msgstr ""
+"Odrzuca połączenie przychodzące lub kończy trwające połączenie z dowolnego "
+"okna"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_calls_create_call_link_button"
+msgid "Create call link"
+msgstr "Tworzy link do połączenia"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_clear_chat"
+msgid "Clear chat"
+msgstr "Czyści czat"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_clear_selected_chats"
+msgid "Clear selected chats"
+msgstr "Czyści zaznaczone czaty"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_close"
+msgid "Close"
+msgstr "Zamyka bieżące okno"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_conversation_data"
+msgid "Chat info"
+msgstr "Otwiera informacje o czacie"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_copy_link"
+msgid "Copy link"
+msgstr "Kopiuje link"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_delete_chat"
+msgid "Delete chat"
+msgstr "Usuwa czat"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_delete_selected_chats"
+msgid "Delete selected chats"
+msgstr "Usuwa zaznaczone czaty"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_discard_voice_message"
+msgid "Discard voice message"
+msgstr "Odrzuca nagrywaną wiadomość głosową"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_dismiss_mention_suggestions"
+msgid "Close"
+msgstr "Zamyka listę podpowiedzi wzmianek"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_emoji_picker_insert"
+msgid "Insert"
+msgstr "Wstawia wybrane emoji"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_emoji_picker_title"
+msgid "Select emoji"
+msgstr "Otwiera wybór emoji"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_global_hotkey_label"
+msgid "Global hotkey to open WinZapp or hide it to the system tray"
+msgstr "Otwiera WinZappa lub ukrywa go w zasobniku systemowym"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_incoming_call_answer_button"
+msgid "Answer"
+msgstr "Odbiera połączenie"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_incoming_call_answer_with_video_button"
+msgid "Answer with video"
+msgstr "Odbiera połączenie z włączonym wideo"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_incoming_call_answer_without_video_button"
+msgid "Answer without video"
+msgstr "Odbiera połączenie bez wideo"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_incoming_call_close_button"
+msgid "Close window"
+msgstr "Zamyka okno połączenia przychodzącego"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_incoming_call_reject_button"
+msgid "Reject"
+msgstr "Odrzuca połączenie"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_incoming_call_silence_button"
+msgid "Silence alert"
+msgstr "Wycisza alert połączenia przychodzącego"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_lock_chat"
+msgid "Lock chat"
+msgstr "Zabezpiecza dostęp do czatu"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_media_viewer_seek_back"
+msgid "Back 10 seconds"
+msgstr "Cofa odtwarzanie o 10 sekund"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_media_viewer_seek_forward"
+msgid "Forward 10 seconds"
+msgstr "Przewija odtwarzanie o 10 sekund do przodu"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_menu_disconnect"
+msgid "Disconnect"
+msgstr "Rozłącza z WhatsAppem"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_menu_exit"
+msgid "Exit"
+msgstr "Kończy pracę WinZappa"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_menu_history_search"
+msgid "Search all conversations"
+msgstr "Otwiera wyszukiwanie we wszystkich czatach"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_menu_mark_all_read"
+msgid "Mark all chats as read"
+msgstr "Oznacza wszystkie czaty jako przeczytane"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_menu_resync_all"
+msgid "Resync all chats"
+msgstr "Ponownie synchronizuje wszystkie czaty"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_menu_resync_conversation"
+msgid "Resync this chat"
+msgstr "Ponownie synchronizuje bieżący czat"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_menu_sync_media"
+msgid "Download media"
+msgstr "Synchronizuje multimedia"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_messages"
+msgid "Messages"
+msgstr "Przenosi fokus na listę wiadomości"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_move_return_mark"
+msgid "Move bookmark 0 to this message"
+msgstr "Przenosi zakładkę 0 do bieżącej wiadomości"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_mute_chat"
+msgid "Mute"
+msgstr "Wycisza czat lub wyłącza jego wyciszenie"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_open"
+msgid "Open"
+msgstr "Otwiera wybraną pozycję głównej nawigacji"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_open_link"
+msgid "Open"
+msgstr "Otwiera wybrany link"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_open_mention"
+msgid "Open"
+msgstr "Otwiera wybraną wzmiankę"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_pause_recording"
+msgid "Pause recording"
+msgstr "Wstrzymuje lub wznawia nagrywanie"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_pin_chat"
+msgid "Pin chat"
+msgstr "Przypina lub odpina czat"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_play_recorded_audio"
+msgid "Play recorded audio"
+msgstr ""
+"Odtwarza nagranie podczas przerwy w nagrywaniu lub zatrzymuje odtwarzanie"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_quick_chat_assign_shortcut"
+msgid "Assign the focused chat to a quick number"
+msgstr "Przypisuje czat z fokusem do pozycji szybkiego dostępu"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_quick_chat_open_shortcut"
+msgid "Open an assigned quick chat"
+msgstr "Otwiera przypisany szybki czat"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_recent_reactions"
+msgid "Recent reactions:"
+msgstr "Ogłasza ostatnie reakcje na wiadomość"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_search_conversations"
+msgid "Search chats"
+msgstr "Otwiera wyszukiwanie czatów"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_send_message"
+msgid "Send message"
+msgstr "Wysyła wiadomość"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_show_in_folder"
+msgid "Show in folder"
+msgstr "Wyświetla plik w folderze"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_status_copy_text"
+msgid "Copy status text"
+msgstr "Kopiuje tekst statusu"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_status_refresh"
+msgid "Refresh status"
+msgstr "Odświeża statusy"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_status_reply_send"
+msgid "Send reply"
+msgstr "Wysyła odpowiedź na status"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_translation_message"
+msgid "Translate message"
+msgstr "Tłumaczy wiadomość"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_tray_offline_mode"
+msgid "Offline mode"
+msgstr "Włącza lub wyłącza tryb offline"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_type_message"
+msgid "Type a message to"
+msgstr "Przenosi fokus do pola wiadomości"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_unarchive_chat"
+msgid "Unarchive chat"
+msgstr "Przywraca czat z archiwum"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_unarchive_selected_chats"
+msgid "Unarchive selected chats"
+msgstr "Przywraca zaznaczone czaty z archiwum"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_unlock_selected_chats"
+msgid "Unlock selected chats"
+msgstr "Wyłącza zabezpieczenie dostępu do zaznaczonych czatów"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_video_call_button"
+msgid "Video call"
+msgstr "Rozpoczyna połączenie wideo"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_voice_call_button"
+msgid "Voice call"
+msgstr "Rozpoczyna połączenie głosowe"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "shortcut_alt0_starred_label"
 msgid "Alt+0: open starred messages"
-msgstr "Alt+0: otwórz wiadomości oznaczone gwiazdką"
+msgstr "Alt+0: otwiera listę wiadomości oznaczonych gwiazdką"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_alt1_label"
 msgid "Alt+1: go to chats"
-msgstr "Alt+1: przejdź do czatów"
+msgstr "Alt+1: przechodzi do czatów"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_alt2_label"
 msgid "Alt+2: go to last message"
-msgstr "Alt+2: przejdź do ostatniej wiadomości"
+msgstr "Alt+2: przechodzi do ostatniej wiadomości"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_alt3_label"
 msgid "Alt+3: go to unread messages"
-msgstr "Alt+3: przejdź do nieprzeczytanych wiadomości"
+msgstr "Alt+3: przechodzi do nieprzeczytanych wiadomości"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_alt4_label"
 msgid "Alt+4: go to archived chats"
-msgstr "Alt+4: przejdź do zarchiwizowanych czatów"
+msgstr "Alt+4: przechodzi do zarchiwizowanych czatów"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_alt5_label"
 msgid "Alt+5: go to status"
-msgstr "Alt+5: przejdź do statusów"
+msgstr "Alt+5: przechodzi do statusów"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_alt6_label"
 msgid "Alt+6: go to calls"
-msgstr "Alt+6: przejdź do połączeń"
+msgstr "Alt+6: przechodzi do połączeń"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_alt7_label"
 msgid "Alt+7: open locked chats"
-msgstr "Alt+7: otwórz zabezpieczone czaty"
+msgstr "Alt+7: otwiera zabezpieczone czaty"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_alt8_communities_label"
 msgid "Alt+8: open communities"
-msgstr "Alt+8: otwórz społeczności"
+msgstr "Alt+8: otwiera społeczności"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_alt9_channels_label"
 msgid "Alt+9: open channels"
-msgstr "Alt+9: otwórz kanały"
+msgstr "Alt+9: otwiera kanały"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_alt_c_label"
 msgid "Alt+C: show message text in popup"
-msgstr "Alt+C: pokaż tekst wiadomości w okienku"
+msgstr "Alt+C: wyświetla tekst wiadomości w osobnym oknie"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_alt_comma_label"
 msgid "Alt+,: decrease playback speed"
-msgstr "Alt+,: zmniejsz prędkość odtwarzania"
+msgstr "Alt+,: zmniejsza prędkość odtwarzania"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_alt_e_label"
 msgid "Alt+E: edit message"
-msgstr "Alt+E: edytuj wiadomość"
+msgstr "Alt+E: edytuje wiadomość"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_alt_l_label"
 msgid "Alt+L: read the rest of a text message truncated in the list"
-msgstr "Alt+L: przeczytaj resztę wiadomości tekstowej skróconej na liście"
+msgstr "Alt+L: odczytuje dalszą część wiadomości skróconej na liście"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
 #, python-brace-format
 msgctxt "shortcut_alt_nav_label"
 msgid "Alt+{letter}: focus the main navigation"
-msgstr "Alt+{letter}: przejdź do głównej nawigacji"
+msgstr "Alt+{letter}: przenosi fokus do głównej nawigacji"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_alt_period_label"
 msgid "Alt+.: increase playback speed"
-msgstr "Alt+.: zwiększ prędkość odtwarzania"
+msgstr "Alt+.: zwiększa prędkość odtwarzania"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_alt_r_label"
 msgid "Alt+R: reply to message"
-msgstr "Alt+R: odpowiedz na wiadomość"
+msgstr "Alt+R: odpowiada na wiadomość"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_alt_shift_b_catalog_label"
 msgid "Alt+Shift+B: in a chat with a business, its catalog and cart"
-msgstr "Alt+Shift+B: otwórz katalog i koszyk firmy, z którą prowadzisz czat"
+msgstr "Alt+Shift+B: otwiera katalog i koszyk firmy z bieżącego czatu"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_alt_shift_c_label"
 msgid "Alt+Shift+C: copy phone number"
-msgstr "Alt+Shift+C: kopiuj numer telefonu"
+msgstr "Alt+Shift+C: kopiuje numer telefonu"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_alt_shift_d_label"
 msgid "Alt+Shift+D: message data"
-msgstr "Alt+Shift+D: informacje o wiadomości"
+msgstr "Alt+Shift+D: otwiera informacje o wiadomości"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_alt_shift_f_filter_label"
 msgid "Alt+Shift+F: go to the chat filters"
-msgstr "Alt+Shift+F: przejdź do filtrów czatów"
+msgstr "Alt+Shift+F: przenosi fokus do filtrów czatów"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_alt_shift_j_label"
 msgid "Alt+Shift+J: jump to the next message that mentions you"
-msgstr "Alt+Shift+J: przejdź do następnej wiadomości ze wzmianką o Tobie"
+msgstr "Alt+Shift+J: przechodzi do następnej wiadomości ze wzmianką o Tobie"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_alt_shift_k_label"
 msgid "Alt+Shift+K: announce the focused message's date and time"
-msgstr "Alt+Shift+K: odczytaj datę i godzinę wiadomości z fokusem"
+msgstr "Alt+Shift+K: odczytuje datę i godzinę wiadomości z fokusem"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_alt_shift_l_label"
 msgid "Alt+Shift+L: announce the focused message's status"
-msgstr "Alt+Shift+L: odczytaj status wiadomości z fokusem"
+msgstr "Alt+Shift+L: odczytuje status wiadomości z fokusem"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_alt_shift_m_label"
 msgid "Alt+Shift+M: jump to the previous message that mentions you"
-msgstr "Alt+Shift+M: przejdź do poprzedniej wiadomości ze wzmianką o Tobie"
+msgstr "Alt+Shift+M: przechodzi do poprzedniej wiadomości ze wzmianką o Tobie"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
@@ -14905,8 +15224,8 @@ msgid ""
 " or open it when Enter and Space are set to transcribe (Settings > User "
 "Interface)"
 msgstr ""
-"Alt+Shift+N: transkrybuj lokalnie wiadomość głosową lub wideo za pomocą "
-"Whispera i wyświetl tekst w wierszu wiadomości. Jeśli Enter i Spacja służą "
+"Alt+Shift+N: transkrybuje lokalnie wiadomość głosową lub wideo za pomocą "
+"Whispera i wyświetla tekst w wierszu wiadomości. Jeśli Enter i Spacja służą "
 "do transkrypcji, ten skrót odtwarza, wstrzymuje lub otwiera wiadomość "
 "(Ustawienia > Dźwięk)"
 
@@ -14917,39 +15236,39 @@ msgid ""
 "Alt+Shift+0 to Alt+Shift+9: temporarily bookmark the focused message, or "
 "jump to an existing temporary bookmark (cleared when you leave the chat)"
 msgstr ""
-"Alt+Shift+0 do Alt+Shift+9: ustaw zakładkę tymczasową na wiadomości z "
-"fokusem lub przejdź do istniejącej zakładki tymczasowej (zakładki są usuwane"
-" po opuszczeniu czatu)"
+"Alt+Shift+0 do Alt+Shift+9: ustawia tymczasową zakładkę na wiadomości z "
+"fokusem lub przechodzi do istniejącej zakładki tymczasowej. Zakładki "
+"tymczasowe są usuwane po opuszczeniu czatu"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_alt_shift_o_label"
 msgid "Alt+Shift+O: jump to the next message that replies to you"
-msgstr "Alt+Shift+O: przejdź do następnej odpowiedzi na Twoją wiadomość"
+msgstr "Alt+Shift+O: przechodzi do następnej odpowiedzi na Twoją wiadomość"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_alt_shift_p_label"
 msgid "Alt+Shift+P: jump to the previous message that replies to you"
-msgstr "Alt+Shift+P: przejdź do poprzedniej odpowiedzi na Twoją wiadomość"
+msgstr "Alt+Shift+P: przechodzi do poprzedniej odpowiedzi na Twoją wiadomość"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_alt_shift_q_label"
 msgid "Alt+Shift+Q: go to quoted message"
-msgstr "Alt+Shift+Q: przejdź do cytowanej wiadomości"
+msgstr "Alt+Shift+Q: przechodzi do cytowanej wiadomości"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_alt_shift_r_label"
 msgid "Alt+Shift+R: reply privately (groups)"
-msgstr "Alt+Shift+R: odpowiedz prywatnie (grupy)"
+msgstr "Alt+Shift+R: odpowiada prywatnie na wiadomość z grupy"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_alt_shift_s_label"
 msgid "Alt+Shift+S: open the mute chat menu / unmute"
-msgstr "Alt+Shift+S: wycisz/wyłącz wyciszenie czatu"
+msgstr "Alt+Shift+S: wycisza czat lub wyłącza jego wyciszenie"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
@@ -14958,50 +15277,50 @@ msgid ""
 "Alt+Shift+T: transcribe the voice message or audio locally with Whisper, or "
 "open the transcription already saved"
 msgstr ""
-"Alt+Shift+T: transkrybuj lokalnie wiadomość głosową lub nagranie audio za "
-"pomocą Whispera albo otwórz zapisaną transkrypcję"
+"Alt+Shift+T: transkrybuje lokalnie wiadomość głosową lub nagranie audio za "
+"pomocą Whispera albo otwiera zapisaną transkrypcję"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_alt_shift_v_label"
 msgid "Alt+Shift+V: chat with participant (groups)"
-msgstr "Alt+Shift+V: rozpocznij czat z członkiem grupy"
+msgstr "Alt+Shift+V: rozpoczyna czat z członkiem grupy"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_alt_t_label"
 msgid "Alt+T: announce chat status (last seen, online, typing)"
-msgstr "Alt+T: ogłoś status czatu (widziano, online, pisze)"
+msgstr "Alt+T: ogłasza status czatu (widziano, online, pisze)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_bulk_archive_chats_label"
 msgid "Ctrl+Alt+Shift+A: archive the selected chats"
-msgstr "Ctrl+Alt+Shift+A: archiwizuj zaznaczone czaty"
+msgstr "Ctrl+Alt+Shift+A: archiwizuje zaznaczone czaty"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_bulk_clear_chats_label"
 msgid "Ctrl+Alt+Shift+L: clear the selected chats"
-msgstr "Ctrl+Alt+Shift+L: wyczyść zaznaczone czaty"
+msgstr "Ctrl+Alt+Shift+L: czyści zaznaczone czaty"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_bulk_copy_label"
 msgid "Ctrl+Alt+Shift+C: copy the selected messages"
-msgstr "Ctrl+Alt+Shift+C: kopiuj zaznaczone wiadomości"
+msgstr "Ctrl+Alt+Shift+C: kopiuje zaznaczone wiadomości"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_bulk_delete_chats_label"
 msgid "Ctrl+Shift+Delete: delete the selected chats"
-msgstr "Ctrl+Shift+Delete: usuń zaznaczone czaty"
+msgstr "Ctrl+Shift+Delete: usuwa zaznaczone czaty"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_bulk_delete_label"
 msgid "Ctrl+Shift+Delete: delete the selected messages"
-msgstr "Ctrl+Shift+Delete: usuń zaznaczone wiadomości"
+msgstr "Ctrl+Shift+Delete: usuwa zaznaczone wiadomości"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "shortcut_bulk_delete_transcriptions_label"
@@ -15009,14 +15328,14 @@ msgid ""
 "Ctrl+Alt+Shift+Delete: delete the saved local transcriptions of the selected"
 " messages"
 msgstr ""
-"Ctrl+Alt+Shift+Delete: usuń zapisane lokalne transkrypcje zaznaczonych "
+"Ctrl+Alt+Shift+Delete: usuwa zapisane lokalne transkrypcje zaznaczonych "
 "wiadomości"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_bulk_forward_label"
 msgid "Ctrl+Alt+Shift+E: forward the selected messages"
-msgstr "Ctrl+Alt+Shift+E: przekaż zaznaczone wiadomości"
+msgstr "Ctrl+Alt+Shift+E: przekazuje zaznaczone wiadomości"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
@@ -15035,25 +15354,25 @@ msgstr ""
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_bulk_pin_label"
 msgid "Ctrl+Alt+Shift+X: pin the selected messages"
-msgstr "Ctrl+Alt+Shift+X: przypnij zaznaczone wiadomości"
+msgstr "Ctrl+Alt+Shift+X: przypina zaznaczone wiadomości"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_bulk_read_chats_label"
 msgid "Ctrl+Alt+Shift+R: mark the selected chats as read"
-msgstr "Ctrl+Alt+Shift+R: oznacz zaznaczone czaty jako przeczytane"
+msgstr "Ctrl+Alt+Shift+R: oznacza zaznaczone czaty jako przeczytane"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_bulk_save_label"
 msgid "Ctrl+Alt+Shift+S: save the selected messages"
-msgstr "Ctrl+Alt+Shift+S: zapisz zaznaczone wiadomości"
+msgstr "Ctrl+Alt+Shift+S: zapisuje zaznaczone wiadomości"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_bulk_star_label"
 msgid "Ctrl+Alt+Shift+F: star the selected messages"
-msgstr "Ctrl+Alt+Shift+F: oznacz gwiazdką zaznaczone wiadomości"
+msgstr "Ctrl+Alt+Shift+F: oznacza zaznaczone wiadomości gwiazdką"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "shortcut_bulk_transcribe_inline_label"
@@ -15061,8 +15380,8 @@ msgid ""
 "Ctrl+Alt+Shift+N: transcribe the selected messages locally with Whisper into"
 " their lines"
 msgstr ""
-"Ctrl+Alt+Shift+N: transkrybuj zaznaczone wiadomości lokalnie za pomocą "
-"Whispera i wyświetl tekst w ich wierszach"
+"Ctrl+Alt+Shift+N: transkrybuje zaznaczone wiadomości lokalnie za pomocą "
+"Whispera i wyświetla tekst w ich wierszach"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "shortcut_bulk_transcribe_label"
@@ -15070,74 +15389,74 @@ msgid ""
 "Ctrl+Alt+Shift+T: transcribe the selected messages locally with Whisper and "
 "show them together"
 msgstr ""
-"Ctrl+Alt+Shift+T: transkrybuj lokalnie za pomocą Whispera zaznaczone "
-"wiadomości i pokaż je razem"
+"Ctrl+Alt+Shift+T: transkrybuje zaznaczone wiadomości lokalnie za pomocą "
+"Whispera i wyświetla razem ich transkrypcje"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_bulk_unread_chats_label"
 msgid "Ctrl+Alt+Shift+U: mark the selected chats as unread"
-msgstr "Ctrl+Alt+Shift+U: oznacz zaznaczone czaty jako nieprzeczytane"
+msgstr "Ctrl+Alt+Shift+U: oznacza zaznaczone czaty jako nieprzeczytane"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "shortcut_call_captions_label"
 msgid "Ctrl+Shift+X: live captions of the call (press again to move to them)"
 msgstr ""
-"Ctrl+Shift+X: napisy na żywo połączenia (naciśnij ponownie, aby do nich "
-"przejść)"
+"Ctrl+Shift+X: otwiera napisy na żywo w połączeniu lub przenosi fokus do "
+"otwartego okna napisów"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_call_ctrl_c_label"
 msgid "Ctrl+C: call settings"
-msgstr "Ctrl+C: ustawienia połączenia"
+msgstr "Ctrl+C: otwiera ustawienia połączenia"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_call_ctrl_m_label"
 msgid "Ctrl+M: mute or unmute the microphone"
-msgstr "Ctrl+M: wycisz lub włącz mikrofon"
+msgstr "Ctrl+M: wycisza lub włącza mikrofon"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_call_ctrl_p_label"
 msgid "Ctrl+P: switch a voice call to a video call"
-msgstr "Ctrl+P: przełącz połączenie głosowe na połączenie wideo"
+msgstr "Ctrl+P: przełącza połączenie głosowe na połączenie wideo"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_call_ctrl_shift_p_label"
 msgid "Ctrl+Shift+P: show the call participants"
-msgstr "Ctrl+Shift+P: pokaż uczestników połączenia"
+msgstr "Ctrl+Shift+P: wyświetla uczestników połączenia"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_call_ctrl_shift_q_label"
 msgid "Ctrl+Shift+Q: end the call"
-msgstr "Ctrl+Shift+Q: zakończ połączenie"
+msgstr "Ctrl+Shift+Q: kończy połączenie"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_call_ctrl_v_label"
 msgid "Ctrl+V: turn video on or off in a video call"
-msgstr "Ctrl+V: włącz lub wyłącz wideo w połączeniu wideo"
+msgstr "Ctrl+V: włącza lub wyłącza kamerę w połączeniu wideo"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "shortcut_call_participants_f5_label"
 msgid "F5: read the participants again"
-msgstr "F5: wczytaj ponownie uczestników"
+msgstr "F5: ponownie wczytuje listę uczestników"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_calls_alt_l_label"
 msgid "Alt+L: go to the calls list"
-msgstr "Alt+L: przejdź do listy połączeń"
+msgstr "Alt+L: przenosi fokus na listę połączeń"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_calls_ctrl_shift_r_label"
 msgid "Ctrl+Shift+R: call back a missed call"
-msgstr "Ctrl+Shift+R: oddzwoń na nieodebrane połączenie"
+msgstr "Ctrl+Shift+R: oddzwania po nieodebranym połączeniu"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
@@ -15146,20 +15465,20 @@ msgid ""
 "Ctrl+Tab and Ctrl+Shift+Tab: switch between the all, missed, declined and "
 "answered tabs"
 msgstr ""
-"Ctrl+Tab i Ctrl+Shift+Tab: przełączaj karty wszystkie, nieodebrane, "
-"odrzucone i odebrane"
+"Ctrl+Tab i Ctrl+Shift+Tab: przełącza karty Wszystkie, Nieodebrane, Odrzucone"
+" i Odebrane"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_calls_enter_label"
 msgid "Enter: open the call's chat"
-msgstr "Enter: otwórz czat połączenia"
+msgstr "Enter: otwiera czat powiązany z połączeniem"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_calls_f5_label"
 msgid "F5: refresh the calls list"
-msgstr "F5: odśwież listę połączeń"
+msgstr "F5: odświeża listę połączeń"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcut_capture.py
@@ -15207,12 +15526,12 @@ msgstr "Zmień skrót klawiszowy"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "shortcut_channel_people_f5_label"
 msgid "F5: read the admins and followers again"
-msgstr "F5: wczytaj ponownie administratorów i obserwujących"
+msgstr "F5: ponownie wczytuje listę administratorów i obserwujących"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "shortcut_channels_f5_label"
 msgid "F5: read the channels list again"
-msgstr "F5: wczytaj ponownie listę kanałów"
+msgstr "F5: ponownie wczytuje listę kanałów"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_tab.py
@@ -15231,13 +15550,13 @@ msgstr ""
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_ctrl_alt_num_label"
 msgid "Ctrl+Alt+1 to Ctrl+Alt+9: switch to the matching paired account"
-msgstr "Ctrl+Alt+1 do Ctrl+Alt+9: przełącz na odpowiednie połączone konto"
+msgstr "Ctrl+Alt+1 do Ctrl+Alt+9: przełącza na odpowiednie połączone konto"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_ctrl_alt_shift_d_label"
 msgid "Ctrl+Alt+Shift+D: disconnect"
-msgstr "Ctrl+Alt+Shift+D: rozłącz"
+msgstr "Ctrl+Alt+Shift+D: rozłącza z WhatsAppem"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
@@ -15246,8 +15565,8 @@ msgid ""
 "Ctrl+Alt+Shift+G: switch the recording device until WinZapp closes, in every"
 " open account (then 1 to 0)"
 msgstr ""
-"Ctrl+Alt+Shift+G: zmień urządzenie nagrywające we wszystkich otwartych "
-"kontach do czasu zamknięcia programu WinZapp (następnie naciśnij 1–9 lub 0)"
+"Ctrl+Alt+Shift+G: po wybraniu cyfry od 1 do 9 lub 0 zmienia urządzenie "
+"nagrywające we wszystkich otwartych kontach do czasu zamknięcia WinZappa"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
@@ -15256,20 +15575,20 @@ msgid ""
 "Ctrl+Alt+Shift+H: switch the playback device until WinZapp closes, in every "
 "open account (then 1 to 0)"
 msgstr ""
-"Ctrl+Alt+Shift+H: zmień urządzenie odtwarzające we wszystkich otwartych "
-"kontach do czasu zamknięcia programu WinZapp (następnie naciśnij 1–9 lub 0)"
+"Ctrl+Alt+Shift+H: po wybraniu cyfry od 1 do 9 lub 0 zmienia urządzenie "
+"odtwarzające we wszystkich otwartych kontach do czasu zamknięcia WinZappa"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_ctrl_alt_shift_num_label"
 msgid "Ctrl+Alt+Shift+0 to Ctrl+Alt+Shift+9: remove a temporary bookmark"
-msgstr "Ctrl+Alt+Shift+0 do Ctrl+Alt+Shift+9: usuń zakładkę tymczasową"
+msgstr "Ctrl+Alt+Shift+0 do Ctrl+Alt+Shift+9: usuwa zakładkę tymczasową"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_ctrl_alt_shift_o_label"
 msgid "Ctrl+Alt+Shift+O: toggle offline mode"
-msgstr "Ctrl+Alt+Shift+O: przełącz tryb offline"
+msgstr "Ctrl+Alt+Shift+O: przełącza tryb offline"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
@@ -15278,44 +15597,44 @@ msgid ""
 "Ctrl+Alt+Shift+P: pause/resume whichever audio is currently playing, from "
 "any panel"
 msgstr ""
-"Ctrl+Alt+Shift+P: wstrzymaj/odtwórz aktualnie odtwarzane audio, z dowolnego "
-"panelu"
+"Ctrl+Alt+Shift+P: wstrzymuje lub wznawia odtwarzanie bieżącego nagrania z "
+"dowolnego panelu"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_ctrl_alt_shift_q_label"
 msgid "Ctrl+Alt+Shift+Q: exit WinZapp"
-msgstr "Ctrl+Alt+Shift+Q: zakończ WinZapp"
+msgstr "Ctrl+Alt+Shift+Q: kończy pracę WinZappa"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_ctrl_c_label"
 msgid "Ctrl+C: copy message"
-msgstr "Ctrl+C: kopiuj wiadomość"
+msgstr "Ctrl+C: kopiuje wiadomość"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_ctrl_comma_label"
 msgid "Ctrl+comma: settings"
-msgstr "Ctrl+przecinek: ustawienia"
+msgstr "Ctrl+przecinek: otwiera ustawienia"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_ctrl_f4_label"
 msgid "Ctrl+F4: close the current account, keeping the others open"
-msgstr "Ctrl+F4: zamknij bieżące konto, pozostawiając pozostałe otwarte"
+msgstr "Ctrl+F4: zamyka bieżące konto, pozostawiając pozostałe otwarte"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_ctrl_left_label"
 msgid "Ctrl+Left: previous status"
-msgstr "Ctrl+Lewo: poprzedni status"
+msgstr "Ctrl+Lewo: przechodzi do poprzedniego statusu"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_ctrl_n_label"
 msgid "Ctrl+N: new chat"
-msgstr "Ctrl+N: nowy czat"
+msgstr "Ctrl+N: otwiera okno nowego czatu"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
@@ -15324,74 +15643,74 @@ msgid ""
 "Ctrl+0 to Ctrl+9: bookmark the focused message, or jump to an existing "
 "bookmark"
 msgstr ""
-"Ctrl+0 do Ctrl+9: ustaw zakładkę na wiadomości z fokusem lub przejdź do "
-"istniejącej zakładki"
+"Ctrl+0 do Ctrl+9: ustawia zakładkę na wiadomości z fokusem lub przechodzi do"
+" istniejącej zakładki"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_ctrl_r_label"
 msgid "Ctrl+R: record voice message"
-msgstr "Ctrl+R: nagraj wiadomość głosową"
+msgstr "Ctrl+R: rozpoczyna nagrywanie wiadomości głosowej"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_ctrl_right_label"
 msgid "Ctrl+Right: next status"
-msgstr "Ctrl+Prawo: następny status"
+msgstr "Ctrl+Prawo: przechodzi do następnego statusu"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_ctrl_shift_alt_b_label"
 msgid "Ctrl+Shift+Alt+B: download media"
-msgstr "Ctrl+Shift+Alt+B: pobierz multimedia"
+msgstr "Ctrl+Shift+Alt+B: pobiera multimedia"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_ctrl_shift_alt_m_label"
 msgid "Ctrl+Shift+Alt+M: mark all chats as read"
-msgstr "Ctrl+Shift+Alt+M: oznacz wszystkie czaty jako przeczytane"
+msgstr "Ctrl+Shift+Alt+M: oznacza wszystkie czaty jako przeczytane"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_ctrl_shift_b_label"
 msgid "Ctrl+Shift+B: block contact"
-msgstr "Ctrl+Shift+B: zablokuj kontakt"
+msgstr "Ctrl+Shift+B: blokuje kontakt"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_ctrl_shift_c_label"
 msgid "Ctrl+Shift+C: copy caption (photo/video/document)"
-msgstr "Ctrl+Shift+C: kopiuj podpis (zdjęcie/wideo/dokument)"
+msgstr "Ctrl+Shift+C: kopiuje podpis zdjęcia, filmu lub dokumentu"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_ctrl_shift_comma_label"
 msgid "Ctrl+Shift+comma: WhatsApp settings"
-msgstr "Ctrl+Shift+przecinek: ustawienia WhatsApp"
+msgstr "Ctrl+Shift+przecinek: otwiera ustawienia WhatsAppa"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_ctrl_shift_d_label"
 msgid "Ctrl+Shift+D: chat data / discard recording"
-msgstr "Ctrl+Shift+D: informacje o czacie / odrzuć nagranie"
+msgstr "Ctrl+Shift+D: otwiera informacje o czacie lub odrzuca nagranie"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_ctrl_shift_e_label"
 msgid "Ctrl+Shift+E: forward message"
-msgstr "Ctrl+Shift+E: przekaż wiadomość"
+msgstr "Ctrl+Shift+E: przekazuje wiadomość"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_ctrl_shift_f_label"
 msgid "Ctrl+Shift+F: search in chat"
-msgstr "Ctrl+Shift+F: szukaj w czacie"
+msgstr "Ctrl+Shift+F: otwiera wyszukiwanie w czacie"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_ctrl_shift_h_label"
 msgid "Ctrl+Shift+H: record microphone and computer audio"
-msgstr "Ctrl+Shift+H: nagraj mikrofon i dźwięk komputera"
+msgstr "Ctrl+Shift+H: nagrywa mikrofon i dźwięk komputera"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
@@ -15404,32 +15723,32 @@ msgid ""
 "Ctrl+Shift+I: transcribe, describe or convert the media of the focused "
 "message with online AI"
 msgstr ""
-"Ctrl+Shift+I: transkrybuj, opisz lub przekonwertuj plik w wiadomości z "
+"Ctrl+Shift+I: transkrybuje, opisuje lub konwertuje plik w wiadomości z "
 "fokusem za pomocą AI online"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_ctrl_shift_j_label"
 msgid "Ctrl+Shift+A: add attachment"
-msgstr "Ctrl+Shift+A: dodaj załącznik"
+msgstr "Ctrl+Shift+A: dodaje załącznik"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_ctrl_shift_k_vault_label"
 msgid "Ctrl+Shift+K: close and hide the locked-chats vault"
-msgstr "Ctrl+Shift+K: zamknij i ukryj sejf zabezpieczonych czatów"
+msgstr "Ctrl+Shift+K: zamyka i ukrywa sejf zabezpieczonych czatów"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_ctrl_shift_l_label"
 msgid "Ctrl+Shift+L: clear chat"
-msgstr "Ctrl+Shift+L: wyczyść czat"
+msgstr "Ctrl+Shift+L: czyści czat"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_ctrl_shift_m_label"
 msgid "Ctrl+Shift+M: mark as read/unread"
-msgstr "Ctrl+Shift+M: oznacz jako przeczytane/nieprzeczytane"
+msgstr "Ctrl+Shift+M: oznacza jako przeczytane lub nieprzeczytane"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
@@ -15438,20 +15757,20 @@ msgid ""
 "Ctrl+Shift+N: on a WhatsApp Business account, create an order for the "
 "contact of the chat"
 msgstr ""
-"Ctrl+Shift+N: na koncie WhatsApp Business, utwórz zamówienie dla kontaktu z "
+"Ctrl+Shift+N: na koncie WhatsApp Business tworzy zamówienie dla kontaktu z "
 "czatu"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_ctrl_shift_num_label"
 msgid "Ctrl+Shift+0 to Ctrl+Shift+9: remove a bookmark"
-msgstr "Ctrl+Shift+0 do Ctrl+Shift+9: usuń zakładkę"
+msgstr "Ctrl+Shift+0 do Ctrl+Shift+9: usuwa zakładkę"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_ctrl_shift_o_label"
 msgid "Ctrl+Shift+O: star/favourite message"
-msgstr "Ctrl+Shift+O: oznacz wiadomość gwiazdką/ulubioną"
+msgstr "Ctrl+Shift+O: oznacza wiadomość gwiazdką"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
@@ -15459,26 +15778,26 @@ msgctxt "shortcut_ctrl_shift_p_label"
 msgid ""
 "Ctrl+Shift+P: pause/resume recording (or pin/unpin the selected message, "
 "when not recording)"
-msgstr "Ctrl+Shift+P: wstrzymaj/wznów nagrywanie"
+msgstr "Ctrl+Shift+P: wstrzymuje lub wznawia nagrywanie"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_ctrl_shift_q_list_label"
 msgid "Ctrl+Shift+Q: archive/unarchive the selected chat in the list"
-msgstr "Ctrl+Shift+Q: archiwizuj/przywróć wybrany czat na liście"
+msgstr "Ctrl+Shift+Q: archiwizuje lub przywraca wybrany czat na liście"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_ctrl_shift_r_label"
 msgid "Ctrl+Shift+R: react to message; on a missed call, call back"
 msgstr ""
-"Ctrl+Shift+R: zareaguj na wiadomość; przy nieodebranym połączeniu oddzwoń"
+"Ctrl+Shift+R: reaguje na wiadomość. Przy nieodebranym połączeniu oddzwania"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_ctrl_shift_s_label"
 msgid "Ctrl+Shift+S: save/download media"
-msgstr "Ctrl+Shift+S: zapisz/pobierz multimedia"
+msgstr "Ctrl+Shift+S: zapisuje lub pobiera multimedia"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
@@ -15487,20 +15806,20 @@ msgid ""
 "Ctrl+Shift+Space: select every chat or message, or deselect all if "
 "everything is already selected"
 msgstr ""
-"Ctrl+Shift+Spacja: zaznacz wszystkie czaty lub wiadomości, albo odznacz "
-"wszystkie, jeśli już są zaznaczone"
+"Ctrl+Shift+Spacja: zaznacza wszystkie czaty lub wiadomości albo odznacza "
+"wszystkie, jeśli są już zaznaczone"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_ctrl_shift_t_list_label"
 msgid "Ctrl+Shift+T: lock the selected chat in the list"
-msgstr "Ctrl+Shift+T: zabezpiecz dostęp do zaznaczonego czatu na liście"
+msgstr "Ctrl+Shift+T: zabezpiecza dostęp do zaznaczonego czatu na liście"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_ctrl_space_label"
 msgid "Ctrl+Space: select/deselect the focused chat or message"
-msgstr "Ctrl+Spacja: zaznacz/odznacz aktywny czat lub wiadomość"
+msgstr "Ctrl+Spacja: zaznacza lub odznacza aktywny czat albo wiadomość"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
@@ -15509,8 +15828,8 @@ msgid ""
 "Delete: delete the message or chat (or every selected one, if there's a "
 "selection)"
 msgstr ""
-"Delete: usuń wiadomość lub czat (lub wszystkie zaznaczone, jeśli istnieje "
-"zaznaczenie)"
+"Delete: usuwa wiadomość lub czat, a przy zaznaczeniu usuwa wszystkie "
+"zaznaczone pozycje"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "shortcut_delete_transcription_label"
@@ -15518,8 +15837,9 @@ msgid ""
 "Alt+Shift+Delete: delete the saved local transcription of the message (or of"
 " every selected one, when shortcuts are replaced by bulk actions)"
 msgstr ""
-"Alt+Shift+Delete: usuń zapisaną lokalną transkrypcję wiadomości (albo "
-"wszystkich zaznaczonych, gdy skróty są zastępowane działaniami zbiorczymi)"
+"Alt+Shift+Delete: usuwa zapisaną lokalną transkrypcję wiadomości. Jeśli "
+"włączono zastępowanie zwykłych działań skrótów działaniami zbiorczymi, usuwa"
+" transkrypcje wszystkich zaznaczonych wiadomości"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
@@ -15528,8 +15848,8 @@ msgid ""
 "Ctrl+Shift+J: dictate into the message field (press to start, press again to"
 " stop and insert the text)"
 msgstr ""
-"Ctrl+Shift+J: dyktuj w polu wiadomości (naciśnij, aby zacząć, naciśnij "
-"ponownie, aby zatrzymać i wstawić tekst)"
+"Ctrl+Shift+J: rozpoczyna dyktowanie w polu wiadomości lub kończy je i "
+"wstawia tekst"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
@@ -15539,133 +15859,135 @@ msgid ""
 "deselects them all and just the second one closes the chat, if the option is"
 " enabled in Settings, User Interface"
 msgstr ""
-"Esc / Ctrl+W: zamknij czat. Gdy wiadomości są zaznaczone, pierwszy Esc tylko"
-" odznacza wszystkie, a dopiero drugi zamyka czat, jeśli opcja jest włączona "
-"w Ustawienia > Interfejs > Czaty"
+"Esc / Ctrl+W: zamyka czat. Gdy są zaznaczone wiadomości i włączono "
+"odznaczanie klawiszem Esc w ustawieniach czatów, Esc najpierw usuwa "
+"zaznaczenie"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_f1_label"
 msgid "F1: show keyboard shortcuts"
-msgstr "F1: pokaż skróty klawiszowe"
+msgstr "F1: wyświetla skróty klawiszowe"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_f5_label"
 msgid "F5: resync all chats"
-msgstr "F5: zsynchronizuj ponownie wszystkie czaty"
+msgstr "F5: ponownie synchronizuje wszystkie czaty"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_filter_all_label"
 msgid "Alt+Shift+A: show all chats"
-msgstr "Alt+Shift+A: pokaż wszystkie czaty"
+msgstr "Alt+Shift+A: pokazuje wszystkie czaty"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_filter_groups_label"
 msgid "Alt+Shift+G: show group chats"
-msgstr "Alt+Shift+G: pokaż grupy"
+msgstr "Alt+Shift+G: pokazuje grupy"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_filter_individual_label"
 msgid "Alt+Shift+I: show individual chats"
-msgstr "Alt+Shift+I: pokaż czaty osobiste"
+msgstr "Alt+Shift+I: pokazuje czaty osobiste"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_filter_unread_label"
 msgid "Alt+Shift+U: show unread chats"
-msgstr "Alt+Shift+U: pokaż nieprzeczytane czaty"
+msgstr "Alt+Shift+U: pokazuje nieprzeczytane czaty"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "shortcut_font_bigger_label"
 msgid "Ctrl+=: increase the font size"
-msgstr "Ctrl+=: zwiększ rozmiar czcionki"
+msgstr "Ctrl+=: zwiększa rozmiar czcionki"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "shortcut_font_reset_label"
 msgid "Ctrl+Shift+Z: restore the default font size"
-msgstr "Ctrl+Shift+Z: przywróć domyślny rozmiar czcionki"
+msgstr "Ctrl+Shift+Z: przywraca domyślny rozmiar czcionki"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "shortcut_font_smaller_label"
 msgid "Ctrl+-: decrease the font size"
-msgstr "Ctrl+-: zmniejsz rozmiar czcionki"
+msgstr "Ctrl+-: zmniejsza rozmiar czcionki"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_history_search_label"
 msgid "Ctrl+Shift+G: search all conversations"
-msgstr "Ctrl+Shift+G: szukaj we wszystkich czatach"
+msgstr "Ctrl+Shift+G: otwiera wyszukiwanie we wszystkich czatach"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "shortcut_insert_mention"
 msgid "Insert the selected mention"
-msgstr "Wstaw wybraną wzmiankę"
+msgstr "Wstawia wybraną wzmiankę"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_jump_audio_next_label"
 msgid "Alt+F5: jump to the next message: unplayed voice"
-msgstr "Alt+F5: przejdź do następnej wiadomości: nieodtworzona głosowa"
+msgstr "Alt+F5: przechodzi do następnej nieodtworzonej wiadomości głosowej"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_jump_audio_prev_label"
 msgid "Alt+Shift+F5: jump to the previous message: unplayed voice"
 msgstr ""
-"Alt+Shift+F5: przejdź do poprzedniej wiadomości: nieodtworzona głosowa"
+"Alt+Shift+F5: przechodzi do poprzedniej nieodtworzonej wiadomości głosowej"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_jump_document_next_label"
 msgid "Alt+F7: jump to the next message: document"
-msgstr "Alt+F7: przejdź do następnej wiadomości: dokument"
+msgstr "Alt+F7: przechodzi do następnej wiadomości z dokumentem"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_jump_document_prev_label"
 msgid "Alt+Shift+F7: jump to the previous message: document"
-msgstr "Alt+Shift+F7: przejdź do poprzedniej wiadomości: dokument"
+msgstr "Alt+Shift+F7: przechodzi do poprzedniej wiadomości z dokumentem"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_jump_link_next_label"
 msgid "Alt+F9: jump to the next message: link"
-msgstr "Alt+F9: przejdź do następnej wiadomości: link"
+msgstr "Alt+F9: przechodzi do następnej wiadomości z linkiem"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_jump_link_prev_label"
 msgid "Alt+Shift+F9: jump to the previous message: link"
-msgstr "Alt+Shift+F9: przejdź do poprzedniej wiadomości: link"
+msgstr "Alt+Shift+F9: przechodzi do poprzedniej wiadomości z linkiem"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_jump_media_next_label"
 msgid "Alt+F6: jump to the next message: photo, video or sticker"
-msgstr "Alt+F6: przejdź do następnej wiadomości: zdjęcie, wideo lub naklejka"
+msgstr ""
+"Alt+F6: przechodzi do następnej wiadomości ze zdjęciem, filmem lub naklejką"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_jump_media_prev_label"
 msgid "Alt+Shift+F6: jump to the previous message: photo, video or sticker"
 msgstr ""
-"Alt+Shift+F6: przejdź do poprzedniej wiadomości: zdjęcie, wideo lub naklejka"
+"Alt+Shift+F6: przechodzi do poprzedniej wiadomości ze zdjęciem, filmem lub "
+"naklejką"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_jump_poll_next_label"
 msgid "Alt+F8: jump to the next message: poll"
-msgstr "Alt+F8: przejdź do następnej wiadomości: ankieta"
+msgstr "Alt+F8: przechodzi do następnej wiadomości z ankietą"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_jump_poll_prev_label"
 msgid "Alt+Shift+F8: jump to the previous message: poll"
-msgstr "Alt+Shift+F8: przejdź do poprzedniej wiadomości: ankieta"
+msgstr "Alt+Shift+F8: przechodzi do poprzedniej wiadomości z ankietą"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "shortcut_key_alt"
@@ -15787,50 +16109,50 @@ msgstr "Żaden skrót nie używa {keys}."
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "shortcut_newline"
 msgid "Insert a new line"
-msgstr "Wstaw nowy wiersz"
+msgstr "Wstawia nowy wiersz"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "shortcut_next_tone"
 msgid "Next emoji skin tone"
-msgstr "Następny odcień skóry emoji"
+msgstr "Wybiera następny odcień skóry emoji"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "shortcut_open_status"
 msgid "Open or play the focused status"
-msgstr "Otwórz lub odtwórz wskazany status"
+msgstr "Otwiera lub odtwarza wskazany status"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "shortcut_paste"
 msgid "Paste into the message editor from the message list"
-msgstr "Wklej do pola wiadomości z listy wiadomości"
+msgstr "Wkleja tekst do pola wiadomości, gdy fokus jest na liście wiadomości"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "shortcut_pick_device"
 msgid "Choose numbered audio device"
-msgstr "Wybierz urządzenie audio według numeru"
+msgstr "Wybiera urządzenie audio według numeru"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "shortcut_pick_selected_device"
 msgid "Choose the selected audio device"
-msgstr "Wybierz wskazane urządzenie audio"
+msgstr "Wybiera wskazane urządzenie audio"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "shortcut_pin_preview"
 msgid ""
 "Pin or unpin the chat; play or stop the preview while recording is paused"
 msgstr ""
-"Przypnij lub odepnij czat; odtwarzaj lub zatrzymaj podgląd podczas "
-"wstrzymanego nagrywania"
+"Przypina lub odpina czat. Przy wstrzymanym nagrywaniu odtwarza lub "
+"zatrzymuje podgląd"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "shortcut_previous_filter"
 msgid "Previous call-list filter"
-msgstr "Poprzedni filtr listy połączeń"
+msgstr "Przełącza na poprzedni filtr listy połączeń"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "shortcut_previous_tone"
 msgid "Previous emoji skin tone"
-msgstr "Poprzedni odcień skóry emoji"
+msgstr "Wybiera poprzedni odcień skóry emoji"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
@@ -15839,14 +16161,16 @@ msgid ""
 "Ctrl+Alt+Shift+F1 to Ctrl+Alt+Shift+F10: assign the focused chat to quick "
 "chat 1 to 9 and 0"
 msgstr ""
-"Ctrl+Alt+Shift+F1 do Ctrl+Alt+Shift+F10: przypisz czat z fokusem do "
-"szybkiego czatu od 1 do 9 i 0"
+"Ctrl+Alt+Shift+F1 do Ctrl+Alt+Shift+F10: przypisuje czat z fokusem do skrótu"
+" szybkiego dostępu od 1 do 9 i 0"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_quick_chat_open_label"
 msgid "Ctrl+Shift+F1 to Ctrl+Shift+F10: open quick chat 1 to 9 and 0"
-msgstr "Ctrl+Shift+F1 do Ctrl+Shift+F10: otwórz szybki czat od 1 do 9 i 0"
+msgstr ""
+"Ctrl+Shift+F1 do Ctrl+Shift+F10: otwiera szybki czat przypisany do pozycji "
+"od 1 do 9 i 0"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "shortcut_quick_reaction_label"
@@ -15855,9 +16179,9 @@ msgid ""
 " > Interface > Reactions (1 is the first, 0 is the tenth); pressing the "
 "reaction already sent removes it, position"
 msgstr ""
-"Zareaguj na wiadomość z fokusem reakcją z wybranej pozycji w Ustawienia > "
-"Interfejs > Reakcje (1 oznacza pierwszą pozycję, a 0 — dziesiątą). Ponowne "
-"wybranie tej samej reakcji usuwa ją. Pozycja"
+"Dodaje do wiadomości z fokusem reakcję z wybranej pozycji w sekcji "
+"Ustawienia > Interfejs > Reakcje. Cyfra 1 oznacza pierwszą pozycję, a 0 "
+"dziesiątą. Ponowne użycie tej samej reakcji ją usuwa. Pozycja"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "shortcut_remove"
@@ -15867,12 +16191,12 @@ msgstr "&Usuń skrót"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "shortcut_reorder_down_label"
 msgid "Move the selected item down"
-msgstr "Przenieś zaznaczony element w dół"
+msgstr "Przenosi zaznaczony element w dół"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "shortcut_reorder_up_label"
 msgid "Move the selected item up"
-msgstr "Przenieś zaznaczony element w górę"
+msgstr "Przenosi zaznaczony element w górę"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "shortcut_resend_message_label"
@@ -15880,8 +16204,8 @@ msgid ""
 "Ctrl+Shift+Y: on a message whose send failed or was not confirmed, try "
 "sending it again"
 msgstr ""
-"Ctrl+Shift+Y: przy wiadomości, której wysłanie nie powiodło się lub nie "
-"zostało potwierdzone, spróbuj wysłać ją ponownie"
+"Ctrl+Shift+Y: ponawia wysyłanie wiadomości, której wysłanie się nie powiodło"
+" lub nie zostało potwierdzone"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "shortcut_reset"
@@ -15897,8 +16221,7 @@ msgstr "&Przywróć wszystkie domyślne"
 msgctxt "shortcut_retry_status_label"
 msgid "Ctrl+Shift+Y: on a status that was not posted, try posting it again"
 msgstr ""
-"Ctrl+Shift+Y: przy statusie, który nie został opublikowany, spróbuj "
-"opublikować go ponownie"
+"Ctrl+Shift+Y: ponawia publikację statusu, którego nie udało się opublikować"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "shortcut_review_message_label"
@@ -15907,9 +16230,9 @@ msgid ""
 "newest, 0 is the tenth); pressed twice quickly it copies the message, "
 "position"
 msgstr ""
-"Odczytaj wiadomość według pozycji, licząc od najnowszej (1 to najnowsza, 0 "
-"to dziesiąta). Dwukrotne szybkie naciśnięcie skrótu kopiuje wiadomość. "
-"Pozycja"
+"Odczytuje wiadomość według pozycji, licząc od najnowszej. Cyfra 1 oznacza "
+"najnowszą wiadomość, a 0 dziesiątą. Dwukrotne szybkie naciśnięcie skrótu "
+"kopiuje wiadomość. Pozycja"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "shortcut_row_all_accounts"
@@ -15947,14 +16270,13 @@ msgctxt "shortcut_search_enter_label"
 msgid ""
 "Enter: next search result (alternative, only works in the search field)"
 msgstr ""
-"Enter: następny wynik wyszukiwania (alternatywny skrót; działa tylko w polu "
-"wyszukiwania)"
+"Enter: przechodzi do następnego wyniku, gdy fokus jest w polu wyszukiwania"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_search_f3_label"
 msgid "F3: next search result, in the whole open conversation"
-msgstr "F3: następny wynik wyszukiwania w całym otwartym czacie"
+msgstr "F3: przechodzi do następnego wyniku wyszukiwania w otwartym czacie"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_tab.py
@@ -15975,34 +16297,35 @@ msgid ""
 "Shift+Enter: previous search result (alternative, only works in the search "
 "field)"
 msgstr ""
-"Shift+Enter: poprzedni wynik wyszukiwania (alternatywny skrót; działa tylko "
-"w polu wyszukiwania)"
+"Shift+Enter: przechodzi do poprzedniego wyniku, gdy fokus jest w polu "
+"wyszukiwania"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_search_shift_f3_label"
 msgid "Shift+F3: previous search result, in the whole open conversation"
-msgstr "Shift+F3: poprzedni wynik wyszukiwania w całym otwartym czacie"
+msgstr ""
+"Shift+F3: przechodzi do poprzedniego wyniku wyszukiwania w otwartym czacie"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "shortcut_select_active"
 msgid "Toggle the focused row while selection mode is active"
-msgstr "Zaznacz lub odznacz bieżący wiersz w trybie zaznaczania"
+msgstr "Zaznacza lub odznacza bieżący wiersz w trybie zaznaczania"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "shortcut_select_end"
 msgid "Extend selection to the last row"
-msgstr "Rozszerz zaznaczenie do ostatniego wiersza"
+msgstr "Rozszerza zaznaczenie do ostatniego wiersza"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "shortcut_select_previous"
 msgid "Extend selection to the previous row"
-msgstr "Rozszerz zaznaczenie na poprzedni wiersz"
+msgstr "Rozszerza zaznaczenie na poprzedni wiersz"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "shortcut_select_start"
 msgid "Extend selection to the first row"
-msgstr "Rozszerz zaznaczenie do pierwszego wiersza"
+msgstr "Rozszerza zaznaczenie do pierwszego wiersza"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_tab.py
@@ -16035,7 +16358,7 @@ msgstr "Używaj &tych samych skrótów na wszystkich kontach"
 msgctxt "shortcut_shift_down_label"
 msgid "Shift+Down: select the next chat or message and move focus to it"
 msgstr ""
-"Shift+Strzałka w dół: zaznacz następny czat lub wiadomość i przenieś tam "
+"Shift+Strzałka w dół: zaznacza następny czat lub wiadomość i przenosi tam "
 "fokus"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -16045,14 +16368,15 @@ msgid ""
 "Shift+End: seek to the end of the audio/video being played, or select every "
 "message/chat below and move to the last one if nothing is playing"
 msgstr ""
-"Shift+End: przewiń do końca odtwarzanego audio/wideo, lub zaznacz wszystkie "
-"wiadomości/czaty poniżej i przejdź do ostatniej, jeśli nic się nie odtwarza"
+"Shift+End: przewija odtwarzane audio lub wideo do końca. Gdy nic się nie "
+"odtwarza, zaznacza czaty lub wiadomości poniżej i przechodzi do ostatniej "
+"pozycji"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_shift_f5_label"
 msgid "Shift+F5: resync the open chat"
-msgstr "Shift+F5: zsynchronizuj ponownie otwarty czat"
+msgstr "Shift+F5: ponownie synchronizuje otwarty czat"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
@@ -16061,33 +16385,34 @@ msgid ""
 "Shift+Home: seek to the start of the audio/video being played, or select "
 "every message/chat above and move to the first one if nothing is playing"
 msgstr ""
-"Shift+Home: przewiń do początku odtwarzanego audio/wideo, lub zaznacz "
-"wszystkie wiadomości/czaty powyżej i przejdź do pierwszej, jeśli nic się nie"
-" odtwarza"
+"Shift+Home: przewija odtwarzane audio lub wideo do początku. Gdy nic się nie"
+" odtwarza, zaznacza czaty lub wiadomości powyżej i przechodzi do pierwszej "
+"pozycji"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_shift_left_label"
 msgid "Shift+Left: rewind audio/video 5 seconds"
-msgstr "Shift+Lewo: przewiń audio/wideo 5 sekund do tyłu"
+msgstr "Shift+Lewo: cofa odtwarzane audio lub wideo o 5 sekund"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_shift_pagedown_label"
 msgid "Shift+Page Down: forward audio/video 1 minute"
-msgstr "Shift+Page Down: przewiń audio/wideo 1 minutę do przodu"
+msgstr ""
+"Shift+Page Down: przewija odtwarzane audio lub wideo o minutę do przodu"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_shift_pageup_label"
 msgid "Shift+Page Up: rewind audio/video 1 minute"
-msgstr "Shift+Page Up: przewiń audio/wideo 1 minutę do tyłu"
+msgstr "Shift+Page Up: cofa odtwarzane audio lub wideo o minutę"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_shift_right_label"
 msgid "Shift+Right: forward audio/video 5 seconds"
-msgstr "Shift+Prawo: przewiń audio/wideo 5 sekund do przodu"
+msgstr "Shift+Prawo: przewija odtwarzane audio lub wideo o 5 sekund do przodu"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
@@ -16097,9 +16422,9 @@ msgid ""
 "exists it selects/deselects the focused chat or message instead, if the "
 "option is enabled in Settings, User Interface"
 msgstr ""
-"Spacja: odtwórz/wstrzymaj aktywne audio lub wideo. Gdy coś jest już "
-"zaznaczone, zaznacza/odznacza aktywny czat lub wiadomość, jeśli opcja jest "
-"włączona w Ustawienia > Interfejs > Czaty"
+"Spacja: odtwarza lub wstrzymuje aktywne audio albo wideo. Przy aktywnym "
+"zaznaczeniu zaznacza lub odznacza bieżący czat albo wiadomość, jeśli "
+"włączono tę opcję w ustawieniach czatów"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "shortcut_status_delete_label"
@@ -16107,13 +16432,13 @@ msgid ""
 "Delete: in My status, delete the status being shown, for everyone who "
 "received it"
 msgstr ""
-"Delete: w Mój status usuń wyświetlany status u wszystkich, którzy go "
-"otrzymali"
+"Delete: usuwa wyświetlany status w widoku „Mój status” u wszystkich "
+"odbiorców"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "shortcut_status_delete_transcription_label"
 msgid "Alt+Shift+Delete: delete the saved local transcription of the status"
-msgstr "Alt+Shift+Delete: usuń zapisaną lokalną transkrypcję statusu"
+msgstr "Alt+Shift+Delete: usuwa zapisaną lokalną transkrypcję statusu"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "shortcut_status_transcribe_inline_label"
@@ -16122,8 +16447,8 @@ msgid ""
 "transcribe it locally with Whisper into its line in the list, or open or "
 "play it when Enter and Space are set to transcribe"
 msgstr ""
-"Alt+Shift+N: transkrybuj lokalnie status audio lub wideo za pomocą Whispera "
-"i wyświetl tekst w wierszu statusu. Jeśli Enter i Spacja służą do "
+"Alt+Shift+N: transkrybuje lokalnie status audio lub wideo za pomocą Whispera"
+" i wyświetla tekst w wierszu statusu. Jeśli Enter i Spacja służą do "
 "transkrypcji, ten skrót otwiera lub odtwarza status"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -16132,8 +16457,8 @@ msgid ""
 "Alt+Shift+T: transcribe the audio or video status locally with Whisper, or "
 "open the transcription already saved"
 msgstr ""
-"Alt+Shift+T: transkrybuj lokalnie status audio lub wideo za pomocą Whispera "
-"albo otwórz zapisaną już transkrypcję"
+"Alt+Shift+T: transkrybuje lokalnie status audio lub wideo za pomocą Whispera"
+" albo otwiera zapisaną transkrypcję"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
@@ -16141,30 +16466,31 @@ msgstr ""
 #| "Alt+Shift+I: summarize with AI from the focused message to the end"
 msgctxt "shortcut_summarize_from_here_label"
 msgid "Alt+Shift+I: summarize with AI from this message to the end"
-msgstr "Alt+Shift+I: podsumuj przez AI od tej wiadomości do końca"
+msgstr ""
+"Alt+Shift+I: podsumowuje za pomocą AI wiadomości od bieżącej do końca czatu"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_summarize_selected_label"
 msgid "Ctrl+Alt+Shift+I: summarize the selected messages with AI"
-msgstr "Ctrl+Alt+Shift+I: podsumuj przez AI zaznaczone wiadomości"
+msgstr "Ctrl+Alt+Shift+I: podsumowuje zaznaczone wiadomości za pomocą AI"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "shortcut_summarize_unread_label"
 msgid "Ctrl+Shift+U: summarize unread messages"
-msgstr "Ctrl+Shift+U: podsumuj nieprzeczytane wiadomości"
+msgstr "Ctrl+Shift+U: podsumowuje nieprzeczytane wiadomości"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_translate_from_here_label"
 msgid "Alt+Shift+Y: translate the messages from this one to the end"
-msgstr "Alt+Shift+Y: przetłumacz wiadomości od tej do końca"
+msgstr "Alt+Shift+Y: tłumaczy wiadomości od bieżącej do końca czatu"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_translate_selected_label"
 msgid "Ctrl+Alt+Shift+Y: translate the selected messages"
-msgstr "Ctrl+Alt+Shift+Y: przetłumacz zaznaczone wiadomości"
+msgstr "Ctrl+Alt+Shift+Y: tłumaczy zaznaczone wiadomości"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/ui/shortcut_names.py
 msgctxt "shortcut_unassigned"
@@ -16181,7 +16507,7 @@ msgstr "&Używaj tego skrótu na wszystkich kontach"
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_writing_help_label"
 msgid "Alt+Shift+H: writing help on the draft message"
-msgstr "Alt+Shift+H: otwórz pomoc w pisaniu dla szkicu wiadomości"
+msgstr "Alt+Shift+H: otwiera pomoc w pisaniu dla szkicu wiadomości"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "shortcuts_bulk_section"
@@ -16225,7 +16551,8 @@ msgid ""
 "The shortcuts for every account could not be saved. Please try again in a "
 "moment."
 msgstr ""
-"Nie udało się zapisać skrótów wszystkich kont. Spróbuj ponownie za chwilę."
+"Nie udało się zapisać skrótów wspólnych dla wszystkich kont. Spróbuj "
+"ponownie za chwilę."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "shortcuts_status_section"
@@ -17465,7 +17792,7 @@ msgstr "Zatrzymaj odtwarzanie"
 #: client/ui/conversation_panel/chat_menu.py
 msgctxt "stop_watch_contact"
 msgid "Stop announcing this contact’s online status"
-msgstr "Przestań ogłaszać stan dostępności tego kontaktu"
+msgstr "Przestań ogłaszać status online tego kontaktu"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/storage_presentation.py
@@ -21764,13 +22091,13 @@ msgstr ""
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "transcription_segments_copied"
 msgid "Copied with times."
-msgstr "Skopiowano z czasami."
+msgstr "Skopiowano fragmenty ze znacznikami czasu."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_segments.py
 msgctxt "transcription_segments_copy"
 msgid "Copy with times"
-msgstr "Kopiuj z czasami"
+msgstr "Kopiuj ze znacznikami czasu"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_segments.py
@@ -21790,8 +22117,8 @@ msgid ""
 "To jump to a moment, first play this voice message, then choose Listen from "
 "here."
 msgstr ""
-"Aby przejść do wybranego fragmentu, najpierw odtwórz tę wiadomość głosową, a"
-" potem wybierz Słuchaj od tego miejsca."
+"Aby przejść do wybranego fragmentu, uruchom odtwarzanie tej wiadomości "
+"głosowej i wybierz „Słuchaj od tego miejsca”."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
@@ -21978,8 +22305,8 @@ msgid ""
 "&Vocabulary: names and terms to expect, one per line (stays on this "
 "computer):"
 msgstr ""
-"&Słownik: nazwy i terminy, których można się spodziewać, jedna w wierszu "
-"(zostaje na tym komputerze):"
+"&Słownik: nazwy i terminy, po jednym wpisie w wierszu (lista jest zapisywana"
+" na tym komputerze):"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "transcription_whisper_cpp_actions_group"
@@ -22642,14 +22969,16 @@ msgid ""
 "Consider &me away after a period without using WinZapp: show me offline and "
 "stop marking messages as read"
 msgstr ""
-"Uznaj mnie za nieobe&cnego po okresie nieużywania WinZapp: pokazuj mnie jako"
-" offline i przestań oznaczać wiadomości jako przeczytane"
+"Po okresie bez&czynności w WinZappie ustawiaj mój status na offline i "
+"pozostawiaj nowe wiadomości w otwartym czacie jako nieprzeczytane"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_away_minutes_label"
 msgid "Minutes without using WinZapp &before I am away:"
-msgstr "Minuty bez używania WinZapp, po &których jestem nieobecny:"
+msgstr ""
+"Czas bezczynności w WinZappie, po &którym zmieni się status na offline (w "
+"minutach):"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
@@ -22945,24 +23274,24 @@ msgid ""
 "Concise: leave out the sender and the time when they repeat the previous "
 "message's"
 msgstr ""
-"Zwięzły: pomijaj nadawcę i godzinę, gdy powtarzają się z poprzedniej "
-"wiadomości"
+"Zwięzły: pomijaj nadawcę lub godzinę, jeśli są takie same jak przy "
+"poprzedniej wiadomości"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ui_message_reading_profile_content_first"
 msgid "Content first: the message, then sender, time and status"
-msgstr "Najpierw treść: wiadomość, potem nadawca, godzina i stan"
+msgstr "Najpierw treść: treść wiadomości, potem nadawca, godzina i stan"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ui_message_reading_profile_default"
 msgid "Default: sender, message, time and status"
-msgstr "Domyślny: nadawca, wiadomość, godzina i stan"
+msgstr "Domyślny: nadawca, treść wiadomości, godzina i stan"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/message_reading_options.py
 msgctxt "ui_message_reading_profile_label"
 msgid "Customi&ze how each message row is read"
-msgstr "Pro&fil odczytu każdej wiadomości na liście"
+msgstr "Pro&fil odczytu wiadomości na liście"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
@@ -22983,8 +23312,8 @@ msgid ""
 "&Jump to the Communities panel, with its groups, when opening a community "
 "from the chat list"
 msgstr ""
-"Otwieraj społeczności z listy czatów w panelu Społeczności, razem z ich "
-"&grupami"
+"Po otwarciu społeczności z listy czatów pokazuj jej &grupy w panelu "
+"Społeczności"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
@@ -23008,14 +23337,16 @@ msgstr ""
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_pause_voice_on_record"
 msgid "Pa&use the playing voice message when recording a new one"
-msgstr "W&strzymaj odtwarzaną wiadomość głosową podczas rozpoczynania nowego nagrania"
+msgstr ""
+"W&strzymuj odtwarzanie wiadomości głosowej, gdy zaczynam nowe nagranie"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_persist_message_drafts"
 msgid "Keep unsent te&xt as encrypted drafts after restarting WinZapp"
 msgstr ""
-"Zac&howaj zaszyfrowane wersje robocze po ponownym uruchomieniu WinZapp"
+"Zac&howuj niewysłany tekst w zaszyfrowanych wersjach roboczych między "
+"uruchomieniami WinZappa"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
@@ -23697,19 +24028,19 @@ msgstr ""
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "update_ready_action_ask"
 msgid "Ask whether to install it now"
-msgstr "Zapytaj, czy zainstalować ją teraz"
+msgstr "Pytaj, czy zainstalować ją od razu"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "update_ready_action_label"
 msgid "When a WinZapp u&pdate finishes downloading in the background:"
-msgstr "Gd&y aktualizacja WinZapp zakończy pobieranie w tle:"
+msgstr "Gd&y pobieranie aktualizacji WinZappa w tle dobiegnie końca:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "update_ready_action_notify"
 msgid "Only tell me it is ready, and I install it from the Help menu"
-msgstr "Tylko powiadom, że jest gotowa, zainstaluję ją z menu Pomoc"
+msgstr "Tylko powiadamiaj o gotowej aktualizacji. Zainstaluję ją z menu Pomoc"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
@@ -24162,7 +24493,7 @@ msgstr ""
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "voice_translate_transcribing"
 msgid "Transcribing voice message before translating..."
-msgstr "Transkrypcja wiadomości głosowej przed tłumaczeniem..."
+msgstr "Przygotowywanie transkrypcji wiadomości głosowej do tłumaczenia..."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/whatsapp_privacy_panel.py
@@ -24655,7 +24986,7 @@ msgstr "&Profil"
 #: client/ui/conversation_panel/chat_menu.py
 msgctxt "watch_contact"
 msgid "Announce this contact’s online status"
-msgstr "Ogłaszaj stan dostępności tego kontaktu"
+msgstr "Ogłaszaj status online tego kontaktu"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
@@ -25008,7 +25339,7 @@ msgstr "Przeredaguj wiadomość"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "writing_action_reply"
 msgid "Suggest a reply draft"
-msgstr "Zaproponuj szkic odpowiedzi"
+msgstr "Zaproponuj odpowiedź"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/ai_writing_dialog.py
@@ -25035,7 +25366,7 @@ msgstr "Pomoc w pisaniu"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "writing_quick_menu"
 msgid "Quick writing actions"
-msgstr "Szybkie akcje pisania"
+msgstr "Szybka pomoc w pisaniu"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "writing_replace"

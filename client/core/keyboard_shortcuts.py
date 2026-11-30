@@ -20,6 +20,7 @@ class Shortcut:
     mod: int
     key: int | str
     slot: int = 0
+    description_key: str | None = None
 
 
 def normalize_key(key: int) -> int:
@@ -161,8 +162,8 @@ def logical_key(scope, chord, overrides, catalog, translate):
 
 
 def action_text(shortcut, translate):
-    text = translate(shortcut.label).replace('&', '')
-    if shortcut.label.startswith('shortcut_'):
+    text = translate(shortcut.description_key or shortcut.label).replace('&', '')
+    if shortcut.description_key is None and shortcut.label.startswith('shortcut_'):
         text = text.partition(':')[2].strip() or text
     if '[' in shortcut.command:
         text += ' (' + shortcut.command.split('[', 1)[1].rstrip(']') + ')'
