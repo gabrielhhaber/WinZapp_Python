@@ -708,7 +708,7 @@
 
 <p>Activează reducerea zgomotului microfonului în Setări &gt; Audio. Deschide setările reducerii pentru a descărca modelul o singură dată, a alege procesorul (CPU, CUDA 12/13 pe Windows sau CoreML pe Mac) și a gestiona componentele necesare. Sunetul este procesat pe computer. În aceeași fereastră alege motorul, momentul și acțiunea în caz de eșec:</p>
 <dl>
-  <dt>Motor de reducere a zgomotului</dt><dd>Neural / De bază (poartă de zgomot)</dd>
+  <dt>Motor de reducere a zgomotului</dt><dd>Neural / Medie (SpeexDSP) / Ușoară (WebRTC) / De bază (poartă de zgomot)</dd>
   <dt>Procesați mesajele vocale</dt><dd>La trimitere / În timpul înregistrării</dd>
   <dt>Când reducerea zgomotului eșuează</dt><dd>Trimite cu reducerea de bază a zgomotului (implicit) / Păstrați mesajul vocal în așteptare pentru a încerca să-l trimiteți din nou</dd>
 </dl>
@@ -1852,6 +1852,7 @@
   <tr><td class="field-name">3.1.0.0</td><td>Sunetul autocolantului: Enter sau Spațiu pe un autocolant cu sunet îi redă sunetul, ca pe un mesaj vocal, cu aceleași comenzi de pauză și viteză.</td></tr>
   <tr><td class="field-name">3.1.0.0</td><td>În Setări &gt; General, noua opțiune "Rămâi online chiar și cu WinZapp închis (evită notificările de pe telefon cât timp WinZapp rulează în fundal)" ține contul online cât timp folosești calculatorul, chiar dacă fereastra WinZapp este în fundal, minimizată sau ascunsă în bara de sistem. Este dezactivată implicit. Când nu folosești calculatorul timpul stabilit în opțiunea de absență, contul trece offline, cu excepția cazului în care are loc un apel, o înregistrare sau se redă un sunet.</td></tr>
   <tr><td class="field-name">3.0.1.0</td><td>Redirecționare: fereastra de redirecționare nu avea nicio limită de destinatari, iar Ctrl+Shift+Spațiu selecta toate contactele deodată, ceea ce a dus deja la blocarea contului unui utilizator de către WhatsApp pentru trimitere în masă. Acum, ca în WhatsApp, se poate redirecționa către cel mult 5 conversații odată. Când încercați să selectați a șasea (cu Ctrl+Spațiu, Spațiu, Shift+Săgeată în jos, Shift+Home, Shift+End sau Ctrl+Shift+Spațiu), o fereastră anunță limita și nu se selectează nimic; deselectați o conversație pentru a alege alta.</td></tr>
+  <tr><td class="field-name">3.1.0.0</td><td>Mesaje vocale: în fereastra reducerii zgomotului (Setări &gt; Audio), lista de motoare are acum două niveluri în plus față de Neural și poarta de zgomot: "Medie (SpeexDSP)" și "Ușoară (WebRTC)". Ambele curăță toată înregistrarea la trimitere, fără niciun model de descărcat. Dacă motorul ales nu poate rula, se folosește reducerea de bază a zgomotului, iar WinZapp te anunță.</td></tr>
 </table>
 
   </section>

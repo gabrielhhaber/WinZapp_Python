@@ -708,7 +708,7 @@
 
 <p>Enable microphone noise reduction in Settings &gt; Audio. Open the noise reducer settings to download the model once, choose the processor (CPU, CUDA 12/13 on Windows, or CoreML on Mac) and manage its required components. Processing stays on your computer. Choose the engine, processing moment and failure action in the same window:</p>
 <dl>
-  <dt>Noise reduction engine</dt><dd>Neural / Basic (noise gate)</dd>
+  <dt>Noise reduction engine</dt><dd>Neural / Medium (SpeexDSP) / Light (WebRTC) / Basic (noise gate)</dd>
   <dt>Process voice messages</dt><dd>When sending / While recording</dd>
   <dt>When noise reduction fails</dt><dd>Send with basic noise reduction (default) / Keep the voice message pending to try sending it again</dd>
 </dl>
@@ -1852,6 +1852,7 @@
   <tr><td class="field-name">3.1.0.0</td><td>Playing a sticker's sound: Enter or Space on a sticker with sound plays its sound, like a voice message, with the same pause and speed controls.</td></tr>
   <tr><td class="field-name">3.1.0.0</td><td>In Settings &gt; General, the new "Stay online even when WinZapp is closed (prevents phone notifications while WinZapp runs in the background)" option keeps the account online while you are using the computer, even with the WinZapp window in the background, minimized or hidden in the tray. It is off by default. When you leave the computer untouched for the time set in the away option, the account goes offline, unless a call, a recording or audio is playing.</td></tr>
   <tr><td class="field-name">3.0.1.0</td><td>Forward: the forward window had no limit on recipients, and Ctrl+Shift+Space selected every contact at once, which has already led WhatsApp to block a user's account for mass messaging. Now, as in WhatsApp, you can forward to at most 5 chats at a time. Trying to select a sixth (with Ctrl+Space, Space, Shift+Down Arrow, Shift+Home, Shift+End or Ctrl+Shift+Space) shows a message about the limit and selects nothing; deselect a chat to choose another.</td></tr>
+  <tr><td class="field-name">3.1.0.0</td><td>Voice messages: in the noise reducer window (Settings &gt; Audio), the engine list now has two more levels besides Neural and the noise gate: "Medium (SpeexDSP)" and "Light (WebRTC)". Both clean the whole recording when you send it, with no model to download. If the chosen one cannot run, the basic noise reduction is used and WinZapp says so.</td></tr>
 </table>
 
   </section>
