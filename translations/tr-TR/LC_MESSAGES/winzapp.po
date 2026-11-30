@@ -4375,17 +4375,13 @@ msgid "Calls alt+6"
 msgstr "Aramalar alt+6"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/ui/call_audio_options.py
-msgctxt "calls_neural_noise_model_missing"
+msgctxt "calls_neural_noise_download_prompt"
 msgid ""
-"The neural noise reduction model has not been downloaded yet, so calls use "
-"the standard noise reduction until you download it. To get it, open "
-"Settings, Audio, \"Noise reducer settings...\" and choose \"Download noise "
-"reduction model\"."
+"The neural noise reduction model has not been downloaded yet. Until it is, "
+"calls use the standard noise reduction."
 msgstr ""
-"Sinirsel gürültü azaltma modeli henüz indirilmedi; indirene kadar aramalarda"
-" normal gürültü azaltma kullanılır. İndirmek için Ayarlar, Ses, \"Gürültü "
-"azaltıcı ayarları...\" bölümünü açın ve \"Gürültü azaltma modelini indir\" "
-"seçeneğini seçin."
+"Sinirsel gürültü azaltma modeli henüz indirilmedi. İndirilene kadar "
+"aramalarda normal gürültü azaltma kullanılır."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/main_window/calls.py
 msgctxt "calls_neural_noise_suppression_label"
@@ -19563,7 +19559,7 @@ msgid ""
 "transcription was discarded."
 msgstr "Mesaj yazıya dökülürken herkesten silindi, bu yüzden döküm atıldı."
 
-#: translations/en-US/LC_MESSAGES/winzapp.po
+#: translations/en-US/LC_MESSAGES/winzapp.po client/ui/call_audio_options.py
 #: client/ui/dialogs/neteq_component_dialog.py
 #: client/ui/dialogs/noise_model_section.py
 #: client/ui/dialogs/noise_reducer_dialog.py
@@ -24594,6 +24590,18 @@ msgstr "&Evet"
 msgctxt "yesterday_at"
 msgid "Yesterday at {time}"
 msgstr "Dün {time}"
+
+#~ msgctxt "calls_neural_noise_model_missing"
+#~ msgid ""
+#~ "The neural noise reduction model has not been downloaded yet, so calls use "
+#~ "the standard noise reduction until you download it. To get it, open "
+#~ "Settings, Audio, \"Noise reducer settings...\" and choose \"Download noise "
+#~ "reduction model\"."
+#~ msgstr ""
+#~ "Sinirsel gürültü azaltma modeli henüz indirilmedi; indirene kadar aramalarda"
+#~ " normal gürültü azaltma kullanılır. İndirmek için Ayarlar, Ses, \"Gürültü "
+#~ "azaltıcı ayarları...\" bölümünü açın ve \"Gürültü azaltma modelini indir\" "
+#~ "seçeneğini seçin."
 
 #~ msgctxt "pinned_messages_choose"
 #~ msgid "Select a pinned message and press Enter to go to it in the history."

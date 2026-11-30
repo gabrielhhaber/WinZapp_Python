@@ -60,6 +60,49 @@ SLOW_CHECKS = 2
 STATE_READY = "ready"
 STATE_TOO_SLOW = "too_slow"
 
+#: Percentile of the per-chunk levels that stands for the noise floor.
+FLOOR_PERCENTILE = 10
+
+
+def _dbfs(rms: float) -> float:
+    return round(float(20.0 * np.log10(max(float(rms), 1e-6))), 1)
+
+
+class _LevelMeter:
+    """Levels of what goes into the stage and what comes out, for the debug log.
+
+    One RMS per chunk (a call chunk is 10 ms) on each side, kept for a window
+    and read with ``report``. The overall level says little by itself, so the
+    *floor* (the quiet chunks: the pauses, where only noise is left) is what
+    shows the reduction: ``floor_drop_db`` is how much quieter the pauses came
+    out than they went in. In a window of uninterrupted speech there are no
+    pauses and the floor is speech: read it with the other numbers, not alone.
+    """
+
+    def __init__(self):
+        self._before, self._after = [], []
+
+    def add(self, before: np.ndarray, after: np.ndarray) -> None:
+        self._before.append(float(np.sqrt(np.mean(np.square(before)))))
+        self._after.append(float(np.sqrt(np.mean(np.square(after)))))
+
+    def report(self):
+        """The window's levels, then start a new window; None when it is empty."""
+        if not self._before:
+            return None
+        before, after = np.asarray(self._before), np.asarray(self._after)
+        self._before, self._after = [], []
+        floor_in = np.percentile(before, FLOOR_PERCENTILE)
+        floor_out = np.percentile(after, FLOOR_PERCENTILE)
+        return {
+            "in_dbfs": _dbfs(np.sqrt(np.mean(before ** 2))),
+            "out_dbfs": _dbfs(np.sqrt(np.mean(after ** 2))),
+            "floor_in_dbfs": _dbfs(floor_in),
+            "floor_out_dbfs": _dbfs(floor_out),
+            "floor_drop_db": round(_dbfs(floor_in) - _dbfs(floor_out), 1),
+            "chunks": int(before.size),
+        }
+
 
 def is_available() -> bool:
     """Whether a call can use the neural stage: the model file and onnxruntime.
@@ -101,6 +144,8 @@ class CallNeuralDenoiser:
         self._audio = 0.0
         self._slow_checks = 0
         self.frames = 0
+        self._fed = 0
+        self._meter = _LevelMeter()
 
     @property
     def too_slow(self) -> bool:
@@ -133,8 +178,21 @@ class CallNeuralDenoiser:
         self._account(self._clock() - started, data.size)
         if not np.isfinite(out).all():
             raise ValueError("the model produced non-finite samples")
+        out = np.clip(out, -1.0, 1.0)
+        # Levels only when the log is at DEBUG: nothing is measured, kept or
+        # written for an ordinary user. The priming silence is not measured.
+        if self._fed >= LATENCY_SAMPLES and logging.getLogger().isEnabledFor(logging.DEBUG):
+            self._meter.add(data, out)
+        self._fed += data.size
         self.frames += data.size // (SAMPLE_RATE // 100)
-        return np.clip(out, -1.0, 1.0)
+        return out
+
+    def levels(self):
+        """Levels since the last call (see _LevelMeter); None when none were measured.
+
+        Measured only while the log level is DEBUG (Settings > Advanced).
+        """
+        return self._meter.report()
 
     def _account(self, seconds: float, samples: int) -> None:
         self._busy += seconds
