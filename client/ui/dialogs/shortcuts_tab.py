@@ -14,11 +14,14 @@ from ui.dialogs.shortcut_capture import ShortcutCaptureDialog, classify_chord
 from ui.dialogs.settings_pages import SubPageDialog, _fold
 from ui.shortcut_bindings import event_chord, refresh_shortcuts
 
-GLOBAL = Shortcut('global.restore', 'global', 'restore', 'global_hotkey_label', 0, 0)
+GLOBAL = Shortcut('global.restore', 'global', 'restore', 'global_hotkey_label', 0, 0,
+                  description_key='shortcut_action_global_hotkey_label')
 # The two call keys are system-wide too, but live in their own settings
 # (general.call_answer_hotkey / call_end_hotkey) and have a shipped key.
-CALL_ANSWER = Shortcut('global.call_answer', 'global', 'call_answer', 'call_answer_hotkey_label', 0, 0)
-CALL_END = Shortcut('global.call_end', 'global', 'call_end', 'call_end_hotkey_label', 0, 0)
+CALL_ANSWER = Shortcut('global.call_answer', 'global', 'call_answer', 'call_answer_hotkey_label', 0, 0,
+                       description_key='shortcut_action_call_answer_hotkey_label')
+CALL_END = Shortcut('global.call_end', 'global', 'call_end', 'call_end_hotkey_label', 0, 0,
+                    description_key='shortcut_action_call_end_hotkey_label')
 CALL_KEYS = {CALL_ANSWER.id: 'call_answer_hotkey', CALL_END.id: 'call_end_hotkey'}
 GLOBALS = (GLOBAL, CALL_ANSWER, CALL_END)
 GLOBAL_IDS = frozenset(s.id for s in GLOBALS)

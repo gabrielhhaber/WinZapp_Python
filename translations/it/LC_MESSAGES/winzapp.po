@@ -14844,6 +14844,319 @@ msgid "WinZapp | Settings"
 msgstr "WinZapp | Impostazioni"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_ai_ask"
+msgid "Ask"
+msgstr "Chiedi"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_ai_describe_image_menu"
+msgid "Describe"
+msgstr "Descrizione"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_archive_chat"
+msgid "Archive chat"
+msgstr "Archivia chat"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_archive_selected_chats"
+msgid "Archive selected chats"
+msgstr "Archivia le chat selezionate"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_block_contact"
+msgid "Block"
+msgstr "Blocca"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_call_answer_hotkey_label"
+msgid "Global hotkey to answer an incoming call from any window"
+msgstr ""
+"Scorciatoia globale per rispondere ad una chiamata in qualsiasi finestra"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_call_end_hotkey_label"
+msgid "Global hotkey to reject an incoming call or end the call in progress"
+msgstr "Scorciatoia globale per rifiutare o terminare una chiamata"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_calls_create_call_link_button"
+msgid "Create call link"
+msgstr "Crea link di chiamata"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_clear_chat"
+msgid "Clear chat"
+msgstr "Svuota chat"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_clear_selected_chats"
+msgid "Clear selected chats"
+msgstr "Svuota le chat selezionate"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_close"
+msgid "Close"
+msgstr "Chiudi"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_conversation_data"
+msgid "Chat info"
+msgstr "Informazioni chat"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_copy_link"
+msgid "Copy link"
+msgstr "Copia Link"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_delete_chat"
+msgid "Delete chat"
+msgstr "Elimina chat"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_delete_selected_chats"
+msgid "Delete selected chats"
+msgstr "Elimina le chat selezionate"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_discard_voice_message"
+msgid "Discard voice message"
+msgstr "Elimina messaggio vocale"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_dismiss_mention_suggestions"
+msgid "Close"
+msgstr "Chiudi"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_emoji_picker_insert"
+msgid "Insert"
+msgstr "Inserisci"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_emoji_picker_title"
+msgid "Select emoji"
+msgstr "Seleziona emoji"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_global_hotkey_label"
+msgid "Global hotkey to open WinZapp or hide it to the system tray"
+msgstr ""
+"Tasto di scelta rapida globale per aprire WinZapp o nasconderlo nell'area di"
+" notifica"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_incoming_call_answer_button"
+msgid "Answer"
+msgstr "rispondi"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_incoming_call_answer_with_video_button"
+msgid "Answer with video"
+msgstr "Rispondi con un video"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_incoming_call_answer_without_video_button"
+msgid "Answer without video"
+msgstr "Rispondi senza video"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_incoming_call_close_button"
+msgid "Close window"
+msgstr "Chiudi finestra"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_incoming_call_reject_button"
+msgid "Reject"
+msgstr "Rifiuta"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_incoming_call_silence_button"
+msgid "Silence alert"
+msgstr "Silenzia avviso"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_lock_chat"
+msgid "Lock chat"
+msgstr "Blocca chat"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_media_viewer_seek_back"
+msgid "Back 10 seconds"
+msgstr "Torna indietro di 10 secondi"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_media_viewer_seek_forward"
+msgid "Forward 10 seconds"
+msgstr "Vai avanti di 10 secondi"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_menu_disconnect"
+msgid "Disconnect"
+msgstr "Disconnetti"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_menu_exit"
+msgid "Exit"
+msgstr "Esci"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_menu_history_search"
+msgid "Search all conversations"
+msgstr "Cerca in tutte le chat"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_menu_mark_all_read"
+msgid "Mark all chats as read"
+msgstr "Contrassegna tutte le chat come lette"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_menu_resync_all"
+msgid "Resync all chats"
+msgstr "Risincronizza tutte le chat"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_menu_resync_conversation"
+msgid "Resync this chat"
+msgstr "Risincronizza questa chat"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_menu_sync_media"
+msgid "Download media"
+msgstr "Scarica contenuti multimediali"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_messages"
+msgid "Messages"
+msgstr "Messaggi"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_move_return_mark"
+msgid "Move bookmark 0 to this message"
+msgstr "Sposta il segnalibro 0 su questo messaggio"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_mute_chat"
+msgid "Mute"
+msgstr "Silenzia"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_open"
+msgid "Open"
+msgstr "Apri"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_open_link"
+msgid "Open"
+msgstr "Apri"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_open_mention"
+msgid "Open"
+msgstr "Apri"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_pause_recording"
+msgid "Pause recording"
+msgstr "Sospendi registrazione"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_pin_chat"
+msgid "Pin chat"
+msgstr "Fissa chat"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_play_recorded_audio"
+msgid "Play recorded audio"
+msgstr "Ascolta l'audio registrato"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_quick_chat_assign_shortcut"
+msgid "Assign the focused chat to a quick number"
+msgstr "Assegna la chat evidenziata a un numero veloce"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_quick_chat_open_shortcut"
+msgid "Open an assigned quick chat"
+msgstr "Apri una chat rapida assegnata"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_recent_reactions"
+msgid "Recent reactions:"
+msgstr "Reazioni recenti:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_search_conversations"
+msgid "Search chats"
+msgstr "Cerca nella chat"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_send_message"
+msgid "Send message"
+msgstr "Invia messaggio"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_show_in_folder"
+msgid "Show in folder"
+msgstr "Mostra nella cartella"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_status_copy_text"
+msgid "Copy status text"
+msgstr "Copia testo dello stato"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_status_refresh"
+msgid "Refresh status"
+msgstr "Aggiorna stato"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_status_reply_send"
+msgid "Send reply"
+msgstr "Invia risposta"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_translation_message"
+msgid "Translate message"
+msgstr "Traduci messaggio"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_tray_offline_mode"
+msgid "Offline mode"
+msgstr "Modalità offline"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_type_message"
+msgid "Type a message to"
+msgstr "Scrivi un messaggio a"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_unarchive_chat"
+msgid "Unarchive chat"
+msgstr "Annulla l'archiviazione della chat"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_unarchive_selected_chats"
+msgid "Unarchive selected chats"
+msgstr "Annulla l'archiviazione delle chat selezionate"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_unlock_selected_chats"
+msgid "Unlock selected chats"
+msgstr "Sblocca le chat selezionate"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_video_call_button"
+msgid "Video call"
+msgstr "Chiamata video"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_voice_call_button"
+msgid "Voice call"
+msgstr "Chiamata vocale"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "shortcut_alt0_starred_label"
 msgid "Alt+0: open starred messages"
 msgstr "Alt+0: apri i messaggi con stella"

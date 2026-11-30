@@ -4,6 +4,9 @@ import importlib.util
 import json
 from pathlib import Path
 
+from core.keyboard_shortcuts import action_text, default_binding
+from core.shortcut_catalog import SHORTCUTS
+
 
 GUIDE_DIR = Path(__file__).resolve().parents[1] / "docs" / "user-guide"
 _spec = importlib.util.spec_from_file_location("guide_shortcut_ranges", GUIDE_DIR / "generate_shortcuts.py")
@@ -45,3 +48,34 @@ def test_grouping_keeps_unrelated_rows_and_a_single_numbered_action():
         ("Esc", "Zamknij"),
         ("Alt+7", "Panel (7)"),
     ]
+
+
+def test_polish_shortcut_descriptions_preserve_control_labels_and_mnemonics():
+    catalog = GUIDE_DIR.parents[1] / "translations/pl/LC_MESSAGES/winzapp.po"
+    translate = _guide.carregar_po(catalog).__getitem__
+    by_id = {shortcut.id: shortcut for shortcut in SHORTCUTS}
+
+    archive = by_id["chats.ID_ARCHIVE_LIST"]
+    assert translate(archive.label) == "Zarchiwizuj czat"
+    assert action_text(archive, translate) == "Archiwizuje czat"
+
+    messages = by_id["navigation.messages"]
+    assert translate(messages.label) == "&Wiadomości"
+    assert action_text(messages, translate) == "Przenosi fokus na listę wiadomości"
+    assert default_binding(messages, translate) == (1, ord("W"))
+
+    assert action_text(by_id["links.open"], translate) == "Otwiera wybrany link"
+    assert action_text(by_id["mention.open"], translate) == "Otwiera wybraną wzmiankę"
+    assert action_text(by_id["messages.ID_JUMP_MEDIA_NEXT"], translate) == (
+        "przechodzi do następnej wiadomości ze zdjęciem, filmem lub naklejką"
+    )
+
+
+def test_shortcut_descriptions_are_available_in_every_catalog():
+    root = GUIDE_DIR.parents[1]
+    languages = json.loads((root / "client/languages/language_map.json").read_text(encoding="utf-8"))
+    for locale in languages:
+        catalog = root / "translations" / locale / "LC_MESSAGES/winzapp.po"
+        translate = _guide.carregar_po(catalog).__getitem__
+        for shortcut in SHORTCUTS:
+            assert action_text(shortcut, translate), (locale, shortcut.id)

@@ -21,11 +21,6 @@ GRUPOS = ['main', 'navigation', 'device', 'chats', 'chat_selection', 'archived',
           'ai_result', 'status', 'status_list', 'status_reply', 'calls', 'call', 'incoming',
           'call_participants', 'channels', 'channel_people']
 
-# Textos do próprio programa que descrevem a ação errada; corrigidos aqui.
-CORRECOES = {  # id do atalho -> chave do PO com o texto certo
-    'chats.ID_ARCHIVE_LIST': 'archive_chat',
-}
-
 def carregar_po(po_path):
     texto = po_path.read_text(encoding='utf-8')
     saida, ctx, mid, mstr, cur = {}, None, None, None, None
@@ -90,8 +85,7 @@ def main():
     for s in SHORTCUTS:
         # O guia distribuído não depende do layout ativo no computador que o gera.
         b = default_binding(s, tr, resolve_mnemonic=lambda letter: ord(letter) if letter.isascii() else None)
-        acao = (tr(CORRECOES[s.id]).replace('&', '') if s.id in CORRECOES
-                else action_text(s, tr)).rstrip(' :')
+        acao = action_text(s, tr).rstrip(' :')
         if b is None:
             sem_tecla.append((s, acao)); continue
         por_escopo[s.scope].append((nome_tecla(*b, t['keys']), acao))
