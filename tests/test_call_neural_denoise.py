@@ -9,6 +9,8 @@ later, whatever the chunking.
 from collections import deque
 from types import SimpleNamespace as N
 
+import logging
+
 import numpy as np
 import pytest
 
@@ -22,7 +24,8 @@ RATE = cnd.SAMPLE_RATE
 class _Session:
     """Answers each frame with the one from MODEL_DELAY / HOP hops earlier."""
 
-    def __init__(self, bad=None):
+    def __init__(self, bad=None, gain=1.0):
+        self.gain = gain
         self.frames = deque([np.zeros((1, 1, 481, 2), np.float32)] * (nn.MODEL_DELAY // nn.HOP))
         self.bad = bad
         self.calls = 0
@@ -35,7 +38,7 @@ class _Session:
         out = self.frames.popleft()
         if self.bad is not None:
             out = np.full_like(out, self.bad)
-        return [out, state]
+        return [out * self.gain, state]
 
 
 def _fake_denoiser(session=None):
@@ -301,3 +304,79 @@ def test_a_fallback_racing_with_stop_does_not_bring_the_processor_back(session_f
     session._stop_event.set()
     session._denoise_microphone(stage, _pcm())
     assert session._neural_denoiser is None and session._processor is None
+
+
+# ---- levels for the debug log -------------------------------------------------
+
+def _noisy_pauses(seconds=3.0, seed=2):
+    """Quiet noise with loud bursts, so the floor is the noise and not the speech."""
+    rng = np.random.default_rng(seed)
+    n = int(RATE * seconds)
+    out = rng.normal(0, 0.01, n).astype(np.float32)
+    for start in range(0, n - 4800, 24000):          # a burst every half second
+        out[start:start + 4800] += rng.normal(0, 0.2, 4800).astype(np.float32)
+    return np.clip(out, -1, 1)
+
+
+def test_nothing_is_measured_unless_the_log_is_at_debug():
+    model, _ = _fake_denoiser()
+    denoiser = cnd.CallNeuralDenoiser(loader=lambda: model)
+    _run(denoiser, _noisy_pauses(), [480])
+    assert denoiser.levels() is None
+
+
+def test_levels_show_how_much_quieter_the_pauses_come_out(caplog):
+    caplog.set_level(logging.DEBUG)
+    model, _ = _fake_denoiser(_Session(gain=0.1))     # the model takes 20 dB off everything
+    denoiser = cnd.CallNeuralDenoiser(loader=lambda: model)
+    _run(denoiser, _noisy_pauses(), [480])
+
+    levels = denoiser.levels()
+
+    assert levels["chunks"] > 250
+    assert levels["floor_drop_db"] == pytest.approx(20.0, abs=1.0)
+    assert levels["in_dbfs"] - levels["out_dbfs"] == pytest.approx(20.0, abs=1.0)
+    assert levels["floor_in_dbfs"] < levels["in_dbfs"]    # the floor is the quiet part
+
+
+def test_a_model_that_changes_nothing_reports_no_drop(caplog):
+    caplog.set_level(logging.DEBUG)
+    model, _ = _fake_denoiser()
+    denoiser = cnd.CallNeuralDenoiser(loader=lambda: model)
+    _run(denoiser, _noisy_pauses(), [480])
+    assert denoiser.levels()["floor_drop_db"] == pytest.approx(0.0, abs=0.5)
+
+
+def test_reading_the_levels_starts_a_new_window(caplog):
+    caplog.set_level(logging.DEBUG)
+    model, _ = _fake_denoiser()
+    denoiser = cnd.CallNeuralDenoiser(loader=lambda: model)
+    _run(denoiser, _noisy_pauses(), [480])
+    assert denoiser.levels() is not None
+    assert denoiser.levels() is None
+
+
+def test_the_priming_silence_is_not_measured(caplog):
+    caplog.set_level(logging.DEBUG)
+    model, _ = _fake_denoiser()
+    denoiser = cnd.CallNeuralDenoiser(loader=lambda: model)
+    denoiser.process(np.full(cnd.LATENCY_SAMPLES, 0.1, np.float32))   # all of it is priming
+    assert denoiser.levels() is None
+
+
+def test_the_levels_line_is_written_at_debug_only(caplog):
+    class Stage:
+        def diagnostics(self):
+            return {"state": "ready"}
+
+        def levels(self):
+            return {"floor_drop_db": 12.0}
+
+    caplog.set_level(logging.INFO)
+    CallAudioSession._log_neural_diagnostics(Stage())
+    assert "neural noise reduction" in caplog.text and "neural noise levels" not in caplog.text
+
+    caplog.clear()
+    caplog.set_level(logging.DEBUG)
+    CallAudioSession._log_neural_diagnostics(Stage())
+    assert "neural noise levels" in caplog.text and "12.0" in caplog.text

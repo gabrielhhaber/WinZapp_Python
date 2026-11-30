@@ -1407,7 +1407,7 @@ class CallsMixin:
         """
         import sounddevice as sd
         from core.call_video import list_camera_devices
-        from ui.call_audio_options import confirm_exclusive_output, warn_neural_noise_model_missing
+        from ui.call_audio_options import confirm_exclusive_output, offer_neural_noise_model_download
         if parent is None:
             call_window = getattr(self, "voice_call_window", None)
             parent = call_window if (call_window is not None and call_window.IsShown()) else self
@@ -1469,7 +1469,7 @@ class CallsMixin:
                 root.Add(check, 0, wx.ALL, 8)
             neural_check.Bind(
                 wx.EVT_CHECKBOX,
-                lambda evt: warn_neural_noise_model_missing(dialog, self.i18n, evt),
+                lambda evt: offer_neural_noise_model_download(dialog, self, evt),
             )
             exclusive_output_check.Bind(
                 wx.EVT_CHECKBOX,

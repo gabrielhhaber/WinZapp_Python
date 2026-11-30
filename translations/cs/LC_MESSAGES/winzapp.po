@@ -4350,16 +4350,13 @@ msgid "Calls alt+6"
 msgstr "Hovory alt+6"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/ui/call_audio_options.py
-msgctxt "calls_neural_noise_model_missing"
+msgctxt "calls_neural_noise_download_prompt"
 msgid ""
-"The neural noise reduction model has not been downloaded yet, so calls use "
-"the standard noise reduction until you download it. To get it, open "
-"Settings, Audio, \"Noise reducer settings...\" and choose \"Download noise "
-"reduction model\"."
+"The neural noise reduction model has not been downloaded yet. Until it is, "
+"calls use the standard noise reduction."
 msgstr ""
-"Neurální model pro potlačení šumu ještě nebyl stažen, takže hovory do jeho "
-"stažení používají běžné potlačení šumu. Stáhnete ho v Nastavení, Zvuk, "
-"„Nastavení potlačení šumu...“ pomocí „Stáhnout model pro potlačení šumu“."
+"Neurální model pro potlačení šumu ještě nebyl stažen. Do té doby hovory "
+"používají běžné potlačení šumu."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/main_window/calls.py
 msgctxt "calls_neural_noise_suppression_label"
@@ -19504,7 +19501,7 @@ msgid ""
 msgstr ""
 "Zpráva byla během přepisu smazána pro všechny, takže přepis byl zahozen."
 
-#: translations/en-US/LC_MESSAGES/winzapp.po
+#: translations/en-US/LC_MESSAGES/winzapp.po client/ui/call_audio_options.py
 #: client/ui/dialogs/neteq_component_dialog.py
 #: client/ui/dialogs/noise_model_section.py
 #: client/ui/dialogs/noise_reducer_dialog.py
@@ -24503,6 +24500,17 @@ msgstr "&Ano"
 msgctxt "yesterday_at"
 msgid "Yesterday at {time}"
 msgstr "Včera v {time}"
+
+#~ msgctxt "calls_neural_noise_model_missing"
+#~ msgid ""
+#~ "The neural noise reduction model has not been downloaded yet, so calls use "
+#~ "the standard noise reduction until you download it. To get it, open "
+#~ "Settings, Audio, \"Noise reducer settings...\" and choose \"Download noise "
+#~ "reduction model\"."
+#~ msgstr ""
+#~ "Neurální model pro potlačení šumu ještě nebyl stažen, takže hovory do jeho "
+#~ "stažení používají běžné potlačení šumu. Stáhnete ho v Nastavení, Zvuk, "
+#~ "„Nastavení potlačení šumu...“ pomocí „Stáhnout model pro potlačení šumu“."
 
 #~ msgctxt "pinned_messages_choose"
 #~ msgid "Select a pinned message and press Enter to go to it in the history."
