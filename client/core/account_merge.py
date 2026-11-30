@@ -11,8 +11,8 @@ in-memory state has to be reconciled: ``merge_account_data()`` is called from
 ``MainWindow.prepare_sync()`` (see ``main_window/account_merge_ui.py``).
 
 * **Only what the other copy has and this one lacks is added** (messages by
-  their (message_id, remote_jid) key, chats, contacts, LID mappings, status
-  updates, and the encrypted media files by name). A row both copies hold is
+  their (message_id, remote_jid) key, chats, contacts, LID mappings,
+  and the encrypted media files by name). A row both copies hold is
   never changed: an edit, a deletion or a status that differs stays as this
   copy has it.
 * **The other copy is only read.** Its database is copied to a temporary
@@ -51,7 +51,6 @@ _TABLES = {
     "chats": ("jid",),
     "contacts": ("jid",),
     "lid_mappings": ("lid_jid",),
-    "status_updates": ("participant_jid", "message_id"),
 }
 
 
