@@ -24,6 +24,7 @@ independently verifiable official source when recording future decisions.
 ## Contents
 
 - [Choosing Polish wording](#choosing-polish-wording)
+- [Shortcut action descriptions](#shortcut-action-descriptions)
 - [WhatsApp chat means czat](#whatsapp-chat-means-czat)
 - [Chat access protection and contact blocking](#chat-access-protection-and-contact-blocking)
 - [Other reviewed terms](#other-reviewed-terms)
@@ -49,6 +50,17 @@ Change them for a concrete reason: incorrect meaning, unnatural wording,
 inconsistency or changed behavior. Do not rewrite them merely for variety.
 If a new concept is not covered here, establish its context instead of inventing
 a blanket substitution rule.
+
+## Shortcut action descriptions
+
+Use the third person singular in the present tense for Polish shortcut
+descriptions in F1 help, shortcut settings and the guide's shortcut tables.
+For example, use `Otwiera ustawienia`, `Kopiuje wiadomość` or
+`Przechodzi do następnej wiadomości ze zdjęciem, filmem lub naklejką`.
+
+Keep imperative labels such as `Otwórz` and `Kopiuj` for menu items and
+buttons. If a shortcut shares one of those labels, give its action description
+its own gettext key. Use the same description wherever the shortcut is listed.
 
 ## WhatsApp chat means czat
 
@@ -138,7 +150,7 @@ capitalization appropriate to the UI location.
 | announce, as a behavior setting | Ogłaszaj |
 
 The menu label `Włącz powiadomienia` and the descriptive shortcut wording
-`wycisz/wyłącz wyciszenie czatu` (`shortcut_alt_shift_s_label`) serve different
+`Wycisza czat lub wyłącza jego wyciszenie` (`shortcut_alt_shift_s_label`) serve different
 UI roles. Do not prescribe the shortcut wording as a standalone menu label.
 
 `Osobiste` is a category name; do not mechanically turn descriptive

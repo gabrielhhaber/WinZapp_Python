@@ -14699,6 +14699,322 @@ msgid "WinZapp | Settings"
 msgstr "WinZapp | Setări"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_ai_ask"
+msgid "Ask"
+msgstr "Întreabă"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_ai_describe_image_menu"
+msgid "Describe"
+msgstr "Descrieți"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_archive_chat"
+msgid "Archive chat"
+msgstr "Arhivați conversația"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_archive_selected_chats"
+msgid "Archive selected chats"
+msgstr "Arhivați conversațiile selectate"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_block_contact"
+msgid "Block"
+msgstr "Blochează"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_call_answer_hotkey_label"
+msgid "Global hotkey to answer an incoming call from any window"
+msgstr ""
+"Tasta rapidă globală pentru a răspunde, din orice fereastră, la un apel "
+"primit"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_call_end_hotkey_label"
+msgid "Global hotkey to reject an incoming call or end the call in progress"
+msgstr ""
+"Tasta rapidă globală pentru a respinge un apel primit sau a încheia apelul "
+"în curs"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_calls_create_call_link_button"
+msgid "Create call link"
+msgstr "Creați link de apel"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_clear_chat"
+msgid "Clear chat"
+msgstr "Goliți conversația"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_clear_selected_chats"
+msgid "Clear selected chats"
+msgstr "Goliți conversațiile selectate"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_close"
+msgid "Close"
+msgstr "Închide"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_conversation_data"
+msgid "Chat info"
+msgstr "Informații despre conversație"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_copy_link"
+msgid "Copy link"
+msgstr "Copiați linkul"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_delete_chat"
+msgid "Delete chat"
+msgstr "Ștergeți conversația"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_delete_selected_chats"
+msgid "Delete selected chats"
+msgstr "Ștergeți conversațiile selectate"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_discard_voice_message"
+msgid "Discard voice message"
+msgstr "Eliminați mesajul vocal"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_dismiss_mention_suggestions"
+msgid "Close"
+msgstr "Închide"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_emoji_picker_insert"
+msgid "Insert"
+msgstr "Inserează"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_emoji_picker_title"
+msgid "Select emoji"
+msgstr "Selectați emoji"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_global_hotkey_label"
+msgid "Global hotkey to open WinZapp or hide it to the system tray"
+msgstr ""
+"Tasta rapidă globală pentru a deschide WinZapp sau a-l ascunde în bara de "
+"sistem"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_incoming_call_answer_button"
+msgid "Answer"
+msgstr "Răspundeți"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_incoming_call_answer_with_video_button"
+msgid "Answer with video"
+msgstr "Răspundeți cu video"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_incoming_call_answer_without_video_button"
+msgid "Answer without video"
+msgstr "Răspundeți fără video"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_incoming_call_close_button"
+msgid "Close window"
+msgstr "Închide fereastra"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_incoming_call_reject_button"
+msgid "Reject"
+msgstr "Respingeți"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_incoming_call_silence_button"
+msgid "Silence alert"
+msgstr "Opriți alerta"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_lock_chat"
+msgid "Lock chat"
+msgstr "Blocați conversația"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_media_viewer_seek_back"
+msgid "Back 10 seconds"
+msgstr "Înapoi 10 secunde"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_media_viewer_seek_forward"
+msgid "Forward 10 seconds"
+msgstr "Înainte 10 secunde"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_menu_disconnect"
+msgid "Disconnect"
+msgstr "Deconectare"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_menu_exit"
+msgid "Exit"
+msgstr "Ieșire"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_menu_history_search"
+msgid "Search all conversations"
+msgstr "Căutare în toate conversațiile"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_menu_mark_all_read"
+msgid "Mark all chats as read"
+msgstr "Marcați toate conversațiile ca citite"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_menu_resync_all"
+msgid "Resync all chats"
+msgstr "Resincronizează toate conversațiile"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_menu_resync_conversation"
+msgid "Resync this chat"
+msgstr "Resincronizează această conversație"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_menu_sync_media"
+msgid "Download media"
+msgstr "Descărcați media"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_messages"
+msgid "Messages"
+msgstr "Mesaje"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_move_return_mark"
+msgid "Move bookmark 0 to this message"
+msgstr "Mută marcajul 0 la acest mesaj"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_mute_chat"
+msgid "Mute"
+msgstr "Dezactivează notificările"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_open"
+msgid "Open"
+msgstr "Deschide"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_open_link"
+msgid "Open"
+msgstr "Deschide"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_open_mention"
+msgid "Open"
+msgstr "Deschide"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_pause_recording"
+msgid "Pause recording"
+msgstr "Întrerupeți înregistrarea"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_pin_chat"
+msgid "Pin chat"
+msgstr "Fixează conversația"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_play_recorded_audio"
+msgid "Play recorded audio"
+msgstr "Redați sunetul înregistrat"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_quick_chat_assign_shortcut"
+msgid "Assign the focused chat to a quick number"
+msgstr "Atribuie chatul focalizat unui număr de acces rapid"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_quick_chat_open_shortcut"
+msgid "Open an assigned quick chat"
+msgstr "Deschide un chat atribuit pentru acces rapid"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_recent_reactions"
+msgid "Recent reactions:"
+msgstr "Reacții recente:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_search_conversations"
+msgid "Search chats"
+msgstr "Căutați conversații"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_send_message"
+msgid "Send message"
+msgstr "Trimite mesaj"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_show_in_folder"
+msgid "Show in folder"
+msgstr "Afișați în folder"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_status_copy_text"
+msgid "Copy status text"
+msgstr "Copiați textul de stare"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_status_refresh"
+msgid "Refresh status"
+msgstr "Reîmprospătează stările"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_status_reply_send"
+msgid "Send reply"
+msgstr "Trimiteți răspuns"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_translation_message"
+msgid "Translate message"
+msgstr "Tradu mesajul"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_tray_offline_mode"
+msgid "Offline mode"
+msgstr "Modul offline"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_type_message"
+msgid "Type a message to"
+msgstr "Introduceți un mesaj către"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_unarchive_chat"
+msgid "Unarchive chat"
+msgstr "Dezarhivați conversația"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_unarchive_selected_chats"
+msgid "Unarchive selected chats"
+msgstr "Dezarhivați conversațiile selectate"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_unlock_selected_chats"
+msgid "Unlock selected chats"
+msgstr "Deblocați conversațiile selectate"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_video_call_button"
+msgid "Video call"
+msgstr "Apel video"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_action_voice_call_button"
+msgid "Voice call"
+msgstr "Apel vocal"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "shortcut_alt0_starred_label"
 msgid "Alt+0: open starred messages"
 msgstr "Alt+0: deschideți mesajele marcate cu stea"
