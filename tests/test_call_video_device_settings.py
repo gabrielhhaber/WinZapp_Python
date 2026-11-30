@@ -48,6 +48,8 @@ class _I18n:
 
 class _CallSettingsMainWindow:
     open_call_audio_settings = MainWindow.open_call_audio_settings
+    call_audio_device = MainWindow.call_audio_device
+    _session_call_audio_device = MainWindow._session_call_audio_device
 
     def __init__(self):
         self.settings = {}
@@ -65,7 +67,7 @@ class _CallSettingsMainWindow:
     def save_settings(self):
         self.save_calls += 1
 
-    def _restart_active_voice_call_audio(self):
+    def _restart_active_voice_call_audio(self, **_kwargs):
         self.audio_restarts += 1
 
     def _stop_call_camera(self):
