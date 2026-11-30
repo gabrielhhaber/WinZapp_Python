@@ -13238,11 +13238,15 @@ msgid ""
 "\n"
 "Use a copy of it here, without linking WhatsApp again? Nothing in the installed WinZapp is changed.\n"
 "\n"
+"Messages sent or received in one copy never appear in the other, and they cannot be recovered there. After the copy, use only one of them for your conversations, or expect incomplete histories.\n"
+"\n"
 "Both copies are the same linked device: never open them at the same time. Choose No to link a new device."
 msgstr ""
 "Ta przenośna kopia WinZappa nie ma jeszcze skonfigurowanych kont. W wersji zainstalowanej na tym komputerze są połączone konta: {accounts}.\n"
 "\n"
 "Czy chcesz skopiować te konta do wersji przenośnej, bez ponownego łączenia urządzenia z WhatsAppem? Zainstalowana wersja pozostanie bez zmian.\n"
+"\n"
+"Wiadomości wysłane lub odebrane w jednej kopii nigdy nie pojawią się w drugiej i nie można ich tam odzyskać. Po skopiowaniu używaj do rozmów tylko jednej z nich, w przeciwnym razie historie będą niepełne.\n"
 "\n"
 "Dla każdego skopiowanego konta obie wersje będą korzystać z tego samego połączonego urządzenia. Nigdy nie uruchamiaj ich jednocześnie. Wybierz „Nie”, aby połączyć nowe urządzenie."
 
@@ -23008,7 +23012,9 @@ msgstr ""
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_pause_voice_on_record"
 msgid "Pa&use the playing voice message when recording a new one"
-msgstr "W&strzymaj odtwarzaną wiadomość głosową podczas rozpoczynania nowego nagrania"
+msgstr ""
+"W&strzymaj odtwarzaną wiadomość głosową podczas rozpoczynania nowego "
+"nagrania"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py

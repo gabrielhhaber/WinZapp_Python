@@ -73,6 +73,8 @@ FIXES
 
 - Notifiche: quando due messaggi arrivano a pochi secondi di distanza, il più recente ora sostituisce subito il banner del precedente, invece di aspettare che il precedente scompaia. Tornando alla finestra di WinZapp con una conversazione già aperta, anche la notifica di quella conversazione viene rimossa dal Centro notifiche di Windows, senza segnare nulla come letto.
 
+- Portable copy of the installed accounts: the question asked on the portable's first start now says that the two copies keep separate message histories. What you send or receive in one never appears in the other and cannot be recovered there, so use only one of them for your conversations.
+
 V3.0.0.0
 
 The highlights of this release are the new Neonize engine, faster and lighter, which connects to WhatsApp without a browser (WPPConnect stays available as the alternative), group calls and call links, and AI improvements: summaries, writing help, message translation (online or offline), and better transcriptions and descriptions. It also brings communities, channels, a contacts list, a reorganized settings window and three new languages.

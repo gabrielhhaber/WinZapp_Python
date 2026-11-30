@@ -73,6 +73,8 @@ OPRAVY
 
 - Oznámení: když dvě zprávy přijdou během několika sekund po sobě, novější teď okamžitě nahradí banner té předchozí, místo aby čekala, až předchozí zmizí. Po návratu do okna WinZapp s již otevřenou konverzací se oznámení této konverzace také odstraní z Centra oznámení Windows, aniž by se cokoli označilo jako přečtené.
 
+- Kopie nainstalovaných účtů v přenosné verzi: otázka při prvním spuštění přenosné verze nyní upozorňuje, že obě kopie mají oddělené historie zpráv. Co odešlete nebo přijmete v jedné, se v druhé nikdy neobjeví a nelze to tam obnovit, proto pro konverzace používejte jen jednu z nich.
+
 V3.0.0.0
 
 Hlavními novinkami tohoto vydání jsou nový engine Neonize, rychlejší a lehčí, který se k WhatsAppu připojuje bez prohlížeče (WPPConnect zůstává k dispozici jako alternativa), skupinové hovory a odkazy na hovory a vylepšení AI: shrnutí, pomoc s psaním, překlad zpráv (online i offline) a lepší přepisy a popisy. Přináší také komunity, kanály, seznam kontaktů, přepracované okno nastavení a tři nové jazyky.

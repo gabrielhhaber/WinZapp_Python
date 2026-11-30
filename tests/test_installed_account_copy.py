@@ -211,3 +211,16 @@ def test_adopt_keeps_the_id_and_refuses_a_duplicate(tmp_path):
         registry.adopt(ACCOUNT, "again")
     with pytest.raises(ValueError):
         registry.adopt("../escape", "x")
+
+
+def test_the_offer_warns_in_every_locale_that_the_histories_diverge():
+    """Issue #984: messages exchanged in one copy never reach the other."""
+    import glob
+    paths = glob.glob(os.path.join(os.path.dirname(__file__), "..", "translations",
+                                   "*", "LC_MESSAGES", "winzapp.po"))
+    assert len(paths) >= 10
+    for path in paths:
+        with open(path, encoding="utf-8") as handle:
+            text = handle.read()
+        entry = text.split('msgctxt "portable_use_installed_account"', 1)[1].split("\n\n", 1)[0]
+        assert "Messages sent or received in one copy never appear in the other" in entry, path
