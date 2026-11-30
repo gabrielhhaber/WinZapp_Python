@@ -73,6 +73,8 @@ POPRAWKI
 
 - Powiadomienia: jeśli dwie wiadomości przyjdą w odstępie kilku sekund, powiadomienie o nowszej od razu zastąpi poprzednie. Gdy wrócisz do okna WinZappa z otwartym czatem, powiadomienie tego czatu zostanie usunięte także z Centrum powiadomień systemu Windows. Samo usunięcie powiadomienia nie zmienia stanu przeczytania wiadomości.
 
+- Kopia zainstalowanych kont w wersji przenośnej: pytanie przy pierwszym uruchomieniu informuje teraz, że obie kopie mają osobne historie wiadomości. Nowe Plik > Scal wiadomości z innej kopii... dodaje do tej kopii, przy następnym uruchomieniu konta, wiadomości, które ma tylko druga kopia, razem z pobranymi plikami. Wersja przenośna skopiowana z zainstalowanej sama proponuje scalenie, gdy zainstalowana ma wiadomości, których jej brakuje. Najpierw zamknij drugiego WinZappa; nic się w nim nie zmieni.
+
 V3.0.0.0
 
 Najważniejsze w tej wersji to nowy silnik Neonize, szybszy i lżejszy, który łączy się z WhatsAppem bez przeglądarki (WPPConnect pozostaje dostępny jako alternatywa), połączenia grupowe i linki do połączeń oraz ulepszenia AI: podsumowania, pomoc w pisaniu, tłumaczenie wiadomości (online lub offline) oraz lepsze transkrypcje i opisy. Pojawiają się też społeczności, kanały, lista kontaktów, zreorganizowane okno ustawień oraz trzy nowe języki.

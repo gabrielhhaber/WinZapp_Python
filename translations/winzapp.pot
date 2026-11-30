@@ -383,6 +383,56 @@ msgid "Ctrl+Right"
 msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "account_merge_done"
+msgid ""
+"Merge finished: {messages} messages, {chats} chats and {files} files added "
+"from the other copy."
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "account_merge_failed"
+msgid "The messages could not be merged. Nothing was changed."
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "account_merge_not_a_copy"
+msgid ""
+"That folder does not hold another copy of this account, so nothing was "
+"merged."
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "account_merge_offer"
+msgid ""
+"The WinZapp this account was copied from has {count} messages this one does "
+"not have. Merge them now? Nothing in the other WinZapp is changed."
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "account_merge_other_running"
+msgid ""
+"The other WinZapp is open. Close it, then start this one again to merge the "
+"messages."
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "account_merge_pick_folder"
+msgid ""
+"Choose the folder of the other WinZapp copy of this account (the one with "
+"WinZapp.exe)"
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "account_merge_restart"
+msgid ""
+"The messages the other copy has and this one lacks will be added when this account starts again. Close the other WinZapp first; nothing in it is changed.\n"
+"\n"
+"Close WinZapp now, then open it again to do the merge?"
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/main_window/window_chrome.py
 msgctxt "account_switch_failed"
 msgid "Could not switch accounts. The other WinZapp process failed to start."
@@ -10386,6 +10436,12 @@ msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/main_window/window_chrome.py
+msgctxt "menu_merge_account_copy"
+msgid "Merge messages from another copy..."
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/main_window/window_chrome.py
 msgctxt "menu_reconnect_now"
 msgid "Reco&nnect now"
 msgstr ""
@@ -12334,6 +12390,8 @@ msgid ""
 "This portable WinZapp has no account yet. The WinZapp installed on this computer has: {accounts}.\n"
 "\n"
 "Use a copy of it here, without linking WhatsApp again? Nothing in the installed WinZapp is changed.\n"
+"\n"
+"Messages sent or received in one copy do not appear in the other by themselves. To bring them across, use File > Merge messages from another copy, or accept the offer WinZapp makes when this copy starts.\n"
 "\n"
 "Both copies are the same linked device: never open them at the same time. Choose No to link a new device."
 msgstr ""

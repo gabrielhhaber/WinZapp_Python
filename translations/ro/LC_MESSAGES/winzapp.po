@@ -407,6 +407,68 @@ msgid "Ctrl+Right"
 msgstr "Ctrl+Dreapta"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "account_merge_done"
+msgid ""
+"Merge finished: {messages} messages, {chats} chats and {files} files added "
+"from the other copy."
+msgstr ""
+"Îmbinare încheiată: {messages} mesaje, {chats} conversații și {files} "
+"fișiere adăugate din cealaltă copie."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "account_merge_failed"
+msgid "The messages could not be merged. Nothing was changed."
+msgstr "Mesajele nu au putut fi îmbinate. Nu s-a modificat nimic."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "account_merge_not_a_copy"
+msgid ""
+"That folder does not hold another copy of this account, so nothing was "
+"merged."
+msgstr ""
+"Acest dosar nu conține o altă copie a acestui cont, deci nu s-a îmbinat "
+"nimic."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "account_merge_offer"
+msgid ""
+"The WinZapp this account was copied from has {count} messages this one does "
+"not have. Merge them now? Nothing in the other WinZapp is changed."
+msgstr ""
+"WinZapp din care a fost copiat acest cont are {count} mesaje pe care acesta "
+"nu le are. Le îmbinați acum? Nu se modifică nimic în celălalt WinZapp."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "account_merge_other_running"
+msgid ""
+"The other WinZapp is open. Close it, then start this one again to merge the "
+"messages."
+msgstr ""
+"Celălalt WinZapp este deschis. Închideți-l și porniți din nou acesta pentru "
+"a îmbina mesajele."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "account_merge_pick_folder"
+msgid ""
+"Choose the folder of the other WinZapp copy of this account (the one with "
+"WinZapp.exe)"
+msgstr ""
+"Alegeți dosarul celeilalte copii WinZapp a acestui cont (cel cu WinZapp.exe)"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "account_merge_restart"
+msgid ""
+"The messages the other copy has and this one lacks will be added when this account starts again. Close the other WinZapp first; nothing in it is changed.\n"
+"\n"
+"Close WinZapp now, then open it again to do the merge?"
+msgstr ""
+"Mesajele pe care le are cealaltă copie și această copie nu le are vor fi adăugate la următoarea pornire a acestui cont. Închideți mai întâi celălalt WinZapp; nu se modifică nimic în el.\n"
+"\n"
+"Închideți WinZapp acum și deschideți-l din nou pentru îmbinare?"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/main_window/window_chrome.py
 msgctxt "account_switch_failed"
 msgid "Could not switch accounts. The other WinZapp process failed to start."
@@ -11091,6 +11153,12 @@ msgstr "Marcați toate conversațiile ca citite"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/main_window/window_chrome.py
+msgctxt "menu_merge_account_copy"
+msgid "Merge messages from another copy..."
+msgstr "Îmbinați mesajele dintr-o altă copie..."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/main_window/window_chrome.py
 msgctxt "menu_reconnect_now"
 msgid "Reco&nnect now"
 msgstr "Reco&nectează acum"
@@ -13189,11 +13257,15 @@ msgid ""
 "\n"
 "Use a copy of it here, without linking WhatsApp again? Nothing in the installed WinZapp is changed.\n"
 "\n"
+"Messages sent or received in one copy do not appear in the other by themselves. To bring them across, use File > Merge messages from another copy, or accept the offer WinZapp makes when this copy starts.\n"
+"\n"
 "Both copies are the same linked device: never open them at the same time. Choose No to link a new device."
 msgstr ""
 "Acest WinZapp portabil nu are încă un cont. WinZapp instalat pe acest computer are: {accounts}.\n"
 "\n"
 "Folosiți o copie aici, fără a asocia din nou WhatsApp? Nimic din WinZapp instalat nu se modifică.\n"
+"\n"
+"Mesajele trimise sau primite într-o copie nu apar singure în cealaltă. Pentru a le aduce, folosiți Fișier > Îmbinați mesajele dintr-o altă copie sau acceptați oferta pe care WinZapp o face la pornirea acestei copii.\n"
 "\n"
 "Ambele copii sunt același dispozitiv asociat: nu le deschideți niciodată în același timp. Alegeți Nu pentru a asocia un dispozitiv nou."
 

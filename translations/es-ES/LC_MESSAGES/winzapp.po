@@ -405,6 +405,69 @@ msgid "Ctrl+Right"
 msgstr "Ctrl+Derecha"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "account_merge_done"
+msgid ""
+"Merge finished: {messages} messages, {chats} chats and {files} files added "
+"from the other copy."
+msgstr ""
+"Combinación terminada: {messages} mensajes, {chats} chats y {files} archivos"
+" añadidos de la otra copia."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "account_merge_failed"
+msgid "The messages could not be merged. Nothing was changed."
+msgstr "No se pudieron combinar los mensajes. No se cambió nada."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "account_merge_not_a_copy"
+msgid ""
+"That folder does not hold another copy of this account, so nothing was "
+"merged."
+msgstr ""
+"Esa carpeta no contiene otra copia de esta cuenta, así que no se combinó "
+"nada."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "account_merge_offer"
+msgid ""
+"The WinZapp this account was copied from has {count} messages this one does "
+"not have. Merge them now? Nothing in the other WinZapp is changed."
+msgstr ""
+"El WinZapp del que se copió esta cuenta tiene {count} mensajes que este no "
+"tiene. ¿Combinarlos ahora? No se cambia nada en el otro WinZapp."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "account_merge_other_running"
+msgid ""
+"The other WinZapp is open. Close it, then start this one again to merge the "
+"messages."
+msgstr ""
+"El otro WinZapp está abierto. Ciérralo y vuelve a iniciar este para combinar"
+" los mensajes."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "account_merge_pick_folder"
+msgid ""
+"Choose the folder of the other WinZapp copy of this account (the one with "
+"WinZapp.exe)"
+msgstr ""
+"Elige la carpeta de la otra copia de WinZapp de esta cuenta (la que tiene "
+"WinZapp.exe)"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "account_merge_restart"
+msgid ""
+"The messages the other copy has and this one lacks will be added when this account starts again. Close the other WinZapp first; nothing in it is changed.\n"
+"\n"
+"Close WinZapp now, then open it again to do the merge?"
+msgstr ""
+"Los mensajes que tiene la otra copia y esta no se añadirán cuando esta cuenta vuelva a iniciarse. Cierra antes el otro WinZapp; no se cambia nada en él.\n"
+"\n"
+"¿Cerrar WinZapp ahora y abrirlo de nuevo para hacer la combinación?"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/main_window/window_chrome.py
 msgctxt "account_switch_failed"
 msgid "Could not switch accounts. The other WinZapp process failed to start."
@@ -11106,6 +11169,12 @@ msgstr "Marcar todos los chats como leídos"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/main_window/window_chrome.py
+msgctxt "menu_merge_account_copy"
+msgid "Merge messages from another copy..."
+msgstr "Combinar mensajes de otra copia..."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/main_window/window_chrome.py
 msgctxt "menu_reconnect_now"
 msgid "Reco&nnect now"
 msgstr "Reco&nectar ahora"
@@ -13209,11 +13278,15 @@ msgid ""
 "\n"
 "Use a copy of it here, without linking WhatsApp again? Nothing in the installed WinZapp is changed.\n"
 "\n"
+"Messages sent or received in one copy do not appear in the other by themselves. To bring them across, use File > Merge messages from another copy, or accept the offer WinZapp makes when this copy starts.\n"
+"\n"
 "Both copies are the same linked device: never open them at the same time. Choose No to link a new device."
 msgstr ""
 "Este WinZapp portátil aún no tiene cuenta. El WinZapp instalado en este equipo tiene: {accounts}.\n"
 "\n"
 "¿Usar una copia aquí, sin vincular WhatsApp de nuevo? No se cambia nada del WinZapp instalado.\n"
+"\n"
+"Los mensajes enviados o recibidos en una copia no aparecen solos en la otra. Para traerlos, usa Archivo > Combinar mensajes de otra copia o acepta la oferta que hace WinZapp al iniciar esta copia.\n"
 "\n"
 "Ambas copias son el mismo dispositivo vinculado: nunca las abras a la vez. Elige No para vincular un dispositivo nuevo."
 

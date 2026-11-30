@@ -73,6 +73,8 @@ CORREÇÕES
 
 - Notificações: quando duas mensagens chegam com poucos segundos de diferença, a mais recente passa a substituir logo o banner da anterior, em vez de esperar que a anterior desapareça. Ao voltar à janela do WinZapp com uma conversa já aberta, a notificação dessa conversa também sai do Centro de Notificações do Windows, sem marcar nada como lido.
 
+- Cópia das contas instaladas na versão portátil: a pergunta do primeiro arranque passa a avisar que as duas cópias têm históricos de mensagens separados. O novo Ficheiro > Unir mensagens de outra cópia... acrescenta a esta cópia, na próxima vez que a conta arrancar, as mensagens que só a outra cópia tem, com os ficheiros já descarregados. A portátil copiada da instalada também oferece a união sozinha quando a instalada tem mensagens que ela não tem. Feche antes o outro WinZapp; nada nele é alterado.
+
 V3.0.0.0
 
 Os destaques desta versão são o novo motor Neonize, mais rápido e leve, que se liga ao WhatsApp sem navegador (o WPPConnect continua disponível como alternativa), as chamadas de grupo e as ligações de chamada, e as melhorias de IA: resumos, ajuda de escrita, tradução de mensagens (online ou offline), e melhores transcrições e descrições. Traz também comunidades, canais, uma lista de contactos, uma janela de definições reorganizada e três novos idiomas.

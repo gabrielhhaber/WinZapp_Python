@@ -395,6 +395,66 @@ msgid "Ctrl+Right"
 msgstr "Ctrl+السهم الأيمن"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "account_merge_done"
+msgid ""
+"Merge finished: {messages} messages, {chats} chats and {files} files added "
+"from the other copy."
+msgstr ""
+"اكتمل الدمج: أُضيفت من النسخة الأخرى {messages} رسالة و{chats} محادثة "
+"و{files} ملف."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "account_merge_failed"
+msgid "The messages could not be merged. Nothing was changed."
+msgstr "تعذّر دمج الرسائل. لم يتغير أي شيء."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "account_merge_not_a_copy"
+msgid ""
+"That folder does not hold another copy of this account, so nothing was "
+"merged."
+msgstr ""
+"لا يحتوي هذا المجلد على نسخة أخرى من هذا الحساب، لذلك لم يتم دمج أي شيء."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "account_merge_offer"
+msgid ""
+"The WinZapp this account was copied from has {count} messages this one does "
+"not have. Merge them now? Nothing in the other WinZapp is changed."
+msgstr ""
+"يحتوي WinZapp الذي نُسخ منه هذا الحساب على {count} رسالة غير موجودة هنا. هل "
+"تريد دمجها الآن؟ لن يتغير شيء في WinZapp الآخر."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "account_merge_other_running"
+msgid ""
+"The other WinZapp is open. Close it, then start this one again to merge the "
+"messages."
+msgstr "WinZapp الآخر مفتوح. أغلقه ثم ابدأ هذا مرة أخرى لدمج الرسائل."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "account_merge_pick_folder"
+msgid ""
+"Choose the folder of the other WinZapp copy of this account (the one with "
+"WinZapp.exe)"
+msgstr ""
+"اختر مجلد النسخة الأخرى من WinZapp لهذا الحساب (المجلد الذي يحتوي على "
+"WinZapp.exe)"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "account_merge_restart"
+msgid ""
+"The messages the other copy has and this one lacks will be added when this account starts again. Close the other WinZapp first; nothing in it is changed.\n"
+"\n"
+"Close WinZapp now, then open it again to do the merge?"
+msgstr ""
+"ستُضاف الرسائل الموجودة في النسخة الأخرى وغير الموجودة هنا عند بدء هذا الحساب مرة أخرى. أغلق WinZapp الآخر أولًا؛ لن يتغير فيه شيء.\n"
+"\n"
+"هل تريد إغلاق WinZapp الآن ثم فتحه من جديد لإجراء الدمج؟"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/main_window/window_chrome.py
 msgctxt "account_switch_failed"
 msgid "Could not switch accounts. The other WinZapp process failed to start."
@@ -10876,6 +10936,12 @@ msgstr "تعيين جميع الدردشات كمقروءة"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/main_window/window_chrome.py
+msgctxt "menu_merge_account_copy"
+msgid "Merge messages from another copy..."
+msgstr "دمج الرسائل من نسخة أخرى..."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/main_window/window_chrome.py
 msgctxt "menu_reconnect_now"
 msgid "Reco&nnect now"
 msgstr "إعادة الاتصال ال&آن"
@@ -12935,11 +13001,15 @@ msgid ""
 "\n"
 "Use a copy of it here, without linking WhatsApp again? Nothing in the installed WinZapp is changed.\n"
 "\n"
+"Messages sent or received in one copy do not appear in the other by themselves. To bring them across, use File > Merge messages from another copy, or accept the offer WinZapp makes when this copy starts.\n"
+"\n"
 "Both copies are the same linked device: never open them at the same time. Choose No to link a new device."
 msgstr ""
 "لا يحتوي WinZapp المحمول هذا على حساب بعد. يحتوي WinZapp المثبت على هذا الحاسوب على: {accounts}.\n"
 "\n"
 "هل تريد استخدام نسخة منه هنا دون ربط واتساب مرة أخرى؟ لن يتغير أي شيء في WinZapp المثبت.\n"
+"\n"
+"الرسائل التي ترسلها أو تستقبلها في إحدى النسختين لا تظهر في الأخرى من تلقاء نفسها. لنقلها، استخدم ملف > دمج الرسائل من نسخة أخرى، أو اقبل العرض الذي يقدمه WinZapp عند بدء هذه النسخة.\n"
 "\n"
 "النسختان هما الجهاز المرتبط نفسه: لا تفتحهما معًا أبدًا. اختر لا لربط جهاز جديد."
 
