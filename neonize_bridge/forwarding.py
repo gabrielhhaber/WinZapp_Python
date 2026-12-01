@@ -11,6 +11,8 @@ answers 501, as before.
 """
 import re
 
+MAX_FALLBACK_TEXT = 65536
+
 _CARD = re.compile(r"BEGIN:VCARD.*?END:VCARD", re.S | re.I)
 _NAME = re.compile(r"^FN[;:](?:[^:\r\n]*:)?(.*)$", re.M | re.I)
 
@@ -18,6 +20,22 @@ _NAME = re.compile(r"^FN[;:](?:[^:\r\n]*:)?(.*)$", re.M | re.I)
 def _forwarded():
     from neonize.proto.waE2E.WAWebProtobufsE2E_pb2 import ContextInfo
     return ContextInfo(isForwarded=True, forwardingScore=1)
+
+
+def described(data):
+    """The text message the client describes, as a stored record, or None.
+
+    The store only holds what this device received and decrypted, so a message
+    that arrived while the account was on another engine, or that this device
+    could not decrypt, is not there although the client shows it. The client
+    sends its text with the forward; it is used only when the store misses,
+    and only for text (media needs the keys the store would have kept)."""
+    if not isinstance(data, dict) or data.get("type") != "chat":
+        return None
+    body = data.get("body")
+    if not isinstance(body, str) or not body.strip():
+        return None
+    return {"type": "chat", "body": body[:MAX_FALLBACK_TEXT]}
 
 
 def card_name(card) -> str:

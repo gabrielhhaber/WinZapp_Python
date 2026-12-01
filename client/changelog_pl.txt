@@ -77,6 +77,8 @@ POPRAWKI
 
 - Połączenia, ustawienia połączenia: ponowny wybór domyślnego (lub zapisanego) mikrofonu albo głośnika w ustawieniach wewnątrz połączenia działa teraz także po szybkiej zmianie (Ctrl+Alt+Shift+H/G) w tym samym połączeniu: pola pokazują używane urządzenie, a połączenie zostawało przy starym urządzeniu. Po wybraniu "Domyślne" WinZapp ponownie odczytuje listę urządzeń systemu Windows, więc używany jest mikrofon, który stał się domyślny po otwarciu WinZapp.
 
+- Neonize, przekazywanie dalej: wiadomość tekstowa, którą WinZapp pokazuje, ale silnik Neonize nigdy jej nie zapisał (na przykład taka, która przyszła, gdy konto było na drugim silniku), jest teraz również przekazywana. Wcześniej przekazanie kilku zaznaczonych wiadomości mogło dostarczyć tylko niektóre, bo te, których silnik nie miał, były odrzucane.
+
 V3.0.0.0
 
 Najważniejsze w tej wersji to nowy silnik Neonize, szybszy i lżejszy, który łączy się z WhatsAppem bez przeglądarki (WPPConnect pozostaje dostępny jako alternatywa), połączenia grupowe i linki do połączeń oraz ulepszenia AI: podsumowania, pomoc w pisaniu, tłumaczenie wiadomości (online lub offline) oraz lepsze transkrypcje i opisy. Pojawiają się też społeczności, kanały, lista kontaktów, zreorganizowane okno ustawień oraz trzy nowe języki.

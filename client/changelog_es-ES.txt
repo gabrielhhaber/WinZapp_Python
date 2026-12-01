@@ -77,6 +77,8 @@ CORRECCIONES
 
 - Llamadas, ajustes de la llamada: volver a elegir, en los ajustes dentro de la llamada, el micrófono o el altavoz predeterminado (o el guardado) ahora surte efecto incluso después de un cambio rápido (Ctrl+Alt+Shift+H/G) en la misma llamada: los cuadros muestran el dispositivo en uso, y la llamada se quedaba en el dispositivo anterior. Al elegir "Predeterminado", WinZapp lee de nuevo la lista de dispositivos de Windows, y se usa un micrófono que pasó a ser el predeterminado después de abrir WinZapp.
 
+- Neonize, reenviar: un mensaje de texto que WinZapp muestra pero que el motor Neonize nunca guardó (por ejemplo, uno que llegó cuando la cuenta estaba en el otro motor) ahora también se reenvía. Antes, reenviar varios mensajes seleccionados podía entregar solo algunos, porque los que el motor no tenía se rechazaban.
+
 V3.0.0.0
 
 Lo más destacado de esta versión es el nuevo motor Neonize, más rápido y ligero, que se conecta a WhatsApp sin navegador (WPPConnect sigue disponible como alternativa), las llamadas de grupo y los enlaces de llamada, y las mejoras de IA: resúmenes, ayuda para escribir, traducción de mensajes (en línea o sin conexión) y mejores transcripciones y descripciones. También trae comunidades, canales, una lista de contactos, una ventana de configuración reorganizada y tres idiomas nuevos.

@@ -16,6 +16,7 @@ from core.message_edit import (
     connection_refused,
     response_not_sent,
 )
+from core.forward_fallback import forward_fallback
 from core.link_preview import message_link_preview
 from core.utils import is_voice_message
 from app_paths import data_path
@@ -372,6 +373,10 @@ class MessageActionsMixin:
         link_preview = message_link_preview(source_msg) if keep_link_preview else {}
         if link_preview:
             payload["linkPreview"] = link_preview
+        # For a text the Neonize store may not hold (core/forward_fallback.py).
+        described = forward_fallback(source_msg)
+        if described:
+            payload["fallback"] = described
         headers = {
             "Authorization": f"Bearer {self.token}",
             "Content-Type": "application/json"

@@ -1,5 +1,5 @@
 """Forwarding stored messages without media."""
-from forwarding import card_name, plain_forward
+from forwarding import card_name, described, plain_forward
 
 CARD = "BEGIN:VCARD\nVERSION:3.0\nFN:Ana Souza\nTEL;waid=5511999998888:+55 11 99999-8888\nEND:VCARD"
 
@@ -56,3 +56,13 @@ def test_text_keeps_its_link_preview_only_when_asked():
 def test_text_without_a_preview_has_nothing_to_keep():
     msg = plain_forward({"type": "chat", "body": "oi"}, keep_preview=True).extendedTextMessage
     assert (msg.title, msg.description, msg.matchedText) == ("", "", "")
+
+
+def test_the_clients_text_stands_in_for_a_message_the_store_lacks():
+    original = described({"type": "chat", "body": "oi", "fromMe": True})
+    assert original == {"type": "chat", "body": "oi"}
+    assert plain_forward(original).extendedTextMessage.text == "oi"
+    assert len(described({"type": "chat", "body": "a" * 70000})["body"]) == 65536
+    for bad in (None, "oi", {}, {"type": "image", "body": "x"}, {"type": "chat", "body": " "},
+                {"type": "chat", "body": 5}):
+        assert described(bad) is None
