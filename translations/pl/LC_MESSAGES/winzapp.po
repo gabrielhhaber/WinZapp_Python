@@ -1096,6 +1096,48 @@ msgstr ""
 "plików i włącz tego dostawcę."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "ai_error_providers_audio"
+msgid ""
+"None of the providers that are on and have a key can listen to audio. In "
+"Settings > Online AI: Transcriptions and Descriptions, turn on another one "
+"and add its key."
+msgstr ""
+"Żaden z włączonych dostawców z kluczem nie potrafi słuchać dźwięku. W "
+"Ustawienia > AI online: transkrypcje i opisy włącz innego dostawcę i dodaj "
+"jego klucz."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "ai_error_providers_none"
+msgid ""
+"No AI provider is set up. In Settings > Online AI: Transcriptions and "
+"Descriptions, turn on a provider and add its key."
+msgstr ""
+"Nie skonfigurowano żadnego dostawcy AI. W Ustawienia > AI online: "
+"transkrypcje i opisy włącz dostawcę i dodaj jego klucz."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "ai_error_providers_pdf"
+msgid ""
+"None of the providers that are on and have a key can read PDF files. In "
+"Settings > Online AI: Transcriptions and Descriptions, turn on another one "
+"and add its key."
+msgstr ""
+"Żaden z włączonych dostawców z kluczem nie potrafi czytać plików PDF. W "
+"Ustawienia > AI online: transkrypcje i opisy włącz innego dostawcę i dodaj "
+"jego klucz."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "ai_error_providers_vision"
+msgid ""
+"None of the providers that are on and have a key can look at pictures or "
+"videos. In Settings > Online AI: Transcriptions and Descriptions, turn on "
+"another one and add its key."
+msgstr ""
+"Żaden z włączonych dostawców z kluczem nie potrafi oglądać obrazów ani "
+"filmów. W Ustawienia > AI online: transkrypcje i opisy włącz innego dostawcę"
+" i dodaj jego klucz."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_error_question"
 msgid "Enter a question of no more than 2,000 characters."
 msgstr "Wpisz pytanie o długości do 2000 znaków."

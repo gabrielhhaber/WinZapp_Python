@@ -105,8 +105,11 @@ class AIFullVideoMixin:
 
     def _full_video_flow(self):
         try:
-            if not self._chain(CredentialStore(global_dir())):
-                raise DescriptionError("providers")
+            store = CredentialStore(global_dir())
+            if not self._chain(store):
+                saved = store.saved()
+                raise DescriptionError(ai_config.no_provider_category(
+                    self.config, self.kind, lambda p: p in saved))
         except (DescriptionError, CredentialError) as exc:
             self._show_error(exc.key if isinstance(exc, DescriptionError) else str(exc))
             return

@@ -1048,6 +1048,48 @@ msgstr ""
 "معه وشغّله."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "ai_error_providers_audio"
+msgid ""
+"None of the providers that are on and have a key can listen to audio. In "
+"Settings > Online AI: Transcriptions and Descriptions, turn on another one "
+"and add its key."
+msgstr ""
+"لا يستطيع أي من الموفّرين المفعّلين الذين لديهم مفتاح الاستماع إلى الصوت. في"
+" الإعدادات > الذكاء الاصطناعي عبر الإنترنت: التفريغ النصي والأوصاف، فعّل "
+"موفّراً آخر وأضف مفتاحه."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "ai_error_providers_none"
+msgid ""
+"No AI provider is set up. In Settings > Online AI: Transcriptions and "
+"Descriptions, turn on a provider and add its key."
+msgstr ""
+"لم يتم إعداد أي موفّر للذكاء الاصطناعي. في الإعدادات > الذكاء الاصطناعي عبر "
+"الإنترنت: التفريغ النصي والأوصاف، فعّل موفّراً وأضف مفتاحه."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "ai_error_providers_pdf"
+msgid ""
+"None of the providers that are on and have a key can read PDF files. In "
+"Settings > Online AI: Transcriptions and Descriptions, turn on another one "
+"and add its key."
+msgstr ""
+"لا يستطيع أي من الموفّرين المفعّلين الذين لديهم مفتاح قراءة ملفات PDF. في "
+"الإعدادات > الذكاء الاصطناعي عبر الإنترنت: التفريغ النصي والأوصاف، فعّل "
+"موفّراً آخر وأضف مفتاحه."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "ai_error_providers_vision"
+msgid ""
+"None of the providers that are on and have a key can look at pictures or "
+"videos. In Settings > Online AI: Transcriptions and Descriptions, turn on "
+"another one and add its key."
+msgstr ""
+"لا يستطيع أي من الموفّرين المفعّلين الذين لديهم مفتاح النظر إلى الصور أو "
+"مقاطع الفيديو. في الإعدادات > الذكاء الاصطناعي عبر الإنترنت: التفريغ النصي "
+"والأوصاف، فعّل موفّراً آخر وأضف مفتاحه."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_error_question"
 msgid "Enter a question of no more than 2,000 characters."
 msgstr "أدخل سؤالاً لا يزيد عن 2000 حرف."
