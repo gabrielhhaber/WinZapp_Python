@@ -24,6 +24,7 @@ SOURCES = (
     CLIENT / "ui" / "conversation_panel" / "ai_actions.py",
     CLIENT / "ui" / "conversation_panel" / "ai_full_video.py",
     CLIENT / "ui" / "conversation_panel" / "summary_actions.py",
+    CLIENT / "ui" / "conversation_panel" / "summary_visual.py",
     CLIENT / "ui" / "conversation_panel" / "summary_voice.py",
     CLIENT / "ui" / "conversation_panel" / "summary_voice_choice.py",
     CLIENT / "ui" / "conversation_panel" / "summary_voice_online.py",
