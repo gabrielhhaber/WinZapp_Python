@@ -35,6 +35,7 @@ from core.utils import (
     looks_like_binary_blob,
     normalize_for_search,
     video_label,
+    video_seconds,
     plan_row_updates,
 )
 from core.locale_format import (
@@ -1211,8 +1212,11 @@ class ChatListMixin:
             content = f"{lbl} {dur}".strip()
         elif msg_type == "videoMessage":
             video = msg_obj.get("videoMessage") or {}
-            dur   = _dur(video.get("seconds"))
-            content = f"{video_label(video, i18n)} {dur}"
+            # video_seconds(): a stated 0 means "not stated" (never "0:00"), and a
+            # length WinZapp measured off the file wins, as in the message list.
+            secs = video_seconds(video)
+            content = f"{video_label(video, i18n)} {_dur(secs)}" if secs is not None \
+                else video_label(video, i18n)
         elif msg_type == "imageMessage":
             img     = msg_obj.get("imageMessage") or {}
             caption = (img.get("caption") or "").strip()
