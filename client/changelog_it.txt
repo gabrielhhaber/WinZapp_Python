@@ -77,7 +77,7 @@ FIXES
 
 - Chiamate, impostazioni della chiamata: scegliere di nuovo, nelle impostazioni dentro la chiamata, il microfono o l'altoparlante predefinito (o quello salvato) ora ha effetto anche dopo un cambio rapido (Ctrl+Alt+Shift+H/G) nella stessa chiamata: le caselle mostrano il dispositivo in uso, e la chiamata restava sul dispositivo precedente. Scegliendo "Predefinito", WinZapp rilegge l'elenco dei dispositivi di Windows, e viene usato un microfono diventato predefinito dopo l'apertura di WinZapp.
 
-- Neonize, forwarding: a text message that WinZapp shows but the Neonize engine never stored (for example one that arrived while the account was on the other engine) is now forwarded too. Before, forwarding a selection of several messages could deliver only some of them, because the ones the engine did not hold were refused.
+- Neonize, inoltro: un messaggio di testo che WinZapp mostra ma che il motore Neonize non ha mai salvato (per esempio uno arrivato quando l'account era sull'altro motore) ora viene inoltrato anch'esso. Prima, inoltrare più messaggi selezionati poteva consegnarne solo alcuni, perché quelli che il motore non aveva venivano rifiutati.
 
 V3.0.0.0
 

@@ -77,7 +77,7 @@ FIXES
 
 - المكالمات، إعدادات المكالمة: اختيار الميكروفون أو مكبّر الصوت الافتراضي (أو المحفوظ) مرة أخرى من الإعدادات داخل المكالمة صار يسري الآن حتى بعد تبديل سريع (Ctrl+Alt+Shift+H/G) في المكالمة نفسها: تعرض الخانات الجهاز المستخدم، وكانت المكالمة تبقى على الجهاز القديم. عند اختيار "الافتراضي" يقرأ WinZapp قائمة أجهزة Windows من جديد، فيُستخدم ميكروفون أصبح افتراضيًا بعد فتح WinZapp.
 
-- Neonize, forwarding: a text message that WinZapp shows but the Neonize engine never stored (for example one that arrived while the account was on the other engine) is now forwarded too. Before, forwarding a selection of several messages could deliver only some of them, because the ones the engine did not hold were refused.
+- Neonize، إعادة التوجيه: رسالة نصية يعرضها WinZapp لكن محرك Neonize لم يحفظها أبدًا (مثل رسالة وصلت عندما كان الحساب على المحرك الآخر) تتم إعادة توجيهها الآن أيضًا. سابقًا، كانت إعادة توجيه عدة رسائل محددة قد تسلّم بعضها فقط، لأن الرسائل التي لا يملكها المحرك كانت تُرفض.
 
 V3.0.0.0
 
