@@ -475,12 +475,25 @@ class TestSummarizing:
 
     def test_nothing_unread_says_so_and_opens_nothing(self, panel):
         panel._on_summary_action()
-        assert panel.spoken == ["ai_summary_not_available"] and Dialog.made == []
+        assert panel.spoken == ["ai_summary_nothing"] and Dialog.made == []
 
     def test_no_provider_says_so_and_opens_nothing(self, panel):
         panel.store.keys = set()
         panel._on_summarize_messages([text(1)])
-        assert panel.spoken == ["ai_summary_not_available"] and Dialog.made == []
+        assert panel.spoken == ["ai_summary_no_provider"] and Dialog.made == []
+
+    def test_the_unread_shortcut_names_the_missing_provider_not_a_lack_of_messages(self, panel):
+        with_unread(panel)
+        panel.store.keys = set()
+        panel._on_summary_action()
+        assert panel.spoken == ["ai_summary_no_provider"] and Dialog.made == []
+
+    def test_with_the_ai_switched_off_it_says_so_and_opens_nothing(self, panel):
+        with_unread(panel)
+        panel._config = {"enabled": False, "order": ["gemini"], "disabled": []}
+        panel._on_summary_action()
+        panel._on_summarize_messages([text(1)])
+        assert panel.spoken == ["ai_summary_off", "ai_summary_off"] and Dialog.made == []
 
     def test_messages_without_content_say_there_is_nothing(self, panel):
         reaction = {"key": {"id": "r", "remoteJid": JID}, "messageType": "reactionMessage", "message": {}}

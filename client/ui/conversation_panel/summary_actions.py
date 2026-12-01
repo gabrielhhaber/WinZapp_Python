@@ -51,6 +51,17 @@ class SummaryActionsMixin:
         saved = CredentialStore(global_dir()).saved()
         return bool(ai_config.chain(config, "text", lambda p: p in saved))
 
+    def _summary_unavailable_key(self, config):
+        """Why a summary cannot run, as the key of what to say, or None when it can:
+        ``ai_summary_off`` (the AI switch is off) or ``ai_summary_no_provider``
+        (on, but no provider with a saved key takes text)."""
+        if not config.get("enabled"):
+            return "ai_summary_off"
+        saved = CredentialStore(global_dir()).saved()
+        if not ai_config.chain(config, "text", lambda p: p in saved):
+            return "ai_summary_no_provider"
+        return None
+
     def _summary_unread_messages(self) -> list:
         """The still-unread messages of the open conversation, oldest first.
 
@@ -250,7 +261,10 @@ class SummaryActionsMixin:
         if self._summary_voice_running():
             return  # Its progress window is open; Cancel is there.
         if not self._summary_offered():
-            mw.output(mw.i18n.t("ai_summary_not_available"), interrupt=True)
+            _app, config = self._ai_settings()
+            # With the AI ready, what is missing is something to summarize.
+            key = self._summary_unavailable_key(config) or "ai_summary_nothing"
+            mw.output(mw.i18n.t(key), interrupt=True)
             return
         self._on_summarize_messages(self._summary_unread_messages(), follows_open_chat=True)
 
@@ -272,7 +286,7 @@ class SummaryActionsMixin:
             return  # No second window or duplicate billed request.
         app, config = self._ai_settings()
         if not self._summary_ready(config):
-            mw.output(t("ai_summary_not_available"))
+            mw.output(t(self._summary_unavailable_key(config)))
             return
         messages = [row for row in messages if message_text(row)]
         if not messages:
@@ -360,7 +374,7 @@ class SummaryActionsMixin:
             return
         app, config = self._ai_settings()
         if not self._summary_ready(config):
-            mw.output(t("ai_summary_not_available"))
+            mw.output(t(self._summary_unavailable_key(config)))
             return
         fmt = t("datetime_fmt")
         def line(row, text):

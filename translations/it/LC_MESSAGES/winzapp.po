@@ -2113,19 +2113,29 @@ msgstr ""
 "riepilogo."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/conversation_panel/summary_actions.py
-msgctxt "ai_summary_not_available"
+msgctxt "ai_summary_no_provider"
 msgid ""
-"No summary available here: there are no messages to summarize, or Online AI "
-"is not on with the key of a provider that takes text."
+"No provider with a saved key can take text. To summarize messages, in "
+"Settings > Online AI: Transcriptions and Descriptions, turn on a provider "
+"and add its key."
 msgstr ""
-"Nessun riepilogo disponibile qui: non ci sono messaggi da riassumere oppure "
-"l'IA online non è attiva con la chiave di un provider che accetti testo."
+"Nessun provider con una chiave salvata accetta testo. Per riassumere i "
+"messaggi, in Impostazioni > IA online: trascrizioni e descrizioni, attiva un"
+" provider e aggiungi la sua chiave."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_summary_nothing"
 msgid "There are no text messages to summarize here."
 msgstr "Non ci sono messaggi di testo da riassumere qui."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "ai_summary_off"
+msgid ""
+"AI features are off. To summarize messages, turn them on in Settings > "
+"Online AI: Transcriptions and Descriptions."
+msgstr ""
+"Le funzioni di IA sono disattivate. Per riassumere i messaggi, attivale in "
+"Impostazioni > IA online: trascrizioni e descrizioni."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/ai_result_dialog.py
