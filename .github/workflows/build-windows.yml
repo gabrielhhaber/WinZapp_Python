@@ -88,7 +88,7 @@ jobs:
       # the C installer/uninstaller.  libopus-0.dll is committed to client/lib/
       # so no opus package is needed here.
       - name: Set up MSYS2 (GCC + windres)
-        uses: msys2/setup-msys2@ec48f7c5447b3140e2b088413ae3a55687bccb6e # v2.33.0
+        uses: msys2/setup-msys2@3c51bf698df1e37b2261f53cb67797b97761185c # v2.34.0
         with:
           msystem: UCRT64
           update: false
@@ -112,7 +112,7 @@ jobs:
       # (neonize_bridge/build_neonize.py, through prepare.py) with cgo: Go here,
       # the 64-bit gcc from the MSYS2 step above.
       - name: Set up Go
-        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version: "1.27.x"
           cache: false
@@ -121,7 +121,7 @@ jobs:
         run: rustup toolchain install 1.91.1-x86_64-pc-windows-msvc --profile minimal
 
       - name: Set up uv
-        uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
           # uv itself, pinned like every action: "latest" would let a release
           # build change toolchains on the day uv ships.
