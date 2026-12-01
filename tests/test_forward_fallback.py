@@ -38,9 +38,21 @@ def test_what_is_not_text_is_not_described(msg):
     assert forward_fallback(msg) is None
 
 
-def test_the_forward_request_carries_it():
-    from pathlib import Path
-    source = (Path(__file__).resolve().parent.parent
-              / "client" / "main_window" / "message_actions.py").read_text(encoding="utf-8")
-    assert 'payload["fallback"] = described' in source
-    assert "forward_fallback(source_msg)" in source
+def test_the_forward_request_carries_it(monkeypatch):
+    from tests.god_modules import patch_main_global
+    from tests.test_forward_keep_link_preview import (
+        SOURCE, TARGET, _plain, _Response, _Window)
+    posted = []
+
+    def _post(url, json=None, headers=None, timeout=None):
+        posted.append(json)
+        return _Response()
+
+    patch_main_global(monkeypatch, "api_post", _post)
+    msg = _plain()
+    assert _Window().forward_message(SOURCE, msg["key"], TARGET, source_msg=msg) is True
+    assert posted[0]["fallback"] == {"type": "chat", "body": "hi"}
+    media = {"key": {"id": "IMG1", "remoteJid": SOURCE, "fromMe": False},
+             "message": {"imageMessage": {"caption": "foto"}}}
+    _Window().forward_message(SOURCE, media["key"], TARGET, source_msg=media)
+    assert "fallback" not in posted[1]
