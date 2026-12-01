@@ -79,6 +79,8 @@ CORRECCIONES
 
 - Neonize, reenviar: un mensaje de texto que WinZapp muestra pero que el motor Neonize nunca guardó (por ejemplo, uno que llegó cuando la cuenta estaba en el otro motor) ahora también se reenvía. Antes, reenviar varios mensajes seleccionados podía entregar solo algunos, porque los que el motor no tenía se rechazaban.
 
+- Reenviar desde el menú del mensaje: con varios mensajes marcados, el elemento "Reenviar" del menú contextual ahora reenvía todos, como hace Ctrl+Shift+E (mientras "Sustituir atajos por acciones en masa al seleccionar chats y mensajes" esté activado, que es lo predeterminado). Antes reenviaba solo el mensaje enfocado, y una selección de varios salía como un único mensaje.
+
 V3.0.0.0
 
 Lo más destacado de esta versión es el nuevo motor Neonize, más rápido y ligero, que se conecta a WhatsApp sin navegador (WPPConnect sigue disponible como alternativa), las llamadas de grupo y los enlaces de llamada, y las mejoras de IA: resúmenes, ayuda para escribir, traducción de mensajes (en línea o sin conexión) y mejores transcripciones y descripciones. También trae comunidades, canales, una lista de contactos, una ventana de configuración reorganizada y tres idiomas nuevos.

@@ -79,6 +79,8 @@ CORREÇÕES
 
 - Neonize, encaminhar: uma mensagem de texto que o WinZapp mostra mas que o motor Neonize nunca guardou (por exemplo, uma que chegou quando a conta estava no outro motor) agora também é encaminhada. Antes, encaminhar várias mensagens selecionadas podia entregar só algumas, porque as que o motor não tinha eram recusadas.
 
+- Encaminhar pelo menu da mensagem: com várias mensagens marcadas, o item "Encaminhar" do menu de contexto agora encaminha todas elas, como o Ctrl+Shift+E faz (enquanto "Substituir atalhos por ações em massa ao selecionar conversas e mensagens" estiver ativado, que é o padrão). Antes, ele encaminhava só a mensagem em foco, e uma seleção de várias saía como uma única mensagem.
+
 V3.0.0.0
 
 Os destaques desta versão são o novo motor Neonize, mais rápido e leve, que conecta ao WhatsApp sem navegador (a WPPConnect continua disponível como alternativa), as ligações em grupo e os links de ligação, e as melhorias de IA: resumos, ajuda de escrita, tradução de mensagens (online ou offline), e transcrições e descrições melhores. Traz também comunidades, canais, uma lista de contatos, uma janela de configurações reorganizada e três novos idiomas.

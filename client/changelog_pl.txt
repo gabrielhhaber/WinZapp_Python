@@ -79,6 +79,8 @@ POPRAWKI
 
 - Neonize, przekazywanie dalej: wiadomość tekstowa, którą WinZapp pokazuje, ale silnik Neonize nigdy jej nie zapisał (na przykład taka, która przyszła, gdy konto było na drugim silniku), jest teraz również przekazywana. Wcześniej przekazanie kilku zaznaczonych wiadomości mogło dostarczyć tylko niektóre, bo te, których silnik nie miał, były odrzucane.
 
+- Przekazywanie z menu wiadomości: gdy zaznaczono kilka wiadomości, pozycja „Przekaż dalej” w menu kontekstowym przekazuje teraz wszystkie, tak jak Ctrl+Shift+E (gdy włączone jest „Zastąp skróty akcjami masowymi podczas zaznaczania czatów i wiadomości”, co jest domyślne). Wcześniej przekazywała tylko wiadomość z fokusem, więc zaznaczenie kilku wiadomości wychodziło jako jedna.
+
 V3.0.0.0
 
 Najważniejsze w tej wersji to nowy silnik Neonize, szybszy i lżejszy, który łączy się z WhatsAppem bez przeglądarki (WPPConnect pozostaje dostępny jako alternatywa), połączenia grupowe i linki do połączeń oraz ulepszenia AI: podsumowania, pomoc w pisaniu, tłumaczenie wiadomości (online lub offline) oraz lepsze transkrypcje i opisy. Pojawiają się też społeczności, kanały, lista kontaktów, zreorganizowane okno ustawień oraz trzy nowe języki.

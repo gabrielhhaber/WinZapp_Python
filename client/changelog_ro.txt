@@ -79,6 +79,8 @@ CORECTĂRI
 
 - Neonize, redirecționare: un mesaj text pe care WinZapp îl afișează, dar pe care motorul Neonize nu l-a salvat niciodată (de exemplu unul sosit când contul era pe celălalt motor), este acum redirecționat și el. Înainte, redirecționarea mai multor mesaje selectate putea livra doar o parte, pentru că cele pe care motorul nu le avea erau refuzate.
 
+- Redirecționare din meniul mesajului: cu mai multe mesaje marcate, elementul „Redirecționează” din meniul contextual redirecționează acum toate mesajele, ca Ctrl+Shift+E (cât timp „Înlocuiți comenzile rapide cu acțiuni în bloc atunci când selectați conversații și mesaje” este activat, implicit). Înainte redirecționa doar mesajul cu focus, iar o selecție de mai multe pleca drept un singur mesaj.
+
 V3.0.0.0
 
 Punctele principale ale acestei versiuni sunt noul motor Neonize, mai rapid și mai ușor, care se conectează la WhatsApp fără browser (WPPConnect rămâne disponibil ca alternativă), apelurile de grup și linkurile de apel, precum și îmbunătățirile AI: rezumate, ajutor la scriere, traducerea mesajelor (online sau offline) și transcrieri și descrieri mai bune. Aduce și comunități, canale, o listă de contacte, o fereastră de setări reorganizată și trei limbi noi.

@@ -119,12 +119,23 @@ class MessageAccelsMixin:
             self._on_menu_reply(self._sorted_messages[index])
 
     def _on_accel_forward(self, event):
+        index = self.messages_list.GetFirstSelected()
+        if 0 <= index < len(self._sorted_messages):
+            self._on_forward_item(self._sorted_messages[index], event)
+        elif self._bulk_shortcuts_enabled() and self.selected_messages:
+            self._on_mass_forward_messages(event)
+
+    def _on_forward_item(self, msg, event=None):
+        """Forward as Ctrl+Shift+E does: the whole selection when messages are
+        marked and Settings > User Interface > "Substituir atalhos por ações em
+        massa" is on, else just *msg*. The context menu's "Forward" item
+        carries that shortcut in its label, so it must do the same: it
+        forwarded only the focused message while others were marked, and a
+        selection of several went out as one."""
         if self._bulk_shortcuts_enabled() and self.selected_messages:
             self._on_mass_forward_messages(event)
             return
-        index = self.messages_list.GetFirstSelected()
-        if 0 <= index < len(self._sorted_messages):
-            self._on_menu_forward(self._sorted_messages[index])
+        self._on_menu_forward(msg)
 
     def _on_accel_delete_message(self, event):
         if self._bulk_shortcuts_enabled() and self.selected_messages:

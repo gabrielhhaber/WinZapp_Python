@@ -79,6 +79,8 @@ FIXES
 
 - Neonize, inoltro: un messaggio di testo che WinZapp mostra ma che il motore Neonize non ha mai salvato (per esempio uno arrivato quando l'account era sull'altro motore) ora viene inoltrato anch'esso. Prima, inoltrare più messaggi selezionati poteva consegnarne solo alcuni, perché quelli che il motore non aveva venivano rifiutati.
 
+- Inoltro dal menu del messaggio: con più messaggi selezionati, la voce "Inoltra" del menu contestuale ora inoltra tutti i messaggi, come fa Ctrl+Shift+E (finché "Sostituisci le scorciatoie con le azioni in blocco quando selezioni chat e messaggi" è attivo, ed è il valore predefinito). Prima inoltrava solo il messaggio con il focus, quindi una selezione di più messaggi partiva come uno solo.
+
 V3.0.0.0
 
 The highlights of this release are the new Neonize engine, faster and lighter, which connects to WhatsApp without a browser (WPPConnect stays available as the alternative), group calls and call links, and AI improvements: summaries, writing help, message translation (online or offline), and better transcriptions and descriptions. It also brings communities, channels, a contacts list, a reorganized settings window and three new languages.

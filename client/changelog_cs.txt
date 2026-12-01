@@ -79,6 +79,8 @@ OPRAVY
 
 - Neonize, přeposlání: textová zpráva, kterou WinZapp zobrazuje, ale motor Neonize ji nikdy neuložil (například přišla, když byl účet na druhém motoru), se nyní také přepošle. Dříve mohlo přeposlání více vybraných zpráv doručit jen některé, protože zprávy, které motor neměl, byly odmítnuty.
 
+- Přeposlání z nabídky zprávy: když je označeno více zpráv, položka „Přeposlat“ v kontextové nabídce nyní přepošle všechny, stejně jako Ctrl+Shift+E (dokud je zapnuto „Při výběru chatů a zpráv nahradit zkratky hromadnými akcemi“, což je výchozí). Dříve přeposlala jen zprávu v zaměření, takže výběr více zpráv odešel jako jedna.
+
 V3.0.0.0
 
 Hlavními novinkami tohoto vydání jsou nový engine Neonize, rychlejší a lehčí, který se k WhatsAppu připojuje bez prohlížeče (WPPConnect zůstává k dispozici jako alternativa), skupinové hovory a odkazy na hovory a vylepšení AI: shrnutí, pomoc s psaním, překlad zpráv (online i offline) a lepší přepisy a popisy. Přináší také komunity, kanály, seznam kontaktů, přepracované okno nastavení a tři nové jazyky.

@@ -376,7 +376,7 @@ class MessageMenuMixin:
             fwd_item = menu.Append(wx.ID_ANY, f"{i18n.t('forward_message')}\tCtrl+Shift+E")
             self.Bind(
                 wx.EVT_MENU,
-                lambda e, m=msg: self._on_menu_forward(m),
+                lambda e, m=msg: self._on_forward_item(m, e),
                 fwd_item,
             )
 
