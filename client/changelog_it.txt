@@ -77,6 +77,8 @@ FIXES
 
 - Chiamate, impostazioni della chiamata: scegliere di nuovo, nelle impostazioni dentro la chiamata, il microfono o l'altoparlante predefinito (o quello salvato) ora ha effetto anche dopo un cambio rapido (Ctrl+Alt+Shift+H/G) nella stessa chiamata: le caselle mostrano il dispositivo in uso, e la chiamata restava sul dispositivo precedente. Scegliendo "Predefinito", WinZapp rilegge l'elenco dei dispositivi di Windows, e viene usato un microfono diventato predefinito dopo l'apertura di WinZapp.
 
+- Neonize, forwarding: a text message that WinZapp shows but the Neonize engine never stored (for example one that arrived while the account was on the other engine) is now forwarded too. Before, forwarding a selection of several messages could deliver only some of them, because the ones the engine did not hold were refused.
+
 V3.0.0.0
 
 The highlights of this release are the new Neonize engine, faster and lighter, which connects to WhatsApp without a browser (WPPConnect stays available as the alternative), group calls and call links, and AI improvements: summaries, writing help, message translation (online or offline), and better transcriptions and descriptions. It also brings communities, channels, a contacts list, a reorganized settings window and three new languages.

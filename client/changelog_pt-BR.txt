@@ -77,6 +77,8 @@ CORREÇÕES
 
 - Ligações, configurações da ligação: escolher de novo, nas configurações de dentro da ligação, o microfone ou o alto-falante padrão (ou o salvo) agora vale mesmo depois de uma troca rápida (Ctrl+Alt+Shift+H/G) na mesma ligação: as caixas mostram o dispositivo em uso, e a ligação deixava de trocar e continuava no dispositivo antigo. Quando você escolhe "Padrão", o WinZapp lê a lista de dispositivos do Windows de novo, e um microfone que virou o padrão depois que o WinZapp abriu passa a ser usado.
 
+- Neonize, encaminhar: uma mensagem de texto que o WinZapp mostra mas que o motor Neonize nunca guardou (por exemplo, uma que chegou quando a conta estava no outro motor) agora também é encaminhada. Antes, encaminhar várias mensagens selecionadas podia entregar só algumas, porque as que o motor não tinha eram recusadas.
+
 V3.0.0.0
 
 Os destaques desta versão são o novo motor Neonize, mais rápido e leve, que conecta ao WhatsApp sem navegador (a WPPConnect continua disponível como alternativa), as ligações em grupo e os links de ligação, e as melhorias de IA: resumos, ajuda de escrita, tradução de mensagens (online ou offline), e transcrições e descrições melhores. Traz também comunidades, canais, uma lista de contatos, uma janela de configurações reorganizada e três novos idiomas.
