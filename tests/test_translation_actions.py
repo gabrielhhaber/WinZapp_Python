@@ -334,11 +334,23 @@ def test_the_shortcut_leaves_rows_without_text_to_their_old_action(monkeypatch):
     calls = []
     panel = SimpleNamespace(messages_list=SimpleNamespace(GetFocusedItem=lambda: 0),
                             _on_translate_message=calls.append)
-    panel._sorted_messages = [{"messageType": "audioMessage", "message": {"audioMessage": {}}}]
+    panel._sorted_messages = [{"messageType": "stickerMessage", "message": {"stickerMessage": {}}}]
     assert message_list.handle_translation_shortcut(panel, object()) is False
     panel._sorted_messages = [message(1)]
     assert message_list.handle_translation_shortcut(panel, object()) is True
     assert calls == panel._sorted_messages
+
+
+def test_the_shortcut_translates_a_voice_message_like_the_menu_item_promises(monkeypatch):
+    from ui.conversation_panel import message_list
+
+    monkeypatch.setattr(message_list, "matches", lambda owner, event, shortcut: True)
+    calls = []
+    voice = {"messageType": "audioMessage", "message": {"audioMessage": {}}}
+    panel = SimpleNamespace(messages_list=SimpleNamespace(GetFocusedItem=lambda: 0),
+                            _on_translate_message=calls.append, _sorted_messages=[voice])
+    assert message_list.handle_translation_shortcut(panel, object()) is True
+    assert calls == [voice]
 
 
 def test_the_menu_item_shows_the_chord_the_user_bound():
