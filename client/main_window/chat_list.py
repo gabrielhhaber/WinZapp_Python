@@ -9,7 +9,7 @@ import logging
 import threading
 import time
 import wx
-from core import channel_invites
+from core import channel_invites, ui_latency
 from core.chat_row_text import name_with_unread, unread_position
 from core.conversation_view import ARCHIVED
 from core.listed_chats import channels_listed, is_listed_chat
@@ -619,6 +619,10 @@ class ChatListMixin:
                     logging.warning(
                         "[ui-watchdog] UI thread responsive again after %.1fs.",
                         time.monotonic() - t0)
+                else:
+                    # Answered inside the stall threshold, but maybe late
+                    # enough for a screen reader to speak late (#992).
+                    ui_latency.ping_reporter.record(time.monotonic() - t0)
                 time.sleep(self._UI_WATCHDOG_INTERVAL)
 
         threading.Thread(target=_loop, daemon=True, name="ui-watchdog").start()
