@@ -77,6 +77,8 @@ CORECTĂRI
 
 - Apeluri, setările apelului: alegerea din nou, în setările din timpul apelului, a microfonului sau difuzorului implicit (sau a celui salvat) are acum efect chiar și după o schimbare rapidă (Ctrl+Alt+Shift+H/G) în același apel: casetele arată dispozitivul folosit, iar apelul rămânea pe dispozitivul vechi. Când alegeți "Implicit", WinZapp citește din nou lista de dispozitive din Windows, iar un microfon devenit implicit după deschiderea WinZapp este folosit.
 
+- Neonize, redirecționare: un mesaj text pe care WinZapp îl afișează, dar pe care motorul Neonize nu l-a salvat niciodată (de exemplu unul sosit când contul era pe celălalt motor), este acum redirecționat și el. Înainte, redirecționarea mai multor mesaje selectate putea livra doar o parte, pentru că cele pe care motorul nu le avea erau refuzate.
+
 V3.0.0.0
 
 Punctele principale ale acestei versiuni sunt noul motor Neonize, mai rapid și mai ușor, care se conectează la WhatsApp fără browser (WPPConnect rămâne disponibil ca alternativă), apelurile de grup și linkurile de apel, precum și îmbunătățirile AI: rezumate, ajutor la scriere, traducerea mesajelor (online sau offline) și transcrieri și descrieri mai bune. Aduce și comunități, canale, o listă de contacte, o fereastră de setări reorganizată și trei limbi noi.

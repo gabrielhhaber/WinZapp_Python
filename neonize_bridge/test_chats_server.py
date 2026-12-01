@@ -751,6 +751,30 @@ async def test_forward_messages_returns_the_new_ids_and_stores_the_copy_in_the_d
 
 
 @pytest.mark.asyncio
+async def test_forward_messages_uses_the_clients_text_when_the_store_misses(tmp_path, sessions):
+    """A message the store never received (it arrived on another engine, or could
+    not be decrypted) was refused with 501 while its neighbours were forwarded."""
+    bridge = await _open(tmp_path, sessions)
+    try:
+        destination = {"phone": ["5522888880000@c.us"], "messageId": [f"false_{PN}_GONE"]}
+        status, _ = await bridge.post("forward-messages", destination)
+        assert status == 501 and not bridge.fake.sent
+        status, body = await bridge.post("forward-messages", {
+            **destination, "fallback": {"type": "chat", "body": "so o cliente tem"}})
+        assert status == 200 and body["response"][0]["forwarded"] == 1
+        sent = bridge.fake.sent[0][1].extendedTextMessage
+        assert sent.text == "so o cliente tem" and sent.contextInfo.isForwarded
+        # a stored message still wins over the description
+        bridge.s.db.message(PN, _msg("HERE", 100, PN))
+        await bridge.post("forward-messages", {
+            "phone": ["5522888880000@c.us"], "messageId": [f"false_{PN}_HERE"],
+            "fallback": {"type": "chat", "body": "outro texto"}})
+        assert bridge.fake.sent[-1][1].extendedTextMessage.text == "HERE"
+    finally:
+        await bridge.http.close()
+
+
+@pytest.mark.asyncio
 async def test_get_messages_reads_the_store_off_the_event_loop(tmp_path, sessions):
     """A page of messages, each with its group ack, once held the loop for a
     minute on a large store and dropped the client's socket."""
