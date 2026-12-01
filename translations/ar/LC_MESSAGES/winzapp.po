@@ -21924,6 +21924,12 @@ msgid "&Get models"
 msgstr "&جلب النماذج"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/conversation_panel/message_menu.py
+msgctxt "translation_inline_message"
+msgid "Translate in the message row"
+msgstr "الترجمة في سطر الرسالة"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "translation_key"
 msgid "API &key, blank to use the saved key"
 msgstr "مف&تاح API، اتركه فارغًا لاستخدام المفتاح المحفوظ"

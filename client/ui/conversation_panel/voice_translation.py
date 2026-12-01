@@ -8,8 +8,12 @@ AI and translation architecture (`ai_actions.py`, `bulk_transcription.py`, and
   uses any saved transcription, or transcribes it through the user's configured
   online AI audio provider chain (with standard AI consent) when enabled and
   available, or local Whisper otherwise; then translates via the configured
-  translation engine and presents through the same read-only dialog
-  (`DISPLAY_SEPARATE`) or row/speech path (`DISPLAY_APPEND` / `DISPLAY_REPLACE`).
+  translation engine and ALWAYS presents it in the read-only dialog, also when
+  the speech is already in the target language (the dialog says so and shows
+  the text). `Translate in the message row` (``inline=True``) is the other menu
+  item: it puts the translation in the row, following the configured
+  `DISPLAY_APPEND` / `DISPLAY_REPLACE` (a separate-window setting falls back to
+  appending), as the text-message translation does.
 * Automatic translation translates recent incoming foreign voice notes (the
   same age filter as text) right after automatic local Whisper or online AI
   transcription completes.
@@ -35,6 +39,8 @@ from core.ai_media.prompts import first_question, instructions
 from core.ai_media.service import Operation, RequestToken, run_chain, submit
 from core.ai_media.transcript import spoken_answer
 from core.message_translation import (
+    DISPLAY_APPEND,
+    DISPLAY_SEPARATE,
     NO_AGE_LIMIT_MINUTES,
     counts_against_limit,
     credential_id,
@@ -85,7 +91,26 @@ class VoiceTranslationMixin:
             and (self.conversation or {}).get("remoteJid") == jid
         )
 
-    def _on_translate_voice_message(self, message) -> None:
+    def _present_voice_translation(self, jid, key, config, text, answer, message, inline) -> None:
+        """Show a manual voice translation: in the read-only dialog by default (so
+        the media row stays as it is), in the row when the person asked for it.
+        The dialog path leaves the shared translation cache and the row display
+        mode alone: it is a reading aid, not a change of how rows look."""
+        if inline:
+            if config.display == DISPLAY_SEPARATE:
+                config = replace(config, display=DISPLAY_APPEND)
+            self._present_translation(jid, key, config, text, answer, message=message, manual=True)
+            return
+        if (self.conversation or {}).get("remoteJid") != jid or self._translation_chat_hidden(jid):
+            return
+        self._show_translation(
+            self._translation_for_reading(message, answer),
+            original=text,
+            same=answer.strip() == text.strip(),
+            jid=jid,
+        )
+
+    def _on_translate_voice_message(self, message, inline: bool = False) -> None:
         """Translate a voice message via configured AI / local Whisper + configured translator."""
         mw = self.main_window
         t = mw.i18n.t
@@ -114,7 +139,7 @@ class VoiceTranslationMixin:
             if mw.is_chat_locked(jid) and sends_text_out(config.provider):
                 if not self._confirm_locked_voice_translation(jid, provider):
                     return
-            self._translate_voice_text(jid, key, message, config, saved_text, saved_lang, provider)
+            self._translate_voice_text(jid, key, message, config, saved_text, saved_lang, provider, inline)
             return
 
         app, ai_settings = self._ai_settings()
@@ -142,7 +167,7 @@ class VoiceTranslationMixin:
                 if not self._confirm_locked_voice_translation(jid, provider):
                     return
             self._transcribe_online_then_translate_voice(
-                jid, key, message, config, provider, ai_settings, providers
+                jid, key, message, config, provider, ai_settings, providers, inline
             )
             return
 
@@ -154,17 +179,18 @@ class VoiceTranslationMixin:
             return
 
         mw.output(t("voice_translate_transcribing"))
-        self._transcribe_local_then_translate_voice(jid, key, message, config, provider)
+        self._transcribe_local_then_translate_voice(jid, key, message, config, provider, inline)
 
-    def _translate_voice_text(self, jid, key, message, config, text, detected_lang, provider) -> None:
+    def _translate_voice_text(self, jid, key, message, config, text, detected_lang, provider,
+                              inline: bool = False) -> None:
         mw = self.main_window
         t = mw.i18n.t
         cached = getattr(self, "_translation_results", {}).get(key)
         if cached and cached[1] == text and replace(cached[0], display=config.display) == config:
-            self._present_translation(jid, key, config, text, cached[2], message=message, manual=True)
+            self._present_voice_translation(jid, key, config, text, cached[2], message, inline)
             return
         if not is_foreign_language(detected_lang, config.language):
-            self._present_translation(jid, key, config, text, text, message=message, manual=True)
+            self._present_voice_translation(jid, key, config, text, text, message, inline)
             return
 
         token = self._manual_translation = RequestToken()
@@ -180,7 +206,7 @@ class VoiceTranslationMixin:
             if error:
                 mw.output(t(error))
             else:
-                self._present_translation(jid, key, config, text, answer, message=current, manual=True)
+                self._present_voice_translation(jid, key, config, text, answer, current, inline)
 
         try:
             self._submit_translation(config, text, token, complete)
@@ -190,7 +216,7 @@ class VoiceTranslationMixin:
             mw.output(t("translation_sending").format(provider=provider))
 
     def _transcribe_online_then_translate_voice(
-        self, jid, key, message, config, provider, ai_settings, providers
+        self, jid, key, message, config, provider, ai_settings, providers, inline: bool = False
     ) -> None:
         mw = self.main_window
         t = mw.i18n.t
@@ -250,7 +276,7 @@ class VoiceTranslationMixin:
                 vad_used=True,
             )
             self._store_bulk_transcription(jid, current, stored_result, False, None)
-            self._translate_voice_text(jid, key, current, config, text, "", provider)
+            self._translate_voice_text(jid, key, current, config, text, "", provider, inline)
 
         try:
             submit(work, lambda outcome, error: wx.CallAfter(complete, outcome, error))
@@ -259,7 +285,8 @@ class VoiceTranslationMixin:
         else:
             mw.output(t("voice_translate_transcribing"))
 
-    def _transcribe_local_then_translate_voice(self, jid, key, message, config, provider) -> None:
+    def _transcribe_local_then_translate_voice(self, jid, key, message, config, provider,
+                                               inline: bool = False) -> None:
         mw = self.main_window
         t = mw.i18n.t
         outcome = {"status": "failed", "result": None, "reason": ""}
@@ -305,7 +332,8 @@ class VoiceTranslationMixin:
         if (self.conversation or {}).get("remoteJid") != jid or self._translation_settings() != config:
             return
         self._translate_voice_text(
-            jid, key, message, config, result.text.strip(), getattr(result, "language", ""), provider
+            jid, key, message, config, result.text.strip(), getattr(result, "language", ""), provider,
+            inline,
         )
 
     def _voice_translation_candidate(self, message, config) -> bool:
