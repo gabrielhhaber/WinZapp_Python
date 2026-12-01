@@ -5,6 +5,7 @@ the ConversationsPanel instance, so every attribute set in
 ConversationsPanel.__init__/init_UI is available here.
 """
 
+import logging
 import threading
 import time
 import wx
@@ -485,6 +486,10 @@ class ForwardingMixin:
         mw = self.main_window
         failed_names = set()
         forwarded = 0
+        # What the user actually asked for, so a report of "only one went"
+        # shows whether one or several messages reached this point.
+        logging.info("[forward] batch: %d message(s) to %d target(s)",
+                     len(msgs_to_forward), len(targets))
         for i, m in enumerate(msgs_to_forward):
             # A short gap between messages when forwarding several at
             # once: back-to-back forwardMessagesV2 calls with no pause
@@ -496,6 +501,9 @@ class ForwardingMixin:
             msg_key = m.get("key", {}) or {}
             source_jid = msg_key.get("remoteJid") or (self.conversation.get("remoteJid", "") if self.conversation else "")
             if not source_jid or not msg_key.get("id"):
+                logging.warning("[forward] message %d of %d skipped: no %s",
+                                i + 1, len(msgs_to_forward),
+                                "chat" if not source_jid else "id")
                 continue
             # Decided per message, never once for the batch: the
             # caption-preserving path is a media resend, so handing it a

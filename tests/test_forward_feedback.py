@@ -168,3 +168,28 @@ class TestTheBatch:
                   keep_captions=True)
 
         assert [(mid, keep) for mid, _src, keep in panel.sent] == [("PIC", True), ("TXT", False)]
+
+
+class TestTheBatchIsLogged:
+    """A report of "forwarding several messages sent only one" could not be
+    settled from the logs: nothing said how many messages a forward started
+    with, or that one was skipped."""
+
+    def _run(self, monkeypatch, msgs):
+        monkeypatch.setattr(forwarding.wx, "CallAfter", lambda fn, *a, **kw: fn(*a, **kw))
+        _Panel()._forward_batch(msgs, TARGETS, False)
+
+    def test_the_size_of_the_batch_is_logged(self, monkeypatch, caplog):
+        caplog.set_level("INFO")
+
+        self._run(monkeypatch, [_msg("A"), _msg("B"), _msg("C")])
+
+        assert "[forward] batch: 3 message(s) to 2 target(s)" in caplog.text
+
+    def test_a_skipped_message_is_logged(self, monkeypatch, caplog):
+        caplog.set_level("INFO")
+        no_id = {"key": {"remoteJid": "source@g.us"}, "message": {}}
+
+        self._run(monkeypatch, [_msg("A"), no_id])
+
+        assert "message 2 of 2 skipped: no id" in caplog.text
