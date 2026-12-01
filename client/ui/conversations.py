@@ -1202,7 +1202,7 @@ class ConversationsPanel(
             self._messages_list_accessibles[mode] = accessible
         control.Bind(wx.EVT_LIST_ITEM_ACTIVATED, self.on_message_activated)
         control.Bind(wx.EVT_LIST_ITEM_SELECTED, self.on_message_selected)
-        control.Bind(wx.EVT_LIST_ITEM_FOCUSED, self._on_message_focused)
+        control.Bind(wx.EVT_LIST_ITEM_FOCUSED, self._on_message_focused_timed)
         control.Bind(wx.EVT_CONTEXT_MENU, self.on_messages_context_menu)
         control.Bind(wx.EVT_KEY_DOWN, self._on_messages_list_key_down)
         if isinstance(control, CompatListBoxMessagesCtrl):

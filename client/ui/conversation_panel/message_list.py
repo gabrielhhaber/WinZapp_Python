@@ -14,7 +14,7 @@ import threading
 import wx
 from core.group_invitation_link import invitation_code
 from core.polls import POLL_MESSAGE_TYPES
-from core import channel_invites
+from core import channel_invites, ui_latency
 from ui.conversation_panel.media_paths import _SAVEABLE_MESSAGE_TYPES, cached_media_path
 from core.call_log import (
     call_log_is_video,
@@ -432,6 +432,12 @@ class MessageListMixin:
         if self._is_separator(m):
             return ""
         return m.get("key", {}).get("id", "")
+
+    def _on_message_focused_timed(self, event):
+        """EVT_LIST_ITEM_FOCUSED: the handler below, timed (core/ui_latency.py)
+        so a slow focus move shows up in the log (#992)."""
+        with ui_latency.timed_handler("message focus"):
+            self._on_message_focused(event)
 
     def _on_message_focused(self, event):
         # A row a voice-note sequence parked only because it had focus is owed
