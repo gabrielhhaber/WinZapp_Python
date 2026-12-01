@@ -956,6 +956,16 @@ msgstr ""
 "permisiunile."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "ai_error_billing_overdue"
+msgid ""
+"Groq has restricted your organization because of overdue payments. Update "
+"the payment method in Groq Billing, then contact Groq support."
+msgstr ""
+"Groq a restricționat accesul organizației tale din cauza plăților restante. "
+"Actualizează metoda de plată în secțiunea de facturare Groq, apoi "
+"contactează echipa de asistență Groq."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_error_busy"
 msgid ""
 "An operation is already running. Wait or cancel it before starting another."
@@ -1026,6 +1036,15 @@ msgctxt "ai_error_media_size"
 msgid "This file exceeds the size limit for sending to an AI provider."
 msgstr ""
 "Acest fișier depășește limita de mărime pentru trimiterea la un furnizor AI."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "ai_error_model"
+msgid ""
+"The provider does not offer the selected model: it may have been removed or "
+"renamed. Choose another model in the provider's settings."
+msgstr ""
+"Furnizorul nu oferă modelul selectat: este posibil să fi fost eliminat sau "
+"redenumit. Alege alt model în setările furnizorului."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_error_network"
@@ -22441,6 +22460,22 @@ msgstr "Înlocuiește textul mesajului din listă"
 msgctxt "translation_display_separate"
 msgid "Show the translation in a separate window"
 msgstr "Afișează traducerea într-o fereastră separată"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "translation_fallback_consent"
+msgid ""
+"Could not translate this message with {failed}.\n"
+"\n"
+"{reason}\n"
+"\n"
+"Send its text to {provider} instead? WinZapp remembers your choice for translating text outside locked chats."
+msgstr ""
+"Mesajul nu a putut fi tradus cu {failed}.\n"
+"\n"
+"{reason}\n"
+"\n"
+"Trimiți în schimb textul la {provider}? WinZapp va reține alegerea ta pentru traducerea textelor din afara conversațiilor blocate."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "translation_get_models"

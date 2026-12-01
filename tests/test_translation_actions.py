@@ -24,6 +24,7 @@ TEXTS = {
     "translation_auto_limit_reached": "limit {limit}",
     "translation_sending": "sending {provider}",
     "translation_locked_confirm": "locked {provider}",
+    "translation_fallback_consent": "fallback {failed} {reason} {provider}",
 }
 
 
@@ -550,7 +551,8 @@ def test_offline_work_reads_no_key_and_charges_no_daily_request(wx, monkeypatch)
     works = []
     monkeypatch.setattr(actions, "submit", lambda work, complete: works.append(work))
     monkeypatch.setattr(actions, "CredentialStore", lambda *a: pytest.fail("no key is read"))
-    monkeypatch.setattr(actions, "translate", lambda config, key, text, token: f"{key!r}:{text}")
+    monkeypatch.setattr(actions, "translate_chain",
+                        lambda config, key, text, token, others: f"{key!r}:{text}")
     monkeypatch.setattr(actions, "translation_model_ready", lambda config: True)
     panel = Panel(OFFLINE)
     panel._translation_opt_in = {JID: {"provider": "local", "enabled": True}}
@@ -560,3 +562,83 @@ def test_offline_work_reads_no_key_and_charges_no_daily_request(wx, monkeypatch)
                               automatic=(JID, row))
     assert works[0]() == "'':hello 1"
     assert "auto_usage" not in panel.main_window._app_settings.raw
+
+
+# --- the next provider of the AI media order, offered once after a refusal ---
+
+GROQ_RAW = {"provider": "groq", "model": "qwen/qwen3.8-27b", "language": "Portuguese"}
+
+
+@pytest.fixture
+def offer(wx, monkeypatch):
+    """A panel whose failed manual translation has "gemini" waiting for consent."""
+    monkeypatch.setattr(actions.ai_config, "preferences", lambda app: {})
+    monkeypatch.setattr(actions, "CredentialStore", lambda *a: object())
+    monkeypatch.setattr(actions, "awaiting_consent", lambda config, ai, vault: ["gemini"])
+    monkeypatch.setattr(actions, "key_of", lambda vault, provider: "key")
+    panel = Panel(GROQ_RAW)
+    panel.retried = []
+    panel._submit_translation = lambda config, text, token, complete, **kw: panel.retried.append(kw)
+    return panel
+
+
+def _offer(panel, error="ai_error_billing_overdue", config=None, offered=None):
+    config = config or panel._translation_settings()
+    return panel._offer_translation_fallback(config, error, "hello", object(), lambda *a: None, JID,
+                                             [] if offered is None else offered)
+
+
+def test_a_refused_translation_asks_once_and_retries_with_the_next_provider(offer, wx):
+    assert _offer(offer) is True
+    assert "ai_error_billing_overdue" in wx.asked[0] and "Google Gemini" in wx.asked[0]
+    (retry,) = offer.retried
+    assert [config.provider for config, _key in retry["others"]] == ["gemini"]
+    assert offer.main_window._app_settings.raw["consented_text"] == ["gemini"]
+    assert offer.spoken == ["sending Google Gemini"]
+
+
+def test_a_locked_chats_consent_is_asked_every_time_and_never_remembered(offer, wx):
+    offer.locked.add(JID)
+    offer.main_window._chat_lock_unlocked = True
+    assert _offer(offer) is True
+    assert "consented_text" not in offer.main_window._app_settings.raw
+
+
+def test_declining_the_next_provider_sends_nothing(offer, wx):
+    wx.answer = wx.NO
+    assert _offer(offer) is False and offer.retried == []
+
+
+def test_the_offer_is_made_once_per_request(offer, wx):
+    offered = []
+    assert _offer(offer, offered=offered) is True
+    assert _offer(offer, offered=offered) is False and len(wx.asked) == 1
+
+
+@pytest.mark.parametrize("error", ["ai_error_cancelled", "ai_error_limit", "ai_error_busy"])
+def test_a_failure_another_provider_would_repeat_is_not_offered(offer, wx, error):
+    assert _offer(offer, error=error) is False and wx.asked == []
+
+
+def test_the_offline_model_is_never_replaced(offer, wx):
+    config = TranslationSettings(provider="local", language="Portuguese")
+    assert _offer(offer, config=config) is False and wx.asked == []
+    assert offer._translation_alternates(config) == []
+
+
+def test_a_locked_chats_text_is_never_sent_silently_to_another_provider(wx, monkeypatch):
+    works = []
+    monkeypatch.setattr(actions, "submit", lambda work, complete: works.append(work))
+    monkeypatch.setattr(actions, "CredentialStore", lambda *a: SimpleNamespace(get=lambda p: "key"))
+    monkeypatch.setattr(actions, "store_for_translation", lambda store, provider: store)
+    seen = []
+    monkeypatch.setattr(actions, "translate_chain",
+                        lambda config, key, text, token, others: seen.append(others) or "ok")
+    panel = Panel(GROQ_RAW)
+    panel._translation_alternates = lambda config: ["gemini"]
+    config = panel._translation_settings()
+    panel._submit_translation(config, "hello", actions.RequestToken(), lambda *a: None)
+    panel.locked.add(JID)
+    panel._submit_translation(config, "hello", actions.RequestToken(), lambda *a: None)
+    assert [work() for work in works] == ["ok", "ok"]
+    assert seen == [["gemini"], []]

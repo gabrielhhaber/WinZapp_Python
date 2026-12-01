@@ -56,8 +56,12 @@ class WritingHelpDialog(TextAIResultDialog):
 
     def _on_open(self):
         if getattr(self, "_auto_run", False):
-            self.result.SetFocus()
-            wx.CallAfter(self._regenerate)
+            if self._initial_action == TRANSLATE:
+                self.status.ChangeValue(self.i18n.t("writing_choose_before_run"))
+                self.target.SetFocus()
+            else:
+                self.result.SetFocus()
+                wx.CallAfter(self._regenerate)
             return
         # Choosing an action is not permission to spend quota. Even remembered
         # provider consent must not turn opening this window into a request.

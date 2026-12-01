@@ -966,6 +966,16 @@ msgstr ""
 "permissões."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "ai_error_billing_overdue"
+msgid ""
+"Groq has restricted your organization because of overdue payments. Update "
+"the payment method in Groq Billing, then contact Groq support."
+msgstr ""
+"A Groq restringiu o acesso da sua organização devido a pagamentos em atraso."
+" Atualize o método de pagamento na área de faturação da Groq e, em seguida, "
+"contacte o suporte da Groq."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_error_busy"
 msgid ""
 "An operation is already running. Wait or cancel it before starting another."
@@ -1036,6 +1046,15 @@ msgctxt "ai_error_media_size"
 msgid "This file exceeds the size limit for sending to an AI provider."
 msgstr ""
 "Este ficheiro excede o limite de tamanho para envio a um fornecedor de IA."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "ai_error_model"
+msgid ""
+"The provider does not offer the selected model: it may have been removed or "
+"renamed. Choose another model in the provider's settings."
+msgstr ""
+"O fornecedor não oferece o modelo selecionado: pode ter sido removido ou "
+"renomeado. Escolha outro modelo nas definições do fornecedor."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_error_network"
@@ -22459,6 +22478,22 @@ msgstr "Substituir o texto da mensagem na lista"
 msgctxt "translation_display_separate"
 msgid "Show the translation in a separate window"
 msgstr "Mostrar a tradução numa janela separada"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "translation_fallback_consent"
+msgid ""
+"Could not translate this message with {failed}.\n"
+"\n"
+"{reason}\n"
+"\n"
+"Send its text to {provider} instead? WinZapp remembers your choice for translating text outside locked chats."
+msgstr ""
+"Não foi possível traduzir esta mensagem com {failed}.\n"
+"\n"
+"{reason}\n"
+"\n"
+"Enviar antes o texto para {provider}? O WinZapp vai memorizar a sua escolha para traduzir textos fora de conversas trancadas."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "translation_get_models"

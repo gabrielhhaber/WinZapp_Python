@@ -104,6 +104,7 @@ def test_writing_dialog_auto_run_vs_explicit_choice():
         "WritingHelpDialog",
         "_on_open",
         wx=NS(CallAfter=lambda fn: calls.append(("after", fn))),
+        TRANSLATE="translate",
     )
     regen = object()
 
@@ -121,6 +122,7 @@ def test_writing_dialog_auto_run_vs_explicit_choice():
     calls.clear()
     d_quick = NS(
         _auto_run=True,
+        _initial_action="rewrite",
         status=NS(ChangeValue=lambda t: calls.append(("status", t))),
         action=NS(SetFocus=lambda: calls.append("action-focus")),
         result=NS(SetFocus=lambda: calls.append("result-focus")),
@@ -129,6 +131,20 @@ def test_writing_dialog_auto_run_vs_explicit_choice():
     )
     hook(d_quick)
     assert calls == ["result-focus", ("after", regen)]
+
+    # Translate waits for the language: choosing it is not permission to spend quota.
+    calls.clear()
+    d_translate = NS(
+        _auto_run=True,
+        _initial_action="translate",
+        status=NS(ChangeValue=lambda t: calls.append(("status", t))),
+        target=NS(SetFocus=lambda: calls.append("target-focus")),
+        result=NS(SetFocus=lambda: calls.append("result-focus")),
+        i18n=NS(t=lambda k: k),
+        _regenerate=regen,
+    )
+    hook(d_translate)
+    assert calls == [("status", "writing_choose_before_run"), "target-focus"]
 
 
 def test_enter_in_result_replaces_draft_when_enabled():
