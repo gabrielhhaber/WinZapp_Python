@@ -108,6 +108,8 @@ CORECTĂRI
 
 - Apeluri de grup cu motorul Neonize: un apel de grup care ajungea fără grupul identificat, de exemplu unul care a sunat cât WinZapp era închis și a fost livrat abia mai târziu, era înregistrat ca apel pierdut în conversația privată a celui care a sunat, părând un apel privat. Acum, fără să știe din ce grup era apelul, WinZapp nu îl mai înregistrează în conversația celui care a sunat.
 
+- Instalarea sau reinstalarea WPPConnect nu mai eșuează cu „niciun catalog WhatsApp utilizabil” când lista de versiuni WhatsApp Web publicată împreună cu el indică o versiune care nu are încă pagina ei; WinZapp folosește cea mai nouă versiune care chiar a venit în pachet.
+
 - Audio: dacă Windows nu oferă niciun dispozitiv de redare valid când se deschide WinZapp, de exemplu după schimbarea cablurilor sau a porturilor audio, WinZapp nu se mai închide cu o „eroare critică la pornire”: încearcă celelalte dispozitive și, dacă niciunul nu funcționează, se deschide fără sunet și anunță prin cititorul de ecran; reconectați un dispozitiv și reporniți WinZapp sau alegeți unul în Setări > Audio.
 
 V3.0.0.0

@@ -108,6 +108,8 @@ OPRAVY
 
 - Skupinové hovory s enginem Neonize: skupinový hovor, který přišel bez určené skupiny, například takový, který zvonil, když byl WinZapp zavřený, a byl doručen až později, se zapsal jako zmeškaný hovor do soukromého chatu volajícího a vypadal jako soukromý hovor. Pokud WinZapp neví, z jaké skupiny hovor byl, už ho do chatu volajícího nezapisuje.
 
+- Instalace nebo přeinstalace WPPConnect už nekončí chybou „žádný použitelný katalog WhatsAppu“, když seznam verzí WhatsApp Web zveřejněný spolu s ním ukazuje na verzi, která ještě nemá svou stránku; WinZapp použije nejnovější verzi, která v balíčku opravdu byla.
+
 - Zvuk: pokud Windows při spuštění WinZappu nenabídne žádné platné přehrávací zařízení, například po přehození zvukových kabelů nebo portů, WinZapp se už nezavře s „kritickou chybou při spuštění“: vyzkouší ostatní zařízení a pokud žádné nefunguje, spustí se bez zvuku a oznámí to čtečkou obrazovky; připojte zařízení a restartujte WinZapp, nebo ho vyberte v Nastavení > Zvuk.
 
 V3.0.0.0

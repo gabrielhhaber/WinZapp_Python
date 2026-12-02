@@ -80,7 +80,7 @@ import urllib.request
 import uuid
 from urllib.parse import urlparse
 
-from core.wa_version_catalogue import newest_build
+from core.wa_version_catalogue import newest_build, newest_listed_build
 from core.wa_version_lifecycle import (
     catalogue_identity, filesystem_path, package_target, resolution_roots, tree_lock, write_state,
 )
@@ -345,9 +345,12 @@ def sanity_check(new_dir: str, expected_version: str) -> bool:
     main = pkg.get("main")
     if not (isinstance(main, str) and os.path.isfile(os.path.join(new_dir, *main.split("/")))):
         return False
-    # start.js serves html/<newest build>.html; a package without it would pin
-    # a build it cannot assemble.
-    newest = newest_build(_read_json(os.path.join(new_dir, "versions.json")))
+    # start.js serves html/<newest listed build>.html; a package without it would
+    # pin a build it cannot assemble. "Listed" leaves out the currentAlpha and
+    # currentBeta pointers, which can run one step ahead of the shipped html/
+    # (wa-version 1.5.5267 did) without the package being broken.
+    catalogue = _read_json(os.path.join(new_dir, "versions.json"))
+    newest = newest_listed_build(catalogue) or newest_build(catalogue)
     html = os.path.join(new_dir, "html", f"{newest}.html")
     return os.path.isfile(html) and os.path.getsize(html) > 0
 
