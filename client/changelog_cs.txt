@@ -66,6 +66,8 @@ NOVINKY
 
 - Nastavení > Obecné, "Když se aktualizace WinZappu dokončí stahování na pozadí": "Zeptat se, zda ji nainstalovat hned" otevře otázku na instalaci hned po dokončení stahování; "Jen mi oznámit, že je připravená, a nainstaluji ji z nabídky Nápověda" jen oznámí, a nainstalujete, kdy chcete, v Nápověda > Nainstalovat staženou aktualizaci. Žádná z voleb nevyžaduje zapnout instalaci při ukončení.
 
+- Kontextová nabídka s označenými zprávami: hromadné akce (přeposlat vybrané, smazat vybrané a další) jsou nyní hned na začátku nabídky místo podnabídky „Hromadné akce“. Akce zprávy s fokusem se přesunuly do podnabídky „Použít akci na zprávu s fokusem“ na konci nabídky. Dříve položka „Přeposlat“ v nabídce přeposlala jen zprávu s fokusem, i když byly označené další. Bez označených zpráv zůstává nabídka stejná.
+
 OPRAVY
 
 - Spuštění WinZapp: na pomalém disku se WinZapp mohl při spuštění zastavit s chybou „Database call timed out after 20s“, když ukládal seznam kontaktů, a při dalším pokusu se normálně otevřel. Uložení velkého počtu kontaktů nyní čeká stejně dlouho jako ostatní hromadná ukládání a kontakt, který se při spuštění nepodaří uložit, už WinZapp neznemožní otevřít.
