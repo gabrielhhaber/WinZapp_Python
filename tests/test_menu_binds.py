@@ -117,3 +117,12 @@ def test_a_nested_release_leaves_unbinding_to_the_outer_method():
     window = _Window()
     assert window.outer() == 2
     assert window.menu_handlers() == []
+
+
+def test_an_object_without_bind_just_runs_the_method():
+    class _Stub:
+        @releases_menu_binds
+        def popup(self):
+            return "ran"
+
+    assert _Stub().popup() == "ran"

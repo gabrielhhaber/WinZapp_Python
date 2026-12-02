@@ -31,8 +31,11 @@ def releases_menu_binds(method):
             # Already inside another releasing method of the same window: the
             # outer one unbinds everything.
             return method(self, *args, **kwargs)
+        bind = getattr(self, "Bind", None)
+        if bind is None:
+            # A plain stub standing in for the window (tests): nothing to undo.
+            return method(self, *args, **kwargs)
         recorded = []
-        bind = self.Bind
 
         def recording_bind(event, handler, source=None, id=wx.ID_ANY, id2=wx.ID_ANY):
             bind(event, handler, source, id, id2)
