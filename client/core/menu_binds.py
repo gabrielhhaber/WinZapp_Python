@@ -1,0 +1,52 @@
+"""Pop-up menus that leave nothing bound on their window.
+
+A context menu is built per use: ``menu.Append(wx.ID_ANY, ...)`` for each item
+and ``self.Bind(wx.EVT_MENU, handler, item)`` on the window that pops it up.
+Nothing unbinds the handler when the menu is destroyed, so every time a menu
+opens the window gains one dynamic handler per item, for the life of the
+process. wxWidgets scans a window's whole dynamic handler list for every event
+that reaches it, so a conversation panel that has opened a few thousand menus
+is slower on *every* event, and a stale entry can even fire for an id a later
+menu reuses (issue #992: a delay that grows with the hours the program has
+been open, only in the conversation panel, gone after a restart).
+
+``releases_menu_binds`` marks a method that builds and pops up a menu. Every
+``EVT_MENU`` handler it binds on ``self`` is unbound when the method returns,
+that is after ``PopupMenu()``, which dispatches the chosen command before it
+returns.
+"""
+
+import functools
+
+import wx
+
+
+def releases_menu_binds(method):
+    """Unbind the ``EVT_MENU`` handlers *method* binds on ``self``."""
+
+    @functools.wraps(method)
+    def wrapper(self, *args, **kwargs):
+        if "Bind" in getattr(self, "__dict__", {}):
+            # Already inside another releasing method of the same window: the
+            # outer one unbinds everything.
+            return method(self, *args, **kwargs)
+        recorded = []
+        bind = self.Bind
+
+        def recording_bind(event, handler, source=None, id=wx.ID_ANY, id2=wx.ID_ANY):
+            bind(event, handler, source, id, id2)
+            if event is wx.EVT_MENU:
+                recorded.append((event, handler, source, id, id2))
+
+        self.Bind = recording_bind
+        try:
+            return method(self, *args, **kwargs)
+        finally:
+            del self.Bind
+            for event, handler, source, id, id2 in recorded:
+                try:
+                    self.Unbind(event, source=source, id=id, id2=id2, handler=handler)
+                except Exception:
+                    pass
+
+    return wrapper

@@ -98,6 +98,8 @@ POPRAWKI
 
 - Podsumowanie wiadomości z AI: gdy podsumowanie się nie otwiera, komunikat podaje teraz powód: funkcje AI są wyłączone albo żaden dostawca z zapisanym kluczem nie przyjmuje tekstu, zamiast jednego zdania, które mówiło też o braku wiadomości.
 
+- Rozmowy: otwieranie menu kontekstowych (wiadomość, rozmowa, link, załącznik) za każdym razem zostawiało w oknie drobny ślad, a po kilku godzinach nawigacja klawiszem Tab w panelu rozmowy była coraz wolniejsza dla czytnika ekranu. Menu nie zostawiają już niczego po sobie.
+
 V3.0.0.0
 
 Najważniejsze w tej wersji to nowy silnik Neonize, szybszy i lżejszy, który łączy się z WhatsAppem bez przeglądarki (WPPConnect pozostaje dostępny jako alternatywa), połączenia grupowe i linki do połączeń oraz ulepszenia AI: podsumowania, pomoc w pisaniu, tłumaczenie wiadomości (online lub offline) oraz lepsze transkrypcje i opisy. Pojawiają się też społeczności, kanały, lista kontaktów, zreorganizowane okno ustawień oraz trzy nowe języki.

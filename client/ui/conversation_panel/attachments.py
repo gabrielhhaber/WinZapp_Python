@@ -12,6 +12,7 @@ import threading
 import time
 import uuid
 import wx
+from core.menu_binds import releases_menu_binds
 from ui.conversation_panel.channel_conversation import (
     refuse_attachments_in_channel, refuse_in_channel)
 from core.utils import (
@@ -36,6 +37,7 @@ class AttachmentsMixin:
 
     # ── Attachment handling ──────────────────────────────────────────────────
 
+    @releases_menu_binds
     def on_add_attachment(self, event=None):
         """Open a popup menu to choose the attachment type."""
         if self.conversation is None:
