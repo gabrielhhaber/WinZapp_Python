@@ -174,8 +174,9 @@ What the patches carry today:
 - **meowcaller 0043**: a one-to-one call whose relay answers the allocate and
   the keepalive (STUN) but bridges nothing (`relay traffic by kind` stays
   `rtp=0 rtcp=0`; the two sides had chosen different relays) used to stay open
-  and mute. Once the peer can send (the callee always; the caller after the
-  accept), 6 s without RTP or SRTCP moves the media to the next endpoint of the
+  and mute. Once the peer can send (for an incoming call, once the user
+  answered it, since the relay is often allocated while it rings; for an
+  outgoing one, once the peer accepted), 6 s without RTP or SRTCP moves the media to the next endpoint of the
   allocation, in the order the caller chooses (non-FNA with an auth token,
   other non-FNA, FNA). A call whose last relay stays silent for 12 s ends with
   the reason `relay_no_media`, which the bridge reports as `FAILED`. Group

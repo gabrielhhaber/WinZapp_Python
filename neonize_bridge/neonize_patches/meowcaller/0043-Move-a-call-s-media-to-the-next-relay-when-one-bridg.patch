@@ -10,20 +10,45 @@ on different relays, every call was mute both ways (rtp=0 rtcp=0, STUN only)
 and stayed open. Once media is expected, a relay that delivers no RTP and no
 SRTCP for 6 s is replaced by the next endpoint of the allocation, in the
 order the caller would have chosen, and a call whose last relay stays silent
-for 12 s ends with the reason relay_no_media.
+for 12 s ends with the reason relay_no_media. Media is expected from an
+incoming call only once the user answered it (the relay is often allocated
+while it rings), and from an outgoing one once the peer accepted.
 
 Tested: the candidate order on the endpoints of the failing call, the moves and
-the give-up time, and that nothing moves before the peer can send.
+the give-up time, and when media is expected.
 ---
- engine_group_relay.go  |   8 ++++
- engine_media.go        |  57 +++++++++++++++++++++-
+ engine.go              |   4 ++
+ engine_group_relay.go  |   8 +++
+ engine_media.go        |  63 ++++++++++++++++++++-
  livecall.go            |   7 +++
- relay_failover.go      | 101 +++++++++++++++++++++++++++++++++++++++
- relay_failover_test.go | 104 +++++++++++++++++++++++++++++++++++++++++
- 5 files changed, 276 insertions(+), 1 deletion(-)
+ relay_failover.go      | 112 ++++++++++++++++++++++++++++++++++++++
+ relay_failover_test.go | 121 +++++++++++++++++++++++++++++++++++++++++
+ 6 files changed, 314 insertions(+), 1 deletion(-)
  create mode 100644 relay_failover.go
  create mode 100644 relay_failover_test.go
 
+diff --git a/engine.go b/engine.go
+index 3d97a94..092b524 100644
+--- a/engine.go
++++ b/engine.go
+@@ -89,6 +89,9 @@ type engineCall struct {
+ 
+ 	// The callee <accept> is deferred until the caller's <mute_v2> arrives.
+ 	acceptPending bool
++	// localAnswered: the user answered this inbound call (answer() ran). Media can
++	// start while it still rings, so relay_failover.go waits for it.
++	localAnswered bool
+ 	// callerMuteSeen: the caller's <mute_v2> came before Answer, so waiting for it
+ 	// would only keep the other devices ringing.
+ 	callerMuteSeen bool
+@@ -724,6 +727,7 @@ func (e *engine) answer(c *Call) error {
+ 	}
+ 	e.mu.Lock()
+ 	m.acceptPending = true
++	m.localAnswered = true
+ 	from, creator := m.from, m.creator
+ 	acceptNow := m.callerMuteSeen
+ 	e.mu.Unlock()
 diff --git a/engine_group_relay.go b/engine_group_relay.go
 index 6c29441..6d0f010 100644
 --- a/engine_group_relay.go
@@ -44,7 +69,7 @@ index 6c29441..6d0f010 100644
  	// Source of truth: https://github.com/purpshell/meowcaller/blob/bcfb7f0c076b131422c22f024dfff080448e70f4/datasheets/group-media-relay-refresh.md#L59-L67
  	if send == nil {
 diff --git a/engine_media.go b/engine_media.go
-index 9d627df..fba9742 100644
+index 9d627df..cd816cf 100644
 --- a/engine_media.go
 +++ b/engine_media.go
 @@ -112,8 +112,13 @@ func (e *engine) maybeStartMedia(callID string) {
@@ -62,7 +87,7 @@ index 9d627df..fba9742 100644
  	if ep == nil || len(ep.addresses) == 0 {
  		return nil, nil, fmt.Errorf("relay has no usable endpoint")
  	}
-@@ -563,6 +568,56 @@ func (e *engine) runMedia(ctx context.Context, callID string, call *Call, callKe
+@@ -563,6 +568,62 @@ func (e *engine) runMedia(ctx context.Context, callID string, call *Call, callKe
  			Msg("moved group media to a relay of the new allocation")
  		return true
  	}
@@ -83,7 +108,13 @@ index 9d627df..fba9742 100644
 +					return
 +				case <-ticker.C:
 +				}
-+				mediaExpected := inbound || (call != nil && call.hasPeerAccepted())
++				if groupMode.Load() {
++					return // the call became a group call: its own allocations move the relay
++				}
++				e.mu.Lock()
++				localAnswered := e.calls[callID] != nil && e.calls[callID].localAnswered
++				e.mu.Unlock()
++				mediaExpected := relayMediaExpected(inbound, localAnswered, call != nil && call.hasPeerAccepted())
 +				action, ep := failover.tick(traffic.counts(), mediaExpected, time.Second)
 +				switch action {
 +				case relayFailoverDone:
@@ -139,10 +170,10 @@ index 07bbcbe..1098dcb 100644
  	c.peerAccepted = true
 diff --git a/relay_failover.go b/relay_failover.go
 new file mode 100644
-index 0000000..12e90a9
+index 0000000..b3ea4a1
 --- /dev/null
 +++ b/relay_failover.go
-@@ -0,0 +1,101 @@
+@@ -0,0 +1,112 @@
 +package meowcaller
 +
 +import "time"
@@ -244,12 +275,23 @@ index 0000000..12e90a9
 +	}
 +	return relayFailoverWait, nil
 +}
++
++// relayMediaExpected is whether the peer can already be sending media: the
++// caller of an incoming call is, once the user answered it (the relay is often
++// allocated while it still rings, and nothing flows then); the callee of an
++// outgoing call is, once it accepted.
++func relayMediaExpected(inbound, localAnswered, peerAccepted bool) bool {
++	if inbound {
++		return localAnswered
++	}
++	return peerAccepted
++}
 diff --git a/relay_failover_test.go b/relay_failover_test.go
 new file mode 100644
-index 0000000..0412eb0
+index 0000000..3e30600
 --- /dev/null
 +++ b/relay_failover_test.go
-@@ -0,0 +1,104 @@
+@@ -0,0 +1,121 @@
 +package meowcaller
 +
 +import (
@@ -352,6 +394,23 @@ index 0000000..0412eb0
 +	g.tick(relayTrafficCounts{}, false, time.Second)
 +	if action, _ := g.tick(relayTrafficCounts{}, true, time.Second); action != relayFailoverWait {
 +		t.Fatalf("quiet was not reset: %v", action)
++	}
++}
++
++func TestRelayMediaExpectedWaitsForTheAnswerOnBothDirections(t *testing.T) {
++	cases := []struct {
++		inbound, localAnswered, peerAccepted, want bool
++	}{
++		{true, false, false, false}, // an incoming call still ringing
++		{true, true, false, true},
++		{false, false, false, false}, // an outgoing call nobody answered
++		{false, false, true, true},
++		{false, true, false, false}, // localAnswered says nothing about our own call
++	}
++	for _, c := range cases {
++		if got := relayMediaExpected(c.inbound, c.localAnswered, c.peerAccepted); got != c.want {
++			t.Errorf("relayMediaExpected(%+v) = %v, want %v", c, got, c.want)
++		}
 +	}
 +}
 -- 
