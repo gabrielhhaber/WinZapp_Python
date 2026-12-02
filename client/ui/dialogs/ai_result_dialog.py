@@ -91,6 +91,14 @@ def consent_text(i18n, providers, kind, locked, video_frames="several", config=N
     return message
 
 
+def send_button_key(kind):
+    """The label of the consent window's confirm button: it sends TEXT for a
+    summary ("text") and for the text-only windows (writing help, translation),
+    which carry no kind (""); every media kind, also one whose window passes its
+    own message (the full-video consent sends pictures), says media."""
+    return "ai_summary_send" if kind in ("text", "") else "ai_send_media"
+
+
 class AIConsentDialog(wx.Dialog):
     """Asks before media leaves the machine; names every provider that may
     receive it, in the order they would be tried. Unlike the result window it
@@ -112,8 +120,8 @@ class AIConsentDialog(wx.Dialog):
         self.remember.Enable(not locked)
         layout.Add(self.remember, 0, wx.ALL, 10)
         buttons = wx.WrapSizer(wx.HORIZONTAL)
-        buttons.Add(wx.Button(self, wx.ID_OK, label=i18n.t(
-            "ai_summary_send" if text_kind else "ai_send_media")), 0, wx.ALL, 8)
+        buttons.Add(wx.Button(self, wx.ID_OK, label=i18n.t(send_button_key(kind))),
+                    0, wx.ALL, 8)
         cancel = wx.Button(self, wx.ID_CANCEL, label=i18n.t("cancel"))
         buttons.Add(cancel, 0, wx.ALL, 8)
         layout.Add(buttons)
