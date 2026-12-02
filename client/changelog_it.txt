@@ -66,6 +66,8 @@ WHAT'S NEW
 
 - Impostazioni > Generale, "Quando un aggiornamento di WinZapp finisce di scaricarsi in background": "Chiedi se installarlo adesso" apre la domanda di installazione appena il download termina; "Avvisami soltanto che è pronto, lo installo dal menu Guida" avvisa soltanto, e lo installi quando vuoi da Guida > Installa l'aggiornamento scaricato. Nessuna delle due scelte richiede di attivare l'installazione all'uscita.
 
+- Menu contestuale con messaggi selezionati: le azioni in blocco (inoltra selezionati, elimina selezionati e le altre) ora sono all'inizio del menu, invece che nel sottomenu "Azioni in blocco". Le azioni del messaggio con il focus passano al sottomenu "Applica l'azione al messaggio con il focus", alla fine del menu. Prima, "Inoltra" nel menu inoltrava solo il messaggio con il focus anche con altri selezionati. Senza messaggi selezionati il menu non cambia.
+
 FIXES
 
 - Opening WinZapp: on a slow disk, WinZapp could stop at startup with "Database call timed out after 20s" while it saved the address book, and open normally on the next try. Saving a large number of contacts now waits as long as the other bulk saves, and a contact that cannot be saved at startup no longer stops WinZapp from opening.

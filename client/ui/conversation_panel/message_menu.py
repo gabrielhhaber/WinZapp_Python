@@ -100,6 +100,12 @@ class MessageMenuMixin:
         is_call = is_call_log(msg)
 
         menu = wx.Menu()
+        # With messages marked, the mass actions are the menu itself and this
+        # message's own actions move into a submenu at its end: a plain
+        # "Forward" at the top level read as "forward what I marked" and sent
+        # only the focused message (reported 2026-12-01). `menu` stays the
+        # focused message's menu either way; `root` is what pops up.
+        root = wx.Menu() if getattr(self, "selected_messages", None) else menu
 
         if is_call and is_returnable_missed_call(
                 msg, str((self.conversation or {}).get("remoteJid") or "")):
@@ -108,67 +114,64 @@ class MessageMenuMixin:
             self.Bind(wx.EVT_MENU, go(lambda e, m=msg: self._return_call(m)), return_item)
             menu.AppendSeparator()
 
-        if getattr(self, "selected_messages", None):
-            mass_menu = wx.Menu()
-
+        if root is not menu:
             # Each entry carries its own dedicated shortcut (see
             # create_accel_conversation's ID_BULK_*) — those work whatever
             # "Substituir atalhos por ações em massa..." is set to, unlike the
-            # single-message shortcuts this submenu's actions used to be
-            # reachable through only when that setting was on.
-            copy_selected_item = mass_menu.Append(
+            # single-message shortcuts these actions used to be reachable
+            # through only when that setting was on.
+            copy_selected_item = root.Append(
                 wx.ID_ANY, f"{i18n.t('copy_selected')}\tCtrl+Alt+Shift+C")
             self.Bind(wx.EVT_MENU, self._on_mass_copy_messages, copy_selected_item)
 
-            fwd_item = mass_menu.Append(
+            fwd_item = root.Append(
                 wx.ID_ANY, f"{i18n.t('forward_selected')}\tCtrl+Alt+Shift+E")
             self.Bind(wx.EVT_MENU, self._on_mass_forward_messages, fwd_item)
 
-            star_item = mass_menu.Append(
+            star_item = root.Append(
                 wx.ID_ANY, f"{i18n.t('star_selected')}\tCtrl+Alt+Shift+F")
             self.Bind(wx.EVT_MENU, self._on_mass_star_messages, star_item)
 
-            pin_item = mass_menu.Append(
+            pin_item = root.Append(
                 wx.ID_ANY, f"{i18n.t('pin_selected')}\tCtrl+Alt+Shift+X")
             self.Bind(wx.EVT_MENU, self._on_mass_pin_messages, pin_item)
             # No shortcut of its own: Ctrl+Shift+P unpins the selection when
             # every selected message is pinned (_on_ctrl_shift_p).
-            unpin_item = mass_menu.Append(wx.ID_ANY, i18n.t('unpin_selected'))
+            unpin_item = root.Append(wx.ID_ANY, i18n.t('unpin_selected'))
             self.Bind(wx.EVT_MENU, self._on_mass_unpin_messages, unpin_item)
 
-            save_item = mass_menu.Append(
+            save_item = root.Append(
                 wx.ID_ANY, f"{i18n.t('save_selected')}\tCtrl+Alt+Shift+S")
             self.Bind(wx.EVT_MENU, self._on_mass_save_messages, save_item)
 
             # The bulk forms of Alt+Shift+T and Alt+Shift+N (issue #469). While
             # a run is under way they offer to cancel it instead.
-            transcribe_item = mass_menu.Append(
+            transcribe_item = root.Append(
                 wx.ID_ANY, f"{i18n.t('transcribe_selected')}\tCtrl+Alt+Shift+T")
             self.Bind(wx.EVT_MENU, self._on_mass_transcribe_messages, transcribe_item)
-            inline_item = mass_menu.Append(
+            inline_item = root.Append(
                 wx.ID_ANY, f"{i18n.t('transcribe_selected_inline')}\tCtrl+Alt+Shift+N")
             self.Bind(wx.EVT_MENU, self._on_mass_transcribe_inline_messages, inline_item)
-            translate_item = mass_menu.Append(wx.ID_ANY, popup_item_label(
+            translate_item = root.Append(wx.ID_ANY, popup_item_label(
                 self, i18n.t('translate_selected'), 'messages.ID_TRANSLATE_SELECTED'))
             self.Bind(wx.EVT_MENU, self._on_mass_translate_messages, translate_item)
-            delete_transcriptions_item = mass_menu.Append(
+            delete_transcriptions_item = root.Append(
                 wx.ID_ANY,
                 f"{i18n.t('transcription_bulk_delete_menu')}\tCtrl+Alt+Shift+Delete")
             self.Bind(wx.EVT_MENU, self._on_mass_delete_transcriptions,
                       delete_transcriptions_item)
 
-            delete_item = mass_menu.Append(
+            delete_item = root.Append(
                 wx.ID_ANY, f"{i18n.t('delete_selected')}\tCtrl+Shift+Delete")
             self.Bind(wx.EVT_MENU, self._on_mass_delete_messages, delete_item)
 
-            menu.AppendSubMenu(mass_menu, i18n.t("mass_actions"))
-            menu.AppendSeparator()
+            root.AppendSeparator()
 
         # A bulk transcription: stop the one running, or read the last one's
         # texts together (they outlive the selection that started it).
         bulk_item_key = self._bulk_transcription_menu_key()
         if bulk_item_key:
-            bulk_item = menu.Append(wx.ID_ANY, i18n.t(bulk_item_key))
+            bulk_item = root.Append(wx.ID_ANY, i18n.t(bulk_item_key))
             self.Bind(
                 wx.EVT_MENU,
                 (lambda e: self._ask_cancel_bulk_transcription())
@@ -176,7 +179,7 @@ class MessageMenuMixin:
                 else self._on_show_bulk_transcriptions,
                 bulk_item,
             )
-            menu.AppendSeparator()
+            root.AppendSeparator()
 
         # ── "Ir para a mensagem citada" (only for reply messages) ─────────────
         ctx_reply = self._get_context_info(msg)
@@ -608,8 +611,10 @@ class MessageMenuMixin:
             del_item,
         )
 
-        refresh_popup_shortcuts(self, 'messages', menu)
-        return menu
+        if root is not menu:
+            root.AppendSubMenu(menu, i18n.t("focused_message_actions"))
+        refresh_popup_shortcuts(self, 'messages', root)
+        return root
 
     # ── Message context menu handlers ────────────────────────────────────────
 
