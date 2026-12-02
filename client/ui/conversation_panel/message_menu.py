@@ -13,6 +13,7 @@ import pyperclip
 import tempfile
 import threading
 import wx
+from core.menu_binds import releases_menu_binds
 from ui.conversation_panel.channel_conversation import refuse_in_channel
 from core.quote_recovery import RECOVERED_FROM_QUOTE
 from core.message_resend import resend_request
@@ -68,6 +69,7 @@ class MessageMenuMixin:
     to quoted, text popup.
     """
 
+    @releases_menu_binds
     def on_messages_context_menu(self, event):
         menu = self._message_context_menu(self.messages_list.GetFirstSelected())
         if menu is None:

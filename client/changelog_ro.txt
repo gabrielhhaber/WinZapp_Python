@@ -102,6 +102,8 @@ CORECTĂRI
 
 - Rezumatul mesajelor cu AI: când rezumatul nu se deschide, anunțul spune acum de ce: funcțiile AI sunt oprite sau niciun furnizor cu o cheie salvată nu acceptă text, în loc de o singură propoziție care vorbea și despre lipsa mesajelor.
 
+- Conversații: deschiderea meniurilor contextuale (mesaj, conversație, link, atașament) lăsa de fiecare dată un mic rest în fereastră, iar după câteva ore navigarea cu Tab în panoul conversației devenea tot mai lentă pentru cititorul de ecran. Meniurile nu mai lasă nimic în urmă.
+
 V3.0.0.0
 
 Punctele principale ale acestei versiuni sunt noul motor Neonize, mai rapid și mai ușor, care se conectează la WhatsApp fără browser (WPPConnect rămâne disponibil ca alternativă), apelurile de grup și linkurile de apel, precum și îmbunătățirile AI: rezumate, ajutor la scriere, traducerea mesajelor (online sau offline) și transcrieri și descrieri mai bune. Aduce și comunități, canale, o listă de contacte, o fereastră de setări reorganizată și trei limbi noi.

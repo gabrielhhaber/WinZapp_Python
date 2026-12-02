@@ -102,6 +102,8 @@ FIXES
 
 - AI message summary: when the summary does not open, the notice now says why: the AI features are switched off, or no provider with a saved key takes text, instead of one sentence that also mentioned having no messages.
 
+- Conversations: opening a context menu (message, conversation, link, attachment) left a small residue on the window each time, and over hours that made Tab navigation in the conversation panel slower and slower for the screen reader. Menus now leave nothing behind.
+
 V3.0.0.0
 
 The highlights of this release are the new Neonize engine, faster and lighter, which connects to WhatsApp without a browser (WPPConnect stays available as the alternative), group calls and call links, and AI improvements: summaries, writing help, message translation (online or offline), and better transcriptions and descriptions. It also brings communities, channels, a contacts list, a reorganized settings window and three new languages.

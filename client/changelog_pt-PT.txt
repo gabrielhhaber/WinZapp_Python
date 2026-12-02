@@ -102,6 +102,8 @@ CORREÇÕES
 
 - Resumo de mensagens com IA: quando o resumo não abre, o aviso passa a dizer porquê: as funcionalidades de IA estão desativadas, ou nenhum fornecedor com chave guardada aceita texto, em vez de uma única frase que também falava de não haver mensagens.
 
+- Conversas: abrir menus de contexto (mensagem, conversa, ligação, anexo) deixava um pequeno resíduo na janela a cada utilização, e com as horas isso tornava a navegação com Tab no painel da conversa cada vez mais lenta para o leitor de ecrã. Os menus passam a não deixar nada para trás.
+
 V3.0.0.0
 
 Os destaques desta versão são o novo motor Neonize, mais rápido e leve, que se liga ao WhatsApp sem navegador (o WPPConnect continua disponível como alternativa), as chamadas de grupo e as ligações de chamada, e as melhorias de IA: resumos, ajuda de escrita, tradução de mensagens (online ou offline), e melhores transcrições e descrições. Traz também comunidades, canais, uma lista de contactos, uma janela de definições reorganizada e três novos idiomas.

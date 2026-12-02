@@ -18,6 +18,7 @@ import threading
 import uuid
 
 import wx
+from core.menu_binds import releases_menu_binds
 
 from ui.shortcut_bindings import refresh_popup_shortcuts
 
@@ -149,6 +150,7 @@ class UnsentStatusMixin:
 
     # ── The menu and the key ──────────────────────────────────────────────
 
+    @releases_menu_binds
     def _on_status_list_context_menu(self, event):
         post = self._unsent_post_at(self._status_list.GetFocusedItem())
         if post is None:

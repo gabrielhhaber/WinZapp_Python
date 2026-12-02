@@ -11,6 +11,7 @@ import os
 import pyperclip
 import threading
 import wx
+from core.menu_binds import releases_menu_binds
 from ui.list_column_fit import bind_single_column_fit
 from ui.accessible import (
     AccessibleMessagesListControl,
@@ -280,6 +281,7 @@ class ArchivedConversationsPanel(ChatListSelectionMixin, wx.Panel):
         else:
             self._on_mark_unread(jid)
 
+    @releases_menu_binds
     def _on_accel_mute(self, event):
         chat = self._selected_chat_from_list()
         if not chat:
@@ -431,6 +433,7 @@ class ArchivedConversationsPanel(ChatListSelectionMixin, wx.Panel):
         mw.content_panel.Layout()
         mw.conversations_panel.navigate_to_conversation(chat, origin=ARCHIVED)
 
+    @releases_menu_binds
     def on_context_menu(self, event):
         """Same menu, in the same order, as ConversationsPanel.on_conversations_context_menu() —
         this used to offer only Unarchive/Clear/Delete, missing everything

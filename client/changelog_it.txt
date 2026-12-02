@@ -102,6 +102,8 @@ FIXES
 
 - Riassunto dei messaggi con IA: quando il riassunto non si apre, l'avviso ora dice perché: le funzioni IA sono disattivate, oppure nessun provider con una chiave salvata accetta testo, invece di un'unica frase che parlava anche dell'assenza di messaggi.
 
+- Conversazioni: aprire i menu contestuali (messaggio, conversazione, link, allegato) lasciava ogni volta un piccolo residuo nella finestra, e con le ore la navigazione con Tab nel pannello della conversazione diventava sempre più lenta per lo screen reader. Ora i menu non lasciano nulla.
+
 V3.0.0.0
 
 The highlights of this release are the new Neonize engine, faster and lighter, which connects to WhatsApp without a browser (WPPConnect stays available as the alternative), group calls and call links, and AI improvements: summaries, writing help, message translation (online or offline), and better transcriptions and descriptions. It also brings communities, channels, a contacts list, a reorganized settings window and three new languages.
