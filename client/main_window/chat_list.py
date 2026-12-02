@@ -9,7 +9,7 @@ import logging
 import threading
 import time
 import wx
-from core import channel_invites, ui_census, ui_latency
+from core import bind_census, channel_invites, ui_census, ui_latency
 from core.chat_row_text import name_with_unread, unread_position
 from core.conversation_view import ARCHIVED
 from core.listed_chats import channels_listed, is_listed_chat
@@ -631,6 +631,7 @@ class ChatListMixin:
                      self._UI_WATCHDOG_INTERVAL, self._UI_WATCHDOG_STALL_SECONDS)
         # A count of windows and handles every ten minutes (#992): a number
         # that climbs with the hours names what leaks.
+        bind_census.install(wx)
         ui_census.start_census(
             lambda: getattr(self, "_shutting_down", False),
             wx.CallAfter, wx.GetTopLevelWindows)
