@@ -9,6 +9,7 @@ from ui.shortcut_bindings import refresh_popup_shortcuts
 import pyperclip
 import threading
 import wx
+from core.menu_binds import releases_menu_binds
 from ui.dialogs.clear_chat_confirm import confirm_clear_chat
 from ui.dialogs.archive_chat_confirm import confirm_archive_chat
 from ui.dialogs.delete_chat_confirm import confirm_delete_chat
@@ -23,6 +24,7 @@ class ChatMenuMixin:
 
     # ── Conversations context menu ──────────────────────────────────────────
 
+    @releases_menu_binds
     def on_conversations_context_menu(self, event):
         selected_index = self.conversations_list.GetFirstSelected()
         if selected_index == -1:
@@ -247,6 +249,7 @@ class ChatMenuMixin:
             )
         return mute_sub
 
+    @releases_menu_binds
     def _popup_mute_menu(self, jid: str, anchor: wx.Window):
         """Alt+Shift+S: let the user pick how long to mute for.
 

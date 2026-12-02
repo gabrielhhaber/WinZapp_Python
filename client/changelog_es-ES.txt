@@ -70,6 +70,8 @@ NOVEDADES
 
 CORRECCIONES
 
+- Contactos recibidos: el botón "Chatear" (y Intro o "Chatear" en el menú contextual) no hacía nada cuando aún no tenías una conversación con el contacto, o cuando su conversación estaba guardada con otro formato del número. Ahora WinZapp abre la conversación existente o inicia una nueva con el contacto.
+
 - Apertura de WinZapp: en un disco lento, WinZapp podía detenerse al iniciar con "Database call timed out after 20s" mientras guardaba la lista de contactos, y abrirse con normalidad al intentarlo de nuevo. Guardar muchos contactos ahora espera tanto como los demás guardados en lote, y un contacto que no se pueda guardar al iniciar ya no impide que WinZapp se abra.
 
 - Configuración, IA en línea, "Proveedores por tarea...": cambiar de tarea con las flechas en el cuadro combinado, o restablecer los contadores en la ventana de uso y fallos de la IA, mostraba un error en lugar de leer el resumen; WinZapp vuelve a anunciarlo. El mismo error se corrigió en el aviso de que no se pudo abrir la guía de uso.
@@ -99,6 +101,8 @@ CORRECCIONES
 - Ventanas de IA para multimedia: cuando ningún proveedor de IA puede atender la petición, el mensaje ahora dice el motivo: ningún proveedor está activado con clave guardada (activa uno e indica su clave), o ninguno de los listos entiende fotos y vídeos, audio o PDF (activa otro que sí), en vez de una sola frase para todo.
 
 - Resumen de mensajes con IA: cuando el resumen no se abre, el aviso ahora dice por qué: las funciones de IA están desactivadas, o ningún proveedor con clave guardada admite texto, en vez de una sola frase que también hablaba de no haber mensajes.
+
+- Conversaciones: abrir los menús contextuales (mensaje, conversación, enlace, adjunto) dejaba un pequeño residuo en la ventana cada vez, y con las horas eso hacía la navegación con Tab en el panel de la conversación cada vez más lenta para el lector de pantalla. Ahora los menús no dejan nada atrás.
 
 - Llamadas de grupo con el motor Neonize: una llamada de grupo que llegaba sin el grupo identificado, por ejemplo una que sonó mientras WinZapp estaba cerrado y solo se entregó después, se registraba como llamada perdida en el chat privado de quien llamó, pareciendo una llamada privada. Ahora, sin saber de qué grupo era la llamada, WinZapp no la registra en el chat de quien llamó.
 

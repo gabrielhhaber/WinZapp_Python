@@ -70,6 +70,8 @@ NOUTĂȚI
 
 CORECTĂRI
 
+- Contacte primite: butonul „Conversații” (și Enter sau „Conversații” din meniul contextual) nu făcea nimic când nu aveai încă o conversație cu contactul sau când conversația lui era salvată cu altă formă a numărului. Acum WinZapp deschide conversația existentă sau începe una nouă cu contactul.
+
 - Deschiderea WinZapp: pe un disc lent, WinZapp se putea opri la pornire cu „Database call timed out after 20s” în timp ce salva lista de contacte, și se deschidea normal la următoarea încercare. Salvarea unui număr mare de contacte așteaptă acum la fel de mult ca celelalte salvări în bloc, iar un contact care nu poate fi salvat la pornire nu mai împiedică deschiderea WinZapp.
 
 - Setări, IA online, „Furnizori pe sarcini...”: schimbarea sarcinii cu săgețile în caseta combinată sau resetarea contoarelor în fereastra de utilizare și erori IA afișa o eroare în loc să citească rezumatul; WinZapp îl anunță din nou. Aceeași eroare a fost corectată în mesajul că ghidul de utilizare nu a putut fi deschis.
@@ -99,6 +101,8 @@ CORECTĂRI
 - Ferestrele AI pentru media: când niciun furnizor de AI nu poate prelua cererea, mesajul spune acum motivul: niciun furnizor nu este pornit cu o cheie salvată (pornește unul și adaugă cheia) sau niciunul dintre cei pregătiți nu înțelege fotografii și videoclipuri, sunet sau PDF (pornește altul care înțelege), în loc de o singură propoziție pentru toate.
 
 - Rezumatul mesajelor cu AI: când rezumatul nu se deschide, anunțul spune acum de ce: funcțiile AI sunt oprite sau niciun furnizor cu o cheie salvată nu acceptă text, în loc de o singură propoziție care vorbea și despre lipsa mesajelor.
+
+- Conversații: deschiderea meniurilor contextuale (mesaj, conversație, link, atașament) lăsa de fiecare dată un mic rest în fereastră, iar după câteva ore navigarea cu Tab în panoul conversației devenea tot mai lentă pentru cititorul de ecran. Meniurile nu mai lasă nimic în urmă.
 
 - Apeluri de grup cu motorul Neonize: un apel de grup care ajungea fără grupul identificat, de exemplu unul care a sunat cât WinZapp era închis și a fost livrat abia mai târziu, era înregistrat ca apel pierdut în conversația privată a celui care a sunat, părând un apel privat. Acum, fără să știe din ce grup era apelul, WinZapp nu îl mai înregistrează în conversația celui care a sunat.
 

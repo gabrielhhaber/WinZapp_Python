@@ -70,6 +70,8 @@ NOVIDADES
 
 CORREÇÕES
 
+- Contatos recebidos: o botão "Conversar" (e Enter ou "Conversar" no menu de contexto) não fazia nada quando você ainda não tinha uma conversa com o contato, ou quando a conversa dele estava guardada sob outro formato do número. Agora o WinZapp abre a conversa existente ou começa uma nova com o contato.
+
 - Abertura do WinZapp: em um disco lento, o WinZapp podia parar ao iniciar com "Database call timed out after 20s" enquanto salvava a lista de contatos, e abrir normalmente na tentativa seguinte. Salvar muitos contatos agora espera tanto quanto os outros salvamentos em lote, e um contato que não puder ser salvo na inicialização não impede mais o WinZapp de abrir.
 
 - Configurações, IA online, "Tarefas...": trocar de tarefa com as setas na caixa de combinação, ou zerar os contadores em "Uso e falhas da IA...", mostrava um erro em vez de falar o resumo; o WinZapp volta a anunciar. O mesmo erro foi corrigido no aviso de que o guia de uso não está disponível.
@@ -99,6 +101,8 @@ CORREÇÕES
 - Janelas de IA para mídia: quando nenhum provedor de IA pode atender o pedido, a mensagem agora diz o motivo: nenhum provedor está ativado com chave salva (ative um e informe a chave), ou nenhum dos prontos entende fotos e vídeos, áudio ou PDF (ative outro que entenda), em vez de uma frase única para tudo.
 
 - Resumo de mensagens com IA: quando o resumo não abre, o aviso agora diz por quê: os recursos de IA estão desativados, ou nenhum provedor com chave salva aceita texto, em vez de uma frase única que também falava de não haver mensagens.
+
+- Conversas: abrir menus de contexto (mensagem, conversa, link, anexo) deixava um pequeno resíduo na janela a cada uso, e com as horas isso tornava a navegação com Tab no painel da conversa cada vez mais lenta para o leitor de tela. Os menus agora não deixam nada para trás.
 
 - Chamadas de grupo pelo motor Neonize: uma chamada de grupo que chegava sem o grupo identificado, por exemplo uma que tocou enquanto o WinZapp estava fechado e só foi entregue depois, era gravada como chamada perdida na conversa privada de quem ligou, parecendo uma chamada particular. Agora, sem saber de qual grupo foi a chamada, o WinZapp não grava registro dela na conversa de quem ligou.
 

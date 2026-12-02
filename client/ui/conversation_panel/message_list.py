@@ -358,7 +358,7 @@ class MessageListMixin:
             # deliberately does NOT do this — see _space_toggles_playback().
             contact = msg_obj.get("contactMessage") or {}
             jid = self._jid_from_vcard(contact.get("vcard", ""))
-            self._on_contact_converse(None, jid=jid)
+            self._on_contact_converse(None, jid=jid, msg=msg)
 
     def _enter_transcribes_voice(self) -> bool:
         """See enter_transcribes_voice()."""

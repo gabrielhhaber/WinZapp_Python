@@ -13,6 +13,7 @@ import pyperclip
 import tempfile
 import threading
 import wx
+from core.menu_binds import releases_menu_binds
 from ui.conversation_panel.channel_conversation import refuse_in_channel
 from core.quote_recovery import RECOVERED_FROM_QUOTE
 from core.message_resend import resend_request
@@ -68,6 +69,7 @@ class MessageMenuMixin:
     to quoted, text popup.
     """
 
+    @releases_menu_binds
     def on_messages_context_menu(self, event):
         menu = self._message_context_menu(self.messages_list.GetFirstSelected())
         if menu is None:
@@ -284,7 +286,7 @@ class MessageMenuMixin:
                 converse_card_item = menu.Append(wx.ID_ANY, i18n.t("converse"))
                 self.Bind(
                     wx.EVT_MENU,
-                    go(lambda e, j=_card_jid: self._on_contact_converse(None, jid=j)),
+                    go(lambda e, j=_card_jid, m=msg: self._on_contact_converse(None, jid=j, msg=m)),
                     converse_card_item,
                 )
             save_card_item = menu.Append(

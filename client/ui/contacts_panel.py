@@ -12,6 +12,7 @@ from core/contacts_tab.py.
 import threading
 
 import wx
+from core.menu_binds import releases_menu_binds
 
 from core import phone_contacts
 from core.contacts_tab import (ENTER_ACTION_KEYS, ENTER_ACTIONS, SETTINGS_SECTION, contact_rows,
@@ -149,6 +150,7 @@ class ContactsPanel(TranslatedLabels, wx.Panel):
             self._mw.settings.setdefault(SETTINGS_SECTION, {})["enter_action"] = ENTER_ACTIONS[index]
             self._mw.save_settings()
 
+    @releases_menu_binds
     def _on_context_menu(self, _event=None):
         contact = self._selected()
         if contact is None:

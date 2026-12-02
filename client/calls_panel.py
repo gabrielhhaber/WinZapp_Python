@@ -26,6 +26,7 @@ import logging
 import threading
 
 import wx
+from core.menu_binds import releases_menu_binds
 
 from core.call_log import (
     CALL_TABS,
@@ -404,6 +405,7 @@ class CallsPanel(OngoingCallsMixin, wx.Panel):
         else:
             mw.start_voice_call(entry["jid"], name)
 
+    @releases_menu_binds
     def _on_context_menu(self, event):
         entry = self.focused_entry()
         if entry is None:

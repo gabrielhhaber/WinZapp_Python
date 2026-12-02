@@ -3,6 +3,7 @@ import logging
 import threading
 
 import wx
+from core.menu_binds import releases_menu_binds
 
 from core.call_log import TAB_ALL, TAB_ONGOING
 from core.ongoing_calls import (include_current_call, ongoing_conversation_jid, ongoing_entries,
@@ -201,6 +202,7 @@ class OngoingCallsMixin:
         mw._start_call(call["chatJid"], self._ongoing_call_name(entry),
                        is_group=True, is_video=call["isVideo"], join_call_id=call["id"])
 
+    @releases_menu_binds
     def _ongoing_context_menu(self):
         entry = self._selected_ongoing()
         if entry is None:
