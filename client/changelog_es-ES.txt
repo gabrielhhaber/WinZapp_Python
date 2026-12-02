@@ -104,6 +104,8 @@ CORRECCIONES
 
 - Conversaciones: abrir los menús contextuales (mensaje, conversación, enlace, adjunto) dejaba un pequeño residuo en la ventana cada vez, y con las horas eso hacía la navegación con Tab en el panel de la conversación cada vez más lenta para el lector de pantalla. Ahora los menús no dejan nada atrás.
 
+- Llamadas con el motor Neonize: cuando el servidor de la llamada responde pero no reenvía el audio de la otra persona, la llamada quedaba muda en los dos lados y abierta, como si estuviera conectada. Ahora WinZapp prueba el siguiente servidor de la llamada tras 6 segundos sin recibir audio y, si ninguno lo reenvía, termina la llamada en lugar de dejarla muda.
+
 V3.0.0.0
 
 Lo más destacado de esta versión es el nuevo motor Neonize, más rápido y ligero, que se conecta a WhatsApp sin navegador (WPPConnect sigue disponible como alternativa), las llamadas de grupo y los enlaces de llamada, y las mejoras de IA: resúmenes, ayuda para escribir, traducción de mensajes (en línea o sin conexión) y mejores transcripciones y descripciones. También trae comunidades, canales, una lista de contactos, una ventana de configuración reorganizada y tres idiomas nuevos.
