@@ -118,8 +118,8 @@ class MessageMenuMixin:
             # Each entry carries its own dedicated shortcut (see
             # create_accel_conversation's ID_BULK_*) — those work whatever
             # "Substituir atalhos por ações em massa..." is set to, unlike the
-            # single-message shortcuts this submenu's actions used to be
-            # reachable through only when that setting was on.
+            # single-message shortcuts these actions used to be reachable
+            # through only when that setting was on.
             copy_selected_item = root.Append(
                 wx.ID_ANY, f"{i18n.t('copy_selected')}\tCtrl+Alt+Shift+C")
             self.Bind(wx.EVT_MENU, self._on_mass_copy_messages, copy_selected_item)

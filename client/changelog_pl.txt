@@ -66,7 +66,7 @@ NOWOŚCI
 
 - W kategorii „Ogólne” w ustawieniach opcja „Gdy pobieranie aktualizacji WinZappa w tle dobiegnie końca” pozwala wybrać „Pytaj, czy zainstalować ją od razu” albo „Tylko powiadamiaj o gotowej aktualizacji. Zainstaluję ją z menu Pomoc”. W drugim przypadku samodzielnie wybierasz Pomoc > Zainstaluj pobraną aktualizację. Oba ustawienia działają także przy wyłączonej instalacji przy zakończeniu pracy.
 
-- Menu kontekstowe z zaznaczonymi wiadomościami: akcje masowe (przekaż zaznaczone, usuń zaznaczone i pozostałe) są teraz na początku menu, zamiast w podmenu „Akcje masowe”. Akcje wiadomości z fokusem trafiają do podmenu „Zastosuj akcję do wiadomości z fokusem” na końcu menu. Wcześniej pozycja „Przekaż dalej” w menu przekazywała tylko wiadomość z fokusem, nawet gdy zaznaczono inne. Bez zaznaczonych wiadomości menu się nie zmienia.
+- Menu kontekstowe z zaznaczonymi wiadomościami: akcje masowe (przekaż zaznaczone, usuń zaznaczone i pozostałe) są teraz na początku menu, zamiast w podmenu „Akcje masowe”. Akcje wiadomości z fokusem trafiają do podmenu „Zastosuj akcję do wiadomości z fokusem” na końcu menu. Wcześniej pozycja „Przekaż” w menu przekazywała tylko wiadomość z fokusem, nawet gdy zaznaczono inne. Bez zaznaczonych wiadomości menu się nie zmienia.
 
 POPRAWKI
 
