@@ -70,6 +70,8 @@ WHAT'S NEW
 
 FIXES
 
+- Received contacts: the "Chat" button (and Enter, or "Chat" in the context menu) did nothing when you had no chat with the contact yet, or when their chat was stored under another form of the number. WinZapp now opens the existing chat or starts a new one with the contact.
+
 - Opening WinZapp: on a slow disk, WinZapp could stop at startup with "Database call timed out after 20s" while it saved the address book, and open normally on the next try. Saving a large number of contacts now waits as long as the other bulk saves, and a contact that cannot be saved at startup no longer stops WinZapp from opening.
 
 - Settings, online AI, "Tasks...": changing the task with the arrow keys in the combo box, or clearing the counters in "AI usage and failures...", showed an error instead of speaking the summary; WinZapp announces it again. The same error was fixed in the notice that the usage guide is unavailable.
@@ -99,6 +101,8 @@ FIXES
 - AI windows for media: when no AI provider can take the request, the message now says why: no provider is switched on with a saved key (turn one on and add its key), or none of the ready ones can look at pictures and videos, listen to audio or read PDF files (turn on another that can), instead of one sentence for everything.
 
 - AI message summary: when the summary does not open, the notice now says why: the AI features are switched off, or no provider with a saved key takes text, instead of one sentence that also mentioned having no messages.
+
+- Conversations: opening a context menu (message, conversation, link, attachment) left a small residue on the window each time, and over hours that made Tab navigation in the conversation panel slower and slower for the screen reader. Menus now leave nothing behind.
 
 - Calls on the Neonize engine: when the call's relay server answers but does not pass on the other person's audio, the call stayed open and mute on both sides, looking connected. WinZapp now tries the next relay of the call after 6 seconds without receiving audio and, if none passes it on, ends the call instead of leaving it mute.
 

@@ -70,6 +70,8 @@ YENİLİKLER
 
 DÜZELTMELER
 
+- Alınan kişiler: "Sohbet et" düğmesi (ve Enter ya da bağlam menüsündeki "Sohbet et"), kişiyle henüz bir sohbetiniz olmadığında veya sohbeti numaranın başka bir biçimiyle kaydedildiğinde hiçbir şey yapmıyordu. WinZapp artık mevcut sohbeti açıyor ya da kişiyle yeni bir sohbet başlatıyor.
+
 - WinZapp'ı açma: yavaş bir diskte WinZapp, kişi listesini kaydederken başlangıçta "Database call timed out after 20s" hatasıyla durabiliyor, bir sonraki denemede normal açılıyordu. Çok sayıda kişiyi kaydetmek artık diğer toplu kayıtlar kadar bekliyor ve başlangıçta kaydedilemeyen bir kişi WinZapp'ın açılmasını artık engellemiyor.
 
 - Ayarlar, çevrimiçi yapay zekâ, "Görev başına sağlayıcılar...": açılır kutuda oku tuşlarıyla görev değiştirmek veya yapay zekâ kullanımı ve hataları penceresinde sayaçları sıfırlamak, özeti okumak yerine bir hata gösteriyordu; WinZapp özeti yeniden duyuruyor. Aynı hata, kullanım kılavuzunun açılamadığını bildiren iletide de düzeltildi.
@@ -99,6 +101,8 @@ DÜZELTMELER
 - Medya için YZ pencereleri: hiçbir YZ sağlayıcısı isteği karşılayamadığında ileti artık nedenini söyler: hiçbir sağlayıcı kayıtlı anahtarla açık değildir (birini açın ve anahtarını girin) veya hazır olanların hiçbiri fotoğrafları ve videoları, sesi ya da PDF dosyalarını anlayamaz (anlayabilen başkasını açın); her şey için tek bir cümle yoktur.
 
 - YZ ile ileti özeti: özet açılmadığında bildirim artık nedenini söyler: YZ özellikleri kapalıdır veya kayıtlı anahtarı olan hiçbir sağlayıcı metin kabul etmez; ileti olmadığından da söz eden tek bir cümle yoktur.
+
+- Konuşmalar: bağlam menülerini (ileti, konuşma, bağlantı, ek) açmak her seferinde pencerede küçük bir artık bırakıyordu ve saatler içinde konuşma panelinde Tab ile gezinme ekran okuyucu için giderek yavaşlıyordu. Menüler artık geride bir şey bırakmıyor.
 
 - Neonize motoruyla aramalar: aramanın aktarma sunucusu yanıt verip karşı tarafın sesini iletmediğinde arama iki tarafta da sessiz ve açık kalıyor, bağlanmış gibi görünüyordu. WinZapp artık 6 saniye ses alınmazsa aramanın sonraki sunucusunu dener ve hiçbiri iletmezse aramayı sessiz bırakmak yerine sonlandırır.
 

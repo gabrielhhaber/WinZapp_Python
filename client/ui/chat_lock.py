@@ -9,6 +9,7 @@ import os
 
 import pyperclip
 import wx
+from core.menu_binds import releases_menu_binds
 from core.chat_row_text import name_with_unread, unread_position
 
 from ui.list_column_fit import bind_single_column_fit
@@ -435,6 +436,7 @@ class LockedConversationsPanel(ChatListSelectionMixin, wx.Panel):
         if chat:
             self.main_window.open_locked_conversation(chat)
 
+    @releases_menu_binds
     def _on_context_menu(self, event):
         chat = self._selected_chat()
         if not chat:

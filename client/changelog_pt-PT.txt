@@ -70,6 +70,8 @@ NOVIDADES
 
 CORREÇÕES
 
+- Contactos recebidos: o botão "Conversar" (e Enter ou "Conversar" no menu de contexto) não fazia nada quando ainda não tinha uma conversa com o contacto, ou quando a conversa dele estava guardada noutro formato do número. Agora o WinZapp abre a conversa existente ou começa uma nova com o contacto.
+
 - Abertura do WinZapp: num disco lento, o WinZapp podia parar ao iniciar com "Database call timed out after 20s" enquanto guardava a lista de contactos, e abrir normalmente na tentativa seguinte. Guardar muitos contactos passa a esperar tanto quanto as outras gravações em lote, e um contacto que não possa ser guardado no arranque já não impede o WinZapp de abrir.
 
 - Definições, IA online, "Tarefas...": mudar de tarefa com as setas na caixa de combinação, ou repor os contadores em "Utilização e falhas da IA...", mostrava um erro em vez de falar o resumo; o WinZapp volta a anunciar. O mesmo erro foi corrigido no aviso de que o guia de utilização não está disponível.
@@ -99,6 +101,8 @@ CORREÇÕES
 - Janelas de IA para multimédia: quando nenhum fornecedor de IA pode tratar o pedido, a mensagem passa a dizer o motivo: nenhum fornecedor está ativado com chave guardada (ative um e indique a chave), ou nenhum dos prontos compreende fotos e vídeos, áudio ou PDF (ative outro que compreenda), em vez de uma única frase para tudo.
 
 - Resumo de mensagens com IA: quando o resumo não abre, o aviso passa a dizer porquê: as funcionalidades de IA estão desativadas, ou nenhum fornecedor com chave guardada aceita texto, em vez de uma única frase que também falava de não haver mensagens.
+
+- Conversas: abrir menus de contexto (mensagem, conversa, ligação, anexo) deixava um pequeno resíduo na janela a cada utilização, e com as horas isso tornava a navegação com Tab no painel da conversa cada vez mais lenta para o leitor de ecrã. Os menus passam a não deixar nada para trás.
 
 - Chamadas pelo motor Neonize: quando o servidor da chamada responde mas não reencaminha o áudio da outra pessoa, a chamada ficava muda dos dois lados e aberta, parecendo ligada. Agora o WinZapp tenta o servidor seguinte da chamada ao fim de 6 segundos sem receber áudio e, se nenhum reencaminhar, termina a chamada em vez de a deixar muda.
 
