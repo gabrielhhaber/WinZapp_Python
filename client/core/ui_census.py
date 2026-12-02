@@ -25,8 +25,10 @@ def gui_handles():
     try:
         import ctypes
         from ctypes import wintypes
-        kernel32 = ctypes.windll.kernel32
-        user32 = ctypes.windll.user32
+        # Private library objects: the shared ctypes.windll ones are used by
+        # other code with their default (int) argument and return types.
+        kernel32 = ctypes.WinDLL("kernel32")
+        user32 = ctypes.WinDLL("user32")
         # Without these the 64-bit pseudo handle is truncated and the call
         # answers 0.
         kernel32.GetCurrentProcess.restype = wintypes.HANDLE
@@ -77,7 +79,7 @@ def start_census(is_shutting_down, call_after, get_top_levels,
                                      threading.active_count()))
             sites = bind_census.top_sites()
             if sites:
-                logging.info("[ui-census] busiest Bind call sites since startup: %s",
+                logging.info("[ui-census] busiest Bind call sites since the window was built: %s",
                              "; ".join(sites))
         except Exception:
             logging.debug("[ui-census] count failed", exc_info=True)

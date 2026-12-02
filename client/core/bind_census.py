@@ -33,8 +33,12 @@ def top_sites(limit=8):
     return [f"{name}:{line} {event}={count}" for (name, line, event), count in ranked]
 
 
+_event_names = {}
+
+
 def _event_name(event):
-    return getattr(event, "evtName", None) or type(event).__name__
+    type_id = getattr(event, "typeId", None)
+    return _event_names.get(type_id) or str(type_id)
 
 
 def install(wx_module):
@@ -42,6 +46,11 @@ def install(wx_module):
     global _installed
     if _installed:
         return
+    for name in dir(wx_module):
+        if name.startswith("EVT_"):
+            type_id = getattr(getattr(wx_module, name, None), "typeId", None)
+            if type_id is not None:
+                _event_names.setdefault(type_id, name)
     original = wx_module.EvtHandler.Bind
 
     def counting_bind(self, event, handler, *args, **kwargs):

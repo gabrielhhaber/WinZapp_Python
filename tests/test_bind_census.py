@@ -4,7 +4,7 @@ from core import bind_census
 
 
 class _Evt:
-    evtName = "EVT_X"
+    typeId = 77
 
 
 class _Handler:
@@ -14,6 +14,7 @@ class _Handler:
 
 class _Wx:
     EvtHandler = _Handler
+    EVT_X = _Evt()
 
 
 def _reset():
