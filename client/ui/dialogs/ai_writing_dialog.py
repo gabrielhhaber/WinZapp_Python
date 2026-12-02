@@ -56,8 +56,12 @@ class WritingHelpDialog(TextAIResultDialog):
 
     def _on_open(self):
         if getattr(self, "_auto_run", False):
-            self.result.SetFocus()
-            wx.CallAfter(self._regenerate)
+            if self._initial_action == TRANSLATE:
+                self.status.ChangeValue(self.i18n.t("writing_choose_before_run"))
+                self.target.SetFocus()
+            else:
+                self.result.SetFocus()
+                wx.CallAfter(self._regenerate)
             return
         # Choosing an action is not permission to spend quota. Even remembered
         # provider consent must not turn opening this window into a request.
@@ -122,7 +126,9 @@ class WritingHelpDialog(TextAIResultDialog):
             return self._consent_translate()
         providers = self._providers
         if not providers:
-            raise DescriptionError("providers")
+            saved = self._store.saved()
+            raise DescriptionError(ai_config.no_provider_category(
+                self.config, "writing", lambda p: p in saved))
         if self._selected() == writing.CUSTOM and not self.instruction.GetValue().strip():
             raise DescriptionError("question")  # before any consent is asked
         # Only what leaves this computer is asked about: a local model

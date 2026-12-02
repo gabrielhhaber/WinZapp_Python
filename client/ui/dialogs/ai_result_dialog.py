@@ -450,7 +450,9 @@ class AIResultDialog(AIMediaModesMixin, AILocalActionsMixin, AIFullVideoMixin, A
             store = CredentialStore(global_dir())
             providers = self._chain(store)
             if not providers:
-                raise DescriptionError("providers")
+                saved = store.saved()
+                raise DescriptionError(ai_config.no_provider_category(
+                    self.config, self.kind, lambda p: p in saved))
             # The speech text has a consent of its own: the description's does not cover it.
             accepted = (self._consent(providers) if speech is None
                         else self._full_video_consent(providers, speech))

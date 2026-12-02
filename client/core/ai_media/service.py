@@ -11,11 +11,13 @@ from core.ai_credentials import CredentialError
 from core.bounded_http import BodyTooLarge, HTTPError, TimeoutError, read_bounded
 
 from .config import MAX_RESPONSE_BYTES, PROVIDERS, is_local, valid_model
-from .errors import DescriptionError, ErrorKey, status_error
+from .errors import DescriptionError, ErrorKey, response_error, status_error
 from .providers import build_request, parse_answer
 from .streaming import read_stream, streaming_request, supports_streaming
 from .diagnostics import record
 from . import local_url, usage
+
+_response_error = response_error
 
 _executor = ThreadPoolExecutor(max_workers=2, thread_name_prefix="ai-media")
 _slots = threading.BoundedSemaphore(2)
@@ -146,8 +148,7 @@ def post_answer(request, parse, token, session_factory=tls_trust.create_session,
                 record("response_headers", status=response.status_code)
                 token.check()
                 if response.status_code != 200:
-                    headers = getattr(response, "headers", None) or {}
-                    raise status_error(response.status_code, headers.get("Retry-After"))
+                    raise response_error(request.url, response, token.check)
                 if stream is not None:
                     answer = stream(response)
                     record("response_read")
@@ -215,11 +216,11 @@ def probe_connection(provider, model, key, token, session_factory=tls_trust.crea
                              stream=True) as response:
                 token.check()
                 if response.status_code != 200:
-                    raise status_error(response.status_code)
+                    raise response_error(url, response, token.check)
                 return True
-    except requests.Timeout:
+    except (requests.Timeout, TimeoutError):
         raise DescriptionError("timeout") from None
-    except requests.RequestException:
+    except (requests.RequestException, HTTPError):
         raise DescriptionError("network") from None
 
 
@@ -319,7 +320,7 @@ class Operation:
 #: A local output limit also ends the action: do not spend another provider's
 #: quota automatically after receiving a result that cannot be shown in full.
 #: The other terminal errors include bad media, a cancel and the overall deadline.
-_NEXT_PROVIDER = frozenset({"authentication", "quota", "credits", "server", "request", "refusal",
+_NEXT_PROVIDER = frozenset({"authentication", "quota", "credits", "billing_overdue", "model", "server", "request", "refusal",
                             "response", "network", "timeout", "local_url"})
 
 

@@ -968,6 +968,16 @@ msgstr ""
 "la chiave e le autorizzazioni."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "ai_error_billing_overdue"
+msgid ""
+"Groq has restricted your organization because of overdue payments. Update "
+"the payment method in Groq Billing, then contact Groq support."
+msgstr ""
+"Groq ha limitato l'accesso della tua organizzazione a causa di pagamenti "
+"scaduti. Aggiorna il metodo di pagamento nella sezione Fatturazione di Groq,"
+" poi contatta l'assistenza Groq."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_error_busy"
 msgid ""
 "An operation is already running. Wait or cancel it before starting another."
@@ -1041,6 +1051,15 @@ msgstr ""
 "Questo file supera il limite di dimensioni per l'invio a un provider di IA."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "ai_error_model"
+msgid ""
+"The provider does not offer the selected model: it may have been removed or "
+"renamed. Choose another model in the provider's settings."
+msgstr ""
+"Il provider non offre il modello selezionato: potrebbe essere stato rimosso "
+"o rinominato. Scegli un altro modello nelle impostazioni del provider."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_error_network"
 msgid ""
 "Could not connect to the provider. Check your connection; no automatic retry"
@@ -1087,6 +1106,48 @@ msgstr ""
 "attivala."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "ai_error_providers_audio"
+msgid ""
+"None of the providers that are on and have a key can listen to audio. In "
+"Settings > Online AI: Transcriptions and Descriptions, turn on another one "
+"and add its key."
+msgstr ""
+"Nessuno dei provider attivi e con una chiave sa ascoltare l'audio. In "
+"Impostazioni > IA online: trascrizioni e descrizioni, attiva un altro "
+"provider e aggiungi la sua chiave."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "ai_error_providers_none"
+msgid ""
+"No AI provider is set up. In Settings > Online AI: Transcriptions and "
+"Descriptions, turn on a provider and add its key."
+msgstr ""
+"Nessun provider di IA è configurato. In Impostazioni > IA online: "
+"trascrizioni e descrizioni, attiva un provider e aggiungi la sua chiave."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "ai_error_providers_pdf"
+msgid ""
+"None of the providers that are on and have a key can read PDF files. In "
+"Settings > Online AI: Transcriptions and Descriptions, turn on another one "
+"and add its key."
+msgstr ""
+"Nessuno dei provider attivi e con una chiave sa leggere i file PDF. In "
+"Impostazioni > IA online: trascrizioni e descrizioni, attiva un altro "
+"provider e aggiungi la sua chiave."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "ai_error_providers_vision"
+msgid ""
+"None of the providers that are on and have a key can look at pictures or "
+"videos. In Settings > Online AI: Transcriptions and Descriptions, turn on "
+"another one and add its key."
+msgstr ""
+"Nessuno dei provider attivi e con una chiave sa guardare immagini o video. "
+"In Impostazioni > IA online: trascrizioni e descrizioni, attiva un altro "
+"provider e aggiungi la sua chiave."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_error_question"
 msgid "Enter a question of no more than 2,000 characters."
 msgstr "Inserisci una domanda di non più di 2.000 caratteri."
@@ -1116,6 +1177,7 @@ msgstr ""
 "modello e le impostazioni."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/conversation_panel/summary_visual.py
 #: client/ui/conversation_panel/summary_voice_online.py
 msgctxt "ai_error_response"
 msgid "No usable answer was received from the provider."
@@ -2113,19 +2175,29 @@ msgstr ""
 "riepilogo."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/conversation_panel/summary_actions.py
-msgctxt "ai_summary_not_available"
+msgctxt "ai_summary_no_provider"
 msgid ""
-"No summary available here: there are no messages to summarize, or Online AI "
-"is not on with the key of a provider that takes text."
+"No provider with a saved key can take text. To summarize messages, in "
+"Settings > Online AI: Transcriptions and Descriptions, turn on a provider "
+"and add its key."
 msgstr ""
-"Nessun riepilogo disponibile qui: non ci sono messaggi da riassumere oppure "
-"l'IA online non è attiva con la chiave di un provider che accetti testo."
+"Nessun provider con una chiave salvata accetta testo. Per riassumere i "
+"messaggi, in Impostazioni > IA online: trascrizioni e descrizioni, attiva un"
+" provider e aggiungi la sua chiave."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_summary_nothing"
 msgid "There are no text messages to summarize here."
 msgstr "Non ci sono messaggi di testo da riassumere qui."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "ai_summary_off"
+msgid ""
+"AI features are off. To summarize messages, turn them on in Settings > "
+"Online AI: Transcriptions and Descriptions."
+msgstr ""
+"Le funzioni di IA sono disattivate. Per riassumere i messaggi, attivale in "
+"Impostazioni > IA online: trascrizioni e descrizioni."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/ai_result_dialog.py
@@ -2219,6 +2291,32 @@ msgstr "Invia &testo"
 msgctxt "ai_summary_unread_menu"
 msgid "Summarize unread messages with AI"
 msgstr "Riassumi con l'IA i messaggi non letti"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "ai_summary_visual_not_described"
+msgid ""
+"{count} pictures or videos were not described and appear only as markers."
+msgstr ""
+"{count} immagini o video non sono stati descritti e compaiono solo come "
+"segnaposto."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "ai_summary_visual_over_limit"
+msgid ""
+"Only the newest {limit} pictures and videos were described; {count} older "
+"ones were not."
+msgstr ""
+"Sono stati descritti solo i {limit} più recenti tra immagini e video; "
+"{count} più vecchi no."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/conversation_panel/summary_visual.py
+#, python-brace-format
+msgctxt "ai_summary_visual_progress"
+msgid "Describing picture or video {index} of {total}..."
+msgstr "Descrizione dell'immagine o del video {index} di {total}..."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/summary_voice.py
@@ -22591,6 +22689,22 @@ msgstr "Sostituisci il testo del messaggio nell’elenco"
 msgctxt "translation_display_separate"
 msgid "Show the translation in a separate window"
 msgstr "Mostra la traduzione in una finestra separata"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "translation_fallback_consent"
+msgid ""
+"Could not translate this message with {failed}.\n"
+"\n"
+"{reason}\n"
+"\n"
+"Send its text to {provider} instead? WinZapp remembers your choice for translating text outside locked chats."
+msgstr ""
+"Impossibile tradurre questo messaggio con {failed}.\n"
+"\n"
+"{reason}\n"
+"\n"
+"Inviarne invece il testo a {provider}? WinZapp ricorderà la tua scelta per tradurre i testi fuori dalle chat bloccate."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "translation_get_models"

@@ -445,6 +445,29 @@ def chain(config, kind, has_key, prefer=None):
     return result
 
 
+#: What a kind of media needs, in the words of the message that names it.
+_NEED_CATEGORY = {"image": "providers_vision", "sticker": "providers_vision",
+                  "video": "providers_vision", "audio": "providers_audio",
+                  "pdf": "providers_pdf"}
+
+#: Every category ``no_provider_category`` can return.
+NO_PROVIDER_CATEGORIES = frozenset({"providers", "providers_none", *_NEED_CATEGORY.values()})
+
+
+def no_provider_category(config, kind, has_key):
+    """Why ``chain`` came back empty, as the category of the error to show.
+
+    ``providers_none``: no provider is on with a key at all, so the person has
+    to set one up. Otherwise some are ready but none takes this kind of media
+    (``providers_vision``, ``providers_audio`` or ``providers_pdf`` name what
+    is missing). Plain ``providers`` is left for a kind without a message of
+    its own."""
+    ready = [p for p in config["order"] if p not in config["disabled"] and _usable(config, p, has_key)]
+    if not ready:
+        return "providers_none"
+    return _NEED_CATEGORY.get(kind, "providers")
+
+
 def _flat(value):
     return value if isinstance(value, dict) else {}
 

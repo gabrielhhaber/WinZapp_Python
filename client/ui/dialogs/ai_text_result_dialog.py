@@ -259,8 +259,11 @@ class TextAIResultDialog(wx.Dialog):
             self.result.ChangeValue(answer)
             if self.replace is not None:
                 self.replace.SetDefault()
+            # The route hands back the provider id ("local_ollama"); say the name a
+            # screen reader can read, as the description and summary dialogs do.
+            known = ai_config.PROVIDERS.get(provider)
             ready = self.i18n.t("ai_ready") + " " + self.i18n.t("ai_answered_by").format(
-                provider=provider)
+                provider=known.name if known is not None else provider)
             self.status.ChangeValue(ready)
             self._speak(spoken_answer(answer) if self.config["read_answers"] else ready)
 
