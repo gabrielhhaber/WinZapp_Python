@@ -107,6 +107,7 @@ POPRAWKI
 - Połączenia w silniku Neonize: gdy serwer połączenia odpowiada, ale nie przekazuje dźwięku drugiej osoby, połączenie pozostawało ciche po obu stronach i otwarte, wyglądając na nawiązane. Teraz WinZapp po 6 sekundach bez odbieranego dźwięku próbuje kolejnego serwera połączenia, a jeśli żaden nie przekaże dźwięku, kończy połączenie zamiast zostawiać je ciche.
 
 - Połączenia grupowe w silniku Neonize: połączenie grupowe, które przychodziło bez wskazanej grupy, na przykład takie, które zadzwoniło, gdy WinZapp był zamknięty, i zostało dostarczone dopiero później, było zapisywane jako nieodebrane w prywatnej rozmowie z dzwoniącym i wyglądało na połączenie prywatne. Teraz, gdy nie wiadomo, z jakiej grupy było połączenie, WinZapp nie zapisuje go w rozmowie dzwoniącego.
+- Instalacja lub ponowna instalacja WPPConnect nie kończy się już błędem „brak używalnego katalogu WhatsApp”, gdy opublikowana razem z nim lista wersji WhatsApp Web wskazuje wersję, która nie ma jeszcze swojej strony; WinZapp używa najnowszej wersji, która faktycznie była w pakiecie.
 
 V3.0.0.0
 
