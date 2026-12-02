@@ -57,6 +57,7 @@ Where to look (and where new code goes):
     summary_voice            transcribes a summary's voice messages (local Whisper) before it is sent
     summary_voice_choice     asks how: local, online (own provider and consent) or not at all
     summary_voice_online     the online transcription worker of that step
+    summary_visual           describes a summary's pictures and videos (online AI, after consent) before it is sent
     translation_actions      translating a message and the chats that translate on arrival
     voice_translation        translating foreign voice messages (transcribe, then translate the text)
     translation_backlog      translating what a chat already holds (on turning it on, selected messages)

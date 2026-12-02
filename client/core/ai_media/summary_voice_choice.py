@@ -28,7 +28,7 @@ KEY = "summary_voice"
 
 #: Failures that end the run: the next message would fail the same way, and
 #: another request would only spend quota or credit again.
-STOPPING_CATEGORIES = frozenset({"credentials", "authentication", "quota", "credits", "providers"}
+STOPPING_CATEGORIES = frozenset({"credentials", "authentication", "quota", "credits", "billing_overdue", "model", "providers"}
                                  | ai_config.NO_PROVIDER_CATEGORIES)
 
 

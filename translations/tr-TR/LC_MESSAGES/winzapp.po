@@ -954,6 +954,16 @@ msgstr ""
 "denetleyin."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "ai_error_billing_overdue"
+msgid ""
+"Groq has restricted your organization because of overdue payments. Update "
+"the payment method in Groq Billing, then contact Groq support."
+msgstr ""
+"Groq, gecikmiş ödemeler nedeniyle kuruluşunuzun erişimini kısıtladı. Groq "
+"faturalandırma bölümünde ödeme yönteminizi güncelleyin, ardından Groq destek"
+" ekibiyle iletişime geçin."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_error_busy"
 msgid ""
 "An operation is already running. Wait or cancel it before starting another."
@@ -1024,6 +1034,15 @@ msgctxt "ai_error_media_size"
 msgid "This file exceeds the size limit for sending to an AI provider."
 msgstr ""
 "Bu dosya, yapay zekâ sağlayıcısına gönderilebilecek boyut sınırını aşıyor."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "ai_error_model"
+msgid ""
+"The provider does not offer the selected model: it may have been removed or "
+"renamed. Choose another model in the provider's settings."
+msgstr ""
+"Sağlayıcı seçilen modeli sunmuyor: kaldırılmış veya yeniden adlandırılmış "
+"olabilir. Sağlayıcı ayarlarında başka bir model seçin."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_error_network"
@@ -1139,6 +1158,7 @@ msgid ""
 msgstr "Sağlayıcı isteği reddetti. Model kimliğini ve ayarları denetleyin."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/conversation_panel/summary_visual.py
 #: client/ui/conversation_panel/summary_voice_online.py
 msgctxt "ai_error_response"
 msgid "No usable answer was received from the provider."
@@ -2232,6 +2252,31 @@ msgstr "&Metni gönder"
 msgctxt "ai_summary_unread_menu"
 msgid "Summarize unread messages with AI"
 msgstr "Okunmamış mesajları yapay zekâ ile özetle"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "ai_summary_visual_not_described"
+msgid ""
+"{count} pictures or videos were not described and appear only as markers."
+msgstr ""
+"{count} resim veya video açıklanmadı ve yalnızca işaretçi olarak görünüyor."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "ai_summary_visual_over_limit"
+msgid ""
+"Only the newest {limit} pictures and videos were described; {count} older "
+"ones were not."
+msgstr ""
+"Yalnızca en yeni {limit} resim ve video açıklandı; daha eski {count} tanesi "
+"açıklanmadı."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/conversation_panel/summary_visual.py
+#, python-brace-format
+msgctxt "ai_summary_visual_progress"
+msgid "Describing picture or video {index} of {total}..."
+msgstr "Resim veya video açıklanıyor: {index} / {total}..."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/summary_voice.py
@@ -22243,6 +22288,22 @@ msgstr "Listedeki mesaj metnini değiştir"
 msgctxt "translation_display_separate"
 msgid "Show the translation in a separate window"
 msgstr "Çeviriyi ayrı bir pencerede göster"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "translation_fallback_consent"
+msgid ""
+"Could not translate this message with {failed}.\n"
+"\n"
+"{reason}\n"
+"\n"
+"Send its text to {provider} instead? WinZapp remembers your choice for translating text outside locked chats."
+msgstr ""
+"Bu mesaj {failed} ile çevrilemedi.\n"
+"\n"
+"{reason}\n"
+"\n"
+"Bunun yerine metni {provider} sağlayıcısına gönderelim mi? WinZapp, kilitli sohbetler dışındaki metin çevirileri için seçiminizi hatırlar."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "translation_get_models"

@@ -961,6 +961,16 @@ msgstr ""
 "permissões."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "ai_error_billing_overdue"
+msgid ""
+"Groq has restricted your organization because of overdue payments. Update "
+"the payment method in Groq Billing, then contact Groq support."
+msgstr ""
+"O Groq restringiu sua organização por causa de pagamentos em atraso. "
+"Atualize a forma de pagamento na área de faturamento do Groq e, em seguida, "
+"entre em contato com o suporte do Groq."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_error_busy"
 msgid ""
 "An operation is already running. Wait or cancel it before starting another."
@@ -1031,6 +1041,15 @@ msgctxt "ai_error_media_size"
 msgid "This file exceeds the size limit for sending to an AI provider."
 msgstr ""
 "Este arquivo excede o limite de tamanho para envio a um provedor de IA."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "ai_error_model"
+msgid ""
+"The provider does not offer the selected model: it may have been removed or "
+"renamed. Choose another model in the provider's settings."
+msgstr ""
+"O provedor não oferece o modelo selecionado: ele pode ter sido removido ou "
+"renomeado. Escolha outro modelo nas configurações do provedor."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_error_network"
@@ -1146,6 +1165,7 @@ msgstr ""
 "configurações."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/conversation_panel/summary_visual.py
 #: client/ui/conversation_panel/summary_voice_online.py
 msgctxt "ai_error_response"
 msgid "No usable answer was received from the provider."
@@ -2243,6 +2263,31 @@ msgstr "&Enviar texto"
 msgctxt "ai_summary_unread_menu"
 msgid "Summarize unread messages with AI"
 msgstr "Resumir com IA as mensagens não lidas"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "ai_summary_visual_not_described"
+msgid ""
+"{count} pictures or videos were not described and appear only as markers."
+msgstr ""
+"{count} fotos ou vídeos não foram descritos e aparecem só como marcadores."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "ai_summary_visual_over_limit"
+msgid ""
+"Only the newest {limit} pictures and videos were described; {count} older "
+"ones were not."
+msgstr ""
+"Só as {limit} fotos e vídeos mais recentes foram descritos; {count} mais "
+"antigos não foram."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/conversation_panel/summary_visual.py
+#, python-brace-format
+msgctxt "ai_summary_visual_progress"
+msgid "Describing picture or video {index} of {total}..."
+msgstr "Descrevendo a foto ou o vídeo {index} de {total}..."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/summary_voice.py
@@ -22456,6 +22501,22 @@ msgstr "Substituir o texto da mensagem na lista"
 msgctxt "translation_display_separate"
 msgid "Show the translation in a separate window"
 msgstr "Mostrar a tradução em uma janela separada"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "translation_fallback_consent"
+msgid ""
+"Could not translate this message with {failed}.\n"
+"\n"
+"{reason}\n"
+"\n"
+"Send its text to {provider} instead? WinZapp remembers your choice for translating text outside locked chats."
+msgstr ""
+"Não foi possível traduzir esta mensagem com {failed}.\n"
+"\n"
+"{reason}\n"
+"\n"
+"Enviar o texto para {provider} no lugar? O WinZapp vai lembrar da sua escolha para traduzir textos fora de conversas trancadas."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "translation_get_models"

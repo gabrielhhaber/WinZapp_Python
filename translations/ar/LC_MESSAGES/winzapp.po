@@ -939,6 +939,15 @@ msgstr ""
 "رفض الموفّر المفتاح أو الوصول إلى هذا النموذج. تحقق من المفتاح والأذونات."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "ai_error_billing_overdue"
+msgid ""
+"Groq has restricted your organization because of overdue payments. Update "
+"the payment method in Groq Billing, then contact Groq support."
+msgstr ""
+"قيّدت Groq مؤسستك بسبب مدفوعات متأخرة. حدّث طريقة الدفع في قسم الفوترة لدى "
+"Groq، ثم تواصل مع دعم Groq."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_error_busy"
 msgid ""
 "An operation is already running. Wait or cancel it before starting another."
@@ -1003,6 +1012,15 @@ msgstr "هذا الملف ليس بتنسيق مدعوم يمكن قراءته."
 msgctxt "ai_error_media_size"
 msgid "This file exceeds the size limit for sending to an AI provider."
 msgstr "هذا الملف يتجاوز حد الحجم للإرسال إلى موفّر الذكاء الاصطناعي."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "ai_error_model"
+msgid ""
+"The provider does not offer the selected model: it may have been removed or "
+"renamed. Choose another model in the provider's settings."
+msgstr ""
+"لا يوفّر الموفّر النموذج المحدد: ربما أُزيل أو تغيّر اسمه. اختر نموذجًا آخر "
+"في إعدادات الموفّر."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_error_network"
@@ -1115,6 +1133,7 @@ msgid ""
 msgstr "رفض الموفّر الطلب. تحقق من معرف النموذج والإعدادات."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/conversation_panel/summary_visual.py
 #: client/ui/conversation_panel/summary_voice_online.py
 msgctxt "ai_error_response"
 msgid "No usable answer was received from the provider."
@@ -2191,6 +2210,29 @@ msgstr "&إرسال النص"
 msgctxt "ai_summary_unread_menu"
 msgid "Summarize unread messages with AI"
 msgstr "تلخيص الرسائل غير المقروءة بالذكاء الاصطناعي"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "ai_summary_visual_not_described"
+msgid ""
+"{count} pictures or videos were not described and appear only as markers."
+msgstr "لم يتم وصف {count} من الصور أو مقاطع الفيديو، وتظهر كعلامات فقط."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "ai_summary_visual_over_limit"
+msgid ""
+"Only the newest {limit} pictures and videos were described; {count} older "
+"ones were not."
+msgstr ""
+"تم وصف أحدث {limit} من الصور ومقاطع الفيديو فقط؛ ولم يتم وصف {count} الأقدم."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/conversation_panel/summary_visual.py
+#, python-brace-format
+msgctxt "ai_summary_visual_progress"
+msgid "Describing picture or video {index} of {total}..."
+msgstr "جارٍ وصف الصورة أو الفيديو {index} من {total}..."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/summary_voice.py
@@ -21969,6 +22011,22 @@ msgstr "عرض الترجمة مكان النص في القائمة"
 msgctxt "translation_display_separate"
 msgid "Show the translation in a separate window"
 msgstr "عرض الترجمة في نافذة مستقلة"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "translation_fallback_consent"
+msgid ""
+"Could not translate this message with {failed}.\n"
+"\n"
+"{reason}\n"
+"\n"
+"Send its text to {provider} instead? WinZapp remembers your choice for translating text outside locked chats."
+msgstr ""
+"تعذّرت ترجمة هذه الرسالة باستخدام {failed}.\n"
+"\n"
+"{reason}\n"
+"\n"
+"هل تريد إرسال نصها إلى {provider} بدلًا من ذلك؟ يتذكّر WinZapp اختيارك لترجمة النصوص خارج الدردشات المقفلة."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "translation_get_models"
