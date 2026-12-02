@@ -7,6 +7,7 @@ from core.wa_version_catalogue import (
     build_key,
     catalogue_supports_calls,
     newest_build,
+    newest_listed_build,
     read_catalogue,
 )
 
@@ -29,6 +30,21 @@ def test_newest_build_reads_the_list_and_the_current_pointers():
                         {"version": "2.3000.1046948731-alpha"}],
            "currentAlpha": "2.3000.1048563346-alpha"}
     assert newest_build(cat) == "2.3000.1048563346-alpha"
+
+
+def test_newest_listed_build_ignores_a_pointer_ahead_of_the_list():
+    """wa-version 1.5.5267 set currentAlpha one build past the list, with no html."""
+    cat = {"versions": [{"version": "2.3000.1056900488-alpha"},
+                        {"version": "2.3000.1056908692-alpha"}],
+           "currentVersion": "2.3000.1056908692-alpha",
+           "currentAlpha": "2.3000.1056918234-alpha"}
+    assert newest_build(cat) == "2.3000.1056918234-alpha"
+    assert newest_listed_build(cat) == "2.3000.1056908692-alpha"
+
+
+def test_newest_listed_build_of_something_unreadable_is_none():
+    assert newest_listed_build(None) is None
+    assert newest_listed_build({"versions": "x"}) is None
 
 
 def test_supports_calls():
