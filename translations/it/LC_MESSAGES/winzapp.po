@@ -22717,6 +22717,12 @@ msgid "&Get models"
 msgstr "Otti&eni modelli"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/conversation_panel/message_menu.py
+msgctxt "translation_inline_message"
+msgid "Translate in the message row"
+msgstr "Traduci nella riga del messaggio"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "translation_key"
 msgid "API &key, blank to use the saved key"
 msgstr "&Chiave API, lascia vuoto per usare quella salvata"
