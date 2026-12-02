@@ -109,15 +109,16 @@ def poll_text(msg) -> str:
     return f"{text} - options: {'; '.join(options)}" if options else text
 
 
-def visual_text(msg, base) -> str:
+def visual_text(msg, base, extra="") -> str:
     """A picture, sticker or video line with its saved AI description, keeping
     the caption when there is one. ``base`` is the line without a description
     (the caption, or the bare "[Image]" marker); returned unchanged when the
-    message has no saved description."""
+    message has no saved description. ``extra`` is a description made for this
+    summary (summary_visual.py), used when none is saved with the message."""
     kind = _VISUAL.get(str((msg or {}).get("messageType") or ""))
     if kind is None:
         return base
-    description = _clip(saved_description(msg, kind[0]), DESCRIPTION_CHARS)
+    description = _clip(saved_description(msg, kind[0]) or extra, DESCRIPTION_CHARS)
     # What a video SAYS (a local transcription) is deliberately not sent: the
     # person never agreed to that text leaving the computer, unlike a voice
     # message, whose handling the summary asks about first.
@@ -127,7 +128,7 @@ def visual_text(msg, base) -> str:
     return marker if base == f"[{kind[1]}]" else f"{marker} {base}"
 
 
-def enrich_text(msg, base) -> str:
+def enrich_text(msg, base, extra="") -> str:
     """``base`` (the message's text or placeholder) with what a summary can add:
     poll content, the saved description of media and the quoted excerpt."""
     if not base or not isinstance(msg, dict):
@@ -135,5 +136,5 @@ def enrich_text(msg, base) -> str:
     if base == "[Poll]":
         base = poll_text(msg) or base
     else:
-        base = visual_text(msg, base)
+        base = visual_text(msg, base, extra)
     return quote_prefix(msg) + base

@@ -5,6 +5,9 @@ Toto vydání přináší opravy oproti verzi 3.0.0.0.
 NOVINKY
 
 - Hlasové zprávy: stiskněte Shift+Enter na přijaté hlasové zprávě nebo zvukovém souboru, nebo zvolte "Přeložit zprávu" v místní nabídce, a přeložíte ji. WinZapp použije přepis již uložený u zprávy; pokud žádný není, přepíše ji vašimi online poskytovateli AI (s obvyklým oknem souhlasu) nebo pomocí Whisperu v tomto počítači a text přeloží nastaveným poskytovatelem překladu. Je-li zapnutý automatický překlad, přeloží se i příchozí hlasové zprávy přepsané automaticky, v rámci věkového limitu automatického překladu.
+- Překlad hlasových zpráv: "Přeložit zprávu" (Shift+Enter nebo místní nabídka) na hlasové zprávě nyní otevře okno "Přeložit zprávu" jen pro čtení s překladem a řádek zprávy nechá beze změny, i když je řeč už v cílovém jazyce (okno to oznámí a ukáže text). Nová položka "Přeložit v řádku zprávy", jen v místní nabídce hlasových zpráv, vloží překlad přímo do řádku podle nastavení "Zobrazení překladu" (je-li to samostatné okno, za originál). Shift+Enter nyní přeloží i hlasovou zprávu. Automatický překlad příchozích hlasových zpráv se nemění.
+- Překlad zpráv: když poskytovatel AI zvolený pro překlad žádost odmítne (klíč, kvóta, fakturace, odstraněný model, server nebo síť), WinZapp zkusí jiného z vašich poskytovatelů AI, který má klíč a pro nějž jste už dali souhlas s textem, v pořadí online AI. Při ručním překladu, pokud žádný takový souhlas nemá, se okno zeptá, zda smí text zprávy jít jinému poskytovateli, a odpověď se pamatuje mimo zamčené chaty; v zamčeném chatu se poskytovatel nikdy nezmění bez této otázky, která se klade pokaždé. Offline model, překladatelská služba a vlastní adresa se nikdy nenahrazují.
+- Souhrn chatu pomocí AI: souhrn nyní sám popíše fotky a videa, která nemají uložený popis (nálepky se vynechávají), místo aby nesl jen značku "[Image]" nebo "[Video]". Popíše se 10 nejnovějších v jednom souhrnu; starší zůstanou značkami a okno výsledku řekne, kolik jich je. Používá poskytovatele, které jste už nastavili pro tento druh médií, ve stejném pořadí a se stejným přechodem na dalšího poskytovatele jako okno AI, a video popisuje jen podle snímků, bez odeslání zvuku. Souhlas z okna AI se žádá jednou pro každý druh (nejdřív fotky, pak videa), pamatuje se stejným způsobem a v zamčeném chatu se žádá pokaždé; odmítnutí souhrn nikdy nezruší: fotky nebo videa zůstanou značkami a okno řekne, kolik jich nebylo popsáno. Okno průběhu říká "Popisuji obrázek nebo video 2 z 10..." a má tlačítko Zrušit, které souhrn zahodí, stejně jako u hlasových zpráv. Popisy se drží v paměti, dokud je WinZapp otevřený, takže druhý souhrn téhož úseku se neptá znovu; do zprávy se nic nezapisuje a ze zamčeného chatu se nic neuchovává.
 - V nastavení zvuku v části přehrávání můžete zvolit, zda se při zahájení nahrávání mikrofonem pozastaví přehrávaná hlasová zpráva. Volba je ve výchozím nastavení zapnutá. V přehrávání pokračujte ručně od místa pozastavení.
 - V informacích o chatu na kartě Média zadejte odesílatele, název souboru nebo web a stiskněte Enter. Klávesou Enter přejdete z výsledku na původní zprávu. Ctrl+Shift+F9 přesune záložku 0 na aktuální zprávu. Ctrl+0 se na ni vrátí z jiného chatu. V kontextové nabídce seznamu chatů můžete zapnout hlášení dostupného stavu jednoho kontaktu až do vypnutí nebo odpojení.
 - Popisy pomocí AI: stisknutím Ctrl+Shift+I u fotky, nálepky nebo videa, které už má popis uložený u zprávy, se tento uložený text zobrazí okamžitě, bez nového požadavku a bez čerpání vašeho limitu. Tlačítko „Spustit znovu (nový požadavek)“ i doplňující otázky zůstávají k dispozici.
@@ -78,6 +81,22 @@ OPRAVY
 - Hovory, nastavení hovoru: opětovný výběr výchozího (nebo uloženého) mikrofonu či reproduktoru v nastavení uvnitř hovoru nyní platí i po rychlé změně (Ctrl+Alt+Shift+H/G) ve stejném hovoru: pole ukazují používané zařízení, zatímco hovor dříve zůstával na starém zařízení. Při výběru "Výchozí" WinZapp znovu načte seznam zařízení Windows, takže se použije mikrofon, který se stal výchozím po spuštění WinZapp.
 
 - Neonize, přeposlání: textová zpráva, kterou WinZapp zobrazuje, ale motor Neonize ji nikdy neuložil (například přišla, když byl účet na druhém motoru), se nyní také přepošle. Dříve mohlo přeposlání více vybraných zpráv doručit jen některé, protože zprávy, které motor neměl, byly odmítnuty.
+
+- Souhlas u pomoci s psaním a u překladu zpráv: potvrzovací tlačítko nyní říká "Odeslat text", ne "Odeslat médium", protože se odesílá jen text.
+
+- Pomoc s psaním: po odpovědi stav říká "Odpověděl: Ollama." s názvem poskytovatele, například "Ollama", ne s jeho vnitřním identifikátorem ("local_ollama").
+
+- Okno "Zprávy s hvězdičkou" (Alt+0) a karta zpráv s hvězdičkou v datech chatu: po "Odebrat hvězdičku" řádek s počtem sleduje odebrání a po poslední řekne, že žádná není, místo aby si ponechal starý počet.
+
+- Seznam chatů: náhled videa s neznámou délkou (například odeslaného z WinZapp) už neříká "0:00"; ukáže délku, je-li známa, a jinak jen "video", jak to už dělal seznam zpráv.
+
+- Poskytovatelé AI: když poskytovatel odmítne žádost obecnou chybou (400, 404 nebo 422), WinZapp přečte důvod (neplatný klíč, model, který už neexistuje, nebo zpožděná platba, jako u Groq) a řekne, co opravit, místo stejného "žádost odmítnuta" pro všechno; seznam modelů se nikdy nebere jako "zvolený model zmizel". V těchto případech žádost přejde k dalšímu poskytovateli a využití AI ukáže důvod u každého poskytovatele. Nic z odpovědi poskytovatele se neukládá ani nezobrazuje.
+
+- Pomoc s psaním: otevření přímo z akce "Přeložit" už žádost neodešle hned (ani nespotřebuje kvótu): okno počká, až zvolíte jazyk a použijete "Spustit vybranou akci".
+
+- Okna AI pro média: když žádost nemůže vyřídit žádný poskytovatel AI, zpráva nyní říká proč: žádný poskytovatel není zapnutý s uloženým klíčem (zapněte jednoho a zadejte klíč), nebo žádný z připravených nerozumí fotografiím a videím, zvuku ani souborům PDF (zapněte jiného, který rozumí), místo jedné věty pro všechno.
+
+- Shrnutí zpráv pomocí AI: když se shrnutí neotevře, oznámení nyní říká proč: funkce AI jsou vypnuté, nebo žádný poskytovatel s uloženým klíčem nepřijímá text, místo jedné věty, která zmiňovala i to, že nejsou žádné zprávy.
 
 V3.0.0.0
 

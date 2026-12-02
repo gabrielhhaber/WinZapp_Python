@@ -939,6 +939,15 @@ msgstr ""
 "رفض الموفّر المفتاح أو الوصول إلى هذا النموذج. تحقق من المفتاح والأذونات."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "ai_error_billing_overdue"
+msgid ""
+"Groq has restricted your organization because of overdue payments. Update "
+"the payment method in Groq Billing, then contact Groq support."
+msgstr ""
+"قيّدت Groq مؤسستك بسبب مدفوعات متأخرة. حدّث طريقة الدفع في قسم الفوترة لدى "
+"Groq، ثم تواصل مع دعم Groq."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_error_busy"
 msgid ""
 "An operation is already running. Wait or cancel it before starting another."
@@ -1005,6 +1014,15 @@ msgid "This file exceeds the size limit for sending to an AI provider."
 msgstr "هذا الملف يتجاوز حد الحجم للإرسال إلى موفّر الذكاء الاصطناعي."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "ai_error_model"
+msgid ""
+"The provider does not offer the selected model: it may have been removed or "
+"renamed. Choose another model in the provider's settings."
+msgstr ""
+"لا يوفّر الموفّر النموذج المحدد: ربما أُزيل أو تغيّر اسمه. اختر نموذجًا آخر "
+"في إعدادات الموفّر."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_error_network"
 msgid ""
 "Could not connect to the provider. Check your connection; no automatic retry"
@@ -1048,6 +1066,48 @@ msgstr ""
 "معه وشغّله."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "ai_error_providers_audio"
+msgid ""
+"None of the providers that are on and have a key can listen to audio. In "
+"Settings > Online AI: Transcriptions and Descriptions, turn on another one "
+"and add its key."
+msgstr ""
+"لا يستطيع أي من الموفّرين المفعّلين الذين لديهم مفتاح الاستماع إلى الصوت. في"
+" الإعدادات > الذكاء الاصطناعي عبر الإنترنت: التفريغ النصي والأوصاف، فعّل "
+"موفّراً آخر وأضف مفتاحه."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "ai_error_providers_none"
+msgid ""
+"No AI provider is set up. In Settings > Online AI: Transcriptions and "
+"Descriptions, turn on a provider and add its key."
+msgstr ""
+"لم يتم إعداد أي موفّر للذكاء الاصطناعي. في الإعدادات > الذكاء الاصطناعي عبر "
+"الإنترنت: التفريغ النصي والأوصاف، فعّل موفّراً وأضف مفتاحه."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "ai_error_providers_pdf"
+msgid ""
+"None of the providers that are on and have a key can read PDF files. In "
+"Settings > Online AI: Transcriptions and Descriptions, turn on another one "
+"and add its key."
+msgstr ""
+"لا يستطيع أي من الموفّرين المفعّلين الذين لديهم مفتاح قراءة ملفات PDF. في "
+"الإعدادات > الذكاء الاصطناعي عبر الإنترنت: التفريغ النصي والأوصاف، فعّل "
+"موفّراً آخر وأضف مفتاحه."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "ai_error_providers_vision"
+msgid ""
+"None of the providers that are on and have a key can look at pictures or "
+"videos. In Settings > Online AI: Transcriptions and Descriptions, turn on "
+"another one and add its key."
+msgstr ""
+"لا يستطيع أي من الموفّرين المفعّلين الذين لديهم مفتاح النظر إلى الصور أو "
+"مقاطع الفيديو. في الإعدادات > الذكاء الاصطناعي عبر الإنترنت: التفريغ النصي "
+"والأوصاف، فعّل موفّراً آخر وأضف مفتاحه."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_error_question"
 msgid "Enter a question of no more than 2,000 characters."
 msgstr "أدخل سؤالاً لا يزيد عن 2000 حرف."
@@ -1073,6 +1133,7 @@ msgid ""
 msgstr "رفض الموفّر الطلب. تحقق من معرف النموذج والإعدادات."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/conversation_panel/summary_visual.py
 #: client/ui/conversation_panel/summary_voice_online.py
 msgctxt "ai_error_response"
 msgid "No usable answer was received from the provider."
@@ -2039,19 +2100,29 @@ msgstr ""
 "الملخص."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/conversation_panel/summary_actions.py
-msgctxt "ai_summary_not_available"
+msgctxt "ai_summary_no_provider"
 msgid ""
-"No summary available here: there are no messages to summarize, or Online AI "
-"is not on with the key of a provider that takes text."
+"No provider with a saved key can take text. To summarize messages, in "
+"Settings > Online AI: Transcriptions and Descriptions, turn on a provider "
+"and add its key."
 msgstr ""
-"لا يوجد ملخص متاح هنا: لا توجد رسائل لتلخيصها أو أن الذكاء الاصطناعي عبر "
-"الإنترنت غير مفعّل بمفتاح موفّر يقبل النص."
+"لا يوجد موفّر لديه مفتاح محفوظ يقبل النصوص. لتلخيص الرسائل، في الإعدادات > "
+"الذكاء الاصطناعي عبر الإنترنت: التفريغ النصي والأوصاف، فعّل موفّراً وأضف "
+"مفتاحه."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_summary_nothing"
 msgid "There are no text messages to summarize here."
 msgstr "لا توجد رسائل نصية لتلخيصها هنا."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "ai_summary_off"
+msgid ""
+"AI features are off. To summarize messages, turn them on in Settings > "
+"Online AI: Transcriptions and Descriptions."
+msgstr ""
+"ميزات الذكاء الاصطناعي متوقفة. لتلخيص الرسائل، شغّلها في الإعدادات > الذكاء "
+"الاصطناعي عبر الإنترنت: التفريغ النصي والأوصاف."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/ai_result_dialog.py
@@ -2139,6 +2210,29 @@ msgstr "&إرسال النص"
 msgctxt "ai_summary_unread_menu"
 msgid "Summarize unread messages with AI"
 msgstr "تلخيص الرسائل غير المقروءة بالذكاء الاصطناعي"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "ai_summary_visual_not_described"
+msgid ""
+"{count} pictures or videos were not described and appear only as markers."
+msgstr "لم يتم وصف {count} من الصور أو مقاطع الفيديو، وتظهر كعلامات فقط."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "ai_summary_visual_over_limit"
+msgid ""
+"Only the newest {limit} pictures and videos were described; {count} older "
+"ones were not."
+msgstr ""
+"تم وصف أحدث {limit} من الصور ومقاطع الفيديو فقط؛ ولم يتم وصف {count} الأقدم."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/conversation_panel/summary_visual.py
+#, python-brace-format
+msgctxt "ai_summary_visual_progress"
+msgid "Describing picture or video {index} of {total}..."
+msgstr "جارٍ وصف الصورة أو الفيديو {index} من {total}..."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/summary_voice.py
@@ -21917,6 +22011,22 @@ msgstr "عرض الترجمة مكان النص في القائمة"
 msgctxt "translation_display_separate"
 msgid "Show the translation in a separate window"
 msgstr "عرض الترجمة في نافذة مستقلة"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "translation_fallback_consent"
+msgid ""
+"Could not translate this message with {failed}.\n"
+"\n"
+"{reason}\n"
+"\n"
+"Send its text to {provider} instead? WinZapp remembers your choice for translating text outside locked chats."
+msgstr ""
+"تعذّرت ترجمة هذه الرسالة باستخدام {failed}.\n"
+"\n"
+"{reason}\n"
+"\n"
+"هل تريد إرسال نصها إلى {provider} بدلًا من ذلك؟ يتذكّر WinZapp اختيارك لترجمة النصوص خارج الدردشات المقفلة."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "translation_get_models"

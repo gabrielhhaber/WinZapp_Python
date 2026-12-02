@@ -48,10 +48,10 @@ from core.message_translation import (
     not_ready_key,
     reserve_automatic_request,
     sends_text_out,
-    translate,
     translation_model_ready,
     uses_key,
 )
+from core.translation_fallback import translate_chain
 from core.transcription import errors, stored as stored_transcription
 from core.voice_translation import (
     automatic_voice_candidate,
@@ -194,6 +194,7 @@ class VoiceTranslationMixin:
             return
 
         token = self._manual_translation = RequestToken()
+        offered = []
 
         def complete(answer, error):
             self._manual_translation = None
@@ -204,6 +205,8 @@ class VoiceTranslationMixin:
                 return
             current = stored_transcription.find_record(getattr(self, "_sorted_messages", None), key[1]) or message
             if error:
+                if self._offer_translation_fallback(config, error, text, token, complete, jid, offered):
+                    return
                 mw.output(t(error))
             else:
                 self._present_voice_translation(jid, key, config, text, answer, current, inline)
@@ -384,6 +387,6 @@ class VoiceTranslationMixin:
                     raise DescriptionError("credentials") from None
             if counts_against_limit(config, api_key):
                 reserve_automatic_request(self._translation_app(), config)
-            return translate(config, api_key, text, token)
+            return translate_chain(config, api_key, text, token, self._translation_alternates(config))
 
         submit(submit_voice_auto, lambda answer, error: wx.CallAfter(complete, answer, error))

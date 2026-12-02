@@ -12,6 +12,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 CLIENT = ROOT / "client"
+from core.ai_media import config
 from tests.locales import load_strings, registered_locale_codes
 
 LOCALES = registered_locale_codes()
@@ -24,6 +25,7 @@ SOURCES = (
     CLIENT / "ui" / "conversation_panel" / "ai_actions.py",
     CLIENT / "ui" / "conversation_panel" / "ai_full_video.py",
     CLIENT / "ui" / "conversation_panel" / "summary_actions.py",
+    CLIENT / "ui" / "conversation_panel" / "summary_visual.py",
     CLIENT / "ui" / "conversation_panel" / "summary_voice.py",
     CLIENT / "ui" / "conversation_panel" / "summary_voice_choice.py",
     CLIENT / "ui" / "conversation_panel" / "summary_voice_online.py",
@@ -68,6 +70,8 @@ def used_keys():
     for path in SOURCES:
         keys |= {s for s in strings(path) if KEY.match(s)}
     keys |= error_categories()
+    # no_provider_category() picks one of these by what the media needs.
+    keys |= {f"ai_error_{c}" for c in config.NO_PROVIDER_CATEGORIES}
     # sound_system lists the event as "ai_processing"; its label is derived.
     if "ai_processing" in strings(CLIENT / "core" / "sound_system.py"):
         keys.add("sound_event_ai_processing")

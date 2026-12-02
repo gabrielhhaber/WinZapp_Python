@@ -190,6 +190,10 @@ class StarredMessagesDialog(BackgroundWork, wx.Dialog):
         self._entries = without(self._entries, entry)
         shown = without(self._shown, entry)
         self._show(keep=shown[min(index, len(shown) - 1)] if shown else None)
+        # The status line still said the old count; keep it true (the list itself is
+        # what the screen reader follows, so nothing new is spoken).
+        self._status.SetLabel(self._i18n.t("starred_count").format(count=len(self._entries))
+                              if self._entries else self._i18n.t("starred_none"))
 
 
 def show_starred_messages(mw, parent):

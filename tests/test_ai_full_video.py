@@ -405,6 +405,8 @@ class Flow:
         self.spoken = []
         self._speak = self.spoken.append
         self._chain = lambda store: list(providers)
+        self.kind = "video"
+        self.config = ai_config.preferences(SimpleNamespace(get=lambda key: {}))
         self._show_error = lambda key: self.events.append(("error", str(key)))
         self._start = lambda *a, **k: self.events.append(("start", a, k))
         self._regenerate = lambda *a, **k: self.events.append(("regenerate", a, k))
@@ -481,7 +483,7 @@ def test_cancelled_or_busy_sends_nothing_and_says_so(flow_env, status, key):
 def test_without_a_provider_it_fails_before_transcribing_anything(flow_env):
     flow = Flow(providers=())
     flow._full_video()
-    assert flow.events == [("error", "ai_error_providers")]
+    assert flow.events == [("error", "ai_error_providers_none")]
 
 
 def test_a_window_closed_meanwhile_sends_nothing_and_finishes_its_close(flow_env):

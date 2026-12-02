@@ -34,6 +34,7 @@ from core.ai_media.summary import (MAX_VOICE_TRANSCRIPTIONS, build_unread_transc
                                    unread_fetch_limit, unread_messages, voice_text)
 from core.ai_media.summary import SummaryTranscript
 from core.ai_media.summary_context import enrich_text
+from core.ai_media.summary_visual import MAX_VISUAL_DESCRIPTIONS
 from core.ai_media.summary_parts import MAX_CALLS, MAX_PARTS, may_need_parts, plan_parts
 from core.ai_media.summary_voice_choice import MODE_LOCAL, MODE_ONLINE
 from core.message_copy_format import format_copied_message
@@ -50,6 +51,17 @@ class SummaryActionsMixin:
             return False
         saved = CredentialStore(global_dir()).saved()
         return bool(ai_config.chain(config, "text", lambda p: p in saved))
+
+    def _summary_unavailable_key(self, config):
+        """Why a summary cannot run, as the key of what to say, or None when it can:
+        ``ai_summary_off`` (the AI switch is off) or ``ai_summary_no_provider``
+        (on, but no provider with a saved key takes text)."""
+        if not config.get("enabled"):
+            return "ai_summary_off"
+        saved = CredentialStore(global_dir()).saved()
+        if not ai_config.chain(config, "text", lambda p: p in saved):
+            return "ai_summary_no_provider"
+        return None
 
     def _summary_unread_messages(self) -> list:
         """The still-unread messages of the open conversation, oldest first.
@@ -233,13 +245,16 @@ class SummaryActionsMixin:
             jid = getattr(mw, "_lid_to_phone", {}).get(jid, "")
         return format_number(jid) if jid and not jid.endswith("@lid") else ""
 
-    def _summary_text_of(self, row, voice_texts):
+    def _summary_text_of(self, row, voice_texts, visual_texts=None):
         """What ``row`` says: a voice message's transcription (or its marker),
-        a text with @mentions as names, else the media placeholder/caption."""
+        a text with @mentions as names, else the media placeholder/caption (with
+        the description of a picture or video: saved with it, or made for this
+        summary and found in ``visual_texts``)."""
         if is_voice_message(row):
             return voice_text(voice_texts.get((row.get("key") or {}).get("id", "")))
         named = " ".join((self._message_text_with_names(row) or "").split())
-        return enrich_text(row, named or message_text(row))
+        extra = (visual_texts or {}).get((row.get("key") or {}).get("id", ""), "")
+        return enrich_text(row, named or message_text(row), extra)
 
     # ── Request and result ───────────────────────────────────────────────
 
@@ -250,7 +265,10 @@ class SummaryActionsMixin:
         if self._summary_voice_running():
             return  # Its progress window is open; Cancel is there.
         if not self._summary_offered():
-            mw.output(mw.i18n.t("ai_summary_not_available"), interrupt=True)
+            _app, config = self._ai_settings()
+            # With the AI ready, what is missing is something to summarize.
+            key = self._summary_unavailable_key(config) or "ai_summary_nothing"
+            mw.output(mw.i18n.t(key), interrupt=True)
             return
         self._on_summarize_messages(self._summary_unread_messages(), follows_open_chat=True)
 
@@ -272,7 +290,7 @@ class SummaryActionsMixin:
             return  # No second window or duplicate billed request.
         app, config = self._ai_settings()
         if not self._summary_ready(config):
-            mw.output(t("ai_summary_not_available"))
+            mw.output(t(self._summary_unavailable_key(config)))
             return
         messages = [row for row in messages if message_text(row)]
         if not messages:
@@ -304,9 +322,18 @@ class SummaryActionsMixin:
             if not (getattr(mw, "_shutting_down", False) or mw.is_chat_hidden_by_vault(jid)):
                 mw.output(t("ai_summary_cancelled"), interrupt=True)  # the person said no
             return
+        # Pictures and videos: described by the providers set up for them, after the
+        # AI window's own consent per kind. Saying no never cancels the summary: they
+        # stay markers and the result window says how many were not described.
+        visual_plan = self._summary_visual_plan(messages, jid, config)
+        granted = (self._summary_visual_consent(app, config, jid, visual_plan[2])
+                   if visual_plan[0] else set())
         self._summary_voice_step(
             messages, jid,
-            lambda voice: self._open_summary(messages, jid, chat, voice, follows_open_chat, parts_ok),
+            lambda voice: self._summary_visual_step(
+                jid, voice, visual_plan, granted, follows_open_chat,
+                lambda described: self._open_summary(
+                    messages, jid, chat, described, follows_open_chat, parts_ok)),
             follows_open_chat, choice=choice)
 
     def _summary_consent(self, app, config, jid, parts_ok=False) -> bool:
@@ -360,14 +387,16 @@ class SummaryActionsMixin:
             return
         app, config = self._ai_settings()
         if not self._summary_ready(config):
-            mw.output(t("ai_summary_not_available"))
+            mw.output(t(self._summary_unavailable_key(config)))
             return
         fmt = t("datetime_fmt")
         def line(row, text):
             return format_copied_message(
                 self._extract_timestamp(row), self._summary_sender(row, chat), text, fmt)
+        visuals = self._summary_visual_texts_for(jid, messages, voice)
+
         def text_of(row):
-            return self._summary_text_of(row, voice.texts)
+            return self._summary_text_of(row, voice.texts, visuals)
         built = build_unread_transcript(messages, line, text_of)
         parts = ()
         notices = []
@@ -392,6 +421,11 @@ class SummaryActionsMixin:
         if getattr(voice, "over_limit", 0):
             notices.append(t("ai_summary_voice_over_limit").format(
                 count=voice.over_limit, limit=MAX_VOICE_TRANSCRIPTIONS))
+        if getattr(voice, "visual_failed", 0):
+            notices.append(t("ai_summary_visual_not_described").format(count=voice.visual_failed))
+        if getattr(voice, "visual_over_limit", 0):
+            notices.append(t("ai_summary_visual_over_limit").format(
+                count=voice.visual_over_limit, limit=MAX_VISUAL_DESCRIPTIONS))
         data = ai_config.utf8_bytes(built.text)
         identity = (active_account_id(), jid, "summary")
         locked = mw.is_chat_locked(jid)
