@@ -66,6 +66,8 @@ NOVIDADES
 
 - Configurações > Geral, "Quando uma atualização do WinZapp terminar de baixar em segundo plano": "Perguntar se quero instalar agora" abre a pergunta de instalar assim que o download termina; "Só avisar que está pronta, e eu instalo pelo menu Ajuda" só avisa, e você instala quando quiser em Ajuda > Instalar atualização baixada. Nenhuma das duas escolhas exige ligar a instalação ao sair.
 
+- Menu de contexto com mensagens marcadas: as ações em massa (encaminhar selecionadas, apagar selecionadas e as demais) agora ficam logo no início do menu, em vez do submenu "Ações em massa". As ações da mensagem em foco passam para o submenu "Aplicar ação à mensagem focada", no fim do menu. Antes, o "Encaminhar" solto no menu encaminhava só a mensagem em foco, mesmo com outras marcadas. Sem mensagens marcadas, o menu continua igual.
+
 CORREÇÕES
 
 - Contatos recebidos: o botão "Conversar" (e Enter ou "Conversar" no menu de contexto) não fazia nada quando você ainda não tinha uma conversa com o contato, ou quando a conversa dele estava guardada sob outro formato do número. Agora o WinZapp abre a conversa existente ou começa uma nova com o contato.
