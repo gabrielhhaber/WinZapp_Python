@@ -66,6 +66,8 @@ NOVIDADES
 
 - Configurações > Geral, "Quando uma atualização do WinZapp terminar de ser descarregada em segundo plano": "Perguntar se quero instalar agora" abre a pergunta de instalação assim que a transferência termina; "Apenas avisar que está pronta; instalo-a a partir do menu Ajuda" apenas avisa, e instala quando quiser em Ajuda > Instalar atualização transferida. Nenhuma das duas escolhas exige ativar a instalação ao sair.
 
+- Menu de contexto com mensagens marcadas: as ações em massa (reencaminhar selecionadas, eliminar selecionadas e as restantes) passam a ficar logo no início do menu, em vez do submenu "Ações em massa". As ações da mensagem em foco passam para o submenu "Aplicar ação à mensagem focada", no fim do menu. Antes, o "Reencaminhar" solto no menu reencaminhava só a mensagem em foco, mesmo com outras marcadas. Sem mensagens marcadas, o menu fica igual.
+
 CORREÇÕES
 
 - Abertura do WinZapp: num disco lento, o WinZapp podia parar ao iniciar com "Database call timed out after 20s" enquanto guardava a lista de contactos, e abrir normalmente na tentativa seguinte. Guardar muitos contactos passa a esperar tanto quanto as outras gravações em lote, e um contacto que não possa ser guardado no arranque já não impede o WinZapp de abrir.
