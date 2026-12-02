@@ -6,6 +6,7 @@ ConversationsPanel.__init__/init_UI is available here.
 """
 
 from core.message_translation import message_text
+from core.voice_translation import is_translatable_voice
 from ui.shortcut_bindings import command_key_event, matches
 import base64 as _b64
 import logging
@@ -74,12 +75,16 @@ def activate_audio_message(panel, msg: dict) -> None:
 
 
 def handle_translation_shortcut(self, event):
-    """The translation chord on a text row; any other row keeps what the
-    chord did before (Shift+Enter opens it like Enter)."""
+    """The translation chord on a text row or a voice message (the menu item
+    shows the chord on both); any other row keeps what the chord did before
+    (Shift+Enter opens it like Enter)."""
     if not matches(self, event, "message_list.translate"):
         return False
     row = self.messages_list.GetFocusedItem()
-    if not 0 <= row < len(self._sorted_messages) or not message_text(self._sorted_messages[row]):
+    if not 0 <= row < len(self._sorted_messages):
+        return False
+    message = self._sorted_messages[row]
+    if not message_text(message) and not is_translatable_voice(message):
         return False
     self._on_translate_message(self._sorted_messages[row])
     return True
