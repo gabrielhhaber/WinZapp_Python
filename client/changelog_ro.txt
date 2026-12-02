@@ -66,6 +66,8 @@ NOUTĂȚI
 
 - Setări > Generale, "Când o actualizare WinZapp termină de descărcat în fundal": "Întrebați-mă dacă doresc să o instalez acum" deschide întrebarea de instalare imediat ce se termină descărcarea; "Anunțați-mă doar că este gata; o instalez din meniul Ajutor" doar vă anunță, iar instalați când doriți din Ajutor > Instalează actualizarea descărcată. Niciuna dintre alegeri nu cere activarea instalării la ieșire.
 
+- Meniul contextual cu mesaje marcate: acțiunile în bloc (Redirecționează selecția, Șterge selecția și celelalte) apar acum la începutul meniului, în loc de submeniul „Acțiuni în bloc”. Acțiunile mesajului focalizat trec în submeniul „Aplică o acțiune mesajului focalizat”, la sfârșitul meniului. Înainte, „Redirecționați” din meniu trimitea doar mesajul focalizat, chiar dacă erau marcate și altele. Fără mesaje marcate, meniul rămâne la fel.
+
 CORECTĂRI
 
 - Deschiderea WinZapp: pe un disc lent, WinZapp se putea opri la pornire cu „Database call timed out after 20s” în timp ce salva lista de contacte, și se deschidea normal la următoarea încercare. Salvarea unui număr mare de contacte așteaptă acum la fel de mult ca celelalte salvări în bloc, iar un contact care nu poate fi salvat la pornire nu mai împiedică deschiderea WinZapp.
