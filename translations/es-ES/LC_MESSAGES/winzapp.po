@@ -3179,6 +3179,16 @@ msgstr ""
 "&Cambiar el estado de los audios a reproducidos en los chats y anunciarlo al"
 " lector de pantalla"
 
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/sound_system.py
+msgctxt "audio_no_device_started_silent"
+msgid ""
+"No working playback device was found. WinZapp started without sound. "
+"Reconnect a device and restart WinZapp, or choose one in Settings, Audio."
+msgstr ""
+"No se encontró ningún dispositivo de reproducción que funcione. WinZapp se "
+"ha iniciado sin sonido. Vuelve a conectar un dispositivo y reinicia WinZapp,"
+" o elige uno en Configuración, Audio."
+
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "audio_output_device_label"

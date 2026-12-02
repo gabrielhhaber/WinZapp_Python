@@ -108,6 +108,8 @@ FIXES
 
 - Chiamate di gruppo con il motore Neonize: una chiamata di gruppo che arrivava senza il gruppo identificato, ad esempio una squillata mentre WinZapp era chiuso e consegnata solo dopo, veniva registrata come chiamata persa nella chat privata di chi aveva chiamato, sembrando una chiamata privata. Ora, senza sapere di quale gruppo fosse la chiamata, WinZapp non la registra nella chat di chi ha chiamato.
 
+- Audio: se all'apertura di WinZapp Windows non offre alcun dispositivo di riproduzione valido, per esempio dopo aver scambiato cavi o porte audio, WinZapp non si chiude più con un «errore critico all'avvio»: prova gli altri dispositivi e, se nessuno funziona, si apre senza audio e lo comunica tramite lo screen reader; ricollega un dispositivo e riavvia WinZapp, oppure sceglilo in Impostazioni > Audio.
+
 V3.0.0.0
 
 The highlights of this release are the new Neonize engine, faster and lighter, which connects to WhatsApp without a browser (WPPConnect stays available as the alternative), group calls and call links, and AI improvements: summaries, writing help, message translation (online or offline), and better transcriptions and descriptions. It also brings communities, channels, a contacts list, a reorganized settings window and three new languages.
