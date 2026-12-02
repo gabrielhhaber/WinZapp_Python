@@ -291,6 +291,22 @@ class TestRemoveStar:
         assert panel.synced == [(JID, [first.message], False)]
         assert dialog._starred_list.items == ["b"]
 
+    def test_the_count_follows_the_removal_and_the_last_one_says_none(self):
+        dialog = self._dialog(_Panel())
+        dialog._starred_list.selection = 0
+        dialog._on_starred_unstar()
+        assert dialog._starred_status.value == "1 starred"
+        dialog._starred_list.selection = 0
+        dialog._on_starred_unstar()
+        assert dialog._starred_status.value == "none"
+
+    def test_a_refused_removal_keeps_the_count(self):
+        dialog = self._dialog(_Panel(accepts=False))
+        dialog._starred_status.value = "2 starred"
+        dialog._starred_list.selection = 0
+        dialog._on_starred_unstar()
+        assert dialog._starred_status.value == "2 starred"
+
     def test_a_refused_removal_keeps_the_row(self):
         dialog = self._dialog(_Panel(accepts=False))
         dialog._starred_list.selection = 0

@@ -1078,6 +1078,47 @@ msgstr ""
 "provedor que o aceite e ative-o."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "ai_error_providers_audio"
+msgid ""
+"None of the providers that are on and have a key can listen to audio. In "
+"Settings > Online AI: Transcriptions and Descriptions, turn on another one "
+"and add its key."
+msgstr ""
+"Nenhum dos provedores ativos e com chave consegue ouvir áudio. Em "
+"Configurações > IA online: Transcrições e Descrições, ative outro e informe "
+"a chave dele."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "ai_error_providers_none"
+msgid ""
+"No AI provider is set up. In Settings > Online AI: Transcriptions and "
+"Descriptions, turn on a provider and add its key."
+msgstr ""
+"Nenhum provedor de IA está configurado. Em Configurações > IA online: "
+"Transcrições e Descrições, ative um provedor e informe a chave dele."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "ai_error_providers_pdf"
+msgid ""
+"None of the providers that are on and have a key can read PDF files. In "
+"Settings > Online AI: Transcriptions and Descriptions, turn on another one "
+"and add its key."
+msgstr ""
+"Nenhum dos provedores ativos e com chave consegue ler PDF. Em Configurações "
+"> IA online: Transcrições e Descrições, ative outro e informe a chave dele."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "ai_error_providers_vision"
+msgid ""
+"None of the providers that are on and have a key can look at pictures or "
+"videos. In Settings > Online AI: Transcriptions and Descriptions, turn on "
+"another one and add its key."
+msgstr ""
+"Nenhum dos provedores ativos e com chave consegue ver fotos ou vídeos. Em "
+"Configurações > IA online: Transcrições e Descrições, ative outro e informe "
+"a chave dele."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_error_question"
 msgid "Enter a question of no more than 2,000 characters."
 msgstr "Digite uma pergunta com até 2.000 caracteres."
@@ -2089,19 +2130,29 @@ msgstr ""
 "cofre fecha esta janela e descarta o resumo."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/conversation_panel/summary_actions.py
-msgctxt "ai_summary_not_available"
+msgctxt "ai_summary_no_provider"
 msgid ""
-"No summary available here: there are no messages to summarize, or Online AI "
-"is not on with the key of a provider that takes text."
+"No provider with a saved key can take text. To summarize messages, in "
+"Settings > Online AI: Transcriptions and Descriptions, turn on a provider "
+"and add its key."
 msgstr ""
-"Nenhum resumo disponível aqui: não há mensagens para resumir, ou a IA online"
-" não está ativada com a chave de um provedor que aceite texto."
+"Nenhum provedor com chave salva aceita texto. Para resumir mensagens, em "
+"Configurações > IA online: Transcrições e Descrições, ative um provedor e "
+"informe a chave dele."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_summary_nothing"
 msgid "There are no text messages to summarize here."
 msgstr "Não há mensagens de texto para resumir aqui."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "ai_summary_off"
+msgid ""
+"AI features are off. To summarize messages, turn them on in Settings > "
+"Online AI: Transcriptions and Descriptions."
+msgstr ""
+"Os recursos de IA estão desligados. Para resumir mensagens, ligue-os em "
+"Configurações > IA online: Transcrições e Descrições."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/ai_result_dialog.py

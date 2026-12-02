@@ -97,6 +97,10 @@ class _UnstarWindow:
         self._mw, self._entries, self._shown = mw, list(entries), list(entries)
         self.shown_with = []
         self._list = types.SimpleNamespace(GetSelection=lambda: 0)
+        self.status_label = []
+        self._status = types.SimpleNamespace(SetLabel=self.status_label.append)
+        self._i18n = types.SimpleNamespace(t=lambda key: {"starred_count": "Starred: {count}",
+                                                          "starred_none": "None"}[key])
         mw.conversations_panel._sync_message_stars = lambda jid, ms, star: started
 
     def _selected(self):
@@ -116,6 +120,8 @@ def test_delete_drops_the_row_only_when_the_unstar_started():
     started = _UnstarWindow(mw, entries, started=True)
     starred.StarredMessagesDialog._on_unstar(started)
     assert [e.message_id for e in started._entries] == ["2"]
+    # The status line follows the removal instead of keeping the old count.
+    assert refused.status_label == [] and started.status_label == ["Starred: 1"]
 
 
 def test_enter_opens_the_conversation_on_the_message(monkeypatch):
