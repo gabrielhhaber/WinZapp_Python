@@ -104,6 +104,8 @@ CORREÇÕES
 
 - Conversas: abrir menus de contexto (mensagem, conversa, ligação, anexo) deixava um pequeno resíduo na janela a cada utilização, e com as horas isso tornava a navegação com Tab no painel da conversa cada vez mais lenta para o leitor de ecrã. Os menus passam a não deixar nada para trás.
 
+- Chamadas pelo motor Neonize: quando o servidor da chamada responde mas não reencaminha o áudio da outra pessoa, a chamada ficava muda dos dois lados e aberta, parecendo ligada. Agora o WinZapp tenta o servidor seguinte da chamada ao fim de 6 segundos sem receber áudio e, se nenhum reencaminhar, termina a chamada em vez de a deixar muda.
+
 - Chamadas de grupo pelo motor Neonize: uma chamada de grupo que chegava sem o grupo identificado, por exemplo uma que tocou enquanto o WinZapp estava fechado e só foi entregue depois, era registada como chamada perdida na conversa privada de quem ligou, parecendo uma chamada particular. Agora, sem saber de que grupo foi a chamada, o WinZapp não regista a chamada na conversa de quem ligou.
 
 V3.0.0.0

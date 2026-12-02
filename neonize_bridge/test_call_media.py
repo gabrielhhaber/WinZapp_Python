@@ -39,7 +39,7 @@ def test_the_assembler_makes_60_ms_frames_at_16_khz_from_20_ms_at_48_khz():
     ("rejected", ("ended", "REJECTED")), ("timeout", ("timeout", "NOT_ANSWERED")),
     ("accepted_elsewhere", ("ended", "HANDLED_REMOTELY")), ("hangup", ("ended", "ENDED")),
     ("", ("ended", "ENDED")), ("server:503", ("ended", "FAILED")),
-    ("offer_failed", ("ended", "FAILED")),
+    ("offer_failed", ("ended", "FAILED")), ("relay_no_media", ("ended", "FAILED")),
 ])
 def test_end_reasons_become_the_clients_terminal_states(reason, expected):
     assert cm.end_state(reason) == expected

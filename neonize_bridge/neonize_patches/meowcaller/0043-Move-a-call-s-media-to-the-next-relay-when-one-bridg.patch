@@ -1,0 +1,415 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 2 Dec 2026 01:23:02 +0000
+Subject: [PATCH] Move a call's media to the next relay when one bridges none,
+ and end it when none does
+
+A relay can answer the allocate and the keepalive for a whole call and never
+bridge the peer's media: reported live, with the two sides of a one-to-one call
+on different relays, every call was mute both ways (rtp=0 rtcp=0, STUN only)
+and stayed open. Once media is expected, a relay that delivers no RTP and no
+SRTCP for 6 s is replaced by the next endpoint of the allocation, in the
+order the caller would have chosen, and a call whose last relay stays silent
+for 12 s ends with the reason relay_no_media. Media is expected from an
+incoming call only once the user answered it (the relay is often allocated
+while it rings), and from an outgoing one once the peer accepted.
+
+Tested: the candidate order on the endpoints of the failing call, the moves and
+the give-up time, and when media is expected.
+---
+ engine.go              |   4 ++
+ engine_group_relay.go  |   8 +++
+ engine_media.go        |  63 ++++++++++++++++++++-
+ livecall.go            |   7 +++
+ relay_failover.go      | 112 ++++++++++++++++++++++++++++++++++++++
+ relay_failover_test.go | 121 +++++++++++++++++++++++++++++++++++++++++
+ 6 files changed, 314 insertions(+), 1 deletion(-)
+ create mode 100644 relay_failover.go
+ create mode 100644 relay_failover_test.go
+
+diff --git a/engine.go b/engine.go
+index 3d97a94..092b524 100644
+--- a/engine.go
++++ b/engine.go
+@@ -89,6 +89,9 @@ type engineCall struct {
+ 
+ 	// The callee <accept> is deferred until the caller's <mute_v2> arrives.
+ 	acceptPending bool
++	// localAnswered: the user answered this inbound call (answer() ran). Media can
++	// start while it still rings, so relay_failover.go waits for it.
++	localAnswered bool
+ 	// callerMuteSeen: the caller's <mute_v2> came before Answer, so waiting for it
+ 	// would only keep the other devices ringing.
+ 	callerMuteSeen bool
+@@ -724,6 +727,7 @@ func (e *engine) answer(c *Call) error {
+ 	}
+ 	e.mu.Lock()
+ 	m.acceptPending = true
++	m.localAnswered = true
+ 	from, creator := m.from, m.creator
+ 	acceptNow := m.callerMuteSeen
+ 	e.mu.Unlock()
+diff --git a/engine_group_relay.go b/engine_group_relay.go
+index 6c29441..6d0f010 100644
+--- a/engine_group_relay.go
++++ b/engine_group_relay.go
+@@ -37,6 +37,14 @@ func (s *groupRelayAllocateState) Current() []byte {
+ 	return bytes.Clone(s.packet)
+ }
+ 
++// Replace swaps the allocate the keepalive re-sends, when the media moved to
++// another relay of a one-to-one call (relay_failover.go).
++func (s *groupRelayAllocateState) Replace(packet []byte) {
++	s.mu.Lock()
++	defer s.mu.Unlock()
++	s.packet = bytes.Clone(packet)
++}
++
+ func (s *groupRelayAllocateState) SendCurrent(send func([]byte) error) error {
+ 	// Source of truth: https://github.com/purpshell/meowcaller/blob/bcfb7f0c076b131422c22f024dfff080448e70f4/datasheets/group-media-relay-refresh.md#L59-L67
+ 	if send == nil {
+diff --git a/engine_media.go b/engine_media.go
+index 9d627df..cd816cf 100644
+--- a/engine_media.go
++++ b/engine_media.go
+@@ -112,8 +112,13 @@ func (e *engine) maybeStartMedia(callID string) {
+ //
+ // NOT VALIDATED: live-relay only.
+ func (e *engine) connectAndAllocate(ctx context.Context, rd *relayData, streamSsrcs [9]uint32, inbound bool) (*relay.RelayMediaChannel, []byte, error) {
++	return e.connectAndAllocateEndpoint(ctx, rd, getMediaRelayEndpoint(rd, inbound), streamSsrcs, inbound)
++}
++
++// connectAndAllocateEndpoint is connectAndAllocate for a chosen endpoint of rd: the
++// media failover (relay_failover.go) tries the others of the allocation with it.
++func (e *engine) connectAndAllocateEndpoint(ctx context.Context, rd *relayData, ep *relayEndpoint, streamSsrcs [9]uint32, inbound bool) (*relay.RelayMediaChannel, []byte, error) {
+ 	log := e.c.log
+-	ep := getMediaRelayEndpoint(rd, inbound)
+ 	if ep == nil || len(ep.addresses) == 0 {
+ 		return nil, nil, fmt.Errorf("relay has no usable endpoint")
+ 	}
+@@ -563,6 +568,62 @@ func (e *engine) runMedia(ctx context.Context, callID string, call *Call, callKe
+ 			Msg("moved group media to a relay of the new allocation")
+ 		return true
+ 	}
++	// A relay that answers the allocate but never bridges the peer's media: move to
++	// the next relay of the allocation, and end the call when none does
++	// (relay_failover.go). Group calls move relays through their own allocations.
++	e.mu.Lock()
++	isGroupCall := e.calls[callID] != nil && e.calls[callID].group
++	e.mu.Unlock()
++	if !isGroupCall {
++		failover := newRelayFailover(relayFailoverCandidates(rd, inbound))
++		go func() {
++			ticker := time.NewTicker(time.Second)
++			defer ticker.Stop()
++			for {
++				select {
++				case <-ctx.Done():
++					return
++				case <-ticker.C:
++				}
++				if groupMode.Load() {
++					return // the call became a group call: its own allocations move the relay
++				}
++				e.mu.Lock()
++				localAnswered := e.calls[callID] != nil && e.calls[callID].localAnswered
++				e.mu.Unlock()
++				mediaExpected := relayMediaExpected(inbound, localAnswered, call != nil && call.hasPeerAccepted())
++				action, ep := failover.tick(traffic.counts(), mediaExpected, time.Second)
++				switch action {
++				case relayFailoverDone:
++					return
++				case relayFailoverMove:
++					log.Warn().Str("call_id", callID).Str("to", ep.relayName).
++						Msg("relay delivered no media; moving the call to the next relay")
++					next, nextAllocate, moveErr := e.connectAndAllocateEndpoint(ctx, rd, ep, streamSsrcs, inbound)
++					if moveErr != nil {
++						log.Warn().Err(moveErr).Str("call_id", callID).Str("relay_name", ep.relayName).
++							Msg("could not move the call to the next relay")
++						continue
++					}
++					var pingTx [12]byte
++					_, _ = rand.Read(pingTx[:])
++					consentPing := stun.BuildWhatsappPing(pingTx, log)
++					_, _ = next.Send(consentPing[:])
++					allocateState.Replace(nextAllocate)
++					ch.Switch(next, relayRetireDelay)
++				case relayFailoverGiveUp:
++					log.Warn().Str("call_id", callID).
++						Msg("no relay delivered any media; ending the call")
++					if call != nil {
++						_ = e.hangupWithReason(call, "relay_no_media")
++						return
++					}
++					e.finishCall(callID, "relay_no_media")
++					return
++				}
++			}
++		}()
++	}
+ 	go func() {
+ 		t := time.NewTicker(time.Second)
+ 		defer t.Stop()
+diff --git a/livecall.go b/livecall.go
+index 07bbcbe..1098dcb 100644
+--- a/livecall.go
++++ b/livecall.go
+@@ -728,6 +728,13 @@ func (c *Call) OnPeerAccept(fn func()) {
+ 	}
+ }
+ 
++// hasPeerAccepted reports whether the peer answered an outgoing call.
++func (c *Call) hasPeerAccepted() bool {
++	c.mu.Lock()
++	defer c.mu.Unlock()
++	return c.peerAccepted
++}
++
+ func (c *Call) markPeerAccepted() {
+ 	c.mu.Lock()
+ 	c.peerAccepted = true
+diff --git a/relay_failover.go b/relay_failover.go
+new file mode 100644
+index 0000000..b3ea4a1
+--- /dev/null
++++ b/relay_failover.go
+@@ -0,0 +1,112 @@
++package meowcaller
++
++import "time"
++
++// A relay can answer the allocate and the keepalive (STUN) for a whole call and
++// still never bridge the peer's media: reported live, with the two sides of a
++// one-to-one call on different relays (the callee on the first is_fna endpoint,
++// the caller on the first non-FNA one with an auth token), every call was mute
++// both ways, "relay traffic by kind" read rtp=0 rtcp=0 with only STUN, and
++// nothing ended the call. The relay watchdog (relaySilenceLimit) only ends a
++// relay that delivered something and then stopped. This one moves the media to
++// the next relay of the allocation when none arrives, and ends the call with
++// the reason relay_no_media once every relay was tried.
++const (
++	// relayFailoverAfter is how long a relay may deliver no RTP and no SRTCP,
++	// once media is expected from the peer, before the media moves to the next.
++	relayFailoverAfter = 6 * time.Second
++	// relayNoMediaGiveUp is the same wait on the last relay before the call ends.
++	relayNoMediaGiveUp = 12 * time.Second
++)
++
++// relayFailoverCandidates is the endpoints to try after the chosen one, in the
++// order the caller would have chosen them: non-FNA with an auth token, other
++// non-FNA, then FNA. Endpoints the media cannot use (no address, no token) are
++// left out, and a relay name is offered once.
++func relayFailoverCandidates(rd *relayData, inbound bool) []*relayEndpoint {
++	if rd == nil {
++		return nil
++	}
++	chosen := getMediaRelayEndpoint(rd, inbound)
++	seen := map[string]bool{}
++	if chosen != nil {
++		seen[chosen.relayName] = true
++	}
++	usable := func(ep *relayEndpoint) bool {
++		return len(ep.addresses) > 0 && int(ep.tokenID) < len(rd.relayTokens) && rd.relayTokens[ep.tokenID] != nil
++	}
++	var out []*relayEndpoint
++	for _, rank := range []func(*relayEndpoint) bool{
++		func(ep *relayEndpoint) bool { return !ep.isFNA && ep.authTokenID != 0 },
++		func(ep *relayEndpoint) bool { return !ep.isFNA },
++		func(ep *relayEndpoint) bool { return true },
++	} {
++		for i := range rd.endpoints {
++			ep := &rd.endpoints[i]
++			if ep == chosen || seen[ep.relayName] || !usable(ep) || !rank(ep) {
++				continue
++			}
++			seen[ep.relayName] = true
++			out = append(out, ep)
++		}
++	}
++	return out
++}
++
++type relayFailoverAction int
++
++const (
++	relayFailoverWait   relayFailoverAction = iota // keep waiting
++	relayFailoverMove                              // move the media to the endpoint returned
++	relayFailoverGiveUp                            // every relay was tried: end the call
++	relayFailoverDone                              // media arrived: nothing more to do
++)
++
++// relayFailover decides, once a second, whether the relay in use is bridging
++// the peer's media. It only counts; the caller moves or ends the call.
++type relayFailover struct {
++	candidates []*relayEndpoint
++	next       int
++	quiet      time.Duration
++}
++
++func newRelayFailover(candidates []*relayEndpoint) *relayFailover {
++	return &relayFailover{candidates: candidates}
++}
++
++// tick is called every step with the relay traffic so far. mediaExpected is
++// false while the peer cannot be sending yet (an outgoing call not answered).
++func (f *relayFailover) tick(counts relayTrafficCounts, mediaExpected bool, step time.Duration) (relayFailoverAction, *relayEndpoint) {
++	if counts.rtp+counts.rtcp > 0 {
++		return relayFailoverDone, nil
++	}
++	if !mediaExpected {
++		f.quiet = 0
++		return relayFailoverWait, nil
++	}
++	f.quiet += step
++	if f.next < len(f.candidates) {
++		if f.quiet >= relayFailoverAfter {
++			ep := f.candidates[f.next]
++			f.next++
++			f.quiet = 0
++			return relayFailoverMove, ep
++		}
++		return relayFailoverWait, nil
++	}
++	if f.quiet >= relayNoMediaGiveUp {
++		return relayFailoverGiveUp, nil
++	}
++	return relayFailoverWait, nil
++}
++
++// relayMediaExpected is whether the peer can already be sending media: the
++// caller of an incoming call is, once the user answered it (the relay is often
++// allocated while it still rings, and nothing flows then); the callee of an
++// outgoing call is, once it accepted.
++func relayMediaExpected(inbound, localAnswered, peerAccepted bool) bool {
++	if inbound {
++		return localAnswered
++	}
++	return peerAccepted
++}
+diff --git a/relay_failover_test.go b/relay_failover_test.go
+new file mode 100644
+index 0000000..3e30600
+--- /dev/null
++++ b/relay_failover_test.go
+@@ -0,0 +1,121 @@
++package meowcaller
++
++import (
++	"testing"
++	"time"
++)
++
++func failoverRelayData() *relayData {
++	addr := []relayAddress{{ipv4: "192.0.2.1", port: 3478}}
++	// The endpoints of the call that stayed mute both ways: the callee's first
++	// is_fna endpoint, then two non-FNA ones with an auth token.
++	return &relayData{
++		relayKeyASCII: []byte("key"),
++		relayTokens:   [][]byte{[]byte("t0"), []byte("t1"), []byte("t2")},
++		endpoints: []relayEndpoint{
++			{relayName: "fsdu2c02", tokenID: 0, authTokenID: 0, isFNA: true, addresses: addr},
++			{relayName: "poa1c01", tokenID: 2, authTokenID: 1, addresses: addr},
++			{relayName: "gru2c02", tokenID: 1, authTokenID: 1, addresses: addr},
++		},
++	}
++}
++
++func TestRelayFailoverCandidatesFollowTheCallersChoice(t *testing.T) {
++	rd := failoverRelayData()
++	var names []string
++	for _, ep := range relayFailoverCandidates(rd, true) {
++		names = append(names, ep.relayName)
++	}
++	if got := names; len(got) != 2 || got[0] != "poa1c01" || got[1] != "gru2c02" {
++		t.Fatalf("inbound candidates = %v, want [poa1c01 gru2c02]", got)
++	}
++	// The caller's own choice is poa1c01: the callee's second try is where they meet.
++	if chosen := getMediaRelayEndpoint(rd, false); chosen.relayName != "poa1c01" {
++		t.Fatalf("outbound choice = %s", chosen.relayName)
++	}
++	names = nil
++	for _, ep := range relayFailoverCandidates(rd, false) {
++		names = append(names, ep.relayName)
++	}
++	if len(names) != 2 || names[0] != "gru2c02" || names[1] != "fsdu2c02" {
++		t.Fatalf("outbound candidates = %v, want [gru2c02 fsdu2c02]", names)
++	}
++}
++
++func TestRelayFailoverCandidatesSkipUnusableEndpoints(t *testing.T) {
++	rd := failoverRelayData()
++	rd.endpoints[1].addresses = nil // no address
++	rd.endpoints[2].tokenID = 9     // token missing
++	if got := relayFailoverCandidates(rd, true); len(got) != 0 {
++		t.Fatalf("unusable endpoints offered: %v", got)
++	}
++	if got := relayFailoverCandidates(nil, true); got != nil {
++		t.Fatalf("nil relay data offered %v", got)
++	}
++}
++
++func TestRelayFailoverMovesThenGivesUp(t *testing.T) {
++	rd := failoverRelayData()
++	f := newRelayFailover(relayFailoverCandidates(rd, true))
++	step := time.Second
++	var moves []string
++	gaveUp := -1
++	for i := 0; i < 60; i++ {
++		action, ep := f.tick(relayTrafficCounts{stun: uint64(i)}, true, step)
++		if action == relayFailoverMove {
++			moves = append(moves, ep.relayName)
++		}
++		if action == relayFailoverGiveUp {
++			gaveUp = i + 1
++			break
++		}
++	}
++	if len(moves) != 2 || moves[0] != "poa1c01" || moves[1] != "gru2c02" {
++		t.Fatalf("moves = %v", moves)
++	}
++	// 6 s on each of the first two relays, then 12 s on the last one.
++	if gaveUp != 6+6+12 {
++		t.Fatalf("gave up after %d s, want %d", gaveUp, 6+6+12)
++	}
++}
++
++func TestRelayFailoverStopsWhenMediaArrivesAndWaitsForTheAnswer(t *testing.T) {
++	f := newRelayFailover(relayFailoverCandidates(failoverRelayData(), true))
++	for i := 0; i < 30; i++ { // an outgoing call nobody answered yet
++		if action, _ := f.tick(relayTrafficCounts{}, false, time.Second); action != relayFailoverWait {
++			t.Fatalf("moved before the peer could send: %v", action)
++		}
++	}
++	for i := 0; i < 5; i++ {
++		f.tick(relayTrafficCounts{}, true, time.Second)
++	}
++	if action, _ := f.tick(relayTrafficCounts{rtcp: 1}, true, time.Second); action != relayFailoverDone {
++		t.Fatalf("action after the first SRTCP = %v, want done", action)
++	}
++	// Quiet is counted from when media is expected, and restarts if it pauses.
++	g := newRelayFailover(relayFailoverCandidates(failoverRelayData(), true))
++	for i := 0; i < 5; i++ {
++		g.tick(relayTrafficCounts{}, true, time.Second)
++	}
++	g.tick(relayTrafficCounts{}, false, time.Second)
++	if action, _ := g.tick(relayTrafficCounts{}, true, time.Second); action != relayFailoverWait {
++		t.Fatalf("quiet was not reset: %v", action)
++	}
++}
++
++func TestRelayMediaExpectedWaitsForTheAnswerOnBothDirections(t *testing.T) {
++	cases := []struct {
++		inbound, localAnswered, peerAccepted, want bool
++	}{
++		{true, false, false, false}, // an incoming call still ringing
++		{true, true, false, true},
++		{false, false, false, false}, // an outgoing call nobody answered
++		{false, false, true, true},
++		{false, true, false, false}, // localAnswered says nothing about our own call
++	}
++	for _, c := range cases {
++		if got := relayMediaExpected(c.inbound, c.localAnswered, c.peerAccepted); got != c.want {
++			t.Errorf("relayMediaExpected(%+v) = %v, want %v", c, got, c.want)
++		}
++	}
++}

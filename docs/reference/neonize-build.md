@@ -171,6 +171,17 @@ What the patches carry today:
   transaction and what became of it (held, older and ignored, parked until
   its group update), and the roster and key lines are never cut by the call
   log's 8-line quota.
+- **meowcaller 0043**: a one-to-one call whose relay answers the allocate and
+  the keepalive (STUN) but bridges nothing (`relay traffic by kind` stays
+  `rtp=0 rtcp=0`; the two sides had chosen different relays) used to stay open
+  and mute. Once the peer can send (for an incoming call, once the user
+  answered it, since the relay is often allocated while it rings; for an
+  outgoing one, once the peer accepted), 6 s without RTP or SRTCP moves the media to the next endpoint of the
+  allocation, in the order the caller chooses (non-FNA with an auth token,
+  other non-FNA, FNA). A call whose last relay stays silent for 12 s ends with
+  the reason `relay_no_media`, which the bridge reports as `FAILED`. Group
+  calls move relays through their own allocations and are untouched. Reported
+  live on 2026-11-30: four calls between two accounts, all mute both ways.
 - **meowcaller 0041**: a PT 121 packet's SplitRed block gives back the frame
   of a packet lost just before it, decoded as a received frame. A block
   position is trusted only once the stream proved it unambiguously (a full

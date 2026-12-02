@@ -104,6 +104,8 @@ OPRAVY
 
 - Konverzace: otevření kontextové nabídky (zpráva, konverzace, odkaz, příloha) pokaždé zanechalo v okně drobný zbytek a po hodinách se tím navigace klávesou Tab v panelu konverzace stávala pro odečítač obrazovky stále pomalejší. Nabídky už nic nezanechávají.
 
+- Hovory s enginem Neonize: když server hovoru odpovídá, ale nepředává zvuk druhé osoby, hovor zůstával na obou stranách němý a otevřený, jako by byl spojený. WinZapp nyní po 6 sekundách bez přijatého zvuku zkusí další server hovoru a pokud žádný zvuk nepředá, hovor ukončí místo toho, aby ho nechal němý.
+
 - Skupinové hovory s enginem Neonize: skupinový hovor, který přišel bez určené skupiny, například takový, který zvonil, když byl WinZapp zavřený, a byl doručen až později, se zapsal jako zmeškaný hovor do soukromého chatu volajícího a vypadal jako soukromý hovor. Pokud WinZapp neví, z jaké skupiny hovor byl, už ho do chatu volajícího nezapisuje.
 
 V3.0.0.0

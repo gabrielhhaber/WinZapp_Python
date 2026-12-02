@@ -104,6 +104,8 @@ POPRAWKI
 
 - Rozmowy: otwieranie menu kontekstowych (wiadomość, rozmowa, link, załącznik) za każdym razem zostawiało w oknie drobny ślad, a po kilku godzinach nawigacja klawiszem Tab w panelu rozmowy była coraz wolniejsza dla czytnika ekranu. Menu nie zostawiają już niczego po sobie.
 
+- Połączenia w silniku Neonize: gdy serwer połączenia odpowiada, ale nie przekazuje dźwięku drugiej osoby, połączenie pozostawało ciche po obu stronach i otwarte, wyglądając na nawiązane. Teraz WinZapp po 6 sekundach bez odbieranego dźwięku próbuje kolejnego serwera połączenia, a jeśli żaden nie przekaże dźwięku, kończy połączenie zamiast zostawiać je ciche.
+
 - Połączenia grupowe w silniku Neonize: połączenie grupowe, które przychodziło bez wskazanej grupy, na przykład takie, które zadzwoniło, gdy WinZapp był zamknięty, i zostało dostarczone dopiero później, było zapisywane jako nieodebrane w prywatnej rozmowie z dzwoniącym i wyglądało na połączenie prywatne. Teraz, gdy nie wiadomo, z jakiej grupy było połączenie, WinZapp nie zapisuje go w rozmowie dzwoniącego.
 
 V3.0.0.0
