@@ -209,9 +209,12 @@ class ContactMessagesMixin:
         # digit variant). Doing nothing here was the "Conversar" button that
         # silently failed; the main window reuses the equivalent chat or
         # starts a new one, as "Nova conversa" does.
-        self.main_window.navigate_to_conversation_jid(
-            jid, self._contact_display_name(msg) if msg else ""
-        )
+        # The "unknown contact" placeholder is not a name: leave it out so the
+        # new chat is titled with the formatted number instead.
+        name = self._contact_display_name(msg) if msg else ""
+        if name == self.main_window.i18n.t("unknown_contact"):
+            name = ""
+        self.main_window.navigate_to_conversation_jid(jid, name)
 
     def _on_save_contact_message(self, event):
         """Ctrl+Shift+S / the "Salvar contato" button next to "Conversar":

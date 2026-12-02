@@ -117,6 +117,12 @@ class TestEnterOrSpaceOpensConversation:
         assert panel.navigated_to == []
         assert panel.main_window.opened == [("5511999999999@s.whatsapp.net", "Ana")]
 
+    def test_an_unnamed_card_does_not_title_the_new_chat_unknown_contact(self):
+        vcard = "BEGIN:VCARD\nTEL;waid=5511999999999:+5511999999999\nEND:VCARD"
+        panel = _Panel(messages=[_contact_msg("m1", vcard=vcard)])
+        panel._do_activate_message(0)
+        assert panel.main_window.opened == [("5511999999999@s.whatsapp.net", "")]
+
     def test_the_converse_button_without_a_message_still_opens_the_chat(self):
         panel = _Panel()
         panel._contact_msg_jid = "5511999999999@s.whatsapp.net"
