@@ -38,6 +38,24 @@ def test_shared_windows_keep_existing_autostart():
     assert calls == ['result-focus', run]
 
 
+def test_quick_translation_waits_for_language_and_other_quick_actions_start():
+    calls = []
+    run = object()
+    hook = production_method('client/ui/dialogs/ai_writing_dialog.py', 'WritingHelpDialog', '_on_open',
+                             TRANSLATE='translate', wx=NS(CallAfter=lambda fn: calls.append(fn)))
+    dialog = NS(_auto_run=True, _initial_action='translate', _regenerate=run,
+                status=NS(ChangeValue=lambda key: calls.append(key)), i18n=NS(t=lambda key: key),
+                target=NS(SetFocus=lambda: calls.append('target-focus')),
+                result=NS(SetFocus=lambda: calls.append('result-focus')))
+    hook(dialog)
+    assert calls == ['writing_choose_before_run', 'target-focus']
+
+    calls.clear()
+    dialog._initial_action = 'professional'
+    hook(dialog)
+    assert calls == ['result-focus', run]
+
+
 def test_action_change_only_updates_choice_controls():
     calls = []
     hook = production_method('client/ui/dialogs/ai_writing_dialog.py', 'WritingHelpDialog', '_action_changed')

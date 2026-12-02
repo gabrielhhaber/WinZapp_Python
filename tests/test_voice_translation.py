@@ -101,6 +101,9 @@ class _FakePanel(VoiceTranslationMixin):
     def _summary_voice_running(self):
         return False
 
+    def _translation_alternates(self, _config):
+        return []
+
     def _submit_translation(self, config, text, _token, complete):
         self.submitted.append((config, text))
         complete(f"TR({text})", None)
@@ -298,7 +301,8 @@ def test_maybe_auto_translate_voice_handles_local_and_online_transcriptions(monk
     panel = _FakePanel(translation_cfg=cfg)
     panel._voice_translation_candidate = lambda _m, _c: True
 
-    monkeypatch.setattr(ui_voice_translation, "translate", lambda _cfg, _key, text, _tok: f"PT({text})")
+    monkeypatch.setattr(ui_voice_translation, "translate_chain",
+                        lambda _cfg, _key, text, _tok, _others: f"PT({text})")
     monkeypatch.setattr(ui_voice_translation, "submit", lambda work, done: done(work(), None))
     monkeypatch.setattr(ui_voice_translation.wx, "CallAfter", lambda fn, *a, **kw: fn(*a, **kw))
 

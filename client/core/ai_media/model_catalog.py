@@ -8,7 +8,7 @@ from urllib3.util import Timeout
 
 from core import tls_trust
 from core.bounded_http import BodyTooLarge, HTTPError, TimeoutError, read_bounded
-from .errors import DescriptionError, status_error
+from .errors import DescriptionError, response_error
 
 
 @dataclass(frozen=True)
@@ -151,7 +151,7 @@ def fetch_catalog(request, parse, token, session_factory=tls_trust.create_sessio
                     token.attach(response)
                     token.check()
                     if response.status_code != 200:
-                        raise status_error(response.status_code)
+                        raise response_error(url, response, token.check, catalog=True)
                     data = read_bounded(response, min(MAX_PAGE_BYTES, MAX_TOTAL_BYTES - total), token.check)
                     total += len(data)
                     body = json.loads(data)

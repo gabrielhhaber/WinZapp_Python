@@ -11,7 +11,7 @@ from .config import PROVIDERS
 OK = "ok"
 #: The outcomes of one provider attempt that are counted. A cancel, bad media
 #: or a local output limit says nothing about the provider, so it is not here.
-CATEGORIES = ("authentication", "quota", "credits", "server", "request", "refusal",
+CATEGORIES = ("authentication", "quota", "credits", "billing_overdue", "model", "server", "request", "refusal",
               "response", "network", "timeout", "credentials")
 #: A counter stops here instead of growing without limit.
 CEILING = 10_000_000
