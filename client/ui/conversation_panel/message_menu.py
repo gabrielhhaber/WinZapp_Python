@@ -444,6 +444,12 @@ class MessageMenuMixin:
         if message_text(msg) or is_translatable_voice(msg):
             translation_item = menu.Append(wx.ID_ANY, self._translation_menu_label())
             self.Bind(wx.EVT_MENU, lambda event: self._on_translate_message(msg), translation_item)
+            if not message_text(msg):
+                # A voice message: the item above opens the read-only window; this one puts the
+                # translation in the message row (voice_translation.py).
+                inline_item = menu.Append(wx.ID_ANY, i18n.t("translation_inline_message"))
+                self.Bind(wx.EVT_MENU, lambda event: self._on_translate_voice_message(msg, inline=True),
+                          inline_item)
         # From this message to the end, or cancel the run (translation_to_end.py).
         self._append_translation_to_end_items(menu, msg)
         chat = self.conversation or {}
