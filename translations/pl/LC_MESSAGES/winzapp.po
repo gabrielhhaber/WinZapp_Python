@@ -3199,6 +3199,16 @@ msgid "&Mark audios as played in chats and announce it to the screen reader"
 msgstr ""
 "Oznaczaj audio &jako odtworzone w czatach i ogłaszaj to czytnikowi ekranu"
 
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/sound_system.py
+msgctxt "audio_no_device_started_silent"
+msgid ""
+"No working playback device was found. WinZapp started without sound. "
+"Reconnect a device and restart WinZapp, or choose one in Settings, Audio."
+msgstr ""
+"Nie znaleziono działającego urządzenia odtwarzającego. WinZapp uruchomił się"
+" bez dźwięku. Podłącz urządzenie i uruchom WinZapp ponownie albo wybierz je "
+"w Ustawieniach, Dźwięk."
+
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "audio_output_device_label"

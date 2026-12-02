@@ -110,6 +110,8 @@ CORREÇÕES
 
 - Instalar ou reinstalar o WPPConnect não falha mais com "sem catálogo do WhatsApp utilizável" quando a lista de versões do WhatsApp Web publicada junto indica uma versão que ainda não tem a página correspondente; o WinZapp usa a versão mais recente que realmente veio no pacote.
 
+- Áudio: se o Windows não oferece nenhum dispositivo de reprodução válido ao abrir o WinZapp, por exemplo depois de trocar cabos ou portas de áudio, o WinZapp não fecha mais com "erro crítico ao iniciar": ele tenta os outros dispositivos e, se nenhum funcionar, abre sem som e avisa pelo leitor de tela; reconecte um dispositivo e reinicie o WinZapp, ou escolha um em Configurações > Áudio.
+
 V3.0.0.0
 
 Os destaques desta versão são o novo motor Neonize, mais rápido e leve, que conecta ao WhatsApp sem navegador (a WPPConnect continua disponível como alternativa), as ligações em grupo e os links de ligação, e as melhorias de IA: resumos, ajuda de escrita, tradução de mensagens (online ou offline), e transcrições e descrições melhores. Traz também comunidades, canais, uma lista de contatos, uma janela de configurações reorganizada e três novos idiomas.

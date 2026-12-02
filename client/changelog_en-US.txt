@@ -110,6 +110,8 @@ FIXES
 
 - Installing or reinstalling WPPConnect no longer fails with "no usable WhatsApp catalogue" when the list of WhatsApp Web versions published with it points at a version that does not have its page yet; WinZapp uses the newest version that actually came in the package.
 
+- Audio: when Windows offers no valid playback device as WinZapp opens, for example after audio cables or ports were swapped, WinZapp no longer closes with a "critical startup error": it tries the other devices and, if none works, opens without sound and says so through the screen reader; reconnect a device and restart WinZapp, or choose one in Settings > Audio.
+
 V3.0.0.0
 
 The highlights of this release are the new Neonize engine, faster and lighter, which connects to WhatsApp without a browser (WPPConnect stays available as the alternative), group calls and call links, and AI improvements: summaries, writing help, message translation (online or offline), and better transcriptions and descriptions. It also brings communities, channels, a contacts list, a reorganized settings window and three new languages.
