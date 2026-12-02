@@ -70,6 +70,8 @@ NOVEDADES
 
 CORRECCIONES
 
+- Contactos recibidos: el botón "Chatear" (y Intro o "Chatear" en el menú contextual) no hacía nada cuando aún no tenías una conversación con el contacto, o cuando su conversación estaba guardada con otro formato del número. Ahora WinZapp abre la conversación existente o inicia una nueva con el contacto.
+
 - Apertura de WinZapp: en un disco lento, WinZapp podía detenerse al iniciar con "Database call timed out after 20s" mientras guardaba la lista de contactos, y abrirse con normalidad al intentarlo de nuevo. Guardar muchos contactos ahora espera tanto como los demás guardados en lote, y un contacto que no se pueda guardar al iniciar ya no impide que WinZapp se abra.
 
 - Configuración, IA en línea, "Proveedores por tarea...": cambiar de tarea con las flechas en el cuadro combinado, o restablecer los contadores en la ventana de uso y fallos de la IA, mostraba un error en lugar de leer el resumen; WinZapp vuelve a anunciarlo. El mismo error se corrigió en el aviso de que no se pudo abrir la guía de uso.

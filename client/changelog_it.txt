@@ -70,6 +70,8 @@ WHAT'S NEW
 
 FIXES
 
+- Contatti ricevuti: il pulsante "Chat" (e Invio, o "Chat" nel menu contestuale) non faceva nulla quando non avevi ancora una conversazione con il contatto, o quando la sua conversazione era salvata con un altro formato del numero. Ora WinZapp apre la conversazione esistente o ne avvia una nuova con il contatto.
+
 - Opening WinZapp: on a slow disk, WinZapp could stop at startup with "Database call timed out after 20s" while it saved the address book, and open normally on the next try. Saving a large number of contacts now waits as long as the other bulk saves, and a contact that cannot be saved at startup no longer stops WinZapp from opening.
 
 - Impostazioni, IA online, "Provider per compito...": cambiare compito con le frecce nella casella combinata, o azzerare i contatori nella finestra di uso e errori dell'IA, mostrava un errore invece di leggere il riepilogo; WinZapp torna ad annunciarlo. Lo stesso errore è stato corretto nell'avviso che la guida all'uso non si può aprire.

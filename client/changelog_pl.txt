@@ -70,6 +70,8 @@ NOWOŚCI
 
 POPRAWKI
 
+- Odebrane kontakty: przycisk „Rozpocznij czat” (oraz Enter lub „Rozpocznij czat” w menu kontekstowym) nic nie robił, gdy nie miałeś jeszcze rozmowy z kontaktem albo gdy jego rozmowa była zapisana pod inną postacią numeru. WinZapp otwiera teraz istniejącą rozmowę albo zakłada nową z kontaktem.
+
 - Uruchamianie WinZappa: na wolnym dysku zapis listy kontaktów mógł zatrzymać uruchamianie z komunikatem „Database call timed out after 20s”. Przy ponownej próbie program mógł otworzyć się prawidłowo. Zbiorczy zapis kontaktów ma teraz taki sam limit czasu jak inne zapisy zbiorcze. Błąd zapisu kontaktu nie blokuje już uruchomienia WinZappa.
 
 - W ustawieniach „AI online: transkrypcje i opisy” WinZapp ponownie odczytuje podsumowanie po zmianie zadania strzałkami w oknie „Dostawcy według zadań...” oraz po wyzerowaniu liczników w oknie statystyk wykorzystania AI. Naprawiono też odczyt komunikatu o niedostępnym przewodniku użytkownika.
