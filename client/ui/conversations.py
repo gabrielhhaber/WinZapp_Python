@@ -193,6 +193,7 @@ from ui.conversation_panel.translation_to_end import TranslationToEndMixin
 from ui.conversation_panel.summary_actions import SummaryActionsMixin
 from ui.conversation_panel.summary_voice import SummaryVoiceMixin
 from ui.conversation_panel.summary_voice_choice import SummaryVoiceChoiceMixin
+from ui.conversation_panel.summary_visual import SummaryVisualMixin
 from ui.conversation_panel.summary_voice_online import SummaryVoiceOnlineMixin
 from ui.conversation_panel.ai_writing import AIWritingMixin
 
@@ -261,6 +262,7 @@ class ConversationsPanel(
     SummaryVoiceMixin,
     SummaryVoiceChoiceMixin,
     SummaryVoiceOnlineMixin,
+    SummaryVisualMixin,
     AIWritingMixin,
     MessageDataMixin,
     wx.Panel,

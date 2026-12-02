@@ -83,6 +83,12 @@ class VoiceOutcome:
         #: per-summary limit: they stay markers and the window says so.
         self.failed = 0
         self.over_limit = 0
+        #: The pictures and videos step (summary_visual.py) hands its results over
+        #: in the same object: message id -> description made for this summary,
+        #: the ones left as markers (failed or not allowed) and the ones over the limit.
+        self.visuals = {}
+        self.visual_failed = 0
+        self.visual_over_limit = 0
 
 
 class _VoiceRun:
