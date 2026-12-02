@@ -98,6 +98,8 @@ CORREÇÕES
 
 - Resumo de mensagens com IA: quando o resumo não abre, o aviso passa a dizer porquê: as funcionalidades de IA estão desativadas, ou nenhum fornecedor com chave guardada aceita texto, em vez de uma única frase que também falava de não haver mensagens.
 
+- Chamadas de grupo pelo motor Neonize: uma chamada de grupo que chegava sem o grupo identificado, por exemplo uma que tocou enquanto o WinZapp estava fechado e só foi entregue depois, era registada como chamada perdida na conversa privada de quem ligou, parecendo uma chamada particular. Agora, sem saber de que grupo foi a chamada, o WinZapp não regista a chamada na conversa de quem ligou.
+
 V3.0.0.0
 
 Os destaques desta versão são o novo motor Neonize, mais rápido e leve, que se liga ao WhatsApp sem navegador (o WPPConnect continua disponível como alternativa), as chamadas de grupo e as ligações de chamada, e as melhorias de IA: resumos, ajuda de escrita, tradução de mensagens (online ou offline), e melhores transcrições e descrições. Traz também comunidades, canais, uma lista de contactos, uma janela de definições reorganizada e três novos idiomas.

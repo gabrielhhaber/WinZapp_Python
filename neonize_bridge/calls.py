@@ -381,7 +381,17 @@ def _file_finished(s, info, outcome, duration, now):
     return system_messages.store_and_emit(s, chat, w, now)
 
 
-def record_end(s, e, data, was_ringing, now, answered=None):
+def group_unknown(offer, data) -> bool:
+    """A multiparty call (its offer carried <group_info>) whose group was never
+    named, neither by the offer nor by the lobby: it can be a call of any group
+    the caller shares with this account, and filed in the caller's chat it reads
+    as a private call. Reported 2026-12-01: a developers' group call, replayed
+    after the app had been closed, showed up in a private chat. `offer` is
+    Pending.offer_of, `data` the end of the call."""
+    return bool(offer and offer.get("isMultiparty") and not data.get("groupJid"))
+
+
+def record_end(s, e, data, was_ringing, now, answered=None, offer=None):
     """The end of a received call becomes the `call_log` record in the chat (what
     WhatsApp Web shows as "Missed voice call"). `data` is the `end_event`;
     `was_ringing` says whether the offer was still ringing here; `answered` is
@@ -390,6 +400,9 @@ def record_end(s, e, data, was_ringing, now, answered=None):
     from the event. False if nothing was recorded."""
     if data.get("outgoing"):
         return False                    # the client records the calls it placed
+    if group_unknown(offer, data):
+        log.info("multiparty call without a known group: no call record in the caller's chat")
+        return False
     if answered and answered.get("link"):
         return False                    # a call link's call has no chat (call_links.py)
     here = answered_outcome(data, answered)
@@ -421,7 +434,7 @@ class Pending:
     def __init__(self):
         self._rings = {}
         self._accepted = {}
-        self._offers = {}       # id -> ({"groupJid", "isVideo"}, when)
+        self._offers = {}       # id -> ({"groupJid", "isVideo", "isMultiparty"}, when)
         self._remote_busy = {}
         self._remote_lock = threading.Lock()
 
@@ -454,7 +467,8 @@ class Pending:
         if offer:
             self._offers = {i: t for i, t in self._offers.items() if now - t[1] < OFFER_TTL}
             self._offers[call_id] = ({"groupJid": offer.get("groupJid") or "",
-                                      "isVideo": bool(offer.get("isVideo"))}, now)
+                                      "isVideo": bool(offer.get("isVideo")),
+                                      "isMultiparty": bool(offer.get("isMultiparty"))}, now)
 
     def set_group(self, call_id, group):
         """The group of a call whose offer did not name it."""
@@ -465,7 +479,7 @@ class Pending:
         return True
 
     def offer_of(self, call_id):
-        """{"groupJid", "isVideo"} of the call's offer, or None."""
+        """{"groupJid", "isVideo", "isMultiparty"} of the call's offer, or None."""
         found = self._offers.get(call_id)
         return found[0] if found else None
 
@@ -579,7 +593,8 @@ def register_events(cli, s):
     def _end(c, e):
         try:
             data = end_event(e, time.time())
-            data = with_offer(data, s.ringing_calls.offer_of(data["id"]))
+            offer = s.ringing_calls.offer_of(data["id"])
+            data = with_offer(data, offer)
             placed_media = getattr(s, "call_media", None)
             mine = {msgmap.jid_wpp(getattr(s, "me", "") or ""),
                     msgmap.jid_wpp(getattr(s, "lid", "") or "")} - {""}
@@ -601,7 +616,7 @@ def register_events(cli, s):
             log.exception("call end")
             return
         try:
-            record_end(s, e, data, was_ringing, time.time(), answered)
+            record_end(s, e, data, was_ringing, time.time(), answered, offer)
         except Exception:
             log.exception("call record %s", redact(data["id"]))
 
