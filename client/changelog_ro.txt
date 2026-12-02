@@ -94,6 +94,10 @@ CORECTĂRI
 
 - Ajutor la scriere: deschiderea ei direct din acțiunea "Traduce" nu mai trimite cererea imediat (și nu consumă cota): fereastra așteaptă să alegi limba și să folosești "Execută acțiunea aleasă".
 
+- Ferestrele AI pentru media: când niciun furnizor de AI nu poate prelua cererea, mesajul spune acum motivul: niciun furnizor nu este pornit cu o cheie salvată (pornește unul și adaugă cheia) sau niciunul dintre cei pregătiți nu înțelege fotografii și videoclipuri, sunet sau PDF (pornește altul care înțelege), în loc de o singură propoziție pentru toate.
+
+- Rezumatul mesajelor cu AI: când rezumatul nu se deschide, anunțul spune acum de ce: funcțiile AI sunt oprite sau niciun furnizor cu o cheie salvată nu acceptă text, în loc de o singură propoziție care vorbea și despre lipsa mesajelor.
+
 V3.0.0.0
 
 Punctele principale ale acestei versiuni sunt noul motor Neonize, mai rapid și mai ușor, care se conectează la WhatsApp fără browser (WPPConnect rămâne disponibil ca alternativă), apelurile de grup și linkurile de apel, precum și îmbunătățirile AI: rezumate, ajutor la scriere, traducerea mesajelor (online sau offline) și transcrieri și descrieri mai bune. Aduce și comunități, canale, o listă de contacte, o fereastră de setări reorganizată și trei limbi noi.

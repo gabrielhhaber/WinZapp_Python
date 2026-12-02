@@ -94,6 +94,10 @@ CORREÇÕES
 
 - Ajuda de escrita: abrir a ajuda diretamente pela ação "Traduzir" já não faz o pedido de imediato (nem gasta quota): a janela espera que escolha o idioma e use "Executar ação escolhida".
 
+- Janelas de IA para multimédia: quando nenhum fornecedor de IA pode tratar o pedido, a mensagem passa a dizer o motivo: nenhum fornecedor está ativado com chave guardada (ative um e indique a chave), ou nenhum dos prontos compreende fotos e vídeos, áudio ou PDF (ative outro que compreenda), em vez de uma única frase para tudo.
+
+- Resumo de mensagens com IA: quando o resumo não abre, o aviso passa a dizer porquê: as funcionalidades de IA estão desativadas, ou nenhum fornecedor com chave guardada aceita texto, em vez de uma única frase que também falava de não haver mensagens.
+
 V3.0.0.0
 
 Os destaques desta versão são o novo motor Neonize, mais rápido e leve, que se liga ao WhatsApp sem navegador (o WPPConnect continua disponível como alternativa), as chamadas de grupo e as ligações de chamada, e as melhorias de IA: resumos, ajuda de escrita, tradução de mensagens (online ou offline), e melhores transcrições e descrições. Traz também comunidades, canais, uma lista de contactos, uma janela de definições reorganizada e três novos idiomas.

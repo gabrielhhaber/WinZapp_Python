@@ -94,6 +94,10 @@ FIXES
 
 - Aiuto per la scrittura: aprirlo direttamente dall'azione "Traduci" non fa più la richiesta subito (né consuma quota): la finestra aspetta che tu scelga la lingua e usi "Esegui l'azione scelta".
 
+- Finestre IA per i contenuti multimediali: quando nessun provider IA può gestire la richiesta, il messaggio ora dice il motivo: nessun provider è attivo con una chiave salvata (attivane uno e inserisci la chiave), oppure nessuno di quelli pronti capisce foto e video, audio o PDF (attiva un altro che li capisca), invece di un'unica frase per tutto.
+
+- Riassunto dei messaggi con IA: quando il riassunto non si apre, l'avviso ora dice perché: le funzioni IA sono disattivate, oppure nessun provider con una chiave salvata accetta testo, invece di un'unica frase che parlava anche dell'assenza di messaggi.
+
 V3.0.0.0
 
 The highlights of this release are the new Neonize engine, faster and lighter, which connects to WhatsApp without a browser (WPPConnect stays available as the alternative), group calls and call links, and AI improvements: summaries, writing help, message translation (online or offline), and better transcriptions and descriptions. It also brings communities, channels, a contacts list, a reorganized settings window and three new languages.
