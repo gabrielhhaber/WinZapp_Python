@@ -106,6 +106,8 @@ OPRAVY
 
 - Hovory s enginem Neonize: když server hovoru odpovídá, ale nepředává zvuk druhé osoby, hovor zůstával na obou stranách němý a otevřený, jako by byl spojený. WinZapp nyní po 6 sekundách bez přijatého zvuku zkusí další server hovoru a pokud žádný zvuk nepředá, hovor ukončí místo toho, aby ho nechal němý.
 
+- Skupinové hovory s enginem Neonize: skupinový hovor, který přišel bez určené skupiny, například takový, který zvonil, když byl WinZapp zavřený, a byl doručen až později, se zapsal jako zmeškaný hovor do soukromého chatu volajícího a vypadal jako soukromý hovor. Pokud WinZapp neví, z jaké skupiny hovor byl, už ho do chatu volajícího nezapisuje.
+
 V3.0.0.0
 
 Hlavními novinkami tohoto vydání jsou nový engine Neonize, rychlejší a lehčí, který se k WhatsAppu připojuje bez prohlížeče (WPPConnect zůstává k dispozici jako alternativa), skupinové hovory a odkazy na hovory a vylepšení AI: shrnutí, pomoc s psaním, překlad zpráv (online i offline) a lepší přepisy a popisy. Přináší také komunity, kanály, seznam kontaktů, přepracované okno nastavení a tři nové jazyky.

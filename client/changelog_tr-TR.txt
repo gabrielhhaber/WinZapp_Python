@@ -106,6 +106,8 @@ DÜZELTMELER
 
 - Neonize motoruyla aramalar: aramanın aktarma sunucusu yanıt verip karşı tarafın sesini iletmediğinde arama iki tarafta da sessiz ve açık kalıyor, bağlanmış gibi görünüyordu. WinZapp artık 6 saniye ses alınmazsa aramanın sonraki sunucusunu dener ve hiçbiri iletmezse aramayı sessiz bırakmak yerine sonlandırır.
 
+- Neonize motoruyla grup aramaları: grubu belirlenmemiş olarak gelen bir grup araması, örneğin WinZapp kapalıyken çalıp sonradan iletilen bir arama, arayanın özel sohbetinde cevapsız arama olarak kaydediliyor ve özel bir aramaymış gibi görünüyordu. WinZapp artık aramanın hangi gruba ait olduğunu bilmiyorsa onu arayanın sohbetine kaydetmez.
+
 V3.0.0.0
 
 Bu sürümün öne çıkanları, WhatsApp'a tarayıcı olmadan bağlanan, daha hızlı ve daha hafif yeni Neonize motoru (WPPConnect alternatif olarak kullanılabilir durumda kalır), grup aramaları ve arama bağlantıları ve yapay zekâ iyileştirmeleridir: özetler, yazma yardımı, mesaj çevirisi (çevrimiçi veya çevrimdışı) ile daha iyi yazıya dökmeler ve betimlemeler. Ayrıca topluluklar, kanallar, bir kişiler listesi, yeniden düzenlenmiş bir ayarlar penceresi ve üç yeni dil getirir.

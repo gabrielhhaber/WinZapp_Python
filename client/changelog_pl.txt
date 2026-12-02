@@ -106,6 +106,8 @@ POPRAWKI
 
 - Połączenia w silniku Neonize: gdy serwer połączenia odpowiada, ale nie przekazuje dźwięku drugiej osoby, połączenie pozostawało ciche po obu stronach i otwarte, wyglądając na nawiązane. Teraz WinZapp po 6 sekundach bez odbieranego dźwięku próbuje kolejnego serwera połączenia, a jeśli żaden nie przekaże dźwięku, kończy połączenie zamiast zostawiać je ciche.
 
+- Połączenia grupowe w silniku Neonize: połączenie grupowe, które przychodziło bez wskazanej grupy, na przykład takie, które zadzwoniło, gdy WinZapp był zamknięty, i zostało dostarczone dopiero później, było zapisywane jako nieodebrane w prywatnej rozmowie z dzwoniącym i wyglądało na połączenie prywatne. Teraz, gdy nie wiadomo, z jakiej grupy było połączenie, WinZapp nie zapisuje go w rozmowie dzwoniącego.
+
 V3.0.0.0
 
 Najważniejsze w tej wersji to nowy silnik Neonize, szybszy i lżejszy, który łączy się z WhatsAppem bez przeglądarki (WPPConnect pozostaje dostępny jako alternatywa), połączenia grupowe i linki do połączeń oraz ulepszenia AI: podsumowania, pomoc w pisaniu, tłumaczenie wiadomości (online lub offline) oraz lepsze transkrypcje i opisy. Pojawiają się też społeczności, kanały, lista kontaktów, zreorganizowane okno ustawień oraz trzy nowe języki.

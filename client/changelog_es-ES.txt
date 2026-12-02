@@ -106,6 +106,8 @@ CORRECCIONES
 
 - Llamadas con el motor Neonize: cuando el servidor de la llamada responde pero no reenvía el audio de la otra persona, la llamada quedaba muda en los dos lados y abierta, como si estuviera conectada. Ahora WinZapp prueba el siguiente servidor de la llamada tras 6 segundos sin recibir audio y, si ninguno lo reenvía, termina la llamada en lugar de dejarla muda.
 
+- Llamadas de grupo con el motor Neonize: una llamada de grupo que llegaba sin el grupo identificado, por ejemplo una que sonó mientras WinZapp estaba cerrado y solo se entregó después, se registraba como llamada perdida en el chat privado de quien llamó, pareciendo una llamada privada. Ahora, sin saber de qué grupo era la llamada, WinZapp no la registra en el chat de quien llamó.
+
 V3.0.0.0
 
 Lo más destacado de esta versión es el nuevo motor Neonize, más rápido y ligero, que se conecta a WhatsApp sin navegador (WPPConnect sigue disponible como alternativa), las llamadas de grupo y los enlaces de llamada, y las mejoras de IA: resúmenes, ayuda para escribir, traducción de mensajes (en línea o sin conexión) y mejores transcripciones y descripciones. También trae comunidades, canales, una lista de contactos, una ventana de configuración reorganizada y tres idiomas nuevos.

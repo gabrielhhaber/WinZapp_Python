@@ -326,7 +326,7 @@ def test_the_offer_outlives_the_ring_for_a_long_group_call():
     p.remember("C1", "creator-1", 1700000000, group_offer_data())
     p.remember("C2", "creator-2", 1700000000 + calls.RING_TTL + 1)    # sweeps old rings
     assert p.creator_of("C1") is None
-    assert p.offer_of("C1") == {"groupJid": "1203@g.us", "isVideo": True}
+    assert p.offer_of("C1") == {"groupJid": "1203@g.us", "isVideo": True, "isMultiparty": True}
     p.forget("C1")
     assert p.offer_of("C1") is None
     p.remember("C3", "creator-3", 1700000000)
@@ -711,3 +711,31 @@ def test_a_plain_call_record_lists_no_participants():
         call_id="C1", chat_w="5511@c.us", creator_w="5511@c.us", outcome="Missed",
         video=False, ts=1)
     assert "callParticipants" not in w
+
+
+def test_a_multiparty_call_without_a_known_group_is_not_filed_as_a_private_call(monkeypatch):
+    """A developers' group call, replayed after the app had been closed, was
+    recorded as a missed call in the caller's private chat (2026-12-01)."""
+    stored = []
+    monkeypatch.setattr(calls.system_messages, "store_and_emit",
+                        lambda s, chat, w, now: stored.append((chat, w)) or True)
+    s = N(me="5599@s.whatsapp.net", lid="", db=N(chat_exists=lambda jid: True))
+    e = end_of(reason="timeout")
+    p = calls.Pending()
+    offer_node = node("offer", {}, [node("group_info", {}, [node("user")])])
+    p.remember("C1", "creator-1", 1700000000, calls.offer_event(offer(offer_node), 1700000005))
+    offer_data = p.offer_of("C1")
+    assert offer_data["isMultiparty"]
+    data = calls.with_offer(calls.end_event(e, 1700000060), offer_data)
+    assert calls.group_unknown(offer_data, data)
+    assert not calls.record_end(s, e, data, True, 1700000060, offer=offer_data)
+    assert stored == []
+    # once the lobby named the group, the call goes to the group as before
+    assert p.set_group("C1", "1203@g.us")
+    named = calls.with_offer(calls.end_event(e, 1700000060), p.offer_of("C1"))
+    assert not calls.group_unknown(p.offer_of("C1"), named)
+    assert calls.record_end(s, e, named, True, 1700000060, offer=p.offer_of("C1"))
+    assert stored[0][0] == "1203@g.us"
+    # a one-to-one call, or a call nobody remembers, is filed as before
+    assert not calls.group_unknown(None, data)
+    assert not calls.group_unknown({"groupJid": "", "isVideo": False, "isMultiparty": False}, data)
