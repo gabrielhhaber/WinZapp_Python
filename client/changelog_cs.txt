@@ -98,6 +98,8 @@ OPRAVY
 
 - Shrnutí zpráv pomocí AI: když se shrnutí neotevře, oznámení nyní říká proč: funkce AI jsou vypnuté, nebo žádný poskytovatel s uloženým klíčem nepřijímá text, místo jedné věty, která zmiňovala i to, že nejsou žádné zprávy.
 
+- Hovory s enginem Neonize: když server hovoru odpovídá, ale nepředává zvuk druhé osoby, hovor zůstával na obou stranách němý a otevřený, jako by byl spojený. WinZapp nyní po 6 sekundách bez přijatého zvuku zkusí další server hovoru a pokud žádný zvuk nepředá, hovor ukončí místo toho, aby ho nechal němý.
+
 V3.0.0.0
 
 Hlavními novinkami tohoto vydání jsou nový engine Neonize, rychlejší a lehčí, který se k WhatsAppu připojuje bez prohlížeče (WPPConnect zůstává k dispozici jako alternativa), skupinové hovory a odkazy na hovory a vylepšení AI: shrnutí, pomoc s psaním, překlad zpráv (online i offline) a lepší přepisy a popisy. Přináší také komunity, kanály, seznam kontaktů, přepracované okno nastavení a tři nové jazyky.

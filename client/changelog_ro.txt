@@ -98,6 +98,8 @@ CORECTĂRI
 
 - Rezumatul mesajelor cu AI: când rezumatul nu se deschide, anunțul spune acum de ce: funcțiile AI sunt oprite sau niciun furnizor cu o cheie salvată nu acceptă text, în loc de o singură propoziție care vorbea și despre lipsa mesajelor.
 
+- Apeluri cu motorul Neonize: când serverul apelului răspunde, dar nu transmite sunetul celeilalte persoane, apelul rămânea mut pe ambele părți și deschis, părând conectat. Acum WinZapp încearcă următorul server al apelului după 6 secunde fără sunet primit și, dacă niciunul nu îl transmite, încheie apelul în loc să îl lase mut.
+
 V3.0.0.0
 
 Punctele principale ale acestei versiuni sunt noul motor Neonize, mai rapid și mai ușor, care se conectează la WhatsApp fără browser (WPPConnect rămâne disponibil ca alternativă), apelurile de grup și linkurile de apel, precum și îmbunătățirile AI: rezumate, ajutor la scriere, traducerea mesajelor (online sau offline) și transcrieri și descrieri mai bune. Aduce și comunități, canale, o listă de contacte, o fereastră de setări reorganizată și trei limbi noi.
