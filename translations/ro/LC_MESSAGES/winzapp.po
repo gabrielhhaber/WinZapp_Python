@@ -3163,6 +3163,16 @@ msgstr ""
 "Marcați &fișierele audio ca redate în conversații și anunțați acest lucru "
 "cititorului de ecran"
 
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/sound_system.py
+msgctxt "audio_no_device_started_silent"
+msgid ""
+"No working playback device was found. WinZapp started without sound and will"
+" use a device as soon as one is available."
+msgstr ""
+"Nu s-a găsit niciun dispozitiv de redare funcțional. WinZapp a pornit "
+"fără sunet și va folosi un dispozitiv imediat ce va fi disponibil "
+"unul."
+
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "audio_output_device_label"

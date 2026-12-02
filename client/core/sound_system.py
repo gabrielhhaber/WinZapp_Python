@@ -169,9 +169,59 @@ class SoundSystem:
                         pass
         return False
 
+    #: How many device numbers _create_output() tries after the default one
+    #: failed, before settling for the "no sound" device.
+    _FALLBACK_DEVICE_SCAN = 8
+
+    def _create_output(self, output_cls=None):
+        """Open BASS output without ever failing the launch.
+
+        Returns (output, silent). The system default is tried first. After a
+        cable or port reshuffle BASS can answer error 3 ("can't find a
+        free/valid driver") for it even though devices are plugged in, and
+        this used to end the launch in a fatal startup dialog. So the other
+        device numbers are tried next, and as a last resort device 0, the
+        "no sound" device, which always initialises: silent is then True and
+        the app starts without sound, recovering through the usual device
+        reinit once a device answers. Only if even device 0 fails is the
+        error raised.
+        """
+        output_cls = output_cls or sound_lib.output.Output
+        try:
+            return output_cls(), False
+        except Exception as exc:
+            logging.warning(
+                "[sound_system] BASS_Init on the default device failed (%s); trying other devices",
+                exc,
+            )
+        for device in range(1, self._FALLBACK_DEVICE_SCAN + 1):
+            try:
+                output = output_cls(device=device)
+                logging.warning("[sound_system] Using BASS device %s after the default failed", device)
+                return output, False
+            except Exception:
+                continue
+        logging.warning("[sound_system] No BASS output device works; starting with no sound")
+        return output_cls(device=0), True
+
+    def _announce_no_sound_fallback(self):
+        """Say, once the UI is up, that WinZapp started without sound."""
+        main_window = self.main_window
+        if getattr(main_window, "background_mode", False):
+            return
+
+        def _speak():
+            speak_output = getattr(main_window, "speak_output", None)
+            if speak_output is not None:
+                speak_output.output(main_window.i18n.t("audio_no_device_started_silent"))
+
+        wx.CallAfter(_speak)
+
     def start(self):
         self.enabled = True
-        self.output = sound_lib.output.Output()
+        self.output, silent = self._create_output()
+        if silent:
+            self._announce_no_sound_fallback()
         # Load BASS plugins AFTER Output() so BASS device is initialised
         opus_loaded = self._load_bass_plugin('bassopus.dll') or self._load_bass_plugin('bass_opus.dll')
         if not opus_loaded and _pybassopus is not None:
