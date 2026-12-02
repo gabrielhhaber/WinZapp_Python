@@ -9016,6 +9016,12 @@ msgctxt "filters_cleared"
 msgid "Filters cleared"
 msgstr "Filtreler temizlendi"
 
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/conversation_panel/message_menu.py
+msgctxt "focused_message_actions"
+msgid "Apply action to the focused message"
+msgstr "Eylemi odaklanılan mesaja uygula"
+
 #: translations/en-US/LC_MESSAGES/winzapp.po client/main_window/font_scale.py
 #, python-brace-format
 msgctxt "font_scale_announce"
@@ -10823,7 +10829,6 @@ msgstr "Seçilenleri okunmadı olarak işaretle"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/chat_list_selection.py
-#: client/ui/conversation_panel/message_menu.py
 msgctxt "mass_actions"
 msgid "Bulk actions"
 msgstr "Toplu işlemler"

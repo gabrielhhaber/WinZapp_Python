@@ -66,6 +66,8 @@ YENİLİKLER
 
 - Ayarlar > Genel, "Bir WinZapp güncellemesinin indirilmesi arka planda bittiğinde": "Şimdi yüklemek isteyip istemediğimi sor" indirme biter bitmez yükleme sorusunu açar; "Yalnızca hazır olduğunu söyle, Yardım menüsünden ben yüklerim" yalnızca haber verir, siz istediğiniz zaman Yardım > İndirilen güncellemeyi yükle ile yüklersiniz. Hiçbir seçim çıkışta yüklemenin açılmasını gerektirmez.
 
+- Mesajlar işaretliyken bağlam menüsü: toplu işlemler (seçilenleri ilet, seçilenleri sil ve diğerleri) artık "Toplu işlemler" alt menüsü yerine menünün en başında. Odaklanılan mesajın kendi eylemleri menünün sonundaki "Eylemi odaklanılan mesaja uygula" alt menüsüne taşındı. Önceden menüdeki "İlet", başka mesajlar işaretli olsa bile yalnızca odaklanılan mesajı iletiyordu. Hiçbir mesaj işaretli değilken menü aynı kalır.
+
 DÜZELTMELER
 
 - WinZapp'ı açma: yavaş bir diskte WinZapp, kişi listesini kaydederken başlangıçta "Database call timed out after 20s" hatasıyla durabiliyor, bir sonraki denemede normal açılıyordu. Çok sayıda kişiyi kaydetmek artık diğer toplu kayıtlar kadar bekliyor ve başlangıçta kaydedilemeyen bir kişi WinZapp'ın açılmasını artık engellemiyor.

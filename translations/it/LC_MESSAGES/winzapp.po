@@ -9109,6 +9109,12 @@ msgctxt "filters_cleared"
 msgid "Filters cleared"
 msgstr "Filtri azzerati"
 
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/conversation_panel/message_menu.py
+msgctxt "focused_message_actions"
+msgid "Apply action to the focused message"
+msgstr "Applica l'azione al messaggio con il focus"
+
 #: translations/en-US/LC_MESSAGES/winzapp.po client/main_window/font_scale.py
 #, python-brace-format
 msgctxt "font_scale_announce"
@@ -10962,7 +10968,6 @@ msgstr "Contrassegna i messaggi selezionati come non lette"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/chat_list_selection.py
-#: client/ui/conversation_panel/message_menu.py
 msgctxt "mass_actions"
 msgid "Bulk actions"
 msgstr "Azioni in blocco"
