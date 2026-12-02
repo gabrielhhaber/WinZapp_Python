@@ -108,7 +108,7 @@ CORREÇÕES
 
 - Chamadas de grupo pelo motor Neonize: uma chamada de grupo que chegava sem o grupo identificado, por exemplo uma que tocou enquanto o WinZapp estava fechado e só foi entregue depois, era registada como chamada perdida na conversa privada de quem ligou, parecendo uma chamada particular. Agora, sem saber de que grupo foi a chamada, o WinZapp não regista a chamada na conversa de quem ligou.
 
-- Áudio: se o Windows não oferecer nenhum dispositivo de reprodução válido ao abrir o WinZapp, por exemplo depois de trocar cabos ou portas de áudio, o WinZapp já não fecha com "erro crítico ao iniciar": tenta os outros dispositivos e, se nenhum funcionar, abre sem som e avisa através do leitor de ecrã, passando a usar um dispositivo assim que houver um disponível.
+- Áudio: se o Windows não oferecer nenhum dispositivo de reprodução válido ao abrir o WinZapp, por exemplo depois de trocar cabos ou portas de áudio, o WinZapp já não fecha com "erro crítico ao iniciar": tenta os outros dispositivos e, se nenhum funcionar, abre sem som e avisa através do leitor de ecrã; volte a ligar um dispositivo e reinicie o WinZapp, ou escolha um em Definições > Áudio.
 
 V3.0.0.0
 

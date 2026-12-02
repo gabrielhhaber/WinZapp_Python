@@ -3155,11 +3155,12 @@ msgstr ""
 #: translations/en-US/LC_MESSAGES/winzapp.po client/core/sound_system.py
 msgctxt "audio_no_device_started_silent"
 msgid ""
-"No working playback device was found. WinZapp started without sound and will"
-" use a device as soon as one is available."
+"No working playback device was found. WinZapp started without sound. "
+"Reconnect a device and restart WinZapp, or choose one in Settings, Audio."
 msgstr ""
-"Çalışan bir oynatma cihazı bulunamadı. WinZapp sessiz başlatıldı ve "
-"bir cihaz kullanılabilir olur olmaz onu kullanacaktır."
+"Çalışan bir oynatma cihazı bulunamadı. WinZapp sessiz başlatıldı. Bir cihazı"
+" yeniden bağlayıp WinZapp'ı yeniden başlatın veya Ayarlar, Ses bölümünden "
+"seçin."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py

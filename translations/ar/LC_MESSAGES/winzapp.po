@@ -3096,11 +3096,11 @@ msgstr "&تحديد الصوتيات كمُشغّلة في الدردشات وإ
 #: translations/en-US/LC_MESSAGES/winzapp.po client/core/sound_system.py
 msgctxt "audio_no_device_started_silent"
 msgid ""
-"No working playback device was found. WinZapp started without sound and will"
-" use a device as soon as one is available."
+"No working playback device was found. WinZapp started without sound. "
+"Reconnect a device and restart WinZapp, or choose one in Settings, Audio."
 msgstr ""
-"لم يُعثر على جهاز تشغيل يعمل. بدأ WinZapp بدون صوت وسيستخدم جهازًا "
-"بمجرد توفره."
+"لم يُعثر على جهاز تشغيل يعمل. بدأ WinZapp بدون صوت. أعد توصيل جهاز ثم أعد "
+"تشغيل WinZapp، أو اختر جهازًا من الإعدادات، الصوت."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py

@@ -108,7 +108,7 @@ FIXES
 
 - Group calls on the Neonize engine: a group call that arrived without its group identified, for example one that rang while WinZapp was closed and was only delivered later, was recorded as a missed call in the caller's private chat, looking like a private call. Without knowing which group the call was in, WinZapp no longer records it in the caller's chat.
 
-- Audio: when Windows offers no valid playback device as WinZapp opens, for example after audio cables or ports were swapped, WinZapp no longer closes with a "critical startup error": it tries the other devices and, if none works, opens without sound and says so through the screen reader, using a device as soon as one is available.
+- Audio: when Windows offers no valid playback device as WinZapp opens, for example after audio cables or ports were swapped, WinZapp no longer closes with a "critical startup error": it tries the other devices and, if none works, opens without sound and says so through the screen reader; reconnect a device and restart WinZapp, or choose one in Settings > Audio.
 
 V3.0.0.0
 
