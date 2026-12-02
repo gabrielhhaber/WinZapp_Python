@@ -94,6 +94,10 @@ POPRAWKI
 
 - Pomoc w pisaniu: otwarcie jej bezpośrednio z czynności „Przetłumacz” nie wysyła już żądania od razu (ani nie zużywa limitu): okno czeka, aż wybierzesz język i użyjesz „Wykonaj wybraną czynność”.
 
+- Okna AI dla multimediów: gdy żaden dostawca AI nie może obsłużyć prośby, komunikat podaje teraz powód: żaden dostawca nie jest włączony z zapisanym kluczem (włącz jednego i podaj klucz) albo żaden z gotowych nie rozumie zdjęć i filmów, dźwięku ani plików PDF (włącz innego, który rozumie), zamiast jednego zdania na wszystko.
+
+- Podsumowanie wiadomości z AI: gdy podsumowanie się nie otwiera, komunikat podaje teraz powód: funkcje AI są wyłączone albo żaden dostawca z zapisanym kluczem nie przyjmuje tekstu, zamiast jednego zdania, które mówiło też o braku wiadomości.
+
 V3.0.0.0
 
 Najważniejsze w tej wersji to nowy silnik Neonize, szybszy i lżejszy, który łączy się z WhatsAppem bez przeglądarki (WPPConnect pozostaje dostępny jako alternatywa), połączenia grupowe i linki do połączeń oraz ulepszenia AI: podsumowania, pomoc w pisaniu, tłumaczenie wiadomości (online lub offline) oraz lepsze transkrypcje i opisy. Pojawiają się też społeczności, kanały, lista kontaktów, zreorganizowane okno ustawień oraz trzy nowe języki.

@@ -94,6 +94,10 @@ OPRAVY
 
 - Pomoc s psaním: otevření přímo z akce "Přeložit" už žádost neodešle hned (ani nespotřebuje kvótu): okno počká, až zvolíte jazyk a použijete "Spustit vybranou akci".
 
+- Okna AI pro média: když žádost nemůže vyřídit žádný poskytovatel AI, zpráva nyní říká proč: žádný poskytovatel není zapnutý s uloženým klíčem (zapněte jednoho a zadejte klíč), nebo žádný z připravených nerozumí fotografiím a videím, zvuku ani souborům PDF (zapněte jiného, který rozumí), místo jedné věty pro všechno.
+
+- Shrnutí zpráv pomocí AI: když se shrnutí neotevře, oznámení nyní říká proč: funkce AI jsou vypnuté, nebo žádný poskytovatel s uloženým klíčem nepřijímá text, místo jedné věty, která zmiňovala i to, že nejsou žádné zprávy.
+
 V3.0.0.0
 
 Hlavními novinkami tohoto vydání jsou nový engine Neonize, rychlejší a lehčí, který se k WhatsAppu připojuje bez prohlížeče (WPPConnect zůstává k dispozici jako alternativa), skupinové hovory a odkazy na hovory a vylepšení AI: shrnutí, pomoc s psaním, překlad zpráv (online i offline) a lepší přepisy a popisy. Přináší také komunity, kanály, seznam kontaktů, přepracované okno nastavení a tři nové jazyky.
