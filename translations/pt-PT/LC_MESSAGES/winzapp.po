@@ -3178,6 +3178,16 @@ msgstr ""
 "Mudar o &estado dos áudios para reproduzidos nas conversas e emitir anúncio "
 "ao leitor de ecrã"
 
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/sound_system.py
+msgctxt "audio_no_device_started_silent"
+msgid ""
+"No working playback device was found. WinZapp started without sound. "
+"Reconnect a device and restart WinZapp, or choose one in Settings, Audio."
+msgstr ""
+"Não foi encontrado nenhum dispositivo de reprodução funcional. O WinZapp "
+"iniciou sem som. Volte a ligar um dispositivo e reinicie o WinZapp, ou "
+"escolha um em Definições, Áudio."
+
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "audio_output_device_label"
