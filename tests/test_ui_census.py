@@ -32,3 +32,25 @@ def test_census_line_has_only_counts():
 
 def test_census_line_marks_missing_handle_counts():
     assert "gdi=n/a user=n/a" in ui_census.census_line(1, 2, None, None, 3)
+
+
+def test_handle_counts_use_private_dll_objects(monkeypatch):
+    """The shared ctypes.windll objects are used by other code with default
+    argument types, so the census must not give them argtypes or restypes."""
+    import sys
+    import types
+
+    shared = types.SimpleNamespace(kernel32=types.SimpleNamespace(), user32=types.SimpleNamespace())
+    fake_ctypes = types.ModuleType("ctypes")
+    fake_ctypes.windll = shared
+    fake_ctypes.WinDLL = lambda name: types.SimpleNamespace(
+        GetCurrentProcess=types.SimpleNamespace(),
+        GetGuiResources=types.SimpleNamespace())
+    fake_wintypes = types.ModuleType("ctypes.wintypes")
+    fake_wintypes.HANDLE = fake_wintypes.DWORD = object
+    fake_ctypes.wintypes = fake_wintypes
+    monkeypatch.setitem(sys.modules, "ctypes", fake_ctypes)
+    monkeypatch.setitem(sys.modules, "ctypes.wintypes", fake_wintypes)
+    monkeypatch.setattr(ui_census.sys, "platform", "win32")
+    ui_census.gui_handles()  # the private objects have no callable: it falls back
+    assert vars(shared.kernel32) == {} and vars(shared.user32) == {}

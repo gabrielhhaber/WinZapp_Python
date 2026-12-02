@@ -13,6 +13,8 @@ import logging
 import sys
 import threading
 
+from core import bind_census
+
 CENSUS_INTERVAL_SECONDS = 600.0
 
 
@@ -22,8 +24,17 @@ def gui_handles():
         return None, None
     try:
         import ctypes
-        process = ctypes.windll.kernel32.GetCurrentProcess()
-        user32 = ctypes.windll.user32
+        from ctypes import wintypes
+        # Private library objects: the shared ctypes.windll ones are used by
+        # other code with their default (int) argument and return types.
+        kernel32 = ctypes.WinDLL("kernel32")
+        user32 = ctypes.WinDLL("user32")
+        # Without these the 64-bit pseudo handle is truncated and the call
+        # answers 0.
+        kernel32.GetCurrentProcess.restype = wintypes.HANDLE
+        user32.GetGuiResources.argtypes = [wintypes.HANDLE, wintypes.DWORD]
+        user32.GetGuiResources.restype = wintypes.DWORD
+        process = kernel32.GetCurrentProcess()
         return (int(user32.GetGuiResources(process, 0)),
                 int(user32.GetGuiResources(process, 1)))
     except Exception:
@@ -66,6 +77,10 @@ def start_census(is_shutting_down, call_after, get_top_levels,
             gdi, user = gui_handles()
             logging.info(census_line(top_levels, windows, gdi, user,
                                      threading.active_count()))
+            sites = bind_census.top_sites()
+            if sites:
+                logging.info("[ui-census] busiest Bind call sites since the window was built: %s",
+                             "; ".join(sites))
         except Exception:
             logging.debug("[ui-census] count failed", exc_info=True)
 
