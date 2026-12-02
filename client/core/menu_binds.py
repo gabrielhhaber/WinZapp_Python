@@ -17,6 +17,7 @@ returns.
 """
 
 import functools
+import logging
 
 import wx
 
@@ -36,17 +37,19 @@ def releases_menu_binds(method):
         def recording_bind(event, handler, source=None, id=wx.ID_ANY, id2=wx.ID_ANY):
             bind(event, handler, source, id, id2)
             if event is wx.EVT_MENU:
-                recorded.append((event, handler, source, id, id2))
+                # The item's id is read now: by the time the handlers are
+                # unbound the menu is destroyed and the item cannot be asked.
+                recorded.append((event, handler, source.GetId() if source is not None else id, id2))
 
         self.Bind = recording_bind
         try:
             return method(self, *args, **kwargs)
         finally:
             del self.Bind
-            for event, handler, source, id, id2 in recorded:
+            for event, handler, item_id, id2 in recorded:
                 try:
-                    self.Unbind(event, source=source, id=id, id2=id2, handler=handler)
+                    self.Unbind(event, source=None, id=item_id, id2=id2, handler=handler)
                 except Exception:
-                    pass
+                    logging.warning("[menu_binds] could not unbind a menu handler", exc_info=True)
 
     return wrapper

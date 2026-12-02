@@ -5,6 +5,32 @@ import wx
 from core.menu_binds import releases_menu_binds
 
 
+class _Menu:
+    """The menu of a pop-up: its items cannot be asked once it is destroyed."""
+
+    def __init__(self):
+        self.alive = True
+        self._next_id = 100
+
+    def item(self):
+        self._next_id += 1
+        return _Item(self, self._next_id)
+
+    def Destroy(self):
+        self.alive = False
+
+
+class _Item:
+    def __init__(self, menu, item_id):
+        self._menu = menu
+        self._id = item_id
+
+    def GetId(self):
+        if not self._menu.alive:
+            raise RuntimeError("wrapped C/C++ object has been deleted")
+        return self._id
+
+
 class _Window:
     """What the decorator needs of a wx window: Bind() and Unbind()."""
 
@@ -12,37 +38,49 @@ class _Window:
         self.handlers = []
 
     def Bind(self, event, handler, source=None, id=wx.ID_ANY, id2=wx.ID_ANY):
-        self.handlers.append((event, handler, source, id, id2))
+        # Like wx: a source is turned into its id when the handler is bound.
+        if source is not None:
+            id = source.GetId()
+        self.handlers.append((event, handler, id, id2))
 
     def Unbind(self, event, source=None, id=wx.ID_ANY, id2=wx.ID_ANY, handler=None):
-        self.handlers.remove((event, handler, source, id, id2))
+        if source is not None:
+            id = source.GetId()  # raises for an item of a destroyed menu
+        self.handlers.remove((event, handler, id, id2))
+
+    def menu_handlers(self):
+        return [h for h in self.handlers if h[0] is wx.EVT_MENU]
 
     @releases_menu_binds
-    def popup(self, items=("a", "b")):
-        for item in items:
-            self.Bind(wx.EVT_MENU, lambda e: None, item)
+    def popup(self, count=2):
+        menu = _Menu()
+        for _ in range(count):
+            self.Bind(wx.EVT_MENU, lambda e: None, menu.item())
         self.Bind(wx.EVT_BUTTON, self.popup)  # not a menu handler
-        assert len([h for h in self.handlers if h[0] is wx.EVT_MENU]) >= len(items)
+        assert len(self.menu_handlers()) >= count
+        menu.Destroy()  # as every pop-up method does before it returns
         return "shown"
 
     @releases_menu_binds
     def outer(self):
-        self.Bind(wx.EVT_MENU, lambda e: None, "outer-item")
-        self.popup(("inner",))
-        return len([h for h in self.handlers if h[0] is wx.EVT_MENU])
+        menu = _Menu()
+        self.Bind(wx.EVT_MENU, lambda e: None, menu.item())
+        self.popup(1)
+        menu.Destroy()
+        return len(self.menu_handlers())
 
 
-def test_menu_handlers_are_gone_after_the_popup():
+def test_menu_handlers_are_gone_after_the_popup_even_though_its_menu_is_destroyed():
     window = _Window()
     assert window.popup() == "shown"
-    assert [h[0] for h in window.handlers if h[0] is wx.EVT_MENU] == []
+    assert window.menu_handlers() == []
 
 
 def test_opening_the_menu_again_does_not_accumulate():
     window = _Window()
     for _ in range(50):
         window.popup()
-    assert [h for h in window.handlers if h[0] is wx.EVT_MENU] == []
+    assert window.menu_handlers() == []
 
 
 def test_other_events_are_left_alone():
@@ -62,18 +100,20 @@ def test_the_handlers_go_even_when_the_method_raises():
 
     @releases_menu_binds
     def boom(self):
-        self.Bind(wx.EVT_MENU, lambda e: None, "item")
+        menu = _Menu()
+        self.Bind(wx.EVT_MENU, lambda e: None, menu.item())
+        menu.Destroy()
         raise RuntimeError("x")
 
     try:
         boom(window)
     except RuntimeError:
         pass
-    assert [h for h in window.handlers if h[0] is wx.EVT_MENU] == []
+    assert window.menu_handlers() == []
     assert "Bind" not in vars(window)
 
 
 def test_a_nested_release_leaves_unbinding_to_the_outer_method():
     window = _Window()
     assert window.outer() == 2
-    assert [h for h in window.handlers if h[0] is wx.EVT_MENU] == []
+    assert window.menu_handlers() == []
