@@ -31,6 +31,7 @@ class _FakePanel(VoiceTranslationMixin):
     def __init__(self, *, translation_cfg, ai_settings=None, saved_keys=()):
         self.outputs = []
         self.presented = []
+        self.shown = []
         self.submitted = []
         self.stored = []
         self.conversation = {"remoteJid": "551199999@s.whatsapp.net"}
@@ -110,6 +111,12 @@ class _FakePanel(VoiceTranslationMixin):
 
     def _present_translation(self, jid, key, config, original, answer, *, message, manual=False):
         self.presented.append((jid, key, config, original, answer, manual))
+
+    def _translation_for_reading(self, _message, answer):
+        return answer
+
+    def _show_translation(self, answer, *, original, same, jid):
+        self.shown.append((answer, original, same, jid))
 
     def _automatic_translation_failed(self, error, config):
         self.outputs.append(("auto_failed", error, config.provider))
@@ -196,9 +203,42 @@ def test_manual_translate_uses_saved_transcription_with_configured_translator():
     assert len(panel.submitted) == 1
     assert panel.submitted[0][0].provider == "openai"
     assert panel.submitted[0][1] == "Good morning"
-    assert len(panel.presented) == 1
-    assert panel.presented[0][4] == "TR(Good morning)"
+    # By default the manual translation of a voice message opens the read-only window and
+    # leaves the media row alone, whatever the display setting says.
+    assert panel.presented == []
+    assert panel.shown == [("TR(Good morning)", "Good morning", False, "551199999@s.whatsapp.net")]
+
+
+def test_voice_already_in_the_target_language_opens_the_read_only_window():
+    cfg = TranslationSettings(provider="openai", model="gpt-4.1-mini", language="pt-BR", display="append")
+    panel = _FakePanel(translation_cfg=cfg)
+    panel._on_translate_voice_message(_voice_msg(saved_text="Bom dia a todos", saved_lang="pt"))
+    assert panel.submitted == [] and panel.presented == []
+    assert panel.shown == [("Bom dia a todos", "Bom dia a todos", True, "551199999@s.whatsapp.net")]
+
+
+def test_translate_in_the_message_row_follows_the_row_display_setting():
+    cfg = TranslationSettings(provider="openai", model="gpt-4.1-mini", language="pt-BR", display="replace")
+    panel = _FakePanel(translation_cfg=cfg)
+    panel._on_translate_voice_message(_voice_msg(saved_text="Good morning", saved_lang="en"), inline=True)
+    assert panel.shown == []
+    assert panel.presented[0][2].display == "replace" and panel.presented[0][4] == "TR(Good morning)"
     assert panel.presented[0][5] is True
+
+
+def test_translate_in_the_row_falls_back_to_append_when_the_setting_is_a_separate_window():
+    cfg = TranslationSettings(provider="openai", model="gpt-4.1-mini", language="pt-BR", display="separate")
+    panel = _FakePanel(translation_cfg=cfg)
+    panel._on_translate_voice_message(_voice_msg(saved_text="Good morning", saved_lang="en"), inline=True)
+    assert panel.shown == [] and panel.presented[0][2].display == "append"
+
+
+def test_the_window_is_not_opened_for_a_chat_that_closed_meanwhile():
+    cfg = TranslationSettings(provider="openai", model="gpt-4.1-mini", language="pt-BR")
+    panel = _FakePanel(translation_cfg=cfg)
+    panel.conversation = {"remoteJid": "other@s.whatsapp.net"}
+    panel._present_voice_translation("551199999@s.whatsapp.net", ("k", "m1"), cfg, "a", "b", _voice_msg(), False)
+    assert panel.shown == []
 
 
 def test_manual_translate_uses_online_ai_provider_chain_when_enabled(monkeypatch):
@@ -244,7 +284,8 @@ def test_manual_translate_uses_online_ai_provider_chain_when_enabled(monkeypatch
     assert panel.stored[0][2].backend == stored_transcription.ONLINE_BACKEND
     assert panel.stored[0][2].model_id == "openai"
     assert panel.submitted == [(cfg, "Hello from OpenAI")]
-    assert panel.presented[-1][4] == "TR(Hello from OpenAI)"
+    assert panel.presented == []
+    assert panel.shown[-1][0] == "TR(Hello from OpenAI)"
 
 
 def test_manual_translate_stops_when_ai_consent_declined(monkeypatch):
@@ -293,7 +334,8 @@ def test_manual_translate_falls_back_to_local_whisper_for_audio_document_or_offl
 
     assert len(panel.stored) == 1
     assert panel.submitted == [(cfg, "Hola amigo")]
-    assert panel.presented[-1][4] == "TR(Hola amigo)"
+    assert panel.presented == []
+    assert panel.shown[-1][0] == "TR(Hola amigo)"
 
 
 def test_maybe_auto_translate_voice_handles_local_and_online_transcriptions(monkeypatch):
