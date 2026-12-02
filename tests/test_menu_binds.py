@@ -126,3 +126,21 @@ def test_an_object_without_bind_just_runs_the_method():
             return "ran"
 
     assert _Stub().popup() == "ran"
+
+
+def test_bind_arguments_are_forwarded_as_given():
+    calls = []
+
+    class _Narrow:
+        def Bind(self, event, handler, source=None):
+            calls.append((event, source))
+
+        def Unbind(self, event, source=None, id=wx.ID_ANY, id2=wx.ID_ANY, handler=None):
+            pass
+
+        @releases_menu_binds
+        def popup(self):
+            self.Bind(wx.EVT_MENU, lambda e: None, _Menu().item())
+
+    _Narrow().popup()
+    assert len(calls) == 1

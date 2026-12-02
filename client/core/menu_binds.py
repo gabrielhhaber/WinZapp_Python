@@ -37,12 +37,17 @@ def releases_menu_binds(method):
             return method(self, *args, **kwargs)
         recorded = []
 
-        def recording_bind(event, handler, source=None, id=wx.ID_ANY, id2=wx.ID_ANY):
-            bind(event, handler, source, id, id2)
+        def recording_bind(event, handler, *args, **kwargs):
+            # Forwarded exactly as given: a stub's Bind may take fewer arguments.
+            bind(event, handler, *args, **kwargs)
             if event is wx.EVT_MENU:
+                source = args[0] if args else kwargs.get("source")
+                item_id = args[1] if len(args) > 1 else kwargs.get("id", wx.ID_ANY)
+                id2 = args[2] if len(args) > 2 else kwargs.get("id2", wx.ID_ANY)
                 # The item's id is read now: by the time the handlers are
                 # unbound the menu is destroyed and the item cannot be asked.
-                recorded.append((event, handler, source.GetId() if source is not None else id, id2))
+                recorded.append((event, handler,
+                                 source.GetId() if source is not None else item_id, id2))
 
         self.Bind = recording_bind
         try:
