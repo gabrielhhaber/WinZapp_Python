@@ -2126,19 +2126,29 @@ msgstr ""
 "memorat. Blocarea seifului închide această fereastră și elimină rezumatul."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/conversation_panel/summary_actions.py
-msgctxt "ai_summary_not_available"
+msgctxt "ai_summary_no_provider"
 msgid ""
-"No summary available here: there are no messages to summarize, or Online AI "
-"is not on with the key of a provider that takes text."
+"No provider with a saved key can take text. To summarize messages, in "
+"Settings > Online AI: Transcriptions and Descriptions, turn on a provider "
+"and add its key."
 msgstr ""
-"Niciun rezumat disponibil aici: nu există mesaje de rezumat sau AI online nu"
-" este activat cu cheia unui furnizor care acceptă text."
+"Niciun furnizor cu cheie salvată nu acceptă text. Pentru a rezuma mesajele, "
+"în Setări > AI online: transcrieri și descrieri, activează un furnizor și "
+"introdu cheia lui."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_summary_nothing"
 msgid "There are no text messages to summarize here."
 msgstr "Nu există mesaje text de rezumat aici."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "ai_summary_off"
+msgid ""
+"AI features are off. To summarize messages, turn them on in Settings > "
+"Online AI: Transcriptions and Descriptions."
+msgstr ""
+"Funcțiile AI sunt dezactivate. Pentru a rezuma mesajele, activează-le în "
+"Setări > AI online: transcrieri și descrieri."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/ai_result_dialog.py

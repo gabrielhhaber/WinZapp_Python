@@ -2136,19 +2136,29 @@ msgstr ""
 "caja fuerte cierra esta ventana y descarta el resumen."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/conversation_panel/summary_actions.py
-msgctxt "ai_summary_not_available"
+msgctxt "ai_summary_no_provider"
 msgid ""
-"No summary available here: there are no messages to summarize, or Online AI "
-"is not on with the key of a provider that takes text."
+"No provider with a saved key can take text. To summarize messages, in "
+"Settings > Online AI: Transcriptions and Descriptions, turn on a provider "
+"and add its key."
 msgstr ""
-"No hay resumen disponible aquí: no hay mensajes que resumir o la IA en línea"
-" no está activada con la clave de un proveedor que admita texto."
+"Ningún proveedor con clave guardada admite texto. Para resumir mensajes, en "
+"Ajustes > IA en línea: Transcripciones y Descripciones, activa un proveedor "
+"e introduce su clave."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_summary_nothing"
 msgid "There are no text messages to summarize here."
 msgstr "No hay mensajes de texto para resumir aquí."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "ai_summary_off"
+msgid ""
+"AI features are off. To summarize messages, turn them on in Settings > "
+"Online AI: Transcriptions and Descriptions."
+msgstr ""
+"Las funciones de IA están desactivadas. Para resumir mensajes, actívalas en "
+"Ajustes > IA en línea: Transcripciones y Descripciones."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/ai_result_dialog.py

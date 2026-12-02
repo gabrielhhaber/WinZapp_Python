@@ -2108,19 +2108,29 @@ msgstr ""
 "shrnutí zahodí."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/conversation_panel/summary_actions.py
-msgctxt "ai_summary_not_available"
+msgctxt "ai_summary_no_provider"
 msgid ""
-"No summary available here: there are no messages to summarize, or Online AI "
-"is not on with the key of a provider that takes text."
+"No provider with a saved key can take text. To summarize messages, in "
+"Settings > Online AI: Transcriptions and Descriptions, turn on a provider "
+"and add its key."
 msgstr ""
-"Shrnutí tady není k dispozici: nejsou tu žádné zprávy ke shrnutí, nebo "
-"Online AI není zapnutá s klíčem poskytovatele, který zpracovává text."
+"Žádný poskytovatel s uloženým klíčem nepřijímá text. Chcete-li shrnout "
+"zprávy, zapněte v Nastavení > Online AI: přepisy a popisy poskytovatele a "
+"přidejte jeho klíč."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_summary_nothing"
 msgid "There are no text messages to summarize here."
 msgstr "Tady nejsou žádné textové zprávy ke shrnutí."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "ai_summary_off"
+msgid ""
+"AI features are off. To summarize messages, turn them on in Settings > "
+"Online AI: Transcriptions and Descriptions."
+msgstr ""
+"Funkce AI jsou vypnuté. Chcete-li shrnout zprávy, zapněte je v Nastavení > "
+"Online AI: přepisy a popisy."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/ai_result_dialog.py
