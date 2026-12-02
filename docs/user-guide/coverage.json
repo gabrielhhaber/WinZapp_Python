@@ -5,6 +5,9 @@
   "data": "14/10/2026",
   "itens": {
     "747358d15267": "Mensagens de voz: pressione Shift+Enter numa mensagem de voz ou arquivo de áudio",
+    "1db3a7cef98a": "Tradução de mensagens de voz: \"Traduzir mensagem\" (Shift+Enter ou o menu de cont",
+    "a1133df4d781": "Tradução de mensagens: quando o provedor de IA escolhido para a tradução recusa ",
+    "a96c786a5765": "Resumo de mensagens com IA: o resumo agora descreve sozinho as fotos e os vídeos",
     "97b67ef6f608": "Em Configurações > Áudio > Reprodução de áudio, você pode escolher se iniciar um",
     "86bccb3798b9": "Nos dados da conversa, abra Mídia, pesquise pelo remetente, nome do arquivo ou s",
     "afc9916dfa1f": "Descrições com IA: ao abrir Ctrl+Shift+I numa foto, figurinha ou vídeo que já te",
@@ -41,6 +44,12 @@
     "2e2ac0a43cc5": "Notificações: quando duas mensagens chegam com poucos segundos de diferença, a m",
     "66ff7c10a516": "Cópia das contas instaladas na versão portátil: a pergunta do primeiro início ag",
     "2aea77265664": "Ligações, configurações da ligação: escolher de novo, nas configurações de dentr",
-    "1fba799fa8f0": "Neonize, encaminhar: uma mensagem de texto que o WinZapp mostra mas que o motor "
+    "1fba799fa8f0": "Neonize, encaminhar: uma mensagem de texto que o WinZapp mostra mas que o motor ",
+    "1ea52ae43200": "Consentimento da ajuda de escrita e da tradução de mensagens: o botão de confirm",
+    "a596ab987e05": "Ajuda de escrita: depois de uma resposta, o estado diz \"Respondido por Ollama.\" ",
+    "fa94db031c78": "Janela \"Mensagens favoritas\" (Alt+0) e aba de mensagens favoritas dos dados da c",
+    "855e679603f0": "Lista de conversas: a prévia de um vídeo de duração desconhecida (por exemplo, u",
+    "2b646018d265": "Provedores de IA: quando um provedor recusa um pedido com um erro genérico (400,",
+    "724d8036b811": "Ajuda de escrita: abrir a ajuda direto pela ação \"Traduzir\" não faz mais o pedid"
   }
 }
