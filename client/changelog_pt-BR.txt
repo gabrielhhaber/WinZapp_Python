@@ -107,6 +107,7 @@ CORREÇÕES
 - Ligações pelo motor Neonize: quando o servidor da chamada responde mas não repassa o áudio da outra pessoa, a ligação ficava muda nos dois lados e aberta, parecendo conectada. Agora o WinZapp tenta o próximo servidor da chamada depois de 6 segundos sem receber áudio e, se nenhum repassar, encerra a ligação em vez de deixá-la muda.
 
 - Chamadas de grupo pelo motor Neonize: uma chamada de grupo que chegava sem o grupo identificado, por exemplo uma que tocou enquanto o WinZapp estava fechado e só foi entregue depois, era gravada como chamada perdida na conversa privada de quem ligou, parecendo uma chamada particular. Agora, sem saber de qual grupo foi a chamada, o WinZapp não grava registro dela na conversa de quem ligou.
+
 - Instalar ou reinstalar o WPPConnect não falha mais com "sem catálogo do WhatsApp utilizável" quando a lista de versões do WhatsApp Web publicada junto indica uma versão que ainda não tem a página correspondente; o WinZapp usa a versão mais recente que realmente veio no pacote.
 
 V3.0.0.0

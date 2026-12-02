@@ -107,6 +107,7 @@ CORECTĂRI
 - Apeluri cu motorul Neonize: când serverul apelului răspunde, dar nu transmite sunetul celeilalte persoane, apelul rămânea mut pe ambele părți și deschis, părând conectat. Acum WinZapp încearcă următorul server al apelului după 6 secunde fără sunet primit și, dacă niciunul nu îl transmite, încheie apelul în loc să îl lase mut.
 
 - Apeluri de grup cu motorul Neonize: un apel de grup care ajungea fără grupul identificat, de exemplu unul care a sunat cât WinZapp era închis și a fost livrat abia mai târziu, era înregistrat ca apel pierdut în conversația privată a celui care a sunat, părând un apel privat. Acum, fără să știe din ce grup era apelul, WinZapp nu îl mai înregistrează în conversația celui care a sunat.
+
 - Instalarea sau reinstalarea WPPConnect nu mai eșuează cu „niciun catalog WhatsApp utilizabil” când lista de versiuni WhatsApp Web publicată împreună cu el indică o versiune care nu are încă pagina ei; WinZapp folosește cea mai nouă versiune care chiar a venit în pachet.
 
 V3.0.0.0

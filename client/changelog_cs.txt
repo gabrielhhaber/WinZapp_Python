@@ -107,6 +107,7 @@ OPRAVY
 - Hovory s enginem Neonize: když server hovoru odpovídá, ale nepředává zvuk druhé osoby, hovor zůstával na obou stranách němý a otevřený, jako by byl spojený. WinZapp nyní po 6 sekundách bez přijatého zvuku zkusí další server hovoru a pokud žádný zvuk nepředá, hovor ukončí místo toho, aby ho nechal němý.
 
 - Skupinové hovory s enginem Neonize: skupinový hovor, který přišel bez určené skupiny, například takový, který zvonil, když byl WinZapp zavřený, a byl doručen až později, se zapsal jako zmeškaný hovor do soukromého chatu volajícího a vypadal jako soukromý hovor. Pokud WinZapp neví, z jaké skupiny hovor byl, už ho do chatu volajícího nezapisuje.
+
 - Instalace nebo přeinstalace WPPConnect už nekončí chybou „žádný použitelný katalog WhatsAppu“, když seznam verzí WhatsApp Web zveřejněný spolu s ním ukazuje na verzi, která ještě nemá svou stránku; WinZapp použije nejnovější verzi, která v balíčku opravdu byla.
 
 V3.0.0.0
