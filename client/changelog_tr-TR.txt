@@ -68,6 +68,8 @@ YENİLİKLER
 
 DÜZELTMELER
 
+- Alınan kişiler: "Sohbet et" düğmesi (ve Enter ya da bağlam menüsündeki "Sohbet et"), kişiyle henüz bir sohbetiniz olmadığında veya sohbeti numaranın başka bir biçimiyle kaydedildiğinde hiçbir şey yapmıyordu. WinZapp artık mevcut sohbeti açıyor ya da kişiyle yeni bir sohbet başlatıyor.
+
 - WinZapp'ı açma: yavaş bir diskte WinZapp, kişi listesini kaydederken başlangıçta "Database call timed out after 20s" hatasıyla durabiliyor, bir sonraki denemede normal açılıyordu. Çok sayıda kişiyi kaydetmek artık diğer toplu kayıtlar kadar bekliyor ve başlangıçta kaydedilemeyen bir kişi WinZapp'ın açılmasını artık engellemiyor.
 
 - Ayarlar, çevrimiçi yapay zekâ, "Görev başına sağlayıcılar...": açılır kutuda oku tuşlarıyla görev değiştirmek veya yapay zekâ kullanımı ve hataları penceresinde sayaçları sıfırlamak, özeti okumak yerine bir hata gösteriyordu; WinZapp özeti yeniden duyuruyor. Aynı hata, kullanım kılavuzunun açılamadığını bildiren iletide de düzeltildi.

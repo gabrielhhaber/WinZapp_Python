@@ -30,9 +30,13 @@ class _FakeMainWindow:
         self.i18n = _FakeI18n()
         self.chats = {}
         self.settings = {"user_interface": {}}
+        self.opened = []
 
     def get_chat(self, jid):
         return self.chats.get(jid)
+
+    def navigate_to_conversation_jid(self, jid, name=""):
+        self.opened.append((jid, name))
 
 
 class _FakeList:
@@ -105,10 +109,19 @@ class TestEnterOrSpaceOpensConversation:
         panel._do_activate_message(0)
         assert panel.navigated_to == [chat]
 
-    def test_no_known_chat_for_the_contact_is_a_no_op(self):
-        panel = _Panel(messages=[_contact_msg("m1", jid="5511999999999@s.whatsapp.net")])
+    def test_no_known_chat_for_the_contact_hands_over_to_the_main_window(self):
+        # "Conversar" used to do nothing for a contact with no chat under that
+        # exact JID; the main window reuses an equivalent chat or starts one.
+        panel = _Panel(messages=[_contact_msg("m1", display_name="Ana", jid="5511999999999@s.whatsapp.net")])
         panel._do_activate_message(0)  # not in main_window.chats
         assert panel.navigated_to == []
+        assert panel.main_window.opened == [("5511999999999@s.whatsapp.net", "Ana")]
+
+    def test_the_converse_button_without_a_message_still_opens_the_chat(self):
+        panel = _Panel()
+        panel._contact_msg_jid = "5511999999999@s.whatsapp.net"
+        panel._on_contact_converse(None)
+        assert panel.main_window.opened == [("5511999999999@s.whatsapp.net", "")]
 
     def test_a_contact_message_with_no_resolvable_jid_is_a_no_op(self):
         panel = _Panel(messages=[_contact_msg("m1", display_name="No phone", vcard="BEGIN:VCARD\nEND:VCARD")])
