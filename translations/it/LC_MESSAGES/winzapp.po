@@ -1087,6 +1087,48 @@ msgstr ""
 "attivala."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "ai_error_providers_audio"
+msgid ""
+"None of the providers that are on and have a key can listen to audio. In "
+"Settings > Online AI: Transcriptions and Descriptions, turn on another one "
+"and add its key."
+msgstr ""
+"Nessuno dei provider attivi e con una chiave sa ascoltare l'audio. In "
+"Impostazioni > IA online: trascrizioni e descrizioni, attiva un altro "
+"provider e aggiungi la sua chiave."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "ai_error_providers_none"
+msgid ""
+"No AI provider is set up. In Settings > Online AI: Transcriptions and "
+"Descriptions, turn on a provider and add its key."
+msgstr ""
+"Nessun provider di IA è configurato. In Impostazioni > IA online: "
+"trascrizioni e descrizioni, attiva un provider e aggiungi la sua chiave."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "ai_error_providers_pdf"
+msgid ""
+"None of the providers that are on and have a key can read PDF files. In "
+"Settings > Online AI: Transcriptions and Descriptions, turn on another one "
+"and add its key."
+msgstr ""
+"Nessuno dei provider attivi e con una chiave sa leggere i file PDF. In "
+"Impostazioni > IA online: trascrizioni e descrizioni, attiva un altro "
+"provider e aggiungi la sua chiave."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "ai_error_providers_vision"
+msgid ""
+"None of the providers that are on and have a key can look at pictures or "
+"videos. In Settings > Online AI: Transcriptions and Descriptions, turn on "
+"another one and add its key."
+msgstr ""
+"Nessuno dei provider attivi e con una chiave sa guardare immagini o video. "
+"In Impostazioni > IA online: trascrizioni e descrizioni, attiva un altro "
+"provider e aggiungi la sua chiave."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_error_question"
 msgid "Enter a question of no more than 2,000 characters."
 msgstr "Inserisci una domanda di non più di 2.000 caratteri."

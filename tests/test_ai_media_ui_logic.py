@@ -604,7 +604,7 @@ def test_no_usable_provider_is_a_clear_error_before_any_consent_or_job(dialog, m
     monkeypatch.setattr(module, "submit", lambda *args: pytest.fail("dispatched"))
     dialog._consent = lambda providers: pytest.fail("asked consent")
     dialog._start("Describe this.", regenerate=True)
-    assert dialog.status.value == "ai_error_providers" and dialog.spoken == ["ai_error_providers"]
+    assert dialog.status.value == "ai_error_providers_none" and dialog.spoken == ["ai_error_providers_none"]
     assert dialog.session.active is None and dialog.session.requests == 0
 
 

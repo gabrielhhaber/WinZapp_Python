@@ -1071,6 +1071,49 @@ msgstr ""
 "bir sağlayıcının anahtarını girip sağlayıcıyı etkinleştirin."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "ai_error_providers_audio"
+msgid ""
+"None of the providers that are on and have a key can listen to audio. In "
+"Settings > Online AI: Transcriptions and Descriptions, turn on another one "
+"and add its key."
+msgstr ""
+"Etkin ve anahtarı olan sağlayıcıların hiçbiri sesi dinleyemiyor. Ayarlar > "
+"Çevrimiçi Yapay Zekâ: Yazıya Dökme ve Betimleme bölümünde başka bir "
+"sağlayıcıyı etkinleştirip anahtarını girin."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "ai_error_providers_none"
+msgid ""
+"No AI provider is set up. In Settings > Online AI: Transcriptions and "
+"Descriptions, turn on a provider and add its key."
+msgstr ""
+"Hiçbir yapay zekâ sağlayıcısı kurulu değil. Ayarlar > Çevrimiçi Yapay Zekâ: "
+"Yazıya Dökme ve Betimleme bölümünde bir sağlayıcıyı etkinleştirip anahtarını"
+" girin."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "ai_error_providers_pdf"
+msgid ""
+"None of the providers that are on and have a key can read PDF files. In "
+"Settings > Online AI: Transcriptions and Descriptions, turn on another one "
+"and add its key."
+msgstr ""
+"Etkin ve anahtarı olan sağlayıcıların hiçbiri PDF dosyalarını okuyamıyor. "
+"Ayarlar > Çevrimiçi Yapay Zekâ: Yazıya Dökme ve Betimleme bölümünde başka "
+"bir sağlayıcıyı etkinleştirip anahtarını girin."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "ai_error_providers_vision"
+msgid ""
+"None of the providers that are on and have a key can look at pictures or "
+"videos. In Settings > Online AI: Transcriptions and Descriptions, turn on "
+"another one and add its key."
+msgstr ""
+"Etkin ve anahtarı olan sağlayıcıların hiçbiri resimlere veya videolara "
+"bakamıyor. Ayarlar > Çevrimiçi Yapay Zekâ: Yazıya Dökme ve Betimleme "
+"bölümünde başka bir sağlayıcıyı etkinleştirip anahtarını girin."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_error_question"
 msgid "Enter a question of no more than 2,000 characters."
 msgstr "En fazla 2.000 karakterlik bir soru girin."
