@@ -13,7 +13,8 @@ _STAGES = frozenset({
 _CATEGORIES = frozenset({
     "authentication", "quota", "credits", "billing_overdue", "model", "server", "request", "media_size", "media_format",
     "refusal", "response", "network", "timeout", "cancelled", "busy", "question",
-    "limit", "output_limit", "media", "credentials", "providers",
+    "limit", "output_limit", "media", "credentials", "providers", "providers_none",
+    "providers_vision", "providers_audio", "providers_pdf",
 })
 _EXCEPTION_TYPES = frozenset({
     "TypeError", "ValueError", "AttributeError", "RuntimeError", "OSError",

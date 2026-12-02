@@ -126,7 +126,9 @@ class WritingHelpDialog(TextAIResultDialog):
             return self._consent_translate()
         providers = self._providers
         if not providers:
-            raise DescriptionError("providers")
+            saved = self._store.saved()
+            raise DescriptionError(ai_config.no_provider_category(
+                self.config, "writing", lambda p: p in saved))
         if self._selected() == writing.CUSTOM and not self.instruction.GetValue().strip():
             raise DescriptionError("question")  # before any consent is asked
         # Only what leaves this computer is asked about: a local model

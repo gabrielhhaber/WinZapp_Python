@@ -162,6 +162,29 @@ def test_automatic_reading_defaults_on_without_overriding_a_saved_choice(tmp_pat
     assert config.preferences(app)["read_answers"] is True
 
 
+def _prefs(**saved):
+    return config.preferences(type("App", (), {"get": staticmethod(lambda key: saved)})())
+
+
+def test_an_empty_chain_says_why_so_the_message_can_name_what_is_missing():
+    # Nothing is on with a key: the person has to set a provider up, whatever the media.
+    nothing = _prefs()
+    for kind in ("image", "video", "audio", "pdf", "writing"):
+        assert config.no_provider_category(nothing, kind, lambda p: False) == "providers_none"
+    # Only Groq is ready: it sees pictures and hears audio, but reads no PDF.
+    only_groq = _prefs(order=["groq", "claude"], disabled=["claude"])
+    has_key = lambda provider: provider in ("groq", "claude")
+    assert config.chain(only_groq, "pdf", has_key) == []
+    assert config.no_provider_category(only_groq, "pdf", has_key) == "providers_pdf"
+    # Only Claude is ready: pictures and PDF yes, audio no.
+    only_claude = _prefs(order=["claude", "groq"], disabled=["groq"])
+    assert config.chain(only_claude, "audio", has_key) == []
+    assert config.no_provider_category(only_claude, "audio", has_key) == "providers_audio"
+    # A key saved for a provider that is switched off does not count as ready.
+    assert config.no_provider_category(
+        _prefs(order=["groq"], disabled=["groq"]), "image", lambda provider: provider == "groq") == "providers_none"
+
+
 def test_the_chain_follows_the_order_skips_what_cannot_serve_and_prefers_the_first_answerer():
     saved = {"order": ["groq", "claude", "gemini", "openai"], "disabled": ["claude"]}
     p = config.preferences(type("App", (), {"get": staticmethod(lambda key: saved)})())

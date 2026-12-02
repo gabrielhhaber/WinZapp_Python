@@ -188,6 +188,10 @@ class ConversationStarredTabMixin:
         self._starred_entries = without(self._starred_entries, entry)
         shown = without(self._starred_shown, entry)
         self._show_starred(keep=shown[min(index, len(shown) - 1)] if shown else None)
+        # Keep the status line true after the removal; nothing new is spoken.
+        self._starred_status.SetLabel(
+            self._i18n.t("starred_count").format(count=len(self._starred_entries))
+            if self._starred_entries else self._i18n.t("starred_none"))
 
     def _hand_over_starred_choice(self):
         """Called by Destroy, once the modal loop is over: the jump to the
