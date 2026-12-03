@@ -193,3 +193,19 @@ def test_f5_keeps_the_cleaned_index_and_a_logout_clears_it(tmp_path, monkeypatch
     # A logout or a new pairing is the one thing that empties it.
     media_module.MediaMixin._forget_cleaned_media(window)
     assert not window.is_media_cleaned("A1")
+
+
+def test_the_saved_sound_of_a_sticker_is_listed_with_the_sticker(cache):
+    cache["put"]("media", "S1.wzmedia", 4000)
+    cache["put"]("voice", "S1.msv", 700)
+    sticker = _msg("S1", "stickerMessage")
+    sticker["message"]["stickerMessage"] = {"stickerAudio": {"directPath": "/v/t62/sound"}}
+    plain = _msg("S2", "stickerMessage")
+    cache["put"]("media", "S2.wzmedia", 100)
+    cache["put"]("voice", "S2.msv", 50)                    # not a sound: never listed
+    categories = [c for c in ("stickers", "photos") if cleanup.scan(
+        {"c": [sticker]}, [c], path_for=cache["path_for"]).total_files]
+    assert categories, "stickers must belong to a cleanup category"
+    found = cleanup.scan({"c": [sticker, plain]}, categories, path_for=cache["path_for"])
+    assert sorted(c.path.rsplit(os.sep, 1)[-1] for c in found.candidates) == [
+        "S1.msv", "S1.wzmedia", "S2.wzmedia"]

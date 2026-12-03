@@ -68,7 +68,7 @@ NOVIDADES
 
 - Menu de contexto com mensagens marcadas: as ações em massa (encaminhar selecionadas, apagar selecionadas e as demais) agora ficam logo no início do menu, em vez do submenu "Ações em massa". As ações da mensagem em foco passam para o submenu "Aplicar ação à mensagem focada", no fim do menu. Antes, o "Encaminhar" solto no menu encaminhava só a mensagem em foco, mesmo com outras marcadas. Sem mensagens marcadas, o menu continua igual.
 
-- Figurinhas com som: na lista de mensagens, uma figurinha com som agora é anunciada como "figurinha com som" em vez de "figurinha".
+- Figurinhas com som nas listas: uma figurinha com som agora aparece como "figurinha com som", em vez de só "figurinha", na lista de mensagens, na lista de conversas e nas notificações, nos dois motores.
 
 - Som da figurinha: Enter ou Espaço numa figurinha com som toca o som dela, como numa mensagem de voz, com os mesmos controles de pausa e velocidade.
 
@@ -116,7 +116,7 @@ CORREÇÕES
 
 - Áudio: se o Windows não oferece nenhum dispositivo de reprodução válido ao abrir o WinZapp, por exemplo depois de trocar cabos ou portas de áudio, o WinZapp não fecha mais com "erro crítico ao iniciar": ele tenta os outros dispositivos e, se nenhum funcionar, abre sem som e avisa pelo leitor de tela; reconecte um dispositivo e reinicie o WinZapp, ou escolha um em Configurações > Áudio.
 
-- Figurinhas com som: uma figurinha com som enviada numa conversa ou grupo pelo motor Neonize não aparecia no WinZapp, só no celular. Agora ela chega como uma figurinha comum.
+- Figurinhas com som: uma figurinha com som enviada numa conversa ou grupo pelo motor Neonize não aparecia no WinZapp, só no celular. Agora ela chega ao WinZapp.
 
 V3.0.0.0
 

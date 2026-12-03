@@ -68,7 +68,7 @@ NOUTĂȚI
 
 - Meniul contextual cu mesaje marcate: acțiunile în bloc (Redirecționează selecția, Șterge selecția și celelalte) apar acum la începutul meniului, în loc de submeniul „Acțiuni în bloc”. Acțiunile mesajului focalizat trec în submeniul „Aplică o acțiune mesajului focalizat”, la sfârșitul meniului. Înainte, „Redirecționați” din meniu trimitea doar mesajul focalizat, chiar dacă erau marcate și altele. Fără mesaje marcate, meniul rămâne la fel.
 
-- Autocolante cu sunet: în lista de mesaje, un autocolant cu sunet este acum anunțat ca „autocolant cu sunet” în loc de „autocolant”.
+- Abțibilduri cu sunet în liste: un abțibild cu sunet apare acum ca „autocolant cu sunet” în loc de doar „autocolant” în lista de mesaje, în lista de conversații și în notificări, cu ambele motoare.
 
 - Sunetul autocolantului: Enter sau Spațiu pe un autocolant cu sunet îi redă sunetul, ca pe un mesaj vocal, cu aceleași comenzi de pauză și viteză.
 
@@ -116,7 +116,7 @@ CORECTĂRI
 
 - Audio: dacă Windows nu oferă niciun dispozitiv de redare valid când se deschide WinZapp, de exemplu după schimbarea cablurilor sau a porturilor audio, WinZapp nu se mai închide cu o „eroare critică la pornire”: încearcă celelalte dispozitive și, dacă niciunul nu funcționează, se deschide fără sunet și anunță prin cititorul de ecran; reconectați un dispozitiv și reporniți WinZapp sau alegeți unul în Setări > Audio.
 
-- Abțibilduri cu sunet: un abțibild cu sunet trimis într-o conversație sau într-un grup cu motorul Neonize nu apărea în WinZapp, doar pe telefon. Acum ajunge ca un abțibild obișnuit.
+- Abțibilduri cu sunet: un abțibild cu sunet trimis într-o conversație sau într-un grup cu motorul Neonize nu apărea în WinZapp, doar pe telefon. Acum ajunge în WinZapp.
 
 V3.0.0.0
 

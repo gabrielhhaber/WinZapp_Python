@@ -68,7 +68,7 @@ YENİLİKLER
 
 - Mesajlar işaretliyken bağlam menüsü: toplu işlemler (seçilenleri ilet, seçilenleri sil ve diğerleri) artık "Toplu işlemler" alt menüsü yerine menünün en başında. Odaklanılan mesajın kendi eylemleri menünün sonundaki "Eylemi odaklanılan mesaja uygula" alt menüsüne taşındı. Önceden menüdeki "İlet", başka mesajlar işaretli olsa bile yalnızca odaklanılan mesajı iletiyordu. Hiçbir mesaj işaretli değilken menü aynı kalır.
 
-- Sesli çıkartmalar: mesaj listesinde sesli bir çıkartma artık "çıkartma" yerine "sesli çıkartma" olarak okunuyor.
+- Listelerde sesli çıkartmalar: sesli bir çıkartma artık mesaj listesinde, sohbet listesinde ve bildirimlerde yalnızca "çıkartma" yerine "sesli çıkartma" olarak görünüyor, iki motorda da.
 
 - Çıkartma sesi: Sesli bir çıkartmada Enter veya Boşluk tuşu, sesli mesajdaki gibi, aynı duraklatma ve hız denetimleriyle sesini çalar.
 
@@ -116,7 +116,7 @@ DÜZELTMELER
 
 - Ses: WinZapp açılırken Windows geçerli bir oynatma cihazı sunmuyorsa, örneğin ses kabloları veya portları değiştirildikten sonra, WinZapp artık "başlangıçta kritik hata" ile kapanmaz: diğer cihazları dener, hiçbiri çalışmazsa sessiz açılır ve bunu ekran okuyucuyla bildirir; bir cihazı yeniden bağlayıp WinZapp'ı yeniden başlatın veya Ayarlar > Ses bölümünden seçin.
 
-- Sesli çıkartmalar: Neonize motorunda bir sohbette veya grupta gönderilen sesli bir çıkartma WinZapp'ta görünmüyor, yalnızca telefonda görünüyordu. Artık sıradan bir çıkartma gibi geliyor.
+- Sesli çıkartmalar: Neonize motorunda bir sohbette veya grupta gönderilen sesli bir çıkartma WinZapp'ta görünmüyor, yalnızca telefonda görünüyordu. Artık WinZapp'a ulaşıyor.
 
 V3.0.0.0
 
