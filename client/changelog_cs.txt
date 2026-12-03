@@ -74,6 +74,8 @@ NOVINKY
 
 - V Nastavení > Obecné nová volba "Zůstat online, i když je WinZapp zavřený (zabrání upozorněním v telefonu, zatímco WinZapp běží na pozadí)" udržuje účet online, dokud používáte počítač, i když je okno WinZappu na pozadí, minimalizované nebo skryté v oznamovací oblasti. Ve výchozím stavu je vypnutá. Když počítač nepoužíváte po dobu nastavenou ve volbě nepřítomnosti, účet přejde do offline, pokud neprobíhá hovor, nahrávání nebo přehrávání zvuku.
 
+- V Nastavení > Úložiště je nová volba "Ponechat mizející zprávy ve skupinách (jinak se po vypršení smažou i s mediálními soubory)" ve výchozím stavu vypnutá. Dokud je vypnutá, WinZapp automaticky maže mizející zprávy ve skupinách a jejich mediální soubory, jakmile uplyne čas nastavený ve skupině, u obou motorů (WPPConnect i Neonize). Zprávy s hvězdičkou a zprávy z doby před zapnutím časovače zůstanou. Smaže se jen kopie v tomto počítači; z WhatsAppu se nesmaže nic. Zaškrtněte volbu, pokud chcete vše ponechat jako dřív.
+
 OPRAVY
 
 - Neonize: po novém spárování účtu teď WinZapp při otevření konverzace s mezerou mezi starými a novými zprávami požádá telefon o chybějící úsek, aniž byste museli stisknout Home na začátku konverzace.

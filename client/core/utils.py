@@ -1457,7 +1457,10 @@ DEFAULT_SETTINGS = {
         "auto_download_media_types": list(AUTO_DOWNLOAD_MEDIA_TYPES),
         "media_max_days": 30,
         "media_max_mb": 100,
-        "probe_video_duration_on_download": False
+        "probe_video_duration_on_download": False,
+        # Off: a temporary message of a group, and its media files, are
+        # deleted here once the group's timer has run out, as on the phone.
+        "retain_group_temporary_messages": False
     },
     # Settings > Advanced (ui/dialogs/advanced_tab.py). INFO is what log.log
     # always recorded (core/log_level.py); 0 is the automatic per-account

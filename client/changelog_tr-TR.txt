@@ -74,6 +74,8 @@ YENİLİKLER
 
 - Ayarlar > Genel bölümündeki yeni "WinZapp kapalıyken bile çevrimiçi kal (WinZapp arka planda çalışırken telefon bildirimlerini önler)" seçeneği, WinZapp penceresi arka planda, simge durumunda ya da tepsiye gizlenmiş olsa bile bilgisayarı kullandığınız sürece hesabı çevrimiçi tutar. Varsayılan olarak kapalıdır. Bilgisayarı uzaklık seçeneğinde ayarlanan süre boyunca kullanmazsanız, bir arama, kayıt ya da çalan ses yoksa hesap çevrimdışı olur.
 
+- Ayarlar > Depolama içindeki yeni "Gruplardaki kaybolan mesajları sakla (aksi halde süreleri dolunca medya dosyalarıyla birlikte silinir)" seçeneği varsayılan olarak kapalıdır. Kapalıyken WinZapp, grupta ayarlanan süre dolunca gruplardaki kaybolan mesajları ve medya dosyalarını iki motorda da (WPPConnect ve Neonize) kendiliğinden siler. Yıldızlı mesajlar ve zamanlayıcı açılmadan önceki mesajlar kalır. Yalnızca bu bilgisayardaki kopya silinir; WhatsApp'tan hiçbir şey silinmez. Her şeyi eskisi gibi saklamak için seçeneği işaretleyin.
+
 DÜZELTMELER
 
 - Neonize: hesap yeniden eşleştirildikten sonra, eski ve yeni mesajlar arasında boşluk olan bir sohbet açıldığında WinZapp artık eksik kısmı telefondan ister; sohbetin başında Home'a basmanız gerekmez.
