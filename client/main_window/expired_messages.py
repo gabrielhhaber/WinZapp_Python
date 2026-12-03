@@ -2,7 +2,7 @@
 
 WhatsApp drops a disappearing message on every device when its group's timer
 runs out; WinZapp used to keep the copy it had received. Unless the person
-ticked Settings > Storage > "Retain temporary messages of groups", a
+ticked Settings > Storage > "Retain disappearing messages of groups", a
 background sweep finds the expired ones (core/expired_group_messages.py), deletes
 their cached media files and removes the rows, locally only: nothing is sent
 to WhatsApp, so a wrong guess about a timer can never delete a message from
@@ -18,7 +18,7 @@ import wx
 
 from app_paths import data_path
 from core.expired_group_messages import (
-    expired_messages, group_timer, remove_files, retain_setting,
+    expired_messages, group_timer, remove_files, retain_setting, seconds,
 )
 
 #: First sweep shortly after the chats are loaded, then at this interval.
@@ -60,9 +60,8 @@ class ExpiredMessagesMixin:
                 break
             found.extend(expired_messages(chat, page, now))
             offset += len(page)
-            oldest = min((int(m.get("messageTimestamp") or m.get("timestamp") or 0)
+            oldest = min((seconds(m.get("messageTimestamp") or m.get("timestamp"))
                           for m in page if isinstance(m, dict)), default=0)
-            oldest = oldest // 1000 if oldest > 1_000_000_000_000 else oldest
             if len(page) < _PAGE or oldest < stamp:
                 break
         return found

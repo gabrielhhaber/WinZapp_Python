@@ -26,7 +26,7 @@ from core.transcription.stored import is_unsent
 _MAX_TIMER_SECONDS = 400 * 86400
 
 
-def _seconds(value):
+def seconds(value):
     """A timestamp in seconds, whether it was stored in seconds or in ms."""
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         return 0
@@ -45,7 +45,7 @@ def group_timer(chat):
     if (isinstance(duration, bool) or not isinstance(duration, (int, float))
             or not 0 < duration <= _MAX_TIMER_SECONDS):
         return None
-    stamp = _seconds(chat.get("ephemeralSettingTimestamp"))
+    stamp = seconds(chat.get("ephemeralSettingTimestamp"))
     if stamp <= 0:
         return None
     return int(duration), stamp
@@ -59,7 +59,7 @@ def is_expired(msg, duration, stamp, now) -> bool:
         return False
     if not (msg.get("key") or {}).get("id"):
         return False
-    sent = _seconds(msg.get("messageTimestamp") or msg.get("timestamp"))
+    sent = seconds(msg.get("messageTimestamp") or msg.get("timestamp"))
     return sent >= stamp and sent + duration <= now
 
 
