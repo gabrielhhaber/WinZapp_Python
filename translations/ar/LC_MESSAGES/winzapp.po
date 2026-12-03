@@ -17102,6 +17102,17 @@ msgstr ""
 "جاري حذفه."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "startup_origin_copy_running"
+msgid ""
+"This account was copied from another WinZapp that is open now. Both are the "
+"same device for WhatsApp, and running them together can lose messages. Close"
+" the other WinZapp, then open this one again."
+msgstr ""
+"تم نسخ هذا الحساب من WinZapp آخر مفتوح الآن. كلاهما جهاز واحد في واتساب، "
+"وتشغيلهما معًا قد يؤدي إلى فقدان رسائل. أغلق WinZapp الآخر ثم افتح هذا مرة "
+"أخرى."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "startup_update_in_progress"
 msgid ""
 "WinZapp is still finishing an update and cannot open yet. It opens by itself"

@@ -17469,6 +17469,18 @@ msgstr ""
 "arhivat sau este în curs de ștergere."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "startup_origin_copy_running"
+msgid ""
+"This account was copied from another WinZapp that is open now. Both are the "
+"same device for WhatsApp, and running them together can lose messages. Close"
+" the other WinZapp, then open this one again."
+msgstr ""
+"Acest cont a fost copiat de la un alt WinZapp care este deschis acum. Pentru"
+" WhatsApp, cele două sunt același dispozitiv, iar rularea lor împreună poate"
+" face să se piardă mesaje. Închideți celălalt WinZapp și deschideți din nou "
+"acesta."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "startup_update_in_progress"
 msgid ""
 "WinZapp is still finishing an update and cannot open yet. It opens by itself"

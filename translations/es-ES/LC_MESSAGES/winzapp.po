@@ -17470,6 +17470,17 @@ msgstr ""
 "archivado o se está eliminando."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "startup_origin_copy_running"
+msgid ""
+"This account was copied from another WinZapp that is open now. Both are the "
+"same device for WhatsApp, and running them together can lose messages. Close"
+" the other WinZapp, then open this one again."
+msgstr ""
+"Esta cuenta se copió de otro WinZapp que está abierto ahora. Para WhatsApp "
+"ambos son el mismo dispositivo, y usarlos a la vez puede hacer que se "
+"pierdan mensajes. Cierra el otro WinZapp y vuelve a abrir este."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "startup_update_in_progress"
 msgid ""
 "WinZapp is still finishing an update and cannot open yet. It opens by itself"

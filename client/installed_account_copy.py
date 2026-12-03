@@ -179,6 +179,23 @@ def _copy_tree(source, target, ignore=None) -> bool:
     return True
 
 
+def _turn_autostart_off(account_dir) -> None:
+    """The Windows Run value is one per user, named "WinZapp": a copy that
+    kept the autostart setting would take it over from the installed copy and
+    start on its own beside it (issue #1023)."""
+    path = os.path.join(account_dir, "settings.json")
+    data = _read_json(path)
+    general = data.get("general") if isinstance(data, dict) else None
+    if not isinstance(general, dict) or not general.get("autostart"):
+        return
+    general["autostart"] = False
+    try:
+        with open(path, "w", encoding="utf-8") as handle:
+            json.dump(data, handle, ensure_ascii=False, indent=4)
+    except OSError:
+        logging.exception("[portable] autostart could not be turned off in the copy")
+
+
 def copy_account(install_dir, data_root, account_id, written) -> None:
     """Copy one account into the portable's *data_root*, noting in *written*
     every path before it is written, so a failure halfway takes them back."""
@@ -188,6 +205,7 @@ def copy_account(install_dir, data_root, account_id, written) -> None:
     written.append(account_target)
     _copy_tree(account_source, account_target,
                ignore=lambda folder, names: ["logs"] if _same_dir(folder, account_source) else [])
+    _turn_autostart_off(account_target)
     try:
         from core.account_merge import remember_origin
         remember_origin(account_target, account_source)

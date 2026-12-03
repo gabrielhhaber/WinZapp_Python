@@ -118,6 +118,8 @@ FIXES
 
 - Stickers with sound: a sticker with sound sent in a chat or group on the Neonize engine did not appear in WinZapp, only on the phone. It now arrives in WinZapp.
 
+- Copy of the installed accounts in the portable version: a copied account is the same linked device as the copy it came from, and opening both at the same time made WhatsApp drop one of the connections and messages received in that window were lost. Now the copy does not open while the other WinZapp is open and tells you to close it first. The copy also no longer starts with Windows or touches the autostart entry of the copy it came from.
+
 V3.0.0.0
 
 The highlights of this release are the new Neonize engine, faster and lighter, which connects to WhatsApp without a browser (WPPConnect stays available as the alternative), group calls and call links, and AI improvements: summaries, writing help, message translation (online or offline), and better transcriptions and descriptions. It also brings communities, channels, a contacts list, a reorganized settings window and three new languages.

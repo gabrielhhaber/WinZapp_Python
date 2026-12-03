@@ -2130,6 +2130,20 @@ if __name__ == "__main__":
                 _reason, background=background, account_id=_account_id,
                 release=lambda: update_coord.release_runtime_lease(gd, _runtime_lease))
 
+        # Issue #1023: an account copied from another WinZapp is the same
+        # linked device; never connect while that copy is open.
+        try:
+            from core import account_merge
+            if account_merge.origin_copy_running(app_paths.data_path()):
+                startup_exit_notice.leave_startup(
+                    startup_exit_notice.ORIGIN_COPY_RUNNING, background=background,
+                    account_id=_account_id,
+                    release=lambda: update_coord.release_runtime_lease(gd, _runtime_lease))
+        except SystemExit:
+            raise
+        except Exception:
+            logging.exception("[startup] could not tell whether the origin copy is open")
+
         setup_logging()
         logging.info("Instance lock acquired for account %s (%s).", _account_id, _account_name)
         # "Connect all accounts at startup" (account manager check box): open the
