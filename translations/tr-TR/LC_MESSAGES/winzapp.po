@@ -23245,7 +23245,7 @@ msgid ""
 "Stay &online even when WinZapp is closed (prevents phone notifications while"
 " WinZapp runs in the background)"
 msgstr ""
-"WinZapp kapalıyken bile &çevrimiçi kal (WinZapp arka planda çalışırken "
+"Win&Zapp kapalıyken bile çevrimiçi kal (WinZapp arka planda çalışırken "
 "telefon bildirimlerini önler)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po

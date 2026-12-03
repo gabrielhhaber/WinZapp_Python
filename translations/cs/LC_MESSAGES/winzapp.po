@@ -23162,7 +23162,7 @@ msgid ""
 "Stay &online even when WinZapp is closed (prevents phone notifications while"
 " WinZapp runs in the background)"
 msgstr ""
-"Zůstat &online, i když je WinZapp zavřený (zabrání upozorněním v telefonu, "
+"Zůstat online, &i když je WinZapp zavřený (zabrání upozorněním v telefonu, "
 "zatímco WinZapp běží na pozadí)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po

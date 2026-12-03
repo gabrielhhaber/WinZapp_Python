@@ -22956,7 +22956,7 @@ msgid ""
 "Stay &online even when WinZapp is closed (prevents phone notifications while"
 " WinZapp runs in the background)"
 msgstr ""
-"البقاء م&تصلًا بالإنترنت حتى عند إغلاق WinZapp (يمنع إشعارات الهاتف أثناء "
+"البقاء متصلًا بالإنترنت حتى &عند إغلاق WinZapp (يمنع إشعارات الهاتف أثناء "
 "تشغيل WinZapp في الخلفية)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
