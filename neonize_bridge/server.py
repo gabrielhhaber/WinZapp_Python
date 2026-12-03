@@ -835,9 +835,16 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
         os.makedirs(self.folder, exist_ok=True)
         # A new NewClient per start, never reused: begin() already waited for the
         # previous thread to finish (connect() only returns after stop()).
-        # Replacing `self.client` releases the old one, and neonize calls Stop(uuid)
-        # when a NewClient is collected (weakref.finalize); that is why the swap
-        # happens here, before the new connect(), and never with the old thread still up.
+        # neonize calls Stop(uuid) when a NewClient is collected (weakref.finalize),
+        # and every client of this session shares that uuid. Dropping the old one
+        # does not collect it (it sits in a reference cycle): the cyclic collector
+        # used to run its Stop minutes later, against the new client. So the old
+        # one's Stop runs here, before the new client exists, and never again
+        # (session_lifecycle.retire_client).
+        previous_client = self.client
+        if previous_client is not None:
+            session_lifecycle.retire_client(previous_client)
+        previous_client = None
         calls_on = call_layer_on()          # before the client: the layer installs on connect
         previous_media = getattr(self, 'call_media', None)
         if previous_media is not None:

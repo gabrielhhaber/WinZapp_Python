@@ -1,8 +1,12 @@
 """The lifecycle of a session: the pure state machine and the real Session
 with a fake client (no neonize, no WhatsApp). Not tested against a real
 account: the behaviour of Go's Stop/Disconnect comes from reading neonize."""
+import gc
+import inspect
 import threading
 import time
+import types
+import weakref
 
 import pytest
 
@@ -132,6 +136,71 @@ def test_expired_code_carries_no_phone_and_is_the_name_the_client_speaks():
     notice = sl.code_expired_notice("account1")
     assert notice["name"] == "LinkCodeExpired" and notice["rateLimited"] is False
     assert sl.CODE_LIFETIME > 0
+
+
+# ------------------------------------------- old clients and neonize's finalizer
+class CycleClient:
+    """neonize's NewClient as far as its release goes: a finalizer that stops
+    the uuid (the same for every client of a session) and a reference cycle
+    (`self.event = Event(self)`) that only the cyclic collector breaks."""
+
+    def __init__(self, uuid, stopped):
+        self.event = types.SimpleNamespace(client=self)
+        self._stop_finalizer = weakref.finalize(self, stopped.append, uuid)
+
+
+def test_an_old_client_collected_late_stops_the_uuid_the_new_one_holds():
+    """The bug itself: what used to happen without retire_client."""
+    stopped = []
+    old = CycleClient("session.db", stopped)
+    new = CycleClient("session.db", stopped)    # the client that replaced it
+    del old
+    assert stopped == []                        # the cycle keeps it alive...
+    gc.collect()
+    assert stopped == ["session.db"]            # ...until the collector stops the live uuid
+    new._stop_finalizer.detach()
+
+
+def test_a_retired_client_stops_now_and_never_again():
+    stopped = []
+    old = CycleClient("session.db", stopped)
+    assert sl.retire_client(old) is True
+    assert stopped == ["session.db"]            # Stop before the new client exists
+    new = CycleClient("session.db", stopped)
+    del old
+    gc.collect()
+    assert stopped == ["session.db"]            # the collector does not stop the new one
+    new._stop_finalizer.detach()
+
+
+def test_retiring_twice_or_a_client_without_a_finalizer_is_harmless():
+    stopped = []
+    old = CycleClient("session.db", stopped)
+    sl.retire_client(old)
+    sl.retire_client(old)
+    assert stopped == ["session.db"]
+    assert sl.retire_client(object()) is False
+    assert sl.retire_client(None) is False
+
+
+def test_a_finalizer_that_raises_is_not_raised():
+    class Broken:
+        def __init__(self):
+            self._stop_finalizer = weakref.finalize(self, self._boom)
+
+        @staticmethod
+        def _boom():
+            raise RuntimeError("library unloaded")
+    client = Broken()
+    assert sl.retire_client(client) is True
+    assert not client._stop_finalizer.alive
+
+
+def test_run_retires_the_previous_client_before_creating_the_next():
+    source = inspect.getsource(server.Session._run)
+    retire = source.index("retire_client(")
+    create = source.index("NewClient(\n")
+    assert retire < create
 
 
 # ------------------------------------------------- Session with a fake client
