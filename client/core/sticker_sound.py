@@ -27,8 +27,8 @@ def has_sound(sticker_message) -> bool:
     return isinstance(sticker_message, dict) and bool(sticker_message.get("stickerAudio"))
 
 
-#: A sound sticker's audio is capped by WhatsApp itself (WhatsApp Web refuses a
-#: larger one), so anything bigger than this is not a sound.
+#: What WinZapp accepts as a sticker's sound (WhatsApp Web itself limits it to
+#: 1,000,000 bytes); anything bigger is never downloaded or kept.
 MAX_SOUND_BYTES = 1_000_000
 
 
@@ -45,12 +45,19 @@ def sound_as_audio_message(msg) -> dict:
     if not has_sound(sticker):
         return {}
     sound = sticker["stickerAudio"]
+    try:
+        if int(sound.get("size") or 0) > MAX_SOUND_BYTES:
+            return {}       # declared too big: not even fetched
+        seconds = int(sound.get("duration") or 0)
+        length = int(sound.get("size") or 0)
+    except (TypeError, ValueError):
+        return {}
     audio = {"directPath": sound.get("directPath", ""),
              "url": sound.get("deprecatedMms3Url", ""),
              "mediaKey": sound.get("mediaKey", ""),
              "mimetype": sound.get("mimetype") or "audio/ogg; codecs=opus",
-             "seconds": int(sound.get("duration") or 0),
-             "fileLength": int(sound.get("size") or 0)}
+             "seconds": seconds,
+             "fileLength": length}
     synthetic = dict(msg)
     synthetic["messageType"] = "audioMessage"
     synthetic["soundSticker"] = True

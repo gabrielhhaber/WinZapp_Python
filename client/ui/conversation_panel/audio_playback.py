@@ -616,7 +616,9 @@ class AudioPlaybackMixin:
                         # the hold is what catches it. See
                         # _release_chain_held_repaints().
                         self._hold_status_repaints_until_chain_ends()
-                    if finished_msg is not None:
+                    # A sticker's sound plays under the sticker's own id: its
+                    # end is no voice message played, and must send no receipt.
+                    if finished_msg is not None and finished_msg.get("messageType") != "stickerMessage":
                         self.main_window.mark_audio_message_played(
                             finished_msg,
                             # See mark_audio_message_played()'s own docstring:

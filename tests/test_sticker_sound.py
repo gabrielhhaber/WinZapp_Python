@@ -78,3 +78,12 @@ def test_a_download_that_is_not_a_sound_is_not_saved_for_a_sound_sticker(tmp_pat
     assert not (tmp_path / "voice_messages" / "S1.msv").exists()
     assert save(stub, row, b"OggS" + b"\0" * 40) is True
     assert (tmp_path / "voice_messages" / "S1.msv").exists()
+
+
+def test_a_sound_declared_bigger_than_the_cap_or_with_a_bad_size_is_not_played():
+    big = _sticker_row()
+    big["message"]["stickerMessage"]["stickerAudio"]["size"] = 5_000_000
+    assert sound_as_audio_message(big) == {}
+    bad = _sticker_row()
+    bad["message"]["stickerMessage"]["stickerAudio"]["duration"] = "soon"
+    assert sound_as_audio_message(bad) == {}
