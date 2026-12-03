@@ -382,3 +382,26 @@ def test_a_sticker_with_sound_is_a_sticker_not_an_unknown_message():
                        ts=1, message=msg)
     assert out["type"] == "sticker"
     assert out["mimetype"] == "image/webp"
+
+
+def test_a_sticker_with_sound_carries_its_sound_and_an_ordinary_one_does_not():
+    msg = Message()
+    sticker = msg.audioStickerMessage.message.stickerMessage
+    sticker.mimetype = "image/webp"
+    sound = sticker.audioMessage
+    sound.directPath = "/v/t62/sound"
+    sound.mediaKey = b"k" * 32
+    sound.mimetype = "audio/ogg; codecs=opus"
+    sound.seconds = 3
+    sound.fileLength = 4096
+    out = msgmap.build(chat="1@g.us", from_me=False, id="A2", sender="2@lid",
+                       ts=1, message=msg)
+    assert out["stickerAudio"]["directPath"] == "/v/t62/sound"
+    assert out["stickerAudio"]["duration"] == 3
+    assert out["stickerAudio"]["size"] == 4096
+    assert out["stickerAudio"]["mimetype"] == "audio/ogg; codecs=opus"
+    plain = Message()
+    plain.stickerMessage.mimetype = "image/webp"
+    out = msgmap.build(chat="1@g.us", from_me=False, id="A3", sender="2@lid",
+                       ts=1, message=plain)
+    assert "stickerAudio" not in out

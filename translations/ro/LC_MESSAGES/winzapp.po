@@ -17918,6 +17918,11 @@ msgctxt "sticker"
 msgid "sticker"
 msgstr "autocolant"
 
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "sticker_with_sound"
+msgid "sticker with sound"
+msgstr "autocolant cu sunet"
+
 #: translations/en-US/LC_MESSAGES/winzapp.po client/status_tab/status_voice.py
 #: client/ui/conversation_panel/voice_recording.py client/ui/conversations.py
 msgctxt "stop_recorded_audio_playback"

@@ -5,6 +5,7 @@ import logging
 import threading
 import time
 import socketio
+from core.sticker_sound import sticker_audio_from_wpp
 from core.poll_events import on_poll_response
 from core.remote_message_star import on_star_changed
 from core.remote_message_delete import on_message_deleted
@@ -3211,6 +3212,9 @@ class WebSocketClient:
                     "mediaKey": _safe_media_key(wpp_msg.get("mediaKey"))
                 }
             }
+            sticker_sound = sticker_audio_from_wpp(wpp_msg)
+            if sticker_sound:
+                message_content["stickerMessage"]["stickerAudio"] = sticker_sound
         elif msg_type in ("location", "liveLocation"):
             # main.py/conversations.py both already handle locationMessage /
             # liveLocationMessage (rendered as a static "📍 Localização" bubble

@@ -68,6 +68,8 @@ NOWOŚCI
 
 - Menu kontekstowe z zaznaczonymi wiadomościami: akcje masowe (przekaż zaznaczone, usuń zaznaczone i pozostałe) są teraz na początku menu, zamiast w podmenu „Akcje masowe”. Akcje wiadomości z fokusem trafiają do podmenu „Zastosuj akcję do wiadomości z fokusem” na końcu menu. Wcześniej pozycja „Przekaż” w menu przekazywała tylko wiadomość z fokusem, nawet gdy zaznaczono inne. Bez zaznaczonych wiadomości menu się nie zmienia.
 
+- Naklejki z dźwiękiem: na liście wiadomości naklejka z dźwiękiem jest teraz odczytywana jako „naklejka z dźwiękiem” zamiast „naklejka”.
+
 POPRAWKI
 
 - Odebrane kontakty: przycisk „Rozpocznij czat” (oraz Enter lub „Rozpocznij czat” w menu kontekstowym) nic nie robił, gdy nie miałeś jeszcze rozmowy z kontaktem albo gdy jego rozmowa była zapisana pod inną postacią numeru. WinZapp otwiera teraz istniejącą rozmowę albo zakłada nową z kontaktem.

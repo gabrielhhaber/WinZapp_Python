@@ -68,6 +68,8 @@ NOUTĂȚI
 
 - Meniul contextual cu mesaje marcate: acțiunile în bloc (Redirecționează selecția, Șterge selecția și celelalte) apar acum la începutul meniului, în loc de submeniul „Acțiuni în bloc”. Acțiunile mesajului focalizat trec în submeniul „Aplică o acțiune mesajului focalizat”, la sfârșitul meniului. Înainte, „Redirecționați” din meniu trimitea doar mesajul focalizat, chiar dacă erau marcate și altele. Fără mesaje marcate, meniul rămâne la fel.
 
+- Autocolante cu sunet: în lista de mesaje, un autocolant cu sunet este acum anunțat ca „autocolant cu sunet” în loc de „autocolant”.
+
 CORECTĂRI
 
 - Contacte primite: butonul „Conversații” (și Enter sau „Conversații” din meniul contextual) nu făcea nimic când nu aveai încă o conversație cu contactul sau când conversația lui era salvată cu altă formă a numărului. Acum WinZapp deschide conversația existentă sau începe una nouă cu contactul.
