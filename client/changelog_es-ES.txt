@@ -70,6 +70,8 @@ NOVEDADES
 
 - Stickers con sonido: en la lista de mensajes, un sticker con sonido se anuncia ahora como "sticker con sonido" en lugar de "sticker".
 
+- Sonido del sticker: Enter o Espacio en un sticker con sonido reproduce su sonido, como en un mensaje de voz, con los mismos controles de pausa y velocidad.
+
 CORRECCIONES
 
 - Contactos recibidos: el botón "Chatear" (y Intro o "Chatear" en el menú contextual) no hacía nada cuando aún no tenías una conversación con el contacto, o cuando su conversación estaba guardada con otro formato del número. Ahora WinZapp abre la conversación existente o inicia una nueva con el contacto.

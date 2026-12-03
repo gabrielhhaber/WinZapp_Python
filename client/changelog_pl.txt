@@ -70,6 +70,8 @@ NOWOŚCI
 
 - Naklejki z dźwiękiem: na liście wiadomości naklejka z dźwiękiem jest teraz odczytywana jako „naklejka z dźwiękiem” zamiast „naklejka”.
 
+- Dźwięk naklejki: Enter lub Spacja na naklejce z dźwiękiem odtwarza jej dźwięk, tak jak wiadomość głosową, z tymi samymi sterowaniami pauzą i prędkością.
+
 POPRAWKI
 
 - Odebrane kontakty: przycisk „Rozpocznij czat” (oraz Enter lub „Rozpocznij czat” w menu kontekstowym) nic nie robił, gdy nie miałeś jeszcze rozmowy z kontaktem albo gdy jego rozmowa była zapisana pod inną postacią numeru. WinZapp otwiera teraz istniejącą rozmowę albo zakłada nową z kontaktem.

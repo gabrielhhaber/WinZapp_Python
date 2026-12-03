@@ -23,3 +23,58 @@ def test_has_sound_reads_the_stored_sticker_message():
     assert has_sound({"stickerAudio": {"directPath": "/x"}})
     assert not has_sound({"url": "u"})
     assert not has_sound(None)
+
+
+from core.sticker_sound import looks_like_sound, sound_as_audio_message
+
+
+def _sticker_row(sound=True):
+    sticker = {"url": "u", "mimetype": "image/webp", "mediaKey": "cGljdHVyZQ=="}
+    if sound:
+        sticker["stickerAudio"] = {"directPath": "/v/t62/sound", "mediaKey": "c291bmQ=",
+                                   "mimetype": "audio/ogg; codecs=opus", "duration": 4, "size": 2048}
+    return {"key": {"id": "S1", "remoteJid": "1@g.us"}, "messageType": "stickerMessage",
+            "message": {"stickerMessage": sticker}}
+
+
+def test_a_sticker_with_sound_is_seen_as_an_audio_message_with_the_sounds_own_keys():
+    row = _sticker_row()
+    audio = sound_as_audio_message(row)
+    assert audio["messageType"] == "audioMessage" and audio["soundSticker"] is True
+    assert audio["key"] == row["key"]                      # the same id: its file is the sticker's
+    inner = audio["message"]["audioMessage"]
+    assert inner["directPath"] == "/v/t62/sound" and inner["mediaKey"] == "c291bmQ="
+    assert inner["seconds"] == 4 and inner["mimetype"] == "audio/ogg; codecs=opus"
+    assert row["messageType"] == "stickerMessage"          # the stored row is untouched
+
+
+def test_a_sticker_without_sound_is_not_an_audio_message():
+    assert sound_as_audio_message(_sticker_row(sound=False)) == {}
+    assert sound_as_audio_message({}) == {}
+    assert sound_as_audio_message(None) == {}
+
+
+def test_only_a_real_sound_is_kept_never_the_stickers_picture():
+    assert looks_like_sound(b"OggS" + b"\0" * 40)
+    assert looks_like_sound(b"\0\0\0\x20ftypM4A " + b"\0" * 40)
+    assert looks_like_sound(b"ID3\x03" + b"\0" * 40)
+    assert not looks_like_sound(b"RIFF\x10\0\0\0WEBPVP8 " + b"\0" * 40)   # the sticker picture
+    assert not looks_like_sound(b"OggS" + b"\0" * 1_000_000)             # over WhatsApp's cap
+    assert not looks_like_sound(b"")
+    assert not looks_like_sound("OggS")
+
+
+def test_a_download_that_is_not_a_sound_is_not_saved_for_a_sound_sticker(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    from main_window import media
+    monkeypatch.setattr(media, "data_path", lambda *parts: str(tmp_path.joinpath(*parts)))
+    monkeypatch.setattr(media, "encrypt", lambda data, key: data)
+    (tmp_path / "voice_messages").mkdir()
+    stub = SimpleNamespace(key=b"k")
+    save = media.MediaMixin.save_audio_locally
+    row = sound_as_audio_message(_sticker_row())
+    picture = b"RIFF\x10\0\0\0WEBPVP8 " + b"\0" * 40
+    assert save(stub, row, picture) is False
+    assert not (tmp_path / "voice_messages" / "S1.msv").exists()
+    assert save(stub, row, b"OggS" + b"\0" * 40) is True
+    assert (tmp_path / "voice_messages" / "S1.msv").exists()

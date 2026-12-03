@@ -70,6 +70,8 @@ WHAT'S NEW
 
 - Stickers with sound: in the message list, a sticker with sound is now announced as "sticker with sound" instead of "sticker".
 
+- Playing a sticker's sound: Enter or Space on a sticker with sound plays its sound, like a voice message, with the same pause and speed controls.
+
 FIXES
 
 - Received contacts: the "Chat" button (and Enter, or "Chat" in the context menu) did nothing when you had no chat with the contact yet, or when their chat was stored under another form of the number. WinZapp now opens the existing chat or starts a new one with the contact.

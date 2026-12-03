@@ -283,3 +283,35 @@ async def test_get_media_also_answers_a_get_as_upstream_does(tmp_path, sessions)
         assert response.status == 200 and await response.read() == CONTENT
     finally:
         await bridge.http.close()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("body,sound", [({"type": "audio"}, True), ({"type": "sticker"}, False), (None, False)])
+async def test_get_media_of_a_sticker_with_sound_downloads_the_sound_only_when_asked(
+        tmp_path, sessions, body, sound):
+    client = ClientWithoutFork()
+    seen = []
+
+    def download_any(message):
+        seen.append(message)
+        return CONTENT
+    client.download_any = download_any
+    bridge = await _open(tmp_path, sessions, client)
+    try:
+        s = bridge.s
+        s.db.chat(PN, name="Ana")
+        w = {"id": {"id": "S1", "fromMe": False, "remote": PN, "_serialized": f"false_{PN}_S1"},
+             "fromMe": False, "t": 100, "timestamp": 100, "type": "sticker", "body": "",
+             "from": PN, "to": ME}
+        message = Message()
+        message.stickerMessage.mimetype = "image/webp"
+        message.stickerMessage.audioMessage.directPath = "/v/t62/sound"
+        s.db.message(PN, w, message.SerializeToString())
+        response = await bridge.http.post(
+            bridge.url(f"get-media-by-message/false_{PN}_S1"), json=body,
+            headers={"Accept": "application/octet-stream"})
+        assert response.status == 200
+        assert seen[0].HasField("audioMessage") is sound
+        assert seen[0].HasField("stickerMessage") is not sound
+    finally:
+        await bridge.http.close()

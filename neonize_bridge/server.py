@@ -2657,6 +2657,11 @@ def create_app(folder, fixed=""):
             body = await req.json()
         except Exception:
             body = None            # the body is optional: it only carries the progressId
+        if isinstance(body, dict) and body.get("type") == "audio":
+            # the client asks for the sound of a sticker with sound, not its picture
+            sound = msgmap.sound_of_sticker(message)
+            if sound is not None:
+                message = sound
         try:
             async def download(message):
                 return await transfers.download_with_progress_async(
