@@ -369,3 +369,16 @@ def test_a_question_status_wrapper_shows_its_text():
     msg = Message()
     msg.questionMessage.message.extendedTextMessage.text = "ask me anything"
     assert _build(msg)["body"] == "ask me anything"
+
+
+def test_a_sticker_with_sound_is_a_sticker_not_an_unknown_message():
+    # Reported 2026-12-02: a group member's sound sticker reached only the phone
+    # (the bridge logged "message with no mapping: field=audioStickerMessage").
+    msg = Message()
+    sticker = msg.audioStickerMessage.message.stickerMessage
+    sticker.mimetype = "image/webp"
+    sticker.audioMessage.seconds = 3
+    out = msgmap.build(chat="1@g.us", from_me=False, id="A1", sender="2@lid",
+                       ts=1, message=msg)
+    assert out["type"] == "sticker"
+    assert out["mimetype"] == "image/webp"
