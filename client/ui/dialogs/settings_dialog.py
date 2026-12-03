@@ -1311,6 +1311,12 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         )
         storage_sizer.Add(self._probe_video_duration_check, 0, wx.ALL, 8)
 
+        # Off: expired temporary messages of groups are deleted (main_window/expired_messages.py).
+        self._retain_group_temp_check = wx.CheckBox(
+            self._storage_page, label=i18n.t("retain_group_temporary_messages_label")
+        )
+        storage_sizer.Add(self._retain_group_temp_check, 0, wx.ALL, 8)
+
         # Frees disk space by deleting downloaded media files of chosen
         # conversations; the messages stay (ui/dialogs/media_cleanup_dialog.py).
         self._media_cleanup_btn = wx.Button(
@@ -3114,6 +3120,9 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._probe_video_duration_check.SetValue(
                 storage.get("probe_video_duration_on_download", False)
             )
+            self._retain_group_temp_check.SetValue(
+                storage.get("retain_group_temporary_messages", False)
+            )
             self._load_auto_download_types(storage.get("auto_download_media_types"))
             self._update_auto_download_types_state()
 
@@ -4876,6 +4885,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
                 "media_max_days": int(self._media_max_days_field.GetValue().strip()),
                 "media_max_mb": int(self._media_max_mb_field.GetValue().strip()),
                 "probe_video_duration_on_download": self._probe_video_duration_check.GetValue(),
+                "retain_group_temporary_messages": self._retain_group_temp_check.GetValue(),
                 "auto_download_media_types": self._selected_auto_download_types(),
             })
 
@@ -5245,6 +5255,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._speak_in_background_check.SetLabel(i18n.t("accessibility_speak_in_background_label"))
         if ready(self, "storage"):
             self._probe_video_duration_check.SetLabel(i18n.t("probe_video_duration_on_download_label"))
+            self._retain_group_temp_check.SetLabel(i18n.t("retain_group_temporary_messages_label"))
             self._media_cleanup_btn.SetLabel(i18n.t("cleanup_open_button"))
             self._storage_manager_btn.SetLabel(i18n.t("storage_manager_open"))
         if ready(self, "chats"):

@@ -74,6 +74,8 @@ NOVIDADES
 
 - Em Definições > Geral, a nova opção "Permanecer online mesmo com o WinZapp fechado (evita notificações do telemóvel enquanto o WinZapp está a funcionar em segundo plano)" mantém a conta online enquanto está a utilizar o computador, mesmo com a janela do WinZapp em segundo plano, minimizada ou escondida no tabuleiro. Vem desativada. Quando fica sem utilizar o computador durante o tempo da opção de ausência, a conta fica offline, a menos que haja uma chamada, uma gravação ou um áudio a tocar.
 
+- Em Definições > Armazenamento, a nova opção "Reter as mensagens temporárias dos grupos (desmarcado, são apagadas com os respetivos ficheiros multimédia quando expiram)" vem desmarcada. Desmarcada, o WinZapp apaga automaticamente as mensagens temporárias dos grupos, e os ficheiros multimédia respetivos, quando passa o tempo definido no grupo, nos dois motores (WPPConnect e Neonize). As mensagens favoritas e as de antes de o tempo ser ativado ficam. Só a cópia deste computador é apagada; nada é apagado do WhatsApp. Marque a opção para guardar tudo, como antes.
+
 CORREÇÕES
 
 - Neonize: depois de emparelhar a conta de novo, ao abrir uma conversa com um buraco entre as mensagens antigas e as novas, o WinZapp pede agora ao telemóvel o troço que falta, sem ser preciso premir Home no topo da conversa.

@@ -52,6 +52,13 @@ def test_chat_to_wpp_follows_the_list_chats_format():
     assert cl.chat_to_wpp(row("1@g.us", name="Group"), {}, wpp_id)["isGroup"] is True
 
 
+def test_chat_to_wpp_carries_the_temporary_messages_timer_only_when_its_time_is_known():
+    timed = cl.chat_to_wpp({**row("1@g.us"), "ephemeral": 86400, "ephemeral_ts": 1700}, {}, wpp_id)
+    assert (timed["ephemeralDuration"], timed["ephemeralSettingTimestamp"]) == (86400, 1700)
+    unknown = cl.chat_to_wpp({**row("1@g.us"), "ephemeral": 86400, "ephemeral_ts": 0}, {}, wpp_id)
+    assert "ephemeralDuration" not in unknown
+
+
 def test_the_address_book_name_beats_the_phones_conversation_name_and_the_nickname():
     chat = row("99@lid", name="old name on the phone")
     shown = cl.chat_to_wpp(chat, {"99@lid": "Ana Silva"}, wpp_id, nicknames={"99@lid": "aninha"})

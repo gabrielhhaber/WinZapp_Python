@@ -14016,6 +14016,16 @@ msgctxt "resyncing_conversation_announcement"
 msgid "Resyncing this chat"
 msgstr "إعادة مزامنة هذه الدردشة"
 
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
+msgctxt "retain_group_temporary_messages_label"
+msgid ""
+"Retain disappearing messages of &groups (otherwise they are deleted, with "
+"their media files, when they expire)"
+msgstr ""
+"الاحتفاظ ب&رسائل الاختفاء في المجموعات (وإلا تُحذف مع ملفات الوسائط الخاصة "
+"بها عند انتهاء صلاحيتها)"
+
 #: translations/en-US/LC_MESSAGES/winzapp.po client/calls_panel.py
 #: client/ui/conversation_panel/message_menu.py client/ui/conversations.py
 msgctxt "return_call_button"
