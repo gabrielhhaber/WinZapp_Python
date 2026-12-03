@@ -72,6 +72,8 @@ WHAT'S NEW
 
 - Suono dell'adesivo: Invio o Spazio su un adesivo con suono ne riproduce il suono, come in un messaggio vocale, con gli stessi controlli di pausa e velocità.
 
+- In Impostazioni > Generale, la nuova opzione "Rimani online anche con WinZapp chiuso (evita le notifiche sul telefono mentre WinZapp è in esecuzione in background)" mantiene l'account online mentre usi il computer, anche con la finestra di WinZapp in background, ridotta a icona o nascosta nell'area di notifica. È disattivata per impostazione predefinita. Quando non usi il computer per il tempo indicato nell'opzione di assenza, l'account passa offline, a meno che non ci sia una chiamata, una registrazione o un audio in riproduzione.
+
 FIXES
 
 - Contatti ricevuti: il pulsante "Chat" (e Invio, o "Chat" nel menu contestuale) non faceva nulla quando non avevi ancora una conversazione con il contatto, o quando la sua conversazione era salvata con un altro formato del numero. Ora WinZapp apre la conversazione esistente o ne avvia una nuova con il contatto.

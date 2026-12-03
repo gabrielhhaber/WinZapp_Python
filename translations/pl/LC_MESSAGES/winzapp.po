@@ -23716,6 +23716,16 @@ msgstr "Pokaż &statusy w osobnym odtwarzaczu (otwiera nowe okno dialogowe)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
+msgctxt "ui_stay_online_in_background"
+msgid ""
+"Stay &online even when WinZapp is closed (prevents phone notifications while"
+" WinZapp runs in the background)"
+msgstr ""
+"Pozostań &online, nawet gdy WinZapp jest zamknięty (zapobiega powiadomieniom"
+" na telefonie, gdy WinZapp działa w tle)"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_unread_position_after"
 msgid "S&how the number after the chat name"
 msgstr "Pokazu&j liczbę po nazwie czatu"

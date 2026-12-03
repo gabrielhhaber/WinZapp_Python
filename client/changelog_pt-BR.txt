@@ -72,6 +72,8 @@ NOVIDADES
 
 - Som da figurinha: Enter ou Espaço numa figurinha com som toca o som dela, como numa mensagem de voz, com os mesmos controles de pausa e velocidade.
 
+- Em Configurações > Geral, a nova opção "Permanecer online mesmo com o WinZapp fechado (evita notificações do celular enquanto o WinZapp está rodando em segundo plano)" mantém a conta online enquanto você está usando o computador, mesmo com a janela do WinZapp em segundo plano, minimizada ou escondida na bandeja. Ela vem desativada. Quando você fica sem usar o computador pelo tempo da opção de ausência, a conta fica offline, a menos que haja uma ligação, uma gravação ou um áudio tocando.
+
 CORREÇÕES
 
 - Contatos recebidos: o botão "Conversar" (e Enter ou "Conversar" no menu de contexto) não fazia nada quando você ainda não tinha uma conversa com o contato, ou quando a conversa dele estava guardada sob outro formato do número. Agora o WinZapp abre a conversa existente ou começa uma nova com o contato.

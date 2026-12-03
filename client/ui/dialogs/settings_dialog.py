@@ -12,7 +12,7 @@ from core.listed_chats import channels_listed
 from core.away_mode import (
     DEFAULT_MINUTES as AWAY_DEFAULT_MINUTES, ENABLED_KEY as AWAY_ENABLED_KEY,
     MAX_MINUTES as AWAY_MAX_MINUTES, MIN_MINUTES as AWAY_MIN_MINUTES,
-    MINUTES_KEY as AWAY_MINUTES_KEY, away_enabled, away_minutes,
+    MINUTES_KEY as AWAY_MINUTES_KEY, away_enabled, away_minutes, stay_online_enabled,
 )
 from core.notification_burst import BURST_LIMIT, BURST_LIMIT_MAX, BURST_LIMIT_MIN, burst_limit
 from core.chat_lock_vault import AUTO_LOCK_MINUTE_OPTIONS
@@ -680,6 +680,11 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         gen_sizer.Add(self._away_minutes_spin, 0, wx.ALL, 8)
         self._away_minutes_spin.Bind(wx.EVT_SPINCTRL, self._mark_dirty)
         self._away_enabled_cb.Bind(wx.EVT_CHECKBOX, self._on_away_enabled_toggle)
+        # Presence: online while at the computer, not only with the window focused.
+        self._stay_online_cb = wx.CheckBox(
+            self._general_page, label=i18n.t("ui_stay_online_in_background")
+        )
+        gen_sizer.Add(self._stay_online_cb, 0, wx.ALL, 8)
 
         self._general_page.SetSizer(gen_sizer)
 
@@ -2686,6 +2691,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             )
             self._away_minutes_spin.SetValue(away_minutes(ui_now))
             self._away_minutes_spin.Enable(away_enabled(ui_now))
+            self._stay_online_cb.SetValue(stay_online_enabled(ui_now))
 
         # "off" unless the user chose otherwise — including for installs
         # whose settings.json predates the option and has no key at all.
@@ -4784,6 +4790,10 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             ui_settings_away = self.main_window.settings.setdefault("user_interface", {})
             ui_settings_away["away_enabled"] = self._away_enabled_cb.GetValue()
             ui_settings_away[AWAY_MINUTES_KEY] = self._away_minutes_spin.GetValue()
+            ui_settings_away["stay_online_in_background"] = self._stay_online_cb.GetValue()
+            sync_presence = getattr(self.main_window, "_sync_online_presence", None)
+            if sync_presence is not None:
+                sync_presence()
             refresh_away = getattr(self.main_window, "_refresh_away_state", None)
             if refresh_away is not None:
                 refresh_away()
@@ -5173,6 +5183,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         if ready(self, "general"):
             self._away_enabled_cb.SetLabel(i18n.t("ui_away_enabled"))
             self._away_minutes_label.SetLabel(i18n.t("ui_away_minutes_label"))
+            self._stay_online_cb.SetLabel(i18n.t("ui_stay_online_in_background"))
             self._spell_check_radio.SetLabel(i18n.t("spell_check_label"))
             for _i, _key in enumerate((
                 "spell_check_mode_windows",

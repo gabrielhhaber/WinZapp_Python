@@ -72,6 +72,8 @@ NOWOŚCI
 
 - Dźwięk naklejki: Enter lub Spacja na naklejce z dźwiękiem odtwarza jej dźwięk, tak jak wiadomość głosową, z tymi samymi sterowaniami pauzą i prędkością.
 
+- W Ustawieniach > Ogólne nowa opcja "Pozostań online, nawet gdy WinZapp jest zamknięty (zapobiega powiadomieniom na telefonie, gdy WinZapp działa w tle)" utrzymuje konto online, gdy korzystasz z komputera, nawet gdy okno WinZappa jest w tle, zminimalizowane lub ukryte w zasobniku. Domyślnie jest wyłączona. Gdy nie używasz komputera przez czas ustawiony w opcji nieobecności, konto przechodzi w tryb offline, chyba że trwa połączenie, nagrywanie lub odtwarzanie dźwięku.
+
 POPRAWKI
 
 - Odebrane kontakty: przycisk „Rozpocznij czat” (oraz Enter lub „Rozpocznij czat” w menu kontekstowym) nic nie robił, gdy nie miałeś jeszcze rozmowy z kontaktem albo gdy jego rozmowa była zapisana pod inną postacią numeru. WinZapp otwiera teraz istniejącą rozmowę albo zakłada nową z kontaktem.
