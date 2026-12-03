@@ -12,6 +12,7 @@ import tempfile
 import threading
 import wx
 from core import media_failure
+from core import sticker_sound
 from sound_lib.effects import Tempo
 from app_paths import data_path
 from core.utils import (
@@ -196,6 +197,8 @@ class AudioPlaybackMixin:
                             if msg is not None:
                                 logging.info(f"[UI Audio Playback] Calling handle_audio_message for {msg_id}")
                                 self.main_window.handle_audio_message(msg)
+                        elif sticker_sound.sound_of(msg):
+                            sticker_sound.download(self.main_window, msg)
                         else:
                             if msg is not None:
                                 logging.info(f"[UI Audio Playback] Calling handle_media_message for {msg_id}")

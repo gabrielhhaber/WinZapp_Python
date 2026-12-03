@@ -70,6 +70,8 @@ YENİLİKLER
 
 - Listelerde sesli çıkartmalar: sesli bir çıkartma artık mesaj listesinde, sohbet listesinde ve bildirimlerde yalnızca "çıkartma" yerine "sesli çıkartma" olarak görünüyor, iki motorda da.
 
+- Çıkartma sesleri: sesi duymak için sesli bir çıkartmanın üzerinde Enter veya Boşluk tuşuna basın; denetimler bir ses dosyasındakilerle aynıdır (duraklatma, ileri sarma, hız), iki motorda da. Bundan sonra alınan veya eşitlenen çıkartmalarda çalışır.
+
 DÜZELTMELER
 
 - Alınan kişiler: "Sohbet et" düğmesi (ve Enter ya da bağlam menüsündeki "Sohbet et"), kişiyle henüz bir sohbetiniz olmadığında veya sohbeti numaranın başka bir biçimiyle kaydedildiğinde hiçbir şey yapmıyordu. WinZapp artık mevcut sohbeti açıyor ya da kişiyle yeni bir sohbet başlatıyor.

@@ -70,6 +70,8 @@ NOVINKY
 
 - Samolepky se zvukem v seznamech: samolepka se zvukem se nyní v seznamu zpráv, v seznamu konverzací a v oznámeních ukazuje jako „samolepka se zvukem“ místo jen „samolepka“, s oběma enginy.
 
+- Zvuk samolepek: stisknutím Enter nebo mezerníku na samolepce se zvukem si její zvuk poslechnete se stejným ovládáním jako u zvukové zprávy (pozastavení, posun, rychlost), s oběma enginy. Funguje u samolepek přijatých nebo synchronizovaných od této chvíle.
+
 OPRAVY
 
 - Přijaté kontakty: tlačítko „Chatovat“ (a Enter nebo „Chatovat“ v místní nabídce) nic nedělalo, když jste s kontaktem ještě neměli konverzaci nebo když byla jeho konverzace uložena pod jiným tvarem čísla. WinZapp teď otevře existující konverzaci nebo s kontaktem založí novou.

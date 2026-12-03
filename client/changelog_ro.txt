@@ -70,6 +70,8 @@ NOUTĂȚI
 
 - Abțibilduri cu sunet în liste: un abțibild cu sunet apare acum ca „autocolant cu sunet” în loc de doar „autocolant” în lista de mesaje, în lista de conversații și în notificări, cu ambele motoare.
 
+- Sunetul autocolantelor: apăsați Enter sau Spațiu pe un autocolant cu sunet pentru a-l asculta, cu aceleași comenzi ca la un mesaj audio (pauză, derulare, viteză), cu ambele motoare. Funcționează pentru autocolantele primite sau sincronizate de acum înainte.
+
 CORECTĂRI
 
 - Contacte primite: butonul „Conversații” (și Enter sau „Conversații” din meniul contextual) nu făcea nimic când nu aveai încă o conversație cu contactul sau când conversația lui era salvată cu altă formă a numărului. Acum WinZapp deschide conversația existentă sau începe una nouă cu contactul.

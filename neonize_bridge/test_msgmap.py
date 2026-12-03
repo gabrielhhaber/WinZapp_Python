@@ -405,3 +405,18 @@ def test_a_sticker_with_sound_carries_its_sound_and_an_ordinary_one_does_not():
     out = msgmap.build(chat="1@g.us", from_me=False, id="A3", sender="2@lid",
                        ts=1, message=plain)
     assert "stickerAudio" not in out
+
+
+def test_the_sound_of_a_stored_sticker_is_a_message_of_its_own():
+    msg = Message()
+    sticker = msg.audioStickerMessage.message.stickerMessage
+    sticker.mimetype = "image/webp"
+    sticker.audioMessage.directPath = "/v/t62/sound"
+    sticker.audioMessage.mediaKey = b"k" * 32
+    stored = Message.FromString(msgmap.media_record_of(msg))
+    sound = msgmap.sticker_sound_of(stored)
+    assert sound.audioMessage.directPath == "/v/t62/sound"
+    assert not sound.HasField("stickerMessage")
+    plain = Message()
+    plain.stickerMessage.mimetype = "image/webp"
+    assert msgmap.sticker_sound_of(plain) is None

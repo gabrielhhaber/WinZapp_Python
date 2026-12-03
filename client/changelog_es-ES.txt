@@ -70,6 +70,8 @@ NOVEDADES
 
 - Stickers con sonido en las listas: un sticker con sonido ahora aparece como "sticker con sonido" en lugar de solo "sticker" en la lista de mensajes, en la lista de conversaciones y en las notificaciones, con los dos motores.
 
+- Sonido de los stickers: pulsa Enter o la barra espaciadora sobre un sticker con sonido para escucharlo, con los mismos controles que un audio (pausar, avanzar, velocidad), con los dos motores. Funciona con los stickers recibidos o sincronizados a partir de ahora.
+
 CORRECCIONES
 
 - Contactos recibidos: el botón "Chatear" (y Intro o "Chatear" en el menú contextual) no hacía nada cuando aún no tenías una conversación con el contacto, o cuando su conversación estaba guardada con otro formato del número. Ahora WinZapp abre la conversación existente o inicia una nueva con el contacto.

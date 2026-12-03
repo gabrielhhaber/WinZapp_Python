@@ -70,6 +70,8 @@ NOVIDADES
 
 - Figurinhas com som nas listas: uma figurinha com som agora aparece como "figurinha com som", em vez de só "figurinha", na lista de mensagens, na lista de conversas e nas notificações, nos dois motores.
 
+- Som das figurinhas: pressione Enter ou Espaço numa figurinha com som para ouvir o som, com os mesmos controles de um áudio (pausar, avançar, velocidade), nos dois motores. Funciona nas figurinhas recebidas ou sincronizadas de agora em diante.
+
 CORREÇÕES
 
 - Contatos recebidos: o botão "Conversar" (e Enter ou "Conversar" no menu de contexto) não fazia nada quando você ainda não tinha uma conversa com o contato, ou quando a conversa dele estava guardada sob outro formato do número. Agora o WinZapp abre a conversa existente ou começa uma nova com o contato.

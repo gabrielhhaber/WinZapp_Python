@@ -2657,13 +2657,23 @@ def create_app(folder, fixed=""):
             body = await req.json()
         except Exception:
             body = None            # the body is optional: it only carries the progressId
+        sound = isinstance(body, dict) and bool(body.get("stickerSound"))
+        if sound:
+            message = msgmap.sticker_sound_of(message)
+            if message is None:
+                return web.json_response({"status": "error", "message": "media not found"},
+                                         status=404)
         try:
             async def download(message):
                 return await transfers.download_with_progress_async(
                     s.client, message, body, s.emit, s.name)
-            # an expired link: the phone is asked to upload the media again
-            data = await media_retry.download_async(
-                s, message, req.match_info["msgid"], download)
+            if sound:
+                # no re-upload request: its answer is keyed by the sticker's media
+                data = await download(message)
+            else:
+                # an expired link: the phone is asked to upload the media again
+                data = await media_retry.download_async(
+                    s, message, req.match_info["msgid"], download)
         except Exception as error:
             log.exception("download")
             status = transfers.status_for_download_error(error)

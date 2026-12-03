@@ -70,6 +70,8 @@ WHAT'S NEW
 
 - Adesivi con suono negli elenchi: un adesivo con suono ora compare come "adesivo con suono" invece che solo "adesivo" nell'elenco dei messaggi, nell'elenco delle conversazioni e nelle notifiche, con entrambi i motori.
 
+- Audio degli adesivi: premi Invio o Spazio su un adesivo con suono per ascoltarlo, con gli stessi comandi di un audio (pausa, avanzamento, velocità), con entrambi i motori. Funziona con gli adesivi ricevuti o sincronizzati da ora in poi.
+
 FIXES
 
 - Contatti ricevuti: il pulsante "Chat" (e Invio, o "Chat" nel menu contestuale) non faceva nulla quando non avevi ancora una conversazione con il contatto, o quando la sua conversazione era salvata con un altro formato del numero. Ora WinZapp apre la conversazione esistente o ne avvia una nuova con il contatto.

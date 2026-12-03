@@ -32,6 +32,7 @@ import os
 from dataclasses import dataclass, field
 
 from core.transcription.stored import is_unsent
+from core.sticker_sound import sound_of
 from core.utils import group_media_category
 
 #: Same categories as the group Media tab (core.utils.group_media_category).
@@ -110,19 +111,23 @@ def scan(records_by_chat: dict, categories, min_size_bytes: int = 0, path_for=No
             msg_id = (msg.get("key") or {}).get("id", "")
             if not msg_id:
                 continue
-            path = path_for(msg.get("messageType") or msg.get("type") or "", msg_id)
-            if not path or path in seen or not isfile(path):
-                continue
-            try:
-                size = getsize(path)
-            except OSError:
-                continue
-            if size < min_size_bytes:
-                continue
-            seen.add(path)
-            preview.candidates.append(CleanupCandidate(
-                chat_jid=jid, message_id=msg_id, category=category,
-                size_bytes=size, path=path))
+            types = [msg.get("messageType") or msg.get("type") or ""]
+            if sound_of(msg):
+                types.append("audioMessage")     # the sticker's sound has its own file
+            for msg_type in types:
+                path = path_for(msg_type, msg_id)
+                if not path or path in seen or not isfile(path):
+                    continue
+                try:
+                    size = getsize(path)
+                except OSError:
+                    continue
+                if size < min_size_bytes:
+                    continue
+                seen.add(path)
+                preview.candidates.append(CleanupCandidate(
+                    chat_jid=jid, message_id=msg_id, category=category,
+                    size_bytes=size, path=path))
     return preview
 
 

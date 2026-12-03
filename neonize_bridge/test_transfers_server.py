@@ -186,6 +186,31 @@ async def test_send_file_without_an_upload_id_emits_nothing(tmp_path, sessions):
 
 # -------------------------------------------------------------- get-media
 @pytest.mark.asyncio
+async def test_get_media_of_a_sticker_sound_downloads_the_sound_not_the_picture(tmp_path, sessions):
+    asked = []
+
+    class Client(ClientWithoutFork):
+        def download_any(self, message):
+            asked.append(message)
+            return CONTENT
+
+    bridge = await _open(tmp_path, sessions, Client())
+    try:
+        serial = _store_image(bridge.s)
+        record = Message()
+        record.stickerMessage.audioMessage.directPath = "/v/t62/sound"
+        bridge.s.db.message(PN, bridge.s.db.wpp_message("M1"), record.SerializeToString())
+        response = await bridge.http.post(
+            bridge.url(f"get-media-by-message/{serial}"), json={"stickerSound": True},
+            headers={"Accept": "application/octet-stream"})
+        assert response.status == 200 and await response.read() == CONTENT
+        assert asked[0].audioMessage.directPath == "/v/t62/sound"
+        assert not asked[0].HasField("stickerMessage")
+    finally:
+        await bridge.http.close()
+
+
+@pytest.mark.asyncio
 async def test_get_media_emits_media_download_progress_with_the_progress_id(tmp_path, sessions):
     seen = threading.Event()
     client = ForkClient(seen)

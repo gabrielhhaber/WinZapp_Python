@@ -15,7 +15,7 @@ import threading
 import wx
 from core.group_invitation_link import invitation_code
 from core.polls import POLL_MESSAGE_TYPES
-from core import channel_invites, ui_latency
+from core import channel_invites, sticker_sound, ui_latency
 from ui.conversation_panel.media_paths import _SAVEABLE_MESSAGE_TYPES, cached_media_path
 from core.call_log import (
     call_log_is_video,
@@ -299,6 +299,9 @@ class MessageListMixin:
         if msg_type == "audioMessage":
             activate_audio_message(self, msg)
 
+        elif sticker_sound.sound_of(msg):
+            self._toggle_audio_message_playback(msg)
+
         elif msg_type == "videoMessage" and enter_transcribes(self, msg):
             # The same setting as for voice messages: Enter transcribes the
             # video's sound into its line, and Alt+Shift+N opens or plays it
@@ -382,7 +385,8 @@ class MessageListMixin:
         clean_msg_id derivation and the _toggle_playback() call."""
         msg_id   = msg.get("key", {}).get("id", "")
         msg_obj  = msg.get("message") or {}
-        duration = (msg_obj.get("audioMessage") or {}).get("seconds", 0) or 0
+        duration = ((msg_obj.get("audioMessage") or {}).get("seconds", 0)
+                    or sticker_sound.seconds(msg))
         clean_msg_id = msg_id
         if "_" in msg_id:
             parts = msg_id.split("_")
@@ -412,6 +416,9 @@ class MessageListMixin:
         msg_type = msg.get("messageType", "")
         if msg_type == "audioMessage":
             activate_audio_message(self, msg)
+            return True
+        if sticker_sound.sound_of(msg):
+            self._toggle_audio_message_playback(msg)
             return True
         if msg_type in ("videoMessage", "documentMessage") and enter_transcribes(self, msg):
             # Transcribing puts no window on screen, so Space may do it on a

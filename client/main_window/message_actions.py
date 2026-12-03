@@ -537,7 +537,8 @@ class MessageActionsMixin:
         it itself right after that focus move actually happens.
         """
         key = msg.get("key", {}) or {}
-        if key.get("fromMe", False):
+        # A sticker's sound shares the player, but there is no "played" for it.
+        if key.get("fromMe", False) or msg.get("messageType") == "stickerMessage":
             return
         msg_id = key.get("id", "")
         remote_jid = key.get("remoteJid", "")
