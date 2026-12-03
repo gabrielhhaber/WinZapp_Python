@@ -68,6 +68,8 @@ YENİLİKLER
 
 - Mesajlar işaretliyken bağlam menüsü: toplu işlemler (seçilenleri ilet, seçilenleri sil ve diğerleri) artık "Toplu işlemler" alt menüsü yerine menünün en başında. Odaklanılan mesajın kendi eylemleri menünün sonundaki "Eylemi odaklanılan mesaja uygula" alt menüsüne taşındı. Önceden menüdeki "İlet", başka mesajlar işaretli olsa bile yalnızca odaklanılan mesajı iletiyordu. Hiçbir mesaj işaretli değilken menü aynı kalır.
 
+- Sesli çıkartmalar: mesaj listesinde sesli bir çıkartma artık "çıkartma" yerine "sesli çıkartma" olarak okunuyor.
+
 DÜZELTMELER
 
 - Alınan kişiler: "Sohbet et" düğmesi (ve Enter ya da bağlam menüsündeki "Sohbet et"), kişiyle henüz bir sohbetiniz olmadığında veya sohbeti numaranın başka bir biçimiyle kaydedildiğinde hiçbir şey yapmıyordu. WinZapp artık mevcut sohbeti açıyor ya da kişiyle yeni bir sohbet başlatıyor.

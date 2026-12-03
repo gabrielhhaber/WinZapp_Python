@@ -68,6 +68,8 @@ WHAT'S NEW
 
 - Menu contestuale con messaggi selezionati: le azioni in blocco (inoltra selezionati, elimina selezionati e le altre) ora sono all'inizio del menu, invece che nel sottomenu "Azioni in blocco". Le azioni del messaggio con il focus passano al sottomenu "Applica l'azione al messaggio con il focus", alla fine del menu. Prima, "Inoltra" nel menu inoltrava solo il messaggio con il focus anche con altri selezionati. Senza messaggi selezionati il menu non cambia.
 
+- Adesivi con suono: nell'elenco dei messaggi, un adesivo con suono viene ora annunciato come "adesivo con suono" invece di "adesivo".
+
 FIXES
 
 - Contatti ricevuti: il pulsante "Chat" (e Invio, o "Chat" nel menu contestuale) non faceva nulla quando non avevi ancora una conversazione con il contatto, o quando la sua conversazione era salvata con un altro formato del numero. Ora WinZapp apre la conversazione esistente o ne avvia una nuova con il contatto.

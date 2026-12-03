@@ -68,6 +68,8 @@ NOVEDADES
 
 - Menú contextual con mensajes marcados: las acciones en masa (reenviar seleccionados, eliminar seleccionados y las demás) aparecen ahora al principio del menú, en lugar del submenú "Acciones en masa". Las acciones del mensaje enfocado pasan al submenú "Aplicar acción al mensaje enfocado", al final del menú. Antes, el "Reenviar" del menú reenviaba solo el mensaje enfocado aunque hubiera otros marcados. Sin mensajes marcados, el menú no cambia.
 
+- Stickers con sonido: en la lista de mensajes, un sticker con sonido se anuncia ahora como "sticker con sonido" en lugar de "sticker".
+
 CORRECCIONES
 
 - Contactos recibidos: el botón "Chatear" (y Intro o "Chatear" en el menú contextual) no hacía nada cuando aún no tenías una conversación con el contacto, o cuando su conversación estaba guardada con otro formato del número. Ahora WinZapp abre la conversación existente o inicia una nueva con el contacto.

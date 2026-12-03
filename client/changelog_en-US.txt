@@ -68,6 +68,8 @@ WHAT'S NEW
 
 - Context menu with marked messages: the bulk actions (forward selected, delete selected and the rest) now come first in the menu, instead of in the "Bulk actions" submenu. The focused message's own actions move to the "Apply action to the focused message" submenu at the end of the menu. Before, the top-level "Forward" sent only the focused message even with others marked. With nothing marked, the menu is unchanged.
 
+- Stickers with sound: in the message list, a sticker with sound is now announced as "sticker with sound" instead of "sticker".
+
 FIXES
 
 - Received contacts: the "Chat" button (and Enter, or "Chat" in the context menu) did nothing when you had no chat with the contact yet, or when their chat was stored under another form of the number. WinZapp now opens the existing chat or starts a new one with the contact.
