@@ -112,6 +112,8 @@ OPRAVY
 
 - Zvuk: pokud Windows při spuštění WinZappu nenabídne žádné platné přehrávací zařízení, například po přehození zvukových kabelů nebo portů, WinZapp se už nezavře s „kritickou chybou při spuštění“: vyzkouší ostatní zařízení a pokud žádné nefunguje, spustí se bez zvuku a oznámí to čtečkou obrazovky; připojte zařízení a restartujte WinZapp, nebo ho vyberte v Nastavení > Zvuk.
 
+- Nálepky se zvukem: nálepka se zvukem odeslaná v konverzaci nebo skupině s enginem Neonize se nezobrazila ve WinZappu, jen v telefonu. Nyní dorazí jako běžná nálepka.
+
 V3.0.0.0
 
 Hlavními novinkami tohoto vydání jsou nový engine Neonize, rychlejší a lehčí, který se k WhatsAppu připojuje bez prohlížeče (WPPConnect zůstává k dispozici jako alternativa), skupinové hovory a odkazy na hovory a vylepšení AI: shrnutí, pomoc s psaním, překlad zpráv (online i offline) a lepší přepisy a popisy. Přináší také komunity, kanály, seznam kontaktů, přepracované okno nastavení a tři nové jazyky.

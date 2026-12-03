@@ -112,6 +112,8 @@ FIXES
 
 - Audio: se all'apertura di WinZapp Windows non offre alcun dispositivo di riproduzione valido, per esempio dopo aver scambiato cavi o porte audio, WinZapp non si chiude più con un «errore critico all'avvio»: prova gli altri dispositivi e, se nessuno funziona, si apre senza audio e lo comunica tramite lo screen reader; ricollega un dispositivo e riavvia WinZapp, oppure sceglilo in Impostazioni > Audio.
 
+- Sticker con suono: uno sticker con suono inviato in una chat o in un gruppo con il motore Neonize non compariva in WinZapp, solo sul telefono. Ora arriva come un normale sticker.
+
 V3.0.0.0
 
 The highlights of this release are the new Neonize engine, faster and lighter, which connects to WhatsApp without a browser (WPPConnect stays available as the alternative), group calls and call links, and AI improvements: summaries, writing help, message translation (online or offline), and better transcriptions and descriptions. It also brings communities, channels, a contacts list, a reorganized settings window and three new languages.

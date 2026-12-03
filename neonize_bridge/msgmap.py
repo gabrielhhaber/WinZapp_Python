@@ -17,7 +17,9 @@ WRAPPERS = ("ephemeralMessage", "viewOnceMessage", "viewOnceMessageV2",
             # mentioned-group wrappers, animated stickers. Unwrapped, their
             # text/media shows; before, each was an "Incompatible message".
             "statusAddYours", "questionMessage", "spoilerMessage",
-            "groupMentionedMessage", "lottieStickerMessage")
+            "groupMentionedMessage", "lottieStickerMessage",
+            # a sticker with a sound: the sticker is inside, the sound beside it
+            "audioStickerMessage")
 
 log = logging.getLogger("bridge")
 
