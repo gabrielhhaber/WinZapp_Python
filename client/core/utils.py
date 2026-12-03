@@ -1209,6 +1209,9 @@ DEFAULT_SETTINGS = {
         # without an interaction (core/away_mode.py).
         "away_enabled": True,
         "away_minutes": 2,
+        # Off: only the focused window is online. On: online while the person
+        # is at the computer, even with the window in the background.
+        "stay_online_in_background": False,
         "page_up_down_step": 15,
         "self_reference_mode": "eu",
         "self_reference_custom_word": "",

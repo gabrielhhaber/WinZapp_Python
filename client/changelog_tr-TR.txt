@@ -72,6 +72,8 @@ YENİLİKLER
 
 - Çıkartma sesi: Sesli bir çıkartmada Enter veya Boşluk tuşu, sesli mesajdaki gibi, aynı duraklatma ve hız denetimleriyle sesini çalar.
 
+- Ayarlar > Genel bölümündeki yeni "WinZapp kapalıyken bile çevrimiçi kal (WinZapp arka planda çalışırken telefon bildirimlerini önler)" seçeneği, WinZapp penceresi arka planda, simge durumunda ya da tepsiye gizlenmiş olsa bile bilgisayarı kullandığınız sürece hesabı çevrimiçi tutar. Varsayılan olarak kapalıdır. Bilgisayarı uzaklık seçeneğinde ayarlanan süre boyunca kullanmazsanız, bir arama, kayıt ya da çalan ses yoksa hesap çevrimdışı olur.
+
 DÜZELTMELER
 
 - Alınan kişiler: "Sohbet et" düğmesi (ve Enter ya da bağlam menüsündeki "Sohbet et"), kişiyle henüz bir sohbetiniz olmadığında veya sohbeti numaranın başka bir biçimiyle kaydedildiğinde hiçbir şey yapmıyordu. WinZapp artık mevcut sohbeti açıyor ya da kişiyle yeni bir sohbet başlatıyor.

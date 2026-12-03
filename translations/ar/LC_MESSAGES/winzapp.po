@@ -22942,6 +22942,16 @@ msgstr "إظهار ال&حالات في مشغل منفصل (يفتح نافذة
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
+msgctxt "ui_stay_online_in_background"
+msgid ""
+"Sta&y online even when WinZapp is closed (prevents phone notifications while"
+" WinZapp runs in the background)"
+msgstr ""
+"البقاء متصلًا بالإنترنت حتى &عند إغلاق WinZapp (يمنع إشعارات الهاتف أثناء "
+"تشغيل WinZapp في الخلفية)"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_unread_position_after"
 msgid "S&how the number after the chat name"
 msgstr "إ&ظهار العدد بعد اسم المحادثة"

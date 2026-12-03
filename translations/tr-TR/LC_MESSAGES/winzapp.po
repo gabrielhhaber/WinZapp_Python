@@ -23231,6 +23231,16 @@ msgstr "Durumları ayrı bir &oynatıcıda göster (yeni bir iletişim kutusu a�
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
+msgctxt "ui_stay_online_in_background"
+msgid ""
+"Sta&y online even when WinZapp is closed (prevents phone notifications while"
+" WinZapp runs in the background)"
+msgstr ""
+"Win&Zapp kapalıyken bile çevrimiçi kal (WinZapp arka planda çalışırken "
+"telefon bildirimlerini önler)"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_unread_position_after"
 msgid "S&how the number after the chat name"
 msgstr "Sa&yıyı sohbet adından sonra göster"

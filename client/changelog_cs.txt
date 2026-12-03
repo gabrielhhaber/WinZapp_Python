@@ -72,6 +72,8 @@ NOVINKY
 
 - Zvuk samolepky: Enter nebo mezerník na samolepce se zvukem přehraje její zvuk jako hlasovou zprávu, se stejným ovládáním pauzy a rychlosti.
 
+- V Nastavení > Obecné nová volba "Zůstat online, i když je WinZapp zavřený (zabrání upozorněním v telefonu, zatímco WinZapp běží na pozadí)" udržuje účet online, dokud používáte počítač, i když je okno WinZappu na pozadí, minimalizované nebo skryté v oznamovací oblasti. Ve výchozím stavu je vypnutá. Když počítač nepoužíváte po dobu nastavenou ve volbě nepřítomnosti, účet přejde do offline, pokud neprobíhá hovor, nahrávání nebo přehrávání zvuku.
+
 OPRAVY
 
 - Přijaté kontakty: tlačítko „Chatovat“ (a Enter nebo „Chatovat“ v místní nabídce) nic nedělalo, když jste s kontaktem ještě neměli konverzaci nebo když byla jeho konverzace uložena pod jiným tvarem čísla. WinZapp teď otevře existující konverzaci nebo s kontaktem založí novou.

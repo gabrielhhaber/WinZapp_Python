@@ -23148,6 +23148,16 @@ msgstr "Zobrazovat status&y v samostatném přehrávači (otevře nové okno)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
+msgctxt "ui_stay_online_in_background"
+msgid ""
+"Sta&y online even when WinZapp is closed (prevents phone notifications while"
+" WinZapp runs in the background)"
+msgstr ""
+"Zůstat online, &i když je WinZapp zavřený (zabrání upozorněním v telefonu, "
+"zatímco WinZapp běží na pozadí)"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_unread_position_after"
 msgid "S&how the number after the chat name"
 msgstr "Zo&brazit počet za názvem chatu"

@@ -72,6 +72,8 @@ NOVEDADES
 
 - Sonido del sticker: Enter o Espacio en un sticker con sonido reproduce su sonido, como en un mensaje de voz, con los mismos controles de pausa y velocidad.
 
+- En Ajustes > General, la nueva opción "Permanecer en línea aunque WinZapp esté cerrado (evita las notificaciones del móvil mientras WinZapp se ejecuta en segundo plano)" mantiene la cuenta en línea mientras usas el ordenador, aunque la ventana de WinZapp esté en segundo plano, minimizada u oculta en la bandeja. Viene desactivada. Cuando dejas el ordenador sin usar durante el tiempo de la opción de ausencia, la cuenta pasa a desconectada, salvo que haya una llamada, una grabación o un audio en reproducción.
+
 CORRECCIONES
 
 - Contactos recibidos: el botón "Chatear" (y Intro o "Chatear" en el menú contextual) no hacía nada cuando aún no tenías una conversación con el contacto, o cuando su conversación estaba guardada con otro formato del número. Ahora WinZapp abre la conversación existente o inicia una nueva con el contacto.

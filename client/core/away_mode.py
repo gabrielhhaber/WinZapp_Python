@@ -33,6 +33,29 @@ def away_minutes(settings) -> int:
     return max(MIN_MINUTES, min(MAX_MINUTES, value))
 
 
+STAY_ONLINE_KEY = "stay_online_in_background"
+
+
+def stay_online_enabled(settings) -> bool:
+    """"Stay online" option (off by default): window state does not set presence."""
+    return bool((settings or {}).get(STAY_ONLINE_KEY, False))
+
+
+def away_from_computer(*, enabled: bool, minutes: int, busy: bool,
+                       idle_seconds, winzapp_away: bool) -> bool:
+    """Presence away while "stay online" is on: idle on the whole computer.
+
+    ``idle_seconds`` is the system-wide idle time, None when unknown; then
+    WinZapp's own ``winzapp_away`` decides. A call, a recording or a playing
+    audio (``busy``) keeps the person present.
+    """
+    if not enabled or busy:
+        return False
+    if idle_seconds is None:
+        return bool(winzapp_away)
+    return idle_seconds >= minutes * 60
+
+
 class AwayTracker:
     """Last interaction and the away state derived from it."""
 
