@@ -142,11 +142,15 @@ class TestEnsureTerms:
         assert not window.ensure_meta_ai_terms(META_AI)
         assert window.accepts == 0
 
-    def test_a_failed_acceptance_says_so_and_does_not_send(self, dialog):
+    def test_an_unconfirmed_acceptance_still_sends_and_is_not_asked_again(self, dialog):
+        # #991: an account that already accepted on the phone can read back as
+        # "not accepted" forever; blocking the send left those users stuck.
         window = _Window(STATE_NOT_ACCEPTED, accept_ok=False)
-        assert not window.ensure_meta_ai_terms(META_AI)
-        assert dialog.boxes and dialog.boxes[0][0] == "meta_ai_terms_failed"
+        assert window.ensure_meta_ai_terms(META_AI)
+        assert not dialog.boxes
         assert not getattr(window, "_meta_ai_terms_accepted", False)
+        assert window.ensure_meta_ai_terms(META_AI)
+        assert dialog.created == 1 and window.accepts == 1
 
 
 class _Field:

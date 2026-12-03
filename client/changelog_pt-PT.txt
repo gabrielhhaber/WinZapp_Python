@@ -122,6 +122,8 @@ CORREÇÕES
 
 - Cópia das contas instaladas na versão portátil: uma conta copiada é o mesmo dispositivo associado da cópia de origem, e abrir as duas ao mesmo tempo fazia o WhatsApp derrubar uma das ligações e as mensagens recebidas nesse intervalo perdiam-se. Agora a cópia não abre enquanto o outro WinZapp está aberto e avisa para o fechar antes. A cópia também deixa de arrancar com o Windows e de mexer na entrada de arranque automático da cópia de origem.
 
+- Meta AI: se os termos já foram aceites no telemóvel, mas o WhatsApp continua a não confirmar o aceite pelo WinZapp, a mensagem passa a ser enviada na mesma, em vez de o WinZapp parar com «não conseguiu registar o aceite dos termos». Se o WhatsApp recusar mesmo, o aviso de que os termos provavelmente não foram aceites continua a aparecer. A pergunta não é repetida na mesma sessão.
+
 V3.0.0.0
 
 Os destaques desta versão são o novo motor Neonize, mais rápido e leve, que se liga ao WhatsApp sem navegador (o WPPConnect continua disponível como alternativa), as chamadas de grupo e as ligações de chamada, e as melhorias de IA: resumos, ajuda de escrita, tradução de mensagens (online ou offline), e melhores transcrições e descrições. Traz também comunidades, canais, uma lista de contactos, uma janela de definições reorganizada e três novos idiomas.

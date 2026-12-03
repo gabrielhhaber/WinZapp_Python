@@ -122,6 +122,8 @@ OPRAVY
 
 - Kopie nainstalovaných účtů v přenosné verzi: zkopírovaný účet je stejné propojené zařízení jako kopie, ze které pochází, a otevření obou najednou způsobilo, že WhatsApp zrušil jedno z připojení a zprávy přijaté v té době se ztratily. Kopie se nyní neotevře, dokud je otevřený druhý WinZapp, a řekne vám, abyste jej nejdřív zavřeli. Kopie se také už nespouští s Windows a nemění položku automatického spuštění kopie, ze které pochází.
 
+- Meta AI: pokud byly podmínky už přijaty v telefonu, ale WhatsApp stále nepotvrzuje přijetí zaznamenané WinZappem, zpráva se nyní přesto odešle, místo aby se WinZapp zastavil s hláškou „nepodařilo se zaznamenat přijetí podmínek“. Pokud ji WhatsApp skutečně odmítne, nadále se zobrazí upozornění, že podmínky pravděpodobně nebyly přijaty. Otázka se v téže relaci neopakuje.
+
 V3.0.0.0
 
 Hlavními novinkami tohoto vydání jsou nový engine Neonize, rychlejší a lehčí, který se k WhatsAppu připojuje bez prohlížeče (WPPConnect zůstává k dispozici jako alternativa), skupinové hovory a odkazy na hovory a vylepšení AI: shrnutí, pomoc s psaním, překlad zpráv (online i offline) a lepší přepisy a popisy. Přináší také komunity, kanály, seznam kontaktů, přepracované okno nastavení a tři nové jazyky.
