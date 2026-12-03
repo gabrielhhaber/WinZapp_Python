@@ -76,6 +76,7 @@ NOVINKY
 
 OPRAVY
 
+- Neonize: po novém spárování účtu teď WinZapp při otevření konverzace s mezerou mezi starými a novými zprávami požádá telefon o chybějící úsek, aniž byste museli stisknout Home na začátku konverzace.
 - Přijaté kontakty: tlačítko „Chatovat“ (a Enter nebo „Chatovat“ v místní nabídce) nic nedělalo, když jste s kontaktem ještě neměli konverzaci nebo když byla jeho konverzace uložena pod jiným tvarem čísla. WinZapp teď otevře existující konverzaci nebo s kontaktem založí novou.
 
 - Spuštění WinZapp: na pomalém disku se WinZapp mohl při spuštění zastavit s chybou „Database call timed out after 20s“, když ukládal seznam kontaktů, a při dalším pokusu se normálně otevřel. Uložení velkého počtu kontaktů nyní čeká stejně dlouho jako ostatní hromadná ukládání a kontakt, který se při spuštění nepodaří uložit, už WinZapp neznemožní otevřít.

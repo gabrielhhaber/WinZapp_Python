@@ -76,6 +76,7 @@ NOWOŚCI
 
 POPRAWKI
 
+- Neonize: po ponownym sparowaniu konta otwarcie rozmowy z luką między starymi a nowymi wiadomościami powoduje teraz, że WinZapp prosi telefon o brakujący fragment, bez naciskania Home na początku rozmowy.
 - Odebrane kontakty: przycisk „Rozpocznij czat” (oraz Enter lub „Rozpocznij czat” w menu kontekstowym) nic nie robił, gdy nie miałeś jeszcze rozmowy z kontaktem albo gdy jego rozmowa była zapisana pod inną postacią numeru. WinZapp otwiera teraz istniejącą rozmowę albo zakłada nową z kontaktem.
 
 - Uruchamianie WinZappa: na wolnym dysku zapis listy kontaktów mógł zatrzymać uruchamianie z komunikatem „Database call timed out after 20s”. Przy ponownej próbie program mógł otworzyć się prawidłowo. Zbiorczy zapis kontaktów ma teraz taki sam limit czasu jak inne zapisy zbiorcze. Błąd zapisu kontaktu nie blokuje już uruchomienia WinZappa.

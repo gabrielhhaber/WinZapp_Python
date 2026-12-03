@@ -26,9 +26,21 @@ from core.page_heap import collect_after_batch
 from core.sync_progress import ProgressThrottle
 from core.media_on_disk import already_stored
 from core import short_chat_rest
+from core import gap_phone_repair
 from main_window import history_boundary
 from main_window.message_rules import describe_history_sync_health
 from main_window.history import HistoryMixin
+
+
+def _in_history_gap(window, jid: str) -> bool:
+    """Whether any address form of *jid* is a known history gap."""
+    gaps = set(getattr(window, "_history_gap_jids", ()) or ())
+    if not gaps:
+        return False
+    forms_of = getattr(window, "_jid_address_forms", None)
+    forms = set(forms_of(jid)) if callable(forms_of) else set()
+    forms.add(jid)
+    return bool(forms & gaps)
 
 
 def _wake_backfill_for_opened_chat(window, jid: str) -> None:
@@ -45,7 +57,8 @@ def _wake_backfill_for_opened_chat(window, jid: str) -> None:
     if not callable(local_count_fn) or not callable(page_target_fn):
         return
     count = local_count_fn(canonical)
-    if count >= page_target_fn():
+    in_gap = _in_history_gap(window, jid)
+    if not gap_phone_repair.needs_phone_history(count, page_target_fn(), in_gap):
         return
     already_pending = (
         callable(getattr(window, "_is_backfill_pending", None))
@@ -497,7 +510,15 @@ class BackfillMixin:
                 first_sighting = previous is None
                 still_landing = getattr(self, "_history_still_landing", False)
                 _done()
-                if grew or first_sighting or still_landing:
+                opened_fn = getattr(self, "_user_has_opened", None)
+                awaits_phone = callable(opened_fn) and gap_phone_repair.gap_awaits_phone(
+                    opened_fn(canonical),
+                    bool(forms & set(getattr(self, "_exhausted_chats", ()) or ())),
+                    (getattr(self, "_older_request_attempts", None) or {}).get(canonical, 0),
+                    getattr(self, "_MAX_PHONE_HISTORY_REQUESTS", 0),
+                    (getattr(self, "_older_requested_chats", None) or {}).get(canonical),
+                    time.time(), getattr(self, "_OLDER_REQUEST_GRACE", 0))
+                if grew or first_sighting or still_landing or awaits_phone:
                     counts[canonical] = count
                     pending.add(canonical)
                     return
@@ -1107,7 +1128,8 @@ class BackfillMixin:
                 _target = self.history_page_target()
                 oldest_before = {
                     j: self._anchor_identity(self._oldest_stored_message(j))
-                    for j, c in counts_before.items() if c < _target
+                    for j, c in counts_before.items()
+                    if c < _target or _in_history_gap(self, j)
                 }
                 # The chats whose fetch was answered, for the rest below: a fetch
                 # that timed out or met a dropped connection says nothing about
@@ -1161,7 +1183,9 @@ class BackfillMixin:
                         # is exactly the question being asked here.
                         attempts.pop(jid, None)
                         older_arrived.add(jid)
-                    if now >= self.history_page_target() or now > was:
+                    in_gap = _in_history_gap(self, jid)
+                    if now > was or not gap_phone_repair.needs_phone_history(
+                            now, self.history_page_target(), in_gap):
                         continue
                     if history_ends_on_server(jid):
                         # A channel: its updates are on WhatsApp's server, read
