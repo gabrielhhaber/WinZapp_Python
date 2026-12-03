@@ -1116,7 +1116,9 @@ class BackfillMixin:
                 _target = self.history_page_target()
                 oldest_before = {
                     j: self._anchor_identity(self._oldest_stored_message(j))
-                    for j, c in counts_before.items() if c < _target
+                    for j, c in counts_before.items()
+                    if c < _target or set(self._jid_address_forms(j))
+                    & set(getattr(self, "_history_gap_jids", ()) or ())
                 }
                 # The chats whose fetch was answered, for the rest below: a fetch
                 # that timed out or met a dropped connection says nothing about
