@@ -124,6 +124,8 @@ POPRAWKI
 
 - Meta AI: jeśli warunki zostały już zaakceptowane na telefonie, ale WhatsApp nadal nie potwierdza akceptacji zapisanej przez WinZapp, wiadomość jest teraz wysyłana mimo to, zamiast zatrzymywać się z komunikatem „nie udało się zapisać akceptacji warunków”. Jeśli WhatsApp naprawdę ją odrzuci, nadal pojawia się komunikat, że warunki prawdopodobnie nie zostały zaakceptowane. Pytanie nie powtarza się w tej samej sesji.
 
+- Informacje o czacie, Multimedia: w grupach z wieloma wiadomościami karta pokazywała tylko najstarsze pliki i pomijała najnowsze (na przykład dokument otrzymany wczoraj). Teraz odczytuje całą historię czatu.
+
 V3.0.0.0
 
 Najważniejsze w tej wersji to nowy silnik Neonize, szybszy i lżejszy, który łączy się z WhatsAppem bez przeglądarki (WPPConnect pozostaje dostępny jako alternatywa), połączenia grupowe i linki do połączeń oraz ulepszenia AI: podsumowania, pomoc w pisaniu, tłumaczenie wiadomości (online lub offline) oraz lepsze transkrypcje i opisy. Pojawiają się też społeczności, kanały, lista kontaktów, zreorganizowane okno ustawień oraz trzy nowe języki.

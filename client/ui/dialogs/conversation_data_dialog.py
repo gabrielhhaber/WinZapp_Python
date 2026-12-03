@@ -34,6 +34,7 @@ from core.group_operations import group_permissions
 from ui.dialogs.common_groups_tab import CommonGroupsTabMixin
 from ui.dialogs.conversation_starred_tab import ConversationStarredTabMixin
 from ui.dialogs.conversation_media_search import search_media
+from core.group_media_history import load_media_records
 from ui.dialogs.labelled_control import add_labelled
 from core.starred_list import StarredEntry
 from ui.dialogs.personal_presence import presence_line, stop_personal_presence, track_personal_presence
@@ -1187,11 +1188,6 @@ class ConversationDataDialog(ConversationStarredTabMixin, CommonGroupsTabMixin, 
 
     # ── Media tab ────────────────────────────────────────────────────────────
 
-    # How far back the Media tab reads. Deliberately large: someone opening it
-    # wants the group's history, not the page the conversation happens to have
-    # loaded. Still bounded, because this materialises decrypted dicts.
-    _MEDIA_HISTORY_LIMIT = 20000
-
     def _default_media_types(self) -> list:
         """Which categories start checked, from Settings > Interface do usuario.
 
@@ -1377,7 +1373,7 @@ class ConversationDataDialog(ConversationStarredTabMixin, CommonGroupsTabMixin, 
         if db is None:
             return
         try:
-            history = db.get_messages_asc(self._jid, limit=self._MEDIA_HISTORY_LIMIT)
+            history = load_media_records(db, self._jid)
         except Exception:
             logging.exception("[conversation_data] media history load failed")
             return
