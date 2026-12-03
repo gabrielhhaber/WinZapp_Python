@@ -44,6 +44,7 @@ from app_paths import _is_frozen
 from core.i18n import I18n
 from core.mention_all import says_everyone
 from core.view_once import VIEW_ONCE_UNAVAILABLE_TYPE
+from core.sticker_sound import label_key
 from core.commerce import message_label as commerce_message_label
 from core.message_queue import PendingMessage
 from core.utils import looks_like_binary_blob, link_preview_text, is_voice_message, video_label
@@ -287,7 +288,7 @@ def format_notification_body(msg: dict, main_window, i18n) -> str:
 
     # ── Sticker ───────────────────────────────────────────────────────────────
     if msg_type == "stickerMessage":
-        return i18n.t("sticker")
+        return i18n.t(label_key(msg_obj.get("stickerMessage")))
 
     # ── View once (only on the phone — core/view_once.py) ─────────────────────
     if msg_type == VIEW_ONCE_UNAVAILABLE_TYPE:

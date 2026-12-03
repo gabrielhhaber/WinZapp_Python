@@ -17911,8 +17911,7 @@ msgid "Viewed"
 msgstr "Vizualizate"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/core/notification_manager.py client/main_window/chat_list.py
-#: client/status_tab/status_rules.py
+#: client/core/notification_manager.py client/status_tab/status_rules.py
 #: client/ui/conversation_panel/message_rendering.py
 msgctxt "sticker"
 msgid "sticker"

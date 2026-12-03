@@ -1,6 +1,9 @@
 """A sticker with sound keeps its sound record and is told apart in the list."""
 
-from core.sticker_sound import has_sound, sticker_audio_from_wpp
+import pytest
+
+from core.notification_manager import format_notification_body
+from core.sticker_sound import has_sound, label_key, sticker_audio_from_wpp
 
 
 def test_the_sound_record_is_trimmed_to_what_is_needed_to_download_it():
@@ -23,3 +26,18 @@ def test_has_sound_reads_the_stored_sticker_message():
     assert has_sound({"stickerAudio": {"directPath": "/x"}})
     assert not has_sound({"url": "u"})
     assert not has_sound(None)
+
+
+class _I18n:
+    def t(self, key):
+        return key
+
+
+@pytest.mark.parametrize("sticker, key", [
+    ({"stickerAudio": {"directPath": "/x"}}, "sticker_with_sound"),
+    ({}, "sticker"),
+])
+def test_the_notification_names_the_sticker(sticker, key):
+    assert label_key(sticker) == key
+    msg = {"messageType": "stickerMessage", "message": {"stickerMessage": sticker}}
+    assert format_notification_body(msg, None, _I18n()) == key

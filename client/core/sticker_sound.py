@@ -22,6 +22,11 @@ def sticker_audio_from_wpp(wpp_msg) -> dict:
     return {name: record[name] for name in _FIELDS if record.get(name) not in (None, "")}
 
 
+def label_key(sticker_message) -> str:
+    """The i18n key naming that sticker."""
+    return "sticker_with_sound" if has_sound(sticker_message) else "sticker"
+
+
 def has_sound(sticker_message) -> bool:
     """Whether the `stickerMessage` dict of a stored message is a sticker with sound."""
     return isinstance(sticker_message, dict) and bool(sticker_message.get("stickerAudio"))

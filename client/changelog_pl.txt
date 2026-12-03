@@ -68,7 +68,7 @@ NOWOŚCI
 
 - Menu kontekstowe z zaznaczonymi wiadomościami: akcje masowe (przekaż zaznaczone, usuń zaznaczone i pozostałe) są teraz na początku menu, zamiast w podmenu „Akcje masowe”. Akcje wiadomości z fokusem trafiają do podmenu „Zastosuj akcję do wiadomości z fokusem” na końcu menu. Wcześniej pozycja „Przekaż” w menu przekazywała tylko wiadomość z fokusem, nawet gdy zaznaczono inne. Bez zaznaczonych wiadomości menu się nie zmienia.
 
-- Naklejki z dźwiękiem: na liście wiadomości naklejka z dźwiękiem jest teraz odczytywana jako „naklejka z dźwiękiem” zamiast „naklejka”.
+- Naklejki z dźwiękiem na listach: naklejka z dźwiękiem jest teraz opisywana jako „naklejka z dźwiękiem” zamiast samej „naklejka” na liście wiadomości, na liście czatów i w powiadomieniach, przy obu silnikach.
 
 POPRAWKI
 
@@ -114,7 +114,7 @@ POPRAWKI
 
 - Dźwięk: gdy przy uruchamianiu WinZapp system Windows nie udostępnia żadnego prawidłowego urządzenia odtwarzającego, na przykład po zamianie kabli lub portów audio, WinZapp nie zamyka się już z „krytycznym błędem uruchamiania”: próbuje pozostałych urządzeń, a jeśli żadne nie działa, uruchamia się bez dźwięku i informuje o tym przez czytnik ekranu; podłącz urządzenie i uruchom WinZapp ponownie albo wybierz je w Ustawieniach > Dźwięk.
 
-- Naklejki z dźwiękiem: naklejka z dźwiękiem wysłana na czacie lub w grupie przy silniku Neonize nie pojawiała się w WinZapp, tylko na telefonie. Teraz przychodzi jak zwykła naklejka.
+- Naklejki z dźwiękiem: naklejka z dźwiękiem wysłana na czacie lub w grupie przy silniku Neonize nie pojawiała się w WinZapp, tylko na telefonie. Teraz dociera do WinZapp.
 
 V3.0.0.0
 
