@@ -17873,14 +17873,14 @@ msgid "Viewed"
 msgstr "Vistos"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/core/notification_manager.py client/core/sound_sticker.py
+#: client/core/notification_manager.py client/main_window/chat_list.py
 #: client/status_tab/status_rules.py
 #: client/ui/conversation_panel/message_rendering.py
 msgctxt "sticker"
 msgid "sticker"
 msgstr "figurinha"
 
-#: translations/en-US/LC_MESSAGES/winzapp.po client/core/sound_sticker.py
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "sticker_with_sound"
 msgid "sticker with sound"
 msgstr "figurinha com som"

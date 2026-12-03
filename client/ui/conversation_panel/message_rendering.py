@@ -11,10 +11,10 @@ import time
 from core.chat_notices import conversation_start_text, empty_conversation_key
 from core.community_comments import comment_count
 from core.view_once import VIEW_ONCE_UNAVAILABLE_TYPE
+from core.sticker_sound import has_sound
 from core.polls import POLL_MESSAGE_TYPES, poll_content, poll_row_text
 from core import channel_invites
 from core import events
-from core import sound_sticker
 from core.call_log import (
     CALL_LOG_MESSAGE_TYPE,
     LEGACY_CALL_LOG_TYPE,
@@ -288,8 +288,8 @@ class MessageRenderingMixin:
 
         # ── Sticker ──────────────────────────────────────────────────────────
         if msg_type == "stickerMessage":
-            return _with_inline_text(
-                self.main_window, msg, sound_sticker.label(msg_obj, i18n), i18n)
+            label = "sticker_with_sound" if has_sound(msg_obj.get("stickerMessage")) else "sticker"
+            return _with_inline_text(self.main_window, msg, i18n.t(label), i18n)
 
         # ── Video / GIF ──────────────────────────────────────────────────────
         if msg_type == "videoMessage":
