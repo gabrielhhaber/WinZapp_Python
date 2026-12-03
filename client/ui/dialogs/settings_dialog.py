@@ -12,7 +12,7 @@ from core.listed_chats import channels_listed
 from core.away_mode import (
     DEFAULT_MINUTES as AWAY_DEFAULT_MINUTES, ENABLED_KEY as AWAY_ENABLED_KEY,
     MAX_MINUTES as AWAY_MAX_MINUTES, MIN_MINUTES as AWAY_MIN_MINUTES,
-    MINUTES_KEY as AWAY_MINUTES_KEY, away_enabled, away_minutes, stay_online_enabled,
+    MINUTES_KEY as AWAY_MINUTES_KEY, away_enabled, away_minutes,
 )
 from core.notification_burst import BURST_LIMIT, BURST_LIMIT_MAX, BURST_LIMIT_MIN, burst_limit
 from core.chat_lock_vault import AUTO_LOCK_MINUTE_OPTIONS
@@ -2691,7 +2691,9 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             )
             self._away_minutes_spin.SetValue(away_minutes(ui_now))
             self._away_minutes_spin.Enable(away_enabled(ui_now))
-            self._stay_online_cb.SetValue(stay_online_enabled(ui_now))
+            self._stay_online_cb.SetValue(
+                self.main_window.settings.get("user_interface", {}).get("stay_online_in_background", False)
+            )
 
         # "off" unless the user chose otherwise — including for installs
         # whose settings.json predates the option and has no key at all.

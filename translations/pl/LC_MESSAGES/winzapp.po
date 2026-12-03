@@ -23718,7 +23718,7 @@ msgstr "Pokaż &statusy w osobnym odtwarzaczu (otwiera nowe okno dialogowe)"
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_stay_online_in_background"
 msgid ""
-"Stay &online even when WinZapp is closed (prevents phone notifications while"
+"Sta&y online even when WinZapp is closed (prevents phone notifications while"
 " WinZapp runs in the background)"
 msgstr ""
 "Pozosta&ń online, nawet gdy WinZapp jest zamknięty (zapobiega powiadomieniom"

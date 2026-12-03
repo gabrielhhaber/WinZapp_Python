@@ -22953,7 +22953,7 @@ msgstr "إظهار ال&حالات في مشغل منفصل (يفتح نافذة
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_stay_online_in_background"
 msgid ""
-"Stay &online even when WinZapp is closed (prevents phone notifications while"
+"Sta&y online even when WinZapp is closed (prevents phone notifications while"
 " WinZapp runs in the background)"
 msgstr ""
 "البقاء متصلًا بالإنترنت حتى &عند إغلاق WinZapp (يمنع إشعارات الهاتف أثناء "

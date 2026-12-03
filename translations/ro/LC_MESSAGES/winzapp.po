@@ -23513,7 +23513,7 @@ msgstr ""
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_stay_online_in_background"
 msgid ""
-"Stay &online even when WinZapp is closed (prevents phone notifications while"
+"Sta&y online even when WinZapp is closed (prevents phone notifications while"
 " WinZapp runs in the background)"
 msgstr ""
 "Rămâi online chiar și cu WinZapp &închis (evită notificările de pe telefon "
