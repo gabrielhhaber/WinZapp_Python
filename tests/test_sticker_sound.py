@@ -6,6 +6,7 @@ from core import media_cleanup, sticker_sound
 from core.notification_manager import format_notification_body
 from core.utils import prune_message_record
 from main_window.message_actions import MessageActionsMixin
+from ui.conversation_panel import audio_playback
 from ui.conversations import ConversationsPanel
 from core.sticker_sound import has_sound, label_key, sticker_audio_from_wpp
 
@@ -150,3 +151,36 @@ def test_cleaning_a_sticker_takes_its_sound_file_too():
         {"777@lid": [msg]}, {"photos"}, path_for=lambda kind, msg_id: kind,
         isfile=lambda path: True, getsize=lambda path: 10)
     assert sorted(c.path for c in found.candidates) == ["audioMessage", "stickerMessage"]
+
+
+class _Playback:
+    _toggle_playback = ConversationsPanel._toggle_playback
+    _current_audio_id = None
+    _audio_stream = None
+
+    def __init__(self):
+        self.main_window = _Window(OGG)
+        self.main_window.output = lambda text: None
+        self.main_window.i18n = _I18n()
+        self.played = []
+
+    def _stop_audio(self):
+        pass
+
+    def _play_audio(self, *args, **kwargs):
+        self.played.append(args)
+
+
+def test_a_sound_not_yet_on_disk_is_downloaded_as_a_sound(monkeypatch):
+    asked = []
+    monkeypatch.setattr(sticker_sound, "download", lambda window, msg: asked.append(msg))
+
+    class _Now:
+        def __init__(self, target, daemon):
+            self.start = target
+
+    monkeypatch.setattr(audio_playback.threading, "Thread", _Now)
+    monkeypatch.setattr(audio_playback.wx, "CallAfter", lambda call, *args, **kwargs: None)
+    msg = _sticker()
+    _Playback()._toggle_playback(msg["key"]["id"], 3, msg, "missing.msv", ".ogg")
+    assert asked == [msg]
