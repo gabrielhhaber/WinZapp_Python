@@ -124,6 +124,8 @@ CORRECCIONES
 
 - Meta AI: si los términos ya se aceptaron en el teléfono pero WhatsApp sigue sin confirmar la aceptación que registra WinZapp, el mensaje se envía igualmente, en lugar de que WinZapp se detenga con «no pudo registrar la aceptación de los términos». Si WhatsApp lo rechaza de verdad, sigue apareciendo el aviso de que probablemente no se aceptaron los términos. La pregunta no se repite en la misma sesión.
 
+- Datos del chat, Multimedia: en grupos con muchos mensajes, la pestaña mostraba solo los archivos más antiguos y omitía los recientes (por ejemplo, un documento recibido ayer). Ahora lee todo el historial del chat.
+
 V3.0.0.0
 
 Lo más destacado de esta versión es el nuevo motor Neonize, más rápido y ligero, que se conecta a WhatsApp sin navegador (WPPConnect sigue disponible como alternativa), las llamadas de grupo y los enlaces de llamada, y las mejoras de IA: resúmenes, ayuda para escribir, traducción de mensajes (en línea o sin conexión) y mejores transcripciones y descripciones. También trae comunidades, canales, una lista de contactos, una ventana de configuración reorganizada y tres idiomas nuevos.
