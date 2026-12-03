@@ -16,6 +16,7 @@ from core.listed_chats import channels_listed, is_listed_chat
 from core.unsaved_contact_marker import marked_chat_name
 from core.pinned_chat_order import canonical_pin_jid, keep_pinned_order, pinned_chat_ranks
 from core.view_once import VIEW_ONCE_UNAVAILABLE_TYPE
+from core import sound_sticker
 from core.commerce import (
     ORDER_MESSAGE_TYPE, ORDER_UPDATE_MESSAGE_TYPE, PRODUCT_MESSAGE_TYPE,
     message_label as commerce_message_label,
@@ -1096,7 +1097,7 @@ class ChatListMixin:
                         elif orig_type == "documentMessage":
                             orig_text = i18n.t("document")
                         elif orig_type == "stickerMessage":
-                            orig_text = i18n.t("sticker")
+                            orig_text = sound_sticker.label(orig_obj, i18n)
                         elif orig_type == "contactMessage":
                             orig_text = i18n.t("notif_contact")
                         elif orig_type == "locationMessage":
@@ -1253,7 +1254,7 @@ class ChatListMixin:
                 parts.append(size_str)
             content = ", ".join(parts)
         elif msg_type == "stickerMessage":
-            content = i18n.t("sticker")
+            content = sound_sticker.label(msg_obj, i18n)
         elif msg_type == VIEW_ONCE_UNAVAILABLE_TYPE:
             content = i18n.t("view_once_message")
         elif msg_type == "contactMessage":

@@ -68,6 +68,8 @@ NOVINKY
 
 - Kontextová nabídka s označenými zprávami: hromadné akce (přeposlat vybrané, smazat vybrané a další) jsou nyní hned na začátku nabídky místo podnabídky „Hromadné akce“. Akce zprávy s fokusem se přesunuly do podnabídky „Použít akci na zprávu s fokusem“ na konci nabídky. Dříve položka „Přeposlat“ v nabídce přeposlala jen zprávu s fokusem, i když byly označené další. Bez označených zpráv zůstává nabídka stejná.
 
+- Samolepky se zvukem v seznamech: samolepka se zvukem se nyní v seznamu zpráv, v seznamu konverzací a v oznámeních ukazuje jako „samolepka se zvukem“ místo jen „samolepka“, s oběma enginy.
+
 OPRAVY
 
 - Přijaté kontakty: tlačítko „Chatovat“ (a Enter nebo „Chatovat“ v místní nabídce) nic nedělalo, když jste s kontaktem ještě neměli konverzaci nebo když byla jeho konverzace uložena pod jiným tvarem čísla. WinZapp teď otevře existující konverzaci nebo s kontaktem založí novou.
@@ -112,7 +114,7 @@ OPRAVY
 
 - Zvuk: pokud Windows při spuštění WinZappu nenabídne žádné platné přehrávací zařízení, například po přehození zvukových kabelů nebo portů, WinZapp se už nezavře s „kritickou chybou při spuštění“: vyzkouší ostatní zařízení a pokud žádné nefunguje, spustí se bez zvuku a oznámí to čtečkou obrazovky; připojte zařízení a restartujte WinZapp, nebo ho vyberte v Nastavení > Zvuk.
 
-- Nálepky se zvukem: nálepka se zvukem odeslaná v konverzaci nebo skupině s enginem Neonize se nezobrazila ve WinZappu, jen v telefonu. Nyní dorazí jako běžná nálepka.
+- Nálepky se zvukem: nálepka se zvukem odeslaná v konverzaci nebo skupině s enginem Neonize se nezobrazila ve WinZappu, jen v telefonu. Nyní dorazí do WinZappu.
 
 V3.0.0.0
 

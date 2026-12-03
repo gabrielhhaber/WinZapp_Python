@@ -68,6 +68,8 @@ NOVEDADES
 
 - Menú contextual con mensajes marcados: las acciones en masa (reenviar seleccionados, eliminar seleccionados y las demás) aparecen ahora al principio del menú, en lugar del submenú "Acciones en masa". Las acciones del mensaje enfocado pasan al submenú "Aplicar acción al mensaje enfocado", al final del menú. Antes, el "Reenviar" del menú reenviaba solo el mensaje enfocado aunque hubiera otros marcados. Sin mensajes marcados, el menú no cambia.
 
+- Stickers con sonido en las listas: un sticker con sonido ahora aparece como "sticker con sonido" en lugar de solo "sticker" en la lista de mensajes, en la lista de conversaciones y en las notificaciones, con los dos motores.
+
 CORRECCIONES
 
 - Contactos recibidos: el botón "Chatear" (y Intro o "Chatear" en el menú contextual) no hacía nada cuando aún no tenías una conversación con el contacto, o cuando su conversación estaba guardada con otro formato del número. Ahora WinZapp abre la conversación existente o inicia una nueva con el contacto.
@@ -112,7 +114,7 @@ CORRECCIONES
 
 - Audio: si Windows no ofrece ningún dispositivo de reproducción válido al abrir WinZapp, por ejemplo tras cambiar cables o puertos de audio, WinZapp ya no se cierra con un «error crítico al iniciar»: prueba los demás dispositivos y, si ninguno funciona, se abre sin sonido y lo avisa mediante el lector de pantalla; vuelve a conectar un dispositivo y reinicia WinZapp, o elige uno en Configuración > Audio.
 
-- Stickers con sonido: un sticker con sonido enviado en un chat o grupo con el motor Neonize no aparecía en WinZapp, solo en el teléfono. Ahora llega como un sticker normal.
+- Stickers con sonido: un sticker con sonido enviado en un chat o grupo con el motor Neonize no aparecía en WinZapp, solo en el teléfono. Ahora llega a WinZapp.
 
 V3.0.0.0
 

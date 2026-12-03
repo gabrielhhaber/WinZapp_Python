@@ -68,6 +68,8 @@ WHAT'S NEW
 
 - Menu contestuale con messaggi selezionati: le azioni in blocco (inoltra selezionati, elimina selezionati e le altre) ora sono all'inizio del menu, invece che nel sottomenu "Azioni in blocco". Le azioni del messaggio con il focus passano al sottomenu "Applica l'azione al messaggio con il focus", alla fine del menu. Prima, "Inoltra" nel menu inoltrava solo il messaggio con il focus anche con altri selezionati. Senza messaggi selezionati il menu non cambia.
 
+- Adesivi con audio negli elenchi: un adesivo con audio ora compare come "adesivo con audio" invece che solo "adesivo" nell'elenco dei messaggi, nell'elenco delle conversazioni e nelle notifiche, con entrambi i motori.
+
 FIXES
 
 - Contatti ricevuti: il pulsante "Chat" (e Invio, o "Chat" nel menu contestuale) non faceva nulla quando non avevi ancora una conversazione con il contatto, o quando la sua conversazione era salvata con un altro formato del numero. Ora WinZapp apre la conversazione esistente o ne avvia una nuova con il contatto.
@@ -112,7 +114,7 @@ FIXES
 
 - Audio: se all'apertura di WinZapp Windows non offre alcun dispositivo di riproduzione valido, per esempio dopo aver scambiato cavi o porte audio, WinZapp non si chiude più con un «errore critico all'avvio»: prova gli altri dispositivi e, se nessuno funziona, si apre senza audio e lo comunica tramite lo screen reader; ricollega un dispositivo e riavvia WinZapp, oppure sceglilo in Impostazioni > Audio.
 
-- Sticker con suono: uno sticker con suono inviato in una chat o in un gruppo con il motore Neonize non compariva in WinZapp, solo sul telefono. Ora arriva come un normale sticker.
+- Sticker con suono: uno sticker con suono inviato in una chat o in un gruppo con il motore Neonize non compariva in WinZapp, solo sul telefono. Ora arriva in WinZapp.
 
 V3.0.0.0
 

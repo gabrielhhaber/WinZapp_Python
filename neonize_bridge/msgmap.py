@@ -219,6 +219,15 @@ def reaction(message):
     return r.key.ID, r.text, bool(r.key.fromMe), jid_wpp(r.key.participant)
 
 
+def _sticker_audio(audio) -> dict:
+    """The sound of a sticker with sound, as WhatsApp Web's `stickerAudio`."""
+    return {"directPath": audio.directPath, "deprecatedMms3Url": audio.URL,
+            "mediaKey": _b64(audio.mediaKey), "mediaKeyTimestamp": int(audio.mediaKeyTimestamp or 0),
+            "filehash": _b64(audio.fileSHA256), "encFilehash": _b64(audio.fileEncSHA256),
+            "size": int(audio.fileLength or 0), "mimetype": audio.mimetype,
+            "duration": int(audio.seconds or 0)}
+
+
 def _content(inner, field, chat_w, out) -> bool:
     """Fills `out` with the type and content of the message; False if it is only
     control/reaction (nothing to show)."""
@@ -249,6 +258,8 @@ def _content(inner, field, chat_w, out) -> bool:
             out["isGif"] = bool(m.gifPlayback)
         if field == "documentMessage":
             out["filename"] = m.fileName or m.title
+        if field == "stickerMessage" and m.HasField("audioMessage"):
+            out["stickerAudio"] = _sticker_audio(m.audioMessage)
     elif field == "locationMessage":
         loc = inner.locationMessage
         out.update(type="location", lat=loc.degreesLatitude,

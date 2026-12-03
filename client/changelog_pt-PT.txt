@@ -68,6 +68,8 @@ NOVIDADES
 
 - Menu de contexto com mensagens marcadas: as ações em massa (reencaminhar selecionadas, eliminar selecionadas e as restantes) passam a ficar logo no início do menu, em vez do submenu "Ações em massa". As ações da mensagem em foco passam para o submenu "Aplicar ação à mensagem focada", no fim do menu. Antes, o "Reencaminhar" solto no menu reencaminhava só a mensagem em foco, mesmo com outras marcadas. Sem mensagens marcadas, o menu fica igual.
 
+- Autocolantes com som nas listas: um autocolante com som aparece agora como "sticker com som", em vez de apenas "sticker", na lista de mensagens, na lista de conversas e nas notificações, nos dois motores.
+
 CORREÇÕES
 
 - Contactos recebidos: o botão "Conversar" (e Enter ou "Conversar" no menu de contexto) não fazia nada quando ainda não tinha uma conversa com o contacto, ou quando a conversa dele estava guardada noutro formato do número. Agora o WinZapp abre a conversa existente ou começa uma nova com o contacto.
@@ -112,7 +114,7 @@ CORREÇÕES
 
 - Áudio: se o Windows não oferecer nenhum dispositivo de reprodução válido ao abrir o WinZapp, por exemplo depois de trocar cabos ou portas de áudio, o WinZapp já não fecha com "erro crítico ao iniciar": tenta os outros dispositivos e, se nenhum funcionar, abre sem som e avisa através do leitor de ecrã; volte a ligar um dispositivo e reinicie o WinZapp, ou escolha um em Definições > Áudio.
 
-- Autocolantes com som: um autocolante com som enviado numa conversa ou grupo pelo motor Neonize não aparecia no WinZapp, só no telemóvel. Agora chega como um autocolante normal.
+- Autocolantes com som: um autocolante com som enviado numa conversa ou grupo pelo motor Neonize não aparecia no WinZapp, só no telemóvel. Agora chega ao WinZapp.
 
 V3.0.0.0
 

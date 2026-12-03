@@ -17731,12 +17731,17 @@ msgid "Viewed"
 msgstr "Görüntülenen"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/core/notification_manager.py client/main_window/chat_list.py
+#: client/core/notification_manager.py client/core/sound_sticker.py
 #: client/status_tab/status_rules.py
 #: client/ui/conversation_panel/message_rendering.py
 msgctxt "sticker"
 msgid "sticker"
 msgstr "çıkartma"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/sound_sticker.py
+msgctxt "sticker_with_sound"
+msgid "sticker with sound"
+msgstr "sesli çıkartma"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/status_tab/status_voice.py
 #: client/ui/conversation_panel/voice_recording.py client/ui/conversations.py

@@ -1,3 +1,5 @@
+import base64
+
 from neonize.proto.waE2E.WAWebProtobufsE2E_pb2 import Message
 
 import msgmap
@@ -378,7 +380,23 @@ def test_a_sticker_with_sound_is_a_sticker_not_an_unknown_message():
     sticker = msg.audioStickerMessage.message.stickerMessage
     sticker.mimetype = "image/webp"
     sticker.audioMessage.seconds = 3
+    sticker.audioMessage.mimetype = "audio/ogg; codecs=opus"
+    sticker.audioMessage.directPath = "/v/sound"
+    sticker.audioMessage.mediaKey = b"k" * 32
     out = msgmap.build(chat="1@g.us", from_me=False, id="A1", sender="2@lid",
                        ts=1, message=msg)
     assert out["type"] == "sticker"
     assert out["mimetype"] == "image/webp"
+    # the sound's descriptor, in WhatsApp Web's shape
+    assert out["stickerAudio"]["directPath"] == "/v/sound"
+    assert out["stickerAudio"]["mimetype"] == "audio/ogg; codecs=opus"
+    assert out["stickerAudio"]["duration"] == 3
+    assert base64.b64decode(out["stickerAudio"]["mediaKey"]) == b"k" * 32
+
+
+def test_a_plain_sticker_has_no_sound():
+    msg = Message()
+    msg.stickerMessage.mimetype = "image/webp"
+    out = msgmap.build(chat="1@g.us", from_me=False, id="A2", sender="2@lid",
+                       ts=1, message=msg)
+    assert "stickerAudio" not in out

@@ -27,6 +27,7 @@ from core.business_buttons import business_buttons
 from core.channels import server_id_of
 from core.chat_contact_names import find_contact_key
 from core.profile_names import apply_profile_name
+from core import sound_sticker
 from core.commerce import (
     ORDER_MESSAGE_TYPE, ORDER_UPDATE_MESSAGE_TYPE, PRODUCT_MESSAGE_TYPE, order_payload,
     order_update_payload, product_payload,
@@ -3211,6 +3212,9 @@ class WebSocketClient:
                     "mediaKey": _safe_media_key(wpp_msg.get("mediaKey"))
                 }
             }
+            sound = sound_sticker.descriptor(wpp_msg.get(sound_sticker.FIELD))
+            if sound:
+                message_content["stickerMessage"][sound_sticker.FIELD] = sound
         elif msg_type in ("location", "liveLocation"):
             # main.py/conversations.py both already handle locationMessage /
             # liveLocationMessage (rendered as a static "📍 Localização" bubble

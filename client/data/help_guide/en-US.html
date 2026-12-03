@@ -616,6 +616,7 @@
 <h3>Offline translation and translation services</h3>
 <p>Message translation: besides your online AI providers, "Provider" in the translation settings offers "Offline model on this computer" (twelve models, SMaLL-100, M2M-100, mBART-50, NLLB-200 and MADLAD-400 in several sizes, downloaded with "Download model" and run on the processor or the graphics card; the text never leaves the computer, so there is no consent question and no daily limit), the translation services LibreTranslate, DeepL, Google Cloud Translation, Microsoft Translator (with its resource region) and Google Translate, and Ollama and LM Studio as local providers. For the offline model, the source language is detected or chosen.</p>
 <p>Ctrl+Shift+F9 moves bookmark 0 to the current message. Ctrl+0 returns to it from another chat. In the chat list, the context menu can announce one contact’s visible online and offline changes until you turn it off or disconnect.</p>
+<p>A sticker with sound reads as "sticker with sound" in the message list, the conversation list and notifications.</p>
 
   </section>
 
@@ -1835,7 +1836,8 @@
   <tr><td class="field-name">3.1.0.0</td><td>The consent window of writing help and message translation, which only send text, has the button "Send text"; the one for pictures, videos and audio has "Send media".</td></tr>
   <tr><td class="field-name">3.1.0.0</td><td>Calls on the Neonize engine: when the call's relay server answers but does not pass on the other person's audio, the call stayed open and mute on both sides, looking connected. WinZapp now tries the next relay of the call after 6 seconds without receiving audio and, if none passes it on, ends the call instead of leaving it mute.</td></tr>
   <tr><td class="field-name">3.1.0.0</td><td>Group calls on the Neonize engine: a group call that arrived without its group identified, for example one that rang while WinZapp was closed and was only delivered later, was recorded as a missed call in the caller's private chat, looking like a private call. Without knowing which group the call was in, WinZapp no longer records it in the caller's chat.</td></tr>
-  <tr><td class="field-name">3.1.0.0</td><td>Stickers with sound: a sticker with sound sent in a chat or group on the Neonize engine did not appear in WinZapp, only on the phone. It now arrives as a sticker like any other.</td></tr>
+  <tr><td class="field-name">3.1.0.0</td><td>Stickers with sound: a sticker with sound sent in a chat or group on the Neonize engine did not appear in WinZapp, only on the phone. It now arrives in WinZapp.</td></tr>
+  <tr><td class="field-name">3.1.0.0</td><td>Stickers with sound in the lists: a sticker with sound now reads as "sticker with sound" instead of just "sticker" in the message list, the conversation list and notifications, on both engines.</td></tr>
 </table>
 
   </section>

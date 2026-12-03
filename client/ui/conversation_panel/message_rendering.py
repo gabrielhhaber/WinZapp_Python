@@ -14,6 +14,7 @@ from core.view_once import VIEW_ONCE_UNAVAILABLE_TYPE
 from core.polls import POLL_MESSAGE_TYPES, poll_content, poll_row_text
 from core import channel_invites
 from core import events
+from core import sound_sticker
 from core.call_log import (
     CALL_LOG_MESSAGE_TYPE,
     LEGACY_CALL_LOG_TYPE,
@@ -287,7 +288,8 @@ class MessageRenderingMixin:
 
         # ── Sticker ──────────────────────────────────────────────────────────
         if msg_type == "stickerMessage":
-            return _with_inline_text(self.main_window, msg, i18n.t("sticker"), i18n)
+            return _with_inline_text(
+                self.main_window, msg, sound_sticker.label(msg_obj, i18n), i18n)
 
         # ── Video / GIF ──────────────────────────────────────────────────────
         if msg_type == "videoMessage":
@@ -985,7 +987,8 @@ class MessageRenderingMixin:
         ]
         for key, i18n_key in _type_map:
             if key in quoted_msg:
-                label = i18n.t(i18n_key)
+                label = (sound_sticker.label(quoted_msg, i18n)
+                         if key == "stickerMessage" else i18n.t(i18n_key))
                 return label[0].upper() + label[1:] if label else ""
         return ""
 

@@ -68,6 +68,8 @@ WHAT'S NEW
 
 - Context menu with marked messages: the bulk actions (forward selected, delete selected and the rest) now come first in the menu, instead of in the "Bulk actions" submenu. The focused message's own actions move to the "Apply action to the focused message" submenu at the end of the menu. Before, the top-level "Forward" sent only the focused message even with others marked. With nothing marked, the menu is unchanged.
 
+- Stickers with sound in the lists: a sticker with sound now reads as "sticker with sound" instead of just "sticker" in the message list, the conversation list and notifications, on both engines.
+
 FIXES
 
 - Received contacts: the "Chat" button (and Enter, or "Chat" in the context menu) did nothing when you had no chat with the contact yet, or when their chat was stored under another form of the number. WinZapp now opens the existing chat or starts a new one with the contact.
@@ -112,7 +114,7 @@ FIXES
 
 - Audio: when Windows offers no valid playback device as WinZapp opens, for example after audio cables or ports were swapped, WinZapp no longer closes with a "critical startup error": it tries the other devices and, if none works, opens without sound and says so through the screen reader; reconnect a device and restart WinZapp, or choose one in Settings > Audio.
 
-- Stickers with sound: a sticker with sound sent in a chat or group on the Neonize engine did not appear in WinZapp, only on the phone. It now arrives as a sticker like any other.
+- Stickers with sound: a sticker with sound sent in a chat or group on the Neonize engine did not appear in WinZapp, only on the phone. It now arrives in WinZapp.
 
 V3.0.0.0
 
