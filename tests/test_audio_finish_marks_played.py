@@ -211,6 +211,18 @@ class TestAudioFinishMarksPlayed:
         assert stub.main_window.skip_panel_refresh_calls == [False]
 
 
+class TestTheEndOfAStickersSoundIsNotAPlayedVoiceMessage:
+    def test_a_sticker_with_sound_that_finishes_sends_no_played_receipt(self):
+        sticker = {"key": {"id": "s1", "fromMe": False}, "messageType": "stickerMessage",
+                   "message": {"stickerMessage": {"stickerAudio": {"directPath": "/x"}}}}
+        stub = _Stub([sticker], current_audio_id="s1", position=1000, length=1000)
+
+        stub.on_audio_timer(None)
+
+        assert stub.main_window.mark_played_calls == []
+        assert stub.stop_audio_calls == 1
+
+
 class TestPendingPlayedRefreshHandoffWhenChainingIntoTheNextVoiceNote:
     """Reported live, twice: playing several voice notes back to back, NVDA
     kept announcing the just-finished note's "played" status-icon change

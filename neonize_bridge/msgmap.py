@@ -74,6 +74,21 @@ def unwrap(msg):
     return msg
 
 
+def sound_of_sticker(message):
+    """The sound inside a stored sticker with sound, as an audio message of its
+    own (its key and path are the audio's, not the picture's), or None."""
+    from neonize.proto.waE2E.WAWebProtobufsE2E_pb2 import Message
+    try:
+        if not (message.HasField("stickerMessage")
+                and message.stickerMessage.HasField("audioMessage")):
+            return None
+    except ValueError:
+        return None
+    audio = type(message.stickerMessage.audioMessage)()
+    audio.CopyFrom(message.stickerMessage.audioMessage)
+    return Message(audioMessage=audio)
+
+
 def media_record_of(message):
     """The minimum WhatsApp requires to download the media later (keys and
     path), without thumbnail, caption or quoted reply; proto bytes or None if

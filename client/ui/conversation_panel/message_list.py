@@ -6,6 +6,7 @@ ConversationsPanel.__init__/init_UI is available here.
 """
 
 from core.message_translation import message_text
+from core.sticker_sound import sound_as_audio_message
 from core.voice_translation import is_translatable_voice
 from ui.shortcut_bindings import command_key_event, matches
 import base64 as _b64
@@ -299,6 +300,9 @@ class MessageListMixin:
         if msg_type == "audioMessage":
             activate_audio_message(self, msg)
 
+        elif msg_type == "stickerMessage" and self._play_sticker_sound(msg):
+            return
+
         elif msg_type == "videoMessage" and enter_transcribes(self, msg):
             # The same setting as for voice messages: Enter transcribes the
             # video's sound into its line, and Alt+Shift+N opens or plays it
@@ -394,6 +398,15 @@ class MessageListMixin:
             audio_ext=".ogg",
         )
 
+    def _play_sticker_sound(self, msg: dict) -> bool:
+        """Play/pause the sound of a sticker with sound like a voice message
+        (the same player, speed and download); False for a sticker without one."""
+        audio_row = sound_as_audio_message(msg)
+        if not audio_row:
+            return False
+        self._toggle_audio_message_playback(audio_row)
+        return True
+
     def _space_toggles_playback(self, msg: dict) -> bool:
         """Play/pause *msg* if plain Space can, and return whether it did.
 
@@ -413,6 +426,8 @@ class MessageListMixin:
         if msg_type == "audioMessage":
             activate_audio_message(self, msg)
             return True
+        if msg_type == "stickerMessage":
+            return self._play_sticker_sound(msg)
         if msg_type in ("videoMessage", "documentMessage") and enter_transcribes(self, msg):
             # Transcribing puts no window on screen, so Space may do it on a
             # file too; opening one stays Enter's (Alt+Shift+N's) alone.

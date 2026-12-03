@@ -70,6 +70,8 @@ NOVIDADES
 
 - Autocolantes com som nas listas: um autocolante com som aparece agora como "sticker com som", em vez de apenas "sticker", na lista de mensagens, na lista de conversas e nas notificações, nos dois motores.
 
+- Som do sticker: Enter ou Espaço num sticker com som toca o seu som, como numa mensagem de voz, com os mesmos controlos de pausa e velocidade.
+
 CORREÇÕES
 
 - Contactos recebidos: o botão "Conversar" (e Enter ou "Conversar" no menu de contexto) não fazia nada quando ainda não tinha uma conversa com o contacto, ou quando a conversa dele estava guardada noutro formato do número. Agora o WinZapp abre a conversa existente ou começa uma nova com o contacto.
