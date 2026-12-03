@@ -5,6 +5,7 @@ import pytest
 from core import sound_sticker
 from core.notification_manager import format_notification_body
 from core.websocket_client import WebSocketClient
+from ui.conversations import ConversationsPanel
 
 
 class _I18n:
@@ -66,3 +67,23 @@ def test_the_normalizer_keeps_the_sound_on_the_sticker(sound):
         raw[sound_sticker.FIELD] = sound
     sticker = _Normalizer()._normalize_wpp_message(raw)["message"]["stickerMessage"]
     assert sticker.get(sound_sticker.FIELD) == sound
+
+
+class _Panel:
+    _get_message_content = ConversationsPanel._get_message_content
+
+    def __init__(self):
+        self.main_window = type("MW", (), {"i18n": _I18n(), "app_name": "WinZapp"})()
+        self._download_progress = {}
+
+
+@pytest.mark.parametrize("sticker, expected", [
+    ({sound_sticker.FIELD: SOUND}, "sticker_with_sound"),
+    ({}, "sticker"),
+])
+def test_the_message_row_names_the_sticker(sticker, expected):
+    msg = {"key": {"remoteJid": "777@lid", "fromMe": False, "id": "3EB0DDDDDDDDDDDDDDDD"},
+           "messageType": "stickerMessage", "message": {"stickerMessage": sticker}}
+    assert _Panel()._get_message_content(msg).startswith(expected)
+    if expected == "sticker":
+        assert not _Panel()._get_message_content(msg).startswith("sticker_with_sound")

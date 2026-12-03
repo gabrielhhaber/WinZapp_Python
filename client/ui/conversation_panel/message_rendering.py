@@ -987,8 +987,7 @@ class MessageRenderingMixin:
         ]
         for key, i18n_key in _type_map:
             if key in quoted_msg:
-                label = (sound_sticker.label(quoted_msg, i18n)
-                         if key == "stickerMessage" else i18n.t(i18n_key))
+                label = i18n.t(i18n_key)
                 return label[0].upper() + label[1:] if label else ""
         return ""
 

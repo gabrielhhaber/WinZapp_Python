@@ -4,6 +4,11 @@ WhatsApp Web serialises it as an ordinary sticker message carrying
 `stickerAudio`, the descriptor of the sound (the proto's
 `stickerMessage.audioMessage`); the Neonize bridge answers in the same shape.
 WinZapp keeps the descriptor on the `stickerMessage` and names the row after it.
+The whole of it is stored (in the encrypted database), keys and paths included:
+the sound cannot be fetched later without them.
+
+A quoted sound sticker reads as a plain one: WhatsApp Web leaves the sound out
+of a quoted message.
 """
 
 FIELD = "stickerAudio"
