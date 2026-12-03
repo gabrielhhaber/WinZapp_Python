@@ -11468,15 +11468,6 @@ msgctxt "meta_ai_terms_checkbox"
 msgid "I have read and accept Meta AI's terms of service"
 msgstr "Li e aceito os termos de serviço da Meta AI"
 
-#: translations/en-US/LC_MESSAGES/winzapp.po client/main_window/sending.py
-msgctxt "meta_ai_terms_failed"
-msgid ""
-"WinZapp could not record the acceptance of Meta AI's terms. Accept them in "
-"WhatsApp on your phone, then try again."
-msgstr ""
-"O WinZapp não conseguiu registar a aceitação dos termos da Meta AI. Aceite-"
-"os no WhatsApp do telemóvel e tente novamente."
-
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/meta_ai_terms.py
 msgctxt "meta_ai_terms_link"
@@ -11495,7 +11486,7 @@ msgstr ""
 "termos de serviço da mesma. Leia-os através da ligação abaixo e assinale a "
 "caixa para os aceitar nesta conta do WhatsApp."
 
-#: translations/en-US/LC_MESSAGES/winzapp.po client/main_window/sending.py
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/meta_ai_terms.py
 msgctxt "meta_ai_terms_title"
 msgid "Meta AI terms of service"

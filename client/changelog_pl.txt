@@ -120,6 +120,8 @@ POPRAWKI
 
 - Kopia zainstalowanych kont w wersji przenośnej: skopiowane konto jest tym samym połączonym urządzeniem co kopia, z której pochodzi, a otwarcie obu naraz powodowało, że WhatsApp zrywał jedno z połączeń, a wiadomości odebrane w tym czasie ginęły. Teraz kopia nie otwiera się, dopóki drugi WinZapp jest otwarty, i prosi o jego zamknięcie. Kopia nie uruchamia się też już z Windows i nie zmienia wpisu autostartu kopii, z której pochodzi.
 
+- Meta AI: jeśli warunki zostały już zaakceptowane na telefonie, ale WhatsApp nadal nie potwierdza akceptacji zapisanej przez WinZapp, wiadomość jest teraz wysyłana mimo to, zamiast zatrzymywać się z komunikatem „nie udało się zapisać akceptacji warunków”. Jeśli WhatsApp naprawdę ją odrzuci, nadal pojawia się komunikat, że warunki prawdopodobnie nie zostały zaakceptowane. Pytanie nie powtarza się w tej samej sesji.
+
 V3.0.0.0
 
 Najważniejsze w tej wersji to nowy silnik Neonize, szybszy i lżejszy, który łączy się z WhatsAppem bez przeglądarki (WPPConnect pozostaje dostępny jako alternatywa), połączenia grupowe i linki do połączeń oraz ulepszenia AI: podsumowania, pomoc w pisaniu, tłumaczenie wiadomości (online lub offline) oraz lepsze transkrypcje i opisy. Pojawiają się też społeczności, kanały, lista kontaktów, zreorganizowane okno ustawień oraz trzy nowe języki.
