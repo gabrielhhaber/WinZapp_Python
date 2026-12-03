@@ -370,6 +370,20 @@ def other_copy_running(source_dir, is_alive=None):
         return True
 
 
+def origin_copy_running(own_dir, is_running=other_copy_running):
+    """The folder of the copy this account came from when that copy may be
+    open, else None (issue #1023).
+
+    A copied account is the same linked device as its origin, so both open at
+    once means WhatsApp replaces one connection and the messages that arrive
+    in that window reach only one copy's database. The start refuses while
+    this returns a folder."""
+    source, _ = origin(own_dir)
+    if source and is_running(source):
+        return source
+    return None
+
+
 def startup_plan(own_dir, is_running=other_copy_running):
     """What the start of this account should do about another copy.
 

@@ -118,6 +118,8 @@ DÜZELTMELER
 
 - Sesli çıkartmalar: Neonize motorunda bir sohbette veya grupta gönderilen sesli bir çıkartma WinZapp'ta görünmüyor, yalnızca telefonda görünüyordu. Artık WinZapp'a ulaşıyor.
 
+- Taşınabilir sürümde yüklü hesapların kopyası: kopyalanan hesap, geldiği kopyayla aynı bağlı cihazdır; ikisini aynı anda açmak WhatsApp'ın bağlantılardan birini düşürmesine ve o sırada gelen iletilerin kaybolmasına yol açıyordu. Artık diğer WinZapp açıkken kopya açılmaz ve önce onu kapatmanızı söyler. Kopya ayrıca Windows ile başlamaz ve geldiği kopyanın otomatik başlatma girdisine dokunmaz.
+
 V3.0.0.0
 
 Bu sürümün öne çıkanları, WhatsApp'a tarayıcı olmadan bağlanan, daha hızlı ve daha hafif yeni Neonize motoru (WPPConnect alternatif olarak kullanılabilir durumda kalır), grup aramaları ve arama bağlantıları ve yapay zekâ iyileştirmeleridir: özetler, yazma yardımı, mesaj çevirisi (çevrimiçi veya çevrimdışı) ile daha iyi yazıya dökmeler ve betimlemeler. Ayrıca topluluklar, kanallar, bir kişiler listesi, yeniden düzenlenmiş bir ayarlar penceresi ve üç yeni dil getirir.

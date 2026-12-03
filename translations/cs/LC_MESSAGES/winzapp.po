@@ -17239,6 +17239,17 @@ msgstr ""
 "archivován nebo se maže."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "startup_origin_copy_running"
+msgid ""
+"This account was copied from another WinZapp that is open now. Both are the "
+"same device for WhatsApp, and running them together can lose messages. Close"
+" the other WinZapp, then open this one again."
+msgstr ""
+"Tento účet byl zkopírován z jiného WinZappu, který je právě otevřený. Pro "
+"WhatsApp jsou oba jedno zařízení a jejich souběžný běh může způsobit ztrátu "
+"zpráv. Zavřete druhý WinZapp a tento otevřete znovu."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "startup_update_in_progress"
 msgid ""
 "WinZapp is still finishing an update and cannot open yet. It opens by itself"

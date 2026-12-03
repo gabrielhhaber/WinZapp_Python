@@ -19,6 +19,7 @@ class TestWhichExitsTalk:
     @pytest.mark.parametrize("reason, key", [
         (notice.UPDATE_LOOKS_STUCK, "startup_update_in_progress"),
         (notice.ACCOUNT_NOT_ANSWERING, "startup_account_not_answering"),
+        (notice.ORIGIN_COPY_RUNNING, "startup_origin_copy_running"),
     ])
     def test_a_foreground_launch_is_told_why(self, reason, key):
         assert notice.message_key(reason, background=False) == key

@@ -118,6 +118,8 @@ CORREÇÕES
 
 - Autocolantes com som: um autocolante com som enviado numa conversa ou grupo pelo motor Neonize não aparecia no WinZapp, só no telemóvel. Agora chega ao WinZapp.
 
+- Cópia das contas instaladas na versão portátil: uma conta copiada é o mesmo dispositivo associado da cópia de origem, e abrir as duas ao mesmo tempo fazia o WhatsApp derrubar uma das ligações e as mensagens recebidas nesse intervalo perdiam-se. Agora a cópia não abre enquanto o outro WinZapp está aberto e avisa para o fechar antes. A cópia também deixa de arrancar com o Windows e de mexer na entrada de arranque automático da cópia de origem.
+
 V3.0.0.0
 
 Os destaques desta versão são o novo motor Neonize, mais rápido e leve, que se liga ao WhatsApp sem navegador (o WPPConnect continua disponível como alternativa), as chamadas de grupo e as ligações de chamada, e as melhorias de IA: resumos, ajuda de escrita, tradução de mensagens (online ou offline), e melhores transcrições e descrições. Traz também comunidades, canais, uma lista de contactos, uma janela de definições reorganizada e três novos idiomas.
