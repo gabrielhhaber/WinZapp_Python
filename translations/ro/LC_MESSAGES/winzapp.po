@@ -11465,7 +11465,7 @@ msgstr ""
 "termenii ei de utilizare. Citiți-i prin linkul de mai jos și bifați caseta "
 "pentru a-i accepta pentru acest cont WhatsApp."
 
-#: translations/en-US/LC_MESSAGES/winzapp.po client/main_window/sending.py
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/meta_ai_terms.py
 msgctxt "meta_ai_terms_title"
 msgid "Meta AI terms of service"

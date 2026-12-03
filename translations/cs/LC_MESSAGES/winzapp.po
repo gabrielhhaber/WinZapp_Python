@@ -11333,7 +11333,7 @@ msgstr ""
 "Meta AI. Přečtěte si je přes odkaz níže a pak zaškrtnutím políčka je pro "
 "tento účet WhatsApp přijměte."
 
-#: translations/en-US/LC_MESSAGES/winzapp.po client/main_window/sending.py
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/meta_ai_terms.py
 msgctxt "meta_ai_terms_title"
 msgid "Meta AI terms of service"

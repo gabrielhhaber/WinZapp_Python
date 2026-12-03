@@ -11460,7 +11460,7 @@ msgstr ""
 "termos de serviço dela. Leia-os pelo link abaixo e marque a caixa para "
 "aceitá-los nesta conta do WhatsApp."
 
-#: translations/en-US/LC_MESSAGES/winzapp.po client/main_window/sending.py
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/meta_ai_terms.py
 msgctxt "meta_ai_terms_title"
 msgid "Meta AI terms of service"

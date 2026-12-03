@@ -11504,7 +11504,7 @@ msgstr ""
 "zaakceptowania warunków korzystania z Meta AI. Przeczytaj je pod linkiem "
 "poniżej i zaznacz pole, aby zaakceptować je dla tego konta WhatsApp."
 
-#: translations/en-US/LC_MESSAGES/winzapp.po client/main_window/sending.py
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/meta_ai_terms.py
 msgctxt "meta_ai_terms_title"
 msgid "Meta AI terms of service"

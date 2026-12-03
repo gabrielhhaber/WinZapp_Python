@@ -11241,7 +11241,7 @@ msgstr ""
 "اقرأها باستخدام الرابط أدناه، ثم ضع علامة في المربع لقبولها لهذا الحساب في "
 "واتساب."
 
-#: translations/en-US/LC_MESSAGES/winzapp.po client/main_window/sending.py
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/meta_ai_terms.py
 msgctxt "meta_ai_terms_title"
 msgid "Meta AI terms of service"
