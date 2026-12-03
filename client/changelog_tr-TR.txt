@@ -125,6 +125,8 @@ DÜZELTMELER
 
 - Meta AI: şartlar telefonda zaten kabul edilmişse ancak WhatsApp, WinZapp'in kaydettiği kabulü hâlâ onaylamıyorsa, ileti artık WinZapp "şartların kabulü kaydedilemedi" diyerek durmak yerine yine de gönderilir. WhatsApp gerçekten reddederse, şartların büyük olasılıkla kabul edilmediğini bildiren uyarı yine görünür. Soru aynı oturumda tekrarlanmaz.
 
+- Sohbet bilgisi, Medya: çok mesajlı gruplarda sekme yalnızca en eski medyayı gösteriyor, yenileri (örneğin dün alınan bir belge) atlıyordu. Artık sohbetin tüm geçmişini okuyor.
+
 V3.0.0.0
 
 Bu sürümün öne çıkanları, WhatsApp'a tarayıcı olmadan bağlanan, daha hızlı ve daha hafif yeni Neonize motoru (WPPConnect alternatif olarak kullanılabilir durumda kalır), grup aramaları ve arama bağlantıları ve yapay zekâ iyileştirmeleridir: özetler, yazma yardımı, mesaj çevirisi (çevrimiçi veya çevrimdışı) ile daha iyi yazıya dökmeler ve betimlemeler. Ayrıca topluluklar, kanallar, bir kişiler listesi, yeniden düzenlenmiş bir ayarlar penceresi ve üç yeni dil getirir.
