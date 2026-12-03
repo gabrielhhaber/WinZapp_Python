@@ -76,6 +76,7 @@ NOVIDADES
 
 CORREÇÕES
 
+- Neonize: depois de emparelhar a conta de novo, ao abrir uma conversa com um buraco entre as mensagens antigas e as novas, o WinZapp pede agora ao telemóvel o troço que falta, sem ser preciso premir Home no topo da conversa.
 - Contactos recebidos: o botão "Conversar" (e Enter ou "Conversar" no menu de contexto) não fazia nada quando ainda não tinha uma conversa com o contacto, ou quando a conversa dele estava guardada noutro formato do número. Agora o WinZapp abre a conversa existente ou começa uma nova com o contacto.
 
 - Abertura do WinZapp: num disco lento, o WinZapp podia parar ao iniciar com "Database call timed out after 20s" enquanto guardava a lista de contactos, e abrir normalmente na tentativa seguinte. Guardar muitos contactos passa a esperar tanto quanto as outras gravações em lote, e um contacto que não possa ser guardado no arranque já não impede o WinZapp de abrir.

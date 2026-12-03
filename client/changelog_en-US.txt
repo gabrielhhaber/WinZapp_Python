@@ -76,6 +76,7 @@ WHAT'S NEW
 
 FIXES
 
+- Neonize: after an account is paired again, opening a conversation with a hole between its old and new messages now makes WinZapp ask the phone for the missing stretch, without pressing Home at the top of the conversation.
 - Received contacts: the "Chat" button (and Enter, or "Chat" in the context menu) did nothing when you had no chat with the contact yet, or when their chat was stored under another form of the number. WinZapp now opens the existing chat or starts a new one with the contact.
 
 - Opening WinZapp: on a slow disk, WinZapp could stop at startup with "Database call timed out after 20s" while it saved the address book, and open normally on the next try. Saving a large number of contacts now waits as long as the other bulk saves, and a contact that cannot be saved at startup no longer stops WinZapp from opening.

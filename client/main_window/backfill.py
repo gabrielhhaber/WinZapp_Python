@@ -26,6 +26,7 @@ from core.page_heap import collect_after_batch
 from core.sync_progress import ProgressThrottle
 from core.media_on_disk import already_stored
 from core import short_chat_rest
+from core import gap_phone_repair
 from main_window import history_boundary
 from main_window.message_rules import describe_history_sync_health
 from main_window.history import HistoryMixin
@@ -45,7 +46,8 @@ def _wake_backfill_for_opened_chat(window, jid: str) -> None:
     if not callable(local_count_fn) or not callable(page_target_fn):
         return
     count = local_count_fn(canonical)
-    if count >= page_target_fn():
+    in_gap = bool(forms & set(getattr(window, "_history_gap_jids", ()) or ()))
+    if not gap_phone_repair.needs_phone_history(count, page_target_fn(), in_gap):
         return
     already_pending = (
         callable(getattr(window, "_is_backfill_pending", None))
@@ -497,7 +499,14 @@ class BackfillMixin:
                 first_sighting = previous is None
                 still_landing = getattr(self, "_history_still_landing", False)
                 _done()
-                if grew or first_sighting or still_landing:
+                awaits_phone = gap_phone_repair.gap_awaits_phone(
+                    self._user_has_opened(canonical),
+                    bool(forms & set(getattr(self, "_exhausted_chats", ()) or ())),
+                    getattr(self, "_older_request_attempts", {}).get(canonical, 0),
+                    self._MAX_PHONE_HISTORY_REQUESTS,
+                    getattr(self, "_older_requested_chats", {}).get(canonical),
+                    time.time(), self._OLDER_REQUEST_GRACE)
+                if grew or first_sighting or still_landing or awaits_phone:
                     counts[canonical] = count
                     pending.add(canonical)
                     return
@@ -1161,7 +1170,10 @@ class BackfillMixin:
                         # is exactly the question being asked here.
                         attempts.pop(jid, None)
                         older_arrived.add(jid)
-                    if now >= self.history_page_target() or now > was:
+                    in_gap = bool(set(self._jid_address_forms(jid))
+                                  & set(getattr(self, "_history_gap_jids", ()) or ()))
+                    if now > was or not gap_phone_repair.needs_phone_history(
+                            now, self.history_page_target(), in_gap):
                         continue
                     if history_ends_on_server(jid):
                         # A channel: its updates are on WhatsApp's server, read
