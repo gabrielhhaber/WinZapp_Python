@@ -183,6 +183,16 @@ class MessageMenuMixin:
             )
             root.AppendSeparator()
 
+        # Reply (Alt+R) leads the message's own items (issue #1044), ahead even
+        # of "go to quoted". Never in a channel, where an update quotes nothing
+        if not is_call and not (self.conversation or {}).get("remoteJid", "").endswith("@newsletter"):
+            reply_item = menu.Append(wx.ID_ANY, f"{i18n.t('reply_message')}\tAlt+R")
+            self.Bind(
+                wx.EVT_MENU,
+                go(lambda e, m=msg: self._on_menu_reply(m)),
+                reply_item,
+            )
+
         # ── "Ir para a mensagem citada" (only for reply messages) ─────────────
         ctx_reply = self._get_context_info(msg)
         if ctx_reply:
@@ -319,15 +329,6 @@ class MessageMenuMixin:
         if self._can_view_order(msg):
             order_item = menu.Append(wx.ID_ANY, i18n.t("commerce_view_order"))
             self.Bind(wx.EVT_MENU, lambda e, m=msg: self._show_order(m), order_item)
-
-        # Reply (Alt+R): never in a channel, where an update quotes nothing
-        if not is_call and not (self.conversation or {}).get("remoteJid", "").endswith("@newsletter"):
-            reply_item = menu.Append(wx.ID_ANY, f"{i18n.t('reply_message')}\tAlt+R")
-            self.Bind(
-                wx.EVT_MENU,
-                go(lambda e, m=msg: self._on_menu_reply(m)),
-                reply_item,
-            )
 
         # ── Group-only: Reply privately / Converse with participant ────────────
         _conv_jid    = self.conversation.get("remoteJid", "") if self.conversation else ""

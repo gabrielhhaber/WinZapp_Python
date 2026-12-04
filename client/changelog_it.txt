@@ -78,6 +78,8 @@ WHAT'S NEW
 
 - Nelle informazioni della chat e del gruppo, la scheda Media ha una nuova scelta "Ordina per": prima i più vecchi, prima i più recenti, prima i più grandi, prima i più piccoli o per nome. Foto, video e audio ricevuti da ora in poi mostrano anche la dimensione del file.
 
+- Nel menu contestuale di un messaggio, "Rispondi" è ora la prima voce, persino prima di "Vai al messaggio citato".
+
 - Eliminare messaggi: nella finestra di eliminazione del messaggio, premi Invio su "Elimina per me" o "Elimina per tutti" per eliminare subito, senza spostarti con Tab fino al pulsante Elimina. In Impostazioni > Interfaccia > Conferme, la nuova opzione "Chiedi conferma prima di eliminare i messaggi" è attiva per impostazione predefinita; se la disattivi, un messaggio che può essere eliminato solo per te viene eliminato subito, senza finestra, e i media seguono l'opzione predefinita "Elimina anche i media dal tuo telefono" delle impostazioni.
 
 FIXES
@@ -870,3 +872,5 @@ FIXES
 - Disconnecting from File > Disconnect no longer plays the "connected"/"sync started" sounds again or tries to reconnect on its own — the account stays properly disconnected.
 
 - The update installer's log now lives inside the account's own logs folder (alongside log.log and shutdown_audit.log), instead of loose in the program folder.
+
+- Neonize, invio di file: l'avanzamento dell'invio non indica più il 100% fin dall'inizio. Prima contava solo la copia del file nel motore locale, che è istantanea; ora segue l'invio reale a WhatsApp.

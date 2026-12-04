@@ -78,6 +78,8 @@ NOWOŚCI
 
 - W informacjach o czacie i grupie karta Media ma nowy wybór „Sortuj według”: najstarsze najpierw, najnowsze najpierw, największe najpierw, najmniejsze najpierw lub według nazwy. Zdjęcia, filmy i nagrania audio odebrane od teraz pokazują też rozmiar pliku.
 
+- W menu kontekstowym wiadomości „Odpowiedz” jest teraz pierwszą pozycją, jeszcze przed „Przejdź do cytowanej wiadomości”.
+
 - Usuwanie wiadomości: w oknie usuwania wiadomości naciśnij Enter na „Usuń u mnie” lub „Usuń u wszystkich”, aby usunąć od razu, bez przechodzenia klawiszem Tab do przycisku Usuń. W Ustawienia > Interfejs > Potwierdzenia nowa opcja „Pytaj o potwierdzenie przed usunięciem wiadomości” jest domyślnie włączona; po jej wyłączeniu wiadomość, którą można usunąć tylko u Ciebie, jest usuwana od razu, bez okna, a multimedia zgodnie z domyślną opcją „Usuń też multimedia z telefonu” w ustawieniach.
 
 POPRAWKI
@@ -870,3 +872,5 @@ POPRAWKI
 - Rozłączenie przez Plik > Rozłącz nie odtwarza już ponownie dźwięków „połączono” i „rozpoczęto synchronizację” ani nie próbuje samodzielnie połączyć się ponownie — konto pozostaje faktycznie rozłączone.
 
 - Dziennik instalacji aktualizacji jest teraz zapisywany w folderze dzienników konta (razem z log.log i shutdown_audit.log), zamiast osobno w folderze programu.
+
+- Neonize, wysyłanie plików: postęp wysyłania nie pokazuje już 100% od samego początku. Wcześniej liczyło się tylko skopiowanie pliku do lokalnego silnika, które trwa chwilę; teraz postęp śledzi rzeczywiste wysyłanie do WhatsApp.

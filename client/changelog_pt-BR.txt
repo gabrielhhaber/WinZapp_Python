@@ -78,6 +78,8 @@ NOVIDADES
 
 - Nos dados da conversa e do grupo, a aba Mídia ganhou "Ordenar por": a lista pode ficar das mais antigas, das mais recentes, das maiores, das menores ou por nome. Fotos, vídeos e áudios recebidos daqui para frente também mostram o tamanho do arquivo.
 
+- No menu de contexto de uma mensagem, "Responder" agora é o primeiro item, antes até de "Ir para a mensagem citada".
+
 - Apagar mensagens: na janela de apagar mensagem, pressione Enter em "Apagar para mim" ou "Apagar para todos" para apagar na hora, sem ir com Tab até o botão Apagar. Em Configurações > Interface > Confirmações, a nova opção "Pedir confirmação antes de apagar mensagens" vem ativada; ao desativá-la, uma mensagem que só pode ser apagada para você é apagada na hora, sem janela, e a mídia segue a opção padrão "Apagar também a mídia do celular" das Configurações.
 
 CORREÇÕES
@@ -870,3 +872,5 @@ CORREÇÕES
 - Desconectar pelo menu Arquivo > Desconectar não toca mais os sons de conectado e de sincronização iniciada, nem tenta reconectar sozinho: a conta fica realmente desconectada.
 
 - O log de instalação de atualizações passa a ficar dentro da pasta de logs da conta (junto com log.log e shutdown_audit.log), em vez de solto na pasta do programa.
+
+- Neonize, envio de arquivos: o andamento do envio não marca mais 100% desde o começo. Antes ele contava só a cópia do arquivo para o motor local, que é instantânea; agora acompanha o envio real ao WhatsApp.

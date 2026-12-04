@@ -78,6 +78,8 @@ YENİLİKLER
 
 - Sohbet ve grup bilgilerinde Medya sekmesinde yeni bir "Sıralama ölçütü" seçimi var: en eski önce, en yeni önce, en büyük önce, en küçük önce veya ada göre. Bundan sonra alınan fotoğraflar, videolar ve sesler de dosya boyutunu gösterir.
 
+- Bir iletinin bağlam menüsünde "Yanıtla" artık ilk öğedir, "Alıntılanan iletiye git"ten bile önce.
+
 - Mesaj silme: mesaj silme penceresinde "Benden sil" veya "Herkesten sil" üzerinde Enter'a basarak, Tab ile Sil düğmesine gitmeden hemen silebilirsiniz. Ayarlar > Arayüz > Onaylar bölümündeki yeni "Mesajları silmeden önce onay iste" seçeneği varsayılan olarak açıktır; kapatırsanız yalnızca sizin için silinebilen bir mesaj pencere açılmadan hemen silinir ve medya, Ayarlar'daki "Medyayı telefondan da sil" varsayılanını izler.
 
 DÜZELTMELER
@@ -870,3 +872,5 @@ DÜZELTMELER
 - Dosya > Bağlantıyı Kes seçeneğiyle bağlantıyı kesmek artık "bağlandı"/"eşitleme başladı" seslerini tekrar çalmaz veya kendi kendine yeniden bağlanmaya çalışmaz; hesap düzgün şekilde bağlantısı kesilmiş olarak kalır.
 
 - Güncelleme yükleyicisinin günlüğü artık program klasöründe dağınık durmak yerine hesabın kendi günlükler klasöründe (log.log ve shutdown_audit.log yanında) bulunur.
+
+- Neonize, dosya gönderme: gönderme ilerlemesi artık baştan %100 göstermiyor. Eskiden yalnızca dosyanın yerel motora kopyalanması sayılıyordu, bu anlıktır; şimdi WhatsApp'a gerçek gönderimi izliyor.
