@@ -874,3 +874,5 @@ CORREÇÕES
 - O log de instalação de atualizações passa a ficar dentro da pasta de logs da conta (junto com log.log e shutdown_audit.log), em vez de solto na pasta do programa.
 
 - Neonize, envio de arquivos: o andamento do envio não marca mais 100% desde o começo. Antes ele contava só a cópia do arquivo para o motor local, que é instantânea; agora acompanha o envio real ao WhatsApp.
+
+- Descrições com IA de um modelo local (Ollama, LM Studio): uma foto ou figurinha não falha mais com "não foi possível obter uma resposta válida do provedor" quando o modelo pensa antes de responder (o pensamento gastava o espaço da resposta), e uma resposta que volta vazia é tentada mais uma vez automaticamente, em vez de você ter de tentar de novo à mão.

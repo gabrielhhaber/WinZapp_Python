@@ -8,8 +8,8 @@ import base64
 import re
 from typing import NamedTuple, Optional
 
-from .config import (MAX_OUTPUT_CHARS, MAX_OUTPUT_TOKENS, PROVIDERS, capability, supports, transcribe_model,
-                     valid_model)
+from .config import (MAX_OUTPUT_CHARS, MAX_OUTPUT_TOKENS, PROVIDERS, capability, output_tokens, supports,
+                     transcribe_model, valid_model)
 from . import local_url
 from .errors import DescriptionError
 from .mistral_ocr import parse_document
@@ -91,7 +91,7 @@ def build_request(provider, model, key, media, history, question, instructions, 
                        {"model": PROVIDERS[provider].ocr_model,
                         "document": {"type": "document_url", "document_url": _data_url(media)},
                         "include_image_base64": False})
-    tokens = MAX_OUTPUT_TOKENS[media.kind]
+    tokens = output_tokens(provider, media.kind)
     if provider == "openai":
         messages = [{"role": role, "content": text} for role, text in history]
         if media.kind == "pdf":
@@ -139,7 +139,7 @@ def build_request(provider, model, key, media, history, question, instructions, 
 def _text_request(provider, model, key, media, history, question, instructions, base_url=""):
     """Text-only request: the payload plus the question, no inline media, same
     stateless shape as the other kinds."""
-    tokens = MAX_OUTPUT_TOKENS[media.kind]
+    tokens = output_tokens(provider, media.kind)
     parts = _text_parts(provider, media, question)
     if provider == "openai":
         messages = [{"role": role, "content": text} for role, text in history]

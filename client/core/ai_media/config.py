@@ -149,6 +149,21 @@ MAX_OUTPUT_CHARS = {"image": 12_000, "sticker": 12_000, "video": 12_000,
 #: Token budget asked of the provider, by kind.
 MAX_OUTPUT_TOKENS = {"image": 1800, "sticker": 1200, "video": 2200,
                      "audio": 8000, "pdf": 16000, "text": 3000, "writing": 2000}
+#: A local reasoning model (Qwen3-VL, DeepSeek-R1...) spends the same budget on
+#: its thinking before the first word of the answer. Ollama counts both against
+#: ``max_tokens`` and hands the answer back empty when the thinking used it all,
+#: which was shown as "no valid answer" for a photo and, with the smaller
+#: sticker budget, for most stickers. A local server costs nothing per token,
+#: so it gets this much room for thinking on top of the answer.
+LOCAL_REASONING_TOKENS = 6000
+
+
+def output_tokens(provider, kind):
+    """The ``max_tokens`` to ask ``provider`` for an answer of ``kind``."""
+    tokens = MAX_OUTPUT_TOKENS[kind]
+    return tokens + LOCAL_REASONING_TOKENS if is_local(provider) else tokens
+
+
 #: Largest response body read.
 MAX_RESPONSE_BYTES = 1024 * 1024
 MAX_QUESTION_CHARS = 2000

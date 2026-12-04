@@ -874,3 +874,5 @@ CORECTĂRI
 - Jurnalul programului de instalare a actualizărilor se află acum în folderul de jurnale al contului (alături de log.log și shutdown_audit.log), în loc să stea liber în folderul programului.
 
 - Neonize, trimiterea fișierelor: progresul trimiterii nu mai arată 100% de la început. Înainte număra doar copierea fișierului în motorul local, care e instantanee; acum urmărește trimiterea reală către WhatsApp.
+
+- Descrieri cu IA dintr-un model local (Ollama, LM Studio): o fotografie sau un sticker nu mai eșuează cu „nu s-a putut obține un răspuns valid de la furnizor” când modelul gândește înainte să răspundă (gândirea consuma spațiul răspunsului), iar un răspuns care vine gol este reîncercat automat o dată, în loc să trebuiască să încerci din nou manual.
