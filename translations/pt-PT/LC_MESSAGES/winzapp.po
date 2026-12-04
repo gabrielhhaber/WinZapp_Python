@@ -10534,6 +10534,18 @@ msgctxt "keep_muted_chats_silent_when_open_label"
 msgid "&Keep muted chats silent even when open"
 msgstr "Manter &conversas silenciadas mesmo quando abertas"
 
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/remote_key_health.py
+msgctxt "key_store_health_warning"
+msgid ""
+"WhatsApp keeps failing to decrypt messages on this account, so some messages"
+" or voice notes may not reach every device. If it continues, export the logs"
+" in Settings, Advanced, and send them to the developer."
+msgstr ""
+"O WhatsApp continua a falhar a desencriptar mensagens nesta conta,"
+" pelo que algumas mensagens ou mensagens de voz podem não chegar a"
+" todos os dispositivos. Se continuar, exporte os registos em"
+" Definições, Avançadas, e envie-os ao programador."
+
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "language_label"

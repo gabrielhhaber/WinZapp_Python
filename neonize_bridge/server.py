@@ -89,6 +89,7 @@ import commerce_routes
 import profile_privacy
 import presence
 import pairing_history
+import key_health
 import pairing_repair
 import group_receipts
 import message_rules
@@ -2200,6 +2201,8 @@ def create_app(folder, fixed=""):
     sio.attach(app)
     app["sio"] = sio                        # the tests look at who is connected
     state = {"sessions": {}, "fixed": fixed}
+    key_health.install(lambda: [x for x in state["sessions"].values()
+                                if x.status == session_lifecycle.CONNECTED])
     active_file = os.path.join(folder, "active.json")
     # send-seen gets threads of its own: marking a chat read can wait on the
     # phone for a fresh app-state copy, and on the executor every other route

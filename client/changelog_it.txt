@@ -129,6 +129,7 @@ FIXES
 
 - Info chat, Media: nei gruppi con molti messaggi la scheda mostrava solo i media più vecchi e ometteva quelli recenti (per esempio un documento ricevuto ieri). Ora legge l'intera cronologia della chat.
 - Elenco delle chat: un gruppo creato molto tempo fa (il cui indirizzo contiene un trattino) non viene più scambiato per una copia di "Messaggi a me stesso" e unito a essa. Prima, un solo record anomalo poteva spostare migliaia di messaggi di quel gruppo nella tua chat personale.
+- Neonize, diagnostica: quando WhatsApp non riesce molte volte di seguito a decifrare i messaggi dell'account (errori di MAC, di sessione o di chiave), WinZapp lo segnala una volta, al massimo ogni sei ore, e suggerisce di esportare il registro in Impostazioni, Avanzata, per inviarlo allo sviluppatore. L'avviso informa soltanto; nessuna sessione o chiave viene eliminata.
 
 V3.0.0.0
 
