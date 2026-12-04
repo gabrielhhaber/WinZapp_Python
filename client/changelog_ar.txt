@@ -870,3 +870,5 @@ FIXES
 - Disconnecting from File > Disconnect no longer plays the "connected"/"sync started" sounds again or tries to reconnect on its own — the account stays properly disconnected.
 
 - The update installer's log now lives inside the account's own logs folder (alongside log.log and shutdown_audit.log), instead of loose in the program folder.
+
+- Neonize، إرسال الملفات: لم يعد تقدّم الإرسال يعرض 100% منذ البداية. كان يحسب سابقًا نسخ الملف إلى المحرك المحلي فقط، وهو فوري؛ أما الآن فيتابع الإرسال الفعلي إلى WhatsApp.

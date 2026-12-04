@@ -268,3 +268,10 @@ class TestTheBodyMatchesTheLengthItAnnounced:
         body = self._body(path)
 
         assert b"".join(body) == body._prefix + body._suffix
+
+
+def test_neonize_ignores_the_loopback_stream_for_the_bar():
+    from core.multipart_stream import local_stream_drives_progress
+    assert local_stream_drives_progress(False) is True
+    assert local_stream_drives_progress(True) is False  # issue #1046
+

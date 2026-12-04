@@ -870,3 +870,5 @@ CORECTĂRI
 - Deconectarea din Fișier > Deconectare nu mai redă din nou sunetele „conectat”/„sincronizare pornită” și nu mai încearcă să se reconecteze singură: contul rămâne deconectat corect.
 
 - Jurnalul programului de instalare a actualizărilor se află acum în folderul de jurnale al contului (alături de log.log și shutdown_audit.log), în loc să stea liber în folderul programului.
+
+- Neonize, trimiterea fișierelor: progresul trimiterii nu mai arată 100% de la început. Înainte număra doar copierea fișierului în motorul local, care e instantanee; acum urmărește trimiterea reală către WhatsApp.
