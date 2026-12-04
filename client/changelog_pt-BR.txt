@@ -78,6 +78,8 @@ NOVIDADES
 
 - Nos dados da conversa e do grupo, a aba Mídia ganhou "Ordenar por": a lista pode ficar das mais antigas, das mais recentes, das maiores, das menores ou por nome. Fotos, vídeos e áudios recebidos daqui para frente também mostram o tamanho do arquivo.
 
+- No menu de contexto de uma mensagem, "Responder" agora é o primeiro item, antes até de "Ir para a mensagem citada".
+
 CORREÇÕES
 
 - Neonize: depois de parear a conta de novo, ao abrir uma conversa com um buraco entre as mensagens antigas e as novas, o WinZapp agora pede ao celular o trecho que falta, sem precisar apertar Home no topo da conversa.

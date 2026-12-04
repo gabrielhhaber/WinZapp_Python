@@ -78,6 +78,8 @@ WHAT'S NEW
 
 - In Chat info and Group info, the Media tab has a new "Sort by" choice: oldest first, newest first, largest first, smallest first, or by name. Photos, videos and audio received from now on also show their file size.
 
+- In a message's context menu, "Reply" is now the first item, even before "Go to quoted message".
+
 FIXES
 
 - Neonize: after an account is paired again, opening a conversation with a hole between its old and new messages now makes WinZapp ask the phone for the missing stretch, without pressing Home at the top of the conversation.

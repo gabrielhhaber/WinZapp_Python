@@ -78,6 +78,8 @@ NOVINKY
 
 - V informacích o chatu a skupině má karta Média novou volbu „Řadit podle“: nejstarší první, nejnovější první, největší první, nejmenší první nebo podle názvu. Fotky, videa a zvuky přijaté od teď zobrazují také velikost souboru.
 
+- V kontextové nabídce zprávy je nyní „Odpovědět“ první položkou, ještě před „Přejít na citovanou zprávu“.
+
 OPRAVY
 
 - Neonize: po novém spárování účtu teď WinZapp při otevření konverzace s mezerou mezi starými a novými zprávami požádá telefon o chybějící úsek, aniž byste museli stisknout Home na začátku konverzace.
