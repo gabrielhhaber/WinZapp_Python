@@ -3,7 +3,7 @@ the self-chat by the self-chat artifact detectors when one of its records had
 a participant carrying the group's own id."""
 
 from core.group_jid import is_legacy_hyphenated_group
-from test_historical_self_chat_guard import _GuardStub, MY_PHONE
+from tests.test_historical_self_chat_guard import _GuardStub, MY_PHONE
 
 
 def test_hyphenated_group_detected():
@@ -28,7 +28,7 @@ def test_redirect_still_catches_plain_group_artifact():
 
 
 def test_dedup_pass_zero_keeps_hyphenated_group_out_of_the_self_chat():
-    from test_historical_self_chat_guard import _DedupStub, _stored_chat
+    from tests.test_historical_self_chat_guard import _DedupStub, _stored_chat
 
     group = "5511888888888-1117000000@g.us"
     stub = _DedupStub(my_jid=MY_PHONE)
