@@ -111,6 +111,9 @@ def _make_fake_dialog(result, everyone_selected):
         def CentreOnParent(self):
             pass
 
+        def Bind(self, *a, **k):
+            pass
+
         def ShowModal(self):
             if len(_FakeRadioButton._all) > 1 and everyone_selected:
                 _FakeRadioButton._all[1].SetValue(True)

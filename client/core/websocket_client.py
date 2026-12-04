@@ -5,6 +5,8 @@ import logging
 import threading
 import time
 import socketio
+from core.sticker_sound import sticker_audio_from_wpp
+from core.media_tab_order import MEDIA_SIZE_KEY, wpp_media_size
 from core.poll_events import on_poll_response
 from core.remote_message_star import on_star_changed
 from core.remote_message_delete import on_message_deleted
@@ -15,6 +17,7 @@ from core.remote_chat_delete import on_chat_deleted
 from core.remote_contact_state import on_contact_state
 from core.remote_profile_picture import on_picture_changed
 from core.remote_block_state import on_block_state
+from core.remote_key_health import on_key_store_health
 from core.remote_privacy_events import on_privacy_event
 from core.remote_chat_clear import apply_remote_clear, chat_cleared_payload
 import wx
@@ -357,6 +360,7 @@ class WebSocketClient:
         self.sio.on("contact-state-changed", lambda data: on_contact_state(self, data))
         self.sio.on("profile-picture-changed", lambda data: on_picture_changed(self, data))
         self.sio.on("block-state-changed", lambda data: on_block_state(self, data))
+        self.sio.on("key-store-health", lambda data: on_key_store_health(self, data))
         self.sio.on("privacy-settings-changed", lambda data: on_privacy_event(self, data))
         self.sio.on("media-upload-progress", self.on_media_upload_progress)
         self.sio.on("media-download-progress", self.on_media_download_progress)
@@ -3118,6 +3122,9 @@ class WebSocketClient:
                 audio_message["mimetype"] = audio_mimetype
             if audio_file_name:
                 audio_message["fileName"] = audio_file_name
+            audio_size = wpp_media_size(wpp_msg)
+            if audio_size:
+                audio_message[MEDIA_SIZE_KEY] = audio_size
 
             message_content = {"audioMessage": audio_message}
             # Preserve the PTT/voice-note flag: WPPConnect reports voice notes
@@ -3150,6 +3157,9 @@ class WebSocketClient:
                     "mediaKey": _safe_media_key(wpp_msg.get("mediaKey"))
                 }
             }
+            image_size = wpp_media_size(wpp_msg)
+            if image_size:
+                message_content["imageMessage"][MEDIA_SIZE_KEY] = image_size
         elif msg_type == "video":
             seconds_val = _media_seconds(wpp_msg)
             vid_caption = wpp_msg.get("caption", "") or ""
@@ -3166,6 +3176,9 @@ class WebSocketClient:
                     "mediaKey": _safe_media_key(wpp_msg.get("mediaKey"))
                 }
             }
+            video_size = wpp_media_size(wpp_msg)
+            if video_size:
+                message_content["videoMessage"][MEDIA_SIZE_KEY] = video_size
         elif msg_type == "document":
             # A normal send/receive populates the top-level convenience
             # fields (filename/size) WPPConnect's wa-js model sets on the
@@ -3211,6 +3224,9 @@ class WebSocketClient:
                     "mediaKey": _safe_media_key(wpp_msg.get("mediaKey"))
                 }
             }
+            sticker_sound = sticker_audio_from_wpp(wpp_msg)
+            if sticker_sound:
+                message_content["stickerMessage"]["stickerAudio"] = sticker_sound
         elif msg_type in ("location", "liveLocation"):
             # main.py/conversations.py both already handle locationMessage /
             # liveLocationMessage (rendered as a static "📍 Localização" bubble

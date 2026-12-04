@@ -10508,6 +10508,18 @@ msgctxt "keep_muted_chats_silent_when_open_label"
 msgid "&Keep muted chats silent even when open"
 msgstr "Manter &conversas silenciadas mesmo quando abertas"
 
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/remote_key_health.py
+msgctxt "key_store_health_warning"
+msgid ""
+"WhatsApp keeps failing to decrypt messages on this account, so some messages"
+" or voice notes may not reach every device. If it continues, export the logs"
+" in Settings, Advanced, and send them to the developer."
+msgstr ""
+"O WhatsApp continua falhando ao descriptografar mensagens nesta conta, então"
+" algumas mensagens ou mensagens de voz podem não chegar a todos os "
+"dispositivos. Se continuar, exporte os logs em Configurações, Avançadas, e "
+"envie ao desenvolvedor."
+
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "language_label"
@@ -11041,6 +11053,36 @@ msgid "Could not send the file. Error: {error}"
 msgstr "Não foi possível enviar o arquivo. Erro: {error}"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "media_sort_label"
+msgid "Sort &by"
+msgstr "Ordenar &por"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "media_sort_largest"
+msgid "Largest first"
+msgstr "Maiores primeiro"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "media_sort_name"
+msgid "Name"
+msgstr "Nome"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "media_sort_newest"
+msgid "Newest first"
+msgstr "Mais recentes primeiro"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "media_sort_oldest"
+msgid "Oldest first"
+msgstr "Mais antigas primeiro"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "media_sort_smallest"
+msgid "Smallest first"
+msgstr "Menores primeiro"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/attachments.py
 #, python-brace-format
 msgctxt "media_too_large"
@@ -11442,15 +11484,6 @@ msgctxt "meta_ai_terms_checkbox"
 msgid "I have read and accept Meta AI's terms of service"
 msgstr "Li e aceito os termos de serviço da Meta AI"
 
-#: translations/en-US/LC_MESSAGES/winzapp.po client/main_window/sending.py
-msgctxt "meta_ai_terms_failed"
-msgid ""
-"WinZapp could not record the acceptance of Meta AI's terms. Accept them in "
-"WhatsApp on your phone, then try again."
-msgstr ""
-"O WinZapp não conseguiu registrar o aceite dos termos da Meta AI. Aceite-os "
-"no WhatsApp do celular e tente novamente."
-
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/meta_ai_terms.py
 msgctxt "meta_ai_terms_link"
@@ -11469,7 +11502,7 @@ msgstr ""
 "termos de serviço dela. Leia-os pelo link abaixo e marque a caixa para "
 "aceitá-los nesta conta do WhatsApp."
 
-#: translations/en-US/LC_MESSAGES/winzapp.po client/main_window/sending.py
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/meta_ai_terms.py
 msgctxt "meta_ai_terms_title"
 msgid "Meta AI terms of service"
@@ -14300,6 +14333,16 @@ msgstr "Ressincronizando tudo"
 msgctxt "resyncing_conversation_announcement"
 msgid "Resyncing this chat"
 msgstr "Ressincronizando esta conversa"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
+msgctxt "retain_group_temporary_messages_label"
+msgid ""
+"Retain disappearing messages of &groups (otherwise they are deleted, with "
+"their media files, when they expire)"
+msgstr ""
+"Reter mensagens temporárias dos grupos (desmarcado, &elas são apagadas com "
+"seus arquivos de mídia quando expiram)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/calls_panel.py
 #: client/ui/conversation_panel/message_menu.py client/ui/conversations.py
@@ -17432,6 +17475,17 @@ msgstr ""
 "existe, foi arquivada ou está sendo excluída."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "startup_origin_copy_running"
+msgid ""
+"This account was copied from another WinZapp that is open now. Both are the "
+"same device for WhatsApp, and running them together can lose messages. Close"
+" the other WinZapp, then open this one again."
+msgstr ""
+"Esta conta foi copiada de outro WinZapp que está aberto agora. Para o "
+"WhatsApp, os dois são o mesmo dispositivo, e usá-los ao mesmo tempo pode "
+"fazer mensagens se perderem. Feche o outro WinZapp e abra este de novo."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "startup_update_in_progress"
 msgid ""
 "WinZapp is still finishing an update and cannot open yet. It opens by itself"
@@ -17873,12 +17927,16 @@ msgid "Viewed"
 msgstr "Vistos"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/core/notification_manager.py client/main_window/chat_list.py
-#: client/status_tab/status_rules.py
+#: client/core/notification_manager.py client/status_tab/status_rules.py
 #: client/ui/conversation_panel/message_rendering.py
 msgctxt "sticker"
 msgid "sticker"
 msgstr "figurinha"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "sticker_with_sound"
+msgid "sticker with sound"
+msgstr "figurinha com som"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/status_tab/status_voice.py
 #: client/ui/conversation_panel/voice_recording.py client/ui/conversations.py
@@ -22974,6 +23032,12 @@ msgstr "&Pedir confirmação antes de apagar conversas"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
+msgctxt "ui_confirm_delete_message"
+msgid "Ask for confirmation before &deleting messages"
+msgstr "Pedir confirmação antes de apagar mensa&gens"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_confirm_mark_all_read"
 msgid "Ask for confirmation before &marking all chats as read"
 msgstr "Pedir confirmação ao &marcar todas as conversas como lidas"
@@ -23442,6 +23506,16 @@ msgstr "Anunciar \"&Favoritada\" no início da mensagem, antes do remetente"
 msgctxt "ui_status_media_viewer_dialog_label"
 msgid "Show statuses &in a separate player (opens a new dialog)"
 msgstr "Mostrar os &status em player separado (abre novo diálogo)"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
+msgctxt "ui_stay_online_in_background"
+msgid ""
+"Sta&y online even when WinZapp is closed (prevents phone notifications while"
+" WinZapp runs in the background)"
+msgstr ""
+"Permanecer online mesmo com o WinZapp &fechado (evita notificações do "
+"celular enquanto o WinZapp está rodando em segundo plano)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py

@@ -936,6 +936,9 @@ class _FakeWxDialog:
     def CentreOnParent(self):
         pass
 
+    def Bind(self, *args, **kwargs):
+        pass
+
 
 class _FakeWxWidget:
     def __init__(self, *a, **k):

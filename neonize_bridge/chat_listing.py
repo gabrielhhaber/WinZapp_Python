@@ -94,6 +94,12 @@ def chat_to_wpp(c, names, wpp_id, messages=None, nicknames=None, verified_names=
         "muteExpiration": c["muted"], "isLocked": bool(c.get("locked")),
         "msgs": messages,
     }
+    if c.get("ephemeral_ts"):
+        # The chat's temporary-messages timer, as wa-js puts it on a chat; the
+        # client deletes a group's expired messages from it. Only when its
+        # setting time is known: a message older than that never expires.
+        chat["ephemeralDuration"] = int(c.get("ephemeral") or 0)
+        chat["ephemeralSettingTimestamp"] = int(c["ephemeral_ts"])
     nickname = (nicknames or {}).get(jid)
     verified = (verified_names or {}).get(jid)
     if nickname or verified:

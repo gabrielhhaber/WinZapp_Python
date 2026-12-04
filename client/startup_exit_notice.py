@@ -37,10 +37,14 @@ ACTIVATED = "activated"
 ACCOUNT_NOT_ANSWERING = "account_not_answering"
 #: Another process holds this account and the launch was a background one.
 ALREADY_RUNNING_BACKGROUND = "already_running_background"
+#: This account was copied from another WinZapp that is open now: both are
+#: the same linked device, and WhatsApp would drop one connection.
+ORIGIN_COPY_RUNNING = "origin_copy_running"
 
 _MESSAGE_KEYS = {
     UPDATE_LOOKS_STUCK: "startup_update_in_progress",
     ACCOUNT_NOT_ANSWERING: "startup_account_not_answering",
+    ORIGIN_COPY_RUNNING: "startup_origin_copy_running",
 }
 
 _MB_ICONINFORMATION = 0x40

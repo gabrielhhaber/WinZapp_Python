@@ -68,8 +68,23 @@ NOVIDADES
 
 - Menu de contexto com mensagens marcadas: as ações em massa (encaminhar selecionadas, apagar selecionadas e as demais) agora ficam logo no início do menu, em vez do submenu "Ações em massa". As ações da mensagem em foco passam para o submenu "Aplicar ação à mensagem focada", no fim do menu. Antes, o "Encaminhar" solto no menu encaminhava só a mensagem em foco, mesmo com outras marcadas. Sem mensagens marcadas, o menu continua igual.
 
+- Figurinhas com som nas listas: uma figurinha com som agora aparece como "figurinha com som", em vez de só "figurinha", na lista de mensagens, na lista de conversas e nas notificações, nos dois motores.
+
+- Som da figurinha: Enter ou Espaço numa figurinha com som toca o som dela, como numa mensagem de voz, com os mesmos controles de pausa e velocidade.
+
+- Em Configurações > Geral, a nova opção "Permanecer online mesmo com o WinZapp fechado (evita notificações do celular enquanto o WinZapp está rodando em segundo plano)" mantém a conta online enquanto você está usando o computador, mesmo com a janela do WinZapp em segundo plano, minimizada ou escondida na bandeja. Ela vem desativada. Quando você fica sem usar o computador pelo tempo da opção de ausência, a conta fica offline, a menos que haja uma ligação, uma gravação ou um áudio tocando.
+
+- Em Configurações > Armazenamento, a nova opção "Reter mensagens temporárias dos grupos (desmarcado, elas são apagadas com seus arquivos de mídia quando expiram)" vem desmarcada. Desmarcada, o WinZapp apaga sozinho as mensagens temporárias dos grupos, e os arquivos de mídia delas, quando passa o tempo definido no grupo, nos dois motores (WPPConnect e Neonize). Mensagens favoritas e mensagens de antes de o tempo ser ativado ficam. Só a cópia deste computador é apagada; nada é apagado do WhatsApp. Marque a opção para guardar tudo, como antes.
+
+- Nos dados da conversa e do grupo, a aba Mídia ganhou "Ordenar por": a lista pode ficar das mais antigas, das mais recentes, das maiores, das menores ou por nome. Fotos, vídeos e áudios recebidos daqui para frente também mostram o tamanho do arquivo.
+
+- No menu de contexto de uma mensagem, "Responder" agora é o primeiro item, antes até de "Ir para a mensagem citada".
+
+- Apagar mensagens: na janela de apagar mensagem, pressione Enter em "Apagar para mim" ou "Apagar para todos" para apagar na hora, sem ir com Tab até o botão Apagar. Em Configurações > Interface > Confirmações, a nova opção "Pedir confirmação antes de apagar mensagens" vem ativada; ao desativá-la, uma mensagem que só pode ser apagada para você é apagada na hora, sem janela, e a mídia segue a opção padrão "Apagar também a mídia do celular" das Configurações.
+
 CORREÇÕES
 
+- Neonize: depois de parear a conta de novo, ao abrir uma conversa com um buraco entre as mensagens antigas e as novas, o WinZapp agora pede ao celular o trecho que falta, sem precisar apertar Home no topo da conversa.
 - Contatos recebidos: o botão "Conversar" (e Enter ou "Conversar" no menu de contexto) não fazia nada quando você ainda não tinha uma conversa com o contato, ou quando a conversa dele estava guardada sob outro formato do número. Agora o WinZapp abre a conversa existente ou começa uma nova com o contato.
 
 - Abertura do WinZapp: em um disco lento, o WinZapp podia parar ao iniciar com "Database call timed out after 20s" enquanto salvava a lista de contatos, e abrir normalmente na tentativa seguinte. Salvar muitos contatos agora espera tanto quanto os outros salvamentos em lote, e um contato que não puder ser salvo na inicialização não impede mais o WinZapp de abrir.
@@ -111,6 +126,16 @@ CORREÇÕES
 - Instalar ou reinstalar o WPPConnect não falha mais com "sem catálogo do WhatsApp utilizável" quando a lista de versões do WhatsApp Web publicada junto indica uma versão que ainda não tem a página correspondente; o WinZapp usa a versão mais recente que realmente veio no pacote.
 
 - Áudio: se o Windows não oferece nenhum dispositivo de reprodução válido ao abrir o WinZapp, por exemplo depois de trocar cabos ou portas de áudio, o WinZapp não fecha mais com "erro crítico ao iniciar": ele tenta os outros dispositivos e, se nenhum funcionar, abre sem som e avisa pelo leitor de tela; reconecte um dispositivo e reinicie o WinZapp, ou escolha um em Configurações > Áudio.
+
+- Figurinhas com som: uma figurinha com som enviada numa conversa ou grupo pelo motor Neonize não aparecia no WinZapp, só no celular. Agora ela chega ao WinZapp.
+
+- Cópia das contas instaladas na versão portátil: a conta copiada é o mesmo dispositivo vinculado da cópia de origem, e abrir as duas ao mesmo tempo fazia o WhatsApp derrubar uma das conexões e mensagens recebidas nesse intervalo se perderem. Agora a cópia não abre enquanto o outro WinZapp está aberto e avisa para fechá-lo antes. A cópia também deixa de iniciar com o Windows e de mexer na entrada de início automático da cópia de origem.
+
+- Meta AI: se os termos já foram aceitos no celular, mas o WhatsApp continua não confirmando o aceite pelo WinZapp, a mensagem agora é enviada mesmo assim, em vez de o WinZapp parar com "não conseguiu registrar o aceite dos termos". Se o WhatsApp realmente recusar, o aviso de que os termos provavelmente não foram aceitos continua aparecendo. A pergunta não é repetida na mesma sessão.
+
+- Dados da conversa, Mídia: em grupos com muitas mensagens, a aba mostrava só as mídias mais antigas e omitia as recentes (por exemplo, um documento recebido ontem). Agora ela lê o histórico inteiro da conversa.
+- Lista de conversas: um grupo criado há muito tempo (cujo endereço contém um hífen) deixa de ser confundido com uma cópia de "Mensagens para mim" e misturado a ela. Antes, um único registro estranho podia levar milhares de mensagens desse grupo para a sua própria conversa.
+- Neonize, diagnóstico: quando o WhatsApp falha muitas vezes seguidas ao descriptografar mensagens da conta (erros de MAC, de sessão ou de chave), o WinZapp avisa por voz uma vez, no máximo a cada seis horas, e sugere exportar os logs em Configurações, Avançadas, para enviar ao desenvolvedor. O aviso só informa; nenhuma sessão ou chave é apagada.
 
 V3.0.0.0
 
@@ -204,7 +229,7 @@ MELHORIAS
 
 - A lista de conversas usa toda a largura da lista e mostra uma linha avisando quando um filtro ou uma pesquisa não encontra nada. Uma nova resposta ou mensagem enviada não aparece mais acima da original quando o relógio do computador está atrasado em relação ao do WhatsApp.
 
-- A WPPConnect Server foi atualizada para a 2.10.99, com a WPPConnect 2.4.7 e o WA-JS 4.8.5. Ler o histórico de mensagens não acumula mais cópias na memória, o WinZapp fecha o navegador automaticamente só quando foi ele que o abriu, a espera pelo carregamento do WhatsApp Web funciona com a página oculta, e a mídia recebida sem endereço de download é baixada pelo ID da mensagem. Quando o espaço em disco fica baixo (menos de 4 GB), o WinZapp fecha o WhatsApp com segurança antes de a sessão se perder e conecta de novo sozinho quando houver 5 GB livres. Enquanto o WhatsApp Web sincroniza um histórico longo, o WinZapp diz "sincronizando com o WhatsApp..." em vez de mostrar a conta como desconectada.
+- A WPPConnect Server foi atualizada para a 2.10.99, com a WPPConnect 2.4.7 e o WA-JS 4.8.6. Ler o histórico de mensagens não acumula mais cópias na memória, o WinZapp fecha o navegador automaticamente só quando foi ele que o abriu, a espera pelo carregamento do WhatsApp Web funciona com a página oculta, e a mídia recebida sem endereço de download é baixada pelo ID da mensagem. Quando o espaço em disco fica baixo (menos de 4 GB), o WinZapp fecha o WhatsApp com segurança antes de a sessão se perder e conecta de novo sozinho quando houver 5 GB livres. Enquanto o WhatsApp Web sincroniza um histórico longo, o WinZapp diz "sincronizando com o WhatsApp..." em vez de mostrar a conta como desconectada.
 
 - Conversas longas e sincronização: atualizar uma conversa com milhares de mensagens não trava mais a janela, "Mensagens mostradas ao abrir uma conversa" aceita no máximo 1.000, e o WinZapp pede ao WhatsApp Web que libere memória depois de grandes lotes de mensagens. O histórico de grupos desconhecidos é recuperado sem travar a interface, e "Baixando mídia: X de Y" conta só as mídias que ainda faltam baixar.
 
@@ -847,3 +872,5 @@ CORREÇÕES
 - Desconectar pelo menu Arquivo > Desconectar não toca mais os sons de conectado e de sincronização iniciada, nem tenta reconectar sozinho: a conta fica realmente desconectada.
 
 - O log de instalação de atualizações passa a ficar dentro da pasta de logs da conta (junto com log.log e shutdown_audit.log), em vez de solto na pasta do programa.
+
+- Neonize, envio de arquivos: o andamento do envio não marca mais 100% desde o começo. Antes ele contava só a cópia do arquivo para o motor local, que é instantânea; agora acompanha o envio real ao WhatsApp.

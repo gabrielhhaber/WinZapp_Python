@@ -13,6 +13,7 @@ import tempfile
 import threading
 import time
 import wx
+from core.sticker_sound import looks_like_sound
 from core import media_failure
 from core.utils import (
     MEASURED_SECONDS_KEY,
@@ -813,6 +814,11 @@ class MediaMixin:
             parts = msg_id.split("_")
             msg_id = parts[2] if len(parts) > 2 else parts[-1]
         audio_file_path = os.path.join(voice_messages_dir, f"{msg_id}.msv")
+        if msg.get("soundSticker") and not looks_like_sound(audio_content):
+            # The sound's link expired and the server answered with something
+            # else (the sticker's picture): nothing to keep or play.
+            logging.warning("[save_audio_locally] %s: the download is not a sound", msg_id)
+            return False
         try:
             with open(audio_file_path, "wb") as audio_file:
                 encrypted_audio = encrypt(audio_content, self.key)

@@ -330,6 +330,7 @@ from main_window.read_state import ReadStateMixin
 from main_window.away import AwayMixin
 from main_window.chat_actions import ChatActionsMixin
 from main_window.message_actions import MessageActionsMixin
+from main_window.expired_messages import ExpiredMessagesMixin
 from main_window.message_stars import MessageStarsMixin
 from main_window.community_comments import CommunityCommentsMixin
 from main_window.commerce import CommerceMixin
@@ -411,6 +412,7 @@ class MainWindow(
     AwayMixin,
     ChatActionsMixin,
     MessageActionsMixin,
+    ExpiredMessagesMixin,
     MessageStarsMixin,
     CommunityCommentsMixin,
     CommerceMixin,
@@ -2129,6 +2131,20 @@ if __name__ == "__main__":
             startup_exit_notice.leave_startup(
                 _reason, background=background, account_id=_account_id,
                 release=lambda: update_coord.release_runtime_lease(gd, _runtime_lease))
+
+        # Issue #1023: an account copied from another WinZapp is the same
+        # linked device; never connect while that copy is open.
+        try:
+            from core import account_merge
+            if account_merge.origin_copy_running(app_paths.data_path()):
+                startup_exit_notice.leave_startup(
+                    startup_exit_notice.ORIGIN_COPY_RUNNING, background=background,
+                    account_id=_account_id,
+                    release=lambda: update_coord.release_runtime_lease(gd, _runtime_lease))
+        except SystemExit:
+            raise
+        except Exception:
+            logging.exception("[startup] could not tell whether the origin copy is open")
 
         setup_logging()
         logging.info("Instance lock acquired for account %s (%s).", _account_id, _account_name)

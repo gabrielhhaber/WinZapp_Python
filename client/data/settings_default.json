@@ -97,6 +97,7 @@
         "read_on_arrival_when_focused": false,
         "away_enabled": true,
         "away_minutes": 2,
+        "stay_online_in_background": false,
         "page_up_down_step": 15,
         "self_reference_mode": "eu",
         "self_reference_custom_word": "",
@@ -117,6 +118,7 @@
         "confirm_clear_chat": true,
         "confirm_delete_chat": true,
         "confirm_archive_chat": true,
+        "confirm_delete_message": true,
         "confirm_resync_all": true,
         "confirm_resync_conversation": true,
         "warn_system_audio_recording": true,
@@ -241,7 +243,8 @@
         ],
         "media_max_days": 30,
         "media_max_mb": 100,
-        "probe_video_duration_on_download": false
+        "probe_video_duration_on_download": false,
+        "retain_group_temporary_messages": false
     },
     "advanced": {
         "log_level": "info",

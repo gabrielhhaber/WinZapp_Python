@@ -36,6 +36,18 @@ def _field_pairs(fields: Mapping[str, Any] | Iterable[tuple[str, Any]]):
                 yield str(name), str(item)
 
 
+def local_stream_drives_progress(uses_neonize: bool) -> bool:
+    """Whether the progress of the multipart stream itself may move the bar.
+
+    The stream only measures the copy of the file to the local server. With
+    WPPConnect that is the closest thing to a real upload; the Neonize bridge
+    receives it over loopback in an instant (the bar read 100% from the start,
+    issue #1046) and then uploads to WhatsApp on its own, reporting that with
+    `media-upload-progress` events. So with Neonize only those events count.
+    """
+    return not uses_neonize
+
+
 class StreamingMultipartBody:
     """Replayable multipart body that yields the file in bounded chunks.
 

@@ -183,3 +183,11 @@ def test_startup_plan_offers_once_per_change_of_the_other_copy(tmp_path):
     assert merge.startup_plan(own, lambda s: True) is None        # open: not marked
     assert merge.startup_plan(own, lambda s: False) == ("offer", other, 1)
     assert merge.startup_plan(own, lambda s: False) is None       # asked once
+
+
+def test_origin_copy_running_names_the_open_copy_the_account_came_from(tmp_path):
+    own = _account(str(tmp_path / "own"))
+    assert merge.origin_copy_running(own, is_running=lambda s: True) is None
+    merge.remember_origin(own, "C:/WinZapp/data/accounts/id1")
+    assert merge.origin_copy_running(own, is_running=lambda s: True) == "C:/WinZapp/data/accounts/id1"
+    assert merge.origin_copy_running(own, is_running=lambda s: False) is None

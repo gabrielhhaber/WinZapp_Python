@@ -89,6 +89,7 @@ import commerce_routes
 import profile_privacy
 import presence
 import pairing_history
+import key_health
 import pairing_repair
 import group_receipts
 import message_rules
@@ -2207,6 +2208,8 @@ def create_app(folder, fixed=""):
     sio.attach(app)
     app["sio"] = sio                        # the tests look at who is connected
     state = {"sessions": {}, "fixed": fixed}
+    key_health.install(lambda: [x for x in state["sessions"].values()
+                                if x.status == session_lifecycle.CONNECTED])
     active_file = os.path.join(folder, "active.json")
     # send-seen gets threads of its own: marking a chat read can wait on the
     # phone for a fresh app-state copy, and on the executor every other route
@@ -2664,13 +2667,23 @@ def create_app(folder, fixed=""):
             body = await req.json()
         except Exception:
             body = None            # the body is optional: it only carries the progressId
+        sticker_sound = None
+        if isinstance(body, dict) and body.get("type") == "audio":
+            # the client asks for the sound of a sticker with sound, not its picture
+            sticker_sound = msgmap.sound_of_sticker(message)
+            if sticker_sound is not None:
+                message = sticker_sound
         try:
             async def download(message):
                 return await transfers.download_with_progress_async(
                     s.client, message, body, s.emit, s.name)
-            # an expired link: the phone is asked to upload the media again
-            data = await media_retry.download_async(
-                s, message, req.match_info["msgid"], download)
+            if sticker_sound is not None:
+                # no re-upload request: its answer is keyed by the sticker's own media
+                data = await download(message)
+            else:
+                # an expired link: the phone is asked to upload the media again
+                data = await media_retry.download_async(
+                    s, message, req.match_info["msgid"], download)
         except Exception as error:
             log.exception("download")
             status = transfers.status_for_download_error(error)

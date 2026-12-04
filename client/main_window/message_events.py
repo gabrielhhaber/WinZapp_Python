@@ -13,6 +13,7 @@ from core import deleted_chats
 from main_window.typing_feedback import dismiss_typing_message
 from core.jid_device import strip_device_suffix
 from core.jid_alias_guard import lid_phone_pair_allowed, retire_cross_self_aliases
+from core.group_jid import is_legacy_hyphenated_group
 from core.profile_names import apply_profile_name
 from core.phone_variants import brazilian_variant_chat_jid
 from core.message_stars import apply_remote_star, merge_star_state
@@ -601,6 +602,9 @@ class MessageEventsMixin:
         my_jid = self._normalize_jid(getattr(self, "my_jid", ""))
         my_lid = getattr(self, "my_lid", "")
         is_group_jid = remote_jid.endswith("@g.us")
+        if is_legacy_hyphenated_group(remote_jid):
+            # A real old-style group: never a phantom built from a number.
+            return remote_jid, from_me
 
         digits_self_referential = bool(part_digits and remote_digits == part_digits)
         is_self_referential = digits_self_referential and (

@@ -812,6 +812,9 @@ def fake_delete_dialog(monkeypatch):
         def CentreOnParent(self):
             pass
 
+        def Bind(self, *a, **k):
+            pass
+
         def ShowModal(self):
             # radios[0] is always "delete for me" (RB_GROUP, defaulted True
             # by the handler itself); radios[1], if present, is "delete for

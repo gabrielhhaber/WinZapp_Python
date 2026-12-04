@@ -224,3 +224,15 @@ def test_the_offer_warns_in_every_locale_that_the_histories_diverge():
             text = handle.read()
         entry = text.split('msgctxt "portable_use_installed_account"', 1)[1].split("\n\n", 1)[0]
         assert "Messages sent or received in one copy do not appear in the other by themselves" in entry, path
+
+
+def test_a_copied_account_starts_with_autostart_off(tmp_path):
+    """Issue #1023: the Run value is shared, so the copy must not take it over."""
+    install = make_install(tmp_path / "install")
+    settings = install / "data" / "accounts" / ACCOUNT / "settings.json"
+    settings.write_text(json.dumps({"general": {"autostart": True, "language": "pt-BR"}}))
+    data_root = tmp_path / "portable" / "data"
+    copy.copy_accounts(str(install), str(data_root), [{"id": ACCOUNT, "name": "T", "order": 1}])
+    copied = json.loads((data_root / "accounts" / ACCOUNT / "settings.json").read_text())
+    assert copied["general"] == {"autostart": False, "language": "pt-BR"}
+    assert json.loads(settings.read_text())["general"]["autostart"] is True, "the installation is only read"

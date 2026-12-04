@@ -13,7 +13,7 @@ import logging
 import sys
 import threading
 
-from core import bind_census
+from core import accessible_timing, bind_census, process_census, ui_latency
 
 CENSUS_INTERVAL_SECONDS = 600.0
 
@@ -67,16 +67,32 @@ def census_line(top_levels, windows, gdi, user, threads):
 
 
 def start_census(is_shutting_down, call_after, get_top_levels,
-                 interval=CENSUS_INTERVAL_SECONDS):
+                 interval=CENSUS_INTERVAL_SECONDS, accessible_base=None):
     """Daemon thread: every *interval* seconds, ask the wx thread to count."""
     stop = threading.Event()
+    baseline = []
+    if accessible_base is not None:
+        accessible_timing.install(accessible_base)
 
-    def _count():
+    def _count(total, types, handles=None):
         try:
             top_levels, windows = count_windows(list(get_top_levels()))
             gdi, user = gui_handles()
             logging.info(census_line(top_levels, windows, gdi, user,
                                      threading.active_count()))
+            logging.info(process_census.growth_line(
+                *process_census.read_process_numbers(), total, types,
+                baseline[0] if baseline else None))
+            logging.info(process_census.handle_types_line(handles))
+            logging.info(ui_latency.ping_stats_line(ui_latency.ping_stats.take_summary()))
+            if not baseline:
+                baseline.append((total, types))
+            if accessible_base is not None:
+                accessible_timing.install(accessible_base)
+                slowest = accessible_timing.take_report()
+                if slowest:
+                    logging.info("[ui-census] accessible answers in the last interval: %s",
+                                 "; ".join(slowest))
             sites = bind_census.top_sites()
             if sites:
                 logging.info("[ui-census] busiest Bind call sites since the window was built: %s",
@@ -89,7 +105,11 @@ def start_census(is_shutting_down, call_after, get_top_levels,
             if is_shutting_down():
                 return
             try:
-                call_after(_count)
+                # Off the wx thread: listing every live object can take a
+                # few hundred ms, which a screen-reader user would feel.
+                total, types = process_census.snapshot()
+                handles = process_census.handle_types()
+                call_after(_count, total, types, handles)
             except Exception:
                 return
 

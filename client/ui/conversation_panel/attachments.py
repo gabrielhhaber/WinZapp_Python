@@ -23,8 +23,10 @@ from core.utils import (
 )
 from core.message_queue import PendingMessage
 from core.pending_timestamp import pending_send_timestamp
+from core.media_tab_order import MEDIA_SIZE_KEY
 from core.message_resend import RESEND_PATH_KEY
 from core.coalesced_callback import CoalescedCallback
+from core.multipart_stream import local_stream_drives_progress
 from ui.conversation_panel.typing_row import append_message_row, message_row_count
 from core.attachment_types import classify_attachment_media_type
 from core.audio_transcode import exceeds_aac_channel_limit
@@ -439,6 +441,10 @@ class AttachmentsMixin:
             # populating it for our own images/videos would change that
             # decision for something this issue never asked about.
             _body["fileLength"] = file_size
+        if vtype != "documentMessage" and file_size is not None:
+            # The Media tab shows and sorts by the size of our own photos, videos and
+            # audio too. Not under fileLength: see core/media_tab_order.MEDIA_SIZE_KEY.
+            _body[MEDIA_SIZE_KEY] = file_size
         if media_type == "audio":
             _dur = self._probe_audio_duration(path)
             if _dur is not None:
@@ -488,7 +494,11 @@ class AttachmentsMixin:
             progress, local_id=local_id,
             notify=CoalescedCallback(wx.CallAfter, self.update_media_upload_progress),
         ):
-            notify(local_id, progress)
+            # Cancelling is checked by the queue before this runs; here only
+            # the bar is at stake (see local_stream_drives_progress).
+            uses_neonize = getattr(self.main_window, "_uses_neonize", lambda: False)()
+            if local_stream_drives_progress(uses_neonize):
+                notify(local_id, progress)
 
         pm = PendingMessage(
             local_id, remote_jid,

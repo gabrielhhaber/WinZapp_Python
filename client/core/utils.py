@@ -1209,6 +1209,9 @@ DEFAULT_SETTINGS = {
         # without an interaction (core/away_mode.py).
         "away_enabled": True,
         "away_minutes": 2,
+        # Off: only the focused window is online. On: online while the person
+        # is at the computer, even with the window in the background.
+        "stay_online_in_background": False,
         "page_up_down_step": 15,
         "self_reference_mode": "eu",
         "self_reference_custom_word": "",
@@ -1234,6 +1237,8 @@ DEFAULT_SETTINGS = {
         "confirm_clear_chat": True,
         "confirm_delete_chat": True,
         "confirm_archive_chat": True,
+        # Ask before deleting messages that can only be deleted for me.
+        "confirm_delete_message": True,
         # Ask before F5 / Shift+F5 (MainWindow._confirm_resync()); the
         # confirmations' own "don't show again" boxes clear these.
         "confirm_resync_all": True,
@@ -1454,7 +1459,10 @@ DEFAULT_SETTINGS = {
         "auto_download_media_types": list(AUTO_DOWNLOAD_MEDIA_TYPES),
         "media_max_days": 30,
         "media_max_mb": 100,
-        "probe_video_duration_on_download": False
+        "probe_video_duration_on_download": False,
+        # Off: a temporary message of a group, and its media files, are
+        # deleted here once the group's timer has run out, as on the phone.
+        "retain_group_temporary_messages": False
     },
     # Settings > Advanced (ui/dialogs/advanced_tab.py). INFO is what log.log
     # always recorded (core/log_level.py); 0 is the automatic per-account

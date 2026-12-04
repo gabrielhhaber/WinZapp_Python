@@ -68,8 +68,23 @@ WHAT'S NEW
 
 - Context menu with marked messages: the bulk actions (forward selected, delete selected and the rest) now come first in the menu, instead of in the "Bulk actions" submenu. The focused message's own actions move to the "Apply action to the focused message" submenu at the end of the menu. Before, the top-level "Forward" sent only the focused message even with others marked. With nothing marked, the menu is unchanged.
 
+- Stickers with sound in the lists: a sticker with sound now reads as "sticker with sound" instead of just "sticker" in the message list, the conversation list and notifications, on both engines.
+
+- Playing a sticker's sound: Enter or Space on a sticker with sound plays its sound, like a voice message, with the same pause and speed controls.
+
+- In Settings > General, the new "Stay online even when WinZapp is closed (prevents phone notifications while WinZapp runs in the background)" option keeps the account online while you are using the computer, even with the WinZapp window in the background, minimized or hidden in the tray. It is off by default. When you leave the computer untouched for the time set in the away option, the account goes offline, unless a call, a recording or audio is playing.
+
+- In Settings > Storage, the new "Retain disappearing messages of groups (otherwise they are deleted, with their media files, when they expire)" option is off by default. While it is off, WinZapp automatically deletes the disappearing messages of groups, and their media files, once the time set in the group has run out, with both engines (WPPConnect and Neonize). Starred messages, and messages from before the timer was turned on, are kept. Only the copy on this computer is deleted; nothing is deleted from WhatsApp. Tick the option to keep them all, as before.
+
+- In Chat info and Group info, the Media tab has a new "Sort by" choice: oldest first, newest first, largest first, smallest first, or by name. Photos, videos and audio received from now on also show their file size.
+
+- In a message's context menu, "Reply" is now the first item, even before "Go to quoted message".
+
+- Deleting messages: in the delete message window, press Enter on "Delete for me" or "Delete for everyone" to delete right away, without Tabbing to the Delete button. In Settings > Interface > Confirmations, the new "Ask for confirmation before deleting messages" option is on by default; when you turn it off, a message that can only be deleted for you is deleted at once, with no window, and its media follows the "Also delete the media from your phone" default in Settings.
+
 FIXES
 
+- Neonize: after an account is paired again, opening a conversation with a hole between its old and new messages now makes WinZapp ask the phone for the missing stretch, without pressing Home at the top of the conversation.
 - Received contacts: the "Chat" button (and Enter, or "Chat" in the context menu) did nothing when you had no chat with the contact yet, or when their chat was stored under another form of the number. WinZapp now opens the existing chat or starts a new one with the contact.
 
 - Opening WinZapp: on a slow disk, WinZapp could stop at startup with "Database call timed out after 20s" while it saved the address book, and open normally on the next try. Saving a large number of contacts now waits as long as the other bulk saves, and a contact that cannot be saved at startup no longer stops WinZapp from opening.
@@ -111,6 +126,16 @@ FIXES
 - Installing or reinstalling WPPConnect no longer fails with "no usable WhatsApp catalogue" when the list of WhatsApp Web versions published with it points at a version that does not have its page yet; WinZapp uses the newest version that actually came in the package.
 
 - Audio: when Windows offers no valid playback device as WinZapp opens, for example after audio cables or ports were swapped, WinZapp no longer closes with a "critical startup error": it tries the other devices and, if none works, opens without sound and says so through the screen reader; reconnect a device and restart WinZapp, or choose one in Settings > Audio.
+
+- Stickers with sound: a sticker with sound sent in a chat or group on the Neonize engine did not appear in WinZapp, only on the phone. It now arrives in WinZapp.
+
+- Copy of the installed accounts in the portable version: a copied account is the same linked device as the copy it came from, and opening both at the same time made WhatsApp drop one of the connections and messages received in that window were lost. Now the copy does not open while the other WinZapp is open and tells you to close it first. The copy also no longer starts with Windows or touches the autostart entry of the copy it came from.
+
+- Meta AI: when the terms were already accepted on the phone but WhatsApp still does not confirm the acceptance WinZapp records, the message is now sent anyway, instead of WinZapp stopping with "could not record the acceptance of the terms". If WhatsApp really refuses it, the notice that the terms were probably not accepted still appears. The question is not repeated in the same session.
+
+- Chat info, Media: in groups with many messages, the tab showed only the oldest media and left out recent ones (for example, a document received yesterday). It now reads the whole chat history.
+- Chat list: a group created long ago (whose address contains a hyphen) is no longer mistaken for a copy of "Messages to myself" and merged into it. Before, one stray record could move thousands of messages of that group into your own chat.
+- Neonize, diagnostics: when WhatsApp fails many times in a row to decrypt messages on the account (MAC, session or key errors), WinZapp says so once, at most every six hours, and suggests exporting the logs in Settings, Advanced, to send to the developer. The notice only informs; no session or key is deleted.
 
 V3.0.0.0
 
@@ -204,7 +229,7 @@ IMPROVEMENTS
 
 - The chat list uses the full width of the list and shows one row saying so when a filter or search finds nothing. A new reply or sent message no longer appears above the original when the computer's clock is behind WhatsApp's.
 
-- WPPConnect Server was updated to 2.10.99, with WPPConnect 2.4.7 and WA-JS 4.8.5. Reading message history no longer piles up copies in memory, WinZapp closes the browser automatically only when it opened it, waiting for WhatsApp Web to load works while the page is hidden, and media received without a download address is downloaded by the message ID. When disk space runs low (under 4 GB), WinZapp closes WhatsApp safely before the session is lost and connects again by itself once 5 GB are free. While WhatsApp Web syncs a long history, WinZapp says "syncing with WhatsApp..." instead of showing the account as disconnected.
+- WPPConnect Server was updated to 2.10.99, with WPPConnect 2.4.7 and WA-JS 4.8.6. Reading message history no longer piles up copies in memory, WinZapp closes the browser automatically only when it opened it, waiting for WhatsApp Web to load works while the page is hidden, and media received without a download address is downloaded by the message ID. When disk space runs low (under 4 GB), WinZapp closes WhatsApp safely before the session is lost and connects again by itself once 5 GB are free. While WhatsApp Web syncs a long history, WinZapp says "syncing with WhatsApp..." instead of showing the account as disconnected.
 
 - Long chats and sync: refreshing a chat with thousands of messages no longer freezes the window, "Messages shown when opening a chat" accepts at most 1,000, and WinZapp asks WhatsApp Web to release memory after large batches of messages. History of unknown groups is recovered without freezing the interface, and "Downloading media: X of Y" counts only the media still to download.
 
@@ -847,3 +872,5 @@ FIXES
 - Disconnecting from File > Disconnect no longer plays the "connected"/"sync started" sounds again or tries to reconnect on its own — the account stays properly disconnected.
 
 - The update installer's log now lives inside the account's own logs folder (alongside log.log and shutdown_audit.log), instead of loose in the program folder.
+
+- Neonize, sending files: the upload progress no longer reads 100% from the start. It used to count only the copy of the file to the local engine, which is instant; now it follows the real upload to WhatsApp.

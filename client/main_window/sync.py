@@ -583,6 +583,7 @@ class SyncMixin:
             time.sleep(120)
             self._maybe_vacuum_database()
         threading.Thread(target=_db_maintenance, daemon=True).start()
+        self._start_expired_messages_sweep()  # temporary group messages (expired_messages.py)
 
         # Build cache first so deduplicate_chats() can use it as a fallback
         # for @lid chats whose messages carry no remoteJidAlt bridge field.

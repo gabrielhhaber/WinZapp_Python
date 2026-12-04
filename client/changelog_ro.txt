@@ -68,8 +68,23 @@ NOUTĂȚI
 
 - Meniul contextual cu mesaje marcate: acțiunile în bloc (Redirecționează selecția, Șterge selecția și celelalte) apar acum la începutul meniului, în loc de submeniul „Acțiuni în bloc”. Acțiunile mesajului focalizat trec în submeniul „Aplică o acțiune mesajului focalizat”, la sfârșitul meniului. Înainte, „Redirecționați” din meniu trimitea doar mesajul focalizat, chiar dacă erau marcate și altele. Fără mesaje marcate, meniul rămâne la fel.
 
+- Abțibilduri cu sunet în liste: un abțibild cu sunet apare acum ca „autocolant cu sunet” în loc de doar „autocolant” în lista de mesaje, în lista de conversații și în notificări, cu ambele motoare.
+
+- Sunetul autocolantului: Enter sau Spațiu pe un autocolant cu sunet îi redă sunetul, ca pe un mesaj vocal, cu aceleași comenzi de pauză și viteză.
+
+- În Setări > General, noua opțiune "Rămâi online chiar și cu WinZapp închis (evită notificările de pe telefon cât timp WinZapp rulează în fundal)" ține contul online cât timp folosești calculatorul, chiar dacă fereastra WinZapp este în fundal, minimizată sau ascunsă în bara de sistem. Este dezactivată implicit. Când nu folosești calculatorul timpul stabilit în opțiunea de absență, contul trece offline, cu excepția cazului în care are loc un apel, o înregistrare sau se redă un sunet.
+
+- În Setări > Stocare, noua opțiune "Păstrează mesajele care dispar din grupuri (altfel sunt șterse, împreună cu fișierele media, când expiră)" este dezactivată implicit. Cât timp este dezactivată, WinZapp șterge automat mesajele care dispar din grupuri și fișierele lor media când trece timpul setat în grup, cu ambele motoare (WPPConnect și Neonize). Mesajele cu stea și cele de dinainte de pornirea temporizatorului rămân. Se șterge doar copia de pe acest computer; nimic nu se șterge din WhatsApp. Bifează opțiunea pentru a păstra tot, ca înainte.
+
+- În informațiile conversației și ale grupului, fila Media are o alegere nouă „Sortează după”: cele mai vechi primele, cele mai noi primele, cele mai mari primele, cele mai mici primele sau după nume. Fotografiile, videoclipurile și fișierele audio primite de acum încolo arată și dimensiunea fișierului.
+
+- În meniul contextual al unui mesaj, „Răspunde” este acum primul element, chiar înainte de „Mergi la mesajul citat”.
+
+- Ștergerea mesajelor: în fereastra de ștergere a mesajului, apasă Enter pe „Șterge pentru mine” sau „Șterge pentru toată lumea” ca să ștergi imediat, fără să ajungi cu Tab la butonul Șterge. În Setări > Interfață > Confirmări, noua opțiune „Cere confirmare înainte de a șterge mesajele” este activată implicit; dacă o dezactivezi, un mesaj care poate fi șters doar pentru tine este șters imediat, fără fereastră, iar conținutul media urmează opțiunea implicită „Șterge și conținutul media din telefon” din Setări.
+
 CORECTĂRI
 
+- Neonize: după ce contul este asociat din nou, la deschiderea unei conversații cu o gaură între mesajele vechi și cele noi, WinZapp cere acum telefonului porțiunea lipsă, fără să apeși Home în partea de sus a conversației.
 - Contacte primite: butonul „Conversații” (și Enter sau „Conversații” din meniul contextual) nu făcea nimic când nu aveai încă o conversație cu contactul sau când conversația lui era salvată cu altă formă a numărului. Acum WinZapp deschide conversația existentă sau începe una nouă cu contactul.
 
 - Deschiderea WinZapp: pe un disc lent, WinZapp se putea opri la pornire cu „Database call timed out after 20s” în timp ce salva lista de contacte, și se deschidea normal la următoarea încercare. Salvarea unui număr mare de contacte așteaptă acum la fel de mult ca celelalte salvări în bloc, iar un contact care nu poate fi salvat la pornire nu mai împiedică deschiderea WinZapp.
@@ -111,6 +126,16 @@ CORECTĂRI
 - Instalarea sau reinstalarea WPPConnect nu mai eșuează cu „niciun catalog WhatsApp utilizabil” când lista de versiuni WhatsApp Web publicată împreună cu el indică o versiune care nu are încă pagina ei; WinZapp folosește cea mai nouă versiune care chiar a venit în pachet.
 
 - Audio: dacă Windows nu oferă niciun dispozitiv de redare valid când se deschide WinZapp, de exemplu după schimbarea cablurilor sau a porturilor audio, WinZapp nu se mai închide cu o „eroare critică la pornire”: încearcă celelalte dispozitive și, dacă niciunul nu funcționează, se deschide fără sunet și anunță prin cititorul de ecran; reconectați un dispozitiv și reporniți WinZapp sau alegeți unul în Setări > Audio.
+
+- Abțibilduri cu sunet: un abțibild cu sunet trimis într-o conversație sau într-un grup cu motorul Neonize nu apărea în WinZapp, doar pe telefon. Acum ajunge în WinZapp.
+
+- Copia conturilor instalate în versiunea portabilă: un cont copiat este același dispozitiv conectat ca și copia de la care provine, iar deschiderea ambelor în același timp făcea ca WhatsApp să închidă una dintre conexiuni și mesajele primite în acel interval se pierdeau. Acum copia nu se deschide cât timp celălalt WinZapp este deschis și vă cere să îl închideți mai întâi. Copia nu mai pornește nici odată cu Windows și nu mai modifică intrarea de pornire automată a copiei de la care provine.
+
+- Meta AI: dacă termenii au fost deja acceptați pe telefon, dar WhatsApp tot nu confirmă acceptarea înregistrată de WinZapp, mesajul este trimis oricum, în loc ca WinZapp să se oprească cu „nu a putut înregistra acceptarea termenilor”. Dacă WhatsApp îl refuză cu adevărat, apare în continuare avertismentul că termenii probabil nu au fost acceptați. Întrebarea nu se repetă în aceeași sesiune.
+
+- Informații despre conversație, Media: în grupurile cu multe mesaje, fila arăta doar fișierele cele mai vechi și le omitea pe cele recente (de exemplu, un document primit ieri). Acum citește întregul istoric al conversației.
+- Lista de conversații: un grup creat cu mult timp în urmă (a cărui adresă conține o cratimă) nu mai este confundat cu o copie a conversației „Mesaje către mine” și nu mai este amestecat cu ea. Înainte, o singură înregistrare ciudată putea muta mii de mesaje ale grupului în propria ta conversație.
+- Neonize, diagnosticare: când WhatsApp nu reușește de multe ori la rând să decripteze mesajele contului (erori de MAC, de sesiune sau de cheie), WinZapp anunță o dată, cel mult la fiecare șase ore, și sugerează exportul jurnalelor din Setări, Avansate, pentru a fi trimise dezvoltatorului. Anunțul doar informează; nicio sesiune sau cheie nu este ștearsă.
 
 V3.0.0.0
 
@@ -204,7 +229,7 @@ NOUTĂȚI
 
 - Lista de conversații folosește toată lățimea listei și arată un rând care spune acest lucru când un filtru sau o căutare nu găsește nimic. Un răspuns nou sau un mesaj trimis nu mai apare deasupra originalului când ceasul computerului rămâne în urma celui WhatsApp.
 
-- WPPConnect Server a fost actualizat la 2.10.99, cu WPPConnect 2.4.7 și WA-JS 4.8.5. Citirea istoricului mesajelor nu mai adună copii în memorie, WinZapp închide browserul automat doar când el l-a deschis, așteptarea încărcării WhatsApp Web funcționează cât timp pagina este ascunsă, iar fișierele media primite fără adresă de descărcare sunt descărcate după ID-ul mesajului. Când spațiul pe disc se împuținează (sub 4 GB), WinZapp închide WhatsApp în siguranță înainte ca sesiunea să se piardă și se conectează din nou singur când sunt liberi 5 GB. Cât timp WhatsApp Web sincronizează un istoric lung, WinZapp spune „se sincronizează cu WhatsApp...” în loc să arate contul ca deconectat.
+- WPPConnect Server a fost actualizat la 2.10.99, cu WPPConnect 2.4.7 și WA-JS 4.8.6. Citirea istoricului mesajelor nu mai adună copii în memorie, WinZapp închide browserul automat doar când el l-a deschis, așteptarea încărcării WhatsApp Web funcționează cât timp pagina este ascunsă, iar fișierele media primite fără adresă de descărcare sunt descărcate după ID-ul mesajului. Când spațiul pe disc se împuținează (sub 4 GB), WinZapp închide WhatsApp în siguranță înainte ca sesiunea să se piardă și se conectează din nou singur când sunt liberi 5 GB. Cât timp WhatsApp Web sincronizează un istoric lung, WinZapp spune „se sincronizează cu WhatsApp...” în loc să arate contul ca deconectat.
 
 - Conversații lungi și sincronizare: reîmprospătarea unei conversații cu mii de mesaje nu mai blochează fereastra, „Mesaje afișate la deschiderea unei conversații” acceptă cel mult 1.000, iar WinZapp cere WhatsApp Web să elibereze memoria după loturi mari de mesaje. Istoricul grupurilor necunoscute este recuperat fără a bloca interfața, iar „Se descarcă fișierele media: X din Y” numără doar fișierele media rămase de descărcat.
 
@@ -847,3 +872,5 @@ CORECTĂRI
 - Deconectarea din Fișier > Deconectare nu mai redă din nou sunetele „conectat”/„sincronizare pornită” și nu mai încearcă să se reconecteze singură: contul rămâne deconectat corect.
 
 - Jurnalul programului de instalare a actualizărilor se află acum în folderul de jurnale al contului (alături de log.log și shutdown_audit.log), în loc să stea liber în folderul programului.
+
+- Neonize, trimiterea fișierelor: progresul trimiterii nu mai arată 100% de la început. Înainte număra doar copierea fișierului în motorul local, care e instantanee; acum urmărește trimiterea reală către WhatsApp.

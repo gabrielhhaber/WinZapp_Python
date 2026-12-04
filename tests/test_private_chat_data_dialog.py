@@ -33,7 +33,7 @@ GROUP_JID = "120363000000000000@g.us"
 
 
 class _FakeDb:
-    def get_messages_asc(self, jid, limit=None):
+    def get_messages_asc(self, jid, limit=None, offset=0):
         return []
 
 

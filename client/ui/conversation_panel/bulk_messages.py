@@ -15,6 +15,10 @@ from ui.conversation_panel.media_paths import _SAVEABLE_MESSAGE_TYPES
 from core.message_copy_format import format_copied_message
 from core.call_log import is_call_log
 from core.reply_failure import is_missing_quote_failure
+from ui.conversation_panel.delete_dialog_keys import (
+    bind_enter_confirms_delete, delete_needs_dialog)
+from ui.dialogs.confirmation_prefs import (
+    CONFIRM_DELETE_MESSAGE, confirmation_enabled)
 from core.save_location import resolve_save_dialog_folder
 
 
@@ -370,47 +374,58 @@ class BulkMessagesMixin:
         else:
             any_eligible = any(_can_delete_for_all(m) for m in msgs_to_delete)
 
-            dlg = wx.Dialog(
-                self,
-                title=i18n.t("delete_messages_bulk_title"),
-                style=wx.DEFAULT_DIALOG_STYLE,
-            )
-            panel = wx.Panel(dlg)
-            sizer = wx.BoxSizer(wx.VERTICAL)
+            # Only "for me" possible and the confirmation off: nothing to ask
+            # (issue #1045); the media follows the Settings default.
+            if not delete_needs_dialog(
+                any_eligible,
+                confirmation_enabled(self.main_window, CONFIRM_DELETE_MESSAGE),
+            ):
+                for_everyone = False
+                delete_media = self._delete_media_default()
+            else:
 
-            rb_me = wx.RadioButton(panel, label=i18n.t("delete_for_me"), style=wx.RB_GROUP)
-            rb_me.SetValue(True)
-            sizer.Add(rb_me, 0, wx.ALL, 8)
+                dlg = wx.Dialog(
+                    self,
+                    title=i18n.t("delete_messages_bulk_title"),
+                    style=wx.DEFAULT_DIALOG_STYLE,
+                )
+                panel = wx.Panel(dlg)
+                sizer = wx.BoxSizer(wx.VERTICAL)
 
-            rb_all = None
-            if any_eligible:
-                rb_all = wx.RadioButton(panel, label=i18n.t("delete_for_everyone"))
-                sizer.Add(rb_all, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
+                rb_me = wx.RadioButton(panel, label=i18n.t("delete_for_me"), style=wx.RB_GROUP)
+                rb_me.SetValue(True)
+                sizer.Add(rb_me, 0, wx.ALL, 8)
 
-            media_box = self._add_delete_media_checkbox(panel, sizer, msgs_to_delete)
+                rb_all = None
+                if any_eligible:
+                    rb_all = wx.RadioButton(panel, label=i18n.t("delete_for_everyone"))
+                    sizer.Add(rb_all, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
 
-            btn_sizer  = wx.StdDialogButtonSizer()
-            ok_btn     = wx.Button(panel, wx.ID_OK,     label=i18n.t("delete_messages_bulk_title"))
-            cancel_btn = wx.Button(panel, wx.ID_CANCEL, label=i18n.t("cancel"))
-            btn_sizer.AddButton(ok_btn)
-            btn_sizer.AddButton(cancel_btn)
-            btn_sizer.Realize()
-            sizer.Add(btn_sizer, 0, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
+                media_box = self._add_delete_media_checkbox(panel, sizer, msgs_to_delete)
 
-            panel.SetSizer(sizer)
-            dlg_sizer = wx.BoxSizer(wx.VERTICAL)
-            dlg_sizer.Add(panel, 1, wx.EXPAND)
-            dlg.SetSizer(dlg_sizer)
-            dlg.Fit()
-            dlg.CentreOnParent()
+                btn_sizer  = wx.StdDialogButtonSizer()
+                ok_btn     = wx.Button(panel, wx.ID_OK,     label=i18n.t("delete_messages_bulk_title"))
+                cancel_btn = wx.Button(panel, wx.ID_CANCEL, label=i18n.t("cancel"))
+                btn_sizer.AddButton(ok_btn)
+                btn_sizer.AddButton(cancel_btn)
+                btn_sizer.Realize()
+                sizer.Add(btn_sizer, 0, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
 
-            result       = dlg.ShowModal()
-            for_everyone = rb_all.GetValue() if rb_all else False
-            delete_media = media_box.GetValue() if media_box else True
-            dlg.Destroy()
+                panel.SetSizer(sizer)
+                dlg_sizer = wx.BoxSizer(wx.VERTICAL)
+                dlg_sizer.Add(panel, 1, wx.EXPAND)
+                dlg.SetSizer(dlg_sizer)
+                dlg.Fit()
+                dlg.CentreOnParent()
+                bind_enter_confirms_delete(dlg)
 
-            if result != wx.ID_OK:
-                return
+                result       = dlg.ShowModal()
+                for_everyone = rb_all.GetValue() if rb_all else False
+                delete_media = media_box.GetValue() if media_box else True
+                dlg.Destroy()
+
+                if result != wx.ID_OK:
+                    return
 
         # Only messages whose effective scope is "for me" disappear from
         # WinZapp. A successful revoke-for-everyone must keep its row so the

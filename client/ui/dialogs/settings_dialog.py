@@ -680,6 +680,11 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         gen_sizer.Add(self._away_minutes_spin, 0, wx.ALL, 8)
         self._away_minutes_spin.Bind(wx.EVT_SPINCTRL, self._mark_dirty)
         self._away_enabled_cb.Bind(wx.EVT_CHECKBOX, self._on_away_enabled_toggle)
+        # Presence: online while at the computer, not only with the window focused.
+        self._stay_online_cb = wx.CheckBox(
+            self._general_page, label=i18n.t("ui_stay_online_in_background")
+        )
+        gen_sizer.Add(self._stay_online_cb, 0, wx.ALL, 8)
 
         self._general_page.SetSizer(gen_sizer)
 
@@ -1305,6 +1310,12 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._storage_page, label=i18n.t("probe_video_duration_on_download_label")
         )
         storage_sizer.Add(self._probe_video_duration_check, 0, wx.ALL, 8)
+
+        # Off: expired temporary messages of groups are deleted (main_window/expired_messages.py).
+        self._retain_group_temp_check = wx.CheckBox(
+            self._storage_page, label=i18n.t("retain_group_temporary_messages_label")
+        )
+        storage_sizer.Add(self._retain_group_temp_check, 0, wx.ALL, 8)
 
         # Frees disk space by deleting downloaded media files of chosen
         # conversations; the messages stay (ui/dialogs/media_cleanup_dialog.py).
@@ -2115,6 +2126,15 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._confirm_archive_chat_cb, 0, wx.LEFT | wx.TOP | wx.RIGHT | wx.BOTTOM, 8
         )
 
+        # Off: a message that can only be deleted for me is deleted at once,
+        # with no dialog (issue #1045).
+        self._confirm_delete_message_cb = wx.CheckBox(
+            self._confirmations_page, label=i18n.t("ui_confirm_delete_message")
+        )
+        confirm_sizer.Add(
+            self._confirm_delete_message_cb, 0, wx.LEFT | wx.TOP | wx.RIGHT | wx.BOTTOM, 8
+        )
+
         # Same arrangement for F5 and Shift+F5: each mirrors the key its
         # confirmation's "don't show again" box clears.
         self._confirm_resync_all_cb = wx.CheckBox(
@@ -2686,6 +2706,9 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             )
             self._away_minutes_spin.SetValue(away_minutes(ui_now))
             self._away_minutes_spin.Enable(away_enabled(ui_now))
+            self._stay_online_cb.SetValue(
+                self.main_window.settings.get("user_interface", {}).get("stay_online_in_background", False)
+            )
 
         # "off" unless the user chose otherwise — including for installs
         # whose settings.json predates the option and has no key at all.
@@ -2833,6 +2856,12 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         )
         if wanted(unit, "confirmations"):
             self._confirm_archive_chat_cb.SetValue(bool(confirm_archive_chat))
+
+        confirm_delete_message = self.main_window.settings.get("user_interface", {}).get(
+            "confirm_delete_message", True
+        )
+        if wanted(unit, "confirmations"):
+            self._confirm_delete_message_cb.SetValue(bool(confirm_delete_message))
 
         confirm_resync_all = self.main_window.settings.get("user_interface", {}).get(
             "confirm_resync_all", True
@@ -3105,6 +3134,9 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._media_max_mb_field.SetValue(str(storage.get("media_max_mb", 100)))
             self._probe_video_duration_check.SetValue(
                 storage.get("probe_video_duration_on_download", False)
+            )
+            self._retain_group_temp_check.SetValue(
+                storage.get("retain_group_temporary_messages", False)
             )
             self._load_auto_download_types(storage.get("auto_download_media_types"))
             self._update_auto_download_types_state()
@@ -4445,6 +4477,9 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
                 "confirm_archive_chat"
             ] = self._confirm_archive_chat_cb.GetValue()
             self.main_window.settings.setdefault("user_interface", {})[
+                "confirm_delete_message"
+            ] = self._confirm_delete_message_cb.GetValue()
+            self.main_window.settings.setdefault("user_interface", {})[
                 "confirm_resync_all"
             ] = self._confirm_resync_all_cb.GetValue()
             self.main_window.settings.setdefault("user_interface", {})[
@@ -4784,6 +4819,10 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             ui_settings_away = self.main_window.settings.setdefault("user_interface", {})
             ui_settings_away["away_enabled"] = self._away_enabled_cb.GetValue()
             ui_settings_away[AWAY_MINUTES_KEY] = self._away_minutes_spin.GetValue()
+            ui_settings_away["stay_online_in_background"] = self._stay_online_cb.GetValue()
+            sync_presence = getattr(self.main_window, "_sync_online_presence", None)
+            if sync_presence is not None:
+                sync_presence()
             refresh_away = getattr(self.main_window, "_refresh_away_state", None)
             if refresh_away is not None:
                 refresh_away()
@@ -4864,6 +4903,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
                 "media_max_days": int(self._media_max_days_field.GetValue().strip()),
                 "media_max_mb": int(self._media_max_mb_field.GetValue().strip()),
                 "probe_video_duration_on_download": self._probe_video_duration_check.GetValue(),
+                "retain_group_temporary_messages": self._retain_group_temp_check.GetValue(),
                 "auto_download_media_types": self._selected_auto_download_types(),
             })
 
@@ -5173,6 +5213,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         if ready(self, "general"):
             self._away_enabled_cb.SetLabel(i18n.t("ui_away_enabled"))
             self._away_minutes_label.SetLabel(i18n.t("ui_away_minutes_label"))
+            self._stay_online_cb.SetLabel(i18n.t("ui_stay_online_in_background"))
             self._spell_check_radio.SetLabel(i18n.t("spell_check_label"))
             for _i, _key in enumerate((
                 "spell_check_mode_windows",
@@ -5232,6 +5273,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._speak_in_background_check.SetLabel(i18n.t("accessibility_speak_in_background_label"))
         if ready(self, "storage"):
             self._probe_video_duration_check.SetLabel(i18n.t("probe_video_duration_on_download_label"))
+            self._retain_group_temp_check.SetLabel(i18n.t("retain_group_temporary_messages_label"))
             self._media_cleanup_btn.SetLabel(i18n.t("cleanup_open_button"))
             self._storage_manager_btn.SetLabel(i18n.t("storage_manager_open"))
         if ready(self, "chats"):
@@ -5334,6 +5376,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._confirm_clear_chat_cb.SetLabel(i18n.t("ui_confirm_clear_chat"))
             self._confirm_delete_chat_cb.SetLabel(i18n.t("ui_confirm_delete_chat"))
             self._confirm_archive_chat_cb.SetLabel(i18n.t("ui_confirm_archive_chat"))
+            self._confirm_delete_message_cb.SetLabel(i18n.t("ui_confirm_delete_message"))
             self._warn_system_audio_cb.SetLabel(i18n.t("ui_warn_system_audio_recording"))
         if ready(self, "chats"):
             self._space_selects_cb.SetLabel(i18n.t("ui_space_selects_in_selection_mode"))

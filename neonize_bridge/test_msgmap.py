@@ -369,3 +369,56 @@ def test_a_question_status_wrapper_shows_its_text():
     msg = Message()
     msg.questionMessage.message.extendedTextMessage.text = "ask me anything"
     assert _build(msg)["body"] == "ask me anything"
+
+
+def test_a_sticker_with_sound_is_a_sticker_not_an_unknown_message():
+    # Reported 2026-12-02: a group member's sound sticker reached only the phone
+    # (the bridge logged "message with no mapping: field=audioStickerMessage").
+    msg = Message()
+    sticker = msg.audioStickerMessage.message.stickerMessage
+    sticker.mimetype = "image/webp"
+    sticker.audioMessage.seconds = 3
+    out = msgmap.build(chat="1@g.us", from_me=False, id="A1", sender="2@lid",
+                       ts=1, message=msg)
+    assert out["type"] == "sticker"
+    assert out["mimetype"] == "image/webp"
+
+
+def test_a_sticker_with_sound_carries_its_sound_and_an_ordinary_one_does_not():
+    msg = Message()
+    sticker = msg.audioStickerMessage.message.stickerMessage
+    sticker.mimetype = "image/webp"
+    sound = sticker.audioMessage
+    sound.directPath = "/v/t62/sound"
+    sound.mediaKey = b"k" * 32
+    sound.mimetype = "audio/ogg; codecs=opus"
+    sound.seconds = 3
+    sound.fileLength = 4096
+    out = msgmap.build(chat="1@g.us", from_me=False, id="A2", sender="2@lid",
+                       ts=1, message=msg)
+    assert out["stickerAudio"]["directPath"] == "/v/t62/sound"
+    assert out["stickerAudio"]["duration"] == 3
+    assert out["stickerAudio"]["size"] == 4096
+    assert out["stickerAudio"]["mimetype"] == "audio/ogg; codecs=opus"
+    plain = Message()
+    plain.stickerMessage.mimetype = "image/webp"
+    out = msgmap.build(chat="1@g.us", from_me=False, id="A3", sender="2@lid",
+                       ts=1, message=plain)
+    assert "stickerAudio" not in out
+
+
+def test_the_sound_of_a_sticker_is_its_own_audio_message():
+    msg = Message()
+    sticker = msg.stickerMessage
+    sticker.mimetype = "image/webp"
+    sticker.mediaKey = b"p" * 32
+    sticker.audioMessage.directPath = "/v/t62/sound"
+    sticker.audioMessage.mediaKey = b"s" * 32
+    sound = msgmap.sound_of_sticker(msg)
+    assert sound.HasField("audioMessage") and not sound.HasField("stickerMessage")
+    assert sound.audioMessage.directPath == "/v/t62/sound"
+    assert sound.audioMessage.mediaKey == b"s" * 32
+    plain = Message()
+    plain.stickerMessage.mimetype = "image/webp"
+    assert msgmap.sound_of_sticker(plain) is None
+    assert msgmap.sound_of_sticker(Message(conversation="hi")) is None

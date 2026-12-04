@@ -39,6 +39,14 @@
     "002c4a0f13f7": "Atualização baixada à espera: se um lançamento mais novo do canal escolhido sai ",
     "4c8dfed9e3d7": "Configurações > Geral, \"Quando uma atualização do WinZapp terminar de baixar em ",
     "1488d3a74619": "Menu de contexto com mensagens marcadas: as ações em massa (encaminhar seleciona",
+    "96e4a2cf4568": "Figurinhas com som nas listas: uma figurinha com som agora aparece como \"figurin",
+    "05ab6529b6d3": "Som da figurinha: Enter ou Espaço numa figurinha com som toca o som dela, como n",
+    "8ceab4feb4d7": "Em Configurações > Geral, a nova opção \"Permanecer online mesmo com o WinZapp fe",
+    "2819a0c3185f": "Em Configurações > Armazenamento, a nova opção \"Reter mensagens temporárias dos ",
+    "27175979ce31": "Nos dados da conversa e do grupo, a aba Mídia ganhou \"Ordenar por\": a lista pode",
+    "fc58e198a392": "No menu de contexto de uma mensagem, \"Responder\" agora é o primeiro item, antes ",
+    "b686c33270d3": "Apagar mensagens: na janela de apagar mensagem, pressione Enter em \"Apagar para ",
+    "8fa1b7e76800": "Neonize: depois de parear a conta de novo, ao abrir uma conversa com um buraco e",
     "4c291ab4556f": "Contatos recebidos: o botão \"Conversar\" (e Enter ou \"Conversar\" no menu de conte",
     "7e7d059e4efe": "Abertura do WinZapp: em um disco lento, o WinZapp podia parar ao iniciar com \"Da",
     "8a53d85cef85": "Configurações, IA online, \"Tarefas...\": trocar de tarefa com as setas na caixa d",
@@ -59,6 +67,12 @@
     "dbc4efea3e0d": "Ligações pelo motor Neonize: quando o servidor da chamada responde mas não repas",
     "65195dd8352a": "Chamadas de grupo pelo motor Neonize: uma chamada de grupo que chegava sem o gru",
     "c4ac927cdac4": "Instalar ou reinstalar o WPPConnect não falha mais com \"sem catálogo do WhatsApp",
-    "d8af83c3670b": "Áudio: se o Windows não oferece nenhum dispositivo de reprodução válido ao abrir"
+    "d8af83c3670b": "Áudio: se o Windows não oferece nenhum dispositivo de reprodução válido ao abrir",
+    "dd6f4d3f08ae": "Figurinhas com som: uma figurinha com som enviada numa conversa ou grupo pelo mo",
+    "b4057e099b8d": "Cópia das contas instaladas na versão portátil: a conta copiada é o mesmo dispos",
+    "d68e1c422ad6": "Meta AI: se os termos já foram aceitos no celular, mas o WhatsApp continua não c",
+    "ff7d009da461": "Dados da conversa, Mídia: em grupos com muitas mensagens, a aba mostrava só as m",
+    "1ca47097441f": "Lista de conversas: um grupo criado há muito tempo (cujo endereço contém um hífe",
+    "8c89f2098814": "Neonize, diagnóstico: quando o WhatsApp falha muitas vezes seguidas ao descripto"
   }
 }

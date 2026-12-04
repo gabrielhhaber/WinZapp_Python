@@ -245,8 +245,13 @@ class _BackfillStub:
     _canonical_backfill_jid = MainWindow._canonical_backfill_jid
     _jid_address_forms = MainWindow._jid_address_forms
     history_page_target = MainWindow.history_page_target
+    _user_has_opened = MainWindow._user_has_opened
+    _MAX_PHONE_HISTORY_REQUESTS = MainWindow._MAX_PHONE_HISTORY_REQUESTS
+    _OLDER_REQUEST_GRACE = MainWindow._OLDER_REQUEST_GRACE
 
-    def __init__(self, gap_jids=(), still_landing=False):
+    def __init__(self, gap_jids=(), still_landing=False, opened=()):
+        self._opened_conversations = set(opened)
+        self._exhausted_chats = set()
         self._backfill_state_lock = threading.RLock()
         self.settings = {"user_interface": {"messages_page_size": PAGE}}
         self._history_gap_jids = set(gap_jids)
@@ -312,6 +317,20 @@ class TestBackfillKeepsGapChats:
         s._note_backfill_state("g@g.us", _chat_with(PAGE), api_ok=True)
         s._note_backfill_state("g@g.us", _chat_with(PAGE + 40), api_ok=True)
         assert s._chats_awaiting_messages == {"g@g.us"}
+
+    def test_an_opened_gap_chat_stays_queued_for_the_phone(self):
+        s = _BackfillStub(gap_jids={"g@g.us"}, opened={"g@g.us"})
+        for _ in range(3):
+            s._note_backfill_state("g@g.us", _chat_with(PAGE), api_ok=True)
+        assert s._chats_awaiting_messages == {"g@g.us"}
+        assert s._history_gap_jids == {"g@g.us"}
+
+    def test_an_exhausted_opened_gap_chat_is_released(self):
+        s = _BackfillStub(gap_jids={"g@g.us"}, opened={"g@g.us"})
+        s._exhausted_chats.add("g@g.us")
+        for _ in range(2):
+            s._note_backfill_state("g@g.us", _chat_with(PAGE), api_ok=True)
+        assert s._chats_awaiting_messages == set()
 
     def test_a_failed_api_call_is_still_not_the_backfills_business(self):
         s = _BackfillStub(gap_jids={"g@g.us"})

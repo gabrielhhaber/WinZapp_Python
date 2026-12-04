@@ -115,7 +115,8 @@ class SendingMixin:
         """
         if not is_meta_ai_jid(remote_jid):
             return True
-        if getattr(self, "_meta_ai_terms_accepted", False):
+        if (getattr(self, "_meta_ai_terms_accepted", False)
+                or getattr(self, "_meta_ai_terms_unconfirmed", False)):
             return True
         # A probe that could not answer costs up to 8 s on the UI thread; do
         # not repeat it on every message while the session is wedged.
@@ -137,12 +138,15 @@ class SendingMixin:
         if not agreed:
             return False
         if not self.accept_meta_ai_terms():
-            wx.MessageBox(
-                self.i18n.t("meta_ai_terms_failed"),
-                self.i18n.t("meta_ai_terms_title"),
-                wx.OK | wx.ICON_ERROR,
-            )
-            return False
+            # The user agreed, but WhatsApp's read-back never showed the notice
+            # as accepted. That is also what an account that already accepted
+            # on the phone looks like (#991), so a stuck read must not block
+            # the send: WhatsApp is the judge, and a real refusal comes back
+            # as the clear "terms probably not accepted" send error. Not asked
+            # again this session.
+            logging.warning("[meta_ai] acceptance not confirmed; sending anyway")
+            self._meta_ai_terms_unconfirmed = True
+            return True
         self._meta_ai_terms_accepted = True
         return True
 
