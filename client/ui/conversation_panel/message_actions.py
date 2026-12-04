@@ -341,7 +341,6 @@ class MessageActionsMixin:
 
             btn_sizer = wx.StdDialogButtonSizer()
             ok_btn     = wx.Button(panel, wx.ID_OK,     label=i18n.t("delete_message"))
-            ok_btn.SetDefault()
             cancel_btn = wx.Button(panel, wx.ID_CANCEL, label=i18n.t("cancel"))
             btn_sizer.AddButton(ok_btn)
             btn_sizer.AddButton(cancel_btn)

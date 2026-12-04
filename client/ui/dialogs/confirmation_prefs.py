@@ -12,7 +12,8 @@ CONFIRM_DELETE_MESSAGE = "confirm_delete_message"
 
 
 def confirmation_enabled(main_window, key: str) -> bool:
-    return bool(main_window.settings.get("user_interface", {}).get(key, True))
+    settings = getattr(main_window, "settings", None) or {}
+    return bool(settings.get("user_interface", {}).get(key, True))
 
 
 def disable_confirmation(main_window, key: str) -> None:

@@ -23276,7 +23276,7 @@ msgstr "Pytaj o potwierdzenie przed &usunięciem czatów"
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_confirm_delete_message"
 msgid "Ask for confirmation before &deleting messages"
-msgstr "Pytaj o potwierdzenie przed usunięciem &wiadomości"
+msgstr "Pytaj o potwierdzenie przed usunięciem wiado&mości"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
