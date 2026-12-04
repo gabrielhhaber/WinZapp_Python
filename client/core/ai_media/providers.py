@@ -8,7 +8,7 @@ import base64
 import re
 from typing import NamedTuple, Optional
 
-from .config import (MAX_OUTPUT_CHARS, MAX_OUTPUT_TOKENS, PROVIDERS, capability, output_tokens, supports,
+from .config import (MAX_OUTPUT_CHARS, PROVIDERS, capability, output_tokens, supports,
                      transcribe_model, valid_model)
 from . import local_url
 from .errors import DescriptionError
