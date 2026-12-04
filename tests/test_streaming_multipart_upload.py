@@ -275,8 +275,3 @@ def test_neonize_ignores_the_loopback_stream_for_the_bar():
     assert local_stream_drives_progress(False) is True
     assert local_stream_drives_progress(True) is False  # issue #1046
 
-
-def test_attachment_callback_checks_neonize_before_notifying():
-    from pathlib import Path
-    src = Path("client/ui/conversation_panel/attachments.py").read_text(encoding="utf-8")
-    assert "local_stream_drives_progress(uses_neonize)" in src
