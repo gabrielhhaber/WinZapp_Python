@@ -13,7 +13,7 @@ import logging
 import sys
 import threading
 
-from core import bind_census, process_census
+from core import accessible_timing, bind_census, process_census
 
 CENSUS_INTERVAL_SECONDS = 600.0
 
@@ -67,10 +67,12 @@ def census_line(top_levels, windows, gdi, user, threads):
 
 
 def start_census(is_shutting_down, call_after, get_top_levels,
-                 interval=CENSUS_INTERVAL_SECONDS):
+                 interval=CENSUS_INTERVAL_SECONDS, accessible_base=None):
     """Daemon thread: every *interval* seconds, ask the wx thread to count."""
     stop = threading.Event()
     baseline = []
+    if accessible_base is not None:
+        accessible_timing.install(accessible_base)
 
     def _count(total, types):
         try:
@@ -83,6 +85,12 @@ def start_census(is_shutting_down, call_after, get_top_levels,
                 baseline[0] if baseline else None))
             if not baseline:
                 baseline.append((total, types))
+            if accessible_base is not None:
+                accessible_timing.install(accessible_base)
+                slowest = accessible_timing.take_report()
+                if slowest:
+                    logging.info("[ui-census] accessible answers in the last interval: %s",
+                                 "; ".join(slowest))
             sites = bind_census.top_sites()
             if sites:
                 logging.info("[ui-census] busiest Bind call sites since the window was built: %s",

@@ -635,7 +635,7 @@ class ChatListMixin:
         bind_census.install(wx)
         ui_census.start_census(
             lambda: getattr(self, "_shutting_down", False),
-            wx.CallAfter, wx.GetTopLevelWindows)
+            wx.CallAfter, wx.GetTopLevelWindows, accessible_base=wx.Accessible)
 
     # Longer than the 300 ms used for content refreshes: this one only ever
     # repaints *names* that background resolution has just filled in, and a
