@@ -10446,10 +10446,10 @@ msgid ""
 " or voice notes may not reach every device. If it continues, export the logs"
 " in Settings, Advanced, and send them to the developer."
 msgstr ""
-"WhatsApp bu hesapta mesajların şifresini çözmekte başarısız olmaya"
-" devam ediyor, bu yüzden bazı mesajlar veya sesli mesajlar tüm"
-" cihazlara ulaşmayabilir. Devam ederse Ayarlar, Gelişmiş bölümünden"
-" günlükleri dışa aktarın ve geliştiriciye gönderin."
+"WhatsApp bu hesapta mesajların şifresini çözmekte başarısız olmaya devam "
+"ediyor, bu yüzden bazı mesajlar veya sesli mesajlar tüm cihazlara "
+"ulaşmayabilir. Devam ederse Ayarlar, Gelişmiş bölümünden günlükleri dışa "
+"aktarın ve geliştiriciye gönderin."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
@@ -10972,6 +10972,36 @@ msgstr "Medyada ada, gönderene veya bağlantıya göre ara (Enter tuşuna bası
 msgctxt "media_send_failed"
 msgid "Could not send the file. Error: {error}"
 msgstr "Dosya gönderilemedi. Hata: {error}"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "media_sort_label"
+msgid "Sort &by"
+msgstr "&Sıralama ölçütü"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "media_sort_largest"
+msgid "Largest first"
+msgstr "En büyük önce"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "media_sort_name"
+msgid "Name"
+msgstr "Ad"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "media_sort_newest"
+msgid "Newest first"
+msgstr "En yeni önce"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "media_sort_oldest"
+msgid "Oldest first"
+msgstr "En eski önce"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "media_sort_smallest"
+msgid "Smallest first"
+msgstr "En küçük önce"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/attachments.py

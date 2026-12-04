@@ -76,6 +76,8 @@ WHAT'S NEW
 
 - In Settings > Storage, the new "Retain disappearing messages of groups (otherwise they are deleted, with their media files, when they expire)" option is off by default. While it is off, WinZapp automatically deletes the disappearing messages of groups, and their media files, once the time set in the group has run out, with both engines (WPPConnect and Neonize). Starred messages, and messages from before the timer was turned on, are kept. Only the copy on this computer is deleted; nothing is deleted from WhatsApp. Tick the option to keep them all, as before.
 
+- In Chat info and Group info, the Media tab has a new "Sort by" choice: oldest first, newest first, largest first, smallest first, or by name. Photos, videos and audio received from now on also show their file size.
+
 FIXES
 
 - Neonize: after an account is paired again, opening a conversation with a hole between its old and new messages now makes WinZapp ask the phone for the missing stretch, without pressing Home at the top of the conversation.
