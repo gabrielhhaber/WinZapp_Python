@@ -36,3 +36,17 @@ def test_snapshot_counts_live_objects_by_type():
 def test_read_process_numbers_is_all_none_off_windows(monkeypatch):
     monkeypatch.setattr(process_census.sys, "platform", "linux")
     assert process_census.read_process_numbers() == (None, None, None)
+
+
+def test_handle_types_line_lists_the_biggest_first():
+    line = process_census.handle_types_line({"Event": 40, "File": 90, "Key": 5})
+    assert line == "[process-census] handle types: File=90, Event=40, Key=5"
+
+
+def test_handle_types_line_without_data():
+    assert process_census.handle_types_line(None) == "[process-census] handle types: n/a"
+
+
+def test_handle_types_is_none_off_windows(monkeypatch):
+    monkeypatch.setattr(process_census.sys, "platform", "linux")
+    assert process_census.handle_types() is None

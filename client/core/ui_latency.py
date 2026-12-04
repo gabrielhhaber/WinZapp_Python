@@ -58,6 +58,40 @@ class LatencyReporter:
         return True
 
 
+class PingStats:
+    """Every watchdog ping's answer time, summed up once per census interval.
+
+    ``LatencyReporter`` only keeps the pings slower than 250 ms; a loop that is
+    uniformly 50 ms slower, enough for a screen reader to speak late, never
+    shows there. The median and p95 do.
+    """
+
+    def __init__(self):
+        self._samples = []
+
+    def add(self, seconds):
+        self._samples.append(seconds)
+
+    def take_summary(self):
+        """``(count, median ms, p95 ms, max ms)`` since the last call, or None."""
+        samples, self._samples = self._samples, []
+        if not samples:
+            return None
+        samples.sort()
+        return (len(samples), samples[len(samples) // 2] * 1000.0,
+                samples[min(len(samples) - 1, int(len(samples) * 0.95))] * 1000.0,
+                samples[-1] * 1000.0)
+
+
+def ping_stats_line(summary):
+    if summary is None:
+        return "[ui-census] main loop pings: none"
+    count, median, p95, worst = summary
+    return (f"[ui-census] main loop pings: n={count} median={median:.1f}ms "
+            f"p95={p95:.1f}ms max={worst:.0f}ms")
+
+
+ping_stats = PingStats()
 ping_reporter = LatencyReporter(SLOW_PING_SECONDS, "main loop answered a ping late")
 handler_reporter = LatencyReporter(SLOW_HANDLER_SECONDS, "handler ran long")
 
