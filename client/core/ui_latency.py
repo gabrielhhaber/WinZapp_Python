@@ -84,6 +84,7 @@ class PingStats:
 
 
 def ping_stats_line(summary):
+    """The census line for a ``PingStats.take_summary()`` result."""
     if summary is None:
         return "[ui-census] main loop pings: none"
     count, median, p95, worst = summary
