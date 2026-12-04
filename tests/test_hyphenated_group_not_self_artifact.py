@@ -25,3 +25,17 @@ def test_redirect_still_catches_plain_group_artifact():
     stub = _GuardStub(my_jid=MY_PHONE)
     key = {"participant": "5511999999999@lid", "fromMe": False}
     assert stub._redirect_self_chat_artifact("5511999999999@g.us", key, False) == (MY_PHONE, True)
+
+
+def test_dedup_pass_zero_keeps_hyphenated_group_out_of_the_self_chat():
+    from test_historical_self_chat_guard import _DedupStub, _stored_chat
+
+    group = "5511888888888-1117000000@g.us"
+    stub = _DedupStub(my_jid=MY_PHONE)
+    chats = {group: _stored_chat(group, group, from_me=False)}
+
+    out = stub.deduplicate_chats(chats)
+
+    assert group in out
+    assert MY_PHONE not in out
+    assert stub.db.merges == []
