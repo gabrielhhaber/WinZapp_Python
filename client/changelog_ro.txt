@@ -80,6 +80,8 @@ NOUTĂȚI
 
 - În meniul contextual al unui mesaj, „Răspunde” este acum primul element, chiar înainte de „Mergi la mesajul citat”.
 
+- Ștergerea mesajelor: în fereastra de ștergere a mesajului, apasă Enter pe „Șterge pentru mine” sau „Șterge pentru toată lumea” ca să ștergi imediat, fără să ajungi cu Tab la butonul Șterge. În Setări > Interfață > Confirmări, noua opțiune „Cere confirmare înainte de a șterge mesajele” este activată implicit; dacă o dezactivezi, un mesaj care poate fi șters doar pentru tine este șters imediat, fără fereastră, iar conținutul media urmează opțiunea implicită „Șterge și conținutul media din telefon” din Setări.
+
 CORECTĂRI
 
 - Neonize: după ce contul este asociat din nou, la deschiderea unei conversații cu o gaură între mesajele vechi și cele noi, WinZapp cere acum telefonului porțiunea lipsă, fără să apeși Home în partea de sus a conversației.

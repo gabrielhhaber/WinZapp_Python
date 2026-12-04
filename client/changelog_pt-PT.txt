@@ -80,6 +80,8 @@ NOVIDADES
 
 - No menu de contexto de uma mensagem, "Responder" passa a ser o primeiro item, antes até de "Ir para a mensagem citada".
 
+- Eliminar mensagens: na janela de eliminar mensagem, prima Enter em "Eliminar para mim" ou "Eliminar para todos" para eliminar logo, sem ir com Tab até ao botão Eliminar. Em Definições > Interface > Confirmações, a nova opção "Pedir confirmação antes de eliminar mensagens" vem ativada; ao desativá-la, uma mensagem que só pode ser eliminada para si é eliminada logo, sem janela, e a multimédia segue a opção predefinida "Eliminar também a multimédia do telemóvel" das Definições.
+
 CORREÇÕES
 
 - Neonize: depois de emparelhar a conta de novo, ao abrir uma conversa com um buraco entre as mensagens antigas e as novas, o WinZapp pede agora ao telemóvel o troço que falta, sem ser preciso premir Home no topo da conversa.

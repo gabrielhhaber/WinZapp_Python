@@ -80,6 +80,8 @@ WHAT'S NEW
 
 - Nel menu contestuale di un messaggio, "Rispondi" è ora la prima voce, persino prima di "Vai al messaggio citato".
 
+- Eliminare messaggi: nella finestra di eliminazione del messaggio, premi Invio su "Elimina per me" o "Elimina per tutti" per eliminare subito, senza spostarti con Tab fino al pulsante Elimina. In Impostazioni > Interfaccia > Conferme, la nuova opzione "Chiedi conferma prima di eliminare i messaggi" è attiva per impostazione predefinita; se la disattivi, un messaggio che può essere eliminato solo per te viene eliminato subito, senza finestra, e i media seguono l'opzione predefinita "Elimina anche i media dal tuo telefono" delle impostazioni.
+
 FIXES
 
 - Neonize: dopo un nuovo abbinamento dell'account, aprendo una conversazione con un buco tra i messaggi vecchi e quelli nuovi, WinZapp ora chiede al telefono il tratto mancante, senza premere Home in cima alla conversazione.

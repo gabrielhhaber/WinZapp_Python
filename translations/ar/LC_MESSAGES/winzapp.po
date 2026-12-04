@@ -22531,6 +22531,12 @@ msgstr "طلب ال&تأكيد قبل حذف الدردشات"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
+msgctxt "ui_confirm_delete_message"
+msgid "Ask for confirmation before &deleting messages"
+msgstr "طلب التأكيد قبل حذف ال&رسائل"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_confirm_mark_all_read"
 msgid "Ask for confirmation before &marking all chats as read"
 msgstr "طلب التأكيد قبل تعيين &جميع الدردشات كمقروءة"

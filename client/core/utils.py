@@ -1237,6 +1237,8 @@ DEFAULT_SETTINGS = {
         "confirm_clear_chat": True,
         "confirm_delete_chat": True,
         "confirm_archive_chat": True,
+        # Ask before deleting messages that can only be deleted for me.
+        "confirm_delete_message": True,
         # Ask before F5 / Shift+F5 (MainWindow._confirm_resync()); the
         # confirmations' own "don't show again" boxes clear these.
         "confirm_resync_all": True,

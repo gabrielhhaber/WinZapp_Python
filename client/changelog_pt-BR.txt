@@ -80,6 +80,8 @@ NOVIDADES
 
 - No menu de contexto de uma mensagem, "Responder" agora é o primeiro item, antes até de "Ir para a mensagem citada".
 
+- Apagar mensagens: na janela de apagar mensagem, pressione Enter em "Apagar para mim" ou "Apagar para todos" para apagar na hora, sem ir com Tab até o botão Apagar. Em Configurações > Interface > Confirmações, a nova opção "Pedir confirmação antes de apagar mensagens" vem ativada; ao desativá-la, uma mensagem que só pode ser apagada para você é apagada na hora, sem janela, e a mídia segue a opção padrão "Apagar também a mídia do celular" das Configurações.
+
 CORREÇÕES
 
 - Neonize: depois de parear a conta de novo, ao abrir uma conversa com um buraco entre as mensagens antigas e as novas, o WinZapp agora pede ao celular o trecho que falta, sem precisar apertar Home no topo da conversa.

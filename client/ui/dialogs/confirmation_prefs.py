@@ -8,10 +8,12 @@ Interface mirrors the same key and is the way back.
 CONFIRM_CLEAR_CHAT = "confirm_clear_chat"
 CONFIRM_DELETE_CHAT = "confirm_delete_chat"
 CONFIRM_ARCHIVE_CHAT = "confirm_archive_chat"
+CONFIRM_DELETE_MESSAGE = "confirm_delete_message"
 
 
 def confirmation_enabled(main_window, key: str) -> bool:
-    return bool(main_window.settings.get("user_interface", {}).get(key, True))
+    settings = getattr(main_window, "settings", None) or {}
+    return bool(settings.get("user_interface", {}).get(key, True))
 
 
 def disable_confirmation(main_window, key: str) -> None:
