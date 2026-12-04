@@ -87,10 +87,10 @@ def _handle_entry():
 
         class _Entry(ctypes.Structure):
             _fields_ = [("Object", ctypes.c_void_p), ("UniqueProcessId", ctypes.c_size_t),
-                        ("HandleValue", ctypes.c_size_t), ("GrantedAccess", ctypes.c_ulong),
+                        ("HandleValue", ctypes.c_size_t), ("GrantedAccess", ctypes.c_uint32),
                         ("CreatorBackTraceIndex", ctypes.c_ushort),
                         ("ObjectTypeIndex", ctypes.c_ushort),
-                        ("HandleAttributes", ctypes.c_ulong), ("Reserved", ctypes.c_ulong)]
+                        ("HandleAttributes", ctypes.c_uint32), ("Reserved", ctypes.c_uint32)]
         _entry_class = _Entry
     return _entry_class
 
