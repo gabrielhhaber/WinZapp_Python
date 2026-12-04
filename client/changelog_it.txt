@@ -78,6 +78,8 @@ WHAT'S NEW
 
 - Nelle informazioni della chat e del gruppo, la scheda Media ha una nuova scelta "Ordina per": prima i più vecchi, prima i più recenti, prima i più grandi, prima i più piccoli o per nome. Foto, video e audio ricevuti da ora in poi mostrano anche la dimensione del file.
 
+- Eliminare messaggi: nella finestra di eliminazione del messaggio, premi Invio su "Elimina per me" o "Elimina per tutti" per eliminare subito, senza spostarti con Tab fino al pulsante Elimina. In Impostazioni > Interfaccia > Conferme, la nuova opzione "Chiedi conferma prima di eliminare i messaggi" è attiva per impostazione predefinita; se la disattivi, un messaggio che può essere eliminato solo per te viene eliminato subito, senza finestra, e i media seguono l'opzione predefinita "Elimina anche i media dal tuo telefono" delle impostazioni.
+
 FIXES
 
 - Neonize: dopo un nuovo abbinamento dell'account, aprendo una conversazione con un buco tra i messaggi vecchi e quelli nuovi, WinZapp ora chiede al telefono il tratto mancante, senza premere Home in cima alla conversazione.

@@ -78,6 +78,8 @@ NOVEDADES
 
 - En la información del chat y del grupo, Multimedia tiene una nueva opción "Ordenar por": más antiguos primero, más recientes primero, más grandes primero, más pequeños primero o por nombre. Las fotos, los vídeos y los audios recibidos a partir de ahora también muestran el tamaño del archivo.
 
+- Eliminar mensajes: en la ventana de eliminar mensaje, pulsa Enter en "Eliminar para mí" o "Eliminar para todos" para eliminar al instante, sin ir con Tab hasta el botón Eliminar. En Ajustes > Interfaz > Confirmaciones, la nueva opción "Pedir confirmación antes de eliminar mensajes" viene activada; al desactivarla, un mensaje que solo se puede eliminar para ti se elimina al instante, sin ventana, y el archivo multimedia sigue la opción predeterminada "Eliminar también el archivo multimedia del teléfono" de los Ajustes.
+
 CORRECCIONES
 
 - Neonize: tras volver a vincular una cuenta, al abrir una conversación con un hueco entre los mensajes antiguos y los nuevos, WinZapp ahora pide al teléfono el tramo que falta, sin pulsar Inicio en lo alto de la conversación.

@@ -23087,6 +23087,12 @@ msgstr "&Pedir confirmação antes de eliminar conversas"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
+msgctxt "ui_confirm_delete_message"
+msgid "Ask for confirmation before &deleting messages"
+msgstr "Pedir confirmação antes de eliminar mensa&gens"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_confirm_mark_all_read"
 msgid "Ask for confirmation before &marking all chats as read"
 msgstr "Pedir confirmação ao &marcar todas as conversas como lidas"

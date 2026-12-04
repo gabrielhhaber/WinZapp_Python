@@ -78,6 +78,8 @@ NOVINKY
 
 - V informacích o chatu a skupině má karta Média novou volbu „Řadit podle“: nejstarší první, nejnovější první, největší první, nejmenší první nebo podle názvu. Fotky, videa a zvuky přijaté od teď zobrazují také velikost souboru.
 
+- Mazání zpráv: v okně mazání zprávy stiskněte Enter na „Smazat pro mě“ nebo „Smazat pro všechny“ a zpráva se smaže hned, bez přecházení klávesou Tab na tlačítko Smazat. V Nastavení > Rozhraní > Potvrzení je nová volba „Před smazáním zpráv žádat o potvrzení“ ve výchozím stavu zapnutá; po vypnutí se zpráva, kterou lze smazat jen pro vás, smaže hned, bez okna, a média se řídí výchozí volbou „Smazat média i z telefonu“ v Nastavení.
+
 OPRAVY
 
 - Neonize: po novém spárování účtu teď WinZapp při otevření konverzace s mezerou mezi starými a novými zprávami požádá telefon o chybějící úsek, aniž byste museli stisknout Home na začátku konverzace.

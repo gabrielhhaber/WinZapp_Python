@@ -25,6 +25,10 @@ from app_paths import data_path
 from ui.conversation_panel.media_paths import (
     any_phone_media, discard_local_media_cache, discard_nr_pending_resend)
 from core.utils import to_editor_line_endings
+from ui.conversation_panel.delete_dialog_keys import (
+    bind_enter_confirms_delete, delete_needs_dialog)
+from ui.dialogs.confirmation_prefs import (
+    CONFIRM_DELETE_MESSAGE, confirmation_enabled)
 
 
 class MessageActionsMixin:
@@ -185,7 +189,13 @@ class MessageActionsMixin:
         The plain prompt of _confirm_local_only_delete(), plus the "also
         delete the media from your phone" box when one of *msgs* is a media
         message. Without one there is no file to keep or remove, so nothing is
-        asked and the answer is the default."""
+        asked and the answer is the default.
+
+        With "Ask for confirmation before deleting messages" off nothing is
+        shown: the delete is confirmed and the media follows the Settings >
+        Interface default (issue #1045)."""
+        if not confirmation_enabled(self.main_window, CONFIRM_DELETE_MESSAGE):
+            return True, self._delete_media_default()
         if not any_phone_media(msgs):
             return self._confirm_local_only_delete(len(msgs)), True
         i18n = self.main_window.i18n
@@ -300,48 +310,59 @@ class MessageActionsMixin:
                                 break
 
         # ── Ask the user: delete for me only, or for everyone ─────────────────
-        dlg = wx.Dialog(
-            self,
-            title=i18n.t("delete_message"),
-            style=wx.DEFAULT_DIALOG_STYLE,
-        )
-        panel  = wx.Panel(dlg)
-        sizer  = wx.BoxSizer(wx.VERTICAL)
+        # With only "for me" possible and the confirmation off, there is
+        # nothing to ask (issue #1045): delete at once, media per the default.
+        if not delete_needs_dialog(
+            can_delete_for_all,
+            confirmation_enabled(self.main_window, CONFIRM_DELETE_MESSAGE),
+        ):
+            for_everyone = False
+            delete_media = self._delete_media_default()
+        else:
+            dlg = wx.Dialog(
+                self,
+                title=i18n.t("delete_message"),
+                style=wx.DEFAULT_DIALOG_STYLE,
+            )
+            panel  = wx.Panel(dlg)
+            sizer  = wx.BoxSizer(wx.VERTICAL)
 
-        rb_me  = wx.RadioButton(panel, label=i18n.t("delete_for_me"), style=wx.RB_GROUP)
-        rb_me.SetValue(True)
-        sizer.Add(rb_me, 0, wx.ALL, 8)
+            rb_me  = wx.RadioButton(panel, label=i18n.t("delete_for_me"), style=wx.RB_GROUP)
+            rb_me.SetValue(True)
+            sizer.Add(rb_me, 0, wx.ALL, 8)
 
-        rb_all = None
-        if can_delete_for_all:
-            rb_all = wx.RadioButton(panel, label=i18n.t("delete_for_everyone"))
-            sizer.Add(rb_all, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
+            rb_all = None
+            if can_delete_for_all:
+                rb_all = wx.RadioButton(panel, label=i18n.t("delete_for_everyone"))
+                sizer.Add(rb_all, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
 
-        # After the scope, before the buttons: the Tab order follows creation.
-        media_box = self._add_delete_media_checkbox(panel, sizer, [msg])
+            # After the scope, before the buttons: the Tab order follows creation.
+            media_box = self._add_delete_media_checkbox(panel, sizer, [msg])
 
-        btn_sizer = wx.StdDialogButtonSizer()
-        ok_btn     = wx.Button(panel, wx.ID_OK,     label=i18n.t("delete_message"))
-        cancel_btn = wx.Button(panel, wx.ID_CANCEL, label=i18n.t("cancel"))
-        btn_sizer.AddButton(ok_btn)
-        btn_sizer.AddButton(cancel_btn)
-        btn_sizer.Realize()
-        sizer.Add(btn_sizer, 0, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
+            btn_sizer = wx.StdDialogButtonSizer()
+            ok_btn     = wx.Button(panel, wx.ID_OK,     label=i18n.t("delete_message"))
+            ok_btn.SetDefault()
+            cancel_btn = wx.Button(panel, wx.ID_CANCEL, label=i18n.t("cancel"))
+            btn_sizer.AddButton(ok_btn)
+            btn_sizer.AddButton(cancel_btn)
+            btn_sizer.Realize()
+            sizer.Add(btn_sizer, 0, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
 
-        panel.SetSizer(sizer)
-        dlg_sizer = wx.BoxSizer(wx.VERTICAL)
-        dlg_sizer.Add(panel, 1, wx.EXPAND)
-        dlg.SetSizer(dlg_sizer)
-        dlg.Fit()
-        dlg.CentreOnParent()
+            panel.SetSizer(sizer)
+            dlg_sizer = wx.BoxSizer(wx.VERTICAL)
+            dlg_sizer.Add(panel, 1, wx.EXPAND)
+            dlg.SetSizer(dlg_sizer)
+            dlg.Fit()
+            dlg.CentreOnParent()
+            bind_enter_confirms_delete(dlg)
 
-        result       = dlg.ShowModal()
-        for_everyone = rb_all.GetValue() if rb_all else False
-        delete_media = media_box.GetValue() if media_box else True
-        dlg.Destroy()
+            result       = dlg.ShowModal()
+            for_everyone = rb_all.GetValue() if rb_all else False
+            delete_media = media_box.GetValue() if media_box else True
+            dlg.Destroy()
 
-        if result != wx.ID_OK:
-            return
+            if result != wx.ID_OK:
+                return
 
         # Re-read the id: the dialog ran its own nested event loop, which is
         # where the worker's wx.CallAfter(_on_message_sent) gets dispatched — a

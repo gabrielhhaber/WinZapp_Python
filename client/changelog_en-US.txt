@@ -78,6 +78,8 @@ WHAT'S NEW
 
 - In Chat info and Group info, the Media tab has a new "Sort by" choice: oldest first, newest first, largest first, smallest first, or by name. Photos, videos and audio received from now on also show their file size.
 
+- Deleting messages: in the delete message window, press Enter on "Delete for me" or "Delete for everyone" to delete right away, without Tabbing to the Delete button. In Settings > Interface > Confirmations, the new "Ask for confirmation before deleting messages" option is on by default; when you turn it off, a message that can only be deleted for you is deleted at once, with no window, and its media follows the "Also delete the media from your phone" default in Settings.
+
 FIXES
 
 - Neonize: after an account is paired again, opening a conversation with a hole between its old and new messages now makes WinZapp ask the phone for the missing stretch, without pressing Home at the top of the conversation.

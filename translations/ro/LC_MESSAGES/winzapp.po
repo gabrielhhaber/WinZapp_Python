@@ -23072,6 +23072,12 @@ msgstr "&Cere confirmare înainte de a șterge conversațiile"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
+msgctxt "ui_confirm_delete_message"
+msgid "Ask for confirmation before &deleting messages"
+msgstr "Cereți confirmare înainte de a șterge mesa&jele"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_confirm_mark_all_read"
 msgid "Ask for confirmation before &marking all chats as read"
 msgstr "Cereți confirmare înainte de a &marca toate conversațiile ca citite"

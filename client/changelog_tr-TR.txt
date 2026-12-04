@@ -78,6 +78,8 @@ YENİLİKLER
 
 - Sohbet ve grup bilgilerinde Medya sekmesinde yeni bir "Sıralama ölçütü" seçimi var: en eski önce, en yeni önce, en büyük önce, en küçük önce veya ada göre. Bundan sonra alınan fotoğraflar, videolar ve sesler de dosya boyutunu gösterir.
 
+- Mesaj silme: mesaj silme penceresinde "Benden sil" veya "Herkesten sil" üzerinde Enter'a basarak, Tab ile Sil düğmesine gitmeden hemen silebilirsiniz. Ayarlar > Arayüz > Onaylar bölümündeki yeni "Mesajları silmeden önce onay iste" seçeneği varsayılan olarak açıktır; kapatırsanız yalnızca sizin için silinebilen bir mesaj pencere açılmadan hemen silinir ve medya, Ayarlar'daki "Medyayı telefondan da sil" varsayılanını izler.
+
 DÜZELTMELER
 
 - Neonize: hesap yeniden eşleştirildikten sonra, eski ve yeni mesajlar arasında boşluk olan bir sohbet açıldığında WinZapp artık eksik kısmı telefondan ister; sohbetin başında Home'a basmanız gerekmez.
