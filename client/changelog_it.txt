@@ -128,6 +128,7 @@ FIXES
 - Meta AI: se i termini sono già stati accettati sul telefono ma WhatsApp continua a non confermare l'accettazione registrata da WinZapp, il messaggio viene inviato comunque, invece di fermarsi con «impossibile registrare l'accettazione dei termini». Se WhatsApp lo rifiuta davvero, compare ancora l'avviso che i termini probabilmente non sono stati accettati. La domanda non viene ripetuta nella stessa sessione.
 
 - Info chat, Media: nei gruppi con molti messaggi la scheda mostrava solo i media più vecchi e ometteva quelli recenti (per esempio un documento ricevuto ieri). Ora legge l'intera cronologia della chat.
+- Elenco delle chat: un gruppo creato molto tempo fa (il cui indirizzo contiene un trattino) non viene più scambiato per una copia di "Messaggi a me stesso" e unito a essa. Prima, un solo record anomalo poteva spostare migliaia di messaggi di quel gruppo nella tua chat personale.
 
 V3.0.0.0
 

@@ -14,6 +14,7 @@ import time
 import wx
 from main_window.chat_aliases import learn_snapshot_alias
 from core.jid_alias_guard import retire_cross_self_aliases
+from core.group_jid import is_legacy_hyphenated_group
 from core.sync_lifecycle import capture_sync_context, sync_context_is_current
 from core.conversation_view import conversation_in_view
 from core.chat_contact_names import learn_chat_names
@@ -1550,6 +1551,8 @@ class ChatsStoreMixin:
             for cand_jid in candidate_jids:
                 cand_chat = chats.get(cand_jid)
                 if cand_chat is None:
+                    continue
+                if is_legacy_hyphenated_group(cand_jid):
                     continue
                 cand_digits = cand_jid.split("@", 1)[0]
                 records = cand_chat.get("messages", {}).get("messages", {}).get("records", [])

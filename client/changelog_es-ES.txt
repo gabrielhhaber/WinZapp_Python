@@ -128,6 +128,7 @@ CORRECCIONES
 - Meta AI: si los términos ya se aceptaron en el teléfono pero WhatsApp sigue sin confirmar la aceptación que registra WinZapp, el mensaje se envía igualmente, en lugar de que WinZapp se detenga con «no pudo registrar la aceptación de los términos». Si WhatsApp lo rechaza de verdad, sigue apareciendo el aviso de que probablemente no se aceptaron los términos. La pregunta no se repite en la misma sesión.
 
 - Datos del chat, Multimedia: en grupos con muchos mensajes, la pestaña mostraba solo los archivos más antiguos y omitía los recientes (por ejemplo, un documento recibido ayer). Ahora lee todo el historial del chat.
+- Lista de chats: un grupo creado hace mucho tiempo (cuya dirección contiene un guion) deja de confundirse con una copia de "Mensajes para mí" y de mezclarse con ella. Antes, un solo registro extraño podía llevar miles de mensajes de ese grupo a tu propio chat.
 
 V3.0.0.0
 
