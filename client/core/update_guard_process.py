@@ -1,172 +1,66 @@
-"""Build a hidden guardian around the existing batch installer.
+"""The guardian around the batch installer: a small native program.
 
-The child starts suspended inside a kill-on-close Job Object. If the
-guardian dies, its batch AND xcopy children die with it; a lock released by
-a dead guardian therefore cannot leave an orphan copy writing the install.
-Relaunch is always performed by the application-created, outside waiter.
+The batch runs inside a kill-on-close Job Object from its first instruction.
+If the guardian dies, its batch AND xcopy children die with it; a lock
+released by a dead guardian therefore cannot leave an orphan copy writing the
+install. Relaunch is always performed by the application-created, outside
+waiter.
+
+The guardian is ``winzapp_update_guard.exe`` (installer/update_guard.c),
+built next to uninstall.exe and shipped at the root of the install. It used
+to be a PowerShell script in %TEMP%, started with ``-ExecutionPolicy Bypass``,
+that compiled C# with Add-Type to create cmd.exe suspended and resume it in
+the job: antivirus engines took that for a trojan at run time (issue #968,
+"repeated Windows Defender alerts after an alpha update"). The program is
+copied out of the install folder before it runs, because the install it
+guards overwrites that folder.
 """
 import os
-from core.update_guard_diagnostics import powershell_reporter
+import shutil
 
-_JOB_SOURCE = r'''
-using System;
-using System.Text;
-using System.IO;
-using System.ComponentModel;
-using System.Runtime.InteropServices;
-public static class WinZappInstallJob {
-  [StructLayout(LayoutKind.Sequential, CharSet=CharSet.Unicode)]
-  struct STARTUPINFO {
-    public int cb; public string reserved, desktop, title;
-    public int x,y,xsize,ysize,xchars,ychars,fill,flags;
-    public short show, reservedSize;
-    public IntPtr reservedPtr, input, output, error;
-  }
-  [StructLayout(LayoutKind.Sequential)]
-  struct PROCESSINFO { public IntPtr process, thread; public uint pid, tid; }
-  [StructLayout(LayoutKind.Sequential)]
-  struct BASICLIMIT {
-    public long processTime, jobTime; public uint flags;
-    public UIntPtr minWork, maxWork; public uint active;
-    public UIntPtr affinity; public uint priority, scheduling;
-  }
-  [StructLayout(LayoutKind.Sequential)]
-  struct IOLIMIT { public ulong a,b,c,d,e,f; }
-  [StructLayout(LayoutKind.Sequential)]
-  struct LIMIT {
-    public BASICLIMIT basic; public IOLIMIT io;
-    public UIntPtr processMem, jobMem, peakProcess, peakJob;
-  }
-  [StructLayout(LayoutKind.Sequential)]
-  struct ACCOUNTING {
-    public long a,b,c,d; public uint faults,total,active,terminated;
-  }
-  [DllImport("kernel32.dll", CharSet=CharSet.Unicode, SetLastError=true)]
-  static extern IntPtr CreateJobObjectW(IntPtr attr, string name);
-  [DllImport("kernel32.dll", SetLastError=true)]
-  static extern bool SetInformationJobObject(IntPtr job, int kind, ref LIMIT info, uint size);
-  [DllImport("kernel32.dll", CharSet=CharSet.Unicode, SetLastError=true)]
-  static extern bool CreateProcessW(string app, StringBuilder command, IntPtr pa,
-    IntPtr ta, bool inherit, uint flags, IntPtr env, string cwd,
-    ref STARTUPINFO startup, out PROCESSINFO process);
-  [DllImport("kernel32.dll", SetLastError=true)]
-  static extern bool AssignProcessToJobObject(IntPtr job, IntPtr process);
-  [DllImport("kernel32.dll", SetLastError=true)]
-  static extern uint ResumeThread(IntPtr thread);
-  [DllImport("kernel32.dll", SetLastError=true)]
-  static extern uint WaitForSingleObject(IntPtr handle, uint timeout);
-  [DllImport("kernel32.dll", SetLastError=true)]
-  static extern bool GetExitCodeProcess(IntPtr process, out uint code);
-  [DllImport("kernel32.dll", SetLastError=true)]
-  static extern bool TerminateProcess(IntPtr process, uint code);
-  [DllImport("kernel32.dll", SetLastError=true)]
-  static extern bool TerminateJobObject(IntPtr job, uint code);
-  [DllImport("kernel32.dll", SetLastError=true)]
-  static extern bool QueryInformationJobObject(IntPtr job, int kind,
-    out ACCOUNTING accounting, uint size, IntPtr returned);
-  [DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr handle);
-  static void Report(string path, string value) {
-    try { File.WriteAllText(path, value, Encoding.ASCII); } catch { }
-  }
-  static void Check(bool ok) { if (!ok) throw new Win32Exception(Marshal.GetLastWin32Error()); }
-  public static uint Run(string batch, string ready, string diagnostic) {
-    IntPtr job = IntPtr.Zero;
-    PROCESSINFO pi = new PROCESSINFO();
-    bool assigned = false;
-    string stage = "job_create";
-    try {
-      Report(diagnostic, "stage:" + stage);
-      job = CreateJobObjectW(IntPtr.Zero, null); Check(job != IntPtr.Zero);
-      stage = "job_configure"; Report(diagnostic, "stage:" + stage);
-      LIMIT limit = new LIMIT(); limit.basic.flags = 0x2000;
-      Check(SetInformationJobObject(job, 9, ref limit, (uint)Marshal.SizeOf(limit)));
-      string cmd = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "cmd.exe");
-      STARTUPINFO si = new STARTUPINFO(); si.cb = Marshal.SizeOf(si);
-      stage = "process_create"; Report(diagnostic, "stage:" + stage);
-      Check(CreateProcessW(cmd, new StringBuilder("\"" + cmd + "\" /d /s /c \"\"" + batch + "\"\""),
-        IntPtr.Zero, IntPtr.Zero, false, 0x08000004, IntPtr.Zero, null, ref si, out pi));
-      stage = "job_assign"; Report(diagnostic, "stage:" + stage);
-      Check(AssignProcessToJobObject(job, pi.process)); assigned = true;
-      stage = "process_resume"; Report(diagnostic, "stage:" + stage);
-      Check(ResumeThread(pi.thread) != 0xffffffff);
-      stage = "ready"; Report(diagnostic, "stage:" + stage);
-      File.WriteAllText(ready + ".tmp", "ready:" + System.Diagnostics.Process.GetCurrentProcess().Id + "\n");
-      File.Move(ready + ".tmp", ready);
-      stage = "running"; Report(diagnostic, "stage:" + stage);
-      Check(WaitForSingleObject(pi.process, 0xffffffff) == 0);
-      stage = "exit_code";
-      uint result; Check(GetExitCodeProcess(pi.process, out result));
-      Report(diagnostic, "completed:" + result); return result;
-    } catch (Exception error) {
-      Win32Exception native = error as Win32Exception;
-      Report(diagnostic, "error:" + stage + ":" + (native == null ? 0 : native.NativeErrorCode));
-      throw;
-    } finally {
-      if (pi.process != IntPtr.Zero && !assigned) {
-        TerminateProcess(pi.process, 1); WaitForSingleObject(pi.process, 0xffffffff);
-      }
-      if (job != IntPtr.Zero) {
-        TerminateJobObject(job, 1);
-        ACCOUNTING accounting;
-        while (QueryInformationJobObject(job, 1, out accounting,
-                 (uint)Marshal.SizeOf(typeof(ACCOUNTING)), IntPtr.Zero) && accounting.active > 0)
-          System.Threading.Thread.Sleep(25);
-        CloseHandle(job);
-      }
-      if (pi.thread != IntPtr.Zero) CloseHandle(pi.thread);
-      if (pi.process != IntPtr.Zero) CloseHandle(pi.process);
-    }
-  }
-}
-'''
+#: The program's name, in the install and in tasklist (the waiter's check).
+GUARD_EXE = "winzapp_update_guard.exe"
+
+#: Characters a batch line cannot carry inside double quotes.
+_UNSAFE = ('%', '!', '"', '\r', '\n', '\x00')
 
 
-def _ps(value):
-    if any(c in value for c in ('\x00', '\r', '\n')):
-        raise ValueError("invalid guardian path")
-    return "'" + value.replace("'", "''") + "'"
+def bundled_guard(base_dir=None):
+    """The guardian shipped with this WinZapp, or None when it has none
+    (a source run, or a build made without gcc)."""
+    if base_dir is None:
+        from app_paths import resource_path
+        path = resource_path(GUARD_EXE)
+    else:
+        path = os.path.join(base_dir, GUARD_EXE)
+    return path if os.path.isfile(path) else None
 
 
-def guardian_script(batch_path, paths, package_lease=""):
-    """Only generated text; tests never execute this Windows process code."""
-    package = (
-        "$phase = 'package_lock'\nWrite-Diagnostic 'stage:package_lock'\n"
-        f"$package = [IO.File]::Open({_ps(package_lease)}, 'OpenOrCreate', 'Read', 'Read')\n"
-        if package_lease else ""
-    )
-    return (
-        "$ErrorActionPreference = 'Stop'\n$guard = $null\n$package = $null\n"
-        + powershell_reporter(_ps(paths['diagnostic']))
-        + "$phase = 'compile'\nWrite-Diagnostic 'stage:compile'\n"
-        "try {\n"
-        "Add-Type -TypeDefinition @'\n" + _JOB_SOURCE + "\n'@\n"
-        "  $phase = 'guard_lock'\nWrite-Diagnostic 'stage:guard_lock'\n"
-        f"  $guard = [IO.File]::Open({_ps(paths['lock'])}, 'OpenOrCreate', 'ReadWrite', 'Read')\n"
-        + package +
-        "  $phase = 'native'\n"
-        f"  $code = [WinZappInstallJob]::Run({_ps(batch_path)}, {_ps(paths['ready'])}, {_ps(paths['diagnostic'])})\n"
-        "  exit ([int]$code)\n"
-        "} catch {\n"
-        "  if ($phase -ne 'native') { Write-Diagnostic ('error:' + $phase + ':0') }\n"
-        "  exit 1\n} finally {\n"
-        "  if ($package) { $package.Dispose() }\n"
-        "  if ($guard) { $guard.Dispose() }\n}\n"
-    )
+def stage_guard(source, batch_path):
+    """Copy the guardian beside the batch, in a folder of its own so its
+    image name stays GUARD_EXE. Returns the copy's path."""
+    folder = batch_path[:-4] + "_guard"
+    os.makedirs(folder, exist_ok=True)
+    target = os.path.join(folder, GUARD_EXE)
+    shutil.copyfile(source, target)
+    return target
 
 
-def launcher_script(guardian_path, powershell_path):
-    """All batch-carried paths must already be console-safe."""
-    for path in (guardian_path, powershell_path):
-        if any(c in path for c in ('%', '!', '\r', '\n', '"')):
-            raise ValueError("path cannot be represented safely in batch")
+def _checked(path):
+    if not path or any(c in path for c in _UNSAFE):
+        raise ValueError("path cannot be represented safely in batch")
+    return path
+
+
+def launcher_script(guard_exe, batch_path, paths, package_lease=""):
+    """The batch that starts the guardian; every path already console-safe.
+    Its exit code is the guardian's, which is the installer batch's."""
+    args = [guard_exe, batch_path, paths["lock"], paths["ready"], paths["diagnostic"]]
+    if package_lease:
+        args.append(package_lease)
+    exe, batch, *rest = (_checked(path) for path in args)
     return (
         "@echo off\nsetlocal DisableDelayedExpansion\n"
-        f'"{powershell_path}" -NoProfile -NonInteractive -ExecutionPolicy Bypass '
-        f'-File "{guardian_path}"\nexit /b %ERRORLEVEL%\n'
+        f'"{exe}" guard "{batch}" ' + " ".join(f'"{path}"' for path in rest)
+        + "\nexit /b %ERRORLEVEL%\n"
     )
-
-
-def powershell_path():
-    """Use the Windows system host rather than searching the user PATH."""
-    return os.path.join(os.environ["SystemRoot"], "System32", "WindowsPowerShell",
-                        "v1.0", "powershell.exe")

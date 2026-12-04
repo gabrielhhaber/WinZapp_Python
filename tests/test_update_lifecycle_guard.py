@@ -269,12 +269,19 @@ class TestOutcomeReceipts:
         assert previous_update_failure(str(tmp_path)) is None
 
 
+def _guard_program(tmp_path):
+    """A stand-in for winzapp_update_guard.exe: copied, never run."""
+    source = tmp_path / "install" / process.GUARD_EXE
+    source.parent.mkdir()
+    source.write_bytes(b"MZ synthetic")
+    return str(source)
+
+
 class TestGuardedProcessPreparation:
     @pytest.mark.parametrize("admin", [True, False])
     def test_waiter_and_ready_guard_precede_the_commit(self, tmp_path, monkeypatch, admin):
         paths = guard.guard_paths(str(tmp_path), "a" * 32)
         events = []
-        monkeypatch.setattr(launch, "powershell_path", lambda: r"C:\Windows\powershell.exe")
         def ready(paths, before_commit):
             assert before_commit(333)
             events.append("commit")
@@ -284,49 +291,93 @@ class TestGuardedProcessPreparation:
             events.append("waiter")
             assert args[1] == 333
             assert kwargs["completion_path"] == paths["done"]
-            assert kwargs["installer_image"] == "powershell.exe"
+            assert kwargs["installer_image"] == process.GUARD_EXE
             assert kwargs["recovery_path"] == str(tmp_path / "handoff.recovery.txt")
             assert os.path.isfile(kwargs["recovery_path"])
             return True
+        launchers = {}
         ok = launch.launch_guarded(str(tmp_path / "run.bat"), paths, "", str(tmp_path / "handoff"), "exe",
-                                    "log", 111, admin, lambda *args: True,
+                                    "log", 111, admin,
+                                    lambda path, text: launchers.setdefault(path, text) or True,
                                     lambda *args: events.append("spawn") or (True, 222),
                                     lambda *args, **kwargs: events.append("spawn") or
-                                    types.SimpleNamespace(pid=222), waiter, {}, recovery_text="Recovery")
+                                    types.SimpleNamespace(pid=222), waiter, {}, recovery_text="Recovery",
+                                    guard_source=_guard_program(tmp_path))
         assert ok and events == ["spawn", "waiter", "commit"]
+        copy = tmp_path / "run_guard" / process.GUARD_EXE
+        assert copy.read_bytes() == b"MZ synthetic"       # runs from %TEMP%, not the install
+        (text,) = launchers.values()
+        assert f'"{copy}" guard "{tmp_path / "run.bat"}" "{paths["lock"]}"' in text
+        assert "powershell" not in text.lower()
 
-    @pytest.mark.parametrize("failure", ["uac", "pid", "waiter", "ready"])
+    def test_the_exit_notice_files_sit_beside_the_handoff_and_reach_the_waiter(self, tmp_path, monkeypatch):
+        from core.update_exit_notice import ExitTexts
+        paths = guard.guard_paths(str(tmp_path), "a" * 32)
+        monkeypatch.setattr(launch, "await_ready", lambda paths, before_commit: before_commit(333))
+        seen = {}
+        def waiter(*args, **kwargs):
+            seen.update(kwargs)
+            return True
+        assert launch.launch_guarded(
+            str(tmp_path / "run.bat"), paths, "", str(tmp_path / "handoff"), "exe", "log", 111,
+            False, lambda *args: True, None,
+            lambda *args, **kwargs: types.SimpleNamespace(pid=222), waiter, {},
+            recovery_text="Recovery", relaunch=False,
+            exit_notice=ExitTexts("T", "installed", "not installed"),
+            guard_source=_guard_program(tmp_path))
+        assert seen["relaunch"] is False
+        assert f'notice "{tmp_path / "handoff"}.installed.txt"' in seen["notice"].installed
+        assert (tmp_path / "handoff.not_installed.txt").read_text(encoding="utf-8").startswith("warning\n")
+
+    @pytest.mark.parametrize("failure", ["uac", "pid", "waiter", "ready", "no_guard"])
     def test_no_commit_when_preconditions_fail(self, tmp_path, monkeypatch, failure):
         paths = guard.guard_paths(str(tmp_path), "a" * 32)
-        monkeypatch.setattr(launch, "powershell_path", lambda: r"C:\Windows\powershell.exe")
         monkeypatch.setattr(launch, "await_ready", lambda paths, before_commit:
                             failure != "ready" and before_commit(333))
+        monkeypatch.setattr(launch, "bundled_guard", lambda: None)
         assert not launch.launch_guarded(
             str(tmp_path / "run.bat"), paths, "", str(tmp_path / "handoff"), "exe", "log", 111,
             True, lambda *args: True,
             lambda *args: (failure != "uac", None if failure == "pid" else 222),
-            None, lambda *args, **kwargs: failure != "waiter", {}, recovery_text="Recovery")
+            None, lambda *args, **kwargs: failure != "waiter", {}, recovery_text="Recovery",
+            guard_source=None if failure == "no_guard" else _guard_program(tmp_path))
         assert not os.path.exists(paths["commit"])
 
-    def test_guardian_job_is_assigned_before_ready_and_kills_its_copy_children(self):
+    def test_without_a_guardian_program_the_install_is_unguarded(self, monkeypatch):
+        monkeypatch.setattr(launch, "bundled_guard", lambda: None)
+        assert launch.prepare_guard(None, None) is None
+
+    def test_the_bundled_guardian_is_found_only_when_shipped(self, tmp_path):
+        assert process.bundled_guard(str(tmp_path)) is None
+        (tmp_path / process.GUARD_EXE).write_bytes(b"MZ")
+        assert process.bundled_guard(str(tmp_path)) == str(tmp_path / process.GUARD_EXE)
+
+    def test_the_guardian_starts_the_batch_inside_its_job_with_no_suspended_process(self):
         # Structural native-source contract; no Win32 calls or child processes.
-        script = process.guardian_script("batch", guard.guard_paths("root", "a" * 32))
-        assert "0x08000004" in script and "0x2000" in script
-        assert script.index("Check(AssignProcessToJobObject(job, pi.process))") < script.index(
-            "Check(ResumeThread(pi.thread)") < script.index('File.WriteAllText(ready + ".tmp"')
-        assert "TerminateJobObject(job, 1)" in script
-        assert "accounting.active > 0" in script
+        from pathlib import Path
+        source = (Path(__file__).resolve().parents[1] / "installer" / "update_guard.c").read_text(
+            encoding="utf-8")
+        assert "JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE" in source
+        assert "PROC_THREAD_ATTRIBUTE_JOB_LIST" in source           # in the job from birth
+        assert "CREATE_SUSPENDED" not in source and "ResumeThread" not in source
+        guard_body = source[source.index("static int guard("):source.index("static wchar_t *next_line")]
+        assert guard_body.index("start_in_job(") < guard_body.index("write_ready(")
+        # the job is emptied before the locks are released
+        assert guard_body.index("empty_job(job)") < guard_body.index("CloseHandle(guard_file)")
+        assert "TerminateJobObject" in source and "ActiveProcesses > 0" in source
 
-    @pytest.mark.parametrize("path", ['C:\\bad!\\guard.ps1', 'C:\\%TEMP%\\guard.ps1'])
+    @pytest.mark.parametrize("path", ['C:\\bad!\\run.bat', 'C:\\%TEMP%\\run.bat', 'a"b', "line\nbreak"])
     def test_unrepresentable_batch_path_is_refused(self, path):
-        with pytest.raises(ValueError):
-            process.launcher_script(path, "powershell.exe")
-
-    def test_native_scripts_quote_apostrophes_and_reject_control_characters(self):
         paths = guard.guard_paths("root", "a" * 32)
-        assert "O''Brien" in process.guardian_script("O'Brien", paths)
         with pytest.raises(ValueError):
-            process.guardian_script("line\nbreak", paths)
+            process.launcher_script(r"C:\temp\g.exe", path, paths)
+
+    def test_the_launcher_passes_the_package_lease_only_when_there_is_one(self):
+        paths = guard.guard_paths("root", "a" * 32)
+        plain = process.launcher_script(r"C:\t\g.exe", r"C:\t\run.bat", paths)
+        leased = process.launcher_script(r"C:\t\g.exe", r"C:\t\run.bat", paths, r"C:\p.lease")
+        assert leased == plain.replace(f'"{paths["diagnostic"]}"', f'"{paths["diagnostic"]}" "C:\\p.lease"')
+        assert plain.endswith("exit /b %ERRORLEVEL%\n")
 
 
 def test_generated_guarded_batch_never_relaunches_as_a_job_child():

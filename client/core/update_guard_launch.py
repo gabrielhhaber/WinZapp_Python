@@ -5,37 +5,59 @@ import tempfile
 import uuid
 
 from core.update_file_lease import package_lock_path
-from core.update_guard_process import guardian_script, launcher_script, powershell_path
+from core.update_guard_process import GUARD_EXE, bundled_guard, launcher_script, stage_guard
 from core.update_install_guard import await_ready, guard_paths, write_signal
 from core.update_recovery import write_recovery_note
 from core.update_guard_diagnostics import diagnostic_summary
+from core.update_exit_notice import notice_lines
 
 
-def prepare_guard(global_dir, token):
+def prepare_guard(global_dir, token, guard_source=None):
+    """The guarded install's paths, or None when this WinZapp has no guardian
+    program (a source run, a build without gcc): the unguarded script then
+    installs as it did before the guardian existed."""
+    if (guard_source or bundled_guard()) is None:
+        logging.warning("Auto-updater: %s is missing; installing without the guardian", GUARD_EXE)
+        return None
     if global_dir and token:
         import update_coord
         return update_coord.arm_installer_guard(global_dir, token)
     return guard_paths(tempfile.gettempdir(), uuid.uuid4().hex)
 
 
+def _console_path(path, console_safe):
+    return os.path.join(console_safe(os.path.dirname(path)), os.path.basename(path))
+
+
 def launch_guarded(batch, paths, package_root, handoff, exe, log, parent_pid,
                    needs_admin, write_batch, run_elevated, popen, start_waiter,
-                   environment, recovery_text="", relaunch=True, exit_notice=None):
-    """False is safe: until a commit receipt exists, no install writes occur."""
-    guardian = batch[:-4] + "_guard.ps1"
+                   environment, recovery_text="", relaunch=True, exit_notice=None,
+                   guard_source=None, console_safe=lambda path: path):
+    """False is safe: until a commit receipt exists, no install writes occur.
+
+    *exit_notice* is core/update_exit_notice.ExitTexts; *console_safe* is
+    updater._console_safe_path, applied to every directory a batch carries."""
     launcher = batch[:-4] + "_launch.bat"
     phase = "recovery_note"
     try:
         recovery_path = handoff + ".recovery.txt"
         write_recovery_note(recovery_path, recovery_text, os.path.dirname(exe), log)
-        phase = "guardian_script"
-        text = guardian_script(batch, paths,
-                               package_lock_path(package_root) if package_root else "")
-        # A BOM lets Windows PowerShell 5 read non-ASCII paths correctly.
-        with open(guardian, "w", encoding="utf-8-sig", newline="\r\n") as stream:
-            stream.write(text)
+        phase = "guardian_copy"
+        source = guard_source or bundled_guard()
+        if source is None:
+            raise OSError("installer guardian missing")
+        guard_exe = _console_path(stage_guard(source, batch), console_safe)
+        notice = None
+        if exit_notice is not None:
+            phase = "exit_notice"
+            notice = notice_lines(exit_notice, guard_exe, handoff)
         phase = "launcher_script"
-        if not write_batch(launcher, launcher_script(guardian, powershell_path())):
+        lease = package_lock_path(package_root) if package_root else ""
+        text = launcher_script(guard_exe, _console_path(batch, console_safe),
+                               {key: _console_path(paths[key], console_safe)
+                                for key in ("lock", "ready", "diagnostic")},
+                               _console_path(lease, console_safe) if lease else "")
+        if not write_batch(launcher, text):
             raise OSError("installer launcher could not be prepared")
         phase = "spawn"
         if needs_admin:
@@ -60,12 +82,12 @@ def launch_guarded(batch, paths, package_root, handoff, exe, log, parent_pid,
             # Only said when false, so a waiter stub that predates the option
             # keeps its signature.
             extra = {} if relaunch else {"relaunch": False}
-            if exit_notice is not None:
-                extra["notice"] = exit_notice
+            if notice is not None:
+                extra["notice"] = notice
             ready = start_waiter(
                 batch, guardian_pid, exe, log, handoff, write_batch,
                 parent_pid=parent_pid, completion_path=paths["done"],
-                installer_image="powershell.exe", recovery_path=recovery_path, **extra)
+                installer_image=GUARD_EXE, recovery_path=recovery_path, **extra)
             if ready:
                 phase = "grant_verify"
             return ready

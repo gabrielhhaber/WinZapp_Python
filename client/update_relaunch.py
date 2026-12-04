@@ -92,7 +92,7 @@ def relaunch_environment(environment) -> dict:
 
 def relaunch_lines(exe_path: str, log_path: str, handoff_path: str = "",
                    indent: str = "", waiter_required: bool = False,
-                   relaunch: bool = True, notice: str = "") -> str:
+                   relaunch: bool = True) -> str:
     """The installer script's relaunch of WinZapp.
 
     Without *handoff_path* (the non-elevated install) it is the original
@@ -102,10 +102,8 @@ def relaunch_lines(exe_path: str, log_path: str, handoff_path: str = "",
     if not relaunch:
         # Installed on exit (update_on_exit.py): the user quit, so the app
         # stays closed and the new version runs the next time they open it.
-        # *notice* (core/update_exit_notice.py) tells them it is over.
-        from core.update_exit_notice import indented
-        return (f'{indent}>> "{log_path}" echo installed on exit - not relaunching WinZapp\n'
-                + indented(notice, indent))
+        # The guarded waiter's notice (core/update_exit_notice.py) says so.
+        return f'{indent}>> "{log_path}" echo installed on exit - not relaunching WinZapp\n'
     start = f'if exist "{exe_path}" start "" /normal "{exe_path}"\n'
     if not handoff_path:
         return indent + start
@@ -131,7 +129,8 @@ def build_relaunch_waiter_script(installer_pid: int, exe_path: str, log_path: st
     exit; the legacy script shows its own."""
     done_path = handoff_path + ".done"
     abort_path = handoff_path + ".abort"
-    if installer_image not in ("cmd.exe", "powershell.exe"):
+    from core.update_guard_process import GUARD_EXE
+    if installer_image not in ("cmd.exe", GUARD_EXE):
         raise ValueError("invalid installer process image")
     if completion_path:
         from core.update_recovery import build_guarded_waiter

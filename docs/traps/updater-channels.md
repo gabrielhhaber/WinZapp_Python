@@ -4,10 +4,14 @@
 
 The application PID is not the installer's lifetime: after the app exits,
 the batch may still be copying. `core/update_install_guard.py` adds a
-token-specific OS lifetime lock. `core/update_guard_process.py` generates a
-hidden Windows PowerShell guardian; its child cmd starts suspended and is
-assigned to a kill-on-close Job Object before it can run. The job owns the
-batch and its copy children. The application verifies a ready signal with
+token-specific OS lifetime lock. The guardian is a native program,
+`winzapp_update_guard.exe` (`installer/update_guard.c`, built by `build.py`
+next to `uninstall.exe` and shipped at the install root); the updater copies
+it into %TEMP% (the install it guards overwrites its folder) and
+`core/update_guard_process.py` writes the batch that starts it. It creates a
+kill-on-close Job Object and starts cmd already inside it
+(`PROC_THREAD_ATTRIBUTE_JOB_LIST`). The job owns the batch and its copy
+children; anything still in it is killed before the locks are released. The application verifies a ready signal with
 the guardian PID and the held lock, transfers the existing coordination
 record to that PID/create-time (also understood by older startup gates),
 prepares an outside relaunch waiter, and only then writes the copy grant.
@@ -72,13 +76,26 @@ real batch behavior remain unverified; the editor was not launched in tests.
 Manual launching after a partial install is not an atomic repair gate. The Python startup gate
 cannot prevent Windows loader access before Python starts. Versions already
 running an older updater do not gain these safeguards retroactively.
-Guardian startup also depends on Windows PowerShell and Add-Type being
-permitted; failure before the grant keeps the original application running.
-No machine-wide execution policy is changed.
+A guardian that cannot start keeps the original application running (no
+grant). A WinZapp without the program (a source run, a build made without
+gcc) installs through the legacy unguarded script; the release workflow
+fails a zip that lacks it.
+
+**Never put the guardian back in a script (issue #968).** Until 2026-12 it
+was a PowerShell file in %TEMP%, started with `-ExecutionPolicy Bypass` by a
+hidden batch, that compiled C# with Add-Type to create cmd suspended and
+resume it in the job, and the install-on-exit notice was a hidden PowerShell
+`-EncodedCommand`. Windows Defender reported "trojans" after alpha updates and
+a user uninstalled WinZapp. The scripts and the whole release scan clean on
+disk: the detection is behavioural, at run time. No script interpreter, no
+encoded command, no suspended process. The notice is the same program's
+`notice <file>` mode (`core/update_exit_notice.py`): a UTF-8 file with the
+kind, the title and the text, shown with MessageBoxW(DEFAULT_DESKTOP_ONLY) so
+the screen reader gets the focus at once.
 
 `update_guard_diagnostics.py` admits only known stages and bounded numeric
-codes into logs. The guardian records compilation, guard/package locks and
-native job/process stages; abrupt termination may leave only the last stage,
+codes into logs. The guardian records guard/package locks and native
+job/process stages, failures as `error:<stage>:<Win32 code>`; abrupt termination may leave only the last stage,
 which is not a successful or failed installation receipt. Never serialize
 exception messages or interpret diagnostics as permission to copy/relaunch.
 Missing/unwritable diagnostics do not bypass the commit protocol. Check an
@@ -86,10 +103,11 @@ already-visible commit before fallible diagnostics/logging on the error path.
 
 `tests/test_update_guard_native_ci.py` is gated on GitHub's Windows runner,
 before every native call/process creation. It uses synthetic temporary batch
-files, a hidden guardian and owned child handles only. Commit/abort, shared
-package takeover and guardian death are tested there; no installed WinZapp,
-Notepad, UAC, account or provider is involved. Local runs skip these four
-cases. Their presence is not a claim of CI success until the exact PR-head
+files, the guardian compiled from `installer/update_guard.c` with gcc (its
+`guard` mode only: `notice` opens a window) and owned child handles only.
+Commit/abort, shared package takeover, guardian death and a child the batch
+left running are tested there; no installed WinZapp, Notepad, UAC, account or
+provider is involved. Local runs skip these cases. Their presence is not a claim of CI success until the exact PR-head
 run passes. UAC, packaged UI/editor and real-device acceptance remain separate.
 
 Evidence is serial headless tests with fake processes/locks and generated

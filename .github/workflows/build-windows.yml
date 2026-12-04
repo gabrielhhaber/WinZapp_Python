@@ -288,6 +288,9 @@ jobs:
             # release that failed to bundle it would silently stop shipping
             # patch fixes to existing installs without any error anywhere.
             $hasApiPatches = ($entries | Where-Object { $_ -eq "WinZapp/api_patches/src/controller/messageController.ts" }).Count -gt 0
+            # The updater's guardian (installer/update_guard.c): without it an
+            # update installs unguarded and an install on exit says nothing.
+            $hasGuard    = ($entries | Where-Object { $_ -eq   "WinZapp/winzapp_update_guard.exe" }).Count -gt 0
             Write-Host "WinZapp.exe        : $hasExe"
             Write-Host "sounds/*           : $hasSounds"
             Write-Host "lib/bass.dll       : $hasLib"
@@ -298,7 +301,8 @@ jobs:
             Write-Host "neonize_bridge.exe : $hasBridge"
             Write-Host "neonize DLL        : $hasNeonize"
             Write-Host "api_patches/       : $hasApiPatches"
-            if (-not ($hasSounds -and $hasLib -and $hasBassOpus -and $hasExe -and $noNodeExe -and $hasServerJs -and $hasFfmpeg -and $hasBridge -and $hasNeonize -and $hasApiPatches)) {
+            Write-Host "update guardian    : $hasGuard"
+            if (-not ($hasSounds -and $hasLib -and $hasBassOpus -and $hasExe -and $noNodeExe -and $hasServerJs -and $hasFfmpeg -and $hasBridge -and $hasNeonize -and $hasApiPatches -and $hasGuard)) {
               Write-Error "dist/WinZapp.zip is missing required entries — build failed."
               exit 1
             }

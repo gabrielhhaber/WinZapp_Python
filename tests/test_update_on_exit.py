@@ -53,7 +53,7 @@ class TestNoRelaunch:
         assert ":RELAUNCH" in text  # the labels the rest of the script jumps to stay
 
     def test_the_guarded_waiter_does_not_start_the_app(self):
-        args = (5, EXE, "log", "handoff", 30, 0, "done", "powershell.exe", "")
+        args = (5, EXE, "log", "handoff", 30, 0, "done", "winzapp_update_guard.exe", "")
         assert 'start "" /normal' in build_guarded_waiter(*args)
         text = build_guarded_waiter(*args, relaunch=False)
         assert 'start "" /normal' not in text

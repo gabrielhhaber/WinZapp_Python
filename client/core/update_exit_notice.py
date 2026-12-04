@@ -7,17 +7,25 @@ Windows message box, in the user's language, saying whether the update was
 installed. A message box, not a toast: it takes the focus, so NVDA reads it at
 once, and it stays until it is closed.
 
-The text travels inside the batch as PowerShell's -EncodedCommand (base64 of
-UTF-16LE), so the script stays ASCII whatever the language
-(updater._write_installer_script). `start` lets the script go on (cleanup,
-self-delete) while the box waits for the user. DefaultDesktopOnly is what lets
-a box from a background process come to the front with the focus.
+The box is shown by the updater's own guardian program
+(``winzapp_update_guard.exe notice <file>``, installer/update_guard.c), the
+copy the guarded install already put in %TEMP%. The text travels in a UTF-8
+file, so the batch stays ASCII whatever the language. It used to be a hidden
+PowerShell started with ``-ExecutionPolicy Bypass -EncodedCommand``, which
+antivirus engines report as a trojan (issue #968). `start` lets the waiter go
+on (cleanup, self-delete) while the box waits for the user.
 """
-import base64
 from typing import NamedTuple
 
-#: a longer text is cut: the command line of a batch has a limit
+#: a longer text is cut: a message box is not the place for more
 MAX_TEXT = 400
+
+
+class ExitTexts(NamedTuple):
+    """What the two notices say, in the user's language."""
+    title: str
+    installed: str
+    not_installed: str
 
 
 class ExitNotice(NamedTuple):
@@ -26,42 +34,42 @@ class ExitNotice(NamedTuple):
     not_installed: str
 
 
-#: PowerShell ends a single-quoted string at any of these, not only at U+0027
-_SINGLE_QUOTES = "'‘’‚‛"
-
-#: the system host, not whatever powershell.exe the user's PATH finds first
-POWERSHELL = r"%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe"
+def _clean(text) -> str:
+    return "".join(ch if ch >= " " else " " for ch in str(text or ""))[:MAX_TEXT]
 
 
-def _quoted(text) -> str:
-    clean = "".join(ch if ch >= " " else " " for ch in str(text or ""))[:MAX_TEXT]
-    # Doubling a quote mark escapes it; a typographic one is common in prose
-    # ("it's") and would otherwise close the string and run the rest as code.
-    clean = "".join(ch * 2 if ch in _SINGLE_QUOTES else ch for ch in clean)
-    return "'" + clean + "'"
+def notice_file_text(title, text, *, failed=False) -> str:
+    """What ``update_guard notice`` reads: the kind, the title and the text."""
+    return "\n".join(("warning" if failed else "information", _clean(title), _clean(text))) + "\n"
 
 
-def notice_line(title, text, *, failed=False, indent="") -> str:
-    """One batch line that shows *text* in a message box and does not wait."""
-    icon = "Warning" if failed else "Information"
-    script = ("Add-Type -AssemblyName System.Windows.Forms;"
-              f"[void][System.Windows.Forms.MessageBox]::Show({_quoted(text)},{_quoted(title)},"
-              f"'OK','{icon}','Button1','DefaultDesktopOnly')")
-    encoded = base64.b64encode(script.encode("utf-16-le")).decode("ascii")
-    return (f'{indent}start "" /min "{POWERSHELL}" -NoProfile -NonInteractive '
-            f"-ExecutionPolicy Bypass -WindowStyle Hidden -EncodedCommand {encoded}\n")
-
-
-def exit_notice(i18n, version) -> ExitNotice:
+def exit_notice(i18n, version) -> ExitTexts:
     """The two notices of an install on exit of *version*, in the user's language."""
-    title = i18n.t("update_on_exit_notice_title")
-    return ExitNotice(
-        notice_line(title, i18n.t("update_on_exit_installed").format(version=version)),
-        notice_line(title, i18n.t("update_on_exit_not_installed").format(version=version),
-                    failed=True),
+    return ExitTexts(
+        i18n.t("update_on_exit_notice_title"),
+        i18n.t("update_on_exit_installed").format(version=version),
+        i18n.t("update_on_exit_not_installed").format(version=version),
     )
 
 
-def indented(line, indent) -> str:
-    """*line* under a batch block's indentation."""
-    return indent + line.lstrip() if line else ""
+def notice_lines(texts, guard_exe, base_path) -> ExitNotice:
+    """Write both notices beside *base_path* and return the waiter's lines.
+
+    Every path is console-safe already. The line that shows one notice
+    deletes the other's file; the guardian deletes the one it shows."""
+    installed = base_path + ".installed.txt"
+    not_installed = base_path + ".not_installed.txt"
+    for path, text, failed in ((installed, texts.installed, False),
+                               (not_installed, texts.not_installed, True)):
+        with open(path, "w", encoding="utf-8", newline="\n") as stream:
+            stream.write(notice_file_text(texts.title, text, failed=failed))
+
+    def line(shown, other):
+        return (f'start "" "{guard_exe}" notice "{shown}"\n'
+                f'del "{other}" >NUL 2>&1\n')
+    return ExitNotice(line(installed, not_installed), line(not_installed, installed))
+
+
+def indented(lines, indent) -> str:
+    """Every line of *lines* under a batch block's indentation."""
+    return "".join(indent + line.lstrip() + "\n" for line in (lines or "").splitlines())
