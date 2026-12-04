@@ -13,7 +13,7 @@ import logging
 import sys
 import threading
 
-from core import bind_census
+from core import bind_census, process_census
 
 CENSUS_INTERVAL_SECONDS = 600.0
 
@@ -70,13 +70,19 @@ def start_census(is_shutting_down, call_after, get_top_levels,
                  interval=CENSUS_INTERVAL_SECONDS):
     """Daemon thread: every *interval* seconds, ask the wx thread to count."""
     stop = threading.Event()
+    baseline = []
 
-    def _count():
+    def _count(total, types):
         try:
             top_levels, windows = count_windows(list(get_top_levels()))
             gdi, user = gui_handles()
             logging.info(census_line(top_levels, windows, gdi, user,
                                      threading.active_count()))
+            logging.info(process_census.growth_line(
+                *process_census.read_process_numbers(), total, types,
+                baseline[0] if baseline else None))
+            if not baseline:
+                baseline.append((total, types))
             sites = bind_census.top_sites()
             if sites:
                 logging.info("[ui-census] busiest Bind call sites since the window was built: %s",
@@ -89,7 +95,10 @@ def start_census(is_shutting_down, call_after, get_top_levels,
             if is_shutting_down():
                 return
             try:
-                call_after(_count)
+                # Off the wx thread: listing every live object can take a
+                # few hundred ms, which a screen-reader user would feel.
+                total, types = process_census.snapshot()
+                call_after(_count, total, types)
             except Exception:
                 return
 
