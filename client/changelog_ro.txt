@@ -78,6 +78,8 @@ NOUTĂȚI
 
 - În informațiile conversației și ale grupului, fila Media are o alegere nouă „Sortează după”: cele mai vechi primele, cele mai noi primele, cele mai mari primele, cele mai mici primele sau după nume. Fotografiile, videoclipurile și fișierele audio primite de acum încolo arată și dimensiunea fișierului.
 
+- În meniul contextual al unui mesaj, „Răspunde” este acum primul element, chiar înainte de „Mergi la mesajul citat”.
+
 CORECTĂRI
 
 - Neonize: după ce contul este asociat din nou, la deschiderea unei conversații cu o gaură între mesajele vechi și cele noi, WinZapp cere acum telefonului porțiunea lipsă, fără să apeși Home în partea de sus a conversației.
