@@ -128,6 +128,7 @@ DÜZELTMELER
 - Meta AI: şartlar telefonda zaten kabul edilmişse ancak WhatsApp, WinZapp'in kaydettiği kabulü hâlâ onaylamıyorsa, ileti artık WinZapp "şartların kabulü kaydedilemedi" diyerek durmak yerine yine de gönderilir. WhatsApp gerçekten reddederse, şartların büyük olasılıkla kabul edilmediğini bildiren uyarı yine görünür. Soru aynı oturumda tekrarlanmaz.
 
 - Sohbet bilgisi, Medya: çok mesajlı gruplarda sekme yalnızca en eski medyayı gösteriyor, yenileri (örneğin dün alınan bir belge) atlıyordu. Artık sohbetin tüm geçmişini okuyor.
+- Sohbet listesi: uzun zaman önce oluşturulmuş bir grup (adresinde tire bulunan), artık "Kendime mesajlar" sohbetinin kopyası sanılıp ona karıştırılmıyor. Önceden tek bir garip kayıt, o grubun binlerce mesajını kendi sohbetinize taşıyabiliyordu.
 
 V3.0.0.0
 

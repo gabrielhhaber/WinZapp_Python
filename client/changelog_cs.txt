@@ -128,6 +128,7 @@ OPRAVY
 - Meta AI: pokud byly podmínky už přijaty v telefonu, ale WhatsApp stále nepotvrzuje přijetí zaznamenané WinZappem, zpráva se nyní přesto odešle, místo aby se WinZapp zastavil s hláškou „nepodařilo se zaznamenat přijetí podmínek“. Pokud ji WhatsApp skutečně odmítne, nadále se zobrazí upozornění, že podmínky pravděpodobně nebyly přijaty. Otázka se v téže relaci neopakuje.
 
 - Informace o konverzaci, Média: ve skupinách s mnoha zprávami karta zobrazovala jen nejstarší média a vynechávala nedávná (například včera přijatý dokument). Nyní načítá celou historii konverzace.
+- Seznam chatů: dávno vytvořená skupina (jejíž adresa obsahuje pomlčku) se už nezaměňuje za kopii chatu „Zprávy sobě“ a nesloučí se s ním. Dříve mohl jediný podivný záznam přesunout tisíce zpráv této skupiny do vašeho vlastního chatu.
 
 V3.0.0.0
 

@@ -128,6 +128,7 @@ CORECTĂRI
 - Meta AI: dacă termenii au fost deja acceptați pe telefon, dar WhatsApp tot nu confirmă acceptarea înregistrată de WinZapp, mesajul este trimis oricum, în loc ca WinZapp să se oprească cu „nu a putut înregistra acceptarea termenilor”. Dacă WhatsApp îl refuză cu adevărat, apare în continuare avertismentul că termenii probabil nu au fost acceptați. Întrebarea nu se repetă în aceeași sesiune.
 
 - Informații despre conversație, Media: în grupurile cu multe mesaje, fila arăta doar fișierele cele mai vechi și le omitea pe cele recente (de exemplu, un document primit ieri). Acum citește întregul istoric al conversației.
+- Lista de conversații: un grup creat cu mult timp în urmă (a cărui adresă conține o cratimă) nu mai este confundat cu o copie a conversației „Mesaje către mine” și nu mai este amestecat cu ea. Înainte, o singură înregistrare ciudată putea muta mii de mesaje ale grupului în propria ta conversație.
 
 V3.0.0.0
 

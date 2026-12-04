@@ -128,6 +128,7 @@ CORREÇÕES
 - Meta AI: se os termos já foram aceites no telemóvel, mas o WhatsApp continua a não confirmar o aceite pelo WinZapp, a mensagem passa a ser enviada na mesma, em vez de o WinZapp parar com «não conseguiu registar o aceite dos termos». Se o WhatsApp recusar mesmo, o aviso de que os termos provavelmente não foram aceites continua a aparecer. A pergunta não é repetida na mesma sessão.
 
 - Dados da conversa, Multimédia: em grupos com muitas mensagens, o separador mostrava só os ficheiros multimédia mais antigos e omitia os recentes (por exemplo, um documento recebido ontem). Agora lê o histórico inteiro da conversa.
+- Lista de conversas: um grupo criado há muito tempo (cujo endereço contém um hífen) deixa de ser confundido com uma cópia de "Mensagens para mim" e misturado nela. Antes, um único registo estranho podia levar milhares de mensagens desse grupo para a sua própria conversa.
 
 V3.0.0.0
 
