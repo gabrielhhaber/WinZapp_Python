@@ -35,6 +35,9 @@ from ui.dialogs.common_groups_tab import CommonGroupsTabMixin
 from ui.dialogs.conversation_starred_tab import ConversationStarredTabMixin
 from ui.dialogs.conversation_media_search import search_media
 from core.group_media_history import load_media_records
+from core.media_tab_order import (
+    DEFAULT_MEDIA_SORT, MEDIA_SORT_ORDERS, media_file_size, sort_media_messages,
+)
 from ui.dialogs.labelled_control import add_labelled
 from core.starred_list import StarredEntry
 from ui.dialogs.personal_presence import presence_line, stop_personal_presence, track_personal_presence
@@ -213,7 +216,7 @@ class ConversationDataDialog(ConversationStarredTabMixin, CommonGroupsTabMixin, 
             style=wx.DEFAULT_DIALOG_STYLE | wx.RESIZE_BORDER,
         )
         self._build_ui()
-        self.SetSize((500, 480))
+        self.SetSize((500, 640))
         self.CentreOnParent()
         self.Bind(wx.EVT_WINDOW_DESTROY, self._on_window_destroy)
 
@@ -687,6 +690,16 @@ class ConversationDataDialog(ConversationStarredTabMixin, CommonGroupsTabMixin, 
             self._media_filter_radio, 0, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.TOP, 8
         )
 
+        # How the list is ordered. A plain choice rather than clickable column headers:
+        # a header click is awkward with a keyboard and NVDA announces nothing useful.
+        self._media_sort = DEFAULT_MEDIA_SORT
+        self._media_sort_choice = add_labelled(
+            media_page, md_sizer, self._i18n.t("media_sort_label"),
+            lambda: wx.Choice(media_page, choices=[
+                self._i18n.t(f"media_sort_{order}") for order in MEDIA_SORT_ORDERS]))
+        self._media_sort_choice.SetSelection(MEDIA_SORT_ORDERS.index(self._media_sort))
+        self._media_sort_choice.Bind(wx.EVT_CHOICE, self._on_media_sort_changed)
+
         self._media_query = ""
         self._media_search = add_labelled(media_page, md_sizer, self._i18n.t("media_search_submit"),
                                           lambda: wx.TextCtrl(media_page, style=wx.TE_PROCESS_ENTER))
@@ -703,6 +716,9 @@ class ConversationDataDialog(ConversationStarredTabMixin, CommonGroupsTabMixin, 
         self._media_list = wx.ListCtrl(
             media_page, style=wx.LC_REPORT | wx.LC_SINGLE_SEL
         )
+        # size= above is only the initial size; without a minimum the sizer squeezes
+        # the list to a sliver once the controls around it need the room.
+        self._media_list.SetMinSize((-1, 110))
         self._media_list.InsertColumn(
             0, self._i18n.t("group_media_list_label").replace("&", ""), width=460
         )
@@ -1263,6 +1279,8 @@ class ConversationDataDialog(ConversationStarredTabMixin, CommonGroupsTabMixin, 
         )
         if getattr(self, "_media_query", ""):
             self._media_messages = search_media(self._mw, self._jid, self._media_messages, self._media_query)
+        self._media_messages = sort_media_messages(
+            self._media_messages, getattr(self, "_media_sort", DEFAULT_MEDIA_SORT))
 
         # Freeze/Thaw so the screen reader gets one event for the rebuild
         # instead of one per row.
@@ -1276,6 +1294,7 @@ class ConversationDataDialog(ConversationStarredTabMixin, CommonGroupsTabMixin, 
                         msg, index=idx, total=total, standalone=True)
                 else:
                     line = msg.get("messageType", "")
+                line += self._media_size_suffix(panel, msg)
                 self._media_list.Append((line,))
         finally:
             self._media_list.Thaw()
@@ -1295,6 +1314,26 @@ class ConversationDataDialog(ConversationStarredTabMixin, CommonGroupsTabMixin, 
 
         self._focus_first(self._media_list)
         self._on_media_row_focused(wx.CommandEvent())
+
+    @staticmethod
+    def _media_size_suffix(panel, msg) -> str:
+        """", 1,2 mb" for a photo, video or audio whose size is known, else "".
+
+        A document's own line already ends in its size, so it gets nothing added.
+        """
+        if msg.get("messageType") in ("documentMessage", "document"):
+            return ""
+        size = media_file_size(msg)
+        if size is None or panel is None or not hasattr(panel, "_format_filesize"):
+            return ""
+        text = panel._format_filesize(size)
+        return f", {text}" if text else ""
+
+    def _on_media_sort_changed(self, event):
+        idx = self._media_sort_choice.GetSelection()
+        if 0 <= idx < len(MEDIA_SORT_ORDERS):
+            self._media_sort = MEDIA_SORT_ORDERS[idx]
+        self._refresh_media_list()
 
     @staticmethod
     def _focus_first(list_ctrl):

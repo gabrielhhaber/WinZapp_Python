@@ -76,6 +76,8 @@ NOUTĂȚI
 
 - În Setări > Stocare, noua opțiune "Păstrează mesajele care dispar din grupuri (altfel sunt șterse, împreună cu fișierele media, când expiră)" este dezactivată implicit. Cât timp este dezactivată, WinZapp șterge automat mesajele care dispar din grupuri și fișierele lor media când trece timpul setat în grup, cu ambele motoare (WPPConnect și Neonize). Mesajele cu stea și cele de dinainte de pornirea temporizatorului rămân. Se șterge doar copia de pe acest computer; nimic nu se șterge din WhatsApp. Bifează opțiunea pentru a păstra tot, ca înainte.
 
+- În informațiile conversației și ale grupului, fila Media are o alegere nouă „Sortează după”: cele mai vechi primele, cele mai noi primele, cele mai mari primele, cele mai mici primele sau după nume. Fotografiile, videoclipurile și fișierele audio primite de acum încolo arată și dimensiunea fișierului.
+
 CORECTĂRI
 
 - Neonize: după ce contul este asociat din nou, la deschiderea unei conversații cu o gaură între mesajele vechi și cele noi, WinZapp cere acum telefonului porțiunea lipsă, fără să apeși Home în partea de sus a conversației.

@@ -76,6 +76,8 @@ NOVINKY
 
 - V Nastavení > Úložiště je nová volba "Ponechat mizející zprávy ve skupinách (jinak se po vypršení smažou i s mediálními soubory)" ve výchozím stavu vypnutá. Dokud je vypnutá, WinZapp automaticky maže mizející zprávy ve skupinách a jejich mediální soubory, jakmile uplyne čas nastavený ve skupině, u obou motorů (WPPConnect i Neonize). Zprávy s hvězdičkou a zprávy z doby před zapnutím časovače zůstanou. Smaže se jen kopie v tomto počítači; z WhatsAppu se nesmaže nic. Zaškrtněte volbu, pokud chcete vše ponechat jako dřív.
 
+- V informacích o chatu a skupině má karta Média novou volbu „Řadit podle“: nejstarší první, nejnovější první, největší první, nejmenší první nebo podle názvu. Fotky, videa a zvuky přijaté od teď zobrazují také velikost souboru.
+
 OPRAVY
 
 - Neonize: po novém spárování účtu teď WinZapp při otevření konverzace s mezerou mezi starými a novými zprávami požádá telefon o chybějící úsek, aniž byste museli stisknout Home na začátku konverzace.

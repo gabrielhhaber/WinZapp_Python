@@ -6,6 +6,7 @@ import threading
 import time
 import socketio
 from core.sticker_sound import sticker_audio_from_wpp
+from core.media_tab_order import MEDIA_SIZE_KEY, wpp_media_size
 from core.poll_events import on_poll_response
 from core.remote_message_star import on_star_changed
 from core.remote_message_delete import on_message_deleted
@@ -3121,6 +3122,9 @@ class WebSocketClient:
                 audio_message["mimetype"] = audio_mimetype
             if audio_file_name:
                 audio_message["fileName"] = audio_file_name
+            audio_size = wpp_media_size(wpp_msg)
+            if audio_size:
+                audio_message[MEDIA_SIZE_KEY] = audio_size
 
             message_content = {"audioMessage": audio_message}
             # Preserve the PTT/voice-note flag: WPPConnect reports voice notes
@@ -3153,6 +3157,9 @@ class WebSocketClient:
                     "mediaKey": _safe_media_key(wpp_msg.get("mediaKey"))
                 }
             }
+            image_size = wpp_media_size(wpp_msg)
+            if image_size:
+                message_content["imageMessage"][MEDIA_SIZE_KEY] = image_size
         elif msg_type == "video":
             seconds_val = _media_seconds(wpp_msg)
             vid_caption = wpp_msg.get("caption", "") or ""
@@ -3169,6 +3176,9 @@ class WebSocketClient:
                     "mediaKey": _safe_media_key(wpp_msg.get("mediaKey"))
                 }
             }
+            video_size = wpp_media_size(wpp_msg)
+            if video_size:
+                message_content["videoMessage"][MEDIA_SIZE_KEY] = video_size
         elif msg_type == "document":
             # A normal send/receive populates the top-level convenience
             # fields (filename/size) WPPConnect's wa-js model sets on the

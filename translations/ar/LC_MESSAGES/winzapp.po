@@ -10315,9 +10315,9 @@ msgid ""
 " or voice notes may not reach every device. If it continues, export the logs"
 " in Settings, Advanced, and send them to the developer."
 msgstr ""
-"يستمر WhatsApp في الفشل في فك تشفير الرسائل على هذا الحساب، لذا قد لا"
-" تصل بعض الرسائل أو الرسائل الصوتية إلى كل الأجهزة. إذا استمر ذلك،"
-" فصدّر السجلات من الإعدادات، متقدم، وأرسلها إلى المطوّر."
+"يستمر WhatsApp في الفشل في فك تشفير الرسائل على هذا الحساب، لذا قد لا تصل "
+"بعض الرسائل أو الرسائل الصوتية إلى كل الأجهزة. إذا استمر ذلك، فصدّر السجلات "
+"من الإعدادات، متقدم، وأرسلها إلى المطوّر."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
@@ -10836,6 +10836,36 @@ msgstr "البحث في الوسائط بالاسم أو المرسل أو ال�
 msgctxt "media_send_failed"
 msgid "Could not send the file. Error: {error}"
 msgstr "لم يمكن إرسال الملف. الخطأ: {error}"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "media_sort_label"
+msgid "Sort &by"
+msgstr "&ترتيب حسب"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "media_sort_largest"
+msgid "Largest first"
+msgstr "الأكبر أولاً"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "media_sort_name"
+msgid "Name"
+msgstr "الاسم"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "media_sort_newest"
+msgid "Newest first"
+msgstr "الأحدث أولاً"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "media_sort_oldest"
+msgid "Oldest first"
+msgstr "الأقدم أولاً"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "media_sort_smallest"
+msgid "Smallest first"
+msgstr "الأصغر أولاً"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/attachments.py

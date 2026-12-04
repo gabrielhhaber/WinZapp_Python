@@ -76,6 +76,8 @@ NOVIDADES
 
 - Em Configurações > Armazenamento, a nova opção "Reter mensagens temporárias dos grupos (desmarcado, elas são apagadas com seus arquivos de mídia quando expiram)" vem desmarcada. Desmarcada, o WinZapp apaga sozinho as mensagens temporárias dos grupos, e os arquivos de mídia delas, quando passa o tempo definido no grupo, nos dois motores (WPPConnect e Neonize). Mensagens favoritas e mensagens de antes de o tempo ser ativado ficam. Só a cópia deste computador é apagada; nada é apagado do WhatsApp. Marque a opção para guardar tudo, como antes.
 
+- Nos dados da conversa e do grupo, a aba Mídia ganhou "Ordenar por": a lista pode ficar das mais antigas, das mais recentes, das maiores, das menores ou por nome. Fotos, vídeos e áudios recebidos daqui para frente também mostram o tamanho do arquivo.
+
 CORREÇÕES
 
 - Neonize: depois de parear a conta de novo, ao abrir uma conversa com um buraco entre as mensagens antigas e as novas, o WinZapp agora pede ao celular o trecho que falta, sem precisar apertar Home no topo da conversa.

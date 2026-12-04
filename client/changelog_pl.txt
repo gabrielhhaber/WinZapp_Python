@@ -76,6 +76,8 @@ NOWOŚCI
 
 - W Ustawienia > Pamięć nowa opcja "Zachowuj znikające wiadomości w grupach (w przeciwnym razie są usuwane razem z plikami multimedialnymi po wygaśnięciu)" jest domyślnie wyłączona. Gdy jest wyłączona, WinZapp automatycznie usuwa znikające wiadomości w grupach i ich pliki multimedialne, gdy minie czas ustawiony w grupie, w obu silnikach (WPPConnect i Neonize). Wiadomości z gwiazdką i wiadomości sprzed włączenia czasomierza zostają. Usuwana jest tylko kopia na tym komputerze; z WhatsApp nic nie jest usuwane. Zaznacz opcję, aby zachować wszystko, jak dawniej.
 
+- W informacjach o czacie i grupie karta Media ma nowy wybór „Sortuj według”: najstarsze najpierw, najnowsze najpierw, największe najpierw, najmniejsze najpierw lub według nazwy. Zdjęcia, filmy i nagrania audio odebrane od teraz pokazują też rozmiar pliku.
+
 POPRAWKI
 
 - Neonize: po ponownym sparowaniu konta otwarcie rozmowy z luką między starymi a nowymi wiadomościami powoduje teraz, że WinZapp prosi telefon o brakujący fragment, bez naciskania Home na początku rozmowy.

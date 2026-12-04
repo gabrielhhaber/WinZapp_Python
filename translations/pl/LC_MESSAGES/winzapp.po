@@ -10555,10 +10555,10 @@ msgid ""
 " or voice notes may not reach every device. If it continues, export the logs"
 " in Settings, Advanced, and send them to the developer."
 msgstr ""
-"WhatsApp wciąż nie potrafi odszyfrować wiadomości na tym koncie, więc"
-" niektóre wiadomości lub wiadomości głosowe mogą nie dotrzeć do"
-" wszystkich urządzeń. Jeśli to się utrzymuje, wyeksportuj logi w"
-" Ustawieniach, Zaawansowane, i wyślij je deweloperowi."
+"WhatsApp wciąż nie potrafi odszyfrować wiadomości na tym koncie, więc "
+"niektóre wiadomości lub wiadomości głosowe mogą nie dotrzeć do wszystkich "
+"urządzeń. Jeśli to się utrzymuje, wyeksportuj logi w Ustawieniach, "
+"Zaawansowane, i wyślij je deweloperowi."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
@@ -11092,6 +11092,36 @@ msgstr ""
 msgctxt "media_send_failed"
 msgid "Could not send the file. Error: {error}"
 msgstr "Nie udało się wysłać pliku. Błąd: {error}"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "media_sort_label"
+msgid "Sort &by"
+msgstr "Sortuj &według"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "media_sort_largest"
+msgid "Largest first"
+msgstr "Największe najpierw"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "media_sort_name"
+msgid "Name"
+msgstr "Nazwa"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "media_sort_newest"
+msgid "Newest first"
+msgstr "Najnowsze najpierw"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "media_sort_oldest"
+msgid "Oldest first"
+msgstr "Najstarsze najpierw"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "media_sort_smallest"
+msgid "Smallest first"
+msgstr "Najmniejsze najpierw"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/attachments.py

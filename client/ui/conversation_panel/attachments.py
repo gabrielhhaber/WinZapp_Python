@@ -23,6 +23,7 @@ from core.utils import (
 )
 from core.message_queue import PendingMessage
 from core.pending_timestamp import pending_send_timestamp
+from core.media_tab_order import MEDIA_SIZE_KEY
 from core.message_resend import RESEND_PATH_KEY
 from core.coalesced_callback import CoalescedCallback
 from ui.conversation_panel.typing_row import append_message_row, message_row_count
@@ -439,6 +440,10 @@ class AttachmentsMixin:
             # populating it for our own images/videos would change that
             # decision for something this issue never asked about.
             _body["fileLength"] = file_size
+        if vtype != "documentMessage" and file_size is not None:
+            # The Media tab shows and sorts by the size of our own photos, videos and
+            # audio too. Not under fileLength: see core/media_tab_order.MEDIA_SIZE_KEY.
+            _body[MEDIA_SIZE_KEY] = file_size
         if media_type == "audio":
             _dur = self._probe_audio_duration(path)
             if _dur is not None:
