@@ -137,6 +137,9 @@ OPRAVY
 - Seznam chatů: dávno vytvořená skupina (jejíž adresa obsahuje pomlčku) se už nezaměňuje za kopii chatu „Zprávy sobě“ a nesloučí se s ním. Dříve mohl jediný podivný záznam přesunout tisíce zpráv této skupiny do vašeho vlastního chatu.
 - Neonize, diagnostika: když WhatsApp opakovaně za sebou selže při dešifrování zpráv účtu (chyby MAC, relace nebo klíče), WinZapp to jednou oznámí, nejvýše každých šest hodin, a doporučí exportovat protokoly v Nastavení, Pokročilé, a poslat je vývojáři. Oznámení pouze informuje; žádná relace ani klíč se nemaže.
 
+- Neonize: po restartu relace se připojení mohlo o několik minut později samo přerušit a WinZapp každých pár minut znovu obnovoval chaty. Novou relaci už neukončí ta, která byla zavřena.
+- Aktualizace: Windows Defender mohl během instalace aktualizace WinZappu hlásit trojského koně, protože instalace a upozornění na aktualizaci nainstalovanou při ukončení používaly skryté skripty PowerShellu. Obojí teď zajišťuje malý program samotného WinZappu, bez PowerShellu.
+
 V3.0.0.0
 
 Hlavními novinkami tohoto vydání jsou nový engine Neonize, rychlejší a lehčí, který se k WhatsAppu připojuje bez prohlížeče (WPPConnect zůstává k dispozici jako alternativa), skupinové hovory a odkazy na hovory a vylepšení AI: shrnutí, pomoc s psaním, překlad zpráv (online i offline) a lepší přepisy a popisy. Přináší také komunity, kanály, seznam kontaktů, přepracované okno nastavení a tři nové jazyky.

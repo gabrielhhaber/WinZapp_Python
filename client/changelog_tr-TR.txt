@@ -137,6 +137,9 @@ DÜZELTMELER
 - Sohbet listesi: uzun zaman önce oluşturulmuş bir grup (adresinde tire bulunan), artık "Kendime mesajlar" sohbetinin kopyası sanılıp ona karıştırılmıyor. Önceden tek bir garip kayıt, o grubun binlerce mesajını kendi sohbetinize taşıyabiliyordu.
 - Neonize, tanılama: WhatsApp hesaptaki mesajların şifresini art arda çok kez çözemediğinde (MAC, oturum veya anahtar hataları), WinZapp bunu en fazla altı saatte bir olmak üzere bir kez bildirir ve günlükleri Ayarlar, Gelişmiş bölümünden dışa aktarıp geliştiriciye göndermenizi önerir. Bildirim yalnızca bilgi verir; hiçbir oturum veya anahtar silinmez.
 
+- Neonize: oturum yeniden başlatıldıktan sonra bağlantı birkaç dakika içinde kendiliğinden kopabiliyor ve WinZapp sohbetleri birkaç dakikada bir yeniden yeniliyordu. Yeni oturum artık kapatılan oturum yüzünden düşmüyor.
+- Güncellemeler: WinZapp bir güncellemeyi yüklerken Windows Defender truva atı uyarısı verebiliyordu, çünkü yükleme ve çıkışta yüklenen güncelleme bildirimi gizli PowerShell betikleri kullanıyordu. Artık ikisini de WinZapp'in kendi küçük programı, PowerShell olmadan yapıyor.
+
 V3.0.0.0
 
 Bu sürümün öne çıkanları, WhatsApp'a tarayıcı olmadan bağlanan, daha hızlı ve daha hafif yeni Neonize motoru (WPPConnect alternatif olarak kullanılabilir durumda kalır), grup aramaları ve arama bağlantıları ve yapay zekâ iyileştirmeleridir: özetler, yazma yardımı, mesaj çevirisi (çevrimiçi veya çevrimdışı) ile daha iyi yazıya dökmeler ve betimlemeler. Ayrıca topluluklar, kanallar, bir kişiler listesi, yeniden düzenlenmiş bir ayarlar penceresi ve üç yeni dil getirir.

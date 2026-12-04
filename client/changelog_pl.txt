@@ -137,6 +137,9 @@ POPRAWKI
 - Lista czatów: grupa utworzona dawno temu (jej adres zawiera myślnik) nie jest już mylona z kopią czatu "Wiadomości do siebie" i nie jest do niego włączana. Wcześniej jeden dziwny rekord mógł przenieść tysiące wiadomości tej grupy do Twojego własnego czatu.
 - Neonize, diagnostyka: gdy WhatsApp wielokrotnie z rzędu nie potrafi odszyfrować wiadomości konta (błędy MAC, sesji lub klucza), WinZapp informuje o tym raz, najwyżej co sześć godzin, i proponuje wyeksportowanie logów w Ustawieniach, Zaawansowane, aby wysłać je deweloperowi. Komunikat tylko informuje; żadna sesja ani klucz nie jest usuwany.
 
+- Neonize: po ponownym uruchomieniu sesji połączenie mogło samo zerwać się kilka minut później, a WinZapp co kilka minut ponownie odświeżał czaty. Nowa sesja nie jest już zamykana przez tę, która została zakończona.
+- Aktualizacje: Windows Defender mógł zgłaszać trojana podczas instalowania aktualizacji przez WinZapp, ponieważ instalacja i powiadomienie o aktualizacji zainstalowanej przy zamykaniu korzystały z ukrytych skryptów PowerShell. Teraz oba zadania wykonuje mały program samego WinZapp, bez PowerShell.
+
 V3.0.0.0
 
 Najważniejsze w tej wersji to nowy silnik Neonize, szybszy i lżejszy, który łączy się z WhatsAppem bez przeglądarki (WPPConnect pozostaje dostępny jako alternatywa), połączenia grupowe i linki do połączeń oraz ulepszenia AI: podsumowania, pomoc w pisaniu, tłumaczenie wiadomości (online lub offline) oraz lepsze transkrypcje i opisy. Pojawiają się też społeczności, kanały, lista kontaktów, zreorganizowane okno ustawień oraz trzy nowe języki.

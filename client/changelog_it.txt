@@ -137,6 +137,9 @@ FIXES
 - Elenco delle chat: un gruppo creato molto tempo fa (il cui indirizzo contiene un trattino) non viene più scambiato per una copia di "Messaggi a me stesso" e unito a essa. Prima, un solo record anomalo poteva spostare migliaia di messaggi di quel gruppo nella tua chat personale.
 - Neonize, diagnostica: quando WhatsApp non riesce molte volte di seguito a decifrare i messaggi dell'account (errori di MAC, di sessione o di chiave), WinZapp lo segnala una volta, al massimo ogni sei ore, e suggerisce di esportare il registro in Impostazioni, Avanzata, per inviarlo allo sviluppatore. L'avviso informa soltanto; nessuna sessione o chiave viene eliminata.
 
+- Neonize: dopo il riavvio della sessione, la connessione poteva cadere da sola qualche minuto dopo e WinZapp continuava ad aggiornare le chat ogni pochi minuti. La nuova sessione non viene più chiusa da quella terminata.
+- Aggiornamenti: Windows Defender poteva segnalare un trojan mentre WinZapp installava un aggiornamento, perché l'installazione e l'avviso di aggiornamento installato all'uscita usavano script nascosti di PowerShell. Ora entrambi sono svolti da un piccolo programma di WinZapp, senza PowerShell.
+
 V3.0.0.0
 
 The highlights of this release are the new Neonize engine, faster and lighter, which connects to WhatsApp without a browser (WPPConnect stays available as the alternative), group calls and call links, and AI improvements: summaries, writing help, message translation (online or offline), and better transcriptions and descriptions. It also brings communities, channels, a contacts list, a reorganized settings window and three new languages.

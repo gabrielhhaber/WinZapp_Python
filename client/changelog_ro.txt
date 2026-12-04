@@ -137,6 +137,9 @@ CORECTĂRI
 - Lista de conversații: un grup creat cu mult timp în urmă (a cărui adresă conține o cratimă) nu mai este confundat cu o copie a conversației „Mesaje către mine” și nu mai este amestecat cu ea. Înainte, o singură înregistrare ciudată putea muta mii de mesaje ale grupului în propria ta conversație.
 - Neonize, diagnosticare: când WhatsApp nu reușește de multe ori la rând să decripteze mesajele contului (erori de MAC, de sesiune sau de cheie), WinZapp anunță o dată, cel mult la fiecare șase ore, și sugerează exportul jurnalelor din Setări, Avansate, pentru a fi trimise dezvoltatorului. Anunțul doar informează; nicio sesiune sau cheie nu este ștearsă.
 
+- Neonize: după repornirea sesiunii, conexiunea putea să cadă singură câteva minute mai târziu, iar WinZapp reîmprospăta conversațiile la fiecare câteva minute. Sesiunea nouă nu mai este închisă de cea care s-a încheiat.
+- Actualizări: Windows Defender putea semnala un troian în timp ce WinZapp instala o actualizare, deoarece instalarea și anunțul despre actualizarea instalată la ieșire foloseau scripturi PowerShell ascunse. Acum amândouă sunt făcute de un mic program al WinZapp, fără PowerShell.
+
 V3.0.0.0
 
 Punctele principale ale acestei versiuni sunt noul motor Neonize, mai rapid și mai ușor, care se conectează la WhatsApp fără browser (WPPConnect rămâne disponibil ca alternativă), apelurile de grup și linkurile de apel, precum și îmbunătățirile AI: rezumate, ajutor la scriere, traducerea mesajelor (online sau offline) și transcrieri și descrieri mai bune. Aduce și comunități, canale, o listă de contacte, o fereastră de setări reorganizată și trei limbi noi.
