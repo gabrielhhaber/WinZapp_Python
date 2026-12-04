@@ -868,3 +868,5 @@ CORRECCIONES
 - Desconectar desde Archivo > Desconectar ya no reproduce otra vez los sonidos de conectado e inicio de sincronización, ni intenta reconectar por su cuenta: la cuenta queda realmente desconectada.
 
 - El registro de instalación de actualizaciones ahora se guarda dentro de la carpeta de registros de la cuenta (junto con log.log y shutdown_audit.log), en vez de suelto en la carpeta del programa.
+
+- Neonize, envío de archivos: el progreso del envío ya no marca el 100 % desde el principio. Antes solo contaba la copia del archivo al motor local, que es instantánea; ahora sigue el envío real a WhatsApp.

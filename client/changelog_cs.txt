@@ -868,3 +868,5 @@ OPRAVY
 - Odpojení přes Soubor > Odpojit už znovu nepřehrává zvuky „připojeno“ a „synchronizace zahájena“ ani se nepokouší připojit samo — účet zůstane řádně odpojený.
 
 - Protokol instalátoru aktualizace je nyní uvnitř složky protokolů samotného účtu (vedle log.log a shutdown_audit.log), místo aby ležel volně v programové složce.
+
+- Neonize, odesílání souborů: průběh odesílání už od začátku neukazuje 100 %. Dříve se počítalo jen zkopírování souboru do místního motoru, které je okamžité; nyní sleduje skutečné odesílání do WhatsAppu.

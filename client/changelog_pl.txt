@@ -868,3 +868,5 @@ POPRAWKI
 - Rozłączenie przez Plik > Rozłącz nie odtwarza już ponownie dźwięków „połączono” i „rozpoczęto synchronizację” ani nie próbuje samodzielnie połączyć się ponownie — konto pozostaje faktycznie rozłączone.
 
 - Dziennik instalacji aktualizacji jest teraz zapisywany w folderze dzienników konta (razem z log.log i shutdown_audit.log), zamiast osobno w folderze programu.
+
+- Neonize, wysyłanie plików: postęp wysyłania nie pokazuje już 100% od samego początku. Wcześniej liczyło się tylko skopiowanie pliku do lokalnego silnika, które trwa chwilę; teraz postęp śledzi rzeczywiste wysyłanie do WhatsApp.

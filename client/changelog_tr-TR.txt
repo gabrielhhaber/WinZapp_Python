@@ -868,3 +868,5 @@ DÜZELTMELER
 - Dosya > Bağlantıyı Kes seçeneğiyle bağlantıyı kesmek artık "bağlandı"/"eşitleme başladı" seslerini tekrar çalmaz veya kendi kendine yeniden bağlanmaya çalışmaz; hesap düzgün şekilde bağlantısı kesilmiş olarak kalır.
 
 - Güncelleme yükleyicisinin günlüğü artık program klasöründe dağınık durmak yerine hesabın kendi günlükler klasöründe (log.log ve shutdown_audit.log yanında) bulunur.
+
+- Neonize, dosya gönderme: gönderme ilerlemesi artık baştan %100 göstermiyor. Eskiden yalnızca dosyanın yerel motora kopyalanması sayılıyordu, bu anlıktır; şimdi WhatsApp'a gerçek gönderimi izliyor.

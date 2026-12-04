@@ -868,3 +868,5 @@ CORREÇÕES
 - Desligar pelo menu Ficheiro > Desconectar deixou de tocar novamente os sons de ligado e de início de sincronização, e deixou de tentar ligar-se sozinho: a conta fica realmente desligada.
 
 - O registo de instalação de atualizações passa a ficar dentro da pasta de registos da conta (junto com log.log e shutdown_audit.log), em vez de solto na pasta do programa.
+
+- Neonize, envio de ficheiros: o progresso do envio já não marca 100% desde o início. Antes contava apenas a cópia do ficheiro para o motor local, que é instantânea; agora acompanha o envio real para o WhatsApp.

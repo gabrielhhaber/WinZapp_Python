@@ -26,6 +26,7 @@ from core.pending_timestamp import pending_send_timestamp
 from core.media_tab_order import MEDIA_SIZE_KEY
 from core.message_resend import RESEND_PATH_KEY
 from core.coalesced_callback import CoalescedCallback
+from core.multipart_stream import local_stream_drives_progress
 from ui.conversation_panel.typing_row import append_message_row, message_row_count
 from core.attachment_types import classify_attachment_media_type
 from core.audio_transcode import exceeds_aac_channel_limit
@@ -493,7 +494,11 @@ class AttachmentsMixin:
             progress, local_id=local_id,
             notify=CoalescedCallback(wx.CallAfter, self.update_media_upload_progress),
         ):
-            notify(local_id, progress)
+            # Cancelling is checked by the queue before this runs; here only
+            # the bar is at stake (see local_stream_drives_progress).
+            uses_neonize = getattr(self.main_window, "_uses_neonize", lambda: False)()
+            if local_stream_drives_progress(uses_neonize):
+                notify(local_id, progress)
 
         pm = PendingMessage(
             local_id, remote_jid,

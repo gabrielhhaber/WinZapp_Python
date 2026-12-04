@@ -868,3 +868,5 @@ CORREÇÕES
 - Desconectar pelo menu Arquivo > Desconectar não toca mais os sons de conectado e de sincronização iniciada, nem tenta reconectar sozinho: a conta fica realmente desconectada.
 
 - O log de instalação de atualizações passa a ficar dentro da pasta de logs da conta (junto com log.log e shutdown_audit.log), em vez de solto na pasta do programa.
+
+- Neonize, envio de arquivos: o andamento do envio não marca mais 100% desde o começo. Antes ele contava só a cópia do arquivo para o motor local, que é instantânea; agora acompanha o envio real ao WhatsApp.
