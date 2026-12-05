@@ -12576,6 +12576,15 @@ msgstr ""
 "ruído básica."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/conversation_panel/voice_recording.py
+msgctxt "noise_reduction_fallback_classic"
+msgid ""
+"Could not use the chosen noise reduction; basic noise reduction was used."
+msgstr ""
+"Não foi possível usar a redução de ruído escolhida; foi usada a redução de "
+"ruído básica."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "noise_reduction_kept_pending"
 msgid ""
 "Could not apply neural noise reduction; the voice message stayed pending so "
@@ -24484,6 +24493,18 @@ msgstr "&Motor de redução de ruído"
 msgctxt "voice_nr_engine_neural"
 msgid "Neural"
 msgstr "Neural"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/noise_reducer_dialog.py
+msgctxt "voice_nr_engine_speex"
+msgid "Medium (SpeexDSP)"
+msgstr "Média (SpeexDSP)"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/noise_reducer_dialog.py
+msgctxt "voice_nr_engine_webrtc"
+msgid "Light (WebRTC)"
+msgstr "Leve (WebRTC)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/noise_reducer_dialog.py

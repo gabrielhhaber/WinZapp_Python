@@ -709,7 +709,7 @@
 
 <p>Ayarlar &gt; Ses bölümünde mikrofon gürültüsü azaltmayı açın. Modeli bir kez indirmek, işlemciyi (CPU, Windows’ta CUDA 12/13 veya Mac’te CoreML) seçmek ve gerekli bileşenleri yönetmek için gürültü azaltıcı ayarlarını açın. Ses bilgisayarınızda işlenir. Aynı pencerede motoru, işleme zamanını ve başarısızlık durumundaki eylemi seçin:</p>
 <dl>
-  <dt>Gürültü azaltma motoru</dt><dd>Sinirsel / Temel (gürültü kapısı)</dd>
+  <dt>Gürültü azaltma motoru</dt><dd>Sinirsel / Orta (SpeexDSP) / Hafif (WebRTC) / Temel (gürültü kapısı)</dd>
   <dt>Sesli mesajları işle</dt><dd>Gönderirken / Kayıt sırasında</dd>
   <dt>Gürültü azaltma başarısız olduğunda</dt><dd>Temel gürültü azaltma ile gönder (varsayılan) / Sesli mesajı yeniden göndermeyi denemek için beklemede tut</dd>
 </dl>
@@ -1856,6 +1856,7 @@
   <tr><td class="field-name">3.1.0.0</td><td>Çıkartma sesi: Sesli bir çıkartmada Enter veya Boşluk tuşu, sesli mesajdaki gibi, aynı duraklatma ve hız denetimleriyle sesini çalar.</td></tr>
   <tr><td class="field-name">3.1.0.0</td><td>Ayarlar &gt; Genel bölümündeki yeni "WinZapp kapalıyken bile çevrimiçi kal (WinZapp arka planda çalışırken telefon bildirimlerini önler)" seçeneği, WinZapp penceresi arka planda, simge durumunda ya da tepsiye gizlenmiş olsa bile bilgisayarı kullandığınız sürece hesabı çevrimiçi tutar. Varsayılan olarak kapalıdır. Bilgisayarı uzaklık seçeneğinde ayarlanan süre boyunca kullanmazsanız, bir arama, kayıt ya da çalan ses yoksa hesap çevrimdışı olur.</td></tr>
   <tr><td class="field-name">3.0.1.0</td><td>İletme: ileti penceresinde alıcı sınırı yoktu ve Ctrl+Shift+Boşluk tüm kişileri bir anda seçiyordu; bu yüzden WhatsApp bir kullanıcının hesabını toplu mesaj gönderimi nedeniyle engelledi. Artık WhatsApp'ta olduğu gibi aynı anda en fazla 5 sohbete iletebilirsiniz. Altıncıyı seçmeye çalışmak (Ctrl+Boşluk, Boşluk, Shift+Aşağı Ok, Shift+Home, Shift+End veya Ctrl+Shift+Boşluk ile) sınırı bildiren bir pencere gösterir ve hiçbir şey seçilmez; başka bir sohbet seçmek için birinin seçimini kaldırın.</td></tr>
+  <tr><td class="field-name">3.1.0.0</td><td>Sesli mesajlar: gürültü azaltıcı penceresinde (Ayarlar &gt; Ses) motor listesinde Sinirsel ve gürültü kapısının yanında iki seviye daha var: "Orta (SpeexDSP)" ve "Hafif (WebRTC)". İkisi de gönderirken kaydın tamamını temizler, indirilecek model yoktur. Seçilen motor çalışamazsa temel gürültü azaltma kullanılır ve WinZapp bunu bildirir.</td></tr>
 </table>
 
   </section>

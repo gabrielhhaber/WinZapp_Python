@@ -709,7 +709,7 @@
 
 <p>Ative a redução de ruído do microfone em Configurações &gt; Áudio. Abra as configurações do redutor para baixar o modelo uma única vez, escolher o processador (CPU, CUDA 12/13 no Windows ou CoreML no Mac) e gerenciar os componentes necessários. O áudio é processado no seu computador. Nessa mesma janela, escolha o motor, o momento e a ação em caso de falha:</p>
 <dl>
-  <dt>Motor de redução de ruído</dt><dd>Neural / Básica (gate de ruído)</dd>
+  <dt>Motor de redução de ruído</dt><dd>Neural / Média (SpeexDSP) / Leve (WebRTC) / Básica (gate de ruído)</dd>
   <dt>Processar as mensagens de voz</dt><dd>Ao enviar / Enquanto grava</dd>
   <dt>Quando a redução de ruído falha</dt><dd>Enviar com redução de ruído básica (padrão) / Manter a mensagem de voz pendente para tentar enviar de novo</dd>
 </dl>
@@ -1857,6 +1857,7 @@
   <tr><td class="field-name">3.1.0.0</td><td>Som da figurinha: Enter ou Espaço numa figurinha com som toca o som dela, como numa mensagem de voz, com os mesmos controles de pausa e velocidade.</td></tr>
   <tr><td class="field-name">3.1.0.0</td><td>Em Configurações &gt; Geral, a nova opção "Permanecer online mesmo com o WinZapp fechado (evita notificações do celular enquanto o WinZapp está rodando em segundo plano)" mantém a conta online enquanto você está usando o computador, mesmo com a janela do WinZapp em segundo plano, minimizada ou escondida na bandeja. Ela vem desativada. Quando você fica sem usar o computador pelo tempo da opção de ausência, a conta fica offline, a menos que haja uma ligação, uma gravação ou um áudio tocando.</td></tr>
   <tr><td class="field-name">3.0.1.0</td><td>Encaminhar: a janela de encaminhamento não tinha limite de destinos, e Ctrl+Shift+Espaço marcava todos os contatos de uma vez, o que já levou o WhatsApp a bloquear a conta de um usuário por envio em massa. Agora, como no WhatsApp, só dá para encaminhar para no máximo 5 conversas por vez. Ao tentar marcar a sexta (com Ctrl+Espaço, Espaço, Shift+Seta para baixo, Shift+Home, Shift+End ou Ctrl+Shift+Espaço), uma janela avisa do limite e nada é marcado; desmarque uma conversa para poder escolher outra.</td></tr>
+  <tr><td class="field-name">3.1.0.0</td><td>Mensagens de voz: na janela do redutor de ruído (Configurações &gt; Áudio), a lista de motores tem agora mais dois níveis além de Neural e do gate de ruído: "Média (SpeexDSP)" e "Leve (WebRTC)". Os dois limpam a gravação inteira ao enviar, sem baixar nenhum modelo. Se o escolhido não puder ser executado, a redução de ruído básica é usada e o WinZapp avisa.</td></tr>
 </table>
 
   </section>

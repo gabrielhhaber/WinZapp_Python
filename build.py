@@ -1009,6 +1009,16 @@ def assemble_staging():
         print(f"  -> lib/libopus-0.dll")
     else:
         print("  [WARN] libopus-0.dll not found — voice message encoding will fail")
+    # libspeexdsp for the "Medium (SpeexDSP)" voice-note noise reduction
+    # (client/core/classic_noise_reduction.py). The Windows workflow copies it
+    # from MSYS2 into client/lib/; without it that engine falls back to the gate.
+    _speex_dll = os.path.join(CLIENT_DIR, "lib", "libspeexdsp-1.dll")
+    if os.path.isfile(_speex_dll):
+        shutil.copy2(_speex_dll, os.path.join(lib_dir, "libspeexdsp-1.dll"))
+        dll_count += 1
+        print("  -> lib/libspeexdsp-1.dll")
+    else:
+        print("  [WARN] libspeexdsp-1.dll not found in client/lib — the SpeexDSP noise reduction will use the gate")
     # bassopus.dll for sound_lib BASS_PluginLoad
     _bassopus_candidates = [
         os.path.join(CLIENT_DIR, "lib", "bassopus.dll"),

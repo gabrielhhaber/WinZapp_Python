@@ -710,7 +710,7 @@
 
 <p>Włącz redukcję szumów mikrofonu w Ustawienia &gt; Dźwięk. Przycisk „Ustawienia redukcji szumów” otwiera okno pobierania modelu, wyboru urządzenia (CPU, CUDA 12/13 w Windows lub Core ML na Macu) i zarządzania wymaganymi składnikami. Dźwięk jest przetwarzany na komputerze. W tym samym oknie wybierz rodzaj redukcji szumów, moment przetwarzania wiadomości głosowych i działanie w razie niepowodzenia redukcji neuronowej:</p>
 <dl>
-  <dt>Rodzaj redukcji szumów</dt><dd>Neuronowa / Podstawowa (bramka szumów)</dd>
+  <dt>Rodzaj redukcji szumów</dt><dd>Neuronowa / Średnia (SpeexDSP) / Lekka (WebRTC) / Podstawowa (bramka szumów)</dd>
   <dt>Moment przetwarzania wiadomości głosowych</dt><dd>Podczas wysyłania / Podczas nagrywania</dd>
   <dt>Gdy neuronowa redukcja szumów się nie powiedzie</dt><dd>Wyślij z podstawową redukcją szumów (domyślne) / Pozostaw wiadomość głosową jako oczekującą, aby spróbować wysłać ją ponownie</dd>
 </dl>
@@ -1858,6 +1858,7 @@
   <tr><td class="field-name">3.1.0.0</td><td>Dźwięk naklejki: Enter lub Spacja na naklejce z dźwiękiem odtwarza jej dźwięk, tak jak wiadomość głosową, z tymi samymi sterowaniami pauzą i prędkością.</td></tr>
   <tr><td class="field-name">3.1.0.0</td><td>W Ustawieniach &gt; Ogólne nowa opcja "Pozostań online, nawet gdy WinZapp jest zamknięty (zapobiega powiadomieniom na telefonie, gdy WinZapp działa w tle)" utrzymuje konto online, gdy korzystasz z komputera, nawet gdy okno WinZappa jest w tle, zminimalizowane lub ukryte w zasobniku. Domyślnie jest wyłączona. Gdy nie używasz komputera przez czas ustawiony w opcji nieobecności, konto przechodzi w tryb offline, chyba że trwa połączenie, nagrywanie lub odtwarzanie dźwięku.</td></tr>
   <tr><td class="field-name">3.0.1.0</td><td>Przekazywanie: okno przekazywania nie miało limitu odbiorców, a Ctrl+Shift+Spacja zaznaczała wszystkie kontakty naraz, przez co WhatsApp zablokował już konto jednego użytkownika za masowe wysyłanie. Teraz, tak jak w WhatsApp, można przekazać wiadomość naraz najwyżej do 5 czatów. Próba zaznaczenia szóstego (przez Ctrl+Spacja, Spacja, Shift+Strzałka w dół, Shift+Home, Shift+End lub Ctrl+Shift+Spacja) pokazuje okno z informacją o limicie i nic nie zostaje zaznaczone; odznacz jeden czat, aby wybrać inny.</td></tr>
+  <tr><td class="field-name">3.1.0.0</td><td>Wiadomości głosowe: w oknie redukcji szumów (Ustawienia &gt; Dźwięk) lista silników ma teraz dwa dodatkowe poziomy obok neuronowego i bramki szumów: „Średnia (SpeexDSP)” i „Lekka (WebRTC)”. Obie czyszczą całe nagranie przy wysyłaniu, bez pobierania modelu. Jeśli wybrany silnik nie może działać, używana jest podstawowa redukcja szumów, a WinZapp o tym informuje.</td></tr>
 </table>
 
   </section>

@@ -709,7 +709,7 @@
 
 <p>Potlačení šumu mikrofonu zapněte v Nastavení &gt; Zvuk. Otevřete nastavení potlačení šumu, stáhněte model (stačí jednou), vyberte procesor (CPU, CUDA 12/13 ve Windows nebo CoreML na Macu) a spravujte jeho požadované součásti. Zpracování zůstává ve vašem počítači. Ve stejném okně vyberte engine, okamžik zpracování a akci při selhání:</p>
 <dl>
-  <dt>Typ potlačení šumu</dt><dd>Neurální / Základní (šumová brána)</dd>
+  <dt>Typ potlačení šumu</dt><dd>Neurální / Střední (SpeexDSP) / Lehká (WebRTC) / Základní (šumová brána)</dd>
   <dt>Zpracovat hlasové zprávy</dt><dd>Při odeslání / Při nahrávání</dd>
   <dt>Když potlačení šumu selže</dt><dd>Odeslat se základním potlačením šumu (výchozí) / Ponechat hlasovou zprávu čekající, abyste ji zkusili odeslat znovu</dd>
 </dl>
@@ -1857,6 +1857,7 @@
   <tr><td class="field-name">3.1.0.0</td><td>Zvuk samolepky: Enter nebo mezerník na samolepce se zvukem přehraje její zvuk jako hlasovou zprávu, se stejným ovládáním pauzy a rychlosti.</td></tr>
   <tr><td class="field-name">3.1.0.0</td><td>V Nastavení &gt; Obecné nová volba "Zůstat online, i když je WinZapp zavřený (zabrání upozorněním v telefonu, zatímco WinZapp běží na pozadí)" udržuje účet online, dokud používáte počítač, i když je okno WinZappu na pozadí, minimalizované nebo skryté v oznamovací oblasti. Ve výchozím stavu je vypnutá. Když počítač nepoužíváte po dobu nastavenou ve volbě nepřítomnosti, účet přejde do offline, pokud neprobíhá hovor, nahrávání nebo přehrávání zvuku.</td></tr>
   <tr><td class="field-name">3.0.1.0</td><td>Přeposílání: okno přeposílání nemělo žádný limit příjemců a Ctrl+Shift+mezerník vybral všechny kontakty najednou, kvůli čemuž už WhatsApp zablokoval účet jednoho uživatele za hromadné odesílání. Nyní, stejně jako ve WhatsAppu, lze přeposlat zprávu najednou nejvýše do 5 chatů. Pokus o výběr šestého (pomocí Ctrl+mezerník, mezerník, Shift+šipka dolů, Shift+Home, Shift+End nebo Ctrl+Shift+mezerník) zobrazí okno s upozorněním na limit a nic se nevybere; zrušte výběr jednoho chatu, abyste mohli vybrat jiný.</td></tr>
+  <tr><td class="field-name">3.1.0.0</td><td>Hlasové zprávy: v okně redukce šumu (Nastavení &gt; Zvuk) mají motory vedle Neurálního a šumové brány dvě další úrovně: "Střední (SpeexDSP)" a "Lehká (WebRTC)". Obě vyčistí celou nahrávku při odeslání a nestahuje se žádný model. Pokud zvolený motor nelze spustit, použije se základní potlačení šumu a WinZapp to oznámí.</td></tr>
 </table>
 
   </section>
