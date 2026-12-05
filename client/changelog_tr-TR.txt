@@ -82,6 +82,8 @@ YENİLİKLER
 
 - Mesaj silme: mesaj silme penceresinde "Benden sil" veya "Herkesten sil" üzerinde Enter'a basarak, Tab ile Sil düğmesine gitmeden hemen silebilirsiniz. Ayarlar > Arayüz > Onaylar bölümündeki yeni "Mesajları silmeden önce onay iste" seçeneği varsayılan olarak açıktır; kapatırsanız yalnızca sizin için silinebilen bir mesaj pencere açılmadan hemen silinir ve medya, Ayarlar'daki "Medyayı telefondan da sil" varsayılanını izler.
 
+- Sohbet verileri, Medya sekmesi: bir sohbette Alt+Shift+X tuşlarına basın (veya sohbetin bağlam menüsünden "Medya sekmesini aç" öğesini seçin); sohbet verileri penceresi doğrudan Medya sekmesinde açılır. Sekme, geçmiş okunurken "Medya yükleniyor..." der ve bir kategoride gösterilecek bir şey yoksa, örneğin "İndirilmiş medya yok", bunu bildirir. Kısayol Klavye kısayolları listesinde yer alır.
+
 DÜZELTMELER
 
 - Güncellemeler: daha az istek yapılsa bile birçok kişi güncelleme ararken hâlâ "GitHub rate limit exceeded" görüyordu; çünkü GitHub API sınırı internet adresi başınadır ve aynı ağdaki herkes tarafından paylaşılır. WinZapp artık sürümleri github.com'un bu sınırı olmayan olağan sayfalarından okuyor (API yalnızca bunlar başarısız olursa kullanılır) ve güncellemeler yeniden sunuluyor.

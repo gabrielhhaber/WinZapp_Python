@@ -73,12 +73,18 @@ class ConversationInfoMixin:
 
     # ── Conversation / group data ────────────────────────────────────────────
 
-    def _show_conversation_data(self, event=None, chat=None):
+    def _on_open_media_tab(self, event=None, chat=None):
+        """Alt+Shift+X: the conversation data window, already on its Media tab."""
+        if chat is None and self.conversation is None:
+            return
+        self._show_conversation_data(chat=chat, initial_tab="media")
+
+    def _show_conversation_data(self, event=None, chat=None, initial_tab=None):
         target = chat if chat is not None else self.conversation
         if target is None:
             return
         from ui.dialogs.conversation_data_dialog import ConversationDataDialog
-        dlg = ConversationDataDialog(self.main_window, target)
+        dlg = ConversationDataDialog(self.main_window, target, initial_tab=initial_tab)
         dlg.ShowModal()
         dlg.Destroy()
 

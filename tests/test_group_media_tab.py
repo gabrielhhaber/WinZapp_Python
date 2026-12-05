@@ -623,6 +623,7 @@ class TestSpaceTogglesTheCheckbox:
         lst = _CheckList()
         setattr(stub, list_attr, lst)
         stub._refresh_media_list = refresh or (lambda: None)
+        stub._announce_media_status = lambda: None
         stub._on_media_type_key_down = dialog_cls._on_media_type_key_down.__get__(stub)
         return stub, lst
 

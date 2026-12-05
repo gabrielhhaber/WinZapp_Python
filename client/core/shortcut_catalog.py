@@ -106,6 +106,7 @@ SHORTCUTS = (
     Shortcut('messages.ID_CTRL_SHIFT_B', 'messages', 'ID_CTRL_SHIFT_B', 'shortcut_ctrl_shift_b_label', 6, 66, 0),
     Shortcut('messages.ID_ALT_R', 'messages', 'ID_ALT_R', 'shortcut_alt_r_label', 1, 82, 0),
     Shortcut('messages.ID_ALT_SHIFT_D', 'messages', 'ID_ALT_SHIFT_D', 'shortcut_alt_shift_d_label', 5, 68, 0),
+    Shortcut('messages.ID_OPEN_MEDIA_TAB', 'messages', 'ID_OPEN_MEDIA_TAB', 'shortcut_open_media_tab_label', 5, 88, 0),
     Shortcut('messages.ID_CTRL_SHIFT_E', 'messages', 'ID_CTRL_SHIFT_E', 'shortcut_ctrl_shift_e_label', 6, 69, 0),
     Shortcut('messages.ID_CTRL_SHIFT_P', 'messages', 'ID_CTRL_SHIFT_P', 'shortcut_ctrl_shift_p_label', 6, 80, 0),
     Shortcut('messages.ID_CTRL_SHIFT_R', 'messages', 'ID_CTRL_SHIFT_R', 'shortcut_ctrl_shift_r_label', 6, 82, 0),

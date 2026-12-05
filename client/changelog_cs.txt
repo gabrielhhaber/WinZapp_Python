@@ -82,6 +82,8 @@ NOVINKY
 
 - Mazání zpráv: v okně mazání zprávy stiskněte Enter na „Smazat pro mě“ nebo „Smazat pro všechny“ a zpráva se smaže hned, bez přecházení klávesou Tab na tlačítko Smazat. V Nastavení > Rozhraní > Potvrzení je nová volba „Před smazáním zpráv žádat o potvrzení“ ve výchozím stavu zapnutá; po vypnutí se zpráva, kterou lze smazat jen pro vás, smaže hned, bez okna, a média se řídí výchozí volbou „Smazat média i z telefonu“ v Nastavení.
 
+- Údaje o konverzaci, karta Média: stiskněte v konverzaci Alt+Shift+X (nebo zvolte "Otevřít kartu Média" v kontextové nabídce konverzace) a okno s údaji o konverzaci se otevře rovnou na kartě Média. Karta nyní hlásí "Načítání médií...", dokud se čte historie, a oznámí, když kategorie nic neobsahuje, například "Žádná stažená média". Zkratka je uvedena v klávesových zkratkách.
+
 OPRAVY
 
 - Aktualizace: i s menším počtem požadavků mnoho lidí stále vidělo „GitHub rate limit exceeded“ při hledání aktualizací, protože limit API GitHubu platí na internetovou adresu a sdílí ho všichni v téže síti. WinZapp nyní čte verze z běžných stránek github.com, které takový limit nemají (API se použije jen při jejich selhání), a aktualizace se opět nabízejí.
