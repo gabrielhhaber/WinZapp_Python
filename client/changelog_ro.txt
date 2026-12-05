@@ -84,6 +84,7 @@ NOUTĂȚI
 
 CORECTĂRI
 
+- Reducerea zgomotului în mesajele vocale: bifarea reducerii zgomotului microfonului în Setări > Audio oferă acum descărcarea modelului neuronal când lipsește. Înainte nimic nu o oferea, iar fiecare mesaj vocal folosea în tăcere reducerea de bază. Întrebarea spune ce se întâmplă între timp; "Nu" lasă opțiunea activată.
 - Actualizări: WinZapp cerea de la GitHub cele mai noi 100 de versiuni la fiecare verificare, ceea ce epuiza limita de cereri GitHub (eroarea 403 „rate limit exceeded”) și actualizările nu mai erau oferite. Acum cere doar cele mai noi 10, și numai dacă folosiți versiunile alfa; pe canalul stabil face o singură cerere. Dacă limita este totuși depășită, WinZapp așteaptă ca GitHub să o ridice, în loc să încerce din nou imediat.
 - Neonize: după ce contul este asociat din nou, la deschiderea unei conversații cu o gaură între mesajele vechi și cele noi, WinZapp cere acum telefonului porțiunea lipsă, fără să apeși Home în partea de sus a conversației.
 - Contacte primite: butonul „Conversații” (și Enter sau „Conversații” din meniul contextual) nu făcea nimic când nu aveai încă o conversație cu contactul sau când conversația lui era salvată cu altă formă a numărului. Acum WinZapp deschide conversația existentă sau începe una nouă cu contactul.

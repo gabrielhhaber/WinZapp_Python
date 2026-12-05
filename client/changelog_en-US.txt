@@ -84,6 +84,7 @@ WHAT'S NEW
 
 FIXES
 
+- Voice message noise reduction: ticking "Enable microphone noise reduction" in Settings > Audio now offers to download the neural model when it is missing. Before, nothing offered it, so every voice message silently used the basic reduction. The question says what happens meanwhile; "No" keeps the option on.
 - Updates: WinZapp asked GitHub for the 100 newest releases on every check, which used up GitHub's request limit (error 403 "rate limit exceeded") and stopped updates from being offered. It now asks for only the 10 newest, and only when you use alpha versions; on the stable channel it makes a single request. If the limit is still hit, WinZapp waits for GitHub to lift it instead of retrying right away.
 - Neonize: after an account is paired again, opening a conversation with a hole between its old and new messages now makes WinZapp ask the phone for the missing stretch, without pressing Home at the top of the conversation.
 - Received contacts: the "Chat" button (and Enter, or "Chat" in the context menu) did nothing when you had no chat with the contact yet, or when their chat was stored under another form of the number. WinZapp now opens the existing chat or starts a new one with the contact.

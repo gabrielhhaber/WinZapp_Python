@@ -284,6 +284,10 @@ class NoiseReducerButtonMixin:
 
     def _on_noise_reduction_toggled(self, event):
         self._sync_noise_reducer_button()
+        options = self._noise_reducer_options
+        engine = (options or {}).get("engine") or voice_nr_engine(self.main_window.settings)
+        from ui.voice_nr_model_offer import offer_voice_neural_model
+        offer_voice_neural_model(self, self.main_window, event.IsChecked(), engine)
         event.Skip()
 
     def _sync_noise_reducer_button(self):
