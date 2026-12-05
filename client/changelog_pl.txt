@@ -875,3 +875,5 @@ POPRAWKI
 - Dziennik instalacji aktualizacji jest teraz zapisywany w folderze dzienników konta (razem z log.log i shutdown_audit.log), zamiast osobno w folderze programu.
 
 - Neonize, wysyłanie plików: postęp wysyłania nie pokazuje już 100% od samego początku. Wcześniej liczyło się tylko skopiowanie pliku do lokalnego silnika, które trwa chwilę; teraz postęp śledzi rzeczywiste wysyłanie do WhatsApp.
+
+- Opisy AI z modelu lokalnego (Ollama, LM Studio): zdjęcie lub naklejka nie kończy się już błędem „nie udało się uzyskać prawidłowej odpowiedzi od dostawcy”, gdy model myśli przed odpowiedzią (rozumowanie zużywało miejsce przeznaczone na odpowiedź), a pusta odpowiedź jest automatycznie ponawiana raz, zamiast wymagać ręcznej próby.

@@ -875,3 +875,5 @@ OPRAVY
 - Protokol instalátoru aktualizace je nyní uvnitř složky protokolů samotného účtu (vedle log.log a shutdown_audit.log), místo aby ležel volně v programové složce.
 
 - Neonize, odesílání souborů: průběh odesílání už od začátku neukazuje 100 %. Dříve se počítalo jen zkopírování souboru do místního motoru, které je okamžité; nyní sleduje skutečné odesílání do WhatsAppu.
+
+- Popisy pomocí AI z místního modelu (Ollama, LM Studio): fotka nebo nálepka už nekončí chybou „nepodařilo se získat platnou odpověď od poskytovatele“, když model před odpovědí přemýšlí (přemýšlení spotřebovalo místo určené pro odpověď), a prázdná odpověď se automaticky zkusí ještě jednou, takže už nemusíte zkoušet ručně.

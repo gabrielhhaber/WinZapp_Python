@@ -240,11 +240,19 @@ def test_a_picture_goes_to_the_chat_endpoint_with_no_credential_at_all():
     assert request.headers == {} and request.loopback is True
     assert "other-providers-key" not in json.dumps(request.json)
     body = request.json
-    assert body["model"] == "qwen2.5vl:7b" and body["max_tokens"] == config.MAX_OUTPUT_TOKENS["image"]
+    assert body["model"] == "qwen2.5vl:7b" and body["max_tokens"] == config.output_tokens(OLLAMA, "image")
     assert body["messages"][0]["role"] == "system" and "red car" in json.dumps(body)
     part = body["messages"][-1]["content"][1]
     assert part["type"] == "image_url" and part["image_url"]["url"].startswith("data:image/jpeg;base64,")
     assert "stream" not in body
+
+
+def test_a_local_request_leaves_room_for_a_reasoning_model_s_thinking():
+    for kind in ("image", "sticker"):
+        assert config.output_tokens(OLLAMA, kind) == config.MAX_OUTPUT_TOKENS[kind] + config.LOCAL_REASONING_TOKENS
+        assert config.output_tokens("groq", kind) == config.MAX_OUTPUT_TOKENS[kind]
+    sticker = Media("sticker", b"x", "image/jpeg", "image.jpg")
+    assert build(OLLAMA, sticker).json["max_tokens"] > config.MAX_OUTPUT_TOKENS["sticker"] + 1000
 
 
 def test_lm_studio_uses_its_own_address():
@@ -365,6 +373,36 @@ def test_a_local_server_that_is_down_falls_through_to_the_next_provider():
     seen = []
     result = run(http, [OLLAMA, "groq"], key_for=lambda p: seen.append(p) or "key")
     assert result == ("from groq", "groq") and seen == ["groq"]
+
+
+def test_a_local_answer_that_is_unusable_is_tried_once_more_like_the_person_would():
+    answers = [FakeResponse(data=json.dumps(chat("", finish="length")).encode()),
+               FakeResponse(data=json.dumps(chat("A red car.")).encode())]
+
+    class Twice(Recorder):
+        def post(self, url, **kwargs):
+            self.calls.append((url, kwargs))
+            return answers[len(self.calls) - 1]
+
+    http = Twice()
+    assert run(http, [OLLAMA], key_for=never) == ("A red car.", OLLAMA)
+    assert len(http.calls) == 2
+
+
+def test_a_local_provider_is_retried_only_once_and_only_for_an_unusable_answer():
+    http = Recorder(FakeResponse(data=json.dumps(chat("", finish="length")).encode()))
+    with pytest.raises(service.ChainFailed) as caught:
+        run(http, [OLLAMA], key_for=never)
+    assert caught.value.attempts == ((OLLAMA, "response"),) and len(http.calls) == 2
+    operation = service.Operation("image", local=True)
+    refused = DescriptionError("refusal")
+    assert service.local_retry_pause(OLLAMA, operation, refused) is None
+    assert service.local_retry_pause("groq", operation, DescriptionError("response")) is None
+    assert service.local_retry_pause(OLLAMA, operation, DescriptionError("response")) == 0.0
+    now = [0.0]
+    late = service.Operation("image", clock=lambda: now[0], local=True)
+    now[0] = late.total_seconds - 5
+    assert service.local_retry_pause(OLLAMA, late, DescriptionError("response")) is None
 
 
 def test_a_local_provider_without_an_address_fails_as_a_request_not_as_credentials():

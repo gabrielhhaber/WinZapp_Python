@@ -343,6 +343,21 @@ def retry_pause(operation, error):
     return pause
 
 
+#: A local model that answers nothing usable (an empty answer, a cut-off one)
+#: often answers on the next try; the person used to retry by hand two or three
+#: times. One automatic retry, only when this much of the action's time is left.
+LOCAL_RETRY_SECONDS = 30.0
+
+
+def local_retry_pause(provider, operation, error):
+    """0 when a local provider's unusable answer deserves one more attempt, else None."""
+    if not is_local(provider) or error.category != "response":
+        return None
+    if operation.deadline - operation.clock() < LOCAL_RETRY_SECONDS:
+        return None
+    return 0.0
+
+
 def run_chain(operation, providers, models, key_for, media, history, question, instructions,
               profile, session_factory=tls_trust.create_session, usage_sink=None,
               on_partial=None, endpoints=None):
@@ -401,6 +416,8 @@ def run_chain(operation, providers, models, key_for, media, history, question, i
                 if exc.category not in _NEXT_PROVIDER and exc.category != "credentials":
                     raise
                 pause = None if retried else retry_pause(operation, exc)
+                if pause is None and not retried:
+                    pause = local_retry_pause(provider, operation, exc)
                 if pause is not None:
                     retried = True
                     record("retry_waiting", category=exc.category)

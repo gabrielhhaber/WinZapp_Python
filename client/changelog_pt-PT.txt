@@ -875,3 +875,5 @@ CORREÇÕES
 - O registo de instalação de atualizações passa a ficar dentro da pasta de registos da conta (junto com log.log e shutdown_audit.log), em vez de solto na pasta do programa.
 
 - Neonize, envio de ficheiros: o progresso do envio já não marca 100% desde o início. Antes contava apenas a cópia do ficheiro para o motor local, que é instantânea; agora acompanha o envio real para o WhatsApp.
+
+- Descrições com IA de um modelo local (Ollama, LM Studio): uma foto ou autocolante já não falha com "não foi possível obter uma resposta válida do fornecedor" quando o modelo pensa antes de responder (o raciocínio gastava o espaço da resposta), e uma resposta que volta vazia é tentada mais uma vez automaticamente, em vez de ter de tentar de novo à mão.
