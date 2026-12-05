@@ -182,6 +182,13 @@ What the patches carry today:
   the reason `relay_no_media`, which the bridge reports as `FAILED`. Group
   calls move relays through their own allocations and are untouched. Reported
   live on 2026-11-30: four calls between two accounts, all mute both ways.
+- **meowcaller 0044**: every group call sends the 10 s `<heartbeat>` that
+  call-link calls already sent, from the moment its media starts, and a
+  one-to-one call whose media runs starts it when it becomes a group call.
+  Without it the server dropped WinZapp about 21 s into any group call with
+  the reason `user_invisible` (issue #1052, checked live in two calls of
+  ~170 s). The log says `call heartbeat started`; a failed heartbeat is a
+  warning.
 - **meowcaller 0041**: a PT 121 packet's SplitRed block gives back the frame
   of a packet lost just before it, decoded as a received frame. A block
   position is trusted only once the stream proved it unambiguously (a full
