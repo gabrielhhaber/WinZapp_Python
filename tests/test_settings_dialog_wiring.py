@@ -83,10 +83,12 @@ ROUNDTRIP_EXEMPT = {
 SPLIT_HALVES = {
     "_load_values": ("_load_install_wide_values", "_load_switch_behavior", "_load_voice_recording_options",
                      "_load_open_position_options", "_load_bookmark_removal_options",
-                     "_load_message_reading_options", "_load_font_scale_options"),
+                     "_load_message_reading_options", "_load_font_scale_options",
+                     "_load_appearance_options"),
     "_apply_values": ("_apply_install_wide_values", "_apply_switch_behavior", "_save_voice_recording_options",
                       "_save_open_position_options", "_save_bookmark_removal_options",
-                      "_save_message_reading_options", "_save_font_scale_options"),
+                      "_save_message_reading_options", "_save_font_scale_options",
+                      "_save_appearance_options"),
 }
 
 
@@ -105,6 +107,9 @@ def _class():
     font_scale = ast.parse(SETTINGS_DIALOG.with_name("font_scale_options.py").read_text(encoding="utf-8"))
     cls.body += next(n.body for n in font_scale.body
                      if isinstance(n, ast.ClassDef) and n.name == "FontScaleOptionsMixin")
+    appearance = ast.parse(SETTINGS_DIALOG.with_name("appearance_options.py").read_text(encoding="utf-8"))
+    cls.body += next(n.body for n in appearance.body
+                     if isinstance(n, ast.ClassDef) and n.name == "AppearanceOptionsMixin")
     return cls
 
 

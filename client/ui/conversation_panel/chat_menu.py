@@ -74,6 +74,12 @@ class ChatMenuMixin:
             lambda e, c=chat: self._show_conversation_data(chat=c),
             data_item,
         )
+        media_item = menu.Append(wx.ID_ANY, f"{i18n.t('open_media_tab')}\tAlt+Shift+X")
+        self.Bind(
+            wx.EVT_MENU,
+            lambda e, c=chat: self._on_open_media_tab(chat=c),
+            media_item,
+        )
 
         menu.AppendSeparator()
 

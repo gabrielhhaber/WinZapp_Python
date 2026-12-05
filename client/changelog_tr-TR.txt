@@ -13,6 +13,7 @@ YENİLİKLER
 - Ayarlar > Ses > Ses çalma bölümünde, mikrofonla kayda başladığınızda dinlediğiniz sesli mesajın duraklatılmasını seçebilirsiniz. Bu seçenek varsayılan olarak açıktır. Mesajı kaldığınız yerden elle sürdürebilirsiniz.
 - Sohbet bilgilerinde Medya sekmesini açın, göndereni, dosya adını veya siteyi aratıp Enter tuşuna basın. Özgün mesaja gitmek için sonuç üzerinde Enter tuşuna basın. Ctrl+Shift+F9, 0 numaralı yer imini geçerli mesaja taşır. Ctrl+0 başka bir sohbetten bu mesaja döner. Sohbet listesinin bağlam menüsünden bir kişinin görünür çevrimiçi durum değişikliklerini duyurabilirsiniz. Duyurular kapattığınızda veya bağlantı kesildiğinde sona erer.
 - Yapay zeka açıklamaları: iletiyle birlikte kaydedilmiş bir açıklaması olan bir fotoğraf, çıkartma veya videoda Ctrl+Shift+I açıldığında WinZapp bu kayıtlı metni hemen gösterir; yeni bir istek yapmaz ve kotanızı harcamaz. "Yeniden çalıştır (yeni istek)" ve ek sorular kullanılabilir kalır.
+- Koyu mod (1063 numaralı issue'daki istek): Ayarlar > Arayüz > Görünüm bölümünde "Sistem görünümünü izle", "Açık mod" veya "Koyu mod" seçeneğini seçin. Koyu mod pencerelere, listelere ve metin alanlarına koyu bir arka plan ve koyu bir başlık çubuğu verir, sonradan açılan pencerelere de uygulanır. "Sistem görünümünü izle" Windows'u izler, WinZapp açıkken onu değiştirdiğinizde de. Seçenek her zaman olduğu gibi "Açık mod" ile başlar ve Windows yüksek karşıtlık teması açıkken WinZapp o temanın renklerini korur.
 
 - Yapay zeka ile ileti özeti: özet için gönderilen metin artık fotoğraf, çıkartma ve videolar için önceden kaydedilmiş yapay zeka açıklamasını, anketlerin seçeneklerini (biliniyorsa oylarını) ve her yanıtın alıntıladığı iletiden kısa bir bölümü içerir. Bir şey sizden yanıt, rica, tarih veya bağlantı istiyorsa özet bu öğelerin kısa bir listesiyle biter.
 
@@ -83,6 +84,8 @@ YENİLİKLER
 - Bir iletinin bağlam menüsünde "Yanıtla" artık ilk öğedir, "Alıntılanan iletiye git"ten bile önce.
 
 - Mesaj silme: mesaj silme penceresinde "Benden sil" veya "Herkesten sil" üzerinde Enter'a basarak, Tab ile Sil düğmesine gitmeden hemen silebilirsiniz. Ayarlar > Arayüz > Onaylar bölümündeki yeni "Mesajları silmeden önce onay iste" seçeneği varsayılan olarak açıktır; kapatırsanız yalnızca sizin için silinebilen bir mesaj pencere açılmadan hemen silinir ve medya, Ayarlar'daki "Medyayı telefondan da sil" varsayılanını izler.
+
+- Sohbet verileri, Medya sekmesi: bir sohbette Alt+Shift+X tuşlarına basın (veya sohbetin bağlam menüsünden "Medya sekmesini aç" öğesini seçin); sohbet verileri penceresi doğrudan Medya sekmesinde açılır. Sekme, geçmiş okunurken "Medya yükleniyor..." der ve bir kategoride gösterilecek bir şey yoksa, örneğin "İndirilmiş medya yok", bunu bildirir. Kısayol Klavye kısayolları listesinde yer alır.
 
 DÜZELTMELER
 

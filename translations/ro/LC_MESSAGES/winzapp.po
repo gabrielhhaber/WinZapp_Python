@@ -11106,6 +11106,21 @@ msgid "Smallest first"
 msgstr "Cele mai mici primele"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "media_tab_empty_downloaded"
+msgid "No downloaded media"
+msgstr "Niciun suport media descărcat"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "media_tab_empty_not_downloaded"
+msgid "No media left to download"
+msgstr "Niciun suport media de descărcat"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "media_tab_loading"
+msgid "Loading media..."
+msgstr "Se încarcă suporturile media..."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/attachments.py
 #, python-brace-format
 msgctxt "media_too_large"
@@ -12895,6 +12910,12 @@ msgstr "Deschideți linkul"
 msgctxt "open_location"
 msgid "Open location"
 msgstr "Deschideți locația"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/conversation_panel/chat_menu.py
+msgctxt "open_media_tab"
+msgid "Open media tab"
+msgstr "Deschide fila Media"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "open_video_menu"
@@ -16319,6 +16340,12 @@ msgstr "Inserează un rând nou"
 msgctxt "shortcut_next_tone"
 msgid "Next emoji skin tone"
 msgstr "Următoarea nuanță a pielii emoji"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/shortcuts_dialog.py
+msgctxt "shortcut_open_media_tab_label"
+msgid "Alt+Shift+X: open the conversation's Media tab"
+msgstr "Alt+Shift+X: deschide fila Media a conversației"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "shortcut_open_status"
@@ -23033,6 +23060,27 @@ msgstr "tastând..."
 msgctxt "typing_text"
 msgid "{name} is typing..."
 msgstr "{name} tastează..."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "ui_appearance_dark"
+msgid "Dark mode"
+msgstr "Mod întunecat"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/appearance_options.py
+msgctxt "ui_appearance_label"
+msgid "A&ppearance:"
+msgstr "As&pect:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "ui_appearance_light"
+msgid "Light mode"
+msgstr "Mod luminos"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "ui_appearance_system"
+msgid "Follow system appearance"
+msgstr "Urmează aspectul sistemului"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py

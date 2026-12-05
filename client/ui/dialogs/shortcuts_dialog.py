@@ -160,6 +160,7 @@ class ShortcutsDialog(wx.Dialog):
             i18n.t("shortcut_ctrl_shift_o_label"),
             i18n.t("shortcut_ctrl_shift_i_label"),
             i18n.t("shortcut_writing_help_label"),
+            i18n.t("shortcut_open_media_tab_label"),
             i18n.t("shortcut_summarize_from_here_label"),
             i18n.t("shortcut_summarize_selected_label"),
             i18n.t("shortcut_translate_from_here_label"),

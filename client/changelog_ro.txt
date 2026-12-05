@@ -13,6 +13,7 @@ NOUTĂȚI
 - În setările audio, la redare, poți alege dacă începerea unei înregistrări la microfon pune pe pauză mesajul vocal pe care îl asculți. Opțiunea este activată implicit. Poți relua manual redarea din același loc.
 - În informațiile conversației, deschide fila Media, caută după expeditor, numele fișierului sau site și apasă Enter. Apasă Enter pe un rezultat pentru a ajunge la mesajul original. Ctrl+Shift+F9 mută marcajul 0 la mesajul curent. Ctrl+0 revine la el din altă conversație. Meniul contextual al listei de conversații poate anunța schimbările vizibile ale stării unui contact până la dezactivare sau deconectare.
 - Descrieri cu IA: la deschiderea Ctrl+Shift+I pe o fotografie, un sticker sau un videoclip care are deja o descriere salvată împreună cu mesajul, WinZapp afișează imediat acel text, fără o nouă cerere și fără să consume cota ta. "Rulează din nou (cerere nouă)" și întrebările suplimentare rămân disponibile.
+- Mod întunecat (cerut în issue 1063): în Setări > Interfață > Aspect, alegeți "Urmează aspectul sistemului", "Mod luminos" sau "Mod întunecat". Modul întunecat dă ferestrelor, listelor și câmpurilor de text un fundal întunecat și o bară de titlu întunecată și se aplică și ferestrelor deschise ulterior. "Urmează aspectul sistemului" urmează Windows, inclusiv când îl schimbați cu WinZapp deschis. Opțiunea începe pe "Mod luminos", ca întotdeauna, iar cu o temă Windows de contrast ridicat activă WinZapp păstrează culorile acelei teme.
 
 - Rezumatul mesajelor cu IA: textul trimis pentru rezumat include acum descrierea IA deja salvată a fotografiilor, stickerelor și videoclipurilor, opțiunile sondajelor (și voturile, când sunt cunoscute) și un fragment din mesajul citat de fiecare răspuns. Când ceva îți cere un răspuns, o solicitare, o dată sau un link, rezumatul se încheie cu o listă scurtă a acestor elemente.
 
@@ -83,6 +84,8 @@ NOUTĂȚI
 - În meniul contextual al unui mesaj, „Răspunde” este acum primul element, chiar înainte de „Mergi la mesajul citat”.
 
 - Ștergerea mesajelor: în fereastra de ștergere a mesajului, apasă Enter pe „Șterge pentru mine” sau „Șterge pentru toată lumea” ca să ștergi imediat, fără să ajungi cu Tab la butonul Șterge. În Setări > Interfață > Confirmări, noua opțiune „Cere confirmare înainte de a șterge mesajele” este activată implicit; dacă o dezactivezi, un mesaj care poate fi șters doar pentru tine este șters imediat, fără fereastră, iar conținutul media urmează opțiunea implicită „Șterge și conținutul media din telefon” din Setări.
+
+- Datele conversației, fila Media: apăsați Alt+Shift+X într-o conversație (sau alegeți "Deschide fila Media" din meniul contextual al conversației) pentru a deschide fereastra cu datele conversației direct pe fila Media. Fila spune acum "Se încarcă suporturile media..." cât timp se citește istoricul și anunță când o categorie nu are nimic, de exemplu "Niciun suport media descărcat". Comanda rapidă apare în lista de comenzi rapide de la tastatură.
 
 CORECTĂRI
 

@@ -10885,6 +10885,21 @@ msgid "Smallest first"
 msgstr "الأصغر أولاً"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "media_tab_empty_downloaded"
+msgid "No downloaded media"
+msgstr "لا توجد وسائط تم تنزيلها"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "media_tab_empty_not_downloaded"
+msgid "No media left to download"
+msgstr "لا توجد وسائط متبقية للتنزيل"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "media_tab_loading"
+msgid "Loading media..."
+msgstr "جاري تحميل الوسائط..."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/attachments.py
 #, python-brace-format
 msgctxt "media_too_large"
@@ -12637,6 +12652,12 @@ msgstr "افتح الرابط"
 msgctxt "open_location"
 msgid "Open location"
 msgstr "افتح الموقع"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/conversation_panel/chat_menu.py
+msgctxt "open_media_tab"
+msgid "Open media tab"
+msgstr "فتح تبويب الوسائط"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "open_video_menu"
@@ -15992,6 +16013,12 @@ msgstr "إدراج سطر جديد"
 msgctxt "shortcut_next_tone"
 msgid "Next emoji skin tone"
 msgstr "درجة لون الرمز التعبيري التالية"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/shortcuts_dialog.py
+msgctxt "shortcut_open_media_tab_label"
+msgid "Alt+Shift+X: open the conversation's Media tab"
+msgstr "Alt+Shift+X: فتح تبويب الوسائط في المحادثة"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "shortcut_open_status"
@@ -22493,6 +22520,27 @@ msgstr "يكتب…"
 msgctxt "typing_text"
 msgid "{name} is typing..."
 msgstr "{name} يكتب…"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "ui_appearance_dark"
+msgid "Dark mode"
+msgstr "الوضع الداكن"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/appearance_options.py
+msgctxt "ui_appearance_label"
+msgid "A&ppearance:"
+msgstr "ال&مظهر:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "ui_appearance_light"
+msgid "Light mode"
+msgstr "الوضع الفاتح"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "ui_appearance_system"
+msgid "Follow system appearance"
+msgstr "اتباع مظهر النظام"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py

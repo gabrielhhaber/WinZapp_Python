@@ -13,6 +13,7 @@ NOVINKY
 - V nastavení zvuku v části přehrávání můžete zvolit, zda se při zahájení nahrávání mikrofonem pozastaví přehrávaná hlasová zpráva. Volba je ve výchozím nastavení zapnutá. V přehrávání pokračujte ručně od místa pozastavení.
 - V informacích o chatu na kartě Média zadejte odesílatele, název souboru nebo web a stiskněte Enter. Klávesou Enter přejdete z výsledku na původní zprávu. Ctrl+Shift+F9 přesune záložku 0 na aktuální zprávu. Ctrl+0 se na ni vrátí z jiného chatu. V kontextové nabídce seznamu chatů můžete zapnout hlášení dostupného stavu jednoho kontaktu až do vypnutí nebo odpojení.
 - Popisy pomocí AI: stisknutím Ctrl+Shift+I u fotky, nálepky nebo videa, které už má popis uložený u zprávy, se tento uložený text zobrazí okamžitě, bez nového požadavku a bez čerpání vašeho limitu. Tlačítko „Spustit znovu (nový požadavek)“ i doplňující otázky zůstávají k dispozici.
+- Tmavý režim (na přání z issue 1063): v Nastavení > Rozhraní > Vzhled vyberte "Podle vzhledu systému", "Světlý režim" nebo "Tmavý režim". Tmavý režim dá oknům, seznamům a textovým polím tmavé pozadí a tmavý záhlaví okna a platí i pro okna otevřená později. "Podle vzhledu systému" sleduje Windows, i když jej změníte při spuštěném WinZappu. Volba začíná na "Světlý režim", jako vždy, a při zapnutém motivu Windows s vysokým kontrastem WinZapp ponechá barvy tohoto motivu.
 
 - Souhrn chatu pomocí AI: text odesílaný k souhrnu nyní zahrnuje popis AI už uložený u fotek, nálepek a videí, možnosti anket (a jejich hlasy, pokud jsou známé) a krátký úryvek zprávy, kterou každá odpověď cituje. Pokud něco vyžaduje odpověď, požadavek, datum nebo odkaz, souhrn končí krátkým seznamem těchto položek.
 
@@ -83,6 +84,8 @@ NOVINKY
 - V kontextové nabídce zprávy je nyní „Odpovědět“ první položkou, ještě před „Přejít na citovanou zprávu“.
 
 - Mazání zpráv: v okně mazání zprávy stiskněte Enter na „Smazat pro mě“ nebo „Smazat pro všechny“ a zpráva se smaže hned, bez přecházení klávesou Tab na tlačítko Smazat. V Nastavení > Rozhraní > Potvrzení je nová volba „Před smazáním zpráv žádat o potvrzení“ ve výchozím stavu zapnutá; po vypnutí se zpráva, kterou lze smazat jen pro vás, smaže hned, bez okna, a média se řídí výchozí volbou „Smazat média i z telefonu“ v Nastavení.
+
+- Údaje o konverzaci, karta Média: stiskněte v konverzaci Alt+Shift+X (nebo zvolte "Otevřít kartu Média" v kontextové nabídce konverzace) a okno s údaji o konverzaci se otevře rovnou na kartě Média. Karta nyní hlásí "Načítání médií...", dokud se čte historie, a oznámí, když kategorie nic neobsahuje, například "Žádná stažená média". Zkratka je uvedena v klávesových zkratkách.
 
 OPRAVY
 

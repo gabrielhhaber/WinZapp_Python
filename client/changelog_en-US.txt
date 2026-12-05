@@ -13,6 +13,7 @@ WHAT'S NEW
 - In Settings > Audio > Audio playback, you can choose whether starting a microphone recording pauses the voice message you are listening to. It is on by default. Resume the message manually from where you left off.
 - In Chat info > Media, search by sender, file name or website and press Enter. Press Enter on a result to go to the original message. Ctrl+Shift+F9 moves bookmark 0 to the current message. Ctrl+0 returns to it from another chat. In the chat list, the context menu can announce one contact’s visible online and offline changes until you turn it off or disconnect.
 - AI descriptions: opening Ctrl+Shift+I on a photo, sticker or video that already has a description saved with its message now shows that saved text at once, without a new request and without using your quota. "Run again (new request)" and follow-up questions are still there.
+- Dark mode (requested in issue 1063): in Settings > Interface > Appearance, choose "Follow system appearance", "Light mode" or "Dark mode". Dark mode gives windows, lists and text fields a dark background and a dark title bar, and also applies to windows opened later. "Follow system appearance" follows Windows, including when you switch it while WinZapp is open. The option starts on "Light mode", as it always was, and with a Windows high-contrast theme on, WinZapp keeps that theme's colors.
 
 - AI chat summaries: the text sent for a summary now includes the AI description already saved with photos, stickers and videos, the options of polls (and their votes, when known) and a short excerpt of the message each reply quotes. When something asks you a question, a request, a date or a link, the summary ends with a short list of those items.
 
@@ -83,6 +84,8 @@ WHAT'S NEW
 - In a message's context menu, "Reply" is now the first item, even before "Go to quoted message".
 
 - Deleting messages: in the delete message window, press Enter on "Delete for me" or "Delete for everyone" to delete right away, without Tabbing to the Delete button. In Settings > Interface > Confirmations, the new "Ask for confirmation before deleting messages" option is on by default; when you turn it off, a message that can only be deleted for you is deleted at once, with no window, and its media follows the "Also delete the media from your phone" default in Settings.
+
+- Conversation data, Media tab: press Alt+Shift+X in a conversation (or choose "Open media tab" in the chat's context menu) to open the conversation data window directly on the Media tab. The tab now says "Loading media..." while the history is read, and says so when a category has nothing to show, such as "No downloaded media". It is listed in Keyboard shortcuts.
 
 FIXES
 
