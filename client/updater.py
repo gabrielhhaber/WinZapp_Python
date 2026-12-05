@@ -33,7 +33,8 @@ from core.release_signature import SIGNATURE_ASSET_NAME, check_release_manifest
 from core.dialog_foreground import bring_to_front_if_hidden, message_box, parent_is_hidden
 from core.wpp_runtime import homologated_wpp_tag
 from update_channel_choice import AlphaChannelChoiceMixin
-from config import GITHUB_API_LATEST_RELEASE, GITHUB_API_LATEST_STABLE_RELEASE
+from config import GITHUB_API_LATEST_RELEASE, GITHUB_API_LATEST_STABLE_RELEASE, GITHUB_REPO
+from core import release_feed
 from update_reconfirm import ReconfirmMixin
 from update_background import BackgroundDownloadMixin, background_downloads_enabled
 from update_on_exit import UpdateOnExitMixin, update_on_exit_enabled
@@ -1635,6 +1636,80 @@ class UpdateChecker(AlphaChannelChoiceMixin, BackgroundDownloadMixin, UpdateOnEx
         resp.raise_for_status()
         return resp.json()
 
+    def _get_response(self, url: str, **kwargs):
+        return tls_trust.get(url, headers={"User-Agent": f"WinZapp/{__version__}"},
+                             timeout=15, **kwargs)
+
+    def _github_file_exists(self, url: str) -> bool:
+        """Whether a release file is published, asked of github.com (no API
+        rate limit): a download link answers with a redirect, or 404."""
+        resp = self._get_response(url, allow_redirects=False, stream=True)
+        try:
+            if resp.status_code in (200, 301, 302, 303, 307, 308):
+                return True
+            if resp.status_code == 404:
+                return False
+            raise RuntimeError(f"HTTP {resp.status_code} for {url}")
+        finally:
+            resp.close()
+
+    def _fetch_releases_without_api(self) -> list:
+        """The candidate releases read from github.com's own pages, which have
+        no 60-an-hour limit per address (core/release_feed.py). Raises when
+        nothing could be read, and the caller falls back to the REST API.
+
+        The newest stable tag comes from the /releases/latest redirect; with
+        the alpha channel in play (_listing_needed) the Atom feed adds the
+        newest releases and their notes. The feed lists no files, so the
+        newest candidate of each channel gets its files probed (a build whose
+        upload was cut short has no ZIP and is passed over, as select_release
+        does for the API's listing)."""
+        repo = GITHUB_REPO
+        if GITHUB_API_LATEST_RELEASE != f"https://api.github.com/repos/{repo}/releases":
+            # Another release source (the Mac layer repoints these URLs and
+            # names its files differently): only the API knows its files.
+            raise RuntimeError("a custom release source is configured")
+        by_tag: dict = {}
+        resp = self._get_response(release_feed.releases_url(repo, "/latest"),
+                                  allow_redirects=False, stream=True)
+        try:
+            stable_tag = release_feed.stable_tag_from_location(resp.headers.get("Location", ""))
+            status = resp.status_code
+        finally:
+            resp.close()
+        if not stable_tag and status not in (301, 302, 303, 307, 308, 404):
+            raise RuntimeError(f"HTTP {status} for the latest release page")
+        if self._listing_needed():
+            feed = self._get_response(release_feed.releases_url(repo, ".atom"))
+            feed.raise_for_status()
+            for release in release_feed.parse_atom(feed.text, repo)[:LISTING_PAGE_SIZE]:
+                by_tag[release["tag_name"]] = release
+        if stable_tag and stable_tag not in by_tag:
+            by_tag[stable_tag] = {"tag_name": stable_tag, "name": stable_tag,
+                                  "draft": False, "body": "", "assets": []}
+        if not by_tag:
+            raise RuntimeError("No releases could be read from github.com")
+
+        def newest_first(release):
+            parsed = parse_version(release["tag_name"].lstrip("vV"))
+            return (parsed[0], _PRE_ORDER.get(parsed[1], 0)) if parsed else None
+
+        ordered = sorted((r for r in by_tag.values() if newest_first(r) is not None),
+                         key=newest_first, reverse=True)
+        for channel_is_alpha in (False, True):
+            probed = 0
+            for release in ordered:
+                if is_alpha_release(release) != channel_is_alpha or probed >= 5:
+                    continue
+                probed += 1
+                tag = release["tag_name"]
+                existing = {name for name in release_feed.ASSET_NAMES
+                            if self._github_file_exists(release_feed.asset_url(repo, tag, name))}
+                if release_feed.ZIP_NAME in existing:
+                    by_tag[tag] = release_feed.with_assets(release, repo, existing)
+                    break
+        return list(by_tag.values())
+
     def _listing_needed(self) -> bool:
         """Whether the releases LISTING must be read up front.
 
@@ -1679,6 +1754,12 @@ class UpdateChecker(AlphaChannelChoiceMixin, BackgroundDownloadMixin, UpdateOnEx
         failure propagates. A rate-limit answer (GitHubRateLimited) is
         re-raised as such so the caller waits for the limit to reset.
         """
+        try:
+            return self._fetch_releases_without_api()
+        except Exception as exc:
+            logging.warning("Auto-updater: Could not read the releases from github.com, "
+                            "using the API: %s", exc)
+
         releases: list = []
         first_error = None
         listing_error = None
