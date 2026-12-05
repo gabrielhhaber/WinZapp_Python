@@ -84,6 +84,7 @@ NOVINKY
 
 OPRAVY
 
+- Aktualizace: WinZapp při každé kontrole žádal GitHub o 100 nejnovějších verzí, čímž vyčerpával limit požadavků GitHubu (chyba 403 „rate limit exceeded“) a aktualizace se přestaly nabízet. Nyní žádá jen o 10 nejnovějších, a to jen když používáte verze alfa; ve stabilním kanálu odešle jediný požadavek. Pokud se limit přesto překročí, WinZapp počká, až ho GitHub uvolní, místo aby to hned zkoušel znovu.
 - Neonize: po novém spárování účtu teď WinZapp při otevření konverzace s mezerou mezi starými a novými zprávami požádá telefon o chybějící úsek, aniž byste museli stisknout Home na začátku konverzace.
 - Přijaté kontakty: tlačítko „Chatovat“ (a Enter nebo „Chatovat“ v místní nabídce) nic nedělalo, když jste s kontaktem ještě neměli konverzaci nebo když byla jeho konverzace uložena pod jiným tvarem čísla. WinZapp teď otevře existující konverzaci nebo s kontaktem založí novou.
 
