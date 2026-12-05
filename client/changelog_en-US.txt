@@ -84,6 +84,7 @@ WHAT'S NEW
 
 FIXES
 
+- Voice message noise reduction: ticking "Enable microphone noise reduction" in Settings > Audio now offers to download the neural model when it is missing. Before, nothing offered it, so every voice message silently used the basic reduction. The question says what happens meanwhile; "No" keeps the option on.
 - Neonize: after an account is paired again, opening a conversation with a hole between its old and new messages now makes WinZapp ask the phone for the missing stretch, without pressing Home at the top of the conversation.
 - Received contacts: the "Chat" button (and Enter, or "Chat" in the context menu) did nothing when you had no chat with the contact yet, or when their chat was stored under another form of the number. WinZapp now opens the existing chat or starts a new one with the contact.
 

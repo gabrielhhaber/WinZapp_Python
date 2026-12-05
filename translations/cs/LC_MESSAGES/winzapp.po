@@ -20079,7 +20079,7 @@ msgstr ""
 #: client/ui/dialogs/noise_model_section.py
 #: client/ui/dialogs/noise_reducer_dialog.py
 #: client/ui/dialogs/transcription_queue.py
-#: client/ui/dialogs/transcription_tab.py
+#: client/ui/dialogs/transcription_tab.py client/ui/voice_nr_model_offer.py
 msgctxt "transcription_download_confirm_title"
 msgid "Confirm download"
 msgstr "Potvrdit stahování"
@@ -24085,6 +24085,15 @@ msgstr ""
 msgctxt "voice_call_window_title"
 msgid "Voice call"
 msgstr "Hlasový hovor"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/ui/voice_nr_model_offer.py
+msgctxt "voice_neural_noise_download_prompt"
+msgid ""
+"Neural noise reduction for voice messages needs a model that has not been "
+"downloaded yet. Until it is, voice messages use the basic noise reduction."
+msgstr ""
+"Neurální potlačení šumu hlasových zpráv potřebuje model, který ještě nebyl "
+"stažen. Do té doby hlasové zprávy používají základní potlačení šumu."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/noise_reducer_dialog.py
