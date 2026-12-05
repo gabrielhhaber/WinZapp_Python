@@ -19,7 +19,7 @@ WinZapp is built mainly for blind and low-vision users. This page says what we a
 ## Known limitations
 
 - With the Neonize engine, some users report that the screen reader announces controls slowly when moving through a chat with the keyboard (#992). Messages themselves are read normally.
-- Long history refreshes can freeze the interface for a while. Keeping the "show number of messages when opening a chat" setting at a low value avoids it (#812).
+- Very large history sizes once froze the interface for a while when a chat was refreshed (#812). This is fixed: the setting "When opening a chat, show up to this many messages" (Settings > Messages) is now capped at 1,000. If you still see freezes, please report them.
 - Features with no equivalent in WhatsApp Web, or that depend on the engine, may be missing or work differently.
 - Alpha versions can have accessibility regressions. If something that worked stops working after an update, please report it with the version number.
 
@@ -32,6 +32,6 @@ Please include:
 - the WinZapp version (Help > About the program) and the engine (WPPConnect or Neonize);
 - your Windows version, your screen reader and its version;
 - what you did, what the screen reader said, and what you expected it to say;
-- for slowness or freezes, the approximate time it happened and the log from Settings > Advanced > "Export this account's logs", exported before restarting WinZapp. Remove phone numbers, names and messages from the log before attaching it.
+- for slowness or freezes, the approximate time it happened and the log from Settings > Advanced > "Export this account's logs...", exported before restarting WinZapp. Remove phone numbers, names and messages from the log before attaching it.
 
 You do not need to know how to code. A plain description of what happened is enough.
