@@ -1,3 +1,11 @@
+V3.0.1.0
+
+Ta wersja zawiera poprawki względem wersji 3.0.0.0.
+
+POPRAWKI
+
+- Przekazywanie: okno przekazywania nie miało limitu odbiorców, a Ctrl+Shift+Spacja zaznaczała wszystkie kontakty naraz, przez co WhatsApp zablokował już konto jednego użytkownika za masowe wysyłanie. Teraz, tak jak w WhatsApp, można przekazać wiadomość naraz najwyżej do 5 czatów. Próba zaznaczenia szóstego (przez Ctrl+Spacja, Spacja, Shift+Strzałka w dół, Shift+Home, Shift+End lub Ctrl+Shift+Spacja) pokazuje okno z informacją o limicie i nic nie zostaje zaznaczone; odznacz jeden czat, aby wybrać inny.
+
 V3.0.0.0
 
 Najważniejsze w tej wersji to nowy silnik Neonize, szybszy i lżejszy, który łączy się z WhatsAppem bez przeglądarki (WPPConnect pozostaje dostępny jako alternatywa), połączenia grupowe i linki do połączeń oraz ulepszenia AI: podsumowania, pomoc w pisaniu, tłumaczenie wiadomości (online lub offline) oraz lepsze transkrypcje i opisy. Pojawiają się też społeczności, kanały, lista kontaktów, zreorganizowane okno ustawień oraz trzy nowe języki.

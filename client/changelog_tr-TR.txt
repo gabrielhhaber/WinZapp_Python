@@ -1,3 +1,11 @@
+V3.0.1.0
+
+Bu sürüm 3.0.0.0 üzerine düzeltmeler getirir.
+
+DÜZELTMELER
+
+- İletme: ileti penceresinde alıcı sınırı yoktu ve Ctrl+Shift+Boşluk tüm kişileri bir anda seçiyordu; bu yüzden WhatsApp bir kullanıcının hesabını toplu mesaj gönderimi nedeniyle engelledi. Artık WhatsApp'ta olduğu gibi aynı anda en fazla 5 sohbete iletebilirsiniz. Altıncıyı seçmeye çalışmak (Ctrl+Boşluk, Boşluk, Shift+Aşağı Ok, Shift+Home, Shift+End veya Ctrl+Shift+Boşluk ile) sınırı bildiren bir pencere gösterir ve hiçbir şey seçilmez; başka bir sohbet seçmek için birinin seçimini kaldırın.
+
 V3.0.0.0
 
 Bu sürümün öne çıkanları, WhatsApp'a tarayıcı olmadan bağlanan, daha hızlı ve daha hafif yeni Neonize motoru (WPPConnect alternatif olarak kullanılabilir durumda kalır), grup aramaları ve arama bağlantıları ve yapay zekâ iyileştirmeleridir: özetler, yazma yardımı, mesaj çevirisi (çevrimiçi veya çevrimdışı) ile daha iyi yazıya dökmeler ve betimlemeler. Ayrıca topluluklar, kanallar, bir kişiler listesi, yeniden düzenlenmiş bir ayarlar penceresi ve üç yeni dil getirir.

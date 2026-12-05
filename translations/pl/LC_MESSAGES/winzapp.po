@@ -8192,6 +8192,17 @@ msgstr "Zachowaj podgląd linku"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/forwarding.py
+#, python-brace-format
+msgctxt "forward_limit_reached"
+msgid ""
+"You can forward to at most {count} chats at a time. Deselect one to choose "
+"another."
+msgstr ""
+"Możesz przekazać wiadomość naraz najwyżej do {count} czatów. Odznacz jeden, "
+"aby wybrać inny."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/conversation_panel/forwarding.py
 #: client/ui/conversation_panel/message_menu.py
 msgctxt "forward_message"
 msgid "Forward"
@@ -8199,15 +8210,22 @@ msgstr "Przekaż"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/forwarding.py
+#, python-brace-format
+#| msgid ""
+#| "Ctrl+Space: select/deselect contact. Space: whenever a selection already "
+#| "exists, selects/deselects the focused contact. Ctrl+Shift+Space: "
+#| "select/deselect all. With nothing selected, forwards to the focused contact."
 msgctxt "forward_multiselect_hint"
 msgid ""
 "Ctrl+Space: select/deselect contact. Space: whenever a selection already "
 "exists, selects/deselects the focused contact. Ctrl+Shift+Space: "
-"select/deselect all. With nothing selected, forwards to the focused contact."
+"select/deselect all, only when they fit in the limit. Up to {count} contacts"
+" at a time. With nothing selected, forwards to the focused contact."
 msgstr ""
 "Ctrl+Spacja: zaznacz/odznacz kontakt. Spacja: gdy coś jest już zaznaczone, "
 "zaznacza/odznacza kontakt w fokusie. Ctrl+Shift+Spacja: zaznacz/odznacz "
-"wszystkie. Bez zaznaczenia wiadomość trafia do kontaktu w fokusie."
+"wszystkie, tylko jeśli mieszczą się w limicie. Naraz najwyżej {count} "
+"kontaktów. Bez zaznaczenia wiadomość trafia do kontaktu w fokusie."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/forwarding.py

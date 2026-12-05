@@ -1,3 +1,11 @@
+V3.0.1.0
+
+Esta versión trae correcciones sobre la 3.0.0.0.
+
+CORRECCIONES
+
+- Reenviar: la ventana de reenvío no tenía límite de destinatarios, y Ctrl+Shift+Espacio marcaba todos los contactos a la vez, lo que ya llevó a WhatsApp a bloquear la cuenta de un usuario por envío masivo. Ahora, como en WhatsApp, solo se puede reenviar a un máximo de 5 chats a la vez. Al intentar marcar el sexto (con Ctrl+Espacio, Espacio, Shift+Flecha abajo, Shift+Inicio, Shift+Fin o Ctrl+Shift+Espacio), una ventana avisa del límite y no se marca nada; desmarca un chat para poder elegir otro.
+
 V3.0.0.0
 
 Lo más destacado de esta versión es el nuevo motor Neonize, más rápido y ligero, que se conecta a WhatsApp sin navegador (WPPConnect sigue disponible como alternativa), las llamadas de grupo y los enlaces de llamada, y las mejoras de IA: resúmenes, ayuda para escribir, traducción de mensajes (en línea o sin conexión) y mejores transcripciones y descripciones. También trae comunidades, canales, una lista de contactos, una ventana de configuración reorganizada y tres idiomas nuevos.
