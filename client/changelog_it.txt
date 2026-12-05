@@ -82,7 +82,7 @@ WHAT'S NEW
 
 - Eliminare messaggi: nella finestra di eliminazione del messaggio, premi Invio su "Elimina per me" o "Elimina per tutti" per eliminare subito, senza spostarti con Tab fino al pulsante Elimina. In Impostazioni > Interfaccia > Conferme, la nuova opzione "Chiedi conferma prima di eliminare i messaggi" è attiva per impostazione predefinita; se la disattivi, un messaggio che può essere eliminato solo per te viene eliminato subito, senza finestra, e i media seguono l'opzione predefinita "Elimina anche i media dal tuo telefono" delle impostazioni.
 
-- Dati della conversazione, scheda Media: premi Alt+Shift+X in una conversazione (o scegli "Apri la scheda Contenuti multimediali" nel menu contestuale della conversazione) per aprire la finestra dei dati direttamente sulla scheda Media. La scheda ora dice "Caricamento dei contenuti multimediali…" mentre legge la cronologia e avvisa quando una categoria è vuota, come "Nessun elemento multimediale scaricato". La scorciatoia è elencata nelle scorciatoie da tastiera.
+- Dati della conversazione, scheda Media: premi Alt+Shift+X in una conversazione (o scegli "Apri la scheda Media" nel menu contestuale della conversazione) per aprire la finestra dei dati direttamente sulla scheda Media. La scheda ora dice "Caricamento dei contenuti multimediali…" mentre legge la cronologia e avvisa quando una categoria è vuota, come "Nessun elemento multimediale scaricato". La scorciatoia è elencata nelle scorciatoie da tastiera.
 
 FIXES
 
