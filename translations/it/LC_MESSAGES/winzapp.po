@@ -23730,12 +23730,13 @@ msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
+#, fuzzy
 #| msgid ""
-#| "Remove shortcuts from button descriptions (may speed up navigation)"
+#| "Remove shortcuts from &button descriptions (may speed up navigation)"
 msgctxt "ui_remove_button_shortcuts_label"
-msgid "Remove shortcuts from &button descriptions (may speed up navigation)"
+msgid "Remove shortcuts &from button descriptions (may speed up navigation)"
 msgstr ""
-"Rimuovi le scorciatoie dalla descrizione dei &pulsanti (può aumentare la "
+"Rimuovi &le scorciatoie dalla descrizione dei pulsanti (può aumentare la "
 "velocità di navigazione)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po

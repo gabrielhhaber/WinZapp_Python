@@ -23009,11 +23009,12 @@ msgstr "إزالة العلامات الدائمة تلقائيًا &بعد أو
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
+#, fuzzy
 #| msgid ""
-#| "Remove shortcuts from button descriptions (may speed up navigation)"
+#| "Remove shortcuts from &button descriptions (may speed up navigation)"
 msgctxt "ui_remove_button_shortcuts_label"
-msgid "Remove shortcuts from &button descriptions (may speed up navigation)"
-msgstr "إزالة الاختصارات من وصف الأ&زرار (قد تزيد سرعة التنقل)"
+msgid "Remove shortcuts &from button descriptions (may speed up navigation)"
+msgstr "&إزالة الاختصارات من وصف الأزرار (قد تزيد سرعة التنقل)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/reading_position_options.py

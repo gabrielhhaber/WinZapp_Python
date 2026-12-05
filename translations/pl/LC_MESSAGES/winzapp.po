@@ -23776,11 +23776,12 @@ msgstr "Automat&ycznie usuwaj stałe zakładki po pierwszym użyciu"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
+#, fuzzy
 #| msgid ""
-#| "Remove shortcuts from button descriptions (may speed up navigation)"
+#| "Remove shortcuts from &button descriptions (may speed up navigation)"
 msgctxt "ui_remove_button_shortcuts_label"
-msgid "Remove shortcuts from &button descriptions (may speed up navigation)"
-msgstr "Usuń skró&ty z opisu przycisków (może przyspieszyć nawigację)"
+msgid "Remove shortcuts &from button descriptions (may speed up navigation)"
+msgstr "&Usuń skróty z opisu przycisków (może przyspieszyć nawigację)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/reading_position_options.py
