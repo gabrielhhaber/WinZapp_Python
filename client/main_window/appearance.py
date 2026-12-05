@@ -57,8 +57,9 @@ class AppearanceMixin:
 
     def _on_appearance_system_changed(self, event):
         event.Skip()
-        if appearance.mode_of(self.settings) in (appearance.SYSTEM,):
-            wx.CallAfter(self.apply_appearance)
+        # Also in explicit dark mode: a high-contrast theme switched on while
+        # the app runs must win (core/appearance.py).
+        wx.CallAfter(self.apply_appearance)
 
     def apply_appearance(self):
         """Give every window that exists now the saved appearance."""

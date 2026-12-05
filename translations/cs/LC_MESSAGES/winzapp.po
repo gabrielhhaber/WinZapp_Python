@@ -22693,7 +22693,7 @@ msgstr "Tmavý režim"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/appearance_options.py
 msgctxt "ui_appearance_label"
-msgid "&Appearance:"
+msgid "A&ppearance:"
 msgstr "Vz&hled:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po

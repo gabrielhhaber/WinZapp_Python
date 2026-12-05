@@ -23033,8 +23033,8 @@ msgstr "Mod întunecat"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/appearance_options.py
 msgctxt "ui_appearance_label"
-msgid "&Appearance:"
-msgstr "&Aspect:"
+msgid "A&ppearance:"
+msgstr "As&pect:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ui_appearance_light"

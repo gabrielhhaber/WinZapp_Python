@@ -22778,8 +22778,8 @@ msgstr "Dark mode"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/appearance_options.py
 msgctxt "ui_appearance_label"
-msgid "&Appearance:"
-msgstr "&Appearance:"
+msgid "A&ppearance:"
+msgstr "A&ppearance:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ui_appearance_light"
