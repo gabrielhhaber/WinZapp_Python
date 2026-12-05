@@ -23299,9 +23299,6 @@ msgstr "Kal&ıcı yer işaretlerini ilk kullanımdan sonra otomatik olarak kald�
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
-#, fuzzy
-#| msgid ""
-#| "Remove shortcuts from &button descriptions (may speed up navigation)"
 msgctxt "ui_remove_button_shortcuts_label"
 msgid "Remove shortcuts &from button descriptions (may speed up navigation)"
 msgstr ""

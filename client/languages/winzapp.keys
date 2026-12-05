@@ -3595,7 +3595,7 @@
   "ui_preserve_typed_text_as_caption": "Preserve typed message &as caption when attaching",
   "ui_read_on_arrival_when_focused": "Stop new messages in the open chat from &joining the unread separator; mark them as read on arrival",
   "ui_remove_bookmarks_after_use": "Remo&ve permanent bookmarks automatically after the first use",
-  "ui_remove_button_shortcuts_label": "Remove shortcuts from &button descriptions (may speed up navigation)",
+  "ui_remove_button_shortcuts_label": "Remove shortcuts &from button descriptions (may speed up navigation)",
   "ui_remove_temp_bookmarks_after_use": "Remove temporar&y bookmarks automatically after the first use",
   "ui_selected_announce_position_end": "Announce \"selected\" at &the end of the message or chat",
   "ui_selected_announce_position_label": "Position to announce selected items:",

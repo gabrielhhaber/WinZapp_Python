@@ -23215,9 +23215,6 @@ msgstr "Automaticky odebírat &trvalé záložky po prvním použití"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
-#, fuzzy
-#| msgid ""
-#| "Remove shortcuts from &button descriptions (may speed up navigation)"
 msgctxt "ui_remove_button_shortcuts_label"
 msgid "Remove shortcuts &from button descriptions (may speed up navigation)"
 msgstr "Odebrat zkratky z popisu tlačítek (&může zrychlit navigaci)"
