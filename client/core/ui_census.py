@@ -13,7 +13,7 @@ import logging
 import sys
 import threading
 
-from core import accessible_timing, bind_census, process_census, ui_latency
+from core import accessible_timing, bind_census, gil_probe, process_census, ui_latency
 
 CENSUS_INTERVAL_SECONDS = 600.0
 
@@ -73,6 +73,9 @@ def start_census(is_shutting_down, call_after, get_top_levels,
     baseline = []
     if accessible_base is not None:
         accessible_timing.install(accessible_base)
+    previous, current = gil_probe.apply_switch_interval()
+    logging.info("[ui-census] GIL switch interval %.1fms -> %.1fms", previous * 1000, current * 1000)
+    gil_probe.start_probe(is_shutting_down)
 
     def _count(total, types, handles=None):
         try:
@@ -85,6 +88,7 @@ def start_census(is_shutting_down, call_after, get_top_levels,
                 baseline[0] if baseline else None))
             logging.info(process_census.handle_types_line(handles))
             logging.info(ui_latency.ping_stats_line(ui_latency.ping_stats.take_summary()))
+            logging.info(gil_probe.summary_line(gil_probe.take_summary(), sys.getswitchinterval()))
             if not baseline:
                 baseline.append((total, types))
             if accessible_base is not None:
