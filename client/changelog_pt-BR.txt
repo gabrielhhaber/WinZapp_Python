@@ -83,6 +83,8 @@ NOVIDADES
 
 - Apagar mensagens: na janela de apagar mensagem, pressione Enter em "Apagar para mim" ou "Apagar para todos" para apagar na hora, sem ir com Tab até o botão Apagar. Em Configurações > Interface > Confirmações, a nova opção "Pedir confirmação antes de apagar mensagens" vem ativada; ao desativá-la, uma mensagem que só pode ser apagada para você é apagada na hora, sem janela, e a mídia segue a opção padrão "Apagar também a mídia do celular" das Configurações.
 
+- Dados da conversa, aba Mídia: pressione Alt+Shift+X numa conversa (ou escolha "Abrir aba de mídia" no menu de contexto da conversa) para abrir a janela de dados da conversa direto na aba Mídia. A aba agora diz "Carregando mídia..." enquanto o histórico é lido e avisa quando uma categoria não tem nada, como "Nenhuma mídia baixada". O atalho consta em Atalhos de teclado.
+
 CORREÇÕES
 
 - Atualizações: mesmo com menos pedidos, muita gente ainda via "GitHub rate limit exceeded" ao procurar atualização, porque o limite da API do GitHub vale por endereço de internet e é dividido com todos que usam a mesma rede. Agora o WinZapp lê as versões nas páginas comuns do github.com, que não têm esse limite (a API só é usada se elas falharem), e as atualizações voltam a ser oferecidas.

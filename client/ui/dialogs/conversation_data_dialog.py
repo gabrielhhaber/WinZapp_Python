@@ -22,6 +22,7 @@ from ui.shortcut_bindings import refresh_popup_shortcuts
 import logging
 import os
 import threading
+import time
 from datetime import datetime
 import wx
 import wx.adv
@@ -34,6 +35,7 @@ from core.group_operations import group_permissions
 from ui.dialogs.common_groups_tab import CommonGroupsTabMixin
 from ui.dialogs.conversation_starred_tab import ConversationStarredTabMixin
 from ui.dialogs.conversation_media_search import search_media
+from core.media_tab_status import is_repeat, media_status_key
 from core.group_media_history import load_media_records
 from core.media_tab_order import (
     DEFAULT_MEDIA_SORT, MEDIA_SORT_ORDERS, media_file_size, sort_media_messages,
@@ -155,7 +157,7 @@ class ConversationDataDialog(ConversationStarredTabMixin, CommonGroupsTabMixin, 
     chat        : dict  – the chat entry from main_window.chats
     """
 
-    def __init__(self, main_window, chat):
+    def __init__(self, main_window, chat, initial_tab=None):
         self._mw   = main_window
         capture_personal_reader_visit(self)
         self._chat = chat
@@ -216,6 +218,10 @@ class ConversationDataDialog(ConversationStarredTabMixin, CommonGroupsTabMixin, 
             style=wx.DEFAULT_DIALOG_STYLE | wx.RESIZE_BORDER,
         )
         self._build_ui()
+        if initial_tab == "media":
+            self._notebook.SetSelection(self._media_page_index)
+            # SetSelection raises no page-changed event; say loading once shown.
+            wx.CallAfter(self._announce_media_status)
         self.SetSize((500, 640))
         self.CentreOnParent()
         self.Bind(wx.EVT_WINDOW_DESTROY, self._on_window_destroy)
@@ -796,6 +802,8 @@ class ConversationDataDialog(ConversationStarredTabMixin, CommonGroupsTabMixin, 
 
         media_page.SetSizer(md_sizer)
         self._notebook.AddPage(media_page, self._i18n.t("group_media_tab"))
+        self._media_page_index = self._notebook.GetPageCount() - 1
+        self._notebook.Bind(wx.EVT_NOTEBOOK_PAGE_CHANGED, self._on_notebook_page_changed)
         self._refresh_media_list()
 
     # ── Data fetch (background thread) ───────────────────────────────────────
@@ -1306,14 +1314,47 @@ class ConversationDataDialog(ConversationStarredTabMixin, CommonGroupsTabMixin, 
         # reader should be reading the LIST, and a spoken count talked over
         # that every single time. The first row being focused below is the
         # feedback that the filter changed.
+        status_key = self._media_status_key()
         self._media_label.SetLabel(
-            self._i18n.t("group_media_empty") if not self._media_messages
+            self._i18n.t(status_key) if status_key
             else self._i18n.t("group_media_count_label").format(
                 count=len(self._media_messages))
         )
 
         self._focus_first(self._media_list)
         self._on_media_row_focused(wx.CommandEvent())
+
+    def _media_status_key(self):
+        """Loading / empty sentence for the list as it is now, None with rows."""
+        return media_status_key(
+            getattr(self, "_media_loaded", False), len(self._media_messages),
+            getattr(self, "_media_filter", ""), bool(getattr(self, "_media_query", "")))
+
+    def _announce_media_status(self):
+        """Speak "loading" or "nothing here" when the list has no rows to read.
+
+        Only for those two cases. A count is deliberately never spoken (see
+        _refresh_media_list): with rows, the focused first row is the feedback.
+        Without rows there is nothing for the screen reader to read, so the
+        reason is said instead.
+        """
+        key = self._media_status_key()
+        if not key:
+            return
+        text = self._i18n.t(key)
+        if is_repeat(getattr(self, "_media_last_spoken", None), text):
+            return
+        self._media_last_spoken = (text, time.monotonic())
+        self._mw.speak_output.output(text)
+
+    def _media_tab_is_shown(self) -> bool:
+        index = getattr(self, "_media_page_index", None)
+        return index is not None and self._notebook.GetSelection() == index
+
+    def _on_notebook_page_changed(self, event):
+        event.Skip()
+        if self._media_tab_is_shown():
+            self._announce_media_status()
 
     @staticmethod
     def _media_size_suffix(panel, msg) -> str:
@@ -1376,6 +1417,7 @@ class ConversationDataDialog(ConversationStarredTabMixin, CommonGroupsTabMixin, 
                 idx, not self._media_types_list.IsItemChecked(idx)
             )
             self._refresh_media_list()
+            self._announce_media_status()
 
     def _on_media_type_key_down(self, event):
         """Space toggles the focused checkbox, matching Enter."""
@@ -1387,16 +1429,19 @@ class ConversationDataDialog(ConversationStarredTabMixin, CommonGroupsTabMixin, 
         if idx is not None and 0 <= idx < lst.GetItemCount():
             lst.CheckItem(idx, not lst.IsItemChecked(idx))
             self._refresh_media_list()
+            self._announce_media_status()
 
     def _on_media_type_toggled(self, event):
         event.Skip()
         self._refresh_media_list()
+        self._announce_media_status()
 
     def _on_media_filter_changed(self, event):
         idx = self._media_filter_radio.GetSelection()
         if 0 <= idx < len(GROUP_MEDIA_FILTERS):
             self._media_filter = GROUP_MEDIA_FILTERS[idx]
         self._refresh_media_list()
+        self._announce_media_status()
 
     def _load_media_history(self):
         """Read the group's whole message history, and which media is on disk.
@@ -1410,11 +1455,14 @@ class ConversationDataDialog(ConversationStarredTabMixin, CommonGroupsTabMixin, 
         """
         db = getattr(self._mw, "db", None)
         if db is None:
+            wx.CallAfter(self._on_media_history_loaded)
             return
         try:
             history = load_media_records(db, self._jid)
         except Exception:
             logging.exception("[conversation_data] media history load failed")
+            # Settled, not loading: the tab falls back to the in-memory records.
+            wx.CallAfter(self._on_media_history_loaded)
             return
         self._media_history = list(history or [])
         self._downloaded_media_ids = self._scan_downloaded_media(history)
@@ -1449,8 +1497,13 @@ class ConversationDataDialog(ConversationStarredTabMixin, CommonGroupsTabMixin, 
         """Back on the UI thread: redraw with the full history."""
         if not self:            # dialog already destroyed
             return
+        self._media_loaded = True
         try:
             self._refresh_media_list()
+            # Only when the person is looking at the tab: otherwise a finished
+            # load would talk over whatever tab they moved on to.
+            if self._media_tab_is_shown():
+                self._announce_media_status()
         except Exception:
             logging.exception("[conversation_data] media refresh after load failed")
 
@@ -1567,7 +1620,7 @@ class ConversationDataDialog(ConversationStarredTabMixin, CommonGroupsTabMixin, 
         if self._media_messages:
             self._media_list.SetFocus()
         else:
-            self._mw.speak_output.output(self._i18n.t("group_media_empty"))
+            self._announce_media_status()
 
     def _jump_to_media(self, event):
         message = self._selected_media_message()

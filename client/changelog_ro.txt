@@ -83,6 +83,8 @@ NOUTĂȚI
 
 - Ștergerea mesajelor: în fereastra de ștergere a mesajului, apasă Enter pe „Șterge pentru mine” sau „Șterge pentru toată lumea” ca să ștergi imediat, fără să ajungi cu Tab la butonul Șterge. În Setări > Interfață > Confirmări, noua opțiune „Cere confirmare înainte de a șterge mesajele” este activată implicit; dacă o dezactivezi, un mesaj care poate fi șters doar pentru tine este șters imediat, fără fereastră, iar conținutul media urmează opțiunea implicită „Șterge și conținutul media din telefon” din Setări.
 
+- Datele conversației, fila Media: apăsați Alt+Shift+X într-o conversație (sau alegeți "Deschide fila Media" din meniul contextual al conversației) pentru a deschide fereastra cu datele conversației direct pe fila Media. Fila spune acum "Se încarcă suporturile media..." cât timp se citește istoricul și anunță când o categorie nu are nimic, de exemplu "Niciun suport media descărcat". Comanda rapidă apare în lista de comenzi rapide de la tastatură.
+
 CORECTĂRI
 
 - Actualizări: chiar și cu mai puține cereri, mulți utilizatori vedeau în continuare „GitHub rate limit exceeded” la căutarea actualizărilor, pentru că limita API-ului GitHub se aplică pe adresă de internet și este împărțită de toți cei din aceeași rețea. Acum WinZapp citește versiunile din paginile obișnuite github.com, care nu au această limită (API-ul este folosit doar dacă acestea eșuează), iar actualizările sunt din nou oferite.

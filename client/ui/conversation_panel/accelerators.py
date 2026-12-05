@@ -173,6 +173,7 @@ class AcceleratorsMixin:
         self.ID_ALT_FOCUS_LIST  = wx.NewIdRef()  # focus messages list     (Alt+<list-label mnemonic>)
         self.ID_ALT_R           = wx.NewIdRef()  # reply                   (Alt+R)
         self.ID_ALT_SHIFT_D     = wx.NewIdRef()  # message data            (Alt+Shift+D)
+        self.ID_OPEN_MEDIA_TAB  = wx.NewIdRef()  # chat data, Media tab    (Alt+Shift+X)
         self.ID_CTRL_SHIFT_E    = wx.NewIdRef()  # forward                 (Ctrl+Shift+E)
         self.ID_CTRL_SHIFT_P    = wx.NewIdRef()  # pause/resume recording  (Ctrl+Shift+P)
         self.ID_CTRL_SHIFT_R    = wx.NewIdRef()  # react to message        (Ctrl+Shift+R)
@@ -321,6 +322,7 @@ class AcceleratorsMixin:
             (CS,               ord("B"),          self.ID_CTRL_SHIFT_B),
             (wx.ACCEL_ALT,     ord("R"),          self.ID_ALT_R),
             (AS,               ord("D"),          self.ID_ALT_SHIFT_D),
+            (AS,               ord("X"),          self.ID_OPEN_MEDIA_TAB),
             (CS,               ord("E"),          self.ID_CTRL_SHIFT_E),
             (CS,               ord("P"),          self.ID_CTRL_SHIFT_P),
             (CS,               ord("R"),          self.ID_CTRL_SHIFT_R),
@@ -429,6 +431,7 @@ class AcceleratorsMixin:
         self.Bind(wx.EVT_MENU, self._on_escape_conversation,        id=self.ID_ESC)
         self.Bind(wx.EVT_MENU, self._on_ctrl_w_conversation,       id=self.CTRL_W)
         self.Bind(wx.EVT_MENU, self._on_ctrl_shift_d,              id=self.ID_CTRL_SHIFT_D)
+        self.Bind(wx.EVT_MENU, self._on_open_media_tab,            id=self.ID_OPEN_MEDIA_TAB)
         self.Bind(wx.EVT_MENU, self.on_add_attachment,             id=self.ID_CTRL_SHIFT_A)
         self.Bind(wx.EVT_MENU, self._on_action_save_as,            id=self.ID_CTRL_SHIFT_S)
         self.Bind(wx.EVT_MENU, self._on_accel_reply,               id=self.ID_ALT_R)

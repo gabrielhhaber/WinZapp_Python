@@ -83,6 +83,8 @@ NOVIDADES
 
 - Eliminar mensagens: na janela de eliminar mensagem, prima Enter em "Eliminar para mim" ou "Eliminar para todos" para eliminar logo, sem ir com Tab até ao botão Eliminar. Em Definições > Interface > Confirmações, a nova opção "Pedir confirmação antes de eliminar mensagens" vem ativada; ao desativá-la, uma mensagem que só pode ser eliminada para si é eliminada logo, sem janela, e a multimédia segue a opção predefinida "Eliminar também a multimédia do telemóvel" das Definições.
 
+- Dados da conversa, separador Ficheiros multimédia: prima Alt+Shift+X numa conversa (ou escolha "Abrir separador Ficheiros multimédia" no menu de contexto da conversa) para abrir a janela de dados da conversa diretamente nesse separador. O separador passa a dizer "A carregar multimédia..." enquanto o histórico é lido e avisa quando uma categoria não tem nada, como "Nenhuma multimédia transferida". O atalho consta em Atalhos de teclado.
+
 CORREÇÕES
 
 - Atualizações: mesmo com menos pedidos, muitas pessoas ainda viam "GitHub rate limit exceeded" ao procurar atualizações, porque o limite da API do GitHub vale por endereço de internet e é partilhado por todos os que usam a mesma rede. Agora o WinZapp lê as versões nas páginas normais do github.com, que não têm esse limite (a API só é usada se elas falharem), e as atualizações voltam a ser oferecidas.

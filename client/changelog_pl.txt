@@ -83,6 +83,8 @@ NOWOŚCI
 
 - Usuwanie wiadomości: w oknie usuwania wiadomości naciśnij Enter na „Usuń u mnie” lub „Usuń u wszystkich”, aby usunąć od razu, bez przechodzenia klawiszem Tab do przycisku Usuń. W Ustawienia > Interfejs > Potwierdzenia nowa opcja „Pytaj o potwierdzenie przed usunięciem wiadomości” jest domyślnie włączona; po jej wyłączeniu wiadomość, którą można usunąć tylko u Ciebie, jest usuwana od razu, bez okna, a multimedia zgodnie z domyślną opcją „Usuń też multimedia z telefonu” w ustawieniach.
 
+- Dane rozmowy, karta Media: naciśnij Alt+Shift+X w rozmowie (albo wybierz "Otwórz kartę Media" w menu kontekstowym rozmowy), aby otworzyć okno danych rozmowy od razu na karcie Media. Karta mówi teraz "Wczytywanie multimediów...", gdy odczytuje historię, i zgłasza, że kategoria jest pusta, na przykład "Brak pobranych multimediów". Skrót jest na liście skrótów klawiszowych.
+
 POPRAWKI
 
 - Aktualizacje: mimo mniejszej liczby żądań wiele osób nadal widziało „GitHub rate limit exceeded” przy sprawdzaniu aktualizacji, bo limit API GitHuba obowiązuje na adres internetowy i dzielą go wszyscy w tej samej sieci. Teraz WinZapp czyta wersje ze zwykłych stron github.com, które nie mają takiego limitu (API jest używane tylko, gdy te zawiodą), i aktualizacje znów są oferowane.
