@@ -3333,6 +3333,12 @@ msgstr "&Indietro"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
+msgctxt "background_on_close_label"
+msgid "Keep WinZapp &running in the background when I close the window"
+msgstr "Continua a eseguire WinZapp in bac&kground quando chiudo la finestra"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
 msgctxt "background_updates_label"
 msgid ""
 "&Download updates and transcription downloads in the background, without the"
@@ -16423,8 +16429,7 @@ msgstr "Tonalità della pelle dell'emoji successiva"
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_open_media_tab_label"
 msgid "Alt+Shift+X: open the conversation's Media tab"
-msgstr ""
-"Alt+Shift+X: apri la scheda Media della conversazione"
+msgstr "Alt+Shift+X: apri la scheda Media della conversazione"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "shortcut_open_status"

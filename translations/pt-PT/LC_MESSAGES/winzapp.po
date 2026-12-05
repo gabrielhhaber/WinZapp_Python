@@ -3310,6 +3310,12 @@ msgstr "&Retroceder"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
+msgctxt "background_on_close_label"
+msgid "Keep WinZapp &running in the background when I close the window"
+msgstr "Continuar a e&xecutar o WinZapp em segundo plano ao fechar a janela"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
 msgctxt "background_updates_label"
 msgid ""
 "&Download updates and transcription downloads in the background, without the"

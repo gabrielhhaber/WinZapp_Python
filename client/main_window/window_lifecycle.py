@@ -22,6 +22,13 @@ if sys.platform == "win32":
     from core.tray_manager import TrayIcon
 
 
+def should_hide_on_close(general: dict, has_tray_icon: bool) -> bool:
+    """True when closing the window hides WinZapp to the tray instead of
+    exiting: the tray icon exists and "keep running in the background on
+    close" (background_on_close, on by default) is not turned off."""
+    return bool(has_tray_icon) and bool(general.get("background_on_close", True))
+
+
 def clear_open_conversation_toast(window) -> None:
     """Take the open conversation's toast out of the notification area.
 
@@ -292,7 +299,8 @@ class WindowLifecycleMixin:
     def _on_close(self, event):
         """
         Intercept the window-close button.
-        If the tray icon is active, hide the window instead of exiting.
+        If the tray icon is active and "keep running in the background on
+        close" is on (the default), hide the window instead of exiting.
 
         Uses Win32 ShowWindow(SW_HIDE) directly so that the window is
         physically hidden even when wx's internal IsShown() state has drifted
@@ -304,7 +312,7 @@ class WindowLifecycleMixin:
         cp = getattr(self, "conversations_panel", None)
         if cp is not None and hasattr(cp, "close_ai_media"):
             cp.close_ai_media()
-        if self.tray_icon is not None:
+        if should_hide_on_close(self.settings.get("general", {}), self.tray_icon is not None):
             try:
                 import ctypes
                 ctypes.windll.user32.ShowWindow(self.GetHandle(), 0)  # SW_HIDE = 0
