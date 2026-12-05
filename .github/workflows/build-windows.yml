@@ -96,12 +96,19 @@ jobs:
             mingw-w64-ucrt-x86_64-gcc
             mingw-w64-ucrt-x86_64-binutils
             mingw-w64-ucrt-x86_64-zlib
+            mingw-w64-ucrt-x86_64-speexdsp
 
       # cygpath resolves /ucrt64/bin to the real Windows path regardless of
       # where the runner installed MSYS2 (avoids hard-coding C:\msys64).
       - name: Add MSYS2 UCRT64 bin to Windows PATH
         shell: msys2 {0}
         run: echo "$(cygpath -w /ucrt64/bin)" >> "$GITHUB_PATH"
+
+      # The SpeexDSP voice-note noise reduction loads libspeexdsp-1.dll from
+      # client/lib/ (build.py bundles it next to the other DLLs).
+      - name: Copy the SpeexDSP DLL
+        shell: msys2 {0}
+        run: cp /ucrt64/bin/libspeexdsp-1.dll client/lib/libspeexdsp-1.dll
 
       - name: Set up Python ${{ env.PYTHON_VERSION }}
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
