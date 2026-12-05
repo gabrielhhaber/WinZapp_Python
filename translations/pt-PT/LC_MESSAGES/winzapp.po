@@ -23050,7 +23050,7 @@ msgstr "Modo escuro"
 #: client/ui/dialogs/appearance_options.py
 msgctxt "ui_appearance_label"
 msgid "A&ppearance:"
-msgstr "As&peto:"
+msgstr "Asp&eto:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ui_appearance_light"
