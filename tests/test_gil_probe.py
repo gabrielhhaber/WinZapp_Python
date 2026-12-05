@@ -7,6 +7,7 @@ from core import gil_probe
 
 def _reset(monkeypatch):
     monkeypatch.setattr(gil_probe, "_samples", [])
+    monkeypatch.setattr(gil_probe, "_started", False)
 
 
 def test_summary_counts_late_wakes_and_starts_a_new_interval(monkeypatch):
@@ -46,8 +47,11 @@ def test_probe_records_each_wake_until_shutdown(monkeypatch):
             state["stop"] = True
 
     started = []
-    monkeypatch.setattr(gil_probe.threading, "Thread",
-                        lambda target, **kw: type("T", (), {"start": lambda self: started.append(target)})())
+    fake_threading = type("T", (), {"Thread": staticmethod(
+        lambda target, **kw: type("W", (), {"start": lambda self: started.append(target)})())})
+    monkeypatch.setattr(gil_probe, "threading", fake_threading)
     gil_probe.start_probe(lambda: state["stop"], sleep=sleep, clock=lambda: next(ticks))
+    gil_probe.start_probe(lambda: state["stop"], sleep=sleep, clock=lambda: next(ticks))
+    assert len(started) == 1
     started[0]()
     assert [round(s, 4) for s in gil_probe._samples] == [0.0021, 0.0]

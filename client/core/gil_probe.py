@@ -10,7 +10,8 @@ per focus would add up to the whole delay, and the time spent waiting is
 invisible to every timer inside the Python function.
 
 ``start_probe`` runs a thread that sleeps a few milliseconds over and over and
-measures how late it wakes; a late wake is a GIL wait. ``summary_line``
+measures how late it wakes; a late wake is a GIL wait (or timer slack, so
+read the maximum, not the median). ``summary_line``
 reports the spread once per census interval. ``apply_switch_interval`` lowers
 the switch interval so a GIL waiter is served sooner; the log says which value
 is in force.
@@ -28,6 +29,7 @@ TRIAL_SWITCH_INTERVAL = 0.0005
 
 _lock = threading.Lock()
 _samples = []
+_started = False
 
 
 def apply_switch_interval(seconds=TRIAL_SWITCH_INTERVAL):
@@ -41,7 +43,9 @@ def apply_switch_interval(seconds=TRIAL_SWITCH_INTERVAL):
 
 
 def take_summary():
-    """``(wakes, median ms, p95 ms, max ms, late)`` since the last call, or None."""
+    """Sorts every sample of the interval, so call it off the UI thread.
+
+    ``(wakes, median ms, p95 ms, max ms, late)`` since the last call, or None."""
     global _samples
     with _lock:
         samples, _samples = _samples, []
@@ -65,7 +69,12 @@ def summary_line(summary, switch_interval):
 
 
 def start_probe(is_shutting_down, sleep=time.sleep, clock=time.perf_counter):
-    """Daemon thread: sleep, note how late the wake was, repeat."""
+    """Daemon thread: sleep, note how late the wake was, repeat. Once per process."""
+    global _started
+    if _started:
+        return
+    _started = True
+
     def _loop():
         while not is_shutting_down():
             started = clock()

@@ -77,7 +77,7 @@ def start_census(is_shutting_down, call_after, get_top_levels,
     logging.info("[ui-census] GIL switch interval %.1fms -> %.1fms", previous * 1000, current * 1000)
     gil_probe.start_probe(is_shutting_down)
 
-    def _count(total, types, handles=None):
+    def _count(total, types, handles=None, gil=None):
         try:
             top_levels, windows = count_windows(list(get_top_levels()))
             gdi, user = gui_handles()
@@ -88,7 +88,7 @@ def start_census(is_shutting_down, call_after, get_top_levels,
                 baseline[0] if baseline else None))
             logging.info(process_census.handle_types_line(handles))
             logging.info(ui_latency.ping_stats_line(ui_latency.ping_stats.take_summary()))
-            logging.info(gil_probe.summary_line(gil_probe.take_summary(), sys.getswitchinterval()))
+            logging.info(gil_probe.summary_line(gil, sys.getswitchinterval()))
             if not baseline:
                 baseline.append((total, types))
             if accessible_base is not None:
@@ -113,7 +113,8 @@ def start_census(is_shutting_down, call_after, get_top_levels,
                 # few hundred ms, which a screen-reader user would feel.
                 total, types = process_census.snapshot()
                 handles = process_census.handle_types()
-                call_after(_count, total, types, handles)
+                gil = gil_probe.take_summary()
+                call_after(_count, total, types, handles, gil)
             except Exception:
                 return
 
