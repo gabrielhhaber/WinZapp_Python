@@ -262,6 +262,478 @@ CORECTĂRI
 - Lipirea în câmpul de mesaj a unui fișier text salvat ca UTF-16 nu îl mai trimite ca audio: rămâne document.
 
 - Comanda rapidă globală: cu o fereastră WinZapp care așteaptă un răspuns, comanda aduce acea fereastră în față, iar descrierile AI ale imaginilor spun când creditul furnizorului s-a terminat. Jurnalul contului nu mai înregistrează codul de acces al sesiunii WPPConnect.
+- Neonize: fișierul media al cărui link a expirat este acum cerut din nou de la telefon. Când descărcarea eșuează din cauza linkului expirat, WinZapp cere telefonului să încarce din nou fișierul și îl descarcă prin noul link; dacă telefonul nu-l mai are, fișierul rămâne marcat ca expirat.
+
+- Răspunsurile și mesajele trimise nu mai apar deasupra mesajului original când ceasul computerului este în urma celui WhatsApp. Ora provizorie a mesajului trimis nu este niciodată anterioară ultimului mesaj afișat sau mesajului la care se răspunde.
+
+- Neonize: istoricul pe care telefonul îl trimite de-a lungul mai multor ore nu mai este considerat complet după o pauză de 45 de secunde între blocuri. Cât timp progresul raportat este sub 100%, WinZapp așteaptă până la 10 minute de liniște, ca să nu trateze conversațiile drept finale prea devreme.
+
+- Fișiere media care nu se descarcă: mesajul de eroare nu mai menționează WPPConnect, care nu există în motorul Neonize. Acum vorbește despre un link expirat sau o conexiune la WhatsApp indisponibilă.
+
+- Șabloane comerciale: păstrează textul disponibil și butoanele acceptate, poziția acestora și explică lipsa conținutului sau acțiunile neacceptate. Înregistrările vechi goale nu pot fi reconstruite.
+
+- WPPConnect Server 2.10.79 este acum oferit ca actualizare fără a aștepta o nouă versiune WinZapp. Actualizează doar dependențe de securitate și nu afectează modificările pe care WinZapp le face serverului.
+
+- Neonize: după asocierea cu „Tot istoricul”, istoricul vechi al conversațiilor este acum importat cu adevărat. Înainte, sute de conversații vechi și goale, pe care nu le-ai deschis niciodată, blocau importul, iar majoritatea mesajelor deja descărcate nu apăreau. Fișierele media vechi cu linkul expirat sunt acum recunoscute ca expirate, în loc să eșueze cu o eroare și să fie reîncercate de mai multe ori.
+
+- Mențiuni: într-un mesaj de grup cu @toți, Tab nu mai trece printr-un link pentru fiecare participant imediat după deschiderea conversației. Înainte se întâmpla până când participanții grupului terminau de încărcat și mesajul pierdea focusul.
+
+- Transcriere locală: schimbarea contului în timp ce se transcriu mesaje vocale nu mai umple memoria computerului. Se încarcă un singur model odată: o a doua transcriere, a aceluiași cont sau a altuia, o așteaptă pe prima și anunță că așteaptă, iar modelul inactiv al unui cont este eliberat când altul are nevoie.
+
+- Golire conversație (Neonize): golirea unei conversații în WinZapp o golește acum și pe telefon. Înainte anunțul nu ajungea la telefon, iar mesajele reveneau la următoarea sincronizare.
+
+- Transcriere automată: mesajele vocale care sosesc toate odată după ce computerul a hibernat sau a fost fără internet sunt acum transcrise. Timpul în care computerul a dormit sau a fost fără conexiune nu mai contează ca vechime a mesajului, iar coada păstrează până la 100 de mesaje.
+
+- Transcriere locală: o opțiune nouă, "Transcrieți și pe cele care sosesc cu întârziere", afișată cu transcrierea automată pornită, transcrie mesajele primite indiferent de vechime.
+
+- Mesaje temporare (Neonize): înregistrările cu Ctrl+Shift+H, fotografiile, videoclipurile și documentele respectă acum durata mesajelor temporare ale conversației.
+
+- Apeluri (Neonize): un apel făcut către un contact nu mai apare în conversația dvs. personală, ca și cum v-ați fi sunat singur.
+
+- Mesaje de grup (Neonize): un mesaj pe care acest computer nu l-a putut deschide este cerut acum și telefonului dvs., cum face WhatsApp Web. Înainte se pierdea când dispozitivul expeditorului nu îl retrimitea.
+
+- Asociere (Neonize): la conectare alegeți cât istoric să aduceți: doar mesajele recente, 30 de zile, 6 luni, un an, tot istoricul sau o perioadă personalizată în zile, luni sau ani. Mesajele mai vechi de aproximativ un an ajung doar așa.
+
+- Mesaje vechi (Neonize): tasta Home cere în continuare telefonului mesajele mai vechi până când nu mai are nimic, chiar și acolo unde WhatsApp Web se oprește.
+
+- Canale: invitațiile de a urmări un canal sau de a-i fi administrator apar acum în conversație, cu numele canalului și mesajul celui care a invitat. Enter deschide canalul.
+
+- Reducerea zgomotului: o fereastră nouă, "Setările reducerii zgomotului", în Setări, Audio, cu modelul neural și procesorul pe care rulează: al computerului, o placă NVIDIA cu CUDA 12 (care folosește componentele transcrierii locale) sau cu CUDA 13, ori Core ML pe Mac. Se descarcă doar componentele care lipsesc, după opțiunea de descărcare în fundal, și pot fi eliminate de acolo. O casetă nouă alege între reducerea neurală și cea obișnuită, mai rapidă.
+
+- Transcriere locală (whisper.cpp): pe computerele cu Windows ARM64, WinZapp folosește versiunea nativă ARM64 și oferă opțional versiunea pentru plăci NVIDIA cu CUDA 13.
+
+- Canale: acolo unde WhatsApp vă oferă această opțiune, "Editați canalul..." are "Afișați profilul administratorului în actualizări", ca în WhatsApp Web (WPPConnect).
+
+- Canale: "Afișați statisticile..." din fereastra Canale citește statisticile unui canal pe care îl administrați, așa cum le arată WhatsApp Web (acoperire, urmăritori, bilanț, urmăritori noi și renunțări în 30 de zile, între urmăritori și ceilalți și pe țări), cu WPPConnect și Neonize. WhatsApp le oferă de la 100 de urmăritori.
+
+- Descărcarea media: "Descărcare media: X din Y" numără acum doar fișierele care mai trebuie descărcate. Înainte le număra și pe cele descărcate în sesiunile anterioare și părea că aproape nimic nu fusese descărcat (de exemplu "723 din 728 procesate (66 descărcate)", când celelalte 659 erau deja pe computer).
+
+- Canale: în "Creați un canal..." și "Editați canalul...", opțiunea Reacții stabilește cum pot reacționa urmăritorii la actualizări (orice emoji, doar emoji-urile implicite sau fără reacții), ca în WhatsApp Web, cu WPPConnect și Neonize.
+
+- Mesaje marcate cu stea: o fereastră nouă arată toate mesajele marcate cu stea din toate conversațiile (Alt+0 sau rândul "Mesaje marcate cu stea" din lista de navigare), cu un câmp de căutare; Enter deschide conversația la mesaj, iar Delete elimină steaua. Sugestie din issue #708.
+
+- Setări > Interfață utilizator > Conversații: opțiune nouă "Poziția focalizată automat în lista de mesaje". Cu "Continuă de unde ai rămas (ultimul mesaj focalizat)", la revenirea într-o conversație (inclusiv la trecerea de la o conversație la alta), lista de mesaje rămâne pe mesajul pe care erai când ai ieșit, fie că au sosit sau nu mesaje noi necitite. Separatorul de necitite și alte rânduri care nu sunt mesaje nu contează ca poziție. Implicit rămâne "Separatorul de necitite sau ultimul mesaj". Opțiunea alege doar mesajul din listă: dacă focusul merge în listă sau în câmpul de mesaj decide în continuare opțiunea existentă.
+
+- Marcaje: două casete noi în Setări > Interfață utilizator > Conversații, "Elimină automat marcajele permanente după prima utilizare" și "Elimină automat marcajele temporare după prima utilizare". Bifate, mutarea la un marcaj (Ctrl+0–9 pentru cele permanente, Alt+Shift+0–9 pentru cele temporare) îl elimină imediat, iar aceeași tastă creează un marcaj nou data următoare, fără să mai fie nevoie să-l elimini cu Ctrl+Shift+cifră.
+
+- Sunete: două opțiuni noi în Setări, Sunete permit alegerea sunetului unui mesaj nou cât timp WinZapp este în prim-plan, una pentru conversația deschisă și una pentru celelalte conversații. Fiecare poate păstra sunetul dedicat de prim-plan, ca înainte, sau poate folosi același sunet de notificare ales pentru mesajele din fundal.
+
+- Linkuri WhatsApp: WinZapp deschide acum linkurile de conversație. Un link wa.me sau api.whatsapp.com (de exemplu de la o companie aeriană, de la un magazin sau de pe un site) deschide conversația cu acel număr, chiar dacă nu este în contactele dvs., pune mesajul din link în câmpul de mesaj și lasă focalizarea acolo, gata pentru a fi verificat și trimis. Funcționează și linkurile cu numărul singur. Versiunea instalată se înregistrează acum pentru linkurile WhatsApp la prima pornire, astfel încât WinZapp apare în Aplicații implicite din Windows; în versiunea portabilă opțiunea rămâne în Setări, General.
+
+- Gestionarea conturilor: casetă nouă "Conectează toate conturile la pornirea WinZapp". Când este bifată, la pornirea WinZapp se deschid în fundal și toate celelalte conturi asociate.
+
+- Copie de rezervă: copia de rezervă a profilului (în Setări > Stocare și în managerul de stocare) nu mai apare când WinZapp rulează cu motorul Neonize, care nu are un profil de browser de salvat.
+
+- Mesaje: identitățile alternative contradictorii nu mai direcționează mesajele trimise altei persoane sau primite de la aceasta către conversația cu tine însuți. Asocierile nevalide sunt ignorate; mesajele rămân în conversația originală până la identificarea persoanei.
+
+- Filtrul pentru necitite: după actualizarea sau repornirea programului, unele conversații cu mesaje necitite dispăreau din filtru (de exemplu, din 12 rămâneau 9) până când resincronizai cu F5. Numărătoarea ia acum în calcul cele mai noi mesaje ale conversației, nu cele mai vechi. Nu mai dispar nici conversațiile de grup ale căror ultime intrări erau notificări de grup (invitații, membri adăugați, descriere schimbată): aceste notificări nu mai iau locul mesajelor necitite reale.
+
+- Scurtăturile Alt+literă: în mai multe ferestre două controale foloseau aceeași literă, iar Alt+literă doar comuta între ele. Acum fiecare control dintr-o fereastră are propria literă, în toate limbile.
+
+- Lista de conversații: când filtrul ales (Necitit, Grupuri, Individuale), o listă WhatsApp sau căutarea nu găsește nicio conversație, lista afișează un rând care spune asta (de exemplu „Nicio conversație necitită.”), așa cum făcea deja lista de mesaje pentru o conversație goală, în loc să nu lase cititorului de ecran nimic de citit.
+
+- Apeluri de grup: WinZapp spune acum cine intră și cine iese din apel (Setări > Apeluri, „Anunțați când cineva intră în apel” și „Anunțați când cineva iese din apel”, activate implicit), iar fereastra „Participanții la apel” se actualizează singură atunci, fără butonul Reîmprospătează; F5 citește lista din nou.
+
+- Comanda rapidă globală: cu o fereastră WinZapp care așteaptă un răspuns, cum ar fi anunțul de actualizare lăsat deschis cu programul în zona de notificare, comanda rapidă globală aduce acum acea fereastră în față. Înainte apărea fereastra principală, care nu răspundea la nimic.
+
+- Descrierea imaginilor cu IA: când contul furnizorului rămâne fără credit (OpenRouter răspunde 402), WinZapp spune acum asta și sugerează adăugarea de credit sau alegerea unui model gratuit, în loc să ceară verificarea identificatorului modelului; cu mai mulți furnizori, trece la următorul.
+
+- Înregistrarea cu sunetul computerului: pe computerele mai lente, înregistrarea microfonului împreună cu sunetul computerului (Ctrl+Shift+H) avea întreruperi și sacadări, mai ales cu vorbirea NVDA înregistrată separat, pentru că mixarea sunetelor nu ținea pasul și se pierdeau bucăți din înregistrare. Mixarea este acum de multe ori mai rapidă, iar înregistrarea iese întreagă.
+
+- Canale: în WPPConnect, publicarea într-un canal pe care îl administrați (text, fotografie, videoclip sau sondaj) eșua înainte să ajungă la WhatsApp, iar un canal deschis arăta doar ce avea deja WhatsApp Web, de multe ori nicio actualizare (de exemplu The New York Times) și nicio publicare nouă de-a dumneavoastră. Acum publicările pleacă, iar canalul se deschide cu o pagină întreagă de actualizări recente, citite de pe serverul WhatsApp. La revenirea dintr-un canal cu Esc, fereastra Canale este cum ați lăsat-o: aceeași listă, căutare, categorie și canal selectat.
+
+- Actualizări: pe un computer ocupat, o actualizare se putea opri cu "WinZapp nu a putut verifica dacă actualizarea poate fi instalată în siguranță. Instalarea nu a fost pornită.", pentru că PowerShell-ul care protejează instalarea pornea în mai mult de 15 secunde; acum are până la un minut. Cu Neonize, o actualizare se putea opri și la jumătate, cu puntea încă închizându-se în fundal și ținându-și fișierul deschis: instalatorul așteaptă acum să se închidă, și o închide dacă e nevoie, înainte de a copia fișierele.
+
+- Canale cu Neonize: deschiderea sau sincronizarea unui canal cerea de la WhatsApp o mie de actualizări deodată; serverul nu răspundea, canalul rămânea gol și sincronizarea încerca din nou la fiecare 30 de secunde. Acum sunt cerute câte 100, cum face WhatsApp Web.
+
+- Lista de mesaje: pe o tastatură braziliană (ABNT2), apăsarea "/" în lista de mesaje scria "Á" în câmpul de mesaj, iar "ç" apărea ca "º". Acum ce tastați în listă ajunge în câmp așa cum îl scrie tastatura, iar semnele de punctuație rămân în listă. Din același motiv, "ÿ"-ul pe care gesturile NVDA cu tasta Windows îl lăsau în câmp venea de la o tastă pe care o injectează chiar NVDA; acum doar acea tastă este ignorată și se poate tasta un "ÿ" adevărat.
+
+- Apeluri: fereastra „Adaugă participanți” funcționează acum cu cititorul de ecran. Persoanele se marchează cu aceleași taste, același sunet și aceleași anunțuri ca în listele de conversații și mesaje (Ctrl+Spațiu, Spațiu cât timp este ceva marcat, Shift+săgeți, Ctrl+Shift+Spațiu, Esc), iar rezultatul este rostit: cine a fost invitat, cine nu a putut fi adăugat sau de ce a eșuat cererea.
+
+- Apeluri: datele media și operațiile întârziate pentru dispozitive sau cameră rămân asociate apelului și fluxului de origine. Neonize procesează datele în cozi limitate, în afara buclei serverului, și păstrează cititorul după o eroare temporară de emitere. Numele WASAPI ambigue nu mai selectează primul dispozitiv găsit. Jurnalele apelurilor Neonize includ și rezumate ale nivelului semnalului, fără a salva conținutul audio, pentru a ajuta la investigarea lipsei sunetului. La redeschiderea ieșirii audio a unui apel, un flux vechi care nu se poate închide nu poate consuma sunetul noului flux; o eroare a referinței de ecou nu mai reduce la tăcere sunetul pregătit pentru redare.
+
+- Fila Media a conversațiilor și grupurilor: Ctrl+C pe un document, o fotografie, un video sau un fișier audio copiază acum fișierul în clipboard, ca în lista de mesaje, în loc să spună că mesajul nu a putut fi copiat. Elementul din meniul contextual este acum și „Copiază fișierul”.
+
+- Butonul Deschide deschide acum documente, fotografii, videoclipuri și alte fișiere în vizualizatorul extern sub numele lor real, în loc de un nume precum "tmpab12cd34", ca și Salvează ca până acum.
+
+- Setări > General > Notificări primește opțiunea "Ordinea mesajelor de grup în notificările toast:", cu "Mai întâi numele participantului" (implicit, ca până acum: "Gustavo în WinZapp | Dezvoltatori și Testeri") și "Mai întâi numele grupului" (ca în WhatsApp Desktop oficial: "WinZapp | Dezvoltatori și Testeri, Gustavo"). Alegerea schimbă doar textul notificărilor toast; ce anunță cititorul de ecran cât timp fereastra este activă rămâne neschimbat.
+
+- Înregistrarea sunetului computerului nu se mai oprește cu „problemă la dispozitivul audio” când WinZapp se blochează o secundă sau două (computer lent sau ocupat): sunetul din acel moment este omis, înregistrarea continuă, iar restul rămâne sincronizat.
+
+- Neonize: cu confirmările de citire dezactivate în Confidențialitate, nu mai vezi starea „citit” a mesajelor trimise în conversațiile individuale, la fel cum nu mai trimiți confirmări de citire altora (ca în WPPConnect). Setarea funcționează acum în ambele sensuri.
+
+- ClickBus: numele comerciale verificate apar în lista de conversații, textele călătoriilor și butoanele interactive sunt afișate complet, iar opțiunea aleasă într-un carusel este trimisă cu indexul cardului.
+
+- Setări > Stocare primește Managerul de stocare: dimensiuni logice și acoperire, asociere media, protecții, previzualizarea eliminării copiilor locale sau a păstrării recuperabile, restaurare și reguli, notificări și ținte opționale. Eliminarea automată se limitează la cache-ul de compilare verificat și regenerabil; programarea este inițial dezactivată. Fișierele curățate pot fi solicitate separat fără anularea blocărilor descărcării automate.
+
+- Apeluri Neonize: este păstrată acceptarea sau încheierea primită înainte de înregistrarea locală a apelului; erorile apelurilor de grup disting limitarea solicitărilor WhatsApp și limitele de membri acceptate.
+
+- Apeluri Neonize: jurnalul notează acum punctele finale ale releului (relay) și răspunsurile lui, pentru a afla de ce un apel primit poate veni fără sunetul celeilalte persoane (problema #689). Niciun comportament nu s-a schimbat.
+
+- Apeluri de grup prin Neonize: când un membru al grupului intră într-un apel de grup pornit de tine, apelul devine activ și sunetul începe, în loc să rămână pe „se apelează” cu microfonul ignorat. Sfârșitul apelului este acum înregistrat în grup și în istoricul apelurilor tale, nu într-o conversație privată cu unul dintre membri (problema #689).
+
+- Apeluri de grup prin Neonize: când invitația la un apel de grup ajunge fără numele grupului, programul întreabă serverul despre ce grup este vorba, iar apelul în desfășurare apare în conversația grupului ca să te poți alătura (problema #689).
+
+- Apeluri de grup prin Neonize: jurnalul notează acum ce conțin listele de participanți trimise de server (doar numere, fără nume), pentru a afla de ce unele persoane care intră într-un apel nu aud pe nimeni (problema #689). Nicio schimbare de comportament.
+
+- Apeluri de grup prin Neonize: un dispozitiv conectat la apel păstrează acum identificatorul primit la intrare, în loc să-l piardă la următoarea actualizare de la server. Cine răspunde prin Neonize nu mai aude doar persoana care a început apelul, ci și ceilalți participanți (problema #689).
+
+- Apeluri prin Neonize: apelurile pe care le faci, și cele pe care le preiei și le închizi tu, apar acum în istoricul conversației și în secțiunea Apeluri. Înainte nu erau înregistrate (problema #689).
+
+- Apeluri prin Neonize: jurnalul numără acum, la fiecare 5 secunde, pachetele de fiecare tip livrate de releu (fără nume), pentru a afla de ce sunetul apelantului dispare în unele apeluri primite (problema #689). Nicio schimbare de comportament.
+
+- Apeluri de grup prin Neonize: după ce închizi un apel de grup și revii în el din panoul de apeluri (sau intri într-unul deja în desfășurare), nu mai auzeai pe nimeni. WinZapp ignora persoanele care erau deja în apel înainte să revii; acum le aude din nou. Jurnalul apelurilor numără acum mesajele repetate separat pentru fiecare apel, ca rândurile de diagnostic să nu dispară dintr-un apel după câteva apeluri (problema #689).
+
+- Neonize: primul mesaj către un număr de telefon nou scris într-o conversație nouă (Ctrl+N) nu se mai termină ca „neconfirmat” când WhatsApp are numărul înregistrat în cealaltă formă (cu sau fără a 9-a cifră a mobilelor braziliene): acum este trimis la adresa pe care o cunoaște WhatsApp. În plus, un număr scris într-o conversație nouă deschide acum chatul cu adresa pe care o cunoaște WhatsApp, fără a lăsa o conversație duplicată.
+
+- Mesaje vocale: rata de biți a înregistrărilor a revenit la 64 kbps, care se trimit rapid chiar și după un minut (trecerea la 256 kbps încetinise trimiterea). Setări > Audio are acum "Rata de biți a mesajelor vocale (kbps)", cu valori între 32 și 256 kbps.
+- Mesaje vocale: înregistrările stereo (AAC) se trimit acum implicit la 128 kbps, deoarece 64 kbps le făcea să sune slab; înregistrările mono rămân la 64 kbps. Setări > Audio primește „Rata de biți a mesajelor vocale stereo (kbps)”. Cine era încă pe vechea valoare implicită de 64 kbps trece la 128 kbps pentru stereo; orice altă rată aleasă este păstrată.
+
+- Setări > Interfață utilizator > Conversații: opțiune nouă "Numărul de mesaje noi în lista de conversații", pentru ca cititorul de ecran să spună numărul de mesaje noi înainte de numele conversației, nu după. Se aplică listei de conversații, celor arhivate și celor blocate. (sugestia lui Michal Suchý)
+
+- Fereastră nouă Canale (Alt+9, și în lista de navigare): arată canalele pe care le urmăriți sau caută în directorul de canale WhatsApp (fără text, apar canalele recomandate). Pentru canalul ales îl puteți deschide și citi actualizările, îl puteți urmări sau nu mai urmări, îi puteți dezactiva sau activa notificările, îi puteți copia linkul și, la canalele dvs., îl puteți edita sau șterge. Puteți urmări un canal din linkul lui și puteți crea un canal. Afișarea canalelor în lista de conversații rămâne o opțiune separată. Funcționează cu WPPConnect și cu Neonize.
+- Canale, ca în WhatsApp Web: în "Găsiți canale", Categorie (afaceri, divertisment, stil de viață, știri, organizații, persoane, sport) și Listă (recomandate, în tendințe, populare, noi) restrâng directorul. În canalele pe care le administrați, câmpul de mesaj se deschide pentru a publica actualizări text, fotografii, videoclipuri și sondaje, pe cele proprii le puteți edita din meniul mesajului (Alt+E) în intervalul permis de WhatsApp, o actualizare poate fi fixată sau anulată fixarea din meniul mesajului (Ctrl+Shift+P), iar cele fixate apar în "Mesaje fixate"; butonul "Administratori și urmăritori..." spune câți administratori are canalul și, pentru proprietar, invită un contact să fie administrator sau anulează invitația. Funcționează cu WPPConnect și cu Neonize. Fereastra arată proprietarul, administratorii, invitațiile în așteptare și urmăritorii: proprietarul poate face administrator un urmăritor, poate anula o invitație, poate elimina un administrator sau poate face proprietar un administrator, iar un administrator poate renunța la rol.
+
+- Apeluri: acum puteți adăuga persoane la apelul în curs, cu butonul "Adăugați participanți" din lista de participanți a apelului. Într-un apel de grup apar membrii grupului care nu sunt încă în apel; într-un apel privat, contactele dvs., iar apelul devine un apel cu mai multe persoane, ca în WhatsApp. Cine a fost deja apelat și nu a intrat este apelat din nou. Funcționează cu WPPConnect și cu Neonize.
+
+- Motorul experimental Neonize a fost actualizat de la versiunea 0.6.0 la 0.12.4. O conversație ștearsă pe telefon dispare acum și din WinZapp, iar marcarea unei conversații ca citită sau necitită pe telefon actualizează din nou contorul de necitite. Informațiile (starea) unui contact se actualizează acum imediat ce persoana le schimbă.
+- Neonize: reacțiile date în grupurile de anunțuri ale comunităților, care sosesc criptate, apar acum, iar ale tale sunt trimise criptate în acele grupuri. Comentariile la anunțuri sunt acum deschise și trimise chiar de motor, cu metoda anterioară ca rezervă.
+
+- WPPConnect Server a fost actualizat la 2.10.78, care nu mai servește prin HTTP memoria cache privată a fișierelor media.
+
+- WPPConnect Server a fost actualizat la 2.10.75, care repară un webhook Chatwoot ce accepta cereri fără autentificare și remediază o vulnerabilitate din bibliotecile glob și minimatch.
+
+- Setări WhatsApp > Confidențialitate: opțiune nouă "Păstrează conversațiile arhivate", aceeași ca în WhatsApp, care decide dacă o conversație arhivată revine în listă când sosește un mesaj nou. Funcționează cu WPPConnect și cu Neonize.
+
+- Neonize: cu opțiunea WhatsApp "Păstrează conversațiile arhivate" dezactivată, o conversație arhivată care primește un mesaj nou revine acum în lista de conversații, ca pe telefon; înainte rămânea la Arhivate.
+
+- Mesaje vocale: în modul Automat, o înregistrare în care intrarea stângă sau dreaptă este complet fără semnal este trimisă acum mono, din intrarea cu sunet, astfel încât ești auzit pe ambele părți, nu doar pe una. Mono și Stereo fac exact ce spun.
+
+- Setările (Ctrl+,) se deschid acum imediat: la deschiderea ferestrei se creează doar pagina Generale, iar fiecare altă pagină sau fereastră se creează prima dată când mergi la ea. Căutarea funcționează de la început: rezultatele continuă să sosească în timp ce celelalte pagini se încarcă, poți continua să scrii, iar cititorul de ecran nu este întrerupt când lista de rezultate crește.
+
+- Neonize: citirea unei conversații o marchează acum ca citită pe telefon și în WhatsApp Web așa cum o fac aplicațiile WhatsApp. Înainte, după multe conversații citite în Neonize, WhatsApp Web putea afișa ca necitite, timp de câteva minute, mesaje pe care le citiseși deja.
+
+- Neonize: mesajele din conversațiile private nu mai sunt marcate singure ca citite cât timp conversația nu este deschisă.
+
+- Neonize: canalele din lista de conversații (cu opțiunea de afișare activată) apar acum cu numele lor în loc de un cod.
+
+- Neonize: trimiterea către grupuri mari este mai rapidă: cheia de criptare a grupului merge acum doar la dispozitivele care nu o au încă, în loc să meargă la dispozitivul fiecărui membru la fiecare mesaj.
+
+- Neonize: mesajele către Meta AI funcționează. WinZapp cere acceptarea termenilor Meta AI când contul nu i-a acceptat încă, iar răspunsurile Meta AI apar ca text în loc de un mesaj necunoscut.
+
+- Neonize: publicarea unui status (text, imagine, video sau voce) nu mai eșuează cu "server returned error 400". Se întâmpla în conversațiile cu mesaje temporare și, pe orice cont, după ce telefonul sincroniza un contact salvat sub noul identificator WhatsApp.
+
+- Neonize: WinZapp cere acum telefonului mesajele mai vechi ale unei conversații, așa cum face WhatsApp Web când dați clic pentru a vedea mesajele anterioare. Înainte, o conversație avea doar ce venise la conectarea dispozitivului, iar resincronizarea nu aducea nimic în plus.
+
+- Un mesaj pe care WinZapp îl cunoaște deja nu mai devine "Se așteaptă acest mesaj". La trecerea de la Neonize la WPPConnect, un mesaj abia trimis putea apărea așa, chiar și după F5 sau după redeschiderea WinZapp.
+
+- Mențiuni: tastarea unui emoji în lista de sugestii de mențiune nu mai strică trimiterea. Înainte, mesajul putea să nu plece, cu o eroare de server.
+
+- Grupuri: într-un grup în care doar administratorii pot trimite mesaje, câmpul de mesaj este acum doar pentru citire pentru membri și în Neonize; înainte rămânea editabil în majoritatea acestor grupuri.
+
+- Comenzi rapide: lista F1 corectează denumirile acțiunilor, elimină liniile repetate din aceeași secțiune și separă sugestiile de menționare la tastare de mențiunile dintr-un mesaj. În spaniolă și portugheza din Portugalia, Alt+P mută focalizarea în câmpul mesajului, iar Alt+E rămâne pentru editarea mesajelor.
+
+- Mesaje vocale: în Setări > Audio poți alege înregistrarea automată, mono sau stereo. Mono combină ambele intrări ale microfonului, astfel încât un microfon conectat doar la stânga sau la dreapta să se audă pe ambele părți. Rămâne un singur buton de înregistrare; alegerea se aplică de la următoarea înregistrare.
+
+- Remediat: serverul WPPConnect nu mai eșuează la pornire cu "Cannot find module '@babel/runtime'" ("WinZapp API failed to start in time") după o actualizare sau o instalare nouă.
+
+- Neonize: dacă internetul cade în mijlocul unui apel, poți totuși închide; înainte butonul eșua cu eroarea "Disconnected".
+
+- WPPConnect Server 2.10.74 este acum oferit ca actualizare, fără a aștepta o nouă versiune WinZapp. Actualizează doar documentația și o dependență de securitate și nu afectează modificările pe care WinZapp le face în server.
+
+- Neonize: un fișier sau un mesaj pe care îl redirecționezi apare acum imediat în conversația de destinație, fără să mai fie nevoie să reîmprospătezi manual conversația.
+
+- Mac: verificarea actualizărilor nu mai eșuează cu o eroare de conexiune securizată pe Mac-urile fără Python de la python.org. Versiunile deja instalate necesită o instalare manuală pentru a primi această corecție.
+
+- Grupuri: când cineva scrie, WinZapp anunță acum numele persoanei, nu doar numărul de telefon, dacă ai văzut deja un mesaj de la ea, chiar dacă nu este în contacte.
+
+- Mac: acum poți înregistra microfonul împreună cu sunetul computerului (Command+Shift+H) pe macOS 14.4 și versiunile ulterioare. Prima dată, macOS cere permisiunea de a înregistra sunetul sistemului.
+
+- Grupuri: WinZapp te recunoaște acum în grupurile care te listează prin identificatorul asociat (@lid), așa că un administrator nu mai găsește dezactivată opțiunea de adăugare a unui membru.
+
+- Apeluri Neonize: un apel pe care îl faci și la care nu răspunde nimeni se încheie acum singur după un minut, cu rezultatul „fără răspuns”, în loc să sune minute în șir în fereastra de apel după ce WhatsApp a încetat să sune celălalt telefon.
+- Mac: WinZapp spune acum când macOS așteaptă permisiunea pentru microfon sau când a fost refuzată, în loc să pară că butonul de înregistrare nu face nimic.
+
+- Mesaje vocale: acum există un singur buton de înregistrare. WinZapp înregistrează în stereo când dispozitivul de intrare oferă două canale și în mono în celelalte cazuri, așa că al doilea buton, Ctrl+Shift+G și opțiunea stereo au dispărut. O înregistrare stereo este acum un mesaj vocal adevărat, care se aude pe iPhone, iar calitatea a crescut la 256 kbps. Un fișier Opus stereo atașat este acum convertit, ca să se audă și pe iPhone.
+
+- Contacte atașate: un contact primit nu mai ajunge gol și fără număr de telefon. Cartea de vizită a contactului este acum păstrată atât de WPPConnect, cât și de Neonize, așa că poți vedea și copia numărul și poți vorbi cu persoana.
+
+- Neonize: postările de pe canalele pe care le urmărești (id-uri care încep cu 120363) nu mai apar ca discuții și mesaje.
+
+- Asociere: s-a corectat situația în care aplicația rămânea la ecranul de asociere după o conectare reușită, deși telefonul o afișa deja ca fiind conectată.
+
+- Apeluri Neonize: a fost adăugată o cale experimentală de sunet PCM la 48 kHz pentru apelurile cu Opus negociat, dezactivată implicit, cu verificarea formatului și a instanței apelului. Modul normal păstrează alternativa MLow.
+
+- Marcarea ca citit sau necitit, dezactivarea notificărilor, arhivarea și fixarea au acum confirmare vocală. O eroare repetată la obținerea listei de conversații afișează o singură casetă, nu câte una pentru fiecare încercare. Pe Mac, WinZapp observă când computerul se trezește și se reconectează, iar Home și End duc la începutul și la sfârșitul listelor. Când sesiunea nu poate fi reluată, reasocierea aceluiași număr nu mai șterge istoricul.
+
+- README începe acum cu linkuri directe de descărcare pentru Windows și Mac, fără să mai cauți fișierul potrivit pe pagina Releases.
+
+- Araba: transcrierea mesajelor vocale și a sunetului folosește acum «تفريغ» (transcriere) în loc de «تسجيل» (înregistrare) în meniuri, setări și mesaje, ca să nu sune ca și cum ți-ai înregistra vocea.
+
+- Când accepți o actualizare, WinZapp verifică din nou care este cea mai recentă versiune înainte de descărcare, așa că nu mai instalează o versiune alfa mai veche decât ultima atunci când alfele sunt publicate una după alta.
+
+- Apeluri prin Neonize: a fost corectată o condiție de concurență care putea lăsa fără sunet un apel primit după răspuns, au fost păstrate cadrele audio multiple primite și a fost redus aliasingul la conversia microfonului. Sunetul folosește acum codecul negociat, cu reordonare limitată a pachetelor și tratarea pierderilor.
+
+- WPPConnect Server a fost actualizat la 2.10.71, care aduce o remediere pentru o vulnerabilitate dintr-o bibliotecă folosită de stratul browserului (deepmerge) și o încarcă la pornirea serverului.
+
+- Chaturi rapide: Ctrl+Alt+Shift+F1–F10 atribuie un chat, iar Ctrl+Shift+aceeași tastă funcțională îl deschide de oriunde din fereastră (F10 este poziția 0). Atribuirile sunt separate pentru fiecare cont, scurtăturile pot fi schimbate în Setări, iar scurtăturile marcajelor rămân disponibile.
+
+- Limba arabă este acum disponibilă în Setări > General > Limbă, cu texte în arabă în programul de instalare și dezinstalare pentru Windows.
+
+- WPPConnect Server a fost actualizat la 2.10.70, care întărește rutele de administrare (listarea și copia de rezervă a sesiunilor cer acum cheia secretă într-un antet, nu în adresă), folderele de sesiune pe care le șterge la deconectare și modul de separare a listelor de contacte. Curățarea sesiunilor la închidere cu un API personalizat a fost adaptată acestei schimbări.
+
+- Un apel de grup care a sunat și nu a fost preluat este acum înregistrat în grupul său, iar notificarea apelului arată grupul: nu mai apare ca un apel privat de la cel care l-a început.
+
+- Motor de conectare nou, experimental: Neonize se conectează la WhatsApp fără browser, printr-o punte locală. Alege-l în Setări, Conexiune (sau la întrebarea de la prima pornire) și repornește WinZapp; WPPConnect rămâne cel implicit. Versiunile compilate includ deja puntea și păstrează WPPConnect instalat alături; dintr-un clon al depozitului, pregătește puntea cu neonize_bridge/prepare.py (vezi README-ul din acel folder). La prima pornire după actualizare, cine folosește încă WPPConnect vede o notificare unică ce propune schimbarea; fiecare motor își păstrează propria conexiune, deci trecerea și întoarcerea nu pierd niciuna. Cu Neonize funcționează și listele de conversații personalizate, alăturarea la grupurile unei comunități (sau cererea de alăturare) și anularea acestei cereri, dezactivarea unei comunități, editarea și ștergerea canalelor tale, alegerea celor care îți văd starea și eliminarea unui contact. Cu Neonize funcționează și cataloagele, coșurile și comenzile (vizualizarea catalogului unei firme, completarea și trimiterea unui coș și, pe un cont Business, răspunsul la comenzi și gestionarea propriului catalog), precum și butoanele, listele și cheile Pix din mesaje. Redirecționarea locațiilor și a fișelor de contact funcționează și cu Neonize. Cu Neonize funcționează și apelurile video, trecerea unui apel vocal la apel video și apelurile de grup. Cu Neonize, o comunitate arată și grupurile din care nu faci parte. Cu Neonize se pot găsi și apelurile de grup în desfășurare, te poți alătura lor și poți vedea cine participă. Butoanele de apel din conversații, inclusiv cel de alăturare la un apel de grup în desfășurare, urmează suportul raportat de Neonize și se actualizează când sosește răspunsul, fără a lua focalizarea de la altă fereastră sau a o muta într-o conversație ascunsă. Numele de profil primite la sincronizarea contactelor sunt folosite și pentru participanții la grupuri fără un chat privat, iar numele salvate în agendă au prioritate.
+
+- Folosiți butonul Participanții la apel din fereastra apelului sau pentru un apel în desfășurare selectat în Apeluri pentru a vedea numele persoanelor conectate.
+
+- Mistral este disponibil pentru transcriere online, descrierea imaginilor și extragerea textului din PDF. Audio folosește modelul pentru mesaje vocale ales în fereastra furnizorului (implicit Voxtral Mini Transcribe 3, la alegere și Voxtral Small Transcribe 3; ambele în previzualizare); fotografiile, autocolantele și cadrele video folosesc modelul vizual ales (implicit Ministral 3 3B); PDF folosește Mistral OCR. Lista afișează modele vizuale compatibile. Înainte de a trimite conținut către Mistral, WinZapp avertizează că planul gratuit poate folosi cererile pentru antrenare.
+
+- În chaturile de grup, când există un apel disponibil, butoanele de inițiere sunt înlocuite de "Alăturați-vă apelului vocal în desfășurare" sau "Alăturați-vă apelului video în desfășurare (camera oprită)". Apeluri afișează apelurile în desfășurare în Toate și În desfășurare, inclusiv între mai multe persoane în afara grupurilor. La alăturarea la un apel video, camera pornește oprită.
+
+- Multe actualizări de prezență ale contactelor la rând (scrie, online) nu mai blochează WinZapp câteva secunde și nu mai încetinesc întregul calculator pe conturile cu multe conversații.
+- Prezența contactelor: la memorarea unor nume noi, interfața nu mai așteaptă scrierea în baza de date. Actualizările în așteptare păstrează cea mai recentă copie completă și respectă ordinea la închidere și la ștergerea datelor locale.
+
+- Prezența contactelor: s-a redus munca repetată a interfeței la primirea multor actualizări de conectare sau tastare. Titlul ferestrei și eticheta conversațiilor arhivate nu mai sunt rescrise dacă nu se schimbă, fără a întârzia anunțurile de tastare.
+
+- Listele de conversații (conversații, arhivate și blocate) folosesc acum toată lățimea listei, așa că numele conversațiilor și previzualizările mesajelor sunt tăiate mult mai puțin când fereastra este lată.
+
+- Actualizarea WinZapp sau a WPPConnect nu mai blochează întregul computer la jumătatea procesului. Pașii de instalare și compilare rulează acum cu prioritate mai mică, iar cititorul de ecran continuă să vorbească fluent.
+
+- WPPConnect Server a fost actualizat la 2.10.63, cu WPPConnect 2.3.6 și WA-JS 4.7.2. Browserul controlat de WinZapp este eliberat mai complet când o sesiune se închide sau nu reușește să pornească, o sesiune restaurată este recunoscută mai repede ca autentificată, iar deconectarea telefonului este raportată doar după o disociere reală.
+
+- Indicatorii de scriere și de înregistrare audio din conversațiile private rămân disponibili când WhatsApp raportează contactul ca deconectat. Activitatea este afișată separat de vizibilitatea online și expiră când nu mai este actualizată. Activitatea aparține conversației în care are loc: grupurile și conversațiile private sunt urmărite separat. Actualizările în așteptare ale informației despre ultima accesare sunt reluate, iar restricțiile de vizibilitate șterg și informațiile online și despre ultima accesare afișate anterior. Dacă datele de stare continuă să nu fie pregătite într-o conversație deschisă, WinZapp face un număr limitat de încercări de recuperare; informațiile ascunse nu le declanșează. Când datele de stare nu sunt încă pregătite, prima citire așteaptă încheierea abonării; ultima accesare și vizibilitatea se actualizează și fără schimbări ale activității. O singură cerere de stare blocată nu mai împiedică actualizările ulterioare; citirile de înlocuire rămân limitate. Informațiile lipsă despre ultima accesare sunt actualizate la revenirea în fereastră, în timpul consultării datelor contactului curent și când scrierea sau înregistrarea se încheie fără o actualizare finală. Datele contactului se deschid fără a aștepta cererile despre ultima accesare; răspunsurile întârziate despre starea profilului nu readuc informații dintr-o conexiune anterioară. Indicatorii de scriere și înregistrare din grupuri nu mai rămân legați de o conexiune veche. Restricțiile de vizibilitate detectate la actualizarea stării șterg și informațiile vechi din conversații și din datele contactului.
+
+- Mesaje fixate: deschiderea mesajelor fixate ale unui grup ale cărui fixări sunt mai vechi decât ce păstrează WhatsApp Web în memorie nu mai eșuează cu „Nu s-au putut încărca mesajele fixate”, iar numărul de pe buton arată cifra corectă.
+
+- WPPConnect Server a fost actualizat la 2.10.62. La asocierea unui cont nou, codul QR nu se mai pierde atunci când WhatsApp raportează deconectarea telefonului la scurt timp după începerea sesiunii.
+
+- Apeluri: reinstalarea WPPConnect păstrează un catalog WhatsApp Web mai nou și compatibil și verifică actualitatea acestuia. Catalogul reinstalat este verificat fără așteptarea anterioară de șase ore. O incompatibilitate VoIP confirmată care nu permite reîncercarea oprește inițializările repetate.
+
+- Apeluri de grup: WhatsApp nu permite apeluri către grupuri cu mai mult de 32 de participanți, așa că butoanele de apel sunt înlocuite cu un buton "Nu se poate apela" a cărui notă spune că grupul are mai mult de 32 de participanți, iar comenzile rapide de apel spun același lucru în loc să pornească apelul.
+
+- Apeluri de grup: butoanele de apel vocal și video apar acum în conversația de grup și pornesc un apel către grup, iar un apel de grup primit sună, este anunțat cu numele grupului și poate fi răspuns, cu același buton de răspuns și aceeași comandă rapidă globală de răspuns ca un apel individual. Pornirea camerei în timpul unui apel vocal funcționează ca într-un apel individual, iar evenimentele de apel de la fiecare participant rămân la grup, așa că fereastra apelului păstrează numele grupului de la primul sunet până la final.
+
+- Apeluri video: WinZapp găsește acum camera cu FFmpeg-ul inclus în WinZapp, care listează dispozitivele DirectShow fără antetul „DirectShow video devices”. Acea versiune de FFmpeg nu returna nicio cameră, așa că apelul video ieșea doar cu recepție, cu „No camera found” în log.
+
+- Butoanele din mesajele firmelor pot fi acum folosite: un buton de răspuns trimite răspunsul la fel ca WhatsApp Web (butoanele de răspuns ale mesajelor simple, răspunsurile rapide ale mesajelor interactive, butoanele de șablon și rândurile listelor), un buton de link deschide linkul, un buton de copiere copiază codul, iar un buton de apel spune numărul. Butoanele apar sub lista de mesaje când mesajul este selectat.
+
+- WPPConnect Server 2.10.61 este acum oferit ca actualizare, fără a aștepta o nouă versiune WinZapp. Actualizează doar dependențe și nu afectează modificările pe care WinZapp le face în server.
+
+- WPPConnect Server 2.10.63 este acum oferit ca actualizare, fără a aștepta o nouă versiune WinZapp. Actualizează doar dependențe și nu afectează modificările pe care WinZapp le face în server.
+
+- Actualizările macOS explică dacă verificarea a eșuat din cauza conexiunii, certificatului, serverului sau limitei de solicitări GitHub și dacă nu a putut fi verificat fișierul de verificare sau eticheta versiunii oficiale. Erorile temporare de conexiune și server sunt reîncercate o singură dată; limitele de solicitări afișează un timp de așteptare și nu generează solicitări repetate în acel interval.
+
+- Actualizări: instalarea păstrează exclusivitatea după închiderea WinZapp, iar pachetul descărcat care așteaptă instalarea este păstrat. Doar o copiere completă înseamnă succes; o actualizare reușită elimină avertizarea despre un eșec anterior. Redeschiderea automată așteaptă terminarea programului de instalare și nu are loc la atingerea limitei de așteptare. După o copiere incompletă sau neconfirmată, WinZapp rămâne închis și deschide instrucțiuni de reparare în Notepad.
+
+- Apelurile vocale păstrează continuitatea temporală între pachetele audio și folosesc conversie cu bandă limitată când microfonul sau difuzorul necesită altă rată de eșantionare. Sunetul care are deja rata apelului continuă pe calea directă.
+
+- Fereastra Setări are acum un câmp de căutare și o listă de categorii: săgețile schimbă categoria, Tab intră în opțiunile ei, iar în căutare săgeata în jos merge la rezultate, unde Enter sau Spațiu deschide opțiunea găsită, chiar dacă este în fereastra unui buton. Mai multe categorii au fost reunite: Audio (dispozitive, audio lipit cu Ctrl+V, mesaje vocale și amuțire la înregistrare), Sunete de evenimente (evenimente sonore și tonuri de alertă) și Stocare (cu dosarul de salvare). Conținut vorbit, Redare audio, Copie de siguranță a profilului, Comenzi rapide, Reacții, Notificări, Mesaje, Conversații, Conversații blocate și Confirmări au devenit butoane care deschid fereastra fiecărui subiect. „Interfață utilizator” se numește acum „Interfață”, iar Conexiune a trecut la sfârșitul listei.
+
+- Setări WhatsApp (meniul Fișier) deschide acum Setările direct la categoria Setări WhatsApp, cu butoanele Confidențialitate și Profil; fereastra separată a dispărut. WinZapp întreabă WhatsApp doar când deschizi fiecare buton, iar Ctrl+Shift+, deschide în continuare această categorie.
+
+- Comunități: fereastra „Conversație nouă” are noul buton „Comunități”, care deschide lista comunităților din care faceți parte. La alegerea unei comunități se afișează descrierea, administratorii și grupurile ei la care v-ați alăturat, cu grupul de anunțuri și grupul general identificate; Enter sau „Deschide grupul” duce la grupul selectat. Dacă sunteți administrator al comunității, fereastra oferă și „Adăugați grupuri”, „Eliminați grupul din comunitate”, „Promovați ca administrator al comunității”, „Eliminați ca administrator al comunității” și „Dezactivați comunitatea”, iar „Comunitate nouă” creează o comunitate cu nume, descriere și grupurile alese. După fiecare acțiune, WinZapp citește din nou comunitățile și spune că a terminat numai când WhatsApp arată modificarea; altfel anunță că cererea a fost trimisă, dar nu este încă confirmată, sau că a fost refuzată.
+
+- Răspunsuri la anunțurile comunităților: deschide meniul unui mesaj și alege "Răspunsuri la anunțul comunității" pentru a citi și trimite răspunsuri. Răspunsurile se actualizează singure cât timp fereastra este deschisă, câmpul de răspuns nu mai devine doar pentru citire, iar textul este păstrat când trimiterea nu este confirmată. În lista de conversații, previzualizarea grupului arată „X a răspuns la un anunț” când acesta este cel mai recent eveniment. Anunțurile indică numărul cunoscut de răspunsuri. Autorii folosesc numele salvate sau de profil, iar răspunsurile tale respectă setarea privind modul în care ți se face referire.
+
+- Comunitățile sunt acum un element al listei de navigare, după Apeluri, cu scurtătura Alt+8 în numele elementului; se poate ajunge la ele coborând prin listă, nu doar cu Alt+8.
+
+- Blocarea unui număr care nu este salvat în contacte nu mai eșuează cu „Nu s-a putut bloca acest contact”: WinZapp deschide acum conversația pe care WhatsApp o cere înainte de blocare.
+
+- O conversație nouă începută cu un număr brazilian scris cu cifra 9 în plus nu mai apare dublată în lista de conversații după ce trimiți primul mesaj: WinZapp păstrează conversația sub numărul pe care îl folosește WhatsApp.
+
+- Mesajele video (videoclipurile rotunde trimise în loc de un mesaj vocal) sunt acum afișate ca videoclipuri, în loc de „Mesaj incompatibil”, și se numesc „mesaj video” în listă, cu aceeași durată, redare și Salvează ca ca orice videoclip.
+
+- Anularea ecoului în apelurile vocale și video a fost refăcută cu același motor pe care îl folosesc Google Meet și WhatsApp însuși (anulatorul de ecou WebRTC): vorbitul prin difuzorul laptopului sau cu reluarea (loopback) mixerului activată nu mai face ca cealaltă persoană să își audă propria voce. Opțiunea este acum activată, inclusiv pentru cei care foloseau deja WinZapp; pentru a o dezactiva, debifează "Activează anularea ecoului" în "Setări audio pentru apeluri". Reducerea zgomotului microfonului în apel folosește acum și ea acest motor.
+
+- Jurnalul apelurilor (log.log) arată acum, la fiecare 5 secunde, cât din sunetul difuzorului ajunge la microfon înainte de anularea ecoului și cât mai rămâne în ce se trimite, cu întârzierea acelui ecou. Dacă cineva încă își aude propria voce, jurnalul spune dacă ecoul a trecut prin anulator sau a sosit pe altă cale.
+
+- Răspunsul la apeluri din orice fereastră: cât timp sună un apel individual, Ctrl+Alt+Shift+Enter răspunde la el, aduce fereastra apelului în fața oricărui program și îi dă focalizarea, iar Ctrl+Alt+Shift+Backspace îl respinge, la fel ca pe un apel de grup care sună; când nu sună niciun apel, Ctrl+Alt+Shift+Backspace încheie apelul în curs. Cu mai multe conturi deschise, mai întâi este respins un apel care sună în oricare dintre ele. La un apel video se răspunde cu camera pornită, ca prin butonul de răspuns. Ambele taste pot fi schimbate în Comenzi rapide din Setări și aparțin WinZapp doar cât timp pot acționa, deci celelalte programe le păstrează restul timpului.
+
+- Setări: categorie nouă Avansate, cu nivelul de jurnalizare din log.log (depanare, informații, avertismente sau doar erori, aplicat imediat), un port fix pentru API-ul local, pentru a rula două copii WinZapp sau când alt program folosește deja portul 6300 (se aplică la următoarea pornire a WinZapp), și „Afișează toate actualizările WPPConnect Server”, debifată implicit, care oferă și versiuni neverificate încă de întreținători, cu un avertisment. În categoria Conexiune, câmpul Port este activ doar cu API-ul personalizat.
+
+- Setări: fiecare control din Setări și din ferestrele deschise din ele are o literă de scurtătură cu Alt, fără repetare în aceeași fereastră, în toate limbile. Pentru ca literele să ajungă, Transcrierea locală a fost împărțită în ferestre (opțiuni avansate, transcrieri salvate, stări, foldere, biblioteci CUDA și whisper.cpp), iar opțiunile automate ale AI online au trecut în fereastra „Transcriere și descriere automată...”.
+
+- Comenzi rapide de la tastatură: lista este acum un arbore pe categorii (săgeata dreapta deschide categoria, care este rostită o singură dată) și are un câmp de căutare; în căutare, săgeata jos duce la rezultate. Corectată eroarea care împiedica modificarea unei comenzi rapide.
+
+- Ciornă pentru fiecare conversație, ca în WhatsApp Web: textul scris și netrimis rămâne în conversația în care a fost scris, cu mențiunile, și revine la redeschiderea ei; înainte trecea în conversația următoare. În Interfață > Conversații puteți alege: păstrare în câmp pentru conversația următoare (ca înainte), păstrare ca ciornă a acelei conversații (implicit) sau eliminare.
+
+- La schimbarea conversației, butoanele „Reacții” și „Citește mai mult” ale mesajului pe care erați nu mai apar cu Tab în conversația nouă.
+
+- Ștergerea pentru toți a ultimului mesaj dintr-o conversație actualizează imediat previzualizarea din lista de conversații în „mesaj șters”.
+
+- Alt+A nu mai deschide meniul de atașare; scurtătura lui rămâne Ctrl+Shift+A.
+
+- Lista de mesaje: trei opțiuni noi, debifate implicit, scot din ordinea tastei Tab butonul AI online (Transcrie sau Descrie; meniul mesajului îl oferă în continuare), bara de durată și butonul de viteză în timpul redării. Scurtăturile de viteză și de derulare funcționează în continuare.
+
+- Transcriere locală: cu „transcrie fără fereastra de progres”, cererea transcrierii în rând pentru alt mesaj cât timp una rulează pune noua cerere în coadă în loc s-o refuze; repetarea scurtăturii pe mesajul care așteaptă îl scoate din coadă.
+
+- Transcriere locală: modul automat nu mai spune „Niciun model de transcriere nu este pregătit” cuiva care are un model descărcat: pe o placă video mică, în care modelul instalat nu încape, acesta este folosit pe procesor în loc să ceară altă descărcare; iar motorul automat urmează modelele aflate deja pe computer.
+
+- Enter și Spațiu care transcriu funcționează acum și pentru audio și video trimise ca fișier, iar fila Media din datele conversației respectă această opțiune pentru videoclipuri.
+
+- Datele conversației: transcrierea automată a devenit două casete, locală (Whisper) și online, fiecare arătând ce face acum conversația și putând-o porni sau opri doar pentru acea conversație.
+
+- Încearcă să trimiți din nou: în meniul unui mesaj al dumneavoastră care a eșuat sau nu a fost confirmat, text sau atașament, și pentru stările care nu au plecat, care rămân acum în fila Stări imediat după Starea mea; scurtătură Ctrl+Shift+Y. Nimic nu este retrimis singur.
+
+- Publicarea unei stări: o publicare pe rând (o nouă apăsare pe Publică nu dublează starea), iar un videoclip mare nu mai este considerat eșuat cât timp încă se încarcă; o publicare neconfirmată vă cere să verificați Starea mea înainte de a publica din nou.
+
+- Starea mea: ștergeți o stare pentru toți cu tasta Delete sau butonul „Șterge starea”, cu aceeași confirmare ca în WhatsApp.
+
+- Comunități: Enter în listă duce la grupurile comunității, iar un buton deschide grupul cu cea mai recentă activitate; un filtru arată toate grupurile, cele din care faceți parte și cele din care nu faceți parte; și puteți intra într-un grup, cere să intrați și anula cererea, ca în WhatsApp Web.
+
+- Comenzi: Enter deschide datele unei comenzi create pentru dumneavoastră de vânzător, cu articole și subtotal; cumpărătorul poate confirma o comandă plătită în afara aplicației, ca în WhatsApp Web; iar fereastra spune ce răspuns al cumpărătorului WinZapp nu oferă încă.
+
+- Setări WhatsApp: în Confidențialitate, opțiunile de stare „Contactele mele, cu excepția” și „Partajează doar cu” oferă doar contactele salvate în telefon, singurele cărora WhatsApp le permite să vadă o stare; în Profil, butonul Alege fotografia spune dacă există o fotografie actuală și ce fișier a fost ales, fără navigare prin obiecte.
+
+- Listele de conversații: cu opțiunea „Esc debifează” activă, Esc debifează conversațiile marcate în lista principală, în cele arhivate și în cele blocate.
+
+- Actualizare cu mai multe conturi deschise: programul de instalare așteaptă închiderea tuturor conturilor înainte de copiere, iar WinZapp nu se mai închide fără niciun mesaj la pornire când contul este deja deschis sau o actualizare pare blocată: explică motivul și îl scrie în jurnal. În timpul unei actualizări care încă rulează doar scrie în jurnal și se închide, fără nicio casetă, deoarece programul de instalare îl redeschide când termină.
+
+- Sincronizarea conturilor mari: după loturi mari de mesaje, WinZapp cere WhatsApp Web să elibereze memoria pe care nu o mai folosește, ceea ce reduce consumul în timpul sincronizării.
+
+- Fila Media din datele conversației: după Salvare ca, cititorul de ecran nu mai anunță fereastra ca indisponibilă.
+
+- Conversație nouă: butonul de intrare într-un grup prin link are acum o literă de scurtătură cu Alt.
+
+- Anularea ecoului funcționează acum și când ecoul revine cu mare întârziere, ca la reluarea (loopback) unor mixere, care putea dura peste o jumătate de secundă și ajungea întreg la cealaltă persoană. WinZapp măsoară cât îi ia vocii celeilalte persoane să revină prin microfonul tău și ajustează anulatorul la această întârziere, până la 1,5 secunde.
+
+- Neonize: numele unui contact salvat nu mai este înlocuit, în fiecare minut, cu numele de profil ales de persoană în propriul WhatsApp (sau cu numele pe care telefonul l-a dat conversației). Numele pe care l-ai dat contactului rămâne; numele de profil apare doar pentru persoanele pe care nu le-ai salvat.
+
+- Apeluri în Neonize: WinZapp redă acum sunetele pe care le reda WhatsApp Web în locul tău. Cât timp sună celălalt telefon auzi tonul de apel cu înălțimea și ritmul țării pe care ai sunat-o, iar bipuri scurte se aud cât timp apelul se conectează sau se reconectează. Sunetele sunt create chiar de WinZapp; cu motorul WPPConnect nu se schimbă nimic.
+
+- Apeluri în Neonize: când se termină un apel la care s-a răspuns, WinZapp redă sunetul de apel încheiat al WhatsApp. Este un nou eveniment sonor, "Apel încheiat", care urmează pachetul de sunete și poate fi dezactivat sau înlocuit în evenimentele sonore. Cu motorul WPPConnect, WhatsApp Web continuă să îl redea pe al lui.
+
+- Mesaje vocale și audio care nu se redau: când placa de sunet nu era disponibilă în momentul în care WinZapp a deschis ieșirea audio (de exemplu la trezirea calculatorului), niciun mesaj vocal nu se reda până la repornirea WinZapp, iar nimic nu spunea motivul. Acum WinZapp încearcă să restabilească ieșirea audio când o redare eșuează și, dacă tot nu poate reda, anunță prin cititorul de ecran.
+
+- Neonize: conversații care păreau să dispară. WhatsApp nu dă data de activitate pentru majoritatea conversațiilor vechi, iar WinZapp le lua drept conversații goale și nu le păstra când datele locale erau șterse (F5 pentru resincronizare, de exemplu): un cont cu peste 160 de conversații revenea cu 37. Acum puntea datează fiecare conversație după cel mai recent mesaj și revin toate.
+
+- Neonize: o comunitate și grupul ei de anunțuri arată numărul total de membri ai comunității, ca în WhatsApp, nu doar participanții grupului.
+
+- Neonize: un contact salvat care scrie într-un grup apare cu numele din agendă, fără "~" de contact nesalvat. Canalele nu mai apar în lista de conversații ca conversații fără nume. Un membru de grup cu numărul ascuns apare cu numele de profil, nu mai apare ca "+55∙∙∙∙∙∙∙∙76".
+
+- Canale în lista de conversații: o opțiune nouă, "Afișează canalele în lista de conversații", în Setări, Interfață, Conversații, dezactivată implicit, ține canalele în afara listei de conversații. Bifeaz-o ca să le vezi din nou acolo.
+
+- Trecerea între WPPConnect și Neonize: ambele motoare folosesc portul 6300, iar programul confunda motorul pe care tocmai îl părăsiseși, încă în curs de închidere, cu cel ales. Alegerea WPPConnect dădea "nu s-a primit niciun cod de asociere", iar trecerea la Neonize arăta conectare, apoi offline, până la repornire. Acum WinZapp face loc mai întâi (oprește puntea Neonize sau așteaptă închiderea serverului WPPConnect), iar un al doilea dosar WinZapp nu se mai alătură punții primului.
+
+- Fereastra de asociere are acum o listă „Motor de conectare” înainte de țară, ca cine nu a asociat încă contul să poată alege între WPPConnect și Neonize fără să ajungă în Setări. După alegere, WinZapp cere confirmarea și repornește cu motorul ales.
+
+- Programul nu mai vine cu Node.js, deoarece Neonize nu îl folosește. Dacă alegeți WPPConnect (la prima pornire, în fereastra de asociere sau în Setări), WinZapp descarcă un Node.js cu sumă de control verificată și pregătește WPPConnect înainte de conectare. Descărcarea este mai mică.
+
+- Neonize: dacă puntea dispare cât timp WinZapp este deschis (de exemplu, o rulare anterioară care încă se închidea o oprește imediat după ce aceasta a acceptat-o, ceea ce se întâmpla la trecerea la Neonize din notificarea de la pornire), WinZapp o pornește din nou singur, în loc să rămână pe „se conectează” și apoi offline până la următoarea repornire.
+
+- Neonize: când pleacă ultimul WinZapp, puntea este acum rugată să-și închidă conexiunile și bazele de date WhatsApp și să se oprească singură; este oprită forțat doar dacă nu o face în 10 secunde. Înainte era oprită întotdeauna forțat, pe loc, ceea ce putea întrerupe o scriere.
+
+- Neonize: codul QR de asociere nu mai apare tăiat în fereastra de conectare. Acum este afișat întreg, la o dimensiune pe care camera telefonului o poate citi.
+
+- În Setări > Avansat există un buton nou "Exportă jurnalele acestui cont...". Salvează în fundal un .zip cu jurnalele contului curent (și ale punții Neonize) și anunță rezultatul.
+
+- Setări > Scurtături: un câmp nou captează tastele apăsate și listează imediat comenzile potrivite din toate categoriile, anunțând câte au fost găsite, cu un buton pentru ștergerea căutării. Arborele de scurtături nu mai anunță selecții nedorite în timp ce scrieți, este construit o singură dată la deschiderea Setărilor, tasta Esc închide fereastra fără erori, iar după aplicarea modificărilor focalizarea trece pe butonul OK.
+
+- Transcrierea automată a unei conversații este acum o alegere unică în fereastra cu datele conversației sau ale grupului: Niciuna, Online cu AI sau Local cu Whisper. Același mesaj nu mai este transcris de două ori, iar setările incoerente sunt respinse.
+
+- WinZapp pornește și deschide Setările mai repede: în baza de date sunt rescriși doar contactele care s-au schimbat cu adevărat, jurnalul de depanare al fiecărei interogări din baza de date (sute de MB) a fost redus la tăcere, iar folderele Chrome incomplete rămase de la descărcări întrerupte sunt curățate.
+
+- F5 nu mai duplică pentru o vreme conversațiile din listă: legătura dintre adresa @lid și numărul de telefon este păstrată la reîncărcarea aceluiași cont.
+
+- Reacțiile primite prin adresa @lid ajung acum în conversația salvată sub numărul de telefon (și invers), apărând corect în previzualizare, în listă și în notificările în timp real.
+
+- "Răspunsuri la anunțul comunității" apare acum doar în grupurile de anunțuri ale comunității, nu și în grupurile obișnuite.
+
+- WPPConnect: marcarea unui mesaj cu stea și aprecierea unui status funcționează din nou.
+
+- Neonize: sincronizarea stării aplicației nu mai provoacă conflicte care corupeau starea de citire a conversațiilor; marcarea unei conversații ca citită nu mai întârzie trimiterea mesajelor; mesajele trimise într-o conversație temporară poartă temporizatorul ei; confirmările de citire respectă opțiunea de confidențialitate WhatsApp (confirmări silențioase când este dezactivată); iar asocierea prin număr în Brazilia încearcă numărul cu și fără a 9-a cifră.
+
+- Neonize: mesajele vocale sunt acum livrate contactelor de pe Android; înainte rămâneau cu o singură bifă gri, pentru că mesajul nu avea forma de undă pe care o așteaptă WhatsApp.
+
+- Neonize: mesajele vocale, fotografiile și documentele nu se mai pierd când biblioteca de tipuri de fișiere a computerului (libmagic) nu se încarcă; tipul este recunoscut acum chiar din fișier.
+
+- Mesaje vocale: înregistrările mono și stereo sunt trimise la până la 256 kbps. Neonize scrie acum în jurnal și o linie pentru fiecare fișier media trimis și id-urile confirmărilor de livrare, pentru a afla de ce unele mesaje vocale nu sunt livrate.
+
+- Neonize: mesajele vocale stereo sunt acum trimise cu tipul audio/mp4, cel așteptat de WhatsApp, pentru a ajunge la contactele de pe Android.
+
+- Reducerea zgomotului microfonului pentru mesajele vocale poate folosi acum un model neuronal: cu "Activați reducerea zgomotului microfonului" bifată în Setări, Audio, aceeași pagină oferă descărcarea modelului; descărcarea se face o singură dată, prin internet, iar înregistrările sunt procesate în continuare pe acest computer. Fără model, sau dacă nu poate fi folosit pentru o înregistrare, WinZapp folosește gate-ul de zgomot de bază ca până acum și vă anunță. Dacă reducerea zgomotului nu poate fi aplicată deloc, mesajul este trimis neprocesat și WinZapp vă anunță și în acest caz.
+
+- Spaniolă: eticheta unui mesaj vocal redat este acum „Reproducido”, nu „Reproducida”, ca „Enviado”, „Entregado” și „Leído”.
+
+- Notificări de tastare: alegeți un sunet repetat cât timp cineva scrie, doar cititorul de ecran, ambele sau niciunul. Puteți alege propriul sunet în Setări, Evenimente sonore. Preferința existentă pentru anunțuri este păstrată, iar noul sunet este dezactivat implicit în ambele motoare de conectare. Implicit, sunetul de tastare este oprit în timpul înregistrărilor vocale și apelurilor. Pentru a-l auzi și atunci, debifați “Opriți sunetul de tastare în timpul înregistrărilor vocale și apelurilor” în Evenimente sonore. Opțiunea afectează doar acest sunet; anunțurile cititorului de ecran și celelalte sunete își păstrează setările.
+
+- Spaniolă: traducerea folosește acum în mod consecvent „chat/chats”, în loc să îl amestece cu „conversación/conversaciones”, iar acordul în gen și număr a fost corectat în textele asociate, inclusiv în ghidul utilizatorului.
+
+- WPPConnect: cât timp WhatsApp Web încă sincronizează un istoric lung, WinZapp spune acum "se sincronizează cu WhatsApp..." în loc să arate contul ca deconectat și nu redă sunetul de deconectare.
+
+- WPPConnect: un catalog incomplet de versiuni WhatsApp Web este reparat la pornirea serverului, iar un Node care se oprește la pornire este semnalat imediat, nu după cinci minute.
+
+- Arabă: ghidul de utilizare (Ajutor > Ghid de utilizare) este acum complet în arabă.
+
+- Neonize: o conversație cu o firmă verificată arată acum numele verificat al firmei când aceasta nu este în agenda ta.
+
+- Limbă nouă: italiana. O alegeți din Setări > General > Limbă, în programul de instalare și în cel de dezinstalare. Programul este tradus complet; ghidul de utilizare și aceste note de versiune rămân deocamdată în engleză.
+
+- Redirecționarea unui mesaj cu un link păstrează acum previzualizarea linkului. Fereastra de redirecționare are caseta nouă „Păstrează previzualizarea linkului”, bifată implicit și afișată când un mesaj selectat are previzualizare; în Setări > Interfața utilizatorului > Mesaje, opțiunea „Păstrează implicit previzualizările linkurilor la redirecționarea mesajelor” stabilește cum începe. Funcționează cu WPPConnect și cu Neonize. Notă: cu WPPConnect, mesajul redirecționat cu previzualizarea este trimis ca mesaj nou și nu poartă eticheta „Redirecționat”; cu Neonize o poartă.
+
+- Când scrii un mesaj cu un link, cititorul de ecran spune acum „Se încarcă previzualizarea...” cât timp aceasta este obținută, „Previzualizare adăugată.” când este atașată sau „Nu s-a putut încărca previzualizarea linkului: motiv.” când eșuează. În Setări > Accesibilitate > Conținut vorbit, noua opțiune „Anunțați încărcarea și adăugarea previzualizărilor linkurilor” activează sau dezactivează cele trei mesaje; este bifată implicit.
+
+- Neonize: când citezi un mesaj vocal, durata lui (de exemplu 0:15) apare acum în balonul de citat din WhatsApp-ul celeilalte persoane, ca în WPPConnect (problema #707).
+
+- Statusuri: locația, sondajul, lista de contacte și alte tipuri de statusuri ale contactelor care apăreau ca „Mesaj incompatibil” sunt acum afișate cu eticheta lor.
+
+- Apeluri: butonul „Participanții la apel” din fereastra apelului are acum scurtătura Ctrl+Shift+P (Ctrl+P rămâne trecerea la video). Cititorul de ecran anunță această tastă de scurtătură pe buton, iar scurtătura apare în lista de scurtături a ferestrei apelului.
+
+- Neonize: statusurile „Adaugă-l pe al tău”, cu întrebare și cu autocolant animat nu mai apar ca „Mesaj incompatibil”; jurnalul bridge-ului notează acum tipul mesajelor fără corespondent.
+
+- Scriere: indicatorul de scriere nu mai reapare la câteva secunde după ce persoana și-a trimis mesajul (problema #743).
+
+- Fereastra de noutăți: tasta Esc o închide acum, atât din Ajutor > Ce este nou, cât și din Ajutor > "Noutăți de la ultima vizualizare". Înainte, Esc nu făcea nimic și trebuia să ajungi la butonul de închidere.
+
+- Actualizare cu mai multe conturi deschise: WinZapp așteaptă acum ca celelalte conturi să termine de închis înainte de a instala actualizarea. Înainte, instalarea putea eșua cu avertismentul că alte conturi sunt deschise și continua abia după ce răspundeai Da pentru a încerca din nou.
+
+- Modelul implicit Google Gemini din IA online este acum Gemini 3.5 Flash-Lite, care de obicei are mai puține probleme de cerere ridicată. Cine a ales deja alt model fix îl păstrează; cine folosește modelul recomandat de WinZapp trece la cel nou.
+
+- Grupuri: previzualizarea din lista de conversații și anunțul cititorului de ecran arată acum toate persoanele care scriu sau înregistrează un mesaj vocal în același timp, cu singularul și pluralul corecte ("Ana și Bia tastează...", "Ana tastează și Bia înregistrează un mesaj vocal..."), nu doar pe ultima. Cititorul de ecran anunță lista întreagă la fiecare schimbare, inclusiv când cineva se oprește și ceilalți continuă, și nu spune nimic când nimeni nu mai este activ. Cu o singură persoană, previzualizarea spune acum "Ana tastează...", fără două puncte. Alt+T folosește și el lista, iar opțiunile de anunțare a scrierii și a înregistrării se aplică anunțurilor vorbite. Opțiunea "Luați în considerare activitatea mai multor participanți când anunțați starea unui grup", din Setări > Accesibilitate > Conținut vorbit, este bifată implicit; debifată, grupurile revin la comportamentul vechi.
+
+- Câmpul de mesaj: inserarea unui emoji nu mai provoacă eroarea "surrogates not allowed" la activarea butonului de ajutor pentru scris. Raportat de UlisesMilani (#797).
+
+- Opțiuni noi în Setări > Notificări pentru a nu număra conversațiile arhivate și pe cele dezactivate în numărul de mesaje necitite din pictograma din bara de sistem și din titlul ferestrei. Ambele sunt bifate implicit: cele arhivate nu erau deja numărate și acum se poate schimba; cele dezactivate nu mai sunt numărate, ceea ce schimbă comportamentul anterior. Debifați opțiunea pentru a le număra din nou.
+
+- Conversații lungi: actualizarea istoricului unei conversații deschise cu mii de mesaje nu mai blochează fereastra zeci de secunde atunci când lista de mesaje afișează poziția fiecărui mesaj („N din M”).
+
+- Remediat: cu anularea neuronală a zgomotului vocal activată, mesajele vocale sunt acum trimise în ordinea în care au fost înregistrate, chiar dacă procesarea uneia se termină înaintea alteia.
+
+- Mesajele afișate la deschiderea unei conversații: setarea acceptă acum cel mult 1.000. Valorile de zeci de mii blocau fereastra mai mult de un minut când soseau multe mesaje deodată sau în timp ce scriai; o valoare salvată mai mare este tratată ca 1.000, iar Setări > Mesaje cere un număr de la 1 la 1.000.
+
+- Apeluri: inițierea unui apel dintr-un cont WhatsApp Business (WPPConnect) nu mai rămâne blocată 75 de secunde fără să sune. WinZapp răspunde acum singur la avizul „Despre acest apel” pe care WhatsApp îl afișează la primul apel din astfel de conturi.
+
+- Lipirea în câmpul mesajului a unui fișier text salvat în UTF-16 (cum este un raport Informații despre sistem din Windows, de la msinfo32) nu îl mai trimite ca audio: rămâne document. Raportat de UlisesMilani (#838).
+
+- Setări, Mesaje: opțiune nouă "Nu adăuga mesajele noi din conversația deschisă la separatorul de mesaje necitite; marchează-le ca citite la sosire", dezactivată implicit. Dezactivată, mesajele care sosesc cât timp citești conversația deschisă continuă să se adune în separatorul de mesaje necitite, ca să urmărești ce a sosit după. Activată, sunt citite la sosire, fără separator.
+
+- Cu Neonize, „Adaugă contact” din datele conversației salvează acum cu adevărat contactul în agenda WhatsApp și pe telefon. Înainte, contactul era scris sub identificatorul intern (LID) în loc de numărul de telefon, iar iPhone-ul îl arunca după câteva secunde, deși WinZapp spunea că sincronizarea fusese solicitată.
+
+- Neonize: când puntea de conexiune nu poate porni, WinZapp o spune acum imediat cu voce, în loc să piardă anunțul atunci când programul se bloca afișându-l, și scrie în jurnal sfârșitul ieșirii punții și arhitectura procesorului computerului, pentru ca cauza să poată fi găsită.
+
+- Neonize pe Windows pe ARM: puntea de conexiune nu mai eșuează la pornire (iar asocierea prin cod QR nu mai rămâne blocată) pentru că cerea versiunea ARM a bibliotecii sale, pe care programul nu o poate încărca; acum folosește versiunea arhitecturii pe care rulează de fapt.
+
+- Remediat: cu instalarea la ieșire activată, după anunțul că actualizarea a fost descărcată, Ajutor > Instalează actualizarea descărcată rămânea indisponibil. Acum elementul este disponibil și instalează actualizarea imediat, apoi pornește din nou WinZapp; ieșirea continuă să instaleze fără repornire.
+
+- Neonize: când puntea de conexiune durează prea mult să pornească, jurnalul programului spune acum dacă încă rulează și arată ultimele linii ale ieșirii ei, iar puntea scrie în propriul jurnal fiecare pas al pornirii pe măsură ce avansează, astfel încât o punte oprită la jumătate arată unde.
+
+- Remediat: după schimbarea dispozitivului audio, sunetele de notificare (toast) nu mai erau redate, în timp ce mesajele audio din conversații și celelalte sunete WinZapp continuau să funcționeze. Schimbarea făcea inutilizabile sunetele de notificare deja încărcate; acum sunt reîncărcate împreună cu celelalte sunete.
+
+- Cu Neonize, un contact salvat cu prenume și nume de familie nu mai pierde numele de familie în conversație după câteva secunde: numele complet este stocat în ordinea corectă, așa că conversația continuă să arate, de exemplu, „Nuno Soares” în loc de doar „Nuno”.
+
+- Neonize: când puntea de conexiune se blochează la pornire, scrie acum în propriul jurnal, după 25 de secunde, în ce punct este blocată.
+
+- Neonize pe Windows pe ARM: puntea de conexiune nu se mai închide singură imediat după pornire (cu mesajul că nu a putut fi pornită), ceea ce împiedica asocierea.
+
+- Mac: motorul Neonize vine acum și în WinZapp pentru Mac, pe Apple Silicon și Intel, și se conectează direct la WhatsApp, fără browser. Alegeți-l din lista "Motor de conectare" a ferestrei de conectare sau din Setări > Conexiune.
+
+- Opțiune nouă în Setări > Generale > Notificări: "Consideră-mă absent după o perioadă fără să folosesc WinZapp: apar offline și nu mai marca mesajele drept citite", bifată implicit, cu timpul în minute (2 implicit). După acest timp fără o tastă apăsată sau un clic în WinZapp, chiar și cu fereastra în prim-plan, apari offline, iar mesajele care ajung în conversația deschisă nu mai sunt marcate drept citite; rămân necitite până când folosești din nou WinZapp, iar atunci conversația deschisă este marcată drept citită. Un apel, o înregistrare sau un sunet redat contează ca prezență. Debifată, nimic din toate acestea nu se întâmplă.
+- Sunete de evenimente: opțiune nouă "Folosește sunetele vechi de WhatsApp (2016)" în Setări > Sunete de evenimente. Bifată, mesajele care ajung în conversația deschisă redau tonul de mesaj primit al WhatsApp din 2016 (notificările își păstrează sunetele), la începerea înregistrării unui mesaj vocal se aude sunetul de început din 2016, la trimiterea lui se aude sunetul de oprire din 2016, anularea unui mesaj vocal redă sunetul de eroare din 2016, iar o înregistrare care nu poate începe redă același sunet. Sunetele din 2016 se instalează cu setul complet de sunete WinZapp; într-o instalare care păstrează doar sunetele originale WhatsApp, opțiunea apare dezactivată cu motivul alături.
+- Sunete de evenimente: opțiune nouă "Folosește sunetele vechi de WhatsApp (2016)" în Setări > Sunete de evenimente. Bifată, mesajele care ajung în conversația deschisă redau tonul de mesaj primit al WhatsApp din 2016 (notificările își păstrează sunetele), la începerea înregistrării unui mesaj vocal se aude sunetul de început din 2016, la trimiterea lui se aude sunetul de oprire din 2016, anularea unui mesaj vocal redă sunetul de eroare din 2016, iar o înregistrare care nu poate începe redă același sunet. Bifarea casetei oferă descărcarea sunetelor din 2016 în folderul de sunete, iar dacă descărcarea eșuează se folosesc în continuare sunetele actuale; într-o instalare care păstrează doar sunetele originale WhatsApp, opțiunea apare dezactivată cu motivul alături.
+- Opțiune nouă în Setări > Accesibilitate > Conținut vorbit: „În lista de mesaje, citește mesajul înainte de numele contactului”, dezactivată implicit. Fiecare rând al listei de mesaje citește mai întâi textul și apoi numele contactului sau al grupului, urmate de oră și poziție ca până acum. Anunțurile vocale ale mesajelor noi și notificările din fereastră nu se schimbă.
+- Portabil: oferta de a folosi conturile WinZapp-ului instalat apare acum în limba copiei instalate atunci când versiunea portabilă nu și-a ales încă limba, în loc să apară mereu în engleză.
 
 V2.1.0.0
 
