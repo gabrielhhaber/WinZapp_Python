@@ -94,6 +94,9 @@ class _Stub:
     def apply_font_scale(self):
         self.steps.append("font size")
 
+    def apply_appearance(self):
+        self.steps.append("appearance")
+
     def apply_language_changes(self):
         self.steps.append("language")
 

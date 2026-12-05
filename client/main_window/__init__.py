@@ -69,6 +69,7 @@ Where to look (and where new code goes):
     quick_audio_devices Ctrl+Alt+Shift+H/G quick output/recording device switch
     quick_chats         account-local numbered chat shortcuts
     font_scale          Settings > Interface > Font size and Ctrl+=/Ctrl+-/Ctrl+Shift+Z (low vision)
+    appearance          Settings > Interface > Appearance: follow Windows, light or dark mode
     message_ack         live delivered/read/played times of our own sent messages
     whatsapp_privacy    the paired account's privacy and Status audience (File > WhatsApp settings)
     whatsapp_profile    the paired account's display name, About text and photo (File > WhatsApp settings)

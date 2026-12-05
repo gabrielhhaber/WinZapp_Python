@@ -66,6 +66,12 @@ SCENARIOS = {
         set=lambda d, t: d._font_scale_choice.SetSelection(3),
         shows=lambda d, t: d._font_scale_choice.GetSelection() == 3,
     ),
+    # Settings > Interface (ui/dialogs/appearance_options.py).
+    "appearance": dict(
+        saves={("user_interface", "appearance"): "dark"},
+        set=lambda d, t: d._appearance_choice.SetSelection(2),
+        shows=lambda d, t: d._appearance_choice.GetSelection() == 2,
+    ),
     # Settings > Messages (ui/dialogs/message_reading_options.py).
     "message_reading_profile": dict(
         saves={("user_interface", "message_reading_profile"): "content_first"},
