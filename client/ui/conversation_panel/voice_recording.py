@@ -439,6 +439,7 @@ class VoiceRecordingMixin:
                 logging.warning(
                     "[audio] No input stream could be opened — recording not started."
                 )
+                self.main_window.voicemsg_errorrecording_sound.play()
                 wx.MessageBox(
                     self.main_window.i18n.t("voice_recording_device_failed"),
                     self.main_window.i18n.t("error").format(app_name=self.main_window.app_name),

@@ -16478,6 +16478,61 @@ msgid "Show message text in PopUp"
 msgstr "إظهار نص الرسالة في منبثق"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "sound_classic_2016_download_failed"
+msgid ""
+"The sounds could not be downloaded. Check your Internet connection and try "
+"again. The current sounds stay in use."
+msgstr ""
+"تعذر تنزيل الأصوات. تحقق من اتصالك بالإنترنت وحاول مرة أخرى. ستبقى الأصوات "
+"الحالية قيد الاستخدام."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "sound_classic_2016_download_not_writable"
+msgid ""
+"The sounds could not be saved because the sounds folder cannot be written "
+"to. The current sounds stay in use."
+msgstr ""
+"تعذر حفظ الأصوات لأنه لا يمكن الكتابة في مجلد الأصوات. ستبقى الأصوات الحالية"
+" قيد الاستخدام."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
+msgctxt "sound_classic_2016_download_prompt"
+msgid ""
+"Download the classic WhatsApp sounds now? They will be saved in the sounds "
+"folder."
+msgstr ""
+"هل تريد تنزيل أصوات واتساب الكلاسيكية الآن؟ سيتم حفظها في مجلد الأصوات."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
+msgctxt "sound_classic_2016_download_title"
+msgid "Classic WhatsApp sounds"
+msgstr "أصوات واتساب الكلاسيكية"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
+msgctxt "sound_classic_2016_downloading"
+msgid "Downloading the sounds..."
+msgstr "جارٍ تنزيل الأصوات..."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
+msgctxt "sound_classic_2016_label"
+msgid "Use old &WhatsApp sounds (2016)"
+msgstr "استخدام أصوات &WhatsApp القديمة (2016)"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
+msgctxt "sound_classic_2016_unavailable"
+msgid ""
+"This option requires the full sound set; it is not available when only "
+"WhatsApp's sounds are installed."
+msgstr ""
+"يتطلب هذا الخيار مجموعة الأصوات الكاملة؛ وهو غير متاح عند تثبيت أصوات واتساب"
+" فقط."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "sound_event_ai_processing"
 msgid "AI processing in progress"
 msgstr "معالجة الذكاء الاصطناعي جارية"

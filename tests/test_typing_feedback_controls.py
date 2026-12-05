@@ -98,6 +98,9 @@ def test_preview_uses_current_working_path_and_falls_back_when_removed(tmp_path)
     p.dialog = SimpleNamespace(
         _sound_events_list=Control(next(i for i, (key, _) in enumerate(SOUND_EVENTS) if key == "typing")),
         _sound_event_path_field=Control(str(custom)), _current_pack_id="other",
+        # typing a path stores it as the event's working override (EVT_TEXT)
+        _pack_event_settings={"other": {"typing": {"enabled": True, "path": str(custom)}}},
+        _classic_sounds_ticked=lambda: False,
         main_window=SimpleNamespace(_sound_packs={"other": {"dir": str(tmp_path), "events": {}}},
                                     _default_sound_pack={"dir": str(tmp_path), "events": {"typing": "typing.ogg"}}))
     assert p.resolve() == str(custom)
