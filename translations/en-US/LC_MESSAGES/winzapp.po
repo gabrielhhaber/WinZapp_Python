@@ -22771,6 +22771,27 @@ msgid "{name} is typing..."
 msgstr "{name} is typing..."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "ui_appearance_dark"
+msgid "Dark mode"
+msgstr "Dark mode"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/appearance_options.py
+msgctxt "ui_appearance_label"
+msgid "&Appearance:"
+msgstr "&Appearance:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "ui_appearance_light"
+msgid "Light mode"
+msgstr "Light mode"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "ui_appearance_system"
+msgid "Follow system appearance"
+msgstr "Follow system appearance"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_auto_focus_next_audio"
 msgid ""

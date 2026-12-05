@@ -58,6 +58,7 @@ from ui.dialogs.neteq_component_dialog import NetEqComponentButtonMixin
 from ui.dialogs.voice_recording_options import VoiceRecordingOptionsMixin
 from ui.dialogs.reading_position_options import ReadingPositionOptionsMixin
 from ui.dialogs.font_scale_options import FontScaleOptionsMixin
+from ui.dialogs.appearance_options import AppearanceOptionsMixin
 from ui.dialogs.message_reading_options import MessageReadingOptionsMixin
 from ui.dialogs.transcription_result_field import TranscriptionResultFieldMixin
 from ui.dialogs.transcription_precision import TranscriptionPrecisionMixin
@@ -254,7 +255,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
                      TranscriptionOptionsMixin, TranscriptionReuseMixin,
                      TranscriptionWindowsMixin, AdvancedTabMixin, NoiseReducerButtonMixin,
                      NetEqComponentButtonMixin,
-                     VoiceRecordingOptionsMixin, ReadingPositionOptionsMixin, FontScaleOptionsMixin,
+                     VoiceRecordingOptionsMixin, ReadingPositionOptionsMixin, FontScaleOptionsMixin, AppearanceOptionsMixin,
                      MessageReadingOptionsMixin,
                      wx.Dialog):
     """Settings dialog with a General, Connection, and Audio playback tab."""
@@ -795,6 +796,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
 
         # First on the page: a person who cannot read it needs it before the rest.
         self._build_font_scale_options(self._ui_page, ui_sizer)
+        self._build_appearance_options(self._ui_page, ui_sizer)
 
         self._messages_btn = wx.Button(self._ui_page, label=i18n.t("ui_messages_button"))
         self._ui_sizer.Add(self._messages_btn, 0, wx.ALL, 8)
@@ -2756,6 +2758,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
 
         if wanted(unit, "interface"):
             self._load_font_scale_options()
+            self._load_appearance_options()
 
         voice_record_focus = self.main_window.settings.get("user_interface", {}).get(
             "voice_record_focus", "send"
@@ -4398,6 +4401,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
 
         if ready(self, "interface"):
             self._save_font_scale_options()
+            self._save_appearance_options()
 
         if ready(self, "audio"):
             # UI: focus when recording a voice message
@@ -5007,6 +5011,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
 
         if ready(self, "interface"):
             self._apply_font_scale_live()
+            self._apply_appearance_live()
 
         return True
 
@@ -5284,6 +5289,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._relabel_bookmark_removal_options()
         if ready(self, "interface"):
             self._relabel_font_scale_options()
+            self._relabel_appearance_options()
         if ready(self, "audio"):
             self._voice_focus_box.SetLabel(i18n.t("ui_voice_record_focus_label"))
             self._voice_focus_send_rb.SetLabel(i18n.t("ui_voice_record_focus_send"))

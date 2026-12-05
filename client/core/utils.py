@@ -1193,6 +1193,7 @@ DEFAULT_SETTINGS = {
         "messages_page_size": 200,
         "page_jump_size": 15,
         "font_scale_percent": 100,
+        "appearance": "light",
         "focus_on_open": "message_field",
         "message_list_open_position": "unread_or_last",
         "remove_bookmarks_after_use": False,
