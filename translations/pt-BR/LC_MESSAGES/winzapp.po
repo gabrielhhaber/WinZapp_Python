@@ -9255,6 +9255,47 @@ msgid "{first}, {second}"
 msgstr "{first}, {second}"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "group_add_refused_community_full"
+msgid "{names} could not be added because the community is full."
+msgstr "Não foi possível adicionar {names} porque a comunidade está cheia."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "group_add_refused_group_full"
+msgid "{names} could not be added because the group is full."
+msgstr "Não foi possível adicionar {names} porque o grupo está cheio."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "group_add_refused_invite_blocked"
+msgid ""
+"WhatsApp did not let you add {names}: their privacy settings do not allow "
+"you to add them to groups, and WhatsApp refused to create an invitation for "
+"them. Send them the group's invite link, or ask an admin to add them."
+msgstr ""
+"O WhatsApp não deixou você adicionar {names}: a privacidade dessa pessoa não"
+" permite que você a adicione a grupos, e o WhatsApp recusou criar um convite"
+" para ela. Envie a ela o link de convite do grupo ou peça a um administrador"
+" que a adicione."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "group_add_refused_left_recently"
+msgid "{names} could not be added because they left the group recently."
+msgstr "Não foi possível adicionar {names} porque saiu do grupo recentemente."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "group_add_refused_removed_by_admin"
+msgid ""
+"{names} could not be added because an admin removed them from the group "
+"before."
+msgstr ""
+"Não foi possível adicionar {names} porque um administrador já removeu essa "
+"pessoa do grupo."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/conversation_data_dialog.py
 msgctxt "group_admin"
 msgid "admin"

@@ -26,6 +26,8 @@ class _I18n:
         "group_members_pending": "Awaiting admin approval: {names}.",
         "group_members_unconfirmed": "Result unconfirmed for {names}.",
         "add_member_could_not_add": "Could not add {names}.",
+        "group_add_refused_invite_blocked": "Privacy blocks adding {names}; no invitation allowed.",
+        "group_add_refused_left_recently": "{names} left the group recently.",
     }
 
     def t(self, key):
@@ -291,6 +293,39 @@ class TestAddGroupMembersPerParticipantResult:
         assert ok is False
         assert "5511888888888" in err
         assert "5511999999999" not in err
+
+    def test_code_451_explains_privacy_and_refused_invitation(self, monkeypatch):
+        """Reported live (2026-12-05): a group with admin approval answered
+        451 for a person whose privacy blocks being added by the user. It is
+        not pending approval (that is 421), and the message must say why."""
+        post = _fake_post_json([{"5511999999999@c.us": {
+            "code": 451, "message": "Can't Join., unknown error", "wid": "5511999999999@c.us",
+            "invite_code": None, "invite_code_exp": None,
+        }}])
+        monkeypatch.setattr("main.requests.post", post)
+        stub = _Stub()
+        stub.contacts = {"5511999999999@c.us": {"name": "Maria Silva"}}
+
+        ok, err = stub.add_group_members("123-456@g.us", ["5511999999999"])
+
+        assert ok is False
+        assert err == "Privacy blocks adding Maria Silva; no invitation allowed."
+
+    def test_refusals_with_different_codes_get_their_own_explanations(self, monkeypatch):
+        post = _fake_post_json([{
+            "5511999999999@c.us": {"code": 451},
+            "5511888888888@c.us": {"code": 408},
+            "5511777777777@c.us": {"code": 401},
+        }])
+        monkeypatch.setattr("main.requests.post", post)
+        stub = _Stub()
+
+        ok, err = stub.add_group_members(
+            "123-456@g.us", ["5511999999999", "5511888888888", "5511777777777"])
+
+        assert ok is False
+        assert err == ("Privacy blocks adding 5511999999999; no invitation allowed. "
+                       "5511888888888 left the group recently. Could not add 5511777777777.")
 
     def test_empty_result_is_unconfirmed_instead_of_plain_http_success(self, monkeypatch):
         post = _fake_post_json([])

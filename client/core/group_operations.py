@@ -43,15 +43,13 @@ def created_group(body, requested):
     return GroupCreation(jid, bool(outcomes) and all(state == "added" for _, state in outcomes))
 
 
-def member_outcomes(body, requested):
-    """Return (jid, state) in request order; missing/conflicting results are unknown.
+def _canonical(jid):
+    return jid.replace("@s.whatsapp.net", "@c.us") if isinstance(jid, str) else ""
 
-    An invitation code is not a delivery receipt. 421 is pending approval.
-    Match PN suffixes, never infer an unmapped LID/PN relationship.
-    """
-    def canonical(jid):
-        return jid.replace("@s.whatsapp.net", "@c.us") if isinstance(jid, str) else ""
 
+def _member_results(body):
+    """{canonical jid: (state, code)}; a person answered twice with different
+    states is ('unknown', '')."""
     found = {}
     response = body.get("response") if isinstance(body, dict) else None
     groups = response.get("result") if isinstance(response, dict) else None
@@ -60,15 +58,59 @@ def member_outcomes(body, requested):
             if not isinstance(group, dict):
                 continue
             for jid, info in group.items():
-                key = canonical(jid)
+                key = _canonical(jid)
                 code = info.get("code") if isinstance(info, dict) else None
                 code = str(code) if type(code) in (int, str) else ""
                 state = {"200": "added", "409": "added", "421": "pending"}.get(code)
                 if state is None:
                     state = "invitable" if code == "403" and info.get("invite_code") else (
                         "failed" if code.isdigit() else "unknown")
-                found[key] = state if key not in found or found[key] == state else "unknown"
-    return [(jid, found.get(canonical(jid), "unknown")) for jid in requested]
+                if key in found and found[key][0] != state:
+                    found[key] = ("unknown", "")
+                else:
+                    found[key] = (state, code)
+    return found
+
+
+def member_outcomes(body, requested):
+    """Return (jid, state) in request order; missing/conflicting results are unknown.
+
+    An invitation code is not a delivery receipt. 421 is pending approval.
+    Match PN suffixes, never infer an unmapped LID/PN relationship.
+    """
+    found = _member_results(body)
+    return [(jid, found.get(_canonical(jid), ("unknown", ""))[0]) for jid in requested]
+
+
+# Why the server refused a person, by the participant's error code (WhatsApp
+# Web's WASmaxGroupsAddParticipantsRPC mixins and WAWebGroupStringsAction).
+# 451 is "ParticipantRequestCodeCannotBeCreatedForLegalConcerns": the person's
+# privacy does not let you add them and no invitation could be created
+# either, so a group with admin approval does not queue them as 421 does.
+_REFUSAL_KEYS = {
+    "402": "group_add_refused_removed_by_admin",
+    "408": "group_add_refused_left_recently",
+    "419": "group_add_refused_community_full",
+    "451": "group_add_refused_invite_blocked",
+    "500": "group_add_refused_group_full",
+}
+
+
+def refusal_key(code):
+    """The i18n key explaining a refused add; the generic one for codes
+    WhatsApp itself does not explain."""
+    return _REFUSAL_KEYS.get(str(code), "add_member_could_not_add")
+
+
+def member_failure_codes(body, requested):
+    """{requested jid: code} for each person whose outcome is 'failed'."""
+    found = _member_results(body)
+    out = {}
+    for jid in requested:
+        state, code = found.get(_canonical(jid), ("unknown", ""))
+        if state == "failed":
+            out[jid] = code
+    return out
 
 
 def group_permissions(is_admin, is_member, metadata):

@@ -21,7 +21,7 @@ from core.api_client import (
     api_get,
     api_post,
 )
-from core.group_operations import created_group, member_outcomes
+from core.group_operations import created_group, member_failure_codes, member_outcomes, refusal_key
 from main_window.identity_rules import (
     group_send_permission_from_metadata,
     participant_digits,
@@ -661,14 +661,27 @@ class GroupsMixin:
             r = api_post(url, json=payload, headers=headers, timeout=15)
             if r.status_code not in (200, 201):
                 return False, f"HTTP {r.status_code}: {r.text[:200]}"
-            outcomes = member_outcomes(r.json(), payload["phone"])
+            body = r.json()
+            outcomes = member_outcomes(body, payload["phone"])
+            failures = member_failure_codes(body, payload["phone"])
+            if failures:
+                logging.info("[group-add] refused, codes=%s", sorted(set(failures.values())))
+            # Message keys in display order; a refusal is explained by its code.
+            keyed = {}
+            for jid, state in outcomes:
+                key = {"pending": "group_members_pending", "invitable": "group_members_invitable",
+                       "unknown": "group_members_unconfirmed"}.get(state)
+                if state == "failed":
+                    key = refusal_key(failures.get(jid, ""))
+                if key:
+                    keyed.setdefault(key, []).append(jid)
+            order = ["group_members_pending", "group_members_invitable"]
+            order += [k for k in keyed if k not in order and k != "group_members_unconfirmed"]
+            order.append("group_members_unconfirmed")
             parts = []
-            for state, key in (("pending", "group_members_pending"), ("invitable", "group_members_invitable"),
-                               ("failed", "add_member_could_not_add"), ("unknown", "group_members_unconfirmed")):
+            for key in order:
                 names = []
-                for jid, outcome in outcomes:
-                    if outcome != state:
-                        continue
+                for jid in keyed.get(key, ()):
                     contacts = getattr(self, "contacts", {})
                     contact = contacts.get(jid) or contacts.get(jid.replace("@c.us", "@s.whatsapp.net")) or {}
                     names.append(contact.get("name") or contact.get("pushName") or (

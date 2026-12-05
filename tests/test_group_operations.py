@@ -3,7 +3,8 @@
 from types import SimpleNamespace
 from unittest.mock import Mock
 import pytest
-from core.group_operations import created_group, created_group_jid, member_outcomes, group_permissions
+from core.group_operations import (created_group, created_group_jid, member_failure_codes, member_outcomes,
+                                   group_permissions, refusal_key)
 from core.group_invitation import connection_identity
 from main_window.groups import GroupsMixin
 from ui.group_actions import finish_leave_group
@@ -96,6 +97,24 @@ def test_leave_ui_only_closes_and_archives_confirmed_current_account(monkeypatch
 def test_member_outcomes(code,state):
     body={'response':{'result':[{PN:{'code':code,'invite_code':'synthetic'}}]}}
     assert member_outcomes(body,['111@s.whatsapp.net']) == [('111@s.whatsapp.net',state)]
+
+
+@pytest.mark.parametrize('code,key',[(451,'group_add_refused_invite_blocked'),('408','group_add_refused_left_recently'),
+    (402,'group_add_refused_removed_by_admin'),(500,'group_add_refused_group_full'),
+    (419,'group_add_refused_community_full'),(401,'add_member_could_not_add'),('','add_member_could_not_add')])
+def test_refusal_key_explains_known_codes(code,key):
+    assert refusal_key(code) == key
+
+
+def test_member_failure_codes_lists_only_refused_people_under_the_requested_jid():
+    body={'response':{'result':[{PN:{'code':451},'222@c.us':{'code':421},'333@c.us':{'code':200}}]}}
+    requested=['111@s.whatsapp.net','222@c.us','333@c.us','444@c.us']
+    assert member_failure_codes(body,requested) == {'111@s.whatsapp.net':'451'}
+
+
+def test_member_failure_codes_ignores_a_person_answered_twice_differently():
+    body={'response':{'result':[{PN:{'code':451}},{PN:{'code':200}}]}}
+    assert member_failure_codes(body,[PN]) == {}
 
 
 def test_member_result_requires_every_requested_identity_and_no_alias_guess():
