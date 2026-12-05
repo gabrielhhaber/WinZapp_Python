@@ -304,12 +304,22 @@ class CallMedia(CallIngressMixin, CallNativeAudioMixin):
         """calls.py hands over each incoming offer (whatsmeow's view of it: the
         peer by number), so this call's later states carry the same peer.
         `creator`: the creator's device JID (ongoing_calls.device_jid), which
-        the lobby query of a call that becomes a group call names."""
+        the lobby query of a call that becomes a group call names.
+
+        The native "incoming" event usually files the call a moment before
+        this offer, without a creator: what it left out is filled in here, or
+        a one-to-one call that became a group call could not be joined again
+        after leaving it (_remember_promoted needs the creator; seen live
+        2026-12-04)."""
         with self._lock:
-            self._calls.setdefault(data["id"], {
+            call = self._calls.setdefault(data["id"], {
                 "id": data["id"], "peer": data.get("peerJid", ""), "outgoing": False,
                 "state": "INCOMING_RING", "video": bool(data.get("isVideo")),
                 "group": data.get("groupJid") or "", "creator": creator or ""})
+            if creator and not call.get("creator"):
+                call["creator"] = creator
+            if data.get("groupJid") and not call.get("group"):
+                call["group"] = data["groupJid"]
 
     def set_call_group(self, call_id, group):
         """A multiparty call that came without its group learned it (the lobby
