@@ -892,3 +892,5 @@ POPRAWKI
 - Neonize, wysyłanie plików: postęp wysyłania nie pokazuje już 100% od samego początku. Wcześniej liczyło się tylko skopiowanie pliku do lokalnego silnika, które trwa chwilę; teraz postęp śledzi rzeczywiste wysyłanie do WhatsApp.
 
 - Opisy AI z modelu lokalnego (Ollama, LM Studio): zdjęcie lub naklejka nie kończy się już błędem „nie udało się uzyskać prawidłowej odpowiedzi od dostawcy”, gdy model myśli przed odpowiedzią (rozumowanie zużywało miejsce przeznaczone na odpowiedź), a pusta odpowiedź jest automatycznie ponawiana raz, zamiast wymagać ręcznej próby.
+
+- Tłumaczenie wiadomości z modelem lokalnym (Ollama, LM Studio): gdy model nie zwraca użytecznej odpowiedzi, WinZapp sam próbuje jeszcze raz, zamiast kończyć się błędem „nie udało się uzyskać prawidłowej odpowiedzi od dostawcy”.

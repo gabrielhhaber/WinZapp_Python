@@ -892,3 +892,5 @@ CORRECCIONES
 - Neonize, envío de archivos: el progreso del envío ya no marca el 100 % desde el principio. Antes solo contaba la copia del archivo al motor local, que es instantánea; ahora sigue el envío real a WhatsApp.
 
 - Descripciones con IA de un modelo local (Ollama, LM Studio): una foto o un sticker ya no falla con «no se pudo obtener una respuesta válida del proveedor» cuando el modelo piensa antes de responder (el razonamiento agotaba el espacio de la respuesta), y una respuesta que llega vacía se intenta una vez más automáticamente, en lugar de tener que reintentar a mano.
+
+- Traducción de mensajes con un modelo local (Ollama, LM Studio): cuando el modelo no devuelve una respuesta utilizable, WinZapp ahora lo intenta una vez más por sí solo, en lugar de fallar con «no se pudo obtener una respuesta válida del proveedor».

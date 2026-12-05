@@ -465,4 +465,14 @@ def translate(config, key, text, token):
         return services.translate(config.provider, key, text, target, token, source,
                                   config.base_url, config.region)
     shape, request = translation_request(config, key, text)
-    return post_answer(request, lambda body: parse_answer(shape, body, "text"), token)
+    attempts = 2 if config.provider in LOCAL_LLM_URLS else 1
+    while True:
+        attempts -= 1
+        try:
+            return post_answer(request, lambda body: parse_answer(shape, body, "text"), token)
+        except DescriptionError as exc:
+            # A local model (Ollama, LM Studio) that answers nothing usable
+            # often answers on the next try: one more, as the AI media chain does.
+            if attempts <= 0 or exc.category != "response":
+                raise
+            token.check()

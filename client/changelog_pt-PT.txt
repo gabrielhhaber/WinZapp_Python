@@ -892,3 +892,5 @@ CORREÇÕES
 - Neonize, envio de ficheiros: o progresso do envio já não marca 100% desde o início. Antes contava apenas a cópia do ficheiro para o motor local, que é instantânea; agora acompanha o envio real para o WhatsApp.
 
 - Descrições com IA de um modelo local (Ollama, LM Studio): uma foto ou autocolante já não falha com "não foi possível obter uma resposta válida do fornecedor" quando o modelo pensa antes de responder (o raciocínio gastava o espaço da resposta), e uma resposta que volta vazia é tentada mais uma vez automaticamente, em vez de ter de tentar de novo à mão.
+
+- Tradução de mensagens com um modelo local (Ollama, LM Studio): quando o modelo não devolve uma resposta aproveitável, o WinZapp tenta agora mais uma vez sozinho, em vez de falhar com "não foi possível obter uma resposta válida do fornecedor".

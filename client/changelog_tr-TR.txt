@@ -892,3 +892,5 @@ DÜZELTMELER
 - Neonize, dosya gönderme: gönderme ilerlemesi artık baştan %100 göstermiyor. Eskiden yalnızca dosyanın yerel motora kopyalanması sayılıyordu, bu anlıktır; şimdi WhatsApp'a gerçek gönderimi izliyor.
 
 - Yerel bir modelle (Ollama, LM Studio) yapay zekâ açıklamaları: model cevap vermeden önce düşündüğünde (düşünme cevabın yerini tüketiyordu) bir fotoğraf veya çıkartma artık "sağlayıcıdan geçerli bir yanıt alınamadı" hatasıyla başarısız olmuyor; boş dönen yanıt da elle yeniden denemeniz gerekmeden otomatik olarak bir kez daha deneniyor.
+
+- Yerel bir modelle (Ollama, LM Studio) mesaj çevirisi: model kullanılabilir bir yanıt vermediğinde WinZapp artık "sağlayıcıdan geçerli bir yanıt alınamadı" hatasıyla başarısız olmak yerine bir kez daha kendisi deniyor.

@@ -892,3 +892,5 @@ FIXES
 - Neonize, sending files: the upload progress no longer reads 100% from the start. It used to count only the copy of the file to the local engine, which is instant; now it follows the real upload to WhatsApp.
 
 - AI descriptions with a local model (Ollama, LM Studio): a photo or sticker no longer fails with "could not get a valid response from the provider" when the model thinks before answering (it used up the answer's space), and an answer that comes back empty is retried once automatically instead of making you try again by hand.
+
+- Message translation with a local model (Ollama, LM Studio): when the model answers nothing usable, WinZapp now tries once more by itself instead of failing with "could not get a valid response from the provider".
