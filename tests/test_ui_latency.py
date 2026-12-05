@@ -67,3 +67,19 @@ def test_timed_handler_does_not_swallow_errors():
 def test_module_reporters_use_the_documented_thresholds():
     assert ui_latency.ping_reporter._threshold == ui_latency.SLOW_PING_SECONDS
     assert ui_latency.handler_reporter._threshold == ui_latency.SLOW_HANDLER_SECONDS
+
+
+def test_ping_stats_summary_and_new_interval():
+    stats = ui_latency.PingStats()
+    assert stats.take_summary() is None
+    for ms in (10, 20, 30, 40, 100):
+        stats.add(ms / 1000.0)
+    count, median, p95, worst = stats.take_summary()
+    assert (count, round(median), round(p95), round(worst)) == (5, 30, 100, 100)
+    assert stats.take_summary() is None
+
+
+def test_ping_stats_line_formats_the_summary():
+    assert ui_latency.ping_stats_line(None) == "[ui-census] main loop pings: none"
+    assert (ui_latency.ping_stats_line((600, 1.234, 5.5, 31.4))
+            == "[ui-census] main loop pings: n=600 median=1.2ms p95=5.5ms max=31ms")

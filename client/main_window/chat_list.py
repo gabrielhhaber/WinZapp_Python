@@ -624,7 +624,9 @@ class ChatListMixin:
                 else:
                     # Answered inside the stall threshold, but maybe late
                     # enough for a screen reader to speak late (#992).
-                    ui_latency.ping_reporter.record(time.monotonic() - t0)
+                    elapsed_ping = time.monotonic() - t0
+                    ui_latency.ping_stats.add(elapsed_ping)
+                    ui_latency.ping_reporter.record(elapsed_ping)
                 time.sleep(self._UI_WATCHDOG_INTERVAL)
 
         threading.Thread(target=_loop, daemon=True, name="ui-watchdog").start()
