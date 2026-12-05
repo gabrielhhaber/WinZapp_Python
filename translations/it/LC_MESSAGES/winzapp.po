@@ -23729,6 +23729,16 @@ msgstr ""
 "Rimuovi automaticamente i se&gnalibri permanenti dopo il primo utilizzo"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
+#| msgid ""
+#| "Remove shortcuts from button descriptions (may speed up navigation)"
+msgctxt "ui_remove_button_shortcuts_label"
+msgid "Remove shortcuts from &button descriptions (may speed up navigation)"
+msgstr ""
+"Rimuovi le scorciatoie dalla descrizione dei &pulsanti (può aumentare la "
+"velocità di navigazione)"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/reading_position_options.py
 msgctxt "ui_remove_temp_bookmarks_after_use"
 msgid "Remove temporar&y bookmarks automatically after the first use"

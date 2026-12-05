@@ -454,6 +454,7 @@ _ANOTHER_VALUE = {
     "background_update_downloads": True,
     "update_on_exit": True,
     "background_on_close": False,
+    "remove_button_shortcuts": True,
     "update_ready_action": "notify",
     "wpp_all_updates": True,
     "show_tray_icon": False,
@@ -493,6 +494,7 @@ class _SettingsDialog(_Dialog):
         self._update_ready_choice = _Combo()
         self._wpp_all_updates_check = _Radio()
         self._tray_icon_check = _Radio()
+        self._remove_shortcuts_check = _Radio()
         self._custom_api_check = _Radio()
         self._engine_choice = _Combo()
         self._server_field = _Radio("")
@@ -551,6 +553,7 @@ def _set_control(dialog, key, value):
             "background_on_close": dialog._background_on_close_check,
             "wpp_all_updates": dialog._wpp_all_updates_check,
             "show_tray_icon": dialog._tray_icon_check,
+            "remove_button_shortcuts": dialog._remove_shortcuts_check,
             "wpp_custom_api": dialog._custom_api_check,
             "wpp_server": dialog._server_field,
             "wpp_ws_server": dialog._ws_server_field,
