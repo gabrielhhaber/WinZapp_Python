@@ -121,7 +121,7 @@ def _webrtc_channel(samples: np.ndarray, rate: int) -> np.ndarray:
     """One channel of int16 samples through WebRTC's noise suppressor."""
     from livekit import rtc
 
-    apm = rtc.AudioProcessingModule(noise_suppression=True, high_pass_filter=False)
+    apm = rtc.AudioProcessingModule(noise_suppression=True, high_pass_filter=True)
     pcm = samples.astype(np.float32) / 32768.0
     if rate != WEBRTC_RATE:
         pcm = _convert(pcm, rate, WEBRTC_RATE)
