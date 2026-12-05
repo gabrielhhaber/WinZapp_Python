@@ -60,6 +60,9 @@ _DEFAULTS: dict[str, Any] = {
     # ones (core/wpp_upstream.py). Global because api/ is shared.
     "wpp_all_updates": False,
     "show_tray_icon": True,
+    # Closing the window (X, Alt+F4) hides WinZapp to the tray and keeps it
+    # running; off, closing the window exits (window_lifecycle._on_close).
+    "background_on_close": True,
     "autostart": False,
     # Open every paired account (in the background) whenever WinZapp starts,
     # not only the one that would open. Edited by the account manager's check
@@ -128,7 +131,7 @@ _DEFAULTS: dict[str, Any] = {
 _GENERAL_GLOBAL = ("language", "updates_enabled", "alpha_updates_enabled",
                    "background_update_downloads", "update_on_exit", "update_ready_action",
                    "wpp_all_updates",
-                   "show_tray_icon", "autostart",
+                   "show_tray_icon", "background_on_close", "autostart",
                    "first_run", "hotkey_first_run_asked", "api_type_first_run_asked",
                    "neonize_offer_asked",
                    "switch_behavior")

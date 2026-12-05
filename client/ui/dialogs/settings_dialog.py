@@ -620,6 +620,13 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         )
         gen_sizer.Add(self._update_on_exit_check, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
 
+        # On by default: closing the window (X, Alt+F4) keeps WinZapp running
+        # in the background; off, it exits (window_lifecycle._on_close).
+        self._background_on_close_check = wx.CheckBox(
+            self._general_page, label=i18n.t("background_on_close_label")
+        )
+        gen_sizer.Add(self._background_on_close_check, 0, wx.ALL, 8)
+
         # What a WinZapp update downloaded in the background does when it
         # finishes (update_replace.py): ask to install it, or only say it is
         # ready. Independent of the install-on-exit option above.
@@ -2298,6 +2305,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
                 "alpha_updates_enabled": self._alpha_updates_check.GetValue(),
                 "background_update_downloads": self._background_updates_check.GetValue(),
                 "update_on_exit": self._update_on_exit_check.GetValue(),
+                "background_on_close": self._background_on_close_check.GetValue(),
                 "update_ready_action": _UPDATE_READY_ACTIONS[
                     max(self._update_ready_choice.GetSelection(), 0)],
                 "switch_behavior": (
@@ -2382,6 +2390,8 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._background_updates_check.SetValue(background_updates)
             self._update_on_exit_check.SetValue(
                 install_wide.get("general", {}).get("update_on_exit", False))
+            self._background_on_close_check.SetValue(
+                install_wide.get("general", {}).get("background_on_close", True))
             update_ready = install_wide.get("general", {}).get("update_ready_action", ACTION_ASK)
             self._update_ready_choice.SetSelection(
                 _UPDATE_READY_ACTIONS.index(update_ready)
@@ -2473,6 +2483,9 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             update_on_exit = self._update_on_exit_check.GetValue()
             if self._global_control_changed("update_on_exit", update_on_exit):
                 choices["update_on_exit"] = update_on_exit
+            background_on_close = self._background_on_close_check.GetValue()
+            if self._global_control_changed("background_on_close", background_on_close):
+                choices["background_on_close"] = background_on_close
             update_ready = _UPDATE_READY_ACTIONS[max(self._update_ready_choice.GetSelection(), 0)]
             if self._global_control_changed("update_ready_action", update_ready):
                 choices["update_ready_action"] = update_ready
@@ -5259,6 +5272,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._alpha_updates_check.SetLabel(i18n.t("alpha_updates_label"))
             self._background_updates_check.SetLabel(i18n.t("background_updates_label"))
             self._update_on_exit_check.SetLabel(i18n.t("update_on_exit_label"))
+            self._background_on_close_check.SetLabel(i18n.t("background_on_close_label"))
             self._update_ready_label.SetLabel(i18n.t("update_ready_action_label"))
             selection = self._update_ready_choice.GetSelection()
             self._update_ready_choice.SetItems([i18n.t("update_ready_action_ask"),

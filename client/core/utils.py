@@ -1094,6 +1094,8 @@ DEFAULT_SETTINGS = {
         # migration.
         "background_update_downloads": False,
         "update_on_exit": False,
+        # Closing the window keeps WinZapp running in the background (tray).
+        "background_on_close": True,
         # "ask" or "notify" (update_replace.py).
         "update_ready_action": "ask",
         # Offer every WPPConnect Server release, not only the approved ones
