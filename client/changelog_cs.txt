@@ -84,7 +84,6 @@ NOVINKY
 
 OPRAVY
 
-- Přeposílání: okno přeposílání nemělo žádný limit příjemců a Ctrl+Shift+mezerník vybral všechny kontakty najednou, kvůli čemuž už WhatsApp zablokoval účet jednoho uživatele za hromadné odesílání. Nyní, stejně jako ve WhatsAppu, lze přeposlat zprávu najednou nejvýše do 5 chatů. Pokus o výběr šestého (pomocí Ctrl+mezerník, mezerník, Shift+šipka dolů, Shift+Home, Shift+End nebo Ctrl+Shift+mezerník) zobrazí okno s upozorněním na limit a nic se nevybere; zrušte výběr jednoho chatu, abyste mohli vybrat jiný.
 - Neonize: po novém spárování účtu teď WinZapp při otevření konverzace s mezerou mezi starými a novými zprávami požádá telefon o chybějící úsek, aniž byste museli stisknout Home na začátku konverzace.
 - Přijaté kontakty: tlačítko „Chatovat“ (a Enter nebo „Chatovat“ v místní nabídce) nic nedělalo, když jste s kontaktem ještě neměli konverzaci nebo když byla jeho konverzace uložena pod jiným tvarem čísla. WinZapp teď otevře existující konverzaci nebo s kontaktem založí novou.
 
@@ -137,6 +136,14 @@ OPRAVY
 - Informace o konverzaci, Média: ve skupinách s mnoha zprávami karta zobrazovala jen nejstarší média a vynechávala nedávná (například včera přijatý dokument). Nyní načítá celou historii konverzace.
 - Seznam chatů: dávno vytvořená skupina (jejíž adresa obsahuje pomlčku) se už nezaměňuje za kopii chatu „Zprávy sobě“ a nesloučí se s ním. Dříve mohl jediný podivný záznam přesunout tisíce zpráv této skupiny do vašeho vlastního chatu.
 - Neonize, diagnostika: když WhatsApp opakovaně za sebou selže při dešifrování zpráv účtu (chyby MAC, relace nebo klíče), WinZapp to jednou oznámí, nejvýše každých šest hodin, a doporučí exportovat protokoly v Nastavení, Pokročilé, a poslat je vývojáři. Oznámení pouze informuje; žádná relace ani klíč se nemaže.
+
+V3.0.1.0
+
+Toto vydání přináší opravy oproti verzi 3.0.0.0.
+
+OPRAVY
+
+- Přeposílání: okno přeposílání nemělo žádný limit příjemců a Ctrl+Shift+mezerník vybral všechny kontakty najednou, kvůli čemuž už WhatsApp zablokoval účet jednoho uživatele za hromadné odesílání. Nyní, stejně jako ve WhatsAppu, lze přeposlat zprávu najednou nejvýše do 5 chatů. Pokus o výběr šestého (pomocí Ctrl+mezerník, mezerník, Shift+šipka dolů, Shift+Home, Shift+End nebo Ctrl+Shift+mezerník) zobrazí okno s upozorněním na limit a nic se nevybere; zrušte výběr jednoho chatu, abyste mohli vybrat jiný.
 
 V3.0.0.0
 

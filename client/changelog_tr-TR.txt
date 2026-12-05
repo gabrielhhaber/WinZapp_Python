@@ -84,7 +84,6 @@ YENİLİKLER
 
 DÜZELTMELER
 
-- İletme: ileti penceresinde alıcı sınırı yoktu ve Ctrl+Shift+Boşluk tüm kişileri bir anda seçiyordu; bu yüzden WhatsApp bir kullanıcının hesabını toplu mesaj gönderimi nedeniyle engelledi. Artık WhatsApp'ta olduğu gibi aynı anda en fazla 5 sohbete iletebilirsiniz. Altıncıyı seçmeye çalışmak (Ctrl+Boşluk, Boşluk, Shift+Aşağı Ok, Shift+Home, Shift+End veya Ctrl+Shift+Boşluk ile) sınırı bildiren bir pencere gösterir ve hiçbir şey seçilmez; başka bir sohbet seçmek için birinin seçimini kaldırın.
 - Neonize: hesap yeniden eşleştirildikten sonra, eski ve yeni mesajlar arasında boşluk olan bir sohbet açıldığında WinZapp artık eksik kısmı telefondan ister; sohbetin başında Home'a basmanız gerekmez.
 - Alınan kişiler: "Sohbet et" düğmesi (ve Enter ya da bağlam menüsündeki "Sohbet et"), kişiyle henüz bir sohbetiniz olmadığında veya sohbeti numaranın başka bir biçimiyle kaydedildiğinde hiçbir şey yapmıyordu. WinZapp artık mevcut sohbeti açıyor ya da kişiyle yeni bir sohbet başlatıyor.
 
@@ -137,6 +136,14 @@ DÜZELTMELER
 - Sohbet bilgisi, Medya: çok mesajlı gruplarda sekme yalnızca en eski medyayı gösteriyor, yenileri (örneğin dün alınan bir belge) atlıyordu. Artık sohbetin tüm geçmişini okuyor.
 - Sohbet listesi: uzun zaman önce oluşturulmuş bir grup (adresinde tire bulunan), artık "Kendime mesajlar" sohbetinin kopyası sanılıp ona karıştırılmıyor. Önceden tek bir garip kayıt, o grubun binlerce mesajını kendi sohbetinize taşıyabiliyordu.
 - Neonize, tanılama: WhatsApp hesaptaki mesajların şifresini art arda çok kez çözemediğinde (MAC, oturum veya anahtar hataları), WinZapp bunu en fazla altı saatte bir olmak üzere bir kez bildirir ve günlükleri Ayarlar, Gelişmiş bölümünden dışa aktarıp geliştiriciye göndermenizi önerir. Bildirim yalnızca bilgi verir; hiçbir oturum veya anahtar silinmez.
+
+V3.0.1.0
+
+Bu sürüm 3.0.0.0 üzerine düzeltmeler getirir.
+
+DÜZELTMELER
+
+- İletme: ileti penceresinde alıcı sınırı yoktu ve Ctrl+Shift+Boşluk tüm kişileri bir anda seçiyordu; bu yüzden WhatsApp bir kullanıcının hesabını toplu mesaj gönderimi nedeniyle engelledi. Artık WhatsApp'ta olduğu gibi aynı anda en fazla 5 sohbete iletebilirsiniz. Altıncıyı seçmeye çalışmak (Ctrl+Boşluk, Boşluk, Shift+Aşağı Ok, Shift+Home, Shift+End veya Ctrl+Shift+Boşluk ile) sınırı bildiren bir pencere gösterir ve hiçbir şey seçilmez; başka bir sohbet seçmek için birinin seçimini kaldırın.
 
 V3.0.0.0
 
