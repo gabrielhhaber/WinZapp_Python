@@ -1624,10 +1624,7 @@ class SettingsMixin:
         cfg = self.settings.get("sound_events", {}).get(pack_id, {}).get("message_background", {})
         if not sound_event_enabled(cfg, "message_background"):
             return ""
-        resolved = resolve_sound_event_path(active_pack, default_pack, "message_background", cfg.get("path", ""))
-        if resolved and not cfg.get("path", "") and self.settings.get("classic_sounds", {}).get("whatsapp_2016", False):
-            resolved = resolve_classic_sound_path(default_pack, "message_background") or resolved
-        return resolved
+        return resolve_sound_event_path(active_pack, default_pack, "message_background", cfg.get("path", ""))
 
     def _resolve_background_sound_path(self, remote_jid: str) -> str:
         """Pick the .ogg file for a background/toast notification for `remote_jid`.
