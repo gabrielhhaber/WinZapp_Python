@@ -27,6 +27,7 @@
         "background_update_downloads": false,
         "update_on_exit": false,
         "background_on_close": true,
+        "remove_button_shortcuts": false,
         "update_ready_action": "ask",
         "wpp_all_updates": false,
         "noise_reduction_enabled": false,
