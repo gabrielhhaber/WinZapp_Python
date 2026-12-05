@@ -3560,7 +3560,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             return
         self._engine_shown = engine
         self._custom_api_check.SetValue(engines.uses_custom_api(engine))
-        fixed = engines.fixed_address(engine)
+        fixed = engines.fixed_address(engine, engines.neonize_port(self.main_window.settings))
         if fixed is not None:
             server, ws_server, port = fixed
             self._server_field.SetValue(server)

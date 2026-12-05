@@ -17,6 +17,7 @@ import threading
 
 import wx
 
+from core import connection_engine as engines
 from core import local_api_port, log_export, log_level
 
 #: The label key of each level, in core.log_level.LEVELS order.
@@ -130,10 +131,23 @@ class AdvancedTabMixin:
         stored = read() if callable(read) else {}
         return bool(((stored or {}).get("connection") or {}).get("wpp_custom_api", False))
 
+    def _bridge_engine_on(self) -> bool:
+        """The Neonize engine is the one in use (the Connection page's choice
+        once it is built, else what is stored): its bridge listens on the fixed
+        port too, so the box is not for the custom API alone."""
+        shown = vars(self).get("_engine_shown")
+        if shown is not None:
+            return shown == engines.NEONIZE
+        read = getattr(self.main_window, "install_wide_values", None)
+        stored = read() if callable(read) else {}
+        return engines.engine_from_connection(
+            (stored or {}).get("connection") or {}) == engines.NEONIZE
+
     def _sync_fixed_port_field(self) -> None:
-        """The fixed port is the bundled API's: with the custom API on (the
-        Connection page) it does nothing, so both controls are off."""
-        bundled = not self._custom_api_on()
+        """The fixed port is the bundled API's (WPPConnect's Node or the Neonize
+        bridge): with the custom API on (the Connection page) it does nothing,
+        so both controls are off."""
+        bundled = self._bridge_engine_on() or not self._custom_api_on()
         self._fixed_port_check.Enable(bundled)
         self._fixed_port_field.Enable(bundled and self._fixed_port_check.GetValue())
 

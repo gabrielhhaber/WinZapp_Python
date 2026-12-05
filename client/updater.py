@@ -964,9 +964,13 @@ def _run_batch_installer(extracted_dir: str, install_dir: str, exe_name: str, pi
     # locations, because onefile runs Node from its extraction directory.
     node_pids = own_node_pids(api_port, (resource_path("node", "node.exe"),
                                          os.path.join(install_dir, "node", "node.exe")))
-    bridge_pids = own_node_pids(BRIDGE_PORT, (
-        resource_path("neonize_bridge", BRIDGE_EXE),
-        os.path.join(install_dir, "neonize_bridge", BRIDGE_EXE)))
+    # api_port too: with the Neonize engine it is the bridge's port, which
+    # Settings > Advanced can move off BRIDGE_PORT.
+    bridge_pids = []
+    for bridge_port in dict.fromkeys((BRIDGE_PORT, api_port)):
+        bridge_pids += [pid for pid in own_node_pids(bridge_port, (
+            resource_path("neonize_bridge", BRIDGE_EXE),
+            os.path.join(install_dir, "neonize_bridge", BRIDGE_EXE))) if pid not in bridge_pids]
     needs_admin = sys.platform == "win32" and _needs_admin()
     if sys.platform == "win32" and not needs_admin and _is_elevated():
         # Not de-elevated on purpose (update_relaunch.py): some people run
