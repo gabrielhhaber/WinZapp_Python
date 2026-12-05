@@ -290,6 +290,38 @@ def is_portable_build(executable_dir=None, frozen=None) -> bool:
     return bool(frozen) and not os.path.isfile(os.path.join(folder, INSTALLED_MARKER))
 
 
+def _offer_i18n(i18n, install_dir, data_root):
+    """The language the offer speaks. A first-start portable has no app.json
+    of its own yet — the copy brings the installed one — so building the
+    offer's i18n from the portable's own folder lands on the en-US fallback
+    in front of a user whose WinZapp speaks another language (reported: the
+    offer showed in English over a Spanish install). Speak the portable's
+    own language when it has one, else the installed copy's — the copied
+    app.json sets that same language, so the offer matches what the user
+    gets after answering. The installed copy is only read: app.json comes
+    from _read_json, never AppSettings (its lock file would be a write)."""
+    own = _read_json(os.path.join(data_root, "global", "app.json")) or {}
+    language = own.get("language")
+    if isinstance(language, str) and language:
+        return i18n
+    installed = _read_json(os.path.join(install_dir, "data", "global", "app.json")) or {}
+    language = installed.get("language")
+    if not (isinstance(language, str) and language):
+        return i18n
+    try:
+        from core.i18n import I18n
+        from startup_i18n import resolve_startup_language
+
+        holder = type("_OfferSettings", (), {})()
+        holder.settings = {"general": {"language": resolve_startup_language(language)}}
+        offer_i18n = I18n(holder)
+        offer_i18n.get_language()
+        return offer_i18n
+    except Exception:
+        logging.exception("[portable] could not read the installed copy's language")
+        return i18n
+
+
 def offer_installed_accounts(registry, data_root, i18n, *, own_dir, candidates,
                              is_alive, ask=_message_box):
     """First start of a portable copy: offer the installed copy's accounts.
@@ -303,6 +335,7 @@ def offer_installed_accounts(registry, data_root, i18n, *, own_dir, candidates,
     accounts = paired_accounts(install_dir)
     if not accounts:
         return None
+    i18n = _offer_i18n(i18n, install_dir, data_root)
     names = ", ".join(a["name"] or "WinZapp" for a in accounts)
     if ask(i18n.t("portable_use_installed_account").format(accounts=names),
            MB_YESNO | MB_ICONQUESTION) != IDYES:

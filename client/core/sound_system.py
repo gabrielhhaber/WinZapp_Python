@@ -705,6 +705,57 @@ def sound_event_override_path(events_cfg, event_key: str) -> str:
         return (events_cfg.get(parent) or {}).get("path", "") or ""
     return ""
 
+# ── Old WhatsApp sounds (2016) ─────────────────────────────────────────────
+# An opt-in set of sounds recovered from WhatsApp Messenger 2.16.318 for
+# Android (2016), downloaded on request (core/classic_sounds_download.py) into
+# the default pack's classic/ folder (provenance: classic/SOURCE.md). Turned on from Settings > Sound Events
+# ("Use old WhatsApp sounds (2016)", settings key "classic_sounds" > "whatsapp_2016").
+# Until they are downloaded, or on a WhatsApp-only install (core/sound_selection
+# prunes classic/), resolution falls back to the active pack.
+CLASSIC_SOUNDS_FOLDER = "classic"
+
+# Events whose sound the option replaces, mapped to their file in classic/.
+# voicemsg_send gets voice_note_stop.wav: in 2016 stopping the recording and
+# sending the voice note was one action with this one sound — WhatsApp had
+# no separate "voice note sent" tone then (that arrived years later), so the
+# send moment is where the stop sound belongs. voicemsg_discard gets
+# voice_note_error.wav: the 2016 set has no cancel tone of its own and the
+# error sound is its only "negative" one.
+# Notification events (message_foreground / message_background) are
+# deliberately absent: only the received tone of the open chat changes.
+CLASSIC_EVENT_FILES: dict[str, str] = {
+    "message_current": "incomingshort.m4a",
+    "voicemsg_startrecording": "voice_note_start.wav",
+    "voicemsg_send": "voice_note_stop.wav",
+    "voicemsg_discard": "voice_note_error.wav",
+}
+
+# A sound the option ADDS for a moment that has no Sound Events entry of its
+# own: a voice recording that fails to start. No list row, no per-event
+# customization — silent unless the classic option is on.
+CLASSIC_ONLY_EVENT_FILES: dict[str, str] = {
+    "voicemsg_errorrecording": "voice_note_error.wav",
+}
+
+
+def resolve_classic_sound_path(default_pack, event_key: str) -> str:
+    """The classic (2016) file for *event_key*, or '' when there is none for
+    it or the file is not installed (a WhatsApp-only install prunes it)."""
+    name = CLASSIC_EVENT_FILES.get(event_key) or CLASSIC_ONLY_EVENT_FILES.get(event_key)
+    if not name or not default_pack:
+        return ""
+    path = _pack_relative_file(default_pack, f"{CLASSIC_SOUNDS_FOLDER}/{name}")
+    return path if path and os.path.isfile(path) else ""
+
+
+def classic_sounds_installed(default_pack) -> bool:
+    """Whether every classic (2016) file is present in the default pack.
+    False on a WhatsApp-only sound install (core/sound_selection prunes
+    classic/), where resolution quietly falls back to the active pack."""
+    keys = set(CLASSIC_EVENT_FILES) | set(CLASSIC_ONLY_EVENT_FILES)
+    return all(resolve_classic_sound_path(default_pack, key) for key in keys)
+
+
 # ── Soundpacks ───────────────────────────────────────────────────────────────
 # A soundpack is a subfolder of client/sounds/ containing a *.pack.json
 # manifest ({"name": ..., "events": {event_key: relative_path}, "alerts":

@@ -66,6 +66,10 @@ _ON_ITS_OWN_INSTANCE = {
     "core/websocket_client.py": {"WebSocketClient.__init__": 1},
     # No window at all: the messages shown before MainWindow exists.
     "startup_i18n.py": {"startup_i18n": 1},
+    "installed_account_copy.py": {
+        # The account-copy offer's own instance, also before any window.
+        "_offer_i18n": 1,
+    },
     "ui/dialogs/api_startup.py": {"ApiStartupDialog.__init__": 1},
     # Built by MainWindow.__init__ one line before MainWindow.i18n.
     "ui/dialogs/connect.py": {"Connect.__init__": 1},
