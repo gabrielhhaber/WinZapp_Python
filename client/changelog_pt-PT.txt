@@ -84,6 +84,7 @@ NOVIDADES
 
 CORREÇÕES
 
+- Atualizações: mesmo com menos pedidos, muitas pessoas ainda viam "GitHub rate limit exceeded" ao procurar atualizações, porque o limite da API do GitHub vale por endereço de internet e é partilhado por todos os que usam a mesma rede. Agora o WinZapp lê as versões nas páginas normais do github.com, que não têm esse limite (a API só é usada se elas falharem), e as atualizações voltam a ser oferecidas.
 - Redução de ruído em mensagens de voz: ao marcar "Ativar a redução de ruído do microfone" em Definições > Áudio, o WinZapp passa a oferecer a transferência do modelo neuronal quando este não está instalado. Antes nada o oferecia, e todas as mensagens de voz usavam em silêncio a redução básica. A pergunta diz o que acontece entretanto; "Não" mantém a opção ativa.
 - Atualizações: o WinZapp pedia ao GitHub as 100 versões mais recentes em cada verificação, o que esgotava o limite de pedidos do GitHub (erro 403 "rate limit exceeded") e deixava de oferecer atualizações. Agora pede apenas as 10 mais recentes, e só quando usa as versões alfa; no canal estável, faz um único pedido. Se o limite for ultrapassado mesmo assim, o WinZapp espera que o GitHub o liberte em vez de tentar de novo logo a seguir.
 - Neonize: depois de emparelhar a conta de novo, ao abrir uma conversa com um buraco entre as mensagens antigas e as novas, o WinZapp pede agora ao telemóvel o troço que falta, sem ser preciso premir Home no topo da conversa.

@@ -327,6 +327,10 @@ def _fetching_checker(responses):
 
     checker._get_json = _get_json
     checker._calls = calls
+
+    def _no_pages(*_a, **_k):
+        raise RuntimeError("github.com pages unavailable in this test")
+    checker._fetch_releases_without_api = _no_pages  # these tests drive the API fallback
     return checker
 
 
@@ -674,3 +678,93 @@ def test_install_while_shutting_down_releases_the_prompt():
     stub = _Stub(shutting_down=True)
     ur.ReconfirmMixin._install_reconfirmed(stub, *OFFERED)
     assert stub.calls == [("release",), ("retry",)]
+
+
+# ── _fetch_releases_without_api: github.com pages, no API rate limit ───────────
+
+class _Resp:
+    def __init__(self, status=200, headers=None, text=""):
+        self.status_code, self.headers, self.text = status, headers or {}, text
+
+    def close(self):
+        pass
+
+    def raise_for_status(self):
+        if self.status_code >= 400:
+            raise RuntimeError(f"HTTP {self.status_code}")
+
+
+def _feed(*tags):
+    entries = "".join(
+        f'<entry><link rel="alternate" href="https://github.com/gabrielhhaber/WinZapp_Python/releases/tag/{t}"/>'
+        f'<title>{t}</title><content type="html">&lt;ul&gt;&lt;li&gt;note {t}&lt;/li&gt;&lt;/ul&gt;</content></entry>'
+        for t in tags)
+    return f'<feed xmlns="http://www.w3.org/2005/Atom">{entries}</feed>'
+
+
+def _pages_checker(monkeypatch, *, alpha, latest_tag, feed_tags=(), missing=()):
+    """A checker whose github.com requests are answered locally. *missing*
+    are file names (tag/name) that 404."""
+    monkeypatch.setattr(updater, "__version__", "3.0.0.0")
+    checker = _checker({"general": {"alpha_updates_enabled": alpha}})
+    requested = []
+    repo_url = "https://github.com/gabrielhhaber/WinZapp_Python/releases"
+
+    def get_response(url, **kwargs):
+        requested.append(url)
+        if url == repo_url + "/latest":
+            return _Resp(302, {"Location": f"{repo_url}/tag/{latest_tag}"})
+        if url == repo_url + ".atom":
+            return _Resp(200, text=_feed(*feed_tags))
+        if "/download/" in url:
+            return _Resp(404 if url.split("/download/")[1] in missing else 302)
+        raise AssertionError(url)
+
+    checker._get_response = get_response
+    checker._requested = requested
+    return checker
+
+
+def test_stable_user_reads_no_api_and_no_feed(monkeypatch):
+    checker = _pages_checker(monkeypatch, alpha=False, latest_tag="v3.0.1.0")
+    releases = checker._fetch_releases()
+    assert [r["tag_name"] for r in releases] == ["v3.0.1.0"]
+    assert not any(u.endswith(".atom") or "api.github.com" in u for u in checker._requested)
+    names = [a["name"] for a in releases[0]["assets"]]
+    assert names == ["WinZapp.zip", "SHA256SUMS.txt", "SHA256SUMS.txt.sig"]
+    assert updater.select_release(releases, False)["tag_name"] == "v3.0.1.0"
+
+
+def test_alpha_user_gets_the_feed_notes_and_the_newest_alpha_files(monkeypatch):
+    checker = _pages_checker(
+        monkeypatch, alpha=True, latest_tag="v3.0.1.0",
+        feed_tags=("v3.1.0.6088alpha", "v3.1.0.6087alpha", "v3.0.1.0"))
+    releases = checker._fetch_releases()
+    picked = updater.select_release(releases, True)
+    assert picked["tag_name"] == "v3.1.0.6088alpha"
+    assert "- note v3.1.0.6088alpha" in picked["body"]
+    assert updater.select_release(releases, False)["tag_name"] == "v3.0.1.0"
+
+
+def test_an_alpha_without_a_zip_is_passed_over(monkeypatch):
+    """A build whose upload was cut short must not hide the previous one."""
+    checker = _pages_checker(
+        monkeypatch, alpha=True, latest_tag="v3.0.1.0",
+        feed_tags=("v3.1.0.6088alpha", "v3.1.0.6087alpha"),
+        missing={"v3.1.0.6088alpha/WinZapp.zip"})
+    picked = updater.select_release(checker._fetch_releases(), True)
+    assert picked["tag_name"] == "v3.1.0.6087alpha"
+
+
+def test_the_api_is_the_fallback_when_github_pages_fail(monkeypatch):
+    checker = _fetching_checker({"/releases/latest": _release("v0.25.0.0beta")})
+    assert [r["tag_name"] for r in checker._fetch_releases()] == ["v0.25.0.0beta"]
+
+
+def test_a_custom_release_source_skips_the_pages(monkeypatch):
+    """The Mac layer repoints the API URLs and names its files differently."""
+    checker = _pages_checker(monkeypatch, alpha=False, latest_tag="v3.0.1.0")
+    monkeypatch.setattr(updater, "GITHUB_API_LATEST_RELEASE", "https://api.github.com/repos/other/repo/releases")
+    with pytest.raises(RuntimeError):
+        checker._fetch_releases_without_api()
+    assert checker._requested == []

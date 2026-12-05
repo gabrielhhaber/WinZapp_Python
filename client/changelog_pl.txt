@@ -84,6 +84,7 @@ NOWOŚCI
 
 POPRAWKI
 
+- Aktualizacje: mimo mniejszej liczby żądań wiele osób nadal widziało „GitHub rate limit exceeded” przy sprawdzaniu aktualizacji, bo limit API GitHuba obowiązuje na adres internetowy i dzielą go wszyscy w tej samej sieci. Teraz WinZapp czyta wersje ze zwykłych stron github.com, które nie mają takiego limitu (API jest używane tylko, gdy te zawiodą), i aktualizacje znów są oferowane.
 - Redukcja szumów w wiadomościach głosowych: zaznaczenie opcji redukcji szumów mikrofonu w Ustawienia > Dźwięk powoduje teraz propozycję pobrania modelu neuronowego, gdy go brakuje. Wcześniej nic tego nie proponowało i każda wiadomość głosowa po cichu używała podstawowej redukcji. Pytanie mówi, co dzieje się w międzyczasie; "Nie" zostawia opcję włączoną.
 - Aktualizacje: WinZapp przy każdym sprawdzeniu prosił GitHub o 100 najnowszych wersji, co wyczerpywało limit żądań GitHuba (błąd 403 „rate limit exceeded”) i aktualizacje przestawały być oferowane. Teraz prosi tylko o 10 najnowszych, i to tylko gdy używasz wersji alfa; w kanale stabilnym wysyła jedno żądanie. Jeśli limit mimo to zostanie przekroczony, WinZapp czeka, aż GitHub go zdejmie, zamiast ponawiać od razu.
 - Neonize: po ponownym sparowaniu konta otwarcie rozmowy z luką między starymi a nowymi wiadomościami powoduje teraz, że WinZapp prosi telefon o brakujący fragment, bez naciskania Home na początku rozmowy.
