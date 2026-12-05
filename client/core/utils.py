@@ -1096,6 +1096,8 @@ DEFAULT_SETTINGS = {
         "update_on_exit": False,
         # Closing the window keeps WinZapp running in the background (tray).
         "background_on_close": True,
+        # Settings > Interface: run without wx.Accessible objects (core/accessible_ab.py).
+        "remove_button_shortcuts": False,
         # "ask" or "notify" (update_replace.py).
         "update_ready_action": "ask",
         # Offer every WPPConnect Server release, not only the approved ones

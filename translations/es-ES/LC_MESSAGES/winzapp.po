@@ -23585,6 +23585,14 @@ msgid "Remo&ve permanent bookmarks automatically after the first use"
 msgstr "Eliminar marcadores permanentes autom&áticamente tras el primer uso"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
+msgctxt "ui_remove_button_shortcuts_label"
+msgid "Remove shortcuts &from button descriptions (may speed up navigation)"
+msgstr ""
+"&Quitar los atajos de la descripción de los botones (puede aumentar la "
+"velocidad de navegación)"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/reading_position_options.py
 msgctxt "ui_remove_temp_bookmarks_after_use"
 msgid "Remove temporar&y bookmarks automatically after the first use"
