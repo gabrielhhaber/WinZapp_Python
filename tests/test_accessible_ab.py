@@ -50,3 +50,16 @@ def test_setting_enabled_reads_the_key_and_survives_errors():
 
     assert accessible_ab.setting_enabled(Store()) is True
     assert accessible_ab.setting_enabled(Broken()) is False
+
+
+def test_setting_enabled_in_reads_the_stored_value(tmp_path):
+    assert accessible_ab.setting_enabled_in(str(tmp_path)) is False
+    from app_settings import AppSettings
+    AppSettings(str(tmp_path)).set("remove_button_shortcuts", True)
+    assert accessible_ab.setting_enabled_in(str(tmp_path)) is True
+
+
+def test_setting_enabled_in_survives_an_unusable_directory(tmp_path):
+    blocker = tmp_path / "file"
+    blocker.write_text("x")
+    assert accessible_ab.setting_enabled_in(str(blocker / "sub")) is False

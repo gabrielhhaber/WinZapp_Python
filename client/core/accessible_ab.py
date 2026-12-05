@@ -51,3 +51,14 @@ def setting_enabled(app_settings):
     except Exception:
         logging.exception("[a11y] could not read %s", SETTING_KEY)
         return False
+
+
+def setting_enabled_in(global_dir):
+    """``setting_enabled`` for the install-wide settings stored in
+    ``global_dir``; False when they cannot be opened (startup must go on)."""
+    try:
+        from app_settings import AppSettings
+        return setting_enabled(AppSettings(global_dir))
+    except Exception:
+        logging.exception("[a11y] could not open the settings for %s", SETTING_KEY)
+        return False

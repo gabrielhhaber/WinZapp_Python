@@ -2548,6 +2548,8 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             remove_shortcuts = self._remove_shortcuts_check.GetValue()
             if self._global_control_changed("remove_button_shortcuts", remove_shortcuts):
                 choices["remove_button_shortcuts"] = remove_shortcuts
+                # Read once at startup (core/accessible_ab.py).
+                self._restart_required = True
 
         # Connection settings. The port is not here: it is this account's own
         # (the Node server it runs), written by _apply_values() every time.
