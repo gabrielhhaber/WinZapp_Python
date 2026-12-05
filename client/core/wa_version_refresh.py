@@ -616,9 +616,14 @@ def _stage(node_modules, target, old_version, fetch, now, *, identity=None) -> s
     if not isinstance(dist, dict) or not tarball_url_allowed(dist.get("tarball")):
         return "rejected"
     # Cheaper to learn now than after 43 MB: the dependencies the new package
-    # declares must already be installed (the old copy's nested ones count).
+    # declares are installed (the old copy's nested ones count), or the
+    # registry can supply them (core/wa_version_dependencies.py).
+    needed = []
     if not dependencies_satisfied(doc, target, node_modules):
-        return "skipped-deps"
+        from core import wa_version_dependencies
+        needed = wa_version_dependencies.plan(doc, target, node_modules, fetch)
+        if isinstance(needed, str):
+            return needed
     try:
         data = fetch(dist["tarball"], MAX_TARBALL_BYTES, TARBALL_DEADLINE_SECONDS)
     except (OSError, ValueError):
@@ -640,6 +645,11 @@ def _stage(node_modules, target, old_version, fetch, now, *, identity=None) -> s
             return "rejected"
         if not sanity_check(staging, version):
             return "rejected"
+        if needed:
+            from core import wa_version_dependencies
+            failed = wa_version_dependencies.fetch_into(needed, staging, fetch)
+            if failed:
+                return failed
         with tree_lock(os.path.dirname(node_modules)) as held:
             if not held:
                 return "locked"
@@ -767,14 +777,15 @@ def _apply_one(node_modules, target, staged_dir, version, old_version, now, *,
     if not sanity_check(staged_dir, version):
         _discard(staged_dir)
         return "rejected"
-    # The old copy's own node_modules (semver) rides along; the registry
-    # tarball never ships one. Redone on every attempt, since a failed swap
-    # leaves the staged dir behind with the previous copy inside.
+    # The old copy's own node_modules (semver) rides along, filling in only
+    # what the stage did not fetch: a fetched dependency is the version the new
+    # package asked for, the carried one may be the copy that was too old.
+    # Safe to redo after a failed swap, which leaves the staged dir behind.
     old_nested = os.path.join(target, "node_modules")
     new_nested = os.path.join(staged_dir, "node_modules")
     if carry_dependencies and os.path.isdir(filesystem_path(old_nested)):
-        shutil.rmtree(filesystem_path(new_nested), ignore_errors=True)
-        shutil.copytree(filesystem_path(old_nested), filesystem_path(new_nested))
+        from core import wa_version_dependencies
+        wa_version_dependencies.carry_missing(old_nested, new_nested)
     new_pkg = _read_json(os.path.join(staged_dir, "package.json"))
     if not dependencies_satisfied(new_pkg, staged_dir, node_modules, resolution_target=target):
         _discard(staged_dir)

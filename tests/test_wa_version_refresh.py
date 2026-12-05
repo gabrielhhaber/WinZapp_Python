@@ -390,7 +390,8 @@ class TestStage:
         latest = {"version": "1.5.4964", "dependencies": {"left-pad": "^1.0.0"},
                   "dist": {"tarball": TARBALL, "integrity": "sha512-x"}}
         assert _stage(tree, fetch=_fetcher(latest=latest, calls=calls)) == "skipped-deps"
-        assert len(calls) == 1
+        # only version documents were read (the registry cannot supply it here)
+        assert all(url.endswith("/latest") for url, _ in calls)
 
     def test_a_dependency_range_the_install_cannot_meet_is_skipped(self, tree):
         latest = {"version": "1.5.4964", "dependencies": {"semver": "^8.0.0"},
