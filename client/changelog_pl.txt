@@ -84,6 +84,7 @@ NOWOŚCI
 
 POPRAWKI
 
+- Przekazywanie: okno przekazywania nie miało limitu odbiorców, a Ctrl+Shift+Spacja zaznaczała wszystkie kontakty naraz, przez co WhatsApp zablokował już konto jednego użytkownika za masowe wysyłanie. Teraz, tak jak w WhatsApp, można przekazać wiadomość naraz najwyżej do 5 czatów. Próba zaznaczenia szóstego (przez Ctrl+Spacja, Spacja, Shift+Strzałka w dół, Shift+Home, Shift+End lub Ctrl+Shift+Spacja) pokazuje okno z informacją o limicie i nic nie zostaje zaznaczone; odznacz jeden czat, aby wybrać inny.
 - Neonize: po ponownym sparowaniu konta otwarcie rozmowy z luką między starymi a nowymi wiadomościami powoduje teraz, że WinZapp prosi telefon o brakujący fragment, bez naciskania Home na początku rozmowy.
 - Odebrane kontakty: przycisk „Rozpocznij czat” (oraz Enter lub „Rozpocznij czat” w menu kontekstowym) nic nie robił, gdy nie miałeś jeszcze rozmowy z kontaktem albo gdy jego rozmowa była zapisana pod inną postacią numeru. WinZapp otwiera teraz istniejącą rozmowę albo zakłada nową z kontaktem.
 

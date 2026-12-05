@@ -9210,6 +9210,17 @@ msgstr "Mantieni anteprima del link"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/forwarding.py
+#, python-brace-format
+msgctxt "forward_limit_reached"
+msgid ""
+"You can forward to at most {count} chats at a time. Deselect one to choose "
+"another."
+msgstr ""
+"Puoi inoltrare a un massimo di {count} chat alla volta. Deseleziona una chat"
+" per sceglierne un'altra."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/conversation_panel/forwarding.py
 #: client/ui/conversation_panel/message_menu.py
 msgctxt "forward_message"
 msgid "Forward"
@@ -9217,16 +9228,23 @@ msgstr "Inoltra"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/forwarding.py
+#, python-brace-format
+#| msgid ""
+#| "Ctrl+Space: select/deselect contact. Space: whenever a selection already "
+#| "exists, selects/deselects the focused contact. Ctrl+Shift+Space: "
+#| "select/deselect all. With nothing selected, forwards to the focused contact."
 msgctxt "forward_multiselect_hint"
 msgid ""
 "Ctrl+Space: select/deselect contact. Space: whenever a selection already "
 "exists, selects/deselects the focused contact. Ctrl+Shift+Space: "
-"select/deselect all. With nothing selected, forwards to the focused contact."
+"select/deselect all, only when they fit in the limit. Up to {count} contacts"
+" at a time. With nothing selected, forwards to the focused contact."
 msgstr ""
 "Ctrl+Space: seleziona/deseleziona il contatto. Barra spaziatrice: quando è "
 "già presente una selezione, seleziona/deseleziona il contatto attivo. "
-"Ctrl+Shift+Space: seleziona/deseleziona tutto. Se non è selezionato nulla, "
-"inoltra al contatto attivo."
+"Ctrl+Shift+Space: seleziona/deseleziona tutto, solo se rientra nel limite. "
+"Fino a {count} contatti alla volta. Se non è selezionato nulla, inoltra al "
+"contatto attivo."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/forwarding.py

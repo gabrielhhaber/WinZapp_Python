@@ -84,6 +84,7 @@ NOUTĂȚI
 
 CORECTĂRI
 
+- Redirecționare: fereastra de redirecționare nu avea nicio limită de destinatari, iar Ctrl+Shift+Spațiu selecta toate contactele deodată, ceea ce a dus deja la blocarea contului unui utilizator de către WhatsApp pentru trimitere în masă. Acum, ca în WhatsApp, se poate redirecționa către cel mult 5 conversații odată. Când încercați să selectați a șasea (cu Ctrl+Spațiu, Spațiu, Shift+Săgeată în jos, Shift+Home, Shift+End sau Ctrl+Shift+Spațiu), o fereastră anunță limita și nu se selectează nimic; deselectați o conversație pentru a alege alta.
 - Neonize: după ce contul este asociat din nou, la deschiderea unei conversații cu o gaură între mesajele vechi și cele noi, WinZapp cere acum telefonului porțiunea lipsă, fără să apeși Home în partea de sus a conversației.
 - Contacte primite: butonul „Conversații” (și Enter sau „Conversații” din meniul contextual) nu făcea nimic când nu aveai încă o conversație cu contactul sau când conversația lui era salvată cu altă formă a numărului. Acum WinZapp deschide conversația existentă sau începe una nouă cu contactul.
 
