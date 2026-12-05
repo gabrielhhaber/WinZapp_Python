@@ -85,6 +85,7 @@ YENİLİKLER
 DÜZELTMELER
 
 - Sesli mesajlarda gürültü azaltma: Ayarlar > Ses bölümünde mikrofon gürültü azaltmayı işaretlemek, model eksikse sinirsel modelin indirilmesini artık öneriyor. Daha önce hiçbir şey bunu önermiyordu ve her sesli mesaj sessizce temel azaltmayı kullanıyordu. Soru bu sırada ne olacağını söyler; "Hayır" seçeneği açık bırakır.
+- Güncellemeler: WinZapp her denetimde GitHub'dan en yeni 100 sürümü istiyordu; bu, GitHub'ın istek sınırını tüketiyor (403 "rate limit exceeded" hatası) ve güncellemeler sunulmaz oluyordu. Artık yalnızca en yeni 10 sürümü istiyor, bunu da yalnızca alfa sürümlerini kullandığınızda yapıyor; kararlı kanalda tek bir istek gönderiyor. Sınır yine de aşılırsa WinZapp hemen yeniden denemek yerine GitHub'ın sınırı kaldırmasını bekliyor.
 - Neonize: hesap yeniden eşleştirildikten sonra, eski ve yeni mesajlar arasında boşluk olan bir sohbet açıldığında WinZapp artık eksik kısmı telefondan ister; sohbetin başında Home'a basmanız gerekmez.
 - Alınan kişiler: "Sohbet et" düğmesi (ve Enter ya da bağlam menüsündeki "Sohbet et"), kişiyle henüz bir sohbetiniz olmadığında veya sohbeti numaranın başka bir biçimiyle kaydedildiğinde hiçbir şey yapmıyordu. WinZapp artık mevcut sohbeti açıyor ya da kişiyle yeni bir sohbet başlatıyor.
 

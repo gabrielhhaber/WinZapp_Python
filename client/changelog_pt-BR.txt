@@ -85,6 +85,7 @@ NOVIDADES
 CORREÇÕES
 
 - Redução de ruído em mensagens de voz: ao marcar "Ativar a redução de ruído do microfone" em Configurações > Áudio, o WinZapp agora oferece baixar o modelo neural quando ele não está instalado. Antes nada o oferecia, e toda mensagem de voz usava em silêncio a redução básica. A pergunta diz o que acontece enquanto isso; "Não" mantém a opção ligada.
+- Atualizações: o WinZapp pedia ao GitHub as 100 versões mais recentes a cada verificação, e isso esgotava o limite de requisições do GitHub (erro 403 "rate limit exceeded"), deixando de oferecer atualizações. Agora ele pede só as 10 mais recentes, e só quando você usa as versões alfa; no canal estável, faz uma única requisição. Se o limite estourar mesmo assim, o WinZapp espera o GitHub liberá-lo em vez de tentar de novo logo em seguida.
 - Neonize: depois de parear a conta de novo, ao abrir uma conversa com um buraco entre as mensagens antigas e as novas, o WinZapp agora pede ao celular o trecho que falta, sem precisar apertar Home no topo da conversa.
 - Contatos recebidos: o botão "Conversar" (e Enter ou "Conversar" no menu de contexto) não fazia nada quando você ainda não tinha uma conversa com o contato, ou quando a conversa dele estava guardada sob outro formato do número. Agora o WinZapp abre a conversa existente ou começa uma nova com o contato.
 

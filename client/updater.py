@@ -320,6 +320,37 @@ def find_zip_asset(assets: list) -> str:
     return fallback
 
 
+LISTING_PAGE_SIZE = 10  # releases asked of GitHub's listing; newest first
+
+
+class GitHubRateLimited(RuntimeError):
+    """GitHub refused a request because the rate limit is used up."""
+
+    def __init__(self, url: str, wait: float):
+        self.wait = wait
+        super().__init__(
+            f"GitHub rate limit exceeded for {url}; resets in about {int(wait // 60) + 1} min")
+
+
+def rate_limit_wait(status: int, headers) -> "float | None":
+    """Seconds until GitHub accepts requests again when *status* and *headers*
+    are a rate-limit refusal (403/429 with no requests left, or a Retry-After),
+    else None. A plain 403 (permissions) is not one."""
+    if status not in (403, 429):
+        return None
+    headers = headers or {}
+    retry_after = headers.get("Retry-After")
+    try:
+        if retry_after is not None:
+            return max(float(retry_after), 60.0)
+        if str(headers.get("X-RateLimit-Remaining", "")) == "0":
+            reset = float(headers.get("X-RateLimit-Reset", 0))
+            return max(reset - time.time(), 60.0)
+    except (TypeError, ValueError):
+        pass
+    return 15 * 60.0 if status == 429 else None
+
+
 def select_release(releases: list, include_alpha: bool) -> "dict | None":
     """Pick the newest release the user is eligible to receive, or None.
 
@@ -1598,48 +1629,68 @@ class UpdateChecker(AlphaChannelChoiceMixin, BackgroundDownloadMixin, UpdateOnEx
             params=params,
             timeout=15,
         )
+        wait = rate_limit_wait(resp.status_code, getattr(resp, "headers", None))
+        if wait is not None:
+            raise GitHubRateLimited(url, wait)
         resp.raise_for_status()
         return resp.json()
+
+    def _listing_needed(self) -> bool:
+        """Whether the releases LISTING must be read up front.
+
+        Only alpha builds appear there, so it matters to a user on the alpha
+        channel and to a running alpha build (which is told about an alpha its
+        disabled channel is hiding). Everyone else is served by
+        /releases/latest alone: one request instead of two, which is what keeps
+        the shared, unauthenticated GitHub rate limit (60 requests an hour per
+        address) from locking users out of updates."""
+        if self._alpha_enabled():
+            return True
+        parsed = parse_version(__version__)
+        return parsed is not None and parsed[1] == "alpha"
+
+    def _fetch_listing(self, releases: list) -> None:
+        data = self._get_json(GITHUB_API_LATEST_RELEASE,
+                              params={"per_page": LISTING_PAGE_SIZE})
+        # A fork could point WINZAPP_GITHUB_REPO-derived URLs at a single
+        # release object rather than a listing.
+        if isinstance(data, dict):
+            releases.append(data)
+        elif isinstance(data, list):
+            releases.extend(d for d in data if isinstance(d, dict))
 
     def _fetch_releases(self) -> list:
         """Fetch the candidate releases to choose from. Raises if nothing at
         all could be fetched.
 
-        Reads TWO endpoints and merges them, because neither alone is
-        sufficient once alpha builds are published per commit:
-
-        - `/releases` is the only place alpha builds appear, but it is PAGED
-          (30 per page by default — hence per_page=100 here). Alphas land far
-          more often than stable releases, so given enough of them the newest
-          stable release falls off the first page entirely and a user on the
-          stable channel would silently stop being offered any update at all.
         - `/releases/latest` is defined by GitHub as the newest release that is
           neither draft nor prerelease. Alphas are published as prereleases, so
           this always resolves to the current stable release no matter how many
-          alphas were published since — the exact guarantee paging can't give.
+          alphas were published since, which paging can't guarantee.
+        - `/releases` (the listing) is the only place alpha builds appear. It
+          is newest-first and the newest alpha is always on its first entries,
+          so only LISTING_PAGE_SIZE of them are asked for, and only when the
+          alpha channel is in play (_listing_needed). A user who needs no alpha
+          reads the listing only as a fallback, when /releases/latest fails
+          (it 404s on a repo that has only ever published prereleases).
 
-        Either request failing on its own is survivable (a rate-limited listing
-        still leaves the stable release reachable; `/releases/latest` 404s on a
-        repo that has only ever published prereleases), so only a total failure
-        propagates — except that with the alpha channel on, a failed listing
-        propagates too: a stable-only result cannot prove an alpha user current.
+        With the alpha channel on, a failed listing propagates: a stable-only
+        result cannot prove an alpha user current. Otherwise only a total
+        failure propagates. A rate-limit answer (GitHubRateLimited) is
+        re-raised as such so the caller waits for the limit to reset.
         """
         releases: list = []
         first_error = None
         listing_error = None
+        listing_first = self._listing_needed()
 
-        try:
-            data = self._get_json(GITHUB_API_LATEST_RELEASE, params={"per_page": 100})
-            # A fork could point WINZAPP_GITHUB_REPO-derived URLs at a single
-            # release object rather than a listing.
-            if isinstance(data, dict):
-                releases.append(data)
-            elif isinstance(data, list):
-                releases.extend(d for d in data if isinstance(d, dict))
-        except Exception as exc:
-            first_error = exc
-            listing_error = exc
-            logging.warning("Auto-updater: Could not fetch the releases listing: %s", exc)
+        if listing_first:
+            try:
+                self._fetch_listing(releases)
+            except Exception as exc:
+                first_error = exc
+                listing_error = exc
+                logging.warning("Auto-updater: Could not fetch the releases listing: %s", exc)
 
         try:
             data = self._get_json(GITHUB_API_LATEST_STABLE_RELEASE)
@@ -1649,6 +1700,14 @@ class UpdateChecker(AlphaChannelChoiceMixin, BackgroundDownloadMixin, UpdateOnEx
             logging.warning("Auto-updater: Could not fetch the latest stable release: %s", exc)
             if first_error is None:
                 first_error = exc
+            if not listing_first and not isinstance(exc, GitHubRateLimited):
+                # Nothing to lose by asking the listing now: the stable
+                # release could not be read the direct way.
+                try:
+                    self._fetch_listing(releases)
+                except Exception as listing_exc:
+                    logging.warning("Auto-updater: Could not fetch the releases listing: %s",
+                                    listing_exc)
 
         if listing_error is not None and self._alpha_enabled():
             # A stable-only fallback cannot establish that an alpha user is
@@ -1733,6 +1792,11 @@ class UpdateChecker(AlphaChannelChoiceMixin, BackgroundDownloadMixin, UpdateOnEx
             # At a Windows login the network is often not up yet when the first
             # check runs 15 s after launch; waiting the full retry interval
             # would put the next attempt hours away. A few quick retries first.
+            if isinstance(exc, GitHubRateLimited):
+                # Quick retries would only burn the limit further: wait for it
+                # to reset (capped at the normal interval).
+                self._schedule_retry(min(exc.wait, self._RETRY_INTERVAL))
+                return
             attempt = self._fetch_failures
             self._fetch_failures += 1
             if attempt < len(self._FETCH_RETRY_DELAYS):
