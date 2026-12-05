@@ -3,7 +3,7 @@
 from types import SimpleNamespace
 from unittest.mock import Mock
 import pytest
-from core.group_operations import (created_group, created_group_jid, member_failure_codes, member_outcomes,
+from core.group_operations import (created_group, created_group_jid, member_aliases, member_failure_codes, member_outcomes,
                                    group_permissions, refusal_key)
 from core.group_invitation import connection_identity
 from main_window.groups import GroupsMixin
@@ -19,6 +19,15 @@ PN = '111@c.us'
 class API(GroupsMixin):
     wpp_server, wpp_port, token = 'http://localhost', 6300, 'synthetic-token'
     i18n = SimpleNamespace(t=lambda key: key)
+
+
+@pytest.fixture(autouse=True)
+def no_number_lookup(monkeypatch):
+    """An unconfirmed add asks the engine for the LID (check-number-status);
+    no test may reach a real server on port 6300."""
+    lookup = Mock(return_value='')
+    monkeypatch.setattr('main_window.groups.resolve_typed_number', lookup)
+    return lookup
 
 
 def response(body, status=201):
@@ -115,6 +124,25 @@ def test_member_failure_codes_lists_only_refused_people_under_the_requested_jid(
 def test_member_failure_codes_ignores_a_person_answered_twice_differently():
     body={'response':{'result':[{PN:{'code':451}},{PN:{'code':200}}]}}
     assert member_failure_codes(body,[PN]) == {}
+
+
+def test_member_aliases_come_only_from_known_maps():
+    p2l = {'111@s.whatsapp.net': '9@lid'}
+    l2p = {'8@lid': '222@s.whatsapp.net'}
+    assert member_aliases([PN, '8@lid', '333@c.us'], p2l, l2p) == {PN: ['9@lid'], '8@lid': ['222@s.whatsapp.net']}
+
+
+def test_lid_keyed_answer_is_read_through_a_known_alias():
+    body = {'response': {'result': [{'9@lid': {'code': 421}}]}}
+    assert member_outcomes(body, [PN]) == [(PN, 'unknown')]
+    assert member_outcomes(body, [PN], {PN: ['9@lid']}) == [(PN, 'pending')]
+    body = {'response': {'result': [{'9@lid': {'code': 451}}]}}
+    assert member_failure_codes(body, [PN], {PN: ['9@lid']}) == {PN: '451'}
+
+
+def test_conflicting_answers_under_number_and_alias_stay_unknown():
+    body = {'response': {'result': [{PN: {'code': 200}, '9@lid': {'code': 451}}]}}
+    assert member_outcomes(body, [PN], {PN: ['9@lid']}) == [(PN, 'unknown')]
 
 
 def test_member_result_requires_every_requested_identity_and_no_alias_guess():

@@ -132,3 +132,12 @@ def test_approval_is_read_from_the_answer():
     assert groups.invite_approval(_answer()) is False          # absent: off
     assert groups.invite_approval(_answer(closed)) is True     # a closed community
     assert groups.invite_approval({"tag": "iq"}) is None       # no group: says nothing
+
+
+def test_a_lid_addressed_answer_is_found_by_its_phone_number():
+    # Captured live (2026-12-05): a group in LID addressing mode answers the
+    # add of a phone number under the LID, with phone_number beside it, and
+    # 421 when an admin still has to approve.
+    answer = person("222", error=421, lid="222", phone="5511999990000")
+    assert groups.participants_result(["5511999990000@c.us"], [answer]) == {
+        "5511999990000@c.us": {"code": 421}}

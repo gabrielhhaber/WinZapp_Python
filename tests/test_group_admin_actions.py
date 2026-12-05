@@ -12,6 +12,8 @@ wx.App, so the methods under test are exercised as plain functions against
 a small stub — same approach as tests/test_restart_wpp_session.py.
 """
 
+from unittest.mock import Mock
+
 import pytest
 
 from main import MainWindow
@@ -37,6 +39,8 @@ class _I18n:
 class _Stub:
     _group_participant_action = MainWindow._group_participant_action
     add_group_members     = MainWindow.add_group_members
+    _group_member_aliases = MainWindow._group_member_aliases
+    _learn_member_aliases = MainWindow._learn_member_aliases
     remove_group_members  = MainWindow.remove_group_members
     promote_group_members = MainWindow.promote_group_members
     demote_group_members  = MainWindow.demote_group_members
@@ -48,6 +52,15 @@ class _Stub:
         self.wpp_port = 6300
         self.token = "test-token"
         self.i18n = _I18n()
+
+
+@pytest.fixture(autouse=True)
+def no_number_lookup(monkeypatch):
+    """An unconfirmed add asks the engine for the LID (check-number-status);
+    no test may reach a real server on port 6300."""
+    lookup = Mock(return_value="")
+    monkeypatch.setattr("main_window.groups.resolve_typed_number", lookup)
+    return lookup
 
 
 def _fake_post_ok(url, json=None, headers=None, timeout=None, **kw):
@@ -371,3 +384,50 @@ class TestGroupSubjectAndDescription:
 
         assert ok is False
         assert "403" in err
+
+
+class TestAddGroupMembersLidAddressedAnswer:
+    """Captured live (2026-12-05): a group in LID addressing mode answered the
+    add of a phone number under the person's LID, code 421 (already asked,
+    awaiting admin approval). wa-js keeps only that LID, so WinZapp reported
+    "could not confirm" for a request that was really pending."""
+
+    _ANSWER = [{"222@lid": {"code": 421, "message": "Member not added, awaiting approval!",
+                            "wid": "222@lid", "invite_code": None, "invite_code_exp": None}}]
+
+    def test_a_known_lid_mapping_reads_the_answer_as_pending(self, monkeypatch, no_number_lookup):
+        monkeypatch.setattr("main.requests.post", _fake_post_json(self._ANSWER))
+        stub = _Stub()
+        stub._phone_to_lid = {"5511999999999@s.whatsapp.net": "222@lid"}
+        stub.contacts = {"5511999999999@c.us": {"name": "Maria Silva"}}
+
+        ok, err = stub.add_group_members("123-456@g.us", ["5511999999999@s.whatsapp.net"])
+
+        assert ok is True
+        assert err == "Awaiting admin approval: Maria Silva."
+        no_number_lookup.assert_not_called()
+
+    def test_an_unknown_lid_is_asked_to_the_engine(self, monkeypatch, no_number_lookup):
+        monkeypatch.setattr("main.requests.post", _fake_post_json(self._ANSWER))
+        stub = _Stub()
+        stub._phone_to_lid = {}
+
+        def learn(mw, digits):
+            mw._phone_to_lid["5511999999999@s.whatsapp.net"] = "222@lid"
+            return "5511999999999@s.whatsapp.net"
+        no_number_lookup.side_effect = learn
+
+        ok, err = stub.add_group_members("123-456@g.us", ["5511999999999"])
+
+        assert ok is True
+        assert "Awaiting admin approval" in err
+        no_number_lookup.assert_called_once_with(stub, "5511999999999")
+
+    def test_an_answer_for_someone_never_mapped_stays_unconfirmed(self, monkeypatch):
+        monkeypatch.setattr("main.requests.post", _fake_post_json(self._ANSWER))
+        stub = _Stub()
+
+        ok, err = stub.add_group_members("123-456@g.us", ["5511999999999"])
+
+        assert ok is False
+        assert "unconfirmed" in err

@@ -32,14 +32,14 @@ def created_group_jid(body):
     return group_jid(response.get("gid"))
 
 
-def created_group(body, requested):
+def created_group(body, requested, aliases=None):
     jid = created_group_jid(body)
     if not jid:
         return None
     response = body["response"]
     info = response.get("groupInfo")
     participants = info[0].get("participants") if isinstance(info, list) and len(info) == 1 else response.get("participants")
-    outcomes = member_outcomes({"response": {"result": [participants]}}, requested)
+    outcomes = member_outcomes({"response": {"result": [participants]}}, requested, aliases)
     return GroupCreation(jid, bool(outcomes) and all(state == "added" for _, state in outcomes))
 
 
@@ -72,14 +72,40 @@ def _member_results(body):
     return found
 
 
-def member_outcomes(body, requested):
+def member_aliases(requested, phone_to_lid, lid_to_phone):
+    """{requested jid: [its other known identity]} from WinZapp's own LID/PN
+    maps. A group in LID addressing mode answers each person under the LID
+    even when the phone number was asked (wa-js keeps only that `userWid`),
+    so the answer is found only through an identity WinZapp already knows."""
+    out = {}
+    for jid in requested:
+        if not isinstance(jid, str):
+            continue
+        if jid.endswith("@lid"):
+            other = (lid_to_phone or {}).get(jid, "")
+        else:
+            other = (phone_to_lid or {}).get(jid.replace("@c.us", "@s.whatsapp.net"), "")
+        if other:
+            out[jid] = [other]
+    return out
+
+
+def _result_for(found, jid, aliases):
+    """(state, code) under the jid or one of its known aliases; two different
+    answers for the same person are unknown."""
+    hits = {found[k] for k in map(_canonical, [jid, *(aliases or {}).get(jid, [])]) if k in found}
+    return hits.pop() if len(hits) == 1 else ("unknown", "")
+
+
+def member_outcomes(body, requested, aliases=None):
     """Return (jid, state) in request order; missing/conflicting results are unknown.
 
     An invitation code is not a delivery receipt. 421 is pending approval.
-    Match PN suffixes, never infer an unmapped LID/PN relationship.
+    Match PN suffixes and the identities in `aliases` (member_aliases());
+    never infer an unmapped LID/PN relationship.
     """
     found = _member_results(body)
-    return [(jid, found.get(_canonical(jid), ("unknown", ""))[0]) for jid in requested]
+    return [(jid, _result_for(found, jid, aliases)[0]) for jid in requested]
 
 
 # Why the server refused a person, by the participant's error code (WhatsApp
@@ -102,12 +128,12 @@ def refusal_key(code):
     return _REFUSAL_KEYS.get(str(code), "add_member_could_not_add")
 
 
-def member_failure_codes(body, requested):
+def member_failure_codes(body, requested, aliases=None):
     """{requested jid: code} for each person whose outcome is 'failed'."""
     found = _member_results(body)
     out = {}
     for jid in requested:
-        state, code = found.get(_canonical(jid), ("unknown", ""))
+        state, code = _result_for(found, jid, aliases)
         if state == "failed":
             out[jid] = code
     return out

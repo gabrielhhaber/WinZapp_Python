@@ -21,7 +21,9 @@ from core.api_client import (
     api_get,
     api_post,
 )
-from core.group_operations import created_group, member_failure_codes, member_outcomes, refusal_key
+from core.number_lookup import resolve_typed_number
+from core.group_operations import (
+    created_group, member_aliases, member_failure_codes, member_outcomes, refusal_key)
 from main_window.identity_rules import (
     group_send_permission_from_metadata,
     participant_digits,
@@ -626,12 +628,31 @@ class GroupsMixin:
         try:
             r = api_post(url, json=payload, headers=headers, timeout=30)
             if r.status_code in (200, 201):
-                result = created_group(r.json(), normalized_participants)
+                result = created_group(r.json(), normalized_participants, self._group_member_aliases(normalized_participants))
                 if result:
                     return True, result
         except Exception:
             pass
         return False, self.i18n.t("group_create_unconfirmed")
+
+    def _group_member_aliases(self, requested: list) -> dict:
+        """The other known identity (LID or phone) of each requested person:
+        a group in LID addressing mode answers under the LID."""
+        return member_aliases(requested, getattr(self, "_phone_to_lid", {}),
+                              getattr(self, "_lid_to_phone", {}))
+
+    def _learn_member_aliases(self, unknown: list, aliases: dict) -> dict:
+        """Add the LID of each phone in `unknown` that has none yet, asked
+        through check-number-status (resolve_typed_number keeps the mapping)."""
+        aliases = dict(aliases)
+        for jid in unknown:
+            if jid in aliases or jid.endswith("@lid"):
+                continue
+            phone = resolve_typed_number(self, jid.split("@")[0])
+            lid = getattr(self, "_phone_to_lid", {}).get(phone, "") if phone else ""
+            if lid:
+                aliases[jid] = [lid]
+        return aliases
 
     def add_group_members(self, group_jid: str, participant_jids: list) -> tuple:
         """
@@ -662,8 +683,15 @@ class GroupsMixin:
             if r.status_code not in (200, 201):
                 return False, f"HTTP {r.status_code}: {r.text[:200]}"
             body = r.json()
-            outcomes = member_outcomes(body, payload["phone"])
-            failures = member_failure_codes(body, payload["phone"])
+            aliases = self._group_member_aliases(payload["phone"])
+            outcomes = member_outcomes(body, payload["phone"], aliases)
+            if any(state == "unknown" for _, state in outcomes):
+                # The LID of a number WinZapp never saw in a message is not in
+                # its maps yet: ask the engine, then read the answer again.
+                aliases = self._learn_member_aliases(
+                    [jid for jid, state in outcomes if state == "unknown"], aliases)
+                outcomes = member_outcomes(body, payload["phone"], aliases)
+            failures = member_failure_codes(body, payload["phone"], aliases)
             if failures:
                 logging.info("[group-add] refused, codes=%s", sorted(set(failures.values())))
             # Message keys in display order; a refusal is explained by its code.
