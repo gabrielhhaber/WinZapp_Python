@@ -84,6 +84,7 @@ NOVEDADES
 
 CORRECCIONES
 
+- Actualizaciones: WinZapp pedía a GitHub las 100 versiones más recientes en cada comprobación, lo que agotaba el límite de solicitudes de GitHub (error 403 "rate limit exceeded") y dejaba de ofrecer actualizaciones. Ahora pide solo las 10 más recientes, y solo si usas las versiones alfa; en el canal estable hace una única solicitud. Si aun así se supera el límite, WinZapp espera a que GitHub lo libere en lugar de reintentar enseguida.
 - Neonize: tras volver a vincular una cuenta, al abrir una conversación con un hueco entre los mensajes antiguos y los nuevos, WinZapp ahora pide al teléfono el tramo que falta, sin pulsar Inicio en lo alto de la conversación.
 - Contactos recibidos: el botón "Chatear" (y Intro o "Chatear" en el menú contextual) no hacía nada cuando aún no tenías una conversación con el contacto, o cuando su conversación estaba guardada con otro formato del número. Ahora WinZapp abre la conversación existente o inicia una nueva con el contacto.
 

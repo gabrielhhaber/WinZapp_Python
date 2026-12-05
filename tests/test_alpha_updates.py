@@ -330,33 +330,83 @@ def _fetching_checker(responses):
     return checker
 
 
+def _alpha_on(checker):
+    checker._mw.settings["general"]["alpha_updates_enabled"] = True
+    return checker
+
+
 def test_fetch_merges_listing_and_latest_stable():
     """The listing is the only place alphas appear; /releases/latest is the only
     thing that keeps finding the newest STABLE release once alphas fill the
-    listing's first page. Both are needed."""
-    listing = [_release(f"v0.25.0.{n}alpha") for n in range(1500, 1600)]
+    listing's first page. An alpha-channel user needs both."""
+    listing = [_release(f"v0.25.0.{n}alpha") for n in range(1590, 1600)]
     stable  = _release("v0.25.0.0beta")
-    checker = _fetching_checker({"/releases/latest": stable, "/releases": listing})
+    checker = _alpha_on(_fetching_checker({"/releases/latest": stable, "/releases": listing}))
 
     fetched = checker._fetch_releases()
     tags = {r["tag_name"] for r in fetched}
     assert "v0.25.0.0beta" in tags          # would have been off the page
     assert "v0.25.0.1599alpha" in tags
 
-    # And the stable user still gets the stable release out of it.
     picked = updater.select_release(fetched, include_alpha=False)
     assert picked["tag_name"] == "v0.25.0.0beta"
 
 
-def test_fetch_asks_for_a_full_page():
-    """Default paging is 30; alphas land far more often than stable releases."""
-    checker = _fetching_checker({
+def test_fetch_asks_for_only_a_few_releases():
+    """Asking for 100 a time is what exhausted GitHub's unauthenticated limit."""
+    checker = _alpha_on(_fetching_checker({
         "/releases/latest": _release("v0.25.0.0beta"),
         "/releases": [],
-    })
+    }))
     checker._fetch_releases()
     listing_call = [c for c in checker._calls if c[0].endswith("/releases")][0]
-    assert listing_call[1] == {"per_page": 100}
+    assert listing_call[1] == {"per_page": updater.LISTING_PAGE_SIZE}
+    assert updater.LISTING_PAGE_SIZE <= 10
+
+
+def test_stable_user_reads_only_the_latest_stable_release(monkeypatch):
+    """No alpha channel, stable build: one request, no listing at all."""
+    monkeypatch.setattr(updater, "__version__", "3.0.0.0")
+    checker = _fetching_checker({"/releases/latest": _release("v3.0.1.0")})
+    fetched = checker._fetch_releases()
+    assert [r["tag_name"] for r in fetched] == ["v3.0.1.0"]
+    assert [c[0] for c in checker._calls] == [updater.GITHUB_API_LATEST_STABLE_RELEASE]
+
+
+def test_alpha_build_still_reads_the_listing(monkeypatch):
+    """A running alpha is told about an alpha its disabled channel hides."""
+    monkeypatch.setattr(updater, "__version__", "3.1.0.6000alpha")
+    checker = _fetching_checker({
+        "/releases/latest": _release("v3.0.1.0"),
+        "/releases": [_release("v3.1.0.6001alpha")],
+    })
+    tags = {r["tag_name"] for r in checker._fetch_releases()}
+    assert "v3.1.0.6001alpha" in tags
+
+
+def test_rate_limit_wait_reads_the_github_headers(monkeypatch):
+    monkeypatch.setattr(updater.time, "time", lambda: 1000.0)
+    wait = updater.rate_limit_wait
+    assert wait(403, {"X-RateLimit-Remaining": "0", "X-RateLimit-Reset": "1900"}) == 900.0
+    assert wait(403, {"X-RateLimit-Remaining": "0", "X-RateLimit-Reset": "1010"}) == 60.0
+    assert wait(403, {"Retry-After": "120"}) == 120.0
+    assert wait(403, {"X-RateLimit-Remaining": "12"}) is None   # a plain refusal
+    assert wait(429, {}) == 15 * 60.0
+    assert wait(500, {"Retry-After": "5"}) is None
+
+
+def test_rate_limited_check_waits_for_the_reset_instead_of_quick_retrying(monkeypatch):
+    checker = _checker({"general": {}})
+    scheduled = []
+    checker._force = False
+    checker._fetch_failures = 0
+    checker._schedule_retry = lambda interval=None: scheduled.append(interval)
+    def limited():
+        raise updater.GitHubRateLimited("https://api.github.com/x", 900.0)
+    checker._fetch_releases = limited
+    checker._check_once()
+    assert scheduled == [900.0]
+    assert checker._fetch_failures == 0
 
 
 def test_fetch_dedupes_a_release_returned_by_both_endpoints():

@@ -38,7 +38,7 @@ GITHUB_REPO = os.environ.get("WINZAPP_GITHUB_REPO", "gabrielhhaber/WinZapp_Pytho
 
 # The releases LISTING (despite the historical name). Newest-first, paginated —
 # it returns 30 entries unless per_page says otherwise, and it includes
-# prereleases and drafts.
+# prereleases and drafts. The updater asks for only a few (LISTING_PAGE_SIZE).
 GITHUB_API_LATEST_RELEASE = (
     f"https://api.github.com/repos/{GITHUB_REPO}/releases"
 )
