@@ -84,6 +84,7 @@ WHAT'S NEW
 
 FIXES
 
+- Forward: the forward window had no limit on recipients, and Ctrl+Shift+Space selected every contact at once, which has already led WhatsApp to block a user's account for mass messaging. Now, as in WhatsApp, you can forward to at most 5 chats at a time. Trying to select a sixth (with Ctrl+Space, Space, Shift+Down Arrow, Shift+Home, Shift+End or Ctrl+Shift+Space) shows a message about the limit and selects nothing; deselect a chat to choose another.
 - Neonize: after an account is paired again, opening a conversation with a hole between its old and new messages now makes WinZapp ask the phone for the missing stretch, without pressing Home at the top of the conversation.
 - Received contacts: the "Chat" button (and Enter, or "Chat" in the context menu) did nothing when you had no chat with the contact yet, or when their chat was stored under another form of the number. WinZapp now opens the existing chat or starts a new one with the contact.
 

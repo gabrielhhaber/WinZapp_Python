@@ -8997,6 +8997,17 @@ msgstr "الإبقاء على معاينة الرابط"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/forwarding.py
+#, python-brace-format
+msgctxt "forward_limit_reached"
+msgid ""
+"You can forward to at most {count} chats at a time. Deselect one to choose "
+"another."
+msgstr ""
+"يمكنك إعادة التوجيه إلى {count} دردشات كحد أقصى في المرة الواحدة. ألغِ تحديد"
+" إحداها لاختيار أخرى."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/conversation_panel/forwarding.py
 #: client/ui/conversation_panel/message_menu.py
 msgctxt "forward_message"
 msgid "Forward"
@@ -9004,16 +9015,22 @@ msgstr "إعادة توجيه"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/forwarding.py
+#, python-brace-format
+#| msgid ""
+#| "Ctrl+Space: select/deselect contact. Space: whenever a selection already "
+#| "exists, selects/deselects the focused contact. Ctrl+Shift+Space: "
+#| "select/deselect all. With nothing selected, forwards to the focused contact."
 msgctxt "forward_multiselect_hint"
 msgid ""
 "Ctrl+Space: select/deselect contact. Space: whenever a selection already "
 "exists, selects/deselects the focused contact. Ctrl+Shift+Space: "
-"select/deselect all. With nothing selected, forwards to the focused contact."
+"select/deselect all, only when they fit in the limit. Up to {count} contacts"
+" at a time. With nothing selected, forwards to the focused contact."
 msgstr ""
-"Ctrl+Space: تحديد/إلغاء تحديد جهة اتصال. Space: whenever a selection already"
-" exists, selects/deselects the focused contact. Ctrl+Shift+Space: "
-"تحديد/إلغاء تحديد الكل. مع عدم تحديد أي شيء، يتم إعادة التوجيه إلى جهة "
-"الاتصال المركزة."
+"Ctrl+Space: تحديد/إلغاء تحديد جهة اتصال. Space: عند وجود تحديد بالفعل، "
+"يحدد/يلغي تحديد جهة الاتصال المركزة. Ctrl+Shift+Space: تحديد/إلغاء تحديد "
+"الكل، فقط عندما لا يتجاوز الحد. حتى {count} جهات اتصال في المرة الواحدة. مع "
+"عدم تحديد أي شيء، يتم إعادة التوجيه إلى جهة الاتصال المركزة."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/forwarding.py

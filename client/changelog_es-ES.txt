@@ -84,6 +84,7 @@ NOVEDADES
 
 CORRECCIONES
 
+- Reenviar: la ventana de reenvío no tenía límite de destinatarios, y Ctrl+Shift+Espacio marcaba todos los contactos a la vez, lo que ya llevó a WhatsApp a bloquear la cuenta de un usuario por envío masivo. Ahora, como en WhatsApp, solo se puede reenviar a un máximo de 5 chats a la vez. Al intentar marcar el sexto (con Ctrl+Espacio, Espacio, Shift+Flecha abajo, Shift+Inicio, Shift+Fin o Ctrl+Shift+Espacio), una ventana avisa del límite y no se marca nada; desmarca un chat para poder elegir otro.
 - Neonize: tras volver a vincular una cuenta, al abrir una conversación con un hueco entre los mensajes antiguos y los nuevos, WinZapp ahora pide al teléfono el tramo que falta, sin pulsar Inicio en lo alto de la conversación.
 - Contactos recibidos: el botón "Chatear" (y Intro o "Chatear" en el menú contextual) no hacía nada cuando aún no tenías una conversación con el contacto, o cuando su conversación estaba guardada con otro formato del número. Ahora WinZapp abre la conversación existente o inicia una nueva con el contacto.
 

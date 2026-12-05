@@ -84,6 +84,7 @@ NOVIDADES
 
 CORREÇÕES
 
+- Reencaminhar: a janela de reencaminhamento não tinha limite de destinos, e Ctrl+Shift+Espaço marcava todos os contactos de uma só vez, o que já levou o WhatsApp a bloquear a conta de um utilizador por envio em massa. Agora, como no WhatsApp, só é possível reencaminhar para no máximo 5 conversas de cada vez. Ao tentar marcar a sexta (com Ctrl+Espaço, Espaço, Shift+Seta para baixo, Shift+Home, Shift+End ou Ctrl+Shift+Espaço), uma janela avisa do limite e nada é marcado; desmarque uma conversa para poder escolher outra.
 - Neonize: depois de emparelhar a conta de novo, ao abrir uma conversa com um buraco entre as mensagens antigas e as novas, o WinZapp pede agora ao telemóvel o troço que falta, sem ser preciso premir Home no topo da conversa.
 - Contactos recebidos: o botão "Conversar" (e Enter ou "Conversar" no menu de contexto) não fazia nada quando ainda não tinha uma conversa com o contacto, ou quando a conversa dele estava guardada noutro formato do número. Agora o WinZapp abre a conversa existente ou começa uma nova com o contacto.
 
