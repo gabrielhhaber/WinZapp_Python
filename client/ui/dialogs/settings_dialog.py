@@ -808,6 +808,12 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         self._build_font_scale_options(self._ui_page, ui_sizer)
         self._build_appearance_options(self._ui_page, ui_sizer)
 
+        # Off by default; read at startup (core/accessible_ab.py, issue #992).
+        self._remove_shortcuts_check = wx.CheckBox(
+            self._ui_page, label=i18n.t("ui_remove_button_shortcuts_label")
+        )
+        self._ui_sizer.Add(self._remove_shortcuts_check, 0, wx.ALL, 8)
+
         self._messages_btn = wx.Button(self._ui_page, label=i18n.t("ui_messages_button"))
         self._ui_sizer.Add(self._messages_btn, 0, wx.ALL, 8)
         self._messages_btn.Bind(wx.EVT_BUTTON, lambda e: self._messages_dialog.open())
@@ -2341,6 +2347,8 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             values["wpp_all_updates"] = self._wpp_all_updates_check.GetValue()
         if ready(self, "notifications"):
             values["show_tray_icon"] = self._tray_icon_check.GetValue()
+        if ready(self, "interface"):
+            values["remove_button_shortcuts"] = self._remove_shortcuts_check.GetValue()
         if ready(self, "connection"):
             values.update({
                 "wpp_custom_api": self._custom_api_check.GetValue(),
@@ -2384,9 +2392,13 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         shown here is also the baseline OK compares with, so it has to be the
         value in effect for the install.
         """
-        if unit not in (None, "general", "notifications", "advanced", "connection"):
+        if unit not in (None, "general", "notifications", "advanced", "connection",
+                        "interface"):
             return
         install_wide = self.main_window.install_wide_values()
+        if wanted(unit, "interface"):
+            self._remove_shortcuts_check.SetValue(
+                install_wide.get("general", {}).get("remove_button_shortcuts", False))
         if wanted(unit, "general"):
             lang_code = install_wide.get("general", {}).get("language", "pt-BR")
             if lang_code in self._lang_codes:
@@ -2531,6 +2543,13 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             if self._global_control_changed("show_tray_icon", new_show_tray):
                 choices["show_tray_icon"] = new_show_tray
         tray_changed = "show_tray_icon" in choices
+
+        if ready(self, "interface"):
+            remove_shortcuts = self._remove_shortcuts_check.GetValue()
+            if self._global_control_changed("remove_button_shortcuts", remove_shortcuts):
+                choices["remove_button_shortcuts"] = remove_shortcuts
+                # Read once at startup (core/accessible_ab.py).
+                self._restart_required = True
 
         # Connection settings. The port is not here: it is this account's own
         # (the Node server it runs), written by _apply_values() every time.
@@ -5394,6 +5413,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._relabel_open_position_options()
             self._relabel_bookmark_removal_options()
         if ready(self, "interface"):
+            self._remove_shortcuts_check.SetLabel(i18n.t("ui_remove_button_shortcuts_label"))
             self._relabel_font_scale_options()
             self._relabel_appearance_options()
         if ready(self, "audio"):
