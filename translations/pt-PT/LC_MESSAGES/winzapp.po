@@ -8180,6 +8180,17 @@ msgstr "Manter a pré-visualização da ligação"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/forwarding.py
+#, python-brace-format
+msgctxt "forward_limit_reached"
+msgid ""
+"You can forward to at most {count} chats at a time. Deselect one to choose "
+"another."
+msgstr ""
+"Só pode reencaminhar para um máximo de {count} conversas de cada vez. "
+"Desmarque uma para escolher outra."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/conversation_panel/forwarding.py
 #: client/ui/conversation_panel/message_menu.py
 msgctxt "forward_message"
 msgid "Forward"
@@ -8187,15 +8198,22 @@ msgstr "Reencaminhar"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/forwarding.py
+#, python-brace-format
+#| msgid ""
+#| "Ctrl+Space: select/deselect contact. Space: whenever a selection already "
+#| "exists, selects/deselects the focused contact. Ctrl+Shift+Space: "
+#| "select/deselect all. With nothing selected, forwards to the focused contact."
 msgctxt "forward_multiselect_hint"
 msgid ""
 "Ctrl+Space: select/deselect contact. Space: whenever a selection already "
 "exists, selects/deselects the focused contact. Ctrl+Shift+Space: "
-"select/deselect all. With nothing selected, forwards to the focused contact."
+"select/deselect all, only when they fit in the limit. Up to {count} contacts"
+" at a time. With nothing selected, forwards to the focused contact."
 msgstr ""
 "Ctrl+Espaço: marcar/desmarcar contacto. Espaço: quando já existir algo "
 "marcado, marca/desmarca o contacto focado. Ctrl+Shift+Espaço: "
-"marcar/desmarcar todos. Sem seleção, reencaminha para o contacto focado."
+"marcar/desmarcar todos, só se couberem no limite. No máximo {count} "
+"contactos de cada vez. Sem seleção, reencaminha para o contacto focado."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/forwarding.py

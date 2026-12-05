@@ -1,3 +1,11 @@
+V3.0.1.0
+
+Această versiune aduce corectări față de 3.0.0.0.
+
+CORECTĂRI
+
+- Redirecționare: fereastra de redirecționare nu avea nicio limită de destinatari, iar Ctrl+Shift+Spațiu selecta toate contactele deodată, ceea ce a dus deja la blocarea contului unui utilizator de către WhatsApp pentru trimitere în masă. Acum, ca în WhatsApp, se poate redirecționa către cel mult 5 conversații odată. Când încercați să selectați a șasea (cu Ctrl+Spațiu, Spațiu, Shift+Săgeată în jos, Shift+Home, Shift+End sau Ctrl+Shift+Spațiu), o fereastră anunță limita și nu se selectează nimic; deselectați o conversație pentru a alege alta.
+
 V3.0.0.0
 
 Punctele principale ale acestei versiuni sunt noul motor Neonize, mai rapid și mai ușor, care se conectează la WhatsApp fără browser (WPPConnect rămâne disponibil ca alternativă), apelurile de grup și linkurile de apel, precum și îmbunătățirile AI: rezumate, ajutor la scriere, traducerea mesajelor (online sau offline) și transcrieri și descrieri mai bune. Aduce și comunități, canale, o listă de contacte, o fereastră de setări reorganizată și trei limbi noi.
