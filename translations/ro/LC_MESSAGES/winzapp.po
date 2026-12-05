@@ -3289,6 +3289,12 @@ msgstr "Îna&poi"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
+msgctxt "background_on_close_label"
+msgid "Keep WinZapp &running in the background when I close the window"
+msgstr "Continuă să rulezi WinZapp în fundal când înc&hid fereastra"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
 msgctxt "background_updates_label"
 msgid ""
 "&Download updates and transcription downloads in the background, without the"
@@ -12576,6 +12582,15 @@ msgid "Could not use neural noise reduction; basic noise reduction was used."
 msgstr ""
 "Nu s-a putut folosi reducerea neuronală a zgomotului; s-a folosit reducerea "
 "de bază a zgomotului."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/conversation_panel/voice_recording.py
+msgctxt "noise_reduction_fallback_classic"
+msgid ""
+"Could not use the chosen noise reduction; basic noise reduction was used."
+msgstr ""
+"Reducerea zgomotului aleasă nu a putut fi folosită; s-a folosit reducerea de"
+" bază a zgomotului."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "noise_reduction_kept_pending"
@@ -24592,6 +24607,18 @@ msgstr "Motor &de reducere a zgomotului"
 msgctxt "voice_nr_engine_neural"
 msgid "Neural"
 msgstr "Neural"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/noise_reducer_dialog.py
+msgctxt "voice_nr_engine_speex"
+msgid "Medium (SpeexDSP)"
+msgstr "Medie (SpeexDSP)"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/noise_reducer_dialog.py
+msgctxt "voice_nr_engine_webrtc"
+msgid "Light (WebRTC)"
+msgstr "Ușoară (WebRTC)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/noise_reducer_dialog.py

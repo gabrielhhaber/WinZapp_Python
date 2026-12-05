@@ -3216,6 +3216,12 @@ msgstr "ال&عودة"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
+msgctxt "background_on_close_label"
+msgid "Keep WinZapp &running in the background when I close the window"
+msgstr "متابعة تشغيل WinZapp في الخلفية عند إغلاق الناف&ذة"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
 msgctxt "background_updates_label"
 msgid ""
 "&Download updates and transcription downloads in the background, without the"
@@ -12322,6 +12328,13 @@ msgstr "تعذّر تطبيق تقليل الضوضاء؛ أُرسلت الرس�
 msgctxt "noise_reduction_fallback"
 msgid "Could not use neural noise reduction; basic noise reduction was used."
 msgstr "تعذّر استخدام تقليل الضوضاء العصبي؛ استُخدم تقليل الضوضاء الأساسي."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/conversation_panel/voice_recording.py
+msgctxt "noise_reduction_fallback_classic"
+msgid ""
+"Could not use the chosen noise reduction; basic noise reduction was used."
+msgstr "تعذّر استخدام تقليل الضوضاء المختار؛ استُخدم تقليل الضوضاء الأساسي."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "noise_reduction_kept_pending"
@@ -23990,6 +24003,18 @@ msgstr "محرك &تقليل الضوضاء"
 msgctxt "voice_nr_engine_neural"
 msgid "Neural"
 msgstr "عصبي"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/noise_reducer_dialog.py
+msgctxt "voice_nr_engine_speex"
+msgid "Medium (SpeexDSP)"
+msgstr "متوسط (SpeexDSP)"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/noise_reducer_dialog.py
+msgctxt "voice_nr_engine_webrtc"
+msgid "Light (WebRTC)"
+msgstr "خفيف (WebRTC)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/noise_reducer_dialog.py

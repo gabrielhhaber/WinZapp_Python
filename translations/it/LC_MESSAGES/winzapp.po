@@ -3333,6 +3333,12 @@ msgstr "&Indietro"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
+msgctxt "background_on_close_label"
+msgid "Keep WinZapp &running in the background when I close the window"
+msgstr "Continua a eseguire WinZapp in bac&kground quando chiudo la finestra"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
 msgctxt "background_updates_label"
 msgid ""
 "&Download updates and transcription downloads in the background, without the"
@@ -12643,6 +12649,15 @@ msgstr ""
 "la riduzione del rumore di base."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/conversation_panel/voice_recording.py
+msgctxt "noise_reduction_fallback_classic"
+msgid ""
+"Could not use the chosen noise reduction; basic noise reduction was used."
+msgstr ""
+"Impossibile utilizzare la riduzione del rumore scelta; è stata utilizzata la"
+" riduzione del rumore di base."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "noise_reduction_kept_pending"
 msgid ""
 "Could not apply neural noise reduction; the voice message stayed pending so "
@@ -16414,8 +16429,7 @@ msgstr "Tonalità della pelle dell'emoji successiva"
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_open_media_tab_label"
 msgid "Alt+Shift+X: open the conversation's Media tab"
-msgstr ""
-"Alt+Shift+X: apri la scheda Media della conversazione"
+msgstr "Alt+Shift+X: apri la scheda Media della conversazione"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "shortcut_open_status"
@@ -24756,6 +24770,18 @@ msgstr "&Motore di riduzione del rumore"
 msgctxt "voice_nr_engine_neural"
 msgid "Neural"
 msgstr "Neurale"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/noise_reducer_dialog.py
+msgctxt "voice_nr_engine_speex"
+msgid "Medium (SpeexDSP)"
+msgstr "Media (SpeexDSP)"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/noise_reducer_dialog.py
+msgctxt "voice_nr_engine_webrtc"
+msgid "Light (WebRTC)"
+msgstr "Leggera (WebRTC)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/noise_reducer_dialog.py

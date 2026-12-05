@@ -33,7 +33,8 @@ from core.voice_recording_mode import (
 )
 from core.voice_nr_send_plan import plan_send_reduction
 from core.voice_nr_options import (
-    effective_nr_on_failure, nr_local_id, voice_nr_engine, voice_nr_moment)
+    CLASSIC_ENGINES, effective_nr_on_failure, nr_local_id, voice_nr_engine,
+    voice_nr_moment)
 from core import dictation
 from core.focus_cloak import cloak_panel_focus_fallback
 from app_paths import data_path
@@ -986,6 +987,20 @@ class VoiceRecordingMixin:
             if basic_only:
                 logging.info("[VOICE_TIMING] Applying the basic noise gate "
                              "(incremental slot was occupied)...")
+                chosen = voice_nr_engine(getattr(mw, "settings", None))
+                if chosen in CLASSIC_ENGINES:
+                    # The user's own choice (Speex or WebRTC), not a fallback.
+                    # When its library is missing the gate takes over below.
+                    try:
+                        from core.classic_noise_reduction import reduce_classic_noise
+                        audio_data = reduce_classic_noise(audio_data, rate, channels, chosen)
+                        return audio_data, chosen
+                    except Exception as exc:
+                        logging.warning("[noise_reduction] %s could not run (%s); "
+                                        "using the noise gate", chosen, exc)
+                        announce = getattr(mw, "output", None)
+                        if announce is not None:
+                            wx.CallAfter(announce, mw.i18n.t("noise_reduction_fallback_classic"))
                 from core.audio_processing import apply_noise_gate
                 audio_data = apply_noise_gate(audio_data, rate, channels, strict=True)
                 engine = "gate"
@@ -994,7 +1009,9 @@ class VoiceRecordingMixin:
                 from core.neural_noise_reduction import reduce_voice_noise
                 audio_data, engine = reduce_voice_noise(audio_data, rate, channels)
             logging.info("[VOICE_TIMING] Noise reduction engine: %s", engine)
-            if engine != "neural" and not keep_pending:
+            if engine != "neural" and not keep_pending and not (
+                    engine in CLASSIC_ENGINES) and not (
+                    basic_only and voice_nr_engine(getattr(mw, "settings", None)) in CLASSIC_ENGINES):
                 # Never let the plain gate pass for the neural model.
                 announce = getattr(mw, "output", None)
                 if announce is not None:
@@ -2316,7 +2333,7 @@ class VoiceRecordingMixin:
                 # the published fallback for both, but keep_pending only
                 # exists for a user who chose NEURAL — a basic engine chosen
                 # on purpose sends gated exactly as published.
-                chosen_basic = voice_nr_engine(mw.settings) == "basic"
+                chosen_basic = voice_nr_engine(mw.settings) != "neural"
                 from core import noise_model
                 try:
                     _model_installed = noise_model.is_installed()

@@ -3279,6 +3279,12 @@ msgstr "&Geri"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
+msgctxt "background_on_close_label"
+msgid "Keep WinZapp &running in the background when I close the window"
+msgstr "Pen&cereyi kapattığımda WinZapp arka planda çalışmaya devam etsin"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
 msgctxt "background_updates_label"
 msgid ""
 "&Download updates and transcription downloads in the background, without the"
@@ -12474,6 +12480,14 @@ msgctxt "noise_reduction_fallback"
 msgid "Could not use neural noise reduction; basic noise reduction was used."
 msgstr ""
 "Sinirsel gürültü azaltma kullanılamadı; temel gürültü azaltma kullanıldı."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/conversation_panel/voice_recording.py
+msgctxt "noise_reduction_fallback_classic"
+msgid ""
+"Could not use the chosen noise reduction; basic noise reduction was used."
+msgstr ""
+"Seçilen gürültü azaltma kullanılamadı; temel gürültü azaltma kullanıldı."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "noise_reduction_kept_pending"
@@ -24304,6 +24318,18 @@ msgstr "Gürültü &azaltma motoru"
 msgctxt "voice_nr_engine_neural"
 msgid "Neural"
 msgstr "Sinirsel"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/noise_reducer_dialog.py
+msgctxt "voice_nr_engine_speex"
+msgid "Medium (SpeexDSP)"
+msgstr "Orta (SpeexDSP)"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/noise_reducer_dialog.py
+msgctxt "voice_nr_engine_webrtc"
+msgid "Light (WebRTC)"
+msgstr "Hafif (WebRTC)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/noise_reducer_dialog.py
