@@ -189,6 +189,14 @@ What the patches carry today:
   the reason `user_invisible` (issue #1052, checked live in two calls of
   ~170 s). The log says `call heartbeat started`; a failed heartbeat is a
   warning.
+- **meowcaller 0045**: a voice group call switches to video the way WhatsApp
+  Web does: `<video state=3 dec=H264 voip_settings=video
+  device_orientation=0 transaction-id=N/>` to `<call-id>@call` (WPPConnect
+  capture, 2026-12-05; the server then sends a `group_update` with
+  `<av_upgrade>` and a new relay). The one-to-one state 11 it sent before drew
+  a 403. Our video goes out at once in a group call: the others answer
+  state 6 (their own camera off), never the 4 or 1 a one-to-one switch waits
+  for.
 - **meowcaller 0041**: a PT 121 packet's SplitRed block gives back the frame
   of a packet lost just before it, decoded as a received frame. A block
   position is trusted only once the stream proved it unambiguously (a full
