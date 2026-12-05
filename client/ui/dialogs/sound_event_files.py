@@ -5,7 +5,21 @@ Edits the dialog's working copy only; Cancel never changes account settings.
 import os
 import wx
 
-from core.sound_system import AlertPreviewController, SOUND_EVENTS, resolve_sound_event_path
+from core.sound_system import (
+    AlertPreviewController, SOUND_EVENTS, resolve_classic_sound_path,
+    resolve_sound_event_path,
+)
+
+
+def preview_path(active_pack, default_pack, key, override_path, classic_on) -> str:
+    """The file the Listen button plays: the same choice the running program
+    makes (main_window/settings.py). With "old WhatsApp sounds (2016)" ticked,
+    the classic file replaces the event's own, unless the user set a custom
+    file for it; an event without a classic file keeps its normal sound."""
+    resolved = resolve_sound_event_path(active_pack, default_pack, key, override_path)
+    if resolved and classic_on and not override_path:
+        return resolve_classic_sound_path(default_pack, key) or resolved
+    return resolved
 
 
 class SoundEventFiles:
@@ -35,9 +49,11 @@ class SoundEventFiles:
             return ""
         key = SOUND_EVENTS[selected][0]
         mw = dialog.main_window
-        return resolve_sound_event_path(mw._sound_packs.get(dialog._current_pack_id),
-                                        mw._default_sound_pack, key,
-                                        dialog._sound_event_path_field.GetValue().strip())
+        classic = getattr(dialog, "_classic_sounds_cb", None)
+        classic_on = bool(classic is not None and classic.IsEnabled() and classic.GetValue())
+        return preview_path(mw._sound_packs.get(dialog._current_pack_id),
+                            mw._default_sound_pack, key,
+                            dialog._sound_event_path_field.GetValue().strip(), classic_on)
 
     def _stop(self, event):
         self.preview.stop()
