@@ -1433,6 +1433,11 @@ DEFAULT_SETTINGS = {
     },
     "active_sound_pack": "default",
     "sound_events": {},
+    # Settings > Sound events: use the sounds WhatsApp had in 2016 for the
+    # events in core/sound_system.CLASSIC_EVENT_FILES. New key: no migration.
+    "classic_sounds": {
+        "whatsapp_2016": False
+    },
     "alert_tones": {
         "private": "default",
         "private_custom_path": "",

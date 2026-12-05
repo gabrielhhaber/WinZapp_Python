@@ -23,6 +23,7 @@ from core.sound_system import (
     discover_sound_packs,
     load_sound,
     resolve_alert_tone_path,
+    resolve_classic_sound_path,
     resolve_sound_event_path,
     sound_event_enabled,
     sound_event_override_path,
@@ -1535,6 +1536,10 @@ class SettingsMixin:
         default_pack = self._default_sound_pack
         pack_id = active_pack.get("id") if active_pack else DEFAULT_PACK_ID
         events_cfg = self.settings.get("sound_events", {}).get(pack_id, {})
+        # "Use old WhatsApp sounds (2016)": the classic files replace their
+        # events below, except where the user set a custom file for the
+        # event (an explicit choice always wins over the option).
+        classic = bool(self.settings.get("classic_sounds", {}).get("whatsapp_2016", False))
         for key, _default_filename in SOUND_EVENTS:
             override_path = sound_event_override_path(events_cfg, key)
             if key == "typing":
@@ -1542,6 +1547,8 @@ class SettingsMixin:
                     self.sound_system, active_pack, default_pack, override_path, pack_id)
                 continue
             resolved = resolve_sound_event_path(active_pack, default_pack, key, override_path)
+            if resolved and not override_path and classic:
+                resolved = resolve_classic_sound_path(default_pack, key) or resolved
             if resolved:
                 setattr(
                     self,
@@ -1559,6 +1566,16 @@ class SettingsMixin:
                 # pack is missing this file) — a silent no-op beats a crash.
                 from core.sound_system import NullSound
                 setattr(self, f"{key}_sound", NullSound())
+
+        # A recording that fails to start has no Sound Events entry: the
+        # classic option's own error sound, silent otherwise.
+        error_path = (resolve_classic_sound_path(default_pack, "voicemsg_errorrecording")
+                      if classic else "")
+        if error_path:
+            self.voicemsg_errorrecording_sound = load_sound(self.sound_system, error_path)
+        else:
+            from core.sound_system import NullSound
+            self.voicemsg_errorrecording_sound = NullSound()
 
     def _apply_configured_audio_devices(self):
         """Finish applying the Settings > Audio Devices output/input device

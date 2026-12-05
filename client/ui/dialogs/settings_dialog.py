@@ -25,7 +25,10 @@ from ui.dialogs.foreground_sound_choice import ForegroundSoundChoice
 from core.sound_system import (
     SOUND_EVENTS, discover_alert_tone_choices, resolve_alert_tone_path,
     DEFAULT_PACK_ID, import_soundpack, AlertPreviewController, sound_event_enabled,
+    classic_sounds_installed,
 )
+from core.sound_selection import MODE_WHATSAPP, current_mode
+from app_paths import _outer_exe_dir
 from core.audio_devices import (
     enumerate_output_devices, enumerate_input_devices, test_input_device,
 )
@@ -1152,6 +1155,28 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         se_btn_row.Add(self._activate_all_btn, 0, wx.RIGHT, 6)
         se_btn_row.Add(self._deactivate_all_btn, 0)
         se_sizer.Add(se_btn_row, 0, wx.ALL, 8)
+
+        # Opt-in old WhatsApp sounds (2016): replaces the mapped events with
+        # the classic files from the default pack (core/sound_system.py
+        # CLASSIC_EVENT_FILES). A WhatsApp-only sound install (the marker
+        # core/sound_selection reads) prunes those files, so there the
+        # checkbox is disabled with the reason next to it instead of
+        # silently doing nothing. The stored setting is left untouched
+        # either way, so it applies again as-is if the full set comes back.
+        self._classic_sounds_cb = wx.CheckBox(
+            self._sound_events_page, label=i18n.t("sound_classic_2016_label")
+        )
+        se_sizer.Add(self._classic_sounds_cb, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
+        self._classic_sounds_note = wx.StaticText(
+            self._sound_events_page, label=i18n.t("sound_classic_2016_unavailable")
+        )
+        se_sizer.Add(self._classic_sounds_note, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
+        if current_mode(_outer_exe_dir()) == MODE_WHATSAPP:
+            self._classic_sounds_cb.Disable()
+            self._classic_sounds_cb.SetToolTip(i18n.t("sound_classic_2016_unavailable"))
+        else:
+            self._classic_sounds_note.Hide()
+            self._classic_sounds_cb.Bind(wx.EVT_CHECKBOX, self._on_classic_sounds_toggle)
 
 
         self._sound_pack_combo.Bind(wx.EVT_COMBOBOX, self._on_sound_pack_selected)
@@ -3128,6 +3153,8 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self.main_window.refresh_sound_packs()
             self._pack_event_settings = {}
             self._reload_sound_pack_choices()
+            classic_sounds = self.main_window.settings.get("classic_sounds", {})
+            self._classic_sounds_cb.SetValue(classic_sounds.get("whatsapp_2016", False))
 
         # Alert tones
         tones = self.main_window.settings.get("alert_tones", {})
@@ -3429,11 +3456,74 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         if override:
             display_path = override
         else:
-            from core.sound_system import resolve_sound_event_path
+            from ui.dialogs.sound_event_files import displayed_path
             pack = self.main_window._sound_packs.get(self._current_pack_id)
             default_pack = self.main_window._default_sound_pack
-            display_path = resolve_sound_event_path(pack, default_pack, key, "") or ""
+            # The file Listen plays and the program uses, so the field and the
+            # sound agree: the 2016 file when that option is on.
+            display_path = displayed_path(pack, default_pack, key, "",
+                                          self._classic_sounds_ticked()) or ""
         self._sound_event_path_field.ChangeValue(display_path)
+
+    def _classic_sounds_ticked(self) -> bool:
+        cb = getattr(self, "_classic_sounds_cb", None)
+        return bool(cb is not None and cb.IsEnabled() and cb.GetValue())
+
+    def _on_classic_sounds_toggle(self, event):
+        """Ticking the old-sounds box without the files asks to download them;
+        the box stays ticked only when they are there."""
+        event.Skip()
+        if not self._classic_sounds_cb.GetValue():
+            self._update_sound_event_path_display()
+            return
+        i18n = self.main_window.i18n
+        pack = self.main_window._default_sound_pack
+        if classic_sounds_installed(pack):
+            self._update_sound_event_path_display()
+            return
+        ask = wx.MessageDialog(
+            self, i18n.t("sound_classic_2016_download_prompt"),
+            i18n.t("sound_classic_2016_download_title"),
+            wx.YES_NO | wx.YES_DEFAULT | wx.ICON_QUESTION)
+        answer = ask.ShowModal()
+        ask.Destroy()
+        if answer != wx.ID_YES:
+            self._classic_sounds_cb.SetValue(False)
+            self._update_sound_event_path_display()
+            return
+        import threading
+        from core import classic_sounds_download as dl
+        outcome = {}
+
+        def work():
+            try:
+                dl.download_classic_sounds(pack["dir"])
+            except dl.DownloadError as exc:
+                outcome["error"] = exc
+            except Exception as exc:  # never leave the dialog waiting
+                outcome["error"] = dl.DownloadError(dl.NETWORK, str(exc))
+
+        worker = threading.Thread(target=work, daemon=True)
+        progress = wx.ProgressDialog(
+            i18n.t("sound_classic_2016_download_title"),
+            i18n.t("sound_classic_2016_downloading"), parent=self,
+            style=wx.PD_APP_MODAL)
+        worker.start()
+        while worker.is_alive():
+            progress.Pulse()
+            wx.MilliSleep(100)
+        progress.Destroy()
+        error = outcome.get("error")
+        if error is None and classic_sounds_installed(pack):
+            self._update_sound_event_path_display()
+            return
+        self._classic_sounds_cb.SetValue(False)
+        self._update_sound_event_path_display()
+        key = ("sound_classic_2016_download_not_writable"
+               if error is not None and error.kind == "write"
+               else "sound_classic_2016_download_failed")
+        wx.MessageBox(i18n.t(key), i18n.t("sound_classic_2016_label").replace("&", ""),
+                      wx.OK | wx.ICON_WARNING, self)
 
     def _on_sound_pack_selected(self, event):
         idx = self._sound_pack_combo.GetSelection()
@@ -4891,6 +4981,8 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             # _pack_event_settings (every toggle/keystroke writes straight there).
             self.main_window.settings["sound_events"] = self._pack_event_settings
             self.main_window.settings["active_sound_pack"] = self._current_pack_id
+            self.main_window.settings.setdefault("classic_sounds", {})["whatsapp_2016"] = \
+                self._classic_sounds_cb.GetValue()
 
             # Alert tones
             private_choice = self._alert_choice_keys[self._alert_private_combo.GetSelection()]
@@ -5463,6 +5555,10 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._import_zip_btn.SetLabel(i18n.t("import_sound_pack_zip_button"))
             self._typing_feedback.relabel()
             self._sound_event_files.relabel()
+            self._classic_sounds_cb.SetLabel(i18n.t("sound_classic_2016_label"))
+            self._classic_sounds_note.SetLabel(i18n.t("sound_classic_2016_unavailable"))
+            if not self._classic_sounds_cb.IsEnabled():
+                self._classic_sounds_cb.SetToolTip(i18n.t("sound_classic_2016_unavailable"))
         packs = self.main_window._sound_packs
         if ready(self, "sounds"):
             pack_sel = self._sound_pack_combo.GetSelection()

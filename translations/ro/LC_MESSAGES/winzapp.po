@@ -16831,6 +16831,62 @@ msgid "Show message text in PopUp"
 msgstr "Afișați textul mesajului în PopUp"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "sound_classic_2016_download_failed"
+msgid ""
+"The sounds could not be downloaded. Check your Internet connection and try "
+"again. The current sounds stay in use."
+msgstr ""
+"Sunetele nu au putut fi descărcate. Verificați conexiunea la Internet și "
+"încercați din nou. Se folosesc în continuare sunetele actuale."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "sound_classic_2016_download_not_writable"
+msgid ""
+"The sounds could not be saved because the sounds folder cannot be written "
+"to. The current sounds stay in use."
+msgstr ""
+"Sunetele nu au putut fi salvate deoarece nu se poate scrie în folderul de "
+"sunete. Se folosesc în continuare sunetele actuale."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
+msgctxt "sound_classic_2016_download_prompt"
+msgid ""
+"Download the classic WhatsApp sounds now? They will be saved in the sounds "
+"folder."
+msgstr ""
+"Descărcați acum sunetele clasice WhatsApp? Vor fi salvate în folderul de "
+"sunete."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
+msgctxt "sound_classic_2016_download_title"
+msgid "Classic WhatsApp sounds"
+msgstr "Sunete clasice WhatsApp"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
+msgctxt "sound_classic_2016_downloading"
+msgid "Downloading the sounds..."
+msgstr "Se descarcă sunetele..."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
+msgctxt "sound_classic_2016_label"
+msgid "Use old &WhatsApp sounds (2016)"
+msgstr "Folosește sunetele vechi de &WhatsApp (2016)"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
+msgctxt "sound_classic_2016_unavailable"
+msgid ""
+"This option requires the full sound set; it is not available when only "
+"WhatsApp's sounds are installed."
+msgstr ""
+"Această opțiune necesită setul complet de sunete; nu este disponibilă când "
+"sunt instalate doar sunetele WhatsApp."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "sound_event_ai_processing"
 msgid "AI processing in progress"
 msgstr "Procesare cu AI în curs"

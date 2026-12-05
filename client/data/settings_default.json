@@ -219,6 +219,9 @@
     },
     "active_sound_pack": "default",
     "sound_events": {},
+    "classic_sounds": {
+        "whatsapp_2016": false
+    },
     "alert_tones": {
         "private": "default",
         "private_custom_path": "",
