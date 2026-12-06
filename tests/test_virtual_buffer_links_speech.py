@@ -426,7 +426,6 @@ def test_the_burst_limit_still_applies_and_counts_once():
     assert len(mw.notification_manager.sent) == 3
 
 
-
 def test_do_not_disturb_silences_messages_but_not_the_keys(monkeypatch):
     import core.quiet_hours as quiet_hours
     monkeypatch.setattr(quiet_hours, "is_quiet_hours_active", lambda: True)
@@ -436,6 +435,10 @@ def test_do_not_disturb_silences_messages_but_not_the_keys(monkeypatch):
     assert mw.message_foreground_sound.play_count == 0
     assert mw.notification_manager.sent == []
     assert mw.notification_manager.sound_only == []
+    # A key's own answer is still spoken.
+    keys = _ModeWindow()
+    keys._virtual_buffer_cycle_speech_mode()
+    assert keys.speak_output.said
 
 
 @pytest.mark.parametrize("open_jid", ["", PERSON])

@@ -2704,8 +2704,13 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
     def _sync_notification_content_enabled(self):
         """The notification-content choice only applies while background
         notifications are on; greyed out otherwise, but kept, so turning them
-        back on restores the level the user had picked."""
-        self._notification_content_radio.Enable(self._notifications_check.GetValue())
+        back on restores the level the user had picked. The virtual buffer
+        follows the content level too, so while it is on the choice stays
+        open even with background notifications off."""
+        buffer_on = bool(self.main_window.settings.get("accessibility", {})
+                         .get("virtual_buffer_enabled", False))
+        self._notification_content_radio.Enable(
+            self._notifications_check.GetValue() or buffer_on)
         self._group_toast_order_radio.Enable(self._notifications_check.GetValue())
 
     def _load_values(self, unit=None):

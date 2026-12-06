@@ -5,7 +5,8 @@ and WinZapp is in the background, an incoming message is spoken and sounded
 as it would be with the window in front (open chat vs other chat, Settings >
 Speech honoured), instead of leaving it to a Windows toast. It keeps the
 rules of a toast: silent during Windows Do Not Disturb, and only as much as
-Settings > Background notification content allows ("New message from X"
+Settings > General > Notifications > Background
+notification content allows ("New message from X"
 without the text, or the sound alone). Key answers are always spoken. The Cycle speech
 mode key picks which messages that covers (``core/virtual_buffer_speech.py``).
 
