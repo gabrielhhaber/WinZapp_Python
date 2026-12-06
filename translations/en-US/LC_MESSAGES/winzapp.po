@@ -23199,6 +23199,16 @@ msgstr "Keep it as that conversation's draft"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
+msgctxt "ui_message_field_wrap"
+msgid ""
+"Make Up and Down in the message box move by line instead of by paragraph "
+"(re&quires a restart)"
+msgstr ""
+"Make Up and Down in the message box move by line instead of by paragraph "
+"(re&quires a restart)"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_message_list_mode_classic"
 msgid "Classic message &list (default, 512-character limit)"
 msgstr "Classic message &list (default, 512-character limit)"
