@@ -29,9 +29,20 @@ ACTIONS = (
     "move_to_1",
     "move_to_2",
     "move_to_3",
+    # The Messages buffer's chat: the quick composer and the recording panel.
+    "send_message",
+    "reply",
+    "start_recording",
+    "pause_recording",
+    "play_preview",
+    "discard_recording",
+    "send_voice",
 )
 ITEM_ACTIONS = frozenset({"previous_item", "next_item", "first_item", "last_item"})
 MOVE_ACTIONS = frozenset({"move_earlier", "move_later", "move_to_1", "move_to_2", "move_to_3"})
+COMPOSE_ACTIONS = frozenset({"send_message", "reply"})
+VOICE_ACTIONS = frozenset({
+    "start_recording", "pause_recording", "play_preview", "discard_recording", "send_voice"})
 
 
 def hotkey_setting_key(action: str) -> str:

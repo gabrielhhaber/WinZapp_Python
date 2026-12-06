@@ -48,7 +48,7 @@ def test_visible_order_hides_unavailable_buffers():
 
 def test_hotkey_setting_keys_follow_the_actions():
     assert vb.hotkey_setting_key("next_item") == "virtual_buffer_next_item_hotkey"
-    assert len(vb.HOTKEY_SETTING_KEYS) == len(vb.ACTIONS) == 11
+    assert len(vb.HOTKEY_SETTING_KEYS) == len(vb.ACTIONS) == 18
 
 
 # ── switching ────────────────────────────────────────────────────────────────

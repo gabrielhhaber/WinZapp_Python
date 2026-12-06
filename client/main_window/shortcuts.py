@@ -369,6 +369,12 @@ class ShortcutsMixin:
         self.show_locked_chats_panel()
 
     def output(self, text, interrupt=False):
+        # A virtual buffer key is pressed from another program: what the
+        # reused code says in answer (a refusal, "no chat open") must be
+        # heard there too, as the buffer's own speech is.
+        if getattr(self, "_virtual_buffer_answering", False):
+            self.speak_output.output(text, interrupt=interrupt, even_in_background=True)
+            return
         self.speak_output.output(text, interrupt=interrupt)
 
     def _voice_recording_silence_active(self):

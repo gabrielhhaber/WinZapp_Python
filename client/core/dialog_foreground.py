@@ -40,6 +40,16 @@ def parent_is_hidden(main_window) -> bool:
                 or getattr(main_window, "background_mode", False))
 
 
+def foreground_window() -> int:
+    """The handle of the window in front (any program's), 0 off Windows or
+    when none is: what a global-hotkey dialog hands focus back to."""
+    if sys.platform != "win32":
+        return 0
+    user32 = ctypes.WinDLL("user32", use_last_error=True)
+    user32.GetForegroundWindow.restype = wintypes.HWND
+    return user32.GetForegroundWindow() or 0
+
+
 def force_foreground(hwnd, *, topmost: bool = False) -> bool:
     """SetForegroundWindow that survives the foreground lock; True if *hwnd*
     really is the foreground window afterwards. False for a null handle and off

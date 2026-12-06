@@ -1,0 +1,147 @@
+"""The virtual buffer's quick composer and voice keys (issue #1037).
+
+Every key here acts on the Messages buffer's chat, which is the open chat
+(``conversations_panel.conversation``), from whatever program has the focus:
+
+* Send message / Reply open a small dialog of their own; Enter sends through
+  the panel's text-send path (``_queue_text_message``), Escape closes, and
+  either way the focus goes back to the program that had it.
+* The voice keys call the recording panel's own methods and say what
+  happened (``core/virtual_buffer_compose.py``); the panel's sounds stay.
+
+A message sent from the composer is followed to its end: delivered, it plays
+the sent sound even when its row is not on screen to play it; refused, it
+says "Message not sent", which the panel would otherwise only show on a row.
+"""
+
+import wx
+
+from core import virtual_buffer_compose as vbc
+from core.dialog_foreground import (
+    _FRONT_DELAY_MS, bring_modal_to_front, force_foreground, foreground_window,
+)
+
+
+def _quick_composer(label: str, i18n):
+    from ui.dialogs.quick_composer import QuickComposerDialog
+    return QuickComposerDialog(label, i18n)
+
+
+class VirtualBufferComposeMixin:
+    # The dialog's maker, a seam for tests (none may open a window).
+    _quick_composer_factory = staticmethod(_quick_composer)
+
+    # ── Quick composer ───────────────────────────────────────────────────────
+
+    def _virtual_buffer_compose(self, action: str):
+        panel = self.conversations_panel
+        open_dialog = getattr(self, "_quick_composer_open", None)
+        if open_dialog is not None:
+            # A second press while it is open: hand it the focus again.
+            bring_modal_to_front(open_dialog)
+            return
+        if panel._no_conversation_open_announced():
+            return
+        quoted = None
+        if action == "reply":
+            quoted = self._virtual_buffer_reply_target()
+            if quoted is None:
+                self._virtual_buffer_speak(self.i18n.t("virtual_buffer_no_message"))
+                return
+            if panel._reply_refused(quoted):
+                return
+            label = panel._reply_label(quoted)
+        else:
+            label = panel._compose_label()
+        self._virtual_buffer_show_composer(label, panel.conversation, quoted)
+
+    def _virtual_buffer_reply_target(self):
+        """The message under the Messages buffer's cursor, or None when it is
+        not one a reply can quote (a separator, a message still sending)."""
+        panel = self.conversations_panel
+        _rows, row = self._virtual_buffer_cursor("messages")
+        if row is None or row >= len(panel._sorted_messages):
+            return None
+        msg = panel._sorted_messages[row]
+        if not isinstance(msg, dict) or not msg.get("key") or msg.get("_local_pending"):
+            return None
+        return msg
+
+    def _virtual_buffer_show_composer(self, label: str, conversation, quoted):
+        previous = foreground_window()
+        # What the composer's own controls say is read by the screen reader;
+        # nothing said while it is open is an answer to the key any more.
+        self._virtual_buffer_answering = False
+        dialog = self._quick_composer_factory(label, self.i18n)
+        self._quick_composer_open = dialog
+        text = ""
+        try:
+            wx.CallLater(_FRONT_DELAY_MS, bring_modal_to_front, dialog)
+            if dialog.ShowModal() == wx.ID_OK:
+                text = dialog.text()
+        finally:
+            self._quick_composer_open = None
+            dialog.Destroy()
+        if text:
+            self._virtual_buffer_answering = True
+            self._virtual_buffer_send_text(text, conversation, quoted)
+        if previous:
+            force_foreground(previous)
+
+    def _virtual_buffer_send_text(self, text: str, conversation, quoted):
+        panel = self.conversations_panel
+        jid = (conversation or {}).get("remoteJid", "")
+        if (not jid or panel.conversation is not conversation
+                or (jid.endswith("@newsletter") and not panel._channel_admin(jid))):
+            # The chat closed or changed while the composer was open, or it is
+            # a channel only its admins post to.
+            self._virtual_buffer_speak(self.i18n.t("virtual_buffer_message_not_sent"))
+            return
+        if not self.ensure_meta_ai_terms(jid):
+            return
+        text = panel._text_with_trailing_emoticon(text)
+        local_id = panel._queue_text_message(text, jid, quoted=quoted)
+        if not hasattr(self, "_virtual_buffer_sends"):
+            self._virtual_buffer_sends = set()
+        self._virtual_buffer_sends.add(local_id)
+
+    def _virtual_buffer_send_settled(self, local_id: str, outcome: str) -> bool:
+        """A send's outcome ("sent", "failed", "unconfirmed") for the
+        composer's messages; True when it said so itself and the caller's own
+        announcement is to be skipped. False for any other message."""
+        sends = getattr(self, "_virtual_buffer_sends", None)
+        if not sends or local_id not in sends:
+            return False
+        sends.discard(local_id)
+        if outcome == "sent":
+            panel = self.conversations_panel
+            on_screen = any(isinstance(m, dict) and m.get("_local_id") == local_id
+                            for m in panel._sorted_messages)
+            if not on_screen:  # the panel plays it only for a row it shows
+                self.message_sent_sound.play()
+            return False
+        key = ("virtual_buffer_message_not_sent" if outcome == "failed"
+               else "message_send_unconfirmed")
+        self._virtual_buffer_speak(self.i18n.t(key))
+        return True
+
+    # ── Voice message ────────────────────────────────────────────────────────
+
+    def _virtual_buffer_voice(self, action: str):
+        panel = self.conversations_panel
+        if panel._no_conversation_open_announced():
+            return
+        before = vbc.voice_state(panel)
+        if action == "start_recording":
+            if not before.recording:
+                panel._start_voice_recording()
+        elif before.recording:
+            {
+                "pause_recording": panel._toggle_pause_recording,
+                "play_preview": panel._toggle_play_recorded_audio,
+                "discard_recording": panel._discard_voice_message,
+                "send_voice": panel._send_voice_message,
+            }[action](None)
+        key = vbc.voice_status(action, before, vbc.voice_state(panel))
+        if key:
+            self._virtual_buffer_speak(self.i18n.t(key))

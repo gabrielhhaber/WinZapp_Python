@@ -1165,6 +1165,13 @@ DEFAULT_SETTINGS = {
         "virtual_buffer_move_to_1_hotkey": {"vk": 0, "mod": 0},
         "virtual_buffer_move_to_2_hotkey": {"vk": 0, "mod": 0},
         "virtual_buffer_move_to_3_hotkey": {"vk": 0, "mod": 0},
+        "virtual_buffer_send_message_hotkey": {"vk": 0, "mod": 0},
+        "virtual_buffer_reply_hotkey": {"vk": 0, "mod": 0},
+        "virtual_buffer_start_recording_hotkey": {"vk": 0, "mod": 0},
+        "virtual_buffer_pause_recording_hotkey": {"vk": 0, "mod": 0},
+        "virtual_buffer_play_preview_hotkey": {"vk": 0, "mod": 0},
+        "virtual_buffer_discard_recording_hotkey": {"vk": 0, "mod": 0},
+        "virtual_buffer_send_voice_hotkey": {"vk": 0, "mod": 0},
         "switch_behavior": "single",
         # Master mute (Settings > Geral) for the spoken+sound announcements of
         # sync progress/completion, media downloads and the automatic offline
