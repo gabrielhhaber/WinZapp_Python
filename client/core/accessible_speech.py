@@ -56,7 +56,10 @@ class AccessibleSpeechOutput:
       no WinZapp window has the foreground (``foreground_getter``, default
       :func:`own_process_has_foreground`), so announcements never interrupt
       work in another application. Applies to every spoken announcement,
-      new-version notices included. ``silence()`` is not gated.
+      new-version notices included. ``silence()`` is not gated. A call
+      passing ``even_in_background=True`` skips this gate only: it answers a
+      key the user pressed for WinZapp from another application (the virtual
+      buffer's system-wide keys), so it interrupts nothing.
 
     ``suppressed_getter``, when given, is polled on every ``output()`` call:
     while it returns True, the call is dropped silently instead of being
@@ -87,11 +90,12 @@ class AccessibleSpeechOutput:
                 return output
         return None
 
-    def output(self, text, **options):
+    def output(self, text, even_in_background=False, **options):
         if self._suppressed_getter is not None and self._suppressed_getter():
             return
         cfg = self._settings_getter().get("accessibility", {})
-        if not cfg.get("speak_in_background", False) and not self._foreground_getter():
+        if (not even_in_background and not cfg.get("speak_in_background", False)
+                and not self._foreground_getter()):
             return
         output = self._resolve_output()
         if output:

@@ -9,6 +9,7 @@ import requests
 from cryptography.fernet import Fernet
 from core.link_preview import decode_html_entities
 from core.reaction_shortcuts import DEFAULT_QUICK_REACTIONS
+from core.virtual_buffer import DEFAULT_ORDER as VIRTUAL_BUFFER_ORDER, HOTKEY_SETTING_KEYS as VIRTUAL_BUFFER_HOTKEYS
 
 
 # How much Unicode folding searching applies, in the order the Settings radio
@@ -1152,6 +1153,9 @@ DEFAULT_SETTINGS = {
         # window (main_window/call_hotkeys.py). {"vk": 0, "mod": 0} = removed.
         "call_answer_hotkey": {"vk": 13, "mod": 7},
         "call_end_hotkey": {"vk": 8, "mod": 7},
+        # The virtual buffer's system-wide keys (main_window/virtual_buffer.py):
+        # none is bound until the user picks one in Settings.
+        **{key: {"vk": 0, "mod": 0} for key in VIRTUAL_BUFFER_HOTKEYS},
         "switch_behavior": "single",
         # Master mute (Settings > Geral) for the spoken+sound announcements of
         # sync progress/completion, media downloads and the automatic offline
@@ -1369,7 +1373,11 @@ DEFAULT_SETTINGS = {
     "accessibility": {
         "extended_sr_compat_enabled": True,
         "sapi_fallback_enabled": True,
-        "speak_in_background": False
+        "speak_in_background": False,
+        # Virtual buffer (issue #1037): system-wide keys walk the chat list and
+        # the open chat. Off, none of its keys is registered with Windows.
+        "virtual_buffer_enabled": False,
+        "virtual_buffer_order": list(VIRTUAL_BUFFER_ORDER),
     },
     # Local (offline) transcription of voice messages. Every value is a stored
     # "automatic" rather than a blank — see core/transcription/preferences.py,

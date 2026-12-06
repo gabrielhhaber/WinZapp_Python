@@ -34,6 +34,10 @@ from urllib.parse import urlsplit
 from core.connection_engine import CUSTOM, engine_from_connection
 from core.call_logic import CALL_HOTKEY_DEFAULTS, call_hotkey_is_valid, saved_call_hotkey
 from core.utils import DEFAULT_SETTINGS
+from core.virtual_buffer import HOTKEY_SETTING_KEYS as VIRTUAL_BUFFER_HOTKEYS
+
+#: Every general.<key> holding a system-wide key with call_hotkey_is_valid()'s shape.
+_SYSTEM_HOTKEY_KEYS = (*CALL_HOTKEY_DEFAULTS, *VIRTUAL_BUFFER_HOTKEYS)
 
 #: What the first line of an exported file says it is. Checked on import so a
 #: JSON file that is not a WinZapp export is refused with a clear message
@@ -512,7 +516,7 @@ def merge_settings(current, incoming, include_connection=True):
             if section == "general" and key == "global_hotkey" and not global_hotkey_is_valid(item):
                 ignored.append(f"{section}.{key}")
                 continue
-            if (section == "general" and key in CALL_HOTKEY_DEFAULTS
+            if (section == "general" and key in _SYSTEM_HOTKEY_KEYS
                     and not call_hotkey_is_valid(item)):
                 ignored.append(f"{section}.{key}")
                 continue
@@ -542,7 +546,8 @@ def _undo_clashing_call_hotkeys(current, merged, incoming, ignored):
     """Keep this install's call key when the imported one is the "show
     WinZapp" key or the other call key: Windows gives a combination to one
     registration only, so it would never work and be retried all through every
-    call. Settings' own capture refuses the same clash."""
+    call. Settings' own capture refuses the same clash. The virtual buffer's
+    keys are checked the same way, after the call keys."""
     imported = (incoming or {}).get("general")
     general = merged.get("general")
     if not isinstance(imported, dict) or not isinstance(general, dict):
@@ -552,7 +557,7 @@ def _undo_clashing_call_hotkeys(current, merged, incoming, ignored):
     if isinstance(show_key, dict) and show_key.get("vk") and global_hotkey_is_valid(show_key):
         taken.add((show_key["vk"], show_key["mod"]))
     previous = (current or {}).get("general") or {}
-    for key in CALL_HOTKEY_DEFAULTS:
+    for key in _SYSTEM_HOTKEY_KEYS:
         pair = saved_call_hotkey(general, key)
         if pair in taken and key in imported and f"general.{key}" not in ignored:
             if key in previous:
