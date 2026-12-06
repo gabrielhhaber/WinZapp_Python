@@ -2731,6 +2731,18 @@ msgid "Poll"
 msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/conversation_panel/attachments.py
+msgctxt "attachment_schedule"
+msgid "Schedule message"
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/conversation_panel/attachments.py
+msgctxt "attachment_scheduled_list"
+msgid "Scheduled messages"
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "attachment_sending"
 msgid "sending..."
 msgstr ""
@@ -4269,7 +4281,11 @@ msgctxt "cancel_edit"
 msgid "Cancel editing"
 msgstr ""
 
-#: translations/en-US/LC_MESSAGES/winzapp.po client/ui/dialogs/connect.py
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/.history/connect_20260207161656.py
+#: client/.history/connect_20260207161749.py
+#: client/.history/connect_20260207161750.py
+#: client/.history/connect_20260207161751.py client/ui/dialogs/connect.py
 msgctxt "cancel_pairing"
 msgid "&Cancel pairing"
 msgstr ""
@@ -6925,18 +6941,30 @@ msgctxt "connect_dialog_cancel"
 msgid "Cance&l"
 msgstr ""
 
-#: translations/en-US/LC_MESSAGES/winzapp.po client/ui/dialogs/connect.py
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/.history/connect_20260207161656.py
+#: client/.history/connect_20260207161749.py
+#: client/.history/connect_20260207161750.py
+#: client/.history/connect_20260207161751.py client/ui/dialogs/connect.py
 #, python-brace-format
 msgctxt "connect_phone"
 msgid "Connect to {app_name}"
 msgstr ""
 
-#: translations/en-US/LC_MESSAGES/winzapp.po client/ui/dialogs/connect.py
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/.history/connect_20260207161656.py
+#: client/.history/connect_20260207161749.py
+#: client/.history/connect_20260207161750.py
+#: client/.history/connect_20260207161751.py client/ui/dialogs/connect.py
 msgctxt "connect_with_phone"
 msgid "Connect with phone &number"
 msgstr ""
 
-#: translations/en-US/LC_MESSAGES/winzapp.po client/ui/dialogs/connect.py
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/.history/connect_20260207161656.py
+#: client/.history/connect_20260207161749.py
+#: client/.history/connect_20260207161750.py
+#: client/.history/connect_20260207161751.py client/ui/dialogs/connect.py
 msgctxt "connect_with_qrcode"
 msgid "Connect with &QR code"
 msgstr ""
@@ -7002,13 +7030,21 @@ msgctxt "connection_engine_wppconnect"
 msgid "WPPConnect (alternative, uses the Windows browser)"
 msgstr ""
 
-#: translations/en-US/LC_MESSAGES/winzapp.po client/main.py
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/.history/connect_20260207161656.py
+#: client/.history/connect_20260207161749.py
+#: client/.history/connect_20260207161750.py
+#: client/.history/connect_20260207161751.py client/main.py
 #: client/ui/dialogs/connect.py
 msgctxt "connection_error"
 msgid "Connection error"
 msgstr ""
 
-#: translations/en-US/LC_MESSAGES/winzapp.po client/ui/dialogs/connect.py
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/.history/connect_20260207161656.py
+#: client/.history/connect_20260207161749.py
+#: client/.history/connect_20260207161750.py
+#: client/.history/connect_20260207161751.py client/ui/dialogs/connect.py
 #, python-brace-format
 msgctxt "connection_failed"
 msgid "Could not connect to {app_name}. The error message displayed was:"
@@ -7201,7 +7237,11 @@ msgctxt "contacts_tab_voice_call"
 msgid "Voice call"
 msgstr ""
 
-#: translations/en-US/LC_MESSAGES/winzapp.po client/ui/dialogs/connect.py
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/.history/connect_20260207161656.py
+#: client/.history/connect_20260207161749.py
+#: client/.history/connect_20260207161750.py
+#: client/.history/connect_20260207161751.py client/ui/dialogs/connect.py
 msgctxt "continue"
 msgid "&Continue"
 msgstr ""
@@ -7489,7 +7529,7 @@ msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/text_helpers.py
-#: client/ui/dialogs/event_dialog.py
+#: client/ui/dialogs/event_dialog.py client/ui/dialogs/schedule_dialog.py
 msgctxt "date_fmt"
 msgid "%m/%d/%Y"
 msgstr ""
@@ -8170,7 +8210,11 @@ msgctxt "engine_switch_pair_again_title"
 msgid "Connection engine changed"
 msgstr ""
 
-#: translations/en-US/LC_MESSAGES/winzapp.po client/ui/dialogs/connect.py
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/.history/connect_20260207161656.py
+#: client/.history/connect_20260207161749.py
+#: client/.history/connect_20260207161750.py
+#: client/.history/connect_20260207161751.py client/ui/dialogs/connect.py
 msgctxt "enter_phone"
 msgid "&Enter your phone number"
 msgstr ""
@@ -11351,6 +11395,10 @@ msgid "New poll"
 msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/.history/connect_20260207161656.py
+#: client/.history/connect_20260207161749.py
+#: client/.history/connect_20260207161750.py
+#: client/.history/connect_20260207161751.py
 #, python-brace-format
 msgctxt "no_QRcode_received"
 msgid "Could not connect to {app_name}. No QR code was received."
@@ -11393,7 +11441,11 @@ msgctxt "no_messages_in_conversation"
 msgid "No messages available in this chat."
 msgstr ""
 
-#: translations/en-US/LC_MESSAGES/winzapp.po client/ui/dialogs/connect.py
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/.history/connect_20260207161656.py
+#: client/.history/connect_20260207161749.py
+#: client/.history/connect_20260207161750.py
+#: client/.history/connect_20260207161751.py client/ui/dialogs/connect.py
 #, python-brace-format
 msgctxt "no_pairing_code_received"
 msgid "Could not connect to {app_name}. No pairing code was received."
@@ -12122,7 +12174,11 @@ msgid ""
 "again to get a new code."
 msgstr ""
 
-#: translations/en-US/LC_MESSAGES/winzapp.po client/ui/dialogs/connect.py
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/.history/connect_20260207161656.py
+#: client/.history/connect_20260207161749.py
+#: client/.history/connect_20260207161750.py
+#: client/.history/connect_20260207161751.py client/ui/dialogs/connect.py
 msgctxt "pairing_code_label"
 msgid "Pairing code:"
 msgstr ""
@@ -12137,7 +12193,11 @@ msgid ""
 " instead: it does not use a pairing code."
 msgstr ""
 
-#: translations/en-US/LC_MESSAGES/winzapp.po client/ui/dialogs/connect.py
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/.history/connect_20260207161656.py
+#: client/.history/connect_20260207161749.py
+#: client/.history/connect_20260207161750.py
+#: client/.history/connect_20260207161751.py client/ui/dialogs/connect.py
 msgctxt "pairing_dial_intro"
 msgid "Enter the pairing code"
 msgstr ""
@@ -12257,7 +12317,11 @@ msgctxt "pairing_history_recent"
 msgid "Recent ones only (WhatsApp's default)"
 msgstr ""
 
-#: translations/en-US/LC_MESSAGES/winzapp.po client/ui/dialogs/connect.py
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/.history/connect_20260207161656.py
+#: client/.history/connect_20260207161749.py
+#: client/.history/connect_20260207161750.py
+#: client/.history/connect_20260207161751.py client/ui/dialogs/connect.py
 msgctxt "pairing_instructions"
 msgid ""
 "Type the pairing code below in WhatsApp on your phone. Note: the pairing "
@@ -12944,7 +13008,11 @@ msgctxt "qrcode_image_updated"
 msgid "The QR code has been updated."
 msgstr ""
 
-#: translations/en-US/LC_MESSAGES/winzapp.po client/ui/dialogs/connect.py
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/.history/connect_20260207161656.py
+#: client/.history/connect_20260207161749.py
+#: client/.history/connect_20260207161750.py
+#: client/.history/connect_20260207161751.py client/ui/dialogs/connect.py
 msgctxt "qrcode_instructions"
 msgid ""
 "Point your phone at the QR code displayed on the right side of the screen."
@@ -13621,6 +13689,120 @@ msgstr ""
 #: client/ui/conversation_panel/message_menu.py
 msgctxt "save_selected"
 msgid "Save selected"
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_button"
+msgid "&Schedule"
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "schedule_date_invalid"
+msgid "Type the date like {date} and the time like {time}."
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_date_label"
+msgid "&Date:"
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_done"
+msgid "Message scheduled."
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_error_limit"
+msgid "This chat already has 30 scheduled messages."
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/conversation_panel/scheduled_messages.py
+msgctxt "schedule_error_unavailable"
+msgid "Scheduling messages is not available in this chat."
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_error_window"
+msgid "Choose a time between 10 minutes and 14 days from now."
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_failed"
+msgid "The message could not be scheduled."
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_list_empty"
+msgid "There are no scheduled messages in this chat."
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_list_failed"
+msgid "The scheduled messages could not be read."
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_list_label"
+msgid "&Scheduled messages:"
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_list_title"
+msgid "Scheduled messages"
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/scheduled_messages.py
+#, python-brace-format
+msgctxt "schedule_row"
+msgid "{date} {time}: {text}"
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/scheduled_messages.py
+msgctxt "schedule_row_failed"
+msgid "Failed, it will not be sent"
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_text_label"
+msgid "&Message:"
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_text_required"
+msgid "Type the message to schedule."
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_time_label"
+msgid "&Time:"
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/schedule_dialog.py
+msgctxt "schedule_title"
+msgid "Schedule message"
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_unschedule_button"
+msgid "&Unschedule"
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_unschedule_confirm"
+msgid "Unschedule this message? It will not be sent."
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_unschedule_failed"
+msgid "The message could not be unscheduled."
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_unscheduled"
+msgid "Message unscheduled."
 msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -18493,7 +18675,7 @@ msgstr ""
 #: client/core/locale_format.py client/main_window/chat_events.py
 #: client/main_window/chat_list.py client/ui/conversation_panel/formatting.py
 #: client/ui/conversation_panel/text_helpers.py
-#: client/ui/dialogs/event_dialog.py
+#: client/ui/dialogs/event_dialog.py client/ui/dialogs/schedule_dialog.py
 msgctxt "time_fmt"
 msgid "%I:%M %p"
 msgstr ""
@@ -23459,7 +23641,11 @@ msgid ""
 "You will be redirected to the connection dialog to try again."
 msgstr ""
 
-#: translations/en-US/LC_MESSAGES/winzapp.po client/ui/dialogs/connect.py
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/.history/connect_20260207161656.py
+#: client/.history/connect_20260207161749.py
+#: client/.history/connect_20260207161750.py
+#: client/.history/connect_20260207161751.py client/ui/dialogs/connect.py
 msgctxt "websocket_init_failed"
 msgid "An error occurred while connecting to the WebSocket:"
 msgstr ""

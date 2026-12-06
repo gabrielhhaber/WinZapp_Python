@@ -95,6 +95,7 @@ NOVINKY
 - Kopírování zpráv: v Nastavení > Rozhraní nové tlačítko "Formát kopírování..." otevře výběr polí každého zkopírovaného řádku (Datum a čas, Odesílatel, Zpráva) a jejich pořadí; Alt+Shift+Šipka nahoru a Alt+Shift+Šipka dolů přesunou pole s fokusem. Je-li zaškrtnuto "Před kopírováním zpráv se zeptat na formát kopírování", toto okno se otevře před každým kopírováním vybraných zpráv a zapamatuje si poslední výběr; volba je ve výchozím stavu nezaškrtnutá, takže se použije uložený formát. Datum a čas ve zkopírovaných zprávách se řídí regionálním formátem Windows (issue 1047).
 
 - Titulek okna (požadavek z issue 919): v Nastavení > Oznámení si vyberete, zda počet nepřečtených stojí za názvem ("WinZapp (1)", jako dosud) nebo před ním ("1) WinZapp"), a zda titulek počítá chaty s nepřečtenými zprávami (jako dosud), nebo nepřečtené zprávy. Změna se projeví hned.
+- Naplánované zprávy (požadavek z issue 1063): v nabídce příloh chatu zvolte "Naplánovat zprávu", napište text a vyberte datum a čas odeslání, od 10 minut do 14 dní od teď, pomocí plánování samotného WhatsAppu (zpráva se odešle včas, i když je WinZapp zavřený, a dorazí jako každá jiná zpráva). Text, který už je v poli zprávy, se nabídne jako zpráva. "Naplánované zprávy" ve stejné nabídce vypíšou, co v daném chatu čeká, s datem, časem a textem, a umožní zrušit plán jedné z nich. Chat pojme nejvýše 30 naplánovaných zpráv a v kanálech plánovat nelze. Funguje s enginem WPPConnect; Neonize to zatím nemá.
 
 OPRAVY
 

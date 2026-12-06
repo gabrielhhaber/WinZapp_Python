@@ -1,0 +1,178 @@
+"""WhatsApp scheduled messages (client/core/scheduled_messages.py and the
+panel's scheduled_messages.py).
+
+The WhatsApp Web limits are the ones read over CDP on 2026-12-06: between 600 s
+and 14 days ahead, 30 pending per chat."""
+import datetime
+from types import SimpleNamespace
+
+import pytest
+
+from core import scheduled_messages as sm
+
+CONNECTION = ("http://h", 1, "tok")
+NOW = 1_800_000_000
+
+
+class _I18n:
+    texts = {"schedule_row": "{date} {time}: {text}", "schedule_row_failed": "Falhou"}
+
+    def t(self, key):
+        return self.texts.get(key, key)
+
+
+def test_the_default_time_is_the_next_full_hour_at_least_ten_minutes_away():
+    hour = NOW - NOW % 3600
+    assert sm.default_when(hour + 60) == hour + 3600          # 59 min away is fine
+    assert sm.default_when(hour + 3600 - 300) == hour + 7200  # 5 min away: the hour after
+    assert sm.default_when(hour) == hour + 3600
+    for now in (hour, hour + 1, hour + 3000, hour + 3599):
+        assert sm.MIN_SECONDS <= sm.default_when(now) - now <= sm.MAX_SECONDS
+
+
+@pytest.mark.parametrize("text, when, key", [
+    ("", NOW + 3600, "schedule_text_required"),
+    ("   ", NOW + 3600, "schedule_text_required"),
+    ("oi", None, "schedule_date_invalid"),
+    ("oi", NOW + 599, "schedule_error_window"),
+    ("oi", NOW + sm.MAX_SECONDS + 1, "schedule_error_window"),
+    ("oi", NOW + 600, ""),
+    ("oi", NOW + sm.MAX_SECONDS, ""),
+])
+def test_validate_follows_whatsapp_web_window(text, when, key):
+    assert sm.validate(text, when, NOW) == key
+
+
+def test_engine_codes_become_messages_the_user_can_read():
+    assert sm.error_key("schedule_limit", "schedule_failed") == "schedule_error_limit"
+    assert sm.error_key("schedule_out_of_window", "schedule_failed") == "schedule_error_window"
+    assert sm.error_key("schedule_unavailable", "x") == "schedule_error_unavailable"
+    assert sm.error_key("http_500", "schedule_failed") == "schedule_failed"
+    assert sm.error_key("", "schedule_failed") == "schedule_failed"
+
+
+def test_the_list_is_normalized_and_soonest_first():
+    got = sm.normalize([
+        {"id": "b", "text": "depois", "scheduledTime": "200", "status": "pending"},
+        {"id": "a", "text": "antes", "scheduledTime": 100, "status": "failed"},
+        {"id": "", "text": "no id"}, "junk", None,
+    ])
+    assert got == [
+        {"id": "a", "text": "antes", "scheduledTime": 100, "status": "failed"},
+        {"id": "b", "text": "depois", "scheduledTime": 200, "status": "pending"},
+    ]
+    assert sm.normalize(None) == []
+
+
+def test_a_row_says_when_what_and_whether_it_failed():
+    when = int(datetime.datetime(2030, 5, 1, 14, 30).timestamp())
+    item = {"id": "a", "text": "oi", "scheduledTime": when, "status": "pending"}
+    assert sm.row_text(item, _I18n(), "%d/%m/%Y", "%H:%M") == "01/05/2030 14:30: oi"
+    assert sm.row_text({**item, "status": "failed"}, _I18n(), "%d/%m/%Y", "%H:%M") \
+        == "01/05/2030 14:30: oi. Falhou"
+
+
+def test_a_date_and_time_typed_in_the_app_formats_round_trip():
+    when = sm.parse_when("01/05/2030", "14:30", "%d/%m/%Y", "%H:%M")
+    assert sm.format_when(when, "%d/%m/%Y", "%H:%M") == ("01/05/2030", "14:30")
+    assert sm.parse_when("32/05/2030", "14:30", "%d/%m/%Y", "%H:%M") is None
+    assert sm.parse_when("01/05/2030", "", "%d/%m/%Y", "%H:%M") is None
+
+
+def _answer(status, body):
+    return lambda *a, **k: SimpleNamespace(status_code=status, json=lambda: body)
+
+
+def test_scheduling_posts_the_chat_text_and_time(monkeypatch):
+    seen = {}
+
+    def post(url, json=None, headers=None, timeout=None):
+        seen.update(url=url, json=json)
+        return SimpleNamespace(status_code=200, json=lambda: {"status": "success", "response": {"id": "true_1@lid_A_out"}})
+    monkeypatch.setattr(sm, "api_post", post)
+    assert sm.schedule(CONNECTION, "1@g.us", "oi", NOW + 3600) == "true_1@lid_A_out"
+    assert seen["url"].endswith("/api/tok/schedule-message")
+    assert seen["json"] == {"phone": "1@g.us", "message": "oi", "scheduledTime": NOW + 3600}
+
+
+def test_listing_and_unscheduling(monkeypatch):
+    monkeypatch.setattr(sm, "api_post", _answer(200, {"status": "success", "response": [
+        {"id": "a", "text": "oi", "scheduledTime": 5, "status": "pending"}]}))
+    assert sm.list_pending(CONNECTION, "1@g.us")[0]["id"] == "a"
+    seen = {}
+    monkeypatch.setattr(sm, "api_post", lambda url, json=None, **k: seen.update(url=url, json=json)
+                        or SimpleNamespace(status_code=200, json=lambda: {"status": "success"}))
+    sm.unschedule(CONNECTION, "1@g.us", "a")
+    assert seen["url"].endswith("/unschedule-message")
+    assert seen["json"] == {"phone": "1@g.us", "messageId": "a"}
+
+
+def test_a_refused_request_raises_its_code_and_a_missing_route_says_unavailable(monkeypatch):
+    monkeypatch.setattr(sm, "api_post", _answer(400, {"status": "error", "code": "schedule_limit"}))
+    with pytest.raises(ValueError, match="schedule_limit"):
+        sm.schedule(CONNECTION, "1@g.us", "oi", NOW)
+    monkeypatch.setattr(sm, "api_post", _answer(404, {}))      # the Neonize bridge
+    with pytest.raises(ValueError, match="schedule_unavailable"):
+        sm.list_pending(CONNECTION, "1@g.us")
+
+
+# ------------------------------------------------------------ the panel
+def _panel(monkeypatch, jid="1@g.us"):
+    from ui.conversation_panel import scheduled_messages as panel_module
+    monkeypatch.setattr(panel_module.threading, "Thread",
+                        lambda target=None, name=None, daemon=None: SimpleNamespace(start=target))
+    monkeypatch.setattr(panel_module.wx, "CallAfter", lambda fn, *a: fn(*a))
+    spoken = []
+    window = SimpleNamespace(i18n=SimpleNamespace(t=lambda k: k), wpp_server="h", wpp_port=1, token="t",
+                             output=lambda text, interrupt=False: spoken.append(text))
+    field = SimpleNamespace(value="oi", GetValue=lambda: field.value,
+                            SetValue=lambda v: setattr(field, "value", v))
+    panel = SimpleNamespace(conversation={"remoteJid": jid}, main_window=window, message_field=field)
+    for name in ("_scheduling_jid", "_clear_scheduled_draft", "_run_schedule_action",
+                 "_on_attach_scheduled_list", "_show_scheduled_list"):
+        setattr(panel, name, getattr(panel_module.ScheduledMessagesMixin, name).__get__(panel))
+    return panel_module, panel, spoken
+
+
+def test_a_channel_cannot_schedule(monkeypatch):
+    _, panel, spoken = _panel(monkeypatch, "1234@newsletter")
+    assert panel._scheduling_jid() == ""
+    assert spoken == ["schedule_error_unavailable"]
+
+
+def test_scheduling_says_how_it_went_and_empties_the_draft_only_if_untouched(monkeypatch):
+    module, panel, spoken = _panel(monkeypatch)
+    monkeypatch.setattr(module, "connection_identity", lambda mw: CONNECTION)
+    panel._run_schedule_action(lambda c: None, "schedule_done", "schedule_failed",
+                               on_done=lambda: panel._clear_scheduled_draft("oi", "oi"))
+    assert spoken == ["schedule_done"]
+    assert panel.message_field.value == ""
+    panel.message_field.value = "outra coisa"                  # typed on meanwhile
+    panel._clear_scheduled_draft("oi", "oi")
+    assert panel.message_field.value == "outra coisa"
+
+    def refused(connection):
+        raise ValueError("schedule_limit")
+    panel._run_schedule_action(refused, "schedule_done", "schedule_failed")
+    assert spoken[-1] == "schedule_error_limit"
+
+
+def test_an_empty_list_is_said_not_opened(monkeypatch):
+    module, panel, spoken = _panel(monkeypatch)
+    monkeypatch.setattr(module, "connection_identity", lambda mw: CONNECTION)
+    monkeypatch.setattr(module.sm, "list_pending", lambda c, jid: [])
+    panel._on_attach_scheduled_list()
+    assert spoken == ["schedule_list_empty"]
+    monkeypatch.setattr(module.sm, "list_pending", lambda c, jid: (_ for _ in ()).throw(ValueError("schedule_unavailable")))
+    panel._on_attach_scheduled_list()
+    assert spoken[-1] == "schedule_error_unavailable"
+
+
+def test_the_panel_wiring():
+    import inspect
+    from ui.conversations import ConversationsPanel
+    from ui.conversation_panel import attachments
+    assert hasattr(ConversationsPanel, "_on_attach_schedule")
+    assert hasattr(ConversationsPanel, "_on_attach_scheduled_list")
+    source = inspect.getsource(attachments)
+    assert "_on_attach_schedule" in source and "_on_attach_scheduled_list" in source
