@@ -1,0 +1,400 @@
+"""The virtual buffer with several accounts (issue #1037): who holds the keys
+(core/virtual_buffer_accounts.py) and the Accounts buffer with its handoff
+(main_window/virtual_buffer_accounts.py).
+
+Each account is a stub window in this one process. The IPC call that hands
+the keys over is replaced by a direct call to the other stub's IPC handler,
+threads run at once and wx.CallAfter calls straight through. The hotkey
+manager is the recorder of test_virtual_buffer_window: no key is registered
+with Windows and no window is created.
+"""
+
+import json
+import os
+import types
+
+import pytest
+import wx
+
+import ipc
+import main_window.virtual_buffer_accounts as accounts_module
+from core import virtual_buffer as vb
+from core import virtual_buffer_accounts as vba
+from core import virtual_buffer_speech as vbs
+from tests import test_virtual_buffer_window as window_tests
+from tests.test_virtual_buffer_window import _Manager, _Panel, _Window, _no_real_windows  # noqa: F401
+
+ALICE = "a" * 32
+BOB = "b" * 32
+CARL = "c" * 32
+NAMES = {ALICE: "Alice", BOB: "Bob", CARL: "Carl"}
+NEXT_BUFFER = (0x27, 3)
+NEXT_ITEM = (0x28, 3)
+
+
+# ── core: the keys file ──────────────────────────────────────────────────────
+
+def _owner(global_dir):
+    path = os.path.join(global_dir, vba.OWNER_FILE)
+    if not os.path.exists(path):
+        return None
+    with open(path, encoding="utf-8") as f:
+        return json.load(f)["account_id"]
+
+
+class TestKeysFile:
+    def test_the_first_account_claims_free_keys(self, tmp_path):
+        assert vba.claim_keys(str(tmp_path), ALICE, (10, 1.0), lambda p, t: True)
+        assert _owner(str(tmp_path)) == ALICE
+
+    def test_a_running_holder_keeps_them(self, tmp_path):
+        vba.claim_keys(str(tmp_path), ALICE, (10, 1.0), lambda p, t: True)
+        assert not vba.claim_keys(str(tmp_path), BOB, (20, 2.0), lambda p, t: True)
+        assert _owner(str(tmp_path)) == ALICE
+
+    def test_a_crashed_holder_leaves_them_to_the_next_account(self, tmp_path):
+        vba.claim_keys(str(tmp_path), ALICE, (10, 1.0), lambda p, t: True)
+        seen = []
+
+        def alive(pid, create_time):
+            seen.append((pid, create_time))
+            return False
+
+        assert vba.claim_keys(str(tmp_path), BOB, (20, 2.0), alive)
+        assert seen == [(10, 1.0)]
+        assert _owner(str(tmp_path)) == BOB
+
+    def test_the_holder_claims_again_after_a_restart(self, tmp_path):
+        vba.claim_keys(str(tmp_path), ALICE, (10, 1.0), lambda p, t: True)
+        assert vba.claim_keys(str(tmp_path), ALICE, (11, 3.0), lambda p, t: True)
+
+    def test_a_damaged_file_frees_the_keys(self, tmp_path):
+        (tmp_path / vba.OWNER_FILE).write_text("{not json", encoding="utf-8")
+        assert vba.claim_keys(str(tmp_path), BOB, (20, 2.0), lambda p, t: True)
+
+    def test_take_overrides_a_running_holder(self, tmp_path):
+        vba.claim_keys(str(tmp_path), ALICE, (10, 1.0), lambda p, t: True)
+        vba.take_keys(str(tmp_path), BOB, (20, 2.0))
+        assert _owner(str(tmp_path)) == BOB
+
+    def test_release_empties_only_this_accounts_file(self, tmp_path):
+        vba.claim_keys(str(tmp_path), ALICE, (10, 1.0), lambda p, t: True)
+        vba.release_keys(str(tmp_path), BOB)
+        assert _owner(str(tmp_path)) == ALICE
+        vba.release_keys(str(tmp_path), ALICE)
+        assert _owner(str(tmp_path)) is None
+
+
+class TestAccountList:
+    @pytest.mark.parametrize("content, expected", [
+        ({"accessibility": {"virtual_buffer_enabled": True}}, True),
+        ({"accessibility": {"virtual_buffer_enabled": False}}, False),
+        ({"accessibility": {}}, False),
+        ({"accessibility": None}, False),
+        ("[]", False),
+        ("{damaged", False),
+    ])
+    def test_another_accounts_saved_setting(self, tmp_path, content, expected):
+        path = tmp_path / "settings.json"
+        path.write_text(content if isinstance(content, str) else json.dumps(content),
+                        encoding="utf-8")
+        assert vba.settings_enable_buffer(str(path)) is expected
+
+    def test_a_missing_settings_file_is_off(self, tmp_path):
+        assert vba.settings_enable_buffer(str(tmp_path / "none.json")) is False
+
+    def test_items_follow_the_accounts_menu_order(self):
+        paired = [{"id": CARL, "name": "Carl"}, {"id": BOB, "name": "Bob"},
+                  {"id": ALICE, "name": "Alice"}, {"id": "d" * 32, "name": "Dora"}]
+        assert vba.buffer_accounts(paired, ALICE, [BOB, CARL]) == [
+            (CARL, "Carl"), (BOB, "Bob"), (ALICE, "Alice")]
+
+
+# ── the window side: several stub accounts ───────────────────────────────────
+
+class _Registry:
+    def __init__(self, root):
+        self.root = root
+
+    def data_dir_for(self, account_id):
+        return os.path.join(self.root, account_id)
+
+    def list_paired(self):
+        return [{"id": a, "name": NAMES[a]} for a in (ALICE, BOB, CARL)]
+
+
+class _World:
+    """The running accounts, their shared folder and their settings files."""
+
+    def __init__(self, root):
+        self.root = str(root)
+        self.global_dir = os.path.join(self.root, "global")
+        os.makedirs(self.global_dir)
+        self.windows = {}
+        self.holder_alive = True
+
+    def account(self, account_id, enabled=True, keys=None):
+        if keys is None:
+            keys = {"next_buffer": NEXT_BUFFER, "next_item": NEXT_ITEM}
+        w = _AccountWindow(self, account_id, enabled, keys)
+        self.windows[account_id] = w
+        self.save(w)
+        return w
+
+    def save(self, w):
+        folder = os.path.join(self.root, w.account_id)
+        os.makedirs(folder, exist_ok=True)
+        with open(os.path.join(folder, "settings.json"), "w", encoding="utf-8") as f:
+            json.dump(w.settings, f)
+
+    def close(self, w):
+        w._shutting_down = True
+        w._release_virtual_buffer_hotkeys()
+        del self.windows[w.account_id]
+
+    def owner(self):
+        return _owner(self.global_dir)
+
+
+class _AccountWindow(_Window, accounts_module.VirtualBufferAccountsMixin):
+    def __init__(self, world, account_id, enabled, keys):
+        super().__init__(enabled=enabled, keys=keys)
+        self.world = world
+        self.global_dir = world.global_dir
+        self.account_id = account_id
+        self.account_name = NAMES[account_id]
+        self.registry = _Registry(world.root)
+
+    def save_settings(self):
+        super().save_settings()
+        self.world.save(self)
+
+    def _other_running_account_ids(self):
+        return [a for a in self.world.windows if a != self.account_id]
+
+    def registered(self):
+        """The keys this account's process holds with Windows."""
+        return sorted(key for _manager, key in self._virtual_buffer_hotkey_managers.values())
+
+    def press(self, action):
+        self._on_virtual_buffer_key(action)
+
+
+@pytest.fixture
+def world(tmp_path, monkeypatch):
+    w = _World(tmp_path)
+    monkeypatch.setattr(accounts_module, "_own_identity", lambda: (os.getpid(), 1.0))
+    monkeypatch.setattr(accounts_module, "_holder_alive", lambda pid, t: w.holder_alive)
+    asked = w.asked = []
+
+    def take(global_dir, account_id, buffer, timeout=1.0):
+        asked.append((account_id, buffer))
+        target = w.windows.get(account_id)
+        return bool(target and target._ipc_virtual_buffer_take(buffer))
+
+    monkeypatch.setattr(ipc, "request_virtual_buffer_take", take)
+
+    class _Thread:
+        def __init__(self, target, daemon=None, name=None):
+            self.target = target
+
+        def start(self):
+            self.target()
+
+    monkeypatch.setattr(accounts_module, "threading", types.SimpleNamespace(Thread=_Thread))
+    monkeypatch.setattr(wx, "CallAfter", lambda fn, *args, **kwargs: fn(*args, **kwargs))
+    for key, text in {"virtual_buffer_accounts": "Accounts",
+                      "virtual_buffer_account_unavailable": "Could not switch to {account}"}.items():
+        monkeypatch.setitem(window_tests._EN, key, text)
+    return w
+
+
+def _two_accounts(world, **bob):
+    alice = world.account(ALICE)
+    alice._sync_virtual_buffer_hotkeys()
+    bob_window = world.account(BOB, **bob)
+    bob_window._sync_virtual_buffer_hotkeys()
+    return alice, bob_window
+
+
+class TestWhoHoldsTheKeys:
+    def test_one_account_holds_every_key_the_other_none(self, world):
+        alice, bob = _two_accounts(world)
+        assert alice.registered() == [NEXT_BUFFER, NEXT_ITEM]
+        assert bob.registered() == []
+        assert world.owner() == ALICE
+
+    def test_without_a_shared_folder_the_account_holds_its_keys(self, world):
+        single = _Window(keys={"next_buffer": NEXT_BUFFER})
+        single._sync_virtual_buffer_hotkeys()
+        assert [m.key for m in _Manager.created] == [NEXT_BUFFER]
+
+    def test_an_account_with_no_key_bound_claims_nothing(self, world):
+        alice = world.account(ALICE, keys={})
+        alice._sync_virtual_buffer_hotkeys()
+        bob = world.account(BOB)
+        bob._sync_virtual_buffer_hotkeys()
+        assert world.owner() == BOB
+        assert bob.registered() == [NEXT_BUFFER, NEXT_ITEM]
+
+    def test_a_crashed_holders_keys_go_to_the_next_account_that_syncs(self, world):
+        alice, bob = _two_accounts(world)
+        del world.windows[ALICE]          # killed: no shutdown ran
+        world.holder_alive = False
+        bob._sync_virtual_buffer_hotkeys()
+        assert world.owner() == BOB
+        assert bob.registered() == [NEXT_BUFFER, NEXT_ITEM]
+
+
+class TestPassingTheKeysOn:
+    def test_closing_the_holder_hands_them_to_another_account_silently(self, world):
+        alice, bob = _two_accounts(world)
+        world.close(alice)
+        assert alice.registered() == []
+        assert bob.registered() == [NEXT_BUFFER, NEXT_ITEM]
+        assert world.owner() == BOB
+        assert world.asked == [(BOB, None)]
+        assert bob.said == []
+
+    def test_turning_the_buffer_off_in_the_holder_hands_them_over(self, world):
+        alice, bob = _two_accounts(world)
+        alice.settings["accessibility"]["virtual_buffer_enabled"] = False
+        alice._sync_virtual_buffer_hotkeys()
+        assert alice.registered() == []
+        assert bob.registered() == [NEXT_BUFFER, NEXT_ITEM]
+        assert world.owner() == BOB
+        assert bob.said == []
+
+    def test_turning_it_back_on_does_not_take_the_keys_back(self, world):
+        alice, bob = _two_accounts(world)
+        alice.settings["accessibility"]["virtual_buffer_enabled"] = False
+        alice._sync_virtual_buffer_hotkeys()
+        alice.settings["accessibility"]["virtual_buffer_enabled"] = True
+        alice._sync_virtual_buffer_hotkeys()
+        assert alice.registered() == []
+        assert world.owner() == BOB
+
+    def test_an_account_with_the_buffer_off_refuses_them(self, world):
+        alice, bob = _two_accounts(world, enabled=False)
+        world.close(alice)
+        assert world.asked == [(BOB, None)]
+        assert bob.registered() == []
+        assert world.owner() is None      # free for the next account to turn it on
+
+    def test_the_keys_are_free_again_when_nobody_takes_them(self, world):
+        alice, bob = _two_accounts(world, enabled=False)
+        world.close(alice)
+        bob.settings["accessibility"]["virtual_buffer_enabled"] = True
+        bob._sync_virtual_buffer_hotkeys()
+        assert bob.registered() == [NEXT_BUFFER, NEXT_ITEM]
+
+    def test_an_account_that_never_held_them_offers_nothing(self, world):
+        alice, bob = _two_accounts(world)
+        world.close(bob)
+        assert world.asked == []
+        assert world.owner() == ALICE
+
+
+class TestAccountsBuffer:
+    def test_hidden_while_only_one_account_has_the_buffer_on(self, world):
+        alice, bob = _two_accounts(world, enabled=False)
+        alice.press("next_buffer")
+        assert alice._virtual_buffer_order() == ["chats", "messages"]
+        assert alice.said == ["Messages, 3 items. m3"]
+
+    def test_shown_first_with_two_accounts(self, world):
+        alice, bob = _two_accounts(world)
+        alice.press("next_item")
+        assert alice._virtual_buffer_order() == ["accounts", "chats", "messages"]
+        # The cursor starts on this account; the next item is Bob.
+        assert alice.said == ["Bob"]
+
+    def test_the_cursor_walks_the_accounts(self, world):
+        alice, bob = _two_accounts(world)
+        alice.press("next_item")
+        alice.press("next_item")
+        alice.press("previous_item")
+        alice.press("first_item")
+        assert alice.said == ["Bob", "Bottom. Bob", "Alice", "Alice"]
+
+    def test_it_takes_part_in_reordering(self, world):
+        alice, bob = _two_accounts(world)
+        alice.press("move_later")
+        assert alice.settings["accessibility"]["virtual_buffer_order"][:2] == ["chats", "accounts"]
+        assert alice.said == ["Accounts moved to position 2 of 3"]
+
+    def test_leaving_it_on_this_account_stays_here(self, world):
+        alice, bob = _two_accounts(world)
+        alice.press("next_buffer")
+        assert alice.said == ["Chats, 3 items. Ana"]
+        assert world.asked == []
+        assert alice.registered() == [NEXT_BUFFER, NEXT_ITEM]
+
+
+class TestHandoff:
+    def test_leaving_accounts_on_another_account_moves_every_key_there(self, world):
+        alice, bob = _two_accounts(world)
+        alice.press("next_item")              # Bob
+        alice.press("next_buffer")            # to Chats, in Bob's process
+        assert world.asked == [(BOB, "chats")]
+        assert alice.registered() == []
+        assert bob.registered() == [NEXT_BUFFER, NEXT_ITEM]
+        assert world.owner() == BOB
+        assert alice.said == ["Bob"]
+        assert bob.said == ["Bob. Chats, 3 items. Ana"]
+        assert bob._virtual_buffer_active_id() == "chats"
+
+    def test_the_next_key_is_answered_by_the_new_account(self, world):
+        alice, bob = _two_accounts(world)
+        alice.press("next_item")
+        alice.press("next_buffer")
+        _Manager.created[-1].callback()       # Bob's next_item key, in Bob's Chats
+        assert bob.said[-1] == "Bia, 1 unread"
+        assert alice.said == ["Bob"]
+
+    def test_the_new_accounts_accounts_cursor_starts_on_itself(self, world):
+        alice, bob = _two_accounts(world)
+        alice.press("next_item")
+        alice.press("next_buffer")
+        bob.press("next_buffer")
+        bob.press("next_buffer")              # back to Accounts
+        assert bob.said[-1] == "Accounts, 2 items. Bob"
+
+    def test_leaving_toward_messages_lands_on_messages(self, world):
+        alice, bob = _two_accounts(world)
+        alice.press("next_item")
+        alice.press("previous_buffer")        # wraps to Messages
+        assert world.asked == [(BOB, "messages")]
+        assert bob.said[-1].startswith("Bob. Messages, ")
+
+    def test_the_answer_is_spoken_even_in_muted_mode(self, world):
+        alice, bob = _two_accounts(world)
+        bob.settings["accessibility"][vbs.SETTING_KEY] = vbs.MUTED
+        alice.press("next_item")
+        alice.press("next_buffer")
+        assert bob.said == ["Bob. Chats, 3 items. Ana"]
+        assert bob.speak_output.options[-1] == {"interrupt": True, "even_in_background": True}
+
+    def test_a_target_that_refuses_leaves_the_keys_here_and_says_so(self, world):
+        alice, bob = _two_accounts(world)
+        alice.press("next_item")
+        bob.settings["general"] = {}          # Bob unbound its keys after the list was read
+        alice.press("next_buffer")
+        assert alice.said[-1] == "Could not switch to Bob"
+        assert alice.registered() == [NEXT_BUFFER, NEXT_ITEM]
+        assert world.owner() == ALICE
+        assert bob.registered() == []
+
+    def test_a_target_that_closed_leaves_the_keys_here(self, world):
+        alice, bob = _two_accounts(world)
+        alice.press("next_item")
+        del world.windows[BOB]                # gone before the key reached it
+        alice._virtual_buffer_refresh_accounts = lambda: None   # the list still shows Bob
+        alice.press("next_buffer")
+        assert alice.said[-1] == "Could not switch to Bob"
+        assert alice.registered() == [NEXT_BUFFER, NEXT_ITEM]
+
+    def test_an_account_with_no_key_bound_refuses_them(self, world):
+        unbound = world.account(CARL, keys={})
+        assert unbound._ipc_virtual_buffer_take("chats") is False
+        assert world.owner() is None
