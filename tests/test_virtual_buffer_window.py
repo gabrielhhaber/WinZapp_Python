@@ -11,6 +11,7 @@ import wx
 import main_window.virtual_buffer as window
 from core import virtual_buffer as vb
 from main_window.virtual_buffer import VirtualBufferMixin
+from main_window.virtual_buffer_accounts import VirtualBufferAccountsMixin
 
 _EN = {
     "virtual_buffer_chats": "Chats",
@@ -158,7 +159,7 @@ class _Event:
         return self.row
 
 
-class _Window(VirtualBufferMixin):
+class _Window(VirtualBufferMixin, VirtualBufferAccountsMixin):
     def __init__(self, panel=None, enabled=True, order=None, keys=None):
         self.conversations_panel = panel or _Panel()
         self.i18n = _I18n()

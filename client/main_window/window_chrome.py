@@ -823,6 +823,9 @@ class WindowChromeMixin:
                 # Another account's call-end key (main_window/call_hotkeys.py);
                 # answers at once, the reject itself is marshalled.
                 on_reject_ringing_call=getattr(self, "_ipc_reject_ringing_call", None),
+                # Another account hands over the virtual buffer's keys
+                # (main_window/virtual_buffer_accounts.py); answers at once.
+                on_virtual_buffer_take=getattr(self, "_ipc_virtual_buffer_take", None),
             )
             self._ipc_listener.start()
             ready = self._ipc_listener.wait_ready(timeout=3.0)

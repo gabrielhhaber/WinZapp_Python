@@ -24416,6 +24416,13 @@ msgid "View once message. Open it on your phone to see it."
 msgstr "Zpráva k jednorázovému zobrazení. Zobrazíte ji v telefonu."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/main_window/virtual_buffer_accounts.py
+#, python-brace-format
+msgctxt "virtual_buffer_account_unavailable"
+msgid "Could not switch to {account}"
+msgstr "Nelze přepnout na {account}"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "virtual_buffer_accounts"
 msgid "Accounts"
 msgstr "Účty"

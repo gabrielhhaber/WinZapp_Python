@@ -503,6 +503,9 @@ def test_the_key_dispatch_raises_and_drops_the_answering_flag(action, method):
         def _virtual_buffer_enabled(self):
             return True
 
+        def _virtual_buffer_refresh_accounts(self):
+            pass
+
     stub = _Stub()
     setattr(stub, method, lambda a: seen.append((a, stub._virtual_buffer_answering)))
     stub._on_virtual_buffer_key(action)

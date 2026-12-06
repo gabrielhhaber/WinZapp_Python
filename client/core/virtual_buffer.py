@@ -1,9 +1,10 @@
 """Virtual buffer: the pure model behind the system-wide keys (issue #1037).
 
 A *buffer* is a list the user walks with global hotkeys while WinZapp stays
-in the background: Chats (the chat list) and Messages (the open chat).
-Accounts is part of the order already, but no buffer is built for it yet, so
-``visible_order()`` drops it until a caller offers it as available.
+in the background: Accounts (shown only with two or more accounts using
+the buffer, see ``virtual_buffer_accounts.py``), Chats (the chat list) and
+Messages (the open chat). ``visible_order()`` drops a buffer its caller does
+not offer as available.
 
 Nothing here knows about wx. The window side (``main_window/virtual_buffer.py``)
 reads the GUI lists, asks this module where the cursor goes and what to say,

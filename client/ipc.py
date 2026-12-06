@@ -113,8 +113,13 @@ class IpcListener:
         on_audio_device: Optional[Callable[[str, str], None]] = None,
         on_open_link: Optional[Callable[[str], None]] = None,
         on_reject_ringing_call: Optional[Callable[[], bool]] = None,
+        on_virtual_buffer_take: Optional[Callable[[Optional[str]], bool]] = None,
     ):
         self.global_dir = global_dir
+        # Another account hands this one the virtual buffer's system-wide keys
+        # (main_window/virtual_buffer_accounts.py), naming the buffer to land
+        # on, or None for a silent handoff. Answers whether the keys are taken.
+        self.on_virtual_buffer_take = on_virtual_buffer_take
         # Another account's call-end key, pressed while a call rings here (see
         # main_window/call_hotkeys.py). Answers whether something rang and is
         # being rejected; optional, like on_audio_device.
@@ -461,6 +466,15 @@ class IpcListener:
                 logging.exception("[ipc] rejecting the ringing call failed")
                 rejected = False
             replies.append(json.dumps({"request_id": rid, "rejected": rejected}))
+        elif cmd == "virtual_buffer_take" and self.on_virtual_buffer_take is not None:
+            buffer = req.get("buffer")
+            taken = False
+            if buffer is None or buffer in ("chats", "messages"):
+                try:
+                    taken = bool(self.on_virtual_buffer_take(buffer))
+                except Exception:
+                    logging.exception("[ipc] taking the virtual buffer keys failed")
+            replies.append(json.dumps({"request_id": rid, "taken": taken}))
         elif cmd == "quit":
             replies.append(json.dumps({"request_id": rid, "ack": True}))
             # Trigger shutdown, then wait until the process actually releases.
@@ -617,6 +631,25 @@ def request_reject_ringing_call(global_dir: str, account_id: str,
     if not replies:
         return False
     return any(r.get("rejected") for r in replies)
+
+
+def request_virtual_buffer_take(global_dir: str, account_id: str,
+                                buffer: Optional[str], timeout: float = 1.0) -> bool:
+    """Hand the virtual buffer's system-wide keys to the process owning
+    account_id. *buffer* ("chats" or "messages") is where it lands and what it
+    announces; None hands the keys over silently (this account is closing or
+    its virtual buffer was turned off).
+
+    True only when that account took the keys; False when it refused (its
+    virtual buffer is off, no key is bound there, it is closing) or no
+    listener answered. The caller has already let go of the keys.
+    """
+    req = _make_request("virtual_buffer_take")
+    req["buffer"] = buffer
+    replies = _send(global_dir, account_id, req, timeout)
+    if not replies:
+        return False
+    return any(r.get("taken") for r in replies)
 
 
 def request_quit(global_dir: str, account_id: str, timeout: float = 85.0) -> bool:

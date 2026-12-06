@@ -3770,6 +3770,7 @@
   "video_call_window_title": "Video call",
   "video_message": "video message",
   "view_once_message": "View once message. Open it on your phone to see it.",
+  "virtual_buffer_account_unavailable": "Could not switch to {account}",
   "virtual_buffer_accounts": "Accounts",
   "virtual_buffer_already_at": "{buffer} is already at position {position} of {total}",
   "virtual_buffer_already_first": "{buffer} is already first",

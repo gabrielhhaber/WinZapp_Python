@@ -24986,6 +24986,13 @@ msgstr ""
 "zobaczyć."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/main_window/virtual_buffer_accounts.py
+#, python-brace-format
+msgctxt "virtual_buffer_account_unavailable"
+msgid "Could not switch to {account}"
+msgstr "Nie można przełączyć na {account}"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "virtual_buffer_accounts"
 msgid "Accounts"
 msgstr "Konta"

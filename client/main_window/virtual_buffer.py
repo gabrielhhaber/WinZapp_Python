@@ -5,8 +5,11 @@ while another program keeps the focus. Settings > Accessibility turns it on;
 until then not one of its keys is registered with Windows. Every key starts
 unbound and is set in Settings > Keyboard shortcuts.
 
-Two buffers exist so far, each a mirror of a list on screen:
+Up to three buffers, two of them a mirror of a list on screen:
 
+* Accounts: the running accounts with the virtual buffer on, shown only when
+  there are two or more (``virtual_buffer_accounts.py``, which also passes
+  the keys from one account's process to another's);
 * Chats: the main chat list, rows as shown (search and filter applied);
 * Messages: the open chat's message list.
 
@@ -41,7 +44,14 @@ class VirtualBufferMixin:
         return bool(accessibility.get("virtual_buffer_enabled", False))
 
     def _wanted_virtual_buffer_hotkeys(self) -> dict:
-        """action -> ((vk, mod), callback): nothing while the buffer is off."""
+        """action -> ((vk, mod), callback): nothing while the buffer is off,
+        or while another account holds the keys."""
+        if not self._virtual_buffer_holds_keys():
+            return {}
+        return self._virtual_buffer_bound_keys()
+
+    def _virtual_buffer_bound_keys(self) -> dict:
+        """The keys set in Settings, while the buffer is on."""
         if getattr(self, "_shutting_down", False) or not self._virtual_buffer_enabled():
             return {}
         general = getattr(self, "settings", {}).get("general", {})
@@ -54,6 +64,7 @@ class VirtualBufferMixin:
 
     def _sync_virtual_buffer_hotkeys(self):
         """Hold exactly the keys the setting and Settings > Keyboard shortcuts ask for."""
+        let_go = self._virtual_buffer_settle_keys()
         managers = getattr(self, "_virtual_buffer_hotkey_managers", None)
         if managers is None:
             managers = self._virtual_buffer_hotkey_managers = {}
@@ -61,16 +72,21 @@ class VirtualBufferMixin:
             managers, self._wanted_virtual_buffer_hotkeys(),
             lambda key, callback: _HotkeyManager(key[0], key[1], callback),
             "virtual_buffer")
+        if let_go:
+            # Only once this process's registrations are gone.
+            self._virtual_buffer_offer_keys_in_background()
 
     def _release_virtual_buffer_hotkeys(self):
         release_hotkey_managers(
             getattr(self, "_virtual_buffer_hotkey_managers", None) or {}, "virtual_buffer")
+        self._virtual_buffer_pass_keys_on_exit()
 
     def _on_virtual_buffer_key(self, action: str):
         if getattr(self, "_shutting_down", False) or not self._virtual_buffer_enabled():
             return
         self._virtual_buffer_answering = True
         try:
+            self._virtual_buffer_refresh_accounts()
             if action in ("previous_buffer", "next_buffer"):
                 self._virtual_buffer_switch(-1 if action == "previous_buffer" else 1)
             elif action in vb.ITEM_ACTIONS:
@@ -94,7 +110,10 @@ class VirtualBufferMixin:
 
     def _virtual_buffer_order(self) -> list:
         accessibility = getattr(self, "settings", {}).get("accessibility", {})
-        return vb.visible_order(accessibility.get("virtual_buffer_order"), _AVAILABLE)
+        available = _AVAILABLE
+        if getattr(self, "_virtual_buffer_account_items", None):
+            available = _AVAILABLE + ("accounts",)
+        return vb.visible_order(accessibility.get("virtual_buffer_order"), available)
 
     def _virtual_buffer_active_id(self) -> str:
         visible = self._virtual_buffer_order()
@@ -104,6 +123,8 @@ class VirtualBufferMixin:
         return active
 
     def _virtual_buffer_list(self, buffer_id):
+        if buffer_id == "accounts":
+            return self._virtual_buffer_accounts_cursor()
         panel = self.conversations_panel
         if buffer_id == "chats":
             return panel.conversations_list
@@ -112,6 +133,8 @@ class VirtualBufferMixin:
     def _virtual_buffer_item_rows(self, buffer_id) -> list:
         """The rows of the list that are items: a chat each, or a message (or
         the unread separator); never the "no chats"/"no messages" row."""
+        if buffer_id == "accounts":
+            return list(range(len(self._virtual_buffer_account_items)))
         panel = self.conversations_panel
         lst = self._virtual_buffer_list(buffer_id)
         if buffer_id == "chats":
@@ -127,6 +150,9 @@ class VirtualBufferMixin:
         the classic list cuts a row's text at 511 characters."""
         if row is None or row < 0:
             return ""
+        if buffer_id == "accounts":
+            items = self._virtual_buffer_account_items
+            return items[row][1] if row < len(items) else ""
         panel = self.conversations_panel
         if buffer_id == "chats":
             return self._virtual_buffer_list("chats").GetItemText(row, 0)
@@ -175,18 +201,26 @@ class VirtualBufferMixin:
 
     def _virtual_buffer_switch(self, delta: int):
         visible = self._virtual_buffer_order()
-        target = vb.switch_buffer(visible, self._virtual_buffer_active_id(), delta)
+        active = self._virtual_buffer_active_id()
+        target = vb.switch_buffer(visible, active, delta)
         if target is None:
             return
+        if active == "accounts" and target != "accounts" and self._virtual_buffer_hand_off(target):
+            return  # the account under the Accounts cursor answers
         self._virtual_buffer_active = target
+        self._virtual_buffer_enter(target)
+
+    def _virtual_buffer_enter(self, target: str, prefix: str = ""):
+        """Land on *target* and say "<buffer>, N items" and its current item,
+        after *prefix* (the account's name when the keys just came here)."""
         if target == "messages":
             self._virtual_buffer_open_chat_under_cursor()
         rows, row = self._virtual_buffer_cursor(target)
         lst = self._virtual_buffer_list(target)
         if row is not None and lst.GetFocusedItem() not in rows:
             self._virtual_buffer_go_to(target, row)
-        self._virtual_buffer_speak(vb.switch_announcement(
-            target, len(rows), self._virtual_buffer_item_text(target, row), self.i18n.t))
+        self._virtual_buffer_speak(vb.join_speech(prefix, vb.switch_announcement(
+            target, len(rows), self._virtual_buffer_item_text(target, row), self.i18n.t)))
 
     def _virtual_buffer_open_chat_under_cursor(self):
         """Messages is the chat the Chats cursor is on: open it (and so mark
