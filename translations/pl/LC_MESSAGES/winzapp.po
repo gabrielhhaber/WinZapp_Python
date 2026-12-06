@@ -23628,9 +23628,11 @@ msgstr "Zachowaj ją jako wersję roboczą tego czatu"
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_message_field_wrap"
 msgid ""
-"Make &Up and Down in the message box move by line instead of by paragraph "
+"Make Up and Down in the message box move by line &instead of by paragraph "
 "(applies after restart)"
-msgstr "Strzałki w górę i w dół w p&olu wiadomości przesuwają co linię, a nie co akapit (po ponownym uruchomieniu)"
+msgstr ""
+"Strzałki w górę i w dół w p&olu wiadomości przesuwają co linię, a nie co "
+"akapit (po ponownym uruchomieniu)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py

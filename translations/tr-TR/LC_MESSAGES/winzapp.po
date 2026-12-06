@@ -23160,9 +23160,11 @@ msgstr "O sohbetin taslağı olarak sakla"
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_message_field_wrap"
 msgid ""
-"Make &Up and Down in the message box move by line instead of by paragraph "
+"Make Up and Down in the message box move by line &instead of by paragraph "
 "(applies after restart)"
-msgstr "&Mesaj kutusunda yukarı ve aşağı oklar paragraf yerine satır satır gezinsin (yeniden başlatınca geçerli)"
+msgstr ""
+"&Mesaj kutusunda yukarı ve aşağı oklar paragraf yerine satır satır gezinsin "
+"(yeniden başlatınca geçerli)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py

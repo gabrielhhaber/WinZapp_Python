@@ -23444,9 +23444,11 @@ msgstr "Guardarlo como borrador de ese chat"
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_message_field_wrap"
 msgid ""
-"Make &Up and Down in the message box move by line instead of by paragraph "
+"Make Up and Down in the message box move by line &instead of by paragraph "
 "(applies after restart)"
-msgstr "M&over por línea, y no por párrafo, con las flechas arriba y abajo en el campo de mensaje (se aplica al reiniciar)"
+msgstr ""
+"M&over por línea, y no por párrafo, con las flechas arriba y abajo en el "
+"campo de mensaje (se aplica al reiniciar)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
