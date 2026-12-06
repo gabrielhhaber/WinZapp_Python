@@ -204,3 +204,18 @@ def test_quiet_item_announcement_keeps_only_the_edge_word():
 ])
 def test_move_announcement(result, expected):
     assert vb.move_announcement("messages", result, fake_t) == expected
+
+
+class TestOlderHistoryStep:
+    def test_a_request_on_its_way_is_reported_not_repeated(self):
+        assert vb.older_history_step(True, False, 0) == "loading"
+        assert vb.older_history_step(True, True, 0) == "loading"
+
+    def test_the_real_beginning_is_the_top(self):
+        assert vb.older_history_step(False, True, 0) == "top"
+
+    def test_older_messages_held_in_memory_are_loaded_even_at_the_start(self):
+        assert vb.older_history_step(False, True, 40) == "load"
+
+    def test_unknown_history_is_asked_for(self):
+        assert vb.older_history_step(False, False, 0) == "load"

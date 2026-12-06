@@ -210,3 +210,17 @@ def move_announcement(buffer_id: str, result, translate) -> str:
         return translate("virtual_buffer_already_last").format(buffer=name)
     return translate("virtual_buffer_already_at").format(
         buffer=name, position=result[1], total=result[2])
+
+
+def older_history_step(loading: bool, reached_start: bool, offset: int) -> str:
+    """What Previous item does on the first loaded message of the open chat.
+
+    ``"load"`` asks for older messages (the history window held in memory
+    first, then the database, then the server, as Home in the list does),
+    ``"loading"`` says a request is already on its way, and ``"top"`` says
+    the real beginning of the conversation is reached."""
+    if loading:
+        return "loading"
+    if reached_start and offset <= 0:
+        return "top"
+    return "load"
