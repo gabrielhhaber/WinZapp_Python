@@ -142,7 +142,7 @@ class SettingsMixin:
         connection["wpp_custom_api"] = engines.uses_custom_api(engine)
         self.wpp_custom_api = connection["wpp_custom_api"]
         connection["wpp_engine"] = self.wpp_engine = engine
-        fixed = engines.fixed_address(engine)
+        fixed = engines.fixed_address(engine, engines.neonize_port(self.settings))
         if fixed is not None:
             connection["wpp_server"], connection["wpp_ws_server"], connection["wpp_port"] = fixed
             self.wpp_server, self.wpp_ws_server, self.wpp_port = fixed
