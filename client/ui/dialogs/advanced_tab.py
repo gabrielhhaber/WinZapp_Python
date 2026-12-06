@@ -222,10 +222,15 @@ class AdvancedTabMixin:
     def _validate_advanced_values(self) -> bool:
         """A ticked fixed port must be a usable one; the field is focused and
         the reason said otherwise."""
-        if not self._fixed_port_check.GetValue() or not self._fixed_port_check.IsEnabled():
-            # Unticked, or off because the custom API is on: nothing to check.
-            return True
-        if local_api_port.parse_port(self._fixed_port_field.GetValue()) is not None:
+        shown = vars(self).get("_port_shown", self._port_key())
+        ticked, text = self._port_slots()["account" if shown == "neonize" else "neonize"]
+        # The other engine's port, typed and then switched away from, is checked
+        # too: dropped silently it would save as automatic.
+        aside_invalid = ticked and local_api_port.parse_port(text) is None
+        if not aside_invalid and (
+                not self._fixed_port_check.GetValue() or not self._fixed_port_check.IsEnabled()
+                or local_api_port.parse_port(self._fixed_port_field.GetValue()) is not None):
+            # Unticked, off because the custom API is on, or usable: nothing to say.
             return True
         i18n = self.main_window.i18n
         wx.MessageBox(
