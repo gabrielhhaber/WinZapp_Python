@@ -426,6 +426,37 @@ def test_the_burst_limit_still_applies_and_counts_once():
     assert len(mw.notification_manager.sent) == 3
 
 
+
+def test_do_not_disturb_silences_messages_but_not_the_keys(monkeypatch):
+    import core.quiet_hours as quiet_hours
+    monkeypatch.setattr(quiet_hours, "is_quiet_hours_active", lambda: True)
+    mw = _BufferWindow(toasts=True)
+    mw.on_new_message(_msg(PERSON, "Bom dia"))
+    assert mw.heard() == []
+    assert mw.message_foreground_sound.play_count == 0
+    assert mw.notification_manager.sent == []
+    assert mw.notification_manager.sound_only == []
+
+
+@pytest.mark.parametrize("open_jid", ["", PERSON])
+def test_name_only_content_drops_the_text(open_jid):
+    mw = _BufferWindow(toasts=True, open_jid=open_jid)
+    mw.settings["general"] = {"notification_content": "name"}
+    mw.on_new_message(_msg(PERSON, "Bom dia"))
+    assert mw.heard() == ["Nova mensagem de Ana"]
+    # The silent toast follows the same setting on its own path.
+    assert mw.notification_manager.sent == [(PERSON, SILENT_SOUND_EVENT)]
+
+
+def test_sound_only_content_plays_the_sound_and_says_nothing():
+    mw = _BufferWindow(toasts=True)
+    mw.settings["general"] = {"notification_content": "sound"}
+    mw.on_new_message(_msg(PERSON, "Bom dia"))
+    assert mw.heard() == []
+    assert mw.message_foreground_sound.play_count == 1
+    assert mw.notification_manager.sent == []
+    assert mw.notification_manager.sound_only == []
+
 # ── the silent toast ─────────────────────────────────────────────────────────
 
 class _Manager:

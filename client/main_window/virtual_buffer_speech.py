@@ -3,7 +3,10 @@
 The virtual buffer's background announcements (issue #1037). While it is on
 and WinZapp is in the background, an incoming message is spoken and sounded
 as it would be with the window in front (open chat vs other chat, Settings >
-Speech honoured), instead of leaving it to a Windows toast. The Cycle speech
+Speech honoured), instead of leaving it to a Windows toast. It keeps the
+rules of a toast: silent during Windows Do Not Disturb, and only as much as
+Settings > Background notification content allows ("New message from X"
+without the text, or the sound alone). Key answers are always spoken. The Cycle speech
 mode key picks which messages that covers (``core/virtual_buffer_speech.py``).
 
 The toast is shown too only when Settings > Accessibility asks for it, and
@@ -12,7 +15,9 @@ What is silent anyway stays silent before this is reached: a chat muted in
 WhatsApp (bar a reply or a mention), an archived one, an old message.
 """
 
+import core.quiet_hours as quiet_hours
 from core import virtual_buffer_speech as vbs
+from core.notification_manager import notification_content_level
 from core.notification_burst import log_background_skip, notification_allowed
 
 
@@ -24,6 +29,10 @@ class VirtualBufferSpeechMixin:
         is handled; "toast" when it was spoken and a silent toast is wanted."""
         if not self._virtual_buffer_enabled():
             return None
+        # Do Not Disturb silences a message here as it does a toast.
+        if quiet_hours.is_quiet_hours_active():
+            log_background_skip("do not disturb")
+            return "done"
         accessibility = self.settings.get("accessibility", {})
         mode = vbs.speech_mode(accessibility)
         if not vbs.mode_allows(mode, remote_jid.endswith("@g.us"),
@@ -34,10 +43,14 @@ class VirtualBufferSpeechMixin:
         if not notification_allowed(self):
             log_background_skip("burst limit")
             return "done"
+        level = notification_content_level(self.settings)
         self._sound_and_speak_incoming(
             msg, remote_jid, chat, body, locked=locked,
             is_current_conv=self._is_open_conversation(remote_jid),
-            speak=self._virtual_buffer_say_incoming)
+            speak=(lambda _text: None) if level == "sound" else self._virtual_buffer_say_incoming,
+            show_body=level == "full")
+        if level == "sound":
+            return "done"  # sound only: no banner either
         return "toast" if accessibility.get("virtual_buffer_show_toasts", False) else "done"
 
     def _virtual_buffer_say_incoming(self, text: str):

@@ -1473,12 +1473,14 @@ class MessageEventsMixin:
         return bool(current_jid) and current_jid == remote_jid
 
     def _sound_and_speak_incoming(self, msg: dict, remote_jid: str, chat, body: str,
-                                  *, locked: bool, is_current_conv: bool, speak) -> None:
+                                  *, locked: bool, is_current_conv: bool, speak,
+                                  show_body: bool = True) -> None:
         """The sound and speech of an incoming message heard in the app (the
         window in front, or the virtual buffer from the background): the open
         chat's sound and "Sender: body", or another chat's sound and "New
         message from X: body", each spoken only when Settings > Speech asks.
-        A locked chat that is not the open one keeps its private wording."""
+        A locked chat that is not the open one keeps its private wording.
+        Without *show_body* only "New message from X" is said."""
         from core.foreground_sound import (
             SCOPE_ACTIVE, SCOPE_OTHER, play_foreground_message_sound,
         )
@@ -1498,12 +1500,15 @@ class MessageEventsMixin:
         if is_current_conv:
             play_foreground_message_sound(self, SCOPE_ACTIVE, remote_jid)
             if speech.get("speak_active_conv_messages", True):
-                speak(format_foreground_message(msg, self, self.i18n, body))
+                speak(format_foreground_message(msg, self, self.i18n, body) if show_body
+                      else self.i18n.t("fg_new_msg").format(
+                          name=format_notification_title(msg, self, self.i18n)))
             return
         play_foreground_message_sound(self, SCOPE_OTHER, remote_jid)
         if speech.get("speak_other_conv_messages", True):
             title = format_notification_title(msg, self, self.i18n)
-            speak(self.i18n.t("fg_new_msg").format(name=title) + f": {body}")
+            said = self.i18n.t("fg_new_msg").format(name=title)
+            speak(f"{said}: {body}" if show_body else said)
 
     def _learn_sender_name(self, msg: dict, live: bool = False) -> bool:
         """Remember the pushName a message carries for its sender JID.
