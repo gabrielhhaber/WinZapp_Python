@@ -2,9 +2,9 @@
 minutes and 14 days ahead, at most 30 pending per chat.
 
 WhatsApp Web does the scheduling in the client (the message is encrypted
-and handed to the server with a key it only reveals at the time), so only the
-WPPConnect engine has it: the Neonize bridge does not answer these routes
-(``unsupported_by_engine``). Routes (api_patches controller/scheduleController.ts):
+and handed to the server with a key it only reveals at the time). Both engines
+answer these routes (WPPConnect: api_patches controller/scheduleController.ts;
+Neonize: neonize_bridge/scheduled_messages.py):
 
 * ``schedule-message`` {phone, message, scheduledTime (epoch seconds)} -> {id};
 * ``scheduled-messages`` {phone} -> [{id, text, scheduledTime, status

@@ -176,3 +176,40 @@ def test_the_panel_wiring():
     assert hasattr(ConversationsPanel, "_on_attach_scheduled_list")
     source = inspect.getsource(attachments)
     assert "_on_attach_schedule" in source and "_on_attach_scheduled_list" in source
+
+
+def test_editing_unschedules_then_schedules_the_new_text(monkeypatch):
+    module, panel, spoken = _panel(monkeypatch)
+    monkeypatch.setattr(module, "connection_identity", lambda mw: CONNECTION)
+    calls = []
+    monkeypatch.setattr(module.sm, "unschedule", lambda c, jid, mid: calls.append(("unschedule", jid, mid)))
+    monkeypatch.setattr(module.sm, "schedule", lambda c, jid, text, when: calls.append(("schedule", jid, text, when)))
+
+    class Dialog:
+        text, when = "novo", NOW + 7200
+
+        def __init__(self, mw, text="", when=None):
+            calls.append(("opened with", text, when))
+
+        def ShowModal(self):
+            return module.wx.ID_OK
+
+        def Destroy(self):
+            pass
+    import ui.dialogs.schedule_dialog as dialogs
+    monkeypatch.setattr(dialogs, "ScheduleMessageDialog", Dialog)
+    panel._edit_scheduled = module.ScheduledMessagesMixin._edit_scheduled.__get__(panel)
+    panel._edit_scheduled("1@g.us", "true_x_A", {"text": "velho", "scheduledTime": NOW})
+    assert calls == [("opened with", "velho", NOW), ("unschedule", "1@g.us", "true_x_A"),
+                     ("schedule", "1@g.us", "novo", NOW + 7200)]
+    assert spoken == ["schedule_edited"]
+
+
+def test_an_edit_that_fails_says_so(monkeypatch):
+    module, panel, spoken = _panel(monkeypatch)
+    monkeypatch.setattr(module, "connection_identity", lambda mw: CONNECTION)
+
+    def refused(connection):
+        raise ValueError("schedule_not_found")
+    panel._run_schedule_action(refused, "schedule_edited", "schedule_edit_failed")
+    assert spoken == ["schedule_edit_failed"]

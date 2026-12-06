@@ -13657,6 +13657,23 @@ msgid "Message scheduled."
 msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_edit_button"
+msgid "&Edit"
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_edit_failed"
+msgid ""
+"The scheduled message could not be changed. Check the list: it may have been"
+" unscheduled."
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_edited"
+msgid "Scheduled message changed."
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "schedule_error_limit"
 msgid "This chat already has 30 scheduled messages."
 msgstr ""

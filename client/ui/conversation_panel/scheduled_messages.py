@@ -78,16 +78,37 @@ class ScheduledMessagesMixin:
         dlg = ScheduledMessagesDialog(mw, items)
         try:
             answer = dlg.ShowModal()
-            chosen = dlg.chosen
+            chosen, action, item = dlg.chosen, dlg.action, dlg.item
         finally:
             dlg.Destroy()
         if answer != wx.ID_OK or not chosen:
+            return
+        if action == "edit":
+            self._edit_scheduled(remote_jid, chosen, item)
             return
         if wx.MessageBox(t("schedule_unschedule_confirm"), t("schedule_list_title"),
                          wx.YES_NO | wx.NO_DEFAULT | wx.ICON_QUESTION, self) != wx.YES:
             return
         self._run_schedule_action(lambda c: sm.unschedule(c, remote_jid, chosen),
                                   "schedule_unscheduled", "schedule_unschedule_failed")
+
+    def _edit_scheduled(self, remote_jid, scheduled_id, item) -> None:
+        """WhatsApp cannot change a scheduled message: unschedule it, then
+        schedule the edited one (the same two requests the person could make)."""
+        from ui.dialogs.schedule_dialog import ScheduleMessageDialog
+        dlg = ScheduleMessageDialog(self.main_window, item.get("text", ""),
+                                    item.get("scheduledTime"))
+        try:
+            if dlg.ShowModal() != wx.ID_OK:
+                return
+            text, when = dlg.text, dlg.when
+        finally:
+            dlg.Destroy()
+
+        def work(connection):
+            sm.unschedule(connection, remote_jid, scheduled_id)
+            sm.schedule(connection, remote_jid, text, when)
+        self._run_schedule_action(work, "schedule_edited", "schedule_edit_failed")
 
     def _clear_scheduled_draft(self, draft, text) -> None:
         """The message the composer held is now scheduled: do not leave it to

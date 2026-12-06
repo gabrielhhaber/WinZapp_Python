@@ -14656,6 +14656,25 @@ msgid "Message scheduled."
 msgstr "Mesaj programat."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_edit_button"
+msgid "&Edit"
+msgstr "&Editează"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_edit_failed"
+msgid ""
+"The scheduled message could not be changed. Check the list: it may have been"
+" unscheduled."
+msgstr ""
+"Mesajul programat nu a putut fi modificat. Verificați lista: programarea ar "
+"putea fi anulată."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_edited"
+msgid "Scheduled message changed."
+msgstr "Mesajul programat a fost modificat."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "schedule_error_limit"
 msgid "This chat already has 30 scheduled messages."
 msgstr "Această conversație are deja 30 de mesaje programate."

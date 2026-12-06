@@ -14478,6 +14478,25 @@ msgid "Message scheduled."
 msgstr "Zpráva naplánována."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_edit_button"
+msgid "&Edit"
+msgstr "Upra&vit"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_edit_failed"
+msgid ""
+"The scheduled message could not be changed. Check the list: it may have been"
+" unscheduled."
+msgstr ""
+"Naplánovanou zprávu se nepodařilo změnit. Zkontrolujte seznam: plán mohl být"
+" zrušen."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_edited"
+msgid "Scheduled message changed."
+msgstr "Naplánovaná zpráva byla změněna."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "schedule_error_limit"
 msgid "This chat already has 30 scheduled messages."
 msgstr "V tomto chatu už je 30 naplánovaných zpráv."

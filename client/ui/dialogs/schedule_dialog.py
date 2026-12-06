@@ -22,7 +22,7 @@ def _formats(i18n):
 class ScheduleMessageDialog(wx.Dialog):
     """After ``wx.ID_OK``: :attr:`text` and :attr:`when` (epoch seconds)."""
 
-    def __init__(self, main_window, text=""):
+    def __init__(self, main_window, text="", when=None):
         self._mw = main_window
         i18n = main_window.i18n
         t = i18n.t
@@ -31,7 +31,10 @@ class ScheduleMessageDialog(wx.Dialog):
         self.text = ""
         self.when = 0
         date_fmt, time_fmt = _formats(i18n)
-        date_text, time_text = sm.format_when(sm.default_when(time.time()), date_fmt, time_fmt)
+        now = time.time()
+        if when is None or when - now < sm.MIN_SECONDS:     # a new one, or one already due
+            when = sm.default_when(now)
+        date_text, time_text = sm.format_when(when, date_fmt, time_fmt)
         panel = wx.Panel(self)
         sizer = wx.BoxSizer(wx.VERTICAL)
         sizer.Add(wx.StaticText(panel, label=t("schedule_error_window")), 0, wx.ALL, 8)
@@ -83,7 +86,9 @@ class ScheduleMessageDialog(wx.Dialog):
 
 class ScheduledMessagesDialog(wx.Dialog):
     """A chat's pending scheduled messages. After ``wx.ID_OK``, :attr:`chosen`
-    is the id of the one to unschedule."""
+    is the id of the one picked and :attr:`action` what to do with it
+    ("unschedule", or "edit": unschedule it and schedule another, since
+    WhatsApp has no editing), :attr:`item` the row."""
 
     def __init__(self, main_window, items):
         self._mw = main_window
@@ -93,6 +98,8 @@ class ScheduledMessagesDialog(wx.Dialog):
         super().__init__(main_window, title=t("schedule_list_title"),
                          style=wx.DEFAULT_DIALOG_STYLE | wx.RESIZE_BORDER)
         self.chosen = ""
+        self.action = ""
+        self.item = None
         date_fmt, time_fmt = _formats(i18n)
         panel = wx.Panel(self)
         sizer = wx.BoxSizer(wx.VERTICAL)
@@ -105,8 +112,11 @@ class ScheduledMessagesDialog(wx.Dialog):
         sizer.Add(self._list, 1, wx.EXPAND | wx.ALL, 8)
         buttons = wx.BoxSizer(wx.HORIZONTAL)
         remove = wx.Button(panel, label=t("schedule_unschedule_button"))
-        remove.Bind(wx.EVT_BUTTON, self._on_remove)
+        remove.Bind(wx.EVT_BUTTON, lambda event: self._pick("unschedule"))
         buttons.Add(remove, 0, wx.ALL, 5)
+        edit = wx.Button(panel, label=t("schedule_edit_button"))
+        edit.Bind(wx.EVT_BUTTON, lambda event: self._pick("edit"))
+        buttons.Add(edit, 0, wx.ALL, 5)
         buttons.Add(wx.Button(panel, wx.ID_CANCEL, label=t("close")), 0, wx.ALL, 5)
         sizer.Add(buttons, 0, wx.ALIGN_RIGHT | wx.RIGHT | wx.BOTTOM, 8)
         panel.SetSizer(sizer)
@@ -117,9 +127,11 @@ class ScheduledMessagesDialog(wx.Dialog):
         self.CentreOnParent()
         self._list.SetFocus()
 
-    def _on_remove(self, event=None):
+    def _pick(self, action):
         index = self._list.GetSelection()
         if index == wx.NOT_FOUND:
             return
-        self.chosen = self._items[index]["id"]
+        self.item = self._items[index]
+        self.chosen = self.item["id"]
+        self.action = action
         self.EndModal(wx.ID_OK)

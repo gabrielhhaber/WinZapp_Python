@@ -14533,6 +14533,25 @@ msgid "Message scheduled."
 msgstr "İleti zamanlandı."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_edit_button"
+msgid "&Edit"
+msgstr "&Düzenle"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_edit_failed"
+msgid ""
+"The scheduled message could not be changed. Check the list: it may have been"
+" unscheduled."
+msgstr ""
+"Zamanlanmış ileti değiştirilemedi. Listeyi kontrol edin: zamanlaması "
+"kaldırılmış olabilir."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_edited"
+msgid "Scheduled message changed."
+msgstr "Zamanlanmış ileti değiştirildi."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "schedule_error_limit"
 msgid "This chat already has 30 scheduled messages."
 msgstr "Bu sohbette zaten 30 zamanlanmış ileti var."

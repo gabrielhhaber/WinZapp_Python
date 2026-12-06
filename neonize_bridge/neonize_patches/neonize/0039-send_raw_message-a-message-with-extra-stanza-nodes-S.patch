@@ -1,0 +1,151 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Gabriel Haberkamp <gabrielhaberkamp@gmail.com>
+Date: Sun, 6 Dec 2026 18:00:41 -0300
+Subject: [PATCH] send_raw_message: a message with extra stanza nodes
+ (SendRawMessage)
+
+For what SendRequestExtra has no field for: a scheduled message's
+<meta type="scheduled_message" st=...><key rkid=...>, read from WhatsApp Web
+over CDP. JSON in and out like send_iq.
+---
+ goneonize/rawmessage.go | 86 +++++++++++++++++++++++++++++++++++++++++
+ neonize/_binder.py      |  5 +++
+ neonize/client.py       | 13 +++++++
+ 3 files changed, 104 insertions(+)
+ create mode 100644 goneonize/rawmessage.go
+
+diff --git a/goneonize/rawmessage.go b/goneonize/rawmessage.go
+new file mode 100644
+index 0000000..fd32786
+--- /dev/null
++++ b/goneonize/rawmessage.go
+@@ -0,0 +1,86 @@
++package main
++
++/*
++   #include <stdlib.h>
++*/
++import "C"
++
++// SendRawMessage sends one message with the extra stanza nodes WhatsApp Web
++// puts in it for what whatsmeow's SendRequestExtra has no field for (a
++// scheduled message's <meta type="scheduled_message" st=...><key rkid=...>).
++// JSON in and out, like rawiq.go:
++//
++//	{"to": jid, "message": base64 of the waE2E.Message, "id": optional message id,
++//	 "nodes": [node...] (see rawiq.go), "timeout_ms": n}
++//
++// answers {"id", "timestamp" (seconds), "server_id", "sender", "chat"} or
++// {"error": text}.
++
++import (
++	"encoding/base64"
++	"encoding/json"
++	"fmt"
++
++	"go.mau.fi/whatsmeow"
++	waBinary "go.mau.fi/whatsmeow/binary"
++	waE2E "go.mau.fi/whatsmeow/proto/waE2E"
++	"go.mau.fi/whatsmeow/types"
++	"google.golang.org/protobuf/proto"
++)
++
++type rawMessage struct {
++	To        string    `json:"to"`
++	Message   string    `json:"message"`
++	ID        string    `json:"id"`
++	Nodes     []rawNode `json:"nodes"`
++	TimeoutMs int       `json:"timeout_ms"`
++}
++
++//export SendRawMessage
++func SendRawMessage(id *C.char, request *C.char) *C.char {
++	cli := clients[C.GoString(id)]
++	if cli == nil {
++		return rawError(fmt.Errorf("client not found"))
++	}
++	var req rawMessage
++	if err := json.Unmarshal([]byte(C.GoString(request)), &req); err != nil {
++		return rawError(fmt.Errorf("request: %w", err))
++	}
++	to, err := types.ParseJID(req.To)
++	if err != nil {
++		return rawError(fmt.Errorf("to: %w", err))
++	}
++	blob, err := base64.StdEncoding.DecodeString(req.Message)
++	if err != nil {
++		return rawError(fmt.Errorf("message: %w", err))
++	}
++	var message waE2E.Message
++	if err := proto.Unmarshal(blob, &message); err != nil {
++		return rawError(fmt.Errorf("message: %w", err))
++	}
++	extra := whatsmeow.SendRequestExtra{ID: types.MessageID(req.ID)}
++	if len(req.Nodes) > 0 {
++		nodes := make([]waBinary.Node, 0, len(req.Nodes))
++		for _, raw := range req.Nodes {
++			node, err := decodeRawNode(raw)
++			if err != nil {
++				return rawError(err)
++			}
++			nodes = append(nodes, node)
++		}
++		extra.AdditionalNodes = &nodes
++	}
++	ctx, cancel := rawContext(req.TimeoutMs)
++	defer cancel()
++	resp, err := cli.SendMessage(ctx, to, &message, extra)
++	if err != nil {
++		return rawError(err)
++	}
++	return rawAnswer(map[string]any{
++		"id":        resp.ID,
++		"timestamp": resp.Timestamp.Unix(),
++		"server_id": resp.ServerID,
++		"sender":    resp.Sender.String(),
++		"chat":      resp.Chat.String(),
++	})
++}
+diff --git a/neonize/_binder.py b/neonize/_binder.py
+index 8abe07f..1ed4aee 100644
+--- a/neonize/_binder.py
++++ b/neonize/_binder.py
+@@ -886,6 +886,11 @@ if not os.environ.get("SPHINX"):
+         gocode.MediaConn.argtypes = [ctypes.c_char_p, ctypes.c_int]
+         gocode.MediaConn.restype = ctypes.c_void_p
+         gocode.MediaConn.errcheck = consume_cstring
++        if hasattr(gocode, "SendRawMessage"):
++            # A message with extra stanza nodes (goneonize/rawmessage.go).
++            gocode.SendRawMessage.argtypes = [ctypes.c_char_p, ctypes.c_char_p]
++            gocode.SendRawMessage.restype = ctypes.c_void_p
++            gocode.SendRawMessage.errcheck = consume_cstring
+     if hasattr(gocode, "SendMediaRetry"):
+         # Media retry (goneonize/mediaretry.go): JSON in, JSON C string out.
+         gocode.SendMediaRetry.argtypes = [ctypes.c_char_p, ctypes.c_char_p]
+diff --git a/neonize/client.py b/neonize/client.py
+index 1346ab1..54ab5c4 100644
+--- a/neonize/client.py
++++ b/neonize/client.py
+@@ -2902,6 +2902,19 @@ class NewClient:
+                                       json.dumps(variables).encode(), int(timeout_ms))
+         return json.loads(raw.decode() or "{}")
+ 
++    def send_raw_message(self, request: dict) -> dict:
++        """Sends one message with extra stanza nodes, for what whatsmeow's
++        SendRequestExtra has no field for (a scheduled message's <meta>).
++        request is {"to": jid, "message": base64 of the serialized Message,
++        "id": optional message id, "nodes": [node...] (as send_iq's), "timeout_ms"}.
++
++        :return: {"id", "timestamp", "server_id", "sender", "chat"} or
++            {"error": text}.
++        :raises AttributeError: on a build without raw messages.
++        """
++        raw = self.__client.SendRawMessage(self.uuid, json.dumps(request).encode())
++        return json.loads(raw.decode() or "{}")
++
+     def media_conn(self, force: bool = False) -> dict:
+         """The media upload hosts and token: ``{"auth", "ttl", "hosts"}``, or
+         ``{"error"}``. For an upload whatsmeow has no function for.
+-- 
+2.51.0.windows.1
+

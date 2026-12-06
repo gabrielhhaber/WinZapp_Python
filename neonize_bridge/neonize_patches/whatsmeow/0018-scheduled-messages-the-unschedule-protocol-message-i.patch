@@ -1,0 +1,78 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Gabriel Haberkamp <gabrielhaberkamp@gmail.com>
+Date: Sun, 6 Dec 2026 18:00:41 -0300
+Subject: [PATCH] scheduled messages: the unschedule protocol message is edit
+ 7, and their mex notifications reach NewsletterChange
+
+WhatsApp Web sends MESSAGE_UNSCHEDULE (32) with edit="7" like a sender revoke
+(WAWebScheduledMsgUnscheduleDirectSend). The mex notifications
+xwa2_notify_scheduled_message_post and _reveal have no typed event: they
+are forwarded as events.NewsletterChange with Op scheduled_message_post or
+scheduled_message_reveal and the chat in chat_jid as ID.
+---
+ notification.go | 16 +++++++++++++++-
+ send.go         |  4 ++++
+ 2 files changed, 19 insertions(+), 1 deletion(-)
+
+diff --git a/notification.go b/notification.go
+index 0e807bd..4649275 100644
+--- a/notification.go
++++ b/notification.go
+@@ -446,6 +446,10 @@ func (cli *Client) handleMexNotification(ctx context.Context, node *waBinary.Nod
+ 
+ const newsletterNotifyPrefix = "xwa2_notify_newsletter_"
+ 
++// scheduledNotifyPrefix starts the name of a scheduled message notification
++// (xwa2_notify_scheduled_message_post / _reveal).
++const scheduledNotifyPrefix = "xwa2_notify_scheduled_message_"
++
+ // newsletterChanges are the channel notifications in a mex update that have no
+ // typed event (see events.NewsletterChange). The channel is the payload's "id",
+ // or its "newsletter_id" / "jid"; an unparseable one leaves ID empty.
+@@ -459,6 +463,15 @@ func newsletterChanges(data []byte) []*events.NewsletterChange {
+ 	var changes []*events.NewsletterChange
+ 	for key, raw := range wrapper.Data {
+ 		op, ok := strings.CutPrefix(key, newsletterNotifyPrefix)
++		if !ok {
++			// A scheduled message's notifications (WhatsApp Web's
++			// NotificationScheduledMessagePost and ...Reveal) have no typed
++			// event either: Op is "scheduled_message_post" or
++			// "scheduled_message_reveal", the chat is "chat_jid".
++			if rest, found := strings.CutPrefix(key, scheduledNotifyPrefix); found {
++				op, ok = "scheduled_message_"+rest, true
++			}
++		}
+ 		if !ok || op == "on_join" || op == "on_leave" || op == "on_mute_change" {
+ 			continue
+ 		}
+@@ -466,10 +479,11 @@ func newsletterChanges(data []byte) []*events.NewsletterChange {
+ 			ID           string `json:"id"`
+ 			NewsletterID string `json:"newsletter_id"`
+ 			JID          string `json:"jid"`
++			ChatJID      string `json:"chat_jid"`
+ 		}
+ 		_ = json.Unmarshal(raw, &ids)
+ 		change := &events.NewsletterChange{Op: op, Payload: string(raw)}
+-		for _, text := range []string{ids.ID, ids.NewsletterID, ids.JID} {
++		for _, text := range []string{ids.ID, ids.NewsletterID, ids.JID, ids.ChatJID} {
+ 			if jid, err := types.ParseJID(text); err == nil && text != "" {
+ 				change.ID = jid
+ 				break
+diff --git a/send.go b/send.go
+index 1489e08..deb8048 100644
+--- a/send.go
++++ b/send.go
+@@ -1102,6 +1102,10 @@ func getEditAttribute(msg *waE2E.Message) types.EditAttribute {
+ 			if msg.ProtocolMessage.EditedMessage != nil {
+ 				return types.EditAttributeMessageEdit
+ 			}
++		case waE2E.ProtocolMessage_MESSAGE_UNSCHEDULE:
++			// WhatsApp Web sends the unschedule of a scheduled message with edit="7",
++			// like a sender revoke (read over CDP, WAWebScheduledMsgUnscheduleDirectSend).
++			return types.EditAttributeSenderRevoke
+ 		}
+ 	case msg.ReactionMessage != nil && msg.ReactionMessage.GetText() == RemoveReactionText:
+ 		return types.EditAttributeSenderRevoke
+-- 
+2.51.0.windows.1
+

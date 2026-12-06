@@ -50,6 +50,7 @@ import synthetic_ack
 import undecryptable
 import group_events
 import events
+import scheduled_messages
 import contact_events
 import block_events
 import privacy_events
@@ -3481,6 +3482,8 @@ def create_app(folder, fixed=""):
     r.add_post("/api/{tok}/send-poll-message", send_poll_message)
     events.register_routes(r, session=session, ok=ok, destination_of=destination_of,
                            store_sent=store_sent, in_thread=in_thread)
+    scheduled_messages.register_routes(r, session=session, ok=ok, destination_of=destination_of,
+                                       in_thread=in_thread)
     r.add_post("/api/{tok}/poll-votes", poll_votes)
     r.add_post("/api/{tok}/poll-voters", poll_voters)
     r.add_post("/api/{tok}/vote-poll", vote_poll)
