@@ -1,0 +1,458 @@
+"""The virtual buffer's quick composer and voice keys.
+
+core/virtual_buffer_compose.py is called directly; the mixin
+(main_window/virtual_buffer_compose.py) runs on a plain stub whose dialog
+factory returns a recorder, so no window is created and no key registered.
+"""
+
+import types
+
+import pytest
+import wx
+
+import main_window.virtual_buffer_compose as compose
+from core import virtual_buffer_compose as vbc
+from core.virtual_buffer_compose import VoiceState
+from main_window.shortcuts import ShortcutsMixin
+from main_window.virtual_buffer import VirtualBufferMixin
+from main_window.virtual_buffer_compose import VirtualBufferComposeMixin
+from ui.conversations import ConversationsPanel
+
+CHAT = {"remoteJid": "1@s.whatsapp.net", "name": "Ana"}
+
+
+def _state(recording=False, paused=False, previewing=False, transition=False):
+    return VoiceState(recording, paused, previewing, transition)
+
+
+# ── voice_state / voice_status ───────────────────────────────────────────────
+
+def test_voice_state_reads_the_panel():
+    panel = types.SimpleNamespace(_is_recording=False, _recording_starting=True,
+                                  _recording_paused=True, _recorded_audio_sound=object(),
+                                  _system_audio_session={"transition": True})
+    assert vbc.voice_state(panel) == _state(True, True, True, True)
+    assert vbc.voice_state(types.SimpleNamespace()) == _state()
+
+
+@pytest.mark.parametrize("before, after, key", [
+    (_state(), _state(recording=True), "virtual_buffer_voice_recording"),
+    (_state(), _state(), None),  # refused (no microphone, a channel): the panel said why
+    (_state(recording=True), _state(recording=True), "virtual_buffer_voice_already_recording"),
+])
+def test_start(before, after, key):
+    assert vbc.voice_status("start_recording", before, after) == key
+
+
+@pytest.mark.parametrize("action", [
+    "pause_recording", "play_preview", "discard_recording", "send_voice"])
+def test_every_other_key_says_nothing_is_recording(action):
+    assert vbc.voice_status(action, _state(), _state()) == "virtual_buffer_voice_not_recording"
+
+
+@pytest.mark.parametrize("before, after, key", [
+    (_state(True), _state(True, paused=True), "virtual_buffer_voice_paused"),
+    (_state(True, paused=True), _state(True), "virtual_buffer_voice_resumed"),
+    # A system-audio pause settles later: say where it is heading.
+    (_state(True), _state(True, transition=True), "virtual_buffer_voice_paused"),
+    (_state(True, paused=True), _state(True, paused=True, transition=True),
+     "virtual_buffer_voice_resumed"),
+    # Mid-transition, the panel ignores the key.
+    (_state(True, transition=True), _state(True, transition=True), None),
+])
+def test_pause(before, after, key):
+    assert vbc.voice_status("pause_recording", before, after) == key
+
+
+@pytest.mark.parametrize("before, after, key", [
+    (_state(True), _state(True), "virtual_buffer_voice_pause_first"),
+    (_state(True, True), _state(True, True, previewing=True), "virtual_buffer_voice_preview_playing"),
+    (_state(True, True, previewing=True), _state(True, True), "virtual_buffer_voice_preview_stopped"),
+    (_state(True, True), _state(True, True), None),  # nothing recorded yet
+])
+def test_preview(before, after, key):
+    assert vbc.voice_status("play_preview", before, after) == key
+
+
+def test_discard_and_send():
+    assert vbc.voice_status("discard_recording", _state(True), _state()) == "virtual_buffer_voice_discarded"
+    assert vbc.voice_status("send_voice", _state(True), _state()) is None  # its sound says it
+
+
+# ── the mixin on a stub ──────────────────────────────────────────────────────
+
+class _I18n:
+    def t(self, key):
+        return f"<{key}>"
+
+
+class _Speech:
+    def __init__(self):
+        self.said = []
+
+    def output(self, text, **options):
+        self.said.append((text, options))
+
+
+class _Sound:
+    def __init__(self):
+        self.plays = 0
+
+    def play(self):
+        self.plays += 1
+
+
+class _Dialog:
+    def __init__(self, label, answer=wx.ID_OK, text="hello", on_show=None):
+        self.label, self.answer, self._text, self.on_show = label, answer, text, on_show
+        self.destroyed = False
+
+    def ShowModal(self):
+        if self.on_show:
+            self.on_show(self)
+        return self.answer
+
+    def text(self):
+        return self._text
+
+    def Destroy(self):
+        self.destroyed = True
+
+
+class _Panel:
+    def __init__(self, conversation=CHAT, messages=()):
+        self.conversation = conversation
+        self._sorted_messages = list(messages)
+        self.queued = []
+        self.calls = []
+        self.refuse = False
+        self._is_recording = False
+        self._recording_paused = False
+
+    def _no_conversation_open_announced(self):
+        if self.conversation is None:
+            self.calls.append("no_chat_open")
+            return True
+        return False
+
+    def _reply_refused(self, msg):
+        return self.refuse
+
+    def _reply_label(self, msg):
+        return f"Re&ply to {msg['key']['id']}"
+
+    def _compose_label(self):
+        return "Ty&pe a message to Ana"
+
+    def _channel_admin(self, jid):
+        return False
+
+    def _text_with_trailing_emoticon(self, text):
+        return text + "!"
+
+    def _queue_text_message(self, text, jid, *, quoted=None):
+        self.queued.append((text, jid, quoted))
+        return f"local-{len(self.queued)}"
+
+    def _start_voice_recording(self):
+        self.calls.append("start")
+        self._is_recording = True
+
+    def _toggle_pause_recording(self, event):
+        self.calls.append(("pause", event))
+        self._recording_paused = not self._recording_paused
+
+    def _toggle_play_recorded_audio(self, event):
+        self.calls.append(("preview", event))
+
+    def _discard_voice_message(self, event):
+        self.calls.append(("discard", event))
+        self._is_recording = False
+
+    def _send_voice_message(self, event):
+        self.calls.append(("send", event))
+        self._is_recording = False
+
+
+class _Window(VirtualBufferComposeMixin):
+    _virtual_buffer_speak = VirtualBufferMixin._virtual_buffer_speak
+
+    def __init__(self, panel=None, dialog=None, cursor_row=None, terms=True):
+        self.conversations_panel = panel or _Panel()
+        self.i18n = _I18n()
+        self.speak_output = _Speech()
+        self.message_sent_sound = _Sound()
+        self.dialogs = []
+        self._dialog_kwargs = dialog or {}
+        self._cursor_row = cursor_row
+        self._terms = terms
+
+    def _quick_composer_factory(self, label, i18n):
+        dialog = _Dialog(label, **self._dialog_kwargs)
+        self.dialogs.append(dialog)
+        return dialog
+
+    def _virtual_buffer_cursor(self, buffer_id):
+        assert buffer_id == "messages"
+        return [], self._cursor_row
+
+    def ensure_meta_ai_terms(self, jid):
+        return self._terms
+
+    def said(self):
+        return [text for text, _ in self.speak_output.said]
+
+
+@pytest.fixture(autouse=True)
+def _no_desktop(monkeypatch):
+    """Nothing here may touch the real foreground or start a timer."""
+    focus = []
+    monkeypatch.setattr(compose, "foreground_window", lambda: 4242)
+    monkeypatch.setattr(compose, "force_foreground", lambda hwnd: focus.append(hwnd))
+    monkeypatch.setattr(compose, "bring_modal_to_front", lambda window: focus.append(window))
+    monkeypatch.setattr(compose.wx, "CallLater", lambda *a, **kw: None)
+    return focus
+
+
+def test_send_message_queues_the_text_and_gives_the_focus_back(_no_desktop):
+    mw = _Window()
+    mw._virtual_buffer_compose("send_message")
+    assert mw.dialogs[0].label == "Ty&pe a message to Ana"
+    assert mw.dialogs[0].destroyed
+    assert mw.conversations_panel.queued == [("hello!", CHAT["remoteJid"], None)]
+    assert mw._virtual_buffer_sends == {"local-1"}
+    assert _no_desktop[-1] == 4242
+    assert mw._quick_composer_open is None
+
+
+def test_escape_sends_nothing_and_still_gives_the_focus_back(_no_desktop):
+    mw = _Window(dialog={"answer": wx.ID_CANCEL})
+    mw._virtual_buffer_compose("send_message")
+    assert mw.conversations_panel.queued == []
+    assert mw.dialogs[0].destroyed
+    assert _no_desktop[-1] == 4242
+
+
+def test_no_chat_open_opens_nothing():
+    mw = _Window(panel=_Panel(conversation=None))
+    mw._virtual_buffer_compose("send_message")
+    mw._virtual_buffer_voice("start_recording")
+    assert mw.dialogs == []
+    assert mw.conversations_panel.calls == ["no_chat_open", "no_chat_open"]
+
+
+def test_a_second_press_brings_the_open_composer_forward(_no_desktop):
+    def press_again(dialog):
+        mw._virtual_buffer_compose("reply")
+
+    mw = _Window(dialog={"on_show": press_again})
+    mw._virtual_buffer_compose("send_message")
+    assert len(mw.dialogs) == 1
+    assert mw.dialogs[0] in _no_desktop
+
+
+def test_reply_quotes_the_message_under_the_cursor():
+    msg = {"key": {"id": "M1"}, "text": "hi"}
+    mw = _Window(panel=_Panel(messages=[{"_type": "separator"}, msg]), cursor_row=1)
+    mw._virtual_buffer_compose("reply")
+    assert mw.dialogs[0].label == "Re&ply to M1"
+    assert mw.conversations_panel.queued == [("hello!", CHAT["remoteJid"], msg)]
+
+
+@pytest.mark.parametrize("messages, row", [
+    ([], None),
+    ([{"_type": "separator"}], 0),
+    ([{"key": {"id": "L"}, "_local_pending": True}], 0),
+])
+def test_reply_without_a_quotable_message_says_so(messages, row):
+    mw = _Window(panel=_Panel(messages=messages), cursor_row=row)
+    mw._virtual_buffer_compose("reply")
+    assert mw.dialogs == []
+    assert mw.said() == ["<virtual_buffer_no_message>"]
+
+
+def test_reply_to_a_refused_message_opens_nothing():
+    panel = _Panel(messages=[{"key": {"id": "M1"}}])
+    panel.refuse = True
+    mw = _Window(panel=panel, cursor_row=0)
+    mw._virtual_buffer_compose("reply")
+    assert mw.dialogs == []
+
+
+def test_the_chat_changing_while_open_is_not_sent():
+    def switch_chat(dialog):
+        mw.conversations_panel.conversation = {"remoteJid": "2@s.whatsapp.net"}
+
+    mw = _Window(dialog={"on_show": switch_chat})
+    mw._virtual_buffer_compose("send_message")
+    assert mw.conversations_panel.queued == []
+    assert mw.said() == ["<virtual_buffer_message_not_sent>"]
+
+
+def test_a_channel_the_user_does_not_run_is_not_sent():
+    mw = _Window(panel=_Panel(conversation={"remoteJid": "9@newsletter"}))
+    mw._virtual_buffer_compose("send_message")
+    assert mw.conversations_panel.queued == []
+    assert mw.said() == ["<virtual_buffer_message_not_sent>"]
+
+
+def test_declined_meta_ai_terms_send_nothing():
+    mw = _Window(terms=False)
+    mw._virtual_buffer_compose("send_message")
+    assert mw.conversations_panel.queued == []
+
+
+def test_speech_is_flagged_off_while_the_composer_is_open():
+    seen = []
+    mw = _Window(dialog={"on_show": lambda d: seen.append(mw._virtual_buffer_answering)})
+    mw._virtual_buffer_answering = True
+    mw._virtual_buffer_compose("send_message")
+    assert seen == [False]
+
+
+# ── a composer send's outcome ────────────────────────────────────────────────
+
+def test_other_messages_are_not_the_composers():
+    mw = _Window()
+    assert mw._virtual_buffer_send_settled("x", "failed") is False
+    assert mw.said() == []
+
+
+def test_delivered_off_screen_plays_the_sent_sound_once():
+    mw = _Window()
+    mw._virtual_buffer_sends = {"local-1"}
+    assert mw._virtual_buffer_send_settled("local-1", "sent") is False
+    assert mw._virtual_buffer_send_settled("local-1", "sent") is False
+    assert mw.message_sent_sound.plays == 1
+
+
+def test_delivered_on_screen_leaves_the_sound_to_the_panel():
+    mw = _Window(panel=_Panel(messages=[{"_local_id": "local-1"}]))
+    mw._virtual_buffer_sends = {"local-1"}
+    mw._virtual_buffer_send_settled("local-1", "sent")
+    assert mw.message_sent_sound.plays == 0
+
+
+@pytest.mark.parametrize("outcome, key", [
+    ("failed", "<virtual_buffer_message_not_sent>"),
+    ("unconfirmed", "<message_send_unconfirmed>"),
+])
+def test_a_refused_send_is_spoken_from_any_program(outcome, key):
+    mw = _Window()
+    mw._virtual_buffer_sends = {"local-1"}
+    assert mw._virtual_buffer_send_settled("local-1", outcome) is True
+    assert mw.speak_output.said == [(key, {"interrupt": True, "even_in_background": True})]
+
+
+# ── voice keys ───────────────────────────────────────────────────────────────
+
+def test_start_then_pause_then_send():
+    mw = _Window()
+    panel = mw.conversations_panel
+    mw._virtual_buffer_voice("start_recording")
+    mw._virtual_buffer_voice("start_recording")
+    mw._virtual_buffer_voice("pause_recording")
+    mw._virtual_buffer_voice("send_voice")
+    assert panel.calls == ["start", ("pause", None), ("send", None)]
+    assert mw.said() == ["<virtual_buffer_voice_recording>",
+                         "<virtual_buffer_voice_already_recording>",
+                         "<virtual_buffer_voice_paused>"]
+
+
+def test_keys_while_nothing_records_call_nothing():
+    mw = _Window()
+    mw._virtual_buffer_voice("discard_recording")
+    assert mw.conversations_panel.calls == []
+    assert mw.said() == ["<virtual_buffer_voice_not_recording>"]
+
+
+def test_discard():
+    panel = _Panel()
+    panel._is_recording = True
+    mw = _Window(panel=panel)
+    mw._virtual_buffer_voice("discard_recording")
+    assert mw.said() == ["<virtual_buffer_voice_discarded>"]
+
+
+# ── wiring ───────────────────────────────────────────────────────────────────
+
+def test_main_window_output_reaches_the_background_while_a_key_answers():
+    mw = types.SimpleNamespace(speak_output=_Speech(), _virtual_buffer_answering=True)
+    ShortcutsMixin.output(mw, "x")
+    mw._virtual_buffer_answering = False
+    ShortcutsMixin.output(mw, "y", interrupt=True)
+    assert mw.speak_output.said == [("x", {"interrupt": False, "even_in_background": True}),
+                                    ("y", {"interrupt": True})]
+
+
+@pytest.mark.parametrize("action, method", [
+    ("send_message", "_virtual_buffer_compose"),
+    ("reply", "_virtual_buffer_compose"),
+    ("start_recording", "_virtual_buffer_voice"),
+    ("send_voice", "_virtual_buffer_voice"),
+])
+def test_the_key_dispatch_raises_and_drops_the_answering_flag(action, method):
+    seen = []
+
+    class _Stub:
+        _on_virtual_buffer_key = VirtualBufferMixin._on_virtual_buffer_key
+
+        def _virtual_buffer_enabled(self):
+            return True
+
+    stub = _Stub()
+    setattr(stub, method, lambda a: seen.append((a, stub._virtual_buffer_answering)))
+    stub._on_virtual_buffer_key(action)
+    assert seen == [(action, True)]
+    assert stub._virtual_buffer_answering is False
+
+
+def test_main_window_has_the_mixin():
+    from main import MainWindow
+    assert issubclass(MainWindow, VirtualBufferComposeMixin)
+
+
+# ── the panel helpers the Reply key shares with Alt+R ────────────────────────
+
+class _ReplyPanel:
+    _reply_refused = ConversationsPanel._reply_refused
+    _reply_label = ConversationsPanel._reply_label
+    _compose_label = ConversationsPanel._compose_label
+
+    def __init__(self, jid="1@g.us"):
+        self.conversation = {"remoteJid": jid}
+        self.conversation_name = "Team"
+        self.said = []
+        self.main_window = types.SimpleNamespace(
+            i18n=types.SimpleNamespace(t=lambda k: {
+                "reply_to": "Reply to {name}", "reply_to_group": "Reply to {name} in {group}",
+                "type_message": "Type to", "type_message_group": "Type in",
+                "reply_quote_lost": "lost"}[k]),
+            output=lambda text, **kw: self.said.append(text))
+
+    def _sender_label(self, msg):
+        return "Bia"
+
+    def _is_system_event(self, msg):
+        return msg.get("system", False)
+
+    def _reject_system_event_action(self, msg):
+        self.said.append("call")
+
+
+def test_reply_label_names_the_group_for_someone_elses_message():
+    panel = _ReplyPanel()
+    assert panel._reply_label({"key": {"fromMe": False}}) == "Reply to Bia in Team"
+    assert panel._reply_label({"key": {"fromMe": True}}) == "Reply to Bia"
+    assert panel._compose_label() == "Type in Team"
+    assert _ReplyPanel("1@s.whatsapp.net")._compose_label() == "Type to Team"
+
+
+def test_reply_refused_for_a_system_event(monkeypatch):
+    import ui.conversation_panel.message_menu as menu
+    monkeypatch.setattr(menu, "refuse_in_channel", lambda panel: False)
+    monkeypatch.setattr(menu, "is_call_log", lambda msg: False)
+    panel = _ReplyPanel()
+    assert panel._reply_refused({"system": True}) is True
+    assert panel.said == ["lost"]
+    assert panel._reply_refused({}) is False
