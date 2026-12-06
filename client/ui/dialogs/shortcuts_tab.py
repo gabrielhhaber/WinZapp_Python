@@ -661,6 +661,7 @@ class ShortcutsTabMixin:
         self._buffer_rows = {True: dict(install), False: dict(own)}
         self._buffer_saved = {True: dict(install), False: dict(own)}
         self._buffer_shared = self._buffer_shared_saved = shared
+        self._buffer_own_seeded = False
         self._system_hotkeys.update(self._buffer_rows[shared])
 
     def _buffer_state(self):
@@ -672,11 +673,14 @@ class ShortcutsTabMixin:
     def _switch_buffer_keys(self, now):
         """The check box moved: the rows show the other home's keys.
         Unticking an account that shares keeps the install's: the account
-        keeps answering to them once OK saves."""
+        keeps answering to them once OK saves. Only the first time: edits
+        made after it survive ticking and unticking again."""
         rows, _saved = self._buffer_state()
         rows[self._buffer_shared] = _buffer_part(self._system_hotkeys)
-        if self._buffer_shared and not now and self._buffer_shared_saved:
+        if (self._buffer_shared and not now and self._buffer_shared_saved
+                and not self._buffer_own_seeded):
             rows[False] = dict(rows[True])
+            self._buffer_own_seeded = True
         self._buffer_shared = now
         self._system_hotkeys.update(rows[now])
 
@@ -700,6 +704,7 @@ class ShortcutsTabMixin:
             return    # nothing saved (and said): the next OK tries again
         rows[shared_after], saved[shared_after] = dict(shown), dict(shown)
         self._buffer_shared_saved = shared_after
+        self._buffer_own_seeded = False
 
     def _shortcut_edit_finished(self):
         self._refresh_shortcut_rows()

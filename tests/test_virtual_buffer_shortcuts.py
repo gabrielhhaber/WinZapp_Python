@@ -184,6 +184,15 @@ class TestTheCheckBoxAndTheBufferKeys:
         _toggle(dialog, True)
         assert dialog._system_hotkeys[NI_KEY] == NEW_PAIR
 
+    def test_an_edit_made_after_unchecking_survives_checking_and_unchecking_again(self):
+        dialog = _buffer_page(shared=True)
+        _toggle(dialog, False)
+        dialog._system_hotkeys[NI_KEY] = NEW_PAIR
+        _toggle(dialog, True)
+        assert dialog._system_hotkeys[NI_KEY] == INSTALL_PAIR
+        _toggle(dialog, False)
+        assert dialog._system_hotkeys[NI_KEY] == NEW_PAIR
+
     def test_checking_with_no_edit_saves_no_key(self, monkeypatch):
         monkeypatch.setattr("ui.dialogs.shortcuts_tab.refresh_shortcuts", lambda _: None)
         dialog = _buffer_page(shared=False)
