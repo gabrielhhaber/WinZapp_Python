@@ -23442,6 +23442,14 @@ msgstr "Guardarlo como borrador de ese chat"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
+msgctxt "ui_message_field_wrap"
+msgid ""
+"Make &Up and Down in the message box move by line instead of by paragraph "
+"(applies after restart)"
+msgstr "M&over por línea, y no por párrafo, con las flechas arriba y abajo en el campo de mensaje (se aplica al reiniciar)"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_message_list_mode_classic"
 msgid "Classic message &list (default, 512-character limit)"
 msgstr "Lista de mensa&jes clásica (predeterminado, límite de 512 caracteres)"

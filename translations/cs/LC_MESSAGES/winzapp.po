@@ -23072,6 +23072,14 @@ msgstr "Ponechat ji jako koncept daného chatu"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
+msgctxt "ui_message_field_wrap"
+msgid ""
+"Make &Up and Down in the message box move by line instead of by paragraph "
+"(applies after restart)"
+msgstr "Šipky &nahoru a dolů v poli zprávy posouvají po řádcích, ne po odstavcích (po restartu)"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_message_list_mode_classic"
 msgid "Classic message &list (default, 512-character limit)"
 msgstr "Klasický &seznam zpráv (výchozí, limit 512 znaků)"

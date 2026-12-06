@@ -1210,6 +1210,9 @@ DEFAULT_SETTINGS = {
         # read as it lands and adds nothing to the unread separator
         # (ConversationsPanel._is_read_on_arrival). Off: it accumulates there.
         "read_on_arrival_when_focused": False,
+        # Message field wraps long lines, so Up/Down move by visual line
+        # instead of by paragraph. Read when the panel is built (restart).
+        "message_field_wrap": False,
         # Away mode: offline and nothing marked read after this many minutes
         # without an interaction (core/away_mode.py).
         "away_enabled": True,

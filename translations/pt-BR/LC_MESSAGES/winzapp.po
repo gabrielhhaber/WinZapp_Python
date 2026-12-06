@@ -23378,6 +23378,14 @@ msgstr "Guardar como rascunho daquela conversa"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
+msgctxt "ui_message_field_wrap"
+msgid ""
+"Make &Up and Down in the message box move by line instead of by paragraph "
+"(applies after restart)"
+msgstr "M&over por linha, e não por parágrafo, com as setas para cima e para baixo no campo de mensagem (vale após reiniciar)"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_message_list_mode_classic"
 msgid "Classic message &list (default, 512-character limit)"
 msgstr "L&ista de mensagens clássica (padrão, limite de 512 caracteres)"
