@@ -22,6 +22,7 @@ import pytest
 
 from core.utils import normalize_line_separators, to_editor_line_endings
 from ui.conversations import ConversationsPanel
+from ui.conversation_panel.composer import message_field_style
 from tests.god_modules import conversations_source
 
 
@@ -99,8 +100,9 @@ class TestOnlyMultilineFieldsGetIt:
     def test_the_message_field_is_multiline(self):
         source = conversations_source()
         field = source[source.index("self.message_field = wx.TextCtrl("):]
-        field = field[:field.index(")")]
-        assert "TE_MULTILINE" in field
+        assert "style=message_field_style(" in field[:200]
+        helper = inspect.getsource(message_field_style)
+        assert "TE_MULTILINE" in helper
 
 
 class TestEveryPathThatFillsTheComposer:
