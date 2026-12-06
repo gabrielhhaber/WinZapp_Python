@@ -700,3 +700,50 @@ class TestWideWindowIsExplained:
         with caplog.at_level(logging.INFO):
             stub._history_window_for_rebuild(displayable, 200)
         assert not any("wide window" in r.getMessage() for r in caplog.records)
+
+
+class TestOlderMessagesFocusEvent:
+    """Issue 1093: the rows inserted above already moved the native focus, so
+    Focus() raised no event and NVDA stayed on the old first row."""
+
+    def test_focus_event_is_raised_for_the_previously_first_row(self, monkeypatch):
+        from ui.conversation_panel import history_loading
+        calls = []
+        monkeypatch.setattr(history_loading, "announce_row_focus",
+                            lambda lst, idx: calls.append(idx))
+        resident = [_msg("new-1", 100), _msg("new-2", 110)]
+        stub = _Stub(conversation=_chat(records=list(resident)), sorted_messages=resident)
+        stub._on_older_messages_loaded([_msg("old-2", 20), _msg("old-1", 10)], JID)
+        assert calls == [2]
+
+    def test_no_focus_event_for_a_duplicate_only_page(self, monkeypatch):
+        from ui.conversation_panel import history_loading
+        calls = []
+        monkeypatch.setattr(history_loading, "announce_row_focus",
+                            lambda lst, idx: calls.append(idx))
+        resident = [_msg("new-1", 100)]
+        stub = _Stub(conversation=_chat(records=list(resident)), sorted_messages=resident)
+        stub._on_older_messages_loaded([_msg("new-1", 100)], JID)
+        assert calls == []
+
+
+class TestAnnounceRowFocus:
+    class _Lst:
+        def __init__(self, handle=77):
+            self.handle = handle
+
+        def GetHandle(self):
+            return self.handle
+
+    def test_sends_focus_event_with_one_based_child_id(self):
+        from ui.conversation_panel.message_rows import announce_row_focus
+        sent = []
+        assert announce_row_focus(self._Lst(), 60, notify=lambda *a: sent.append(a))
+        assert sent == [(0x8005, 77, -4, 61)]
+
+    def test_does_nothing_without_a_native_handle_or_a_row(self):
+        from ui.conversation_panel.message_rows import announce_row_focus
+        sent = []
+        assert not announce_row_focus(self._Lst(0), 3, notify=lambda *a: sent.append(a))
+        assert not announce_row_focus(self._Lst(), -1, notify=lambda *a: sent.append(a))
+        assert sent == []
