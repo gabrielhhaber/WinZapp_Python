@@ -148,8 +148,7 @@ class VirtualBufferComposeMixin:
             panel = self.conversations_panel
             on_screen = any(isinstance(m, dict) and m.get("_local_id") == local_id
                             for m in panel._sorted_messages)
-            played = local_id in (getattr(panel, "_played_sent_local_ids", None) or ())
-            if not on_screen and not played:  # the panel plays it only for a row it shows
+            if not on_screen:  # the panel plays it only for a row it shows
                 self.message_sent_sound.play()
             return False
         key = ("virtual_buffer_message_not_sent" if outcome == "failed"

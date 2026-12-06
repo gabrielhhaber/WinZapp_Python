@@ -379,16 +379,6 @@ def test_delivered_off_screen_plays_the_sent_sound_once():
     assert mw.message_sent_sound.plays == 1
 
 
-def test_delivered_after_the_panel_played_it_plays_nothing_more():
-    # the echo marked it sent on screen, then the user switched chats
-    panel = _Panel()
-    panel._played_sent_local_ids = {"local-1"}
-    mw = _Window(panel=panel)
-    mw._virtual_buffer_sends = {"local-1"}
-    mw._virtual_buffer_send_settled("local-1", "sent")
-    assert mw.message_sent_sound.plays == 0
-
-
 def test_delivered_on_screen_leaves_the_sound_to_the_panel():
     mw = _Window(panel=_Panel(messages=[{"_local_id": "local-1"}]))
     mw._virtual_buffer_sends = {"local-1"}
