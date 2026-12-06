@@ -148,6 +148,7 @@ POPRAWKI
 - Informacje o czacie, Multimedia: w grupach z wieloma wiadomościami karta pokazywała tylko najstarsze pliki i pomijała najnowsze (na przykład dokument otrzymany wczoraj). Teraz odczytuje całą historię czatu.
 - Lista czatów: grupa utworzona dawno temu (jej adres zawiera myślnik) nie jest już mylona z kopią czatu "Wiadomości do siebie" i nie jest do niego włączana. Wcześniej jeden dziwny rekord mógł przenieść tysiące wiadomości tej grupy do Twojego własnego czatu.
 - Neonize, diagnostyka: gdy WhatsApp wielokrotnie z rzędu nie potrafi odszyfrować wiadomości konta (błędy MAC, sesji lub klucza), WinZapp informuje o tym raz, najwyżej co sześć godzin, i proponuje wyeksportowanie logów w Ustawieniach, Zaawansowane, aby wysłać je deweloperowi. Komunikat tylko informuje; żadna sesja ani klucz nie jest usuwany.
+- Aktualizacje: Pomoc > "Sprawdź aktualizacje" zawsze szuka teraz najnowszego wydania, także gdy aktualizacja została już pobrana i czeka na instalację. Jeśli istnieje nowsza, WinZapp mówi, że ją pobiera, i zastępuje oczekujący pakiet po jej zweryfikowaniu, więc nie trzeba już najpierw instalować każdej pośredniej wersji alfa. Gdy to pobieranie trwa, sprawdzanie o tym informuje zamiast mówić, że starsza aktualizacja jest gotowa (issue 1081).
 
 V3.0.1.0
 
