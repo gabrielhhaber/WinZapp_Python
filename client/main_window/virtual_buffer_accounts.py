@@ -85,20 +85,28 @@ class VirtualBufferAccountsMixin:
         return (getattr(self, "_app_settings", None) is not None
                 and shares_by_default(getattr(self, "settings", {})))
 
-    def _virtual_buffer_install_keys(self):
+    def _virtual_buffer_install_keys(self, wait=True):
         """The install's keys as stored in app.json, read fresh (another
-        account may have changed them) without waiting on another process's
-        writer: this runs on the IPC thread too, inside a 1 s answer. While
-        the file is locked, the last value read; None before any."""
+        account may have changed them). *wait*: on the wx thread, for the
+        lock's few milliseconds; the IPC thread answers within 1 s and takes
+        the last value read instead while another process writes. None when
+        app.json is there and unreadable, or was never read."""
+        from coord_locks import LockTimeout
+        app = self._app_settings
         try:
-            self._virtual_buffer_install_cache = self._app_settings.get_snapshot(vba.INSTALL_KEY)
-        except Exception as e:
-            from coord_locks import LockTimeout
-            if not isinstance(e, LockTimeout):
-                logging.exception("[virtual_buffer] could not read the install's keys")
-        return getattr(self, "_virtual_buffer_install_cache", None)
+            value = (app.get_strict(vba.INSTALL_KEY) if wait
+                     else app.get_snapshot(vba.INSTALL_KEY, strict=True))
+        except LockTimeout:
+            if wait:
+                logging.warning("[virtual_buffer] the install's keys stayed locked")
+            return getattr(self, "_virtual_buffer_install_cache", None)
+        except Exception:
+            logging.exception("[virtual_buffer] could not read the install's keys")
+            return None
+        self._virtual_buffer_install_cache = value
+        return value
 
-    def _virtual_buffer_key_settings(self, shared=None) -> dict:
+    def _virtual_buffer_key_settings(self, shared=None, wait=True) -> dict:
         """settings["general"] with the buffer keys this account answers to
         (*shared*: as if the check box were so). Never raises."""
         general = getattr(self, "settings", {}).get("general", {})
@@ -106,16 +114,17 @@ class VirtualBufferAccountsMixin:
             shared = self._virtual_buffer_shares_keys()
         if not shared or getattr(self, "_app_settings", None) is None:
             return general
-        install = self._virtual_buffer_install_keys()
+        install = self._virtual_buffer_install_keys(wait)
         if install is None:
-            return general     # never read: this account's own is the best guess
+            return general     # unreadable: this account's own is the best guess
         return vba.effective_general(general, install, True)
 
     def save_virtual_buffer_keys(self, changed: dict, shared_before: bool) -> bool:
         """Settings > Shortcuts' OK, or an imported file: *changed* ({setting
         key: {"vk", "mod"}}) to the home the check box names, and every other
-        running account told when the install's changed. False when the
-        install's could not be read or written (nothing was saved)."""
+        running account told when the install's changed. False, said to the
+        user, when the install's could not be read or written (nothing was
+        saved)."""
         general = self.settings.setdefault("general", {})
         shared_after = self._virtual_buffer_shares_keys()
         shared_before = shared_before and getattr(self, "_app_settings", None) is not None
@@ -123,31 +132,59 @@ class VirtualBufferAccountsMixin:
         if shared_before and not shared_after:
             install = self._virtual_buffer_install_keys()
             if install is None:
-                logging.warning("[virtual_buffer] the install's keys are unreadable; "
-                                "this account keeps its own")
+                self._virtual_buffer_save_failed()
                 return False
         to_install, to_own = vba.route_keys(changed, install, shared_before, shared_after)
         if to_install:
             try:
-                self._app_settings.update(
+                self._virtual_buffer_install_cache = self._app_settings.update(
                     vba.INSTALL_KEY,
                     lambda current: {**(current if isinstance(current, dict) else {}),
                                      **to_install})
             except Exception:
                 logging.exception("[virtual_buffer] could not save the install's keys")
+                self._virtual_buffer_save_failed()
                 return False
             self._virtual_buffer_tell_others()
         general.update(to_own)
         return True
 
-    def _route_imported_virtual_buffer_keys(self, incoming: dict, ignored, shared_before: bool):
-        """An imported settings file, already merged: its buffer keys go
-        where the check box (maybe imported too) says."""
+    def _virtual_buffer_save_failed(self):
+        try:
+            self.output(self.i18n.t("shortcuts_shared_save_failed"), interrupt=True)
+        except Exception:
+            logging.exception("[virtual_buffer] could not say the save failed")
+
+    def _virtual_buffer_import_view(self) -> dict:
+        """What an imported file is merged into: this account's settings with
+        the buffer keys it answers to, so a clash is checked against those."""
+        return {**self.settings, "general": self._virtual_buffer_key_settings()}
+
+    def _split_imported_virtual_buffer_keys(self, merged: dict) -> dict:
+        """*merged* (from _virtual_buffer_import_view) back to this account's
+        own buffer keys; returns the keys it answers to after the import,
+        which _route_imported_virtual_buffer_keys sends to their home."""
         from core.virtual_buffer import HOTKEY_SETTING_KEYS
+        merged_general = merged.get("general")
+        if not isinstance(merged_general, dict):
+            return {}
+        own = self.settings.get("general", {})
+        answered = {}
+        for key in HOTKEY_SETTING_KEYS:
+            if key in merged_general:
+                answered[key] = merged_general.pop(key)
+            if key in own:
+                merged_general[key] = own[key]
+        return answered
+
+    def _route_imported_virtual_buffer_keys(self, incoming: dict, ignored, shared_before: bool,
+                                            answered: dict):
+        """An imported settings file, already merged: the buffer keys it set
+        (*answered*, from _split_imported_virtual_buffer_keys) go where the
+        check box (maybe imported too) says."""
         imported = incoming.get("general")
-        general = self.settings.get("general", {})
-        keys = {k: general[k] for k in HOTKEY_SETTING_KEYS
-                if isinstance(imported, dict) and k in imported and k in general
+        keys = {k: v for k, v in answered.items()
+                if isinstance(imported, dict) and k in imported
                 and f"general.{k}" not in ignored}
         if keys or shared_before != self._virtual_buffer_shares_keys():
             self.save_virtual_buffer_keys(keys, shared_before)
@@ -307,7 +344,7 @@ class VirtualBufferAccountsMixin:
     def _ipc_virtual_buffer_take(self, buffer) -> bool:
         """Another account hands its keys over. Runs on the IPC thread: the
         answer is given now, the keys are registered on the wx thread."""
-        if not self._virtual_buffer_multi_account() or not self._virtual_buffer_bound_keys():
+        if not self._virtual_buffer_multi_account() or not self._virtual_buffer_bound_keys(wait=False):
             return False
         try:
             vba.take_keys(self.global_dir, self.account_id, _own_identity())

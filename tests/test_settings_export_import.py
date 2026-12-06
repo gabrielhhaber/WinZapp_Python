@@ -70,6 +70,9 @@ class _Stub:
     _virtual_buffer_install_keys = MainWindow._virtual_buffer_install_keys
     _virtual_buffer_key_settings = MainWindow._virtual_buffer_key_settings
     _virtual_buffer_multi_account = MainWindow._virtual_buffer_multi_account
+    _virtual_buffer_import_view = MainWindow._virtual_buffer_import_view
+    _split_imported_virtual_buffer_keys = MainWindow._split_imported_virtual_buffer_keys
+    _virtual_buffer_save_failed = MainWindow._virtual_buffer_save_failed
 
     def __init__(self, settings=None):
         self.settings = settings if settings is not None else _settings()
@@ -192,7 +195,7 @@ class TestExporting:
         stub.settings["general"].update({"keyboard_shortcuts_shared": True,
                                          key: {"vk": 0x28, "mod": 3}})
         stub._app_settings = types.SimpleNamespace(
-            get_snapshot=lambda name: {key: {"vk": 0x26, "mod": 3}})
+            get_strict=lambda name: {key: {"vk": 0x26, "mod": 3}})
         path = str(tmp_path / "mine.json")
         stub.export_settings_to_file(path)
 

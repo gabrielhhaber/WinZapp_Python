@@ -121,8 +121,8 @@ class IpcListener:
         # (main_window/virtual_buffer_accounts.py), naming the buffer to land
         # on, or None for a silent handoff. Answers whether the keys are taken.
         self.on_virtual_buffer_take = on_virtual_buffer_take
-        # Another account changed the install's virtual buffer keys: the
-        # account holding them registers them again.
+        # Another account changed the install's virtual buffer keys: this
+        # one syncs its keys again (the holder registers the new ones).
         self.on_virtual_buffer_resync = on_virtual_buffer_resync
         # Another account's call-end key, pressed while a call rings here (see
         # main_window/call_hotkeys.py). Answers whether something rang and is
@@ -664,9 +664,8 @@ def request_virtual_buffer_take(global_dir: str, account_id: str,
 
 def request_virtual_buffer_resync(global_dir: str, account_id: str,
                                   timeout: float = 1.0) -> bool:
-    """Ask the account holding the virtual buffer's keys to register them
-    again, after another account changed the install's keys. True when it
-    answered."""
+    """Ask another running account to sync its virtual buffer keys again,
+    after this one changed the install's keys. True when it answered."""
     return bool(_send(global_dir, account_id, _make_request("virtual_buffer_resync"), timeout))
 
 

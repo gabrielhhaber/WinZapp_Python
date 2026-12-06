@@ -525,13 +525,10 @@ class TestSharedKeys:
         assert bob.settings["general"][NI] == _key(SHARED_NEXT_ITEM)
         assert shared_world.resynced == []
 
-    def test_an_install_never_read_falls_back_to_the_accounts_own(self, shared_world):
+    def test_an_unreadable_install_falls_back_to_the_accounts_own(self, shared_world):
         alice = shared_world.account(ALICE)
-
-        def broken(key):
-            raise OSError("locked")
-
-        alice._app_settings = types.SimpleNamespace(get_snapshot=broken)
+        with open(os.path.join(shared_world.global_dir, "app.json"), "w", encoding="utf-8") as f:
+            f.write("{not json")
         alice._sync_virtual_buffer_hotkeys()
         assert alice.registered() == [NEXT_BUFFER, NEXT_ITEM]
 
@@ -541,35 +538,77 @@ class TestSharedKeys:
         alice._sync_virtual_buffer_hotkeys()
         real = alice._app_settings
 
-        def locked(key):
+        def locked(key, strict=False):
             raise LockTimeout("busy")
 
-        alice._app_settings = types.SimpleNamespace(get_snapshot=locked, update=real.update)
+        alice._app_settings = types.SimpleNamespace(
+            get_strict=locked, get_snapshot=locked, update=real.update)
         alice._sync_virtual_buffer_hotkeys()
         assert alice.registered() == [SHARED_NEXT_BUFFER, SHARED_NEXT_ITEM]
 
-    def test_unchecking_with_an_unreadable_install_saves_nothing(self, shared_world):
+    def test_the_ipc_thread_never_waits_on_the_lock(self, shared_world):
+        alice = shared_world.account(ALICE)
+        asked = []
+        real = alice._app_settings
+
+        def snapshot(key, strict=False):
+            asked.append(strict)
+            return real.get_strict(key)
+
+        def blocking(key):
+            raise AssertionError("the IPC thread waited on app.json")
+
+        alice._app_settings = types.SimpleNamespace(get_strict=blocking, get_snapshot=snapshot)
+        assert alice._virtual_buffer_bound_keys(wait=False)
+        assert asked == [True]
+
+    def test_the_saver_answers_to_what_it_wrote_even_while_locked(self, shared_world):
+        from coord_locks import LockTimeout
+        alice, bob = _two_accounts(shared_world)
+        real = bob._app_settings
+
+        def locked(key, strict=False):
+            raise LockTimeout("busy")
+
+        bob._app_settings = types.SimpleNamespace(
+            get_strict=locked, get_snapshot=locked, update=real.update)
+        bob.save_virtual_buffer_keys({NB: _key(OWN_NEXT_BUFFER)}, True)
+        assert bob._virtual_buffer_key_settings()[NB] == _key(OWN_NEXT_BUFFER)
+
+    def test_unchecking_with_an_unreadable_install_saves_nothing_and_says_so(self, shared_world):
         from core.shared_shortcuts import SHARED_FLAG
         bob = shared_world.account(BOB)
-
-        def broken(key):
-            raise OSError("locked")
-
-        bob._app_settings = types.SimpleNamespace(get_snapshot=broken)
+        said = []
+        bob.output = lambda text, interrupt=False: said.append(text)
+        bob.i18n = types.SimpleNamespace(t=lambda key: key)
+        with open(os.path.join(shared_world.global_dir, "app.json"), "w", encoding="utf-8") as f:
+            f.write("{not json")
         bob.settings["general"][SHARED_FLAG] = False
         assert bob.save_virtual_buffer_keys({NI: _key(OWN_NEXT_BUFFER)}, True) is False
         assert bob.settings["general"][NI] == _key(NEXT_ITEM)
+        assert said == ["shortcuts_shared_save_failed"]
 
     def test_imported_keys_go_to_the_install_while_shared(self, shared_world):
         alice, bob = _two_accounts(shared_world)
-        bob.settings["general"][NB] = _key(OWN_NEXT_BUFFER)      # merged by the import
         bob._route_imported_virtual_buffer_keys(
-            {"general": {NB: _key(OWN_NEXT_BUFFER)}}, [], True)
+            {"general": {NB: _key(OWN_NEXT_BUFFER)}}, [], True, {NB: _key(OWN_NEXT_BUFFER)})
         assert shared_world.app.get(vba.INSTALL_KEY)[NB] == _key(OWN_NEXT_BUFFER)
         assert alice.registered() == [SHARED_NEXT_ITEM, OWN_NEXT_BUFFER]
+        assert bob.settings["general"][NB] == _key(NEXT_BUFFER)   # its own untouched
+
+    def test_an_import_is_merged_against_the_keys_answered_to(self, shared_world):
+        bob = shared_world.account(BOB)
+        view = bob._virtual_buffer_import_view()
+        assert view["general"][NB] == _key(SHARED_NEXT_BUFFER)
+        merged = {"general": {**view["general"], NI: _key(OWN_NEXT_BUFFER)}}
+        answered = bob._split_imported_virtual_buffer_keys(merged)
+        assert answered[NI] == _key(OWN_NEXT_BUFFER)
+        assert answered[NB] == _key(SHARED_NEXT_BUFFER)
+        assert merged["general"][NB] == _key(NEXT_BUFFER)          # back to its own
+        assert merged["general"][NI] == _key(NEXT_ITEM)
 
     def test_an_import_with_no_buffer_key_changes_nothing(self, shared_world):
         alice, bob = _two_accounts(shared_world)
-        bob._route_imported_virtual_buffer_keys({"general": {"language": "en-US"}}, [], True)
+        bob._route_imported_virtual_buffer_keys({"general": {"language": "en-US"}}, [], True, {})
         assert shared_world.resynced == []
         assert shared_world.app.get(vba.INSTALL_KEY)[NB] == _key(SHARED_NEXT_BUFFER)

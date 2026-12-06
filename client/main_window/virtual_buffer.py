@@ -50,11 +50,12 @@ class VirtualBufferMixin:
             return {}
         return self._virtual_buffer_bound_keys()
 
-    def _virtual_buffer_bound_keys(self) -> dict:
-        """The keys set in Settings, while the buffer is on."""
+    def _virtual_buffer_bound_keys(self, wait=True) -> dict:
+        """The keys set in Settings, while the buffer is on (*wait*: see
+        _virtual_buffer_install_keys)."""
         if getattr(self, "_shutting_down", False) or not self._virtual_buffer_enabled():
             return {}
-        general = self._virtual_buffer_key_settings()
+        general = self._virtual_buffer_key_settings(wait=wait)
         wanted = {}
         for action in vb.ACTIONS:
             key = call_hotkey_setting(general, vb.hotkey_setting_key(action))

@@ -8,7 +8,7 @@ from core.keyboard_shortcuts import (
 from core import virtual_buffer
 from core.call_logic import CALL_HOTKEY_DEFAULTS, call_hotkey_setting
 from core.shared_shortcuts import (
-    effective_overrides, is_shared, own_seeded, scope_choice, shares_by_default)
+    effective_overrides, is_shared, own_seeded, scope_choice)
 from core.shortcut_catalog import SHORTCUTS
 from ui.shortcut_names import shortcut_name, hotkey_binding
 from ui.accessible import AccessibleShortcutCapture
@@ -206,16 +206,13 @@ class ShortcutsTabMixin:
         general = self.main_window.settings.get('general', {})
         # The virtual buffer's keys are the install's while the shortcuts are
         # shared, this account's own otherwise
-        # (main_window/virtual_buffer_accounts.py). Both are kept: the check
-        # box below switches the rows between them, and OK saves what changed
-        # against the one it saves to.
+        # (main_window/virtual_buffer_accounts.py).
         buffer_keys = getattr(self.main_window, '_virtual_buffer_key_settings', None)
         install_general = buffer_keys(True) if buffer_keys is not None else general
-        self._buffer_keys_install = _buffer_part(system_hotkeys(general, install_general))
-        self._buffer_keys_own = _buffer_part(system_hotkeys(general, general))
         self._system_hotkeys = system_hotkeys(general, general)
-        if self._sharing is not None and self._sharing['default_shared']:
-            self._system_hotkeys.update(self._buffer_keys_install)
+        self._load_buffer_keys(_buffer_part(system_hotkeys(general, install_general)),
+                               _buffer_part(self._system_hotkeys),
+                               self._buffer_keys_shared_in_window())
         # What the rows started from: a key left alone is not saved, so one
         # shown as off only because the show-WinZapp key has its combination
         # comes back by itself once that key moves.
@@ -383,10 +380,7 @@ class ShortcutsTabMixin:
                                   state['default_shared'], now)
         state['default_shared'] = now
         self._shortcut_overrides = self._effective_shortcuts()
-        if now:
-            # The install's buffer keys; unchecked, the ones shown stay, as
-            # this account's own from now on.
-            self._system_hotkeys.update(getattr(self, '_buffer_keys_install', None) or {})
+        self._switch_buffer_keys(now)
         self._refresh_shortcut_rows()
         self._mark_dirty()
 
@@ -653,26 +647,59 @@ class ShortcutsTabMixin:
         self._hotkey_field.SetValue('')
         self._shortcut_edit_finished()
 
-    def _apply_buffer_keys(self, shared_before):
-        """The virtual buffer's keys that changed, to where the shortcuts
-        check box says (main_window/virtual_buffer_accounts.py); unchecking
-        it also hands this account a copy of the install's."""
+    # ── The virtual buffer's keys: two homes ────────────────────────────────
+    #
+    # The rows show the install's keys while the check box is ticked, this
+    # account's own otherwise. Per home, what the rows hold (kept while the
+    # box shows the other) and what was saved (what OK compares against).
+
+    def _buffer_keys_shared_in_window(self):
+        shares = getattr(self.main_window, '_virtual_buffer_shares_keys', None)
+        return bool(shares is not None and shares())
+
+    def _load_buffer_keys(self, install, own, shared):
+        self._buffer_rows = {True: dict(install), False: dict(own)}
+        self._buffer_saved = {True: dict(install), False: dict(own)}
+        self._buffer_shared = self._buffer_shared_saved = shared
+        self._system_hotkeys.update(self._buffer_rows[shared])
+
+    def _buffer_state(self):
+        if not hasattr(self, '_buffer_rows'):   # a page built without them
+            self._load_buffer_keys({}, _buffer_part(self._system_hotkeys), False)
+            self._buffer_saved[False] = {}
+        return self._buffer_rows, self._buffer_saved
+
+    def _switch_buffer_keys(self, now):
+        """The check box moved: the rows show the other home's keys.
+        Unticking an account that shares keeps the install's: the account
+        keeps answering to them once OK saves."""
+        rows, _saved = self._buffer_state()
+        rows[self._buffer_shared] = _buffer_part(self._system_hotkeys)
+        if self._buffer_shared and not now and self._buffer_shared_saved:
+            rows[False] = dict(rows[True])
+        self._buffer_shared = now
+        self._system_hotkeys.update(rows[now])
+
+    def _apply_buffer_keys(self):
+        """The buffer keys that changed, to the home the check box names
+        (main_window/virtual_buffer_accounts.py); unticking it also hands
+        this account a copy of the install's."""
+        rows, saved = self._buffer_state()
         shown = _buffer_part(self._system_hotkeys)
         save = getattr(self.main_window, 'save_virtual_buffer_keys', None)
-        shared_after = save is not None and shares_by_default(self.main_window.settings)
-        install = getattr(self, '_buffer_keys_install', None) or {}
-        own = getattr(self, '_buffer_keys_own', None) or {}
-        baseline = install if save is not None and (shared_before or shared_after) else own
+        shared_after = save is not None and self._buffer_keys_shared_in_window()
+        if shared_after != self._buffer_shared:
+            return    # the check box was not saved: the next OK tries again
+        before = self._buffer_shared_saved
+        baseline = saved[True] if before or shared_after else saved[False]
         changed = {key: _hotkey_value(pair) for key, pair in shown.items()
                    if pair != baseline.get(key)}
         if save is None:
             self.main_window.settings.setdefault('general', {}).update(changed)
-        elif save(changed, shared_before) is False:
-            return    # nothing saved: the next OK tries again
-        if shared_after:
-            self._buffer_keys_install = shown
-        else:
-            self._buffer_keys_own = shown
+        elif save(changed, before) is False:
+            return    # nothing saved (and said): the next OK tries again
+        rows[shared_after], saved[shared_after] = dict(shown), dict(shown)
+        self._buffer_shared_saved = shared_after
 
     def _shortcut_edit_finished(self):
         self._refresh_shortcut_rows()
@@ -681,7 +708,6 @@ class ShortcutsTabMixin:
 
     def _apply_shortcut_values(self):
         overrides = copy.deepcopy(self._shortcut_overrides)
-        shared_before = shares_by_default(self.main_window.settings)
         if self._sharing is not None:
             # The install's part and this account's own, each to its home
             # (main_window/shortcut_sharing.py), only when the page changed
@@ -706,7 +732,7 @@ class ShortcutsTabMixin:
                 continue
             general[key] = _hotkey_value(pair)
         self._system_hotkeys_loaded = dict(self._system_hotkeys)
-        self._apply_buffer_keys(shared_before)
+        self._apply_buffer_keys()
         refresh_shortcuts(self.main_window)
         # A call that is ringing right now picks up the keys just chosen. The
         # dialog can also sit on a plain frame (its tests), without the mixin.

@@ -231,12 +231,13 @@ class AppSettings:
             raise KeyError(f"{key!r} is not a global setting")
         return self._read(strict=True).get(key, _default(key))
 
-    def get_snapshot(self, key: str) -> Any:
-        """Read a setting without waiting on another process's writer."""
+    def get_snapshot(self, key: str, strict: bool = False) -> Any:
+        """Read a setting without waiting on another process's writer
+        (*strict*: as get_strict())."""
         if key not in _DEFAULTS:
             raise KeyError(f"{key!r} is not a global setting")
         with app_settings_lock(self.global_dir, timeout=0):
-            return self._read_unlocked().get(key, _default(key))
+            return self._read_unlocked(strict).get(key, _default(key))
 
     def set(self, key: str, value: Any) -> None:
         if key not in _DEFAULTS:
