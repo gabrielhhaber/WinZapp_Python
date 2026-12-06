@@ -14345,6 +14345,48 @@ msgid "&Schedule"
 msgstr "&جدولة"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_chats_button"
+msgid "Send to more c&hats..."
+msgstr "إرسال إلى المزيد من ال&دردشات..."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "schedule_chats_label"
+msgid "C&hats (up to {count}):"
+msgstr "ال&دردشات (حتى {count}):"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "schedule_chats_limit"
+msgid ""
+"You can schedule to at most {count} chats at a time. Untick one to choose "
+"another."
+msgstr ""
+"يمكنك الجدولة إلى {count} دردشات كحد أقصى في المرة الواحدة. ألغِ تحديد واحدة"
+" لاختيار أخرى."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_chats_none"
+msgid "Tick at least one chat."
+msgstr "حدد دردشة واحدة على الأقل."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_chats_summary_label"
+msgid "Sending to:"
+msgstr "الإرسال إلى:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/conversation_panel/scheduled_messages.py
+msgctxt "schedule_chats_this_chat"
+msgid "This chat"
+msgstr "هذه الدردشة"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_chats_title"
+msgid "Choose chats"
+msgstr "اختيار الدردشات"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
 msgctxt "schedule_date_invalid"
 msgid "Type the date like {date} and the time like {time}."
@@ -14359,6 +14401,12 @@ msgstr "ال&تاريخ:"
 msgctxt "schedule_done"
 msgid "Message scheduled."
 msgstr "تمت جدولة الرسالة."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "schedule_done_many"
+msgid "Message scheduled in {count} chats."
+msgstr "تمت جدولة الرسالة في {count} دردشات."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "schedule_edit_button"
@@ -14417,6 +14465,14 @@ msgstr "الرسائل ال&مجدولة:"
 msgctxt "schedule_list_title"
 msgid "Scheduled messages"
 msgstr "الرسائل المجدولة"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "schedule_partly_done"
+msgid ""
+"Message scheduled in {done} of {total} chats. Not scheduled in: {names}."
+msgstr ""
+"تمت جدولة الرسالة في {done} من {total} دردشات. لم تتم الجدولة في: {names}."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/core/scheduled_messages.py
 #, python-brace-format

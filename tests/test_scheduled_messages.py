@@ -129,7 +129,7 @@ def _panel(monkeypatch, jid="1@g.us"):
                             SetValue=lambda v: setattr(field, "value", v))
     panel = SimpleNamespace(conversation={"remoteJid": jid}, main_window=window, message_field=field)
     for name in ("_scheduling_jid", "_clear_scheduled_draft", "_run_schedule_action",
-                 "_on_attach_scheduled_list", "_show_scheduled_list"):
+                 "_on_attach_scheduled_list", "_show_scheduled_list", "_schedule_to_many"):
         setattr(panel, name, getattr(panel_module.ScheduledMessagesMixin, name).__get__(panel))
     return panel_module, panel, spoken
 
@@ -245,3 +245,67 @@ def test_an_edit_whose_new_schedule_fails_puts_the_old_message_back(monkeypatch)
     panel._edit_scheduled("1@g.us", "true_x_A", {"text": "velho", "scheduledTime": NOW + 3600})
     assert calls == ["unschedule", ("schedule", "novo"), ("schedule", "velho")]
     assert spoken == ["schedule_error_limit"]
+
+
+# ------------------------------------------------------------- several chats
+def test_several_chats_share_the_forward_limit():
+    from ui.conversation_panel.forward_limit import FORWARD_MAX_TARGETS
+    assert sm.MAX_TARGETS == FORWARD_MAX_TARGETS == 5
+
+
+def test_a_sixth_chat_cannot_be_added_but_one_can_always_be_removed():
+    five = {f"{n}@s.whatsapp.net" for n in range(5)}
+    assert sm.can_add_target(set(list(five)[:4]), "new@s.whatsapp.net")
+    assert not sm.can_add_target(five, "new@s.whatsapp.net")
+    assert sm.can_add_target(five, next(iter(five)))
+
+
+def test_targets_within_limit_counts_distinct_chats():
+    assert sm.targets_within_limit([("a@g.us", "A")])
+    assert sm.targets_within_limit([("a@g.us", "A")] * 9)
+    assert not sm.targets_within_limit([])
+    assert not sm.targets_within_limit([(f"{n}@g.us", "x") for n in range(6)])
+
+
+def test_schedule_many_keeps_going_when_one_chat_fails():
+    calls = []
+
+    def fake(connection, jid, text, when):
+        calls.append((jid, text, when))
+        if jid == "b@g.us":
+            raise ValueError("schedule_limit")
+
+    done, failed = sm.schedule_many(CONNECTION, [("a@g.us", "A"), ("b@g.us", "B"), ("c@g.us", "C")],
+                                    "oi", NOW + 3600, fake)
+    assert done == 2
+    assert failed == [("B", "schedule_limit")]
+    assert [c[0] for c in calls] == ["a@g.us", "b@g.us", "c@g.us"]
+
+
+def test_schedule_many_refuses_more_than_five_chats_and_sends_nothing():
+    calls = []
+    targets = [(f"{n}@g.us", "x") for n in range(6)]
+    with pytest.raises(ValueError, match="schedule_too_many_chats"):
+        sm.schedule_many(CONNECTION, targets, "oi", NOW + 3600, lambda *a: calls.append(a))
+    assert calls == []
+
+
+def test_several_chats_say_how_many_were_scheduled_and_where_it_failed(monkeypatch):
+    module, panel, spoken = _panel(monkeypatch)
+    monkeypatch.setattr(module, "connection_identity", lambda mw: CONNECTION)
+    targets = [("a@g.us", "Ana"), ("b@g.us", "Bia")]
+    monkeypatch.setattr(module.sm, "schedule_many", lambda c, t, text, when: (2, []))
+    panel._schedule_to_many(targets, "oi", NOW + 3600, "oi")
+    assert spoken == ["schedule_done_many"]
+    assert panel.message_field.value == ""                       # the draft was scheduled
+
+    panel.message_field.value = "oi"
+    monkeypatch.setattr(module.sm, "schedule_many", lambda c, t, text, when: (1, [("Bia", "schedule_limit")]))
+    panel._schedule_to_many(targets, "oi", NOW + 3600, "oi")
+    assert spoken[-1] == "schedule_partly_done"
+
+    panel.message_field.value = "oi"
+    monkeypatch.setattr(module.sm, "schedule_many", lambda c, t, text, when: (0, [("Ana", "schedule_limit"), ("Bia", "x")]))
+    panel._schedule_to_many(targets, "oi", NOW + 3600, "oi")
+    assert spoken[-1] == "schedule_error_limit"
+    assert panel.message_field.value == "oi"                    # nothing scheduled: the draft stays

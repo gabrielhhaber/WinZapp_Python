@@ -14462,6 +14462,48 @@ msgid "&Schedule"
 msgstr "&Naplánovat"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_chats_button"
+msgid "Send to more c&hats..."
+msgstr "Odeslat do dalších &chatů..."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "schedule_chats_label"
+msgid "C&hats (up to {count}):"
+msgstr "&Chaty (nejvýše {count}):"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "schedule_chats_limit"
+msgid ""
+"You can schedule to at most {count} chats at a time. Untick one to choose "
+"another."
+msgstr ""
+"Najednou lze naplánovat zprávu nejvýše pro {count} chatů. Zrušte zaškrtnutí "
+"jednoho, abyste vybrali jiný."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_chats_none"
+msgid "Tick at least one chat."
+msgstr "Zaškrtněte alespoň jeden chat."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_chats_summary_label"
+msgid "Sending to:"
+msgstr "Odesílá se do:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/conversation_panel/scheduled_messages.py
+msgctxt "schedule_chats_this_chat"
+msgid "This chat"
+msgstr "Tento chat"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_chats_title"
+msgid "Choose chats"
+msgstr "Vybrat chaty"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
 msgctxt "schedule_date_invalid"
 msgid "Type the date like {date} and the time like {time}."
@@ -14476,6 +14518,12 @@ msgstr "&Datum:"
 msgctxt "schedule_done"
 msgid "Message scheduled."
 msgstr "Zpráva naplánována."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "schedule_done_many"
+msgid "Message scheduled in {count} chats."
+msgstr "Zpráva naplánována v {count} chatech."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "schedule_edit_button"
@@ -14536,6 +14584,14 @@ msgstr "&Naplánované zprávy:"
 msgctxt "schedule_list_title"
 msgid "Scheduled messages"
 msgstr "Naplánované zprávy"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "schedule_partly_done"
+msgid ""
+"Message scheduled in {done} of {total} chats. Not scheduled in: {names}."
+msgstr ""
+"Zpráva naplánována v {done} z {total} chatů. Nenaplánováno v: {names}."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/core/scheduled_messages.py
 #, python-brace-format

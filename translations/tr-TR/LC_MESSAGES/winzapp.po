@@ -14517,6 +14517,48 @@ msgid "&Schedule"
 msgstr "&Zamanla"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_chats_button"
+msgid "Send to more c&hats..."
+msgstr "Daha fazla soh&bete gönder..."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "schedule_chats_label"
+msgid "C&hats (up to {count}):"
+msgstr "Soh&betler (en fazla {count}):"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "schedule_chats_limit"
+msgid ""
+"You can schedule to at most {count} chats at a time. Untick one to choose "
+"another."
+msgstr ""
+"Aynı anda en fazla {count} sohbete zamanlayabilirsiniz. Başka birini seçmek "
+"için birinin işaretini kaldırın."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_chats_none"
+msgid "Tick at least one chat."
+msgstr "En az bir sohbet işaretleyin."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_chats_summary_label"
+msgid "Sending to:"
+msgstr "Gönderilecek yerler:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/conversation_panel/scheduled_messages.py
+msgctxt "schedule_chats_this_chat"
+msgid "This chat"
+msgstr "Bu sohbet"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_chats_title"
+msgid "Choose chats"
+msgstr "Sohbetleri seçin"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
 msgctxt "schedule_date_invalid"
 msgid "Type the date like {date} and the time like {time}."
@@ -14531,6 +14573,12 @@ msgstr "&Tarih:"
 msgctxt "schedule_done"
 msgid "Message scheduled."
 msgstr "İleti zamanlandı."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "schedule_done_many"
+msgid "Message scheduled in {count} chats."
+msgstr "İleti {count} sohbete zamanlandı."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "schedule_edit_button"
@@ -14591,6 +14639,15 @@ msgstr "Zamanlanmış i&letiler:"
 msgctxt "schedule_list_title"
 msgid "Scheduled messages"
 msgstr "Zamanlanmış iletiler"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "schedule_partly_done"
+msgid ""
+"Message scheduled in {done} of {total} chats. Not scheduled in: {names}."
+msgstr ""
+"İleti {total} sohbetten {done} tanesine zamanlandı. Zamanlanmayanlar: "
+"{names}."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/core/scheduled_messages.py
 #, python-brace-format

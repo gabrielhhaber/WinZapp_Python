@@ -22,8 +22,13 @@ def _formats(i18n):
 class ScheduleMessageDialog(wx.Dialog):
     """After ``wx.ID_OK``: :attr:`text` and :attr:`when` (epoch seconds)."""
 
-    def __init__(self, main_window, text="", when=None):
+    def __init__(self, main_window, text="", when=None, target=None, pick_chats=None):
+        """*target* is the (jid, name) of the open chat and *pick_chats* a
+        function giving the (chats, names) that can be chosen; with both, the
+        window offers to send to more chats (:attr:`targets`)."""
         self._mw = main_window
+        self._pick_chats = pick_chats
+        self.targets = [target] if target else []
         i18n = main_window.i18n
         t = i18n.t
         super().__init__(main_window, title=t("schedule_title"),
@@ -41,6 +46,17 @@ class ScheduleMessageDialog(wx.Dialog):
         self._text = self._field(panel, sizer, t("schedule_text_label"), text, multiline=True)
         self._date = self._field(panel, sizer, t("schedule_date_label"), date_text)
         self._time = self._field(panel, sizer, t("schedule_time_label"), time_text)
+        if target and pick_chats:
+            self._summary = wx.TextCtrl(panel, value=self._summary_text(),
+                                        style=wx.TE_READONLY | wx.TE_MULTILINE,
+                                        size=(-1, 50))
+            self._summary.SetName(split_mnemonic(t("schedule_chats_summary_label"))[0])
+            sizer.Add(wx.StaticText(panel, label=t("schedule_chats_summary_label")), 0,
+                      wx.LEFT | wx.RIGHT | wx.TOP, 8)
+            sizer.Add(self._summary, 0, wx.EXPAND | wx.LEFT | wx.RIGHT, 8)
+            more = wx.Button(panel, label=t("schedule_chats_button"))
+            more.Bind(wx.EVT_BUTTON, self._on_more_chats)
+            sizer.Add(more, 0, wx.LEFT | wx.TOP, 8)
         buttons = wx.BoxSizer(wx.HORIZONTAL)
         ok = wx.Button(panel, wx.ID_OK, label=t("schedule_button"))
         ok.Bind(wx.EVT_BUTTON, self._on_ok)
@@ -56,6 +72,22 @@ class ScheduleMessageDialog(wx.Dialog):
         self.Fit()
         self.CentreOnParent()
         self._text.SetFocus()
+
+    def _summary_text(self) -> str:
+        return ", ".join(name for _jid, name in self.targets)
+
+    def _on_more_chats(self, event=None):
+        from ui.dialogs.schedule_chats_dialog import ScheduleChatsDialog
+        chats, names = self._pick_chats()
+        dlg = ScheduleChatsDialog(self, self._mw.i18n, chats, names,
+                                  [jid for jid, _name in self.targets])
+        try:
+            if dlg.ShowModal() != wx.ID_OK:
+                return
+            self.targets = dlg.targets
+        finally:
+            dlg.Destroy()
+        self._summary.SetValue(self._summary_text())
 
     @staticmethod
     def _field(panel, sizer, label, value, multiline=False):
