@@ -4729,11 +4729,7 @@ msgctxt "cancel_edit"
 msgid "Cancel editing"
 msgstr "Cancelar edición"
 
-#: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/.history/connect_20260207161656.py
-#: client/.history/connect_20260207161749.py
-#: client/.history/connect_20260207161750.py
-#: client/.history/connect_20260207161751.py client/ui/dialogs/connect.py
+#: translations/en-US/LC_MESSAGES/winzapp.po client/ui/dialogs/connect.py
 msgctxt "cancel_pairing"
 msgid "&Cancel pairing"
 msgstr "&Cancelar emparejamiento"
@@ -7498,30 +7494,18 @@ msgctxt "connect_dialog_cancel"
 msgid "Cance&l"
 msgstr "Ca&ncelar"
 
-#: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/.history/connect_20260207161656.py
-#: client/.history/connect_20260207161749.py
-#: client/.history/connect_20260207161750.py
-#: client/.history/connect_20260207161751.py client/ui/dialogs/connect.py
+#: translations/en-US/LC_MESSAGES/winzapp.po client/ui/dialogs/connect.py
 #, python-brace-format
 msgctxt "connect_phone"
 msgid "Connect to {app_name}"
 msgstr "Conectar a {app_name}"
 
-#: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/.history/connect_20260207161656.py
-#: client/.history/connect_20260207161749.py
-#: client/.history/connect_20260207161750.py
-#: client/.history/connect_20260207161751.py client/ui/dialogs/connect.py
+#: translations/en-US/LC_MESSAGES/winzapp.po client/ui/dialogs/connect.py
 msgctxt "connect_with_phone"
 msgid "Connect with phone &number"
 msgstr "Conectar con número de &teléfono"
 
-#: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/.history/connect_20260207161656.py
-#: client/.history/connect_20260207161749.py
-#: client/.history/connect_20260207161750.py
-#: client/.history/connect_20260207161751.py client/ui/dialogs/connect.py
+#: translations/en-US/LC_MESSAGES/winzapp.po client/ui/dialogs/connect.py
 msgctxt "connect_with_qrcode"
 msgid "Connect with &QR code"
 msgstr "Conectar con código &QR"
@@ -7592,21 +7576,13 @@ msgctxt "connection_engine_wppconnect"
 msgid "WPPConnect (alternative, uses the Windows browser)"
 msgstr "WPPConnect (alternativa, usa el navegador de Windows)"
 
-#: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/.history/connect_20260207161656.py
-#: client/.history/connect_20260207161749.py
-#: client/.history/connect_20260207161750.py
-#: client/.history/connect_20260207161751.py client/main.py
+#: translations/en-US/LC_MESSAGES/winzapp.po client/main.py
 #: client/ui/dialogs/connect.py
 msgctxt "connection_error"
 msgid "Connection error"
 msgstr "Error de conexión"
 
-#: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/.history/connect_20260207161656.py
-#: client/.history/connect_20260207161749.py
-#: client/.history/connect_20260207161750.py
-#: client/.history/connect_20260207161751.py client/ui/dialogs/connect.py
+#: translations/en-US/LC_MESSAGES/winzapp.po client/ui/dialogs/connect.py
 #, python-brace-format
 msgctxt "connection_failed"
 msgid "Could not connect to {app_name}. The error message displayed was:"
@@ -7799,11 +7775,7 @@ msgctxt "contacts_tab_voice_call"
 msgid "Voice call"
 msgstr "Llamada de voz"
 
-#: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/.history/connect_20260207161656.py
-#: client/.history/connect_20260207161749.py
-#: client/.history/connect_20260207161750.py
-#: client/.history/connect_20260207161751.py client/ui/dialogs/connect.py
+#: translations/en-US/LC_MESSAGES/winzapp.po client/ui/dialogs/connect.py
 msgctxt "continue"
 msgid "&Continue"
 msgstr "&Continuar"
@@ -8819,11 +8791,7 @@ msgctxt "engine_switch_pair_again_title"
 msgid "Connection engine changed"
 msgstr "Motor de conexión cambiado"
 
-#: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/.history/connect_20260207161656.py
-#: client/.history/connect_20260207161749.py
-#: client/.history/connect_20260207161750.py
-#: client/.history/connect_20260207161751.py client/ui/dialogs/connect.py
+#: translations/en-US/LC_MESSAGES/winzapp.po client/ui/dialogs/connect.py
 msgctxt "enter_phone"
 msgid "&Enter your phone number"
 msgstr "&Introduce tu número de teléfono"
@@ -12245,10 +12213,6 @@ msgid "New poll"
 msgstr "Nueva encuesta"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/.history/connect_20260207161656.py
-#: client/.history/connect_20260207161749.py
-#: client/.history/connect_20260207161750.py
-#: client/.history/connect_20260207161751.py
 #, python-brace-format
 msgctxt "no_QRcode_received"
 msgid "Could not connect to {app_name}. No QR code was received."
@@ -12291,11 +12255,7 @@ msgctxt "no_messages_in_conversation"
 msgid "No messages available in this chat."
 msgstr "No hay mensajes disponibles en este chat."
 
-#: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/.history/connect_20260207161656.py
-#: client/.history/connect_20260207161749.py
-#: client/.history/connect_20260207161750.py
-#: client/.history/connect_20260207161751.py client/ui/dialogs/connect.py
+#: translations/en-US/LC_MESSAGES/winzapp.po client/ui/dialogs/connect.py
 #, python-brace-format
 msgctxt "no_pairing_code_received"
 msgid "Could not connect to {app_name}. No pairing code was received."
@@ -13092,11 +13052,7 @@ msgstr ""
 "El código de emparejamiento ha caducado y ya no se actualizará. Cancela e "
 "inténtalo de nuevo para recibir un código nuevo."
 
-#: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/.history/connect_20260207161656.py
-#: client/.history/connect_20260207161749.py
-#: client/.history/connect_20260207161750.py
-#: client/.history/connect_20260207161751.py client/ui/dialogs/connect.py
+#: translations/en-US/LC_MESSAGES/winzapp.po client/ui/dialogs/connect.py
 msgctxt "pairing_code_label"
 msgid "Pairing code:"
 msgstr "Código de emparejamiento:"
@@ -13115,11 +13071,7 @@ msgstr ""
 " {app_name}. O elija «Conectar con código QR»: no usa un código de "
 "emparejamiento."
 
-#: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/.history/connect_20260207161656.py
-#: client/.history/connect_20260207161749.py
-#: client/.history/connect_20260207161750.py
-#: client/.history/connect_20260207161751.py client/ui/dialogs/connect.py
+#: translations/en-US/LC_MESSAGES/winzapp.po client/ui/dialogs/connect.py
 msgctxt "pairing_dial_intro"
 msgid "Enter the pairing code"
 msgstr "Introduce el código de emparejamiento"
@@ -13243,11 +13195,7 @@ msgctxt "pairing_history_recent"
 msgid "Recent ones only (WhatsApp's default)"
 msgstr "Solo los recientes (lo predeterminado de WhatsApp)"
 
-#: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/.history/connect_20260207161656.py
-#: client/.history/connect_20260207161749.py
-#: client/.history/connect_20260207161750.py
-#: client/.history/connect_20260207161751.py client/ui/dialogs/connect.py
+#: translations/en-US/LC_MESSAGES/winzapp.po client/ui/dialogs/connect.py
 msgctxt "pairing_instructions"
 msgid ""
 "Type the pairing code below in WhatsApp on your phone. Note: the pairing "
@@ -13982,11 +13930,7 @@ msgctxt "qrcode_image_updated"
 msgid "The QR code has been updated."
 msgstr "El código QR se ha actualizado."
 
-#: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/.history/connect_20260207161656.py
-#: client/.history/connect_20260207161749.py
-#: client/.history/connect_20260207161750.py
-#: client/.history/connect_20260207161751.py client/ui/dialogs/connect.py
+#: translations/en-US/LC_MESSAGES/winzapp.po client/ui/dialogs/connect.py
 msgctxt "qrcode_instructions"
 msgid ""
 "Point your phone at the QR code displayed on the right side of the screen."
@@ -25562,11 +25506,7 @@ msgstr ""
 "\n"
 "Serás redirigido al diálogo de conexión para intentarlo de nuevo."
 
-#: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/.history/connect_20260207161656.py
-#: client/.history/connect_20260207161749.py
-#: client/.history/connect_20260207161750.py
-#: client/.history/connect_20260207161751.py client/ui/dialogs/connect.py
+#: translations/en-US/LC_MESSAGES/winzapp.po client/ui/dialogs/connect.py
 msgctxt "websocket_init_failed"
 msgid "An error occurred while connecting to the WebSocket:"
 msgstr "Se produjo un error al conectar al WebSocket:"
