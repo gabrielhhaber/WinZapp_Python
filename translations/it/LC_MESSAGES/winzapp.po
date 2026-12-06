@@ -24230,6 +24230,7 @@ msgstr ""
 "WinZapp si chiude e si riapre subito dopo. Installarlo ora?"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/update_background.py
+#: client/update_on_exit.py
 #, python-brace-format
 msgctxt "update_background_running"
 msgid ""
@@ -24240,6 +24241,7 @@ msgstr ""
 "background. Riceverai una notifica quando sarà pronto per l'installazione."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/update_background.py
+#: client/update_on_exit.py
 msgctxt "update_background_started"
 msgid ""
 "Downloading the WinZapp update in the background. You will be told when it "
