@@ -193,6 +193,19 @@ class TestTheCheckBoxAndTheBufferKeys:
         _toggle(dialog, False)
         assert dialog._system_hotkeys[NI_KEY] == NEW_PAIR
 
+    def test_unchecking_after_apply_starts_from_the_keys_just_saved(self, monkeypatch):
+        """Apply keeps the dialog open: an install key saved there is what the
+        account's own copy starts from on the next uncheck, not the copy made
+        before it."""
+        monkeypatch.setattr("ui.dialogs.shortcuts_tab.refresh_shortcuts", lambda _: None)
+        dialog = _buffer_page(shared=True)
+        _toggle(dialog, False)
+        _toggle(dialog, True)
+        dialog._system_hotkeys[NI_KEY] = NEW_PAIR
+        dialog._apply_shortcut_values()
+        _toggle(dialog, False)
+        assert dialog._system_hotkeys[NI_KEY] == NEW_PAIR
+
     def test_checking_with_no_edit_saves_no_key(self, monkeypatch):
         monkeypatch.setattr("ui.dialogs.shortcuts_tab.refresh_shortcuts", lambda _: None)
         dialog = _buffer_page(shared=False)
