@@ -1,9 +1,10 @@
 """Which fields a copied message line holds, and in what order.
 
 Opened before a mass copy when its "ask before copying" box is on, and from
-the "Copy format..." button of Settings > Messages. The box is in this window
-(not on the settings page) so the choice can be turned off where it is asked. A wx.ListCtrl with
-checkboxes (not wx.CheckListBox, whose checked state NVDA does not expose
+the "Copy format..." button of Settings > Interface. The box is in this window
+(not on the settings page) so the choice can be turned off where it is asked.
+
+The fields are a wx.ListCtrl with checkboxes (not wx.CheckListBox, whose checked state NVDA does not expose
 reliably); Space and Enter toggle the focused row, Alt+Shift+Up/Down moves it.
 """
 

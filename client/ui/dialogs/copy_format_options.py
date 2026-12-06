@@ -1,4 +1,4 @@
-"""Settings > Messages: the button that opens the copy format window
+"""Settings > Interface: the button that opens the copy format window
 (ui/dialogs/copy_format_dialog.py) — which fields a copied line holds, in what
 order, and whether to ask before copying."""
 

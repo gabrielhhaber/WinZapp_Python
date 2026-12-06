@@ -7958,7 +7958,7 @@ msgstr ""
 #: client/ui/dialogs/copy_format_dialog.py
 msgctxt "copy_format_list_label"
 msgid "&Fields to copy"
-msgstr "&Campos que copiar"
+msgstr "Ca&mpos que copiar"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/copy_format_dialog.py
