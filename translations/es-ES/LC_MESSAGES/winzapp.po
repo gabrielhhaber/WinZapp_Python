@@ -4689,7 +4689,8 @@ msgstr "Configuración &de vídeo de la llamada"
 #: client/ui/dialogs/add_member_dialog.py
 #: client/ui/dialogs/ai_result_dialog.py
 #: client/ui/dialogs/attach_contact_dialog.py client/ui/dialogs/call_invite.py
-#: client/ui/dialogs/community_create.py client/ui/dialogs/emoji_picker.py
+#: client/ui/dialogs/community_create.py
+#: client/ui/dialogs/copy_format_dialog.py client/ui/dialogs/emoji_picker.py
 #: client/ui/dialogs/live_translation.py client/ui/dialogs/meta_ai_terms.py
 #: client/ui/dialogs/new_contact.py client/ui/dialogs/new_group.py
 #: client/ui/dialogs/new_poll_dialog.py
@@ -7928,6 +7929,42 @@ msgstr "Copiar &texto del error al portapapeles"
 msgctxt "copy_file"
 msgid "Copy file"
 msgstr "Copiar archivo"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "copy_format_field_datetime"
+msgid "Date and time"
+msgstr "Fecha y hora"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "copy_format_field_sender"
+msgid "Sender"
+msgstr "Remitente"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "copy_format_field_text"
+msgid "Message"
+msgstr "Mensaje"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/copy_format_dialog.py
+msgctxt "copy_format_hint"
+msgid ""
+"Space checks or unchecks a field. Alt+Shift+Up and Alt+Shift+Down move it."
+msgstr ""
+"La barra espaciadora marca o desmarca un campo. Alt+Mayús+Flecha arriba y "
+"Alt+Mayús+Flecha abajo lo mueven."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/copy_format_dialog.py
+msgctxt "copy_format_list_label"
+msgid "&Fields to copy"
+msgstr "&Campos que copiar"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/copy_format_dialog.py
+msgctxt "copy_format_title"
+msgid "Copy format"
+msgstr "Formato de copia"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/links.py
@@ -12919,6 +12956,7 @@ msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/account_ui.py
 #: client/main_window/calls.py client/main_window/settings.py
+#: client/ui/dialogs/copy_format_dialog.py
 #: client/ui/dialogs/live_translation.py client/ui/dialogs/settings_dialog.py
 #: client/ui/dialogs/shortcut_capture.py
 #: client/ui/dialogs/status_audience_dialog.py
@@ -23287,6 +23325,18 @@ msgid "&Show chat videos in a separate player (opens a new dialog)"
 msgstr ""
 "Mostrar los &vídeos de los chats en un reproductor separado (abre un nuevo "
 "diálogo)"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/copy_format_options.py
+msgctxt "ui_copy_format_ask_label"
+msgid "Ask for the c&opy format before copying messages"
+msgstr "Preguntar el formato de c&opia antes de copiar mensajes"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/copy_format_options.py
+msgctxt "ui_copy_format_button"
+msgid "Copy forma&t..."
+msgstr "Formato de &copia..."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py

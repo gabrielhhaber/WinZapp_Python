@@ -12,7 +12,10 @@ import threading
 import wx
 from ui.conversation_panel.bulk_copy_plan import split_copy_selection
 from ui.conversation_panel.media_paths import _SAVEABLE_MESSAGE_TYPES
-from core.message_copy_format import format_copied_message
+from core.locale_format import get_datetime_format
+from core.message_copy_format import (
+    COPY_FIELDS_SETTING, copy_asks_first, copy_fields_from_settings,
+    format_copy_line)
 from core.call_log import is_call_log
 from core.reply_failure import is_missing_quote_failure
 from ui.conversation_panel.delete_dialog_keys import (
@@ -29,11 +32,12 @@ class BulkMessagesMixin:
     def _on_mass_copy_messages(self, event):
         """Copy every selected message to the clipboard.
 
-        Text messages become one WhatsApp-export-style block, one line per
-        message formatted "<date> <time> - <sender>: <text>" — the pattern
-        follows the active app language's datetime_fmt through
-        core.message_copy_format, independently of the Windows regional
-        format used by timestamps displayed elsewhere in the interface.
+        Text messages become one block, one line per message. Which fields a
+        line holds and in what order is the user's copy format (Settings >
+        Messages; asked first when "ask before copying" is on), by default
+        "<date> <time> - <sender>: <text>". The date and time follow the
+        Windows regional format, the active language's datetime_fmt being
+        only the fallback when Windows cannot say.
 
         Documents, photos, videos and audio are copied as files (CF_HDROP), so
         one paste in Windows Explorer drops them all. A selection of both puts
@@ -51,6 +55,16 @@ class BulkMessagesMixin:
             and m.get("key", {}).get("id") in self.selected_messages
         ]
         text_msgs, file_msgs = split_copy_selection(selected)
+        fields = copy_fields_from_settings(self.main_window.settings)
+        if text_msgs and copy_asks_first(self.main_window.settings):
+            from ui.dialogs.copy_format_dialog import ask_copy_format
+            fields = ask_copy_format(self, fields)
+            if fields is None:
+                return
+            self.main_window.settings.setdefault(
+                "user_interface", {})[COPY_FIELDS_SETTING] = fields
+            self.main_window.save_settings()
+        datetime_format = get_datetime_format(i18n.t("datetime_fmt"))
         lines = []
         for m in text_msgs:
             text = self._message_text_with_names(m)
@@ -58,8 +72,8 @@ class BulkMessagesMixin:
                 continue
             sender = self._sender_label(m)
             ts = self._extract_timestamp(m)
-            lines.append(format_copied_message(
-                ts, sender, text, i18n.t("datetime_fmt")))
+            lines.append(format_copy_line(
+                ts, sender, text, fields, datetime_format))
 
         if not lines and not file_msgs:
             self.main_window.output(i18n.t("copy_selected_nothing_to_copy"), interrupt=True)
