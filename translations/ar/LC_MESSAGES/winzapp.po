@@ -16593,6 +16593,7 @@ msgstr "الانتقال إلى الرسالة الصوتية التالية"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/sound_event_files.py
+#: client/ui/dialogs/sound_file_picker.py
 msgctxt "sound_event_browse"
 msgid "C&hoose sound file..."
 msgstr "اختيار مل&ف صوتي..."
@@ -16609,6 +16610,7 @@ msgstr "مكالمة واردة"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/sound_event_files.py
+#: client/ui/dialogs/sound_file_picker.py
 msgctxt "sound_event_choose_file"
 msgid "Choose a sound file"
 msgstr "اختر ملفًا صوتيًا"
@@ -16625,6 +16627,7 @@ msgstr "خطأ"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/sound_event_files.py
+#: client/ui/dialogs/sound_file_picker.py
 msgctxt "sound_event_file_filter"
 msgid "Audio files (*.wav;*.ogg;*.mp3)|*.wav;*.ogg;*.mp3|All files (*.*)|*.*"
 msgstr ""

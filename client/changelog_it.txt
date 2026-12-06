@@ -153,6 +153,7 @@ FIXES
 - Elenco delle chat: un gruppo creato molto tempo fa (il cui indirizzo contiene un trattino) non viene più scambiato per una copia di "Messaggi a me stesso" e unito a essa. Prima, un solo record anomalo poteva spostare migliaia di messaggi di quel gruppo nella tua chat personale.
 - Neonize, diagnostica: quando WhatsApp non riesce molte volte di seguito a decifrare i messaggi dell'account (errori di MAC, di sessione o di chiave), WinZapp lo segnala una volta, al massimo ogni sei ore, e suggerisce di esportare il registro in Impostazioni, Avanzata, per inviarlo allo sviluppatore. L'avviso informa soltanto; nessuna sessione o chiave viene eliminata.
 - Aggiornamenti: Guida > "Cerca aggiornamenti" cerca ora sempre la versione più recente, anche quando un aggiornamento è già stato scaricato e attende di essere installato. Se ne esiste una più recente, WinZapp avvisa che la sta scaricando e sostituisce il pacchetto in attesa quando è verificata, così non serve più installare prima ogni alpha intermedia. Mentre il download è in corso, il controllo lo dice invece di dire che l'aggiornamento più vecchio è pronto (issue 1081).
+- Toni di avviso (richiesto nell'issue 1080): scegliendo "Personalizzato" per il suono di notifica in background delle chat private o dei gruppi (Impostazioni > Suoni degli eventi), un pulsante "Scegli file suoneria..." apre ora un selettore di file, senza dover digitare il percorso. Lo stesso pulsante c'è nel tono per conversazione, nei Dati della conversazione, e nella finestra degli avvisi di modifica.
 
 V3.0.1.0
 
