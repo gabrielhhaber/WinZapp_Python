@@ -616,7 +616,7 @@ msgctxt "advanced_fixed_port_label"
 msgid "Local API &port (applies the next time WinZapp starts):"
 msgstr "Porta Api locale (&si applica all'avvio successivo di Winzapp):"
 
-#: translations/en-US/LC_MESSAGES/winzapp.po
+#: translations/en-US/LC_MESSAGES/winzapp.po client/ui/dialogs/advanced_tab.py
 msgctxt "advanced_fixed_port_label_neonize"
 msgid ""
 "Local API &port (all accounts of this WinZapp; applies the next time WinZapp"
