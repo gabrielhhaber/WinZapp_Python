@@ -281,6 +281,8 @@ def test_reply_quotes_the_message_under_the_cursor():
     ([], None),
     ([{"_type": "separator"}], 0),
     ([{"key": {"id": "L"}, "_local_pending": True}], 0),
+    ([{"key": {"id": "L"}, "_send_failed": True}], 0),
+    ([{"key": {"id": "L"}, "_send_unconfirmed": True}], 0),
 ])
 def test_reply_without_a_quotable_message_says_so(messages, row):
     mw = _Window(panel=_Panel(messages=messages), cursor_row=row)
@@ -322,6 +324,21 @@ def test_a_chat_that_takes_nothing_from_the_user_says_so_up_front(conversation, 
     assert mw.said() == [f"<{key}>"]
 
 
+def test_the_refusal_is_spoken_without_its_alt_letter():
+    mw = _Window(panel=_Panel(conversation={"remoteJid": "9@g.us", "admins_only": True}))
+    mw.i18n.t = lambda key: "Only admins can send messages in this grou&p"
+    mw._virtual_buffer_compose("send_message")
+    assert mw.said() == ["Only admins can send messages in this group"]
+
+
+def test_the_refusal_reads_the_latest_group_metadata():
+    # a sync replaced the chat's dict; the open conversation still holds the old one
+    mw = _Window(panel=_Panel(conversation={"remoteJid": "9@g.us"}))
+    mw.chats = {"9@g.us": {"remoteJid": "9@g.us", "admins_only": True}}
+    mw._virtual_buffer_compose("send_message")
+    assert mw.dialogs == [] and mw.said() == ["<group_admins_only>"]
+
+
 def test_a_right_to_post_lost_while_the_composer_is_open_is_not_sent():
     chat = {"remoteJid": "9@g.us"}
     def restrict(dialog):
@@ -360,6 +377,16 @@ def test_delivered_off_screen_plays_the_sent_sound_once():
     assert mw._virtual_buffer_send_settled("local-1", "sent") is False
     assert mw._virtual_buffer_send_settled("local-1", "sent") is False
     assert mw.message_sent_sound.plays == 1
+
+
+def test_delivered_after_the_panel_played_it_plays_nothing_more():
+    # the echo marked it sent on screen, then the user switched chats
+    panel = _Panel()
+    panel._played_sent_local_ids = {"local-1"}
+    mw = _Window(panel=panel)
+    mw._virtual_buffer_sends = {"local-1"}
+    mw._virtual_buffer_send_settled("local-1", "sent")
+    assert mw.message_sent_sound.plays == 0
 
 
 def test_delivered_on_screen_leaves_the_sound_to_the_panel():

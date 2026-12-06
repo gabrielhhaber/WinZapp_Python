@@ -153,6 +153,10 @@ class VoiceRecordingMixin:
         """
         if getattr(self, "_recording_system_audio", False):
             return
+        if getattr(self.main_window, "_virtual_buffer_answering", False):
+            # A virtual buffer key from another program: WinZapp's focus did
+            # not move, and the burst would cut that program's speech.
+            return
         if not self._voice_recording_focus_suppression_enabled():
             return
         speak_output = getattr(self.main_window, "speak_output", None)

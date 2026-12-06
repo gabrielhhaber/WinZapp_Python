@@ -20,6 +20,7 @@ from core import virtual_buffer_compose as vbc
 from core.dialog_foreground import (
     _FRONT_DELAY_MS, bring_modal_to_front, force_foreground, foreground_window,
 )
+from ui.accessible import split_mnemonic
 
 
 def _quick_composer(label: str, i18n):
@@ -64,7 +65,10 @@ class VirtualBufferComposeMixin:
         jid = conversation.get("remoteJid", "")
         if jid.endswith("@newsletter") and not panel._channel_admin(jid):
             return "channel_read_only"
-        if jid.endswith("@g.us") and self._is_group_send_restricted(conversation):
+        # The chats map holds the latest metadata (a sync replaces the dict),
+        # as the composer's own permission refresh reads it.
+        latest = getattr(self, "chats", {}).get(jid) or conversation
+        if jid.endswith("@g.us") and self._is_group_send_restricted(latest):
             return "group_admins_only"
         return None
 
@@ -72,8 +76,8 @@ class VirtualBufferComposeMixin:
         """True (and says why) before a composer opens or a recording
         starts in a chat that would refuse what they make."""
         key = self._virtual_buffer_send_refusal()
-        if key:
-            self._virtual_buffer_speak(self.i18n.t(key))
+        if key:  # a field label: its Alt letter is not spoken
+            self._virtual_buffer_speak(split_mnemonic(self.i18n.t(key))[0])
         return bool(key)
 
     def _virtual_buffer_reply_target(self):
@@ -84,8 +88,9 @@ class VirtualBufferComposeMixin:
         if row is None or row >= len(panel._sorted_messages):
             return None
         msg = panel._sorted_messages[row]
-        if not isinstance(msg, dict) or not msg.get("key") or msg.get("_local_pending"):
-            return None
+        if (not isinstance(msg, dict) or not msg.get("key") or msg.get("_local_pending")
+                or msg.get("_send_failed") or msg.get("_send_unconfirmed")):
+            return None  # its id is still a local one WhatsApp cannot quote
         return msg
 
     def _virtual_buffer_show_composer(self, label: str, conversation, quoted):
@@ -143,7 +148,8 @@ class VirtualBufferComposeMixin:
             panel = self.conversations_panel
             on_screen = any(isinstance(m, dict) and m.get("_local_id") == local_id
                             for m in panel._sorted_messages)
-            if not on_screen:  # the panel plays it only for a row it shows
+            played = local_id in (getattr(panel, "_played_sent_local_ids", None) or ())
+            if not on_screen and not played:  # the panel plays it only for a row it shows
                 self.message_sent_sound.play()
             return False
         key = ("virtual_buffer_message_not_sent" if outcome == "failed"

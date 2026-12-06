@@ -391,5 +391,7 @@ class ShortcutsMixin:
             return True
         # Mixed capture intentionally includes screen-reader speech and must
         # also announce device failures while the partial take stays open.
+        # Paused, the microphone keeps no frames: speech cannot end up in it.
         return bool(cp is not None and getattr(cp, "_is_recording", False)
+                    and not getattr(cp, "_recording_paused", False)
                     and not getattr(cp, "_recording_system_audio", False))
