@@ -104,6 +104,9 @@ def _class():
     message_reading = ast.parse(SETTINGS_DIALOG.with_name("message_reading_options.py").read_text(encoding="utf-8"))
     cls.body += next(n.body for n in message_reading.body
                      if isinstance(n, ast.ClassDef) and n.name == "MessageReadingOptionsMixin")
+    copy_format = ast.parse(SETTINGS_DIALOG.with_name("copy_format_options.py").read_text(encoding="utf-8"))
+    cls.body += next(n.body for n in copy_format.body
+                     if isinstance(n, ast.ClassDef) and n.name == "CopyFormatOptionsMixin")
     font_scale = ast.parse(SETTINGS_DIALOG.with_name("font_scale_options.py").read_text(encoding="utf-8"))
     cls.body += next(n.body for n in font_scale.body
                      if isinstance(n, ast.ClassDef) and n.name == "FontScaleOptionsMixin")

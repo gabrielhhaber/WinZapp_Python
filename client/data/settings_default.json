@@ -115,6 +115,8 @@
         "show_channels_in_chat_list": false,
         "message_draft_mode": "per_conversation",
         "message_reading_profile": "default",
+        "copy_format_fields": ["datetime", "sender", "text"],
+        "copy_format_ask": false,
         "font_scale_percent": 100,
         "appearance": "light",
         "persist_message_drafts": true,
