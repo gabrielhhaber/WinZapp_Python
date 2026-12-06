@@ -25423,6 +25423,42 @@ msgstr ""
 "conversații și linkuri de apel) cu WinZapp"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
+msgctxt "window_title_position_after"
+msgid "After the name: WinZapp (1)"
+msgstr "După nume: WinZapp (1)"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
+msgctxt "window_title_position_before"
+msgid "Before the name: 1) WinZapp"
+msgstr "Înaintea numelui: 1) WinZapp"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
+msgctxt "window_title_position_label"
+msgid "Unread count position in the &window title:"
+msgstr "Poziția numărului de mesaje necitite în titlul &ferestrei:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
+msgctxt "window_title_unit_chats"
+msgid "Chats with unread messages"
+msgstr "Conversații cu mesaje necitite"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
+msgctxt "window_title_unit_label"
+msgid "The window title co&unts:"
+msgstr "Titlul ferestrei nu&mără:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
+msgctxt "window_title_unit_messages"
+msgid "Unread messages"
+msgstr "Mesaje necitite"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
 msgctxt "wpp_fixed_port_busy_message"
 msgid ""

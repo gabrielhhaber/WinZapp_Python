@@ -93,6 +93,8 @@ YENİLİKLER
 
 - Sohbet verileri, Medya sekmesi: bir sohbette Alt+Shift+X tuşlarına basın (veya sohbetin bağlam menüsünden "Medya sekmesini aç" öğesini seçin); sohbet verileri penceresi doğrudan Medya sekmesinde açılır. Sekme, geçmiş okunurken "Medya yükleniyor..." der ve bir kategoride gösterilecek bir şey yoksa, örneğin "İndirilmiş medya yok", bunu bildirir. Kısayol Klavye kısayolları listesinde yer alır.
 
+- Pencere başlığı (issue 919'da istendi): Ayarlar > Bildirimler bölümünde okunmamış sayısının adın sonrasında ("WinZapp (1)", eskiden olduğu gibi) mı yoksa öncesinde ("1) WinZapp") mı görüneceğini ve başlığın okunmamış mesajı olan sohbetleri (eskiden olduğu gibi) mı yoksa okunmamış mesajları mı sayacağını seçebilirsiniz. Değişiklik hemen uygulanır.
+
 DÜZELTMELER
 
 - Güncellemeler: daha az istek yapılsa bile birçok kişi güncelleme ararken hâlâ "GitHub rate limit exceeded" görüyordu; çünkü GitHub API sınırı internet adresi başınadır ve aynı ağdaki herkes tarafından paylaşılır. WinZapp artık sürümleri github.com'un bu sınırı olmayan olağan sayfalarından okuyor (API yalnızca bunlar başarısız olursa kullanılır) ve güncellemeler yeniden sunuluyor.

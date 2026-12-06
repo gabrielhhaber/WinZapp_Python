@@ -25587,6 +25587,42 @@ msgstr ""
 "link di chiamata) con WinZapp"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
+msgctxt "window_title_position_after"
+msgid "After the name: WinZapp (1)"
+msgstr "Dopo il nome: WinZapp (1)"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
+msgctxt "window_title_position_before"
+msgid "Before the name: 1) WinZapp"
+msgstr "Prima del nome: 1) WinZapp"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
+msgctxt "window_title_position_label"
+msgid "Unread count position in the &window title:"
+msgstr "Posi&zione del conteggio dei non letti nel titolo della finestra:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
+msgctxt "window_title_unit_chats"
+msgid "Chats with unread messages"
+msgstr "Chat con messaggi non letti"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
+msgctxt "window_title_unit_label"
+msgid "The window title co&unts:"
+msgstr "Il titolo &della finestra conta:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
+msgctxt "window_title_unit_messages"
+msgid "Unread messages"
+msgstr "Messaggi non letti"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
 msgctxt "wpp_fixed_port_busy_message"
 msgid ""

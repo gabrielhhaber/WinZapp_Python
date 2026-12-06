@@ -133,3 +133,11 @@ def test_title_gate_shows_name_with_two_accounts():
     mw = _MainWindowStub(_RegistryStub([{"id": "a"}, {"id": "b"}]))
     is_multi = MainWindow._is_multi_account(mw)
     assert format_window_title("WinZapp", mw.account_name, 0, is_multi=is_multi) == "WinZapp — Praca"
+
+
+def test_unread_count_can_come_first():
+    assert format_window_title("WinZapp", "", 1) == "WinZapp (1)"
+    assert format_window_title("WinZapp", "", 1, unread_first=True) == "1) WinZapp"
+    assert format_window_title("WinZapp", "A", 2, is_multi=True,
+                               unread_first=True) == "2) WinZapp — A"
+    assert format_window_title("WinZapp", "", 0, unread_first=True) == "WinZapp"

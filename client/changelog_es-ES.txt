@@ -93,6 +93,8 @@ NOVEDADES
 
 - Datos de la conversación, pestaña Multimedia: pulsa Alt+Shift+X en una conversación (o elige "Abrir pestaña Multimedia" en el menú contextual de la conversación) para abrir la ventana de datos directamente en la pestaña Multimedia. La pestaña ahora dice "Cargando multimedia..." mientras se lee el historial y avisa cuando una categoría no tiene nada, como "No hay multimedia descargada". El atajo figura en Atajos de teclado.
 
+- Título de la ventana (pedido en la issue 919): en Configuración > Notificaciones, elige si el recuento de no leídos va después del nombre ("WinZapp (1)", como siempre) o antes ("1) WinZapp"), y si el título cuenta los chats con mensajes no leídos (como siempre) o los mensajes no leídos. El cambio se aplica al instante.
+
 CORRECCIONES
 
 - Actualizaciones: incluso con menos solicitudes, mucha gente seguía viendo "GitHub rate limit exceeded" al buscar actualizaciones, porque el límite de la API de GitHub se aplica por dirección de internet y lo comparten todos los de la misma red. Ahora WinZapp lee las versiones en las páginas normales de github.com, que no tienen ese límite (la API solo se usa si fallan), y las actualizaciones vuelven a ofrecerse.

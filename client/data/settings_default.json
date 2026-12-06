@@ -21,6 +21,8 @@
         "notify_reactions": true,
         "discount_archived_from_unread_badge": true,
         "discount_muted_from_unread_badge": true,
+        "window_title_unread_position": "after",
+        "window_title_unread_unit": "chats",
         "notification_burst_limit": 3,
         "updates_enabled": true,
         "alpha_updates_enabled": false,

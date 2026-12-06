@@ -93,6 +93,8 @@ WHAT'S NEW
 
 - Conversation data, Media tab: press Alt+Shift+X in a conversation (or choose "Open media tab" in the chat's context menu) to open the conversation data window directly on the Media tab. The tab now says "Loading media..." while the history is read, and says so when a category has nothing to show, such as "No downloaded media". It is listed in Keyboard shortcuts.
 
+- Window title (requested in issue 919): in Settings > Notifications, choose whether the unread count goes after the name ("WinZapp (1)", as it always was) or before it ("1) WinZapp"), and whether the title counts chats with unread messages (as it always did) or unread messages. The change applies at once.
+
 FIXES
 
 - Updates: even with fewer requests, many people still saw "GitHub rate limit exceeded" when checking for updates, because GitHub's API limit applies per internet address and is shared by everyone on the same network. WinZapp now reads the versions from github.com's ordinary pages, which have no such limit (the API is used only if they fail), and updates are offered again.
