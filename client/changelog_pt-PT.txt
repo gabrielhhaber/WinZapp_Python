@@ -94,6 +94,8 @@ NOVIDADES
 - Dados da conversa, separador Ficheiros multimédia: prima Alt+Shift+X numa conversa (ou escolha "Abrir separador Ficheiros multimédia" no menu de contexto da conversa) para abrir a janela de dados da conversa diretamente nesse separador. O separador passa a dizer "A carregar multimédia..." enquanto o histórico é lido e avisa quando uma categoria não tem nada, como "Nenhuma multimédia transferida". O atalho consta em Atalhos de teclado.
 - Cópia de mensagens: em Definições > Interface, o novo botão "Formato da cópia..." abre a escolha dos campos de cada linha copiada (Data e hora, Remetente, Mensagem) e da ordem deles; Alt+Shift+Seta acima e Alt+Shift+Seta abaixo movem o campo em foco. Com "Perguntar o formato da cópia antes de copiar mensagens" marcada, essa janela abre antes de cada cópia de mensagens selecionadas e lembra a última escolha; a opção vem desmarcada e, assim, vale o formato guardado. A data e a hora das mensagens copiadas seguem o formato regional do Windows (issue 1047).
 
+- Título da janela (pedido na issue 919): em Definições > Notificações, escolha se a contagem de não lidas fica depois do nome ("WinZapp (1)", como sempre foi) ou antes dele ("1) WinZapp"), e se o título conta as conversas com mensagens não lidas (como sempre foi) ou as mensagens não lidas. A mudança vale logo.
+
 CORREÇÕES
 
 - Atualizações: mesmo com menos pedidos, muitas pessoas ainda viam "GitHub rate limit exceeded" ao procurar atualizações, porque o limite da API do GitHub vale por endereço de internet e é partilhado por todos os que usam a mesma rede. Agora o WinZapp lê as versões nas páginas normais do github.com, que não têm esse limite (a API só é usada se elas falharem), e as atualizações voltam a ser oferecidas.

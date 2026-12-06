@@ -94,6 +94,8 @@ NOVINKY
 - Údaje o konverzaci, karta Média: stiskněte v konverzaci Alt+Shift+X (nebo zvolte "Otevřít kartu Média" v kontextové nabídce konverzace) a okno s údaji o konverzaci se otevře rovnou na kartě Média. Karta nyní hlásí "Načítání médií...", dokud se čte historie, a oznámí, když kategorie nic neobsahuje, například "Žádná stažená média". Zkratka je uvedena v klávesových zkratkách.
 - Kopírování zpráv: v Nastavení > Rozhraní nové tlačítko "Formát kopírování..." otevře výběr polí každého zkopírovaného řádku (Datum a čas, Odesílatel, Zpráva) a jejich pořadí; Alt+Shift+Šipka nahoru a Alt+Shift+Šipka dolů přesunou pole s fokusem. Je-li zaškrtnuto "Před kopírováním zpráv se zeptat na formát kopírování", toto okno se otevře před každým kopírováním vybraných zpráv a zapamatuje si poslední výběr; volba je ve výchozím stavu nezaškrtnutá, takže se použije uložený formát. Datum a čas ve zkopírovaných zprávách se řídí regionálním formátem Windows (issue 1047).
 
+- Titulek okna (požadavek z issue 919): v Nastavení > Oznámení si vyberete, zda počet nepřečtených stojí za názvem ("WinZapp (1)", jako dosud) nebo před ním ("1) WinZapp"), a zda titulek počítá chaty s nepřečtenými zprávami (jako dosud), nebo nepřečtené zprávy. Změna se projeví hned.
+
 OPRAVY
 
 - Aktualizace: i s menším počtem požadavků mnoho lidí stále vidělo „GitHub rate limit exceeded“ při hledání aktualizací, protože limit API GitHubu platí na internetovou adresu a sdílí ho všichni v téže síti. WinZapp nyní čte verze z běžných stránek github.com, které takový limit nemají (API se použije jen při jejich selhání), a aktualizace se opět nabízejí.
