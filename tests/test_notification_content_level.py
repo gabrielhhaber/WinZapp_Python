@@ -181,6 +181,7 @@ class TestSettings:
 
         s = _S()
         s.main_window = types.SimpleNamespace(settings={})
+        s._built_units = {"notifications"}  # the Accessibility page not built yet
         s._notifications_check, s._notification_content_radio = _Ctl(False), _Ctl()
         s._group_toast_order_radio = _Ctl()
         s._sync_notification_content_enabled()
@@ -197,6 +198,15 @@ class TestSettings:
         s._sync_notification_content_enabled()
         assert s._notification_content_radio.enabled is True
         assert s._group_toast_order_radio.enabled is False
+        # With the Accessibility page built, the box as ticked now counts,
+        # not the saved setting: unticking it greys the choice out at once.
+        s._built_units.add("accessibility")
+        s._virtual_buffer_check = _Ctl(False)
+        s._sync_notification_content_enabled()
+        assert s._notification_content_radio.enabled is False
+        s._virtual_buffer_check.value = True
+        s._sync_notification_content_enabled()
+        assert s._notification_content_radio.enabled is True
 
 
 def test_the_no_banner_fallback_does_not_repeat_itself_at_name(direct_callafter):

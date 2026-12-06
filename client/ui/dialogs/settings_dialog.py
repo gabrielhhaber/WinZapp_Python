@@ -894,6 +894,11 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._accessibility_page, label=i18n.t("accessibility_virtual_buffer_label")
         )
         accessibility_sizer.Add(self._virtual_buffer_check, 0, wx.ALL, 8)
+        self._virtual_buffer_check.Bind(
+            wx.EVT_CHECKBOX,
+            lambda e: (ready(self, "notifications")
+                       and self._sync_notification_content_enabled(), e.Skip()),
+        )
         # Off, the buffer's own speech is the only announcement: the screen
         # reader would read the toast as well.
         self._virtual_buffer_toasts_check = wx.CheckBox(
@@ -2707,8 +2712,12 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         back on restores the level the user had picked. The virtual buffer
         follows the content level too, so while it is on the choice stays
         open even with background notifications off."""
-        buffer_on = bool(self.main_window.settings.get("accessibility", {})
-                         .get("virtual_buffer_enabled", False))
+        # The box as it stands now, if its page is built: ticking it opens
+        # the choice in the same Settings session.
+        buffer_on = (self._virtual_buffer_check.GetValue()
+                     if ready(self, "accessibility")
+                     else bool(self.main_window.settings.get("accessibility", {})
+                               .get("virtual_buffer_enabled", False)))
         self._notification_content_radio.Enable(
             self._notifications_check.GetValue() or buffer_on)
         self._group_toast_order_radio.Enable(self._notifications_check.GetValue())
