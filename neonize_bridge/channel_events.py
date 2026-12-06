@@ -14,6 +14,8 @@ handles; an older build without one simply never sends it.
 import logging
 import re
 
+import scheduled_messages
+
 log = logging.getLogger("bridge")
 
 #: neonize's event class -> what the payload's `kind` says ("" for
@@ -67,6 +69,8 @@ def register_events(cli, s):
         def handler(_client, event, kind=kind):
             try:
                 kind = kind_of(kind, event)
+                if scheduled_messages.notified(s, kind, event):
+                    return      # a scheduled message's notification, not a channel's
                 if not wanted(kind):
                     log.info("channel notification %s", kind or "?")
                     return

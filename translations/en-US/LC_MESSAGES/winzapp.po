@@ -3034,6 +3034,18 @@ msgid "Poll"
 msgstr "Poll"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/conversation_panel/attachments.py
+msgctxt "attachment_schedule"
+msgid "Schedule message"
+msgstr "Schedule message"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/conversation_panel/attachments.py
+msgctxt "attachment_scheduled_list"
+msgid "Scheduled messages"
+msgstr "Scheduled messages"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "attachment_sending"
 msgid "sending..."
 msgstr "sending..."
@@ -7973,7 +7985,7 @@ msgstr "An error occurred while saving the message file:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/text_helpers.py
-#: client/ui/dialogs/event_dialog.py
+#: client/ui/dialogs/event_dialog.py client/ui/dialogs/schedule_dialog.py
 msgctxt "date_fmt"
 msgid "%m/%d/%Y"
 msgstr "%m/%d/%Y"
@@ -14466,6 +14478,139 @@ msgid "Save selected"
 msgstr "Save selected"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_button"
+msgid "&Schedule"
+msgstr "&Schedule"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "schedule_date_invalid"
+msgid "Type the date like {date} and the time like {time}."
+msgstr "Type the date like {date} and the time like {time}."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_date_label"
+msgid "&Date:"
+msgstr "&Date:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_done"
+msgid "Message scheduled."
+msgstr "Message scheduled."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_edit_button"
+msgid "&Edit"
+msgstr "&Edit"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_edit_failed"
+msgid ""
+"The scheduled message could not be changed. Check the list: it may have been"
+" unscheduled."
+msgstr ""
+"The scheduled message could not be changed. Check the list: it may have been"
+" unscheduled."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_edited"
+msgid "Scheduled message changed."
+msgstr "Scheduled message changed."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_error_limit"
+msgid "This chat already has 30 scheduled messages."
+msgstr "This chat already has 30 scheduled messages."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/conversation_panel/scheduled_messages.py
+msgctxt "schedule_error_unavailable"
+msgid "Scheduling messages is not available in this chat."
+msgstr "Scheduling messages is not available in this chat."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_error_window"
+msgid "Choose a time between 10 minutes and 14 days from now."
+msgstr "Choose a time between 10 minutes and 14 days from now."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_failed"
+msgid "The message could not be scheduled."
+msgstr "The message could not be scheduled."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_list_empty"
+msgid "There are no scheduled messages in this chat."
+msgstr "There are no scheduled messages in this chat."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_list_failed"
+msgid "The scheduled messages could not be read."
+msgstr "The scheduled messages could not be read."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_list_label"
+msgid "&Scheduled messages:"
+msgstr "&Scheduled messages:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_list_title"
+msgid "Scheduled messages"
+msgstr "Scheduled messages"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/scheduled_messages.py
+#, python-brace-format
+msgctxt "schedule_row"
+msgid "{date} {time}: {text}"
+msgstr "{date} {time}: {text}"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/scheduled_messages.py
+msgctxt "schedule_row_failed"
+msgid "Failed, it will not be sent"
+msgstr "Failed, it will not be sent"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_text_label"
+msgid "&Message:"
+msgstr "&Message:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_text_required"
+msgid "Type the message to schedule."
+msgstr "Type the message to schedule."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_time_label"
+msgid "&Time:"
+msgstr "&Time:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/schedule_dialog.py
+msgctxt "schedule_title"
+msgid "Schedule message"
+msgstr "Schedule message"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_unschedule_button"
+msgid "&Unschedule"
+msgstr "&Unschedule"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_unschedule_confirm"
+msgid "Unschedule this message? It will not be sent."
+msgstr "Unschedule this message? It will not be sent."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_unschedule_failed"
+msgid "The message could not be unscheduled."
+msgstr "The message could not be unscheduled."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_unscheduled"
+msgid "Message unscheduled."
+msgstr "Message unscheduled."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/archived_panel.py
 msgctxt "search_archived_conversations"
 msgid "Search archived chats"
@@ -19624,7 +19769,7 @@ msgstr "WinZapp | Important notice"
 #: client/core/locale_format.py client/main_window/chat_events.py
 #: client/main_window/chat_list.py client/ui/conversation_panel/formatting.py
 #: client/ui/conversation_panel/text_helpers.py
-#: client/ui/dialogs/event_dialog.py
+#: client/ui/dialogs/event_dialog.py client/ui/dialogs/schedule_dialog.py
 msgctxt "time_fmt"
 msgid "%I:%M %p"
 msgstr "%I:%M %p"

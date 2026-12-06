@@ -34,6 +34,7 @@ import * as PinnedMessagesController from '../controller/pinnedMessagesControlle
 import * as PrivacyController from '../controller/privacyController';
 import * as PollController from '../controller/pollController';
 import * as EventController from '../controller/eventController';
+import * as ScheduleController from '../controller/scheduleController';
 import * as CommunityCommentsController from '../controller/communityCommentsController';
 import * as CommunityOverviewController from '../controller/communityOverviewController';
 import * as ChannelsPanelController from '../controller/channelsPanelController';
@@ -261,6 +262,24 @@ routes.post(
   verifyToken,
   statusConnection,
   EventController.editEventRoute
+);
+routes.post(
+  '/api/:session/schedule-message',
+  verifyToken,
+  statusConnection,
+  ScheduleController.scheduleMessageRoute
+);
+routes.post(
+  '/api/:session/scheduled-messages',
+  verifyToken,
+  statusConnection,
+  ScheduleController.listScheduledRoute
+);
+routes.post(
+  '/api/:session/unschedule-message',
+  verifyToken,
+  statusConnection,
+  ScheduleController.unscheduleRoute
 );
 routes.post(
   '/api/:session/mark-played',
