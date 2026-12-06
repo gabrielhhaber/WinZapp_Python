@@ -70,11 +70,13 @@
         "virtual_buffer_move_to_3_hotkey": {"vk": 0, "mod": 0},
         "virtual_buffer_send_message_hotkey": {"vk": 0, "mod": 0},
         "virtual_buffer_reply_hotkey": {"vk": 0, "mod": 0},
+        "virtual_buffer_open_link_hotkey": {"vk": 0, "mod": 0},
         "virtual_buffer_start_recording_hotkey": {"vk": 0, "mod": 0},
         "virtual_buffer_pause_recording_hotkey": {"vk": 0, "mod": 0},
         "virtual_buffer_play_preview_hotkey": {"vk": 0, "mod": 0},
         "virtual_buffer_discard_recording_hotkey": {"vk": 0, "mod": 0},
         "virtual_buffer_send_voice_hotkey": {"vk": 0, "mod": 0},
+        "virtual_buffer_cycle_speech_mode_hotkey": {"vk": 0, "mod": 0},
         "switch_behavior": "single",
         "announce_sync_events": true,
         "search_normalization": "off",
@@ -203,7 +205,9 @@
         "sapi_fallback_enabled": true,
         "speak_in_background": false,
         "virtual_buffer_enabled": false,
-        "virtual_buffer_order": ["accounts", "chats", "messages"]
+        "virtual_buffer_order": ["accounts", "chats", "messages"],
+        "virtual_buffer_show_toasts": false,
+        "virtual_buffer_speech_mode": "all"
     },
     "transcription": {
         "backend": "auto",

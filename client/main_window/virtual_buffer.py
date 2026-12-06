@@ -81,6 +81,10 @@ class VirtualBufferMixin:
                 self._virtual_buffer_compose(action)
             elif action in vb.VOICE_ACTIONS:
                 self._virtual_buffer_voice(action)
+            elif action == "open_link":
+                self._virtual_buffer_open_link()
+            elif action == "cycle_speech_mode":
+                self._virtual_buffer_cycle_speech_mode()
         except Exception:
             logging.exception("[virtual_buffer] the %s key failed", action)
         finally:

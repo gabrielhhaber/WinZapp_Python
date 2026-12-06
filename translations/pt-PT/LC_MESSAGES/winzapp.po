@@ -396,6 +396,12 @@ msgstr ""
 "partir de qualquer programa)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
+msgctxt "accessibility_virtual_buffer_toasts_label"
+msgid "Show Windows &notifications while the virtual buffer is on"
+msgstr "Mostrar as &notificações do Windows com o buffer virtual ativado"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/new_poll_dialog.py
 msgctxt "accessible_alt_down"
 msgid "Alt+Down Arrow"
@@ -4720,9 +4726,9 @@ msgstr "&Definições de vídeo da chamada"
 #: client/ui/dialogs/attach_contact_dialog.py client/ui/dialogs/call_invite.py
 #: client/ui/dialogs/community_create.py
 #: client/ui/dialogs/copy_format_dialog.py client/ui/dialogs/emoji_picker.py
-#: client/ui/dialogs/live_translation.py client/ui/dialogs/meta_ai_terms.py
-#: client/ui/dialogs/new_contact.py client/ui/dialogs/new_group.py
-#: client/ui/dialogs/new_poll_dialog.py
+#: client/ui/dialogs/link_chooser.py client/ui/dialogs/live_translation.py
+#: client/ui/dialogs/meta_ai_terms.py client/ui/dialogs/new_contact.py
+#: client/ui/dialogs/new_group.py client/ui/dialogs/new_poll_dialog.py
 #: client/ui/dialogs/order_create_dialog.py
 #: client/ui/dialogs/quick_composer.py client/ui/dialogs/settings_dialog.py
 #: client/ui/dialogs/shortcut_capture.py
@@ -10804,7 +10810,7 @@ msgid "Loading link preview..."
 msgstr "A carregar a pré-visualização..."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/conversation_panel/links.py
+#: client/ui/conversation_panel/links.py client/ui/dialogs/link_chooser.py
 msgctxt "links_list_label"
 msgid "Message links list"
 msgstr "Lista de links da mensagem"
@@ -13095,7 +13101,7 @@ msgid "Open image"
 msgstr "Abrir imagem"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/conversation_panel/links.py
+#: client/ui/conversation_panel/links.py client/ui/dialogs/link_chooser.py
 msgctxt "open_link"
 msgid "Open link"
 msgstr "Abrir ligação"
@@ -24846,6 +24852,11 @@ msgid "{buffer}, 1 item"
 msgstr "{buffer}, 1 item"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_cycle_speech_mode_label"
+msgid "Virtual buffer: change which incoming messages are spoken"
+msgstr "Buffer virtual: alterar quais mensagens recebidas são lidas"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "virtual_buffer_discard_recording_label"
 msgid "Virtual buffer: discard the recording"
 msgstr "Buffer virtual: descartar a gravação"
@@ -24919,10 +24930,28 @@ msgid "Virtual buffer: next item"
 msgstr "Buffer virtual: item seguinte"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/main_window/virtual_buffer_links.py
+msgctxt "virtual_buffer_no_links"
+msgid "No links in this message"
+msgstr "Nenhuma ligação nesta mensagem"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/main_window/virtual_buffer_compose.py
+#: client/main_window/virtual_buffer_links.py
 msgctxt "virtual_buffer_no_message"
 msgid "No message to reply to"
 msgstr "Nenhuma mensagem para responder"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_open_link_label"
+msgid "Virtual buffer: open a link of the current message"
+msgstr "Buffer virtual: abrir uma ligação da mensagem atual"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/main_window/virtual_buffer_links.py
+msgctxt "virtual_buffer_opening_link"
+msgid "Opening link"
+msgstr "A abrir ligação"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "virtual_buffer_pause_recording_label"
@@ -24958,6 +24987,21 @@ msgstr "Buffer virtual: enviar uma mensagem"
 msgctxt "virtual_buffer_send_voice_label"
 msgid "Virtual buffer: send the voice message"
 msgstr "Buffer virtual: enviar a mensagem de voz"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_speech_all"
+msgid "All messages"
+msgstr "Todas as mensagens"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_speech_important"
+msgid "Mentions, replies and one-to-one chats"
+msgstr "Menções, respostas e conversas individuais"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_speech_muted"
+msgid "Muted"
+msgstr "Silenciado"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "virtual_buffer_start_recording_label"

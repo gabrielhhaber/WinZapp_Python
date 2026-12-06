@@ -1167,11 +1167,13 @@ DEFAULT_SETTINGS = {
         "virtual_buffer_move_to_3_hotkey": {"vk": 0, "mod": 0},
         "virtual_buffer_send_message_hotkey": {"vk": 0, "mod": 0},
         "virtual_buffer_reply_hotkey": {"vk": 0, "mod": 0},
+        "virtual_buffer_open_link_hotkey": {"vk": 0, "mod": 0},
         "virtual_buffer_start_recording_hotkey": {"vk": 0, "mod": 0},
         "virtual_buffer_pause_recording_hotkey": {"vk": 0, "mod": 0},
         "virtual_buffer_play_preview_hotkey": {"vk": 0, "mod": 0},
         "virtual_buffer_discard_recording_hotkey": {"vk": 0, "mod": 0},
         "virtual_buffer_send_voice_hotkey": {"vk": 0, "mod": 0},
+        "virtual_buffer_cycle_speech_mode_hotkey": {"vk": 0, "mod": 0},
         "switch_behavior": "single",
         # Master mute (Settings > Geral) for the spoken+sound announcements of
         # sync progress/completion, media downloads and the automatic offline
@@ -1394,6 +1396,11 @@ DEFAULT_SETTINGS = {
         # the open chat. Off, none of its keys is registered with Windows.
         "virtual_buffer_enabled": False,
         "virtual_buffer_order": ["accounts", "chats", "messages"],
+        # Off, no toast is shown while the buffer speaks the messages itself
+        # (the screen reader would read each one twice).
+        "virtual_buffer_show_toasts": False,
+        # core/virtual_buffer_speech.py: all, important or muted.
+        "virtual_buffer_speech_mode": "all",
     },
     # Local (offline) transcription of voice messages. Every value is a stored
     # "automatic" rather than a blank — see core/transcription/preferences.py,

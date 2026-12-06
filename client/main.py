@@ -294,6 +294,8 @@ from main_window.call_media_stall import CallMediaStallMixin
 from main_window.call_hotkeys import CallHotkeysMixin
 from main_window.virtual_buffer import VirtualBufferMixin
 from main_window.virtual_buffer_compose import VirtualBufferComposeMixin
+from main_window.virtual_buffer_links import VirtualBufferLinksMixin
+from main_window.virtual_buffer_speech import VirtualBufferSpeechMixin
 from main_window.default_audio_devices import DefaultAudioDevicesMixin
 from main_window.edit_alerts import EditAlertsMixin
 from main_window.identity import IdentityMixin
@@ -377,6 +379,8 @@ class MainWindow(
     CallHotkeysMixin,
     VirtualBufferMixin,
     VirtualBufferComposeMixin,
+    VirtualBufferLinksMixin,
+    VirtualBufferSpeechMixin,
     DefaultAudioDevicesMixin,
     IdentityMixin,
     MessageEventsMixin,
