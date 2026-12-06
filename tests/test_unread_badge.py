@@ -133,3 +133,18 @@ def test_window_title_follows_the_same_rule():
     frame = Frame(_settings(False, False), _chats(), archived={"b@s.whatsapp.net"})
     WindowChromeMixin._update_title(frame)
     assert titles[-1] == 3
+
+
+def test_window_title_options_default_and_choices():
+    from core.unread_badge import (
+        title_counts_messages, title_unread_first, title_unread_total)
+    assert title_unread_first(None) is False
+    assert title_counts_messages({}) is False
+    s = {"general": {"window_title_unread_position": "before",
+                     "window_title_unread_unit": "messages"}}
+    assert title_unread_first(s) is True
+    assert title_counts_messages(s) is True
+    bad = {"general": {"window_title_unread_position": "x"}}
+    assert title_unread_first(bad) is False
+    assert title_unread_total({}, [3, 0, 5, -1]) == 2
+    assert title_unread_total(s, [3, 0, 5, -1]) == 8

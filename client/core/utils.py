@@ -1083,6 +1083,10 @@ DEFAULT_SETTINGS = {
         "notify_reactions": True,
         "discount_archived_from_unread_badge": True,
         "discount_muted_from_unread_badge": True,
+        # Window title: count after ("WinZapp (1)") or before ("1) WinZapp")
+        # the name; unread chats or unread messages (core/unread_badge.py, #919).
+        "window_title_unread_position": "after",
+        "window_title_unread_unit": "chats",
         # Message notifications let through per second when many arrive at
         # once (core.notification_burst).
         "notification_burst_limit": 3,

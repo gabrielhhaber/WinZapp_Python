@@ -15,6 +15,9 @@ from core.away_mode import (
     MINUTES_KEY as AWAY_MINUTES_KEY, away_enabled, away_minutes,
 )
 from core.notification_burst import BURST_LIMIT, BURST_LIMIT_MAX, BURST_LIMIT_MIN, burst_limit
+from core.unread_badge import (
+    TITLE_POSITION_KEY, TITLE_POSITIONS, TITLE_UNIT_KEY, TITLE_UNITS,
+    title_counts_messages, title_unread_first)
 from core.chat_lock_vault import AUTO_LOCK_MINUTE_OPTIONS
 from ui.dialogs import engine_picker
 from core.i18n import LANGUAGE_NAMES
@@ -772,6 +775,27 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._notifications_page, label=i18n.t("discount_muted_from_unread_badge_label")
         )
         notif_sizer.Add(self._discount_muted_check, 0, wx.ALL, 8)
+
+        # Window title: where the unread count goes and what it counts
+        # (core/unread_badge.py, issue 919).
+        self._title_position_label = wx.StaticText(
+            self._notifications_page, label=i18n.t("window_title_position_label"))
+        notif_sizer.Add(self._title_position_label, 0, wx.LEFT | wx.RIGHT | wx.TOP, 8)
+        self._title_position_choice = wx.Choice(
+            self._notifications_page,
+            choices=[i18n.t("window_title_position_after"),
+                     i18n.t("window_title_position_before")])
+        self._title_position_choice.SetSelection(0)
+        notif_sizer.Add(self._title_position_choice, 0, wx.ALL, 8)
+        self._title_unit_label = wx.StaticText(
+            self._notifications_page, label=i18n.t("window_title_unit_label"))
+        notif_sizer.Add(self._title_unit_label, 0, wx.LEFT | wx.RIGHT | wx.TOP, 8)
+        self._title_unit_choice = wx.Choice(
+            self._notifications_page,
+            choices=[i18n.t("window_title_unit_chats"),
+                     i18n.t("window_title_unit_messages")])
+        self._title_unit_choice.SetSelection(0)
+        notif_sizer.Add(self._title_unit_choice, 0, wx.ALL, 8)
 
         # How many message notifications a burst may play per second
         # (core/notification_burst.py).
@@ -2760,6 +2784,10 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._notify_reactions_check.SetValue(notify_reactions is not False)
             self._discount_archived_check.SetValue(discount_archived)
             self._discount_muted_check.SetValue(discount_muted)
+            self._title_position_choice.SetSelection(
+                1 if title_unread_first(self.main_window.settings) else 0)
+            self._title_unit_choice.SetSelection(
+                1 if title_counts_messages(self.main_window.settings) else 0)
             self._notification_burst_spin.SetValue(burst_limit(self.main_window.settings))
 
         announce_sync = self.main_window.settings.get("general", {}).get("announce_sync_events", True)
@@ -4903,6 +4931,12 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self.main_window.settings.setdefault("general", {})["discount_muted_from_unread_badge"] = (
                 self._discount_muted_check.GetValue()
             )
+            self.main_window.settings.setdefault("general", {})[TITLE_POSITION_KEY] = (
+                TITLE_POSITIONS[max(self._title_position_choice.GetSelection(), 0)]
+            )
+            self.main_window.settings.setdefault("general", {})[TITLE_UNIT_KEY] = (
+                TITLE_UNITS[max(self._title_unit_choice.GetSelection(), 0)]
+            )
             self.main_window.settings.setdefault("general", {})["notification_burst_limit"] = (
                 self._notification_burst_spin.GetValue()
             )
@@ -5358,6 +5392,17 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._notify_reactions_check.SetLabel(i18n.t("notify_reactions_label"))
             self._discount_archived_check.SetLabel(i18n.t("discount_archived_from_unread_badge_label"))
             self._discount_muted_check.SetLabel(i18n.t("discount_muted_from_unread_badge_label"))
+            self._title_position_label.SetLabel(i18n.t("window_title_position_label"))
+            self._title_unit_label.SetLabel(i18n.t("window_title_unit_label"))
+            for choice, keys in (
+                (self._title_position_choice,
+                 ("window_title_position_after", "window_title_position_before")),
+                (self._title_unit_choice,
+                 ("window_title_unit_chats", "window_title_unit_messages")),
+            ):
+                selection = choice.GetSelection()
+                choice.SetItems([i18n.t(k) for k in keys])
+                choice.SetSelection(max(selection, 0))
             self._notification_burst_label.SetLabel(i18n.t("notification_burst_limit_label"))
         if ready(self, "speech"):
             self._announce_sync_check.SetLabel(i18n.t("announce_sync_events_label"))

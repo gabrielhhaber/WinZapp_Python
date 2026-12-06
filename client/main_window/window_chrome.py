@@ -24,7 +24,8 @@ from core.utils import (
 from window_title import format_window_title
 from main_window.backlog_flood import held_status
 from core.profile_recovery import profile_is_local
-from core.unread_badge import counts_toward_badge
+from core.unread_badge import (
+    counts_toward_badge, title_unread_first, title_unread_total)
 
 
 class WindowChromeMixin:
@@ -53,8 +54,10 @@ class WindowChromeMixin:
         Single/legacy account -> plain 'WinZapp'; multi-account -> 'WinZapp — <name>'.
         Kept as a pure helper so it's unit-testable and reused by tray/refresh.
         """
-        return format_window_title("WinZapp", self.account_name, unread,
-                                   is_multi=self._is_multi_account())
+        return format_window_title(
+            "WinZapp", self.account_name, unread,
+            is_multi=self._is_multi_account(),
+            unread_first=title_unread_first(getattr(self, "settings", None)))
 
     def _is_multi_account(self) -> bool:
         """True only when MORE than one account is paired.
@@ -1324,8 +1327,9 @@ class WindowChromeMixin:
             # the user sees in the window title, which used to make the
             # title claim unread conversations that were not visible
             # anywhere in the main conversations list.
-            unread_chats = sum(
-                1 for jid, chat in list(self.chats.items())
+            unread_chats = title_unread_total(self.settings, [
+                effective_unread_count(chat)
+                for jid, chat in list(self.chats.items())
                 if jid not in deleted
                 and counts_toward_badge(
                     self.settings,
@@ -1333,8 +1337,7 @@ class WindowChromeMixin:
                     muted=self.is_chat_muted(jid),
                 )
                 and not self.is_chat_locked(jid)
-                and effective_unread_count(chat) > 0
-            )
+            ])
         # Base title carries the account name (multi-account) + unread count,
         # so the user/screen reader can always tell which account this window
         # is — _format_title is the single source of that logic (previously
