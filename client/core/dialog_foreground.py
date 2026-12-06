@@ -134,6 +134,36 @@ def bring_modal_to_front(window, *, topmost: bool = False) -> bool:
         return False
 
 
+def renotify_focus(window) -> bool:
+    """Fire the focus event again for the control focused in *window*, once
+    *window* really is in front; False when it is not.
+
+    A dialog a global hotkey opens over another program focuses its field
+    before Windows hands it the foreground. NVDA drops that focus event and
+    stays on the other program, saying nothing (about half the opens of the
+    virtual buffer's composer, VM). A screen reader ignores a repeat for the
+    object it already has, so an open it did announce is not read twice."""
+    try:
+        if not window.IsShown() or foreground_window() != window.GetHandle():
+            return False
+        focused = window.FindFocus()
+        hwnd = focused.GetHandle() if focused else window.GetHandle()
+    except RuntimeError:
+        return False
+    _notify_focus(hwnd)
+    return True
+
+
+def _notify_focus(hwnd) -> None:
+    if sys.platform != "win32":
+        return
+    user32 = ctypes.WinDLL("user32", use_last_error=True)
+    user32.NotifyWinEvent.argtypes = [wintypes.DWORD, wintypes.HWND, wintypes.LONG, wintypes.LONG]
+    user32.NotifyWinEvent.restype = None
+    # EVENT_OBJECT_FOCUS on the control's client area, as Windows fires it.
+    user32.NotifyWinEvent(0x8005, wintypes.HWND(hwnd), -4, 0)
+
+
 def _speak(announce) -> None:
     if announce is None:
         return

@@ -19,6 +19,7 @@ import wx
 from core import virtual_buffer_compose as vbc
 from core.dialog_foreground import (
     _FRONT_DELAY_MS, bring_modal_to_front, force_foreground, foreground_window,
+    renotify_focus,
 )
 from ui.accessible import split_mnemonic
 
@@ -26,6 +27,11 @@ from ui.accessible import split_mnemonic
 def _quick_composer(label: str, i18n, before_close):
     from ui.dialogs.quick_composer import QuickComposerDialog
     return QuickComposerDialog(label, i18n, before_close)
+
+
+def _front_again(dialog):
+    bring_modal_to_front(dialog, topmost=True)
+    renotify_focus(dialog)
 
 
 class VirtualBufferComposeMixin:
@@ -109,9 +115,10 @@ class VirtualBufferComposeMixin:
             # Opened over another program's window, it has to take the
             # foreground at once, while the hotkey's right to it lasts: a
             # raise only 200 ms later left it behind Notepad (VM, NVDA). The
-            # later one is for a dialog not yet shown at the first.
+            # later one is for a dialog not yet shown at the first, and says
+            # the field again: its focus came before the foreground.
             wx.CallAfter(bring_modal_to_front, dialog, topmost=True)
-            wx.CallLater(_FRONT_DELAY_MS, bring_modal_to_front, dialog, topmost=True)
+            wx.CallLater(_FRONT_DELAY_MS, _front_again, dialog)
             if dialog.ShowModal() == wx.ID_OK:
                 text = dialog.text()
         finally:

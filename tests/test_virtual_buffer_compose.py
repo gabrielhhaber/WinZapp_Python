@@ -225,7 +225,8 @@ def _no_desktop(monkeypatch):
     monkeypatch.setattr(compose, "bring_modal_to_front", front)
     # The calls run at once, so their arguments are checked as well.
     monkeypatch.setattr(compose.wx, "CallAfter", lambda func, *a, **kw: front(*a, **kw))
-    monkeypatch.setattr(compose.wx, "CallLater", lambda delay, func, *a, **kw: front(*a, **kw))
+    monkeypatch.setattr(compose.wx, "CallLater", lambda delay, func, *a, **kw: func(*a, **kw))
+    monkeypatch.setattr(compose, "renotify_focus", lambda window: focus.append(("focus", window)))
     return focus
 
 
@@ -274,6 +275,16 @@ def test_the_composer_takes_the_foreground_at_once(monkeypatch):
     mw = _Window()
     mw._virtual_buffer_compose("send_message")
     assert soon == [(compose.bring_modal_to_front, (mw.dialogs[0],), {"topmost": True})]
+
+
+def test_the_later_raise_says_the_field_again(_no_desktop):
+    """Its field took the focus before the composer had the foreground: NVDA
+    dropped that event and stayed silent on about half the opens (VM)."""
+    seen = []
+    mw = _Window(dialog={"on_show": lambda d: seen.extend(_no_desktop)})
+    mw._virtual_buffer_compose("send_message")
+    dialog = mw.dialogs[0]
+    assert seen == [dialog, dialog, ("focus", dialog)]
 
 
 def test_a_second_press_brings_the_open_composer_forward(_no_desktop):

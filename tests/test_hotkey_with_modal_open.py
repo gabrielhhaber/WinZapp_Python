@@ -33,3 +33,18 @@ def test_bringing_it_forward_raises_and_takes_the_foreground(monkeypatch):
     assert df.bring_modal_to_front(window, topmost=True) is True
     assert calls == ["raise", (42, False), "raise", (42, True)]
     assert df.bring_modal_to_front(types.SimpleNamespace(IsShown=lambda: False)) is False
+
+
+def test_the_focus_is_said_again_only_once_the_dialog_is_in_front(monkeypatch):
+    """A hotkey dialog's field is focused before it has the foreground, and
+    NVDA drops that event; fired again from the background it would be noise."""
+    fired = []
+    monkeypatch.setattr(df, "_notify_focus", fired.append)
+    field = types.SimpleNamespace(GetHandle=lambda: 7)
+    dialog = types.SimpleNamespace(IsShown=lambda: True, GetHandle=lambda: 42,
+                                   FindFocus=lambda: field)
+    monkeypatch.setattr(df, "foreground_window", lambda: 99)
+    assert df.renotify_focus(dialog) is False
+    monkeypatch.setattr(df, "foreground_window", lambda: 42)
+    assert df.renotify_focus(dialog) is True
+    assert fired == [7]
