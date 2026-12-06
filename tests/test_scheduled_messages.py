@@ -213,3 +213,35 @@ def test_an_edit_that_fails_says_so(monkeypatch):
         raise ValueError("schedule_not_found")
     panel._run_schedule_action(refused, "schedule_edited", "schedule_edit_failed")
     assert spoken == ["schedule_edit_failed"]
+
+
+def test_an_edit_whose_new_schedule_fails_puts_the_old_message_back(monkeypatch):
+    module, panel, spoken = _panel(monkeypatch)
+    monkeypatch.setattr(module, "connection_identity", lambda mw: CONNECTION)
+    monkeypatch.setattr(module.time, "time", lambda: NOW)
+    calls = []
+    monkeypatch.setattr(module.sm, "unschedule", lambda c, jid, mid: calls.append("unschedule"))
+
+    def schedule(c, jid, text, when):
+        calls.append(("schedule", text))
+        if text == "novo":
+            raise ValueError("schedule_limit")
+    monkeypatch.setattr(module.sm, "schedule", schedule)
+
+    class Dialog:
+        text, when = "novo", NOW + 7200
+
+        def __init__(self, mw, text="", when=None):
+            pass
+
+        def ShowModal(self):
+            return module.wx.ID_OK
+
+        def Destroy(self):
+            pass
+    import ui.dialogs.schedule_dialog as dialogs
+    monkeypatch.setattr(dialogs, "ScheduleMessageDialog", Dialog)
+    panel._edit_scheduled = module.ScheduledMessagesMixin._edit_scheduled.__get__(panel)
+    panel._edit_scheduled("1@g.us", "true_x_A", {"text": "velho", "scheduledTime": NOW + 3600})
+    assert calls == ["unschedule", ("schedule", "novo"), ("schedule", "velho")]
+    assert spoken == ["schedule_error_limit"]

@@ -552,6 +552,15 @@ class Store:
                 (rkid if rkid is not None else msg_id,)).fetchone()
         return dict(r) if r else None
 
+    def scheduled_expire(self, before):
+        """Marks 'expired' the pending ones due before `before` whose
+        notification this bridge never saw (it was off when WhatsApp revealed them)."""
+        with self._lock:
+            self._conn.execute(
+                "UPDATE scheduled_messages SET status='expired' WHERE status='pending' AND due<?",
+                (int(before),))
+            self._conn.commit()
+
     def scheduled_status(self, rkid, status):
         with self._lock:
             self._conn.execute("UPDATE scheduled_messages SET status=? WHERE rkid=?", (status, rkid))

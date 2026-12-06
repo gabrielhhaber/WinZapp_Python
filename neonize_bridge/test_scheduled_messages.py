@@ -165,3 +165,17 @@ def test_a_build_without_raw_messages_says_unavailable(monkeypatch, tmp_path):
                                                 "scheduledTime": int(time.time()) + 3600})
     status, body = _run(s, steps)
     assert (status, body["code"]) == (503, "schedule_unavailable")
+
+
+def test_a_record_whose_notification_was_never_seen_expires(monkeypatch, tmp_path):
+    monkeypatch.setattr(sm, "can_send", lambda c: True)
+    s, _, _ = _session(tmp_path)
+    now = int(time.time())
+    s.db.scheduled_put("old", CHAT, "M0", "x", now - sm.EXPIRE_GRACE - 60)
+    s.db.scheduled_put("new", CHAT, "M1", "y", now + 3600)
+
+    async def steps(post):
+        return await post("scheduled-messages", {"phone": CHAT})
+    status, body = _run(s, steps)
+    assert [row["text"] for row in body["response"]] == ["y"]
+    assert s.db.scheduled_get(rkid="old")["status"] == "expired"

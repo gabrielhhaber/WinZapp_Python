@@ -9,6 +9,7 @@ WPPConnect engine has the routes.
 
 import logging
 import threading
+import time
 
 import wx
 
@@ -105,9 +106,20 @@ class ScheduledMessagesMixin:
         finally:
             dlg.Destroy()
 
+        old_text, old_when = item.get("text", ""), item.get("scheduledTime") or 0
+
         def work(connection):
             sm.unschedule(connection, remote_jid, scheduled_id)
-            sm.schedule(connection, remote_jid, text, when)
+            try:
+                sm.schedule(connection, remote_jid, text, when)
+            except Exception:
+                # the old one is already gone: put it back if its time is still ahead
+                if old_text and old_when - time.time() >= sm.MIN_SECONDS + 5:
+                    try:
+                        sm.schedule(connection, remote_jid, old_text, old_when)
+                    except Exception:
+                        logging.warning("[scheduled] could not restore the old message")
+                raise
         self._run_schedule_action(work, "schedule_edited", "schedule_edit_failed")
 
     def _clear_scheduled_draft(self, draft, text) -> None:

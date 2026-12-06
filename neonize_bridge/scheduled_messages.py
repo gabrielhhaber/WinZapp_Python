@@ -53,6 +53,7 @@ KEY_BYTES = 32
 IV_BYTES = 12
 UNSCHEDULE = 32             # ProtocolMessage.Type.MESSAGE_UNSCHEDULE
 SCHEDULED_MESSAGE = 1       # ConditionalRevealMessageType.SCHEDULED_MESSAGE
+EXPIRE_GRACE = 900          # s after its time a pending record is given up on (no notification seen)
 POST_OP = "scheduled_message_post"
 
 
@@ -216,6 +217,7 @@ def register_routes(r, *, session, ok, destination_of, in_thread):
             return error("schedule_out_of_window")
         if not usable(s, chat):
             return error("schedule_unavailable", 503)
+        s.db.scheduled_expire(time.time() - EXPIRE_GRACE)
         if len(s.db.scheduled_list(chat)) >= MAX_PER_CHAT:
             return error("schedule_limit")
         rkid = str(uuid.uuid4())
@@ -231,6 +233,7 @@ def register_routes(r, *, session, ok, destination_of, in_thread):
     async def listing(req):
         s = session(req)
         chat = chat_of((await body_of(req)).get("phone"))
+        s.db.scheduled_expire(time.time() - EXPIRE_GRACE)
         return ok(status="success", response=[row_wpp(row) for row in s.db.scheduled_list(chat)])
 
     async def unschedule(req):
