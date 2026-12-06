@@ -199,6 +199,9 @@ class _Window(VirtualBufferComposeMixin):
     def ensure_meta_ai_terms(self, jid):
         return self._terms
 
+    def _is_group_send_restricted(self, chat):
+        return bool(chat.get("admins_only"))
+
     def said(self):
         return [text for text, _ in self.speak_output.said]
 
@@ -304,8 +307,26 @@ def test_the_chat_changing_while_open_is_not_sent():
     assert mw.said() == ["<virtual_buffer_message_not_sent>"]
 
 
-def test_a_channel_the_user_does_not_run_is_not_sent():
-    mw = _Window(panel=_Panel(conversation={"remoteJid": "9@newsletter"}))
+@pytest.mark.parametrize("conversation, key", [
+    ({"remoteJid": "9@newsletter"}, "channel_read_only"),
+    ({"remoteJid": "9@g.us", "admins_only": True}, "group_admins_only"),
+])
+@pytest.mark.parametrize("action", ["send_message", "start_recording"])
+def test_a_chat_that_takes_nothing_from_the_user_says_so_up_front(conversation, key, action):
+    mw = _Window(panel=_Panel(conversation=conversation))
+    if action == "send_message":
+        mw._virtual_buffer_compose(action)
+    else:
+        mw._virtual_buffer_voice(action)
+    assert mw.dialogs == [] and mw.conversations_panel.calls == []
+    assert mw.said() == [f"<{key}>"]
+
+
+def test_a_right_to_post_lost_while_the_composer_is_open_is_not_sent():
+    chat = {"remoteJid": "9@g.us"}
+    def restrict(dialog):
+        chat["admins_only"] = True
+    mw = _Window(panel=_Panel(conversation=chat), dialog={"on_show": restrict})
     mw._virtual_buffer_compose("send_message")
     assert mw.conversations_panel.queued == []
     assert mw.said() == ["<virtual_buffer_message_not_sent>"]

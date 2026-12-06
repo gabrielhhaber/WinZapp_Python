@@ -21,7 +21,11 @@ class QuickComposerDialog(wx.Dialog):
         super().__init__(None, title=_plain(label),
                          style=wx.DEFAULT_DIALOG_STYLE | wx.DIALOG_NO_PARENT)
         sizer = wx.BoxSizer(wx.VERTICAL)
-        sizer.Add(wx.StaticText(self, label=label), 0, wx.ALL, 8)
+        # No mnemonic: the field is focused already, and the main window's
+        # Alt letter could clash with Cancel's (Arabic: both on "ل").
+        prompt = wx.StaticText(self)
+        prompt.SetLabelText(_plain(label))
+        sizer.Add(prompt, 0, wx.ALL, 8)
         self.field = wx.TextCtrl(self, style=wx.TE_PROCESS_ENTER, size=(420, -1))
         sizer.Add(self.field, 0, wx.EXPAND | wx.LEFT | wx.RIGHT, 8)
 

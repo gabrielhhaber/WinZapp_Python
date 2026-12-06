@@ -40,7 +40,7 @@ class VirtualBufferComposeMixin:
             # A second press while it is open: hand it the focus again.
             bring_modal_to_front(open_dialog, topmost=True)
             return
-        if panel._no_conversation_open_announced():
+        if panel._no_conversation_open_announced() or self._virtual_buffer_send_refused():
             return
         quoted = None
         if action == "reply":
@@ -54,6 +54,27 @@ class VirtualBufferComposeMixin:
         else:
             label = panel._compose_label()
         self._virtual_buffer_show_composer(label, panel.conversation, quoted)
+
+    def _virtual_buffer_send_refusal(self):
+        """Why the open chat takes nothing from this user (the i18n key the
+        chat's own label shows), or None: a channel they do not run, a group
+        where only admins send."""
+        panel = self.conversations_panel
+        conversation = panel.conversation or {}
+        jid = conversation.get("remoteJid", "")
+        if jid.endswith("@newsletter") and not panel._channel_admin(jid):
+            return "channel_read_only"
+        if jid.endswith("@g.us") and self._is_group_send_restricted(conversation):
+            return "group_admins_only"
+        return None
+
+    def _virtual_buffer_send_refused(self) -> bool:
+        """True (and says why) before a composer opens or a recording
+        starts in a chat that would refuse what they make."""
+        key = self._virtual_buffer_send_refusal()
+        if key:
+            self._virtual_buffer_speak(self.i18n.t(key))
+        return bool(key)
 
     def _virtual_buffer_reply_target(self):
         """The message under the Messages buffer's cursor, or None when it is
@@ -97,9 +118,9 @@ class VirtualBufferComposeMixin:
         panel = self.conversations_panel
         jid = (conversation or {}).get("remoteJid", "")
         if (not jid or panel.conversation is not conversation
-                or (jid.endswith("@newsletter") and not panel._channel_admin(jid))):
-            # The chat closed or changed while the composer was open, or it is
-            # a channel only its admins post to.
+                or self._virtual_buffer_send_refusal()):
+            # The chat closed or changed while the composer was open, or the
+            # user lost the right to post in it meanwhile.
             self._virtual_buffer_speak(self.i18n.t("virtual_buffer_message_not_sent"))
             return
         if not self.ensure_meta_ai_terms(jid):
@@ -137,6 +158,9 @@ class VirtualBufferComposeMixin:
         if panel._no_conversation_open_announced():
             return
         before = vbc.voice_state(panel)
+        if (action == "start_recording" and not before.recording
+                and self._virtual_buffer_send_refused()):
+            return
         if action == "start_recording":
             if not before.recording:
                 panel._start_voice_recording()
