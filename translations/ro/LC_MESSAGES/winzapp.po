@@ -24058,6 +24058,7 @@ msgstr ""
 "WinZapp se închide și se redeschide imediat. Instalați acum?"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/update_background.py
+#: client/update_on_exit.py
 #, python-brace-format
 msgctxt "update_background_running"
 msgid ""
@@ -24068,6 +24069,7 @@ msgstr ""
 "când este gata de instalare."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/update_background.py
+#: client/update_on_exit.py
 msgctxt "update_background_started"
 msgid ""
 "Downloading the WinZapp update in the background. You will be told when it "

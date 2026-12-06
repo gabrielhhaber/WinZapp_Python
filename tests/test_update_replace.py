@@ -210,6 +210,27 @@ class TestCheck:
         checker._check_once()
         assert checker.started == [] and checker.retries == 1
 
+    def test_a_forced_check_says_a_newer_release_is_being_downloaded(self, release):
+        checker = self._checker(pending=OLD)
+        checker._force = True
+        checker._check_once()
+        assert checker.started == [("3.1.0.2", "zip", "", "", False)]
+        assert checker._mw.spoken == ["update_background_started"]
+
+    def test_an_automatic_check_that_replaces_stays_silent(self, release):
+        checker = self._checker(pending=OLD)
+        checker._check_once()
+        assert checker._mw.spoken == []
+
+    def test_a_forced_check_during_a_replacement_does_not_call_the_old_one_ready(
+            self, release):
+        checker = self._checker(staged=OLD)
+        checker._replacing_version = "3.1.0.2"
+        checker._force = True
+        checker._check_once()
+        assert checker._mw.spoken == ["update_background_running"]
+        assert checker.started == []
+
     def test_a_first_download_still_under_way_is_not_checked_again(self, release):
         checker = self._checker()
         checker._background_version = "3.1.0.1"      # downloading, nothing ready yet
