@@ -388,6 +388,16 @@ msgid "Announce even when WinZapp is not &focused"
 msgstr "Ogłaszaj &nawet wtedy, gdy WinZapp nie jest aktywny"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
+msgctxt "accessibility_virtual_buffer_label"
+msgid ""
+"Enable the &virtual buffer (global keys to read chats and messages from any "
+"program)"
+msgstr ""
+"Włącz &bufor wirtualny (globalne skróty do czytania czatów i wiadomości z "
+"dowolnego programu)"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/new_poll_dialog.py
 msgctxt "accessible_alt_down"
 msgid "Alt+Down Arrow"
@@ -24966,6 +24976,128 @@ msgid "View once message. Open it on your phone to see it."
 msgstr ""
 "Wiadomość do jednorazowego wyświetlenia. Otwórz ją na telefonie, aby ją "
 "zobaczyć."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_accounts"
+msgid "Accounts"
+msgstr "Konta"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "virtual_buffer_already_at"
+msgid "{buffer} is already at position {position} of {total}"
+msgstr "{buffer}: już na pozycji {position} z {total}"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "virtual_buffer_already_first"
+msgid "{buffer} is already first"
+msgstr "{buffer}: już na pierwszej pozycji"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "virtual_buffer_already_last"
+msgid "{buffer} is already last"
+msgstr "{buffer}: już na ostatniej pozycji"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_bottom"
+msgid "Bottom"
+msgstr "Koniec"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_chats"
+msgid "Chats"
+msgstr "Czaty"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "virtual_buffer_count_many"
+msgid "{buffer}, {count} items"
+msgstr "{buffer}, elementy: {count}"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "virtual_buffer_count_one"
+msgid "{buffer}, 1 item"
+msgstr "{buffer}, 1 element"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_first_item_label"
+msgid "Virtual buffer: first item"
+msgstr "Bufor wirtualny: pierwszy element"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_last_item_label"
+msgid "Virtual buffer: last item"
+msgstr "Bufor wirtualny: ostatni element"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/main_window/virtual_buffer.py
+msgctxt "virtual_buffer_loading"
+msgid "Loading older messages"
+msgstr "Wczytywanie starszych wiadomości"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_messages"
+msgid "Messages"
+msgstr "Wiadomości"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_move_earlier_label"
+msgid "Virtual buffer: move the current buffer one position earlier"
+msgstr "Bufor wirtualny: przenieś bieżący bufor o jedną pozycję w górę"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_move_later_label"
+msgid "Virtual buffer: move the current buffer one position later"
+msgstr "Bufor wirtualny: przenieś bieżący bufor o jedną pozycję w dół"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_move_to_1_label"
+msgid "Virtual buffer: move the current buffer to position 1"
+msgstr "Bufor wirtualny: przenieś bieżący bufor na pozycję 1"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_move_to_2_label"
+msgid "Virtual buffer: move the current buffer to position 2"
+msgstr "Bufor wirtualny: przenieś bieżący bufor na pozycję 2"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_move_to_3_label"
+msgid "Virtual buffer: move the current buffer to position 3"
+msgstr "Bufor wirtualny: przenieś bieżący bufor na pozycję 3"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "virtual_buffer_moved"
+msgid "{buffer} moved to position {position} of {total}"
+msgstr "{buffer}: teraz na pozycji {position} z {total}"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_next_buffer_label"
+msgid "Virtual buffer: next buffer"
+msgstr "Bufor wirtualny: następny bufor"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_next_item_label"
+msgid "Virtual buffer: next item"
+msgstr "Bufor wirtualny: następny element"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_previous_buffer_label"
+msgid "Virtual buffer: previous buffer"
+msgstr "Bufor wirtualny: poprzedni bufor"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_previous_item_label"
+msgid "Virtual buffer: previous item"
+msgstr "Bufor wirtualny: poprzedni element"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_top"
+msgid "Top"
+msgstr "Początek"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
