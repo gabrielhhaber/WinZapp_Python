@@ -105,6 +105,9 @@ def test_current_row_of_an_empty_buffer_is_none():
     (-1, "previous_item", (0, "top")),
     (3, "first_item", (0, None)),
     (0, "last_item", (4, None)),
+    (0, "first_item", (0, "top")),      # already there
+    (4, "last_item", (4, "bottom")),
+    (-1, "first_item", (0, None)),      # no focus is not the first item
 ])
 def test_step_row(focused, action, expected):
     assert vb.step_row(ROWS, focused, action) == expected

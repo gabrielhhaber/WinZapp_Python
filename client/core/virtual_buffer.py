@@ -95,10 +95,11 @@ def step_row(item_rows, focused_row, action: str):
     the message above it."""
     if not item_rows:
         return None, "empty"
+    # Already there, the key says so as the arrows do at the ends.
     if action == "first_item":
-        return item_rows[0], None
+        return item_rows[0], "top" if focused_row == item_rows[0] else None
     if action == "last_item":
-        return item_rows[-1], None
+        return item_rows[-1], "bottom" if focused_row == item_rows[-1] else None
     if action == "next_item":
         i = bisect_right(item_rows, focused_row)
         if i < len(item_rows):

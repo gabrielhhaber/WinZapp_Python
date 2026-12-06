@@ -199,7 +199,10 @@ class VirtualBufferMixin:
         rows = self._virtual_buffer_item_rows(buffer_id)
         row, edge = vb.step_row(rows, lst.GetFocusedItem(), action)
         if edge == "top" and buffer_id == "messages":
-            row, edge = self._virtual_buffer_older_messages(row)
+            if action == "previous_item":
+                row, edge = self._virtual_buffer_older_messages(row)
+            elif self._virtual_buffer_older_history_step() != "top":
+                edge = None  # older messages exist: not the top of the chat
         moved = row is not None and row != lst.GetFocusedItem()
         if moved:
             self._virtual_buffer_go_to(buffer_id, row)
@@ -213,19 +216,23 @@ class VirtualBufferMixin:
             text = vb.item_announcement(
                 edge, self._virtual_buffer_item_text(buffer_id, lst.GetFocusedItem()),
                 self.i18n.t,
-                # Unmoved and no edge, the screen reader has nothing to read.
-                quiet=(moved or edge is not None) and self._virtual_buffer_quiet(buffer_id))
+                # Unmoved, the screen reader has nothing to read: say the item.
+                quiet=moved and self._virtual_buffer_quiet(buffer_id))
         self._virtual_buffer_speak(text)
+
+    def _virtual_buffer_older_history_step(self) -> str:
+        panel = self.conversations_panel
+        jid = (panel.conversation or {}).get("remoteJid", "")
+        return vb.older_history_step(
+            bool(panel._is_loading_more),
+            jid in (getattr(panel, "_reached_server_start", None) or {}),
+            panel._messages_offset)
 
     def _virtual_buffer_older_messages(self, first_row):
         """Previous item on the first loaded message: load older ones as Home
         in the list does, and say Top only at the real beginning."""
         panel = self.conversations_panel
-        jid = (panel.conversation or {}).get("remoteJid", "")
-        step = vb.older_history_step(
-            bool(panel._is_loading_more),
-            jid in (getattr(panel, "_reached_server_start", None) or {}),
-            panel._messages_offset)
+        step = self._virtual_buffer_older_history_step()
         if step == "top":
             return first_row, "top"
         if step == "loading":

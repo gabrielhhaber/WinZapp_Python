@@ -370,6 +370,14 @@ class TestItems:
         w._on_virtual_buffer_key("first_item")
         assert w.said == ["Caio", "Ana"]
 
+    def test_first_and_last_already_there_say_the_edge(self):
+        panel = _Panel(chat_focus=0)
+        w = _Window(panel)
+        w._on_virtual_buffer_key("first_item")
+        panel.conversations_list.focused = 2
+        w._on_virtual_buffer_key("last_item")
+        assert w.said == ["Top. Ana", "Bottom. Caio"]
+
     def test_each_buffer_keeps_its_own_cursor(self):
         panel = _Panel(chat_focus=0, message_focus=2)
         w = _Window(panel)
@@ -378,7 +386,7 @@ class TestItems:
         w._on_virtual_buffer_key("previous_buffer")
         assert w.said[-1] == "Chats, 3 items. Bia, 1 unread"
 
-    def test_only_the_edge_word_when_the_keyboard_is_in_that_list(self, monkeypatch):
+    def test_an_unmoved_edge_press_in_the_focused_list_still_reads_the_item(self, monkeypatch):
         panel = _Panel(chat_focus=2)
         w = _Window(panel)
         monkeypatch.setattr(window, "own_process_has_foreground", lambda: True)
@@ -386,7 +394,8 @@ class TestItems:
                             staticmethod(lambda: panel.conversations_list))
         w._on_virtual_buffer_key("next_item")
         w._on_virtual_buffer_key("previous_item")
-        assert w.said == ["Bottom"]
+        # Unmoved, the screen reader reads nothing: the item goes with the edge.
+        assert w.said == ["Bottom. Caio"]
 
     def test_first_already_on_the_first_row_is_not_silent(self, monkeypatch):
         panel = _Panel(chat_focus=0)
@@ -395,7 +404,7 @@ class TestItems:
         monkeypatch.setattr(wx.Window, "FindFocus",
                             staticmethod(lambda: panel.conversations_list))
         w._on_virtual_buffer_key("first_item")
-        assert w.said == ["Ana"]
+        assert w.said == ["Top. Ana"]
 
     def test_the_other_list_focused_still_speaks(self, monkeypatch):
         panel = _Panel(chat_focus=0)
@@ -480,6 +489,20 @@ class TestOlderHistory:
         panel.older = ["o1"]
         w._on_virtual_buffer_key("previous_item")
         assert w.said == ["o1"]
+
+    def test_first_item_on_the_first_message_is_top_at_the_real_beginning(self):
+        w, panel = self._at_top()
+        panel._reached_server_start = {"Ana@s.whatsapp.net": True}
+        w._on_virtual_buffer_key("first_item")
+        assert w.said == ["Top. m1"]
+
+    def test_first_item_with_older_history_reads_the_item_and_loads_nothing(self):
+        w, panel = self._at_top()
+        panel.older = ["o1"]
+        w._on_virtual_buffer_key("first_item")
+        assert w.said == ["m1"]
+        assert panel.older == ["o1"]
+        assert panel.messages_list.focused == 0
 
 
 # ── Reordering ───────────────────────────────────────────────────────────────
