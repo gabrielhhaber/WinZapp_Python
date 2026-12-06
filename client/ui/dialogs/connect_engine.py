@@ -23,12 +23,12 @@ def offered_engines(bridge_available: bool, current: str, other_account_running:
             if engines.can_choose(e, bridge_available, current)]
 
 
-def stored_settings(engine: str) -> dict:
+def stored_settings(engine: str, port=None) -> dict:
     """The ``connection`` settings that make ``engine`` the one the next start
     uses (what MainWindow._apply_engine_choice stores, without touching the
-    running process)."""
+    running process). *port* is the Neonize bridge's fixed port, when there is one."""
     changes = {"wpp_custom_api": engines.uses_custom_api(engine), "wpp_engine": engine}
-    fixed = engines.fixed_address(engine)
+    fixed = engines.fixed_address(engine, port)
     if fixed is not None:
         changes["wpp_server"], changes["wpp_ws_server"], changes["wpp_port"] = fixed
     return changes
@@ -53,7 +53,7 @@ def switch_and_restart(main_window, i18n, engine: str, restart) -> bool:
     failure the previous settings are back and the user was told."""
     connection = main_window.settings.setdefault("connection", {})
     previous = dict(connection)
-    connection.update(stored_settings(engine))
+    connection.update(stored_settings(engine, engines.neonize_port(main_window.settings)))
     main_window.save_settings()
     if restart(data_path("winzapp_restart.bat"), log_path("restart.log")):
         return True

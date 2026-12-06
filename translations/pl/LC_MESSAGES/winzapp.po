@@ -11786,6 +11786,32 @@ msgid "New Neonize engine available"
 msgstr "Dostępny nowy silnik Neonize"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "neonize_port_busy_message"
+msgid ""
+"Port {port} is in use by another program, so WinZapp could not start the "
+"Neonize bridge and is offline. Close that program, or choose another port in"
+" Settings, Advanced (it applies the next time WinZapp starts)."
+msgstr ""
+"Port {port} jest używany przez inny program, więc WinZapp nie mógł uruchomić"
+" mostu Neonize i działa offline. Zamknij ten program albo wybierz inny port "
+"w Ustawienia, Zaawansowane (obowiązuje przy następnym uruchomieniu WinZapp)."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "neonize_port_other_message"
+msgid ""
+"The Neonize bridge of this WinZapp is already running on port {running}, so "
+"it cannot use port {port}, and WinZapp is offline. All accounts share one "
+"bridge: close every WinZapp window and open it again to use the new port, "
+"with the same port in every account."
+msgstr ""
+"Most Neonize tego WinZapp już działa na porcie {running}, więc nie może użyć"
+" portu {port}, a WinZapp działa offline. Wszystkie konta współdzielą jeden "
+"most: zamknij wszystkie okna WinZapp i otwórz go ponownie, aby użyć nowego "
+"portu, tego samego na każdym koncie."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/neteq_component_dialog.py
 msgctxt "neteq_component_button"
 msgid "Call &playback component"
@@ -13480,6 +13506,11 @@ msgstr "Wczytywanie głosów..."
 msgctxt "poll_voters_title"
 msgid "Poll votes"
 msgstr "Głosy w ankiecie"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/main_window/port_notice.py
+msgctxt "port_notice_title"
+msgid "Port in use"
+msgstr "Port jest zajęty"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/installed_account_copy.py
 msgctxt "portable_close_installed"
@@ -25576,6 +25607,18 @@ msgid ""
 msgstr ""
 "&Pozwól systemowi Windows otwierać linki WhatsApp (zaproszenia do grup, "
 "czaty i linki do połączeń) w WinZappie"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "wpp_fixed_port_busy_message"
+msgid ""
+"The fixed port {port} chosen in Settings, Advanced is in use by another "
+"program or account, so WinZapp is using an automatic port in this session. "
+"Close the other program, or choose another fixed port."
+msgstr ""
+"Stały port {port} wybrany w Ustawienia, Zaawansowane jest używany przez inny"
+" program lub konto, więc WinZapp używa w tej sesji portu automatycznego. "
+"Zamknij drugi program albo wybierz inny stały port."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/updater.py
 #, python-brace-format

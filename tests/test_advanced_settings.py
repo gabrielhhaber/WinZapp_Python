@@ -266,7 +266,7 @@ def _page(settings):
         _fixed_port_field=_Value(""),
     )
     for name in ("_load_advanced_values", "_apply_advanced_values", "_sync_fixed_port_field",
-                 "_custom_api_on"):
+                 "_custom_api_on", "_bridge_engine_on"):
         setattr(page, name, getattr(AdvancedTabMixin, name).__get__(page))
     return page
 
@@ -326,6 +326,42 @@ class TestTheFixedPortFollowsTheCustomApi:
         page.main_window.install_wide_values = lambda: {}
         page._sync_fixed_port_field()
         assert page._fixed_port_check.enabled
+
+
+class TestTheFixedPortAlsoMovesTheNeonizeBridge:
+    """The Neonize bridge listens on the fixed port too (core/connection_engine
+    .neonize_port), so the Neonize engine, which counts as the custom API for
+    the Connection page, must not switch the box off."""
+
+    def test_on_with_the_neonize_engine_chosen_on_the_connection_page(self):
+        page = _page({})
+        page._fixed_port_check = _Value(True)
+        page._custom_api_check = _Value(True)       # Neonize shows as a custom API there
+        page._engine_shown = "neonize"
+        page._sync_fixed_port_field()
+        assert page._fixed_port_check.enabled and page._fixed_port_field.enabled
+
+    def test_still_off_with_the_custom_engine_chosen(self):
+        page = _page({})
+        page._fixed_port_check = _Value(True)
+        page._custom_api_check = _Value(True)
+        page._engine_shown = "custom"
+        page._sync_fixed_port_field()
+        assert not page._fixed_port_check.enabled
+
+    def test_on_when_the_stored_engine_is_neonize_and_the_page_was_never_opened(self):
+        page = _page({})
+        page.main_window.install_wide_values = lambda: {
+            "connection": {"wpp_engine": "neonize", "wpp_custom_api": True}}
+        page._sync_fixed_port_field()
+        assert page._fixed_port_check.enabled
+
+    def test_off_when_the_stored_engine_is_the_custom_one(self):
+        page = _page({})
+        page.main_window.install_wide_values = lambda: {
+            "connection": {"wpp_engine": "custom", "wpp_custom_api": True}}
+        page._sync_fixed_port_field()
+        assert not page._fixed_port_check.enabled
 
 
 def test_a_question_opens_over_the_window_the_user_is_in():

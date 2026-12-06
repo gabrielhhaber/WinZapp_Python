@@ -94,12 +94,23 @@ def uses_profile_backup(engine: str) -> bool:
     return engine != NEONIZE
 
 
-def fixed_address(engine: str):
+def fixed_address(engine: str, port=None):
     """(server, websocket server, port) the engine always uses, or None when
-    the user (custom) or the bundled server (wppconnect) decides."""
+    the user (custom) or the bundled server (wppconnect) decides.
+
+    *port* is the Neonize bridge's port when Settings > Advanced fixed one
+    (neonize_port()); without it the bridge uses NEONIZE_PORT."""
     if engine == NEONIZE:
-        return NEONIZE_SERVER, NEONIZE_WS_SERVER, NEONIZE_PORT
+        return NEONIZE_SERVER, NEONIZE_WS_SERVER, port or NEONIZE_PORT
     return None
+
+
+def neonize_port(settings) -> int:
+    """The port this account's client expects the Neonize bridge on: the fixed
+    port of Settings > Advanced (the same box as the WPPConnect one, saved per
+    account, applied the next time WinZapp starts), else NEONIZE_PORT."""
+    from core import local_api_port
+    return local_api_port.fixed_port(settings) or NEONIZE_PORT
 
 
 def addresses_editable(engine: str) -> bool:
