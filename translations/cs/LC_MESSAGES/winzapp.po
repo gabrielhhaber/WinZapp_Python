@@ -23077,7 +23077,7 @@ msgid ""
 "Make Up and Down in the message box move by line instead of by paragraph "
 "(re&quires a restart)"
 msgstr ""
-"Šipky nahoru a &dolů v poli zprávy posouvají po řádcích, ne po odstavcích "
+"Šipky nahoru a dol&ů v poli zprávy posouvají po řádcích, ne po odstavcích "
 "(po restartu)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po

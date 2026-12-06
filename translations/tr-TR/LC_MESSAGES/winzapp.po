@@ -23163,7 +23163,7 @@ msgid ""
 "Make Up and Down in the message box move by line instead of by paragraph "
 "(re&quires a restart)"
 msgstr ""
-"Mesaj kutusunda yukarı ve aşağı oklar &paragraf yerine satır satır gezinsin "
+"Mesaj kutusunda yukarı ve a&şağı oklar paragraf yerine satır satır gezinsin "
 "(yeniden başlatınca geçerli)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po

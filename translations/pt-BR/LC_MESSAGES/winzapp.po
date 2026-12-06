@@ -23383,7 +23383,7 @@ msgid ""
 "Make Up and Down in the message box move by line instead of by paragraph "
 "(re&quires a restart)"
 msgstr ""
-"Fa&zer as setas para cima e para baixo andarem por linha, e não por "
+"Fazer as setas para cima e para baixo andarem por linha, e n&ão por "
 "parágrafo, no campo de mensagem (vale após reiniciar)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
