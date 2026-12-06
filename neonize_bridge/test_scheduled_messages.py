@@ -39,7 +39,7 @@ def test_the_stanza_nodes_carry_the_key_and_the_time():
     key = meta["content"][0]
     assert key["attrs"] == {"rkid": "rk"}
     assert base64.b64decode(key["content"]["bytes"]) == b"\x01\x02"
-    assert sm.unschedule_nodes("rk") == [{"tag": "meta", "content": [
+    assert sm.unschedule_nodes("rk") == [{"tag": "meta", "attrs": {"type": "scheduled_message"}, "content": [
         {"tag": "key", "attrs": {"rkid": "rk"}}]}]
 
 
@@ -109,7 +109,7 @@ def test_schedule_list_unschedule_and_the_reveal(monkeypatch, tmp_path):
                                       "scheduledTime": due, "status": "pending"}]
     assert gone[0] == 200 and after[1]["response"] == []
     assert calls[0]["nodes"][0]["attrs"]["st"] == str(due)
-    assert calls[1]["nodes"][0]["tag"] == "meta" and "attrs" not in calls[1]["nodes"][0]
+    assert calls[1]["nodes"][0]["tag"] == "meta" and "st" not in calls[1]["nodes"][0]["attrs"]
     assert emitted == []          # nothing reaches the chat before the server reveals it
 
 
@@ -156,7 +156,8 @@ def test_the_routes_refuse_what_whatsapp_refuses(monkeypatch, tmp_path):
     assert calls == []
 
 
-def test_a_build_without_raw_messages_says_unavailable(tmp_path):
+def test_a_build_without_raw_messages_says_unavailable(monkeypatch, tmp_path):
+    monkeypatch.setattr(sm, "can_send", lambda c: False)
     s, _, _ = _session(tmp_path)
 
     async def steps(post):

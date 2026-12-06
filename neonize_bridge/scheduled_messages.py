@@ -115,7 +115,7 @@ def schedule_nodes(rkid, key, due):
 
 
 def unschedule_nodes(rkid):
-    return [_node("meta", None, [_node("key", {"rkid": rkid})])]
+    return [_node("meta", {"type": "scheduled_message"}, [_node("key", {"rkid": rkid})])]
 
 
 def raw_request(chat, message, nodes, msg_id=""):
