@@ -107,10 +107,10 @@ index 0000000..fd32786
 +	})
 +}
 diff --git a/neonize/_binder.py b/neonize/_binder.py
-index 8abe07f..1ed4aee 100644
+index 1186454..0d47a8a 100644
 --- a/neonize/_binder.py
 +++ b/neonize/_binder.py
-@@ -886,6 +886,11 @@ if not os.environ.get("SPHINX"):
+@@ -995,6 +995,11 @@ if not os.environ.get("SPHINX"):
          gocode.MediaConn.argtypes = [ctypes.c_char_p, ctypes.c_int]
          gocode.MediaConn.restype = ctypes.c_void_p
          gocode.MediaConn.errcheck = consume_cstring
@@ -123,10 +123,10 @@ index 8abe07f..1ed4aee 100644
          # Media retry (goneonize/mediaretry.go): JSON in, JSON C string out.
          gocode.SendMediaRetry.argtypes = [ctypes.c_char_p, ctypes.c_char_p]
 diff --git a/neonize/client.py b/neonize/client.py
-index 1346ab1..54ab5c4 100644
+index 90a77e7..4c3a72a 100644
 --- a/neonize/client.py
 +++ b/neonize/client.py
-@@ -2902,6 +2902,19 @@ class NewClient:
+@@ -2932,6 +2932,19 @@ class NewClient:
                                        json.dumps(variables).encode(), int(timeout_ms))
          return json.loads(raw.decode() or "{}")
  
@@ -146,6 +146,3 @@ index 1346ab1..54ab5c4 100644
      def media_conn(self, force: bool = False) -> dict:
          """The media upload hosts and token: ``{"auth", "ttl", "hosts"}``, or
          ``{"error"}``. For an upload whatsmeow has no function for.
--- 
-2.51.0.windows.1
-

@@ -15,10 +15,10 @@ scheduled_message_reveal and the chat in chat_jid as ID.
  2 files changed, 19 insertions(+), 1 deletion(-)
 
 diff --git a/notification.go b/notification.go
-index 0e807bd..4649275 100644
+index 8f5fa56..754afb9 100644
 --- a/notification.go
 +++ b/notification.go
-@@ -446,6 +446,10 @@ func (cli *Client) handleMexNotification(ctx context.Context, node *waBinary.Nod
+@@ -487,6 +487,10 @@ func (cli *Client) handleMexNotification(ctx context.Context, node *waBinary.Nod
  
  const newsletterNotifyPrefix = "xwa2_notify_newsletter_"
  
@@ -29,7 +29,7 @@ index 0e807bd..4649275 100644
  // newsletterChanges are the channel notifications in a mex update that have no
  // typed event (see events.NewsletterChange). The channel is the payload's "id",
  // or its "newsletter_id" / "jid"; an unparseable one leaves ID empty.
-@@ -459,6 +463,15 @@ func newsletterChanges(data []byte) []*events.NewsletterChange {
+@@ -500,6 +504,15 @@ func newsletterChanges(data []byte) []*events.NewsletterChange {
  	var changes []*events.NewsletterChange
  	for key, raw := range wrapper.Data {
  		op, ok := strings.CutPrefix(key, newsletterNotifyPrefix)
@@ -45,7 +45,7 @@ index 0e807bd..4649275 100644
  		if !ok || op == "on_join" || op == "on_leave" || op == "on_mute_change" {
  			continue
  		}
-@@ -466,10 +479,11 @@ func newsletterChanges(data []byte) []*events.NewsletterChange {
+@@ -507,10 +520,11 @@ func newsletterChanges(data []byte) []*events.NewsletterChange {
  			ID           string `json:"id"`
  			NewsletterID string `json:"newsletter_id"`
  			JID          string `json:"jid"`
@@ -59,10 +59,10 @@ index 0e807bd..4649275 100644
  				change.ID = jid
  				break
 diff --git a/send.go b/send.go
-index 1489e08..deb8048 100644
+index bab756b..f5cb4b8 100644
 --- a/send.go
 +++ b/send.go
-@@ -1102,6 +1102,10 @@ func getEditAttribute(msg *waE2E.Message) types.EditAttribute {
+@@ -1120,6 +1120,10 @@ func getEditAttribute(msg *waE2E.Message) types.EditAttribute {
  			if msg.ProtocolMessage.EditedMessage != nil {
  				return types.EditAttributeMessageEdit
  			}
@@ -73,6 +73,3 @@ index 1489e08..deb8048 100644
  		}
  	case msg.ReactionMessage != nil && msg.ReactionMessage.GetText() == RemoveReactionText:
  		return types.EditAttributeSenderRevoke
--- 
-2.51.0.windows.1
-
