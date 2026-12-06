@@ -103,6 +103,7 @@ class _Panel:
         self._reached_server_start = {}
         self._messages_offset = 0
         self.opened = []
+        self.origins = []
         self.focus_events = []
         self.select_events = []
         cls = _ListBox if list_box else _List
@@ -140,8 +141,9 @@ class _Panel:
         self._messages_offset = 0
         self._load_older_messages()
 
-    def navigate_to_conversation(self, chat, *, take_focus=True):
+    def navigate_to_conversation(self, chat, *, origin=None, take_focus=True):
         self.opened.append((chat["name"], take_focus))
+        self.origins.append(origin)
         self.conversation = chat
         self._sorted_messages = [_msg(f"{chat['name']} says hi")]
         self.messages_list.texts = [f"{chat['name']} says hi"]
@@ -284,6 +286,8 @@ class TestSwitching:
         w = _Window(panel)
         w._on_virtual_buffer_key("next_buffer")
         assert panel.opened == [("Caio", False)]
+        # A main-list chat, even when an archived one was open alone.
+        assert panel.origins == ["main"]
         assert w.said == ["Messages, 1 item. Caio says hi"]
 
     def test_the_chat_already_open_is_not_reopened(self):
@@ -352,6 +356,13 @@ class TestItems:
         assert w.said == ["Bottom. Caio"]
         assert panel.conversations_list.focus_calls == []
 
+    def test_next_on_a_list_with_no_row_focused_reads_the_first(self):
+        panel = _Panel(chat_focus=-1)
+        w = _Window(panel)
+        w._on_virtual_buffer_key("next_item")
+        assert w.said == ["Ana"]
+        assert panel.conversations_list.focused == 0
+
     def test_first_and_last(self):
         panel = _Panel(chat_focus=1)
         w = _Window(panel)
@@ -376,6 +387,15 @@ class TestItems:
         w._on_virtual_buffer_key("next_item")
         w._on_virtual_buffer_key("previous_item")
         assert w.said == ["Bottom"]
+
+    def test_first_already_on_the_first_row_is_not_silent(self, monkeypatch):
+        panel = _Panel(chat_focus=0)
+        w = _Window(panel)
+        monkeypatch.setattr(window, "own_process_has_foreground", lambda: True)
+        monkeypatch.setattr(wx.Window, "FindFocus",
+                            staticmethod(lambda: panel.conversations_list))
+        w._on_virtual_buffer_key("first_item")
+        assert w.said == ["Ana"]
 
     def test_the_other_list_focused_still_speaks(self, monkeypatch):
         panel = _Panel(chat_focus=0)
@@ -430,6 +450,7 @@ class TestOlderHistory:
         w._virtual_buffer_active = "messages"
         w._on_virtual_buffer_key("previous_item")
         assert w.said == ["m1"]
+        assert panel.messages_list.selected == 1   # where m1 went, not the row added
         w._on_virtual_buffer_key("previous_item")
         assert w.said[-1] == "o1"
 

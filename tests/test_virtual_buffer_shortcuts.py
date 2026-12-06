@@ -40,15 +40,15 @@ def test_binding_a_key_and_pressing_ok_saves_it(monkeypatch):
     monkeypatch.setattr("ui.dialogs.shortcuts_tab.refresh_shortcuts", lambda _: None)
     dialog = settings_stub()
     dialog.main_window.settings["general"] = {}
-    dialog._system_hotkeys[vb.hotkey_setting_key("next_item")] = (wx.WXK_DOWN, 3)
+    dialog._system_hotkeys[vb.hotkey_setting_key("next_item")] = (0x28, 3)
     dialog._apply_shortcut_values()
     assert dialog.main_window.settings["general"]["virtual_buffer_next_item_hotkey"] == {
-        "vk": wx.WXK_DOWN, "mod": 3}
+        "vk": 0x28, "mod": 3}
 
 
 def test_reset_unbinds_it_again():
     dialog = settings_stub()
-    dialog._system_hotkeys[vb.hotkey_setting_key("next_item")] = (wx.WXK_DOWN, 3)
+    dialog._system_hotkeys[vb.hotkey_setting_key("next_item")] = (0x28, 3)
     dialog._shortcut_list = _tree_on(NEXT_ITEM)
     dialog._reset_shortcut()
     assert dialog._shortcut_binding(NEXT_ITEM) is None
@@ -56,7 +56,7 @@ def test_reset_unbinds_it_again():
 
 def test_reset_all_unbinds_every_buffer_key_and_restores_the_call_keys():
     dialog = settings_stub()
-    dialog._system_hotkeys[vb.hotkey_setting_key("next_item")] = (wx.WXK_DOWN, 3)
+    dialog._system_hotkeys[vb.hotkey_setting_key("next_item")] = (0x28, 3)
     dialog._reset_all_shortcuts()
     assert dialog._shortcut_binding(NEXT_ITEM) is None
     assert dialog._shortcut_binding(CALL_ANSWER) == (7, wx.WXK_RETURN)

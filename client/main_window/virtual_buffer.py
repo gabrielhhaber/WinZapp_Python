@@ -25,6 +25,7 @@ import wx
 from core import virtual_buffer as vb
 from core.accessible_speech import own_process_has_foreground
 from core.call_logic import call_hotkey_setting
+from core.conversation_view import MAIN
 from core.hotkey_sync import release_hotkey_managers, sync_hotkey_managers
 from main_window.win32_helpers import _HotkeyManager
 from ui.accessible import CompatListBoxMessagesCtrl, MockListEvent
@@ -128,6 +129,9 @@ class VirtualBufferMixin:
         taking the keyboard focus from wherever it is."""
         lst = self._virtual_buffer_list(buffer_id)
         lst.Focus(row)
+        # The classic list's own focus handler loads a history page when the
+        # first message is reached (as Home does), moving it down a few rows.
+        row = lst.GetFocusedItem()
         lst.Select(row, True)
         lst.EnsureVisible(row)
         if buffer_id == "messages" and isinstance(lst, CompatListBoxMessagesCtrl):
@@ -187,16 +191,17 @@ class VirtualBufferMixin:
         open_jid = (panel.conversation or {}).get("remoteJid")
         if open_jid and open_jid == chat.get("remoteJid"):
             return
-        panel.navigate_to_conversation(chat, take_focus=False)
+        panel.navigate_to_conversation(chat, origin=MAIN, take_focus=False)
 
     def _virtual_buffer_step(self, action: str):
         buffer_id = self._virtual_buffer_active_id()
         lst = self._virtual_buffer_list(buffer_id)
-        rows, here = self._virtual_buffer_cursor(buffer_id)
-        row, edge = vb.step_row(rows, here, action)
+        rows = self._virtual_buffer_item_rows(buffer_id)
+        row, edge = vb.step_row(rows, lst.GetFocusedItem(), action)
         if edge == "top" and buffer_id == "messages":
             row, edge = self._virtual_buffer_older_messages(row)
-        if row is not None and row != lst.GetFocusedItem():
+        moved = row is not None and row != lst.GetFocusedItem()
+        if moved:
             self._virtual_buffer_go_to(buffer_id, row)
         if edge == "empty":
             text = vb.buffer_summary(buffer_id, 0, self.i18n.t)
@@ -207,7 +212,9 @@ class VirtualBufferMixin:
             # every row down, and the message stays the one focused.
             text = vb.item_announcement(
                 edge, self._virtual_buffer_item_text(buffer_id, lst.GetFocusedItem()),
-                self.i18n.t, quiet=self._virtual_buffer_quiet(buffer_id))
+                self.i18n.t,
+                # Unmoved and no edge, the screen reader has nothing to read.
+                quiet=(moved or edge is not None) and self._virtual_buffer_quiet(buffer_id))
         self._virtual_buffer_speak(text)
 
     def _virtual_buffer_older_messages(self, first_row):
