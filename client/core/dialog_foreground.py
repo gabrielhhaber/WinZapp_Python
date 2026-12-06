@@ -121,13 +121,15 @@ def open_modal_dialog(windows):
     return None
 
 
-def bring_modal_to_front(window) -> bool:
-    """Raise *window* and give it the foreground; False when Windows kept it."""
+def bring_modal_to_front(window, *, topmost: bool = False) -> bool:
+    """Raise *window* and give it the foreground; False when Windows kept it.
+    ``topmost`` as in ``force_foreground``: for a dialog opened over another
+    program's window (the virtual buffer's composer)."""
     try:
         if not window.IsShown():
             return False
         window.Raise()
-        return force_foreground(window.GetHandle())
+        return force_foreground(window.GetHandle(), topmost=topmost)
     except RuntimeError:
         return False
 

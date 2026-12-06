@@ -38,7 +38,7 @@ class VirtualBufferComposeMixin:
         open_dialog = getattr(self, "_quick_composer_open", None)
         if open_dialog is not None:
             # A second press while it is open: hand it the focus again.
-            bring_modal_to_front(open_dialog)
+            bring_modal_to_front(open_dialog, topmost=True)
             return
         if panel._no_conversation_open_announced():
             return
@@ -76,7 +76,12 @@ class VirtualBufferComposeMixin:
         self._quick_composer_open = dialog
         text = ""
         try:
-            wx.CallLater(_FRONT_DELAY_MS, bring_modal_to_front, dialog)
+            # Opened over another program's window, it has to take the
+            # foreground at once, while the hotkey's right to it lasts: a
+            # raise only 200 ms later left it behind Notepad (VM, NVDA). The
+            # later one is for a dialog not yet shown at the first.
+            wx.CallAfter(bring_modal_to_front, dialog, topmost=True)
+            wx.CallLater(_FRONT_DELAY_MS, bring_modal_to_front, dialog, topmost=True)
             if dialog.ShowModal() == wx.ID_OK:
                 text = dialog.text()
         finally:

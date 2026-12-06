@@ -209,8 +209,14 @@ def _no_desktop(monkeypatch):
     focus = []
     monkeypatch.setattr(compose, "foreground_window", lambda: 4242)
     monkeypatch.setattr(compose, "force_foreground", lambda hwnd: focus.append(hwnd))
-    monkeypatch.setattr(compose, "bring_modal_to_front", lambda window: focus.append(window))
-    monkeypatch.setattr(compose.wx, "CallLater", lambda *a, **kw: None)
+    def front(window, topmost=False):
+        assert topmost, "the composer opens over another program's window"
+        focus.append(window)
+
+    monkeypatch.setattr(compose, "bring_modal_to_front", front)
+    # The calls run at once, so their arguments are checked as well.
+    monkeypatch.setattr(compose.wx, "CallAfter", lambda func, *a, **kw: front(*a, **kw))
+    monkeypatch.setattr(compose.wx, "CallLater", lambda delay, func, *a, **kw: front(*a, **kw))
     return focus
 
 
@@ -239,6 +245,15 @@ def test_no_chat_open_opens_nothing():
     mw._virtual_buffer_voice("start_recording")
     assert mw.dialogs == []
     assert mw.conversations_panel.calls == ["no_chat_open", "no_chat_open"]
+
+
+def test_the_composer_takes_the_foreground_at_once(monkeypatch):
+    # A raise only after a delay left it behind the program in front.
+    soon = []
+    monkeypatch.setattr(compose.wx, "CallAfter", lambda func, *a, **kw: soon.append((func, a, kw)))
+    mw = _Window()
+    mw._virtual_buffer_compose("send_message")
+    assert soon == [(compose.bring_modal_to_front, (mw.dialogs[0],), {"topmost": True})]
 
 
 def test_a_second_press_brings_the_open_composer_forward(_no_desktop):
