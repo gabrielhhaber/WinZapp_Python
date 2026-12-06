@@ -78,11 +78,14 @@ class VirtualBufferMixin:
 
     def _release_virtual_buffer_hotkeys(self):
         release_hotkey_managers(
-            getattr(self, "_virtual_buffer_hotkey_managers", None) or {}, "virtual_buffer")
+            getattr(self, "_virtual_buffer_hotkey_managers", None) or {}, "virtual_buffer",
+            wait=True)  # another account registers them straight after
         self._virtual_buffer_pass_keys_on_exit()
 
     def _on_virtual_buffer_key(self, action: str):
-        if getattr(self, "_shutting_down", False) or not self._virtual_buffer_enabled():
+        if (getattr(self, "_shutting_down", False) or not self._virtual_buffer_enabled()
+                # a press queued before a handoff: the other account answers now
+                or not self._virtual_buffer_holds_keys()):
             return
         self._virtual_buffer_answering = True
         try:

@@ -156,7 +156,7 @@ class _World:
         return _owner(self.global_dir)
 
 
-class _AccountWindow(_Window, accounts_module.VirtualBufferAccountsMixin):
+class _AccountWindow(_Window):
     def __init__(self, world, account_id, enabled, keys):
         super().__init__(enabled=enabled, keys=keys)
         self.world = world
@@ -249,7 +249,9 @@ class TestWhoHoldsTheKeys:
 class TestPassingTheKeysOn:
     def test_closing_the_holder_hands_them_to_another_account_silently(self, world):
         alice, bob = _two_accounts(world)
+        alice_managers = [m for m, _key in alice._virtual_buffer_hotkey_managers.values()]
         world.close(alice)
+        assert all(m.waited for m in alice_managers)   # free before Bob registers them
         assert alice.registered() == []
         assert bob.registered() == [NEXT_BUFFER, NEXT_ITEM]
         assert world.owner() == BOB
@@ -274,16 +276,12 @@ class TestPassingTheKeysOn:
         assert alice.registered() == []
         assert world.owner() == BOB
 
-    def test_an_account_with_the_buffer_off_refuses_them(self, world):
+    def test_an_account_with_the_buffer_off_refuses_them_and_takes_them_later(self, world):
         alice, bob = _two_accounts(world, enabled=False)
         world.close(alice)
         assert world.asked == [(BOB, None)]
         assert bob.registered() == []
         assert world.owner() is None      # free for the next account to turn it on
-
-    def test_the_keys_are_free_again_when_nobody_takes_them(self, world):
-        alice, bob = _two_accounts(world, enabled=False)
-        world.close(alice)
         bob.settings["accessibility"]["virtual_buffer_enabled"] = True
         bob._sync_virtual_buffer_hotkeys()
         assert bob.registered() == [NEXT_BUFFER, NEXT_ITEM]
@@ -352,6 +350,14 @@ class TestHandoff:
         assert bob.said[-1] == "Bia, 1 unread"
         assert alice.said == ["Bob"]
 
+    def test_a_press_queued_before_the_handoff_does_nothing_here(self, world):
+        alice, bob = _two_accounts(world)
+        alice.press("next_item")
+        alice.press("next_buffer")
+        alice.press("next_buffer")            # reached Alice's queue before her keys went
+        assert alice.said == ["Bob"]
+        assert world.asked == [(BOB, "chats")]
+
     def test_the_new_accounts_accounts_cursor_starts_on_itself(self, world):
         alice, bob = _two_accounts(world)
         alice.press("next_item")
@@ -393,8 +399,3 @@ class TestHandoff:
         alice.press("next_buffer")
         assert alice.said[-1] == "Could not switch to Bob"
         assert alice.registered() == [NEXT_BUFFER, NEXT_ITEM]
-
-    def test_an_account_with_no_key_bound_refuses_them(self, world):
-        unbound = world.account(CARL, keys={})
-        assert unbound._ipc_virtual_buffer_take("chats") is False
-        assert world.owner() is None

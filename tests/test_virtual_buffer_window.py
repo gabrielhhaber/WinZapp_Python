@@ -191,10 +191,12 @@ class _Manager:
         self.key = (vk, mod)
         self.callback = callback
         self.stopped = False
+        self.waited = False
         _Manager.created.append(self)
 
     def stop(self, wait=False):
         self.stopped = True
+        self.waited = wait
 
 
 @pytest.fixture(autouse=True)

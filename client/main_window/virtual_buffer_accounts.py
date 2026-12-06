@@ -214,8 +214,8 @@ class VirtualBufferAccountsMixin:
         self._virtual_buffer_owner = True
         self._virtual_buffer_account_cursor = self.account_id
         self._sync_virtual_buffer_hotkeys()
-        if buffer is None:
-            return
+        if buffer is None or not self._virtual_buffer_holds_keys():
+            return  # silent, or closing / turned off since it said yes
         self._virtual_buffer_answering = True
         try:
             self._virtual_buffer_refresh_accounts()
