@@ -399,3 +399,144 @@ class TestHandoff:
         alice.press("next_buffer")
         assert alice.said[-1] == "Could not switch to Bob"
         assert alice.registered() == [NEXT_BUFFER, NEXT_ITEM]
+
+
+# ── the keys follow "use the same shortcuts in every account" ───────────────
+
+NB = vb.hotkey_setting_key("next_buffer")
+NI = vb.hotkey_setting_key("next_item")
+SHARED_NEXT_BUFFER = (0x22, 3)
+SHARED_NEXT_ITEM = (0x23, 3)
+OWN_NEXT_BUFFER = (0x24, 3)
+
+
+def _key(pair):
+    return {"vk": pair[0], "mod": pair[1]}
+
+
+class TestKeyHome:
+    def test_shared_keys_are_the_installs_falling_back_to_the_accounts(self):
+        general = {NB: _key(OWN_NEXT_BUFFER), NI: _key(NEXT_ITEM), "global_hotkey": 1}
+        install = {NB: _key(SHARED_NEXT_BUFFER), "language": "pt-BR"}
+        assert vba.effective_general(general, install, True) == {
+            NB: _key(SHARED_NEXT_BUFFER), NI: _key(NEXT_ITEM), "global_hotkey": 1}
+
+    def test_unshared_keys_are_the_accounts(self):
+        general = {NB: _key(OWN_NEXT_BUFFER)}
+        assert vba.effective_general(general, {NB: _key(SHARED_NEXT_BUFFER)}, False) is general
+
+    @pytest.mark.parametrize("before, after, expected", [
+        (True, True, ({NI: "new"}, {})),                     # only the change, to the install
+        (False, True, ({NI: "new"}, {})),                    # checking: the install's from now on
+        (False, False, ({}, {NI: "new"})),
+        (True, False, ({}, {NB: "install", NI: "new"})),     # unchecking keeps what it answered to
+    ])
+    def test_where_keys_set_in_settings_go(self, before, after, expected):
+        install = {NB: "install", NI: "install"}
+        assert vba.route_keys({NI: "new"}, install, before, after) == expected
+
+    def test_current_owner(self, tmp_path):
+        assert vba.current_owner(str(tmp_path)) is None
+        vba.take_keys(str(tmp_path), BOB, (20, 2.0))
+        assert vba.current_owner(str(tmp_path)) == BOB
+
+
+@pytest.fixture
+def shared_world(world, monkeypatch):
+    """Both accounts reading the install's keys from a real app.json."""
+    from app_settings import AppSettings
+    app = AppSettings(world.global_dir)
+    app.set(vba.INSTALL_KEY, {NB: _key(SHARED_NEXT_BUFFER), NI: _key(SHARED_NEXT_ITEM)})
+    world.app = app
+    real_account = world.account
+
+    def account(account_id, **kwargs):
+        w = real_account(account_id, **kwargs)
+        w._app_settings = app
+        return w
+
+    world.account = account
+    resynced = world.resynced = []
+
+    def resync(global_dir, account_id, timeout=1.0):
+        resynced.append(account_id)
+        target = world.windows.get(account_id)
+        if target:
+            target._ipc_virtual_buffer_resync()
+        return bool(target)
+
+    monkeypatch.setattr(ipc, "request_virtual_buffer_resync", resync)
+    return world
+
+
+def _hand_to_bob(alice):
+    alice.press("next_item")              # Bob
+    alice.press("next_buffer")            # to Chats, in Bob's process
+
+
+class TestSharedKeys:
+    def test_every_sharing_account_answers_to_the_installs_keys(self, shared_world):
+        alice, bob = _two_accounts(shared_world, keys={"next_buffer": OWN_NEXT_BUFFER,
+                                                        "next_item": NEXT_ITEM})
+        assert alice.registered() == [SHARED_NEXT_BUFFER, SHARED_NEXT_ITEM]
+        _hand_to_bob(alice)
+        assert bob.registered() == [SHARED_NEXT_BUFFER, SHARED_NEXT_ITEM]
+
+    def test_an_account_that_does_not_share_keeps_its_own(self, shared_world):
+        from core.shared_shortcuts import SHARED_FLAG
+        alice, bob = _two_accounts(shared_world, keys={"next_buffer": OWN_NEXT_BUFFER,
+                                                        "next_item": NEXT_ITEM})
+        bob.settings["general"][SHARED_FLAG] = False
+        _hand_to_bob(alice)
+        assert bob.registered() == [OWN_NEXT_BUFFER, NEXT_ITEM]
+
+    def test_a_key_set_in_another_account_reaches_the_holder(self, shared_world):
+        alice, bob = _two_accounts(shared_world)
+        bob.save_virtual_buffer_keys({NB: _key(OWN_NEXT_BUFFER)}, True)
+        assert shared_world.resynced == [ALICE]
+        assert alice.registered() == [SHARED_NEXT_ITEM, OWN_NEXT_BUFFER]
+        assert shared_world.app.get(vba.INSTALL_KEY)[NI] == _key(SHARED_NEXT_ITEM)
+        assert bob.settings["general"][NB] == _key(NEXT_BUFFER)   # its own untouched
+
+    def test_the_holder_setting_a_key_tells_nobody(self, shared_world):
+        alice, bob = _two_accounts(shared_world)
+        alice.save_virtual_buffer_keys({NB: _key(OWN_NEXT_BUFFER)}, True)
+        assert shared_world.resynced == []    # its own settings apply syncs it
+
+    def test_an_unbound_shared_key_stays_unbound(self, shared_world):
+        alice, bob = _two_accounts(shared_world)
+        bob.save_virtual_buffer_keys({NI: {"vk": 0, "mod": 0}}, True)
+        assert alice.registered() == [SHARED_NEXT_BUFFER]
+
+    def test_unchecking_keeps_the_keys_it_answered_to(self, shared_world):
+        from core.shared_shortcuts import SHARED_FLAG
+        alice, bob = _two_accounts(shared_world)
+        bob.settings["general"][SHARED_FLAG] = False
+        bob.save_virtual_buffer_keys({}, True)
+        assert bob.settings["general"][NB] == _key(SHARED_NEXT_BUFFER)
+        assert bob.settings["general"][NI] == _key(SHARED_NEXT_ITEM)
+        assert shared_world.resynced == []
+
+    def test_an_unreadable_install_falls_back_to_the_accounts_own(self, shared_world):
+        alice = shared_world.account(ALICE)
+
+        def broken(key):
+            raise OSError("locked")
+
+        alice._app_settings = types.SimpleNamespace(get=broken)
+        alice._sync_virtual_buffer_hotkeys()
+        assert alice.registered() == [NEXT_BUFFER, NEXT_ITEM]
+
+    def test_imported_keys_go_to_the_install_while_shared(self, shared_world):
+        alice, bob = _two_accounts(shared_world)
+        bob.settings["general"][NB] = _key(OWN_NEXT_BUFFER)      # merged by the import
+        bob._route_imported_virtual_buffer_keys(
+            {"general": {NB: _key(OWN_NEXT_BUFFER)}}, [], True)
+        assert shared_world.app.get(vba.INSTALL_KEY)[NB] == _key(OWN_NEXT_BUFFER)
+        assert alice.registered() == [SHARED_NEXT_ITEM, OWN_NEXT_BUFFER]
+
+    def test_an_import_with_no_buffer_key_changes_nothing(self, shared_world):
+        alice, bob = _two_accounts(shared_world)
+        bob._route_imported_virtual_buffer_keys({"general": {"language": "en-US"}}, [], True)
+        assert shared_world.resynced == []
+        assert shared_world.app.get(vba.INSTALL_KEY)[NB] == _key(SHARED_NEXT_BUFFER)

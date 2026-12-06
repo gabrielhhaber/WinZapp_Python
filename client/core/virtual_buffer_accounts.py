@@ -101,3 +101,45 @@ def buffer_accounts(paired, own_id: str, enabled_others) -> list:
     buffer on. *paired* are the registry's accounts, already in order."""
     wanted = set(enabled_others) | {own_id}
     return [(a["id"], a.get("name") or "") for a in paired if a.get("id") in wanted]
+
+
+def current_owner(global_dir: str):
+    """The account id written as holding the keys, or None."""
+    owner = _read_owner(global_dir)
+    return owner["account_id"] if owner is not None else None
+
+
+# ── Which keys: the install's or this account's ─────────────────────────────
+#
+# The keys follow Settings > Shortcuts' "use the same shortcuts in every
+# account" check box (core/shared_shortcuts.py): checked, every account answers
+# to the install's keys, kept in global/app.json under INSTALL_KEY ({setting
+# key: {"vk", "mod"}}); unchecked, to its own in settings["general"]. A key the
+# install never set falls back to the account's own. An unbound key is stored
+# as {"vk": 0, "mod": 0}, never removed, so the fallback cannot bring an old
+# key back.
+
+INSTALL_KEY = "virtual_buffer_hotkeys"
+
+
+def effective_general(general: dict, install, shared: bool) -> dict:
+    """*general* with the buffer keys this account answers to."""
+    if not shared or not isinstance(install, dict):
+        return general
+    from core.virtual_buffer import HOTKEY_SETTING_KEYS
+    merged = dict(general)
+    merged.update({k: v for k, v in install.items() if k in HOTKEY_SETTING_KEYS})
+    return merged
+
+
+def route_keys(changed: dict, install, shared_before: bool, shared_after: bool):
+    """Where keys set in Settings go: ``(to the install, to this account)``.
+
+    Checked, only the changed keys go to the install, so another account's
+    change in between survives. Unchecking also copies every key the install
+    holds into this account's own, so it keeps answering to the keys it had."""
+    if shared_after:
+        return dict(changed), {}
+    to_own = dict(install) if shared_before and isinstance(install, dict) else {}
+    to_own.update(changed)
+    return {}, to_own

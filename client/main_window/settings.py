@@ -1325,8 +1325,12 @@ class SettingsMixin:
             # file describes (an export from before the engine was a setting
             # of its own does not name one).
             imported_global.append("wpp_engine")
+        from core.shared_shortcuts import shares_by_default
+        shared_before = shares_by_default(self.settings)
         with self._save_lock:
             self.settings.update(merged)
+            # The virtual buffer's keys, to the install or to this account.
+            self._route_imported_virtual_buffer_keys(incoming, ignored, shared_before)
             if any(name in imported_global for name in _SECTION_GLOBAL):
                 # Each imported key to the install or to this account, as
                 # its check box on Settings > Shortcuts says.

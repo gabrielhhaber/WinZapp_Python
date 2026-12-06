@@ -151,6 +151,26 @@ def test_virtual_buffer_take_without_a_listener_is_no(tmp_path):
     assert ipc.request_virtual_buffer_take(_gd(tmp_path), "9" * 32, "chats", timeout=0.3) is False
 
 
+def test_virtual_buffer_resync_reaches_the_holder(tmp_path):
+    """Another account changed the install's buffer keys."""
+    gd = _gd(tmp_path)
+    acc = "d" * 32
+    seen = []
+    listener = ipc.IpcListener(gd, acc, on_activate=lambda s: None, on_quit=lambda: None,
+                               on_virtual_buffer_resync=lambda: seen.append(True))
+    listener.start()
+    try:
+        assert listener.wait_ready(timeout=2.0)
+        assert ipc.request_virtual_buffer_resync(gd, acc, timeout=2.0) is True
+        assert seen == [True]
+    finally:
+        listener.stop()
+
+
+def test_virtual_buffer_resync_without_a_listener_is_no(tmp_path):
+    assert ipc.request_virtual_buffer_resync(_gd(tmp_path), "9" * 32, timeout=0.3) is False
+
+
 def test_quit_ack_then_release(tmp_path):
     """request_quit returns True only after the target signals release."""
     gd = _gd(tmp_path)

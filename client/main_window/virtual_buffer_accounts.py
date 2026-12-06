@@ -18,6 +18,11 @@ folder (``core/virtual_buffer_accounts.py``):
 
 With one account (no shared folder) nothing here applies: the account holds
 the keys.
+
+Which keys: those of the install while Settings > Shortcuts' "use the same
+shortcuts in every account" box is checked, this account's own otherwise
+(``core/virtual_buffer_accounts.py``). A change to the install's keys made in
+another account reaches the holder over IPC, which registers them again.
 """
 
 import logging
@@ -73,6 +78,89 @@ class _AccountsCursor:
 
 
 class VirtualBufferAccountsMixin:
+    # ── Which keys ───────────────────────────────────────────────────────────
+
+    def _virtual_buffer_shares_keys(self) -> bool:
+        from core.shared_shortcuts import shares_by_default
+        return (getattr(self, "_app_settings", None) is not None
+                and shares_by_default(getattr(self, "settings", {})))
+
+    def _virtual_buffer_key_settings(self) -> dict:
+        """settings["general"] with the buffer keys this account answers to.
+        Read fresh (another account may have changed the install's), and
+        never raises: it runs on the IPC thread too."""
+        general = getattr(self, "settings", {}).get("general", {})
+        if not self._virtual_buffer_shares_keys():
+            return general
+        try:
+            install = self._app_settings.get(vba.INSTALL_KEY)
+        except Exception:
+            logging.exception("[virtual_buffer] could not read the install's keys")
+            return general
+        return vba.effective_general(general, install, True)
+
+    def save_virtual_buffer_keys(self, changed: dict, shared_before: bool):
+        """Settings > Shortcuts' OK, or an imported file: *changed* ({setting
+        key: {"vk", "mod"}}) to the home the check box names, and the account
+        holding the keys told when the install's changed."""
+        general = self.settings.setdefault("general", {})
+        shared_after = self._virtual_buffer_shares_keys()
+        shared_before = shared_before and getattr(self, "_app_settings", None) is not None
+        install = {}
+        if shared_before and not shared_after:
+            try:
+                install = self._app_settings.get(vba.INSTALL_KEY)
+            except Exception:
+                logging.exception("[virtual_buffer] could not read the install's keys")
+        to_install, to_own = vba.route_keys(changed, install, shared_before, shared_after)
+        if to_install:
+            try:
+                self._app_settings.update(
+                    vba.INSTALL_KEY,
+                    lambda current: {**(current if isinstance(current, dict) else {}),
+                                     **to_install})
+            except Exception:
+                logging.exception("[virtual_buffer] could not save the install's keys")
+                to_own = {**to_own, **to_install}  # at least this account has them
+            else:
+                self._virtual_buffer_tell_holder()
+        general.update(to_own)
+
+    def _route_imported_virtual_buffer_keys(self, incoming: dict, ignored, shared_before: bool):
+        """An imported settings file, already merged: its buffer keys go
+        where the check box (maybe imported too) says."""
+        from core.virtual_buffer import HOTKEY_SETTING_KEYS
+        imported = incoming.get("general")
+        general = self.settings.get("general", {})
+        keys = {k: general[k] for k in HOTKEY_SETTING_KEYS
+                if isinstance(imported, dict) and k in imported and k in general
+                and f"general.{k}" not in ignored}
+        if keys or shared_before != self._virtual_buffer_shares_keys():
+            self.save_virtual_buffer_keys(keys, shared_before)
+
+    def _virtual_buffer_tell_holder(self):
+        """The install's keys changed here: the account holding them, if it
+        is another one, registers them again (this one does in its settings
+        apply)."""
+        if not self._virtual_buffer_multi_account():
+            return
+        global_dir = self.global_dir
+
+        def _worker():
+            import ipc
+            try:
+                owner = vba.current_owner(global_dir)
+                if owner and owner != self.account_id:
+                    ipc.request_virtual_buffer_resync(global_dir, owner)
+            except Exception:
+                logging.exception("[virtual_buffer] telling the key holder failed")
+
+        threading.Thread(target=_worker, daemon=True, name="winzapp-vbuffer-resync").start()
+
+    def _ipc_virtual_buffer_resync(self):
+        """Another account changed the install's keys (IPC thread)."""
+        wx.CallAfter(self._sync_virtual_buffer_hotkeys)
+
     def _virtual_buffer_multi_account(self) -> bool:
         return bool(getattr(self, "global_dir", None) and getattr(self, "account_id", None))
 

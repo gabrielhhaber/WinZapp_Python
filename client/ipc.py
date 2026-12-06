@@ -114,12 +114,16 @@ class IpcListener:
         on_open_link: Optional[Callable[[str], None]] = None,
         on_reject_ringing_call: Optional[Callable[[], bool]] = None,
         on_virtual_buffer_take: Optional[Callable[[Optional[str]], bool]] = None,
+        on_virtual_buffer_resync: Optional[Callable[[], None]] = None,
     ):
         self.global_dir = global_dir
         # Another account hands this one the virtual buffer's system-wide keys
         # (main_window/virtual_buffer_accounts.py), naming the buffer to land
         # on, or None for a silent handoff. Answers whether the keys are taken.
         self.on_virtual_buffer_take = on_virtual_buffer_take
+        # Another account changed the install's virtual buffer keys: the
+        # account holding them registers them again.
+        self.on_virtual_buffer_resync = on_virtual_buffer_resync
         # Another account's call-end key, pressed while a call rings here (see
         # main_window/call_hotkeys.py). Answers whether something rang and is
         # being rejected; optional, like on_audio_device.
@@ -475,6 +479,12 @@ class IpcListener:
                 except Exception:
                     logging.exception("[ipc] taking the virtual buffer keys failed")
             replies.append(json.dumps({"request_id": rid, "taken": taken}))
+        elif cmd == "virtual_buffer_resync" and self.on_virtual_buffer_resync is not None:
+            try:
+                self.on_virtual_buffer_resync()
+            except Exception:
+                logging.exception("[ipc] resyncing the virtual buffer keys failed")
+            replies.append(json.dumps({"request_id": rid, "ack": True}))
         elif cmd == "quit":
             replies.append(json.dumps({"request_id": rid, "ack": True}))
             # Trigger shutdown, then wait until the process actually releases.
@@ -650,6 +660,14 @@ def request_virtual_buffer_take(global_dir: str, account_id: str,
     if not replies:
         return False
     return any(r.get("taken") for r in replies)
+
+
+def request_virtual_buffer_resync(global_dir: str, account_id: str,
+                                  timeout: float = 1.0) -> bool:
+    """Ask the account holding the virtual buffer's keys to register them
+    again, after another account changed the install's keys. True when it
+    answered."""
+    return bool(_send(global_dir, account_id, _make_request("virtual_buffer_resync"), timeout))
 
 
 def request_quit(global_dir: str, account_id: str, timeout: float = 85.0) -> bool:

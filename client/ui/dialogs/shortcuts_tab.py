@@ -7,7 +7,8 @@ from core.keyboard_shortcuts import (
 )
 from core import virtual_buffer
 from core.call_logic import CALL_HOTKEY_DEFAULTS, call_hotkey_setting
-from core.shared_shortcuts import effective_overrides, is_shared, own_seeded, scope_choice
+from core.shared_shortcuts import (
+    effective_overrides, is_shared, own_seeded, scope_choice, shares_by_default)
 from core.shortcut_catalog import SHORTCUTS
 from ui.shortcut_names import shortcut_name, hotkey_binding
 from ui.accessible import AccessibleShortcutCapture
@@ -38,6 +39,16 @@ SYSTEM_KEYS = {
 SYSTEM_KEY_DEFAULTS = {**CALL_HOTKEY_DEFAULTS, **dict.fromkeys(virtual_buffer.HOTKEY_SETTING_KEYS)}
 GLOBALS = (GLOBAL, CALL_ANSWER, CALL_END, *VIRTUAL_BUFFER_KEYS)
 GLOBAL_IDS = frozenset(s.id for s in GLOBALS)
+
+
+def system_hotkeys(general, buffer_general):
+    """Each system-wide key's (vk, mod) or None, the virtual buffer's read
+    from *buffer_general* (the install's while the shortcuts are shared)."""
+    return {key: call_hotkey_setting(
+                buffer_general if key in virtual_buffer.HOTKEY_SETTING_KEYS else general, key)
+            for key in SYSTEM_KEY_DEFAULTS}
+
+
 SCOPE_LABELS = {
     'global': 'shortcut_scope_global', 'main': 'shortcuts_nav_section',
     'navigation': 'main_nav',
@@ -182,7 +193,11 @@ class ShortcutsTabMixin:
             self._shortcut_overrides = self._effective_shortcuts()
             self._shortcut_overrides_loaded = copy.deepcopy(self._shortcut_overrides)
         general = self.main_window.settings.get('general', {})
-        self._system_hotkeys = {key: call_hotkey_setting(general, key) for key in SYSTEM_KEY_DEFAULTS}
+        # The virtual buffer's keys are the install's while the shortcuts are
+        # shared (main_window/virtual_buffer_accounts.py).
+        buffer_keys = getattr(self.main_window, '_virtual_buffer_key_settings', None)
+        self._system_hotkeys = system_hotkeys(
+            general, buffer_keys() if buffer_keys is not None else general)
         # What the rows started from: a key left alone is not saved, so one
         # shown as off only because the show-WinZapp key has its combination
         # comes back by itself once that key moves.
@@ -623,6 +638,7 @@ class ShortcutsTabMixin:
 
     def _apply_shortcut_values(self):
         overrides = copy.deepcopy(self._shortcut_overrides)
+        shared_before = shares_by_default(self.main_window.settings)
         if self._sharing is not None:
             # The install's part and this account's own, each to its home
             # (main_window/shortcut_sharing.py), only when the page changed
@@ -642,10 +658,23 @@ class ShortcutsTabMixin:
             self._shortcut_overrides_loaded = copy.deepcopy(overrides)
         general = self.main_window.settings.setdefault('general', {})
         loaded = getattr(self, '_system_hotkeys_loaded', None) or {}
+        buffer_keys = {}
         for key, pair in self._system_hotkeys.items():
             if key in loaded and loaded[key] == pair:
                 continue
-            general[key] = {'vk': pair[0], 'mod': pair[1]} if pair else {'vk': 0, 'mod': 0}
+            value = {'vk': pair[0], 'mod': pair[1]} if pair else {'vk': 0, 'mod': 0}
+            if key in virtual_buffer.HOTKEY_SETTING_KEYS:
+                buffer_keys[key] = value
+            else:
+                general[key] = value
+        # The buffer's keys go where the shortcuts check box says; unchecking
+        # it also hands this account a copy of the install's.
+        save_buffer_keys = getattr(self.main_window, 'save_virtual_buffer_keys', None)
+        if save_buffer_keys is not None:
+            save_buffer_keys(buffer_keys, shared_before)
+        else:
+            general.update(buffer_keys)
+        self._system_hotkeys_loaded = dict(self._system_hotkeys)
         refresh_shortcuts(self.main_window)
         # A call that is ringing right now picks up the keys just chosen. The
         # dialog can also sit on a plain frame (its tests), without the mixin.

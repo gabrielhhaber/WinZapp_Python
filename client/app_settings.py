@@ -135,6 +135,10 @@ _DEFAULTS: dict[str, Any] = {
     # "switch to account N" only means something if every account answers to
     # the same key. Name pinned to core.keyboard_shortcuts.SECTION by a test.
     "keyboard_shortcuts": {},
+    # The virtual buffer's system-wide keys ({general setting key: {"vk",
+    # "mod"}}) for every account that shares its shortcuts
+    # (core/virtual_buffer_accounts.py).
+    "virtual_buffer_hotkeys": {},
 }
 
 # Which legacy general.* keys are global (the rest stay per-account).

@@ -54,7 +54,7 @@ class VirtualBufferMixin:
         """The keys set in Settings, while the buffer is on."""
         if getattr(self, "_shutting_down", False) or not self._virtual_buffer_enabled():
             return {}
-        general = getattr(self, "settings", {}).get("general", {})
+        general = self._virtual_buffer_key_settings()
         wanted = {}
         for action in vb.ACTIONS:
             key = call_hotkey_setting(general, vb.hotkey_setting_key(action))

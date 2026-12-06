@@ -826,6 +826,7 @@ class WindowChromeMixin:
                 # Another account hands over the virtual buffer's keys
                 # (main_window/virtual_buffer_accounts.py); answers at once.
                 on_virtual_buffer_take=getattr(self, "_ipc_virtual_buffer_take", None),
+                on_virtual_buffer_resync=getattr(self, "_ipc_virtual_buffer_resync", None),
             )
             self._ipc_listener.start()
             ready = self._ipc_listener.wait_ready(timeout=3.0)

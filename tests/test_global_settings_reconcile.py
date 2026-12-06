@@ -84,6 +84,12 @@ class _Window:
     _shared_shortcut_mirror = MainWindow._shared_shortcut_mirror
     _compose_shortcuts = MainWindow._compose_shortcuts
     _route_imported_shortcuts = MainWindow._route_imported_shortcuts
+    # The virtual buffer keys an import carries, to the install or the account.
+    _route_imported_virtual_buffer_keys = MainWindow._route_imported_virtual_buffer_keys
+    save_virtual_buffer_keys = MainWindow.save_virtual_buffer_keys
+    _virtual_buffer_shares_keys = MainWindow._virtual_buffer_shares_keys
+    _virtual_buffer_tell_holder = MainWindow._virtual_buffer_tell_holder
+    _virtual_buffer_multi_account = MainWindow._virtual_buffer_multi_account
     shortcut_sharing_state = MainWindow.shortcut_sharing_state
     choose_keyboard_shortcuts = MainWindow.choose_keyboard_shortcuts
     _persist_global_settings = MainWindow._persist_global_settings
