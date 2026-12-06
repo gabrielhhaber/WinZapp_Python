@@ -608,6 +608,15 @@ msgstr ""
 "Yerel API bağlantı &noktası (WinZapp bir sonraki açılışında geçerli olur):"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "advanced_fixed_port_label_neonize"
+msgid ""
+"Local API &port (all accounts of this WinZapp; applies the next time WinZapp"
+" starts):"
+msgstr ""
+"Yerel API bağlantı &noktası (bu WinZapp kopyasındaki tüm hesaplar için; "
+"WinZapp bir sonraki açılışında geçerli olur):"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "advanced_log_level_debug"
 msgid "Debug: everything, to diagnose a problem"
 msgstr "Hata ayıklama: bir sorunu teşhis etmek için her şey"

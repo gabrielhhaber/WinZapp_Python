@@ -97,6 +97,12 @@ _DEFAULTS: dict[str, Any] = {
     # engine. "" means not stored yet; _apply_global_settings() fills it in
     # from the connection keys an older install already had.
     "wpp_engine": "",
+    # The port of the Neonize bridge, Settings > Advanced (core/
+    # connection_engine.neonize_port). Global because the bridge is one process
+    # per copy of WinZapp, shared by every account: a per-account port would
+    # leave the second account unable to reach it. 0 means the default
+    # (connection_engine.NEONIZE_PORT). Applies the next time WinZapp starts.
+    "neonize_port": 0,
     # Where the Whisper transcription models are downloaded to. Global rather
     # than per-account because the files themselves are shared — a single model
     # is up to 3 GB, which is exactly why model_store.default_models_dir() puts
@@ -141,7 +147,7 @@ _GENERAL_GLOBAL = ("language", "updates_enabled", "alpha_updates_enabled",
                    "neonize_offer_asked",
                    "switch_behavior")
 _CONNECTION_GLOBAL = ("wpp_server", "wpp_ws_server", "wpp_api_key", "wpp_custom_api",
-                      "wpp_engine")
+                      "wpp_engine", "neonize_port")
 # Whole top-level sections of settings.json that are install-wide; reconciled
 # with the shared file by MainWindow._persist_global_settings() like the keys
 # above, at self.settings[name].

@@ -599,6 +599,15 @@ msgstr ""
 "WinZapp):"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "advanced_fixed_port_label_neonize"
+msgid ""
+"Local API &port (all accounts of this WinZapp; applies the next time WinZapp"
+" starts):"
+msgstr ""
+"منفذ واجهة برمجة ال&تطبيقات المحلية (لكل حسابات WinZapp هذا؛ يسري في المرة "
+"القادمة التي يبدأ فيها WinZapp):"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "advanced_log_level_debug"
 msgid "Debug: everything, to diagnose a problem"
 msgstr "تصحيح الأخطاء: كل شيء، لتشخيص مشكلة"

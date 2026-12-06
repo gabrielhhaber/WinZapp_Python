@@ -1,8 +1,12 @@
 """Settings > Advanced: options most people never need, kept out of their way.
 
 * the log level of log.log (core/log_level.py), applied at once;
-* a fixed port for the bundled API (core/local_api_port.py), from the next
-  start;
+* a fixed port for the bundled API, from the next start: the account's own
+  Node port with WPPConnect (core/local_api_port.py, per account), the
+  bridge's port with Neonize (connection.neonize_port, install-wide: one bridge
+  serves every account). One box, two stored values: the box shows the one of
+  the engine chosen, and keeps the other aside while the engine is switched
+  back and forth;
 * showing every WPPConnect Server release, not only the approved ones
   (core/wpp_upstream.py). Install-wide, like the other update switches, so
   SettingsDialog loads and writes it with them (_load_install_wide_values(),
@@ -63,6 +67,9 @@ class AdvancedTabMixin:
         sizer.Add(self._fixed_port_field, 0, wx.EXPAND | wx.ALL, 8)
         self._fixed_port_check.Bind(
             wx.EVT_CHECKBOX, lambda event: (self._sync_fixed_port_field(), event.Skip()))
+        # Which engine's value the box holds (see _follow_port_slot()).
+        self._port_shown = self._port_key()
+        self._fixed_port_label.SetLabel(i18n.t(self._fixed_port_label_key()))
 
         self._wpp_all_updates_check = wx.CheckBox(
             self._advanced_page, label=i18n.t("advanced_wpp_all_updates_check"))
@@ -143,10 +150,66 @@ class AdvancedTabMixin:
         return engines.engine_from_connection(
             (stored or {}).get("connection") or {}) == engines.NEONIZE
 
+    def _port_key(self) -> str:
+        """Whose port the box shows: "neonize" (the bridge's, install-wide) or
+        "account" (WPPConnect's Node, this account's own)."""
+        return "neonize" if self._bridge_engine_on() else "account"
+
+    def _fixed_port_label_key(self) -> str:
+        """The field's caption: with Neonize it says the port is for every
+        account, which the box would otherwise not tell."""
+        return ("advanced_fixed_port_label_neonize" if self._port_key() == "neonize"
+                else "advanced_fixed_port_label")
+
+    def _port_slots(self) -> dict:
+        """(ticked, text) of each engine's port while the other is shown."""
+        return vars(self).setdefault(
+            "_port_slot_values", {"neonize": (False, ""), "account": (False, "")})
+
+    def _port_of(self, key):
+        """The usable port of *key* ("neonize" or "account"), or None for
+        automatic, whether the box shows it now or it is kept aside."""
+        if vars(self).get("_port_shown", self._port_key()) == key:
+            ticked, text = self._fixed_port_check.GetValue(), self._fixed_port_field.GetValue()
+        else:
+            ticked, text = self._port_slots()[key]
+        return local_api_port.parse_port(text) if ticked else None
+
+    def _set_port_slot(self, key, port) -> None:
+        """Show (or keep aside) *port*, None for automatic, as *key*'s value."""
+        ticked, text = port is not None, str(port) if port is not None else ""
+        if vars(self).get("_port_shown", self._port_key()) == key:
+            self._fixed_port_check.SetValue(ticked)
+            self._fixed_port_field.SetValue(text)
+        else:
+            self._port_slots()[key] = (ticked, text)
+        self._sync_fixed_port_field()
+
+    def _neonize_port_value(self) -> int:
+        """The bridge's port as the dialog has it now: 0 for the default."""
+        return self._port_of("neonize") or 0
+
+    def _follow_port_slot(self) -> None:
+        """The engine chosen on the Connection page changed what the box is
+        for: put the other port in it, keeping what was typed for the first."""
+        key = self._port_key()
+        shown = vars(self).get("_port_shown", key)
+        if shown != key:
+            slots = self._port_slots()
+            slots[shown] = (self._fixed_port_check.GetValue(), self._fixed_port_field.GetValue())
+            ticked, text = slots[key]
+            self._fixed_port_check.SetValue(ticked)
+            self._fixed_port_field.SetValue(text)
+        self._port_shown = key
+        label = vars(self).get("_fixed_port_label")
+        if label is not None:
+            label.SetLabel(self.main_window.i18n.t(self._fixed_port_label_key()))
+
     def _sync_fixed_port_field(self) -> None:
         """The fixed port is the bundled API's (WPPConnect's Node or the Neonize
         bridge): with the custom API on (the Connection page) it does nothing,
         so both controls are off."""
+        self._follow_port_slot()
         bundled = self._bridge_engine_on() or not self._custom_api_on()
         self._fixed_port_check.Enable(bundled)
         self._fixed_port_field.Enable(bundled and self._fixed_port_check.GetValue())
@@ -154,10 +217,7 @@ class AdvancedTabMixin:
     def _load_advanced_values(self) -> None:
         settings = self.main_window.settings
         self._log_level_choice.SetSelection(level_index(settings))
-        port = local_api_port.fixed_port(settings)
-        self._fixed_port_check.SetValue(port is not None)
-        self._fixed_port_field.SetValue(str(port) if port is not None else "")
-        self._sync_fixed_port_field()
+        self._set_port_slot("account", local_api_port.fixed_port(settings))
 
     def _validate_advanced_values(self) -> bool:
         """A ticked fixed port must be a usable one; the field is focused and
@@ -182,10 +242,10 @@ class AdvancedTabMixin:
         index = self._log_level_choice.GetSelection()
         section[log_level.KEY] = (
             log_level.LEVELS[index] if 0 <= index < len(log_level.LEVELS) else log_level.DEFAULT)
-        port = (local_api_port.parse_port(self._fixed_port_field.GetValue())
-                if self._fixed_port_check.GetValue() else None)
+        # Only this account's own port: the bridge's is install-wide, saved with
+        # the other install-wide choices (SettingsDialog._apply_install_wide_values).
         self.main_window.settings.setdefault(local_api_port.SECTION, {})[
-            local_api_port.KEY] = port or 0
+            local_api_port.KEY] = self._port_of("account") or 0
         log_level.apply_log_level(self.main_window.settings)
 
     def _refresh_advanced_labels(self) -> None:
@@ -194,7 +254,7 @@ class AdvancedTabMixin:
         for index, label in enumerate(level_labels(i18n.t)):
             self._log_level_choice.SetString(index, label)
         self._fixed_port_check.SetLabel(i18n.t("advanced_fixed_port_check"))
-        self._fixed_port_label.SetLabel(i18n.t("advanced_fixed_port_label"))
+        self._fixed_port_label.SetLabel(i18n.t(self._fixed_port_label_key()))
         self._wpp_all_updates_check.SetLabel(i18n.t("advanced_wpp_all_updates_check"))
         self._export_logs_btn.SetLabel(i18n.t("advanced_export_logs_button"))
 

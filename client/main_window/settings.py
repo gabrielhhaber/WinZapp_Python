@@ -1387,6 +1387,8 @@ class SettingsMixin:
             "wpp_port": getattr(self, "wpp_port", None),
             "wpp_api_key": getattr(self, "wpp_api_key", None),
             "wpp_engine": getattr(self, "wpp_engine", None),
+            # Not applied live (the bridge is already listening): kept as is.
+            "neonize_port": (self.settings.get("connection") or {}).get("neonize_port", 0),
         }
         source = self.settings
         if imported_global is not None:

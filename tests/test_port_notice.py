@@ -123,7 +123,7 @@ def test_a_taken_fixed_port_warns_in_both_places_wpp_drops_it():
 
 def test_the_neonize_port_follows_the_fixed_port_setting():
     resolve = inspect.getsource(WppServerMixin._resolve_wpp_port)
-    assert "local_api_port.fixed_port(self.settings))" in resolve
+    assert "connection_engine.neonize_port(self.settings))" in resolve
     from main_window.settings import SettingsMixin
     assert "engines.neonize_port(self.settings)" in inspect.getsource(
         SettingsMixin._apply_engine_choice)

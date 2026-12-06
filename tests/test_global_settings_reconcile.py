@@ -464,6 +464,7 @@ _ANOTHER_VALUE = {
     "wpp_server": "http://192.0.2.10",
     "wpp_ws_server": "ws://192.0.2.10",
     "wpp_api_key": "outra-chave",
+    "neonize_port": 7300,
 }
 
 
@@ -500,6 +501,16 @@ class _SettingsDialog(_Dialog):
         self._server_field = _Radio("")
         self._ws_server_field = _Radio("")
         self._api_key_field = _Radio("")
+        self._neonize_port = 0
+
+    def _set_port_slot(self, key, port):
+        """The Advanced page's box (ui/dialogs/advanced_tab.py), reduced to the
+        bridge's value, which is the only one this half of the dialog reads."""
+        assert key == "neonize"
+        self._neonize_port = port or 0
+
+    def _neonize_port_value(self):
+        return self._neonize_port
 
     _global_control_values = SettingsDialog._global_control_values
     _load_install_wide_values = SettingsDialog._load_install_wide_values
@@ -539,6 +550,8 @@ def _set_control(dialog, key, value):
         dialog._lang_combo.SetSelection(_LANGS.index(value))
     elif key == "wpp_engine":
         dialog._engine_choice.SetSelection(engines.index_of(value))
+    elif key == "neonize_port":
+        dialog._neonize_port = value
     elif key == "update_ready_action":
         dialog._update_ready_choice.SetSelection(("ask", "notify").index(value))
     elif key == "switch_behavior":

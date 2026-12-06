@@ -40,6 +40,18 @@ def _write(path):
 # Each scenario: the keys it saves with their expected values (a callable taking
 # tmp_path when the value depends on it), how to set the controls, and how to
 # tell the reopened dialog shows it. Every function receives (dialog, tmp_path).
+def _type_the_bridge_port(dialog, text):
+    """Settings > Advanced with the Neonize engine chosen on the Connection
+    page (as `_on_engine_choice` leaves it), then back to the stored one."""
+    before = vars(dialog).get("_engine_shown")
+    dialog._engine_shown = engines.NEONIZE
+    dialog._sync_fixed_port_field()
+    dialog._fixed_port_check.SetValue(True)
+    dialog._fixed_port_field.SetValue(text)
+    dialog._engine_shown = before
+    dialog._sync_fixed_port_field()
+
+
 SCENARIOS = {
     # Settings > General, what a finished background update download does
     # (update_replace.py).
@@ -108,6 +120,13 @@ SCENARIOS = {
         saves={("general", "wpp_all_updates"): True},
         set=lambda d, t: d._wpp_all_updates_check.SetValue(True),
         shows=lambda d, t: d._wpp_all_updates_check.GetValue() is True,
+    ),
+    # The same box, as the Neonize bridge's port (install-wide): typed while the
+    # engine shown is Neonize, kept aside when it is switched back.
+    "advanced_neonize_port": dict(
+        saves={("connection", "neonize_port"): 7300},
+        set=lambda d, t: _type_the_bridge_port(d, "7300"),
+        shows=lambda d, t: d._neonize_port_value() == 7300,
     ),
     "language": dict(
         saves={("general", "language"): "en-US"},

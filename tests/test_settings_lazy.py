@@ -644,6 +644,7 @@ class TestTheInstallWideBaseline:
             self.values = {"language": "pt-BR"}
             self.main_window = types.SimpleNamespace(install_wide_values=lambda: {})
             self._wpp_all_updates_check = types.SimpleNamespace(SetValue=lambda value: None)
+            self._set_port_slot = lambda key, port: None
 
         def _global_control_values(self):
             return dict(self.values)

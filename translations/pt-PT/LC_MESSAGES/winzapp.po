@@ -616,6 +616,15 @@ msgid "Local API &port (applies the next time WinZapp starts):"
 msgstr "Por&ta da API local (aplica-se da próxima vez que o WinZapp abrir):"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "advanced_fixed_port_label_neonize"
+msgid ""
+"Local API &port (all accounts of this WinZapp; applies the next time WinZapp"
+" starts):"
+msgstr ""
+"Por&ta da API local (todas as contas deste WinZapp; aplica-se da próxima vez"
+" que o WinZapp abrir):"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "advanced_log_level_debug"
 msgid "Debug: everything, to diagnose a problem"
 msgstr "Depuração: tudo, para diagnosticar um problema"
