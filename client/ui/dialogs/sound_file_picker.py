@@ -19,3 +19,13 @@ def pick_sound_file(parent, i18n, current: str) -> str:
         if picker.ShowModal() != wx.ID_OK:
             return ""
         return picker.GetPath()
+
+
+def browse_label(i18n) -> str:
+    """Button text without its Alt letter.
+
+    The same button sits several times in a window (private and group tones)
+    and the key's letter is only checked against the Sound events page, so it
+    would clash with other controls.
+    """
+    return i18n.t("sound_event_browse").replace("&", "")
