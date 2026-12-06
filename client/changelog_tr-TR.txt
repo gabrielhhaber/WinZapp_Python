@@ -154,6 +154,7 @@ DÜZELTMELER
 - Sohbet listesi: uzun zaman önce oluşturulmuş bir grup (adresinde tire bulunan), artık "Kendime mesajlar" sohbetinin kopyası sanılıp ona karıştırılmıyor. Önceden tek bir garip kayıt, o grubun binlerce mesajını kendi sohbetinize taşıyabiliyordu.
 - Neonize, tanılama: WhatsApp hesaptaki mesajların şifresini art arda çok kez çözemediğinde (MAC, oturum veya anahtar hataları), WinZapp bunu en fazla altı saatte bir olmak üzere bir kez bildirir ve günlükleri Ayarlar, Gelişmiş bölümünden dışa aktarıp geliştiriciye göndermenizi önerir. Bildirim yalnızca bilgi verir; hiçbir oturum veya anahtar silinmez.
 - Güncellemeler: Yardım > "Güncellemeleri denetle" artık her zaman en yeni sürümü arar; indirilmiş ve kurulmayı bekleyen bir güncelleme olsa bile. Daha yenisi varsa WinZapp onu indirdiğini söyler ve doğrulandığında bekleyen paketin yerine koyar; böylece önce her ara alfayı kurmanız gerekmez. Bu indirme sürerken denetim, eski güncellemenin hazır olduğunu söylemek yerine bunu söyler (issue 1081).
+- Uyarı sesleri (issue 1080 isteği): özel sohbetler veya gruplar için arka plan bildirim sesinde "Özel" seçildiğinde (Ayarlar > Olay sesleri), "Ses dosyası seç..." düğmesi artık bir dosya seçici açar; yolu yazmanız gerekmez. Aynı düğme Konuşma verilerindeki sohbete özel seste ve düzenleme uyarıları penceresinde de vardır.
 
 V3.0.1.0
 

@@ -16991,6 +16991,7 @@ msgstr "Transição para a próxima mensagem de voz"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/sound_event_files.py
+#: client/ui/dialogs/sound_file_picker.py
 msgctxt "sound_event_browse"
 msgid "C&hoose sound file..."
 msgstr "Escol&her ficheiro de som..."
@@ -17007,6 +17008,7 @@ msgstr "Chamada recebida"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/sound_event_files.py
+#: client/ui/dialogs/sound_file_picker.py
 msgctxt "sound_event_choose_file"
 msgid "Choose a sound file"
 msgstr "Escolha um ficheiro de som"
@@ -17023,6 +17025,7 @@ msgstr "Erro"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/sound_event_files.py
+#: client/ui/dialogs/sound_file_picker.py
 msgctxt "sound_event_file_filter"
 msgid "Audio files (*.wav;*.ogg;*.mp3)|*.wav;*.ogg;*.mp3|All files (*.*)|*.*"
 msgstr ""
