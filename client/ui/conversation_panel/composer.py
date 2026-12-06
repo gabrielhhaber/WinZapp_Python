@@ -33,6 +33,7 @@ from core.emoticons import (
     native_position,
     platform_counts_utf16,
 )
+from ui.field_editing import CARET_KEYS, edit_commands
 from core.spell_checker import (
     spell_check_active,
     windows_spellcheck_enabled,
@@ -55,14 +56,6 @@ def message_field_style(settings) -> int:
     if not (isinstance(ui, dict) and ui.get("message_field_wrap", False) is True):
         style |= wx.TE_DONTWRAP
     return style
-
-
-# Keys that move the caret in the message field; each may land on a
-# misspelled word.
-_CARET_KEYS = frozenset((
-    wx.WXK_LEFT, wx.WXK_RIGHT, wx.WXK_UP, wx.WXK_DOWN, wx.WXK_HOME,
-    wx.WXK_END, wx.WXK_PAGEUP, wx.WXK_PAGEDOWN,
-))
 
 
 # Pressed on their own, these neither type nor delete anything, so they must
@@ -196,20 +189,8 @@ class ComposerMixin:
             menu.Bind(wx.EVT_MENU, lambda e: self._on_writing_help(), writing_item)
         if dictation_offered or quick_writing or writing_offered:
             menu.AppendSeparator()
-        # Keep the standard edit commands next to the suggestions. The labels
-        # come from the locale files: wx stock labels would be English, as the
-        # client never creates a wx.Locale.
-        edit_commands = (
-            (wx.ID_UNDO, t("spell_menu_undo"), field.CanUndo(), field.Undo),
-            (wx.ID_CUT, t("spell_menu_cut"), field.CanCut(), field.Cut),
-            (wx.ID_COPY, t("spell_menu_copy"), field.CanCopy(), field.Copy),
-            (wx.ID_PASTE, t("spell_menu_paste"), field.CanPaste(), field.Paste),
-            (wx.ID_DELETE, t("spell_menu_delete"), field.CanCut(),
-             lambda: field.Remove(*field.GetSelection())),
-            (wx.ID_SELECTALL, t("spell_menu_select_all"), True, field.SelectAll),
-        )
         edit_actions = {}
-        for command_id, label, enabled, action in edit_commands:
+        for command_id, label, enabled, action in edit_commands(field, t):
             menu.Append(command_id, label)
             menu.Enable(command_id, bool(enabled))
             edit_actions[command_id] = action
@@ -624,7 +605,7 @@ class ComposerMixin:
             self.message_field.WriteText('\n')
             self.on_change_message_field(None)
             return
-        if kc in _CARET_KEYS:
+        if kc in CARET_KEYS:
             # The caret has not moved yet; check once the control has.
             wx.CallAfter(self._cue_spelling_at_caret)
         event.Skip()

@@ -160,8 +160,9 @@ class _Panel:
         self.queued.append((text, jid, quoted))
         return f"local-{len(self.queued)}"
 
-    def _start_voice_recording(self):
+    def _start_voice_recording(self, report=None):
         self.calls.append("start")
+        self.report = report
         self._is_recording = True
 
     def _toggle_pause_recording(self, event):
@@ -193,7 +194,11 @@ class _Window(VirtualBufferComposeMixin):
         self._cursor_row = cursor_row
         self._terms = terms
 
-    def _quick_composer_factory(self, label, i18n, before_close):
+    def _quick_composer_spelling(self):
+        return "spelling"
+
+    def _quick_composer_factory(self, label, i18n, before_close, spelling):
+        assert spelling == "spelling"
         dialog = _Dialog(label, before_close, **self._dialog_kwargs)
         self.dialogs.append(dialog)
         return dialog
@@ -448,6 +453,15 @@ def test_start_then_pause_then_send():
                          "<virtual_buffer_voice_paused>"]
 
 
+def test_a_microphone_failure_is_said_not_shown_in_a_box():
+    """A message box would leave the focus in WinZapp, away from the program
+    the record key was pressed in."""
+    mw = _Window()
+    mw._virtual_buffer_voice("start_recording")
+    mw.conversations_panel.report("<voice_recording_device_failed>")
+    assert mw.said()[-1] == "<voice_recording_device_failed>"
+
+
 def test_keys_while_nothing_records_call_nothing():
     mw = _Window()
     mw._virtual_buffer_voice("discard_recording")
@@ -545,3 +559,116 @@ def test_reply_refused_for_a_system_event(monkeypatch):
     assert panel._reply_refused({"system": True}) is True
     assert panel.said == ["lost"]
     assert panel._reply_refused({}) is False
+
+
+# ── Spelling in the composer ────────────────────────────────────────────────
+
+from ui.dialogs.quick_composer import QuickComposerDialog  # noqa: E402
+
+
+class _Checker:
+    def __init__(self, suggestions=None):
+        self.calls = []
+        self._suggestions = suggestions
+
+    def text_changed(self, text):
+        self.calls.append(("text_changed", text))
+
+    def reset(self, text=""):
+        self.calls.append(("reset", text))
+
+    def caret_moved(self, text, index):
+        self.calls.append(("caret_moved", text, index))
+
+    def suggestions_at(self, text, index, limit=5):
+        return self._suggestions
+
+
+class _Field:
+    def __init__(self, text="helo", caret=4):
+        self.text, self.caret, self.written = text, caret, []
+
+    def GetValue(self):
+        return self.text
+
+    def GetInsertionPoint(self):
+        return self.caret
+
+    def SetSelection(self, start, end):
+        self.selection = (start, end)
+
+    def WriteText(self, text):
+        self.written.append((self.selection, text))
+
+    def SetFocus(self):
+        pass
+
+
+class _Event:
+    def __init__(self, key=None):
+        self.key, self.skipped = key, False
+
+    def GetKeyCode(self):
+        return self.key
+
+    def Skip(self):
+        self.skipped = True
+
+
+def _composer(enabled=True, suggestions=None, text="helo"):
+    return types.SimpleNamespace(
+        field=_Field(text), _checker=_Checker(suggestions), _spelling_on=lambda: enabled,
+        _index=QuickComposerDialog._index.__get__(object()),
+    )
+
+
+@pytest.mark.parametrize("enabled, call", [(True, "text_changed"), (False, "reset")])
+def test_typing_in_the_composer_is_spell_checked_only_when_on(enabled, call):
+    dialog, event = _composer(enabled), _Event()
+    QuickComposerDialog._on_text(dialog, event)
+    assert dialog._checker.calls == [(call, "helo")]
+    assert event.skipped
+
+
+@pytest.mark.parametrize("key, cued", [(wx.WXK_LEFT, True), (ord("A"), False)])
+def test_a_caret_key_cues_the_word_it_lands_on(monkeypatch, key, cued):
+    later = []
+    monkeypatch.setattr(wx, "CallAfter", lambda fn, *a: later.append(fn))
+    dialog, event = _composer(), _Event(key)
+    dialog._cue_at_caret = "cue"
+    QuickComposerDialog._on_key(dialog, event)
+    assert later == (["cue"] if cued else [])
+    assert event.skipped
+
+
+def test_the_cue_reads_the_word_at_the_caret():
+    dialog = _composer()
+    QuickComposerDialog._cue_at_caret(dialog)
+    assert dialog._checker.calls == [("caret_moved", "helo", 4)]
+
+
+def test_no_misspelled_word_keeps_the_fields_own_menu():
+    dialog, event = _composer(suggestions=None), _Event()
+    QuickComposerDialog._on_context_menu(dialog, event)
+    assert event.skipped
+
+
+def test_a_suggestion_replaces_the_word():
+    dialog = _composer(text="say helo")
+    QuickComposerDialog._replace(dialog, 4, 8, "hello")
+    assert dialog.field.written == [((4, 8), "hello")]
+
+
+def test_the_composer_spells_in_the_interface_language(monkeypatch):
+    import core.spell_checker as spell
+    made = {}
+    monkeypatch.setattr(spell, "WindowsSpellChecker",
+                        lambda **kwargs: made.update(kwargs) or "checker")
+    window = types.SimpleNamespace(
+        settings={"general": {"language": "pt-BR"}},
+        spelling_error_sound=types.SimpleNamespace(play="play"),
+        conversations_panel=types.SimpleNamespace(_spell_check_enabled="enabled"),
+    )
+    spelling = VirtualBufferComposeMixin._quick_composer_spelling(window)
+    assert spelling == ("checker", "enabled")
+    assert made == {"language": "pt-BR", "on_error": "play"}

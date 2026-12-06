@@ -24,9 +24,9 @@ from core.dialog_foreground import (
 from ui.accessible import split_mnemonic
 
 
-def _quick_composer(label: str, i18n, before_close):
+def _quick_composer(label: str, i18n, before_close, spelling):
     from ui.dialogs.quick_composer import QuickComposerDialog
-    return QuickComposerDialog(label, i18n, before_close)
+    return QuickComposerDialog(label, i18n, before_close, spelling)
 
 
 def _front_again(dialog):
@@ -108,7 +108,8 @@ class VirtualBufferComposeMixin:
         # as the active window, it would hand the activation to the main
         # window, which NVDA then announced.
         dialog = self._quick_composer_factory(
-            label, self.i18n, lambda: previous and force_foreground(previous))
+            label, self.i18n, lambda: previous and force_foreground(previous),
+            self._quick_composer_spelling())
         self._quick_composer_open = dialog
         text = ""
         try:
@@ -129,6 +130,15 @@ class VirtualBufferComposeMixin:
             self._virtual_buffer_send_text(text, conversation, quoted)
         if previous:
             force_foreground(previous)
+
+    def _quick_composer_spelling(self):
+        """(checker, enabled) for the composer: spelling as in the message
+        field, in the interface language, following the same setting."""
+        from core.spell_checker import WindowsSpellChecker
+        checker = WindowsSpellChecker(
+            language=self.settings.get("general", {}).get("language"),
+            on_error=self.spelling_error_sound.play)
+        return checker, self.conversations_panel._spell_check_enabled
 
     def _virtual_buffer_send_text(self, text: str, conversation, quoted):
         panel = self.conversations_panel
@@ -182,7 +192,9 @@ class VirtualBufferComposeMixin:
             return
         if action == "start_recording":
             if not before.recording:
-                panel._start_voice_recording()
+                # A failure is said: a message box would take the focus
+                # from the program in use and leave it in WinZapp.
+                panel._start_voice_recording(report=self._virtual_buffer_speak)
         elif before.recording:
             {
                 "pause_recording": panel._toggle_pause_recording,

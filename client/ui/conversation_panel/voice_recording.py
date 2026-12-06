@@ -186,9 +186,13 @@ class VoiceRecordingMixin:
         for delay_ms in (40, 90, 160, 260, 400):
             wx.CallLater(delay_ms, _silence_now)
 
-    def _start_voice_recording(self):
+    def _start_voice_recording(self, report=None):
         """
         Start capturing audio from the default input device.
+
+        *report* takes a failure's message instead of a dialog: the virtual
+        buffer's record key, pressed from another program, says it rather
+        than leave the user in a WinZapp message box.
 
         Quality strategy (highest to lowest preference):
           48 000 Hz stereo → 48 000 Hz mono → 44 100 Hz stereo → 44 100 Hz mono
@@ -211,7 +215,8 @@ class VoiceRecordingMixin:
             # file's own `import pyaudio` — so recording degrades to a
             # clear message instead of crashing on the first pyaudio.*
             # reference below.
-            self.main_window.output(self.main_window.i18n.t("voice_recording_unavailable"))
+            (report or self.main_window.output)(
+                self.main_window.i18n.t("voice_recording_unavailable"))
             return
 
         stop_typing_for_capture(self.main_window)
@@ -395,6 +400,16 @@ class VoiceRecordingMixin:
             finally:
                 wx.CallAfter(_on_stream_opened, stream, rate, ch, fell_back)
 
+        def _warn(message):
+            if report is not None:
+                report(message)
+                return
+            wx.MessageBox(
+                message,
+                self.main_window.i18n.t("error").format(app_name=self.main_window.app_name),
+                wx.OK | wx.ICON_WARNING, self,
+            )
+
         def _on_stream_opened(stream, rate, ch, fell_back):
             # Discard the result if the user cancelled, or switched/closed
             # the conversation, while the stream was still opening.
@@ -421,11 +436,8 @@ class VoiceRecordingMixin:
                     # If it didn't, recording never started at all, and the
                     # message below is the accurate thing to report instead
                     # of two dialogs in a row.
-                    wx.MessageBox(
-                        self.main_window.i18n.t("audio_device_failed_input").format(device=configured_name),
-                        self.main_window.i18n.t("error").format(app_name=self.main_window.app_name),
-                        wx.OK | wx.ICON_WARNING, self,
-                    )
+                    _warn(self.main_window.i18n.t("audio_device_failed_input").format(
+                        device=configured_name))
 
             if stream is None:
                 # This used to `return` in silence unless a *configured*
@@ -445,11 +457,7 @@ class VoiceRecordingMixin:
                     "[audio] No input stream could be opened — recording not started."
                 )
                 self.main_window.voicemsg_errorrecording_sound.play()
-                wx.MessageBox(
-                    self.main_window.i18n.t("voice_recording_device_failed"),
-                    self.main_window.i18n.t("error").format(app_name=self.main_window.app_name),
-                    wx.OK | wx.ICON_WARNING, self,
-                )
+                _warn(self.main_window.i18n.t("voice_recording_device_failed"))
                 return
 
             self._recording_stream      = stream
