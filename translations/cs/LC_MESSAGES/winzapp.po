@@ -23074,10 +23074,10 @@ msgstr "Ponechat ji jako koncept daného chatu"
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_message_field_wrap"
 msgid ""
-"Make Up and Down in the message box move by line &instead of by paragraph "
-"(applies after restart)"
+"Make Up and Down in the message box move by line instead of by paragraph "
+"(re&quires a restart)"
 msgstr ""
-"Šipky nahoru a dolů v p&oli zprávy posouvají po řádcích, ne po odstavcích "
+"Šipky nahoru a &dolů v poli zprávy posouvají po řádcích, ne po odstavcích "
 "(po restartu)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po

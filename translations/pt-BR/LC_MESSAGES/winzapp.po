@@ -23380,11 +23380,11 @@ msgstr "Guardar como rascunho daquela conversa"
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_message_field_wrap"
 msgid ""
-"Make Up and Down in the message box move by line &instead of by paragraph "
-"(applies after restart)"
+"Make Up and Down in the message box move by line instead of by paragraph "
+"(re&quires a restart)"
 msgstr ""
-"M&over por linha, e não por parágrafo, com as setas para cima e para baixo "
-"no campo de mensagem (vale após reiniciar)"
+"Fa&zer as setas para cima e para baixo andarem por linha, e não por "
+"parágrafo, no campo de mensagem (vale após reiniciar)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py

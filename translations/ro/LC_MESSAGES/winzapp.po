@@ -23426,10 +23426,10 @@ msgstr "Păstrează-l ca ciornă a acelei conversații"
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_message_field_wrap"
 msgid ""
-"Make Up and Down in the message box move by line &instead of by paragraph "
-"(applies after restart)"
+"Make Up and Down in the message box move by line instead of by paragraph "
+"(re&quires a restart)"
 msgstr ""
-"Săgețile sus și j&os din câmpul de mesaj se mută pe rând, nu pe paragraf "
+"S&ăgețile sus și jos din câmpul de mesaj se mută pe rând, nu pe paragraf "
 "(după repornire)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
