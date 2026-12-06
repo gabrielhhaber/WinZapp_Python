@@ -1293,6 +1293,10 @@ DEFAULT_SETTINGS = {
         # How a message row is ordered and trimmed: "default", "content_first"
         # or "concise" (ui/conversation_panel/row_reading.py).
         "message_reading_profile": "default",
+        # Copy format of Copy selected messages (core/message_copy_format.py):
+        # the fields copied, in order, and whether to ask before each copy.
+        "copy_format_fields": ["datetime", "sender", "text"],
+        "copy_format_ask": False,
         # The message text window (Alt+C) wraps long lines at ~100 characters
         # (core/wrapped_text.py). Off: only the message's own breaks (#923).
         "message_viewer_word_wrap": True,

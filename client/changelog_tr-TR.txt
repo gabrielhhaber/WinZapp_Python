@@ -92,6 +92,7 @@ YENİLİKLER
 - Mesaj silme: mesaj silme penceresinde "Benden sil" veya "Herkesten sil" üzerinde Enter'a basarak, Tab ile Sil düğmesine gitmeden hemen silebilirsiniz. Ayarlar > Arayüz > Onaylar bölümündeki yeni "Mesajları silmeden önce onay iste" seçeneği varsayılan olarak açıktır; kapatırsanız yalnızca sizin için silinebilen bir mesaj pencere açılmadan hemen silinir ve medya, Ayarlar'daki "Medyayı telefondan da sil" varsayılanını izler.
 
 - Sohbet verileri, Medya sekmesi: bir sohbette Alt+Shift+X tuşlarına basın (veya sohbetin bağlam menüsünden "Medya sekmesini aç" öğesini seçin); sohbet verileri penceresi doğrudan Medya sekmesinde açılır. Sekme, geçmiş okunurken "Medya yükleniyor..." der ve bir kategoride gösterilecek bir şey yoksa, örneğin "İndirilmiş medya yok", bunu bildirir. Kısayol Klavye kısayolları listesinde yer alır.
+- Mesajları kopyalama: Ayarlar > Arayüz bölümündeki yeni "Kopyalama biçimi..." düğmesi, kopyalanan her satırda hangi alanların olacağını (Tarih ve saat, Gönderen, Mesaj) ve sıralarını seçmenizi sağlar; Alt+Shift+Yukarı ok ve Alt+Shift+Aşağı ok odaktaki alanı taşır. "Mesajları kopyalamadan önce kopyalama biçimini sor" işaretliyse bu pencere, seçili mesajların her kopyalanışından önce açılır ve son seçiminizi hatırlar; seçenek işaretsiz gelir, bu durumda kayıtlı biçim kullanılır. Kopyalanan mesajlardaki tarih ve saat Windows bölgesel biçimini izler (issue 1047).
 
 - Pencere başlığı (issue 919'da istendi): Ayarlar > Bildirimler bölümünde okunmamış sayısının adın sonrasında ("WinZapp (1)", eskiden olduğu gibi) mı yoksa öncesinde ("1) WinZapp") mı görüneceğini ve başlığın okunmamış mesajı olan sohbetleri (eskiden olduğu gibi) mı yoksa okunmamış mesajları mı sayacağını seçebilirsiniz. Değişiklik hemen uygulanır.
 
@@ -153,6 +154,7 @@ DÜZELTMELER
 - Sohbet listesi: uzun zaman önce oluşturulmuş bir grup (adresinde tire bulunan), artık "Kendime mesajlar" sohbetinin kopyası sanılıp ona karıştırılmıyor. Önceden tek bir garip kayıt, o grubun binlerce mesajını kendi sohbetinize taşıyabiliyordu.
 - Neonize, tanılama: WhatsApp hesaptaki mesajların şifresini art arda çok kez çözemediğinde (MAC, oturum veya anahtar hataları), WinZapp bunu en fazla altı saatte bir olmak üzere bir kez bildirir ve günlükleri Ayarlar, Gelişmiş bölümünden dışa aktarıp geliştiriciye göndermenizi önerir. Bildirim yalnızca bilgi verir; hiçbir oturum veya anahtar silinmez.
 - Güncellemeler: Yardım > "Güncellemeleri denetle" artık her zaman en yeni sürümü arar; indirilmiş ve kurulmayı bekleyen bir güncelleme olsa bile. Daha yenisi varsa WinZapp onu indirdiğini söyler ve doğrulandığında bekleyen paketin yerine koyar; böylece önce her ara alfayı kurmanız gerekmez. Bu indirme sürerken denetim, eski güncellemenin hazır olduğunu söylemek yerine bunu söyler (issue 1081).
+- Uyarı sesleri (issue 1080 isteği): özel sohbetler veya gruplar için arka plan bildirim sesinde "Özel" seçildiğinde (Ayarlar > Olay sesleri), "Ses dosyası seç..." düğmesi artık bir dosya seçici açar; yolu yazmanız gerekmez. Aynı düğme Konuşma verilerindeki sohbete özel seste ve düzenleme uyarıları penceresinde de vardır.
 
 V3.0.1.0
 

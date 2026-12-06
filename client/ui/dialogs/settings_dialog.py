@@ -23,6 +23,7 @@ from ui.dialogs import engine_picker
 from core.i18n import LANGUAGE_NAMES
 from core.combo_search import bind_incremental_search
 from update_replace import ACTION_ASK, ACTION_NOTIFY
+from ui.dialogs.sound_file_picker import browse_label, pick_sound_file
 from core.alert_tones import CUSTOM_PATH_CHECK_DELAY_MS, alert_tone_previewable
 from ui.dialogs.foreground_sound_choice import ForegroundSoundChoice
 from core.sound_system import (
@@ -66,6 +67,7 @@ from ui.dialogs.reading_position_options import ReadingPositionOptionsMixin
 from ui.dialogs.font_scale_options import FontScaleOptionsMixin
 from ui.dialogs.appearance_options import AppearanceOptionsMixin
 from ui.dialogs.message_reading_options import MessageReadingOptionsMixin
+from ui.dialogs.copy_format_options import CopyFormatOptionsMixin
 from ui.dialogs.transcription_result_field import TranscriptionResultFieldMixin
 from ui.dialogs.transcription_precision import TranscriptionPrecisionMixin
 from ui.dialogs.shortcuts_tab import ShortcutsTabMixin
@@ -263,6 +265,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
                      NetEqComponentButtonMixin,
                      VoiceRecordingOptionsMixin, ReadingPositionOptionsMixin, FontScaleOptionsMixin, AppearanceOptionsMixin,
                      MessageReadingOptionsMixin,
+                     CopyFormatOptionsMixin,
                      wx.Dialog):
     """Settings dialog with a General, Connection, and Audio playback tab."""
 
@@ -848,6 +851,9 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         self._ui_sizer.Add(self._reactions_btn, 0, wx.ALL, 8)
         self._reactions_btn.Bind(wx.EVT_BUTTON, lambda e: self._reactions_dialog.open())
 
+        # Which fields a copied message line holds, and in what order.
+        self._build_copy_format_options(self._ui_page, self._ui_sizer)
+
         self._chats_btn = wx.Button(self._ui_page, label=i18n.t("ui_chats_button"))
         self._ui_sizer.Add(self._chats_btn, 0, wx.ALL, 8)
         self._chats_btn.Bind(wx.EVT_BUTTON, lambda e: self._chats_dialog.open())
@@ -1244,6 +1250,9 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         alert_sizer.Add(self._alert_private_custom_label, 0, wx.LEFT | wx.TOP | wx.RIGHT, 8)
         self._alert_private_custom_field = wx.TextCtrl(self._alert_page, style=wx.TE_DONTWRAP)
         alert_sizer.Add(self._alert_private_custom_field, 0, wx.EXPAND | wx.ALL, 8)
+        self._alert_private_browse_btn = wx.Button(
+            self._alert_page, label=browse_label(i18n))
+        alert_sizer.Add(self._alert_private_browse_btn, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
 
         self._alert_group_label = wx.StaticText(
             self._alert_page, label=i18n.t("alert_tone_group_label")
@@ -1265,6 +1274,9 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         alert_sizer.Add(self._alert_group_custom_label, 0, wx.LEFT | wx.TOP | wx.RIGHT, 8)
         self._alert_group_custom_field = wx.TextCtrl(self._alert_page, style=wx.TE_DONTWRAP)
         alert_sizer.Add(self._alert_group_custom_field, 0, wx.EXPAND | wx.ALL, 8)
+        self._alert_group_browse_btn = wx.Button(
+            self._alert_page, label=browse_label(i18n))
+        alert_sizer.Add(self._alert_group_browse_btn, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
 
         self._foreground_sound_choice = ForegroundSoundChoice(
             self, self._alert_page, alert_sizer)
@@ -1276,6 +1288,10 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         self._alert_group_combo.Bind(wx.EVT_COMBOBOX, self._on_alert_choice_changed)
         self._alert_private_custom_field.Bind(wx.EVT_TEXT, self._on_alert_custom_path_changed)
         self._alert_group_custom_field.Bind(wx.EVT_TEXT, self._on_alert_custom_path_changed)
+        self._alert_private_browse_btn.Bind(
+            wx.EVT_BUTTON, lambda e: self._browse_alert_tone(self._alert_private_custom_field))
+        self._alert_group_browse_btn.Bind(
+            wx.EVT_BUTTON, lambda e: self._browse_alert_tone(self._alert_group_custom_field))
 
         # Preview buttons — sharing a group so starting one stops the other.
         _alert_preview_group = self._sound_event_files.preview.group
@@ -3858,13 +3874,22 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         is_custom_private = self._alert_private_combo.GetSelection() == len(self._alert_choice_keys) - 1
         self._alert_private_custom_label.Show(is_custom_private)
         self._alert_private_custom_field.Show(is_custom_private)
+        self._alert_private_browse_btn.Show(is_custom_private)
 
         is_custom_group = self._alert_group_combo.GetSelection() == len(self._alert_choice_keys) - 1
         self._alert_group_custom_label.Show(is_custom_group)
         self._alert_group_custom_field.Show(is_custom_group)
+        self._alert_group_browse_btn.Show(is_custom_group)
 
         self._update_alert_preview_visibility()
         self._alert_page.Layout()
+
+    def _browse_alert_tone(self, field):
+        """Fill a custom alert-tone path field from a file chooser."""
+        path = pick_sound_file(self, self.main_window.i18n, field.GetValue())
+        if path:
+            field.SetValue(path)  # EVT_TEXT marks the settings dirty
+            field.SetFocus()
 
     def _update_alert_preview_visibility(self):
         """Show each preview button only when there is a sound to play.
@@ -5502,6 +5527,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._self_ref_other_rb.SetLabel(i18n.t("ui_self_reference_other"))
             self._self_ref_custom_label.SetLabel(i18n.t("ui_self_reference_custom_label"))
             self._relabel_message_reading_options()
+            self._relabel_copy_format_options()
             self._hide_own_sender_cb.SetLabel(i18n.t("ui_hide_own_sender_in_message_list"))
         if ready(self, "chats"):
             self._mark_unsaved_contacts_cb.SetLabel(i18n.t("ui_mark_unsaved_contacts"))
@@ -5673,6 +5699,8 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._alert_group_label.SetLabel(i18n.t("alert_tone_group_label"))
             self._alert_private_custom_label.SetLabel(i18n.t("alert_tone_custom_path_label"))
             self._alert_group_custom_label.SetLabel(i18n.t("alert_tone_custom_path_label"))
+            self._alert_private_browse_btn.SetLabel(browse_label(i18n))
+            self._alert_group_browse_btn.SetLabel(browse_label(i18n))
             self._reload_alert_tone_choices()
             self._foreground_sound_choice.relabel()
 
