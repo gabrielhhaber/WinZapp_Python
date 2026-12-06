@@ -9,7 +9,6 @@ import requests
 from cryptography.fernet import Fernet
 from core.link_preview import decode_html_entities
 from core.reaction_shortcuts import DEFAULT_QUICK_REACTIONS
-from core.virtual_buffer import DEFAULT_ORDER as VIRTUAL_BUFFER_ORDER, HOTKEY_SETTING_KEYS as VIRTUAL_BUFFER_HOTKEYS
 
 
 # How much Unicode folding searching applies, in the order the Settings radio
@@ -1155,7 +1154,17 @@ DEFAULT_SETTINGS = {
         "call_end_hotkey": {"vk": 8, "mod": 7},
         # The virtual buffer's system-wide keys (main_window/virtual_buffer.py):
         # none is bound until the user picks one in Settings.
-        **{key: {"vk": 0, "mod": 0} for key in VIRTUAL_BUFFER_HOTKEYS},
+        "virtual_buffer_previous_buffer_hotkey": {"vk": 0, "mod": 0},
+        "virtual_buffer_next_buffer_hotkey": {"vk": 0, "mod": 0},
+        "virtual_buffer_previous_item_hotkey": {"vk": 0, "mod": 0},
+        "virtual_buffer_next_item_hotkey": {"vk": 0, "mod": 0},
+        "virtual_buffer_first_item_hotkey": {"vk": 0, "mod": 0},
+        "virtual_buffer_last_item_hotkey": {"vk": 0, "mod": 0},
+        "virtual_buffer_move_earlier_hotkey": {"vk": 0, "mod": 0},
+        "virtual_buffer_move_later_hotkey": {"vk": 0, "mod": 0},
+        "virtual_buffer_move_to_1_hotkey": {"vk": 0, "mod": 0},
+        "virtual_buffer_move_to_2_hotkey": {"vk": 0, "mod": 0},
+        "virtual_buffer_move_to_3_hotkey": {"vk": 0, "mod": 0},
         "switch_behavior": "single",
         # Master mute (Settings > Geral) for the spoken+sound announcements of
         # sync progress/completion, media downloads and the automatic offline
@@ -1377,7 +1386,7 @@ DEFAULT_SETTINGS = {
         # Virtual buffer (issue #1037): system-wide keys walk the chat list and
         # the open chat. Off, none of its keys is registered with Windows.
         "virtual_buffer_enabled": False,
-        "virtual_buffer_order": list(VIRTUAL_BUFFER_ORDER),
+        "virtual_buffer_order": ["accounts", "chats", "messages"],
     },
     # Local (offline) transcription of voice messages. Every value is a stored
     # "automatic" rather than a blank — see core/transcription/preferences.py,

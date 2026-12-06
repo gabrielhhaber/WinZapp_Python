@@ -219,3 +219,20 @@ class TestOlderHistoryStep:
 
     def test_unknown_history_is_asked_for(self):
         assert vb.older_history_step(False, False, 0) == "load"
+
+
+def test_both_copies_of_the_defaults_name_every_key_unbound_and_the_default_order():
+    """utils.py's defaults stay literals (other tests read them with
+    ast.literal_eval), so they are pinned to the core here instead."""
+    import json
+    from pathlib import Path
+
+    from core.utils import DEFAULT_SETTINGS
+
+    shipped = json.loads((Path(__file__).resolve().parents[1]
+                          / "client/data/settings_default.json").read_text(encoding="utf-8"))
+    for defaults in (DEFAULT_SETTINGS, shipped):
+        for key in vb.HOTKEY_SETTING_KEYS:
+            assert defaults["general"][key] == {"vk": 0, "mod": 0}
+        assert defaults["accessibility"]["virtual_buffer_order"] == list(vb.DEFAULT_ORDER)
+        assert defaults["accessibility"]["virtual_buffer_enabled"] is False
