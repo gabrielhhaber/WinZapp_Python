@@ -92,6 +92,8 @@ NOWOŚCI
 
 - Dane rozmowy, karta Media: naciśnij Alt+Shift+X w rozmowie (albo wybierz "Otwórz kartę Media" w menu kontekstowym rozmowy), aby otworzyć okno danych rozmowy od razu na karcie Media. Karta mówi teraz "Wczytywanie multimediów...", gdy odczytuje historię, i zgłasza, że kategoria jest pusta, na przykład "Brak pobranych multimediów". Skrót jest na liście skrótów klawiszowych.
 
+- Tytuł okna (prośba z issue 919): w Ustawienia > Powiadomienia wybierzesz, czy licznik nieprzeczytanych stoi po nazwie ("WinZapp (1)", jak dotąd) czy przed nią ("1) WinZapp"), oraz czy tytuł liczy czaty z nieprzeczytanymi wiadomościami (jak dotąd) czy nieprzeczytane wiadomości. Zmiana działa od razu.
+
 POPRAWKI
 
 - Aktualizacje: mimo mniejszej liczby żądań wiele osób nadal widziało „GitHub rate limit exceeded” przy sprawdzaniu aktualizacji, bo limit API GitHuba obowiązuje na adres internetowy i dzielą go wszyscy w tej samej sieci. Teraz WinZapp czyta wersje ze zwykłych stron github.com, które nie mają takiego limitu (API jest używane tylko, gdy te zawiodą), i aktualizacje znów są oferowane.
