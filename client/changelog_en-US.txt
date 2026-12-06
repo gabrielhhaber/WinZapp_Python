@@ -150,6 +150,7 @@ FIXES
 - Chat info, Media: in groups with many messages, the tab showed only the oldest media and left out recent ones (for example, a document received yesterday). It now reads the whole chat history.
 - Chat list: a group created long ago (whose address contains a hyphen) is no longer mistaken for a copy of "Messages to myself" and merged into it. Before, one stray record could move thousands of messages of that group into your own chat.
 - Neonize, diagnostics: when WhatsApp fails many times in a row to decrypt messages on the account (MAC, session or key errors), WinZapp says so once, at most every six hours, and suggests exporting the logs in Settings, Advanced, to send to the developer. The notice only informs; no session or key is deleted.
+- Updates: Help > "Check for updates" now always looks for the newest release, also when an update has already been downloaded and is waiting to be installed. If a newer one exists, WinZapp says it is downloading it and replaces the waiting package once it has been verified, so you no longer have to install every intermediate alpha first. While that download runs, the check says so instead of saying the older update is ready (issue 1081).
 
 V3.0.1.0
 
