@@ -1790,6 +1790,13 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         )
         messages_sizer.Add(self._read_on_arrival_cb, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
 
+        # Off (default): Up/Down in the message field move by paragraph. On:
+        # by visual line. Read when the panel is built (restart; issue 1083).
+        self._message_field_wrap_cb = wx.CheckBox(
+            self._messages_page, label=i18n.t("ui_message_field_wrap")
+        )
+        messages_sizer.Add(self._message_field_wrap_cb, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
+
 
         self._self_ref_box = wx.StaticBox(
             self._messages_page, label=i18n.t("ui_self_reference_label")
@@ -2856,6 +2863,9 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         )
         if wanted(unit, "messages"):
             self._read_on_arrival_cb.SetValue(bool(read_on_arrival))
+            self._message_field_wrap_cb.SetValue(bool(
+                self.main_window.settings.get("user_interface", {}).get(
+                    "message_field_wrap", False)))
 
         show_delivery_status = self.main_window.settings.get("user_interface", {}).get(
             "show_delivery_status_in_chat_list", True
@@ -4557,6 +4567,10 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self.main_window.settings.setdefault("user_interface", {})[
                 "read_on_arrival_when_focused"
             ] = self._read_on_arrival_cb.GetValue()
+            self._flag_restart_if_wrap_changed()
+            self.main_window.settings.setdefault("user_interface", {})[
+                "message_field_wrap"
+            ] = self._message_field_wrap_cb.GetValue()
         if ready(self, "chats"):
             self.main_window.settings.setdefault("user_interface", {})[
                 "show_delivery_status_in_chat_list"
@@ -5427,6 +5441,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._show_listbox_count_cb.SetLabel(i18n.t("ui_show_listbox_item_count"))
             self._show_typing_row_cb.SetLabel(i18n.t("ui_show_typing_row"))
             self._read_on_arrival_cb.SetLabel(i18n.t("ui_read_on_arrival_when_focused"))
+            self._message_field_wrap_cb.SetLabel(i18n.t("ui_message_field_wrap"))
             self._self_ref_box.SetLabel(i18n.t("ui_self_reference_label"))
             # Keys of their own: the plain words are what messages say for me.
             self._self_ref_eu_rb.SetLabel(i18n.t("ui_self_reference_eu_option"))
@@ -5733,6 +5748,14 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         self._dirty = True
         self._apply_btn.Show()
         self.Layout()
+
+    def _flag_restart_if_wrap_changed(self):
+        """The message field's style is fixed when the panel is built, so a
+        change of the wrap option needs a restart."""
+        old = self.main_window.settings.get("user_interface", {}).get(
+            "message_field_wrap", False)
+        if bool(old) != self._message_field_wrap_cb.GetValue():
+            self._restart_required = True
 
     def _maybe_warn_restart_required(self):
         if self._restart_required:

@@ -103,6 +103,7 @@ from datetime import datetime, timedelta
 # the map). The helpers and ArchivedConversationsPanel are re-exported here
 # because tests and callers reach them as ui.conversations.<name>; new code
 # should import them from their module.
+from ui.conversation_panel.composer import message_field_style
 from ui.conversation_panel.archived_panel import (  # noqa: F401
     ArchivedConversationsPanel,
 )
@@ -990,7 +991,7 @@ class ConversationsPanel(
 
         self.message_field = wx.TextCtrl(
             self.conversation_panel,
-            style=wx.TE_MULTILINE | wx.TE_PROCESS_ENTER | wx.TE_DONTWRAP,
+            style=message_field_style(self.main_window.settings),
         )
         self.message_field.Bind(wx.EVT_TEXT,       self.on_change_message_field)
         self.message_field.Bind(wx.EVT_TEXT_ENTER, self.on_send_message)

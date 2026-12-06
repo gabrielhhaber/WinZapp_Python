@@ -3573,6 +3573,7 @@
   "ui_message_draft_keep_in_field": "Keep it in the message field for the next conversation",
   "ui_message_draft_label": "Unsent message &when you leave a conversation",
   "ui_message_draft_per_conversation": "Keep it as that conversation's draft",
+  "ui_message_field_wrap": "Make Up and Down in the message box move by line instead of by paragraph (re&quires a restart)",
   "ui_message_list_mode_classic": "Classic message &list (default, 512-character limit)",
   "ui_message_list_mode_label": "Display the messages list as:",
   "ui_message_list_mode_listbox": "List box (&full messages, screen reader does not announce position or item count)",
