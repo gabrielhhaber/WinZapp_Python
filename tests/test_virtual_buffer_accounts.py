@@ -314,7 +314,7 @@ class TestAccountsBuffer:
         alice.press("next_item")
         alice.press("previous_item")
         alice.press("first_item")
-        assert alice.said == ["Bob", "Bottom. Bob", "Alice", "Alice"]
+        assert alice.said == ["Bob", "Bottom. Bob", "Alice", "Top. Alice"]
 
     def test_it_takes_part_in_reordering(self, world):
         alice, bob = _two_accounts(world)
