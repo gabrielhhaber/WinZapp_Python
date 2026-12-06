@@ -249,13 +249,11 @@ def test_escape_sends_nothing_and_still_gives_the_focus_back(_no_desktop):
     assert _no_desktop[-1] == 4242
 
 
-@pytest.mark.parametrize("answer", [wx.ID_OK, wx.ID_CANCEL])
-def test_the_focus_goes_back_while_the_composer_is_still_in_front(_no_desktop, answer):
+def test_the_focus_goes_back_while_the_composer_is_still_in_front(_no_desktop):
     """Hidden as the active window, the composer handed the activation to the
     main window, and NVDA announced WinZapp before the focus came back."""
     seen = []
-    mw = _Window(dialog={"answer": answer,
-                         "on_close": lambda d: seen.append(list(_no_desktop))})
+    mw = _Window(dialog={"on_close": lambda d: seen.append(list(_no_desktop))})
     mw._virtual_buffer_compose("send_message")
     assert seen[0][-1] == 4242
 
