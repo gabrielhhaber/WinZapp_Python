@@ -3100,7 +3100,6 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         )
         if wanted(unit, "messages"):
             self._load_message_reading_options()
-            self._load_copy_format_options()
             self._hide_own_sender_cb.SetValue(bool(hide_own_sender))
             self._hide_unnamed_sender_numbers_cb.SetValue(
                 self.main_window.settings.get("user_interface", {}).get(
@@ -4751,7 +4750,6 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             # The open conversation's rows are written again, like for a
             # changed unnamed-sender setting.
             sender_numbers_changed = self._save_message_reading_options() or sender_numbers_changed
-            self._save_copy_format_options()
         if ready(self, "chats"):
             self.main_window.settings.setdefault("user_interface", {})[
                 "mark_unsaved_contacts"

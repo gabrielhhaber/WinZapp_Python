@@ -14,7 +14,7 @@ from ui.conversation_panel.bulk_copy_plan import split_copy_selection
 from ui.conversation_panel.media_paths import _SAVEABLE_MESSAGE_TYPES
 from core.locale_format import get_datetime_format
 from core.message_copy_format import (
-    COPY_FIELDS_SETTING, copy_asks_first, copy_fields_from_settings,
+    copy_asks_first, copy_fields_from_settings,
     format_copy_line)
 from core.call_log import is_call_log
 from core.reply_failure import is_missing_quote_failure
@@ -57,13 +57,10 @@ class BulkMessagesMixin:
         text_msgs, file_msgs = split_copy_selection(selected)
         fields = copy_fields_from_settings(self.main_window.settings)
         if text_msgs and copy_asks_first(self.main_window.settings):
-            from ui.dialogs.copy_format_dialog import ask_copy_format
-            fields = ask_copy_format(self, fields)
+            from ui.dialogs.copy_format_dialog import edit_copy_format
+            fields = edit_copy_format(self, self.main_window)
             if fields is None:
                 return
-            self.main_window.settings.setdefault(
-                "user_interface", {})[COPY_FIELDS_SETTING] = fields
-            self.main_window.save_settings()
         datetime_format = get_datetime_format(i18n.t("datetime_fmt"))
         lines = []
         for m in text_msgs:

@@ -23324,16 +23324,16 @@ msgstr ""
 "Mostrar os vídeos das conversas num leitor separado (a&bre novo diálogo)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/copy_format_options.py
+#: client/ui/dialogs/copy_format_dialog.py
 msgctxt "ui_copy_format_ask_label"
-msgid "Ask for the c&opy format before copying messages"
-msgstr "Perguntar o formato da c&ópia antes de copiar mensagens"
+msgid "&Ask for the copy format before copying messages"
+msgstr "&Perguntar o formato da cópia antes de copiar mensagens"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/copy_format_options.py
 msgctxt "ui_copy_format_button"
-msgid "Copy forma&t..."
-msgstr "Formato da cóp&ia..."
+msgid "Copied fields and se&quence..."
+msgstr "Formato da c&ópia..."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
@@ -24121,6 +24121,7 @@ msgstr ""
 "WinZapp fecha e volta a abrir logo a seguir. Instalar agora?"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/update_background.py
+#: client/update_on_exit.py
 #, python-brace-format
 msgctxt "update_background_running"
 msgid ""
@@ -24131,6 +24132,7 @@ msgstr ""
 "plano. Será avisado quando estiver pronta para instalar."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/update_background.py
+#: client/update_on_exit.py
 msgctxt "update_background_started"
 msgid ""
 "Downloading the WinZapp update in the background. You will be told when it "

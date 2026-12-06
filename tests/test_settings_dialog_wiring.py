@@ -83,11 +83,11 @@ ROUNDTRIP_EXEMPT = {
 SPLIT_HALVES = {
     "_load_values": ("_load_install_wide_values", "_load_switch_behavior", "_load_voice_recording_options",
                      "_load_open_position_options", "_load_bookmark_removal_options",
-                     "_load_message_reading_options", "_load_copy_format_options", "_load_font_scale_options",
+                     "_load_message_reading_options", "_load_font_scale_options",
                      "_load_appearance_options"),
     "_apply_values": ("_apply_install_wide_values", "_apply_switch_behavior", "_save_voice_recording_options",
                       "_save_open_position_options", "_save_bookmark_removal_options",
-                      "_save_message_reading_options", "_save_copy_format_options", "_save_font_scale_options",
+                      "_save_message_reading_options", "_save_font_scale_options",
                       "_save_appearance_options"),
 }
 

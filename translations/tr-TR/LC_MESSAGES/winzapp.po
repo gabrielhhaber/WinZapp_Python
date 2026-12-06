@@ -23048,16 +23048,16 @@ msgstr ""
 "açar)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/copy_format_options.py
+#: client/ui/dialogs/copy_format_dialog.py
 msgctxt "ui_copy_format_ask_label"
-msgid "Ask for the c&opy format before copying messages"
-msgstr "Mesajları kopyalamadan önce kopyalama biçimini &sor"
+msgid "&Ask for the copy format before copying messages"
+msgstr "&Mesajları kopyalamadan önce kopyalama biçimini sor"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/copy_format_options.py
 msgctxt "ui_copy_format_button"
-msgid "Copy forma&t..."
-msgstr "Kopyalama &biçimi..."
+msgid "Copied fields and se&quence..."
+msgstr "Kopyalama biçimi: alanlar ve s&ıra..."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
@@ -23828,6 +23828,7 @@ msgstr ""
 "hemen ardından yeniden açılır. Şimdi yüklensin mi?"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/update_background.py
+#: client/update_on_exit.py
 #, python-brace-format
 msgctxt "update_background_running"
 msgid ""
@@ -23838,6 +23839,7 @@ msgstr ""
 "hazır olduğunda size haber verilecek."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/update_background.py
+#: client/update_on_exit.py
 msgctxt "update_background_started"
 msgid ""
 "Downloading the WinZapp update in the background. You will be told when it "

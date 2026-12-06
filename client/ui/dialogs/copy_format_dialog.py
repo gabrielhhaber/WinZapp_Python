@@ -1,7 +1,8 @@
 """Which fields a copied message line holds, and in what order.
 
-Opened before a mass copy when Settings > Messages > "Ask before copying" is on,
-and from the "Copy format..." button of the same page. A wx.ListCtrl with
+Opened before a mass copy when its "ask before copying" box is on, and from
+the "Copy format..." button of Settings > Messages. The box is in this window
+(not on the settings page) so the choice can be turned off where it is asked. A wx.ListCtrl with
 checkboxes (not wx.CheckListBox, whose checked state NVDA does not expose
 reliably); Space and Enter toggle the focused row, Alt+Shift+Up/Down moves it.
 """
@@ -9,7 +10,8 @@ reliably); Space and Enter toggle the focused row, Alt+Shift+Up/Down moves it.
 import wx
 
 from core.message_copy_format import (
-    dialog_rows, fields_from_dialog, move_field)
+    COPY_ASK_SETTING, COPY_FIELDS_SETTING, copy_asks_first, dialog_rows,
+    fields_from_dialog, move_field)
 
 _LABELS = {
     "datetime": "copy_format_field_datetime",
@@ -44,6 +46,9 @@ class CopyFormatDialog(wx.Dialog):
         sizer.Add(self._list, 1, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.TOP, 8)
         sizer.Add(wx.StaticText(self, label=i18n.t("copy_format_hint")), 0,
                   wx.ALL, 8)
+        self._ask = wx.CheckBox(self, label=i18n.t("ui_copy_format_ask_label"))
+        self._ask.SetValue(copy_asks_first(main_window.settings))
+        sizer.Add(self._ask, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
 
         buttons = wx.StdDialogButtonSizer()
         ok = wx.Button(self, wx.ID_OK, i18n.t("ok"))
@@ -56,6 +61,9 @@ class CopyFormatDialog(wx.Dialog):
         self.CentreOnParent()
         self._render(0)
         self._list.SetFocus()
+
+    def ask_first(self) -> bool:
+        return self._ask.GetValue()
 
     def fields(self) -> list:
         return fields_from_dialog(self._order, self._checked)
@@ -114,12 +122,20 @@ class CopyFormatDialog(wx.Dialog):
         self._mw.output(self._label(self._order[target]), interrupt=True)
 
 
-def ask_copy_format(parent, current):
-    """The fields chosen in the dialog, or None when it was cancelled."""
-    dialog = CopyFormatDialog(parent, parent.main_window, current)
+def edit_copy_format(parent, main_window) -> "list | None":
+    """Show the dialog over the saved choice; on OK store the fields and the
+    "ask first" box and return the fields, else None."""
+    from core.message_copy_format import copy_fields_from_settings
+    dialog = CopyFormatDialog(
+        parent, main_window, copy_fields_from_settings(main_window.settings))
     try:
         if dialog.ShowModal() != wx.ID_OK:
             return None
-        return dialog.fields()
+        fields = dialog.fields()
+        ui = main_window.settings.setdefault("user_interface", {})
+        ui[COPY_FIELDS_SETTING] = fields
+        ui[COPY_ASK_SETTING] = dialog.ask_first()
+        main_window.save_settings()
+        return fields
     finally:
         dialog.Destroy()
