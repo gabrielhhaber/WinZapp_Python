@@ -66,7 +66,9 @@ class _Stub:
     _route_imported_virtual_buffer_keys = MainWindow._route_imported_virtual_buffer_keys
     save_virtual_buffer_keys = MainWindow.save_virtual_buffer_keys
     _virtual_buffer_shares_keys = MainWindow._virtual_buffer_shares_keys
-    _virtual_buffer_tell_holder = MainWindow._virtual_buffer_tell_holder
+    _virtual_buffer_tell_others = MainWindow._virtual_buffer_tell_others
+    _virtual_buffer_install_keys = MainWindow._virtual_buffer_install_keys
+    _virtual_buffer_key_settings = MainWindow._virtual_buffer_key_settings
     _virtual_buffer_multi_account = MainWindow._virtual_buffer_multi_account
 
     def __init__(self, settings=None):
@@ -179,6 +181,26 @@ class TestExporting:
         stub = _Stub()
         assert stub.export_settings_to_file(
             str(tmp_path / "nope" / "mine.json")) == "settings_export_failed"
+
+
+    def test_the_buffer_keys_written_are_the_ones_this_account_answers_to(self, tmp_path):
+        # Shared: the install's (app.json), not this account's own copy, so
+        # the file imported back does not unbind them.
+        from core import virtual_buffer_accounts as vba
+        stub = _Stub()
+        key = "virtual_buffer_next_item_hotkey"
+        stub.settings["general"].update({"keyboard_shortcuts_shared": True,
+                                         key: {"vk": 0x28, "mod": 3}})
+        stub._app_settings = types.SimpleNamespace(
+            get_snapshot=lambda name: {key: {"vk": 0x26, "mod": 3}})
+        path = str(tmp_path / "mine.json")
+        stub.export_settings_to_file(path)
+
+        payload = json.loads((tmp_path / "mine.json").read_text(encoding="utf-8"))
+        settings, _error = transfer.read_export(payload)
+        assert settings["general"][key] == {"vk": 0x26, "mod": 3}
+        assert settings["general"]["virtual_buffer_next_buffer_hotkey"] == vba.UNBOUND
+        assert stub.settings["general"][key] == {"vk": 0x28, "mod": 3}   # own untouched
 
 
 class TestACustomApiTravels:

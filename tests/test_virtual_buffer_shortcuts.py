@@ -98,3 +98,84 @@ def test_ok_hands_only_changed_buffer_keys_to_the_window(monkeypatch):
     assert vb.hotkey_setting_key("next_item") not in dialog.main_window.settings["general"]
     dialog._apply_shortcut_values()          # nothing changed since
     assert saved[-1] == ({}, False)
+
+
+NI_KEY = vb.hotkey_setting_key("next_item")
+INSTALL_PAIR, OWN_PAIR = (0x26, 3), (0x28, 3)
+
+
+def test_the_help_text_shows_the_buffer_keys_this_account_answers_to():
+    from ui.dialogs.shortcuts_tab import hotkey_binding, shortcut_name
+    i18n = SimpleNamespace(t=translate)
+    w = window()
+    w.settings["general"] = {NI_KEY: {"vk": OWN_PAIR[0], "mod": OWN_PAIR[1]}}
+    w._virtual_buffer_key_settings = lambda shared=None: {
+        NI_KEY: {"vk": INSTALL_PAIR[0], "mod": INSTALL_PAIR[1]}}
+    text = shortcuts_help_text(w, i18n)
+    assert shortcut_name(hotkey_binding(*INSTALL_PAIR), i18n) in text
+    assert shortcut_name(hotkey_binding(*OWN_PAIR), i18n) not in text
+
+
+def _buffer_page(shared=True, save_result=True):
+    """The page on an account whose own next-item key differs from the
+    install's, as _build_shortcuts_page leaves it."""
+    from tests.test_keyboard_shortcut_scenarios import _shared_stub
+    dialog = _shared_stub(default_shared=shared)
+    mw = dialog.main_window
+    mw.settings["general"] = {"keyboard_shortcuts_shared": shared}
+    mw.choose_keyboard_shortcuts = lambda state, before: mw.settings["general"].update(
+        keyboard_shortcuts_shared=state["default_shared"])
+    saved = dialog.saved = []
+
+    def save(keys, before):
+        saved.append((keys, before))
+        return save_result
+
+    mw.save_virtual_buffer_keys = save
+    dialog._buffer_keys_install = {**dict.fromkeys(vb.HOTKEY_SETTING_KEYS), NI_KEY: INSTALL_PAIR}
+    dialog._buffer_keys_own = {**dict.fromkeys(vb.HOTKEY_SETTING_KEYS), NI_KEY: OWN_PAIR}
+    dialog._system_hotkeys.update(dialog._buffer_keys_install if shared else dialog._buffer_keys_own)
+    dialog._system_hotkeys_loaded = dict(dialog._system_hotkeys)
+    return dialog
+
+
+def _toggle(dialog, value):
+    dialog._shortcuts_shared_box = SimpleNamespace(GetValue=lambda: value)
+    dialog._on_shortcuts_shared_box()
+
+
+class TestTheCheckBoxAndTheBufferKeys:
+    def test_checking_shows_the_installs_keys(self):
+        dialog = _buffer_page(shared=False)
+        _toggle(dialog, True)
+        assert dialog._system_hotkeys[NI_KEY] == INSTALL_PAIR
+
+    def test_unchecking_keeps_the_keys_shown(self):
+        dialog = _buffer_page(shared=True)
+        _toggle(dialog, False)
+        assert dialog._system_hotkeys[NI_KEY] == INSTALL_PAIR
+
+    def test_checking_with_no_edit_saves_no_key(self, monkeypatch):
+        monkeypatch.setattr("ui.dialogs.shortcuts_tab.refresh_shortcuts", lambda _: None)
+        dialog = _buffer_page(shared=False)
+        _toggle(dialog, True)
+        dialog._apply_shortcut_values()
+        assert dialog.saved == [({}, False)]
+
+    def test_unchecking_hands_the_window_only_the_edit(self, monkeypatch):
+        monkeypatch.setattr("ui.dialogs.shortcuts_tab.refresh_shortcuts", lambda _: None)
+        dialog = _buffer_page(shared=True)
+        _toggle(dialog, False)
+        dialog._apply_shortcut_values()
+        assert dialog.saved == [({}, True)]    # the window copies the install's itself
+        assert dialog._buffer_keys_own[NI_KEY] == INSTALL_PAIR
+
+    def test_a_save_that_failed_is_tried_again_on_the_next_ok(self, monkeypatch):
+        monkeypatch.setattr("ui.dialogs.shortcuts_tab.refresh_shortcuts", lambda _: None)
+        dialog = _buffer_page(shared=True, save_result=False)
+        dialog._system_hotkeys[NI_KEY] = OWN_PAIR
+        dialog._apply_shortcut_values()
+        dialog._apply_shortcut_values()
+        change = {NI_KEY: {"vk": OWN_PAIR[0], "mod": OWN_PAIR[1]}}
+        assert dialog.saved == [(change, True), (change, True)]
+        assert dialog._buffer_keys_install[NI_KEY] == INSTALL_PAIR

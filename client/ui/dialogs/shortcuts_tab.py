@@ -41,6 +41,14 @@ GLOBALS = (GLOBAL, CALL_ANSWER, CALL_END, *VIRTUAL_BUFFER_KEYS)
 GLOBAL_IDS = frozenset(s.id for s in GLOBALS)
 
 
+def _hotkey_value(pair):
+    return {'vk': pair[0], 'mod': pair[1]} if pair else {'vk': 0, 'mod': 0}
+
+
+def _buffer_part(hotkeys):
+    return {key: hotkeys.get(key) for key in virtual_buffer.HOTKEY_SETTING_KEYS}
+
+
 def system_hotkeys(general, buffer_general):
     """Each system-wide key's (vk, mod) or None, the virtual buffer's read
     from *buffer_general* (the install's while the shortcuts are shared)."""
@@ -147,13 +155,16 @@ def shortcuts_help_text(window, i18n):
     heading is shown once. Keys and commands are untouched.
     """
     groups, order = {}, []
+    general = window.settings.get('general', {})
+    buffer_keys = getattr(window, '_virtual_buffer_key_settings', None)
+    keys = system_hotkeys(general, buffer_keys() if buffer_keys is not None else general)
     for shortcut in visible_shortcuts(window):
         heading = i18n.t(HELP_HEADINGS.get(shortcut.scope) or SCOPE_LABELS[shortcut.scope]).replace('&', '')
         if shortcut.id == GLOBAL.id:
             hotkey = window.settings.get('general', {}).get('global_hotkey') or {}
             binding = hotkey_binding(hotkey.get('vk', 0), hotkey.get('mod', 0))
         elif shortcut.id in SYSTEM_KEYS:
-            pair = call_hotkey_setting(window.settings.get('general', {}), SYSTEM_KEYS[shortcut.id])
+            pair = keys[SYSTEM_KEYS[shortcut.id]]
             binding = hotkey_binding(*pair) if pair else None
         else:
             binding = binding_for(shortcut, window.settings.get(SECTION, {}), i18n.t)
@@ -194,10 +205,17 @@ class ShortcutsTabMixin:
             self._shortcut_overrides_loaded = copy.deepcopy(self._shortcut_overrides)
         general = self.main_window.settings.get('general', {})
         # The virtual buffer's keys are the install's while the shortcuts are
-        # shared (main_window/virtual_buffer_accounts.py).
+        # shared, this account's own otherwise
+        # (main_window/virtual_buffer_accounts.py). Both are kept: the check
+        # box below switches the rows between them, and OK saves what changed
+        # against the one it saves to.
         buffer_keys = getattr(self.main_window, '_virtual_buffer_key_settings', None)
-        self._system_hotkeys = system_hotkeys(
-            general, buffer_keys() if buffer_keys is not None else general)
+        install_general = buffer_keys(True) if buffer_keys is not None else general
+        self._buffer_keys_install = _buffer_part(system_hotkeys(general, install_general))
+        self._buffer_keys_own = _buffer_part(system_hotkeys(general, general))
+        self._system_hotkeys = system_hotkeys(general, general)
+        if self._sharing is not None and self._sharing['default_shared']:
+            self._system_hotkeys.update(self._buffer_keys_install)
         # What the rows started from: a key left alone is not saved, so one
         # shown as off only because the show-WinZapp key has its combination
         # comes back by itself once that key moves.
@@ -365,6 +383,10 @@ class ShortcutsTabMixin:
                                   state['default_shared'], now)
         state['default_shared'] = now
         self._shortcut_overrides = self._effective_shortcuts()
+        if now:
+            # The install's buffer keys; unchecked, the ones shown stay, as
+            # this account's own from now on.
+            self._system_hotkeys.update(getattr(self, '_buffer_keys_install', None) or {})
         self._refresh_shortcut_rows()
         self._mark_dirty()
 
@@ -631,6 +653,27 @@ class ShortcutsTabMixin:
         self._hotkey_field.SetValue('')
         self._shortcut_edit_finished()
 
+    def _apply_buffer_keys(self, shared_before):
+        """The virtual buffer's keys that changed, to where the shortcuts
+        check box says (main_window/virtual_buffer_accounts.py); unchecking
+        it also hands this account a copy of the install's."""
+        shown = _buffer_part(self._system_hotkeys)
+        save = getattr(self.main_window, 'save_virtual_buffer_keys', None)
+        shared_after = save is not None and shares_by_default(self.main_window.settings)
+        install = getattr(self, '_buffer_keys_install', None) or {}
+        own = getattr(self, '_buffer_keys_own', None) or {}
+        baseline = install if save is not None and (shared_before or shared_after) else own
+        changed = {key: _hotkey_value(pair) for key, pair in shown.items()
+                   if pair != baseline.get(key)}
+        if save is None:
+            self.main_window.settings.setdefault('general', {}).update(changed)
+        elif save(changed, shared_before) is False:
+            return    # nothing saved: the next OK tries again
+        if shared_after:
+            self._buffer_keys_install = shown
+        else:
+            self._buffer_keys_own = shown
+
     def _shortcut_edit_finished(self):
         self._refresh_shortcut_rows()
         self._mark_dirty()
@@ -658,23 +701,12 @@ class ShortcutsTabMixin:
             self._shortcut_overrides_loaded = copy.deepcopy(overrides)
         general = self.main_window.settings.setdefault('general', {})
         loaded = getattr(self, '_system_hotkeys_loaded', None) or {}
-        buffer_keys = {}
         for key, pair in self._system_hotkeys.items():
-            if key in loaded and loaded[key] == pair:
+            if key in virtual_buffer.HOTKEY_SETTING_KEYS or (key in loaded and loaded[key] == pair):
                 continue
-            value = {'vk': pair[0], 'mod': pair[1]} if pair else {'vk': 0, 'mod': 0}
-            if key in virtual_buffer.HOTKEY_SETTING_KEYS:
-                buffer_keys[key] = value
-            else:
-                general[key] = value
-        # The buffer's keys go where the shortcuts check box says; unchecking
-        # it also hands this account a copy of the install's.
-        save_buffer_keys = getattr(self.main_window, 'save_virtual_buffer_keys', None)
-        if save_buffer_keys is not None:
-            save_buffer_keys(buffer_keys, shared_before)
-        else:
-            general.update(buffer_keys)
+            general[key] = _hotkey_value(pair)
         self._system_hotkeys_loaded = dict(self._system_hotkeys)
+        self._apply_buffer_keys(shared_before)
         refresh_shortcuts(self.main_window)
         # A call that is ringing right now picks up the keys just chosen. The
         # dialog can also sit on a plain frame (its tests), without the mixin.

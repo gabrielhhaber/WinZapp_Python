@@ -88,7 +88,9 @@ class _Window:
     _route_imported_virtual_buffer_keys = MainWindow._route_imported_virtual_buffer_keys
     save_virtual_buffer_keys = MainWindow.save_virtual_buffer_keys
     _virtual_buffer_shares_keys = MainWindow._virtual_buffer_shares_keys
-    _virtual_buffer_tell_holder = MainWindow._virtual_buffer_tell_holder
+    _virtual_buffer_tell_others = MainWindow._virtual_buffer_tell_others
+    _virtual_buffer_install_keys = MainWindow._virtual_buffer_install_keys
+    _virtual_buffer_key_settings = MainWindow._virtual_buffer_key_settings
     _virtual_buffer_multi_account = MainWindow._virtual_buffer_multi_account
     shortcut_sharing_state = MainWindow.shortcut_sharing_state
     choose_keyboard_shortcuts = MainWindow.choose_keyboard_shortcuts

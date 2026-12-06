@@ -20,6 +20,7 @@ import ipc
 import main_window.virtual_buffer_accounts as accounts_module
 from core import virtual_buffer as vb
 from core import virtual_buffer_accounts as vba
+from core.virtual_buffer import HOTKEY_SETTING_KEYS
 from core import virtual_buffer_speech as vbs
 from tests import test_virtual_buffer_window as window_tests
 from tests.test_virtual_buffer_window import _Manager, _Panel, _Window, _no_real_windows  # noqa: F401
@@ -415,11 +416,14 @@ def _key(pair):
 
 
 class TestKeyHome:
-    def test_shared_keys_are_the_installs_falling_back_to_the_accounts(self):
+    def test_shared_keys_are_only_the_installs(self):
         general = {NB: _key(OWN_NEXT_BUFFER), NI: _key(NEXT_ITEM), "global_hotkey": 1}
         install = {NB: _key(SHARED_NEXT_BUFFER), "language": "pt-BR"}
-        assert vba.effective_general(general, install, True) == {
-            NB: _key(SHARED_NEXT_BUFFER), NI: _key(NEXT_ITEM), "global_hotkey": 1}
+        effective = vba.effective_general(general, install, True)
+        assert effective[NB] == _key(SHARED_NEXT_BUFFER)
+        assert effective[NI] == vba.UNBOUND         # never set in the install: unbound
+        assert effective["global_hotkey"] == 1
+        assert "language" not in effective
 
     def test_unshared_keys_are_the_accounts(self):
         general = {NB: _key(OWN_NEXT_BUFFER)}
@@ -429,16 +433,12 @@ class TestKeyHome:
         (True, True, ({NI: "new"}, {})),                     # only the change, to the install
         (False, True, ({NI: "new"}, {})),                    # checking: the install's from now on
         (False, False, ({}, {NI: "new"})),
-        (True, False, ({}, {NB: "install", NI: "new"})),     # unchecking keeps what it answered to
+        (True, False, ({}, {**dict.fromkeys(HOTKEY_SETTING_KEYS, vba.UNBOUND),
+                            NB: "install", NI: "new"})),     # unchecking keeps what it answered to
     ])
     def test_where_keys_set_in_settings_go(self, before, after, expected):
-        install = {NB: "install", NI: "install"}
+        install = {NB: "install", NI: "install", "language": "pt-BR"}
         assert vba.route_keys({NI: "new"}, install, before, after) == expected
-
-    def test_current_owner(self, tmp_path):
-        assert vba.current_owner(str(tmp_path)) is None
-        vba.take_keys(str(tmp_path), BOB, (20, 2.0))
-        assert vba.current_owner(str(tmp_path)) == BOB
 
 
 @pytest.fixture
@@ -498,10 +498,18 @@ class TestSharedKeys:
         assert shared_world.app.get(vba.INSTALL_KEY)[NI] == _key(SHARED_NEXT_ITEM)
         assert bob.settings["general"][NB] == _key(NEXT_BUFFER)   # its own untouched
 
-    def test_the_holder_setting_a_key_tells_nobody(self, shared_world):
+    def test_the_holder_setting_a_key_tells_the_others(self, shared_world):
         alice, bob = _two_accounts(shared_world)
         alice.save_virtual_buffer_keys({NB: _key(OWN_NEXT_BUFFER)}, True)
-        assert shared_world.resynced == []    # its own settings apply syncs it
+        assert shared_world.resynced == [BOB]    # its own settings apply syncs it
+
+    def test_an_account_with_no_key_yet_claims_a_new_install_key(self, shared_world):
+        shared_world.app.set(vba.INSTALL_KEY, {})
+        alice, bob = _two_accounts(shared_world)
+        assert alice.registered() == [] and bob.registered() == []
+        bob.save_virtual_buffer_keys({NB: _key(OWN_NEXT_BUFFER)}, True)
+        assert shared_world.resynced == [ALICE]
+        assert alice.registered() == [OWN_NEXT_BUFFER]
 
     def test_an_unbound_shared_key_stays_unbound(self, shared_world):
         alice, bob = _two_accounts(shared_world)
@@ -517,15 +525,40 @@ class TestSharedKeys:
         assert bob.settings["general"][NI] == _key(SHARED_NEXT_ITEM)
         assert shared_world.resynced == []
 
-    def test_an_unreadable_install_falls_back_to_the_accounts_own(self, shared_world):
+    def test_an_install_never_read_falls_back_to_the_accounts_own(self, shared_world):
         alice = shared_world.account(ALICE)
 
         def broken(key):
             raise OSError("locked")
 
-        alice._app_settings = types.SimpleNamespace(get=broken)
+        alice._app_settings = types.SimpleNamespace(get_snapshot=broken)
         alice._sync_virtual_buffer_hotkeys()
         assert alice.registered() == [NEXT_BUFFER, NEXT_ITEM]
+
+    def test_a_locked_install_keeps_the_last_keys_read(self, shared_world):
+        from coord_locks import LockTimeout
+        alice = shared_world.account(ALICE)
+        alice._sync_virtual_buffer_hotkeys()
+        real = alice._app_settings
+
+        def locked(key):
+            raise LockTimeout("busy")
+
+        alice._app_settings = types.SimpleNamespace(get_snapshot=locked, update=real.update)
+        alice._sync_virtual_buffer_hotkeys()
+        assert alice.registered() == [SHARED_NEXT_BUFFER, SHARED_NEXT_ITEM]
+
+    def test_unchecking_with_an_unreadable_install_saves_nothing(self, shared_world):
+        from core.shared_shortcuts import SHARED_FLAG
+        bob = shared_world.account(BOB)
+
+        def broken(key):
+            raise OSError("locked")
+
+        bob._app_settings = types.SimpleNamespace(get_snapshot=broken)
+        bob.settings["general"][SHARED_FLAG] = False
+        assert bob.save_virtual_buffer_keys({NI: _key(OWN_NEXT_BUFFER)}, True) is False
+        assert bob.settings["general"][NI] == _key(NEXT_ITEM)
 
     def test_imported_keys_go_to_the_install_while_shared(self, shared_world):
         alice, bob = _two_accounts(shared_world)

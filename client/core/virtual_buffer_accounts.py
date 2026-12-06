@@ -103,33 +103,30 @@ def buffer_accounts(paired, own_id: str, enabled_others) -> list:
     return [(a["id"], a.get("name") or "") for a in paired if a.get("id") in wanted]
 
 
-def current_owner(global_dir: str):
-    """The account id written as holding the keys, or None."""
-    owner = _read_owner(global_dir)
-    return owner["account_id"] if owner is not None else None
-
-
 # ── Which keys: the install's or this account's ─────────────────────────────
 #
 # The keys follow Settings > Shortcuts' "use the same shortcuts in every
 # account" check box (core/shared_shortcuts.py): checked, every account answers
 # to the install's keys, kept in global/app.json under INSTALL_KEY ({setting
-# key: {"vk", "mod"}}); unchecked, to its own in settings["general"]. A key the
-# install never set falls back to the account's own. An unbound key is stored
-# as {"vk": 0, "mod": 0}, never removed, so the fallback cannot bring an old
-# key back.
+# key: {"vk", "mod"}}), and a key the install never set is unbound; unchecked,
+# to its own in settings["general"].
 
 INSTALL_KEY = "virtual_buffer_hotkeys"
+UNBOUND = {"vk": 0, "mod": 0}
+
+
+def install_keys(install) -> dict:
+    """Every buffer key's value in the install's copy (absent: unbound)."""
+    from core.virtual_buffer import HOTKEY_SETTING_KEYS
+    install = install if isinstance(install, dict) else {}
+    return {k: install.get(k, UNBOUND) for k in HOTKEY_SETTING_KEYS}
 
 
 def effective_general(general: dict, install, shared: bool) -> dict:
     """*general* with the buffer keys this account answers to."""
-    if not shared or not isinstance(install, dict):
+    if not shared:
         return general
-    from core.virtual_buffer import HOTKEY_SETTING_KEYS
-    merged = dict(general)
-    merged.update({k: v for k, v in install.items() if k in HOTKEY_SETTING_KEYS})
-    return merged
+    return {**general, **install_keys(install)}
 
 
 def route_keys(changed: dict, install, shared_before: bool, shared_after: bool):
@@ -140,6 +137,6 @@ def route_keys(changed: dict, install, shared_before: bool, shared_after: bool):
     holds into this account's own, so it keeps answering to the keys it had."""
     if shared_after:
         return dict(changed), {}
-    to_own = dict(install) if shared_before and isinstance(install, dict) else {}
+    to_own = install_keys(install) if shared_before else {}
     to_own.update(changed)
     return {}, to_own

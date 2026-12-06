@@ -1246,7 +1246,10 @@ class SettingsMixin:
         """Write the shareable settings to `path`; '' or an i18n error key."""
         from core.settings_transfer import build_export
         try:
-            payload = build_export(self.settings, __version__)
+            # The virtual buffer keys this account answers to, which are the
+            # install's while the shortcuts are shared.
+            payload = build_export(
+                {**self.settings, "general": self._virtual_buffer_key_settings()}, __version__)
             with open(path, "w", encoding="utf-8") as f:
                 json.dump(payload, f, indent=4, ensure_ascii=False)
             logging.info("[settings-transfer] settings exported to %s", path)
