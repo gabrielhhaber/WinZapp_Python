@@ -103,13 +103,19 @@ class _Sound:
 
 
 class _Dialog:
-    def __init__(self, label, answer=wx.ID_OK, text="hello", on_show=None):
+    def __init__(self, label, before_close, answer=wx.ID_OK, text="hello",
+                 on_show=None, on_close=None):
         self.label, self.answer, self._text, self.on_show = label, answer, text, on_show
+        self.before_close, self.on_close = before_close, on_close
         self.destroyed = False
 
     def ShowModal(self):
         if self.on_show:
             self.on_show(self)
+        # Enter and Escape alike: the real dialog runs it before EndModal.
+        self.before_close()
+        if self.on_close:
+            self.on_close(self)
         return self.answer
 
     def text(self):
@@ -187,8 +193,8 @@ class _Window(VirtualBufferComposeMixin):
         self._cursor_row = cursor_row
         self._terms = terms
 
-    def _quick_composer_factory(self, label, i18n):
-        dialog = _Dialog(label, **self._dialog_kwargs)
+    def _quick_composer_factory(self, label, i18n, before_close):
+        dialog = _Dialog(label, before_close, **self._dialog_kwargs)
         self.dialogs.append(dialog)
         return dialog
 
@@ -240,6 +246,17 @@ def test_escape_sends_nothing_and_still_gives_the_focus_back(_no_desktop):
     assert mw.conversations_panel.queued == []
     assert mw.dialogs[0].destroyed
     assert _no_desktop[-1] == 4242
+
+
+@pytest.mark.parametrize("answer", [wx.ID_OK, wx.ID_CANCEL])
+def test_the_focus_goes_back_while_the_composer_is_still_in_front(_no_desktop, answer):
+    """Hidden as the active window, the composer handed the activation to the
+    main window, and NVDA announced WinZapp before the focus came back."""
+    seen = []
+    mw = _Window(dialog={"answer": answer,
+                         "on_close": lambda d: seen.append(list(_no_desktop))})
+    mw._virtual_buffer_compose("send_message")
+    assert seen[0][-1] == 4242
 
 
 def test_no_chat_open_opens_nothing():

@@ -23,9 +23,9 @@ from core.dialog_foreground import (
 from ui.accessible import split_mnemonic
 
 
-def _quick_composer(label: str, i18n):
+def _quick_composer(label: str, i18n, before_close):
     from ui.dialogs.quick_composer import QuickComposerDialog
-    return QuickComposerDialog(label, i18n)
+    return QuickComposerDialog(label, i18n, before_close)
 
 
 class VirtualBufferComposeMixin:
@@ -98,7 +98,11 @@ class VirtualBufferComposeMixin:
         # What the composer's own controls say is read by the screen reader;
         # nothing said while it is open is an answer to the key any more.
         self._virtual_buffer_answering = False
-        dialog = self._quick_composer_factory(label, self.i18n)
+        # The focus goes back while the composer is still in front: hidden
+        # as the active window, it would hand the activation to the main
+        # window, which NVDA then announced.
+        dialog = self._quick_composer_factory(
+            label, self.i18n, lambda: previous and force_foreground(previous))
         self._quick_composer_open = dialog
         text = ""
         try:
