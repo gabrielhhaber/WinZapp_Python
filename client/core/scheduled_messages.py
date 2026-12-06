@@ -25,6 +25,10 @@ MIN_SECONDS = 600
 MAX_SECONDS = 14 * 24 * 3600
 MAX_PER_CHAT = 30
 
+#: Chats one scheduling may reach: five, like a forward (forward_limit.py), so
+#: the same message is never sent to a long list in one go.
+MAX_TARGETS = 5
+
 #: The engine's error codes the user is told about in their own words.
 ERROR_KEYS = {
     "schedule_out_of_window": "schedule_error_window",
@@ -124,3 +128,31 @@ def list_pending(connection, chat_jid) -> list:
 
 def unschedule(connection, chat_jid, message_id) -> None:
     _post(connection, "unschedule-message", {"phone": chat_jid, "messageId": message_id})
+
+
+# ------------------------------------------------------------- several chats
+def can_add_target(selected, jid) -> bool:
+    """Whether ticking *jid* stays within :data:`MAX_TARGETS` (unticking always may)."""
+    return jid in selected or len(selected) < MAX_TARGETS
+
+
+def targets_within_limit(targets) -> bool:
+    """Last check before scheduling: *targets* is a list of (jid, name)."""
+    return 0 < len({jid for jid, _name in targets}) <= MAX_TARGETS
+
+
+def schedule_many(connection, targets, text, when, schedule_fn=None):
+    """Schedule *text* in each chat of *targets* (a list of (jid, name)), one
+    after the other. Returns ``(done, failed)``: how many worked and the
+    (name, reason) of those that did not. One chat failing never stops the rest."""
+    schedule_fn = schedule_fn or schedule
+    if not targets_within_limit(targets):
+        raise ValueError("schedule_too_many_chats")
+    done, failed = 0, []
+    for jid, name in targets:
+        try:
+            schedule_fn(connection, jid, text, when)
+            done += 1
+        except Exception as exc:
+            failed.append((name, str(exc)))
+    return done, failed

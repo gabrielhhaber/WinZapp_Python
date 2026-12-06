@@ -37,16 +37,66 @@ class ScheduledMessagesMixin:
             return
         from ui.dialogs.schedule_dialog import ScheduleMessageDialog
         draft = self.message_field.GetValue()
-        dlg = ScheduleMessageDialog(self.main_window, draft)
+        current = (remote_jid, self._scheduling_chat_name(remote_jid))
+        dlg = ScheduleMessageDialog(self.main_window, draft, target=current,
+                                    pick_chats=self._scheduling_target_chats)
         try:
             if dlg.ShowModal() != wx.ID_OK:
                 return
-            text, when = dlg.text, dlg.when
+            text, when, targets = dlg.text, dlg.when, list(dlg.targets) or [current]
         finally:
             dlg.Destroy()
-        self._run_schedule_action(lambda c: sm.schedule(c, remote_jid, text, when),
+        if len(targets) > 1:
+            self._schedule_to_many(targets, text, when, draft)
+            return
+        self._run_schedule_action(lambda c: sm.schedule(c, targets[0][0], text, when),
                                   "schedule_done", "schedule_failed",
                                   on_done=lambda: self._clear_scheduled_draft(draft, text))
+
+    def _scheduling_chat_name(self, remote_jid) -> str:
+        """The open chat's name for the destination list (never its raw id)."""
+        name = (self.conversation or {}).get("name") or ""
+        if name:
+            return name
+        chats, names = self._scheduling_target_chats()
+        return dict(zip((c.get("remoteJid", "") for c in chats), names)).get(
+            remote_jid, self.main_window.i18n.t("schedule_chats_this_chat"))
+
+    def _scheduling_target_chats(self):
+        """(chats, names) a message can be scheduled to: the forward targets
+        without channels, which cannot hold scheduled messages."""
+        chats, names = self._forward_target_chats(self.main_window)
+        pairs = [(c, n) for c, n in zip(chats, names)
+                 if not is_channel(c.get("remoteJid", ""))]
+        return [c for c, _n in pairs], [n for _c, n in pairs]
+
+    def _schedule_to_many(self, targets, text, when, draft) -> None:
+        """The same message in up to five chats, then one sentence on how it went."""
+        mw = self.main_window
+        connection = connection_identity(mw)
+
+        def run():
+            try:
+                done, failed = sm.schedule_many(connection, targets, text, when)
+            except Exception as exc:
+                logging.warning("[scheduled] several chats failed: %s", exc)
+                done, failed = 0, [(name, str(exc)) for _jid, name in targets]
+            wx.CallAfter(finished, done, failed)
+
+        def finished(done, failed):
+            t = mw.i18n.t
+            if not failed:
+                mw.output(t("schedule_done_many").format(count=done), interrupt=True)
+            elif done:
+                mw.output(t("schedule_partly_done").format(
+                    done=done, total=len(targets), names=", ".join(n for n, _r in failed)),
+                    interrupt=True)
+            else:
+                mw.output(t(sm.error_key(failed[0][1], "schedule_failed")), interrupt=True)
+            if done:
+                self._clear_scheduled_draft(draft, text)
+
+        threading.Thread(target=run, name="scheduled-many", daemon=True).start()
 
     def _on_attach_scheduled_list(self, event=None):
         remote_jid = self._scheduling_jid()
