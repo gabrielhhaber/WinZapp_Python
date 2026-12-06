@@ -537,20 +537,23 @@ class TextSendingMixin:
         self._upload_stages_seen.pop(local_id, None)
         # Panel-level guard: survive _sorted_messages rebuilds that replace dict
         # objects, keeping the per-dict _ui_sent flag from being seen by both callers.
+        # Recorded only once a row was found: the virtual buffer's composer
+        # reads it as "the panel played the sent sound" (a send resolved after
+        # a chat switch has no row here, and the composer plays it instead).
         _played = getattr(self, "_played_sent_local_ids", None)
         if _played is None:
             self._played_sent_local_ids: set = set()
             _played = self._played_sent_local_ids
         if local_id in _played:
             return
-        _played.add(local_id)
-        if len(_played) > 500:
-            _played.clear()
 
         for i, msg in enumerate(self._sorted_messages):
             if msg.get("_local_id") == local_id:
                 if msg.get("_ui_sent"):
                     return  # Already marked sent on the UI, ignore to prevent duplicate sound and actions
+                if len(_played) >= 500:
+                    _played.clear()
+                _played.add(local_id)
                 msg["_ui_sent"] = True
                 msg["_local_pending"] = False
                 clear_reply_draft(msg)

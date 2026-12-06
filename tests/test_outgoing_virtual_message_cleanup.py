@@ -112,3 +112,18 @@ class TestMarkMessageUnconfirmedClearsTheIndex:
 
         assert "loc-1" not in panel._outgoing_virtual_messages
         assert msg["_send_unconfirmed"] is True
+
+
+class TestPlayedSentLocalIds:
+    """The set means "the panel found the row and played the sent sound":
+    the virtual buffer's composer plays it itself otherwise."""
+
+    def test_recorded_when_the_row_is_on_screen(self):
+        panel = _make_panel(_make_msg())
+        ConversationsPanel._mark_message_sent(panel, "loc-1", real_id="REAL")
+        assert panel._played_sent_local_ids == {"loc-1"}
+
+    def test_not_recorded_when_the_chat_was_switched(self):
+        panel = _make_panel(_make_msg(_local_id="other"))
+        ConversationsPanel._mark_message_sent(panel, "loc-1", real_id="REAL")
+        assert panel._played_sent_local_ids == set()
