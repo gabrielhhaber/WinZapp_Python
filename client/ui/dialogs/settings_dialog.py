@@ -4567,7 +4567,10 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self.main_window.settings.setdefault("user_interface", {})[
                 "read_on_arrival_when_focused"
             ] = self._read_on_arrival_cb.GetValue()
-            self._save_message_field_wrap()
+            self._flag_restart_if_wrap_changed()
+            self.main_window.settings.setdefault("user_interface", {})[
+                "message_field_wrap"
+            ] = self._message_field_wrap_cb.GetValue()
         if ready(self, "chats"):
             self.main_window.settings.setdefault("user_interface", {})[
                 "show_delivery_status_in_chat_list"
@@ -5746,14 +5749,13 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         self._apply_btn.Show()
         self.Layout()
 
-    def _save_message_field_wrap(self):
-        """Store the option; the field's style is fixed when the panel is
-        built, so a change needs a restart."""
-        ui_cfg = self.main_window.settings.setdefault("user_interface", {})
-        wrap = self._message_field_wrap_cb.GetValue()
-        if bool(ui_cfg.get("message_field_wrap", False)) != wrap:
+    def _flag_restart_if_wrap_changed(self):
+        """The message field's style is fixed when the panel is built, so a
+        change of the wrap option needs a restart."""
+        old = self.main_window.settings.get("user_interface", {}).get(
+            "message_field_wrap", False)
+        if bool(old) != self._message_field_wrap_cb.GetValue():
             self._restart_required = True
-        ui_cfg["message_field_wrap"] = wrap
 
     def _maybe_warn_restart_required(self):
         if self._restart_required:
