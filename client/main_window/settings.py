@@ -1476,6 +1476,7 @@ class SettingsMixin:
             self.set_global_hotkey(hotkey.get("vk", 0), hotkey.get("mod", 0))
 
         _step("global hotkey", _apply_hotkey)
+        _step("virtual buffer keys", self._sync_virtual_buffer_hotkeys)
         from ui.shortcut_bindings import refresh_shortcuts
         _step("keyboard shortcuts", lambda: refresh_shortcuts(self))
         _step("font size", self.apply_font_scale)

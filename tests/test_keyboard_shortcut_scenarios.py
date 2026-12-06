@@ -184,7 +184,7 @@ def settings_stub(overrides=None, global_vk=0):
         def __init__(self):
             self.main_window = window()
             self._shortcut_overrides = dict(overrides or {})
-            self._call_hotkeys = dict(CALL_HOTKEY_DEFAULTS)
+            self._system_hotkeys = dict(CALL_HOTKEY_DEFAULTS)
             self._hotkey_field = SimpleNamespace(_vk=global_vk, _mod=2,
                                                  SetValue=lambda _: None)
             self._lang_combo = SimpleNamespace(GetSelection=lambda: 0)
@@ -580,8 +580,8 @@ def test_a_call_key_off_only_for_the_show_key_clash_is_not_saved_as_removed(monk
     dialog = settings_stub()
     dialog.main_window.settings['general'] = {
         'global_hotkey': {'vk': CALL_ANSWER_HOTKEY[0], 'mod': CALL_ANSWER_HOTKEY[1]}}
-    dialog._call_hotkeys = {'call_answer_hotkey': None, 'call_end_hotkey': CALL_END_HOTKEY}
-    dialog._call_hotkeys_loaded = dict(dialog._call_hotkeys)
+    dialog._system_hotkeys = {'call_answer_hotkey': None, 'call_end_hotkey': CALL_END_HOTKEY}
+    dialog._system_hotkeys_loaded = dict(dialog._system_hotkeys)
     dialog._apply_shortcut_values()
     general = dialog.main_window.settings['general']
     assert 'call_answer_hotkey' not in general
@@ -590,10 +590,10 @@ def test_a_call_key_off_only_for_the_show_key_clash_is_not_saved_as_removed(monk
 
 def test_resetting_a_call_key_brings_back_the_shipped_key():
     dialog = settings_stub()
-    dialog._call_hotkeys['call_end_hotkey'] = (ord('Q'), 3)
+    dialog._system_hotkeys['call_end_hotkey'] = (ord('Q'), 3)
     dialog._shortcut_list = _tree_on(CALL_END)
     dialog._reset_shortcut()
-    assert dialog._call_hotkeys['call_end_hotkey'] == CALL_END_HOTKEY
+    assert dialog._system_hotkeys['call_end_hotkey'] == CALL_END_HOTKEY
 
 
 def test_the_two_call_keys_cannot_share_a_key(monkeypatch):

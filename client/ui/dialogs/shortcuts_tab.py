@@ -5,6 +5,7 @@ from core.keyboard_shortcuts import (
     SECTION, Shortcut, action_text, binding_for, conflicts, default_binding,
     sanitize_overrides,
 )
+from core import virtual_buffer
 from core.call_logic import CALL_HOTKEY_DEFAULTS, call_hotkey_setting
 from core.shared_shortcuts import effective_overrides, is_shared, own_seeded, scope_choice
 from core.shortcut_catalog import SHORTCUTS
@@ -22,8 +23,20 @@ CALL_ANSWER = Shortcut('global.call_answer', 'global', 'call_answer', 'call_answ
                        description_key='shortcut_action_call_answer_hotkey_label')
 CALL_END = Shortcut('global.call_end', 'global', 'call_end', 'call_end_hotkey_label', 0, 0,
                     description_key='shortcut_action_call_end_hotkey_label')
-CALL_KEYS = {CALL_ANSWER.id: 'call_answer_hotkey', CALL_END.id: 'call_end_hotkey'}
-GLOBALS = (GLOBAL, CALL_ANSWER, CALL_END)
+# The virtual buffer's keys (Settings > Accessibility) ship unbound.
+VIRTUAL_BUFFER_KEYS = tuple(
+    Shortcut(f'global.virtual_buffer_{action}', 'global', f'virtual_buffer_{action}',
+             f'virtual_buffer_{action}_label', 0, 0)
+    for action in virtual_buffer.ACTIONS)
+# Shortcut id -> its key in settings['general'], for every system-wide key
+# but the show-WinZapp one; and each such key's shipped value (None: unbound).
+SYSTEM_KEYS = {
+    CALL_ANSWER.id: 'call_answer_hotkey', CALL_END.id: 'call_end_hotkey',
+    **{shortcut.id: virtual_buffer.hotkey_setting_key(action)
+       for shortcut, action in zip(VIRTUAL_BUFFER_KEYS, virtual_buffer.ACTIONS)},
+}
+SYSTEM_KEY_DEFAULTS = {**CALL_HOTKEY_DEFAULTS, **dict.fromkeys(virtual_buffer.HOTKEY_SETTING_KEYS)}
+GLOBALS = (GLOBAL, CALL_ANSWER, CALL_END, *VIRTUAL_BUFFER_KEYS)
 GLOBAL_IDS = frozenset(s.id for s in GLOBALS)
 SCOPE_LABELS = {
     'global': 'shortcut_scope_global', 'main': 'shortcuts_nav_section',
@@ -128,8 +141,8 @@ def shortcuts_help_text(window, i18n):
         if shortcut.id == GLOBAL.id:
             hotkey = window.settings.get('general', {}).get('global_hotkey') or {}
             binding = hotkey_binding(hotkey.get('vk', 0), hotkey.get('mod', 0))
-        elif shortcut.id in CALL_KEYS:
-            pair = call_hotkey_setting(window.settings.get('general', {}), CALL_KEYS[shortcut.id])
+        elif shortcut.id in SYSTEM_KEYS:
+            pair = call_hotkey_setting(window.settings.get('general', {}), SYSTEM_KEYS[shortcut.id])
             binding = hotkey_binding(*pair) if pair else None
         else:
             binding = binding_for(shortcut, window.settings.get(SECTION, {}), i18n.t)
@@ -169,11 +182,11 @@ class ShortcutsTabMixin:
             self._shortcut_overrides = self._effective_shortcuts()
             self._shortcut_overrides_loaded = copy.deepcopy(self._shortcut_overrides)
         general = self.main_window.settings.get('general', {})
-        self._call_hotkeys = {key: call_hotkey_setting(general, key) for key in CALL_HOTKEY_DEFAULTS}
+        self._system_hotkeys = {key: call_hotkey_setting(general, key) for key in SYSTEM_KEY_DEFAULTS}
         # What the rows started from: a key left alone is not saved, so one
         # shown as off only because the show-WinZapp key has its combination
         # comes back by itself once that key moves.
-        self._call_hotkeys_loaded = dict(self._call_hotkeys)
+        self._system_hotkeys_loaded = dict(self._system_hotkeys)
         # A button on the Interface page opens these options in a window.
         page = self._shortcuts_page = wx.Panel(self._shortcuts_dialog)
         sizer = wx.BoxSizer(wx.VERTICAL)
@@ -265,8 +278,8 @@ class ShortcutsTabMixin:
     def _shortcut_binding(self, shortcut):
         if shortcut.id == GLOBAL.id:
             return hotkey_binding(self._hotkey_field._vk, self._hotkey_field._mod)
-        if shortcut.id in CALL_KEYS:
-            pair = self._call_hotkeys[CALL_KEYS[shortcut.id]]
+        if shortcut.id in SYSTEM_KEYS:
+            pair = self._system_hotkeys.get(SYSTEM_KEYS[shortcut.id])
             return hotkey_binding(*pair) if pair else None
         return binding_for(shortcut, self._shortcut_overrides, self.main_window.i18n.t)
 
@@ -519,8 +532,8 @@ class ShortcutsTabMixin:
             if shortcut.id == GLOBAL.id:
                 self._hotkey_field._vk, self._hotkey_field._mod = dialog.vk, dialog.binding[0]
                 self._hotkey_field.SetValue(shortcut_name(dialog.binding, i18n))
-            elif shortcut.id in CALL_KEYS:
-                self._call_hotkeys[CALL_KEYS[shortcut.id]] = (dialog.vk, dialog.binding[0])
+            elif shortcut.id in SYSTEM_KEYS:
+                self._system_hotkeys[SYSTEM_KEYS[shortcut.id]] = (dialog.vk, dialog.binding[0])
             else:
                 binding = None if dialog.binding is None else list(dialog.binding)
                 default = default_binding(shortcut, i18n.t)
@@ -565,8 +578,8 @@ class ShortcutsTabMixin:
         if shortcut.id == GLOBAL.id:
             self._hotkey_field._vk = self._hotkey_field._mod = 0
             self._hotkey_field.SetValue('')
-        elif shortcut.id in CALL_KEYS:
-            self._call_hotkeys[CALL_KEYS[shortcut.id]] = None
+        elif shortcut.id in SYSTEM_KEYS:
+            self._system_hotkeys[SYSTEM_KEYS[shortcut.id]] = None
         else:
             self._stage_shortcut(shortcut.id, None)
         self._shortcut_edit_finished()
@@ -578,11 +591,12 @@ class ShortcutsTabMixin:
         if shortcut.id == GLOBAL.id:
             self._remove_shortcut()
             return
-        if shortcut.id in CALL_KEYS:
-            key = CALL_KEYS[shortcut.id]
-            candidate = hotkey_binding(*CALL_HOTKEY_DEFAULTS[key])
+        if shortcut.id in SYSTEM_KEYS:
+            key = SYSTEM_KEYS[shortcut.id]
+            default = SYSTEM_KEY_DEFAULTS[key]
+            candidate = hotkey_binding(*default) if default else None
             if self._accept_shortcut(shortcut, candidate):
-                self._call_hotkeys[key] = CALL_HOTKEY_DEFAULTS[key]
+                self._system_hotkeys[key] = default
                 self._shortcut_edit_finished()
             return
         candidate = default_binding(shortcut, self.main_window.i18n.t)
@@ -597,7 +611,7 @@ class ShortcutsTabMixin:
         for shortcut_id in list(self._shortcut_overrides):
             self._stage_shortcut(shortcut_id, remove=True)
         self._shortcut_overrides.clear()
-        self._call_hotkeys = dict(CALL_HOTKEY_DEFAULTS)
+        self._system_hotkeys = dict(SYSTEM_KEY_DEFAULTS)
         self._hotkey_field._vk = self._hotkey_field._mod = 0
         self._hotkey_field.SetValue('')
         self._shortcut_edit_finished()
@@ -627,8 +641,8 @@ class ShortcutsTabMixin:
             self.main_window.settings[SECTION] = overrides
             self._shortcut_overrides_loaded = copy.deepcopy(overrides)
         general = self.main_window.settings.setdefault('general', {})
-        loaded = getattr(self, '_call_hotkeys_loaded', None) or {}
-        for key, pair in self._call_hotkeys.items():
+        loaded = getattr(self, '_system_hotkeys_loaded', None) or {}
+        for key, pair in self._system_hotkeys.items():
             if key in loaded and loaded[key] == pair:
                 continue
             general[key] = {'vk': pair[0], 'mod': pair[1]} if pair else {'vk': 0, 'mod': 0}

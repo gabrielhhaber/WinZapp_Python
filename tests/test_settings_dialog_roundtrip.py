@@ -577,6 +577,21 @@ def test_the_quick_reaction_list_is_named_by_its_instruction(make_dialog):
     assert dialog._quick_reaction_slots_list.GetFirstSelected() == 0
 
 
+def test_apply_hands_the_virtual_buffer_its_keys_after_saving(make_dialog):
+    """The buffer's keys follow its check box: OK registers them (or lets them
+    go) right away, reading the value it has just stored."""
+    dialog = make_dialog({})
+    seen = []
+    frame = dialog.main_window
+    frame._sync_virtual_buffer_hotkeys = lambda: seen.append(
+        frame.settings["accessibility"]["virtual_buffer_enabled"])
+    dialog._virtual_buffer_check.SetValue(True)
+
+    assert dialog._apply_values() is True
+
+    assert seen == [True]
+
+
 @pytest.fixture
 def error_boxes(monkeypatch):
     """wx.MessageBox is modal; record what it would say instead."""

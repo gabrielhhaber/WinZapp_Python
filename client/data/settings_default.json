@@ -57,6 +57,17 @@
         "global_hotkey": null,
         "call_answer_hotkey": {"vk": 13, "mod": 7},
         "call_end_hotkey": {"vk": 8, "mod": 7},
+        "virtual_buffer_previous_buffer_hotkey": {"vk": 0, "mod": 0},
+        "virtual_buffer_next_buffer_hotkey": {"vk": 0, "mod": 0},
+        "virtual_buffer_previous_item_hotkey": {"vk": 0, "mod": 0},
+        "virtual_buffer_next_item_hotkey": {"vk": 0, "mod": 0},
+        "virtual_buffer_first_item_hotkey": {"vk": 0, "mod": 0},
+        "virtual_buffer_last_item_hotkey": {"vk": 0, "mod": 0},
+        "virtual_buffer_move_earlier_hotkey": {"vk": 0, "mod": 0},
+        "virtual_buffer_move_later_hotkey": {"vk": 0, "mod": 0},
+        "virtual_buffer_move_to_1_hotkey": {"vk": 0, "mod": 0},
+        "virtual_buffer_move_to_2_hotkey": {"vk": 0, "mod": 0},
+        "virtual_buffer_move_to_3_hotkey": {"vk": 0, "mod": 0},
         "switch_behavior": "single",
         "announce_sync_events": true,
         "search_normalization": "off",
@@ -183,7 +194,9 @@
     "accessibility": {
         "extended_sr_compat_enabled": true,
         "sapi_fallback_enabled": true,
-        "speak_in_background": false
+        "speak_in_background": false,
+        "virtual_buffer_enabled": false,
+        "virtual_buffer_order": ["accounts", "chats", "messages"]
     },
     "transcription": {
         "backend": "auto",
