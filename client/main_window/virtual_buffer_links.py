@@ -11,7 +11,9 @@ No link is said; one opens at once; two or more open a small list
 Escape gives the focus back to the program that had it.
 """
 
+from core.call_links import parse_call_link
 from core.dialog_foreground import force_foreground
+from core.group_invitation_link import invitation_code
 
 
 def _link_chooser(links, i18n, before_cancel):
@@ -32,10 +34,7 @@ class VirtualBufferLinksMixin:
         _rows, row = self._virtual_buffer_cursor("messages")
         messages = panel._sorted_messages
         msg = messages[row] if row is not None and row < len(messages) else None
-        if not isinstance(msg, dict):
-            self._virtual_buffer_speak(self.i18n.t("virtual_buffer_no_message"))
-            return
-        links = panel._message_own_links(msg)
+        links = panel._message_own_links(msg) if isinstance(msg, dict) else []
         if not links:
             self._virtual_buffer_speak(self.i18n.t("virtual_buffer_no_links"))
             return
@@ -56,4 +55,8 @@ class VirtualBufferLinksMixin:
         # Said first: a group invitation or a call link opens a WinZapp
         # dialog, and the answer would wait behind it.
         self._virtual_buffer_speak(self.i18n.t("virtual_buffer_opening_link"))
+        if invitation_code(url) or parse_call_link(url)[1]:
+            # That dialog belongs to the main window: bring it to the front,
+            # or it opens behind the program in use, unheard.
+            self.restore_window()
         self.conversations_panel._activate_link(url)

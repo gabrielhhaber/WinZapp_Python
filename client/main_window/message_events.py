@@ -1423,13 +1423,16 @@ class MessageEventsMixin:
             announce_background_message, should_speak_background_message,
         )
 
-        if not buffer_spoke and should_speak_background_message(
+        if should_speak_background_message(
             self.settings, hasattr(self, "notification_manager")
         ):
-            # Spoken as "New message from <name>" already, so at "name" the
-            # neutral line would only repeat it.
-            spoken_body = "" if (level == "name" and not locked) else body
-            announce_background_message(self, self.i18n, title, spoken_body)
+            # No toast at all (tray icon off). The virtual buffer has spoken
+            # already; otherwise this line is the only announcement. Spoken
+            # as "New message from <name>" already, so at "name" the neutral
+            # line would only repeat it.
+            if not buffer_spoke:
+                spoken_body = "" if (level == "name" and not locked) else body
+                announce_background_message(self, self.i18n, title, spoken_body)
             return
 
         # The unread suffix is deliberately NOT baked in here — see

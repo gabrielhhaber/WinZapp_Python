@@ -127,6 +127,10 @@ class _LinkWindow(VirtualBufferLinksMixin, VirtualBufferComposeMixin):
         self._row = row
         self._chooser_kwargs = chooser or {}
         self.choosers = []
+        self.restored = 0
+
+    def restore_window(self):
+        self.restored += 1
 
     def _link_chooser_factory(self, links, i18n):
         chooser = _Chooser(links, **self._chooser_kwargs)
@@ -171,6 +175,20 @@ def test_one_link_opens_at_once(_no_desktop):
     assert _no_desktop == []
 
 
+@pytest.mark.parametrize("url, restored", [
+    ("https://a.example", 0),
+    ("https://chat.whatsapp.com/AbCdEfGhIjKlMnOpQrStUv", 1),
+    ("https://call.whatsapp.com/voice/AbCdEfGhIjKlMnOpQrStUv", 1),
+])
+def test_a_link_answered_in_winzapp_brings_the_window_forward(_no_desktop, url, restored):
+    # The join and call dialogs belong to the main window; a hidden one
+    # would open them behind the program in use. The browser needs nothing.
+    mw = _LinkWindow(panel=_Panel(links=[url]))
+    mw._virtual_buffer_open_link()
+    assert mw.restored == restored
+    assert mw.conversations_panel.activated == [url]
+
+
 def test_several_links_open_the_chosen_one(_no_desktop):
     links = ["https://a.example", "https://chat.whatsapp.com/abc"]
     mw = _LinkWindow(panel=_Panel(links=links))
@@ -213,9 +231,10 @@ def test_no_chat_open_and_no_message():
     assert mw.conversations_panel.calls == ["no_chat_open"]
     assert mw.said() == []
 
+    # An empty chat has no links either (not the Reply key's "no message").
     mw = _LinkWindow(panel=_Panel(messages=[]), row=None)
     mw._virtual_buffer_open_link()
-    assert mw.said() == ["<virtual_buffer_no_message>"]
+    assert mw.said() == ["<virtual_buffer_no_links>"]
 
 
 # ── the keys reach their handlers ────────────────────────────────────────────
@@ -330,12 +349,6 @@ def _msg(jid, text="Oi", msg_id="M1"):
             "messageTimestamp": int(time.time())}
 
 
-@pytest.fixture(autouse=True)
-def _awake(monkeypatch):
-    """Do Not Disturb off, whatever the machine running the tests says."""
-    monkeypatch.setattr("core.quiet_hours.is_quiet_hours_active", lambda: False)
-
-
 def test_buffer_off_leaves_the_toast_as_ever():
     mw = _BufferWindow(buffer=False)
     mw.on_new_message(_msg(PERSON))
@@ -368,6 +381,15 @@ def test_the_toast_box_adds_a_silent_toast():
     mw.on_new_message(_msg(PERSON))
     assert len(mw.heard()) == 1
     assert mw.notification_manager.sent == [(PERSON, SILENT_SOUND_EVENT)]
+
+
+def test_the_toast_box_shows_nothing_with_the_tray_icon_off():
+    # The tray icon off switches toasts off everywhere; the box cannot undo it.
+    mw = _BufferWindow(toasts=True)
+    mw.settings.setdefault("general", {})["show_tray_icon"] = False
+    mw.on_new_message(_msg(PERSON))
+    assert len(mw.heard()) == 1
+    assert mw.notification_manager.sent == []
 
 
 def test_muted_mode_says_nothing_and_shows_nothing():
