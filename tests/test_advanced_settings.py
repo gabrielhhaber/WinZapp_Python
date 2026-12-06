@@ -266,7 +266,9 @@ def _page(settings):
         _fixed_port_field=_Value(""),
     )
     for name in ("_load_advanced_values", "_apply_advanced_values", "_sync_fixed_port_field",
-                 "_custom_api_on", "_bridge_engine_on"):
+                 "_custom_api_on", "_bridge_engine_on", "_port_key", "_port_slots", "_port_of",
+                 "_set_port_slot", "_neonize_port_value", "_follow_port_slot",
+                 "_fixed_port_label_key", "_validate_advanced_values"):
         setattr(page, name, getattr(AdvancedTabMixin, name).__get__(page))
     return page
 
@@ -362,6 +364,107 @@ class TestTheFixedPortAlsoMovesTheNeonizeBridge:
             "connection": {"wpp_engine": "custom", "wpp_custom_api": True}}
         page._sync_fixed_port_field()
         assert not page._fixed_port_check.enabled
+
+
+class TestOneBoxTwoPorts:
+    """With WPPConnect the box is this account's Node port; with Neonize it is
+    the bridge's, install-wide (connection.neonize_port). Switching the engine
+    on the Connection page swaps the value shown and keeps the other aside."""
+
+    def _neonize_page(self, settings=None):
+        page = _page(settings or {})
+        page._engine_shown = "neonize"
+        page._custom_api_check = _Value(True)
+        return page
+
+    def test_with_neonize_the_box_is_the_bridge_port_and_leaves_the_account_port_alone(self):
+        settings = {"advanced": {"local_api_port": 7100}}
+        page = self._neonize_page(settings)
+        page._load_advanced_values()
+        page._set_port_slot("neonize", 7300)
+        assert page._fixed_port_field.value == "7300"
+        assert page._neonize_port_value() == 7300
+        page._apply_advanced_values()
+        assert settings["advanced"]["local_api_port"] == 7100
+
+    def test_with_wpp_connect_the_box_is_the_account_port_and_the_bridge_port_is_kept(self):
+        settings = {"advanced": {"local_api_port": 7100}}
+        page = _page(settings)
+        page._load_advanced_values()
+        page._set_port_slot("neonize", 7300)
+        assert page._fixed_port_field.value == "7100"
+        assert page._neonize_port_value() == 7300
+        page._fixed_port_field.value = "7150"
+        page._apply_advanced_values()
+        assert settings["advanced"]["local_api_port"] == 7150
+        assert page._neonize_port_value() == 7300
+
+    def test_switching_the_engine_swaps_the_value_and_keeps_what_was_typed(self):
+        page = _page({"advanced": {"local_api_port": 7100}})
+        page._load_advanced_values()
+        page._set_port_slot("neonize", 7300)
+        page._engine_shown = "neonize"
+        page._sync_fixed_port_field()
+        assert page._fixed_port_check.value is True and page._fixed_port_field.value == "7300"
+        page._fixed_port_field.value = "7400"
+        page._engine_shown = "wppconnect"
+        page._sync_fixed_port_field()
+        assert page._fixed_port_field.value == "7100"
+        assert page._neonize_port_value() == 7400
+        page._engine_shown = "neonize"
+        page._sync_fixed_port_field()
+        assert page._fixed_port_field.value == "7400"
+
+    def test_an_unticked_box_is_the_default_bridge_port(self):
+        page = self._neonize_page()
+        page._set_port_slot("neonize", None)
+        assert page._fixed_port_check.value is False and page._neonize_port_value() == 0
+
+    def _validating(self, monkeypatch, page):
+        shown = []
+        monkeypatch.setattr(advanced_tab.wx, "MessageBox", lambda *a, **k: shown.append(a[0]))
+        page.main_window.i18n = types.SimpleNamespace(t=lambda key: key)
+        page.main_window.app_name = "WinZapp"
+        page._notebook = types.SimpleNamespace(SetSelection=lambda i: None, FindPage=lambda p: 0)
+        page._advanced_page = object()
+        page._fixed_port_field.SetFocus = lambda: None
+        return shown
+
+    def test_a_port_typed_for_the_other_engine_is_checked_too(self, monkeypatch):
+        page = _page({})
+        shown = self._validating(monkeypatch, page)
+        page._engine_shown = "neonize"
+        page._sync_fixed_port_field()
+        page._fixed_port_check.value, page._fixed_port_field.value = True, "abc"
+        page._engine_shown = "wppconnect"
+        page._sync_fixed_port_field()
+        assert page._validate_advanced_values() is False and shown == ["invalid_port"]
+
+    def test_usable_ports_for_both_engines_pass(self, monkeypatch):
+        page = _page({})
+        shown = self._validating(monkeypatch, page)
+        page._engine_shown = "neonize"
+        page._sync_fixed_port_field()
+        page._fixed_port_check.value, page._fixed_port_field.value = True, "7300"
+        page._engine_shown = "wppconnect"
+        page._sync_fixed_port_field()
+        assert page._validate_advanced_values() is True and shown == []
+
+    def test_the_caption_says_the_port_is_for_every_account_with_neonize(self):
+        assert self._neonize_page()._fixed_port_label_key() == "advanced_fixed_port_label_neonize"
+        assert _page({})._fixed_port_label_key() == "advanced_fixed_port_label"
+
+    def test_the_caption_follows_the_engine(self):
+        page = _page({})
+        page._fixed_port_label = types.SimpleNamespace(
+            SetLabel=lambda text: setattr(page, "caption", text))
+        page.main_window.i18n = types.SimpleNamespace(t=lambda key: key)
+        page._engine_shown = "neonize"
+        page._sync_fixed_port_field()
+        assert page.caption == "advanced_fixed_port_label_neonize"
+        page._engine_shown = "wppconnect"
+        page._sync_fixed_port_field()
+        assert page.caption == "advanced_fixed_port_label"
 
 
 def test_a_question_opens_over_the_window_the_user_is_in():

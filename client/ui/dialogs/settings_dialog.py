@@ -183,7 +183,7 @@ class _HotkeyCapture(wx.TextCtrl):
 
 
 from core.utils import DEFAULT_SETTINGS, SEARCH_NORMALIZATION_MODES, search_normalization_mode, GROUP_MEDIA_TYPES, AUTO_DOWNLOAD_MEDIA_TYPES
-from core import save_location
+from core import local_api_port, save_location
 from core import message_drafts
 from core.profile_backup import (
     CLOSE_HOURS_MINIMUM, DEFAULT_CLOSE_HOURS, DEFAULT_LIVE_HOURS, LIVE_HOURS_MINIMUM,
@@ -2392,6 +2392,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             })
         if ready(self, "advanced"):
             values["wpp_all_updates"] = self._wpp_all_updates_check.GetValue()
+            values["neonize_port"] = self._neonize_port_value()
         if ready(self, "notifications"):
             values["show_tray_icon"] = self._tray_icon_check.GetValue()
         if ready(self, "interface"):
@@ -2485,6 +2486,10 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             # Settings > Advanced (advanced_tab.py): off, the approved releases only.
             wpp_all_updates = install_wide.get("general", {}).get("wpp_all_updates", False)
             self._wpp_all_updates_check.SetValue(wpp_all_updates)
+            # The Neonize bridge's port is the box's other value: install-wide,
+            # kept aside while the engine shown is WPPConnect (advanced_tab.py).
+            self._set_port_slot("neonize", local_api_port.parse_port(
+                install_wide.get("connection", {}).get("neonize_port")))
 
         if wanted(unit, "general"):
             self._load_switch_behavior()
@@ -2578,6 +2583,9 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             wpp_all_updates = self._wpp_all_updates_check.GetValue()
             if self._global_control_changed("wpp_all_updates", wpp_all_updates):
                 choices["wpp_all_updates"] = wpp_all_updates
+            neonize_port = self._neonize_port_value()
+            if self._global_control_changed("neonize_port", neonize_port):
+                choices["neonize_port"] = neonize_port
 
         if ready(self, "general"):
             # Account switch behavior

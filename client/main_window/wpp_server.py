@@ -999,7 +999,7 @@ class WppServerMixin:
         from core import connection_engine, local_api_port
         bridge_address = connection_engine.fixed_address(
             connection_engine.engine_from_connection(conn),
-            local_api_port.fixed_port(self.settings))
+            connection_engine.neonize_port(self.settings))
         if bridge_address is not None:
             return bridge_address[2]
         if conn.get("wpp_custom_api"):

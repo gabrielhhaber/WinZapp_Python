@@ -95,6 +95,7 @@
   "advanced_export_logs_working": "Exporting the logs...",
   "advanced_fixed_port_check": "Start the local API on a &fixed port",
   "advanced_fixed_port_label": "Local API &port (applies the next time WinZapp starts):",
+  "advanced_fixed_port_label_neonize": "Local API &port (all accounts of this WinZapp; applies the next time WinZapp starts):",
   "advanced_log_level_debug": "Debug: everything, to diagnose a problem",
   "advanced_log_level_error": "Errors only",
   "advanced_log_level_info": "Information (default)",

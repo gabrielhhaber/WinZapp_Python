@@ -98,16 +98,67 @@ class TestTheEngineAddress:
         assert engines.fixed_address(engines.WPPCONNECT, 7100) is None
         assert engines.fixed_address(engines.CUSTOM, 7100) is None
 
-    def test_neonize_port_reads_the_advanced_fixed_port(self):
-        assert engines.neonize_port({"advanced": {"local_api_port": 7100}}) == 7100
+    def test_neonize_port_reads_the_install_wide_key(self):
+        assert engines.neonize_port({"connection": {"neonize_port": 7100}}) == 7100
 
     def test_neonize_port_without_a_choice_is_the_default(self):
         assert engines.neonize_port({}) == 6300
-        assert engines.neonize_port({"advanced": {"local_api_port": 0}}) == 6300
+        assert engines.neonize_port({"connection": {}}) == 6300
+        assert engines.neonize_port({"connection": {"neonize_port": 0}}) == 6300
 
     def test_neonize_port_ignores_a_port_that_is_not_valid(self):
-        assert engines.neonize_port({"advanced": {"local_api_port": 80}}) == 6300
-        assert engines.neonize_port({"advanced": {"local_api_port": "x"}}) == 6300
+        assert engines.neonize_port({"connection": {"neonize_port": 80}}) == 6300
+        assert engines.neonize_port({"connection": {"neonize_port": "x"}}) == 6300
+        assert engines.neonize_port({"connection": {"neonize_port": True}}) == 6300
+        assert engines.neonize_port({"connection": "rubbish"}) == 6300
+
+    def test_the_per_account_wpp_port_does_not_move_the_bridge(self):
+        """The bridge is one process for every account: advanced.local_api_port
+        is each account's own Node port and says nothing about it."""
+        assert engines.neonize_port({"advanced": {"local_api_port": 7100}}) == 6300
+
+    def test_two_accounts_with_different_node_ports_share_the_bridge_port(self):
+        first = {"advanced": {"local_api_port": 7100}, "connection": {"neonize_port": 7300}}
+        second = {"advanced": {"local_api_port": 7200}, "connection": {"neonize_port": 7300}}
+        assert engines.neonize_port(first) == engines.neonize_port(second) == 7300
+
+    def test_the_key_is_install_wide_and_has_a_default(self):
+        from app_settings import _CONNECTION_GLOBAL, _DEFAULTS
+        from core.utils import DEFAULT_SETTINGS
+        assert engines.NEONIZE_PORT_KEY in _CONNECTION_GLOBAL
+        assert _DEFAULTS[engines.NEONIZE_PORT_KEY] == 0
+        assert DEFAULT_SETTINGS["connection"][engines.NEONIZE_PORT_KEY] == 0
+
+    def test_the_key_is_not_carried_by_a_settings_export(self):
+        from core import settings_transfer
+        assert ("connection", engines.NEONIZE_PORT_KEY) in settings_transfer.EXCLUDED_KEYS
+
+
+class TestTheStartupDeleterUsesTheInstallPort:
+    def _deleter(self, tmp_path, monkeypatch, port):
+        import app_settings
+        from core import neonize_bridge_process as bridge
+        from core import neonize_session_data as data
+        app = app_settings.AppSettings(str(tmp_path))
+        app.set("wpp_engine", engines.NEONIZE)
+        if port is not None:
+            app.set("neonize_port", port)
+        seen = {}
+        monkeypatch.setattr(bridge, "read_secret", lambda directory: "secret")
+        monkeypatch.setattr(bridge, "bridge_dir", lambda: str(tmp_path))
+        monkeypatch.setattr(bridge, "port_open", lambda p, *a, **k: seen.setdefault("port", p) or True)
+        monkeypatch.setattr(data, "bridge_deleter",
+                            lambda url, secret: seen.setdefault("url", url) or (lambda name: True))
+        assert data.startup_deleter(str(tmp_path)) is not None
+        return seen
+
+    def test_the_chosen_port(self, tmp_path, monkeypatch):
+        seen = self._deleter(tmp_path, monkeypatch, 7300)
+        assert seen["port"] == 7300 and seen["url"].endswith(":7300")
+
+    def test_the_default_port_when_none_was_chosen(self, tmp_path, monkeypatch):
+        seen = self._deleter(tmp_path, monkeypatch, None)
+        assert seen["port"] == 6300 and seen["url"].endswith(":6300")
 
 
 class TestTheBridgeStartsOnTheChosenPort:
