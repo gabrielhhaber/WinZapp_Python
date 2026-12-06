@@ -25086,7 +25086,6 @@ msgstr "Nessun link in questo messaggio"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/main_window/virtual_buffer_compose.py
-#: client/main_window/virtual_buffer_links.py
 msgctxt "virtual_buffer_no_message"
 msgid "No message to reply to"
 msgstr "Nessun messaggio a cui rispondere"

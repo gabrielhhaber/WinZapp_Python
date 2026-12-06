@@ -101,13 +101,20 @@ class _Panel:
 
 
 class _Chooser:
-    def __init__(self, links, answer=wx.ID_OK, pick=1, on_show=None):
+    def __init__(self, links, before_cancel, answer=wx.ID_OK, pick=1, on_show=None,
+                 on_close=None):
         self.links, self.answer, self.pick, self.on_show = links, answer, pick, on_show
+        self.before_cancel, self.on_close = before_cancel, on_close
         self.destroyed = False
 
     def ShowModal(self):
         if self.on_show:
             self.on_show(self)
+        # Escape: the real list runs it before EndModal.
+        if self.answer == wx.ID_CANCEL:
+            self.before_cancel()
+        if self.on_close:
+            self.on_close(self)
         return self.answer
 
     def url(self):
@@ -132,8 +139,8 @@ class _LinkWindow(VirtualBufferLinksMixin, VirtualBufferComposeMixin):
     def restore_window(self):
         self.restored += 1
 
-    def _link_chooser_factory(self, links, i18n):
-        chooser = _Chooser(links, **self._chooser_kwargs)
+    def _link_chooser_factory(self, links, i18n, before_cancel):
+        chooser = _Chooser(links, before_cancel, **self._chooser_kwargs)
         self.choosers.append(chooser)
         return chooser
 
@@ -210,6 +217,25 @@ def test_escape_opens_nothing_and_gives_the_focus_back(_no_desktop):
     assert mw.said() == []
     assert mw.choosers[0].destroyed
     assert _no_desktop[-1] == 4242
+
+
+def test_escape_gives_the_focus_back_while_the_list_is_still_in_front(_no_desktop):
+    # Hidden as the active window, it would hand the activation to WinZapp.
+    seen = []
+    mw = _LinkWindow(panel=_Panel(links=["https://a.example", "https://b.example"]),
+                     chooser={"answer": wx.ID_CANCEL,
+                              "on_close": lambda c: seen.append(list(_no_desktop))})
+    mw._virtual_buffer_open_link()
+    assert seen[0][-1] == 4242
+
+
+def test_the_list_runs_its_give_back_on_escape():
+    from ui.dialogs.link_chooser import LinkChooserDialog
+    calls = []
+    stub = types.SimpleNamespace(_before_cancel=lambda: calls.append("back"),
+                                 EndModal=lambda answer: calls.append(answer))
+    LinkChooserDialog._on_cancel(stub, None)
+    assert calls == ["back", wx.ID_CANCEL]
 
 
 def test_a_second_press_brings_the_open_list_forward(_no_desktop):
