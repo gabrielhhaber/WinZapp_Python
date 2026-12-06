@@ -45,6 +45,18 @@ def _value_index(text: str, position: int) -> int:
         text, position, native_newline_width(text), platform_counts_utf16())
 
 
+def message_field_style(settings) -> int:
+    """Style of the message field. Without TE_DONTWRAP a long paragraph
+    wraps, so Up/Down move (and a screen reader reads) by visual line rather
+    than by whole paragraph; ``user_interface.message_field_wrap``, off by
+    default."""
+    style = wx.TE_MULTILINE | wx.TE_PROCESS_ENTER
+    ui = (settings or {}).get("user_interface", {})
+    if not (isinstance(ui, dict) and ui.get("message_field_wrap", False) is True):
+        style |= wx.TE_DONTWRAP
+    return style
+
+
 # Keys that move the caret in the message field; each may land on a
 # misspelled word.
 _CARET_KEYS = frozenset((
