@@ -23056,8 +23056,8 @@ msgstr "&Ask for the copy format before copying messages"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/copy_format_options.py
 msgctxt "ui_copy_format_button"
-msgid "Copied fields and se&quence..."
-msgstr "Copied fields and se&quence..."
+msgid "Cop&y format..."
+msgstr "Cop&y format..."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py

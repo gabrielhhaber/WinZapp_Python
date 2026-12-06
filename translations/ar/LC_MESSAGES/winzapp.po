@@ -22770,8 +22770,8 @@ msgstr "&السؤال عن تنسيق النسخ قبل نسخ الرسائل"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/copy_format_options.py
 msgctxt "ui_copy_format_button"
-msgid "Copied fields and se&quence..."
-msgstr "تنسيق النسخ: الحقول مع الحفا&ظ على الترتيب..."
+msgid "Cop&y format..."
+msgstr "&تنسيق النسخ..."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py

@@ -23318,8 +23318,8 @@ msgstr "&Întreabă formatul copierii înainte de a copia mesajele"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/copy_format_options.py
 msgctxt "ui_copy_format_button"
-msgid "Copied fields and se&quence..."
-msgstr "Formatul copierii: c&âmpuri și ordine..."
+msgid "Cop&y format..."
+msgstr "Format&ul copierii..."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py

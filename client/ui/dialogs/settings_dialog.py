@@ -826,6 +826,9 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         self._ui_sizer.Add(self._reactions_btn, 0, wx.ALL, 8)
         self._reactions_btn.Bind(wx.EVT_BUTTON, lambda e: self._reactions_dialog.open())
 
+        # Which fields a copied message line holds, and in what order.
+        self._build_copy_format_options(self._ui_page, self._ui_sizer)
+
         self._chats_btn = wx.Button(self._ui_page, label=i18n.t("ui_chats_button"))
         self._ui_sizer.Add(self._chats_btn, 0, wx.ALL, 8)
         self._chats_btn.Bind(wx.EVT_BUTTON, lambda e: self._chats_dialog.open())
@@ -1886,7 +1889,6 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._starred_prefix_cb, 0, wx.LEFT | wx.TOP | wx.RIGHT | wx.BOTTOM, 8
         )
         self._build_message_reading_options(self._messages_page, messages_sizer)
-        self._build_copy_format_options(self._messages_page, messages_sizer)
 
         # How the box of the delete confirmations starts; the confirmation
         # itself still lets each delete decide.
