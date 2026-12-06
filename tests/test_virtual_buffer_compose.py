@@ -605,8 +605,11 @@ class _Field:
 
 
 class _Event:
-    def __init__(self, key=None):
-        self.key, self.skipped = key, False
+    def __init__(self, key=None, at=wx.DefaultPosition):
+        self.key, self.at, self.skipped = key, at, False
+
+    def GetPosition(self):
+        return self.at  # the Applications key carries none
 
     def GetKeyCode(self):
         return self.key
@@ -651,6 +654,15 @@ def test_no_misspelled_word_keeps_the_fields_own_menu():
     dialog, event = _composer(suggestions=None), _Event()
     QuickComposerDialog._on_context_menu(dialog, event)
     assert event.skipped
+
+
+def test_a_right_click_checks_the_word_clicked_not_the_one_at_the_caret():
+    dialog, asked = _composer(text="say helo"), []
+    dialog._checker.suggestions_at = lambda text, index: asked.append(index)
+    dialog.field.ScreenToClient = lambda point: point
+    dialog.field.HitTestPos = lambda point: (0, 1)
+    QuickComposerDialog._on_context_menu(dialog, _Event(at=wx.Point(10, 20)))
+    assert asked == [1]
 
 
 def test_a_suggestion_replaces_the_word():

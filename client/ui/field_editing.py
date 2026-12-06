@@ -1,5 +1,6 @@
 """What the message field and the quick composer share for spell checking:
-the keys that move the caret, and the edit commands of their spelling menu."""
+the keys that move the caret, the word a context menu is for, and the edit
+commands of their spelling menu."""
 
 import wx
 
@@ -24,3 +25,37 @@ def edit_commands(field, t):
          lambda: field.Remove(*field.GetSelection())),
         (wx.ID_SELECTALL, t("spell_menu_select_all"), True, field.SelectAll),
     )
+
+
+def menu_position(field, event) -> int:
+    """Native position the context menu was asked for.
+
+    A right-click carries a screen point, which may be on another word than
+    the caret; the Applications key carries none, so the caret is the target.
+    """
+    screen = event.GetPosition()
+    if screen != wx.DefaultPosition:
+        try:
+            result, position = field.HitTestPos(field.ScreenToClient(screen))
+        except Exception:
+            result = wx.TE_HT_UNKNOWN
+        if result != wx.TE_HT_UNKNOWN:
+            return position
+    return field.GetInsertionPoint()
+
+
+def show_menu(field, event, menu):
+    """Pop *menu* up where it was asked for (the click, else the caret), then
+    destroy it."""
+    screen = event.GetPosition()
+    if screen != wx.DefaultPosition:
+        popup_at = field.ScreenToClient(screen)
+    else:
+        popup_at = field.PositionToCoords(field.GetInsertionPoint())
+    try:
+        if popup_at == wx.DefaultPosition:
+            field.PopupMenu(menu)
+        else:
+            field.PopupMenu(menu, popup_at)
+    finally:
+        menu.Destroy()

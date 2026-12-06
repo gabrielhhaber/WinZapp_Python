@@ -18,7 +18,7 @@ from core.emoticons import (
     caret_value_index, native_newline_width, native_position, platform_counts_utf16,
 )
 from core.utils import normalize_line_separators
-from ui.field_editing import CARET_KEYS, edit_commands
+from ui.field_editing import CARET_KEYS, edit_commands, menu_position, show_menu
 
 
 def _plain(label: str) -> str:
@@ -98,14 +98,14 @@ class QuickComposerDialog(wx.Dialog):
         self._checker.caret_moved(text, self._index(text, self.field.GetInsertionPoint()))
 
     def _on_context_menu(self, event):
-        """The spelling suggestions for the word at the caret, then the edit
-        commands; the field's own menu where there are none."""
+        """The spelling suggestions for the word clicked or at the caret, then
+        the edit commands; the field's own menu where there are none."""
         field = self.field
         text = field.GetValue()
         result = None
         if self._spelling_on():
             result = self._checker.suggestions_at(
-                text, self._index(text, field.GetInsertionPoint()))
+                text, self._index(text, menu_position(field, event)))
         if result is None:
             event.Skip()
             return
@@ -124,12 +124,7 @@ class QuickComposerDialog(wx.Dialog):
             menu.Enable(command_id, bool(enabled))
             actions[command_id] = action
         menu.Bind(wx.EVT_MENU, lambda e: actions.get(e.GetId(), e.Skip)())
-        at = field.PositionToCoords(field.GetInsertionPoint())
-        if at == wx.DefaultPosition:
-            field.PopupMenu(menu)
-        else:
-            field.PopupMenu(menu, at)
-        menu.Destroy()
+        show_menu(field, event, menu)
 
     def _replace(self, start: int, end: int, replacement: str):
         """Replace GetValue() span [start, end) with *replacement*."""

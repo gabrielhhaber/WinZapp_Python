@@ -33,7 +33,7 @@ from core.emoticons import (
     native_position,
     platform_counts_utf16,
 )
-from ui.field_editing import CARET_KEYS, edit_commands
+from ui.field_editing import CARET_KEYS, edit_commands, menu_position, show_menu
 from core.spell_checker import (
     spell_check_active,
     windows_spellcheck_enabled,
@@ -126,22 +126,7 @@ class ComposerMixin:
         field.SetFocus()
 
     def _spelling_menu_position(self, event) -> int:
-        """Native position the context menu was asked for.
-
-        A right-click carries a screen point, which may be on another word
-        than the caret; the Applications key carries none, so the caret is
-        the target.
-        """
-        field = self.message_field
-        screen = event.GetPosition()
-        if screen != wx.DefaultPosition:
-            try:
-                result, position = field.HitTestPos(field.ScreenToClient(screen))
-            except Exception:
-                result = wx.TE_HT_UNKNOWN
-            if result != wx.TE_HT_UNKNOWN:
-                return position
-        return field.GetInsertionPoint()
+        return menu_position(self.message_field, event)
 
     def _on_message_field_context_menu(self, event):
         """Offer Windows spelling suggestions from Applications/right-click,
@@ -207,18 +192,7 @@ class ComposerMixin:
                 command_event.Skip()
 
         menu.Bind(wx.EVT_MENU, on_menu)
-        screen = event.GetPosition()
-        if screen != wx.DefaultPosition:
-            popup_at = field.ScreenToClient(screen)
-        else:
-            popup_at = field.PositionToCoords(field.GetInsertionPoint())
-        try:
-            if popup_at == wx.DefaultPosition:
-                field.PopupMenu(menu)
-            else:
-                field.PopupMenu(menu, popup_at)
-        finally:
-            menu.Destroy()
+        show_menu(field, event, menu)
 
     def on_change_message_field(self, event):
         if hasattr(self, "_sync_writing_help_button"):
