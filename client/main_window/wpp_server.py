@@ -27,6 +27,7 @@ from core.wpp_runtime import (
     library_drifts,
     read_homologated_wpp_version,
 )
+from main_window.port_notice import port_notice as _port_notice
 from main_window.win32_helpers import _get_short_path_name
 from core.api_client import (
     api_get,
@@ -935,6 +936,7 @@ class WppServerMixin:
                 "[node-port] the fixed port %s is taken right before starting "
                 "Node — using an automatic port for this run", self.wpp_port,
             )
+            _port_notice(self, "wpp_fixed_port_busy_message", port=self.wpp_port)
         else:
             logging.warning(
                 "[node-port] port %s no longer free right before starting Node "
@@ -996,7 +998,8 @@ class WppServerMixin:
         import node_ports
         from core import connection_engine, local_api_port
         bridge_address = connection_engine.fixed_address(
-            connection_engine.engine_from_connection(conn))
+            connection_engine.engine_from_connection(conn),
+            local_api_port.fixed_port(self.settings))
         if bridge_address is not None:
             return bridge_address[2]
         if conn.get("wpp_custom_api"):
@@ -1016,6 +1019,7 @@ class WppServerMixin:
                 "[node-port] the fixed port %s is held by another program or account — "
                 "using an automatic port for this run", fixed)
             rejected, fixed = fixed, None
+            _port_notice(self, "wpp_fixed_port_busy_message", port=rejected)
         if fixed is not None:
             if conn.get("wpp_port") != fixed:
                 self.settings.setdefault("connection", {})["wpp_port"] = fixed
