@@ -126,7 +126,8 @@ SCENARIOS = {
     "advanced_neonize_port": dict(
         saves={("connection", "neonize_port"): 7300},
         set=lambda d, t: _type_the_bridge_port(d, "7300"),
-        shows=lambda d, t: d._neonize_port_value() == 7300,
+        # Touching the box builds the page first (lazy pages), which loads the value.
+        shows=lambda d, t: (d._fixed_port_check, d._neonize_port_value() == 7300)[1],
     ),
     "language": dict(
         saves={("general", "language"): "en-US"},

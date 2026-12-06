@@ -259,7 +259,9 @@ class AdvancedTabMixin:
         for index, label in enumerate(level_labels(i18n.t)):
             self._log_level_choice.SetString(index, label)
         self._fixed_port_check.SetLabel(i18n.t("advanced_fixed_port_check"))
-        self._fixed_port_label.SetLabel(i18n.t(self._fixed_port_label_key()))
+        self._fixed_port_label.SetLabel(i18n.t("advanced_fixed_port_label"))
+        if self._port_key() == "neonize":
+            self._fixed_port_label.SetLabel(i18n.t("advanced_fixed_port_label_neonize"))
         self._wpp_all_updates_check.SetLabel(i18n.t("advanced_wpp_all_updates_check"))
         self._export_logs_btn.SetLabel(i18n.t("advanced_export_logs_button"))
 
