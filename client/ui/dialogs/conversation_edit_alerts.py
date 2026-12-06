@@ -14,6 +14,7 @@ button (and a handful of Alt letters) for three events.
 import wx
 
 from core import edit_alerts
+from ui.dialogs.sound_file_picker import pick_sound_file
 from core.alert_tones import alert_tone_previewable
 from core.sound_system import (
     AlertPreviewController, discover_alert_tone_choices, resolve_alert_tone_path,
@@ -86,6 +87,8 @@ class ConversationEditAlertsDialog(wx.Dialog):
         sizer.Add(self._custom_label, 0, wx.LEFT | wx.TOP | wx.RIGHT, 8)
         self._custom_field = wx.TextCtrl(panel, style=wx.TE_DONTWRAP)
         sizer.Add(self._custom_field, 0, wx.EXPAND | wx.ALL, 8)
+        self._browse_btn = wx.Button(panel, label=i18n.t("sound_event_browse"))
+        sizer.Add(self._browse_btn, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
 
         self._preview_btn = wx.Button(panel, label=i18n.t("conversation_sound_preview_play"))
         sizer.Add(self._preview_btn, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
@@ -125,6 +128,7 @@ class ConversationEditAlertsDialog(wx.Dialog):
         self._event_combo.Bind(wx.EVT_COMBOBOX, lambda e: self._show_scope())
         self._sound_combo.Bind(wx.EVT_COMBOBOX, self._on_sound_changed)
         self._custom_field.Bind(wx.EVT_TEXT, self._on_custom_path_changed)
+        self._browse_btn.Bind(wx.EVT_BUTTON, self._on_browse)
         self._event_combo.SetFocus()
 
     # ── the event's sound ────────────────────────────────────────────────
@@ -149,6 +153,7 @@ class ConversationEditAlertsDialog(wx.Dialog):
         is_custom = choice == edit_alerts.CHOICE_CUSTOM
         self._custom_label.Show(is_custom)
         self._custom_field.Show(is_custom)
+        self._browse_btn.Show(is_custom)
         playable = (choice != edit_alerts.CHOICE_OFF
                     and alert_tone_previewable(choice, self._custom_field.GetValue()))
         if not playable:
@@ -166,6 +171,12 @@ class ConversationEditAlertsDialog(wx.Dialog):
         self._preview.stop()
         self._save_sound()
         self._sync_controls()
+
+    def _on_browse(self, event):
+        path = pick_sound_file(self, self._mw.i18n, self._custom_field.GetValue())
+        if path:
+            self._custom_field.SetValue(path)
+            self._custom_field.SetFocus()
 
     def _on_custom_path_changed(self, event):
         self._save_sound()

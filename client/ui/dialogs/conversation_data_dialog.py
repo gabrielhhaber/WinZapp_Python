@@ -62,6 +62,7 @@ from ui.conversation_panel.copy_target import copy_method_for_message
 from app_paths import data_path
 from core.alert_tones import CUSTOM_PATH_CHECK_DELAY_MS, alert_tone_previewable
 from ui.dialogs.conversation_edit_alerts import show_edit_alerts
+from ui.dialogs.sound_file_picker import pick_sound_file
 from core.sound_system import (
     discover_alert_tone_choices, resolve_alert_tone_path, AlertPreviewController,
 )
@@ -436,6 +437,8 @@ class ConversationDataDialog(ConversationStarredTabMixin, CommonGroupsTabMixin, 
         sizer.Add(self._sound_custom_label, 0, wx.LEFT | wx.TOP | wx.RIGHT, 8)
         self._sound_custom_field = wx.TextCtrl(panel, style=wx.TE_DONTWRAP)
         sizer.Add(self._sound_custom_field, 0, wx.EXPAND | wx.ALL, 8)
+        self._sound_browse_btn = wx.Button(panel, label=i18n.t("sound_event_browse"))
+        sizer.Add(self._sound_browse_btn, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
 
         conv_cfg = self._mw.settings.get("conversation_sounds", {}).get(self._jid) or {}
         try:
@@ -448,6 +451,7 @@ class ConversationDataDialog(ConversationStarredTabMixin, CommonGroupsTabMixin, 
 
         self._sound_combo.Bind(wx.EVT_COMBOBOX, self._on_conv_sound_changed)
         self._sound_custom_field.Bind(wx.EVT_TEXT, self._on_conv_sound_custom_path_changed)
+        self._sound_browse_btn.Bind(wx.EVT_BUTTON, self._on_conv_sound_browse)
 
     def _build_auto_ai_options(self, panel, sizer):
         """The conversation's own say over the automatic transcription and
@@ -531,10 +535,17 @@ class ConversationDataDialog(ConversationStarredTabMixin, CommonGroupsTabMixin, 
             return resolve_alert_tone_path(active_pack, default_pack, type_choice, type_custom)
         return resolve_alert_tone_path(active_pack, default_pack, choice, self._sound_custom_field.GetValue().strip())
 
+    def _on_conv_sound_browse(self, event):
+        path = pick_sound_file(self, self._mw.i18n, self._sound_custom_field.GetValue())
+        if path:
+            self._sound_custom_field.SetValue(path)
+            self._sound_custom_field.SetFocus()
+
     def _update_sound_custom_field_state(self):
         is_custom = self._sound_combo.GetSelection() == len(self._sound_choice_keys) - 1
         self._sound_custom_label.Show(is_custom)
         self._sound_custom_field.Show(is_custom)
+        self._sound_browse_btn.Show(is_custom)
         self._update_sound_preview_visibility()
         self._sound_custom_label.GetParent().Layout()
 

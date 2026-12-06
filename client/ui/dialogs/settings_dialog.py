@@ -23,6 +23,7 @@ from ui.dialogs import engine_picker
 from core.i18n import LANGUAGE_NAMES
 from core.combo_search import bind_incremental_search
 from update_replace import ACTION_ASK, ACTION_NOTIFY
+from ui.dialogs.sound_file_picker import pick_sound_file
 from core.alert_tones import CUSTOM_PATH_CHECK_DELAY_MS, alert_tone_previewable
 from ui.dialogs.foreground_sound_choice import ForegroundSoundChoice
 from core.sound_system import (
@@ -1244,6 +1245,9 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         alert_sizer.Add(self._alert_private_custom_label, 0, wx.LEFT | wx.TOP | wx.RIGHT, 8)
         self._alert_private_custom_field = wx.TextCtrl(self._alert_page, style=wx.TE_DONTWRAP)
         alert_sizer.Add(self._alert_private_custom_field, 0, wx.EXPAND | wx.ALL, 8)
+        self._alert_private_browse_btn = wx.Button(
+            self._alert_page, label=i18n.t("sound_event_browse"))
+        alert_sizer.Add(self._alert_private_browse_btn, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
 
         self._alert_group_label = wx.StaticText(
             self._alert_page, label=i18n.t("alert_tone_group_label")
@@ -1265,6 +1269,9 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         alert_sizer.Add(self._alert_group_custom_label, 0, wx.LEFT | wx.TOP | wx.RIGHT, 8)
         self._alert_group_custom_field = wx.TextCtrl(self._alert_page, style=wx.TE_DONTWRAP)
         alert_sizer.Add(self._alert_group_custom_field, 0, wx.EXPAND | wx.ALL, 8)
+        self._alert_group_browse_btn = wx.Button(
+            self._alert_page, label=i18n.t("sound_event_browse"))
+        alert_sizer.Add(self._alert_group_browse_btn, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
 
         self._foreground_sound_choice = ForegroundSoundChoice(
             self, self._alert_page, alert_sizer)
@@ -1276,6 +1283,10 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         self._alert_group_combo.Bind(wx.EVT_COMBOBOX, self._on_alert_choice_changed)
         self._alert_private_custom_field.Bind(wx.EVT_TEXT, self._on_alert_custom_path_changed)
         self._alert_group_custom_field.Bind(wx.EVT_TEXT, self._on_alert_custom_path_changed)
+        self._alert_private_browse_btn.Bind(
+            wx.EVT_BUTTON, lambda e: self._browse_alert_tone(self._alert_private_custom_field))
+        self._alert_group_browse_btn.Bind(
+            wx.EVT_BUTTON, lambda e: self._browse_alert_tone(self._alert_group_custom_field))
 
         # Preview buttons — sharing a group so starting one stops the other.
         _alert_preview_group = self._sound_event_files.preview.group
@@ -3850,13 +3861,22 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         is_custom_private = self._alert_private_combo.GetSelection() == len(self._alert_choice_keys) - 1
         self._alert_private_custom_label.Show(is_custom_private)
         self._alert_private_custom_field.Show(is_custom_private)
+        self._alert_private_browse_btn.Show(is_custom_private)
 
         is_custom_group = self._alert_group_combo.GetSelection() == len(self._alert_choice_keys) - 1
         self._alert_group_custom_label.Show(is_custom_group)
         self._alert_group_custom_field.Show(is_custom_group)
+        self._alert_group_browse_btn.Show(is_custom_group)
 
         self._update_alert_preview_visibility()
         self._alert_page.Layout()
+
+    def _browse_alert_tone(self, field):
+        """Fill a custom alert-tone path field from a file chooser."""
+        path = pick_sound_file(self, self.main_window.i18n, field.GetValue())
+        if path:
+            field.SetValue(path)  # EVT_TEXT marks the settings dirty
+            field.SetFocus()
 
     def _update_alert_preview_visibility(self):
         """Show each preview button only when there is a sound to play.
@@ -5665,6 +5685,8 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._alert_group_label.SetLabel(i18n.t("alert_tone_group_label"))
             self._alert_private_custom_label.SetLabel(i18n.t("alert_tone_custom_path_label"))
             self._alert_group_custom_label.SetLabel(i18n.t("alert_tone_custom_path_label"))
+            self._alert_private_browse_btn.SetLabel(i18n.t("sound_event_browse"))
+            self._alert_group_browse_btn.SetLabel(i18n.t("sound_event_browse"))
             self._reload_alert_tone_choices()
             self._foreground_sound_choice.relabel()
 

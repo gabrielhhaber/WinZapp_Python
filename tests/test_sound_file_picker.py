@@ -1,0 +1,13 @@
+from ui.dialogs.sound_file_picker import start_dir
+
+
+def test_start_dir_is_folder_of_existing_file(tmp_path):
+    f = tmp_path / "ping.ogg"
+    f.write_bytes(b"x")
+    assert start_dir(str(f)) == str(tmp_path)
+
+
+def test_start_dir_empty_when_missing_or_blank(tmp_path):
+    assert start_dir(str(tmp_path / "nope.ogg")) == ""
+    assert start_dir("  ") == ""
+    assert start_dir(None) == ""
