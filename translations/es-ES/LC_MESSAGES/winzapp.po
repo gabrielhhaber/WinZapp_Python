@@ -25439,8 +25439,8 @@ msgstr "Antes del nombre: 1) WinZapp"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "window_title_position_label"
-msgid "Unread count p&osition in the window title:"
-msgstr "P&osición del recuento de no leídos en el título de la ventana:"
+msgid "Unread count position in the &window title:"
+msgstr "&Posición del recuento de no leídos en el título de la ventana:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
@@ -25452,7 +25452,7 @@ msgstr "Chats con mensajes no leídos"
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "window_title_unit_label"
 msgid "The window title co&unts:"
-msgstr "El título de la ventana cuent&a:"
+msgstr "El &título de la ventana cuenta:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py

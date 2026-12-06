@@ -3864,7 +3864,7 @@
   "whatsapp_links_label": "Let &Windows open WhatsApp links (group invitations, chats and call links) with WinZapp",
   "window_title_position_after": "After the name: WinZapp (1)",
   "window_title_position_before": "Before the name: 1) WinZapp",
-  "window_title_position_label": "Unread count p&osition in the window title:",
+  "window_title_position_label": "Unread count position in the &window title:",
   "window_title_unit_chats": "Chats with unread messages",
   "window_title_unit_label": "The window title co&unts:",
   "window_title_unit_messages": "Unread messages",

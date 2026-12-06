@@ -23508,7 +23508,7 @@ msgstr ""
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "window_title_position_label"
-msgid "Unread count p&osition in the window title:"
+msgid "Unread count position in the &window title:"
 msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po

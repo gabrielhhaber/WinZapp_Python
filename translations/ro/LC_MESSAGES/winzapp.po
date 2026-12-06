@@ -25425,8 +25425,8 @@ msgstr "Înaintea numelui: 1) WinZapp"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "window_title_position_label"
-msgid "Unread count p&osition in the window title:"
-msgstr "P&oziția numărului de mesaje necitite în titlul ferestrei:"
+msgid "Unread count position in the &window title:"
+msgstr "Poziția numărului de mesaje necitite în titlul &ferestrei:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py

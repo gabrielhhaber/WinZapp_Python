@@ -25027,8 +25027,8 @@ msgstr "Před názvem: 1) WinZapp"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "window_title_position_label"
-msgid "Unread count p&osition in the window title:"
-msgstr "P&oloha počtu nepřečtených v titulku okna:"
+msgid "Unread count position in the &window title:"
+msgstr "Poloha počtu nepřečtený&ch v titulku okna:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
@@ -25040,7 +25040,7 @@ msgstr "Chaty s nepřečtenými zprávami"
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "window_title_unit_label"
 msgid "The window title co&unts:"
-msgstr "Titulek okna po&čítá:"
+msgstr "Titule&k okna počítá:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py

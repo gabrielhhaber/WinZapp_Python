@@ -25125,8 +25125,8 @@ msgstr "Addan önce: 1) WinZapp"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "window_title_position_label"
-msgid "Unread count p&osition in the window title:"
-msgstr "Okunmamış sayısının pencere &başlığındaki konumu:"
+msgid "Unread count position in the &window title:"
+msgstr "Okunmamış sa&yısının pencere başlığındaki konumu:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
@@ -25138,7 +25138,7 @@ msgstr "Okunmamış mesajı olan sohbetler"
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "window_title_unit_label"
 msgid "The window title co&unts:"
-msgstr "Pencere başlığı şunları say&ar:"
+msgstr "Pen&cere başlığı şunları sayar:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
