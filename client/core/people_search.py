@@ -44,10 +44,17 @@ def find_people(mw, query, mode="nfd", is_hidden=lambda _jid: False, limit=LIMIT
     is_bad = getattr(mw, "_is_bad_contact_name", lambda name: not str(name).strip())
 
     def matches(name, jid):
-        text = normalize_for_search(f"{name} {format_number(jid) if not jid.endswith('@g.us') else ''}", mode)
+        number = format_number(jid) if jid.endswith(("@s.whatsapp.net", "@c.us")) else ""
+        text = normalize_for_search(f"{name} {number}", mode)
         return all(word in text for word in words)
 
     found, seen = [], set()
+    # The same person under another address (the other Brazilian digit form,
+    # the @lid) as a chat the vault hides is hidden too: listing it would
+    # reveal the chat, and opening it would skip the PIN.
+    for jid in list(mw.chats):
+        if jid and not jid.endswith(("@g.us",) + _NOT_PEOPLE) and is_hidden(jid):
+            seen.add(contact_dedup_key(mw, jid))
     for jid, chat in list(mw.chats.items()):
         if not jid or jid.endswith(_NOT_PEOPLE) or is_hidden(jid):
             continue

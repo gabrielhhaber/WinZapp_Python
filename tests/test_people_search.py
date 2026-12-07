@@ -20,7 +20,7 @@ def account(chats=None, contacts=None):
         chats=chats, contacts=contacts or {},
         chat_display_name=lambda chat: chat.get("name", ""),
         _is_bad_contact_name=ContactsMixin._is_bad_contact_name,
-        _lid_to_phone=lambda jid: None, _phone_to_lid=lambda jid: None)
+        _lid_to_phone={}, _phone_to_lid={})
 
 
 def names(found):
@@ -71,3 +71,44 @@ def test_the_row_says_what_it_is():
     assert person_row(i18n, chat) == "Ana — chat"
     assert person_row(i18n, group) == "Time — group"
     assert person_row(i18n, bare) == "Bia — contact"
+
+
+def test_a_contact_that_is_a_hidden_chat_under_another_address_is_left_out():
+    chats = {"5511999999999@s.whatsapp.net": {"remoteJid": "5511999999999@s.whatsapp.net", "name": "Raju"}}
+    contacts = {"551199999999@s.whatsapp.net": {"name": "Raju", "isMyContact": True}}
+    mw = account(chats=chats, contacts=contacts)
+    hidden = lambda jid: jid == "5511999999999@s.whatsapp.net"
+    assert ps.find_people(mw, "raju", is_hidden=hidden) == []
+    assert len(ps.find_people(mw, "raju")) == 1
+
+
+def test_a_lid_is_not_matched_by_its_digits():
+    mw = account(contacts={"123456789012@lid": {"name": "Ana", "isMyContact": True}})
+    assert ps.find_people(mw, "123456") == []
+
+
+class TestOpenPerson:
+    def stub(self, chats):
+        calls = []
+        mw = types.SimpleNamespace(
+            chats=chats, contacts={}, navigate_to_conversation_jid=lambda jid, name: calls.append(jid),
+            _normalize_jid=lambda jid: jid, get_chat=lambda jid: chats.get(jid),
+            _lid_to_phone={}, _phone_to_lid={}, _schedule_set_chats=lambda: None,
+            conversations_panel=types.SimpleNamespace(navigate_to_conversation=lambda c: calls.append(("nav", c)),
+                                                       message_field=types.SimpleNamespace(SetFocus=lambda: None)))
+        return mw, calls
+
+    def test_an_existing_chat_goes_through_the_pin_aware_navigation(self):
+        from ui.dialogs.history_search import open_person
+        jid = "5511999999999@s.whatsapp.net"
+        mw, calls = self.stub({jid: {"remoteJid": jid}})
+        open_person(mw, ps.Person("551199999999@s.whatsapp.net", "Raju", None, False))
+        assert calls == [jid]
+
+    def test_a_contact_without_a_chat_gets_one(self, monkeypatch):
+        import wx
+        from ui.dialogs import history_search
+        monkeypatch.setattr(wx, "CallAfter", lambda fn, *a: fn(*a), raising=False)
+        mw, calls = self.stub({})
+        history_search.open_person(mw, ps.Person("1@s.whatsapp.net", "Raju", None, False))
+        assert "1@s.whatsapp.net" in mw.chats and calls[-1][0] == "nav"

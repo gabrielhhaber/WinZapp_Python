@@ -387,4 +387,9 @@ class TestKinds:
     def test_every_kind_has_a_label_in_the_window(self):
         source = (CLIENT / "ui" / "dialogs" / "history_search.py").read_text(encoding="utf-8")
         assert 'f"history_search_kind_{k}"' in source
+        po = (CLIENT.parent / "translations" / "en-US" / "LC_MESSAGES" / "winzapp.po").read_text(
+            encoding="utf-8")
+        for kind in hs.KINDS:
+            assert f'msgctxt "history_search_kind_{kind}"' in po
+        assert "people" in hs.KINDS and hs.message_is_kind(msg("1", "x"), "people")
         assert hs.KINDS[0] == "all"

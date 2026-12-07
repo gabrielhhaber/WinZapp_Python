@@ -101,14 +101,17 @@ def person_row(i18n, person) -> str:
 
 
 def open_person(mw, person):
-    """Open the chat of *person*; a contact with no chat yet gets one, as New
-    chat does."""
-    if person.chat is not None:
-        mw.navigate_to_conversation_jid(person.jid, person.name)
-        return
+    """Open the chat of *person*. A chat that exists, under whatever address,
+    goes through navigate_to_conversation_jid(), which asks the PIN of a locked
+    one; a contact with no chat yet gets one, as New chat does."""
     from types import SimpleNamespace
     from ui.dialogs.new_conversation import NewConversationDialog
-    stub = SimpleNamespace(_mw=mw, _find_existing_chat=NewConversationDialog._find_existing_chat)
+    find = NewConversationDialog._find_existing_chat
+    _, existing = find(mw, person.jid)
+    if existing is not None:
+        mw.navigate_to_conversation_jid(existing.get("remoteJid") or person.jid, person.name)
+        return
+    stub = SimpleNamespace(_mw=mw, _find_existing_chat=find)
     NewConversationDialog._finish_open(stub, person.name, person.jid,
                                        {"remoteJid": person.jid, "pushName": person.name})
 
@@ -238,8 +241,9 @@ class HistorySearchDialog(BackgroundWork, wx.Dialog):
             self._list.Thaw()
         self._update_buttons()
         if people:
-            self._announce(i18n.t("history_search_found").format(count=len(people)))
-            self._status.SetLabel(i18n.t("history_search_found").format(count=len(people)))
+            found = i18n.t("history_search_found").format(count=len(people))
+            self._announce(found)
+            self._status.SetLabel(found)
         else:
             self._announce(i18n.t("history_search_none_people"))
 

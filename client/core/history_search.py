@@ -45,9 +45,11 @@ DONE, LIMIT_REACHED, CANCELLED = "done", "limit", "cancelled"
 SKIPPED_TYPES = ("reactionMessage", "protocolMessage", "pollUpdateMessage", "ciphertext")
 
 
-#: The kinds of message the search can be narrowed to, in the order the window
-#: lists them; "all" keeps every message.
-KINDS = ("all", "links", "photos", "videos", "audio", "documents")
+#: The kinds the search can be narrowed to, in the order the window lists
+#: them; "all" keeps every message. "people" is not a kind of message: the
+#: window lists chats and contacts for it (core/people_search.py), and
+#: message_is_kind() treats it like "all".
+KINDS = ("all", "people", "links", "photos", "videos", "audio", "documents")
 
 #: kind -> the stored message types of that kind
 _KIND_TYPES = {
