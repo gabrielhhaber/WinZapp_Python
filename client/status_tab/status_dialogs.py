@@ -430,7 +430,7 @@ class MyStatusDialog(MyStatusTranscriptionKeys, wx.Dialog):
             if self._statuses else ""
         )
         if not status_id:
-            self._mw.speak_output(self._mw.i18n.t("status_viewers_unavailable"))
+            self._mw.speak_output.output(self._mw.i18n.t("status_viewers_unavailable"))
             return
         dlg = StatusViewersDialog(self, self._mw, status_id)
         dlg.ShowModal()
