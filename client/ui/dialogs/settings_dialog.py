@@ -2371,10 +2371,9 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         """The "when I close the window" drop-down as a close_action value."""
         return CLOSE_ACTIONS[max(self._close_action_choice.GetSelection(), 0)]
 
-    @staticmethod
-    def _close_action_items():
-        return [i18n.t("close_action_background"), i18n.t("close_action_exit"),
-                i18n.t("close_action_ask")]
+    def _close_action_items(self):
+        t = self.main_window.i18n.t
+        return [t("close_action_background"), t("close_action_exit"), t("close_action_ask")]
 
     def _set_close_action_value(self, action):
         self._close_action_choice.SetSelection(
