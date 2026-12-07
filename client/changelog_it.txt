@@ -158,6 +158,7 @@ FIXES
 - Toni di avviso (richiesto nell'issue 1080): scegliendo "Personalizzato" per il suono di notifica in background delle chat private o dei gruppi (Impostazioni > Suoni degli eventi), un pulsante "Scegli file suoneria..." apre ora un selettore di file, senza dover digitare il percorso. Lo stesso pulsante c'è nel tono per conversazione, nei Dati della conversazione, e nella finestra degli avvisi di modifica.
 - Elenco dei messaggi: premendo Home (o salendo oltre il primo messaggio) quando i messaggi più vecchi arrivano dal server, NVDA ora passa al messaggio che era il primo prima del caricamento, lo legge come con il focus e selezionato, e la freccia su prosegue tra i messaggi più vecchi. Prima NVDA restava sulla vecchia prima riga, annunciata come fuori schermo, e i nuovi messaggi non erano raggiungibili da lì (issue 1093).
 - New chat: searching for "Meta AI" listed two conversations, only one of which worked; it now appears once. Also, the Down Arrow key in the search field now moves straight to the results list.
+- Il Mio Stato: quando apri un video o una foto dei tuoi stati in Alt+5 > Il Mio Stato, l'immagine ora si vede per intero, perché la finestra si allarga per contenerla (prima era tagliata o fuori vista). Le foto dei tuoi stati ora sono mostrate nella finestra, come già quelle degli altri.
 
 V3.0.1.0
 

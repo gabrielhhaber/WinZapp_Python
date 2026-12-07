@@ -158,6 +158,7 @@ CORREÇÕES
 - Tons de alerta (pedido na issue 1080): ao escolher "Personalizado" no som de notificação em segundo plano de conversas privadas ou grupos (Definições > Sons de eventos), um botão "Escolher ficheiro de som..." abre agora um seletor de ficheiros, sem ser preciso escrever o caminho. O mesmo botão existe no tom por conversa, nos Dados da conversa, e na janela de alertas de edição.
 - Lista de mensagens: ao premir Home (ou subir além da primeira mensagem) e as mensagens mais antigas chegarem do servidor, o NVDA passa agora para a mensagem que era a primeira antes do carregamento, lê-a como focada e selecionada, e a seta para cima continua pelas mensagens mais antigas. Antes, o NVDA ficava na antiga primeira linha, anunciada como fora do ecrã, e as mensagens novas não eram alcançáveis a partir dela (issue 1093).
 - Nova conversa: pesquisar "Meta AI" listava duas conversas, e só uma delas funcionava; agora aparece apenas uma. Além disso, a seta para baixo no campo de pesquisa passa diretamente para a lista de resultados.
+- O meu estado: ao abrir um vídeo ou uma fotografia dos seus próprios estados em Alt+5 > O meu estado, a imagem passa a aparecer inteira, porque a janela cresce para a comportar (antes ficava cortada ou fora de vista). As fotografias dos seus estados passam a ser mostradas na janela, como já eram as dos outros.
 
 V3.0.1.0
 

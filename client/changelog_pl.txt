@@ -158,6 +158,7 @@ POPRAWKI
 - Tony alertów (prośba z issue 1080): po wybraniu "Własny" dla dźwięku powiadomienia w tle czatów prywatnych lub grup (Ustawienia > Dźwięki zdarzeń) przycisk "Wybierz plik dźwiękowy..." otwiera teraz okno wyboru pliku, bez wpisywania ścieżki. Ten sam przycisk jest przy tonie dla pojedynczej rozmowy w Danych rozmowy oraz w oknie alertów edycji.
 - Lista wiadomości: po naciśnięciu Home (lub przejściu powyżej pierwszej wiadomości), gdy starsze wiadomości przychodzą z serwera, NVDA przechodzi teraz do wiadomości, która była pierwsza przed wczytaniem, odczytuje ją jako zaznaczoną i z fokusem, a strzałka w górę prowadzi dalej do starszych wiadomości. Wcześniej NVDA zostawał na dawnym pierwszym wierszu, zgłaszanym jako poza ekranem, a nowych wiadomości nie dało się z niego osiągnąć (issue 1093).
 - Nowa rozmowa: wyszukanie „Meta AI” pokazywało dwie rozmowy, z których działała tylko jedna; teraz pojawia się jedna. Ponadto strzałka w dół w polu wyszukiwania przenosi teraz od razu do listy wyników.
+- Mój status: po otwarciu filmu lub zdjęcia z własnych statusów w Alt+5 > Mój status obraz jest teraz widoczny w całości, bo okno powiększa się, by go pomieścić (wcześniej był ucięty lub poza widokiem). Zdjęcia z Twoich statusów są teraz pokazywane w oknie, tak jak zdjęcia innych osób.
 
 V3.0.1.0
 
