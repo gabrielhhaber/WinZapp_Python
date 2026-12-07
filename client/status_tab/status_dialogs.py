@@ -23,6 +23,7 @@ from status_tab.status_rules import (
 )
 from core.utils import format_number
 from status_tab.my_status_transcription import MyStatusTranscriptionKeys
+from status_tab.status_viewers import StatusViewersDialog
 
 
 # The box a status picture is drawn into before its real size is known.
@@ -204,6 +205,13 @@ class MyStatusDialog(MyStatusTranscriptionKeys, wx.Dialog):
             self._view_reactions_btn = wx.Button(panel, label=i18n.t("status_view_reactions"))
             self._view_reactions_btn.Bind(wx.EVT_BUTTON, self._on_view_reactions)
             nav_sizer.Add(self._view_reactions_btn, 0, wx.RIGHT, 5)
+
+            # Only ever opened for one of the user's OWN statuses — every
+            # status shown by this dialog is one — since neither engine has
+            # a viewer list for someone else's (status_tab/status_viewers.py).
+            self._view_viewers_btn = wx.Button(panel, label=i18n.t("status_view_viewers"))
+            self._view_viewers_btn.Bind(wx.EVT_BUTTON, self._on_view_viewers)
+            nav_sizer.Add(self._view_viewers_btn, 0, wx.RIGHT, 5)
 
             # Deletes the status being shown for everyone, as WhatsApp's own
             # Delete does; Delete (status.ID_DELETE) from anywhere here.
@@ -413,6 +421,18 @@ class MyStatusDialog(MyStatusTranscriptionKeys, wx.Dialog):
         if not status_id:
             return
         dlg = StatusReactionsDialog(self, self._mw, status_id)
+        dlg.ShowModal()
+        dlg.Destroy()
+
+    def _on_view_viewers(self, event):
+        status_id = (
+            self._statuses[self._current].get("key", {}).get("id", "")
+            if self._statuses else ""
+        )
+        if not status_id:
+            self._mw.speak_output.output(self._mw.i18n.t("status_viewers_unavailable"))
+            return
+        dlg = StatusViewersDialog(self, self._mw, status_id)
         dlg.ShowModal()
         dlg.Destroy()
 

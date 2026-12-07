@@ -176,6 +176,7 @@ FIXES
 - Scorciatoie globali (issue 1113): in Impostazioni > Scorciatoie da tastiera, premere Maiusc prima di Ctrl o Alt durante l'acquisizione di una scorciatoia globale ora attende il resto della combinazione, invece di dire «Usa Ctrl o Alt con una lettera o una cifra». In Impostazioni > Generale, Canc da solo ora svuota il campo della scorciatoia globale, e combinazioni come Ctrl+Alt+Maiusc+Backspace vengono acquisite invece di svuotare il campo.
 - Scorciatoie globali (richiesto nella issue 1112): il tasto Windows ora può far parte di una scorciatoia globale, come Win+Ctrl+W, per la scorciatoia che mostra WinZapp e per quelle che rispondono e rifiutano le chiamate. Il campo di acquisizione nelle impostazioni registra il tasto Windows insieme a Ctrl o Alt. I tasti modificatori personalizzati, come Insert o CapsLock, restano non supportati.
 - Il Mio Stato: quando apri un video o una foto dei tuoi stati in Alt+5 > Il Mio Stato, l'immagine ora si vede per intero, perché la finestra si allarga per contenerla (prima era tagliata o fuori vista). Le foto dei tuoi stati ora sono mostrate nella finestra, come già quelle degli altri.
+- Stati: nella finestra "Il Mio Stato", il nuovo pulsante "Visualizza visualizzazioni" mostra chi ha visualizzato lo stato mostrato e quando, sia su WPPConnect che su Neonize (nomi salvati, mai il numero grezzo).
 
 V3.0.1.0
 

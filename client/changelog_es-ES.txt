@@ -176,6 +176,7 @@ CORRECCIONES
 - Atajos globales (issue 1113): en Configuración > Atajos de teclado, pulsar Shift antes de Ctrl o Alt al capturar un atajo global ahora espera al resto de la combinación, en lugar de decir «Usa Control o Alt con una letra o dígito». En Configuración > General, Supr por sí sola ahora borra el campo del atajo global, y combinaciones como Ctrl+Alt+Shift+Retroceso se capturan en lugar de borrar el campo.
 - Atajos globales (solicitado en la issue 1112): la tecla Windows ya puede formar parte de un atajo global, como Win+Ctrl+W, en el atajo para mostrar WinZapp y en los atajos para contestar y rechazar llamadas. El campo de captura de los ajustes guarda la tecla Windows junto con Ctrl o Alt. Las teclas modificadoras personalizadas, como Insert o CapsLock, siguen sin ser compatibles.
 - Mi estado: al abrir un vídeo o una foto de tus propios estados en Alt+5 > Mi estado, la imagen ahora se ve entera, porque la ventana crece para que quepa (antes quedaba cortada o fuera de la vista). Las fotos de tus estados ahora se muestran en la ventana, como ya ocurría con las de los demás.
+- Estados: en la ventana "Mi estado", el nuevo botón "Ver visualizaciones" muestra quién vio el estado que se está mostrando y cuándo, tanto en WPPConnect como en Neonize (nombres guardados, nunca el número en bruto).
 
 V3.0.1.0
 

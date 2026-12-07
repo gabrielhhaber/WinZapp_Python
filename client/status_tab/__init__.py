@@ -26,6 +26,8 @@ Where to look (and where new code goes):
   Plain modules
     status_rules         post-result checks, content label, media download, save extension
     status_dialogs       StatusReactionsDialog and MyStatusDialog
+    status_viewers       StatusViewersDialog: who viewed one of the account's own
+                          posted statuses, and when (both engines)
 
 Rules for this package are the same as client/main_window/'s: new code goes
 into the module that owns the responsibility, or a new module here — never

@@ -176,6 +176,7 @@ CORREÇÕES
 - Atalhos globais (issue 1113): em Definições > Atalhos de teclado, premir Shift antes de Ctrl ou Alt ao capturar um atalho global passa a esperar pelo resto da combinação, em vez de dizer "Use Control ou Alt com uma letra ou dígito". Em Definições > Geral, Delete sozinho passa a limpar o campo do atalho global, e combinações como Ctrl+Alt+Shift+Backspace são capturadas em vez de limpar o campo.
 - Atalhos globais (pedido na issue 1112): a tecla Windows passa a poder fazer parte de um atalho global, como Win+Ctrl+W, no atalho para mostrar o WinZapp e nos atalhos para atender e recusar chamadas. O campo de captura nas Definições guarda a tecla Windows juntamente com Ctrl ou Alt. As teclas modificadoras personalizadas, como Insert ou CapsLock, continuam a não ser suportadas.
 - O meu estado: ao abrir um vídeo ou uma fotografia dos seus próprios estados em Alt+5 > O meu estado, a imagem passa a aparecer inteira, porque a janela cresce para a comportar (antes ficava cortada ou fora de vista). As fotografias dos seus estados passam a ser mostradas na janela, como já eram as dos outros.
+- Estados: na janela "O meu estado", o novo botão "Ver visualizações" mostra quem viu o estado que está a ser mostrado e quando, tanto na WPPConnect como no Neonize (nomes guardados, nunca o número em bruto).
 
 V3.0.1.0
 

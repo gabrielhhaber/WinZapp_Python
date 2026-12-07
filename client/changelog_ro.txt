@@ -176,6 +176,7 @@ CORECTĂRI
 - Comenzi rapide globale (issue 1113): în Setări > Comenzi rapide de la tastatură, apăsarea Shift înaintea lui Ctrl sau Alt la capturarea unei comenzi globale așteaptă acum restul combinației, în loc să spună „Folosește Ctrl sau Alt cu o literă sau o cifră”. În Setări > General, Delete singur șterge acum câmpul comenzii globale, iar combinații precum Ctrl+Alt+Shift+Backspace sunt capturate în loc să golească câmpul.
 - Comenzi rapide globale (cerut în issue 1112): tasta Windows poate face acum parte dintr-o comandă rapidă globală, de exemplu Win+Ctrl+W, pentru comanda care afișează WinZapp și pentru cele care răspund și resping apelurile. Câmpul de captare din Setări înregistrează tasta Windows împreună cu Ctrl sau Alt. Tastele modificatoare personalizate, precum Insert sau CapsLock, rămân nesuportate.
 - Starea mea: când deschideți un videoclip sau o fotografie din propriile stări în Alt+5 > Starea mea, imaginea se vede acum întreagă, pentru că fereastra se mărește ca s-o încapă (înainte era tăiată sau în afara câmpului vizual). Fotografiile din stările dvs. sunt acum afișate în fereastră, ca cele ale celorlalți.
+- Stare: în fereastra "Starea mea", noul buton "Vizualizați vizualizările" arată cine a vizualizat starea afișată și când, atât pe WPPConnect, cât și pe Neonize (nume salvate, niciodată numărul brut).
 
 V3.0.1.0
 

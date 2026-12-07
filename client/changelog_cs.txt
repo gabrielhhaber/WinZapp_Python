@@ -176,6 +176,7 @@ OPRAVY
 - Globální zkratky (issue 1113): v Nastavení > Klávesové zkratky nyní stisknutí Shift před Ctrl nebo Alt při zachytávání globální zkratky počká na zbytek kombinace, místo aby řeklo „Použijte Ctrl nebo Alt s písmenem nebo číslicí“. V Nastavení > Obecné nyní samotná klávesa Delete vymaže pole globální zkratky a kombinace jako Ctrl+Alt+Shift+Backspace se zachytí, místo aby pole vymazaly.
 - Globální zkratky (požadavek z issue 1112): klávesa Windows nyní může být součástí globální zkratky, například Win+Ctrl+W, u zkratky pro zobrazení WinZappu a zkratek pro přijetí a odmítnutí hovoru. Pole pro zachycení v Nastavení zaznamená klávesu Windows spolu s Ctrl nebo Alt. Vlastní modifikační klávesy, například Insert nebo CapsLock, stále nejsou podporovány.
 - Můj status: když v Alt+5 > Můj status otevřete video nebo fotku z vlastních statusů, obraz se nyní zobrazí celý, protože se okno zvětší, aby se do něj vešel (dříve byl oříznutý nebo mimo dohled). Fotky z vašich statusů se nyní v okně zobrazují, jako už dříve u statusů ostatních.
+- Statusy: v okně "Můj status" nové tlačítko "Zobrazit zobrazení" ukazuje, kdo a kdy zobrazil aktuálně zobrazený status, a to jak ve WPPConnect, tak v Neonize (uložená jména, nikdy syrové číslo).
 
 V3.0.1.0
 
