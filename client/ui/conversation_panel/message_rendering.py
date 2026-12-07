@@ -49,6 +49,7 @@ from ui.conversation_panel.row_reading import (
     CLASSIC_ROW_LIMIT, CONCISE, compose_row_line, reading_profile, same_sender,
     selected_reserve,
 )
+from core.meta_ai import shows_edited_marker
 
 
 def _inline_clauses(main_window, msg, i18n) -> list:
@@ -1366,7 +1367,7 @@ class MessageRenderingMixin:
             "comments": i18n.t('community_comments_count').format(count=replies) if replies else "",
             "time": time_str, "status": status,
             "edited": (i18n.t('status_edited')
-                       if msg.get("_edited") and not self._is_system_event(msg) else ""),
+                       if shows_edited_marker(msg) and not self._is_system_event(msg) else ""),
             "forwarded_suffix": (i18n.t('status_forwarded')
                                  if is_forwarded and not forwarded_prefix else ""),
             "starred_suffix": i18n.t('status_starred') if is_starred and not starred_prefix else "",

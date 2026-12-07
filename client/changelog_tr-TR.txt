@@ -177,6 +177,7 @@ DÜZELTMELER
 - Genel kısayollar (issue 1112'de istendi): Windows tuşu artık WinZapp'ı gösteren kısayolda ve aramaları yanıtlayan ile reddeden kısayollarda Win+Ctrl+W gibi genel bir kısayolun parçası olabilir. Ayarlar'daki yakalama alanı Windows tuşunu Ctrl veya Alt ile birlikte kaydeder. Insert veya CapsLock gibi özel değiştirici tuşlar hâlâ desteklenmiyor.
 - Durumum: Alt+5 > Durumum içinde kendi durumlarınızdan bir videoyu veya fotoğrafı açtığınızda görüntü artık tam görünür, çünkü pencere onu sığdırmak için büyür (önceden kesik kalıyordu veya görünüm dışındaydı). Durumlarınızdaki fotoğraflar da artık başkalarının fotoğrafları gibi pencerede gösterilir.
 - Durum: "Durumum" penceresinde yeni "Görüntüleyenleri görüntüle" düğmesi, gösterilmekte olan durumu kimin ve ne zaman görüntülediğini gösterir; WPPConnect'te de Neonize'de de çalışır (kaydedilmiş adlar, asla ham numara).
+- Meta AI (issue 1122): Meta AI yanıtı artık ileti listesinde, sohbet listesinde ve Enter ile açılan pencerede cümlenin ortasında kesilmiyor ve kimse düzenlemediğinde "Düzenlendi" olarak işaretlenmiyor. WinZapp, tam metni saklamak için yanıtı geldikten birkaç saniye sonra yeniden okur.
 
 V3.0.1.0
 

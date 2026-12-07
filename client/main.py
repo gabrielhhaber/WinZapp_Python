@@ -301,6 +301,7 @@ from main_window.default_audio_devices import DefaultAudioDevicesMixin
 from main_window.edit_alerts import EditAlertsMixin
 from main_window.identity import IdentityMixin
 from main_window.message_events import MessageEventsMixin
+from main_window.meta_ai_replies import MetaAiRepliesMixin
 from main_window.wpp_server import WppServerMixin
 from main_window.neonize_bridge import NeonizeBridgeMixin
 from main_window.manual_reconnect import ManualReconnectMixin
@@ -386,6 +387,7 @@ class MainWindow(
     DefaultAudioDevicesMixin,
     IdentityMixin,
     MessageEventsMixin,
+    MetaAiRepliesMixin,
     EditAlertsMixin,
     WppServerMixin,
     NeonizeBridgeMixin,

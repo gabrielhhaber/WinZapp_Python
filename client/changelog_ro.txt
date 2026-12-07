@@ -177,6 +177,7 @@ CORECTĂRI
 - Comenzi rapide globale (cerut în issue 1112): tasta Windows poate face acum parte dintr-o comandă rapidă globală, de exemplu Win+Ctrl+W, pentru comanda care afișează WinZapp și pentru cele care răspund și resping apelurile. Câmpul de captare din Setări înregistrează tasta Windows împreună cu Ctrl sau Alt. Tastele modificatoare personalizate, precum Insert sau CapsLock, rămân nesuportate.
 - Starea mea: când deschideți un videoclip sau o fotografie din propriile stări în Alt+5 > Starea mea, imaginea se vede acum întreagă, pentru că fereastra se mărește ca s-o încapă (înainte era tăiată sau în afara câmpului vizual). Fotografiile din stările dvs. sunt acum afișate în fereastră, ca cele ale celorlalți.
 - Stare: în fereastra "Starea mea", noul buton "Vizualizați vizualizările" arată cine a vizualizat starea afișată și când, atât pe WPPConnect, cât și pe Neonize (nume salvate, niciodată numărul brut).
+- Meta AI (issue 1122): răspunsul Meta AI nu mai apare tăiat la mijlocul propoziției în lista de mesaje, în lista de conversații și în fereastra deschisă cu Enter și nu mai este marcat „Editat” când nimeni nu l-a editat. WinZapp citește din nou răspunsul la câteva secunde după ce a sosit, pentru a păstra textul complet.
 
 V3.0.1.0
 
