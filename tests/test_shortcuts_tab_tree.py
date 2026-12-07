@@ -371,3 +371,210 @@ def test_typing_a_name_or_clearing_ends_the_search_by_keys():
     tab._search_shortcut_keys((2, 70))
     tab._clear_shortcut_keys()
     assert tab._shortcut_chord is None and tab.keys_value == ""
+
+
+# ── Conflict message, parenting, and save-time selection (issue 1100) ────────
+
+from core.call_logic import CALL_HOTKEY_DEFAULTS
+from core.shortcut_catalog import SHORTCUTS
+from ui.dialogs.shortcuts_tab import (
+    CALL_ANSWER, CALL_END, conflict_message, conflict_parent,
+)
+
+ALT1 = next(s for s in SHORTCUTS if s.id == "main.ID_ALT_1")
+
+
+def _conflict_i18n():
+    texts = {
+        "shortcut_conflict": "Used by:\n{actions}\nChange first.",
+        "shortcut_save_conflict": "{command} ({keys}) used by:\n{actions}\nChange one.",
+        "shortcut_key_control": "Ctrl",
+        "shortcut_key_alt": "Alt",
+        "shortcut_key_shift": "Shift",
+        "tab_shortcuts": "&Keyboard shortcuts",
+        "shortcut_change_title": "Change keyboard shortcut",
+        "shortcut_action_call_answer_hotkey_label": "Answer call",
+        "shortcut_action_call_end_hotkey_label": "End call",
+    }
+    return SimpleNamespace(t=lambda key: texts.get(key, key), language="en-US")
+
+
+def test_conflict_message_names_command_and_keys_only_at_save_time():
+    i18n = _conflict_i18n()
+    other1 = Shortcut("messages.a", "messages", "a", "Remove bookmark", 0, 0)
+    other2 = Shortcut("messages.a2", "messages", "a2", "Remove bookmark", 0, 0)
+    save_msg = conflict_message(CALL_ANSWER, (7, ord("1")), [other1, other2], i18n, save_time=True)
+    assert save_msg == "Answer call (Ctrl+Alt+Shift+1) used by:\nRemove bookmark\nChange one."
+    edit_msg = conflict_message(CALL_ANSWER, (7, ord("1")), [other1, other2], i18n, save_time=False)
+    assert edit_msg == "Used by:\nRemove bookmark\nChange first."
+
+
+def test_conflict_parent_prefers_visible_subpage_unless_saving():
+    settings, subpage = object(), SimpleNamespace(IsShown=lambda: True)
+    hidden = SimpleNamespace(IsShown=lambda: False)
+    assert conflict_parent(settings, subpage, save_time=False) is subpage
+    assert conflict_parent(settings, subpage, save_time=True) is settings
+    assert conflict_parent(settings, hidden, save_time=False) is settings
+    assert conflict_parent(settings, None, save_time=False) is settings
+
+
+def test_change_shortcut_destroys_capture_before_conflict_box_and_parents_to_subpage(monkeypatch):
+    events = []
+
+    class _Capture:
+        def __init__(self, *args, **kwargs):
+            self.binding, self.vk, self.shared = (7, wx.WXK_BACK), 0, None
+
+        def ShowModal(self):
+            events.append("modal")
+            return wx.ID_OK
+
+        def Destroy(self):
+            events.append("destroy")
+
+    monkeypatch.setattr("ui.dialogs.shortcuts_tab.ShortcutCaptureDialog", _Capture)
+    monkeypatch.setattr(
+        wx, "MessageBox",
+        lambda msg, title, style, parent: events.append(("box", title, parent)),
+    )
+    subpage = SimpleNamespace(IsShown=lambda: True)
+    tab = SimpleNamespace(
+        main_window=SimpleNamespace(i18n=_conflict_i18n(), settings={}),
+        _shortcuts_dialog=subpage,
+        _selected_shortcut=lambda: CALL_ANSWER,
+        _shortcut_is_shared=lambda s: None,
+        _shortcut_overrides={},
+        _call_hotkeys=dict(CALL_HOTKEY_DEFAULTS),
+        _hotkey_field=SimpleNamespace(_vk=0, _mod=0),
+        _shortcut_binding=lambda s: ShortcutsTabMixin._shortcut_binding(tab, s),
+        _accept_shortcut=lambda *a, **kw: ShortcutsTabMixin._accept_shortcut(tab, *a, **kw),
+    )
+    ShortcutsTabMixin._change_shortcut(tab)
+    assert events == [
+        "modal", "destroy",
+        ("box", "Change keyboard shortcut", subpage),
+    ]
+
+
+class _LookupTree(_RefreshTree):
+    def __init__(self):
+        super().__init__()
+        self.root = None
+        self.categories = []
+        self.children = {}
+        self.ensured = []
+
+    def AddRoot(self, text):
+        self.root = _Item()
+        return self.root
+
+    def AppendItem(self, parent, text, data=None):
+        item = super().AppendItem(parent, text, data=data)
+        if parent is self.root:
+            self.categories.append(item)
+            self.children[item] = []
+        else:
+            self.children[parent].append(item)
+        return item
+
+    def GetRootItem(self):
+        return self.root or _NoItem()
+
+    def GetFirstChild(self, parent):
+        if parent is self.root:
+            return (self.categories[0] if self.categories else _NoItem(), None)
+        kids = self.children.get(parent, [])
+        return (kids[0] if kids else _NoItem(), None)
+
+    def GetNextSibling(self, item):
+        if item in self.categories:
+            i = self.categories.index(item)
+            return self.categories[i + 1] if i + 1 < len(self.categories) else _NoItem()
+        for kids in self.children.values():
+            if item in kids:
+                i = kids.index(item)
+                return kids[i + 1] if i + 1 < len(kids) else _NoItem()
+        return _NoItem()
+
+    def EnsureVisible(self, item):
+        self.ensured.append(item)
+
+
+class _ValidateTab:
+    for _name in (
+        "_validate_shortcut_values", "_accept_shortcut", "_shortcut_binding",
+        "_find_shortcut_item", "_select_shortcut", "_refresh_shortcut_rows",
+        "_selected_shortcut", "_pending_shortcut", "_shortcut_tree_has_focus",
+        "_on_shortcut_tree_focus", "_first_shortcut_item",
+    ):
+        locals()[_name] = getattr(ShortcutsTabMixin, _name)
+    del _name
+
+    def __init__(self, overrides=None, call_hotkeys=None, search_text="", chord=None):
+        self.main_window = SimpleNamespace(i18n=_conflict_i18n())
+        self._shortcut_overrides = dict(overrides or {})
+        self._call_hotkeys = dict(call_hotkeys or CALL_HOTKEY_DEFAULTS)
+        self._hotkey_field = SimpleNamespace(_vk=0, _mod=0)
+        self._lang_combo = SimpleNamespace(GetSelection=lambda: 0)
+        self._lang_codes = ["en-US"]
+        self._shortcuts_page = object()
+        self._shortcuts_dialog = SimpleNamespace(IsShown=lambda: False)
+        self._shortcut_list = _LookupTree()
+        self._shortcut_chord = chord
+        self.search_text = search_text
+        self.keys_text = "Ctrl+K" if chord else ""
+        self.clear_enabled = chord is not None
+        self._shortcut_search = SimpleNamespace(
+            GetValue=lambda: self.search_text,
+            ChangeValue=lambda v: setattr(self, "search_text", v),
+        )
+        self._shortcut_keys = SimpleNamespace(
+            ChangeValue=lambda v: setattr(self, "keys_text", v),
+        )
+        self._shortcut_keys_clear = SimpleNamespace(
+            Enable=lambda v: setattr(self, "clear_enabled", v),
+        )
+        self.shown = []
+        self._refresh_shortcut_rows()
+
+    def _shortcut_groups(self):
+        if self.search_text or self._shortcut_chord is not None:
+            return [("Navigation", [(A, "a")])]
+        return [
+            ("System-wide", [(CALL_ANSWER, "answer"), (CALL_END, "end")]),
+            ("Navigation", [(ALT1, "alt1"), (B, "b")]),
+        ]
+
+    def _show_page(self, page, control=None):
+        self.shown.append((page, control))
+
+
+def test_validate_shortcut_values_names_global_conflict_and_selects_it(monkeypatch):
+    boxes = []
+    monkeypatch.setattr(wx, "MessageBox", lambda msg, title, style, parent: boxes.append((msg, title, parent)))
+    _focus(monkeypatch, None)
+    tab = _ValidateTab(
+        call_hotkeys={"call_answer_hotkey": (ord("1"), 7), "call_end_hotkey": CALL_HOTKEY_DEFAULTS["call_end_hotkey"]},
+    )
+    assert tab._validate_shortcut_values() is False
+    [(msg, title, parent)] = boxes
+    assert "Answer call (Ctrl+Alt+Shift+1)" in msg
+    assert title == "Keyboard shortcuts"
+    assert parent is tab
+    assert tab._pending_shortcut() is CALL_ANSWER
+    assert tab.shown == [(tab._shortcuts_page, tab._shortcut_list)]
+    # Opening the dialog focuses the tree, moving the pending item into selection.
+    tab._on_shortcut_tree_focus(_Key(0))
+    assert tab._shortcut_list.GetItemData(tab._shortcut_list.selected) is CALL_ANSWER
+
+
+def test_validate_shortcut_values_clears_filter_to_select_override_conflict(monkeypatch):
+    boxes = []
+    monkeypatch.setattr(wx, "MessageBox", lambda msg, title, style, parent: boxes.append((msg, title, parent)))
+    _focus(monkeypatch, None)
+    tab = _ValidateTab(overrides={"main.ID_ALT_1": [2, ord("F")]}, search_text="unrelated", chord=(2, ord("K")))
+    assert tab._validate_shortcut_values() is False
+    assert tab.search_text == "" and tab.keys_text == "" and tab.clear_enabled is False
+    assert tab._shortcut_chord is None
+    assert tab._pending_shortcut().id == "main.ID_ALT_1"
+    assert "Ctrl+F" in boxes[0][0]

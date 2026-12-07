@@ -16808,6 +16808,19 @@ msgid "this account only"
 msgstr "tylko na tym koncie"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/shortcuts_tab.py
+#, python-brace-format
+msgctxt "shortcut_save_conflict"
+msgid ""
+"{command} ({keys}) is already used in an overlapping screen by:\n"
+"{actions}\n"
+"Remove or change one of the assignments first."
+msgstr ""
+"Skrót polecenia {command} ({keys}) jest już przypisany do poleceń dostępnych w tym samym miejscu:\n"
+"{actions}\n"
+"Najpierw usuń lub zmień jedno z tych przypisań."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "shortcut_scope_global"
 msgid "System-wide"
 msgstr "Cały system"
@@ -20019,7 +20032,7 @@ msgid "&Reactions"
 msgstr "R&eakcje"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
+#: client/ui/dialogs/settings_dialog.py client/ui/dialogs/shortcuts_tab.py
 msgctxt "tab_shortcuts"
 msgid "&Keyboard shortcuts"
 msgstr "Skróty &klawiszowe"

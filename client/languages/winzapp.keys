@@ -2602,6 +2602,7 @@
   "shortcut_review_message_label": "Read a recent message by position, counting back from the newest (1 is the newest, 0 is the tenth); pressed twice quickly it copies the message, position",
   "shortcut_row_all_accounts": "every account",
   "shortcut_row_this_account": "this account only",
+  "shortcut_save_conflict": "{command} ({keys}) is already used in an overlapping screen by:\n{actions}\nRemove or change one of the assignments first.",
   "shortcut_scope_global": "System-wide",
   "shortcut_scope_links": "Links",
   "shortcut_scope_mentions": "Mentions",

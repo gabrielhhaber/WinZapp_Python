@@ -16840,6 +16840,19 @@ msgid "this account only"
 msgstr "solo in questo account"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/shortcuts_tab.py
+#, python-brace-format
+msgctxt "shortcut_save_conflict"
+msgid ""
+"{command} ({keys}) is already used in an overlapping screen by:\n"
+"{actions}\n"
+"Remove or change one of the assignments first."
+msgstr ""
+"{command} ({keys}) è già utilizzata in una schermata sovrapposta da:\n"
+"{actions}\n"
+"Rimuovi o modifica prima una delle assegnazioni."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "shortcut_scope_global"
 msgid "System-wide"
 msgstr "A livello di sistema"
@@ -20060,7 +20073,7 @@ msgid "&Reactions"
 msgstr "&Reazioni"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
+#: client/ui/dialogs/settings_dialog.py client/ui/dialogs/shortcuts_tab.py
 msgctxt "tab_shortcuts"
 msgid "&Keyboard shortcuts"
 msgstr "Scorciatoie da &Tastiera"

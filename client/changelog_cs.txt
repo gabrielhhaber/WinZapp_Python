@@ -99,6 +99,7 @@ NOVINKY
 
 OPRAVY
 
+- Klávesové zkratky: když uložení v okně Nastavení zjistí konfliktní zkratku, upozornění nyní uvede konfliktní příkaz i jeho kombinaci kláves, vybere tento příkaz v seznamu Klávesové zkratky a ponechá fokus v aktivním dialogu místo toho, aby zůstal na znepřístupněném okně (issue 1100).
 - Aktualizace: i s menším počtem požadavků mnoho lidí stále vidělo „GitHub rate limit exceeded“ při hledání aktualizací, protože limit API GitHubu platí na internetovou adresu a sdílí ho všichni v téže síti. WinZapp nyní čte verze z běžných stránek github.com, které takový limit nemají (API se použije jen při jejich selhání), a aktualizace se opět nabízejí.
 - Potlačení šumu ve hlasových zprávách: zaškrtnutí potlačení šumu mikrofonu v Nastavení > Zvuk nyní nabídne stažení neurálního modelu, pokud chybí. Dříve to nenabízelo nic a každá hlasová zpráva tiše použila základní potlačení. Otázka říká, co se děje mezitím; "Ne" nechá volbu zapnutou.
 - Aktualizace: WinZapp při každé kontrole žádal GitHub o 100 nejnovějších verzí, čímž vyčerpával limit požadavků GitHubu (chyba 403 „rate limit exceeded“) a aktualizace se přestaly nabízet. Nyní žádá jen o 10 nejnovějších, a to jen když používáte verze alfa; ve stabilním kanálu odešle jediný požadavek. Pokud se limit přesto překročí, WinZapp počká, až ho GitHub uvolní, místo aby to hned zkoušel znovu.

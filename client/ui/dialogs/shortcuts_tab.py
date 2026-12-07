@@ -115,6 +115,31 @@ def key_search_action(classification):
     return 'search'
 
 
+def conflict_message(shortcut, candidate, found, i18n, *, save_time=False):
+    """Message shown when *candidate* on *shortcut* clashes with *found*.
+
+    Inside the Change dialog, the user just picked the command and keys, so
+    naming only the clashing commands suffices. At Settings save time nothing
+    points to the command in conflict, so name it and its keys too.
+    """
+    names = '\n'.join(dict.fromkeys(action_text(s, i18n.t) for s in found))
+    if save_time:
+        return i18n.t('shortcut_save_conflict').format(
+            command=action_text(shortcut, i18n.t),
+            keys=shortcut_name(candidate, i18n),
+            actions=names,
+        )
+    return i18n.t('shortcut_conflict').format(actions=names)
+
+
+def conflict_parent(dialog, subpage, *, save_time=False):
+    """Owner for the conflict warning: the visible Shortcuts sub-dialog when
+    editing inside it, or Settings itself at save time."""
+    if not save_time and subpage is not None and getattr(subpage, 'IsShown', lambda: True)():
+        return subpage
+    return dialog
+
+
 def shortcuts_help_text(window, i18n):
     """The F1 list: one heading per context name, in order of first appearance.
 
@@ -514,27 +539,28 @@ class ShortcutsTabMixin:
         try:
             if dialog.ShowModal() != wx.ID_OK:
                 return
-            if not self._accept_shortcut(shortcut, dialog.binding):
-                return
-            if shortcut.id == GLOBAL.id:
-                self._hotkey_field._vk, self._hotkey_field._mod = dialog.vk, dialog.binding[0]
-                self._hotkey_field.SetValue(shortcut_name(dialog.binding, i18n))
-            elif shortcut.id in CALL_KEYS:
-                self._call_hotkeys[CALL_KEYS[shortcut.id]] = (dialog.vk, dialog.binding[0])
-            else:
-                binding = None if dialog.binding is None else list(dialog.binding)
-                default = default_binding(shortcut, i18n.t)
-                # The shipped key (the window opens on it, so ticking only
-                # "every account" lands here) is no choice: the command
-                # follows the default, and so a later change of it, as Reset.
-                self._stage_shortcut(
-                    shortcut.id, binding, shared=dialog.shared,
-                    remove=binding == (None if default is None else list(default)))
-            self._shortcut_edit_finished()
+            binding, vk, shared = dialog.binding, dialog.vk, dialog.shared
         finally:
             dialog.Destroy()
+        if not self._accept_shortcut(shortcut, binding):
+            return
+        if shortcut.id == GLOBAL.id:
+            self._hotkey_field._vk, self._hotkey_field._mod = vk, binding[0]
+            self._hotkey_field.SetValue(shortcut_name(binding, i18n))
+        elif shortcut.id in CALL_KEYS:
+            self._call_hotkeys[CALL_KEYS[shortcut.id]] = (vk, binding[0])
+        else:
+            value = None if binding is None else list(binding)
+            default = default_binding(shortcut, i18n.t)
+            # The shipped key (the window opens on it, so ticking only
+            # "every account" lands here) is no choice: the command
+            # follows the default, and so a later change of it, as Reset.
+            self._stage_shortcut(
+                shortcut.id, value, shared=shared,
+                remove=value == (None if default is None else list(default)))
+        self._shortcut_edit_finished()
 
-    def _accept_shortcut(self, shortcut, candidate, translate=None):
+    def _accept_shortcut(self, shortcut, candidate, translate=None, *, save_time=False):
         i18n = self.main_window.i18n
         found = conflicts(shortcut, candidate, self._shortcut_overrides, SHORTCUTS, translate or i18n.t)
         for other in GLOBALS:
@@ -542,10 +568,52 @@ class ShortcutsTabMixin:
                     and candidate == self._shortcut_binding(other)):
                 found.append(other)
         if found:
-            names = '\n'.join(dict.fromkeys(action_text(s, i18n.t) for s in found))
-            wx.MessageBox(i18n.t('shortcut_conflict').format(actions=names),
-                          i18n.t('shortcut_change_title'), wx.OK | wx.ICON_WARNING, self)
+            title = i18n.t('tab_shortcuts').replace('&', '') if save_time else i18n.t('shortcut_change_title')
+            parent = conflict_parent(self, getattr(self, '_shortcuts_dialog', None), save_time=save_time)
+            wx.MessageBox(
+                conflict_message(shortcut, candidate, found, i18n, save_time=save_time),
+                title, wx.OK | wx.ICON_WARNING, parent)
             return False
+        return True
+
+    def _find_shortcut_item(self, shortcut_id):
+        tree = self._shortcut_list
+        root = tree.GetRootItem()
+        if not root.IsOk():
+            return None
+        category = tree.GetFirstChild(root)[0]
+        while category.IsOk():
+            child = tree.GetFirstChild(category)[0]
+            while child.IsOk():
+                data = tree.GetItemData(child)
+                if isinstance(data, Shortcut) and data.id == shortcut_id:
+                    return child
+                child = tree.GetNextSibling(child)
+            category = tree.GetNextSibling(category)
+        return None
+
+    def _select_shortcut(self, shortcut):
+        """Select *shortcut* in the tree, clearing any search filter hiding it."""
+        tree = self._shortcut_list
+        if not hasattr(tree, 'GetRootItem'):
+            return False
+        item = self._find_shortcut_item(shortcut.id)
+        if item is None and (self._shortcut_search.GetValue().strip()
+                             or getattr(self, '_shortcut_chord', None) is not None):
+            self._shortcut_chord = None
+            self._shortcut_search.ChangeValue('')
+            self._shortcut_keys.ChangeValue('')
+            self._shortcut_keys_clear.Enable(False)
+            self._refresh_shortcut_rows()
+            item = self._find_shortcut_item(shortcut.id)
+        if item is None or not item.IsOk():
+            return False
+        if self._shortcut_tree_has_focus():
+            self._shortcut_pending_item = None
+            tree.EnsureVisible(item)
+            tree.SelectItem(item)
+        else:
+            self._shortcut_pending_item = item
         return True
 
     def _remove_shortcut(self, event=None):
@@ -640,13 +708,15 @@ class ShortcutsTabMixin:
         for shortcut in SHORTCUTS:
             if shortcut.id in self._shortcut_overrides:
                 candidate = binding_for(shortcut, self._shortcut_overrides, translate)
-                if not self._accept_shortcut(shortcut, candidate, translate):
+                if not self._accept_shortcut(shortcut, candidate, translate, save_time=True):
+                    self._select_shortcut(shortcut)
                     self._show_page(self._shortcuts_page, self._shortcut_list)
                     return False
         for global_shortcut in GLOBALS:
             global_binding = self._shortcut_binding(global_shortcut)
             if global_binding is not None and not self._accept_shortcut(
-                    global_shortcut, global_binding, translate):
+                    global_shortcut, global_binding, translate, save_time=True):
+                self._select_shortcut(global_shortcut)
                 self._show_page(self._shortcuts_page, self._shortcut_list)
                 return False
         return True
