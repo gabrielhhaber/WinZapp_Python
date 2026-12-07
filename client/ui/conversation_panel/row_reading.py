@@ -96,7 +96,7 @@ def _wrap_prefixes(first: str, parts: dict) -> str:
 
 def _trailing(parts: dict) -> list:
     """What follows the time, as separate clauses."""
-    return [parts.get(k) for k in ("status", "edited", "forwarded_suffix", "starred_suffix")
+    return [parts.get(k) for k in ("status", "edited", "forwarded_suffix", "starred_suffix", "label")
             if parts.get(k)]
 
 
@@ -144,7 +144,7 @@ def compose_row_line(parts: dict, profile: str = DEFAULT, *, repeat_sender: bool
     ``sender``, ``replying_to``, ``hide_sender`` (bool), ``system`` (bool: the
     body alone leads), ``pinned``, ``starred_prefix``, ``forwarded_prefix``,
     ``comments``, ``time``, ``status``, ``edited``, ``forwarded_suffix``,
-    ``starred_suffix``, ``quoted``, ``reactions``, ``position``, ``upload``.
+    ``starred_suffix``, ``label``, ``quoted``, ``reactions``, ``position``, ``upload``.
     ``repeat_sender`` / ``repeat_time`` say the previous message had the same
     sender / time (only the concise profile acts on them). *max_units* is the
     classic list's row limit, or None for the listbox.

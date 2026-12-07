@@ -8,6 +8,7 @@ ConversationsPanel.__init__/init_UI is available here.
 from ui.shortcut_bindings import command_key_event
 import wx
 from core.call_log import is_call_log
+from core.message_labels import message_label
 from core.utils import normalize_for_search
 from ui.conversation_panel.chat_list_selection import is_inside
 
@@ -83,6 +84,7 @@ class MessageSearchMixin:
         if not self._is_system_event(msg) or is_call_log(msg):
             parts.append(self._sender_label(msg))
         parts.append(self._get_message_content(msg) or "")
+        parts.append(message_label(msg))
         ctx = self._get_context_info(msg)
         if ctx:
             # The bare name, never the "respondendo a {name}" phrasing around

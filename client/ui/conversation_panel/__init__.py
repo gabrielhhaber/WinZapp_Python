@@ -34,6 +34,7 @@ Where to look (and where new code goes):
     message_menu             message context menu and read-only actions
     message_actions          star, pin, delete, cancel, edit, resend
     message_stars            sequential star jobs, explicit old-star migration
+    message_labels           the user's own label on a message (set, edit, remove)
     message_accels           accelerator handlers for messages
     semantic_jump            next/previous unplayed voice, media, document, poll or link
     row_reading              configurable reading order and concise repeats for message rows

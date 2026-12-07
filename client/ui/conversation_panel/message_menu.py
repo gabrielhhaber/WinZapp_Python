@@ -14,6 +14,7 @@ import tempfile
 import threading
 import wx
 from core.menu_binds import releases_menu_binds
+from core.message_labels import message_label
 from ui.conversation_panel.channel_conversation import refuse_in_channel
 from core.quote_recovery import RECOVERED_FROM_QUOTE
 from core.message_resend import resend_request
@@ -395,6 +396,16 @@ class MessageMenuMixin:
                 lambda e, m=msg: self._on_menu_star(m),
                 star_item,
             )
+
+            # Own label (issue 1125): local text that identifies the message.
+            has_label = bool(message_label(msg))
+            label_item = menu.Append(wx.ID_ANY, i18n.t(
+                "message_label_edit" if has_label else "message_label_add"))
+            self.Bind(wx.EVT_MENU, lambda e, m=msg: self._on_menu_message_label(m), label_item)
+            if has_label:
+                unlabel_item = menu.Append(wx.ID_ANY, i18n.t("message_label_remove"))
+                self.Bind(wx.EVT_MENU, lambda e, m=msg: self._on_menu_remove_message_label(m),
+                          unlabel_item)
 
             # Pin / Unpin in chat (Ctrl+Shift+P) — the real WhatsApp message-pin
             # feature, visible to every participant, unlike the private star

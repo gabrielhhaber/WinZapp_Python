@@ -160,6 +160,7 @@ from ui.conversation_panel.conversation_info import ConversationInfoMixin
 from ui.conversation_panel.contact_presence import ContactPresencePanelMixin
 from ui.conversation_panel.forwarding import ForwardingMixin
 from ui.conversation_panel.message_actions import MessageActionsMixin
+from ui.conversation_panel.message_labels import MessageLabelsMixin
 from ui.conversation_panel.message_stars import StarActionsMixin
 from ui.conversation_panel.message_accels import MessageAccelsMixin
 from ui.conversation_panel.semantic_jump import SemanticJumpMixin
@@ -232,6 +233,7 @@ class ConversationsPanel(
     ForwardingMixin,
     MessageActionsMixin,
     StarActionsMixin,
+    MessageLabelsMixin,
     MessageAccelsMixin,
     SemanticJumpMixin,
     DictationMixin,
