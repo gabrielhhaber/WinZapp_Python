@@ -108,6 +108,7 @@ NOUTĂȚI
 
 CORECTĂRI
 
+- Buffer virtual: compozitorul rapid (tastele Trimite mesaj și Răspunde) sugerează acum @mențiuni în grupuri, ca și câmpul de mesaj. La tastarea @ apare lista participanților și @toți, săgeata în jos intră în listă, Enter inserează alegerea, iar mesajul pleacă cu mențiuni WhatsApp reale (issue 1130).
 - Sunete de evenimente: când bufferul virtual este activat, Setări > Sunete de evenimente actualizează etichetele evenimentelor sonore pentru mesajele primite și ale opțiunilor de sunet în prim-plan, pentru a fi clar că bufferul virtual folosește sunetele pentru conversația deschisă și alte conversații, dacă nu sunt schimbate acolo (issue 1128).
 - Comenzi rapide de la tastatură: după închiderea avertismentului de conflict la schimbarea unei comenzi rapide, focalizarea nu mai rămâne în fereastra Setări dezactivată (cititoarele de ecran spuneau „indisponibil"). Avertismentul aparține acum ferestrei de comenzi rapide, iar focalizarea revine în ea (issue 1100).
 - Actualizări: chiar și cu mai puține cereri, mulți utilizatori vedeau în continuare „GitHub rate limit exceeded” la căutarea actualizărilor, pentru că limita API-ului GitHub se aplică pe adresă de internet și este împărțită de toți cei din aceeași rețea. Acum WinZapp citește versiunile din paginile obișnuite github.com, care nu au această limită (API-ul este folosit doar dacă acestea eșuează), iar actualizările sunt din nou oferite.

@@ -11309,6 +11309,7 @@ msgid "Mention suggestions available"
 msgstr "Jsou k dispozici návrhy zmínek"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/ui/conversations.py
+#: client/ui/dialogs/quick_composer.py
 msgctxt "mention_suggestions_label"
 msgid "Mention suggestions"
 msgstr "Návrhy zmínek"

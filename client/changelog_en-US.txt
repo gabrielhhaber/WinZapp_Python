@@ -108,6 +108,7 @@ WHAT'S NEW
 
 FIXES
 
+- Virtual buffer: the quick composer (Send message and Reply keys) now suggests @mentions in group chats, like the message field. Typing @ lists the participants and @all, Down moves into the list, Enter inserts the pick, and the message goes out with real WhatsApp mentions (issue 1130).
 - Event sounds: while the virtual buffer is turned on, Settings > Event sounds updates the labels of the incoming-message sound events and the foreground sound choices to make clear that the virtual buffer uses the open-chat and other-chat sounds unless changed there (issue 1128).
 - Keyboard shortcuts: dismissing a conflict warning while changing a shortcut no longer leaves the focus on the disabled Settings window (screen readers said "unavailable"). The warning now belongs to the Keyboard shortcuts window and focus returns to it (issue 1100).
 - Updates: even with fewer requests, many people still saw "GitHub rate limit exceeded" when checking for updates, because GitHub's API limit applies per internet address and is shared by everyone on the same network. WinZapp now reads the versions from github.com's ordinary pages, which have no such limit (the API is used only if they fail), and updates are offered again.

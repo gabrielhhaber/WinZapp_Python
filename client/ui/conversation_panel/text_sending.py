@@ -11,6 +11,7 @@ import threading
 import time
 import uuid
 import wx
+from core.mention_suggestions import build_payload
 from core.message_queue import PendingMessage
 from core.pending_timestamp import pending_send_timestamp
 from core.reply_failure import clear_reply_draft, is_missing_quote_failure
@@ -396,43 +397,22 @@ class TextSendingMixin:
         self.main_window._schedule_set_chats()
         return local_id
 
-    def _build_mention_payload(self, text: str):
-        """Turn the composed text + pending @mentions into what the API needs.
+    def _build_mention_payload(self, text: str, pending=None, names=None):
+        """Turn the composed text + picked @mentions into what the API needs.
 
-        Returns ``(api_text, mentioned_jids_or_None)``:
-
-        * WhatsApp only highlights a mention when the message body contains
-          ``@{phonenumber}``, never ``@{display_name}`` — so each inserted
-          ``@DisplayName`` is swapped back to ``@phone`` here.
-        * The JID list is canonicalised (``@lid`` → phone) because that is the
-          form the send/edit endpoints tag against.
-
-        Shared by the normal-send and the edit paths so an edit can never again
-        end up posting a mention WhatsApp does not recognise.
+        Returns ``(api_text, mentioned_jids_or_None)`` (core/mention_suggestions.py
+        has the rules). Shared by the normal-send and the edit paths so an edit
+        can never again end up posting a mention WhatsApp does not recognise,
+        and by the quick composer, which passes its own *pending* and *names*.
         """
-        raw_mentions = list(self._pending_mentions) if self._pending_mentions else []
-        if not raw_mentions:
-            return text, None
-
-        mentioned = raw_mentions
-        if hasattr(self.main_window, "_canonical_mention_jids"):
-            mentioned = self.main_window._canonical_mention_jids(raw_mentions)
-
-        api_text = text
-        _normalize = getattr(self.main_window, "_normalize_jid", lambda j: j)
-        _lid_map   = getattr(self.main_window, "_lid_to_phone", {})
-        for raw_jid in raw_mentions:
-            display = self._pending_mention_display_names.get(raw_jid, "")
-            if not display:
-                continue
-            if raw_jid.endswith("@lid"):
-                phone = _lid_map.get(raw_jid, raw_jid).split("@")[0]
-            else:
-                phone = _normalize(raw_jid).split("@")[0]
-            if phone and f"@{display}" in api_text:
-                api_text = api_text.replace(f"@{display}", f"@{phone}", 1)
-
-        return api_text, (mentioned or None)
+        mw = self.main_window
+        return build_payload(
+            text,
+            self._pending_mentions if pending is None else pending,
+            self._pending_mention_display_names if names is None else names,
+            canonical=getattr(mw, "_canonical_mention_jids", None),
+            normalize=getattr(mw, "_normalize_jid", lambda j: j),
+            lid_to_phone=getattr(mw, "_lid_to_phone", {}))
 
     def _register_virtual_msg(self, virtual_msg: dict):
         """
