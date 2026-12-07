@@ -6,6 +6,7 @@ from core.chat_row_text import AFTER as UNREAD_AFTER, BEFORE as UNREAD_BEFORE
 from core.page_size import MAX_MESSAGES_PAGE_SIZE, clamp_messages_page_size
 from ui.dialogs.typing_feedback_controls import TypingFeedbackControls
 from ui.dialogs.sound_event_files import SoundEventFiles
+from ui.dialogs.shortcut_capture import clears_hotkey
 from wx.lib.scrolledpanel import ScrolledPanel
 from core import connection_engine as engines
 from core.listed_chats import channels_listed
@@ -162,7 +163,8 @@ class _HotkeyCapture(wx.TextCtrl):
             return
 
         # Delete / Backspace: clear the captured hotkey.
-        if vk in (wx.WXK_DELETE, wx.WXK_BACK):
+        if clears_hotkey(vk, event.ControlDown() or event.AltDown()
+                         or event.ShiftDown() or event.MetaDown()):
             self._vk  = 0
             self._mod = 0
             self.SetValue("")
