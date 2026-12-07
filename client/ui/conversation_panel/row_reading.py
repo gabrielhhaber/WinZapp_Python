@@ -1,5 +1,5 @@
 """How a message row is put together, and the reading profile that orders it
-(Settings > Interface > Messages, ``user_interface.message_reading_profile``).
+(Settings > Accessibility > Spoken content, ``user_interface.message_reading_profile``).
 
 Pure, no wx: ``_render_message_line()`` gathers the pieces of a row (sender,
 body, time, status, ...) and ``compose_row_line()`` joins them.

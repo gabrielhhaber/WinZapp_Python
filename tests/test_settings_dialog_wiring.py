@@ -374,3 +374,16 @@ def test_no_roundtrip_scenario_drives_a_key_that_is_not_saved():
         if p not in WRITES and p not in WRITTEN_ELSEWHERE
     )
     assert stale == [], f"round-trip scenarios for keys _apply_values() no longer saves: {stale}"
+
+
+def _calls(cls, name):
+    return {n.func.attr for n in ast.walk(_method(cls, name))
+            if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute)}
+
+
+def test_message_reading_profile_lives_on_the_spoken_content_page():
+    """Issue #1124: how a message row is read is a speech option, so it is built
+    on the Spoken content page (the "speech" unit), not on Interface > Messages."""
+    cls = _class()
+    assert "_build_message_reading_options" in _calls(cls, "_build_speech_controls")
+    assert "_build_message_reading_options" not in _calls(cls, "_build_messages_controls")
