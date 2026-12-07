@@ -164,6 +164,7 @@ CORREÇÕES
 - Procurar em todas as conversas (pedido na issue 1101): na janela do Ctrl+Shift+G, a nova lista "Tipo" limita a procura a ligações, fotografias, vídeos, áudio e mensagens de voz ou documentos, juntamente com o texto escrito. "Todas as mensagens" mantém a procura como era.
 - Procurar em todas as conversas, contactos (pedido na issue 1101): a lista "Tipo" da janela do Ctrl+Shift+G tem uma nova opção, "Contactos e conversas". Lista conversas, grupos e contactos guardados cujo nome ou número contém o que escreveu, também contactos a quem nunca escreveu; cada linha diz se é conversa, grupo ou contacto, e Enter abre a conversa, criando-a para um contacto que não tinha.
 - Atalhos (issue 1100): ao guardar as definições, a mensagem de conflito de atalhos passa a dizer qual o comando e qual a tecla em conflito, além dos comandos que já usam a tecla. A janela de Atalhos abre com esse comando selecionado, para chegar ao botão Alterar com um Tab.
+- A escrever e a gravar áudio: o WinZapp anunciava várias vezes que a mesma pessoa estava a escrever ou a gravar áudio, porque o WhatsApp repete esse aviso mais ou menos a cada 10 segundos enquanto ela continua. Agora o aviso é falado uma só vez por escrita ou gravação contínua, nos dois motores, e volta a ser falado quando a pessoa pára e recomeça.
 
 V3.0.1.0
 

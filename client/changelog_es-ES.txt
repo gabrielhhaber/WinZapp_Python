@@ -164,6 +164,7 @@ CORRECCIONES
 - Buscar en todos los chats (pedido en la issue 1101): en la ventana de Ctrl+Shift+G, la nueva lista "Tipo" limita la búsqueda a enlaces, fotos, vídeos, audio y mensajes de voz o documentos, junto con el texto escrito. "Todos los mensajes" mantiene la búsqueda como era.
 - Buscar en todos los chats, contactos (pedido en la issue 1101): la lista "Tipo" de la ventana de Ctrl+Shift+G tiene una nueva opción, "Contactos y chats". Lista chats, grupos y contactos guardados cuyo nombre o número contiene lo escrito, también contactos a quienes nunca escribiste; cada fila dice si es chat, grupo o contacto, y Enter abre el chat, creándolo para un contacto que no tenía.
 - Atajos (issue 1100): al guardar los ajustes, el mensaje de conflicto de atajos ahora indica el comando y la tecla en conflicto, además de los comandos que ya usan la tecla. La ventana de atajos se abre con ese comando seleccionado, de modo que Cambiar queda a un Tab.
+- Escribiendo y grabando audio: WinZapp anunciaba varias veces que la misma persona estaba escribiendo o grabando audio, porque WhatsApp repite ese aviso aproximadamente cada 10 segundos mientras sigue. Ahora se anuncia una sola vez por escritura o grabación continua, con los dos motores, y se vuelve a anunciar cuando la persona se detiene y empieza de nuevo.
 
 V3.0.1.0
 
