@@ -147,6 +147,14 @@ def key_search_action(classification):
     return 'search'
 
 
+def conflict_parent(dialog, subpage, *, saving=False):
+    """Owner of the conflict warning: the visible Keyboard shortcuts window
+    while a key is being changed in it, Settings itself at save time."""
+    if not saving and subpage is not None and getattr(subpage, 'IsShown', lambda: True)():
+        return subpage
+    return dialog
+
+
 def shortcuts_help_text(window, i18n):
     """The F1 list: one heading per context name, in order of first appearance.
 
@@ -558,25 +566,28 @@ class ShortcutsTabMixin:
         try:
             if dialog.ShowModal() != wx.ID_OK:
                 return
-            if not self._accept_shortcut(shortcut, dialog.binding):
-                return
-            if shortcut.id == GLOBAL.id:
-                self._hotkey_field._vk, self._hotkey_field._mod = dialog.vk, dialog.binding[0]
-                self._hotkey_field.SetValue(shortcut_name(dialog.binding, i18n))
-            elif shortcut.id in SYSTEM_KEYS:
-                self._system_hotkeys[SYSTEM_KEYS[shortcut.id]] = (dialog.vk, dialog.binding[0])
-            else:
-                binding = None if dialog.binding is None else list(dialog.binding)
-                default = default_binding(shortcut, i18n.t)
-                # The shipped key (the window opens on it, so ticking only
-                # "every account" lands here) is no choice: the command
-                # follows the default, and so a later change of it, as Reset.
-                self._stage_shortcut(
-                    shortcut.id, binding, shared=dialog.shared,
-                    remove=binding == (None if default is None else list(default)))
-            self._shortcut_edit_finished()
+            binding, vk, shared = dialog.binding, dialog.vk, dialog.shared
         finally:
+            # Gone before the conflict warning: a warning raised over a live
+            # capture dialog left the focus on the disabled Settings window.
             dialog.Destroy()
+        if not self._accept_shortcut(shortcut, binding):
+            return
+        if shortcut.id == GLOBAL.id:
+            self._hotkey_field._vk, self._hotkey_field._mod = vk, binding[0]
+            self._hotkey_field.SetValue(shortcut_name(binding, i18n))
+        elif shortcut.id in SYSTEM_KEYS:
+            self._system_hotkeys[SYSTEM_KEYS[shortcut.id]] = (vk, binding[0])
+        else:
+            value = None if binding is None else list(binding)
+            default = default_binding(shortcut, i18n.t)
+            # The shipped key (the window opens on it, so ticking only
+            # "every account" lands here) is no choice: the command
+            # follows the default, and so a later change of it, as Reset.
+            self._stage_shortcut(
+                shortcut.id, value, shared=shared,
+                remove=value == (None if default is None else list(default)))
+        self._shortcut_edit_finished()
 
     def _accept_shortcut(self, shortcut, candidate, translate=None, saving=False):
         """False (after saying why) when *candidate* collides with a command.
@@ -598,7 +609,8 @@ class ShortcutsTabMixin:
                     keys=shortcut_name(candidate, i18n), actions=names)
             else:
                 text = i18n.t('shortcut_conflict').format(actions=names)
-            wx.MessageBox(text, i18n.t('shortcut_change_title'), wx.OK | wx.ICON_WARNING, self)
+            parent = conflict_parent(self, getattr(self, '_shortcuts_dialog', None), saving=saving)
+            wx.MessageBox(text, i18n.t('shortcut_change_title'), wx.OK | wx.ICON_WARNING, parent)
             return False
         return True
 

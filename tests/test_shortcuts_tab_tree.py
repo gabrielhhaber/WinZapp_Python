@@ -12,7 +12,7 @@ from types import SimpleNamespace
 import wx
 
 from core.keyboard_shortcuts import Shortcut
-from ui.dialogs.shortcuts_tab import ShortcutsTabMixin, shortcut_groups
+from ui.dialogs.shortcuts_tab import ShortcutsTabMixin, conflict_parent, shortcut_groups
 
 A = Shortcut("main.a", "main", "a", "label_a", 0, 0)
 B = Shortcut("main.b", "main", "b", "label_b", 0, 0)
@@ -405,6 +405,27 @@ def test_the_change_dialog_conflict_keeps_the_short_message(monkeypatch):
     tab, shown = _accept_tab(monkeypatch, [B])
     assert ShortcutsTabMixin._accept_shortcut(tab, A, (7, 49)) is False
     assert shown == ["used by: Ábrir áudio: Ctrl+P"]
+
+
+def test_the_conflict_warning_belongs_to_the_open_shortcuts_window():
+    settings = SimpleNamespace(name="settings")
+    page = SimpleNamespace(IsShown=lambda: True)
+    assert conflict_parent(settings, page) is page
+    assert conflict_parent(settings, page, saving=True) is settings
+    assert conflict_parent(settings, SimpleNamespace(IsShown=lambda: False)) is settings
+    assert conflict_parent(settings, None) is settings
+
+
+def test_the_change_dialog_conflict_is_parented_to_the_shortcuts_window(monkeypatch):
+    parents = []
+    tab, _ = _accept_tab(monkeypatch, [B])
+    monkeypatch.setattr("ui.dialogs.shortcuts_tab.wx.MessageBox",
+                        lambda *a: parents.append(a[3]))
+    page = SimpleNamespace(IsShown=lambda: True)
+    tab._shortcuts_dialog = page
+    ShortcutsTabMixin._accept_shortcut(tab, A, (7, 49))
+    ShortcutsTabMixin._accept_shortcut(tab, A, (7, 49), saving=True)
+    assert parents == [page, tab]
 
 
 class _FocusTree:

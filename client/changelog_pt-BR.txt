@@ -107,6 +107,7 @@ NOVIDADES
 
 CORREÇÕES
 
+- Atalhos de teclado: ao fechar o aviso de conflito durante a troca de um atalho, o foco não fica mais na janela de Configurações desativada (os leitores de tela diziam "indisponível"). O aviso agora pertence à janela de atalhos de teclado e o foco volta para ela (issue 1100).
 - Atualizações: mesmo com menos pedidos, muita gente ainda via "GitHub rate limit exceeded" ao procurar atualização, porque o limite da API do GitHub vale por endereço de internet e é dividido com todos que usam a mesma rede. Agora o WinZapp lê as versões nas páginas comuns do github.com, que não têm esse limite (a API só é usada se elas falharem), e as atualizações voltam a ser oferecidas.
 - Redução de ruído em mensagens de voz: ao marcar "Ativar a redução de ruído do microfone" em Configurações > Áudio, o WinZapp agora oferece baixar o modelo neural quando ele não está instalado. Antes nada o oferecia, e toda mensagem de voz usava em silêncio a redução básica. A pergunta diz o que acontece enquanto isso; "Não" mantém a opção ligada.
 - Atualizações: o WinZapp pedia ao GitHub as 100 versões mais recentes a cada verificação, e isso esgotava o limite de requisições do GitHub (erro 403 "rate limit exceeded"), deixando de oferecer atualizações. Agora ele pede só as 10 mais recentes, e só quando você usa as versões alfa; no canal estável, faz uma única requisição. Se o limite estourar mesmo assim, o WinZapp espera o GitHub liberá-lo em vez de tentar de novo logo em seguida.

@@ -686,6 +686,18 @@ class TestTheWindowOfAButton:
         SubPageDialog.open(stub)
         assert events == ["build", "centre", "load", "modal"]
 
+    def test_closing_raises_a_shown_parent_dialog(self):
+        events = []
+        parent = types.SimpleNamespace(
+            IsShown=lambda: True,
+            Raise=lambda: events.append("raise"),
+        )
+        stub, _ = self._dialog()
+        stub.GetParent = lambda: parent
+        stub.ShowModal = lambda: events.append("modal")
+        SubPageDialog.open(stub)
+        assert events == ["modal", "raise"]
+
 
 class TestTheSearchReachesWindowsNotBuiltYet:
     class _Book:

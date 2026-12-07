@@ -107,6 +107,7 @@ WHAT'S NEW
 
 FIXES
 
+- Scorciatoie da tastiera: chiudendo l'avviso di conflitto mentre si cambia una scorciatoia, il focus non resta più sulla finestra Impostazioni disattivata (gli screen reader dicevano "non disponibile"). L'avviso ora appartiene alla finestra delle scorciatoie da tastiera e il focus vi ritorna (issue 1100).
 - Aggiornamenti: anche con meno richieste, molti vedevano ancora "GitHub rate limit exceeded" cercando aggiornamenti, perché il limite dell'API di GitHub vale per indirizzo internet ed è condiviso da tutti sulla stessa rete. Ora WinZapp legge le versioni dalle normali pagine di github.com, che non hanno questo limite (l'API è usata solo se falliscono), e gli aggiornamenti vengono di nuovo proposti.
 - Riduzione del rumore nei messaggi vocali: spuntando "Attiva la riduzione del rumore del microfono" in Impostazioni > Audio, WinZapp ora offre di scaricare il modello neurale quando manca. Prima nulla lo proponeva e ogni messaggio vocale usava in silenzio la riduzione di base. La domanda dice cosa succede nel frattempo; "No" lascia l'opzione attiva.
 - Aggiornamenti: WinZapp chiedeva a GitHub le 100 versioni più recenti a ogni controllo, esaurendo il limite di richieste di GitHub (errore 403 "rate limit exceeded") e smettendo di proporre aggiornamenti. Ora ne chiede solo le 10 più recenti, e solo se usi le versioni alfa; sul canale stabile fa una sola richiesta. Se il limite viene comunque superato, WinZapp aspetta che GitHub lo ripristini invece di riprovare subito.
