@@ -1280,11 +1280,8 @@ class MessageEventsMixin:
             return
 
         from core.notification_manager import (
-            format_notification_title, format_notification_body,
-            format_foreground_message, format_locked_notification,
-        )
-        from core.foreground_sound import (
-            SCOPE_ACTIVE, SCOPE_OTHER, play_foreground_message_sound,
+            SILENT_SOUND_EVENT, format_notification_title, format_notification_body,
+            format_locked_notification,
         )
 
         body  = format_notification_body(msg, self, self.i18n)
@@ -1298,20 +1295,7 @@ class MessageEventsMixin:
         )
 
         if window_active:
-            speech = self.settings.get("speech_content", {})
-            # Determine if the incoming message is for the currently-open conversation
-            cp = getattr(self, "conversations_panel", None)
-            # A conversation left open behind another panel is not "the
-            # current one": no current-chat sound, no read mark.
-            in_view = conversation_in_view(cp)
-            current_jid = (
-                cp.conversation.get("remoteJid", "") if in_view else ""
-            )
-            is_current_conv = (
-                cp._matches_open_conversation(remote_jid)
-                if in_view and hasattr(cp, "_matches_open_conversation")
-                else (current_jid == remote_jid and bool(current_jid))
-            )
+            is_current_conv = self._is_open_conversation(remote_jid)
 
             # Muted + not the open conversation: stay silent even with the
             # window active (the "keep silent when open" setting only ever
@@ -1334,25 +1318,14 @@ class MessageEventsMixin:
             if quiet and not is_current_conv:
                 return
 
-            if locked and not is_current_conv:
-                self.message_foreground_sound.play()
-                if speech.get("speak_other_conv_messages", True):
-                    private_title, private_body = format_locked_notification(
-                        effective_unread_count(chat), self.i18n, self.app_name
-                    )
-                    self.output(f"{private_title}: {private_body}")
-                return
-
             if is_current_conv:
-                # Scenario 1: message in the ACTIVE conversation
-                # Play current-conversation sound (always), speak "Sender: body"
-                # via AO2 only when speak_active_conv_messages is on. Neither of
-                # these is the background toast this function's general.
-                # notifications_enabled setting is meant to gate — see below.
+                # Scenario 1: message in the ACTIVE conversation. Neither the
+                # sound nor the speech is the background toast this function's
+                # general.notifications_enabled setting is meant to gate.
                 if not quiet:
-                    play_foreground_message_sound(self, SCOPE_ACTIVE, remote_jid)
-                    if speech.get("speak_active_conv_messages", True):
-                        self.output(format_foreground_message(msg, self, self.i18n, body))
+                    self._sound_and_speak_incoming(
+                        msg, remote_jid, chat, body, locked=False,
+                        is_current_conv=True, speak=self.output)
                 # Mark the active conversation as read immediately, but only if the
                 # window has been focused for at least 5 seconds (to prevent marking
                 # startup/offline messages as read automatically).
@@ -1366,14 +1339,11 @@ class MessageEventsMixin:
                         daemon=True,
                     ).start()
             else:
-                # Scenario 2: message in a DIFFERENT conversation (window active)
-                # Play foreground sound (always), speak "Nova mensagem de X: body"
-                # via AO2 only when speak_other_conv_messages is on.
-                play_foreground_message_sound(self, SCOPE_OTHER, remote_jid)
-                if speech.get("speak_other_conv_messages", True):
-                    title = format_notification_title(msg, self, self.i18n)
-                    spoken = self.i18n.t("fg_new_msg").format(name=title) + f": {body}"
-                    self.output(spoken)
+                # Scenario 2: message in a DIFFERENT conversation (window
+                # active), or in a locked chat that is not the open one.
+                self._sound_and_speak_incoming(
+                    msg, remote_jid, chat, body, locked=locked,
+                    is_current_conv=False, speak=self.output)
             return  # never send system toast when window is active
 
         # Window is not focused: a muted chat is never "open" from here, so
@@ -1389,6 +1359,16 @@ class MessageEventsMixin:
             log_background_skip("archived chat")
             return
 
+        # The virtual buffer speaks and sounds it itself, in the speech mode
+        # the user picked, and shows a toast only when asked to: None while
+        # it is off (main_window/virtual_buffer_speech.py).
+        buffer_incoming = getattr(self, "_virtual_buffer_incoming", None)
+        buffer_answer = (buffer_incoming(msg, remote_jid, chat, body, locked)
+                         if buffer_incoming is not None else None)
+        if buffer_answer == "done":
+            return
+        buffer_spoke = buffer_answer == "toast"
+
         # Send system toast notification. general.notifications_enabled is
         # the ONLY thing this controls — it used to gate the whole function
         # above this point too, silently killing the foreground sounds/
@@ -1399,7 +1379,8 @@ class MessageEventsMixin:
             log_background_skip("background notifications are off in Settings")
             return
         # Same burst limit as the foreground: sound, speech and toast alike.
-        if not notification_allowed(self):
+        # The virtual buffer has counted this message already.
+        if not buffer_spoke and not notification_allowed(self):
             log_background_skip("burst limit")
             return
         from core.notification_manager import (
@@ -1409,7 +1390,7 @@ class MessageEventsMixin:
         # own private wording at every level but "sound only".
         level = notification_content_level(self.settings)
         if level == "sound":
-            if hasattr(self, "notification_manager"):
+            if hasattr(self, "notification_manager") and not buffer_spoke:
                 self.notification_manager.send_sound_only(remote_jid)
             return
         if locked:
@@ -1445,10 +1426,13 @@ class MessageEventsMixin:
         if should_speak_background_message(
             self.settings, hasattr(self, "notification_manager")
         ):
-            # Spoken as "New message from <name>" already, so at "name" the
-            # neutral line would only repeat it.
-            spoken_body = "" if (level == "name" and not locked) else body
-            announce_background_message(self, self.i18n, title, spoken_body)
+            # No toast at all (tray icon off). The virtual buffer has spoken
+            # already; otherwise this line is the only announcement. Spoken
+            # as "New message from <name>" already, so at "name" the neutral
+            # line would only repeat it.
+            if not buffer_spoke:
+                spoken_body = "" if (level == "name" and not locked) else body
+                announce_background_message(self, self.i18n, title, spoken_body)
             return
 
         # The unread suffix is deliberately NOT baked in here — see
@@ -1472,7 +1456,59 @@ class MessageEventsMixin:
                 "[notif-timing] %s: %.0fms from arrival to enqueue.",
                 remote_jid, (time.monotonic() - arrived_at) * 1000,
             )
-        self.notification_manager.send(title, body, remote_jid, msg_key=msg.get("key"))
+        self.notification_manager.send(
+            title, body, remote_jid, msg_key=msg.get("key"),
+            sound_event=SILENT_SOUND_EVENT if buffer_spoke else None)
+
+    def _is_open_conversation(self, remote_jid: str) -> bool:
+        """Whether *remote_jid* is the chat open on screen. A conversation
+        left open behind another panel is not "the current one": no
+        current-chat sound, no read mark."""
+        cp = getattr(self, "conversations_panel", None)
+        if not conversation_in_view(cp):
+            return False
+        if hasattr(cp, "_matches_open_conversation"):
+            return cp._matches_open_conversation(remote_jid)
+        current_jid = cp.conversation.get("remoteJid", "")
+        return bool(current_jid) and current_jid == remote_jid
+
+    def _sound_and_speak_incoming(self, msg: dict, remote_jid: str, chat, body: str,
+                                  *, locked: bool, is_current_conv: bool, speak,
+                                  show_body: bool = True) -> None:
+        """The sound and speech of an incoming message heard in the app (the
+        window in front, or the virtual buffer from the background): the open
+        chat's sound and "Sender: body", or another chat's sound and "New
+        message from X: body", each spoken only when Settings > Speech asks.
+        A locked chat that is not the open one keeps its private wording.
+        Without *show_body* only "New message from X" is said."""
+        from core.foreground_sound import (
+            SCOPE_ACTIVE, SCOPE_OTHER, play_foreground_message_sound,
+        )
+        from core.notification_manager import (
+            format_foreground_message, format_locked_notification,
+            format_notification_title,
+        )
+        speech = self.settings.get("speech_content", {})
+        if locked and not is_current_conv:
+            self.message_foreground_sound.play()
+            if speech.get("speak_other_conv_messages", True):
+                private_title, private_body = format_locked_notification(
+                    effective_unread_count(chat), self.i18n, self.app_name
+                )
+                speak(f"{private_title}: {private_body}")
+            return
+        if is_current_conv:
+            play_foreground_message_sound(self, SCOPE_ACTIVE, remote_jid)
+            if speech.get("speak_active_conv_messages", True):
+                speak(format_foreground_message(msg, self, self.i18n, body) if show_body
+                      else self.i18n.t("fg_new_msg").format(
+                          name=format_notification_title(msg, self, self.i18n)))
+            return
+        play_foreground_message_sound(self, SCOPE_OTHER, remote_jid)
+        if speech.get("speak_other_conv_messages", True):
+            title = format_notification_title(msg, self, self.i18n)
+            said = self.i18n.t("fg_new_msg").format(name=title)
+            speak(f"{said}: {body}" if show_body else said)
 
     def _learn_sender_name(self, msg: dict, live: bool = False) -> bool:
         """Remember the pushName a message carries for its sender JID.

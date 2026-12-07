@@ -715,3 +715,15 @@ def test_ok_without_changes_resets_nothing(make_dialog, tmp_path):
     settings = reopened.main_window.settings
     wrong = {f"{s}.{k}": _stored(settings, (s, k)) for (s, k), v in expected.items() if _stored(settings, (s, k)) != v}
     assert wrong == {}
+
+
+def test_the_virtual_buffer_toasts_box_round_trips(make_dialog):
+    """Off by default: with the buffer on, its own speech stands in for the
+    Windows notification."""
+    dialog = make_dialog({})
+    assert dialog._virtual_buffer_toasts_check.GetValue() is False
+    dialog._virtual_buffer_toasts_check.SetValue(True)
+
+    assert dialog._apply_values() is True
+
+    assert dialog.main_window.settings["accessibility"]["virtual_buffer_show_toasts"] is True

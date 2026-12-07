@@ -42,10 +42,7 @@ class VirtualBufferComposeMixin:
 
     def _virtual_buffer_compose(self, action: str):
         panel = self.conversations_panel
-        open_dialog = getattr(self, "_quick_composer_open", None)
-        if open_dialog is not None:
-            # A second press while it is open: hand it the focus again.
-            bring_modal_to_front(open_dialog, topmost=True)
+        if self._virtual_buffer_dialog_forward():
             return
         if panel._no_conversation_open_announced() or self._virtual_buffer_send_refused():
             return
@@ -99,19 +96,30 @@ class VirtualBufferComposeMixin:
             return None  # its id is still a local one WhatsApp cannot quote
         return msg
 
-    def _virtual_buffer_show_composer(self, label: str, conversation, quoted):
+    def _virtual_buffer_dialog_forward(self) -> bool:
+        """A dialog of the buffer's keys is open (the composer, the link
+        list): a second press hands it the focus again. True when one is."""
+        open_dialog = getattr(self, "_virtual_buffer_dialog", None)
+        if open_dialog is None:
+            return False
+        bring_modal_to_front(open_dialog, topmost=True)
+        return True
+
+    def _virtual_buffer_show_dialog(self, make, read):
+        """Show the dialog ``make(give_back)`` builds modally in front of the
+        program in use; *give_back* hands that program the focus again, for
+        the dialog to call as it closes. Returns (``read(dialog)`` after OK,
+        else None; the window that had the foreground)."""
         previous = foreground_window()
-        # What the composer's own controls say is read by the screen reader;
+        # What the dialog's own controls say is read by the screen reader;
         # nothing said while it is open is an answer to the key any more.
         self._virtual_buffer_answering = False
-        # The focus goes back while the composer is still in front: hidden
-        # as the active window, it would hand the activation to the main
+        # The focus goes back while the dialog is still in front: hidden as
+        # the active window, it would hand the activation to the main
         # window, which NVDA then announced.
-        dialog = self._quick_composer_factory(
-            label, self.i18n, lambda: previous and force_foreground(previous),
-            self._quick_composer_spelling())
-        self._quick_composer_open = dialog
-        text = ""
+        dialog = make(lambda: previous and force_foreground(previous))
+        self._virtual_buffer_dialog = dialog
+        value = None
         try:
             # Opened over another program's window, it has to take the
             # foreground at once, while the hotkey's right to it lasts: a
@@ -121,12 +129,20 @@ class VirtualBufferComposeMixin:
             wx.CallAfter(bring_modal_to_front, dialog, topmost=True)
             wx.CallLater(_FRONT_DELAY_MS, _front_again, dialog)
             if dialog.ShowModal() == wx.ID_OK:
-                text = dialog.text()
+                value = read(dialog)
         finally:
-            self._quick_composer_open = None
+            self._virtual_buffer_dialog = None
             dialog.Destroy()
+        # Back to answering the key: what follows is said from the program.
+        self._virtual_buffer_answering = True
+        return value, previous
+
+    def _virtual_buffer_show_composer(self, label: str, conversation, quoted):
+        text, previous = self._virtual_buffer_show_dialog(
+            lambda give_back: self._quick_composer_factory(
+                label, self.i18n, give_back, self._quick_composer_spelling()),
+            lambda d: d.text())
         if text:
-            self._virtual_buffer_answering = True
             self._virtual_buffer_send_text(text, conversation, quoted)
         if previous:
             force_foreground(previous)

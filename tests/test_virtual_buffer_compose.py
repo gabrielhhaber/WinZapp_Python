@@ -243,7 +243,7 @@ def test_send_message_queues_the_text_and_gives_the_focus_back(_no_desktop):
     assert mw.conversations_panel.queued == [("hello!", CHAT["remoteJid"], None)]
     assert mw._virtual_buffer_sends == {"local-1"}
     assert _no_desktop[-1] == 4242
-    assert mw._quick_composer_open is None
+    assert mw._virtual_buffer_dialog is None
 
 
 def test_escape_sends_nothing_and_still_gives_the_focus_back(_no_desktop):

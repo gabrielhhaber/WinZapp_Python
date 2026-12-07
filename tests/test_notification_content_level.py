@@ -10,6 +10,7 @@ Nothing here opens a window: NotificationManager runs against the stubs of
 tests/test_background_notification_not_duplicated.py.
 """
 
+import types
 import inspect
 
 import pytest
@@ -179,6 +180,8 @@ class TestSettings:
             _sync_notification_content_enabled = SettingsDialog._sync_notification_content_enabled
 
         s = _S()
+        s.main_window = types.SimpleNamespace(settings={})
+        s._built_units = {"notifications"}  # the Accessibility page not built yet
         s._notifications_check, s._notification_content_radio = _Ctl(False), _Ctl()
         s._group_toast_order_radio = _Ctl()
         s._sync_notification_content_enabled()
@@ -188,6 +191,22 @@ class TestSettings:
         s._sync_notification_content_enabled()
         assert s._notification_content_radio.enabled is True
         assert s._group_toast_order_radio.enabled is True
+        # The virtual buffer speaks at this level too: with it on, the
+        # choice stays open with background notifications off.
+        s.main_window.settings["accessibility"] = {"virtual_buffer_enabled": True}
+        s._notifications_check.value = False
+        s._sync_notification_content_enabled()
+        assert s._notification_content_radio.enabled is True
+        assert s._group_toast_order_radio.enabled is False
+        # With the Accessibility page built, the box as ticked now counts,
+        # not the saved setting: unticking it greys the choice out at once.
+        s._built_units.add("accessibility")
+        s._virtual_buffer_check = _Ctl(False)
+        s._sync_notification_content_enabled()
+        assert s._notification_content_radio.enabled is False
+        s._virtual_buffer_check.value = True
+        s._sync_notification_content_enabled()
+        assert s._notification_content_radio.enabled is True
 
 
 def test_the_no_banner_fallback_does_not_repeat_itself_at_name(direct_callafter):

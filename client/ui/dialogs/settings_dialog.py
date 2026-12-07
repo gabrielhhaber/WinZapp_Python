@@ -898,6 +898,17 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._accessibility_page, label=i18n.t("accessibility_virtual_buffer_label")
         )
         accessibility_sizer.Add(self._virtual_buffer_check, 0, wx.ALL, 8)
+        self._virtual_buffer_check.Bind(
+            wx.EVT_CHECKBOX,
+            lambda e: (ready(self, "notifications")
+                       and self._sync_notification_content_enabled(), e.Skip()),
+        )
+        # Off, the buffer's own speech is the only announcement: the screen
+        # reader would read the toast as well.
+        self._virtual_buffer_toasts_check = wx.CheckBox(
+            self._accessibility_page, label=i18n.t("accessibility_virtual_buffer_toasts_label")
+        )
+        accessibility_sizer.Add(self._virtual_buffer_toasts_check, 0, wx.ALL, 8)
 
         self._accessibility_page.SetSizer(accessibility_sizer)
 
@@ -2702,8 +2713,17 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
     def _sync_notification_content_enabled(self):
         """The notification-content choice only applies while background
         notifications are on; greyed out otherwise, but kept, so turning them
-        back on restores the level the user had picked."""
-        self._notification_content_radio.Enable(self._notifications_check.GetValue())
+        back on restores the level the user had picked. The virtual buffer
+        follows the content level too, so while it is on the choice stays
+        open even with background notifications off."""
+        # The box as it stands now, if its page is built: ticking it opens
+        # the choice in the same Settings session.
+        buffer_on = (self._virtual_buffer_check.GetValue()
+                     if ready(self, "accessibility")
+                     else bool(self.main_window.settings.get("accessibility", {})
+                               .get("virtual_buffer_enabled", False)))
+        self._notification_content_radio.Enable(
+            self._notifications_check.GetValue() or buffer_on)
         self._group_toast_order_radio.Enable(self._notifications_check.GetValue())
 
     def _load_values(self, unit=None):
@@ -3194,6 +3214,8 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._sapi_fallback_check.SetValue(accessibility.get("sapi_fallback_enabled", True))
             self._speak_in_background_check.SetValue(accessibility.get("speak_in_background", False))
             self._virtual_buffer_check.SetValue(accessibility.get("virtual_buffer_enabled", False))
+            self._virtual_buffer_toasts_check.SetValue(
+                accessibility.get("virtual_buffer_show_toasts", False))
             self._sync_spoken_content_button()
 
         speech = self.main_window.settings.get("speech_content", {})
@@ -4855,6 +4877,9 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self.main_window.settings.setdefault("accessibility", {})[
                 "virtual_buffer_enabled"
             ] = self._virtual_buffer_check.GetValue()
+            self.main_window.settings.setdefault("accessibility", {})[
+                "virtual_buffer_show_toasts"
+            ] = self._virtual_buffer_toasts_check.GetValue()
 
         if ready(self, "sounds"):
             self._sound_event_files.preview.stop()
@@ -5513,6 +5538,8 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._sapi_fallback_check.SetLabel(i18n.t("accessibility_sapi_fallback_label"))
             self._speak_in_background_check.SetLabel(i18n.t("accessibility_speak_in_background_label"))
             self._virtual_buffer_check.SetLabel(i18n.t("accessibility_virtual_buffer_label"))
+            self._virtual_buffer_toasts_check.SetLabel(
+                i18n.t("accessibility_virtual_buffer_toasts_label"))
         if ready(self, "storage"):
             self._probe_video_duration_check.SetLabel(i18n.t("probe_video_duration_on_download_label"))
             self._retain_group_temp_check.SetLabel(i18n.t("retain_group_temporary_messages_label"))

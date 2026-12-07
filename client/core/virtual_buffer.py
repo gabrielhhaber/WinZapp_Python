@@ -32,11 +32,14 @@ ACTIONS = (
     # The Messages buffer's chat: the quick composer and the recording panel.
     "send_message",
     "reply",
+    "open_link",
     "start_recording",
     "pause_recording",
     "play_preview",
     "discard_recording",
     "send_voice",
+    # Which incoming messages are spoken in the background.
+    "cycle_speech_mode",
 )
 ITEM_ACTIONS = frozenset({"previous_item", "next_item", "first_item", "last_item"})
 MOVE_ACTIONS = frozenset({"move_earlier", "move_later", "move_to_1", "move_to_2", "move_to_3"})
