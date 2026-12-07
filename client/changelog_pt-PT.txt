@@ -160,6 +160,7 @@ CORREÇÕES
 - Nova conversa: pesquisar "Meta AI" listava duas conversas, e só uma delas funcionava; agora aparece apenas uma. Além disso, a seta para baixo no campo de pesquisa passa diretamente para a lista de resultados.
 - Edição de mensagens (issue 1098): depois de editar uma mensagem sua, sair da conversa e voltar mostrava de novo o texto original; agora o texto editado fica guardado.
 - Procurar em todas as conversas (pedido na issue 1101): na janela do Ctrl+Shift+G, a nova lista "Tipo" limita a procura a ligações, fotografias, vídeos, áudio e mensagens de voz ou documentos, juntamente com o texto escrito. "Todas as mensagens" mantém a procura como era.
+- Procurar em todas as conversas, contactos (pedido na issue 1101): a lista "Tipo" da janela do Ctrl+Shift+G tem uma nova opção, "Contactos e conversas". Lista conversas, grupos e contactos guardados cujo nome ou número contém o que escreveu, também contactos a quem nunca escreveu; cada linha diz se é conversa, grupo ou contacto, e Enter abre a conversa, criando-a para um contacto que não tinha.
 - Atalhos (issue 1100): ao guardar as definições, a mensagem de conflito de atalhos passa a dizer qual o comando e qual a tecla em conflito, além dos comandos que já usam a tecla. A janela de Atalhos abre com esse comando selecionado, para chegar ao botão Alterar com um Tab.
 
 V3.0.1.0

@@ -10155,6 +10155,11 @@ msgid "Links"
 msgstr "Odkazy"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "history_search_kind_people"
+msgid "Contacts and chats"
+msgstr "Kontakty a chaty"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "history_search_kind_photos"
 msgid "Photos"
 msgstr "Fotky"
@@ -10175,6 +10180,30 @@ msgstr "&Text"
 msgctxt "history_search_none"
 msgid "No messages found."
 msgstr "Nebyly nalezeny žádné zprávy."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/history_search.py
+msgctxt "history_search_none_people"
+msgid "No contacts or chats found."
+msgstr "Nebyl nalezen žádný kontakt ani chat."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "history_search_person_chat"
+msgid "{name} — chat"
+msgstr "{name} — chat"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "history_search_person_contact"
+msgid "{name} — contact"
+msgstr "{name} — kontakt"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "history_search_person_group"
+msgid "{name} — group"
+msgstr "{name} — skupina"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/history_search.py

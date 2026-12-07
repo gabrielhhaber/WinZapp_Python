@@ -24,6 +24,7 @@ import threading
 import wx
 
 from core import history_search as search
+from core import people_search
 from core.starred_list import StarredEntry, one_line
 from ui.dialogs.background_work import BackgroundWork
 from ui.dialogs.labelled_control import add_labelled
@@ -88,6 +89,31 @@ def row_text(mw, hit) -> str:
         date=when,
         text=one_line(hit.snippet) or mw.i18n.t("starred_no_text"),
     )
+
+
+def person_row(i18n, person) -> str:
+    """The row of a chat or contact: its name, then what it is, so a screen
+    reader tells a group from a person and a contact with no chat yet."""
+    key = ("history_search_person_group" if person.is_group
+           else "history_search_person_chat" if person.chat is not None
+           else "history_search_person_contact")
+    return i18n.t(key).format(name=one_line(person.name))
+
+
+def open_person(mw, person):
+    """Open the chat of *person*. A chat that exists, under whatever address,
+    goes through navigate_to_conversation_jid(), which asks the PIN of a locked
+    one; a contact with no chat yet gets one, as New chat does."""
+    from types import SimpleNamespace
+    from ui.dialogs.new_conversation import NewConversationDialog
+    find = NewConversationDialog._find_existing_chat
+    _, existing = find(mw, person.jid)
+    if existing is not None:
+        mw.navigate_to_conversation_jid(existing.get("remoteJid") or person.jid, person.name)
+        return
+    stub = SimpleNamespace(_mw=mw, _find_existing_chat=find)
+    NewConversationDialog._finish_open(stub, person.name, person.jid,
+                                       {"remoteJid": person.jid, "pushName": person.name})
 
 
 class HistorySearchDialog(BackgroundWork, wx.Dialog):
@@ -164,6 +190,9 @@ class HistorySearchDialog(BackgroundWork, wx.Dialog):
             self._list.Clear()
         finally:
             self._list.Thaw()
+        if kind == "people":
+            self._show_people(words_text=self._query.GetValue(), mode=mode)
+            return
         self._cancel = threading.Event()
         self._run_id += 1
         self._running = True
@@ -196,6 +225,27 @@ class HistorySearchDialog(BackgroundWork, wx.Dialog):
             self._running = False
             self._update_buttons()
             self._announce(i18n.t("history_search_failed"))
+
+    def _show_people(self, words_text, mode):
+        """Chats and contacts: in memory, so nothing runs in the background."""
+        mw, i18n = self._mw, self._i18n
+        people = people_search.find_people(mw, words_text, mode, _hidden_check(mw))
+        self._hits = people
+        self._list.Freeze()
+        try:
+            for person in people:
+                self._list.Append(person_row(i18n, person))
+            if people:
+                self._list.SetSelection(0)
+        finally:
+            self._list.Thaw()
+        self._update_buttons()
+        if people:
+            found = i18n.t("history_search_found").format(count=len(people))
+            self._announce(found)
+            self._status.SetLabel(found)
+        else:
+            self._announce(i18n.t("history_search_none_people"))
 
     def _add_hits(self, run_id, hits):
         """A batch of results, on the window's thread. A chat the vault hid
@@ -262,7 +312,8 @@ class HistorySearchDialog(BackgroundWork, wx.Dialog):
         hit = self._selected()
         if hit is None:
             return
-        self.result = StarredEntry(hit.jid, hit.message, "")
+        self.result = hit if isinstance(hit, people_search.Person) \
+            else StarredEntry(hit.jid, hit.message, "")
         self._cancel.set()
         self._closed.set()
         self.EndModal(wx.ID_OK)
@@ -277,5 +328,8 @@ def show_history_search(mw, parent):
         entry = dialog.result
     finally:
         dialog.Destroy()
+    if isinstance(entry, people_search.Person):
+        open_person(mw, entry)
+        return True
     open_starred_message(mw, entry)
     return True
