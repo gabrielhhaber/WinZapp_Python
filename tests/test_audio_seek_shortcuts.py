@@ -77,6 +77,7 @@ class _FakeVideoPlayer:
 
 class _Stub:
     on_audio_slider = ConversationsPanel.on_audio_slider
+    _notify_audio_progress_changed = ConversationsPanel._notify_audio_progress_changed
     seek_active_playback_by = ConversationsPanel.seek_active_playback_by
     seek_active_playback_to_edge = ConversationsPanel.seek_active_playback_to_edge
     _on_messages_list_key_down = ConversationsPanel._on_messages_list_key_down
