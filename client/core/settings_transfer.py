@@ -84,7 +84,7 @@ EXCLUDED_KEYS = frozenset({
 })
 
 #: RegisterHotKey modifier bits, as settings_dialog._HotkeyCapture records them.
-_MOD_ALT, _MOD_CONTROL, _MOD_SHIFT = 0x0001, 0x0002, 0x0004
+_MOD_ALT, _MOD_CONTROL, _MOD_SHIFT, _MOD_WIN = 0x0001, 0x0002, 0x0004, 0x0008
 
 #: The API this account talks to, which travels only for a custom one.
 #:
@@ -232,7 +232,7 @@ def global_hotkey_is_valid(value) -> bool:
         return False
     if not 0 < vk < 256:
         return False
-    if mod & ~(_MOD_ALT | _MOD_CONTROL | _MOD_SHIFT):
+    if mod & ~(_MOD_ALT | _MOD_CONTROL | _MOD_SHIFT | _MOD_WIN):
         return False
     return bool(mod & (_MOD_CONTROL | _MOD_ALT))
 

@@ -166,6 +166,7 @@ CORREÇÕES
 - Atalhos (issue 1100): ao guardar as definições, a mensagem de conflito de atalhos passa a dizer qual o comando e qual a tecla em conflito, além dos comandos que já usam a tecla. A janela de Atalhos abre com esse comando selecionado, para chegar ao botão Alterar com um Tab.
 - A escrever e a gravar áudio: o WinZapp anunciava várias vezes que a mesma pessoa estava a escrever ou a gravar áudio, porque o WhatsApp repete esse aviso mais ou menos a cada 10 segundos enquanto ela continua. Agora o aviso é falado uma só vez por escrita ou gravação contínua, nos dois motores, e volta a ser falado quando a pessoa pára e recomeça.
 - A escrever e a gravar áudio: enquanto continua a escrever ou a gravar, o WinZapp passa a repetir esse aviso à outra pessoa a cada 10 segundos, como as aplicações oficiais, para que "a escrever" e "a gravar áudio" não desapareçam no telemóvel dela a meio de uma mensagem ou gravação longa. Se pára de escrever durante alguns segundos, o aviso termina.
+- Atalhos globais (pedido na issue 1112): a tecla Windows passa a poder fazer parte de um atalho global, como Win+Ctrl+W, no atalho para mostrar o WinZapp e nos atalhos para atender e recusar chamadas. O campo de captura nas Definições guarda a tecla Windows juntamente com Ctrl ou Alt. As teclas modificadoras personalizadas, como Insert ou CapsLock, continuam a não ser suportadas.
 
 V3.0.1.0
 
