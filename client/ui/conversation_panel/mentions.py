@@ -6,6 +6,7 @@ ConversationsPanel.__init__/init_UI is available here.
 """
 
 from core.mention_all import says_everyone
+from core.mention_suggestions import filter_mention_suggestions, mention_query_at
 from ui.shortcut_bindings import command_key_event
 import logging
 import re
@@ -257,17 +258,10 @@ class MentionsMixin:
 
     def _get_mention_query(self):
         """Return (start_pos, query) when cursor is inside @word, else (None, None)."""
-        text = self.message_field.GetValue()
-        pos  = self.message_field.GetInsertionPoint()
-        i = min(pos - 1, len(text) - 1)
-        while i >= 0:
-            ch = text[i]
-            if ch == "@":
-                return (i, text[i + 1:pos])
-            if ch in (" ", "\n", "\t"):
-                break
-            i -= 1
-        return (None, None)
+        return mention_query_at(
+            self.message_field.GetValue(),
+            self.message_field.GetInsertionPoint(),
+        )
 
     def _hide_mention_suggestions(self):
         """Hide the mention suggestion list without announcing anything."""
@@ -280,77 +274,16 @@ class MentionsMixin:
     def _update_mention_suggestions(self, query: str):
         """Rebuild the suggestion list for the given query and show/hide the panel."""
         i18n = self.main_window.i18n
-        q = query.lower()
-
-        # Collect JIDs of everyone who has sent at least one message in the current conversation
-        participants_who_sent_message = set()
-        for msg in getattr(self, "_sorted_messages", []):
-            if not isinstance(msg, dict):
-                continue
-            key = msg.get("key") or {}
-            p_jid = key.get("participant") or msg.get("participant")
-            if not p_jid and not msg.get("isGroupMsg", False):
-                p_jid = key.get("remoteJid")
-            if p_jid:
-                p_jid = self.main_window._normalize_jid(p_jid)
-                participants_who_sent_message.add(p_jid)
-                # Map alternate formats
-                phone_jid = getattr(self.main_window, "_lid_to_phone", {}).get(p_jid, "")
-                if phone_jid:
-                    participants_who_sent_message.add(phone_jid)
-                lid_jid = getattr(self.main_window, "_phone_to_lid", {}).get(p_jid, "")
-                if lid_jid:
-                    participants_who_sent_message.add(lid_jid)
-
-        def is_saved(jid):
-            local = jid.rsplit("@", 1)[0]
-            candidates = [jid]
-            if jid.endswith("@lid"):
-                phone = getattr(self.main_window, "_lid_to_phone", {}).get(jid, "")
-                if phone:
-                    candidates.append(phone)
-                    candidates.append(phone.rsplit("@", 1)[0] + "@c.us")
-            elif jid.endswith("@s.whatsapp.net"):
-                candidates.append(local + "@c.us")
-                lid = getattr(self.main_window, "_phone_to_lid", {}).get(jid, "")
-                if lid:
-                    candidates.append(lid)
-            elif jid.endswith("@c.us"):
-                candidates.append(local + "@s.whatsapp.net")
-
-            for cjid in candidates:
-                c = self.main_window.contacts.get(cjid)
-                if c:
-                    if c.get("isMyContact") or c.get("isSaved") or c.get("syncToAddressbook"):
-                        return True
-                    name = (c.get("name") or "").strip()
-                    # main_window._is_bad_contact_name() instead of a third,
-                    # independently-maintained copy of the same "sem nome"/
-                    # "unknown" placeholder check (see _sender_label()'s
-                    # _contact_name() for the other one and why they drift).
-                    if name and not self.main_window._is_bad_contact_name(name):
-                        return True
-            return False
-
-        # Individual participant matches filtered by rules:
-        # Show if contact is saved in contacts OR has sent a message in the group
-        matches = []
-        for name, jid in self._group_participants_cache:
-            norm_jid = self.main_window._normalize_jid(jid)
-            if not q or q in name.lower() or q in norm_jid:
-                matches.append((name, jid))
-
-        logging.info(f"[mention] _update_mention_suggestions: query='{query}', cache_size={len(self._group_participants_cache)}, matches_size={len(matches)}")
-
-        # Sort: names that start with the query come first, then those that
-        # contain it but don't start with it — both groups sorted alphabetically.
-        if q:
-            matches.sort(key=lambda x: (0 if x[0].lower().startswith(q) else 1, x[0].lower()))
-
-        # @all/@todos special entry — always at the top when query is empty or matches
-        all_kw = i18n.t("mention_all_keyword")  # "todos" or "all"
-        if not q or q in all_kw or q in "all" or q in "todos":
-            matches = [("__ALL__", "@all")] + matches
+        matches = filter_mention_suggestions(
+            self._group_participants_cache,
+            query,
+            i18n.t("mention_all_keyword"),
+            normalize_jid=self.main_window._normalize_jid,
+        )
+        logging.info(
+            f"[mention] _update_mention_suggestions: query='{query}', "
+            f"cache_size={len(self._group_participants_cache)}, matches_size={len(matches)}"
+        )
 
         self._mention_suggestions = matches
 
@@ -563,6 +496,9 @@ class MentionsMixin:
         self._group_participants_cache = cache
         if self._mention_active:
             self._update_mention_suggestions(self._mention_query)
+        on_update = getattr(self, "_on_group_participants_updated", None)
+        if callable(on_update):
+            on_update()
         self._refresh_selected_message_mentions()
 
     def _refresh_selected_message_mentions(self):

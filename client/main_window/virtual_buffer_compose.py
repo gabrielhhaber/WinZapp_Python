@@ -14,6 +14,7 @@ the sent sound even when its row is not on screen to play it; refused, it
 says "Message not sent", which the panel would otherwise only show on a row.
 """
 
+import threading
 import wx
 
 from core import virtual_buffer_compose as vbc
@@ -24,9 +25,9 @@ from core.dialog_foreground import (
 from ui.accessible import split_mnemonic
 
 
-def _quick_composer(label: str, i18n, before_close, spelling):
+def _quick_composer(label: str, i18n, before_close, spelling, mentions=None):
     from ui.dialogs.quick_composer import QuickComposerDialog
-    return QuickComposerDialog(label, i18n, before_close, spelling)
+    return QuickComposerDialog(label, i18n, before_close, spelling, mentions)
 
 
 def _front_again(dialog):
@@ -138,14 +139,60 @@ class VirtualBufferComposeMixin:
         return value, previous
 
     def _virtual_buffer_show_composer(self, label: str, conversation, quoted):
-        text, previous = self._virtual_buffer_show_dialog(
-            lambda give_back: self._quick_composer_factory(
-                label, self.i18n, give_back, self._quick_composer_spelling()),
-            lambda d: d.text())
-        if text:
-            self._virtual_buffer_send_text(text, conversation, quoted)
+        mentions_source = self._quick_composer_mentions(conversation)
+        try:
+            result, previous = self._virtual_buffer_show_dialog(
+                lambda give_back: self._quick_composer_factory(
+                    label, self.i18n, give_back, self._quick_composer_spelling(),
+                    mentions_source),
+                lambda d: (
+                    d.text(),
+                    *(d.mentions() if callable(getattr(d, "mentions", None)) else ([], {})),
+                ))
+        finally:
+            if mentions_source is not None and mentions_source.subscribe is not None:
+                mentions_source.subscribe(None)
+        if result:
+            text, mentions, mention_names = result
+            if text:
+                self._virtual_buffer_send_text(
+                    text, conversation, quoted,
+                    mentions=mentions, mention_names=mention_names)
         if previous:
             force_foreground(previous)
+
+    def _quick_composer_mentions(self, conversation):
+        """Participant source for group @mention suggestions in the quick
+        composer, or None when the open chat is not a group."""
+        jid = (conversation or {}).get("remoteJid", "")
+        if not jid.endswith("@g.us"):
+            return None
+        from ui.dialogs.quick_composer import MentionSource
+        panel = self.conversations_panel
+        fetched = False
+
+        def fetch_if_empty():
+            nonlocal fetched
+            if fetched or getattr(panel, "_group_participants_cache", None):
+                return
+            fetched = True
+            threading.Thread(
+                target=panel._fetch_group_participants,
+                args=(jid,),
+                daemon=True,
+            ).start()
+
+        def subscribe(callback):
+            panel._on_group_participants_updated = callback
+
+        return MentionSource(
+            participants=lambda: list(getattr(panel, "_group_participants_cache", None) or ()),
+            fetch_if_empty=fetch_if_empty,
+            normalize_jid=getattr(self, "_normalize_jid", lambda item: item),
+            speak=getattr(self, "output", self._virtual_buffer_speak),
+            main_window=self,
+            subscribe=subscribe,
+        )
 
     def _quick_composer_spelling(self):
         """(checker, enabled) for the composer: spelling as in the message
@@ -156,19 +203,39 @@ class VirtualBufferComposeMixin:
             on_error=self.spelling_error_sound.play)
         return checker, self.conversations_panel._spell_check_enabled
 
-    def _virtual_buffer_send_text(self, text: str, conversation, quoted):
+    def _virtual_buffer_send_text(self, text: str, conversation, quoted,
+                                  mentions=(), mention_names=None):
         panel = self.conversations_panel
         jid = (conversation or {}).get("remoteJid", "")
-        if (not jid or panel.conversation is not conversation
-                or self._virtual_buffer_send_refusal()):
+        current_jid = (panel.conversation or {}).get("remoteJid", "")
+        # Background sync (_refresh_open_conversation_after_sync) replaces
+        # panel.conversation with a fresh dict for the same chat; compare JIDs
+        # rather than dict identity so a routine sync doesn't abort the send.
+        same_chat = panel.conversation is conversation or (
+            bool(jid) and bool(current_jid) and (
+                current_jid == jid
+                or (hasattr(self, "_chat_jids_equivalent")
+                    and self._chat_jids_equivalent(current_jid, jid))
+            )
+        )
+        if not jid or not same_chat or self._virtual_buffer_send_refusal():
             # The chat closed or changed while the composer was open, or the
             # user lost the right to post in it meanwhile.
             self._virtual_buffer_speak(self.i18n.t("virtual_buffer_message_not_sent"))
             return
-        if not self.ensure_meta_ai_terms(jid):
+        target_jid = current_jid or jid
+        if not self.ensure_meta_ai_terms(target_jid):
             return
         text = panel._text_with_trailing_emoticon(text)
-        local_id = panel._queue_text_message(text, jid, quoted=quoted)
+        if mentions:
+            api_text, mentioned = panel._build_mention_payload(
+                text, mentions=mentions, display_names=mention_names)
+            local_id = panel._queue_text_message(
+                text, target_jid, api_text=api_text, mentioned=mentioned,
+                quoted=quoted, draft_mentions=list(mentions),
+                draft_mention_names=dict(mention_names or {}))
+        else:
+            local_id = panel._queue_text_message(text, target_jid, quoted=quoted)
         if not hasattr(self, "_virtual_buffer_sends"):
             self._virtual_buffer_sends = set()
         self._virtual_buffer_sends.add(local_id)

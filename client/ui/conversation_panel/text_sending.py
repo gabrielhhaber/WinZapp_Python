@@ -396,7 +396,7 @@ class TextSendingMixin:
         self.main_window._schedule_set_chats()
         return local_id
 
-    def _build_mention_payload(self, text: str):
+    def _build_mention_payload(self, text: str, mentions=None, display_names=None):
         """Turn the composed text + pending @mentions into what the API needs.
 
         Returns ``(api_text, mentioned_jids_or_None)``:
@@ -407,13 +407,18 @@ class TextSendingMixin:
         * The JID list is canonicalised (``@lid`` → phone) because that is the
           form the send/edit endpoints tag against.
 
-        Shared by the normal-send and the edit paths so an edit can never again
-        end up posting a mention WhatsApp does not recognise.
+        Shared by the normal-send, edit and quick-composer paths so an edit or
+        quick reply never posts a mention WhatsApp does not recognise.
         """
-        raw_mentions = list(self._pending_mentions) if self._pending_mentions else []
+        raw_mentions = list(self._pending_mentions if mentions is None else mentions) or []
         if not raw_mentions:
             return text, None
 
+        names = (
+            self._pending_mention_display_names
+            if display_names is None
+            else (display_names or {})
+        )
         mentioned = raw_mentions
         if hasattr(self.main_window, "_canonical_mention_jids"):
             mentioned = self.main_window._canonical_mention_jids(raw_mentions)
@@ -422,7 +427,7 @@ class TextSendingMixin:
         _normalize = getattr(self.main_window, "_normalize_jid", lambda j: j)
         _lid_map   = getattr(self.main_window, "_lid_to_phone", {})
         for raw_jid in raw_mentions:
-            display = self._pending_mention_display_names.get(raw_jid, "")
+            display = names.get(raw_jid, "")
             if not display:
                 continue
             if raw_jid.endswith("@lid"):

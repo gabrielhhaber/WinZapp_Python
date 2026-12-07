@@ -258,6 +258,18 @@ class TestBuildMentionPayload:
 
         assert send._build_mention_payload("oi @Carla") == edit._build_mention_payload("oi @Carla")
 
+    def test_explicit_mentions_leave_panel_draft_untouched(self):
+        s = _Stub(_FakeMainWindow(LID_TO_PHONE))
+        s._pending_mentions = ["111@lid"]
+        s._pending_mention_display_names = {"111@lid": "Ana"}
+        api_text, mentioned = s._build_mention_payload(
+            "oi @Bruno", mentions=["222@lid"], display_names={"222@lid": "Bruno"},
+        )
+        assert api_text == "oi @5522222222222"
+        assert mentioned == ["5522222222222@s.whatsapp.net"]
+        assert s._pending_mentions == ["111@lid"]
+        assert s._pending_mention_display_names == {"111@lid": "Ana"}
+
 
 class TestMentionAllBeforeTheParticipantsArrive:
     """The participant list is fetched in the background when the group opens
@@ -351,3 +363,10 @@ class TestParticipantsArrivingAfterTheMessageWasSelected:
             s = _CacheStub(_FakeMainWindow(LID_TO_PHONE), messages, selected)
             s._set_group_participants_cache(PARTICIPANTS, "g1@g.us")
             assert s.panels == []
+
+    def test_subscriber_is_notified_when_participants_arrive(self):
+        s = _CacheStub(_FakeMainWindow(LID_TO_PHONE), [], -1)
+        notified = []
+        s._on_group_participants_updated = lambda: notified.append(list(s._group_participants_cache))
+        s._set_group_participants_cache(PARTICIPANTS, "g1@g.us")
+        assert notified == [PARTICIPANTS]

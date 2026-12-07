@@ -104,8 +104,10 @@ class _Sound:
 
 class _Dialog:
     def __init__(self, label, before_close, answer=wx.ID_OK, text="hello",
-                 on_show=None, on_close=None):
-        self.label, self.answer, self._text, self.on_show = label, answer, text, on_show
+                 mentions=([], {}), on_show=None, on_close=None):
+        self.label, self.answer, self._text = label, answer, text
+        self._mentions = mentions
+        self.on_show = on_show
         self.before_close, self.on_close = before_close, on_close
         self.destroyed = False
 
@@ -121,19 +123,37 @@ class _Dialog:
     def text(self):
         return self._text
 
+    def mentions(self):
+        return self._mentions
+
     def Destroy(self):
         self.destroyed = True
 
 
 class _Panel:
+    _build_mention_payload = ConversationsPanel._build_mention_payload
+
     def __init__(self, conversation=CHAT, messages=()):
         self.conversation = conversation
         self._sorted_messages = list(messages)
+        self._group_participants_cache = []
+        self._pending_mentions = []
+        self._pending_mention_display_names = {}
+        self.main_window = types.SimpleNamespace(
+            _normalize_jid=lambda j: j,
+            _lid_to_phone={},
+            _canonical_mention_jids=lambda jids: list(jids),
+        )
         self.queued = []
+        self.queued_full = []
         self.calls = []
         self.refuse = False
         self._is_recording = False
         self._recording_paused = False
+        self.fetched_groups = []
+
+    def _fetch_group_participants(self, jid):
+        self.fetched_groups.append(jid)
 
     def _no_conversation_open_announced(self):
         if self.conversation is None:
@@ -156,8 +176,9 @@ class _Panel:
     def _text_with_trailing_emoticon(self, text):
         return text + "!"
 
-    def _queue_text_message(self, text, jid, *, quoted=None):
+    def _queue_text_message(self, text, jid, *, quoted=None, **kwargs):
         self.queued.append((text, jid, quoted))
+        self.queued_full.append((text, jid, {"quoted": quoted, **kwargs}))
         return f"local-{len(self.queued)}"
 
     def _start_voice_recording(self, report=None):
@@ -197,8 +218,15 @@ class _Window(VirtualBufferComposeMixin):
     def _quick_composer_spelling(self):
         return "spelling"
 
-    def _quick_composer_factory(self, label, i18n, before_close, spelling):
+    def _normalize_jid(self, jid):
+        return jid
+
+    def output(self, text, interrupt=False):
+        self.speak_output.output(text, interrupt=interrupt)
+
+    def _quick_composer_factory(self, label, i18n, before_close, spelling, mentions=None):
         assert spelling == "spelling"
+        self.last_mentions_source = mentions
         dialog = _Dialog(label, before_close, **self._dialog_kwargs)
         self.dialogs.append(dialog)
         return dialog
@@ -338,6 +366,16 @@ def test_the_chat_changing_while_open_is_not_sent():
     mw._virtual_buffer_compose("send_message")
     assert mw.conversations_panel.queued == []
     assert mw.said() == ["<virtual_buffer_message_not_sent>"]
+
+
+def test_a_background_sync_replacing_the_chats_dict_still_sends():
+    def refresh_chat(dialog):
+        mw.conversations_panel.conversation = dict(CHAT)
+
+    mw = _Window(dialog={"on_show": refresh_chat})
+    mw._virtual_buffer_compose("send_message")
+    assert mw.conversations_panel.queued == [("hello!", CHAT["remoteJid"], None)]
+    assert mw.said() == []
 
 
 @pytest.mark.parametrize("conversation, key", [
@@ -569,7 +607,7 @@ def test_reply_refused_for_a_system_event(monkeypatch):
 
 # ── Spelling in the composer ────────────────────────────────────────────────
 
-from ui.dialogs.quick_composer import QuickComposerDialog  # noqa: E402
+from ui.dialogs.quick_composer import MentionSource, QuickComposerDialog  # noqa: E402
 
 
 class _Checker:
@@ -593,12 +631,19 @@ class _Checker:
 class _Field:
     def __init__(self, text="helo", caret=4):
         self.text, self.caret, self.written = text, caret, []
+        self.focused = 0
 
     def GetValue(self):
         return self.text
 
+    def ChangeValue(self, value):
+        self.text = value
+
     def GetInsertionPoint(self):
         return self.caret
+
+    def SetInsertionPoint(self, pos):
+        self.caret = pos
 
     def SetSelection(self, start, end):
         self.selection = (start, end)
@@ -607,12 +652,13 @@ class _Field:
         self.written.append((self.selection, text))
 
     def SetFocus(self):
-        pass
+        self.focused += 1
 
 
 class _Event:
-    def __init__(self, key=None, at=wx.DefaultPosition):
-        self.key, self.at, self.skipped = key, at, False
+    def __init__(self, key=None, at=wx.DefaultPosition, unicode_key=wx.WXK_NONE):
+        self.key, self.at, self.unicode_key = key, at, unicode_key
+        self.skipped = False
 
     def GetPosition(self):
         return self.at  # the Applications key carries none
@@ -620,8 +666,65 @@ class _Event:
     def GetKeyCode(self):
         return self.key
 
-    def Skip(self):
-        self.skipped = True
+    def GetUnicodeKey(self):
+        return self.unicode_key
+
+    def GetModifiers(self):
+        return 0
+
+    def Skip(self, skip=True):
+        self.skipped = bool(skip)
+
+
+class _MentionList:
+    def __init__(self):
+        self.items = []
+        self.selection = -1
+        self.focused = 0
+        self.frozen = 0
+
+    def Freeze(self):
+        self.frozen += 1
+
+    def Thaw(self):
+        self.frozen -= 1
+
+    def Clear(self):
+        self.items.clear()
+        self.selection = -1
+
+    def Append(self, label):
+        self.items.append(label)
+
+    def GetCount(self):
+        return len(self.items)
+
+    def SetSelection(self, index):
+        self.selection = index
+
+    def GetSelection(self):
+        return self.selection
+
+    def SetFocus(self):
+        self.focused += 1
+
+
+class _MentionPanel:
+    def __init__(self):
+        self.shown = False
+        self.layouts = 0
+
+    def IsShown(self):
+        return self.shown
+
+    def Show(self):
+        self.shown = True
+
+    def Hide(self):
+        self.shown = False
+
+    def Layout(self):
+        self.layouts += 1
 
 
 def _composer(enabled=True, suggestions=None, text="helo"):
@@ -629,6 +732,84 @@ def _composer(enabled=True, suggestions=None, text="helo"):
         field=_Field(text), _checker=_Checker(suggestions), _spelling_on=lambda: enabled,
         _index=QuickComposerDialog._index.__get__(object()),
     )
+
+
+def _mention_composer(text="hi @", caret=4, participants=None, checker=None):
+    spoken = []
+    cache = list(participants if participants is not None else [
+        ("Ana", "111@lid"),
+        ("Bruno", "222@lid"),
+    ])
+    fetched = []
+    subscribed = []
+    source = MentionSource(
+        participants=lambda: cache,
+        fetch_if_empty=lambda: fetched.append(True),
+        normalize_jid=lambda j: j,
+        speak=lambda msg, interrupt=False: spoken.append((msg, interrupt)),
+        main_window=None,
+        subscribe=lambda cb: subscribed.append(cb),
+    )
+    strings = {
+        "mention_all_keyword": "all",
+        "mention_all_label": "@all — Mention everyone",
+        "mention_suggestions_available": "Mention suggestions available",
+        "mention_no_suggestions": "No mention suggestions",
+    }
+
+    class _DialogStub:
+        _index = QuickComposerDialog._index
+        _mention_panel_shown = QuickComposerDialog._mention_panel_shown
+        _focus_is_list = QuickComposerDialog._focus_is_list
+        _get_mention_query = QuickComposerDialog._get_mention_query
+        _check_mentions = QuickComposerDialog._check_mentions
+        _refresh_mention_suggestions = QuickComposerDialog._refresh_mention_suggestions
+        _update_mention_suggestions = QuickComposerDialog._update_mention_suggestions
+        _hide_mention_suggestions = QuickComposerDialog._hide_mention_suggestions
+        _insert_selected_mention = QuickComposerDialog._insert_selected_mention
+        _insert_mention = QuickComposerDialog._insert_mention
+        _on_text = QuickComposerDialog._on_text
+        _on_key = QuickComposerDialog._on_key
+        _on_char_hook = QuickComposerDialog._on_char_hook
+        _on_mention_list_key_down = QuickComposerDialog._on_mention_list_key_down
+        _on_mention_list_char = QuickComposerDialog._on_mention_list_char
+        _on_mention_list_after_char = QuickComposerDialog._on_mention_list_after_char
+        _close = QuickComposerDialog._close
+        text = QuickComposerDialog.text
+        mentions = QuickComposerDialog.mentions
+
+        def __init__(self):
+            self.field = _Field(text, caret)
+            self._checker = checker
+            self._spelling_on = lambda: checker is not None
+            self._mentions = source
+            self._main_window = None
+            self._t = lambda key: strings[key]
+            self._mention_panel = _MentionPanel()
+            self._mention_list = _MentionList()
+            self._mention_suggestions = []
+            self._mention_active = False
+            self._mention_start_pos = -1
+            self._mention_query = ""
+            self._pending_mentions = []
+            self._pending_mention_display_names = {}
+            self._all_mentioned_jids = set()
+            self._before_close = None
+            self.layouts = 0
+            self.fits = 0
+            self.ended = None
+
+        def Layout(self):
+            self.layouts += 1
+
+        def Fit(self):
+            self.fits += 1
+
+        def EndModal(self, answer):
+            self.ended = answer
+
+    stub = _DialogStub()
+    return stub, spoken, fetched, cache, subscribed
 
 
 @pytest.mark.parametrize("enabled, call", [(True, "text_changed"), (False, "reset")])
@@ -690,3 +871,220 @@ def test_the_composer_spells_in_the_interface_language(monkeypatch):
     spelling = VirtualBufferComposeMixin._quick_composer_spelling(window)
     assert spelling == ("checker", "enabled")
     assert made == {"language": "pt-BR", "on_error": "play"}
+
+
+# ── @mentions in the quick composer ──────────────────────────────────────────
+
+def test_mentions_source_is_only_built_for_groups_and_fetches_once(monkeypatch):
+    import threading
+    started = []
+
+    class _FakeThread:
+        def __init__(self, target=None, args=(), daemon=False):
+            started.append((target, args, daemon))
+
+        def start(self):
+            started.append("started")
+
+    monkeypatch.setattr(threading, "Thread", _FakeThread)
+    mw = _Window(panel=_Panel(conversation={"remoteJid": "1@s.whatsapp.net"}))
+    assert mw._quick_composer_mentions(mw.conversations_panel.conversation) is None
+
+    group_panel = _Panel(conversation={"remoteJid": "g1@g.us"})
+    mw = _Window(panel=group_panel)
+    src = mw._quick_composer_mentions(group_panel.conversation)
+    assert src is not None
+    src.fetch_if_empty()
+    src.fetch_if_empty()
+    assert started == [(group_panel._fetch_group_participants, ("g1@g.us",), True), "started"]
+    cb = lambda: None
+    src.subscribe(cb)
+    assert group_panel._on_group_participants_updated is cb
+    src.subscribe(None)
+    assert group_panel._on_group_participants_updated is None
+
+
+def test_virtual_buffer_send_text_with_mentions_resolves_payload_and_keeps_quote():
+    panel = _Panel(conversation={"remoteJid": "g1@g.us"})
+    panel.main_window._lid_to_phone = {"111@lid": "5511111111111@s.whatsapp.net"}
+    panel.main_window._canonical_mention_jids = lambda jids: [
+        panel.main_window._lid_to_phone.get(j, j) for j in jids
+    ]
+    quoted = {"key": {"id": "Q1"}}
+    mw = _Window(
+        panel=panel,
+        dialog={
+            "text": "hi @Ana",
+            "mentions": (["111@lid"], {"111@lid": "Ana"}),
+        },
+        cursor_row=0,
+    )
+    panel._sorted_messages = [quoted]
+    mw._virtual_buffer_compose("reply")
+    assert len(panel.queued_full) == 1
+    text, jid, kwargs = panel.queued_full[0]
+    assert text == "hi @Ana!"
+    assert jid == "g1@g.us"
+    assert kwargs["api_text"] == "hi @5511111111111!"
+    assert kwargs["mentioned"] == ["5511111111111@s.whatsapp.net"]
+    assert kwargs["quoted"] is quoted
+    assert kwargs["draft_mentions"] == ["111@lid"]
+    assert kwargs["draft_mention_names"] == {"111@lid": "Ana"}
+    assert panel._pending_mentions == []
+    assert panel._on_group_participants_updated is None
+
+
+def test_quick_composer_typing_at_populates_and_filters_suggestions():
+    stub, spoken, _, _, _ = _mention_composer(text="hi @", caret=4)
+    event = _Event()
+    stub._on_text(event)
+    assert event.skipped
+    assert stub._mention_panel.IsShown()
+    assert stub._mention_list.frozen == 0
+    assert stub._mention_list.items == ["@all — Mention everyone", "@Ana", "@Bruno"]
+    assert stub._mention_list.GetSelection() == 0
+    assert spoken == [("Mention suggestions available", False)]
+
+    # Narrowing to 0 matches hides the panel and announces no suggestions.
+    stub.field.ChangeValue("hi @zzz")
+    stub.field.SetInsertionPoint(7)
+    stub._on_text(_Event())
+    assert not stub._mention_panel.IsShown()
+    assert spoken[-1] == ("No mention suggestions", True)
+
+
+def test_quick_composer_down_enters_list_and_enter_inserts_without_sending(monkeypatch):
+    checker = _Checker()
+    stub, _, _, _, _ = _mention_composer(text="hi @a", caret=5, checker=checker)
+    stub._on_text(_Event())
+    assert stub._mention_list.items == ["@all — Mention everyone", "@Ana"]
+
+    # Down moves focus into the list without running spelling caret cue.
+    down = _Event(wx.WXK_DOWN)
+    stub._on_key(down)
+    assert not down.skipped
+    assert stub._mention_list.focused == 1
+    assert stub._mention_list.GetSelection() == 0
+
+    # Select @Ana (index 1).
+    stub._mention_list.SetSelection(1)
+
+    # Enter while list has focus inserts @Ana and consumes the hook event.
+    monkeypatch.setattr(wx.Window, "FindFocus", staticmethod(lambda: stub._mention_list))
+    enter = _Event(wx.WXK_RETURN)
+    stub._on_char_hook(enter)
+    assert not enter.skipped
+    assert stub.field.GetValue() == "hi @Ana "
+    assert stub.field.GetInsertionPoint() == len("hi @Ana ")
+    assert not stub._mention_panel.IsShown()
+    assert stub.field.focused >= 1
+    assert ("reset", "hi @Ana ") in checker.calls
+    assert stub.mentions() == (["111@lid"], {"111@lid": "Ana"})
+
+
+def test_quick_composer_enter_in_field_passes_to_send_even_if_suggestions_open(monkeypatch):
+    stub, _, _, _, _ = _mention_composer(text="hi @", caret=4)
+    stub._on_text(_Event())
+    monkeypatch.setattr(wx.Window, "FindFocus", staticmethod(lambda: stub.field))
+    enter = _Event(wx.WXK_RETURN)
+    stub._on_char_hook(enter)
+    assert enter.skipped
+
+
+def test_quick_composer_escape_closes_suggestions_first_not_dialog(monkeypatch):
+    stub, _, _, _, subscribed = _mention_composer(text="hi @", caret=4)
+    stub._on_text(_Event())
+    monkeypatch.setattr(wx.Window, "FindFocus", staticmethod(lambda: stub._mention_list))
+    esc = _Event(wx.WXK_ESCAPE)
+    stub._on_char_hook(esc)
+    assert not esc.skipped
+    assert not stub._mention_panel.IsShown()
+    assert stub.field.focused >= 1
+    assert stub.ended is None
+
+    # Second Escape skips to dialog's Esc handling.
+    esc2 = _Event(wx.WXK_ESCAPE)
+    stub._on_char_hook(esc2)
+    assert esc2.skipped
+
+    stub._close(wx.ID_CANCEL)
+    assert subscribed[-1] is None
+
+
+def test_quick_composer_typing_and_backspace_in_list_updates_field_and_handles_surrogates(monkeypatch):
+    stub, spoken, _, _, _ = _mention_composer(text="hi @", caret=4)
+    stub._on_text(_Event())
+    later = []
+    monkeypatch.setattr(wx, "CallAfter", lambda fn, *a: later.append((fn, a)))
+
+    # Typing an emoji as a UTF-16 surrogate pair in the list inserts one character.
+    stub._on_mention_list_char(_Event(unicode_key=0xD83D))
+    assert later == []
+    stub._on_mention_list_char(_Event(unicode_key=0xDE00))
+    assert stub.field.GetValue() == "hi @😀"
+    assert len(later) == 1
+    later.pop(0)[0]()
+
+    # Backspace deletes the whole emoji (2 native units), returning to "hi @".
+    stub._on_mention_list_key_down(_Event(wx.WXK_BACK))
+    assert stub.field.GetValue() == "hi @"
+    assert stub.field.GetInsertionPoint() == 4
+    later.pop(0)[0]()
+    assert stub._mention_list.items == ["@all — Mention everyone", "@Ana", "@Bruno"]
+
+    # Another Backspace removes '@' -> closes suggestions and returns focus to field.
+    stub._on_mention_list_key_down(_Event(wx.WXK_BACK))
+    assert stub.field.GetValue() == "hi "
+    focused_before = stub.field.focused
+    later.pop(0)[0]()
+    assert not stub._mention_panel.IsShown()
+    assert stub.field.focused == focused_before + 1
+    assert spoken[-1] == ("No mention suggestions", True)
+
+
+def test_quick_composer_late_participants_and_text_deletion_pruning():
+    stub, _, fetched, cache, _ = _mention_composer(text="hi @", caret=4, participants=[])
+    stub._on_text(_Event())
+    assert fetched == [True]
+    assert stub._mention_list.items == ["@all — Mention everyone"]
+
+    cache.append(("Carla", "333@lid"))
+    stub._refresh_mention_suggestions()
+    assert stub._mention_list.items == ["@all — Mention everyone", "@Carla"]
+
+    stub._mention_list.SetSelection(1)
+    stub._insert_selected_mention()
+    assert stub.mentions() == (["333@lid"], {"333@lid": "Carla"})
+
+    # Deleting @Carla from the field before send drops the stale mention.
+    stub.field.ChangeValue("hi there")
+    assert stub.mentions() == ([], {})
+
+
+def test_quick_composer_late_participants_wake_zero_match_query():
+    stub, _, fetched, cache, _ = _mention_composer(text="hi @ca", caret=6, participants=[])
+    stub._on_text(_Event())
+    assert fetched == [True]
+    assert not stub._mention_panel.IsShown()
+
+    cache.append(("Carla", "333@lid"))
+    stub._refresh_mention_suggestions()
+    assert stub._mention_panel.IsShown()
+    assert stub._mention_list.items == ["@Carla"]
+
+
+def test_quick_composer_hiding_focused_list_on_no_match_moves_focus_before_hide(monkeypatch):
+    stub, spoken, _, _, _ = _mention_composer(text="hi @a", caret=5)
+    stub._on_text(_Event())
+    events = []
+    orig_focus = stub.field.SetFocus
+    orig_hide = stub._mention_panel.Hide
+    stub.field.SetFocus = lambda: (events.append("focus"), orig_focus())[1]
+    stub._mention_panel.Hide = lambda: (events.append("hide"), orig_hide())[1]
+
+    monkeypatch.setattr(wx.Window, "FindFocus", staticmethod(lambda: stub._mention_list))
+    monkeypatch.setattr(wx, "CallAfter", lambda fn, *a: fn(*a))
+    stub._on_mention_list_char(_Event(unicode_key=ord("z")))
+    assert events[:2] == ["focus", "hide"]
+    assert not stub._mention_panel.IsShown()
+    assert spoken[-1] == ("No mention suggestions", True)
