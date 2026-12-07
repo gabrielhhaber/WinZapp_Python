@@ -425,10 +425,12 @@ class MyStatusDialog(MyStatusTranscriptionKeys, wx.Dialog):
         dlg.Destroy()
 
     def _on_view_viewers(self, event):
-        if not self._statuses:
-            return
-        status_id = self._statuses[self._current].get("key", {}).get("id", "")
+        status_id = (
+            self._statuses[self._current].get("key", {}).get("id", "")
+            if self._statuses else ""
+        )
         if not status_id:
+            self._mw.speak_output(self._mw.i18n.t("status_viewers_unavailable"))
             return
         dlg = StatusViewersDialog(self, self._mw, status_id)
         dlg.ShowModal()

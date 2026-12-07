@@ -18284,8 +18284,8 @@ msgstr "Tepkileri görüntüle"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/status_tab/status_dialogs.py client/status_tab/status_viewers.py
 msgctxt "status_view_viewers"
-msgid "View viewers"
-msgstr "Görüntüleyenleri görüntüle"
+msgid "Who viewed"
+msgstr "Kimler gördü"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/status_tab/status_list.py
 msgctxt "status_viewed_updates"
@@ -18300,7 +18300,7 @@ msgid "{name} — {when}"
 msgstr "{name} — {when}"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/status_tab/status_viewers.py
+#: client/status_tab/status_dialogs.py client/status_tab/status_viewers.py
 msgctxt "status_viewers_unavailable"
 msgid "Viewers are not available right now."
 msgstr "Görüntüleyenler şu anda kullanılamıyor."

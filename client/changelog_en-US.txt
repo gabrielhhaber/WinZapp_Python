@@ -176,7 +176,7 @@ FIXES
 - Global hotkeys (issue 1113): in Settings > Keyboard shortcuts, pressing Shift before Ctrl or Alt while capturing a global hotkey now waits for the rest of the combination instead of saying "Use Control or Alt with a letter or digit". In Settings > General, Delete by itself now clears the global hotkey field, and combinations such as Ctrl+Alt+Shift+Backspace are captured instead of clearing it.
 - Global shortcuts (requested in issue 1112): the Windows key can now be part of a global shortcut, such as Win+Ctrl+W, for the show-WinZapp key and the keys that answer and reject calls. The capture field in Settings records the Windows key together with Ctrl or Alt. Custom modifier keys such as Insert or CapsLock are still not supported.
 - My status: when you open a video or a photo of your own statuses in Alt+5 > My status, the picture now shows in full, because the window grows to hold it (before, it was cut off or out of view). The photos of your statuses are now shown in the window, as those of other people already were.
-- Status: in the "My status" window, the new "View viewers" button shows who viewed the status being shown and when, on both WPPConnect and Neonize (saved names, never the raw number).
+- Status: in the "My status" window, the new "Who viewed" button shows who viewed the status being shown and when, on both WPPConnect and Neonize (saved names, never the raw number).
 
 V3.0.1.0
 

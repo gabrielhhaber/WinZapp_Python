@@ -2865,7 +2865,7 @@
   "status_unsent_unconfirmed": "not confirmed, it may have been posted",
   "status_video_open_error": "Could not play the status video.",
   "status_view_reactions": "View reactions",
-  "status_view_viewers": "View viewers",
+  "status_view_viewers": "Who viewed",
   "status_viewed_updates": "Viewed",
   "status_viewer_row": "{name} — {when}",
   "status_viewers_unavailable": "Viewers are not available right now.",

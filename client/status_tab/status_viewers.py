@@ -29,6 +29,8 @@ def _format_viewer_rows(main_window, viewers: list) -> list:
         jid = (entry or {}).get("jid", "") if isinstance(entry, dict) else ""
         if not jid:
             continue
+        if jid.endswith("@lid"):
+            jid = (getattr(main_window, "_lid_to_phone", None) or {}).get(jid) or jid
         name = main_window._resolve_contact_name({"remoteJid": jid}) or format_number(jid)
         when = preview_time_text(entry.get("t"), i18n)
         rows.append(i18n.t("status_viewer_row").format(name=name, when=when) if when else name)

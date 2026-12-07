@@ -84,6 +84,12 @@ class TestFormattingRows:
         rows = _format_viewer_rows(mw, [{"jid": "5511911110001@c.us", "t": 0}])
         assert rows and rows[0] != ""
 
+    def test_a_lid_viewer_is_bridged_to_the_phone_before_the_name_lookup(self):
+        mw = self._main_window({"5511911110001@s.whatsapp.net": "Ana"})
+        mw._lid_to_phone = {"123456789012345@lid": "5511911110001@s.whatsapp.net"}
+        rows = _format_viewer_rows(mw, [{"jid": "123456789012345@lid", "t": 0}])
+        assert rows == ["Ana"]
+
     def test_entries_with_no_jid_are_skipped(self):
         mw = self._main_window({"5511@c.us": "Ana"})
         rows = _format_viewer_rows(mw, [{"jid": ""}, {"jid": "5511@c.us", "t": 0}, None])

@@ -18249,8 +18249,8 @@ msgstr "View reactions"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/status_tab/status_dialogs.py client/status_tab/status_viewers.py
 msgctxt "status_view_viewers"
-msgid "View viewers"
-msgstr "View viewers"
+msgid "Who viewed"
+msgstr "Who viewed"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/status_tab/status_list.py
 msgctxt "status_viewed_updates"
@@ -18265,7 +18265,7 @@ msgid "{name} — {when}"
 msgstr "{name} — {when}"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/status_tab/status_viewers.py
+#: client/status_tab/status_dialogs.py client/status_tab/status_viewers.py
 msgctxt "status_viewers_unavailable"
 msgid "Viewers are not available right now."
 msgstr "Viewers are not available right now."
