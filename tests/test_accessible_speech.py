@@ -270,6 +270,26 @@ class TestSpeakInBackground:
         out.speak("hello")
         assert nvda.spoken == [("hello", {})]
 
+    def test_even_in_background_skips_only_the_focus_gate(self):
+        out, nvda = self._out(_settings(), foreground=False)
+        out.output("Chats, 3 items", even_in_background=True, interrupt=True)
+        assert nvda.spoken == [("Chats, 3 items", {"interrupt": True})]
+
+    def test_even_in_background_still_honours_the_suppression_gate(self):
+        nvda = _FakeOutput("nvda", active=True)
+        out = AccessibleSpeechOutput(
+            _FakeAuto([nvda]), lambda: _settings(), suppressed_getter=lambda: True,
+            foreground_getter=lambda: False)
+        out.output("hello", even_in_background=True)
+        assert nvda.spoken == []
+
+    def test_even_in_background_still_honours_the_master_switch(self):
+        settings = _settings()
+        settings["accessibility"]["extended_sr_compat_enabled"] = False
+        out, nvda = self._out(settings, foreground=False)
+        out.output("hello", even_in_background=True)
+        assert nvda.spoken == []
+
     def test_silence_is_not_gated_by_focus(self):
         out, nvda = self._out(_settings(), foreground=False)
         out.silence()

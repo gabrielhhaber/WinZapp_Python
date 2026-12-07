@@ -292,6 +292,11 @@ from main_window.call_participants import CallParticipantsMixin
 from main_window.call_links import CallLinksMixin
 from main_window.call_media_stall import CallMediaStallMixin
 from main_window.call_hotkeys import CallHotkeysMixin
+from main_window.virtual_buffer import VirtualBufferMixin
+from main_window.virtual_buffer_accounts import VirtualBufferAccountsMixin
+from main_window.virtual_buffer_compose import VirtualBufferComposeMixin
+from main_window.virtual_buffer_links import VirtualBufferLinksMixin
+from main_window.virtual_buffer_speech import VirtualBufferSpeechMixin
 from main_window.default_audio_devices import DefaultAudioDevicesMixin
 from main_window.edit_alerts import EditAlertsMixin
 from main_window.identity import IdentityMixin
@@ -373,6 +378,11 @@ class MainWindow(
     CallLinksMixin,
     CallMediaStallMixin,
     CallHotkeysMixin,
+    VirtualBufferMixin,
+    VirtualBufferAccountsMixin,
+    VirtualBufferComposeMixin,
+    VirtualBufferLinksMixin,
+    VirtualBufferSpeechMixin,
     DefaultAudioDevicesMixin,
     IdentityMixin,
     MessageEventsMixin,
@@ -1587,6 +1597,7 @@ class MainWindow(
         # ── Global hotkey ─────────────────────────────────────────────────────
         self._hotkey_manager = None
         self._apply_global_hotkey()
+        self._sync_virtual_buffer_hotkeys()
         logging.info("[init_UI] global hotkey applied — showing window")
 
         # Intercept window-close: hide to tray instead of quitting (when tray active)

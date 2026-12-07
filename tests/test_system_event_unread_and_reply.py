@@ -165,6 +165,8 @@ class _FakeWidget:
 class _Stub:
     _is_system_event = staticmethod(ConversationsPanel._is_system_event)
     _sender_label = ConversationsPanel._sender_label
+    _reply_refused = ConversationsPanel._reply_refused
+    _reply_label = ConversationsPanel._reply_label
 
     def __init__(self):
         self.main_window = _FakeMainWindow()

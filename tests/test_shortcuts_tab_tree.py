@@ -12,7 +12,7 @@ from types import SimpleNamespace
 import wx
 
 from core.keyboard_shortcuts import Shortcut
-from ui.dialogs.shortcuts_tab import ShortcutsTabMixin, shortcut_groups
+from ui.dialogs.shortcuts_tab import ShortcutsTabMixin, conflict_parent, shortcut_groups
 
 A = Shortcut("main.a", "main", "a", "label_a", 0, 0)
 B = Shortcut("main.b", "main", "b", "label_b", 0, 0)
@@ -371,3 +371,139 @@ def test_typing_a_name_or_clearing_ends_the_search_by_keys():
     tab._search_shortcut_keys((2, 70))
     tab._clear_shortcut_keys()
     assert tab._shortcut_chord is None and tab.keys_value == ""
+
+
+# ── Save-time conflict message (issue 1100) ─────────────────────────────────
+
+class _I18n:
+    def t(self, key):
+        return {
+            "shortcut_conflict_save": "{command} ({keys}) is used by: {actions}",
+            "shortcut_conflict": "used by: {actions}",
+            "shortcut_change_title": "Change shortcut",
+        }.get(key, key)
+
+
+def _accept_tab(monkeypatch, found):
+    shown = []
+    monkeypatch.setattr("ui.dialogs.shortcuts_tab.wx.MessageBox", lambda *a: shown.append(a[0]))
+    monkeypatch.setattr("ui.dialogs.shortcuts_tab.conflicts", lambda *a: list(found))
+    monkeypatch.setattr("ui.dialogs.shortcuts_tab.GLOBALS", [])
+    monkeypatch.setattr("ui.dialogs.shortcuts_tab.action_text", lambda s, t: TEXT[s])
+    monkeypatch.setattr("ui.dialogs.shortcuts_tab.shortcut_name", lambda b, i: "Ctrl+Alt+Shift+1")
+    tab = SimpleNamespace(main_window=SimpleNamespace(i18n=_I18n()), _shortcut_overrides={})
+    return tab, shown
+
+
+def test_the_save_time_conflict_names_the_command_and_its_key(monkeypatch):
+    tab, shown = _accept_tab(monkeypatch, [B])
+    assert ShortcutsTabMixin._accept_shortcut(tab, A, (7, 49), saving=True) is False
+    assert shown == ["Open chats: Alt+1 (Ctrl+Alt+Shift+1) is used by: Ábrir áudio: Ctrl+P"]
+
+
+def test_the_change_dialog_conflict_keeps_the_short_message(monkeypatch):
+    tab, shown = _accept_tab(monkeypatch, [B])
+    assert ShortcutsTabMixin._accept_shortcut(tab, A, (7, 49)) is False
+    assert shown == ["used by: Ábrir áudio: Ctrl+P"]
+
+
+def test_the_conflict_warning_belongs_to_the_open_shortcuts_window():
+    settings = SimpleNamespace(name="settings")
+    page = SimpleNamespace(IsShown=lambda: True)
+    assert conflict_parent(settings, page) is page
+    assert conflict_parent(settings, page, saving=True) is settings
+    assert conflict_parent(settings, SimpleNamespace(IsShown=lambda: False)) is settings
+    assert conflict_parent(settings, None) is settings
+
+
+def test_the_change_dialog_conflict_is_parented_to_the_shortcuts_window(monkeypatch):
+    parents = []
+    tab, _ = _accept_tab(monkeypatch, [B])
+    monkeypatch.setattr("ui.dialogs.shortcuts_tab.wx.MessageBox",
+                        lambda *a: parents.append(a[3]))
+    page = SimpleNamespace(IsShown=lambda: True)
+    tab._shortcuts_dialog = page
+    ShortcutsTabMixin._accept_shortcut(tab, A, (7, 49))
+    ShortcutsTabMixin._accept_shortcut(tab, A, (7, 49), saving=True)
+    assert parents == [page, tab]
+
+
+class _FocusTree:
+    """Two categories; the row ids are the node ids."""
+
+    def __init__(self, rows):
+        self.rows = rows  # {category: [Shortcut, ...]}
+        self.expanded = []
+
+    def GetRootItem(self):
+        return "root"
+
+    def GetFirstChild(self, node):
+        if node == "root":
+            kids = list(self.rows)
+        else:
+            kids = [s.id for s in self.rows[node]]
+        return (kids[0] if kids else None, 0)
+
+    def GetNextSibling(self, node):
+        for category, items in self.rows.items():
+            if node == category:
+                cats = list(self.rows)
+                i = cats.index(category) + 1
+                return cats[i] if i < len(cats) else None
+            ids = [s.id for s in items]
+            if node in ids:
+                i = ids.index(node) + 1
+                return ids[i] if i < len(ids) else None
+
+    def GetItemData(self, node):
+        return next((s for items in self.rows.values() for s in items if s.id == node), None)
+
+    def Expand(self, node):
+        self.expanded.append(node)
+
+
+def _focus_tab(rows):
+    shown = []
+    tab = SimpleNamespace(
+        _shortcut_chord=(1, 2), _shortcut_pending_item="stale", _shortcuts_page="page",
+        _shortcut_keys=SimpleNamespace(ChangeValue=lambda v: None),
+        _shortcut_keys_clear=SimpleNamespace(Enable=lambda v: None),
+        _shortcut_search=SimpleNamespace(ChangeValue=lambda v: None),
+        _shortcut_list=_FocusTree(rows), _refresh_shortcut_rows=lambda: None,
+        _show_page=lambda page, control: shown.append((page, control)))
+    return tab, shown
+
+
+def test_the_conflicting_command_is_left_pending_on_the_shortcuts_page():
+    tab, shown = _focus_tab({"Navigation": [A, B], "Status": [C]})
+    # IsOk() is called on the nodes: give plain strings that method.
+    class N(str):
+        def IsOk(self):
+            return True
+    tree = tab._shortcut_list
+    orig_first, orig_next = tree.GetFirstChild, tree.GetNextSibling
+    tree.GetFirstChild = lambda n: (N(orig_first(n)[0]) if orig_first(n)[0] else _Bad(), 0)
+    tree.GetNextSibling = lambda n: N(orig_next(n)) if orig_next(n) else _Bad()
+    ShortcutsTabMixin._focus_conflicting_shortcut(tab, C)
+    assert tab._shortcut_pending_item == "status.c" and tab._shortcut_chord is None
+    assert shown == [("page", tree)]
+
+
+class _Bad(str):
+    def IsOk(self):
+        return False
+
+
+def test_a_command_missing_from_the_tree_still_shows_the_page():
+    tab, shown = _focus_tab({"Navigation": [A]})
+
+    class N(str):
+        def IsOk(self):
+            return True
+    tree = tab._shortcut_list
+    orig_first, orig_next = tree.GetFirstChild, tree.GetNextSibling
+    tree.GetFirstChild = lambda n: (N(orig_first(n)[0]) if orig_first(n)[0] else _Bad(), 0)
+    tree.GetNextSibling = lambda n: N(orig_next(n)) if orig_next(n) else _Bad()
+    ShortcutsTabMixin._focus_conflicting_shortcut(tab, D)
+    assert tab._shortcut_pending_item is None and shown == [("page", tree)]

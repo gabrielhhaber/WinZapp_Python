@@ -350,3 +350,46 @@ class TestWiring:
             for line in (CLIENT / path).read_text(encoding="utf-8").splitlines():
                 if "logging." in line or "log." in line:
                     assert "words" not in line and "query" not in line and "hit" not in line
+
+
+class TestKinds:
+    def test_a_kind_keeps_only_its_message_types(self):
+        photo = media("imageMessage", "i", caption="praia")
+        video = media("videoMessage", "v", caption="praia")
+        voice = media("audioMessage", "a")
+        doc = media("documentMessage", "d", fileName="praia.pdf")
+        text = msg("t", "praia")
+        assert [hs.message_is_kind(m, "photos") for m in (photo, video, voice, doc, text)] == \
+            [True, False, False, False, False]
+        assert hs.message_is_kind(video, "videos") and not hs.message_is_kind(photo, "videos")
+        assert hs.message_is_kind(voice, "audio") and hs.message_is_kind(doc, "documents")
+        assert all(hs.message_is_kind(m, "all") for m in (photo, voice, doc, text))
+
+    def test_links_are_urls_in_the_text_or_a_link_preview(self):
+        assert hs.message_is_kind(msg("1", "veja https://exemplo.com/a"), "links")
+        assert hs.message_is_kind(msg("2", "entre em WWW.exemplo.com"), "links")
+        preview = {"message": {"extendedTextMessage": {"text": "veja", "matchedText": "https://x.io"}}}
+        assert hs.message_is_kind(preview, "links")
+        assert not hs.message_is_kind(msg("3", "sem endereço"), "links")
+        assert not hs.message_is_kind(msg("4", "Awww. que fofo"), "links")
+        assert not hs.message_is_kind(None, "photos")
+
+    def test_the_scan_combines_the_kind_with_the_words(self):
+        rows = [(1, A, msg("1", "praia https://a.com")), (2, A, msg("2", "praia sem link")),
+                (3, A, media("imageMessage", "3", caption="praia"))]
+        _, hits = scan(FakeHistory(rows), "praia", kind="links")
+        assert [h.message["key"]["id"] for h in hits] == ["1"]
+        _, hits = scan(FakeHistory(rows), "praia", kind="photos")
+        assert [h.message["key"]["id"] for h in hits] == ["3"]
+        _, hits = scan(FakeHistory(rows), "praia")
+        assert len(hits) == 3
+
+    def test_every_kind_has_a_label_in_the_window(self):
+        source = (CLIENT / "ui" / "dialogs" / "history_search.py").read_text(encoding="utf-8")
+        assert 'f"history_search_kind_{k}"' in source
+        po = (CLIENT.parent / "translations" / "en-US" / "LC_MESSAGES" / "winzapp.po").read_text(
+            encoding="utf-8")
+        for kind in hs.KINDS:
+            assert f'msgctxt "history_search_kind_{kind}"' in po
+        assert "people" in hs.KINDS and hs.message_is_kind(msg("1", "x"), "people")
+        assert hs.KINDS[0] == "all"

@@ -352,6 +352,33 @@ class TestFailedOpenIsAnnounced:
         assert stub._recording_starting is False
 
 
+class TestReportedInsteadOfBoxed:
+    """The virtual buffer's record key, pressed from another program, hands a
+    *report* so a failure is said: a box would leave the focus in WinZapp."""
+
+    @pytest.mark.parametrize("opened,key", [
+        ((None, None, None, False), "voice_recording_device_failed"),
+        ((_FakeStream(), 48000, 1, True), "audio_device_failed_input"),
+    ])
+    def test_the_failure_goes_to_report(self, scheduled, opened, key):
+        calls, fired = scheduled
+        said = []
+        stub = _Stub()
+        stub._start_voice_recording(report=said.append)
+        assert fired.wait(timeout=5)
+        _dispatch(calls, *opened)
+        assert said == [key]
+        assert _BOXES == []
+
+    def test_no_pyaudio_is_reported_too(self, monkeypatch):
+        patch_conversations_global(monkeypatch, "pyaudio", None)
+        said = []
+        stub = _Stub()
+        stub._start_voice_recording(report=said.append)
+        assert said == ["voice_recording_unavailable"]
+        assert stub.main_window.output_calls == []
+
+
 class _FakeSelectivePyAudio:
     """A PyAudio stand-in where exactly one device index can be opened and
     every other attempt raises -9999, mirroring a machine whose default host

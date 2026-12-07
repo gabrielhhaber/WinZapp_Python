@@ -512,6 +512,7 @@ class _FakeMainWindowForSend:
 
 class _SendStub:
     _send_new_text_message = ConversationsPanel._send_new_text_message
+    _queue_text_message = ConversationsPanel._queue_text_message
     _build_mention_payload = ConversationsPanel._build_mention_payload
     _clear_link_preview = ConversationsPanel._clear_link_preview
 

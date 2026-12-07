@@ -124,6 +124,8 @@ class _StubMainWindow:
     _is_self_jid = MainWindow._is_self_jid
     _phone_digits_equivalent = staticmethod(MainWindow._phone_digits_equivalent)
     _is_reply_or_mention_of_me = MainWindow._is_reply_or_mention_of_me
+    _is_open_conversation = MainWindow._is_open_conversation
+    _sound_and_speak_incoming = MainWindow._sound_and_speak_incoming
 
     def __init__(
         self, *, open_jid="", archived_jids=None, muted_jids=None,

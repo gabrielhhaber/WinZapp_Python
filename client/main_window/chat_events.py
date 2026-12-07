@@ -8,6 +8,7 @@ available here.
 import logging
 from main_window.presence_watch import observe_watch
 from core.ack_status import status_rank as _status_rank, reached_status_rank
+from core.activity_session import ENDING_STATES, end_activity, note_activity
 from core.contact_presence import ONLINE, activity, cached, merge, visible_online
 from main_window.presence_visibility import refresh_missing_presence
 from main_window.presence_ui import request_presence_ui
@@ -560,7 +561,7 @@ class ChatEventsMixin:
                         self._presence_timers.pop((cjid, part), None)
                         if getattr(self, "_shutting_down", False):
                             return
-                        announce_group_activity(self, cjid)
+                        announce_group_activity(self, cjid, expired=True)
                         request_presence_ui(self, cjid, row=True)
                         # A missing final push must not leave expired activity
                         # waiting for the next periodic active-chat tick.
@@ -580,10 +581,23 @@ class ChatEventsMixin:
 
             _typing_sound_changes[canonical] = new_lkp
 
+            # The phone repeats composing/recording about every 10 s while
+            # the person keeps going, just after the indicator's own 10 s
+            # expiry: speak only the first event of a continuous session.
+            sessions = getattr(self, "_activity_sessions", None)
+            if sessions is None:
+                sessions = self._activity_sessions = {}
+            if new_lkp in ("composing", "recording"):
+                starts_session = note_activity(sessions, timer_key, new_lkp)
+            else:
+                starts_session = False
+                if data.get("lastKnownPresence") in ENDING_STATES:
+                    end_activity(sessions, timer_key)
+
             # Speak via AO2 only when a composing/recording event starts in the ACTIVE conversation.
             # Events from other chats are intentionally silent to avoid interrupting the user.
             if (not (presence_scope and multiple_enabled(self)) and new_lkp != old_lkp
-                    and new_lkp in ("composing", "recording")):
+                    and starts_session and new_lkp in ("composing", "recording")):
                 speech = self.settings.get("speech_content", {})
                 announce_enabled = (
                     speech.get("announce_typing", True) if new_lkp == "composing"
@@ -628,7 +642,13 @@ class ChatEventsMixin:
         # Groups: one announcement of the whole current list per change (the
         # per-participant announcement above is for private chats only).
         if presence_scope:
-            announce_group_activity(self, chat_jid_norm)
+            # A group event is chatstate only: anything but composing/recording
+            # is the person stopping, and forgets the spoken sentence at once.
+            # The indicator's own expiry keeps it for the session window.
+            stopped = any(isinstance(d, dict)
+                          and d.get("lastKnownPresence") not in ("composing", "recording")
+                          for d in presences.values())
+            announce_group_activity(self, chat_jid_norm, expired=not stopped)
             if getattr(self, "_shutting_down", False):
                 return
         # Persist the updated pushName map to database metadata.
