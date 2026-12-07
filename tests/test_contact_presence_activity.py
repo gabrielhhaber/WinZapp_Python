@@ -91,6 +91,11 @@ def test_real_event_path_announces_once_and_clears_activity_without_online(state
     timers[-1]()
     assert owner._composing_chats[PN] == {}
     assert presence.cached(owner, PN)["lastKnownPresence"] == "unavailable"
+    # The phone's ~10 s repeat just after the expiry is the same session.
+    owner.on_presence_update(LID, payload)
+    assert len(owner.speak_output.outputs) == 1
+    # After 30 s without a repeat it is a new start.
+    clock[0] = 150
     owner.on_presence_update(LID, payload)
     assert len(owner.speak_output.outputs) == 2
 
