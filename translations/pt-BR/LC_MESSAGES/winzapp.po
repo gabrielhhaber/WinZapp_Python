@@ -6347,19 +6347,16 @@ msgid "&Close"
 msgstr "&Fechar"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "close_action_ask"
 msgid "Ask me what to do each time"
 msgstr "Perguntar o que fazer a cada vez"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "close_action_background"
 msgid "Keep running in the background (tray icon)"
 msgstr "Continuar executando em segundo plano (ícone na bandeja)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "close_action_exit"
 msgid "Exit WinZapp"
 msgstr "Sair do WinZapp"

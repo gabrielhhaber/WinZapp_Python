@@ -6340,19 +6340,16 @@ msgid "&Close"
 msgstr "&Închide"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "close_action_ask"
 msgid "Ask me what to do each time"
 msgstr "Întreabă ce să fac de fiecare dată"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "close_action_background"
 msgid "Keep running in the background (tray icon)"
 msgstr "Continuă să rulezi în fundal (pictogramă în bara de sistem)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "close_action_exit"
 msgid "Exit WinZapp"
 msgstr "Ieși din WinZapp"
