@@ -10040,6 +10040,42 @@ msgid "Results: {count}. This is the limit; narrow the search to see others."
 msgstr "النتائج: {count}. هذا هو الحد؛ ضيّق البحث لرؤية المزيد."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "history_search_kind_all"
+msgid "All messages"
+msgstr "كل الرسائل"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "history_search_kind_audio"
+msgid "Audio and voice messages"
+msgstr "الصوت والرسائل الصوتية"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "history_search_kind_documents"
+msgid "Documents"
+msgstr "المستندات"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/history_search.py
+msgctxt "history_search_kind_label"
+msgid "&Type"
+msgstr "ال&نوع"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "history_search_kind_links"
+msgid "Links"
+msgstr "الروابط"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "history_search_kind_photos"
+msgid "Photos"
+msgstr "الصور"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "history_search_kind_videos"
+msgid "Videos"
+msgstr "مقاطع الفيديو"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/history_search.py
 msgctxt "history_search_label"
 msgid "&Search text"

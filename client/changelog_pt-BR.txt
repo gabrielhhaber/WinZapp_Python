@@ -159,6 +159,7 @@ CORREÇÕES
 - Lista de mensagens: ao pressionar Home (ou subir além da primeira mensagem) e as mensagens mais antigas chegarem do servidor, o NVDA agora vai para a mensagem que era a primeira antes do carregamento, a lê como focada e selecionada, e a seta para cima continua pelas mensagens mais antigas. Antes, o NVDA ficava na antiga primeira linha, anunciada como fora da tela, e as mensagens novas não eram alcançáveis a partir dela (issue 1093).
 - Nova conversa: pesquisar "Meta AI" listava duas conversas, e só uma delas funcionava; agora aparece uma só. Além disso, a seta para baixo no campo de pesquisa passa direto para a lista de resultados.
 - Edição de mensagens (issue 1098): depois de editar uma mensagem sua, sair da conversa e voltar mostrava o texto original de novo; agora o texto editado fica salvo.
+- Pesquisar em todas as conversas (pedido na issue 1101): na janela do Ctrl+Shift+G, a nova lista "Tipo" limita a pesquisa a links, fotos, vídeos, áudio e mensagens de voz ou documentos, junto com o texto digitado. "Todas as mensagens" mantém a pesquisa como era.
 
 V3.0.1.0
 

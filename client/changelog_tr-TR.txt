@@ -159,6 +159,7 @@ DÜZELTMELER
 - Mesaj listesi: Home tuşuna bastığınızda (veya ilk mesajın üstüne çıktığınızda) eski mesajlar sunucudan geldiğinde, NVDA artık yüklemeden önce ilk olan mesaja geçer, onu odaklı ve seçili olarak okur ve yukarı ok eski mesajlara devam eder. Önceden NVDA eski ilk satırda kalıyor, ekran dışı olarak bildiriyordu ve yeni mesajlara oradan ulaşılamıyordu (issue 1093).
 - Yeni sohbet: "Meta AI" aramak iki sohbet listeliyordu ve yalnızca biri çalışıyordu; artık yalnızca bir tane görünüyor. Ayrıca arama alanındaki Aşağı Ok tuşu doğrudan sonuç listesine geçiyor.
 - Mesaj düzenleme (issue 1098): kendi mesajınızı düzenledikten sonra sohbetten çıkıp geri döndüğünüzde özgün metin yeniden görünüyordu; düzenlenen metin artık kaydediliyor.
+- Tüm sohbetlerde ara (issue 1101'de istendi): Ctrl+Shift+G penceresindeki yeni "Tür" listesi, aramayı yazdığınız metinle birlikte bağlantılara, fotoğraflara, videolara, ses ve sesli mesajlara veya belgelere daraltır. "Tüm mesajlar" aramayı eskisi gibi bırakır.
 
 V3.0.1.0
 
