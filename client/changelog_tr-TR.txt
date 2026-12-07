@@ -162,6 +162,7 @@ DÜZELTMELER
 - Tüm sohbetlerde ara (issue 1101'de istendi): Ctrl+Shift+G penceresindeki yeni "Tür" listesi, aramayı yazdığınız metinle birlikte bağlantılara, fotoğraflara, videolara, ses ve sesli mesajlara veya belgelere daraltır. "Tüm mesajlar" aramayı eskisi gibi bırakır.
 - Tüm sohbetlerde ara, kişiler (issue 1101'de istendi): Ctrl+Shift+G penceresindeki "Tür" listesinde yeni bir seçenek var, "Kişiler ve sohbetler". Adı veya numarası yazdığınız metni içeren sohbetleri, grupları ve kayıtlı kişileri, hiç yazmadığınız kişiler dahil, listeler; her satır sohbet, grup veya kişi olduğunu söyler ve Enter sohbeti açar, sohbeti olmayan kişi için oluşturur.
 - Kısayollar (issue 1100): Ayarlar kaydedilirken kısayol çakışması iletisi artık çakışan komutu ve tuşu, tuşu zaten kullanan komutlarla birlikte belirtiyor. Kısayollar penceresi bu komut seçili olarak açılır, böylece Değiştir düğmesi bir Tab uzaklıktadır.
+- Yazıyor ve ses kaydediyor: WinZapp, aynı kişinin yazdığını veya ses kaydettiğini birkaç kez duyuruyordu; çünkü WhatsApp, kişi devam ettiği sürece bu bildirimi yaklaşık her 10 saniyede bir tekrarlar. Artık duyuru, kesintisiz her yazma veya kayıt için iki motorda da bir kez okunuyor ve kişi durup yeniden başlarsa tekrar okunuyor.
 
 V3.0.1.0
 
