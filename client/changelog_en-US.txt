@@ -157,6 +157,7 @@ FIXES
 - Updates: Help > "Check for updates" now always looks for the newest release, also when an update has already been downloaded and is waiting to be installed. If a newer one exists, WinZapp says it is downloading it and replaces the waiting package once it has been verified, so you no longer have to install every intermediate alpha first. While that download runs, the check says so instead of saying the older update is ready (issue 1081).
 - Alert tones (requested in issue 1080): when you choose "Custom" for the background notification sound of private chats or groups (Settings > Event sounds), a "Choose sound file..." button now opens a file chooser, so you no longer have to type the path. The same button is in the per-chat tone in Conversation data and in the edit alerts window.
 - Message list: when you press Home (or go up past the first message) and older messages arrive from the server, NVDA now moves to the message that was first before the load, reads it as focused and selected, and Up continues into the older messages. Before, NVDA stayed on the old first row, reported as off screen, and the new messages could not be reached from it (issue 1093).
+- New chat: searching for "Meta AI" listed two conversations, only one of which worked; it now appears once. Also, the Down Arrow key in the search field now moves straight to the results list.
 
 V3.0.1.0
 

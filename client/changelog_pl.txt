@@ -157,6 +157,7 @@ POPRAWKI
 - Aktualizacje: Pomoc > "Sprawdź aktualizacje" zawsze szuka teraz najnowszego wydania, także gdy aktualizacja została już pobrana i czeka na instalację. Jeśli istnieje nowsza, WinZapp mówi, że ją pobiera, i zastępuje oczekujący pakiet po jej zweryfikowaniu, więc nie trzeba już najpierw instalować każdej pośredniej wersji alfa. Gdy to pobieranie trwa, sprawdzanie o tym informuje zamiast mówić, że starsza aktualizacja jest gotowa (issue 1081).
 - Tony alertów (prośba z issue 1080): po wybraniu "Własny" dla dźwięku powiadomienia w tle czatów prywatnych lub grup (Ustawienia > Dźwięki zdarzeń) przycisk "Wybierz plik dźwiękowy..." otwiera teraz okno wyboru pliku, bez wpisywania ścieżki. Ten sam przycisk jest przy tonie dla pojedynczej rozmowy w Danych rozmowy oraz w oknie alertów edycji.
 - Lista wiadomości: po naciśnięciu Home (lub przejściu powyżej pierwszej wiadomości), gdy starsze wiadomości przychodzą z serwera, NVDA przechodzi teraz do wiadomości, która była pierwsza przed wczytaniem, odczytuje ją jako zaznaczoną i z fokusem, a strzałka w górę prowadzi dalej do starszych wiadomości. Wcześniej NVDA zostawał na dawnym pierwszym wierszu, zgłaszanym jako poza ekranem, a nowych wiadomości nie dało się z niego osiągnąć (issue 1093).
+- Nowa rozmowa: wyszukanie „Meta AI” pokazywało dwie rozmowy, z których działała tylko jedna; teraz pojawia się jedna. Ponadto strzałka w dół w polu wyszukiwania przenosi teraz od razu do listy wyników.
 
 V3.0.1.0
 

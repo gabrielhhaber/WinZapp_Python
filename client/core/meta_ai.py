@@ -36,6 +36,23 @@ def is_meta_ai_jid(jid) -> bool:
     return server in ("s.whatsapp.net", "c.us") and bool(_META_AI_USER.match(user))
 
 
+def collapse_meta_ai_rows(rows):
+    """Keep one row for Meta AI in a list of ``(name, jid, chat)`` rows.
+
+    WhatsApp knows the assistant under two addresses: its phone-number account
+    (``13135550002@c.us``) and its bot address (``867051314767696@bot``). They
+    share no digits, so the person-based dedup key keeps both and the new
+    conversation picker listed "Meta AI" twice, one of them a dead end. The
+    ``@bot`` row is the real chat, so it wins; otherwise the first one stays.
+    Rows of anyone else are untouched and keep their order.
+    """
+    meta_rows = [row for row in rows if is_meta_ai_jid(row[1])]
+    if len(meta_rows) < 2:
+        return list(rows)
+    keep = next((row for row in meta_rows if row[1].endswith("@bot")), meta_rows[0])
+    return [row for row in rows if row is keep or not is_meta_ai_jid(row[1])]
+
+
 def terms_state(body) -> str:
     """Read the Node ``/meta-ai-terms`` response.
 

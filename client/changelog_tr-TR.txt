@@ -157,6 +157,7 @@ DÜZELTMELER
 - Güncellemeler: Yardım > "Güncellemeleri denetle" artık her zaman en yeni sürümü arar; indirilmiş ve kurulmayı bekleyen bir güncelleme olsa bile. Daha yenisi varsa WinZapp onu indirdiğini söyler ve doğrulandığında bekleyen paketin yerine koyar; böylece önce her ara alfayı kurmanız gerekmez. Bu indirme sürerken denetim, eski güncellemenin hazır olduğunu söylemek yerine bunu söyler (issue 1081).
 - Uyarı sesleri (issue 1080 isteği): özel sohbetler veya gruplar için arka plan bildirim sesinde "Özel" seçildiğinde (Ayarlar > Olay sesleri), "Ses dosyası seç..." düğmesi artık bir dosya seçici açar; yolu yazmanız gerekmez. Aynı düğme Konuşma verilerindeki sohbete özel seste ve düzenleme uyarıları penceresinde de vardır.
 - Mesaj listesi: Home tuşuna bastığınızda (veya ilk mesajın üstüne çıktığınızda) eski mesajlar sunucudan geldiğinde, NVDA artık yüklemeden önce ilk olan mesaja geçer, onu odaklı ve seçili olarak okur ve yukarı ok eski mesajlara devam eder. Önceden NVDA eski ilk satırda kalıyor, ekran dışı olarak bildiriyordu ve yeni mesajlara oradan ulaşılamıyordu (issue 1093).
+- Yeni sohbet: "Meta AI" aramak iki sohbet listeliyordu ve yalnızca biri çalışıyordu; artık yalnızca bir tane görünüyor. Ayrıca arama alanındaki Aşağı Ok tuşu doğrudan sonuç listesine geçiyor.
 
 V3.0.1.0
 

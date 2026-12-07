@@ -157,6 +157,7 @@ CORRECCIONES
 - Actualizaciones: Ayuda > "Comprobar actualizaciones" busca ahora siempre la versión más reciente, también cuando ya hay una actualización descargada esperando a instalarse. Si existe una más reciente, WinZapp avisa de que la está descargando y sustituye el paquete en espera cuando se verifica, así que ya no hace falta instalar antes cada alfa intermedia. Mientras esa descarga está en curso, la comprobación lo dice en lugar de decir que la actualización anterior está lista (issue 1081).
 - Tonos de alerta (pedido en la issue 1080): al elegir "Personalizado" en el sonido de notificación en segundo plano de chats privados o grupos (Configuración > Sonidos de eventos), un botón "Elegir archivo de sonido..." abre ahora un selector de archivos, sin tener que escribir la ruta. El mismo botón está en el tono por conversación, en Datos de la conversación, y en la ventana de alertas de edición.
 - Lista de mensajes: al pulsar Inicio (o subir más allá del primer mensaje) y llegar los mensajes más antiguos desde el servidor, NVDA pasa ahora al mensaje que era el primero antes de la carga, lo lee como enfocado y seleccionado, y la flecha arriba continúa por los mensajes más antiguos. Antes, NVDA se quedaba en la antigua primera fila, anunciada como fuera de pantalla, y los mensajes nuevos no eran accesibles desde ella (issue 1093).
+- Nuevo chat: al buscar "Meta AI" aparecían dos conversaciones y solo una funcionaba; ahora aparece una sola. Además, la flecha abajo en el campo de búsqueda pasa directamente a la lista de resultados.
 
 V3.0.1.0
 

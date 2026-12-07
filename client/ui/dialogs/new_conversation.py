@@ -12,6 +12,7 @@ import re
 import threading
 import wx
 
+from core.meta_ai import collapse_meta_ai_rows, is_meta_ai_jid
 from core.number_lookup import resolve_typed_number
 from core.utils import format_number, is_phone_like, looks_like_binary_blob, contact_dedup_key
 
@@ -51,6 +52,7 @@ class NewConversationDialog(wx.Dialog):
         )
         self._search_field.Bind(wx.EVT_TEXT, self._on_search_text)
         self._search_field.Bind(wx.EVT_TEXT_ENTER, self._on_search_enter)
+        self._search_field.Bind(wx.EVT_KEY_DOWN, self._on_search_key_down)
         sizer.Add(self._search_field, 0, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.TOP, 10)
 
         # Results list
@@ -109,6 +111,19 @@ class NewConversationDialog(wx.Dialog):
             self._results_list.Focus(0)
             self._results_list.Select(0)
             self._results_list.SetFocus()
+
+    def _on_search_key_down(self, event):
+        """Down arrow in the search field moves focus to the results list.
+
+        A single-line text field has no use for Down, so it would be swallowed;
+        with results listed it now lands on the list, on the row already
+        selected (row 0 after every search).
+        """
+        if (event.GetKeyCode() == wx.WXK_DOWN and not event.HasAnyModifiers()
+                and self._results):
+            self._results_list.SetFocus()
+            return
+        event.Skip()
 
     def _dedup_key(self, jid: str) -> str:
         """Canonical key identifying *the same person* across JID formats.
@@ -195,12 +210,17 @@ class NewConversationDialog(wx.Dialog):
                 seen.add(key)
                 self._results.append((name, jid, None))
 
+        # Meta AI is known under a phone-number JID and a @bot JID: one row.
+        self._results = collapse_meta_ai_rows(self._results)
+
         # ── If query looks like a phone number, add direct option ─────────────
         self._typed_jid = None
         digits = re.sub(r"\D", "", query)
         if len(digits) >= 7:
             direct_jid = digits + "@s.whatsapp.net"
-            if self._dedup_key(direct_jid) not in seen:
+            if self._dedup_key(direct_jid) not in seen and not (
+                    is_meta_ai_jid(direct_jid)
+                    and any(is_meta_ai_jid(row[1]) for row in self._results)):
                 display = format_number(direct_jid)
                 self._typed_jid = direct_jid
                 self._results.append((display, direct_jid, None))
