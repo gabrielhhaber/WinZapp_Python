@@ -181,6 +181,7 @@ FIXES
 - My status: when you open a video or a photo of your own statuses in Alt+5 > My status, the picture now shows in full, because the window grows to hold it (before, it was cut off or out of view). The photos of your statuses are now shown in the window, as those of other people already were.
 - Status: in the "My status" window, the new "Who viewed" button shows who viewed the status being shown and when, on both WPPConnect and Neonize (saved names, never the raw number).
 - Meta AI (issue 1122): a Meta AI reply is no longer cut off mid-sentence in the message list, the chat list and the window opened with Enter, and it is no longer marked "Edited" when nobody edited it. WinZapp reads the reply again a few seconds after it arrives to keep the full text.
+- Voice messages and videos: the playback progress slider now reads its position as a full sentence in your language, for example "1 minute and 40 seconds of 2 minutes and 29 seconds" or "5 minutes of 1 hour, 4 minutes and 19 seconds", with the right singular or plural and without zero parts. It is updated when you seek with the slider or the keyboard.
 
 V3.0.1.0
 

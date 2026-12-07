@@ -181,6 +181,7 @@ CORREÇÕES
 - O meu estado: ao abrir um vídeo ou uma fotografia dos seus próprios estados em Alt+5 > O meu estado, a imagem passa a aparecer inteira, porque a janela cresce para a comportar (antes ficava cortada ou fora de vista). As fotografias dos seus estados passam a ser mostradas na janela, como já eram as dos outros.
 - Estados: na janela "O meu estado", o novo botão "Ver visualizações" mostra quem viu o estado que está a ser mostrado e quando, tanto na WPPConnect como no Neonize (nomes guardados, nunca o número em bruto).
 - Meta AI (issue 1122): a resposta da Meta AI deixa de aparecer cortada a meio da frase na lista de mensagens, na lista de conversas e na janela aberta com Enter, e deixa de ser marcada como "Editada" quando ninguém a editou. O WinZapp volta a ler a resposta alguns segundos depois de chegar, para guardar o texto completo.
+- Mensagens de voz e vídeos: o controlo deslizante de progresso da reprodução passa a ler a posição como uma frase completa no seu idioma, por exemplo "1 minuto e 40 segundos de 2 minutos e 29 segundos" ou "5 minutos de 1 hora, 4 minutos e 19 segundos", com o singular e o plural corretos e sem as partes a zero. É atualizada quando avança ou recua pelo controlo ou pelo teclado.
 
 V3.0.1.0
 

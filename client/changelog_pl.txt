@@ -181,6 +181,7 @@ POPRAWKI
 - Mój status: po otwarciu filmu lub zdjęcia z własnych statusów w Alt+5 > Mój status obraz jest teraz widoczny w całości, bo okno powiększa się, by go pomieścić (wcześniej był ucięty lub poza widokiem). Zdjęcia z Twoich statusów są teraz pokazywane w oknie, tak jak zdjęcia innych osób.
 - Statusy: w oknie "Mój status" nowy przycisk "Zobacz wyświetlenia" pokazuje, kto wyświetlił pokazywany status i kiedy, zarówno w WPPConnect, jak i w Neonize (zapisane nazwy, nigdy surowy numer).
 - Meta AI (issue 1122): odpowiedź Meta AI nie jest już ucięta w połowie zdania na liście wiadomości, na liście czatów ani w oknie otwieranym klawiszem Enter i nie jest oznaczana jako „Edytowana”, gdy nikt jej nie edytował. WinZapp odczytuje odpowiedź ponownie kilka sekund po jej nadejściu, aby zachować pełny tekst.
+- Wiadomości głosowe i filmy: suwak postępu odtwarzania odczytuje teraz pozycję jako pełne zdanie w Twoim języku, na przykład „1 minuta i 40 sekund z 2 minuty i 29 sekund” albo „5 minut z 1 godzina, 4 minuty i 19 sekund”, z poprawną odmianą i bez zerowych części. Odświeża się po przewinięciu suwakiem lub klawiaturą.
 
 V3.0.1.0
 
