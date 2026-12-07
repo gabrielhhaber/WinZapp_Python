@@ -1227,14 +1227,13 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
                 # already one I posted (status_wpp()'s own fromMe split), so
                 # IsFromMe is set because the STATUS is mine; Sender is the
                 # viewer, not another of my own devices (status_viewers.py).
-                if chat == "status@broadcast" and is_mine:
-                    if kind == "READ":
-                        viewer = msgmap.jid_wpp(jid_text(e.MessageSource.Sender))
-                        ts = msgmap.seconds(e.Timestamp)
-                        status_viewers.record_view(self.db, ids, viewer, ts)
-                        log.info("status viewed by %s (%d status(es))", redact(viewer), len(ids))
-                        self.emit("status-viewed", {"session": self.name,
-                            "statusIds": ids, "viewer": viewer, "t": ts})
+                if chat == "status@broadcast" and is_mine and kind == "READ":
+                    viewer = msgmap.jid_wpp(jid_text(e.MessageSource.Sender))
+                    ts = msgmap.seconds(e.Timestamp)
+                    status_viewers.record_view(self.db, ids, viewer, ts)
+                    log.info("status viewed by %s (%d status(es))", redact(viewer), len(ids))
+                    self.emit("status-viewed", {"session": self.name,
+                        "statusIds": ids, "viewer": viewer, "t": ts})
                     return
                 # read receipt that comes from me: I read on the phone (or on another device)
                 if kind == "READ_SELF" or (kind == "READ" and is_mine):
