@@ -192,6 +192,7 @@ def settings_stub(overrides=None, global_vk=0):
             self._shortcuts_page = object()
             self._shortcut_list = object()
             self._notebook = SimpleNamespace(FindPage=lambda _: 1, SetSelection=lambda _: None)
+        def _focus_conflicting_shortcut(self, shortcut): pass
         def _show_page(self, page, control=None): pass
         def _shortcut_edit_finished(self): pass
     return Stub()
