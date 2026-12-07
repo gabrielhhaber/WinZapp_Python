@@ -12,7 +12,7 @@ import re
 import threading
 import wx
 
-from core.meta_ai import collapse_meta_ai_rows, is_meta_ai_jid
+from core.meta_ai import collapse_meta_ai_rows, is_meta_ai_jid, is_meta_ai_phone_jid
 from core.number_lookup import resolve_typed_number
 from core.utils import format_number, is_phone_like, looks_like_binary_blob, contact_dedup_key
 
@@ -219,7 +219,7 @@ class NewConversationDialog(wx.Dialog):
         if len(digits) >= 7:
             direct_jid = digits + "@s.whatsapp.net"
             if self._dedup_key(direct_jid) not in seen and not (
-                    is_meta_ai_jid(direct_jid)
+                    is_meta_ai_phone_jid(direct_jid)
                     and any(is_meta_ai_jid(row[1]) for row in self._results)):
                 display = format_number(direct_jid)
                 self._typed_jid = direct_jid

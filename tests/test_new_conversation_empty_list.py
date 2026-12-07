@@ -439,6 +439,16 @@ class TestMetaAiListedOnce:
 
         assert collapse_meta_ai_rows(rows) == rows[1:]
 
+    def test_other_bots_are_all_kept(self):
+        from core.meta_ai import collapse_meta_ai_rows
+
+        rows = [
+            ("Meta AI", "867051314767696@bot", {}),
+            ("Other bot", "111222333444555@bot", {}),
+        ]
+
+        assert collapse_meta_ai_rows(rows) == rows
+
     def test_a_single_meta_ai_row_is_untouched(self):
         from core.meta_ai import collapse_meta_ai_rows
 

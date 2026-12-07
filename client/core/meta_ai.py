@@ -36,21 +36,28 @@ def is_meta_ai_jid(jid) -> bool:
     return server in ("s.whatsapp.net", "c.us") and bool(_META_AI_USER.match(user))
 
 
+def is_meta_ai_phone_jid(jid) -> bool:
+    """Whether *jid* is the assistant's phone-number account (1313555000x)."""
+    return is_meta_ai_jid(jid) and not str(jid).endswith("@bot")
+
+
 def collapse_meta_ai_rows(rows):
-    """Keep one row for Meta AI in a list of ``(name, jid, chat)`` rows.
+    """Drop the duplicate Meta AI row from a list of ``(name, jid, chat)``.
 
     WhatsApp knows the assistant under two addresses: its phone-number account
     (``13135550002@c.us``) and its bot address (``867051314767696@bot``). They
     share no digits, so the person-based dedup key keeps both and the new
     conversation picker listed "Meta AI" twice, one of them a dead end. The
-    ``@bot`` row is the real chat, so it wins; otherwise the first one stays.
-    Rows of anyone else are untouched and keep their order.
+    phone-form rows go when a ``@bot`` row exists (it is the real chat);
+    several phone-form rows and any number of different ``@bot`` rows (other
+    WhatsApp bots) are left alone, except that only one phone-form row stays.
     """
-    meta_rows = [row for row in rows if is_meta_ai_jid(row[1])]
-    if len(meta_rows) < 2:
+    phone_rows = [row for row in rows if is_meta_ai_phone_jid(row[1])]
+    if not phone_rows:
         return list(rows)
-    keep = next((row for row in meta_rows if row[1].endswith("@bot")), meta_rows[0])
-    return [row for row in rows if row is keep or not is_meta_ai_jid(row[1])]
+    has_bot = any(str(row[1]).endswith("@bot") for row in rows)
+    keep = None if has_bot else phone_rows[0]
+    return [row for row in rows if row[1] is None or not is_meta_ai_phone_jid(row[1]) or row is keep]
 
 
 def terms_state(body) -> str:
