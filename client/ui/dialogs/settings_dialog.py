@@ -163,7 +163,8 @@ class _HotkeyCapture(wx.TextCtrl):
             return
 
         # Delete / Backspace: clear the captured hotkey.
-        if clears_hotkey(vk, event.HasAnyModifiers()):
+        if clears_hotkey(vk, event.ControlDown() or event.AltDown()
+                         or event.ShiftDown() or event.MetaDown()):
             self._vk  = 0
             self._mod = 0
             self.SetValue("")
