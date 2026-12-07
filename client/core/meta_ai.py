@@ -111,3 +111,32 @@ def rich_response_text(wpp_msg) -> str:
         if isinstance(text, str) and text.strip():
             texts.append(text.strip())
     return "\n\n".join(texts)
+
+
+# Meta AI streams a reply: the message is stored with the first words and the
+# rest arrives as bot edits that WPPConnect's edit event does not always carry
+# (issue #1122: a reply read "...la hora que" and stopped). Re-reading the
+# message from WhatsApp Web's own store at these delays (seconds after the
+# reply arrived) picks up the finished text.
+REPLY_REFRESH_DELAYS = (2, 3, 5, 8, 12, 20)
+
+
+def shows_edited_marker(msg) -> bool:
+    """Whether *msg* reads ", Editada".
+
+    Meta AI's streamed words are bot edits of its own reply, not an edit a
+    person made, so a message in the assistant's chat never reads edited.
+    """
+    if not isinstance(msg, dict) or not msg.get("_edited"):
+        return False
+    return not is_meta_ai_jid((msg.get("key") or {}).get("remoteJid"))
+
+
+def fuller_reply(stored_text, fetched_text) -> bool:
+    """Whether *fetched_text* is a newer state of the reply *stored_text*.
+
+    A streamed reply only grows; an empty or identical text is not an update.
+    """
+    if not isinstance(fetched_text, str) or not fetched_text.strip():
+        return False
+    return fetched_text != (stored_text or "")

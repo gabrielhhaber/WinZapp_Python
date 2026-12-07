@@ -326,9 +326,16 @@ class TestStreamedReplyCompletes:
     def test_an_ordinary_message_is_still_an_edit(self):
         editor = _Editor()
         existing = _stored("conversation", {"conversation": "antes"})
-        editor._apply_possible_edit(existing, _arrived("depois"), META_AI)
+        editor._apply_possible_edit(existing, _arrived("depois"), "5511999999999@s.whatsapp.net")
         assert existing["message"] == {"conversation": "depois"}
         assert existing["_edited"] is True
+
+    def test_a_bot_edit_in_the_meta_ai_chat_is_not_marked_edited(self):
+        editor = _Editor()
+        existing = _stored("conversation", {"conversation": "antes"})
+        editor._apply_possible_edit(existing, _arrived("depois"), META_AI)
+        assert existing["message"] == {"conversation": "depois"}
+        assert "_edited" not in existing
 
 
 class TestUnknownStateIsNotReprobedEveryMessage:
