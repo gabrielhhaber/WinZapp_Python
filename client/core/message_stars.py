@@ -6,6 +6,8 @@ removes it. Missing remote metadata is unknown, never an unstar instruction.
 
 import time
 
+from core.message_labels import LABEL_FIELD, carry_label
+
 STAR_FIELDS = ("starred", "_star_remote", "_star_local", "_star_observed_at")
 
 
@@ -23,7 +25,13 @@ def is_local_star(message):
 
 
 def merge_star_state(incoming, stored):
-    """Merge only star metadata; leave the incoming content/identity intact."""
+    """Merge only star metadata (and keep the user's own label, which has the
+    same rule: stored unless incoming says something); leave the incoming
+    content/identity intact."""
+    return carry_label(_merge_star_fields(incoming, stored), incoming, stored)
+
+
+def _merge_star_fields(incoming, stored):
     result = dict(incoming)
     if ("_star_remote" not in incoming and "_star_remote" not in stored
             and incoming.get("_star_local") is False):
@@ -50,6 +58,8 @@ def carry_over_stars(messages, stored):
         if previous:
             merged = merge_star_state(message, previous)
             message.update({k: merged[k] for k in STAR_FIELDS if k in merged})
+            if LABEL_FIELD in merged:
+                message[LABEL_FIELD] = merged[LABEL_FIELD]
 
 
 def local_unstar_state(message):
@@ -84,6 +94,8 @@ def apply_star_fields(messages, merged):
     """
     for message, result in zip(messages, merged):
         message.update({k: result[k] for k in STAR_FIELDS if k in result})
+        if LABEL_FIELD in result:
+            message[LABEL_FIELD] = result[LABEL_FIELD]
     return messages
 
 

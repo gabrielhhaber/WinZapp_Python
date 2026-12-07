@@ -10,6 +10,7 @@ import threading
 import time
 from core.chat_notices import conversation_start_text, empty_conversation_key
 from core.community_comments import comment_count
+from core.message_labels import message_label
 from core.view_once import VIEW_ONCE_UNAVAILABLE_TYPE
 from core.sticker_sound import label_key
 from core.polls import POLL_MESSAGE_TYPES, poll_content, poll_row_text
@@ -1371,6 +1372,8 @@ class MessageRenderingMixin:
             "forwarded_suffix": (i18n.t('status_forwarded')
                                  if is_forwarded and not forwarded_prefix else ""),
             "starred_suffix": i18n.t('status_starred') if is_starred and not starred_prefix else "",
+            "label": (i18n.t('message_label_clause').format(label=message_label(msg))
+                      if message_label(msg) and not self._is_system_event(msg) else ""),
             "quoted": quoted, "reactions": reactions_clause,
             "position": position_clause, "upload": upload_clause,
         }
