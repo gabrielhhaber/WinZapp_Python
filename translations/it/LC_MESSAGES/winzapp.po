@@ -3370,12 +3370,6 @@ msgstr "&Indietro"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
-msgctxt "background_on_close_label"
-msgid "Keep WinZapp &running in the background when I close the window"
-msgstr "Continua a eseguire WinZapp in bac&kground quando chiudo la finestra"
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "background_updates_label"
 msgid ""
 "&Download updates and transcription downloads in the background, without the"
@@ -6393,6 +6387,50 @@ msgstr "Svuota le chat selezionate"
 msgctxt "close"
 msgid "&Close"
 msgstr "&Chiudi"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
+msgctxt "close_action_ask"
+msgid "Ask me what to do each time"
+msgstr "Chiedi cosa fare ogni volta"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
+msgctxt "close_action_background"
+msgid "Keep running in the background (tray icon)"
+msgstr "Continua a eseguire in background (icona nell'area di notifica)"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
+msgctxt "close_action_exit"
+msgid "Exit WinZapp"
+msgstr "Esci da WinZapp"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
+msgctxt "close_action_label"
+msgid "Window close behavio&r (Alt+F4)"
+msgstr "&Quando chiudo la finestra (Alt+F4)"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "close_ask_exit"
+msgid "&Exit WinZapp"
+msgstr "&Esci da WinZapp"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "close_ask_hide"
+msgid "&Hide to the tray"
+msgstr "&Nascondi nell'area di notifica"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "close_ask_message"
+msgid "What do you want to do?"
+msgstr "Che cosa vuoi fare?"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "close_ask_title"
+msgid "Close WinZapp"
+msgstr "Chiudi WinZapp"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/chat_menu.py
@@ -26638,6 +26676,10 @@ msgstr "&Sì"
 msgctxt "yesterday_at"
 msgid "Yesterday at {time}"
 msgstr "Ieri alle {time}"
+
+#~ msgctxt "background_on_close_label"
+#~ msgid "Keep WinZapp &running in the background when I close the window"
+#~ msgstr "Continua a eseguire WinZapp in bac&kground quando chiudo la finestra"
 
 #~ msgctxt "calls_neural_noise_model_missing"
 #~ msgid ""

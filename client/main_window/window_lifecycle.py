@@ -13,6 +13,7 @@ import threading
 import time
 import wx
 from main_window.typing_feedback import stop_typing_sound
+from main_window.close_action import ask_close_action, close_decision, resolve_close_action
 from core.api_client import api_post
 from core.away_mode import away_enabled, away_from_computer, away_minutes, stay_online_enabled
 from core.system_idle import system_idle_seconds
@@ -20,13 +21,6 @@ from core.online_presence_diagnostics import PresenceDiagnostics, diagnostic_hea
 from main_window.presence_visibility import refresh_missing_presence
 if sys.platform == "win32":
     from core.tray_manager import TrayIcon
-
-
-def should_hide_on_close(general: dict, has_tray_icon: bool) -> bool:
-    """True when closing the window hides WinZapp to the tray instead of
-    exiting: the tray icon exists and "keep running in the background on
-    close" (background_on_close, on by default) is not turned off."""
-    return bool(has_tray_icon) and bool(general.get("background_on_close", True))
 
 
 def clear_open_conversation_toast(window) -> None:
@@ -299,20 +293,29 @@ class WindowLifecycleMixin:
     def _on_close(self, event):
         """
         Intercept the window-close button.
-        If the tray icon is active and "keep running in the background on
-        close" is on (the default), hide the window instead of exiting.
+        What happens follows the close_action setting (close_action.py):
+        hide to the tray (the default), exit, or ask. Without a tray icon the
+        window always exits.
 
         Uses Win32 ShowWindow(SW_HIDE) directly so that the window is
         physically hidden even when wx's internal IsShown() state has drifted
         out of sync (e.g. after another process showed the window via Win32
         without going through wx's Show() path).
         """
+        decision = close_decision(
+            resolve_close_action(self.settings.get("general", {})),
+            self.tray_icon is not None)
+        if decision == "ask":
+            decision = ask_close_action(self) if event.CanVeto() else "exit"
+            if decision == "cancel":
+                event.Veto()
+                return
         stop_typing_sound(self)
         self.lock_chat_vault(silent=True, show_conversations=False)
         cp = getattr(self, "conversations_panel", None)
         if cp is not None and hasattr(cp, "close_ai_media"):
             cp.close_ai_media()
-        if should_hide_on_close(self.settings.get("general", {}), self.tray_icon is not None):
+        if decision == "hide":
             try:
                 import ctypes
                 ctypes.windll.user32.ShowWindow(self.GetHandle(), 0)  # SW_HIDE = 0

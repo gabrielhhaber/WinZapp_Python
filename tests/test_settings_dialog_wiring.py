@@ -47,6 +47,7 @@ READ_ELSEWHERE = {
     ("general", "voice_recording_bitrate_stereo"): "normalized by stereo_voice_bitrate_kbps(settings) in _load_voice_recording_options(); behavior covered by test_stereo_voice_messages.py",
     ("general", "voice_recording_mode"): "normalized by voice_recording_mode(settings) in _load_voice_recording_options(); behavior covered by test_voice_recording_mode.py",
     ("general", "spell_check_mode"): "loaded through spell_check_mode(general) in _apply_spell_check_mode()",
+    ("general", "close_action"): "loaded through resolve_close_action(general) in _load_install_wide_values(), which falls back to the older background_on_close; behavior covered by test_close_action.py",
     ("connection", "wpp_port"): "the field shows main_window.wpp_port, the port this account's API is actually on",
     (None, "sound_events"): "per-pack event settings, loaded by _reload_sound_pack_choices()",
     (None, "active_sound_pack"): "loaded by _reload_sound_pack_choices()",
