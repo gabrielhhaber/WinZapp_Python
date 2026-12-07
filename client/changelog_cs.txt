@@ -158,6 +158,7 @@ OPRAVY
 - Tóny upozornění (požadavek z issue 1080): když u zvuku oznámení na pozadí soukromých chatů nebo skupin vyberete "Vlastní" (Nastavení > Zvuky událostí), tlačítko "Vybrat zvukový soubor..." nyní otevře výběr souboru, takže nemusíte psát cestu. Totéž tlačítko je u tónu pro jednotlivou konverzaci v Údajích o konverzaci a v okně upozornění na úpravy.
 - Seznam zpráv: když stisknete Home (nebo jdete nad první zprávu) a starší zprávy dorazí ze serveru, NVDA nyní přejde na zprávu, která byla před načtením první, přečte ji jako zaměřenou a vybranou a šipka nahoru pokračuje do starších zpráv. Dříve NVDA zůstával na původním prvním řádku, hlášeném jako mimo obrazovku, a nové zprávy z něj nebyly dostupné (issue 1093).
 - Nová konverzace: hledání „Meta AI“ zobrazovalo dvě konverzace, z nichž fungovala jen jedna; nyní se zobrazuje jen jedna. Šipka dolů v poli hledání také přechází rovnou na seznam výsledků.
+- Úprava zpráv (issue 1098): po úpravě vlastní zprávy se po opuštění konverzace a návratu do ní znovu zobrazil původní text; upravený text se nyní ukládá.
 
 V3.0.1.0
 

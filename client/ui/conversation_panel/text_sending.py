@@ -180,6 +180,12 @@ class TextSendingMixin:
             # builds it from there without copying) — persist it so the
             # "Editada" marker and new text survive a restart.
             self.main_window._schedule_save(dirty_jid=remote_jid)
+            # _schedule_save() only writes chat metadata, never the message's
+            # own row — and navigate_to_conversation() reloads a chat's
+            # messages from that table every time it is opened. Without this
+            # the edit lived in memory only and the original text came back
+            # after leaving the chat and returning (issue 1098).
+            self._persist_message_local_flag(remote_jid, edited)
             # Refresh the conversations list too — _last_msg_preview()
             # reads straight from these records, but nothing tells the
             # list widget to redraw the row on its own. Without this the
@@ -253,8 +259,12 @@ class TextSendingMixin:
                            and (r.get("key") or {}).get("id") == msg_id
                            and all(r is not m for _, m in candidates)]
             for i, record in candidates:
-                if restore_edit_state(record, snapshot, applied_message) and i >= 0:
-                    restored_idx = i
+                if restore_edit_state(record, snapshot, applied_message):
+                    if i >= 0:
+                        restored_idx = i
+                    # The optimistic edit was written to the row (see
+                    # _apply_message_edit()); the undo must reach it too.
+                    self._persist_message_local_flag(remote_jid, record)
             if restored_idx >= 0:
                 restored = self._sorted_messages[restored_idx]
                 self.messages_list.SetItemText(

@@ -158,6 +158,7 @@ FIXES
 - Toni di avviso (richiesto nell'issue 1080): scegliendo "Personalizzato" per il suono di notifica in background delle chat private o dei gruppi (Impostazioni > Suoni degli eventi), un pulsante "Scegli file suoneria..." apre ora un selettore di file, senza dover digitare il percorso. Lo stesso pulsante c'è nel tono per conversazione, nei Dati della conversazione, e nella finestra degli avvisi di modifica.
 - Elenco dei messaggi: premendo Home (o salendo oltre il primo messaggio) quando i messaggi più vecchi arrivano dal server, NVDA ora passa al messaggio che era il primo prima del caricamento, lo legge come con il focus e selezionato, e la freccia su prosegue tra i messaggi più vecchi. Prima NVDA restava sulla vecchia prima riga, annunciata come fuori schermo, e i nuovi messaggi non erano raggiungibili da lì (issue 1093).
 - New chat: searching for "Meta AI" listed two conversations, only one of which worked; it now appears once. Also, the Down Arrow key in the search field now moves straight to the results list.
+- Message editing (issue 1098): after editing one of your messages, leaving the chat and coming back showed the original text again; the edited text is now saved.
 
 V3.0.1.0
 
