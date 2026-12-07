@@ -107,6 +107,7 @@ NOUTĂȚI
 
 CORECTĂRI
 
+- Comenzi rapide de la tastatură: după închiderea avertismentului de conflict la schimbarea unei comenzi rapide, focalizarea nu mai rămâne în fereastra Setări dezactivată (cititoarele de ecran spuneau „indisponibil"). Avertismentul aparține acum ferestrei de comenzi rapide, iar focalizarea revine în ea (issue 1100).
 - Actualizări: chiar și cu mai puține cereri, mulți utilizatori vedeau în continuare „GitHub rate limit exceeded” la căutarea actualizărilor, pentru că limita API-ului GitHub se aplică pe adresă de internet și este împărțită de toți cei din aceeași rețea. Acum WinZapp citește versiunile din paginile obișnuite github.com, care nu au această limită (API-ul este folosit doar dacă acestea eșuează), iar actualizările sunt din nou oferite.
 - Reducerea zgomotului în mesajele vocale: bifarea reducerii zgomotului microfonului în Setări > Audio oferă acum descărcarea modelului neuronal când lipsește. Înainte nimic nu o oferea, iar fiecare mesaj vocal folosea în tăcere reducerea de bază. Întrebarea spune ce se întâmplă între timp; "Nu" lasă opțiunea activată.
 - Actualizări: WinZapp cerea de la GitHub cele mai noi 100 de versiuni la fiecare verificare, ceea ce epuiza limita de cereri GitHub (eroarea 403 „rate limit exceeded”) și actualizările nu mai erau oferite. Acum cere doar cele mai noi 10, și numai dacă folosiți versiunile alfa; pe canalul stabil face o singură cerere. Dacă limita este totuși depășită, WinZapp așteaptă ca GitHub să o ridice, în loc să încerce din nou imediat.
