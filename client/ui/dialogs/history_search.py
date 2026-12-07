@@ -48,13 +48,13 @@ def chat_names_snapshot(mw) -> dict:
     return names
 
 
-def run_scan(mw, words, mode, names, self_label, cancelled, on_hits) -> search.ScanResult:
+def run_scan(mw, words, mode, names, self_label, cancelled, on_hits, kind="all") -> search.ScanResult:
     """The scan over the account's database; blocking, for a worker thread."""
     db = mw.db
     return search.scan_history(
         db.get_message_rows_page, db.decrypt_message_json, words, mode=mode,
         is_hidden=_hidden_check(mw), chat_name=lambda jid: names.get(jid, ""),
-        self_label=self_label, cancelled=cancelled, on_hits=on_hits)
+        self_label=self_label, cancelled=cancelled, on_hits=on_hits, kind=kind)
 
 
 def sender_label(mw, hit) -> str:
@@ -104,6 +104,11 @@ class HistorySearchDialog(BackgroundWork, wx.Dialog):
         self._query = add_labelled(self, sizer, i18n.t("history_search_label"),
                                    lambda: wx.TextCtrl(self, style=wx.TE_PROCESS_ENTER))
         self._query.Bind(wx.EVT_TEXT_ENTER, self._on_search)
+        self._kind = add_labelled(
+            self, sizer, i18n.t("history_search_kind_label"),
+            lambda: wx.Choice(self, choices=[i18n.t(f"history_search_kind_{k}")
+                                             for k in search.KINDS]))
+        self._kind.SetSelection(0)
         self._list = add_labelled(self, sizer, i18n.t("history_search_results"),
                                   lambda: wx.ListBox(self, style=wx.LB_SINGLE), 1)
         self._list.Bind(wx.EVT_LISTBOX_DCLICK, self._on_open)
@@ -151,6 +156,8 @@ class HistorySearchDialog(BackgroundWork, wx.Dialog):
         if not words:
             self._announce(i18n.t("history_search_empty_query"))
             return
+        index = self._kind.GetSelection()
+        kind = search.KINDS[index] if 0 <= index < len(search.KINDS) else "all"
         self._hits = []
         self._list.Freeze()
         try:
@@ -175,7 +182,7 @@ class HistorySearchDialog(BackgroundWork, wx.Dialog):
 
         def work():
             try:
-                outcome = run_scan(mw, words, mode, names, self_label, cancelled, on_hits)
+                outcome = run_scan(mw, words, mode, names, self_label, cancelled, on_hits, kind)
             except Exception as exc:
                 logging.warning("[history_search] failed: %s", type(exc).__name__)
                 outcome = None
