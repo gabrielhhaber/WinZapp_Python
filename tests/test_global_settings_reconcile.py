@@ -471,6 +471,7 @@ NOT_EDITED_BY_THE_DIALOG = {
     "hotkey_first_run_asked": "set by the first-run questions",
     "api_type_first_run_asked": "set by the first-run questions",
     "neonize_offer_asked": "set when the one-time Neonize notice is shown",
+    "background_on_close": "the older on/off form of close_action, only read while close_action is empty",
     "autostart": ("the box mirrors the Windows Run entry and is applied through "
                   "MainWindow._apply_autostart() only when it differs from it"),
 }
@@ -482,7 +483,7 @@ _ANOTHER_VALUE = {
     "alpha_updates_enabled": True,
     "background_update_downloads": True,
     "update_on_exit": True,
-    "background_on_close": False,
+    "close_action": "ask",
     "remove_button_shortcuts": True,
     "update_ready_action": "notify",
     "wpp_all_updates": True,
@@ -520,7 +521,7 @@ class _SettingsDialog(_Dialog):
         self._alpha_updates_check = _Radio()
         self._background_updates_check = _Radio()
         self._update_on_exit_check = _Radio()
-        self._background_on_close_check = _Radio()
+        self._close_action_choice = _Combo()
         self._update_ready_choice = _Combo()
         self._wpp_all_updates_check = _Radio()
         self._tray_icon_check = _Radio()
@@ -541,6 +542,8 @@ class _SettingsDialog(_Dialog):
     def _neonize_port_value(self):
         return self._neonize_port
 
+    _close_action_value = SettingsDialog._close_action_value
+    _set_close_action_value = SettingsDialog._set_close_action_value
     _global_control_values = SettingsDialog._global_control_values
     _load_install_wide_values = SettingsDialog._load_install_wide_values
     _apply_install_wide_values = SettingsDialog._apply_install_wide_values
@@ -583,6 +586,8 @@ def _set_control(dialog, key, value):
         dialog._neonize_port = value
     elif key == "update_ready_action":
         dialog._update_ready_choice.SetSelection(("ask", "notify").index(value))
+    elif key == "close_action":
+        dialog._close_action_choice.SetSelection(("background", "exit", "ask").index(value))
     elif key == "switch_behavior":
         dialog._switch_behavior_keep_open_rb.SetValue(value == "keep_open")
         dialog._switch_behavior_single_rb.SetValue(value != "keep_open")
@@ -592,7 +597,6 @@ def _set_control(dialog, key, value):
             "alpha_updates_enabled": dialog._alpha_updates_check,
             "background_update_downloads": dialog._background_updates_check,
             "update_on_exit": dialog._update_on_exit_check,
-            "background_on_close": dialog._background_on_close_check,
             "wpp_all_updates": dialog._wpp_all_updates_check,
             "show_tray_icon": dialog._tray_icon_check,
             "remove_button_shortcuts": dialog._remove_shortcuts_check,

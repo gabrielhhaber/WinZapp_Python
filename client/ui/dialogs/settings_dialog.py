@@ -9,6 +9,7 @@ from ui.dialogs.sound_event_files import SoundEventFiles
 from ui.dialogs.shortcut_capture import clears_hotkey
 from wx.lib.scrolledpanel import ScrolledPanel
 from core import connection_engine as engines
+from main_window.close_action import CLOSE_ACTIONS, resolve_close_action
 from core.listed_chats import channels_listed
 from core.away_mode import (
     DEFAULT_MINUTES as AWAY_DEFAULT_MINUTES, ENABLED_KEY as AWAY_ENABLED_KEY,
@@ -645,12 +646,16 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         )
         gen_sizer.Add(self._update_on_exit_check, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
 
-        # On by default: closing the window (X, Alt+F4) keeps WinZapp running
-        # in the background; off, it exits (window_lifecycle._on_close).
-        self._background_on_close_check = wx.CheckBox(
-            self._general_page, label=i18n.t("background_on_close_label")
-        )
-        gen_sizer.Add(self._background_on_close_check, 0, wx.ALL, 8)
+        # What closing the window (X, Alt+F4) does (main_window/close_action.py).
+        # A drop-down rather than three radio buttons: the page has no Alt
+        # letters left for three more controls in every language.
+        self._close_action_label = wx.StaticText(
+            self._general_page, label=i18n.t("close_action_label"))
+        gen_sizer.Add(self._close_action_label, 0, wx.LEFT | wx.RIGHT | wx.TOP, 8)
+        self._close_action_choice = wx.Choice(
+            self._general_page, choices=self._close_action_items())
+        self._close_action_choice.SetSelection(0)
+        gen_sizer.Add(self._close_action_choice, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
 
         # What a WinZapp update downloaded in the background does when it
         # finishes (update_replace.py): ask to install it, or only say it is
@@ -2362,6 +2367,18 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         """
         return getattr(self.main_window, "_app_settings", None)
 
+    def _close_action_value(self):
+        """The "when I close the window" drop-down as a close_action value."""
+        return CLOSE_ACTIONS[max(self._close_action_choice.GetSelection(), 0)]
+
+    def _close_action_items(self):
+        t = self.main_window.i18n.t
+        return [t("close_action_background"), t("close_action_exit"), t("close_action_ask")]
+
+    def _set_close_action_value(self, action):
+        self._close_action_choice.SetSelection(
+            CLOSE_ACTIONS.index(action) if action in CLOSE_ACTIONS else 0)
+
     def _load_switch_behavior(self):
         """Show the stored "when switching accounts" choice.
 
@@ -2419,7 +2436,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
                 "alpha_updates_enabled": self._alpha_updates_check.GetValue(),
                 "background_update_downloads": self._background_updates_check.GetValue(),
                 "update_on_exit": self._update_on_exit_check.GetValue(),
-                "background_on_close": self._background_on_close_check.GetValue(),
+                "close_action": self._close_action_value(),
                 "update_ready_action": _UPDATE_READY_ACTIONS[
                     max(self._update_ready_choice.GetSelection(), 0)],
                 "switch_behavior": (
@@ -2511,8 +2528,8 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._background_updates_check.SetValue(background_updates)
             self._update_on_exit_check.SetValue(
                 install_wide.get("general", {}).get("update_on_exit", False))
-            self._background_on_close_check.SetValue(
-                install_wide.get("general", {}).get("background_on_close", True))
+            self._set_close_action_value(
+                resolve_close_action(install_wide.get("general", {})))
             update_ready = install_wide.get("general", {}).get("update_ready_action", ACTION_ASK)
             self._update_ready_choice.SetSelection(
                 _UPDATE_READY_ACTIONS.index(update_ready)
@@ -2608,9 +2625,9 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             update_on_exit = self._update_on_exit_check.GetValue()
             if self._global_control_changed("update_on_exit", update_on_exit):
                 choices["update_on_exit"] = update_on_exit
-            background_on_close = self._background_on_close_check.GetValue()
-            if self._global_control_changed("background_on_close", background_on_close):
-                choices["background_on_close"] = background_on_close
+            close_action = self._close_action_value()
+            if self._global_control_changed("close_action", close_action):
+                choices["close_action"] = close_action
             update_ready = _UPDATE_READY_ACTIONS[max(self._update_ready_choice.GetSelection(), 0)]
             if self._global_control_changed("update_ready_action", update_ready):
                 choices["update_ready_action"] = update_ready
@@ -5560,7 +5577,10 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._alpha_updates_check.SetLabel(i18n.t("alpha_updates_label"))
             self._background_updates_check.SetLabel(i18n.t("background_updates_label"))
             self._update_on_exit_check.SetLabel(i18n.t("update_on_exit_label"))
-            self._background_on_close_check.SetLabel(i18n.t("background_on_close_label"))
+            self._close_action_label.SetLabel(i18n.t("close_action_label"))
+            selection = self._close_action_choice.GetSelection()
+            self._close_action_choice.SetItems(self._close_action_items())
+            self._close_action_choice.SetSelection(max(selection, 0))
             self._update_ready_label.SetLabel(i18n.t("update_ready_action_label"))
             selection = self._update_ready_choice.GetSelection()
             self._update_ready_choice.SetItems([i18n.t("update_ready_action_ask"),

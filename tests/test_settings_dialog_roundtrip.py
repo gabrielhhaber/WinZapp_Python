@@ -60,6 +60,12 @@ SCENARIOS = {
         set=lambda d, t: d._update_ready_choice.SetSelection(1),
         shows=lambda d, t: d._update_ready_choice.GetSelection() == 1,
     ),
+    # Settings > General, what closing the window does (main_window/close_action.py).
+    "close_action": dict(
+        saves={("general", "close_action"): "ask"},
+        set=lambda d, t: d._close_action_choice.SetSelection(2),
+        shows=lambda d, t: d._close_action_choice.GetSelection() == 2,
+    ),
     # Settings > General > Notifications (core/notification_burst.py).
     "notification_burst_limit": dict(
         saves={("general", "notification_burst_limit"): 7},

@@ -60,9 +60,12 @@ _DEFAULTS: dict[str, Any] = {
     # ones (core/wpp_upstream.py). Global because api/ is shared.
     "wpp_all_updates": False,
     "show_tray_icon": True,
-    # Closing the window (X, Alt+F4) hides WinZapp to the tray and keeps it
-    # running; off, closing the window exits (window_lifecycle._on_close).
+    # The older on/off form of close_action below; no longer edited, only read
+    # while close_action is "" (main_window/close_action.py).
     "background_on_close": True,
+    # What closing the window does: "background", "exit" or "ask". "" means
+    # not chosen yet: background_on_close above decides (main_window/close_action.py).
+    "close_action": "",
     # Settings > Interface: run without WinZapp's wx.Accessible objects, so
     # NVDA's Tab is faster but button shortcuts are no longer announced
     # (core/accessible_ab.py, issue #992). Read at startup: needs a restart.
@@ -145,7 +148,7 @@ _DEFAULTS: dict[str, Any] = {
 _GENERAL_GLOBAL = ("language", "updates_enabled", "alpha_updates_enabled",
                    "background_update_downloads", "update_on_exit", "update_ready_action",
                    "wpp_all_updates",
-                   "show_tray_icon", "background_on_close", "remove_button_shortcuts",
+                   "show_tray_icon", "background_on_close", "close_action", "remove_button_shortcuts",
                    "autostart",
                    "first_run", "hotkey_first_run_asked", "api_type_first_run_asked",
                    "neonize_offer_asked",

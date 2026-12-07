@@ -30,6 +30,7 @@
         "background_update_downloads": false,
         "update_on_exit": false,
         "background_on_close": true,
+        "close_action": "",
         "remove_button_shortcuts": false,
         "update_ready_action": "ask",
         "wpp_all_updates": false,
