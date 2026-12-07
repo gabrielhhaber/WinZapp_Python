@@ -30,7 +30,7 @@ from ui.dialogs.foreground_sound_choice import ForegroundSoundChoice
 from core.sound_system import (
     SOUND_EVENTS, discover_alert_tone_choices, resolve_alert_tone_path,
     DEFAULT_PACK_ID, import_soundpack, AlertPreviewController, sound_event_enabled,
-    classic_sounds_installed,
+    sound_event_label_key, classic_sounds_installed,
 )
 from core.sound_selection import MODE_WHATSAPP, current_mode
 from app_paths import _outer_exe_dir
@@ -258,6 +258,18 @@ def chat_lock_tab_visible(main_window) -> bool:
     if not vault.configured or not vault.hide_navigation:
         return True
     return bool(getattr(main_window, "_chat_lock_unlocked", False))
+
+
+def _virtual_buffer_selected(dialog) -> bool:
+    """Whether the virtual buffer is ticked now (or saved on, if the
+    Accessibility page has not been built yet)."""
+    if ready(dialog, "accessibility"):
+        check = getattr(dialog, "_virtual_buffer_check", None)
+        if check is not None:
+            return bool(check.GetValue())
+    mw = getattr(dialog, "main_window", None)
+    settings = getattr(mw, "settings", None) or {}
+    return bool(settings.get("accessibility", {}).get("virtual_buffer_enabled", False))
 
 
 class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, ExternalModelsMixin, WhisperCppMixin,
@@ -899,9 +911,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         )
         accessibility_sizer.Add(self._virtual_buffer_check, 0, wx.ALL, 8)
         self._virtual_buffer_check.Bind(
-            wx.EVT_CHECKBOX,
-            lambda e: (ready(self, "notifications")
-                       and self._sync_notification_content_enabled(), e.Skip()),
+            wx.EVT_CHECKBOX, self._on_virtual_buffer_toggle,
         )
         # Off, the buffer's own speech is the only announcement: the screen
         # reader would read the toast as well.
@@ -1304,7 +1314,9 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         alert_sizer.Add(self._alert_group_browse_btn, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
 
         self._foreground_sound_choice = ForegroundSoundChoice(
-            self, self._alert_page, alert_sizer)
+            self, self._alert_page, alert_sizer,
+            virtual_buffer=_virtual_buffer_selected(self),
+        )
 
         self._sound_events_page.SetSizer(se_sizer)
         self._sound_events_page.finish()
@@ -2713,6 +2725,33 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         mode = spell_check_mode(self.main_window.settings.get("general", {}))
         self._spell_check_radio.SetSelection(SPELL_CHECK_MODES.index(mode))
 
+    def _on_virtual_buffer_toggle(self, event):
+        if ready(self, "notifications"):
+            self._sync_notification_content_enabled()
+        self._sync_virtual_buffer_sound_labels()
+        event.Skip()
+
+    def _sync_virtual_buffer_sound_labels(self):
+        """Update the Event sounds labels whose meaning changes while the
+        virtual buffer is on."""
+        if not ready(self, "sounds"):
+            return
+        vb_on = _virtual_buffer_selected(self)
+        self._foreground_sound_choice.set_virtual_buffer(vb_on)
+        if self._sound_events_list.GetCount() == len(SOUND_EVENTS):
+            settings_for_pack = self._pack_event_settings.get(self._current_pack_id, {})
+            self._sound_events_list.Freeze()
+            try:
+                for idx, (key, _default_filename) in enumerate(SOUND_EVENTS):
+                    if sound_event_label_key(key, False) != sound_event_label_key(key, True):
+                        enabled = sound_event_enabled(settings_for_pack.get(key), key)
+                        self._sound_events_list.SetString(
+                            idx, self._sound_event_label(key, enabled)
+                        )
+            finally:
+                self._sound_events_list.Thaw()
+        self._sound_events_page.Layout()
+
     def _sync_notification_content_enabled(self):
         """The notification-content choice only applies while background
         notifications are on; greyed out otherwise, but kept, so turning them
@@ -2721,10 +2760,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         open even with background notifications off."""
         # The box as it stands now, if its page is built: ticking it opens
         # the choice in the same Settings session.
-        buffer_on = (self._virtual_buffer_check.GetValue()
-                     if ready(self, "accessibility")
-                     else bool(self.main_window.settings.get("accessibility", {})
-                               .get("virtual_buffer_enabled", False)))
+        buffer_on = _virtual_buffer_selected(self)
         self._notification_content_radio.Enable(
             self._notifications_check.GetValue() or buffer_on)
         self._group_toast_order_radio.Enable(self._notifications_check.GetValue())
@@ -3285,6 +3321,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             foreground = self.main_window.settings.get("foreground_sounds", {})
             self._foreground_sound_choice.select("active", foreground.get("active", "dedicated"))
             self._foreground_sound_choice.select("other", foreground.get("other", "dedicated"))
+            self._foreground_sound_choice.set_virtual_buffer(_virtual_buffer_selected(self))
 
         # Storage
         storage = self.main_window.settings.get("storage", {})
@@ -3543,7 +3580,8 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         checked state or checkbox role on Windows."""
         i18n = self.main_window.i18n
         state = i18n.t("sound_event_state_enabled") if enabled else i18n.t("sound_event_state_disabled")
-        return f"{i18n.t(f'sound_event_{key}')}, {state}"
+        label_key = sound_event_label_key(key, _virtual_buffer_selected(self))
+        return f"{i18n.t(label_key)}, {state}"
 
     def _load_sound_events_display(self, pack_id: str):
         """Populate the list's item labels (name + on/off state) from working
@@ -5752,7 +5790,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._alert_private_browse_btn.SetLabel(browse_label(i18n))
             self._alert_group_browse_btn.SetLabel(browse_label(i18n))
             self._reload_alert_tone_choices()
-            self._foreground_sound_choice.relabel()
+            self._foreground_sound_choice.relabel(virtual_buffer=_virtual_buffer_selected(self))
 
         if ready(self, "storage"):
             # Storage tab

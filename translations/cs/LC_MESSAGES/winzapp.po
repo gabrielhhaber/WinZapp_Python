@@ -9102,6 +9102,11 @@ msgid ""
 msgstr "Zvuk zpráv v otevřeném chatu, když je WinZapp v popředí:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "foreground_sound_active_label_virtual_buffer"
+msgid "Sound for messages in the open chat (foreground and virtual buffer):"
+msgstr "Zvuk zpráv v otevřeném chatu (popředí a virtuální buffer):"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "foreground_sound_dedicated"
 msgid "Dedicated foreground sound"
 msgstr "Vlastní zvuk pro popředí"
@@ -9115,6 +9120,11 @@ msgstr "Stejný jako zvuk oznámení na pozadí"
 msgctxt "foreground_sound_other_label"
 msgid "Sound for messages in other chats while WinZapp is in the foreground:"
 msgstr "Zvuk zpráv v ostatních chatech, když je WinZapp v popředí:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "foreground_sound_other_label_virtual_buffer"
+msgid "Sound for messages in other chats (foreground and virtual buffer):"
+msgstr "Zvuk zpráv v ostatních chatech (popředí a virtuální buffer):"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/forwarding.py
@@ -17118,6 +17128,15 @@ msgid "Message while the program is in the background"
 msgstr "Zpráva, když je program na pozadí"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "sound_event_message_background_virtual_buffer"
+msgid ""
+"Message while the program is in the background (used by the virtual buffer "
+"only if chosen below)"
+msgstr ""
+"Zpráva, když je program na pozadí (virtuální buffer jej použije jen při "
+"volbě níže)"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "sound_event_message_current"
 msgid "Message in the current chat"
 msgstr "Zpráva v aktuálním chatu"
@@ -17141,6 +17160,11 @@ msgstr "Zprávu upravil někdo jiný (aplikace v popředí)"
 msgctxt "sound_event_message_foreground"
 msgid "Message in another chat (app in foreground)"
 msgstr "Zpráva v jiném chatu (aplikace v popředí)"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "sound_event_message_foreground_virtual_buffer"
+msgid "Message in another chat (app in foreground or virtual buffer)"
+msgstr "Zpráva v jiném chatu (aplikace v popředí nebo virtuální buffer)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "sound_event_message_sent"

@@ -9190,6 +9190,12 @@ msgid ""
 msgstr "Sunetul mesajelor din conversația deschisă cu WinZapp în prim-plan:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "foreground_sound_active_label_virtual_buffer"
+msgid "Sound for messages in the open chat (foreground and virtual buffer):"
+msgstr ""
+"Sunetul mesajelor din conversația deschisă (prim-plan și bufferul virtual):"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "foreground_sound_dedicated"
 msgid "Dedicated foreground sound"
 msgstr "Sunet dedicat de prim-plan"
@@ -9203,6 +9209,12 @@ msgstr "Același sunet de notificare de fundal"
 msgctxt "foreground_sound_other_label"
 msgid "Sound for messages in other chats while WinZapp is in the foreground:"
 msgstr "Sunetul mesajelor din alte conversații cu WinZapp în prim-plan:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "foreground_sound_other_label_virtual_buffer"
+msgid "Sound for messages in other chats (foreground and virtual buffer):"
+msgstr ""
+"Sunetul mesajelor din alte conversații (prim-plan și bufferul virtual):"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/forwarding.py
@@ -17335,6 +17347,15 @@ msgid "Message while the program is in the background"
 msgstr "Mesaj în timp ce programul este în fundal"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "sound_event_message_background_virtual_buffer"
+msgid ""
+"Message while the program is in the background (used by the virtual buffer "
+"only if chosen below)"
+msgstr ""
+"Mesaj în timp ce programul este în fundal (folosit de bufferul virtual doar "
+"dacă este ales mai jos)"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "sound_event_message_current"
 msgid "Message in the current chat"
 msgstr "Mesaj în conversația curentă"
@@ -17358,6 +17379,12 @@ msgstr "Mesaj editat de altcineva (aplicația în prim-plan)"
 msgctxt "sound_event_message_foreground"
 msgid "Message in another chat (app in foreground)"
 msgstr "Mesaj într-o altă conversație (aplicația în prim-plan)"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "sound_event_message_foreground_virtual_buffer"
+msgid "Message in another chat (app in foreground or virtual buffer)"
+msgstr ""
+"Mesaj într-o altă conversație (aplicația în prim-plan sau bufferul virtual)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "sound_event_message_sent"
