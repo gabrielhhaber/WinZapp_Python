@@ -165,6 +165,7 @@ CORECTĂRI
 - Căutare în toate conversațiile, contacte (cerută în issue 1101): lista "Tip" din fereastra Ctrl+Shift+G are o opțiune nouă, "Contacte și conversații". Afișează conversații, grupuri și contacte salvate al căror nume sau număr conține textul scris, inclusiv contacte cărora nu le-ați scris niciodată; fiecare rând spune dacă este conversație, grup sau contact, iar Enter deschide conversația, creând-o pentru un contact care nu avea una.
 - Comenzi rapide (issue 1100): la salvarea setărilor, mesajul de conflict al comenzilor rapide indică acum comanda și tasta aflate în conflict, pe lângă comenzile care folosesc deja tasta. Fereastra Comenzi rapide se deschide cu acea comandă selectată, astfel încât butonul Modifică este la un Tab distanță.
 - Scrie și înregistrează audio: WinZapp anunța de mai multe ori că aceeași persoană scrie sau înregistrează audio, pentru că WhatsApp repetă această notificare aproximativ la fiecare 10 secunde cât timp persoana continuă. Acum anunțul este citit o singură dată pentru fiecare scriere sau înregistrare continuă, cu ambele motoare, și este citit din nou când persoana se oprește și reîncepe.
+- Scrie și înregistrează audio: cât timp continui să scrii sau să înregistrezi, WinZapp repetă acum această notificare către cealaltă persoană la fiecare 10 secunde, ca aplicațiile oficiale, ca „scrie” și „înregistrează audio” să nu dispară de pe telefonul ei în mijlocul unui mesaj sau al unei înregistrări lungi. Dacă te oprești din scris câteva secunde, notificarea se încheie.
 
 V3.0.1.0
 
