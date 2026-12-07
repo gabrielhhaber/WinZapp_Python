@@ -64,7 +64,7 @@ def active_call_label_key(active: dict | None) -> str:
 
 
 # Windows RegisterHotKey modifier bits and virtual-key codes.
-_MOD_ALT, _MOD_CONTROL, _MOD_SHIFT = 0x0001, 0x0002, 0x0004
+_MOD_ALT, _MOD_CONTROL, _MOD_SHIFT, _MOD_WIN = 0x0001, 0x0002, 0x0004, 0x0008
 _VK_BACK, _VK_RETURN = 0x08, 0x0D
 
 # System-wide keys that answer, and reject / hang up, from any program. They
@@ -96,7 +96,7 @@ def call_hotkey_is_valid(value) -> bool:
         return True
     if not 0 < vk < 256:
         return False
-    if mod & ~(_MOD_ALT | _MOD_CONTROL | _MOD_SHIFT):
+    if mod & ~(_MOD_ALT | _MOD_CONTROL | _MOD_SHIFT | _MOD_WIN):
         return False
     return bool(mod & (_MOD_CONTROL | _MOD_ALT))
 
