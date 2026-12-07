@@ -392,7 +392,9 @@ class TestImporting:
         ({"vk": 87, "mod": 0x0001 | 0x0004}, True),  # Alt+Shift+W
         ({"vk": 87, "mod": 0}, False),               # bare W, system-wide
         ({"vk": 87, "mod": 0x0004}, False),          # Shift only
-        ({"vk": 87, "mod": 0x0008 | 0x0002}, False), # Win bit, never captured
+        ({"vk": 87, "mod": 0x0008 | 0x0002}, True),  # Win+Ctrl+W
+        ({"vk": 87, "mod": 0x0008}, False),          # Win alone
+        ({"vk": 87, "mod": 0x0010 | 0x0002}, False), # unknown bit
         ({"vk": 0, "mod": 0x0002}, False),
         ({"vk": True, "mod": 0x0002}, False),
         ({"vk": 87}, False),

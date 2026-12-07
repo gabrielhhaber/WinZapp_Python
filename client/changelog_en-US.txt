@@ -165,6 +165,7 @@ FIXES
 - Typing and recording: WinZapp announced the same person typing or recording audio several times, because WhatsApp repeats that notice about every 10 seconds while they keep going. It is now spoken once per continuous typing or recording, with both engines, and spoken again when the person stops and starts again.
 - Typing and recording: while you keep typing or recording, WinZapp now repeats that notice to the other person every 10 seconds, like the official apps, so "typing" and "recording audio" do not vanish on their phone in the middle of a long message or recording. If you stop typing for a few seconds, the notice ends.
 - Global hotkeys (issue 1113): in Settings > Keyboard shortcuts, pressing Shift before Ctrl or Alt while capturing a global hotkey now waits for the rest of the combination instead of saying "Use Control or Alt with a letter or digit". In Settings > General, Delete by itself now clears the global hotkey field, and combinations such as Ctrl+Alt+Shift+Backspace are captured instead of clearing it.
+- Global shortcuts (requested in issue 1112): the Windows key can now be part of a global shortcut, such as Win+Ctrl+W, for the show-WinZapp key and the keys that answer and reject calls. The capture field in Settings records the Windows key together with Ctrl or Alt. Custom modifier keys such as Insert or CapsLock are still not supported.
 
 V3.0.1.0
 
