@@ -6257,7 +6257,7 @@ msgstr "Clear selected chats"
 #: translations/en-US/LC_MESSAGES/winzapp.po client/account_ui.py
 #: client/main.py client/main_window/window_chrome.py client/status_panel.py
 #: client/status_tab/status_composer.py client/status_tab/status_dialogs.py
-#: client/ui/call_captions_window.py
+#: client/status_tab/status_viewers.py client/ui/call_captions_window.py
 #: client/ui/conversation_panel/message_data.py
 #: client/ui/conversation_panel/message_menu.py
 #: client/ui/dialogs/call_participants.py
@@ -17854,6 +17854,7 @@ msgid "Could not send the reaction to this status."
 msgstr "Could not send the reaction to this status."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/status_tab/status_list.py
+#: client/status_tab/status_viewers.py
 msgctxt "status_loading"
 msgid "Loading statuses..."
 msgstr "Loading statuses..."
@@ -17884,6 +17885,12 @@ msgstr "Next status"
 msgctxt "status_no_reactions"
 msgid "No reactions yet."
 msgstr "No reactions yet."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/status_tab/status_viewers.py
+msgctxt "status_no_viewers"
+msgid "No viewers yet."
+msgstr "No viewers yet."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "status_none"
@@ -18142,10 +18149,29 @@ msgctxt "status_view_reactions"
 msgid "View reactions"
 msgstr "View reactions"
 
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/status_tab/status_dialogs.py client/status_tab/status_viewers.py
+msgctxt "status_view_viewers"
+msgid "View viewers"
+msgstr "View viewers"
+
 #: translations/en-US/LC_MESSAGES/winzapp.po client/status_tab/status_list.py
 msgctxt "status_viewed_updates"
 msgid "Viewed"
 msgstr "Viewed"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/status_tab/status_viewers.py
+#, python-brace-format
+msgctxt "status_viewer_row"
+msgid "{name} — {when}"
+msgstr "{name} — {when}"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/status_tab/status_viewers.py
+msgctxt "status_viewers_unavailable"
+msgid "Viewers are not available right now."
+msgstr "Viewers are not available right now."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/core/notification_manager.py client/status_tab/status_rules.py

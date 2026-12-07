@@ -41,6 +41,7 @@ import * as ChannelsPanelController from '../controller/channelsPanelController'
 import * as CommunityJoinController from '../controller/communityJoinController';
 import * as PageHeapController from '../controller/pageHeapController';
 import * as StatusDeleteController from '../controller/statusDeleteController';
+import * as StatusViewersController from '../controller/statusViewersController';
 import * as CommunityAdminController from '../controller/communityAdminController';
 import * as CommerceController from '../controller/commerceController';
 import * as OrderConfirmController from '../controller/orderConfirmController';
@@ -1130,6 +1131,14 @@ routes.post(
   verifyToken,
   statusConnection,
   StatusDeleteController.deleteStatus
+);
+// Who viewed one of the account's own posted statuses, and when
+// (statusViewersController.ts).
+routes.get(
+  '/api/:session/status/:statusId/viewers',
+  verifyToken,
+  statusConnection,
+  StatusViewersController.statusViewers
 );
 
 // Labels

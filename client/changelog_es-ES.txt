@@ -159,6 +159,7 @@ CORRECCIONES
 - Lista de mensajes: al pulsar Inicio (o subir más allá del primer mensaje) y llegar los mensajes más antiguos desde el servidor, NVDA pasa ahora al mensaje que era el primero antes de la carga, lo lee como enfocado y seleccionado, y la flecha arriba continúa por los mensajes más antiguos. Antes, NVDA se quedaba en la antigua primera fila, anunciada como fuera de pantalla, y los mensajes nuevos no eran accesibles desde ella (issue 1093).
 - Nuevo chat: al buscar "Meta AI" aparecían dos conversaciones y solo una funcionaba; ahora aparece una sola. Además, la flecha abajo en el campo de búsqueda pasa directamente a la lista de resultados.
 - Edición de mensajes (issue 1098): después de editar un mensaje tuyo, salir del chat y volver mostraba otra vez el texto original; ahora el texto editado se guarda.
+- Estados: en la ventana "Mi estado", el nuevo botón "Ver visualizaciones" muestra quién vio el estado que se está mostrando y cuándo, tanto en WPPConnect como en Neonize (nombres guardados, nunca el número en bruto).
 
 V3.0.1.0
 

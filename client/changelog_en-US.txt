@@ -159,6 +159,7 @@ FIXES
 - Message list: when you press Home (or go up past the first message) and older messages arrive from the server, NVDA now moves to the message that was first before the load, reads it as focused and selected, and Up continues into the older messages. Before, NVDA stayed on the old first row, reported as off screen, and the new messages could not be reached from it (issue 1093).
 - New chat: searching for "Meta AI" listed two conversations, only one of which worked; it now appears once. Also, the Down Arrow key in the search field now moves straight to the results list.
 - Message editing (issue 1098): after editing one of your messages, leaving the chat and coming back showed the original text again; the edited text is now saved.
+- Status: in the "My status" window, the new "View viewers" button shows who viewed the status being shown and when, on both WPPConnect and Neonize (saved names, never the raw number).
 
 V3.0.1.0
 

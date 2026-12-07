@@ -159,6 +159,7 @@ FIXES
 - Elenco dei messaggi: premendo Home (o salendo oltre il primo messaggio) quando i messaggi più vecchi arrivano dal server, NVDA ora passa al messaggio che era il primo prima del caricamento, lo legge come con il focus e selezionato, e la freccia su prosegue tra i messaggi più vecchi. Prima NVDA restava sulla vecchia prima riga, annunciata come fuori schermo, e i nuovi messaggi non erano raggiungibili da lì (issue 1093).
 - New chat: searching for "Meta AI" listed two conversations, only one of which worked; it now appears once. Also, the Down Arrow key in the search field now moves straight to the results list.
 - Message editing (issue 1098): after editing one of your messages, leaving the chat and coming back showed the original text again; the edited text is now saved.
+- Stati: nella finestra "Il Mio Stato", il nuovo pulsante "Visualizza visualizzazioni" mostra chi ha visualizzato lo stato mostrato e quando, sia su WPPConnect che su Neonize (nomi salvati, mai il numero grezzo).
 
 V3.0.1.0
 

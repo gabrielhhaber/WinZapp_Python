@@ -159,6 +159,7 @@ OPRAVY
 - Seznam zpráv: když stisknete Home (nebo jdete nad první zprávu) a starší zprávy dorazí ze serveru, NVDA nyní přejde na zprávu, která byla před načtením první, přečte ji jako zaměřenou a vybranou a šipka nahoru pokračuje do starších zpráv. Dříve NVDA zůstával na původním prvním řádku, hlášeném jako mimo obrazovku, a nové zprávy z něj nebyly dostupné (issue 1093).
 - Nová konverzace: hledání „Meta AI“ zobrazovalo dvě konverzace, z nichž fungovala jen jedna; nyní se zobrazuje jen jedna. Šipka dolů v poli hledání také přechází rovnou na seznam výsledků.
 - Úprava zpráv (issue 1098): po úpravě vlastní zprávy se po opuštění konverzace a návratu do ní znovu zobrazil původní text; upravený text se nyní ukládá.
+- Statusy: v okně "Můj status" nové tlačítko "Zobrazit zobrazení" ukazuje, kdo a kdy zobrazil aktuálně zobrazený status, a to jak ve WPPConnect, tak v Neonize (uložená jména, nikdy syrové číslo).
 
 V3.0.1.0
 
