@@ -161,6 +161,7 @@ OPRAVY
 - Úprava zpráv (issue 1098): po úpravě vlastní zprávy se po opuštění konverzace a návratu do ní znovu zobrazil původní text; upravený text se nyní ukládá.
 - Prohledat všechny konverzace (požadavek v issue 1101): v okně Ctrl+Shift+G nový seznam "Typ" zúží hledání na odkazy, fotky, videa, zvuk a hlasové zprávy nebo dokumenty spolu s napsaným textem. "Všechny zprávy" nechává hledání, jak bylo.
 - Prohledat všechny konverzace, kontakty (požadavek v issue 1101): seznam "Typ" v okně Ctrl+Shift+G má novou volbu "Kontakty a chaty". Vypíše chaty, skupiny a uložené kontakty, jejichž jméno nebo číslo obsahuje napsaný text, i kontakty, kterým jste nikdy nepsali; každý řádek říká, zda jde o chat, skupinu nebo kontakt, a Enter otevře chat, pro kontakt bez chatu ho vytvoří.
+- Zkratky (issue 1100): při ukládání nastavení zpráva o konfliktu zkratek nyní uvádí příkaz a klávesu, které jsou v konfliktu, a také příkazy, které už klávesu používají. Okno Zkratky se otevře s tímto příkazem vybraným, takže tlačítko Změnit je na jeden Tab.
 
 V3.0.1.0
 
