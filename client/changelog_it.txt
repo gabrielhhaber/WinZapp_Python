@@ -159,6 +159,7 @@ FIXES
 - Elenco dei messaggi: premendo Home (o salendo oltre il primo messaggio) quando i messaggi più vecchi arrivano dal server, NVDA ora passa al messaggio che era il primo prima del caricamento, lo legge come con il focus e selezionato, e la freccia su prosegue tra i messaggi più vecchi. Prima NVDA restava sulla vecchia prima riga, annunciata come fuori schermo, e i nuovi messaggi non erano raggiungibili da lì (issue 1093).
 - New chat: searching for "Meta AI" listed two conversations, only one of which worked; it now appears once. Also, the Down Arrow key in the search field now moves straight to the results list.
 - Message editing (issue 1098): after editing one of your messages, leaving the chat and coming back showed the original text again; the edited text is now saved.
+- Scorciatoie (issue 1100): quando salvi le impostazioni, il messaggio di conflitto tra scorciatoie ora indica il comando e il tasto in conflitto, oltre ai comandi che già usano il tasto. La finestra delle scorciatoie si apre con quel comando selezionato, così il pulsante Modifica è a un Tab di distanza.
 
 V3.0.1.0
 

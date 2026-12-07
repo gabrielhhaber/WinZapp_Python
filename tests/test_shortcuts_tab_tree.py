@@ -371,3 +371,37 @@ def test_typing_a_name_or_clearing_ends_the_search_by_keys():
     tab._search_shortcut_keys((2, 70))
     tab._clear_shortcut_keys()
     assert tab._shortcut_chord is None and tab.keys_value == ""
+
+
+# ── Save-time conflict message (issue 1100) ─────────────────────────────────
+
+class _I18n:
+    def t(self, key):
+        return {
+            "shortcut_conflict_save": "{command} ({keys}) is used by: {actions}",
+            "shortcut_conflict": "used by: {actions}",
+            "shortcut_change_title": "Change shortcut",
+        }.get(key, key)
+
+
+def _accept_tab(monkeypatch, found):
+    shown = []
+    monkeypatch.setattr("ui.dialogs.shortcuts_tab.wx.MessageBox", lambda *a: shown.append(a[0]))
+    monkeypatch.setattr("ui.dialogs.shortcuts_tab.conflicts", lambda *a: list(found))
+    monkeypatch.setattr("ui.dialogs.shortcuts_tab.GLOBALS", [])
+    monkeypatch.setattr("ui.dialogs.shortcuts_tab.action_text", lambda s, t: TEXT[s])
+    monkeypatch.setattr("ui.dialogs.shortcuts_tab.shortcut_name", lambda b, i: "Ctrl+Alt+Shift+1")
+    tab = SimpleNamespace(main_window=SimpleNamespace(i18n=_I18n()), _shortcut_overrides={})
+    return tab, shown
+
+
+def test_the_save_time_conflict_names_the_command_and_its_key(monkeypatch):
+    tab, shown = _accept_tab(monkeypatch, [B])
+    assert ShortcutsTabMixin._accept_shortcut(tab, A, (7, 49), saving=True) is False
+    assert shown == ["Open chats: Alt+1 (Ctrl+Alt+Shift+1) is used by: Ábrir áudio: Ctrl+P"]
+
+
+def test_the_change_dialog_conflict_keeps_the_short_message(monkeypatch):
+    tab, shown = _accept_tab(monkeypatch, [B])
+    assert ShortcutsTabMixin._accept_shortcut(tab, A, (7, 49)) is False
+    assert shown == ["used by: Ábrir áudio: Ctrl+P"]

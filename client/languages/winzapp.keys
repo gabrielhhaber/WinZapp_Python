@@ -2492,6 +2492,7 @@
   "shortcut_channel_people_f5_label": "F5: read the admins and followers again",
   "shortcut_channels_f5_label": "F5: read the channels list again",
   "shortcut_conflict": "This shortcut is already used in an overlapping screen by:\n{actions}\nRemove or change that assignment first.",
+  "shortcut_conflict_save": "{command} ({keys}) is already used in an overlapping screen by:\n{actions}\nRemove or change one of the two assignments first.",
   "shortcut_ctrl_alt_num_label": "Ctrl+Alt+1 to Ctrl+Alt+9: switch to the matching paired account",
   "shortcut_ctrl_alt_shift_d_label": "Ctrl+Alt+Shift+D: disconnect",
   "shortcut_ctrl_alt_shift_g_label": "Ctrl+Alt+Shift+G: switch the recording device until WinZapp closes, in every open account (then 1 to 0)",

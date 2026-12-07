@@ -159,6 +159,7 @@ CORREÇÕES
 - Lista de mensagens: ao premir Home (ou subir além da primeira mensagem) e as mensagens mais antigas chegarem do servidor, o NVDA passa agora para a mensagem que era a primeira antes do carregamento, lê-a como focada e selecionada, e a seta para cima continua pelas mensagens mais antigas. Antes, o NVDA ficava na antiga primeira linha, anunciada como fora do ecrã, e as mensagens novas não eram alcançáveis a partir dela (issue 1093).
 - Nova conversa: pesquisar "Meta AI" listava duas conversas, e só uma delas funcionava; agora aparece apenas uma. Além disso, a seta para baixo no campo de pesquisa passa diretamente para a lista de resultados.
 - Edição de mensagens (issue 1098): depois de editar uma mensagem sua, sair da conversa e voltar mostrava de novo o texto original; agora o texto editado fica guardado.
+- Atalhos (issue 1100): ao guardar as definições, a mensagem de conflito de atalhos passa a dizer qual o comando e qual a tecla em conflito, além dos comandos que já usam a tecla. A janela de Atalhos abre com esse comando selecionado, para chegar ao botão Alterar com um Tab.
 
 V3.0.1.0
 
