@@ -5,6 +5,10 @@ It is designed from the ground up to work with screen readers (NVDA, JAWS, Narra
 
 ---
 
+## Official website
+
+The official WinZapp website is <https://blind-center.com.br/projects/winzapp/>.
+
 ## Download
 
 * **Windows:** [Download the WinZapp installer](https://github.com/gabrielhhaber/WinZapp_Python/releases/latest/download/WinZappInstaller.exe), or the [ZIP version](https://github.com/gabrielhhaber/WinZapp_Python/releases/latest/download/WinZapp.zip) if you prefer not to install.
