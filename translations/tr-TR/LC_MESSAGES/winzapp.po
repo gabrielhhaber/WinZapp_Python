@@ -23652,7 +23652,7 @@ msgstr "Varsayılan: gönderen, mesaj, saat ve durum"
 #: client/ui/dialogs/message_reading_options.py
 msgctxt "ui_message_reading_profile_label"
 msgid "Customi&ze how each message row is read"
-msgstr "Mesaj okuma &profili"
+msgstr "Mesaj &okuma profili"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py

@@ -24078,7 +24078,7 @@ msgstr "Predefinito: mittente, messaggio, ora e stato"
 #: client/ui/dialogs/message_reading_options.py
 msgctxt "ui_message_reading_profile_label"
 msgid "Customi&ze how each message row is read"
-msgstr "Com'&è letto ogni messaggio nell'elenco"
+msgstr "Com'è &letto ogni messaggio nell'elenco"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py

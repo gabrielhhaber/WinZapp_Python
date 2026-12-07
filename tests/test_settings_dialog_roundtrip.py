@@ -84,7 +84,7 @@ SCENARIOS = {
         set=lambda d, t: d._appearance_choice.SetSelection(2),
         shows=lambda d, t: d._appearance_choice.GetSelection() == 2,
     ),
-    # Settings > Messages (ui/dialogs/message_reading_options.py).
+    # Settings > Accessibility > Spoken content (ui/dialogs/message_reading_options.py).
     "message_reading_profile": dict(
         saves={("user_interface", "message_reading_profile"): "content_first"},
         set=lambda d, t: d._reading_profile_radio.SetSelection(1),
