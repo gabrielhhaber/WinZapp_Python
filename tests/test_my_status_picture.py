@@ -79,7 +79,6 @@ def _fake_wx(monkeypatch, ok=True, size=(800, 400)):
     scaled = Mock()
     scaled.GetWidth.return_value, scaled.GetHeight.return_value = 320, 160
     image.Scale.return_value = scaled
-    monkeypatch.setattr(wx, "MemoryInputStream", lambda *a: object())
     monkeypatch.setattr(wx, "Image", lambda *a: image)
     monkeypatch.setattr(wx, "Bitmap", lambda img: img)
     return image, scaled

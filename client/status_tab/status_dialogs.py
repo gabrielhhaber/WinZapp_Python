@@ -3,6 +3,7 @@
 Moved verbatim out of status_panel.py, which re-exports both.
 """
 
+import io
 import logging
 import os
 import tempfile
@@ -461,8 +462,7 @@ class MyStatusDialog(MyStatusTranscriptionKeys, wx.Dialog):
             return
         if self._statuses[self._current].get("key", {}).get("id", "") != status_id:
             return
-        stream = wx.MemoryInputStream(content, len(content))
-        image = wx.Image(stream)
+        image = wx.Image(io.BytesIO(content))
         if not image.IsOk():
             return
         target = fit_frame_size(image.GetWidth(), image.GetHeight(), *STATUS_PICTURE_BOX)
