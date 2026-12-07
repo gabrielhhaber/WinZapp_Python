@@ -10197,6 +10197,11 @@ msgid "Links"
 msgstr "Bağlantılar"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "history_search_kind_people"
+msgid "Contacts and chats"
+msgstr "Kişiler ve sohbetler"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "history_search_kind_photos"
 msgid "Photos"
 msgstr "Fotoğraflar"
@@ -10217,6 +10222,30 @@ msgstr "Aranacak &metin"
 msgctxt "history_search_none"
 msgid "No messages found."
 msgstr "Mesaj bulunamadı."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/history_search.py
+msgctxt "history_search_none_people"
+msgid "No contacts or chats found."
+msgstr "Kişi veya sohbet bulunamadı."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "history_search_person_chat"
+msgid "{name} — chat"
+msgstr "{name} — sohbet"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "history_search_person_contact"
+msgid "{name} — contact"
+msgstr "{name} — kişi"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "history_search_person_group"
+msgid "{name} — group"
+msgstr "{name} — grup"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/history_search.py

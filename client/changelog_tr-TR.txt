@@ -160,6 +160,7 @@ DÜZELTMELER
 - Yeni sohbet: "Meta AI" aramak iki sohbet listeliyordu ve yalnızca biri çalışıyordu; artık yalnızca bir tane görünüyor. Ayrıca arama alanındaki Aşağı Ok tuşu doğrudan sonuç listesine geçiyor.
 - Mesaj düzenleme (issue 1098): kendi mesajınızı düzenledikten sonra sohbetten çıkıp geri döndüğünüzde özgün metin yeniden görünüyordu; düzenlenen metin artık kaydediliyor.
 - Tüm sohbetlerde ara (issue 1101'de istendi): Ctrl+Shift+G penceresindeki yeni "Tür" listesi, aramayı yazdığınız metinle birlikte bağlantılara, fotoğraflara, videolara, ses ve sesli mesajlara veya belgelere daraltır. "Tüm mesajlar" aramayı eskisi gibi bırakır.
+- Tüm sohbetlerde ara, kişiler (issue 1101'de istendi): Ctrl+Shift+G penceresindeki "Tür" listesinde yeni bir seçenek var, "Kişiler ve sohbetler". Adı veya numarası yazdığınız metni içeren sohbetleri, grupları ve kayıtlı kişileri, hiç yazmadığınız kişiler dahil, listeler; her satır sohbet, grup veya kişi olduğunu söyler ve Enter sohbeti açar, sohbeti olmayan kişi için oluşturur.
 
 V3.0.1.0
 

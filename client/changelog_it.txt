@@ -160,6 +160,7 @@ FIXES
 - New chat: searching for "Meta AI" listed two conversations, only one of which worked; it now appears once. Also, the Down Arrow key in the search field now moves straight to the results list.
 - Message editing (issue 1098): after editing one of your messages, leaving the chat and coming back showed the original text again; the edited text is now saved.
 - Cerca in tutte le chat (richiesto nella issue 1101): nella finestra di Ctrl+Shift+G, il nuovo elenco "Tipo" limita la ricerca a link, foto, video, audio e messaggi vocali o documenti, insieme al testo digitato. "Tutti i messaggi" lascia la ricerca com'era.
+- Cerca in tutte le chat, contatti (richiesto nella issue 1101): l'elenco "Tipo" della finestra di Ctrl+Shift+G ha una nuova voce, "Contatti e chat". Elenca chat, gruppi e contatti salvati il cui nome o numero contiene il testo digitato, anche contatti a cui non hai mai scritto; ogni riga dice se è una chat, un gruppo o un contatto, e Invio apre la chat, creandola per un contatto che non ne aveva.
 
 V3.0.1.0
 

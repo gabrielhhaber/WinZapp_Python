@@ -94,6 +94,7 @@
     "c05a0b67b00e": "Lista de mensagens: ao pressionar Home (ou subir além da primeira mensagem) e as",
     "02e438515110": "Nova conversa: pesquisar \"Meta AI\" listava duas conversas, e só uma delas funcio",
     "b1408cdf0943": "Edição de mensagens (issue 1098): depois de editar uma mensagem sua, sair da con",
-    "7fab9d60d877": "Pesquisar em todas as conversas (pedido na issue 1101): na janela do Ctrl+Shift+"
+    "7fab9d60d877": "Pesquisar em todas as conversas (pedido na issue 1101): na janela do Ctrl+Shift+",
+    "6ecb51cec48e": "Pesquisar em todas as conversas, contatos (pedido na issue 1101): a lista \"Tipo\""
   }
 }

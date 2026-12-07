@@ -160,6 +160,7 @@ CORREÇÕES
 - Nova conversa: pesquisar "Meta AI" listava duas conversas, e só uma delas funcionava; agora aparece uma só. Além disso, a seta para baixo no campo de pesquisa passa direto para a lista de resultados.
 - Edição de mensagens (issue 1098): depois de editar uma mensagem sua, sair da conversa e voltar mostrava o texto original de novo; agora o texto editado fica salvo.
 - Pesquisar em todas as conversas (pedido na issue 1101): na janela do Ctrl+Shift+G, a nova lista "Tipo" limita a pesquisa a links, fotos, vídeos, áudio e mensagens de voz ou documentos, junto com o texto digitado. "Todas as mensagens" mantém a pesquisa como era.
+- Pesquisar em todas as conversas, contatos (pedido na issue 1101): a lista "Tipo" da janela do Ctrl+Shift+G tem uma nova opção, "Contatos e conversas". Ela lista conversas, grupos e contatos salvos cujo nome ou número contém o que você digitou, também contatos com quem você nunca escreveu; cada linha diz se é conversa, grupo ou contato, e Enter abre a conversa, criando-a para um contato que não tinha.
 
 V3.0.1.0
 
