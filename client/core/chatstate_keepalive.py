@@ -41,10 +41,6 @@ class ChatStateKeepalive:
         if not self._entries:
             self._disarm()
 
-    def stop_all(self):
-        self._entries.clear()
-        self._disarm()
-
     def touch(self, kind, jid, is_group):
         """A keystroke: refresh a running typing entry, or restart one that
         went idle (sending the state again)."""
