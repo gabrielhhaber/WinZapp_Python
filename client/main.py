@@ -293,6 +293,7 @@ from main_window.call_links import CallLinksMixin
 from main_window.call_media_stall import CallMediaStallMixin
 from main_window.call_hotkeys import CallHotkeysMixin
 from main_window.virtual_buffer import VirtualBufferMixin
+from main_window.virtual_buffer_accounts import VirtualBufferAccountsMixin
 from main_window.virtual_buffer_compose import VirtualBufferComposeMixin
 from main_window.virtual_buffer_links import VirtualBufferLinksMixin
 from main_window.virtual_buffer_speech import VirtualBufferSpeechMixin
@@ -378,6 +379,7 @@ class MainWindow(
     CallMediaStallMixin,
     CallHotkeysMixin,
     VirtualBufferMixin,
+    VirtualBufferAccountsMixin,
     VirtualBufferComposeMixin,
     VirtualBufferLinksMixin,
     VirtualBufferSpeechMixin,

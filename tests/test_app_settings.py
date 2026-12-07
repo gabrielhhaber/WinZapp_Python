@@ -191,3 +191,15 @@ def test_get_strict_says_so_when_the_file_is_there_and_unreadable(tmp_path, cont
 def test_get_strict_refuses_a_per_account_key(tmp_path):
     with pytest.raises(KeyError):
         aset.AppSettings(_gd(tmp_path)).get_strict("audio_default_speed")
+
+
+def test_a_strict_snapshot_says_so_when_the_file_is_unreadable(tmp_path):
+    """The IPC thread's non-waiting read must tell a corrupt file from the
+    defaults too, or a broken app.json reads as "no keys" (all unbound)."""
+    gd = _gd(tmp_path)
+    with open(os.path.join(gd, "app.json"), "w", encoding="utf-8") as f:
+        f.write("{ broken")
+    s = aset.AppSettings(gd)
+    assert s.get_snapshot("transcription_external_models") == []
+    with pytest.raises(ValueError):
+        s.get_snapshot("transcription_external_models", strict=True)

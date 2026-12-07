@@ -1246,7 +1246,10 @@ class SettingsMixin:
         """Write the shareable settings to `path`; '' or an i18n error key."""
         from core.settings_transfer import build_export
         try:
-            payload = build_export(self.settings, __version__)
+            # The virtual buffer keys this account answers to, which are the
+            # install's while the shortcuts are shared.
+            payload = build_export(
+                {**self.settings, "general": self._virtual_buffer_key_settings()}, __version__)
             with open(path, "w", encoding="utf-8") as f:
                 json.dump(payload, f, indent=4, ensure_ascii=False)
             logging.info("[settings-transfer] settings exported to %s", path)
@@ -1290,8 +1293,11 @@ class SettingsMixin:
         if server is not None:
             logging.info("[settings-transfer] file moves the API to %s: %s",
                          server, "accepted" if include_connection else "kept as it was")
+        # Against the virtual buffer keys this account answers to (the
+        # install's while shared), split back out before the update below.
         merged, applied, ignored = merge_settings(
-            self.settings, incoming, include_connection=include_connection)
+            self._virtual_buffer_import_view(), incoming, include_connection=include_connection)
+        answered_buffer_keys = self._split_imported_virtual_buffer_keys(merged)
         if ignored:
             # Not an error: a newer export, or one carrying this install's own
             # state, simply leaves those alone.
@@ -1325,8 +1331,13 @@ class SettingsMixin:
             # file describes (an export from before the engine was a setting
             # of its own does not name one).
             imported_global.append("wpp_engine")
+        from core.shared_shortcuts import shares_by_default
+        shared_before = shares_by_default(self.settings)
         with self._save_lock:
             self.settings.update(merged)
+            # The virtual buffer's keys, to the install or to this account.
+            self._route_imported_virtual_buffer_keys(
+                incoming, ignored, shared_before, answered_buffer_keys)
             if any(name in imported_global for name in _SECTION_GLOBAL):
                 # Each imported key to the install or to this account, as
                 # its check box on Settings > Shortcuts says.

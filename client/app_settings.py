@@ -135,6 +135,10 @@ _DEFAULTS: dict[str, Any] = {
     # "switch to account N" only means something if every account answers to
     # the same key. Name pinned to core.keyboard_shortcuts.SECTION by a test.
     "keyboard_shortcuts": {},
+    # The virtual buffer's system-wide keys ({general setting key: {"vk",
+    # "mod"}}) for every account that shares its shortcuts
+    # (core/virtual_buffer_accounts.py).
+    "virtual_buffer_hotkeys": {},
 }
 
 # Which legacy general.* keys are global (the rest stay per-account).
@@ -227,12 +231,13 @@ class AppSettings:
             raise KeyError(f"{key!r} is not a global setting")
         return self._read(strict=True).get(key, _default(key))
 
-    def get_snapshot(self, key: str) -> Any:
-        """Read a setting without waiting on another process's writer."""
+    def get_snapshot(self, key: str, strict: bool = False) -> Any:
+        """Read a setting without waiting on another process's writer
+        (*strict*: as get_strict())."""
         if key not in _DEFAULTS:
             raise KeyError(f"{key!r} is not a global setting")
         with app_settings_lock(self.global_dir, timeout=0):
-            return self._read_unlocked().get(key, _default(key))
+            return self._read_unlocked(strict).get(key, _default(key))
 
     def set(self, key: str, value: Any) -> None:
         if key not in _DEFAULTS:

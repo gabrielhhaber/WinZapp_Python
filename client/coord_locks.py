@@ -303,6 +303,17 @@ def app_settings_lock(global_dir: str, timeout: float = 10.0) -> NamedLock:
     )
 
 
+def virtual_buffer_lock(global_dir: str, timeout: float = 5.0) -> NamedLock:
+    """Guards global/virtual_buffer_keys.json: which account holds the
+    virtual buffer's system-wide keys (core/virtual_buffer_accounts.py)."""
+    h = _hash_dir(global_dir)
+    return NamedLock(
+        f"WinZappVirtualBuffer_{h}",
+        os.path.join(global_dir, "virtual_buffer.lock"),
+        timeout=timeout,
+    )
+
+
 def node_port_lock(global_dir: str, timeout: float = 10.0) -> NamedLock:
     """Serializes per-account Node port discovery and persistence."""
     h = _hash_dir(global_dir)

@@ -16009,6 +16009,7 @@ msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/main_window/shortcut_sharing.py
+#: client/main_window/virtual_buffer_accounts.py
 msgctxt "shortcuts_shared_save_failed"
 msgid ""
 "The shortcuts for every account could not be saved. Please try again in a "
@@ -22929,6 +22930,13 @@ msgstr ""
 #: client/ui/conversation_panel/message_rendering.py
 msgctxt "view_once_message"
 msgid "View once message. Open it on your phone to see it."
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/main_window/virtual_buffer_accounts.py
+#, python-brace-format
+msgctxt "virtual_buffer_account_unavailable"
+msgid "Could not switch to {account}"
 msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po

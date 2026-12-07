@@ -29,12 +29,13 @@ def sync_hotkey_managers(managers: dict, wanted: dict, start, label: str) -> Non
             logging.exception("[%s] could not register the %s key", label, name)
 
 
-def release_hotkey_managers(managers: dict, label: str) -> None:
-    """Let go of every key in *managers* now (shutdown), and empty it."""
+def release_hotkey_managers(managers: dict, label: str, wait: bool = False) -> None:
+    """Let go of every key in *managers* now (shutdown), and empty it. With
+    *wait* the keys are free on return, for another process to take them."""
     held = list(managers.values())
     managers.clear()
     for manager, _key in held:
         try:
-            manager.stop()
+            manager.stop(wait=wait)
         except Exception:
             logging.exception("[%s] could not release a key", label)

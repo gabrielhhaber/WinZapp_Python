@@ -16,6 +16,7 @@ import main_window.virtual_buffer_links as links_module
 from core import virtual_buffer_speech as vbs
 from core.notification_manager import NotificationManager, SILENT_SOUND_EVENT
 from main_window.virtual_buffer import VirtualBufferMixin
+from main_window.virtual_buffer_accounts import VirtualBufferAccountsMixin
 from main_window.virtual_buffer_compose import VirtualBufferComposeMixin
 from main_window.virtual_buffer_links import VirtualBufferLinksMixin
 from main_window.virtual_buffer_speech import VirtualBufferSpeechMixin
@@ -265,7 +266,7 @@ def test_no_chat_open_and_no_message():
 
 # ── the keys reach their handlers ────────────────────────────────────────────
 
-class _Dispatch(VirtualBufferMixin):
+class _Dispatch(VirtualBufferMixin, VirtualBufferAccountsMixin):
     def __init__(self):
         self.settings = {"accessibility": {"virtual_buffer_enabled": True}}
         self.calls = []
