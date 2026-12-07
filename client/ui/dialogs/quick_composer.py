@@ -179,13 +179,12 @@ class QuickComposerDialog(wx.Dialog):
             self._mentions.participants(), query, self._all_keyword(),
             self._mentions.normalize)
         self._suggestions = matches
+        was_shown = self._mention_shown()
         if not matches:
-            was_shown = self._mention_shown()
             self._hide_suggestions()
             if was_shown:
                 self._mentions.speak(self._t("mention_no_suggestions"))
             return
-        was_shown = self._mention_shown()
         self._mention_list.Freeze()
         try:
             self._mention_list.Clear()
