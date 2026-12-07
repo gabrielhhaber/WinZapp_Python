@@ -3316,12 +3316,6 @@ msgstr "&Geri"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
-msgctxt "background_on_close_label"
-msgid "Keep WinZapp &running in the background when I close the window"
-msgstr "Pen&cereyi kapattığımda WinZapp arka planda çalışmaya devam etsin"
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "background_updates_label"
 msgid ""
 "&Download updates and transcription downloads in the background, without the"
@@ -6320,6 +6314,47 @@ msgstr "Seçili sohbetleri temizle"
 msgctxt "close"
 msgid "&Close"
 msgstr "&Kapat"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "close_action_ask"
+msgid "Ask me what to do each time"
+msgstr "Her seferinde ne yapılacağını sor"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "close_action_background"
+msgid "Keep running in the background (tray icon)"
+msgstr "Arka planda çalışmaya devam et (tepsi simgesi)"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "close_action_exit"
+msgid "Exit WinZapp"
+msgstr "WinZapp'ten çık"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
+msgctxt "close_action_label"
+msgid "Window close behavio&r (Alt+F4)"
+msgstr "Pen&cereyi kapattığımda (Alt+F4)"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "close_ask_exit"
+msgid "&Exit WinZapp"
+msgstr "&WinZapp'ten çık"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "close_ask_hide"
+msgid "&Hide to the tray"
+msgstr "&Tepsiye gizle"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "close_ask_message"
+msgid "What do you want to do?"
+msgstr "Ne yapmak istersiniz?"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "close_ask_title"
+msgid "Close WinZapp"
+msgstr "WinZapp'i kapat"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/chat_menu.py
@@ -26167,6 +26202,10 @@ msgstr "&Evet"
 msgctxt "yesterday_at"
 msgid "Yesterday at {time}"
 msgstr "Dün {time}"
+
+#~ msgctxt "background_on_close_label"
+#~ msgid "Keep WinZapp &running in the background when I close the window"
+#~ msgstr "Pen&cereyi kapattığımda WinZapp arka planda çalışmaya devam etsin"
 
 #~ msgctxt "calls_neural_noise_model_missing"
 #~ msgid ""
