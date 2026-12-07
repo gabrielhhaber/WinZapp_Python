@@ -3237,7 +3237,8 @@ msgctxt "audio_playback_failed"
 msgid "Could not play this audio."
 msgstr "Não foi possível reproduzir este áudio."
 
-#: translations/en-US/LC_MESSAGES/winzapp.po client/ui/conversations.py
+#: translations/en-US/LC_MESSAGES/winzapp.po client/ui/accessible.py
+#: client/ui/conversations.py
 msgctxt "audio_progress_label"
 msgid "Audio progress"
 msgstr "Progresso do áudio"
@@ -13133,7 +13134,7 @@ msgctxt "nr_pending_send_raw"
 msgid "Send without noise reduction"
 msgstr "Enviar sem redução de ruído"
 
-#: translations/en-US/LC_MESSAGES/winzapp.po client/ui/accessible.py
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/message_rendering.py
 msgctxt "of"
 msgid "of"
@@ -17849,6 +17850,114 @@ msgstr "Anular"
 msgctxt "spell_orthography"
 msgid "Spelling"
 msgstr "Ortografia"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "spoken_duration_hours_few"
+msgid "{count} hours"
+msgstr "{count} horas"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "spoken_duration_hours_many"
+msgid "{count} hours"
+msgstr "{count} horas"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "spoken_duration_hours_one"
+msgid "{count} hour"
+msgstr "{count} hora"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "spoken_duration_hours_other"
+msgid "{count} hours"
+msgstr "{count} horas"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "spoken_duration_hours_two"
+msgid "{count} hours"
+msgstr "{count} horas"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "spoken_duration_join_and"
+msgid "{first} and {second}"
+msgstr "{first} e {second}"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "spoken_duration_join_comma"
+msgid "{first}, {second}"
+msgstr "{first}, {second}"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "spoken_duration_minutes_few"
+msgid "{count} minutes"
+msgstr "{count} minutos"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "spoken_duration_minutes_many"
+msgid "{count} minutes"
+msgstr "{count} minutos"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "spoken_duration_minutes_one"
+msgid "{count} minute"
+msgstr "{count} minuto"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "spoken_duration_minutes_other"
+msgid "{count} minutes"
+msgstr "{count} minutos"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "spoken_duration_minutes_two"
+msgid "{count} minutes"
+msgstr "{count} minutos"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "spoken_duration_seconds_few"
+msgid "{count} seconds"
+msgstr "{count} segundos"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "spoken_duration_seconds_many"
+msgid "{count} seconds"
+msgstr "{count} segundos"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "spoken_duration_seconds_one"
+msgid "{count} second"
+msgstr "{count} segundo"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "spoken_duration_seconds_other"
+msgid "{count} seconds"
+msgstr "{count} segundos"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "spoken_duration_seconds_two"
+msgid "{count} seconds"
+msgstr "{count} segundos"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "spoken_progress_value"
+msgid "{current} of {total}"
+msgstr "{current} de {total}"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "star_added"

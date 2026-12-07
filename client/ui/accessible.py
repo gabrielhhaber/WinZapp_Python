@@ -552,24 +552,27 @@ class AccessibleRecordingVolumeSlider(wx.Accessible):
 
 
 class AccessibleAudioSlider(wx.Accessible):
+    """The playback slider: named "Audio progress", its value the full spoken
+    position, e.g. "1 minute and 40 seconds of 2 minutes and 29 seconds".
+
+    NVDA reads the value from GetValue() verbatim (the native trackbar would
+    say a bare percentage), so the sentence is built in the app's language by
+    core.spoken_duration. Asked on demand, it is always current; seeks send a
+    value-change event (ConversationPanel's _notify_audio_progress_changed).
+    """
+
     def __init__(self, conversations_panel):
         super().__init__()
         self._panel = conversations_panel
 
     def GetName(self, childId):
-        panel = self._panel
-        i18n = panel.main_window.i18n
-        if panel._audio_stream is not None and panel._audio_stream_duration > 0:
-            try:
-                pos = panel._audio_stream.get_position()
-                total = panel._audio_stream.get_length()
-                current_secs = int(pos / total * panel._audio_stream_duration) if total > 0 else 0
-            except Exception:
-                current_secs = 0
-            current_str = panel._format_duration(current_secs)
-            total_str = panel._format_duration(panel._audio_stream_duration)
-            return (wx.ACC_OK, f"{current_str} {i18n.t('of')} {total_str}")
-        return (wx.ACC_OK, "")
+        return (wx.ACC_OK, self._panel.main_window.i18n.t("audio_progress_label"))
+
+    def GetValue(self, childId):
+        try:
+            return (wx.ACC_OK, self._panel.audio_progress_spoken())
+        except Exception:
+            return (wx.ACC_OK, "")
 
 
 class MockListEvent:
