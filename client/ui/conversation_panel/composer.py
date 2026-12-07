@@ -286,6 +286,12 @@ class ComposerMixin:
                 if now_typing != self._is_typing:
                     self._is_typing = now_typing
                     self.main_window.send_typing_status(jid, now_typing, is_group)
+                elif now_typing:
+                    # Keeps "typing" alive (or brings it back after it went
+                    # idle): official apps repeat it while keys keep arriving.
+                    note = getattr(self.main_window, "note_typing_activity", None)
+                    if callable(note):
+                        note(jid, is_group)
         self._on_text_changed_mention_check()
         self._schedule_link_preview_check()
 

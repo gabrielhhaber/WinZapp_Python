@@ -163,6 +163,7 @@ FIXES
 - Cerca in tutte le chat, contatti (richiesto nella issue 1101): l'elenco "Tipo" della finestra di Ctrl+Shift+G ha una nuova voce, "Contatti e chat". Elenca chat, gruppi e contatti salvati il cui nome o numero contiene il testo digitato, anche contatti a cui non hai mai scritto; ogni riga dice se è una chat, un gruppo o un contatto, e Invio apre la chat, creandola per un contatto che non ne aveva.
 - Scorciatoie (issue 1100): quando salvi le impostazioni, il messaggio di conflitto tra scorciatoie ora indica il comando e il tasto in conflitto, oltre ai comandi che già usano il tasto. La finestra delle scorciatoie si apre con quel comando selezionato, così il pulsante Modifica è a un Tab di distanza.
 - Sta scrivendo e sta registrando un audio: WinZapp annunciava più volte che la stessa persona stava scrivendo o registrando un audio, perché WhatsApp ripete quell'avviso circa ogni 10 secondi finché continua. Ora l'avviso viene letto una sola volta per ogni scrittura o registrazione continua, con entrambi i motori, e viene letto di nuovo quando la persona si ferma e ricomincia.
+- Sta scrivendo e sta registrando un audio: finché continui a scrivere o a registrare, WinZapp ora ripete l'avviso all'altra persona ogni 10 secondi, come le app ufficiali, così "sta scrivendo" e "sta registrando un audio" non spariscono dal suo telefono a metà di un messaggio o di una registrazione lunghi. Se smetti di scrivere per qualche secondo, l'avviso termina.
 
 V3.0.1.0
 
