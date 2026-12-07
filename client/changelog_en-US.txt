@@ -107,6 +107,7 @@ WHAT'S NEW
 
 FIXES
 
+- Event sounds: while the virtual buffer is turned on, Settings > Event sounds updates the labels of the incoming-message sound events and the foreground sound choices to make clear that the virtual buffer uses the open-chat and other-chat sounds unless changed there (issue 1128).
 - Keyboard shortcuts: dismissing a conflict warning while changing a shortcut no longer leaves the focus on the disabled Settings window (screen readers said "unavailable"). The warning now belongs to the Keyboard shortcuts window and focus returns to it (issue 1100).
 - Updates: even with fewer requests, many people still saw "GitHub rate limit exceeded" when checking for updates, because GitHub's API limit applies per internet address and is shared by everyone on the same network. WinZapp now reads the versions from github.com's ordinary pages, which have no such limit (the API is used only if they fail), and updates are offered again.
 - Voice message noise reduction: ticking "Enable microphone noise reduction" in Settings > Audio now offers to download the neural model when it is missing. Before, nothing offered it, so every voice message silently used the basic reduction. The question says what happens meanwhile; "No" keeps the option on.

@@ -107,6 +107,7 @@ WHAT'S NEW
 
 FIXES
 
+- Suoni eventi: mentre il buffer virtuale è attivo, Impostazioni > Suoni eventi aggiorna le etichette degli eventi sonori dei messaggi in arrivo e delle scelte di suono in primo piano per chiarire che il buffer virtuale usa i suoni della chat aperta e delle altre chat, salvo diversa impostazione (issue 1128).
 - Scorciatoie da tastiera: chiudendo l'avviso di conflitto mentre si cambia una scorciatoia, il focus non resta più sulla finestra Impostazioni disattivata (gli screen reader dicevano "non disponibile"). L'avviso ora appartiene alla finestra delle scorciatoie da tastiera e il focus vi ritorna (issue 1100).
 - Aggiornamenti: anche con meno richieste, molti vedevano ancora "GitHub rate limit exceeded" cercando aggiornamenti, perché il limite dell'API di GitHub vale per indirizzo internet ed è condiviso da tutti sulla stessa rete. Ora WinZapp legge le versioni dalle normali pagine di github.com, che non hanno questo limite (l'API è usata solo se falliscono), e gli aggiornamenti vengono di nuovo proposti.
 - Riduzione del rumore nei messaggi vocali: spuntando "Attiva la riduzione del rumore del microfono" in Impostazioni > Audio, WinZapp ora offre di scaricare il modello neurale quando manca. Prima nulla lo proponeva e ogni messaggio vocale usava in silenzio la riduzione di base. La domanda dice cosa succede nel frattempo; "No" lascia l'opzione attiva.

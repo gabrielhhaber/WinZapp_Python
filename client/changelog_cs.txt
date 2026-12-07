@@ -107,6 +107,7 @@ NOVINKY
 
 OPRAVY
 
+- Zvuky událostí: když je zapnutý virtuální buffer, Nastavení > Zvuky událostí aktualizuje popisky zvukových událostí příchozích zpráv a voleb zvuku v popředí, aby bylo jasné, že virtuální buffer používá zvuky otevřeného chatu a ostatních chatů, pokud tam nejsou změněny (issue 1128).
 - Klávesové zkratky: po zavření upozornění na konflikt při změně zkratky už fokus nezůstane v zakázaném okně Nastavení (čtečky obrazovky hlásily „nedostupné"). Upozornění nyní patří oknu klávesových zkratek a fokus se do něj vrací (issue 1100).
 - Aktualizace: i s menším počtem požadavků mnoho lidí stále vidělo „GitHub rate limit exceeded“ při hledání aktualizací, protože limit API GitHubu platí na internetovou adresu a sdílí ho všichni v téže síti. WinZapp nyní čte verze z běžných stránek github.com, které takový limit nemají (API se použije jen při jejich selhání), a aktualizace se opět nabízejí.
 - Potlačení šumu ve hlasových zprávách: zaškrtnutí potlačení šumu mikrofonu v Nastavení > Zvuk nyní nabídne stažení neurálního modelu, pokud chybí. Dříve to nenabízelo nic a každá hlasová zpráva tiše použila základní potlačení. Otázka říká, co se děje mezitím; "Ne" nechá volbu zapnutou.

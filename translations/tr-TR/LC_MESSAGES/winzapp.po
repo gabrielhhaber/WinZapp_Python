@@ -9143,6 +9143,11 @@ msgid ""
 msgstr "WinZapp ön plandayken açık sohbetteki mesajların sesi:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "foreground_sound_active_label_virtual_buffer"
+msgid "Sound for messages in the open chat (foreground and virtual buffer):"
+msgstr "Açık sohbetteki mesajların sesi (ön plan ve sanal arabellek):"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "foreground_sound_dedicated"
 msgid "Dedicated foreground sound"
 msgstr "Ön plana özel ses"
@@ -9156,6 +9161,11 @@ msgstr "Arka plan bildirim sesiyle aynı"
 msgctxt "foreground_sound_other_label"
 msgid "Sound for messages in other chats while WinZapp is in the foreground:"
 msgstr "WinZapp ön plandayken diğer sohbetlerdeki mesajların sesi:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "foreground_sound_other_label_virtual_buffer"
+msgid "Sound for messages in other chats (foreground and virtual buffer):"
+msgstr "Diğer sohbetlerdeki mesajların sesi (ön plan ve sanal arabellek):"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/forwarding.py
@@ -17177,6 +17187,15 @@ msgid "Message while the program is in the background"
 msgstr "Program arka plandayken mesaj"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "sound_event_message_background_virtual_buffer"
+msgid ""
+"Message while the program is in the background (used by the virtual buffer "
+"only if chosen below)"
+msgstr ""
+"Program arka plandayken mesaj (sanal arabellek tarafından yalnızca aşağıda "
+"seçilirse kullanılır)"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "sound_event_message_current"
 msgid "Message in the current chat"
 msgstr "Mevcut sohbette mesaj"
@@ -17200,6 +17219,11 @@ msgstr "Başkası tarafından düzenlenen mesaj (uygulama ön planda)"
 msgctxt "sound_event_message_foreground"
 msgid "Message in another chat (app in foreground)"
 msgstr "Başka bir sohbette mesaj (uygulama ön planda)"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "sound_event_message_foreground_virtual_buffer"
+msgid "Message in another chat (app in foreground or virtual buffer)"
+msgstr "Başka bir sohbette mesaj (uygulama ön planda veya sanal arabellek)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "sound_event_message_sent"

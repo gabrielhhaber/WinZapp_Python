@@ -668,6 +668,18 @@ SOUND_EVENTS: list[tuple[str, str]] = [
     ("audio_transition_end", "audio_transition_end.ogg"),
 ]
 
+_VIRTUAL_BUFFER_SOUND_EVENT_LABEL_KEYS: dict[str, str] = {
+    "message_foreground": "sound_event_message_foreground_virtual_buffer",
+    "message_background": "sound_event_message_background_virtual_buffer",
+}
+
+
+def sound_event_label_key(event_key: str, virtual_buffer: bool = False) -> str:
+    """The i18n key for *event_key*'s name in Settings > Event sounds."""
+    if virtual_buffer and event_key in _VIRTUAL_BUFFER_SOUND_EVENT_LABEL_KEYS:
+        return _VIRTUAL_BUFFER_SOUND_EVENT_LABEL_KEYS[event_key]
+    return f"sound_event_{event_key}"
+
 # An event a pack may not define sounds like the event it was derived from:
 # the pack's file for that event, and the user's own file for it when the
 # derived event has none (issue #824: an edit you saved sounds like a message
