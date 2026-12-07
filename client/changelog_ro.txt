@@ -164,6 +164,7 @@ CORECTĂRI
 - Comenzi rapide (issue 1100): la salvarea setărilor, mesajul de conflict al comenzilor rapide indică acum comanda și tasta aflate în conflict, pe lângă comenzile care folosesc deja tasta. Fereastra Comenzi rapide se deschide cu acea comandă selectată, astfel încât butonul Modifică este la un Tab distanță.
 - Scrie și înregistrează audio: WinZapp anunța de mai multe ori că aceeași persoană scrie sau înregistrează audio, pentru că WhatsApp repetă această notificare aproximativ la fiecare 10 secunde cât timp persoana continuă. Acum anunțul este citit o singură dată pentru fiecare scriere sau înregistrare continuă, cu ambele motoare, și este citit din nou când persoana se oprește și reîncepe.
 - Scrie și înregistrează audio: cât timp continui să scrii sau să înregistrezi, WinZapp repetă acum această notificare către cealaltă persoană la fiecare 10 secunde, ca aplicațiile oficiale, ca „scrie” și „înregistrează audio” să nu dispară de pe telefonul ei în mijlocul unui mesaj sau al unei înregistrări lungi. Dacă te oprești din scris câteva secunde, notificarea se încheie.
+- Comenzi rapide globale (cerut în issue 1112): tasta Windows poate face acum parte dintr-o comandă rapidă globală, de exemplu Win+Ctrl+W, pentru comanda care afișează WinZapp și pentru cele care răspund și resping apelurile. Câmpul de captare din Setări înregistrează tasta Windows împreună cu Ctrl sau Alt. Tastele modificatoare personalizate, precum Insert sau CapsLock, rămân nesuportate.
 
 V3.0.1.0
 
