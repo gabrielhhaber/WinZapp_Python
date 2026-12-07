@@ -25,6 +25,7 @@ selects every message of that chat, which is a list, not a search.
 Tested in test_history_search.py. Never log the query or a result.
 """
 import json
+import re
 from dataclasses import dataclass
 
 from core.transcription import stored
@@ -56,7 +57,7 @@ _KIND_TYPES = {
     "documents": ("documentMessage", "documentWithCaptionMessage"),
 }
 
-_LINK_MARKERS = ("http://", "https://", "www.")
+_LINK = re.compile(r"https?://|(?<![a-z0-9])www\.", re.IGNORECASE)
 
 
 @dataclass(frozen=True)
@@ -186,8 +187,7 @@ def _has_link(msg) -> bool:
     if isinstance(extended, dict) and _strings(extended.get("matchedText"),
                                                extended.get("canonicalUrl")):
         return True
-    return any(marker in text.lower() for text in message_texts(msg)
-               for marker in _LINK_MARKERS)
+    return any(_LINK.search(text) for text in message_texts(msg))
 
 
 def message_is_kind(msg, kind) -> bool:

@@ -371,17 +371,17 @@ class TestKinds:
         preview = {"message": {"extendedTextMessage": {"text": "veja", "matchedText": "https://x.io"}}}
         assert hs.message_is_kind(preview, "links")
         assert not hs.message_is_kind(msg("3", "sem endereço"), "links")
+        assert not hs.message_is_kind(msg("4", "Awww. que fofo"), "links")
         assert not hs.message_is_kind(None, "photos")
 
     def test_the_scan_combines_the_kind_with_the_words(self):
         rows = [(1, A, msg("1", "praia https://a.com")), (2, A, msg("2", "praia sem link")),
                 (3, A, media("imageMessage", "3", caption="praia"))]
-        fake = FakeHistory(rows)
-        result, hits = scan(fake, "praia", kind="links")
+        _, hits = scan(FakeHistory(rows), "praia", kind="links")
         assert [h.message["key"]["id"] for h in hits] == ["1"]
-        result, hits = scan(FakeHistory(rows), "praia", kind="photos")
+        _, hits = scan(FakeHistory(rows), "praia", kind="photos")
         assert [h.message["key"]["id"] for h in hits] == ["3"]
-        result, hits = scan(FakeHistory(rows), "praia")
+        _, hits = scan(FakeHistory(rows), "praia")
         assert len(hits) == 3
 
     def test_every_kind_has_a_label_in_the_window(self):
