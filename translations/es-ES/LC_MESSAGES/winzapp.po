@@ -11419,6 +11419,7 @@ msgid "Mention suggestions available"
 msgstr "Sugerencias de mención disponibles"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/ui/conversations.py
+#: client/ui/dialogs/quick_composer.py
 msgctxt "mention_suggestions_label"
 msgid "Mention suggestions"
 msgstr "Sugerencias de mención"

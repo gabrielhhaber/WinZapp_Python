@@ -108,6 +108,7 @@ NOWOŚCI
 
 POPRAWKI
 
+- Bufor wirtualny: szybki edytor (klawisze Wyślij wiadomość i Odpowiedz) podpowiada teraz @wzmianki w grupach, tak jak pole wiadomości. Wpisanie @ pokazuje listę uczestników i @wszyscy, strzałka w dół przechodzi do listy, Enter wstawia wybraną pozycję, a wiadomość wychodzi z prawdziwymi wzmiankami WhatsApp (issue 1130).
 - Dźwięki zdarzeń: gdy bufor wirtualny jest włączony, Ustawienia > Dźwięki zdarzeń aktualizują etykiety zdarzeń dźwiękowych przychodzących wiadomości i wyboru dźwięku na pierwszym planie, aby było jasne, że bufor wirtualny używa dźwięków otwartego czatu i innych czatów, o ile nie zmieniono ich w tym miejscu (issue 1128).
 - Skróty klawiszowe: po zamknięciu ostrzeżenia o konflikcie podczas zmiany skrótu fokus nie zostaje już w wyłączonym oknie Ustawień (czytniki ekranu mówiły „niedostępne"). Ostrzeżenie należy teraz do okna skrótów klawiszowych, a fokus do niego wraca (issue 1100).
 - Aktualizacje: mimo mniejszej liczby żądań wiele osób nadal widziało „GitHub rate limit exceeded” przy sprawdzaniu aktualizacji, bo limit API GitHuba obowiązuje na adres internetowy i dzielą go wszyscy w tej samej sieci. Teraz WinZapp czyta wersje ze zwykłych stron github.com, które nie mają takiego limitu (API jest używane tylko, gdy te zawiodą), i aktualizacje znów są oferowane.
