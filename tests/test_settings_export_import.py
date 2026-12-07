@@ -62,6 +62,17 @@ class _Stub:
     _shared_shortcut_mirror = MainWindow._shared_shortcut_mirror
     _compose_shortcuts = MainWindow._compose_shortcuts
     _route_imported_shortcuts = MainWindow._route_imported_shortcuts
+    # The virtual buffer keys an import carries, to the install or the account.
+    _route_imported_virtual_buffer_keys = MainWindow._route_imported_virtual_buffer_keys
+    save_virtual_buffer_keys = MainWindow.save_virtual_buffer_keys
+    _virtual_buffer_shares_keys = MainWindow._virtual_buffer_shares_keys
+    _virtual_buffer_tell_others = MainWindow._virtual_buffer_tell_others
+    _virtual_buffer_install_keys = MainWindow._virtual_buffer_install_keys
+    _virtual_buffer_key_settings = MainWindow._virtual_buffer_key_settings
+    _virtual_buffer_multi_account = MainWindow._virtual_buffer_multi_account
+    _virtual_buffer_import_view = MainWindow._virtual_buffer_import_view
+    _split_imported_virtual_buffer_keys = MainWindow._split_imported_virtual_buffer_keys
+    _virtual_buffer_save_failed = MainWindow._virtual_buffer_save_failed
 
     def __init__(self, settings=None):
         self.settings = settings if settings is not None else _settings()
@@ -106,6 +117,9 @@ class _Stub:
 
     def set_global_hotkey(self, vk, mod):
         self.hotkeys.append((vk, mod))
+
+    def _sync_virtual_buffer_hotkeys(self):
+        self.steps.append("virtual buffer keys")
 
     def stop_all_incoming_call_alerts(self):
         self.steps.append("call alerts stopped")
@@ -170,6 +184,26 @@ class TestExporting:
         stub = _Stub()
         assert stub.export_settings_to_file(
             str(tmp_path / "nope" / "mine.json")) == "settings_export_failed"
+
+
+    def test_the_buffer_keys_written_are_the_ones_this_account_answers_to(self, tmp_path):
+        # Shared: the install's (app.json), not this account's own copy, so
+        # the file imported back does not unbind them.
+        from core import virtual_buffer_accounts as vba
+        stub = _Stub()
+        key = "virtual_buffer_next_item_hotkey"
+        stub.settings["general"].update({"keyboard_shortcuts_shared": True,
+                                         key: {"vk": 0x28, "mod": 3}})
+        stub._app_settings = types.SimpleNamespace(
+            get_strict=lambda name: {key: {"vk": 0x26, "mod": 3}})
+        path = str(tmp_path / "mine.json")
+        stub.export_settings_to_file(path)
+
+        payload = json.loads((tmp_path / "mine.json").read_text(encoding="utf-8"))
+        settings, _error = transfer.read_export(payload)
+        assert settings["general"][key] == {"vk": 0x26, "mod": 3}
+        assert settings["general"]["virtual_buffer_next_buffer_hotkey"] == vba.UNBOUND
+        assert stub.settings["general"][key] == {"vk": 0x28, "mod": 3}   # own untouched
 
 
 class TestACustomApiTravels:
@@ -384,6 +418,7 @@ class TestTakingEffect:
         assert "audio devices" in stub.steps and "sounds" in stub.steps
         assert "language" in stub.steps and "chat list" in stub.steps
         assert stub.hotkeys == [(0x4B, 3)]
+        assert "virtual buffer keys" in stub.steps
         assert stub.conversations_panel.modes == ["listbox"]
         assert stub.conversations_panel._audio_speed_index == 2
         assert stub.conversations_panel.populated == 1

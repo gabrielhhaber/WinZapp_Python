@@ -143,6 +143,12 @@ class _Panel:
     _rollback_message_edit = ConversationsPanel._rollback_message_edit
     _message_own_links = ConversationsPanel._message_own_links
 
+    def _persist_message_local_flag(self, jid, msg):
+        # What ConversationsPanel writes to the messages table (issue 1098).
+        self.persisted = getattr(self, "persisted", [])
+        self.persisted.append((jid, msg.get("key", {}).get("id"),
+                               copy.deepcopy(msg.get("message"))))
+
     def __init__(self, messages, edit_result=True):
         self._sorted_messages = messages
         self.main_window = _MainWindow(messages, edit_result)

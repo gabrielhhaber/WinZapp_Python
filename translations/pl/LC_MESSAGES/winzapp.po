@@ -388,6 +388,22 @@ msgid "Announce even when WinZapp is not &focused"
 msgstr "Ogłaszaj &nawet wtedy, gdy WinZapp nie jest aktywny"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
+msgctxt "accessibility_virtual_buffer_label"
+msgid ""
+"Enable the &virtual buffer (global keys to read chats and messages from any "
+"program)"
+msgstr ""
+"Włącz &bufor wirtualny (globalne skróty do czytania czatów i wiadomości z "
+"dowolnego programu)"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
+msgctxt "accessibility_virtual_buffer_toasts_label"
+msgid "Show Windows &notifications while the virtual buffer is on"
+msgstr "Pokazuj &powiadomienia Windows, gdy bufor wirtualny jest włączony"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/new_poll_dialog.py
 msgctxt "accessible_alt_down"
 msgid "Alt+Down Arrow"
@@ -4733,11 +4749,12 @@ msgstr "&Ustawienia wideo połączenia"
 #: client/ui/dialogs/attach_contact_dialog.py client/ui/dialogs/call_invite.py
 #: client/ui/dialogs/community_create.py
 #: client/ui/dialogs/copy_format_dialog.py client/ui/dialogs/emoji_picker.py
-#: client/ui/dialogs/live_translation.py client/ui/dialogs/meta_ai_terms.py
-#: client/ui/dialogs/new_contact.py client/ui/dialogs/new_group.py
-#: client/ui/dialogs/new_poll_dialog.py
+#: client/ui/dialogs/link_chooser.py client/ui/dialogs/live_translation.py
+#: client/ui/dialogs/meta_ai_terms.py client/ui/dialogs/new_contact.py
+#: client/ui/dialogs/new_group.py client/ui/dialogs/new_poll_dialog.py
 #: client/ui/dialogs/order_create_dialog.py
-#: client/ui/dialogs/settings_dialog.py client/ui/dialogs/shortcut_capture.py
+#: client/ui/dialogs/quick_composer.py client/ui/dialogs/settings_dialog.py
+#: client/ui/dialogs/shortcut_capture.py
 #: client/ui/dialogs/status_audience_dialog.py
 #: client/ui/dialogs/summary_voice_choice.py
 #: client/ui/dialogs/update_sound_settings.py client/updater.py
@@ -10275,6 +10292,47 @@ msgstr ""
 "wyniki."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "history_search_kind_all"
+msgid "All messages"
+msgstr "Wszystkie wiadomości"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "history_search_kind_audio"
+msgid "Audio and voice messages"
+msgstr "Audio i wiadomości głosowe"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "history_search_kind_documents"
+msgid "Documents"
+msgstr "Dokumenty"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/history_search.py
+msgctxt "history_search_kind_label"
+msgid "&Type"
+msgstr "&Rodzaj"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "history_search_kind_links"
+msgid "Links"
+msgstr "Linki"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "history_search_kind_people"
+msgid "Contacts and chats"
+msgstr "Kontakty i czaty"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "history_search_kind_photos"
+msgid "Photos"
+msgstr "Zdjęcia"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "history_search_kind_videos"
+msgid "Videos"
+msgstr "Wideo"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/history_search.py
 msgctxt "history_search_label"
 msgid "&Search text"
@@ -10285,6 +10343,30 @@ msgstr "Szukany &tekst"
 msgctxt "history_search_none"
 msgid "No messages found."
 msgstr "Nie znaleziono wiadomości."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/history_search.py
+msgctxt "history_search_none_people"
+msgid "No contacts or chats found."
+msgstr "Nie znaleziono kontaktów ani czatów."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "history_search_person_chat"
+msgid "{name} — chat"
+msgstr "{name} — czat"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "history_search_person_contact"
+msgid "{name} — contact"
+msgstr "{name} — kontakt"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "history_search_person_group"
+msgid "{name} — group"
+msgstr "{name} — grupa"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/history_search.py
@@ -10742,7 +10824,7 @@ msgid "Loading link preview..."
 msgstr "Ładowanie podglądu..."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/conversation_panel/links.py
+#: client/ui/conversation_panel/links.py client/ui/dialogs/link_chooser.py
 msgctxt "links_list_label"
 msgid "Message links list"
 msgstr "Lista linków w wiadomości"
@@ -13035,7 +13117,7 @@ msgid "Open image"
 msgstr "Otwórz obraz"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/conversation_panel/links.py
+#: client/ui/conversation_panel/links.py client/ui/dialogs/link_chooser.py
 msgctxt "open_link"
 msgid "Open link"
 msgstr "Otwórz link"
@@ -15113,6 +15195,7 @@ msgstr ""
 "spróbuj ponownie."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/ui/conversations.py
+#: client/ui/dialogs/quick_composer.py
 msgctxt "send_message"
 msgid "Send message"
 msgstr "Wyślij wiadomość"
@@ -16102,6 +16185,19 @@ msgstr ""
 "Ten skrót jest już przypisany do poleceń dostępnych w tym samym miejscu:\n"
 "{actions}\n"
 "Najpierw usuń lub zmień ich przypisania."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/shortcuts_tab.py
+#, python-brace-format
+msgctxt "shortcut_conflict_save"
+msgid ""
+"{command} ({keys}) is already used in an overlapping screen by:\n"
+"{actions}\n"
+"Remove or change one of the two assignments first."
+msgstr ""
+"{command} ({keys}) jest już przypisany do poleceń dostępnych w tym samym miejscu:\n"
+"{actions}\n"
+"Najpierw usuń lub zmień jedno z tych przypisań."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
@@ -17109,6 +17205,7 @@ msgstr "Wyszukiwanie w czacie"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/main_window/shortcut_sharing.py
+#: client/main_window/virtual_buffer_accounts.py
 msgctxt "shortcuts_shared_save_failed"
 msgid ""
 "The shortcuts for every account could not be saved. Please try again in a "
@@ -24888,6 +24985,264 @@ msgid "View once message. Open it on your phone to see it."
 msgstr ""
 "Wiadomość do jednorazowego wyświetlenia. Otwórz ją na telefonie, aby ją "
 "zobaczyć."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/main_window/virtual_buffer_accounts.py
+#, python-brace-format
+msgctxt "virtual_buffer_account_unavailable"
+msgid "Could not switch to {account}"
+msgstr "Nie można przełączyć na {account}"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_accounts"
+msgid "Accounts"
+msgstr "Konta"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "virtual_buffer_already_at"
+msgid "{buffer} is already at position {position} of {total}"
+msgstr "{buffer}: już na pozycji {position} z {total}"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "virtual_buffer_already_first"
+msgid "{buffer} is already first"
+msgstr "{buffer}: już na pierwszej pozycji"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "virtual_buffer_already_last"
+msgid "{buffer} is already last"
+msgstr "{buffer}: już na ostatniej pozycji"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_bottom"
+msgid "Bottom"
+msgstr "Koniec"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_chats"
+msgid "Chats"
+msgstr "Czaty"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "virtual_buffer_count_many"
+msgid "{buffer}, {count} items"
+msgstr "{buffer}, elementy: {count}"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "virtual_buffer_count_one"
+msgid "{buffer}, 1 item"
+msgstr "{buffer}, 1 element"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_cycle_speech_mode_label"
+msgid "Virtual buffer: change which incoming messages are spoken"
+msgstr "Bufor wirtualny: zmień, które przychodzące wiadomości są odczytywane"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_discard_recording_label"
+msgid "Virtual buffer: discard the recording"
+msgstr "Bufor wirtualny: odrzuć nagranie"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_first_item_label"
+msgid "Virtual buffer: first item"
+msgstr "Bufor wirtualny: pierwszy element"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_last_item_label"
+msgid "Virtual buffer: last item"
+msgstr "Bufor wirtualny: ostatni element"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/main_window/virtual_buffer.py
+msgctxt "virtual_buffer_loading"
+msgid "Loading older messages"
+msgstr "Wczytywanie starszych wiadomości"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/main_window/virtual_buffer_compose.py
+msgctxt "virtual_buffer_message_not_sent"
+msgid "Message not sent"
+msgstr "Nie wysłano wiadomości"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_messages"
+msgid "Messages"
+msgstr "Wiadomości"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_move_earlier_label"
+msgid "Virtual buffer: move the current buffer one position earlier"
+msgstr "Bufor wirtualny: przenieś bieżący bufor o jedną pozycję w górę"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_move_later_label"
+msgid "Virtual buffer: move the current buffer one position later"
+msgstr "Bufor wirtualny: przenieś bieżący bufor o jedną pozycję w dół"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_move_to_1_label"
+msgid "Virtual buffer: move the current buffer to position 1"
+msgstr "Bufor wirtualny: przenieś bieżący bufor na pozycję 1"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_move_to_2_label"
+msgid "Virtual buffer: move the current buffer to position 2"
+msgstr "Bufor wirtualny: przenieś bieżący bufor na pozycję 2"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_move_to_3_label"
+msgid "Virtual buffer: move the current buffer to position 3"
+msgstr "Bufor wirtualny: przenieś bieżący bufor na pozycję 3"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "virtual_buffer_moved"
+msgid "{buffer} moved to position {position} of {total}"
+msgstr "{buffer}: teraz na pozycji {position} z {total}"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_next_buffer_label"
+msgid "Virtual buffer: next buffer"
+msgstr "Bufor wirtualny: następny bufor"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_next_item_label"
+msgid "Virtual buffer: next item"
+msgstr "Bufor wirtualny: następny element"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/main_window/virtual_buffer_links.py
+msgctxt "virtual_buffer_no_links"
+msgid "No links in this message"
+msgstr "Brak linków w tej wiadomości"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/main_window/virtual_buffer_compose.py
+msgctxt "virtual_buffer_no_message"
+msgid "No message to reply to"
+msgstr "Brak wiadomości, na którą można odpowiedzieć"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_open_link_label"
+msgid "Virtual buffer: open a link of the current message"
+msgstr "Bufor wirtualny: otwórz link z bieżącej wiadomości"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/main_window/virtual_buffer_links.py
+msgctxt "virtual_buffer_opening_link"
+msgid "Opening link"
+msgstr "Otwieranie linku"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_pause_recording_label"
+msgid "Virtual buffer: pause or resume recording"
+msgstr "Bufor wirtualny: wstrzymaj lub wznów nagrywanie"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_play_preview_label"
+msgid "Virtual buffer: play or stop the recording"
+msgstr "Bufor wirtualny: odtwórz lub zatrzymaj nagranie"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_previous_buffer_label"
+msgid "Virtual buffer: previous buffer"
+msgstr "Bufor wirtualny: poprzedni bufor"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_previous_item_label"
+msgid "Virtual buffer: previous item"
+msgstr "Bufor wirtualny: poprzedni element"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_reply_label"
+msgid "Virtual buffer: reply to the current message"
+msgstr "Bufor wirtualny: odpowiedz na bieżącą wiadomość"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_send_message_label"
+msgid "Virtual buffer: send a message"
+msgstr "Bufor wirtualny: wyślij wiadomość"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_send_voice_label"
+msgid "Virtual buffer: send the voice message"
+msgstr "Bufor wirtualny: wyślij wiadomość głosową"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_speech_all"
+msgid "All messages"
+msgstr "Wszystkie wiadomości"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_speech_important"
+msgid "Mentions, replies and one-to-one chats"
+msgstr "Wzmianki, odpowiedzi i czaty indywidualne"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_speech_muted"
+msgid "Muted"
+msgstr "Wyciszone"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_start_recording_label"
+msgid "Virtual buffer: start recording"
+msgstr "Bufor wirtualny: rozpocznij nagrywanie"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_top"
+msgid "Top"
+msgstr "Początek"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_voice_already_recording"
+msgid "Already recording"
+msgstr "Nagrywanie już trwa"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_voice_discarded"
+msgid "Discarded"
+msgstr "Odrzucono"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_voice_not_recording"
+msgid "Not recording"
+msgstr "Nic nie jest nagrywane"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_voice_pause_first"
+msgid "Pause the recording to hear it"
+msgstr "Wstrzymaj nagrywanie, aby je odsłuchać"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_voice_paused"
+msgid "Paused"
+msgstr "Wstrzymano"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_voice_preview_playing"
+msgid "Playing the recording"
+msgstr "Odtwarzanie nagrania"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_voice_preview_stopped"
+msgid "Playback stopped"
+msgstr "Zatrzymano odtwarzanie"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_voice_recording"
+msgid "Recording"
+msgstr "Nagrywanie"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_voice_resumed"
+msgid "Recording resumed"
+msgstr "Wznowiono nagrywanie"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format

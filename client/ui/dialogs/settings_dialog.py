@@ -6,6 +6,7 @@ from core.chat_row_text import AFTER as UNREAD_AFTER, BEFORE as UNREAD_BEFORE
 from core.page_size import MAX_MESSAGES_PAGE_SIZE, clamp_messages_page_size
 from ui.dialogs.typing_feedback_controls import TypingFeedbackControls
 from ui.dialogs.sound_event_files import SoundEventFiles
+from ui.dialogs.shortcut_capture import clears_hotkey
 from wx.lib.scrolledpanel import ScrolledPanel
 from core import connection_engine as engines
 from core.listed_chats import channels_listed
@@ -114,7 +115,8 @@ class _HotkeyCapture(wx.TextCtrl):
 
     Tab / Shift+Tab always navigate focus normally.
     Delete or Backspace clears the hotkey.
-    A combination with Ctrl or Alt (e.g. Ctrl+Shift+W) is recorded.
+    A combination with Ctrl or Alt (e.g. Ctrl+Shift+W, Win+Ctrl+W) is recorded;
+    the Windows key may be part of it.
     """
 
     def __init__(self, parent, accessible_name=""):
@@ -161,7 +163,8 @@ class _HotkeyCapture(wx.TextCtrl):
             return
 
         # Delete / Backspace: clear the captured hotkey.
-        if vk in (wx.WXK_DELETE, wx.WXK_BACK):
+        if clears_hotkey(vk, event.ControlDown() or event.AltDown()
+                         or event.ShiftDown() or event.MetaDown()):
             self._vk  = 0
             self._mod = 0
             self.SetValue("")
@@ -171,6 +174,7 @@ class _HotkeyCapture(wx.TextCtrl):
         if event.ControlDown(): mod |= _MOD_CONTROL
         if event.AltDown():     mod |= _MOD_ALT
         if event.ShiftDown():   mod |= _MOD_SHIFT
+        if event.MetaDown():    mod |= _MOD_WIN
 
         # Require Ctrl or Alt so that plain letters and Shift+Tab don't capture.
         if not (mod & (_MOD_CONTROL | _MOD_ALT)):
@@ -888,6 +892,23 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._accessibility_page, label=i18n.t("accessibility_speak_in_background_label")
         )
         accessibility_sizer.Add(self._speak_in_background_check, 0, wx.ALL, 8)
+
+        # Its keys start unbound: Settings > Keyboard shortcuts, System-wide.
+        self._virtual_buffer_check = wx.CheckBox(
+            self._accessibility_page, label=i18n.t("accessibility_virtual_buffer_label")
+        )
+        accessibility_sizer.Add(self._virtual_buffer_check, 0, wx.ALL, 8)
+        self._virtual_buffer_check.Bind(
+            wx.EVT_CHECKBOX,
+            lambda e: (ready(self, "notifications")
+                       and self._sync_notification_content_enabled(), e.Skip()),
+        )
+        # Off, the buffer's own speech is the only announcement: the screen
+        # reader would read the toast as well.
+        self._virtual_buffer_toasts_check = wx.CheckBox(
+            self._accessibility_page, label=i18n.t("accessibility_virtual_buffer_toasts_label")
+        )
+        accessibility_sizer.Add(self._virtual_buffer_toasts_check, 0, wx.ALL, 8)
 
         self._accessibility_page.SetSizer(accessibility_sizer)
 
@@ -2692,8 +2713,17 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
     def _sync_notification_content_enabled(self):
         """The notification-content choice only applies while background
         notifications are on; greyed out otherwise, but kept, so turning them
-        back on restores the level the user had picked."""
-        self._notification_content_radio.Enable(self._notifications_check.GetValue())
+        back on restores the level the user had picked. The virtual buffer
+        follows the content level too, so while it is on the choice stays
+        open even with background notifications off."""
+        # The box as it stands now, if its page is built: ticking it opens
+        # the choice in the same Settings session.
+        buffer_on = (self._virtual_buffer_check.GetValue()
+                     if ready(self, "accessibility")
+                     else bool(self.main_window.settings.get("accessibility", {})
+                               .get("virtual_buffer_enabled", False)))
+        self._notification_content_radio.Enable(
+            self._notifications_check.GetValue() or buffer_on)
         self._group_toast_order_radio.Enable(self._notifications_check.GetValue())
 
     def _load_values(self, unit=None):
@@ -3183,6 +3213,9 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._extended_sr_compat_check.SetValue(accessibility.get("extended_sr_compat_enabled", True))
             self._sapi_fallback_check.SetValue(accessibility.get("sapi_fallback_enabled", True))
             self._speak_in_background_check.SetValue(accessibility.get("speak_in_background", False))
+            self._virtual_buffer_check.SetValue(accessibility.get("virtual_buffer_enabled", False))
+            self._virtual_buffer_toasts_check.SetValue(
+                accessibility.get("virtual_buffer_show_toasts", False))
             self._sync_spoken_content_button()
 
         speech = self.main_window.settings.get("speech_content", {})
@@ -4841,6 +4874,12 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self.main_window.settings.setdefault("accessibility", {})[
                 "speak_in_background"
             ] = self._speak_in_background_check.GetValue()
+            self.main_window.settings.setdefault("accessibility", {})[
+                "virtual_buffer_enabled"
+            ] = self._virtual_buffer_check.GetValue()
+            self.main_window.settings.setdefault("accessibility", {})[
+                "virtual_buffer_show_toasts"
+            ] = self._virtual_buffer_toasts_check.GetValue()
 
         if ready(self, "sounds"):
             self._sound_event_files.preview.stop()
@@ -5142,6 +5181,11 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             # Persist and propagate
             self._apply_shortcut_values()
         self.main_window.save_settings()
+        # The virtual buffer's keys follow both its check box and the
+        # Keyboard shortcuts page. The dialog can sit on a plain frame.
+        sync_buffer_keys = getattr(self.main_window, "_sync_virtual_buffer_hotkeys", None)
+        if sync_buffer_keys is not None:
+            sync_buffer_keys()
         from core.pinned_chat_order import refresh_after_order_setting_change
         refresh_after_order_setting_change(self.main_window, old_keep_pinned_order)
         if ready(self, "backup"):
@@ -5493,6 +5537,9 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._extended_sr_compat_check.SetLabel(i18n.t("accessibility_extended_sr_compat_label"))
             self._sapi_fallback_check.SetLabel(i18n.t("accessibility_sapi_fallback_label"))
             self._speak_in_background_check.SetLabel(i18n.t("accessibility_speak_in_background_label"))
+            self._virtual_buffer_check.SetLabel(i18n.t("accessibility_virtual_buffer_label"))
+            self._virtual_buffer_toasts_check.SetLabel(
+                i18n.t("accessibility_virtual_buffer_toasts_label"))
         if ready(self, "storage"):
             self._probe_video_duration_check.SetLabel(i18n.t("probe_video_duration_on_download_label"))
             self._retain_group_temp_check.SetLabel(i18n.t("retain_group_temporary_messages_label"))

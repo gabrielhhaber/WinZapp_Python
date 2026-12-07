@@ -383,6 +383,22 @@ msgid "Announce even when WinZapp is not &focused"
 msgstr "Anunță chiar și când &WinZapp nu este în prim-plan"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
+msgctxt "accessibility_virtual_buffer_label"
+msgid ""
+"Enable the &virtual buffer (global keys to read chats and messages from any "
+"program)"
+msgstr ""
+"Activați &bufferul virtual (taste globale pentru a citi conversațiile și "
+"mesajele din orice program)"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
+msgctxt "accessibility_virtual_buffer_toasts_label"
+msgid "Show Windows &notifications while the virtual buffer is on"
+msgstr "Afișați &notificările Windows cât timp bufferul virtual este activat"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/new_poll_dialog.py
 msgctxt "accessible_alt_down"
 msgid "Alt+Down Arrow"
@@ -4690,11 +4706,12 @@ msgstr "&Setări video pentru apeluri"
 #: client/ui/dialogs/attach_contact_dialog.py client/ui/dialogs/call_invite.py
 #: client/ui/dialogs/community_create.py
 #: client/ui/dialogs/copy_format_dialog.py client/ui/dialogs/emoji_picker.py
-#: client/ui/dialogs/live_translation.py client/ui/dialogs/meta_ai_terms.py
-#: client/ui/dialogs/new_contact.py client/ui/dialogs/new_group.py
-#: client/ui/dialogs/new_poll_dialog.py
+#: client/ui/dialogs/link_chooser.py client/ui/dialogs/live_translation.py
+#: client/ui/dialogs/meta_ai_terms.py client/ui/dialogs/new_contact.py
+#: client/ui/dialogs/new_group.py client/ui/dialogs/new_poll_dialog.py
 #: client/ui/dialogs/order_create_dialog.py
-#: client/ui/dialogs/settings_dialog.py client/ui/dialogs/shortcut_capture.py
+#: client/ui/dialogs/quick_composer.py client/ui/dialogs/settings_dialog.py
+#: client/ui/dialogs/shortcut_capture.py
 #: client/ui/dialogs/status_audience_dialog.py
 #: client/ui/dialogs/summary_voice_choice.py
 #: client/ui/dialogs/update_sound_settings.py client/updater.py
@@ -10239,6 +10256,47 @@ msgstr ""
 " altele."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "history_search_kind_all"
+msgid "All messages"
+msgstr "Toate mesajele"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "history_search_kind_audio"
+msgid "Audio and voice messages"
+msgstr "Audio și mesaje vocale"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "history_search_kind_documents"
+msgid "Documents"
+msgstr "Documente"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/history_search.py
+msgctxt "history_search_kind_label"
+msgid "&Type"
+msgstr "T&ip"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "history_search_kind_links"
+msgid "Links"
+msgstr "Link-uri"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "history_search_kind_people"
+msgid "Contacts and chats"
+msgstr "Contacte și conversații"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "history_search_kind_photos"
+msgid "Photos"
+msgstr "Fotografii"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "history_search_kind_videos"
+msgid "Videos"
+msgstr "Videoclipuri"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/history_search.py
 msgctxt "history_search_label"
 msgid "&Search text"
@@ -10249,6 +10307,30 @@ msgstr "&Text de căutat"
 msgctxt "history_search_none"
 msgid "No messages found."
 msgstr "Nu au fost găsite mesaje."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/history_search.py
+msgctxt "history_search_none_people"
+msgid "No contacts or chats found."
+msgstr "Nu a fost găsit niciun contact sau conversație."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "history_search_person_chat"
+msgid "{name} — chat"
+msgstr "{name} — conversație"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "history_search_person_contact"
+msgid "{name} — contact"
+msgstr "{name} — contact"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "history_search_person_group"
+msgid "{name} — group"
+msgstr "{name} — grup"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/history_search.py
@@ -10711,7 +10793,7 @@ msgid "Loading link preview..."
 msgstr "Se încarcă previzualizarea..."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/conversation_panel/links.py
+#: client/ui/conversation_panel/links.py client/ui/dialogs/link_chooser.py
 msgctxt "links_list_label"
 msgid "Message links list"
 msgstr "Lista de link-uri pentru mesaje"
@@ -12991,7 +13073,7 @@ msgid "Open image"
 msgstr "Deschide imaginea"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/conversation_panel/links.py
+#: client/ui/conversation_panel/links.py client/ui/dialogs/link_chooser.py
 msgctxt "open_link"
 msgid "Open link"
 msgstr "Deschideți linkul"
@@ -15063,6 +15145,7 @@ msgstr ""
 "WhatsApp, apoi încercați din nou."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/ui/conversations.py
+#: client/ui/dialogs/quick_composer.py
 msgctxt "send_message"
 msgid "Send message"
 msgstr "Trimite mesaj"
@@ -16058,6 +16141,19 @@ msgstr ""
 "Această comandă rapidă este deja folosită într-un ecran suprapus de:\n"
 "{actions}\n"
 "Eliminați sau modificați mai întâi acea atribuire."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/shortcuts_tab.py
+#, python-brace-format
+msgctxt "shortcut_conflict_save"
+msgid ""
+"{command} ({keys}) is already used in an overlapping screen by:\n"
+"{actions}\n"
+"Remove or change one of the two assignments first."
+msgstr ""
+"{command} ({keys}) este deja folosit într-un ecran suprapus de:\n"
+"{actions}\n"
+"Eliminați sau modificați mai întâi una dintre cele două atribuiri."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
@@ -17062,6 +17158,7 @@ msgstr "Căutare în conversație"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/main_window/shortcut_sharing.py
+#: client/main_window/virtual_buffer_accounts.py
 msgctxt "shortcuts_shared_save_failed"
 msgid ""
 "The shortcuts for every account could not be saved. Please try again in a "
@@ -24694,6 +24791,264 @@ msgstr "mesaj video"
 msgctxt "view_once_message"
 msgid "View once message. Open it on your phone to see it."
 msgstr "Mesaj cu vizualizare unică. Deschideți-l pe telefon pentru a-l vedea."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/main_window/virtual_buffer_accounts.py
+#, python-brace-format
+msgctxt "virtual_buffer_account_unavailable"
+msgid "Could not switch to {account}"
+msgstr "Nu se poate comuta la {account}"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_accounts"
+msgid "Accounts"
+msgstr "Conturi"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "virtual_buffer_already_at"
+msgid "{buffer} is already at position {position} of {total}"
+msgstr "{buffer} este deja pe poziția {position} din {total}"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "virtual_buffer_already_first"
+msgid "{buffer} is already first"
+msgstr "{buffer} este deja pe prima poziție"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "virtual_buffer_already_last"
+msgid "{buffer} is already last"
+msgstr "{buffer} este deja pe ultima poziție"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_bottom"
+msgid "Bottom"
+msgstr "Sfârșit"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_chats"
+msgid "Chats"
+msgstr "Conversații"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "virtual_buffer_count_many"
+msgid "{buffer}, {count} items"
+msgstr "{buffer}, elemente: {count}"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "virtual_buffer_count_one"
+msgid "{buffer}, 1 item"
+msgstr "{buffer}, 1 element"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_cycle_speech_mode_label"
+msgid "Virtual buffer: change which incoming messages are spoken"
+msgstr "Buffer virtual: schimbă ce mesaje primite sunt citite"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_discard_recording_label"
+msgid "Virtual buffer: discard the recording"
+msgstr "Buffer virtual: elimină înregistrarea"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_first_item_label"
+msgid "Virtual buffer: first item"
+msgstr "Buffer virtual: primul element"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_last_item_label"
+msgid "Virtual buffer: last item"
+msgstr "Buffer virtual: ultimul element"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/main_window/virtual_buffer.py
+msgctxt "virtual_buffer_loading"
+msgid "Loading older messages"
+msgstr "Se încarcă mesajele mai vechi"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/main_window/virtual_buffer_compose.py
+msgctxt "virtual_buffer_message_not_sent"
+msgid "Message not sent"
+msgstr "Mesajul nu a fost trimis"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_messages"
+msgid "Messages"
+msgstr "Mesaje"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_move_earlier_label"
+msgid "Virtual buffer: move the current buffer one position earlier"
+msgstr "Buffer virtual: mută bufferul curent cu o poziție în sus"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_move_later_label"
+msgid "Virtual buffer: move the current buffer one position later"
+msgstr "Buffer virtual: mută bufferul curent cu o poziție în jos"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_move_to_1_label"
+msgid "Virtual buffer: move the current buffer to position 1"
+msgstr "Buffer virtual: mută bufferul curent pe poziția 1"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_move_to_2_label"
+msgid "Virtual buffer: move the current buffer to position 2"
+msgstr "Buffer virtual: mută bufferul curent pe poziția 2"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_move_to_3_label"
+msgid "Virtual buffer: move the current buffer to position 3"
+msgstr "Buffer virtual: mută bufferul curent pe poziția 3"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "virtual_buffer_moved"
+msgid "{buffer} moved to position {position} of {total}"
+msgstr "{buffer} este acum pe poziția {position} din {total}"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_next_buffer_label"
+msgid "Virtual buffer: next buffer"
+msgstr "Buffer virtual: bufferul următor"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_next_item_label"
+msgid "Virtual buffer: next item"
+msgstr "Buffer virtual: elementul următor"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/main_window/virtual_buffer_links.py
+msgctxt "virtual_buffer_no_links"
+msgid "No links in this message"
+msgstr "Niciun link în acest mesaj"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/main_window/virtual_buffer_compose.py
+msgctxt "virtual_buffer_no_message"
+msgid "No message to reply to"
+msgstr "Niciun mesaj la care să răspunzi"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_open_link_label"
+msgid "Virtual buffer: open a link of the current message"
+msgstr "Buffer virtual: deschide un link din mesajul curent"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/main_window/virtual_buffer_links.py
+msgctxt "virtual_buffer_opening_link"
+msgid "Opening link"
+msgstr "Se deschide linkul"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_pause_recording_label"
+msgid "Virtual buffer: pause or resume recording"
+msgstr "Buffer virtual: întrerupe sau reia înregistrarea"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_play_preview_label"
+msgid "Virtual buffer: play or stop the recording"
+msgstr "Buffer virtual: redă sau oprește înregistrarea"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_previous_buffer_label"
+msgid "Virtual buffer: previous buffer"
+msgstr "Buffer virtual: bufferul anterior"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_previous_item_label"
+msgid "Virtual buffer: previous item"
+msgstr "Buffer virtual: elementul anterior"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_reply_label"
+msgid "Virtual buffer: reply to the current message"
+msgstr "Buffer virtual: răspunde la mesajul curent"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_send_message_label"
+msgid "Virtual buffer: send a message"
+msgstr "Buffer virtual: trimite un mesaj"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_send_voice_label"
+msgid "Virtual buffer: send the voice message"
+msgstr "Buffer virtual: trimite mesajul vocal"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_speech_all"
+msgid "All messages"
+msgstr "Toate mesajele"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_speech_important"
+msgid "Mentions, replies and one-to-one chats"
+msgstr "Mențiuni, răspunsuri și conversații individuale"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_speech_muted"
+msgid "Muted"
+msgstr "Dezactivat"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_start_recording_label"
+msgid "Virtual buffer: start recording"
+msgstr "Buffer virtual: începe înregistrarea"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_top"
+msgid "Top"
+msgstr "Început"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_voice_already_recording"
+msgid "Already recording"
+msgstr "Înregistrarea este deja în curs"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_voice_discarded"
+msgid "Discarded"
+msgstr "Eliminat"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_voice_not_recording"
+msgid "Not recording"
+msgstr "Nu se înregistrează nimic"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_voice_pause_first"
+msgid "Pause the recording to hear it"
+msgstr "Întrerupe înregistrarea pentru a o asculta"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_voice_paused"
+msgid "Paused"
+msgstr "Întrerupt"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_voice_preview_playing"
+msgid "Playing the recording"
+msgstr "Se redă înregistrarea"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_voice_preview_stopped"
+msgid "Playback stopped"
+msgstr "Redare oprită"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_voice_recording"
+msgid "Recording"
+msgstr "Se înregistrează"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_voice_resumed"
+msgid "Recording resumed"
+msgstr "Înregistrare reluată"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format

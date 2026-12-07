@@ -577,6 +577,21 @@ def test_the_quick_reaction_list_is_named_by_its_instruction(make_dialog):
     assert dialog._quick_reaction_slots_list.GetFirstSelected() == 0
 
 
+def test_apply_hands_the_virtual_buffer_its_keys_after_saving(make_dialog):
+    """The buffer's keys follow its check box: OK registers them (or lets them
+    go) right away, reading the value it has just stored."""
+    dialog = make_dialog({})
+    seen = []
+    frame = dialog.main_window
+    frame._sync_virtual_buffer_hotkeys = lambda: seen.append(
+        frame.settings["accessibility"]["virtual_buffer_enabled"])
+    dialog._virtual_buffer_check.SetValue(True)
+
+    assert dialog._apply_values() is True
+
+    assert seen == [True]
+
+
 @pytest.fixture
 def error_boxes(monkeypatch):
     """wx.MessageBox is modal; record what it would say instead."""
@@ -700,3 +715,15 @@ def test_ok_without_changes_resets_nothing(make_dialog, tmp_path):
     settings = reopened.main_window.settings
     wrong = {f"{s}.{k}": _stored(settings, (s, k)) for (s, k), v in expected.items() if _stored(settings, (s, k)) != v}
     assert wrong == {}
+
+
+def test_the_virtual_buffer_toasts_box_round_trips(make_dialog):
+    """Off by default: with the buffer on, its own speech stands in for the
+    Windows notification."""
+    dialog = make_dialog({})
+    assert dialog._virtual_buffer_toasts_check.GetValue() is False
+    dialog._virtual_buffer_toasts_check.SetValue(True)
+
+    assert dialog._apply_values() is True
+
+    assert dialog.main_window.settings["accessibility"]["virtual_buffer_show_toasts"] is True

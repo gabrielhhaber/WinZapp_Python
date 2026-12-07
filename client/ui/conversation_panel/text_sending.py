@@ -180,6 +180,12 @@ class TextSendingMixin:
             # builds it from there without copying) — persist it so the
             # "Editada" marker and new text survive a restart.
             self.main_window._schedule_save(dirty_jid=remote_jid)
+            # _schedule_save() only writes chat metadata, never the message's
+            # own row — and navigate_to_conversation() reloads a chat's
+            # messages from that table every time it is opened. Without this
+            # the edit lived in memory only and the original text came back
+            # after leaving the chat and returning (issue 1098).
+            self._persist_message_local_flag(remote_jid, edited)
             # Refresh the conversations list too — _last_msg_preview()
             # reads straight from these records, but nothing tells the
             # list widget to redraw the row on its own. Without this the
@@ -253,8 +259,12 @@ class TextSendingMixin:
                            and (r.get("key") or {}).get("id") == msg_id
                            and all(r is not m for _, m in candidates)]
             for i, record in candidates:
-                if restore_edit_state(record, snapshot, applied_message) and i >= 0:
-                    restored_idx = i
+                if restore_edit_state(record, snapshot, applied_message):
+                    if i >= 0:
+                        restored_idx = i
+                    # The optimistic edit was written to the row (see
+                    # _apply_message_edit()); the undo must reach it too.
+                    self._persist_message_local_flag(remote_jid, record)
             if restored_idx >= 0:
                 restored = self._sorted_messages[restored_idx]
                 self.messages_list.SetItemText(
@@ -277,16 +287,43 @@ class TextSendingMixin:
         The other half of on_send_message(), split out alongside
         _apply_message_edit() so neither branch hides inside the other.
         """
+        api_text, _mentioned = self._build_mention_payload(text)
+        self._queue_text_message(
+            text, remote_jid, api_text=api_text, mentioned=_mentioned,
+            quoted=self._quoted_message, link_preview=self._pending_link_preview,
+            draft_mentions=list(self._pending_mentions),
+            draft_mention_names=dict(self._pending_mention_display_names))
+
+        # Clear any pending @mentions before clearing the field.
+        self._pending_mentions.clear()
+        self._pending_mention_display_names.clear()
+        self._hide_mention_suggestions()
+        self._rebuild_mention_pills()
+
+        # Clear the text field (this also hides send btn, shows record btn).
+        self.message_field.SetValue("")
+        self.message_field.SetFocus()
+        self._on_cancel_reply()  # clear quoted state after send
+        self._link_preview_dismissed_url = ""  # fresh field, nothing dismissed yet
+        self._clear_link_preview()
+
+    def _queue_text_message(self, text: str, remote_jid: str, *, api_text=None,
+                            mentioned=None, quoted=None, link_preview=None,
+                            draft_mentions=(), draft_mention_names=None) -> str:
+        """Show *text* as a pending row of the open chat and queue it; returns
+        its local id. The message field, its reply and mentions are left
+        alone: the virtual buffer's quick composer sends through here while a
+        draft may sit in the window (main_window/virtual_buffer_compose.py)."""
         # Build a virtual message dict that renders identically to real messages.
         local_id = str(uuid.uuid4())
-        api_text, _mentioned = self._build_mention_payload(text)
-        link_preview = self._pending_link_preview
+        if api_text is None:
+            api_text = text
 
         # When mentions or a resolved link preview are present, use
         # extendedTextMessage: the rendering pipeline needs it either way,
         # for @phone → @DisplayName resolution and for
         # _get_message_content()'s title/description rendering respectively.
-        if _mentioned or link_preview:
+        if mentioned or link_preview:
             _ext = {"text": api_text}
             if link_preview:
                 _ext["title"] = link_preview.get("title", "")
@@ -309,24 +346,24 @@ class TextSendingMixin:
             "messageType":      _msg_type,
             "message":          _msg_body,
             "messageTimestamp": pending_send_timestamp(
-                time.time(), self._sorted_messages, self._quoted_message),
+                time.time(), self._sorted_messages, quoted),
             "pushName":         "",
         }
-        if self._quoted_message:
+        if quoted:
             # Keep the composed text (including display names), not a rendered
             # quote/preview or a wire body with mention phone numbers.
             virtual_msg["_reply_draft_text"] = text
-            virtual_msg["_reply_draft_mentions"] = list(self._pending_mentions)
-            virtual_msg["_reply_draft_mention_names"] = dict(self._pending_mention_display_names)
-            _qk = self._quoted_message.get("key", {})
+            virtual_msg["_reply_draft_mentions"] = list(draft_mentions)
+            virtual_msg["_reply_draft_mention_names"] = dict(draft_mention_names or {})
+            _qk = quoted.get("key", {})
             virtual_msg["contextInfo"] = {
                 "stanzaId":      _qk.get("id", ""),
                 "participant":   _qk.get("participant", ""),
-                "quotedMessage": self._quoted_message.get("message") or {},
+                "quotedMessage": quoted.get("message") or {},
                 "_quotedFromMe": bool(_qk.get("fromMe", False)),  # local hint for immediate render
             }
-        if _mentioned:
-            virtual_msg.setdefault("contextInfo", {})["mentionedJid"] = _mentioned
+        if mentioned:
+            virtual_msg.setdefault("contextInfo", {})["mentionedJid"] = mentioned
 
         # Add to sorted list and UI list immediately.
         self._clear_empty_placeholder()
@@ -337,27 +374,14 @@ class TextSendingMixin:
         if last >= 0:
             self.messages_list.EnsureVisible(last)
 
-        # Clear any pending @mentions before clearing the field.
-        self._pending_mentions.clear()
-        self._pending_mention_display_names.clear()
-        self._hide_mention_suggestions()
-        self._rebuild_mention_pills()
-
-        # Clear the text field (this also hides send btn, shows record btn).
-        self.message_field.SetValue("")
-        self.message_field.SetFocus()
-
         # Enqueue for background sending (with retry on failure).
         pm = PendingMessage(
             local_id, remote_jid, text=api_text,
-            quoted=self._quoted_message,
-            mentioned_jids=_mentioned,
+            quoted=quoted,
+            mentioned_jids=mentioned,
             link_preview=link_preview,
         )
         self.main_window.message_queue.enqueue(pm)
-        self._on_cancel_reply()  # clear quoted state after send
-        self._link_preview_dismissed_url = ""  # fresh field, nothing dismissed yet
-        self._clear_link_preview()
         # Replying is a clear signal the conversation has been read — clears
         # the unread badge/title/tray count and notifies WPPConnect, even in
         # the edge case where unreadCount is still nonzero for the chat
@@ -370,6 +394,7 @@ class TextSendingMixin:
         # list preview updates immediately to show the sent message.
         self._register_virtual_msg(virtual_msg)
         self.main_window._schedule_set_chats()
+        return local_id
 
     def _build_mention_payload(self, text: str):
         """Turn the composed text + pending @mentions into what the API needs.
@@ -512,20 +537,23 @@ class TextSendingMixin:
         self._upload_stages_seen.pop(local_id, None)
         # Panel-level guard: survive _sorted_messages rebuilds that replace dict
         # objects, keeping the per-dict _ui_sent flag from being seen by both callers.
+        # Recorded only once a row was found: the virtual buffer's composer
+        # reads it as "the panel played the sent sound" (a send resolved after
+        # a chat switch has no row here, and the composer plays it instead).
         _played = getattr(self, "_played_sent_local_ids", None)
         if _played is None:
             self._played_sent_local_ids: set = set()
             _played = self._played_sent_local_ids
         if local_id in _played:
             return
-        _played.add(local_id)
-        if len(_played) > 500:
-            _played.clear()
 
         for i, msg in enumerate(self._sorted_messages):
             if msg.get("_local_id") == local_id:
                 if msg.get("_ui_sent"):
                     return  # Already marked sent on the UI, ignore to prevent duplicate sound and actions
+                if len(_played) >= 500:
+                    _played.clear()
+                _played.add(local_id)
                 msg["_ui_sent"] = True
                 msg["_local_pending"] = False
                 clear_reply_draft(msg)
