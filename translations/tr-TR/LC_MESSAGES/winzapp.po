@@ -17742,7 +17742,7 @@ msgstr "{count} saniye"
 #, python-brace-format
 msgctxt "spoken_progress_value"
 msgid "{current} of {total}"
-msgstr "{total} içinde {current}"
+msgstr "{current}, toplam {total}"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "star_added"

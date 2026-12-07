@@ -63,7 +63,7 @@ def test_zero_parts_are_omitted():
 
 def test_zero_and_unknown():
     assert _d("en-US", 0) == "0 seconds"
-    assert _d("pt-BR", 0) == "0 segundo"
+    assert _d("pt-BR", 0) == "0 segundos"
     assert _d("en-US", None) == ""
     assert _d("en-US", -3) == ""
     assert _p("en-US", 5, 0) == ""
@@ -82,7 +82,7 @@ def test_polish_agreement():
     assert _d("pl", 12) == "12 sekund"
     assert _d("pl", 22) == "22 sekundy"
     assert _d("pl", 3600 + 120 + 25) == "1 godzina, 2 minuty i 25 sekund"
-    assert _p("pl", 100, 149) == "1 minuta i 40 sekund z 2 minuty i 29 sekund"
+    assert _p("pl", 100, 149) == "1 minuta i 40 sekund, łącznie 2 minuty i 29 sekund"
 
 
 def test_czech_agreement():
@@ -107,6 +107,13 @@ def test_arabic_agreement_and_order():
     assert _d("ar", 11) == "11 ثانية"
     assert _d("ar", 130) == "2 دقيقتين و10 ثوانٍ"
     assert _p("ar", 4, 10) == "4 ثوانٍ من 10 ثوانٍ"
+
+
+def test_progress_connectors():
+    assert _p("cs", 300, 3859) == "5 minut, celkem 1 hodina, 4 minuty a 19 sekund"
+    assert _p("tr-TR", 100, 149) == "1 dakika ve 40 saniye, toplam 2 dakika ve 29 saniye"
+    assert _p("pl", 5, 18005) == "5 sekund, łącznie 5 godzin i 5 sekund"
+    assert _p("ro", 20, 72000) == "20 de secunde din 20 de ore"
 
 
 def test_other_languages_basic_forms():
@@ -136,7 +143,7 @@ def test_plural_categories():
         "one", "two", "few", "few", "many", "many", "other"]
     assert [plural_category("ro", n) for n in (0, 1, 2, 19, 20, 101)] == [
         "few", "one", "few", "few", "other", "other"]
-    assert plural_category("pt-BR", 0) == "one" and plural_category("pt-PT", 0) == "other"
+    assert plural_category("pt-BR", 0) == plural_category("pt-PT", 0) == "other"
 
 
 def test_panel_audio_progress_spoken_on_a_stub():

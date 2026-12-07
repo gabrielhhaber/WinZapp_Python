@@ -181,7 +181,7 @@ DÜZELTMELER
 - Durumum: Alt+5 > Durumum içinde kendi durumlarınızdan bir videoyu veya fotoğrafı açtığınızda görüntü artık tam görünür, çünkü pencere onu sığdırmak için büyür (önceden kesik kalıyordu veya görünüm dışındaydı). Durumlarınızdaki fotoğraflar da artık başkalarının fotoğrafları gibi pencerede gösterilir.
 - Durum: "Durumum" penceresinde yeni "Görüntüleyenleri görüntüle" düğmesi, gösterilmekte olan durumu kimin ve ne zaman görüntülediğini gösterir; WPPConnect'te de Neonize'de de çalışır (kaydedilmiş adlar, asla ham numara).
 - Meta AI (issue 1122): Meta AI yanıtı artık ileti listesinde, sohbet listesinde ve Enter ile açılan pencerede cümlenin ortasında kesilmiyor ve kimse düzenlemediğinde "Düzenlendi" olarak işaretlenmiyor. WinZapp, tam metni saklamak için yanıtı geldikten birkaç saniye sonra yeniden okur.
-- Sesli mesajlar ve videolar: oynatma ilerleme çubuğu artık konumu kendi dilinizde tam bir cümle olarak okuyor, örneğin "1 dakika ve 40 saniye / 2 dakika ve 29 saniye" veya "5 dakika / 1 saat, 4 dakika ve 19 saniye"; sıfır olan parçalar söylenmez. Çubukla veya klavyeyle ileri ya da geri sardığınızda güncellenir.
+- Sesli mesajlar ve videolar: oynatma ilerleme çubuğu artık konumu kendi dilinizde tam bir cümle olarak okuyor, örneğin "1 dakika ve 40 saniye, toplam 2 dakika ve 29 saniye" veya "5 dakika, toplam 1 saat, 4 dakika ve 19 saniye"; sıfır olan parçalar söylenmez. Çubukla veya klavyeyle ileri ya da geri sardığınızda güncellenir.
 
 V3.0.1.0
 

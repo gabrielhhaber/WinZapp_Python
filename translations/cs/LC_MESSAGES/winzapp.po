@@ -17682,7 +17682,7 @@ msgstr "{count} sekund"
 #, python-brace-format
 msgctxt "spoken_progress_value"
 msgid "{current} of {total}"
-msgstr "{current} z {total}"
+msgstr "{current}, celkem {total}"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "star_added"

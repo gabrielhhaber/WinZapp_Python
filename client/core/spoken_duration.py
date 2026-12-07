@@ -19,9 +19,7 @@ def plural_category(language: str, n: int) -> str:
     """CLDR plural category of the whole number *n* in *language*."""
     base = (language or "").split("-")[0].lower()
     if base == "pt":
-        # Brazilian Portuguese counts 0 as singular; European does not.
-        if language.lower() == "pt-br":
-            return "one" if n in (0, 1) else "other"
+        # Spoken "0 segundos", not CLDR's "0 segundo".
         return "one" if n == 1 else "other"
     if base == "pl":
         if n == 1:
