@@ -4751,7 +4751,8 @@ msgstr "Impostazioni &videochiamate"
 #: client/ui/dialogs/new_contact.py client/ui/dialogs/new_group.py
 #: client/ui/dialogs/new_poll_dialog.py
 #: client/ui/dialogs/order_create_dialog.py
-#: client/ui/dialogs/settings_dialog.py client/ui/dialogs/shortcut_capture.py
+#: client/ui/dialogs/quick_composer.py client/ui/dialogs/settings_dialog.py
+#: client/ui/dialogs/shortcut_capture.py
 #: client/ui/dialogs/status_audience_dialog.py
 #: client/ui/dialogs/summary_voice_choice.py
 #: client/ui/dialogs/update_sound_settings.py client/updater.py
@@ -15211,6 +15212,7 @@ msgstr ""
 "quindi riprova."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/ui/conversations.py
+#: client/ui/dialogs/quick_composer.py
 msgctxt "send_message"
 msgid "Send message"
 msgstr "Invia messaggio"
@@ -24993,6 +24995,11 @@ msgid "{buffer}, 1 item"
 msgstr "{buffer}, 1 elemento"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_discard_recording_label"
+msgid "Virtual buffer: discard the recording"
+msgstr "Buffer virtuale: elimina la registrazione"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "virtual_buffer_first_item_label"
 msgid "Virtual buffer: first item"
 msgstr "Buffer virtuale: primo elemento"
@@ -25007,6 +25014,12 @@ msgstr "Buffer virtuale: ultimo elemento"
 msgctxt "virtual_buffer_loading"
 msgid "Loading older messages"
 msgstr "Caricamento dei messaggi precedenti"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/main_window/virtual_buffer_compose.py
+msgctxt "virtual_buffer_message_not_sent"
+msgid "Message not sent"
+msgstr "Messaggio non inviato"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "virtual_buffer_messages"
@@ -25055,6 +25068,22 @@ msgid "Virtual buffer: next item"
 msgstr "Buffer virtuale: elemento successivo"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/main_window/virtual_buffer_compose.py
+msgctxt "virtual_buffer_no_message"
+msgid "No message to reply to"
+msgstr "Nessun messaggio a cui rispondere"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_pause_recording_label"
+msgid "Virtual buffer: pause or resume recording"
+msgstr "Buffer virtuale: sospendi o riprendi la registrazione"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_play_preview_label"
+msgid "Virtual buffer: play or stop the recording"
+msgstr "Buffer virtuale: ascolta o interrompi la registrazione"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "virtual_buffer_previous_buffer_label"
 msgid "Virtual buffer: previous buffer"
 msgstr "Buffer virtuale: buffer precedente"
@@ -25065,9 +25094,74 @@ msgid "Virtual buffer: previous item"
 msgstr "Buffer virtuale: elemento precedente"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_reply_label"
+msgid "Virtual buffer: reply to the current message"
+msgstr "Buffer virtuale: rispondi al messaggio corrente"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_send_message_label"
+msgid "Virtual buffer: send a message"
+msgstr "Buffer virtuale: invia un messaggio"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_send_voice_label"
+msgid "Virtual buffer: send the voice message"
+msgstr "Buffer virtuale: invia il messaggio vocale"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_start_recording_label"
+msgid "Virtual buffer: start recording"
+msgstr "Buffer virtuale: avvia la registrazione"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "virtual_buffer_top"
 msgid "Top"
 msgstr "Inizio"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_voice_already_recording"
+msgid "Already recording"
+msgstr "Registrazione già in corso"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_voice_discarded"
+msgid "Discarded"
+msgstr "Eliminato"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_voice_not_recording"
+msgid "Not recording"
+msgstr "Nessuna registrazione in corso"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_voice_pause_first"
+msgid "Pause the recording to hear it"
+msgstr "Metti in pausa la registrazione per ascoltarla"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_voice_paused"
+msgid "Paused"
+msgstr "In pausa"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_voice_preview_playing"
+msgid "Playing the recording"
+msgstr "Riproduzione della registrazione"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_voice_preview_stopped"
+msgid "Playback stopped"
+msgstr "Riproduzione interrotta"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_voice_recording"
+msgid "Recording"
+msgstr "Registrazione in corso"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_voice_resumed"
+msgid "Recording resumed"
+msgstr "Registrazione ripresa"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format

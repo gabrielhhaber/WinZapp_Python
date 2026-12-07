@@ -69,6 +69,7 @@ class VirtualBufferMixin:
     def _on_virtual_buffer_key(self, action: str):
         if getattr(self, "_shutting_down", False) or not self._virtual_buffer_enabled():
             return
+        self._virtual_buffer_answering = True
         try:
             if action in ("previous_buffer", "next_buffer"):
                 self._virtual_buffer_switch(-1 if action == "previous_buffer" else 1)
@@ -76,8 +77,14 @@ class VirtualBufferMixin:
                 self._virtual_buffer_step(action)
             elif action in vb.MOVE_ACTIONS:
                 self._virtual_buffer_move(action)
+            elif action in vb.COMPOSE_ACTIONS:
+                self._virtual_buffer_compose(action)
+            elif action in vb.VOICE_ACTIONS:
+                self._virtual_buffer_voice(action)
         except Exception:
             logging.exception("[virtual_buffer] the %s key failed", action)
+        finally:
+            self._virtual_buffer_answering = False
 
     # ── Buffers ──────────────────────────────────────────────────────────────
 
