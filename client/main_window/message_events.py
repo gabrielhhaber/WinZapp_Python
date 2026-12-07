@@ -33,6 +33,7 @@ from main_window.message_rules import (
     own_message_marks_chat_read,
 )
 from core.meta_ai import is_meta_ai_jid
+from main_window.meta_ai_replies import MetaAiRepliesMixin
 from core.message_edit import (
     apply_caption_edit,
     is_edit_event,
@@ -1142,7 +1143,7 @@ class MessageEventsMixin:
         # A reply carries the text it quotes: an "Aguardando mensagem" it
         # answers can show that text now (core/quote_recovery.py).
         self._recover_quoted_placeholder(remote_jid, records, msg)
-        self._watch_meta_ai_reply(remote_jid, msg)
+        MetaAiRepliesMixin._watch_meta_ai_reply(self, remote_jid, msg)
         if is_call_log(msg):
             self._watch_pending_call_log(remote_jid, msg)
             self._refresh_calls_tab()
