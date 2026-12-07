@@ -39,6 +39,7 @@ from core.call_logic import (
     first_answerable_call,
 )
 from core.dialog_foreground import force_foreground
+from core.hotkey_sync import release_hotkey_managers, sync_hotkey_managers
 from main_window.win32_helpers import _HotkeyManager
 
 # A call key exists only while a call rings, so a key another account has
@@ -89,33 +90,16 @@ class CallHotkeysMixin:
         managers = getattr(self, "_call_hotkey_managers", None)
         if managers is None:
             managers = self._call_hotkey_managers = {}
-        wanted = self._wanted_call_hotkeys()
-        for name in list(managers):
-            manager, key = managers[name]
-            if name not in wanted or wanted[name][0] != key:
-                manager.stop(wait=True)
-                del managers[name]
-        for name, (key, callback) in wanted.items():
-            if name in managers:
-                continue
-            try:
-                managers[name] = (
-                    _HotkeyManager(key[0], key[1], callback,
-                                   retry_seconds=_CALL_KEY_RETRY_SECONDS),
-                    key)
-            except Exception:
-                logging.exception("[call_hotkeys] could not register the %s key", name)
+        sync_hotkey_managers(
+            managers, self._wanted_call_hotkeys(),
+            lambda key, callback: _HotkeyManager(
+                key[0], key[1], callback, retry_seconds=_CALL_KEY_RETRY_SECONDS),
+            "call_hotkeys")
 
     def _release_call_hotkeys(self):
         """Let go of every call key now (shutdown): a key pressed while the
         session is being stopped must not answer a call into a closing app."""
-        managers = getattr(self, "_call_hotkey_managers", None) or {}
-        self._call_hotkey_managers = {}
-        for manager, _key in managers.values():
-            try:
-                manager.stop()
-            except Exception:
-                logging.exception("[call_hotkeys] could not release a call key")
+        release_hotkey_managers(getattr(self, "_call_hotkey_managers", None) or {}, "call_hotkeys")
 
     def _ringing_call_for_hotkey(self):
         identity = first_answerable_call(

@@ -103,10 +103,11 @@ def call_hotkey_is_valid(value) -> bool:
 
 def saved_call_hotkey(general, key):
     """The (vk, mod) saved under ``general[key]``; the shipped key when nothing
-    usable is saved; None once the user removed the shortcut."""
+    usable is saved; None once the user removed the shortcut. A key with no
+    shipped default (the virtual buffer's) is None until the user binds it."""
     value = (general or {}).get(key)
     if not call_hotkey_is_valid(value):
-        return CALL_HOTKEY_DEFAULTS[key]
+        return CALL_HOTKEY_DEFAULTS.get(key)
     if not value["vk"]:
         return None
     return value["vk"], value["mod"]

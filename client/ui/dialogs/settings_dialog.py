@@ -891,6 +891,12 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         )
         accessibility_sizer.Add(self._speak_in_background_check, 0, wx.ALL, 8)
 
+        # Its keys start unbound: Settings > Keyboard shortcuts, System-wide.
+        self._virtual_buffer_check = wx.CheckBox(
+            self._accessibility_page, label=i18n.t("accessibility_virtual_buffer_label")
+        )
+        accessibility_sizer.Add(self._virtual_buffer_check, 0, wx.ALL, 8)
+
         self._accessibility_page.SetSizer(accessibility_sizer)
 
         self._spoken_content_btn = wx.Button(
@@ -3185,6 +3191,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._extended_sr_compat_check.SetValue(accessibility.get("extended_sr_compat_enabled", True))
             self._sapi_fallback_check.SetValue(accessibility.get("sapi_fallback_enabled", True))
             self._speak_in_background_check.SetValue(accessibility.get("speak_in_background", False))
+            self._virtual_buffer_check.SetValue(accessibility.get("virtual_buffer_enabled", False))
             self._sync_spoken_content_button()
 
         speech = self.main_window.settings.get("speech_content", {})
@@ -4843,6 +4850,9 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self.main_window.settings.setdefault("accessibility", {})[
                 "speak_in_background"
             ] = self._speak_in_background_check.GetValue()
+            self.main_window.settings.setdefault("accessibility", {})[
+                "virtual_buffer_enabled"
+            ] = self._virtual_buffer_check.GetValue()
 
         if ready(self, "sounds"):
             self._sound_event_files.preview.stop()
@@ -5144,6 +5154,11 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             # Persist and propagate
             self._apply_shortcut_values()
         self.main_window.save_settings()
+        # The virtual buffer's keys follow both its check box and the
+        # Keyboard shortcuts page. The dialog can sit on a plain frame.
+        sync_buffer_keys = getattr(self.main_window, "_sync_virtual_buffer_hotkeys", None)
+        if sync_buffer_keys is not None:
+            sync_buffer_keys()
         from core.pinned_chat_order import refresh_after_order_setting_change
         refresh_after_order_setting_change(self.main_window, old_keep_pinned_order)
         if ready(self, "backup"):
@@ -5495,6 +5510,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._extended_sr_compat_check.SetLabel(i18n.t("accessibility_extended_sr_compat_label"))
             self._sapi_fallback_check.SetLabel(i18n.t("accessibility_sapi_fallback_label"))
             self._speak_in_background_check.SetLabel(i18n.t("accessibility_speak_in_background_label"))
+            self._virtual_buffer_check.SetLabel(i18n.t("accessibility_virtual_buffer_label"))
         if ready(self, "storage"):
             self._probe_video_duration_check.SetLabel(i18n.t("probe_video_duration_on_download_label"))
             self._retain_group_temp_check.SetLabel(i18n.t("retain_group_temporary_messages_label"))

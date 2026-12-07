@@ -107,6 +107,9 @@ class _Stub:
     def set_global_hotkey(self, vk, mod):
         self.hotkeys.append((vk, mod))
 
+    def _sync_virtual_buffer_hotkeys(self):
+        self.steps.append("virtual buffer keys")
+
     def stop_all_incoming_call_alerts(self):
         self.steps.append("call alerts stopped")
 
@@ -384,6 +387,7 @@ class TestTakingEffect:
         assert "audio devices" in stub.steps and "sounds" in stub.steps
         assert "language" in stub.steps and "chat list" in stub.steps
         assert stub.hotkeys == [(0x4B, 3)]
+        assert "virtual buffer keys" in stub.steps
         assert stub.conversations_panel.modes == ["listbox"]
         assert stub.conversations_panel._audio_speed_index == 2
         assert stub.conversations_panel.populated == 1
