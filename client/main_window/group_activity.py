@@ -13,7 +13,9 @@ and nothing is said once nobody is active. Each kind obeys its own setting
 the announced sentence, so turning one off never silences the other.
 """
 import logging
+import time
 
+from core.activity_session import SESSION_SECONDS
 from core.conversation_view import conversation_in_view
 from core.group_activity import group_activity_text
 
@@ -82,26 +84,41 @@ def speech_allowed(window, chat) -> bool:
     )
 
 
-def announce_group_activity(window, chat) -> None:
+def announce_group_activity(window, chat, *, expired=False, now=None) -> None:
     """Speak the group's activity sentence when it changed since the last one.
 
     The remembered sentence is updated even when speech is not allowed right
     now, so a repeated "composing" event or a window coming back to the front
-    never re-announces something that did not change."""
+    never re-announces something that did not change.
+
+    ``expired=True`` is the indicator's own 10-second expiry, not the person
+    stopping: the phone repeats "composing"/"recording" about every 10 s, so
+    the same sentence coming back within ``SESSION_SECONDS`` is the same
+    session and is not spoken again. An explicit stop (``paused``) forgets it
+    at once."""
     if not chat.endswith("@g.us") or not multiple_enabled(window):
         return
+    now = time.monotonic() if now is None else now
     text = group_activity_text(
         group_entries(window, chat, only_announced=True), window.i18n.t)
     spoken = getattr(window, "_group_activity_spoken", None)
     if spoken is None:
         spoken = window._group_activity_spoken = {}
-    if text == spoken.get(chat, ""):
+    seen = getattr(window, "_group_activity_seen", None)
+    if seen is None:
+        seen = window._group_activity_seen = {}
+    if not text:
+        if not expired:
+            spoken.pop(chat, None)
+            seen.pop(chat, None)
         return
-    if text:
-        spoken[chat] = text
-    else:
-        spoken.pop(chat, None)
-    if not text or not speech_allowed(window, chat):
+    last = seen.get(chat)
+    seen[chat] = now
+    if text == spoken.get(chat, "") and (
+            last is None or now - last < SESSION_SECONDS):
+        return
+    spoken[chat] = text
+    if not speech_allowed(window, chat):
         return
     try:
         window.speak_output.output(text)
