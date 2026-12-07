@@ -175,6 +175,7 @@ DÜZELTMELER
 - Yazıyor ve ses kaydediyor: yazmaya veya kaydetmeye devam ettiğin sürece WinZapp artık bu bildirimi, resmi uygulamalar gibi, karşı tarafa her 10 saniyede bir tekrarlıyor; böylece uzun bir mesaj ya da kaydın ortasında "yazıyor" ve "ses kaydediyor" onun telefonunda kaybolmuyor. Birkaç saniye yazmayı bırakırsan bildirim sona erer.
 - Genel kısayollar (issue 1113): Ayarlar > Klavye kısayolları bölümünde genel bir kısayol yakalanırken Ctrl veya Alt'tan önce Shift'e basmak artık «Ctrl veya Alt ile bir harf ya da rakam kullanın» demek yerine kombinasyonun geri kalanını bekler. Ayarlar > Genel bölümünde tek başına Delete artık genel kısayol alanını temizler, Ctrl+Alt+Shift+Backspace gibi kombinasyonlar ise alanı temizlemek yerine yakalanır.
 - Genel kısayollar (issue 1112'de istendi): Windows tuşu artık WinZapp'ı gösteren kısayolda ve aramaları yanıtlayan ile reddeden kısayollarda Win+Ctrl+W gibi genel bir kısayolun parçası olabilir. Ayarlar'daki yakalama alanı Windows tuşunu Ctrl veya Alt ile birlikte kaydeder. Insert veya CapsLock gibi özel değiştirici tuşlar hâlâ desteklenmiyor.
+- Durumum: Alt+5 > Durumum içinde kendi durumlarınızdan bir videoyu veya fotoğrafı açtığınızda görüntü artık tam görünür, çünkü pencere onu sığdırmak için büyür (önceden kesik kalıyordu veya görünüm dışındaydı). Durumlarınızdaki fotoğraflar da artık başkalarının fotoğrafları gibi pencerede gösterilir.
 
 V3.0.1.0
 

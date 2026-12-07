@@ -3,6 +3,7 @@
 Moved verbatim out of status_panel.py, which re-exports both.
 """
 
+import io
 import logging
 import os
 import tempfile
@@ -12,7 +13,7 @@ from ui.accessible import (
     AccessibleStatusNext,
     AccessibleStatusPrev,
 )
-from core.video_player import VideoPlayer
+from core.video_player import VideoPlayer, fit_frame_size
 from core.group_invitation import connection_identity
 from core.status_delete import NOT_FOUND, delete_own_status
 from ui.accessible import AccessibleStatusDelete
@@ -22,6 +23,22 @@ from status_tab.status_rules import (
 )
 from core.utils import format_number
 from status_tab.my_status_transcription import MyStatusTranscriptionKeys
+
+
+# The box a status picture is drawn into before its real size is known.
+STATUS_PICTURE_BOX = (320, 240)
+
+
+def grown_size(current, best):
+    """Size a dialog must take so its content fits: never smaller than it is
+    now (the person may have enlarged it), never smaller than its best size.
+
+    A wx.Dialog is fitted to its content once, while the picture control is
+    still hidden. Showing the control afterwards only re-lays the sizer out
+    inside the old size, so the picture of a video was cut off or pushed out
+    of sight unless the dialog is grown to its new best size.
+    """
+    return (max(int(current[0]), int(best[0])), max(int(current[1]), int(best[1])))
 
 
 class StatusReactionsDialog(wx.Dialog):
@@ -159,6 +176,7 @@ class MyStatusDialog(MyStatusTranscriptionKeys, wx.Dialog):
     def _init_ui(self):
         i18n  = self._mw.i18n
         panel = wx.Panel(self)
+        self._panel = panel
         sizer = wx.BoxSizer(wx.VERTICAL)
 
         # Add-status button — always visible
@@ -241,6 +259,7 @@ class MyStatusDialog(MyStatusTranscriptionKeys, wx.Dialog):
         outer = wx.BoxSizer(wx.VERTICAL)
         outer.Add(panel, 1, wx.EXPAND)
         self.SetSizer(outer)
+        self._outer = outer
         outer.Fit(self)
         self.CenterOnScreen()
 
@@ -285,12 +304,21 @@ class MyStatusDialog(MyStatusTranscriptionKeys, wx.Dialog):
         # frame gets fitted against that leftover (often much smaller) box
         # instead of the real 320x240 baseline, compounding smaller and
         # smaller across consecutive status videos.
-        self._video_bitmap.SetMinSize((320, 240))
+        self._video_bitmap.SetMinSize(STATUS_PICTURE_BOX)
         self._play_pause_btn.SetLabel(i18n.t("status_play_pause"))
         is_video = msg_type == "videoMessage"
         is_audio = msg_type == "audioMessage"
         self._play_pause_btn.Show(is_video or is_audio)
-        self.Layout()
+        self._refit_dialog()
+        # A new status invalidates any download still running for the last.
+        self._download_generation += 1
+        if msg_type == "imageMessage" and not getattr(self, "_is_closed", False):
+            status_id = status.get("key", {}).get("id", "")
+            threading.Thread(
+                target=self._download_and_show_image,
+                args=(status, status_id, self._download_generation),
+                daemon=True,
+            ).start()
         if is_audio:
             wx.CallAfter(self._on_play_pause_video, None)
 
@@ -395,16 +423,55 @@ class MyStatusDialog(MyStatusTranscriptionKeys, wx.Dialog):
     # independently (self._statuses/self._current here vs.
     # self._status_contacts/self._selected_contact_idx there).
 
-    def _on_video_frame_size_known(self, width: int, height: int):
-        """VideoPlayer callback (see core/video_player.py's own comment):
-        fires once per playback with the first frame's actual on-screen
-        size, so the fixed 320x240 placeholder box can shrink-wrap to it —
-        same as a still photo is sized to its own content, instead of
-        leaving a blank gap around a video whose aspect ratio doesn't match
-        that box (reported live as the video "not showing completely" even
-        once it was no longer literally clipped)."""
-        self._video_bitmap.SetMinSize((width, height))
+    def _refit_dialog(self):
+        """Lay the dialog out again and grow it to hold what is now shown (the
+        picture of a video or photo appears after the dialog was first fitted)."""
+        outer = getattr(self, "_outer", None)
+        if outer is None:
+            self.Layout()
+            return
+        self._panel.GetSizer().Layout()
+        self._panel.GetSizer().Fit(self._panel)
+        best = outer.ComputeFittingWindowSize(self)
+        size = grown_size(self.GetSize(), best)
+        self.SetSize(size)
         self.Layout()
+
+    def _on_video_frame_size_known(self, width: int, height: int):
+        """VideoPlayer callback: fires once per playback with the first
+        frame's actual on-screen size, so the fixed 320x240 placeholder box
+        can shrink-wrap to it."""
+        self._video_bitmap.SetMinSize((width, height))
+        self._refit_dialog()
+
+    def _download_and_show_image(self, status, status_id: str, generation: int):
+        """A photo status: download it and draw it where a video's frames go."""
+        try:
+            content = _download_status_media(self._mw, status)
+        except Exception as exc:
+            logging.warning("[MyStatusDialog] photo download failed: %s", type(exc).__name__)
+            return
+        if getattr(self, "_is_closed", False):
+            return
+        wx.CallAfter(self._show_downloaded_image, content, status_id, generation)
+
+    def _show_downloaded_image(self, content: bytes, status_id: str, generation: int):
+        if getattr(self, "_is_closed", False) or not bool(self):
+            return
+        if generation != self._download_generation or not self._statuses:
+            return
+        if self._statuses[self._current].get("key", {}).get("id", "") != status_id:
+            return
+        image = wx.Image(io.BytesIO(content))
+        if not image.IsOk():
+            return
+        target = fit_frame_size(image.GetWidth(), image.GetHeight(), *STATUS_PICTURE_BOX)
+        if target is not None:
+            image = image.Scale(target[0], target[1], wx.IMAGE_QUALITY_HIGH)
+        self._video_bitmap.SetBitmap(wx.Bitmap(image))
+        self._video_bitmap.SetMinSize((image.GetWidth(), image.GetHeight()))
+        self._video_bitmap.Show()
+        self._refit_dialog()
 
     def _on_play_pause_video(self, event):
         if not self._statuses:
@@ -420,7 +487,7 @@ class MyStatusDialog(MyStatusTranscriptionKeys, wx.Dialog):
         if self._video_local_path and self._video_download_status_id == status_id:
             if msg_type == "videoMessage":
                 self._video_bitmap.Show()
-                self.Layout()
+                self._refit_dialog()
             self._video_player.load_and_play(self._video_local_path)
             return
         self._download_generation += 1
@@ -489,7 +556,7 @@ class MyStatusDialog(MyStatusTranscriptionKeys, wx.Dialog):
         try:
             if msg_type == "videoMessage":
                 self._video_bitmap.Show()
-                self.Layout()
+                self._refit_dialog()
             self._video_player.load_and_play(path)
         except (RuntimeError, wx.wxAssertionError, Exception) as exc:
             logging.warning("[MyStatusDialog] _start_downloaded_video error: %s", exc)
