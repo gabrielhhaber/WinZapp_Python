@@ -104,8 +104,9 @@ class _Sound:
 
 class _Dialog:
     def __init__(self, label, before_close, answer=wx.ID_OK, text="hello",
-                 on_show=None, on_close=None):
+                 on_show=None, on_close=None, picked=None):
         self.label, self.answer, self._text, self.on_show = label, answer, text, on_show
+        self.picked = picked or ([], {})
         self.before_close, self.on_close = before_close, on_close
         self.destroyed = False
 
@@ -120,6 +121,9 @@ class _Dialog:
 
     def text(self):
         return self._text
+
+    def mentions(self):
+        return self.picked
 
     def Destroy(self):
         self.destroyed = True
@@ -156,8 +160,18 @@ class _Panel:
     def _text_with_trailing_emoticon(self, text):
         return text + "!"
 
-    def _queue_text_message(self, text, jid, *, quoted=None):
+    def _fetch_group_participants(self, jid):
+        pass
+
+    def _build_mention_payload(self, text, pending, names):
+        self.payloads = getattr(self, "payloads", []) + [(text, list(pending), dict(names))]
+        if not pending:
+            return text, None
+        return text.replace("@Ana", "@5511"), ["5511@s.whatsapp.net"]
+
+    def _queue_text_message(self, text, jid, *, quoted=None, api_text=None, mentioned=None):
         self.queued.append((text, jid, quoted))
+        self.sent_as = (api_text, mentioned)
         return f"local-{len(self.queued)}"
 
     def _start_voice_recording(self, report=None):
@@ -197,8 +211,12 @@ class _Window(VirtualBufferComposeMixin):
     def _quick_composer_spelling(self):
         return "spelling"
 
-    def _quick_composer_factory(self, label, i18n, before_close, spelling):
+    def _normalize_jid(self, jid):
+        return jid
+
+    def _quick_composer_factory(self, label, i18n, before_close, spelling, mentions=None):
         assert spelling == "spelling"
+        self.mention_source = mentions
         dialog = _Dialog(label, before_close, **self._dialog_kwargs)
         self.dialogs.append(dialog)
         return dialog
@@ -627,6 +645,7 @@ class _Event:
 def _composer(enabled=True, suggestions=None, text="helo"):
     return types.SimpleNamespace(
         field=_Field(text), _checker=_Checker(suggestions), _spelling_on=lambda: enabled,
+        _mentions=None, _mention_shown=lambda: False,
         _index=QuickComposerDialog._index.__get__(object()),
     )
 
@@ -690,3 +709,159 @@ def test_the_composer_spells_in_the_interface_language(monkeypatch):
     spelling = VirtualBufferComposeMixin._quick_composer_spelling(window)
     assert spelling == ("checker", "enabled")
     assert made == {"language": "pt-BR", "on_error": "play"}
+
+
+# ── @mentions in a group (issue #1130) ──────────────────────────────────────
+
+GROUP = {"remoteJid": "120363@g.us", "name": "Team"}
+PEOPLE = [("Ana", "5511@s.whatsapp.net"), ("Bia", "5522@s.whatsapp.net")]
+
+
+def test_a_group_composer_gets_the_participants_as_its_mention_source():
+    panel = _Panel(conversation=GROUP)
+    panel._group_participants_cache = PEOPLE
+    mw = _Window(panel=panel)
+    mw._virtual_buffer_compose("send_message")
+    assert mw.mention_source.participants() == PEOPLE
+
+
+def test_a_private_chat_gets_no_mention_source():
+    mw = _Window()
+    mw._virtual_buffer_compose("send_message")
+    assert mw.mention_source is None
+
+
+def test_an_empty_participant_cache_is_fetched_in_the_background(monkeypatch):
+    started = []
+
+    class _Thread:
+        def __init__(self, target, args, daemon):
+            started.append((target, args, daemon))
+
+        def start(self):
+            started.append("start")
+
+    monkeypatch.setattr(compose.threading, "Thread", _Thread)
+    panel = _Panel(conversation=GROUP)
+    panel._group_participants_cache = []
+    panel._fetch_group_participants = "fetch"
+    _Window(panel=panel)._virtual_buffer_compose("send_message")
+    assert started == [("fetch", (GROUP["remoteJid"],), True), "start"]
+
+
+def test_a_picked_mention_is_sent_as_a_real_mention():
+    panel = _Panel(conversation=GROUP)
+    panel._group_participants_cache = PEOPLE
+    mw = _Window(panel=panel, dialog={
+        "text": "hi @Ana", "picked": (["5511@s.whatsapp.net"], {"5511@s.whatsapp.net": "Ana"})})
+    mw._virtual_buffer_compose("send_message")
+    assert panel.payloads == [
+        ("hi @Ana!", ["5511@s.whatsapp.net"], {"5511@s.whatsapp.net": "Ana"})]
+    assert panel.sent_as == ("hi @5511!", ["5511@s.whatsapp.net"])
+
+
+def test_a_message_without_mentions_goes_out_as_plain_text():
+    mw = _Window()
+    mw._virtual_buffer_compose("send_message")
+    assert mw.conversations_panel.sent_as == ("hello!", None)
+
+
+class _List:
+    def __init__(self):
+        self.items, self.selection = [], -1
+
+    def Freeze(self): pass
+    def Thaw(self): pass
+
+    def Clear(self):
+        self.items = []
+
+    def Append(self, label):
+        self.items.append(label)
+
+    def SetSelection(self, index):
+        self.selection = index
+
+    def GetSelection(self):
+        return self.selection
+
+    def GetCount(self):
+        return len(self.items)
+
+
+class _MField(_Field):
+    def ChangeValue(self, text):
+        self.text = text
+
+    def SetInsertionPoint(self, caret):
+        self.caret = caret
+
+
+def _mention_dialog(text, caret=None, participants=PEOPLE):
+    said = []
+    shown = []
+    dialog = types.SimpleNamespace(
+        field=_MField(text, len(text) if caret is None else caret),
+        _t=lambda key: f"<{key}>",
+        _mentions=types.SimpleNamespace(
+            participants=lambda: participants, normalize=lambda j: j,
+            speak=said.append),
+        _mention_list=_List(), _pending=[], _names={}, _everyone=set(),
+        _suggestions=[], _mention_start=-1, _mention_query="",
+        _shown=shown, said=said,
+    )
+    dialog._index = QuickComposerDialog._index.__get__(object())
+    dialog._mention_shown = lambda: bool(shown and shown[-1])
+    dialog._show_suggestions = lambda show: shown.append(show)
+    dialog._hide_suggestions = lambda: shown.append(False)
+    dialog._all_keyword = lambda: "all"
+    return dialog
+
+
+def test_typing_an_at_lists_the_participants_and_says_so():
+    dialog = _mention_dialog("hi @")
+    QuickComposerDialog._update_suggestions(dialog)
+    assert dialog._mention_list.items == [
+        "<mention_all_label>", "@Ana", "@Bia"]
+    assert dialog.said == ["<mention_suggestions_available>"]
+
+
+def test_the_list_filters_by_what_follows_the_at():
+    dialog = _mention_dialog("hi @bi")
+    QuickComposerDialog._update_suggestions(dialog)
+    assert dialog._mention_list.items == ["@Bia"]
+
+
+def test_no_at_word_hides_the_list():
+    dialog = _mention_dialog("hi there")
+    QuickComposerDialog._update_suggestions(dialog)
+    assert dialog._shown == [False]
+
+
+def test_picking_a_participant_inserts_it_and_remembers_the_jid():
+    dialog = _mention_dialog("hi @a")
+    QuickComposerDialog._update_suggestions(dialog)
+    dialog._mention_list.SetSelection(1)
+    dialog.field.SetFocus = lambda: None
+    QuickComposerDialog._pick(dialog)
+    assert dialog.field.text == "hi @Ana "
+    assert dialog._pending == ["5511@s.whatsapp.net"]
+    assert dialog._names == {"5511@s.whatsapp.net": "Ana"}
+
+
+def test_picking_all_mentions_every_participant():
+    dialog = _mention_dialog("@")
+    QuickComposerDialog._update_suggestions(dialog)
+    dialog._mention_list.SetSelection(0)
+    dialog.field.SetFocus = lambda: None
+    QuickComposerDialog._pick(dialog)
+    assert dialog.field.text == "@all "
+    assert dialog._pending == [jid for _, jid in PEOPLE]
+    assert dialog._everyone == {jid for _, jid in PEOPLE}
+
+
+def test_a_mention_deleted_by_hand_is_not_sent():
+    dialog = _mention_dialog("hi")
+    dialog._pending = ["5511@s.whatsapp.net"]
+    dialog._names = {"5511@s.whatsapp.net": "Ana"}
+    assert QuickComposerDialog.mentions(dialog) == ([], {})

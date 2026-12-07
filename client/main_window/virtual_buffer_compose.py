@@ -14,9 +14,12 @@ the sent sound even when its row is not on screen to play it; refused, it
 says "Message not sent", which the panel would otherwise only show on a row.
 """
 
+import threading
+
 import wx
 
 from core import virtual_buffer_compose as vbc
+from core.mention_suggestions import MentionSource
 from core.dialog_foreground import (
     _FRONT_DELAY_MS, bring_modal_to_front, force_foreground, foreground_window,
     renotify_focus,
@@ -24,9 +27,9 @@ from core.dialog_foreground import (
 from ui.accessible import split_mnemonic
 
 
-def _quick_composer(label: str, i18n, before_close, spelling):
+def _quick_composer(label: str, i18n, before_close, spelling, mentions=None):
     from ui.dialogs.quick_composer import QuickComposerDialog
-    return QuickComposerDialog(label, i18n, before_close, spelling)
+    return QuickComposerDialog(label, i18n, before_close, spelling, mentions)
 
 
 def _front_again(dialog):
@@ -138,12 +141,13 @@ class VirtualBufferComposeMixin:
         return value, previous
 
     def _virtual_buffer_show_composer(self, label: str, conversation, quoted):
-        text, previous = self._virtual_buffer_show_dialog(
+        answer, previous = self._virtual_buffer_show_dialog(
             lambda give_back: self._quick_composer_factory(
-                label, self.i18n, give_back, self._quick_composer_spelling()),
-            lambda d: d.text())
-        if text:
-            self._virtual_buffer_send_text(text, conversation, quoted)
+                label, self.i18n, give_back, self._quick_composer_spelling(),
+                self._quick_composer_mentions(conversation)),
+            lambda d: (d.text(), d.mentions()))
+        if answer and answer[0]:
+            self._virtual_buffer_send_text(answer[0], conversation, quoted, answer[1])
         if previous:
             force_foreground(previous)
 
@@ -156,7 +160,22 @@ class VirtualBufferComposeMixin:
             on_error=self.spelling_error_sound.play)
         return checker, self.conversations_panel._spell_check_enabled
 
-    def _virtual_buffer_send_text(self, text: str, conversation, quoted):
+    def _quick_composer_mentions(self, conversation):
+        """The @mention suggestions' source for a group chat, else None (the
+        main composer suggests only in groups too). An empty participant
+        cache is fetched in the background, as the message field does."""
+        jid = (conversation or {}).get("remoteJid", "")
+        if not jid.endswith("@g.us"):
+            return None
+        panel = self.conversations_panel
+        if not getattr(panel, "_group_participants_cache", None):
+            threading.Thread(target=panel._fetch_group_participants,
+                             args=(jid,), daemon=True).start()
+        return MentionSource(
+            lambda: getattr(panel, "_group_participants_cache", None) or [],
+            self._normalize_jid, self._virtual_buffer_speak)
+
+    def _virtual_buffer_send_text(self, text: str, conversation, quoted, mentions=None):
         panel = self.conversations_panel
         jid = (conversation or {}).get("remoteJid", "")
         if (not jid or panel.conversation is not conversation
@@ -168,7 +187,10 @@ class VirtualBufferComposeMixin:
         if not self.ensure_meta_ai_terms(jid):
             return
         text = panel._text_with_trailing_emoticon(text)
-        local_id = panel._queue_text_message(text, jid, quoted=quoted)
+        pending, names = mentions or ([], {})
+        api_text, mentioned = panel._build_mention_payload(text, pending, names)
+        local_id = panel._queue_text_message(
+            text, jid, api_text=api_text, mentioned=mentioned, quoted=quoted)
         if not hasattr(self, "_virtual_buffer_sends"):
             self._virtual_buffer_sends = set()
         self._virtual_buffer_sends.add(local_id)

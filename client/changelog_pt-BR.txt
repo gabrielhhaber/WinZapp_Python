@@ -107,6 +107,7 @@ NOVIDADES
 
 CORREÇÕES
 
+- Buffer virtual: o compositor rápido (teclas Enviar mensagem e Responder) agora sugere @menções em grupos, como o campo de mensagem. Ao digitar @ aparece a lista de participantes e @todos, a seta para baixo entra na lista, Enter insere a escolha, e a mensagem sai com menções reais do WhatsApp (issue 1130).
 - Sons de eventos: com o buffer virtual ativado, Configurações > Sons de eventos atualiza os rótulos dos eventos de som de mensagens recebidas e das escolhas de som em primeiro plano para deixar claro que o buffer virtual usa os sons da conversa aberta e de outras conversas, salvo se alterado ali (issue 1128).
 - Atalhos de teclado: ao fechar o aviso de conflito durante a troca de um atalho, o foco não fica mais na janela de Configurações desativada (os leitores de tela diziam "indisponível"). O aviso agora pertence à janela de atalhos de teclado e o foco volta para ela (issue 1100).
 - Atualizações: mesmo com menos pedidos, muita gente ainda via "GitHub rate limit exceeded" ao procurar atualização, porque o limite da API do GitHub vale por endereço de internet e é dividido com todos que usam a mesma rede. Agora o WinZapp lê as versões nas páginas comuns do github.com, que não têm esse limite (a API só é usada se elas falharem), e as atualizações voltam a ser oferecidas.

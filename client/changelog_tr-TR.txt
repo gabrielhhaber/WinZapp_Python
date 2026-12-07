@@ -107,6 +107,7 @@ YENİLİKLER
 
 DÜZELTMELER
 
+- Sanal arabellek: hızlı yazıcı (Mesaj gönder ve Yanıtla tuşları) artık gruplarda mesaj alanı gibi @bahsetmeler öneriyor. @ yazınca katılımcıların ve @herkes listesi açılır, aşağı ok listeye girer, Enter seçimi ekler ve mesaj gerçek WhatsApp bahsetmeleriyle gönderilir (issue 1130).
 - Olay sesleri: sanal arabellek açıkken Ayarlar > Olay sesleri, gelen mesaj ses olaylarının ve ön plan ses seçimlerinin etiketlerini güncelleyerek, orada değiştirilmediği sürece sanal arabelleğin açık sohbet ve diğer sohbet seslerini kullandığını açıkça gösterir (issue 1128).
 - Klavye kısayolları: bir kısayol değiştirilirken çakışma uyarısı kapatıldığında odak artık devre dışı Ayarlar penceresinde kalmıyor (ekran okuyucular "kullanılamıyor" diyordu). Uyarı artık Klavye kısayolları penceresine ait ve odak ona dönüyor (issue 1100).
 - Güncellemeler: daha az istek yapılsa bile birçok kişi güncelleme ararken hâlâ "GitHub rate limit exceeded" görüyordu; çünkü GitHub API sınırı internet adresi başınadır ve aynı ağdaki herkes tarafından paylaşılır. WinZapp artık sürümleri github.com'un bu sınırı olmayan olağan sayfalarından okuyor (API yalnızca bunlar başarısız olursa kullanılır) ve güncellemeler yeniden sunuluyor.

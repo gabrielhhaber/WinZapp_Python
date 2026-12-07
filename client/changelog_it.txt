@@ -107,6 +107,7 @@ WHAT'S NEW
 
 FIXES
 
+- Buffer virtuale: il compositore rapido (tasti Invia messaggio e Rispondi) ora suggerisce le @menzioni nei gruppi, come il campo del messaggio. Scrivendo @ compare l'elenco dei partecipanti e @tutti, la freccia giù entra nell'elenco, Invio inserisce la scelta e il messaggio parte con vere menzioni di WhatsApp (issue 1130).
 - Suoni eventi: mentre il buffer virtuale è attivo, Impostazioni > Suoni eventi aggiorna le etichette degli eventi sonori dei messaggi in arrivo e delle scelte di suono in primo piano per chiarire che il buffer virtuale usa i suoni della chat aperta e delle altre chat, salvo diversa impostazione (issue 1128).
 - Scorciatoie da tastiera: chiudendo l'avviso di conflitto mentre si cambia una scorciatoia, il focus non resta più sulla finestra Impostazioni disattivata (gli screen reader dicevano "non disponibile"). L'avviso ora appartiene alla finestra delle scorciatoie da tastiera e il focus vi ritorna (issue 1100).
 - Aggiornamenti: anche con meno richieste, molti vedevano ancora "GitHub rate limit exceeded" cercando aggiornamenti, perché il limite dell'API di GitHub vale per indirizzo internet ed è condiviso da tutti sulla stessa rete. Ora WinZapp legge le versioni dalle normali pagine di github.com, che non hanno questo limite (l'API è usata solo se falliscono), e gli aggiornamenti vengono di nuovo proposti.

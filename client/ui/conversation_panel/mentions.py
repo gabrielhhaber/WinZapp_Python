@@ -6,6 +6,7 @@ ConversationsPanel.__init__/init_UI is available here.
 """
 
 from core.mention_all import says_everyone
+from core.mention_suggestions import insert_suggestion, mention_matches, mention_query
 from ui.shortcut_bindings import command_key_event
 import logging
 import re
@@ -257,17 +258,8 @@ class MentionsMixin:
 
     def _get_mention_query(self):
         """Return (start_pos, query) when cursor is inside @word, else (None, None)."""
-        text = self.message_field.GetValue()
-        pos  = self.message_field.GetInsertionPoint()
-        i = min(pos - 1, len(text) - 1)
-        while i >= 0:
-            ch = text[i]
-            if ch == "@":
-                return (i, text[i + 1:pos])
-            if ch in (" ", "\n", "\t"):
-                break
-            i -= 1
-        return (None, None)
+        return mention_query(self.message_field.GetValue(),
+                             self.message_field.GetInsertionPoint())
 
     def _hide_mention_suggestions(self):
         """Hide the mention suggestion list without announcing anything."""
@@ -332,25 +324,11 @@ class MentionsMixin:
                         return True
             return False
 
-        # Individual participant matches filtered by rules:
-        # Show if contact is saved in contacts OR has sent a message in the group
-        matches = []
-        for name, jid in self._group_participants_cache:
-            norm_jid = self.main_window._normalize_jid(jid)
-            if not q or q in name.lower() or q in norm_jid:
-                matches.append((name, jid))
+        matches = mention_matches(
+            self._group_participants_cache, query, i18n.t("mention_all_keyword"),
+            self.main_window._normalize_jid)
 
         logging.info(f"[mention] _update_mention_suggestions: query='{query}', cache_size={len(self._group_participants_cache)}, matches_size={len(matches)}")
-
-        # Sort: names that start with the query come first, then those that
-        # contain it but don't start with it — both groups sorted alphabetically.
-        if q:
-            matches.sort(key=lambda x: (0 if x[0].lower().startswith(q) else 1, x[0].lower()))
-
-        # @all/@todos special entry — always at the top when query is empty or matches
-        all_kw = i18n.t("mention_all_keyword")  # "todos" or "all"
-        if not q or q in all_kw or q in "all" or q in "todos":
-            matches = [("__ALL__", "@all")] + matches
 
         self._mention_suggestions = matches
 
@@ -415,29 +393,14 @@ class MentionsMixin:
         if start < 0:
             return
         i18n = self.main_window.i18n
-
-        if jid == "@all":
-            # @todos/@all: use the localized keyword as the inserted text and add
-            # every group participant JID to the pending mentions list.
-            all_kw = i18n.t("mention_all_keyword")   # "todos" or "all"
-            replacement = f"@{all_kw} "
-            for p_name, p_jid in self._group_participants_cache:
-                if p_jid not in self._pending_mentions:
-                    self._pending_mentions.append(p_jid)
-                # Always store the display name so pill buttons show names, not LIDs.
-                if p_jid not in self._pending_mention_display_names:
-                    self._pending_mention_display_names[p_jid] = p_name or p_jid.rsplit("@", 1)[0]
-        else:
-            replacement = f"@{display_name} "
-            if jid not in self._pending_mentions:
-                self._pending_mentions.append(jid)
-            self._pending_mention_display_names[jid] = display_name
-
         text = self.message_field.GetValue()
-        new_text = text[:start] + replacement + text[start + 1 + len(query):]
+        new_text, caret = insert_suggestion(
+            text, start, query, display_name, jid, self._group_participants_cache,
+            i18n.t("mention_all_keyword"), self._pending_mentions,
+            self._pending_mention_display_names)
         # ChangeValue does NOT fire EVT_TEXT, preventing a mention-check loop.
         self.message_field.ChangeValue(new_text)
-        self.message_field.SetInsertionPoint(start + len(replacement))
+        self.message_field.SetInsertionPoint(caret)
         self._hide_mention_suggestions()
         self._mention_active = False
         self._rebuild_mention_pills()
