@@ -114,7 +114,8 @@ class _HotkeyCapture(wx.TextCtrl):
 
     Tab / Shift+Tab always navigate focus normally.
     Delete or Backspace clears the hotkey.
-    A combination with Ctrl or Alt (e.g. Ctrl+Shift+W) is recorded.
+    A combination with Ctrl or Alt (e.g. Ctrl+Shift+W, Win+Ctrl+W) is recorded;
+    the Windows key may be part of it.
     """
 
     def __init__(self, parent, accessible_name=""):
@@ -171,6 +172,7 @@ class _HotkeyCapture(wx.TextCtrl):
         if event.ControlDown(): mod |= _MOD_CONTROL
         if event.AltDown():     mod |= _MOD_ALT
         if event.ShiftDown():   mod |= _MOD_SHIFT
+        if event.MetaDown():    mod |= _MOD_WIN
 
         # Require Ctrl or Alt so that plain letters and Shift+Tab don't capture.
         if not (mod & (_MOD_CONTROL | _MOD_ALT)):
