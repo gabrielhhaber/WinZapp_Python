@@ -991,6 +991,10 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         )
         speech_sizer.Add(self._speak_other_conv_check, 0, wx.ALL, 8)
 
+        # How each message row is read: how a message is read is a speech
+        # option (issue #1124), next to the other announcements.
+        self._build_message_reading_options(self._speech_page, speech_sizer)
+
         self._speech_page.SetSizer(speech_sizer)
         self._speech_dialog.set_body(self._speech_page)
 
@@ -1944,7 +1948,6 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         messages_sizer.Add(
             self._starred_prefix_cb, 0, wx.LEFT | wx.TOP | wx.RIGHT | wx.BOTTOM, 8
         )
-        self._build_message_reading_options(self._messages_page, messages_sizer)
 
         # How the box of the delete confirmations starts; the confirmation
         # itself still lets each delete decide.
@@ -3188,7 +3191,6 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             "hide_own_sender_in_message_list", False
         )
         if wanted(unit, "messages"):
-            self._load_message_reading_options()
             self._hide_own_sender_cb.SetValue(bool(hide_own_sender))
             self._hide_unnamed_sender_numbers_cb.SetValue(
                 self.main_window.settings.get("user_interface", {}).get(
@@ -3237,6 +3239,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._announce_link_previews_check.SetValue(speech.get("announce_link_previews", True))
             self._speak_active_conv_check.SetValue(speech.get("speak_active_conv_messages", True))
             self._speak_other_conv_check.SetValue(speech.get("speak_other_conv_messages", True))
+            self._load_message_reading_options()
         if wanted(unit, "audio"):
             self._silence_while_recording_check.SetValue(speech.get("silence_while_recording", False))
         if wanted(unit, "sounds"):
@@ -4852,9 +4855,6 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self.main_window.settings.setdefault("user_interface", {})[
                 "hide_unnamed_sender_numbers"
             ] = self._hide_unnamed_sender_numbers_cb.GetValue()
-            # The open conversation's rows are written again, like for a
-            # changed unnamed-sender setting.
-            sender_numbers_changed = self._save_message_reading_options() or sender_numbers_changed
         if ready(self, "chats"):
             self.main_window.settings.setdefault("user_interface", {})[
                 "mark_unsaved_contacts"
@@ -4919,6 +4919,9 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self.main_window.settings.setdefault("speech_content", {})[
                 "speak_other_conv_messages"
             ] = self._speak_other_conv_check.GetValue()
+            # The open conversation's rows are written again, like for a
+            # changed unnamed-sender setting.
+            sender_numbers_changed = self._save_message_reading_options() or sender_numbers_changed
         if ready(self, "audio"):
             self.main_window.settings.setdefault("speech_content", {})[
                 "silence_while_recording"
@@ -5573,7 +5576,6 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._self_ref_voce_rb.SetLabel(i18n.t("ui_self_reference_voce_option"))
             self._self_ref_other_rb.SetLabel(i18n.t("ui_self_reference_other"))
             self._self_ref_custom_label.SetLabel(i18n.t("ui_self_reference_custom_label"))
-            self._relabel_message_reading_options()
             self._relabel_copy_format_options()
             self._hide_own_sender_cb.SetLabel(i18n.t("ui_hide_own_sender_in_message_list"))
         if ready(self, "chats"):
@@ -5672,6 +5674,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._unread_position_after_rb.SetLabel(i18n.t("ui_unread_position_after"))
             self._unread_position_before_rb.SetLabel(i18n.t("ui_unread_position_before"))
         if ready(self, "speech"):
+            self._relabel_message_reading_options()
             self._announce_typing_check.SetLabel(i18n.t("speech_announce_typing_label"))
             self._announce_recording_check.SetLabel(i18n.t("speech_announce_recording_label"))
             self._announce_pinned_check.SetLabel(i18n.t("speech_announce_pinned_label"))
