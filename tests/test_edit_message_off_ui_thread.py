@@ -16,6 +16,7 @@ wx.App, so _apply_message_edit() is bound to a small stub — same approach as
 tests/test_message_bookmarks.py.
 """
 
+import copy
 import pytest
 
 from ui.conversations import ConversationsPanel
@@ -53,6 +54,12 @@ class _Panel:
     _apply_message_edit = ConversationsPanel._apply_message_edit
     _send_message_edit = ConversationsPanel._send_message_edit
     _message_own_links = ConversationsPanel._message_own_links
+
+    def _persist_message_local_flag(self, jid, msg):
+        # What ConversationsPanel writes to the messages table (issue 1098).
+        self.persisted = getattr(self, "persisted", [])
+        self.persisted.append((jid, msg.get("key", {}).get("id"),
+                               copy.deepcopy(msg.get("message"))))
 
     def __init__(self, messages=(), editing_id="m1", mentions=None, focused=-1):
         self.main_window = _FakeMainWindow()

@@ -158,6 +158,7 @@ CORRECCIONES
 - Tonos de alerta (pedido en la issue 1080): al elegir "Personalizado" en el sonido de notificación en segundo plano de chats privados o grupos (Configuración > Sonidos de eventos), un botón "Elegir archivo de sonido..." abre ahora un selector de archivos, sin tener que escribir la ruta. El mismo botón está en el tono por conversación, en Datos de la conversación, y en la ventana de alertas de edición.
 - Lista de mensajes: al pulsar Inicio (o subir más allá del primer mensaje) y llegar los mensajes más antiguos desde el servidor, NVDA pasa ahora al mensaje que era el primero antes de la carga, lo lee como enfocado y seleccionado, y la flecha arriba continúa por los mensajes más antiguos. Antes, NVDA se quedaba en la antigua primera fila, anunciada como fuera de pantalla, y los mensajes nuevos no eran accesibles desde ella (issue 1093).
 - Nuevo chat: al buscar "Meta AI" aparecían dos conversaciones y solo una funcionaba; ahora aparece una sola. Además, la flecha abajo en el campo de búsqueda pasa directamente a la lista de resultados.
+- Edición de mensajes (issue 1098): después de editar un mensaje tuyo, salir del chat y volver mostraba otra vez el texto original; ahora el texto editado se guarda.
 
 V3.0.1.0
 
