@@ -160,6 +160,7 @@ CORECTĂRI
 - Conversație nouă: căutarea „Meta AI” afișa două conversații, iar doar una funcționa; acum apare una singură. În plus, săgeata în jos din câmpul de căutare trece direct la lista de rezultate.
 - Editarea mesajelor (issue 1098): după ce editați un mesaj al dumneavoastră, ieșirea din conversație și revenirea afișau din nou textul original; textul editat este acum salvat.
 - Căutare în toate conversațiile (cerută în issue 1101): în fereastra Ctrl+Shift+G, noua listă "Tip" limitează căutarea la link-uri, fotografii, videoclipuri, audio și mesaje vocale sau documente, împreună cu textul scris. "Toate mesajele" păstrează căutarea ca înainte.
+- Comenzi rapide (issue 1100): la salvarea setărilor, mesajul de conflict al comenzilor rapide indică acum comanda și tasta aflate în conflict, pe lângă comenzile care folosesc deja tasta. Fereastra Comenzi rapide se deschide cu acea comandă selectată, astfel încât butonul Modifică este la un Tab distanță.
 
 V3.0.1.0
 

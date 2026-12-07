@@ -534,7 +534,12 @@ class ShortcutsTabMixin:
         finally:
             dialog.Destroy()
 
-    def _accept_shortcut(self, shortcut, candidate, translate=None):
+    def _accept_shortcut(self, shortcut, candidate, translate=None, saving=False):
+        """False (after saying why) when *candidate* collides with a command.
+
+        *saving*: the check runs at OK/Apply, where the key was not just
+        picked, so the message names the command whose key is in conflict
+        and that key, and not only the commands already holding it."""
         i18n = self.main_window.i18n
         found = conflicts(shortcut, candidate, self._shortcut_overrides, SHORTCUTS, translate or i18n.t)
         for other in GLOBALS:
@@ -543,8 +548,13 @@ class ShortcutsTabMixin:
                 found.append(other)
         if found:
             names = '\n'.join(dict.fromkeys(action_text(s, i18n.t) for s in found))
-            wx.MessageBox(i18n.t('shortcut_conflict').format(actions=names),
-                          i18n.t('shortcut_change_title'), wx.OK | wx.ICON_WARNING, self)
+            if saving:
+                text = i18n.t('shortcut_conflict_save').format(
+                    command=action_text(shortcut, translate or i18n.t),
+                    keys=shortcut_name(candidate, i18n), actions=names)
+            else:
+                text = i18n.t('shortcut_conflict').format(actions=names)
+            wx.MessageBox(text, i18n.t('shortcut_change_title'), wx.OK | wx.ICON_WARNING, self)
             return False
         return True
 
@@ -640,16 +650,44 @@ class ShortcutsTabMixin:
         for shortcut in SHORTCUTS:
             if shortcut.id in self._shortcut_overrides:
                 candidate = binding_for(shortcut, self._shortcut_overrides, translate)
-                if not self._accept_shortcut(shortcut, candidate, translate):
-                    self._show_page(self._shortcuts_page, self._shortcut_list)
+                if not self._accept_shortcut(shortcut, candidate, translate, saving=True):
+                    self._focus_conflicting_shortcut(shortcut)
                     return False
         for global_shortcut in GLOBALS:
             global_binding = self._shortcut_binding(global_shortcut)
             if global_binding is not None and not self._accept_shortcut(
-                    global_shortcut, global_binding, translate):
-                self._show_page(self._shortcuts_page, self._shortcut_list)
+                    global_shortcut, global_binding, translate, saving=True):
+                self._focus_conflicting_shortcut(global_shortcut)
                 return False
         return True
+
+    def _focus_conflicting_shortcut(self, shortcut):
+        """Open the Shortcuts page on *shortcut*, so Change is one Tab away.
+
+        The searches are emptied (they could hide the row); the row is left
+        pending, and selected when the tree takes the focus, as for any
+        refresh (_refresh_shortcut_rows)."""
+        self._shortcut_chord = None
+        self._shortcut_keys.ChangeValue('')
+        self._shortcut_keys_clear.Enable(False)
+        self._shortcut_search.ChangeValue('')
+        tree = self._shortcut_list
+        # Selected now only if it is the row the tree would show anyway.
+        self._shortcut_pending_item = None
+        self._refresh_shortcut_rows()
+        category = tree.GetFirstChild(tree.GetRootItem())[0]
+        while category.IsOk():
+            child = tree.GetFirstChild(category)[0]
+            while child.IsOk():
+                data = tree.GetItemData(child)
+                if isinstance(data, Shortcut) and data.id == shortcut.id:
+                    tree.Expand(category)
+                    self._shortcut_pending_item = child
+                    self._show_page(self._shortcuts_page, tree)
+                    return
+                child = tree.GetNextSibling(child)
+            category = tree.GetNextSibling(category)
+        self._show_page(self._shortcuts_page, tree)
 
     def _refresh_shortcut_labels(self):
         i18n = self.main_window.i18n

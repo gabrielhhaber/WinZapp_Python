@@ -160,6 +160,7 @@ POPRAWKI
 - Nowa rozmowa: wyszukanie „Meta AI” pokazywało dwie rozmowy, z których działała tylko jedna; teraz pojawia się jedna. Ponadto strzałka w dół w polu wyszukiwania przenosi teraz od razu do listy wyników.
 - Edycja wiadomości (issue 1098): po edycji własnej wiadomości wyjście z rozmowy i powrót do niej znów pokazywały oryginalny tekst; edytowany tekst jest teraz zapisywany.
 - Szukaj we wszystkich czatach (prośba w issue 1101): w oknie Ctrl+Shift+G nowa lista "Rodzaj" zawęża wyszukiwanie do linków, zdjęć, wideo, audio i wiadomości głosowych lub dokumentów, razem z wpisanym tekstem. "Wszystkie wiadomości" zostawia wyszukiwanie bez zmian.
+- Skróty (issue 1100): przy zapisie ustawień komunikat o konflikcie skrótów podaje teraz polecenie i klawisz, które są w konflikcie, oraz polecenia, które już używają tego klawisza. Okno skrótów otwiera się z zaznaczonym tym poleceniem, więc przycisk Zmień jest o jeden Tab dalej.
 
 V3.0.1.0
 
