@@ -183,6 +183,7 @@ CORRECCIONES
 - Meta AI (issue 1122): la respuesta de Meta AI ya no aparece cortada a mitad de frase en la lista de mensajes, en la lista de chats ni en la ventana que se abre con Enter, y deja de marcarse como "Editado" cuando nadie la editó. WinZapp vuelve a leer la respuesta unos segundos después de recibirla para guardar el texto completo.
 - Mensajes de voz y vídeos: el control deslizante de progreso de la reproducción ahora lee la posición como una frase completa en tu idioma, por ejemplo "1 minuto y 40 segundos de 2 minutos y 29 segundos" o "5 minutos de 1 hora, 4 minutos y 19 segundos", con el singular y el plural correctos y sin las partes en cero. Se actualiza al avanzar o retroceder con el control o con el teclado.
 - Ayuda > "Página oficial" abre el sitio web de WinZapp (https://blind-center.com.br/projects/winzapp/) en el navegador.
+- Ventana de escritura rápida del búfer virtual: enviar un mensaje justo después de una sincronización en segundo plano ya no dice "Mensaje no enviado" cuando el chat sigue siendo el mismo.
 
 V3.0.1.0
 

@@ -183,6 +183,7 @@ DÜZELTMELER
 - Meta AI (issue 1122): Meta AI yanıtı artık ileti listesinde, sohbet listesinde ve Enter ile açılan pencerede cümlenin ortasında kesilmiyor ve kimse düzenlemediğinde "Düzenlendi" olarak işaretlenmiyor. WinZapp, tam metni saklamak için yanıtı geldikten birkaç saniye sonra yeniden okur.
 - Sesli mesajlar ve videolar: oynatma ilerleme çubuğu artık konumu kendi dilinizde tam bir cümle olarak okuyor, örneğin "1 dakika ve 40 saniye, toplam 2 dakika ve 29 saniye" veya "5 dakika, toplam 1 saat, 4 dakika ve 19 saniye"; sıfır olan parçalar söylenmez. Çubukla veya klavyeyle ileri ya da geri sardığınızda güncellenir.
 - Yardım > "Resmi sayfa", WinZapp web sitesini (https://blind-center.com.br/projects/winzapp/) tarayıcıda açar.
+- Sanal arabellek hızlı yazma penceresi: arka plan eşitlemesinden hemen sonra mesaj göndermek, sohbet aynıysa artık "Mesaj gönderilmedi" demiyor.
 
 V3.0.1.0
 
