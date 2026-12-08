@@ -257,6 +257,14 @@ class TestRichResponseText:
             {"type": "Text", "text": REPLY[:30]}]})
         assert rich_response_text(raw) == REPLY
 
+    def test_a_finished_formatted_reply_keeps_its_plain_fragments(self):
+        plain = "Titulo\n\nUm texto com negrito aqui."
+        raw = _rich_reply(
+            richResponse={"fragments": [{"type": "Text", "text": plain}]},
+            unifiedResponse={"sections": [{"view_model": {"primitive": {
+                "text": "## Titulo\n\nUm texto com **negrito** aqui."}}}]})
+        assert rich_response_text(raw) == plain
+
     def test_the_reply_is_flagged_even_in_a_persona_chat(self):
         raw = _rich_reply(**{"from": "999111@lid"})
         out = _Normalizer()._normalize_wpp_message(raw)

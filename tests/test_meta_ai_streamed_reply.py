@@ -47,3 +47,23 @@ def test_a_flagged_reply_never_reads_edited_in_any_chat():
     msg = _msg("999111@lid", "hola")
     msg["_rich_reply"] = True
     assert not shows_edited_marker(msg)
+
+
+class _Stub:
+    pass
+
+
+def test_watch_skips_an_ordinary_chat_and_sees_a_flagged_persona(monkeypatch):
+    started = []
+    monkeypatch.setattr("main_window.meta_ai_replies.threading.Thread",
+                        lambda **kw: type("T", (), {"start": lambda self: started.append(kw)})())
+    stub = _Stub()
+    plain = _msg("5511999999999@s.whatsapp.net", "oi")
+    plain["key"]["fromMe"] = False
+    MetaAiRepliesMixin._watch_meta_ai_reply(stub, "5511999999999@s.whatsapp.net", plain)
+    assert started == []
+    persona = _msg("999111@lid", "hola")
+    persona["key"]["fromMe"] = False
+    persona["_rich_reply"] = True
+    MetaAiRepliesMixin._watch_meta_ai_reply(stub, "999111@lid", persona)
+    assert len(started) == 1

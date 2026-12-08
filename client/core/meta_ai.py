@@ -75,6 +75,12 @@ def terms_state(body) -> str:
     return STATE_UNKNOWN
 
 
+def _strip_markdown(text: str) -> str:
+    """The unified layout's markdown as plain text (bold, code, headings)."""
+    text = re.sub(r"(\*\*|__|`)", "", text)
+    return re.sub(r"(?m)^#{1,6}\s+", "", text)
+
+
 def rich_response_text(wpp_msg) -> str:
     """The text of one of Meta AI's replies.
 
@@ -110,20 +116,23 @@ def rich_response_text(wpp_msg) -> str:
         text = primitive.get("text") if isinstance(primitive, dict) else None
         if isinstance(text, str) and text.strip():
             unified_texts.append(text.strip())
-    unified_text = "\n\n".join(unified_texts)
+    unified_text = _strip_markdown("\n\n".join(unified_texts))
     # Issue #1122: the fragments can hold only the words streamed so far while
     # the unified layout already has the whole reply, so the fuller one wins.
+    # Compared after the markup is gone, so a finished reply with bold or
+    # headings keeps its plain fragments instead of showing asterisks.
     return unified_text if len(unified_text) > len(fragment_text) else fragment_text
 
+
+#: Set on a record that arrived as a Meta AI "rich_response" -- also in a chat
+#: that is not 1313555000x (a persona's own chat, e.g. one named "Muse").
+RICH_REPLY_FLAG = "_rich_reply"
 
 # Meta AI streams a reply: the message is stored with the first words and the
 # rest arrives as bot edits that WPPConnect's edit event does not always carry
 # (issue #1122: a reply read "...la hora que" and stopped). Re-reading the
 # message from WhatsApp Web's own store at these delays (seconds after the
 # reply arrived) picks up the finished text.
-#: Set on a record that arrived as a Meta AI "rich_response" -- also in a chat
-#: that is not 1313555000x (a persona's own chat, e.g. one named "Muse").
-RICH_REPLY_FLAG = "_rich_reply"
 REPLY_REFRESH_DELAYS = (2, 3, 5, 8, 12, 20)
 
 
