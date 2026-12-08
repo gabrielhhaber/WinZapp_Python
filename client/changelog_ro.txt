@@ -186,6 +186,7 @@ CORECTĂRI
 - Fereastra de scriere rapidă a bufferului virtual: trimiterea unui mesaj imediat după o sincronizare în fundal nu mai spune „Mesajul nu a fost trimis” când conversația este aceeași.
 - Meta AI (issue 1122): răspunsurile Meta AI rămâneau tăiate la mijlocul propoziției, inclusiv în conversațiile cu personaje care au alt nume (precum „Muse”). WinZapp folosește acum textul cel mai complet al răspunsului și citește din nou orice răspuns de acest fel, iar aceste răspunsuri nu mai apar niciodată ca „Editat”.
 - Meta AI (issue 1122): răspunsurile mai vechi ale Meta AI care apăreau fără text în lista de mesaje („mesaj neacceptat”) sunt acum citite din nou, pe rând, după sincronizarea conversației.
+- Meta AI în Neonize (issue 1122): răspunsurile Meta AI pe care WhatsApp le trimite bucată cu bucată, ca editări, nu erau actualizate: răspunsul rămânea cu primele cuvinte sau gol („Mesaj incompatibil”). Acum fiecare editare înlocuiește textul răspunsului. Răspunsurile deja salvate incomplet nu sunt recuperate prin aceasta.
 
 V3.0.1.0
 

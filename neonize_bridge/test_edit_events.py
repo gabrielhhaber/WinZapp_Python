@@ -82,3 +82,23 @@ def test_failed_local_edit_keeps_the_original_body_and_edit_marker(session):
     session.client.edit_message = fail
     assert session.edit(record["id"]["_serialized"], "after") is False
     assert session.db.wpp_message(record["id"]["id"]) == record
+
+
+def test_a_bot_edit_replaces_the_reply_text_of_a_rich_response(session):
+    """Issue #1122: Meta AI streams its reply as edits; each edit holds the text so far."""
+    first = Message()
+    first.richResponseMessage.submessages.add(messageText="Sí, tiene pinta")
+    record = msgmap.build(chat=GROUP, from_me=False, id="B" * 22, sender="901@lid",
+                          ts=1, message=first)
+    session.db.message(GROUP, record)
+    msg = Message()
+    msg.protocolMessage.type = ProtocolMessage.MESSAGE_EDIT
+    msg.protocolMessage.key.ID = record["id"]["id"]
+    msg.protocolMessage.editedMessage.richResponseMessage.submessages.add(
+        messageText="Sí, tiene pinta de que va a estar bien.")
+    receive(session, event(msg, "F" * 32))
+    edited = session.db.wpp_message("B" * 22)
+    assert edited["type"] == "rich_response"
+    assert edited["richResponse"]["fragments"] == [
+        {"type": "Text", "text": "Sí, tiene pinta de que va a estar bien."}]
+    assert "caption" not in edited
