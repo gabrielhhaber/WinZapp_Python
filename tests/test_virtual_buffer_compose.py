@@ -214,6 +214,9 @@ class _Window(VirtualBufferComposeMixin):
     def _normalize_jid(self, jid):
         return jid
 
+    def _chat_jids_equivalent(self, left, right):
+        return left == right
+
     def _quick_composer_factory(self, label, i18n, before_close, spelling, mentions=None):
         assert spelling == "spelling"
         self.mention_source = mentions
@@ -356,6 +359,16 @@ def test_the_chat_changing_while_open_is_not_sent():
     mw._virtual_buffer_compose("send_message")
     assert mw.conversations_panel.queued == []
     assert mw.said() == ["<virtual_buffer_message_not_sent>"]
+
+
+def test_a_background_sync_replacing_the_chats_dict_still_sends():
+    def refresh_chat(dialog):
+        mw.conversations_panel.conversation = dict(CHAT)
+
+    mw = _Window(dialog={"on_show": refresh_chat})
+    mw._virtual_buffer_compose("send_message")
+    assert mw.conversations_panel.queued == [("hello!", CHAT["remoteJid"], None)]
+    assert mw.said() == []
 
 
 @pytest.mark.parametrize("conversation, key", [
