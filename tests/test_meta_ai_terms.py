@@ -248,8 +248,27 @@ class TestRichResponseText:
     def test_several_blocks_are_separated(self):
         raw = _rich_reply(richResponse={"fragments": [
             {"type": "Text", "text": "um"}, {"type": "Code", "code": "x"},
-            {"type": "Text", "text": "dois"}]})
+            {"type": "Text", "text": "dois"}]}, unifiedResponse=None)
         assert rich_response_text(raw) == "um\n\ndois"
+
+    def test_the_fuller_unified_text_beats_partial_fragments(self):
+        # Issue #1122: the fragments held only the first words of the reply.
+        raw = _rich_reply(richResponse={"fragments": [
+            {"type": "Text", "text": REPLY[:30]}]})
+        assert rich_response_text(raw) == REPLY
+
+    def test_a_finished_formatted_reply_keeps_its_plain_fragments(self):
+        plain = "Titulo\n\nUm texto com negrito aqui."
+        raw = _rich_reply(
+            richResponse={"fragments": [{"type": "Text", "text": plain}]},
+            unifiedResponse={"sections": [{"view_model": {"primitive": {
+                "text": "## Titulo\n\nUm texto com **negrito** aqui."}}}]})
+        assert rich_response_text(raw) == plain
+
+    def test_the_reply_is_flagged_even_in_a_persona_chat(self):
+        raw = _rich_reply(**{"from": "999111@lid"})
+        out = _Normalizer()._normalize_wpp_message(raw)
+        assert out["_rich_reply"] is True
 
     def test_the_unified_layout_is_the_fallback(self):
         assert rich_response_text(_rich_reply(richResponse=None)) == REPLY

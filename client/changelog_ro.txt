@@ -184,6 +184,7 @@ CORECTĂRI
 - Mesaje vocale și videoclipuri: cursorul de progres al redării citește acum poziția ca o propoziție completă în limba ta, de exemplu „1 minut și 40 de secunde din 2 minute și 29 de secunde” sau „5 minute din 1 oră, 4 minute și 19 secunde”, cu singularul și pluralul corecte și fără părțile zero. Se actualizează când derulezi cu cursorul sau cu tastatura.
 - Ajutor > „Pagina oficială” deschide site-ul WinZapp (https://blind-center.com.br/projects/winzapp/) în browser.
 - Fereastra de scriere rapidă a bufferului virtual: trimiterea unui mesaj imediat după o sincronizare în fundal nu mai spune „Mesajul nu a fost trimis” când conversația este aceeași.
+- Meta AI (issue 1122): răspunsurile Meta AI rămâneau tăiate la mijlocul propoziției, inclusiv în conversațiile cu personaje care au alt nume (precum „Muse”). WinZapp folosește acum textul cel mai complet al răspunsului și citește din nou orice răspuns de acest fel, iar aceste răspunsuri nu mai apar niciodată ca „Editat”.
 
 V3.0.1.0
 

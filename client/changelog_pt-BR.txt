@@ -184,6 +184,7 @@ CORREÇÕES
 - Mensagens de voz e vídeos: o controle deslizante de progresso da reprodução agora lê a posição como uma frase completa no seu idioma, por exemplo "1 minuto e 40 segundos de 2 minutos e 29 segundos" ou "5 minutos de 1 hora, 4 minutos e 19 segundos", com singular e plural corretos e sem as partes zeradas. Ela é atualizada ao avançar ou voltar pelo controle ou pelo teclado.
 - Ajuda > "Página oficial" abre o site do WinZapp (https://blind-center.com.br/projects/winzapp/) no navegador.
 - Janela de escrita rápida do buffer virtual: enviar uma mensagem logo depois de uma sincronização em segundo plano não diz mais "Mensagem não enviada" quando a conversa continua a mesma.
+- Meta AI (issue 1122): respostas da Meta AI continuavam cortadas no meio da frase, inclusive em conversas de personas com outro nome (como "Muse"). O WinZapp agora usa o texto mais completo da resposta e relê qualquer resposta desse tipo, e essas respostas nunca aparecem como "Editada".
 
 V3.0.1.0
 

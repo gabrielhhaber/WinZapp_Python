@@ -32,7 +32,7 @@ from main_window.message_rules import (
     is_countable_message,
     own_message_marks_chat_read,
 )
-from core.meta_ai import is_meta_ai_jid
+from core.meta_ai import RICH_REPLY_FLAG, is_meta_ai_jid
 from main_window.meta_ai_replies import MetaAiRepliesMixin
 from core.message_edit import (
     apply_caption_edit,
@@ -491,7 +491,8 @@ class MessageEventsMixin:
 
         existing["message"]     = incoming.get("message")
         existing["messageType"] = incoming.get("messageType", existing.get("messageType"))
-        if not is_meta_ai_jid(remote_jid):
+        if not (is_meta_ai_jid(remote_jid) or existing.get(RICH_REPLY_FLAG)
+                or incoming.get(RICH_REPLY_FLAG)):
             existing["_edited"] = True
 
         def _bg_persist():

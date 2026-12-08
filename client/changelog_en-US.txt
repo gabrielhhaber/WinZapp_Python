@@ -184,6 +184,7 @@ FIXES
 - Voice messages and videos: the playback progress slider now reads its position as a full sentence in your language, for example "1 minute and 40 seconds of 2 minutes and 29 seconds" or "5 minutes of 1 hour, 4 minutes and 19 seconds", with the right singular or plural and without zero parts. It is updated when you seek with the slider or the keyboard.
 - Help > "Official page" opens the WinZapp website (https://blind-center.com.br/projects/winzapp/) in your browser.
 - Virtual buffer quick composer: sending a message right after a background sync no longer says "Message not sent" when the chat is still the same one.
+- Meta AI (issue 1122): Meta AI replies were still cut off mid-sentence, including in persona chats with another name (such as "Muse"). WinZapp now uses the fullest text of the reply and reads any reply of this kind again, and these replies never read "Edited".
 
 V3.0.1.0
 
