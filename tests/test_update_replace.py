@@ -49,7 +49,10 @@ class _Window:
         self.spoken = []
         self._shutting_down = False
         self._update_checker = None
-        self.i18n = types.SimpleNamespace(t=lambda key: key)
+        # Keys whose text has a {version} placeholder come back with it filled
+        # in, so a test can tell which version a message names.
+        self.i18n = types.SimpleNamespace(
+            t=lambda key: key + ":{version}" if key == "update_replacing_notice" else key)
 
     def output(self, text, interrupt=False):
         self.spoken.append(text)
@@ -209,6 +212,26 @@ class TestCheck:
         checker._replacing_version = "3.1.0.2"
         checker._check_once()
         assert checker.started == [] and checker.retries == 1
+
+    def test_an_automatic_replacement_is_silent(self, release):
+        checker = self._checker(staged=OLD)
+        checker._check_once()
+        assert checker.started and checker._mw.spoken == []
+
+    def test_a_forced_check_says_the_newer_release_is_replacing_the_waiting_one(self, release):
+        checker = self._checker(pending=OLD)
+        checker._force = True
+        checker._check_once()
+        assert checker.started == [("3.1.0.2", "zip", "", "", False)]
+        assert checker._mw.spoken == ["update_replacing_notice:3.1.0.2"]
+
+    def test_a_forced_check_during_a_replacement_names_the_incoming_version(self, release):
+        checker = self._checker(staged=OLD)
+        checker._replacing_version = "3.1.0.2"
+        checker._force = True
+        checker._check_once()
+        assert checker.started == []
+        assert checker._mw.spoken == ["update_replacing_notice:3.1.0.2"]
 
     def test_a_first_download_still_under_way_is_not_checked_again(self, release):
         checker = self._checker()

@@ -83,6 +83,10 @@ class UpdateOnExitMixin:
     def _say_staged_or_background_update(self) -> None:
         """A check the user asked for while an update is held or downloading."""
         mw = self._mw
+        replacing = getattr(self, "_replacing_version", "")
+        if replacing:
+            self._say_replacement_downloading(replacing)
+            return
         if getattr(self, "_staged_update", None):
             mw.output(mw.i18n.t("update_on_exit_ready").format(
                 version=self._background_update_version()), interrupt=True)

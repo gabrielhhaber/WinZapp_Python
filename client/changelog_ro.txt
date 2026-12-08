@@ -136,6 +136,7 @@ CORECTĂRI
 - Informații despre conversație, Media: în grupurile cu multe mesaje, fila arăta doar fișierele cele mai vechi și le omitea pe cele recente (de exemplu, un document primit ieri). Acum citește întregul istoric al conversației.
 - Lista de conversații: un grup creat cu mult timp în urmă (a cărui adresă conține o cratimă) nu mai este confundat cu o copie a conversației „Mesaje către mine” și nu mai este amestecat cu ea. Înainte, o singură înregistrare ciudată putea muta mii de mesaje ale grupului în propria ta conversație.
 - Neonize, diagnosticare: când WhatsApp nu reușește de multe ori la rând să decripteze mesajele contului (erori de MAC, de sesiune sau de cheie), WinZapp anunță o dată, cel mult la fiecare șase ore, și sugerează exportul jurnalelor din Setări, Avansate, pentru a fi trimise dezvoltatorului. Anunțul doar informează; nicio sesiune sau cheie nu este ștearsă.
+- Verificarea actualizărilor: când o actualizare descărcată așteaptă deja și apare o versiune mai nouă, verificarea manuală spune acum că cea mai nouă se descarcă pentru a o înlocui și îi indică versiunea, în loc să repete doar că cea care așteaptă este gata.
 
 V3.0.0.0
 

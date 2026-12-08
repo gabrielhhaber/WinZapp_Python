@@ -136,6 +136,7 @@ CORRECCIONES
 - Datos del chat, Multimedia: en grupos con muchos mensajes, la pestaña mostraba solo los archivos más antiguos y omitía los recientes (por ejemplo, un documento recibido ayer). Ahora lee todo el historial del chat.
 - Lista de chats: un grupo creado hace mucho tiempo (cuya dirección contiene un guion) deja de confundirse con una copia de "Mensajes para mí" y de mezclarse con ella. Antes, un solo registro extraño podía llevar miles de mensajes de ese grupo a tu propio chat.
 - Neonize, diagnóstico: cuando WhatsApp falla muchas veces seguidas al descifrar mensajes de la cuenta (errores de MAC, de sesión o de clave), WinZapp lo avisa una vez, como máximo cada seis horas, y sugiere exportar los registros en Configuración, Avanzadas, para enviarlos al desarrollador. El aviso solo informa; no se borra ninguna sesión ni clave.
+- Buscar actualizaciones: cuando ya hay una actualización descargada esperando y sale una versión más reciente, la comprobación manual ahora dice que la más reciente se está descargando para reemplazarla e indica su versión, en lugar de repetir solo que la que espera está lista.
 
 V3.0.0.0
 

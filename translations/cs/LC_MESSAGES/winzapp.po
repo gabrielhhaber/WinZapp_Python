@@ -23808,6 +23808,16 @@ msgstr ""
 "Přeinstalace nahradí vaši současnou verzi {current} starší verzí {new} z "
 "vybraného kanálu aktualizací."
 
+#: translations/en-US/LC_MESSAGES/winzapp.po client/update_replace.py
+#, python-brace-format
+msgctxt "update_replacing_notice"
+msgid ""
+"A newer WinZapp update, {version}, is downloading to replace the one already"
+" downloaded. You will be told when it is ready."
+msgstr ""
+"Novější aktualizace WinZappu {version} se stahuje, aby nahradila tu, "
+"která už je stažená. Až bude připravená, dozvíte se to."
+
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "update_uac_declined"
 msgid ""

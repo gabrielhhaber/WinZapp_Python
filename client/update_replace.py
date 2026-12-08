@@ -81,6 +81,14 @@ class ReplaceReadyUpdateMixin:
         threading.Thread(target=self._replace_worker, args=(args,), daemon=True,
                          name="winzapp-update-replace").start()
 
+    def _say_replacement_downloading(self, version: str) -> None:
+        """A check the user asked for while a newer release is being fetched to
+        replace the one that waits (issue #1081): name it, instead of only
+        repeating that the older package is ready."""
+        mw = self._mw
+        mw.output(mw.i18n.t("update_replacing_notice").format(version=version),
+                  interrupt=True)
+
     def _replace_worker(self, args) -> None:
         mw = self._mw
         try:

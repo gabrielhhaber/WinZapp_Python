@@ -1807,6 +1807,8 @@ class UpdateChecker(AlphaChannelChoiceMixin, BackgroundDownloadMixin, UpdateOnEx
             if is_replacement(remote_version, held_version, is_newer):
                 self._replace_ready_update(remote_version, zip_url, sha256sums_url,
                                            signature_url, release_is_alpha)
+                if forced:
+                    wx.CallAfter(self._say_replacement_downloading, remote_version)
             elif forced:
                 wx.CallAfter(self._say_staged_or_background_update)
             self._schedule_retry()

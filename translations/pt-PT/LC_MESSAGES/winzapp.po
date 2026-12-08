@@ -24191,6 +24191,17 @@ msgstr ""
 "A reinstalação substituirá a versão atual {current} pela versão mais antiga "
 "{new} do canal de atualização selecionado."
 
+#: translations/en-US/LC_MESSAGES/winzapp.po client/update_replace.py
+#, python-brace-format
+msgctxt "update_replacing_notice"
+msgid ""
+"A newer WinZapp update, {version}, is downloading to replace the one already"
+" downloaded. You will be told when it is ready."
+msgstr ""
+"Uma atualização mais recente do WinZapp, {version}, está a ser "
+"descarregada para substituir a que já foi descarregada. Será avisado "
+"quando estiver pronta."
+
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "update_uac_declined"
 msgid ""

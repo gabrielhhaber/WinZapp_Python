@@ -23584,6 +23584,16 @@ msgstr ""
 "إعادة التثبيت ستستبدل إصداركين الحالي {current} بالإصدار الأقدم {new} من "
 "قناة التحديث المحددة."
 
+#: translations/en-US/LC_MESSAGES/winzapp.po client/update_replace.py
+#, python-brace-format
+msgctxt "update_replacing_notice"
+msgid ""
+"A newer WinZapp update, {version}, is downloading to replace the one already"
+" downloaded. You will be told when it is ready."
+msgstr ""
+"يتم تنزيل تحديث WinZapp أحدث، {version}، لاستبدال التحديث الذي تم تنزيله "
+"بالفعل. سيتم إخبارك عندما يكون جاهزًا."
+
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "update_uac_declined"
 msgid ""
