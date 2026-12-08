@@ -178,7 +178,14 @@ class VirtualBufferComposeMixin:
     def _virtual_buffer_send_text(self, text: str, conversation, quoted, mentions=None):
         panel = self.conversations_panel
         jid = (conversation or {}).get("remoteJid", "")
-        if (not jid or panel.conversation is not conversation
+        current_jid = (panel.conversation or {}).get("remoteJid", "")
+        # A background sync replaces panel.conversation with a fresh dict for
+        # the same chat: compare the chat, not the dict's identity.
+        same_chat = panel.conversation is conversation or (
+            bool(jid) and bool(current_jid) and (
+                current_jid == jid
+                or self._chat_jids_equivalent(current_jid, jid)))
+        if (not jid or not same_chat
                 or self._virtual_buffer_send_refusal()):
             # The chat closed or changed while the composer was open, or the
             # user lost the right to post in it meanwhile.

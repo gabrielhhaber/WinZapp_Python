@@ -182,6 +182,7 @@ POPRAWKI
 - Statusy: w oknie "Mój status" nowy przycisk "Zobacz wyświetlenia" pokazuje, kto wyświetlił pokazywany status i kiedy, zarówno w WPPConnect, jak i w Neonize (zapisane nazwy, nigdy surowy numer).
 - Meta AI (issue 1122): odpowiedź Meta AI nie jest już ucięta w połowie zdania na liście wiadomości, na liście czatów ani w oknie otwieranym klawiszem Enter i nie jest oznaczana jako „Edytowana”, gdy nikt jej nie edytował. WinZapp odczytuje odpowiedź ponownie kilka sekund po jej nadejściu, aby zachować pełny tekst.
 - Wiadomości głosowe i filmy: suwak postępu odtwarzania odczytuje teraz pozycję jako pełne zdanie w Twoim języku, na przykład „1 minuta i 40 sekund, łącznie 2 minuty i 29 sekund” albo „5 minut, łącznie 1 godzina, 4 minuty i 19 sekund”, z poprawną odmianą i bez zerowych części. Odświeża się po przewinięciu suwakiem lub klawiaturą.
+- Okno szybkiego pisania bufora wirtualnego: wysłanie wiadomości zaraz po synchronizacji w tle nie mówi już „Wiadomość nie została wysłana”, gdy czat jest nadal ten sam.
 
 V3.0.1.0
 
