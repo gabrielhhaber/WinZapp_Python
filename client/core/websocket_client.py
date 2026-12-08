@@ -38,7 +38,7 @@ from core.i18n import I18n
 from core.message_edit import MESSAGE_EDIT, clean_message_id, server_marks_edited
 from core.message_stars import remote_star_state
 from core.reaction_echo import reaction_echo_keys, take_matching_send
-from core.meta_ai import rich_response_text
+from core.meta_ai import RICH_REPLY_FLAG, rich_response_text
 from core.polls import poll_message_from_wpp
 from core import channel_invites
 from core import events
@@ -3036,6 +3036,7 @@ class WebSocketClient:
         # Meta AI's replies are "rich_response" messages with no body: the
         # words are in richResponse/unifiedResponse (core/meta_ai.py). Without
         # this the reply rendered as a row holding only the sender and time.
+        _is_rich_reply = msg_type == "rich_response"
         if msg_type == "rich_response":
             rich_text = rich_response_text(wpp_msg)
             if rich_text:
@@ -3459,6 +3460,8 @@ class WebSocketClient:
         # (core/message_edit.server_marks_edited()).
         if not _is_edit_event and server_marks_edited(wpp_msg):
             normalized["_edited"] = True
+        if _is_rich_reply:
+            normalized[RICH_REPLY_FLAG] = True
         normalized.update(remote_star_state(wpp_msg))
         buttons = business_buttons(wpp_msg)
         if wpp_msg.get("businessTemplateIncomplete") is True:

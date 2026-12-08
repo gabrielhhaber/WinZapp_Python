@@ -184,6 +184,7 @@ POPRAWKI
 - Wiadomości głosowe i filmy: suwak postępu odtwarzania odczytuje teraz pozycję jako pełne zdanie w Twoim języku, na przykład „1 minuta i 40 sekund, łącznie 2 minuty i 29 sekund” albo „5 minut, łącznie 1 godzina, 4 minuty i 19 sekund”, z poprawną odmianą i bez zerowych części. Odświeża się po przewinięciu suwakiem lub klawiaturą.
 - Pomoc > „Oficjalna strona” otwiera stronę WinZapp (https://blind-center.com.br/projects/winzapp/) w przeglądarce.
 - Okno szybkiego pisania bufora wirtualnego: wysłanie wiadomości zaraz po synchronizacji w tle nie mówi już „Wiadomość nie została wysłana”, gdy czat jest nadal ten sam.
+- Meta AI (issue 1122): odpowiedzi Meta AI nadal były ucinane w połowie zdania, także w czatach person o innej nazwie (na przykład „Muse”). WinZapp używa teraz pełniejszego tekstu odpowiedzi i odczytuje ponownie każdą taką odpowiedź, a takie odpowiedzi nigdy nie są oznaczane jako „Edytowana”.
 
 V3.0.1.0
 

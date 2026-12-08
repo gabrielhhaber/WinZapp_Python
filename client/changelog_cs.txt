@@ -184,6 +184,7 @@ OPRAVY
 - Hlasové zprávy a videa: posuvník průběhu přehrávání nyní čte pozici jako úplnou větu ve vašem jazyce, například „1 minuta a 40 sekund, celkem 2 minuty a 29 sekund“ nebo „5 minut, celkem 1 hodina, 4 minuty a 19 sekund“, se správným číslem a bez nulových částí. Aktualizuje se při převíjení posuvníkem nebo klávesnicí.
 - Nápověda > „Oficiální stránka“ otevře web WinZapp (https://blind-center.com.br/projects/winzapp/) v prohlížeči.
 - Okno rychlého psaní virtuálního bufferu: odeslání zprávy hned po synchronizaci na pozadí už neřekne „Zpráva nebyla odeslána“, pokud je chat stále stejný.
+- Meta AI (issue 1122): odpovědi Meta AI byly stále useknuté uprostřed věty, i v konverzacích person s jiným názvem (například „Muse“). WinZapp nyní používá úplnější text odpovědi a každou takovou odpověď načte znovu a tyto odpovědi nikdy nejsou označeny jako „Upraveno“.
 
 V3.0.1.0
 

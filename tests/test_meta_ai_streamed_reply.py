@@ -41,3 +41,9 @@ def test_take_fuller_text_ignores_same_or_non_text():
     assert not MetaAiRepliesMixin._meta_ai_take_fuller_text(same, _msg(META, "hola"))
     image = {"key": {"id": "B"}, "message": {"imageMessage": {}}}
     assert not MetaAiRepliesMixin._meta_ai_take_fuller_text(image, _msg(META, "x"))
+
+
+def test_a_flagged_reply_never_reads_edited_in_any_chat():
+    msg = _msg("999111@lid", "hola")
+    msg["_rich_reply"] = True
+    assert not shows_edited_marker(msg)

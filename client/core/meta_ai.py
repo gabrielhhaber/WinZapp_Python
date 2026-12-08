@@ -86,8 +86,8 @@ def rich_response_text(wpp_msg) -> str:
     (WAPI.getMessageById) carries both, and without this the reply showed as a
     row with only the sender's name and the time.
 
-    Fragments win because they are already plain text; the unified layout is
-    the fallback when a build sends only that one. A reply with neither (an
+    The longer of the two wins (fragments are plain text, the unified layout is
+    markdown); the shorter one is the reply still streaming. A reply with neither (an
     image-only answer, say) gives "" and is left to the caller.
     """
     if not isinstance(wpp_msg, dict):
@@ -100,17 +100,20 @@ def rich_response_text(wpp_msg) -> str:
         if isinstance(fragment, dict) and isinstance(fragment.get("text"), str)
         and fragment["text"].strip()
     ]
-    if texts:
-        return "\n\n".join(texts)
+    fragment_text = "\n\n".join(texts)
     unified = wpp_msg.get("unifiedResponse")
     sections = unified.get("sections") if isinstance(unified, dict) else None
+    unified_texts = []
     for section in sections or ():
         model = section.get("view_model") if isinstance(section, dict) else None
         primitive = model.get("primitive") if isinstance(model, dict) else None
         text = primitive.get("text") if isinstance(primitive, dict) else None
         if isinstance(text, str) and text.strip():
-            texts.append(text.strip())
-    return "\n\n".join(texts)
+            unified_texts.append(text.strip())
+    unified_text = "\n\n".join(unified_texts)
+    # Issue #1122: the fragments can hold only the words streamed so far while
+    # the unified layout already has the whole reply, so the fuller one wins.
+    return unified_text if len(unified_text) > len(fragment_text) else fragment_text
 
 
 # Meta AI streams a reply: the message is stored with the first words and the
@@ -118,6 +121,9 @@ def rich_response_text(wpp_msg) -> str:
 # (issue #1122: a reply read "...la hora que" and stopped). Re-reading the
 # message from WhatsApp Web's own store at these delays (seconds after the
 # reply arrived) picks up the finished text.
+#: Set on a record that arrived as a Meta AI "rich_response" -- also in a chat
+#: that is not 1313555000x (a persona's own chat, e.g. one named "Muse").
+RICH_REPLY_FLAG = "_rich_reply"
 REPLY_REFRESH_DELAYS = (2, 3, 5, 8, 12, 20)
 
 
@@ -127,7 +133,7 @@ def shows_edited_marker(msg) -> bool:
     Meta AI's streamed words are bot edits of its own reply, not an edit a
     person made, so a message in the assistant's chat never reads edited.
     """
-    if not isinstance(msg, dict) or not msg.get("_edited"):
+    if not isinstance(msg, dict) or not msg.get("_edited") or msg.get(RICH_REPLY_FLAG):
         return False
     return not is_meta_ai_jid((msg.get("key") or {}).get("remoteJid"))
 

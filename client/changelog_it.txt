@@ -184,6 +184,7 @@ FIXES
 - Messaggi vocali e video: il cursore di avanzamento della riproduzione ora legge la posizione come una frase completa nella tua lingua, ad esempio "1 minuto e 40 secondi di 2 minuti e 29 secondi" o "5 minuti di 1 ora, 4 minuti e 19 secondi", con singolare e plurale corretti e senza le parti a zero. Si aggiorna quando ti sposti con il cursore o con la tastiera.
 - Guida > "Pagina ufficiale" apre il sito di WinZapp (https://blind-center.com.br/projects/winzapp/) nel browser.
 - Finestra di scrittura rapida del buffer virtuale: inviare un messaggio subito dopo una sincronizzazione in background non dice più "Messaggio non inviato" quando la chat è sempre la stessa.
+- Meta AI (issue 1122): le risposte di Meta AI risultavano ancora tagliate a metà frase, anche nelle chat dei personaggi con un altro nome (come "Muse"). WinZapp ora usa il testo più completo della risposta e rilegge ogni risposta di questo tipo, e queste risposte non risultano mai "Modificato".
 
 V3.0.1.0
 

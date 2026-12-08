@@ -13,14 +13,15 @@ from urllib.parse import quote as _url_quote
 import wx
 
 from core.api_client import api_get
-from core.meta_ai import REPLY_REFRESH_DELAYS, fuller_reply, is_meta_ai_jid
+from core.meta_ai import REPLY_REFRESH_DELAYS, RICH_REPLY_FLAG, fuller_reply, is_meta_ai_jid
 
 
 class MetaAiRepliesMixin:
 
     def _watch_meta_ai_reply(self, remote_jid: str, msg: dict) -> None:
         """Start following a reply from Meta AI until its text is complete."""
-        if not is_meta_ai_jid(remote_jid) or (msg.get("key") or {}).get("fromMe"):
+        if not (is_meta_ai_jid(remote_jid) or msg.get(RICH_REPLY_FLAG)) \
+                or (msg.get("key") or {}).get("fromMe"):
             return
         message_id = (msg.get("key") or {}).get("id")
         if not message_id:
