@@ -101,6 +101,7 @@ class WindowChromeMixin:
         self._ID_WHATS_NEW     = wx.NewIdRef()
         self._ID_WHATS_NEW_SINCE = wx.NewIdRef()
         self._ID_ABOUT         = wx.NewIdRef()
+        self._ID_OFFICIAL_PAGE = wx.NewIdRef()
 
         menubar = wx.MenuBar()
 
@@ -271,6 +272,7 @@ class WindowChromeMixin:
         help_menu.AppendSeparator()
         help_menu.Append(self._ID_WHATS_NEW, self.i18n.t("menu_whats_new"))
         help_menu.Append(self._ID_WHATS_NEW_SINCE, self.i18n.t("menu_whats_new_since"))
+        help_menu.Append(self._ID_OFFICIAL_PAGE, self.i18n.t("menu_official_page"))
         help_menu.Append(self._ID_ABOUT, self.i18n.t("menu_about"))
         menubar.Append(help_menu, self.i18n.t("menu_help"))
 
@@ -302,6 +304,7 @@ class WindowChromeMixin:
         self.Bind(wx.EVT_MENU, self._on_whats_new_since, id=self._ID_WHATS_NEW_SINCE)
         self.Bind(wx.EVT_MENU, self._on_about,         id=self._ID_ABOUT)
         self.Bind(wx.EVT_MENU, self._on_open_help_guide, id=self._ID_HELP_GUIDE)
+        self.Bind(wx.EVT_MENU, self._on_open_official_page, id=self._ID_OFFICIAL_PAGE)
 
     def _on_account_hotkey_char(self, event):
         """Frame-level Ctrl+Alt+1..9 → switch to the n-th paired account.
@@ -1048,6 +1051,9 @@ class WindowChromeMixin:
             help_menu.FindItemById(self._ID_WHATS_NEW_SINCE).SetItemLabel(
                 self.i18n.t("menu_whats_new_since")
             )
+            help_menu.FindItemById(self._ID_OFFICIAL_PAGE).SetItemLabel(
+                self.i18n.t("menu_official_page")
+            )
             help_menu.FindItemById(self._ID_ABOUT).SetItemLabel(
                 self.i18n.t("menu_about")
             )
@@ -1079,6 +1085,11 @@ class WindowChromeMixin:
         from core.help_guide import open_help_guide
         if not open_help_guide(self.i18n.language):
             self.speak_output.output(self.i18n.t("help_guide_unavailable"))
+
+    def _on_open_official_page(self, event=None):
+        """Help > Official page: opens the WinZapp website in the browser."""
+        from core.help_guide import open_official_page
+        open_official_page()
 
     def _on_about(self, event=None):
         """Show application authorship, version and license information."""
