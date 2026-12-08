@@ -185,6 +185,7 @@ CORREÇÕES
 - Ajuda > "Página oficial" abre o site do WinZapp (https://blind-center.com.br/projects/winzapp/) no navegador.
 - Janela de escrita rápida do buffer virtual: enviar uma mensagem logo depois de uma sincronização em segundo plano não diz mais "Mensagem não enviada" quando a conversa continua a mesma.
 - Meta AI (issue 1122): respostas da Meta AI continuavam cortadas no meio da frase, inclusive em conversas de personas com outro nome (como "Muse"). O WinZapp agora usa o texto mais completo da resposta e relê qualquer resposta desse tipo, e essas respostas nunca aparecem como "Editada".
+- Meta AI (issue 1122): respostas antigas da Meta AI que vinham sem texto na lista de mensagens ("Mensagem incompatível") agora têm o texto lido de novo, uma a uma, depois de sincronizar a conversa.
 
 V3.0.1.0
 

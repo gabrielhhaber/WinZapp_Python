@@ -67,3 +67,18 @@ def test_watch_skips_an_ordinary_chat_and_sees_a_flagged_persona(monkeypatch):
     persona["_rich_reply"] = True
     MetaAiRepliesMixin._watch_meta_ai_reply(stub, "999111@lid", persona)
     assert len(started) == 1
+
+
+def test_textless_rich_replies_are_listed_for_a_second_read():
+    empty = {"key": {"id": "R1", "fromMe": False}, "messageType": "rich_response", "message": {}}
+    filled = {"key": {"id": "R2"}, "messageType": "conversation", "message": {"conversation": "x"}}
+    assert MetaAiRepliesMixin._textless_rich_reply_ids([empty, filled, None]) == [("R1", False)]
+
+
+def test_a_textless_rich_reply_takes_the_text_read_by_id():
+    existing = {"key": {"id": "R1"}, "messageType": "rich_response", "message": {}}
+    fetched = _msg("999111@lid", "Sí, tiene pinta de que va a estar bien.", edited=False)
+    assert MetaAiRepliesMixin._meta_ai_take_fuller_text(existing, fetched)
+    assert existing["messageType"] == "conversation"
+    assert existing["message"] == {"conversation": "Sí, tiene pinta de que va a estar bien."}
+    assert existing["_rich_reply"] is True

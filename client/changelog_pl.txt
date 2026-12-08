@@ -185,6 +185,7 @@ POPRAWKI
 - Pomoc > „Oficjalna strona” otwiera stronę WinZapp (https://blind-center.com.br/projects/winzapp/) w przeglądarce.
 - Okno szybkiego pisania bufora wirtualnego: wysłanie wiadomości zaraz po synchronizacji w tle nie mówi już „Wiadomość nie została wysłana”, gdy czat jest nadal ten sam.
 - Meta AI (issue 1122): odpowiedzi Meta AI nadal były ucinane w połowie zdania, także w czatach person o innej nazwie (na przykład „Muse”). WinZapp używa teraz pełniejszego tekstu odpowiedzi i odczytuje ponownie każdą taką odpowiedź, a takie odpowiedzi nigdy nie są oznaczane jako „Edytowana”.
+- Meta AI (issue 1122): starsze odpowiedzi Meta AI, które na liście wiadomości pojawiały się bez tekstu („nieobsługiwana wiadomość”), są teraz odczytywane ponownie, pojedynczo, po synchronizacji czatu.
 
 V3.0.1.0
 

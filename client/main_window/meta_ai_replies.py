@@ -86,10 +86,68 @@ class MetaAiRepliesMixin:
         message = existing.get("message") or {}
         old = message.get("conversation") if isinstance(message, dict) else None
         if not isinstance(old, str):
-            return False
+            if existing.get("messageType") != "rich_response" or message:
+                return False
+            old = ""
         new = ((fetched.get("message") or {}).get("conversation"))
         if not fuller_reply(old, new):
             return False
         existing["message"] = {"conversation": new}
         existing["messageType"] = "conversation"
+        existing[RICH_REPLY_FLAG] = True
         return True
+
+    #: Most stored replies without text one refresh reads again (one request each).
+    _TEXTLESS_REPLY_REFRESH_MAX = 40
+
+    @staticmethod
+    def _textless_rich_reply_ids(records) -> list:
+        """Ids of stored Meta AI replies that came without any text.
+
+        The bulk get-messages page can hold a reply with no usable
+        richResponse/unifiedResponse (issue #1122: old Muse replies stored as
+        an unreadable rich_response); message-by-id may still have its words.
+        """
+        found = []
+        for record in records or ():
+            if not isinstance(record, dict) or record.get("messageType") != "rich_response":
+                continue
+            if record.get("message"):
+                continue
+            key = record.get("key") or {}
+            if key.get("id"):
+                found.append((key["id"], bool(key.get("fromMe"))))
+        return found
+
+    def _refresh_textless_meta_replies(self, remote_jid: str, records) -> None:
+        """After a sync: read each text-less reply of this chat once, one by one."""
+        if str(remote_jid).endswith("@g.us"):
+            return
+        pending = MetaAiRepliesMixin._textless_rich_reply_ids(records)
+        pending = pending[-MetaAiRepliesMixin._TEXTLESS_REPLY_REFRESH_MAX:]
+        if not pending:
+            return
+        candidates = [remote_jid]
+        lid = getattr(self, "_phone_to_lid", {}).get(remote_jid)
+        if lid and lid != remote_jid:
+            candidates.append(lid)
+
+        def _worker():
+            try:
+                for message_id, from_me in pending:
+                    if getattr(self, "_shutting_down", False):
+                        return
+                    for jid in candidates:
+                        raw = self._fetch_meta_ai_reply(
+                            f"{'true' if from_me else 'false'}_{jid}_{message_id}")
+                        ws = getattr(self, "ws", None)
+                        if raw is None or ws is None:
+                            continue
+                        normalized = ws._normalize_wpp_message(raw)
+                        wx.CallAfter(self._apply_meta_ai_reply_text,
+                                     remote_jid, message_id, normalized)
+                        break
+            except Exception:
+                logging.exception("[meta_ai] text-less reply refresh failed")
+
+        threading.Thread(target=_worker, daemon=True, name="meta-ai-old-replies").start()
