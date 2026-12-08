@@ -11453,6 +11453,12 @@ msgstr "Başka bir kopyadaki iletileri birleştir..."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/main_window/window_chrome.py
+msgctxt "menu_official_page"
+msgid "&Official page"
+msgstr "&Resmi sayfa"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/main_window/window_chrome.py
 msgctxt "menu_reconnect_now"
 msgid "Reco&nnect now"
 msgstr "Şimdi yeniden &bağlan"

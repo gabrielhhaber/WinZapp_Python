@@ -182,6 +182,7 @@ CORREÇÕES
 - Status: na janela "Meu status", o novo botão "Ver visualizações" mostra quem viu o status que está sendo exibido e quando, tanto na WPPConnect quanto no Neonize (nomes salvos, nunca o número cru).
 - Meta AI (issue 1122): a resposta da Meta AI não aparece mais cortada no meio da frase na lista de mensagens, na lista de conversas e na janela aberta com Enter, e deixa de ser marcada como "Editada" quando ninguém a editou. O WinZapp relê a resposta alguns segundos depois de ela chegar para guardar o texto completo.
 - Mensagens de voz e vídeos: o controle deslizante de progresso da reprodução agora lê a posição como uma frase completa no seu idioma, por exemplo "1 minuto e 40 segundos de 2 minutos e 29 segundos" ou "5 minutos de 1 hora, 4 minutos e 19 segundos", com singular e plural corretos e sem as partes zeradas. Ela é atualizada ao avançar ou voltar pelo controle ou pelo teclado.
+- Ajuda > "Página oficial" abre o site do WinZapp (https://blind-center.com.br/projects/winzapp/) no navegador.
 
 V3.0.1.0
 

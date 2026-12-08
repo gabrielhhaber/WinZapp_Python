@@ -182,6 +182,7 @@ OPRAVY
 - Statusy: v okně "Můj status" nové tlačítko "Zobrazit zobrazení" ukazuje, kdo a kdy zobrazil aktuálně zobrazený status, a to jak ve WPPConnect, tak v Neonize (uložená jména, nikdy syrové číslo).
 - Meta AI (issue 1122): odpověď Meta AI už není useknutá uprostřed věty v seznamu zpráv, v seznamu konverzací ani v okně otevřeném klávesou Enter a není označena jako „Upraveno“, když ji nikdo neupravil. WinZapp odpověď několik sekund po doručení načte znovu, aby uložil celý text.
 - Hlasové zprávy a videa: posuvník průběhu přehrávání nyní čte pozici jako úplnou větu ve vašem jazyce, například „1 minuta a 40 sekund, celkem 2 minuty a 29 sekund“ nebo „5 minut, celkem 1 hodina, 4 minuty a 19 sekund“, se správným číslem a bez nulových částí. Aktualizuje se při převíjení posuvníkem nebo klávesnicí.
+- Nápověda > „Oficiální stránka“ otevře web WinZapp (https://blind-center.com.br/projects/winzapp/) v prohlížeči.
 
 V3.0.1.0
 

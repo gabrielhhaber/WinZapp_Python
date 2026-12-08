@@ -182,6 +182,7 @@ CORECTĂRI
 - Stare: în fereastra "Starea mea", noul buton "Vizualizați vizualizările" arată cine a vizualizat starea afișată și când, atât pe WPPConnect, cât și pe Neonize (nume salvate, niciodată numărul brut).
 - Meta AI (issue 1122): răspunsul Meta AI nu mai apare tăiat la mijlocul propoziției în lista de mesaje, în lista de conversații și în fereastra deschisă cu Enter și nu mai este marcat „Editat” când nimeni nu l-a editat. WinZapp citește din nou răspunsul la câteva secunde după ce a sosit, pentru a păstra textul complet.
 - Mesaje vocale și videoclipuri: cursorul de progres al redării citește acum poziția ca o propoziție completă în limba ta, de exemplu „1 minut și 40 de secunde din 2 minute și 29 de secunde” sau „5 minute din 1 oră, 4 minute și 19 secunde”, cu singularul și pluralul corecte și fără părțile zero. Se actualizează când derulezi cu cursorul sau cu tastatura.
+- Ajutor > „Pagina oficială” deschide site-ul WinZapp (https://blind-center.com.br/projects/winzapp/) în browser.
 
 V3.0.1.0
 
