@@ -437,8 +437,17 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
             ts=original["t"], message=new)
         if w is None:
             return True
-        fields = {"body": w.get("body", "")} if w.get("type") == "chat" \
-            else {"caption": w.get("caption", "")}
+        if w.get("type") == "rich_response":
+            # A Meta AI reply streamed as edits (issue #1122): each edit carries
+            # the reply so far. Writing it as a caption (below) kept the first
+            # words forever, and an empty first copy never got its text.
+            fields = {"type": "rich_response", "body": "",
+                      "richResponse": w.get("richResponse") or {"fragments": []},
+                      "unifiedResponse": w.get("unifiedResponse")}
+        elif w.get("type") == "chat":
+            fields = {"body": w.get("body", "")}
+        else:
+            fields = {"caption": w.get("caption", "")}
         timestamp = msgmap.unwrap(e.Message).protocolMessage.timestampMS or e.Info.Timestamp
         edited = self.mark_edited(target, msgmap.jid_wpp(chat), e.Info.ID,
                                   o.IsFromMe, edit_timestamp=timestamp,

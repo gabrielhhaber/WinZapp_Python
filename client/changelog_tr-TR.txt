@@ -186,6 +186,7 @@ DÜZELTMELER
 - Sanal arabellek hızlı yazma penceresi: arka plan eşitlemesinden hemen sonra mesaj göndermek, sohbet aynıysa artık "Mesaj gönderilmedi" demiyor.
 - Meta AI (issue 1122): Meta AI yanıtları, başka bir adı olan persona sohbetlerinde (örneğin "Muse") da hâlâ cümlenin ortasında kesiliyordu. WinZapp artık yanıtın en eksiksiz metnini kullanıyor ve bu türden her yanıtı yeniden okuyor; bu yanıtlar hiçbir zaman "Düzenlendi" olarak görünmez.
 - Meta AI (issue 1122): ileti listesinde metinsiz görünen eski Meta AI yanıtlarının ("desteklenmeyen ileti") metni, sohbet eşitlendikten sonra tek tek yeniden okunuyor.
+- Neonize'da Meta AI (issue 1122): WhatsApp'ın parça parça, düzenleme olarak gönderdiği Meta AI yanıtları güncellenmiyordu: yanıt ilk sözcüklerle kalıyor ya da boş kalıyordu ("Uyumsuz ileti"). Artık her düzenleme yanıtın metnini değiştiriyor. Eksik olarak zaten kaydedilmiş yanıtlar bununla kurtarılmaz.
 
 V3.0.1.0
 
