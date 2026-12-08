@@ -1167,6 +1167,15 @@ class ConversationSyncMixin:
                          "newer_than_cache=%d latest_fetched=%s latest_cached=%s persisted=%s",
                          remote_jid, sync_mode, *refresh_summary, persist_ok)
 
+        # Old Meta AI replies the bulk page gave no text for (issue #1122).
+        try:
+            synced = (self.chats.get(remote_jid) or {}).get("messages", {})
+            self._refresh_textless_meta_replies(
+                remote_jid, synced.get("messages", {}).get("records", []))
+        except Exception as exc:
+            logging.info("[sync_chat_messages] text-less reply refresh skipped: %s",
+                         type(exc).__name__)
+
         # Reports whether this chat's sync FAILED, which neither an empty delta
         # nor a chat_not_found did: the retry for those is carried by
         # _delta_unsatisfied_chats/_absent_chats, which sync_remote_chats()

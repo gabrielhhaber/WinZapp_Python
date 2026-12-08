@@ -185,6 +185,7 @@ FIXES
 - Guida > "Pagina ufficiale" apre il sito di WinZapp (https://blind-center.com.br/projects/winzapp/) nel browser.
 - Finestra di scrittura rapida del buffer virtuale: inviare un messaggio subito dopo una sincronizzazione in background non dice più "Messaggio non inviato" quando la chat è sempre la stessa.
 - Meta AI (issue 1122): le risposte di Meta AI risultavano ancora tagliate a metà frase, anche nelle chat dei personaggi con un altro nome (come "Muse"). WinZapp ora usa il testo più completo della risposta e rilegge ogni risposta di questo tipo, e queste risposte non risultano mai "Modificato".
+- Meta AI (issue 1122): le vecchie risposte di Meta AI che comparivano senza testo nell'elenco dei messaggi («messaggio non supportato») ora vengono rilette una per una dopo la sincronizzazione della chat.
 
 V3.0.1.0
 

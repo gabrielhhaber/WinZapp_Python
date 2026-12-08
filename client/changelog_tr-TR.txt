@@ -185,6 +185,7 @@ DÜZELTMELER
 - Yardım > "Resmi sayfa", WinZapp web sitesini (https://blind-center.com.br/projects/winzapp/) tarayıcıda açar.
 - Sanal arabellek hızlı yazma penceresi: arka plan eşitlemesinden hemen sonra mesaj göndermek, sohbet aynıysa artık "Mesaj gönderilmedi" demiyor.
 - Meta AI (issue 1122): Meta AI yanıtları, başka bir adı olan persona sohbetlerinde (örneğin "Muse") da hâlâ cümlenin ortasında kesiliyordu. WinZapp artık yanıtın en eksiksiz metnini kullanıyor ve bu türden her yanıtı yeniden okuyor; bu yanıtlar hiçbir zaman "Düzenlendi" olarak görünmez.
+- Meta AI (issue 1122): ileti listesinde metinsiz görünen eski Meta AI yanıtlarının ("desteklenmeyen ileti") metni, sohbet eşitlendikten sonra tek tek yeniden okunuyor.
 
 V3.0.1.0
 

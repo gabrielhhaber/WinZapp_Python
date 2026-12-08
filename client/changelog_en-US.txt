@@ -185,6 +185,7 @@ FIXES
 - Help > "Official page" opens the WinZapp website (https://blind-center.com.br/projects/winzapp/) in your browser.
 - Virtual buffer quick composer: sending a message right after a background sync no longer says "Message not sent" when the chat is still the same one.
 - Meta AI (issue 1122): Meta AI replies were still cut off mid-sentence, including in persona chats with another name (such as "Muse"). WinZapp now uses the fullest text of the reply and reads any reply of this kind again, and these replies never read "Edited".
+- Meta AI (issue 1122): older Meta AI replies that came without text in the message list ("Incompatible message") now have their text read again, one by one, after the chat syncs.
 
 V3.0.1.0
 
