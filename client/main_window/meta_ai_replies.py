@@ -125,8 +125,13 @@ class MetaAiRepliesMixin:
             return
         pending = MetaAiRepliesMixin._textless_rich_reply_ids(records)
         pending = pending[-MetaAiRepliesMixin._TEXTLESS_REPLY_REFRESH_MAX:]
+        # Once per session per reply: one that has no text by id either would
+        # otherwise be asked for again on every sync of the chat.
+        tried = self.__dict__.setdefault("_textless_meta_tried", set())
+        pending = [item for item in pending if item[0] not in tried]
         if not pending:
             return
+        tried.update(item[0] for item in pending)
         candidates = [remote_jid]
         lid = getattr(self, "_phone_to_lid", {}).get(remote_jid)
         if lid and lid != remote_jid:
@@ -146,7 +151,8 @@ class MetaAiRepliesMixin:
                         normalized = ws._normalize_wpp_message(raw)
                         wx.CallAfter(self._apply_meta_ai_reply_text,
                                      remote_jid, message_id, normalized)
-                        break
+                        if (normalized.get("message") or {}).get("conversation"):
+                            break
             except Exception:
                 logging.exception("[meta_ai] text-less reply refresh failed")
 

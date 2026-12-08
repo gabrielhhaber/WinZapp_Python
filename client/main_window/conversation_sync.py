@@ -1169,9 +1169,9 @@ class ConversationSyncMixin:
 
         # Old Meta AI replies the bulk page gave no text for (issue #1122).
         try:
+            synced = (self.chats.get(remote_jid) or {}).get("messages", {})
             self._refresh_textless_meta_replies(
-                remote_jid, (self.chats.get(remote_jid) or {}).get("messages", {})
-                .get("messages", {}).get("records", []))
+                remote_jid, synced.get("messages", {}).get("records", []))
         except Exception as exc:
             logging.info("[sync_chat_messages] text-less reply refresh skipped: %s",
                          type(exc).__name__)
