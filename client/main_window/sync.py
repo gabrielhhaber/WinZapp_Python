@@ -567,8 +567,13 @@ class SyncMixin:
             self.save_settings()
 
         logging.info("[prepare_sync] metadata loaded — loading local chats (bulk DB call, up to 120s)")
+        # Before the chats are read: rows a 1:1 chat took from an old-style group
+        # (#976) go back first, so the chats load already right.
+        from core import misfiled_group_repair
+        returned = misfiled_group_repair.run_at_startup(self)
         #Get Local Chats
         self.chats = self.get_chats()
+        misfiled_group_repair.refresh_after_return(self, *returned)
         self._reconstruct_last_reactions_from_records()
         logging.info("[prepare_sync] local chats loaded (%d) — loading LID cache", len(self.chats))
         self._load_local_lid_cache()
