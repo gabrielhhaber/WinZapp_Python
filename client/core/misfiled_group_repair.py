@@ -36,8 +36,9 @@ def misfiled_target(record, chat_jid: str) -> str:
     return ""
 
 
-async def return_to_groups(db) -> dict:
-    """Move every misfiled row back to its group; {chat jid: rows moved or dropped}.
+async def return_to_groups(db) -> tuple:
+    """Move every misfiled row back to its group; (rows by chat they left,
+    rows by group they went to).
 
     A row whose id is already under the group is the same message filed twice:
     the copy under the chat is dropped once the group's copy has taken what only
@@ -47,24 +48,32 @@ async def return_to_groups(db) -> dict:
     async with db._write_lock:
         conn = await db._ensure_conn()
         marks = " AND ".join("remote_jid NOT LIKE ?" for _ in _NOT_ONE_TO_ONE)
-        # `participant` is in clear and a group's messages always carry it, so
-        # only those rows are decrypted, not every message of every chat.
+        # `participant` is in clear and a group's messages from others carry it,
+        # so it only finds the chats worth a look. The group's messages sent by
+        # this account (and its system notices) carry none, so every row of a
+        # chat the scan flagged is then read, not only the flagged ones.
         cursor = await conn.execute(
-            "SELECT message_id, remote_jid, message_json FROM messages "
+            "SELECT DISTINCT remote_jid FROM messages "
             f"WHERE participant != '' AND {marks}",
             _NOT_ONE_TO_ONE,
         )
+        suspects = [r["remote_jid"] for r in await cursor.fetchall()]
         candidates = []
-        for row in await cursor.fetchall():
-            record = db._decrypt_json(row["message_json"])
-            group = misfiled_target(record, row["remote_jid"])
-            if group:
-                candidates.append((row["remote_jid"], group, row["message_id"], record))
+        for chat_jid in suspects:
+            cursor = await conn.execute(
+                "SELECT message_id, message_json FROM messages WHERE remote_jid=?",
+                (chat_jid,))
+            for row in await cursor.fetchall():
+                record = db._decrypt_json(row["message_json"])
+                group = misfiled_target(record, chat_jid)
+                if group:
+                    candidates.append((chat_jid, group, row["message_id"], record))
         if not candidates:
-            return {}
+            return {}, {}
         cursor = await conn.execute("SELECT jid FROM chats")
         known = {r["jid"] for r in await cursor.fetchall()}
-        moved: dict = {}
+        left: dict = {}
+        arrived: dict = {}
         try:
             for chat_jid, group, mid, record in candidates:
                 if group not in known:
@@ -90,32 +99,36 @@ async def return_to_groups(db) -> dict:
                     await conn.execute(
                         "DELETE FROM messages WHERE remote_jid=? AND message_id=?",
                         (chat_jid, mid))
-                moved[chat_jid] = moved.get(chat_jid, 0) + 1
+                left[chat_jid] = left.get(chat_jid, 0) + 1
+                arrived[group] = arrived.get(group, 0) + 1
             await conn.commit()
         except Exception:
             await conn.rollback()
             raise
-        return moved
+        return left, arrived
 
 
-def refresh_after_return(main_window, moved: dict) -> None:
-    """Redo the preview and sort time of each chat that gave rows back (they
-    were read from the chats table, and may be a group message)."""
-    for chat_jid in moved:
-        if chat_jid in getattr(main_window, "chats", {}):
+def refresh_after_return(main_window, left: dict, arrived: dict) -> None:
+    """Redo the preview and sort time of each chat that gave rows back (read
+    from the chats table, it may show a group message) and of each group that
+    got some (its newest message may be one of them)."""
+    chats = getattr(main_window, "chats", {})
+    for chat_jid in [*left, *arrived]:
+        if chat_jid in chats:
             main_window._recompute_chat_last_message(chat_jid)
-    if moved:
+    if left or arrived:
         main_window._schedule_save()
 
 
-def run_at_startup(main_window) -> dict:
+def run_at_startup(main_window) -> tuple:
     """The startup call: never raises (it runs inside `__init__`), logs counts only."""
     try:
         moved = main_window.db.return_misfiled_group_messages()
     except Exception as exc:
         log.warning("[misfiled-groups] repair skipped: %s", type(exc).__name__)
-        return {}
-    if moved:
-        log.info("[misfiled-groups] gave %d message(s) of %d chat(s) back to their groups",
-                 sum(moved.values()), len(moved))
-    return moved
+        return {}, {}
+    left, arrived = moved
+    if left:
+        log.info("[misfiled-groups] gave %d message(s) of %d chat(s) back to %d group(s)",
+                 sum(left.values()), len(left), len(arrived))
+    return left, arrived

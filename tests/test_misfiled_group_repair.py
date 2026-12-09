@@ -48,7 +48,7 @@ class TestReturnToGroups:
 
         moved = await return_to_groups(in_memory_db)
 
-        assert moved == {ME: 1}
+        assert moved == ({ME: 1}, {GROUP: 1})
         assert {m["key"]["id"] for m in await in_memory_db.get_messages(GROUP)} == {"stray"}
         assert {m["key"]["id"] for m in await in_memory_db.get_messages(ME)} == {"mine", "artifact"}
 
@@ -59,7 +59,7 @@ class TestReturnToGroups:
 
         moved = await return_to_groups(in_memory_db)
 
-        assert moved == {ME: 1}
+        assert moved == ({ME: 1}, {GROUP: 1})
         assert len(await in_memory_db.get_messages(GROUP)) == 1
         assert "stray" not in {m["key"]["id"] for m in await in_memory_db.get_messages(ME)}
 
@@ -67,15 +67,44 @@ class TestReturnToGroups:
         from core.misfiled_group_repair import return_to_groups
         await _seed(in_memory_db, group_row=False)
 
-        assert await return_to_groups(in_memory_db) == {}
+        assert await return_to_groups(in_memory_db) == ({}, {})
         assert "stray" in {m["key"]["id"] for m in await in_memory_db.get_messages(ME)}
+
+    async def test_the_group_messages_sent_from_here_come_back_too(self, in_memory_db):
+        """No key.participant on them: the scan finds the chat by the others'."""
+        from core.misfiled_group_repair import return_to_groups
+        await _seed(in_memory_db)
+        mine = _msg("sent_here", GROUP, ts=7)
+        mine["key"]["fromMe"] = True
+        await in_memory_db.insert_message(ME, mine)
+
+        await return_to_groups(in_memory_db)
+
+        assert {m["key"]["id"] for m in await in_memory_db.get_messages(GROUP)} == {
+            "stray", "sent_here"}
+
+    async def test_a_measured_video_length_survives_the_drop(self, in_memory_db):
+        from core.misfiled_group_repair import return_to_groups
+        from core.utils import MEASURED_SECONDS_KEY
+        await _seed(in_memory_db)
+        measured = _msg("clip", GROUP, "2@lid", ts=8)
+        measured["message"] = {"videoMessage": {MEASURED_SECONDS_KEY: 12}}
+        bare = _msg("clip", GROUP, "2@lid", ts=8)
+        bare["message"] = {"videoMessage": {}}
+        await in_memory_db.insert_message(ME, measured)
+        await in_memory_db.insert_message(GROUP, bare)
+
+        await return_to_groups(in_memory_db)
+
+        kept = [m for m in await in_memory_db.get_messages(GROUP) if m["key"]["id"] == "clip"]
+        assert kept[0]["message"]["videoMessage"][MEASURED_SECONDS_KEY] == 12
 
     async def test_a_second_run_finds_nothing(self, in_memory_db):
         from core.misfiled_group_repair import return_to_groups
         await _seed(in_memory_db)
         await return_to_groups(in_memory_db)
 
-        assert await return_to_groups(in_memory_db) == {}
+        assert await return_to_groups(in_memory_db) == ({}, {})
 
 
 class _Stub:
@@ -94,13 +123,13 @@ class _Stub:
 class TestStartupHooks:
     def test_the_preview_of_a_chat_that_gave_rows_back_is_redone(self):
         stub = _Stub({ME: {}})
-        refresh_after_return(stub, {ME: 3, "gone@s.whatsapp.net": 1})
-        assert stub.recomputed == [ME]
+        refresh_after_return(stub, {ME: 3, "gone@s.whatsapp.net": 1}, {GROUP: 4, ME: 1})
+        assert stub.recomputed == [ME, ME]
         assert stub.saves == 1
 
     def test_nothing_returned_changes_nothing(self):
         stub = _Stub({ME: {}})
-        refresh_after_return(stub, {})
+        refresh_after_return(stub, {}, {})
         assert stub.recomputed == [] and stub.saves == 0
 
     def test_a_failing_repair_never_stops_startup(self):
@@ -109,4 +138,4 @@ class TestStartupHooks:
                 raise RuntimeError("locked")
         stub = _Stub({})
         stub.db = _Db()
-        assert run_at_startup(stub) == {}
+        assert run_at_startup(stub) == ({}, {})
