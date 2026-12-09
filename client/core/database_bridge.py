@@ -441,6 +441,11 @@ class DatabaseBridge(EventWritesMixin):
     def merge_or_rename_chat(self, old_jid: str, new_jid: str) -> None:
         return self._call(self._db.merge_or_rename_chat(old_jid, new_jid))
 
+    def return_misfiled_group_messages(self) -> dict:
+        """Rows a 1:1 chat holds that belong to an old-style group (#976)."""
+        from core.misfiled_group_repair import return_to_groups
+        return self._call(return_to_groups(self._db), timeout=120)
+
 
     def has_message(self, remote_jid: str, message_id: str) -> bool:
         return self._call(self._db.has_message(remote_jid, message_id))

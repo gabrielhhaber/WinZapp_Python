@@ -187,6 +187,7 @@ OPRAVY
 - Meta AI (issue 1122): odpovědi Meta AI byly stále useknuté uprostřed věty, i v konverzacích person s jiným názvem (například „Muse“). WinZapp nyní používá úplnější text odpovědi a každou takovou odpověď načte znovu a tyto odpovědi nikdy nejsou označeny jako „Upraveno“.
 - Meta AI (issue 1122): starší odpovědi Meta AI, které se v seznamu zpráv zobrazovaly bez textu („nepodporovaná zpráva“), se po synchronizaci konverzace nyní jednotlivě načtou znovu.
 - Meta AI v Neonize (issue 1122): odpovědi Meta AI, které WhatsApp posílá po částech jako úpravy, se neaktualizovaly: odpověď zůstala s prvními slovy nebo prázdná („Nekompatibilní zpráva“). Nyní každá úprava nahradí text odpovědi. Již uložené neúplné odpovědi se tím neobnoví.
+- Zprávy sobě: zprávy staré skupiny (jejíž adresa obsahuje pomlčku), které dřívější verze omylem sloučila s tímto chatem, se při spuštění WinZappu vrátí do své skupiny. Dříve zůstávaly ve vašem vlastním chatu, který mohl ukazovat stovky zpráv této skupiny.
 
 V3.0.1.0
 

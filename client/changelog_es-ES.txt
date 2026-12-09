@@ -187,6 +187,7 @@ CORRECCIONES
 - Meta AI (issue 1122): las respuestas de Meta AI seguían apareciendo cortadas a mitad de frase, también en chats de personajes con otro nombre (como "Muse"). WinZapp ahora usa el texto más completo de la respuesta y vuelve a leer cualquier respuesta de este tipo, y estas respuestas nunca aparecen como "Editado".
 - Meta AI (issue 1122): las respuestas antiguas de Meta AI que llegaban sin texto en la lista de mensajes («mensaje no compatible») ahora vuelven a leerse una a una después de sincronizar el chat.
 - Meta AI en Neonize (issue 1122): las respuestas de Meta AI que WhatsApp envía poco a poco, como ediciones, no se actualizaban: la respuesta se quedaba con las primeras palabras o vacía («Mensaje incompatible»). Ahora cada edición reemplaza el texto de la respuesta. Las respuestas ya guardadas incompletas no se recuperan con esto.
+- Mensajes para mí: los mensajes de un grupo antiguo (cuya dirección contiene un guion) que una versión anterior había mezclado por error en este chat vuelven a su grupo al iniciar WinZapp. Antes se quedaban en tu propio chat, que podía mostrar cientos de mensajes de ese grupo.
 
 V3.0.1.0
 
