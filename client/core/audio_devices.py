@@ -127,6 +127,59 @@ def enumerate_output_devices() -> list:
     return devices
 
 
+def sounddevice_devices(sd, *, input_device: bool) -> list:
+    """[(index, friendly_name), ...] from sounddevice, one entry per endpoint.
+
+    PortAudio lists every Windows device once per host API (MME with names cut
+    at 31 characters, DirectSound, WASAPI, WDM-KS with names such as "Speakers
+    (Realtek HD Audio output)" or "Output ()"), so a raw query showed each
+    device up to four times under odd names. The Settings combos show one
+    clean name per device; this gives the call dialog the same list: WASAPI
+    entries when the machine has them (their names match the Windows Sound
+    panel), else every entry, with repeated names dropped.
+    """
+    key = "max_input_channels" if input_device else "max_output_channels"
+    entries = []
+    for idx, info in enumerate(sd.query_devices()):
+        if int(info.get(key, 0) or 0) <= 0:
+            continue
+        name = repair_device_name(info.get("name", "")).strip()
+        if not name:
+            continue
+        try:
+            api = str(sd.query_hostapis(int(info.get("hostapi", -1))).get("name", "")).lower()
+        except Exception:
+            api = ""
+        entries.append((idx, name, "wasapi" in api))
+    if any(is_wasapi for _i, _n, is_wasapi in entries):
+        entries = [e for e in entries if e[2]]
+    devices, seen = [], set()
+    for idx, name, _is_wasapi in entries:
+        folded = " ".join(name.replace("(", "").replace(")", "").lower().split())
+        if folded not in seen:
+            seen.add(folded)
+            devices.append((idx, name))
+    return devices
+
+
+def enumerate_call_output_devices() -> list:
+    """[(index, friendly_name), ...] of the speakers a call can play on, named
+    exactly as in Settings > Audio Devices (BASS names). Falls back to the
+    de-duplicated sounddevice list when BASS cannot list any."""
+    try:
+        devices = enumerate_output_devices()
+    except Exception:
+        logging.warning("[audio] BASS could not list output devices.", exc_info=True)
+        devices = []
+    if devices:
+        return devices
+    try:
+        import sounddevice as sd
+        return sounddevice_devices(sd, input_device=False)
+    except Exception:
+        return []
+
+
 def _pyaudio_input_devices(pa: "pyaudio.PyAudio") -> list:
     """[(device_index, friendly_name), ...] for input-capable devices,
     preferring the WASAPI host API: its device names/order match Windows'
@@ -194,11 +247,7 @@ def enumerate_input_devices(pa: "pyaudio.PyAudio | None" = None) -> list:
         # sounddevice query instead of reporting no input devices at all.
         try:
             import sounddevice as sd
-            devs = []
-            for idx, info in enumerate(sd.query_devices()):
-                if info.get("max_input_channels", 0) > 0:
-                    devs.append((idx, str(info.get("name", "")).strip()))
-            return devs
+            return sounddevice_devices(sd, input_device=True)
         except Exception:
             return []
     owns_pa = pa is None

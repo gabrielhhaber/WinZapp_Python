@@ -188,6 +188,7 @@ FIXES
 - Meta AI (issue 1122): older Meta AI replies that came without text in the message list ("Incompatible message") now have their text read again, one by one, after the chat syncs.
 - Meta AI on Neonize (issue 1122): Meta AI replies that WhatsApp sends piece by piece, as edits, were not updated: the reply kept its first words or stayed empty ("Incompatible message"). Each edit now replaces the reply's text. Replies already stored incomplete are not recovered by this.
 - Messages to myself: the messages of an old group (one whose address contains a hyphen) that an earlier version had wrongly merged into this chat go back to their group when WinZapp starts. Before, they stayed in your own chat, which could show hundreds of messages of that group.
+- Calls: the microphone and speaker lists in the call audio window now show devices with the same names as Settings > Audio, one per device, instead of repeated, truncated or code-like names. A saved device that is not connected stays in the list.
 
 V3.0.1.0
 
