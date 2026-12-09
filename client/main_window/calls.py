@@ -1424,8 +1424,14 @@ class CallsMixin:
             # A saved device that is not plugged in now stays listed, as in
             # Settings, so opening the dialog never silently drops it.
             names = list(names)
-            if selected and selected not in names:
+            # Compared without parentheses and case, as the call does: a name
+            # saved from the old list must not show up twice.
+            def fold(text):
+                return " ".join(str(text).replace("(", "").replace(")", "").lower().split())
+            if selected and fold(selected) not in {fold(n) for n in names}:
                 names.append(selected)
+            elif selected and selected not in names:
+                selected = next(n for n in names if fold(n) == fold(selected))
             combo = wx.ComboBox(dialog, style=wx.CB_READONLY,
                                 choices=[default_name] + names)
             combo.SetSelection(1 + names.index(selected) if selected in names else 0)
