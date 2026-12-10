@@ -279,18 +279,30 @@ def _wpp_id(user: str, server: str = "c.us") -> dict:
     return {"server": server, "user": user, "_serialized": f"{user}@{server}"}
 
 
-def number_response(digits: str, found) -> dict:
+def number_response(digits: str, found, mapped_phone: str = "") -> dict:
     """The body of `check-number-status`. `numberExists` and `id._serialized` are
     the fields the reference server reads (middleware/statusConnection.ts); the
-    id is the canonical one, which may differ from the typed one (9th digit)."""
+    id is the canonical one, which may differ from the typed one (9th digit).
+
+    With LID addressing the id is the person's `@lid`; `mapped_phone`, the
+    number WhatsApp maps it to, then goes on the answer as `phoneNumber`
+    ('<digits>@c.us'), as WinZapp's WPPConnect patch does. Without it a number
+    typed with the 9th digit WhatsApp does not use opened a second
+    conversation next to the real one (2026-12-09)."""
     if found is None:
         return {"id": _wpp_id(digits), "status": 404, "isBusiness": False,
                 "canReceiveMessage": False, "numberExists": False}
     user, _, server = found["jid"].partition("@")
     server = "c.us" if server == "s.whatsapp.net" else server
-    return {"id": _wpp_id(user.split(":")[0], server), "status": 200,
+    body = {"id": _wpp_id(user.split(":")[0], server), "status": 200,
             "isBusiness": bool(found.get("business")), "canReceiveMessage": True,
             "numberExists": True}
+    phone_user, _, phone_server = str(mapped_phone or "").partition("@")
+    phone_user = phone_user.split(":")[0]
+    if (server == "lid" and phone_user.isdigit()
+            and phone_server in ("s.whatsapp.net", "c.us")):
+        body["phoneNumber"] = f"{phone_user}@c.us"
+    return body
 
 
 def to_wid(phone_number) -> str:
@@ -458,7 +470,14 @@ def register_routes(r, *, session, ok, jid_from_text, jid_text, destination_of, 
         except Exception:
             log.exception("check-number-status")
             return error("Error on check number status")
-        return ok(status="success", response=number_response(digits, found))
+        mapped = ""
+        if found is not None and found["jid"].endswith("@lid"):
+            try:
+                mapped = jid_text(await execute(s.client.get_pn_from_lid,
+                                                jid_from_text(found["jid"])))
+            except Exception:
+                mapped = ""     # the answer still names the person by the LID
+        return ok(status="success", response=number_response(digits, found, mapped))
 
     def send_to_address_book(s, phone_jid, action):
         """Writes the contact to WhatsApp's address book (and, with

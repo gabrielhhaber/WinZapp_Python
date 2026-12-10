@@ -21,24 +21,40 @@ def _phone_form(serialized) -> str:
 
 def typed_number_identity(body):
     """`check-number-status` body -> (phone JID, @lid or '') of a number WhatsApp
-    knows, ('', '') when it does not or cannot say which number it is.
+    knows, ('', '') when it does not. ('', @lid) when the answer names the
+    person only by the @lid, without the number.
 
     WhatsApp Web answers with the person's @lid (2.3000.1052669929, seen over
-    CDP on 2026-11-17); WinZapp's WPPConnect side then adds the number the
-    @lid belongs to as `phoneNumber`, in WhatsApp's own form: a Brazilian
-    number typed with the 9th digit can be registered without it."""
+    CDP on 2026-11-17), and so does whatsmeow under LID addressing; WinZapp's
+    WPPConnect side and the Neonize bridge then add the number the @lid
+    belongs to as `phoneNumber`, in WhatsApp's own form: a Brazilian number
+    typed with the 9th digit can be registered without it."""
     response = body.get("response") if isinstance(body, dict) else None
     if not isinstance(response, dict) or not response.get("numberExists"):
         return "", ""
     wid = response.get("id")
     serialized = str((wid.get("_serialized") if isinstance(wid, dict) else wid) or "")
     if serialized.endswith("@lid"):
+        lid = serialized.split(":")[0].split("@")[0] + "@lid"
+        if not lid[:-4].isdigit():
+            return "", ""
         number = response.get("phoneNumber")
         number = number.get("_serialized") if isinstance(number, dict) else number
-        phone = _phone_form(number)
-        lid = serialized.split(":")[0].split("@")[0] + "@lid"
-        return (phone, lid) if phone and lid[:-4].isdigit() else ("", "")
+        return _phone_form(number), lid
     return _phone_form(serialized), ""
+
+
+def known_chat_of_lid(mw, lid: str) -> str:
+    """The JID to open for an @lid the lookup gave without its number: the
+    number already bridged to it, else the @lid itself when a conversation is
+    kept under it, else ''. Opening the typed number instead put a second
+    conversation next to the person's own one (Neonize, 2026-12-09)."""
+    if not lid:
+        return ""
+    phone = (getattr(mw, "_lid_to_phone", None) or {}).get(lid, "")
+    if phone:
+        return phone
+    return lid if lid in (getattr(mw, "chats", None) or {}) else ""
 
 
 def resolve_typed_number(mw, digits: str) -> str:
@@ -56,8 +72,10 @@ def resolve_typed_number(mw, digits: str) -> str:
     except Exception as error:
         logging.info("[new_conversation] number lookup unavailable: %s", type(error).__name__)
         return ""
+    if not phone:
+        return known_chat_of_lid(mw, lid)
     register = getattr(mw, "register_jid_mapping", None)
-    if phone and lid and callable(register):
+    if lid and callable(register):
         try:
             register(lid, phone)
         except Exception as error:
