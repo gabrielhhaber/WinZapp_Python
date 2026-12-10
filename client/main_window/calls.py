@@ -26,7 +26,11 @@ from core.api_client import (
     api_post,
 )
 from core.call_links import call_link_is_voice_only, joined_call_id
-from core.call_matching import call_event_matches_active
+from core.call_matching import (
+    call_event_matches_active,
+    is_terminal_call_event,
+    ringing_calls_ended_by_event,
+)
 from core.call_tone_player import play_call_ended_sound, stop_call_tone, update_call_tone
 from core.call_participants import active_participants_available
 from core.call_voip_errors import VoipUnavailableError, is_voip_init_failure
@@ -2040,6 +2044,11 @@ class CallsMixin:
             # call's peer it filed the call in the user's own chat, "as if
             # they had called themselves" (Neonize, reported 2026-11-09).
             call_peer_jid = ""
+        # A call that was only ringing here (declined or answered on the phone,
+        # or hung up by the caller) has no active call to match below, so its
+        # terminal state used to be dropped and the ring went on.
+        if is_terminal_call_event(state, event.get("event")):
+            self._end_ringing_calls_from_state_event(state, call_id, peer_jid)
         active = getattr(self, "_active_voice_call", None)
         if not active:
             # A call answered on the phone or from the page controls is adopted
@@ -2111,11 +2120,7 @@ class CallsMixin:
             self.output(self.i18n.t(active_call_label_key(active)).format(name=name), interrupt=True)
         # The Neonize engine has no WhatsApp Web page to play the ringback and the
         # connecting beeps; a call that is over silences them.
-        terminal_states = {
-            "ENDED", "REJECTED", "FAILED", "NOT_ANSWERED",
-            "HANDLED_REMOTELY", "REMOTE_CALL_IN_PROGRESS",
-        }
-        call_is_over = state in terminal_states or event.get("event") in {"ended", "timeout"}
+        call_is_over = is_terminal_call_event(state, event.get("event"))
         if call_is_over:
             stop_call_tone(self)
         else:
@@ -2406,6 +2411,30 @@ class CallsMixin:
         if not name and group_jid:
             name = getattr(self, "_group_name_cache", {}).get(group_jid, "")
         return name or self.i18n.t("unknown_group")
+
+    def _end_ringing_calls_from_state_event(
+            self, state: str, call_id: str, peer_jid: str):
+        """Stop the ring of an incoming call that a ``callstate`` says is over."""
+        ringing = getattr(self, "_active_incoming_calls", {})
+        if not ringing:
+            return
+        ended = ringing_calls_ended_by_event(
+            ringing, getattr(self, "_incoming_call_details", {}),
+            call_id, peer_jid, self._chat_jids_equivalent)
+        if not ended:
+            return
+        for identity in ended:
+            details = getattr(self, "_incoming_call_details", {}).get(identity, {})
+            logging.info("[incoming_call] ended by callstate state=%s id=%s", state, identity)
+            self.on_incoming_call_event({
+                "event": "ended", "state": state or "ENDED", "id": details.get("call_id") or "",
+                "peerJid": ringing.get(identity) or "", "groupJid": details.get("group_jid") or "",
+            })
+            # The ring was cleared above; if the id-less event had matched by peer
+            # it may have cleared this one too, so only clear what remains.
+            if identity in getattr(self, "_active_incoming_calls", {}):
+                self.stop_incoming_call_alert(identity)
+        self.output(self.i18n.t("voice_call_ended"), interrupt=True)
 
     def on_incoming_call_event(self, event: dict):
         """Announce an incoming call and keep its tone playing until it ends.

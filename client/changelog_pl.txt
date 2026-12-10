@@ -192,6 +192,7 @@ POPRAWKI
 - Wiadomości do siebie: wiadomości starej grupy (której adres zawiera myślnik), które wcześniejsza wersja omyłkowo włączyła do tego czatu, wracają do swojej grupy przy uruchomieniu WinZapp. Wcześniej zostawały w Twoim własnym czacie, który mógł pokazywać setki wiadomości tej grupy.
 - Przekazywanie wiadomości z podpisem (Neonize): po przekazaniu zdjęcia, filmu lub dokumentu z podpisem kopia docierała do celu, ale pojawiała się w rozmowie dopiero po ponownej synchronizacji (Shift+F5), a ktoś, kto sądził, że przekazanie się nie udało, przekazywał ją jeszcze raz. Teraz kopia pojawia się w rozmowie docelowej od razu po wysłaniu.
 - Połączenia: listy mikrofonu i głośnika w oknie dźwięku połączenia pokazują teraz urządzenia pod tymi samymi nazwami co w Ustawieniach > Dźwięk, po jednym na urządzenie, zamiast powtórzonych, ściętych lub zakodowanych nazw. Zapisane urządzenie, które nie jest podłączone, zostaje na liście.
+- Połączenia przychodzące: połączenie odrzucone lub odebrane na telefonie albo zakończone przez dzwoniącego nie dzwoni już dalej w WinZapp. Dzwonek, okno połączenia i pasek połączenia w oknie zatrzymują się, a czytnik ekranu mówi „Połączenie zakończone” (issue 1145).
 
 V3.0.1.0
 

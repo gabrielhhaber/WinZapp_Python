@@ -192,6 +192,7 @@ DÜZELTMELER
 - Kendime mesajlar: önceki bir sürümün yanlışlıkla bu sohbete kattığı eski bir grubun (adresinde tire bulunan) mesajları, WinZapp başlarken kendi grubuna geri döner. Önceden kendi sohbetinizde kalıyor ve o grubun yüzlerce mesajını gösterebiliyordu.
 - Açıklamalı mesajları iletme (Neonize): açıklamalı bir fotoğraf, video veya belge iletildiğinde kopya hedefe ulaşıyordu ancak sohbet yeniden eşitlenene kadar (Shift+F5) sohbette görünmüyordu; iletmenin başarısız olduğunu düşünenler tekrar iletiyordu. Artık kopya gönderilir gönderilmez hedef sohbette görünüyor.
 - Aramalar: arama ses penceresindeki mikrofon ve hoparlör listeleri artık aygıtları Ayarlar > Ses ile aynı adlarla, aygıt başına bir tane olarak gösteriyor; tekrarlanan, kısaltılmış veya kodlu adlar yok. Kayıtlı ama bağlı olmayan bir aygıt listede kalır.
+- Gelen aramalar: telefonda reddedilen veya yanıtlanan ya da arayanın kapattığı bir arama artık WinZapp'ta çalmaya devam etmez. Zil sesi, arama penceresi ve penceredeki arama çubuğu durur ve ekran okuyucu "Arama sona erdi" der (issue 1145).
 
 V3.0.1.0
 
