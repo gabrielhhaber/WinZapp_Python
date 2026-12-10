@@ -190,6 +190,7 @@ FIXES
 - Messaggi a me stesso: i messaggi di un vecchio gruppo (il cui indirizzo contiene un trattino) che una versione precedente aveva unito per errore a questa chat tornano al loro gruppo all'avvio di WinZapp. Prima restavano nella tua chat personale, che poteva mostrare centinaia di messaggi di quel gruppo.
 - Inoltro di messaggi con didascalia (Neonize): inoltrando una foto, un video o un documento con didascalia, la copia arrivava a destinazione ma compariva nella conversazione solo dopo averla risincronizzata (Maiusc+F5), e chi pensava che l'inoltro fosse fallito lo inoltrava di nuovo. Ora la copia compare nella conversazione di destinazione appena viene inviata.
 - Chiamate: gli elenchi di microfono e altoparlante nella finestra audio della chiamata ora mostrano i dispositivi con gli stessi nomi di Impostazioni > Audio, uno per dispositivo, invece di nomi ripetuti, troncati o con codici. Un dispositivo salvato non collegato resta nell'elenco.
+- Chiave Pix: una chiave Pix inviata in una chat o in un gruppo compariva come "Aggiornamento ordine, riferimento ...: Pagamento richiesto, totale R$ 0.00.", come se fosse un ordine. Ora la riga dice "Chiave Pix ricevuta" o "Chiave Pix inviata", con il tipo di chiave e il nome a cui è intestata, senza alcun importo. Invio sul messaggio, o "Visualizza chiave Pix..." nel menu contestuale, apre una finestra con la chiave e le istruzioni, e il pulsante "Copia chiave Pix" copia la chiave (anche nei gruppi). Le chiavi Pix già salvate continuano a comparire come prima.
 
 V3.0.1.0
 

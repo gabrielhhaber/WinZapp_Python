@@ -6750,6 +6750,68 @@ msgctxt "commerce_payment_pending"
 msgid "pending"
 msgstr "معلق"
 
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/order_update_dialog.py
+msgctxt "commerce_pix_copied"
+msgid "Pix key copied."
+msgstr "تم نسخ مفتاح Pix."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/order_update_dialog.py
+msgctxt "commerce_pix_copy"
+msgid "Co&py Pix key"
+msgstr "&نسخ مفتاح Pix"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/order_update_dialog.py
+msgctxt "commerce_pix_copy_failed"
+msgid "Could not copy the Pix key."
+msgstr "لم يمكن نسخ مفتاح Pix."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/pix_key.py
+#, python-brace-format
+msgctxt "commerce_pix_instructions"
+msgid "Instructions: {text}"
+msgstr "التعليمات: {text}"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/pix_key.py
+#, python-brace-format
+msgctxt "commerce_pix_key_line"
+msgid "Pix key: {key}"
+msgstr "مفتاح Pix: {key}"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/pix_key.py
+msgctxt "commerce_pix_received"
+msgid "Pix key received"
+msgstr "تم استلام مفتاح Pix"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/pix_key.py
+msgctxt "commerce_pix_sent"
+msgid "Pix key sent"
+msgstr "تم إرسال مفتاح Pix"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/order_update_dialog.py
+#, python-brace-format
+msgctxt "commerce_pix_title"
+msgid "Pix key - {name}"
+msgstr "مفتاح Pix - {name}"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/pix_key.py
+msgctxt "commerce_pix_type_email"
+msgid "email"
+msgstr "البريد الإلكتروني"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/pix_key.py
+msgctxt "commerce_pix_type_phone"
+msgid "phone"
+msgstr "الهاتف"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/pix_key.py
+msgctxt "commerce_pix_type_random"
+msgid "random key"
+msgstr "مفتاح عشوائي"
+
 #: translations/en-US/LC_MESSAGES/winzapp.po client/core/commerce.py
 msgctxt "commerce_product"
 msgid "Product"
@@ -6889,6 +6951,12 @@ msgstr "منتج غير مسمى"
 msgctxt "commerce_view_order"
 msgid "View order..."
 msgstr "عرض الطلب…"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/conversation_panel/message_menu.py
+msgctxt "commerce_view_pix"
+msgid "View Pix key..."
+msgstr "عرض مفتاح Pix…"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/common_groups_tab.py

@@ -15,6 +15,7 @@ import threading
 import wx
 from core.menu_binds import releases_menu_binds
 from core.message_labels import message_label
+from core.pix_key import is_pix_key_message
 from ui.conversation_panel.channel_conversation import refuse_in_channel
 from core.quote_recovery import RECOVERED_FROM_QUOTE
 from core.message_resend import resend_request
@@ -328,7 +329,8 @@ class MessageMenuMixin:
         # An order: its items and, for a business account that received it,
         # the answer (ui/conversation_panel/commerce.py).
         if self._can_view_order(msg):
-            order_item = menu.Append(wx.ID_ANY, i18n.t("commerce_view_order"))
+            order_item = menu.Append(wx.ID_ANY, i18n.t("commerce_view_pix") if is_pix_key_message(msg)
+                                     else i18n.t("commerce_view_order"))
             self.Bind(wx.EVT_MENU, lambda e, m=msg: self._show_order(m), order_item)
 
         # ── Group-only: Reply privately / Converse with participant ────────────
