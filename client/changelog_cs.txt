@@ -195,6 +195,7 @@ OPRAVY
 - Hovory: seznamy mikrofonu a reproduktoru v okně zvuku hovoru nyní ukazují zařízení pod stejnými názvy jako Nastavení > Zvuk, jedno na zařízení, místo opakovaných, zkrácených nebo kódových názvů. Uložené zařízení, které není připojeno, zůstává v seznamu.
 - Klíč Pix: klíč Pix odeslaný v konverzaci nebo ve skupině se zobrazoval jako „Aktualizace objednávky, referenční číslo ...: Požadována platba, celkem R$ 0,00“, jako by šlo o objednávku. Řádek nyní říká „Klíč Pix přijat“ nebo „Klíč Pix odeslán“, s typem klíče a jménem, na které je registrován, bez jakékoli částky. Enter na zprávě nebo „Zobrazit klíč Pix...“ v kontextové nabídce otevře okno s klíčem a pokyny a tlačítko „Kopírovat klíč Pix“ klíč zkopíruje (i ve skupinách). Již uložené klíče Pix se zobrazují jako dříve.
 - Příchozí hovory: hovor odmítnutý nebo přijatý v telefonu, případně ukončený volajícím, už ve WinZappu nepokračuje v vyzvánění. Vyzvánění, okno hovoru i lišta hovoru v okně se zastaví a čtečka obrazovky řekne „Hovor skončil“ (issue 1145).
+- Zvuk pravopisné chyby je nyní vlastní krátký tón ze dvou not místo toho, který přehrává NVDA, takže při zapnutém upozornění na pravopisné chyby v NVDA se oba už nepřekrývají.
 
 V3.0.1.0
 

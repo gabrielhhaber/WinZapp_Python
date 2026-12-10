@@ -195,6 +195,7 @@ DÜZELTMELER
 - Aramalar: arama ses penceresindeki mikrofon ve hoparlör listeleri artık aygıtları Ayarlar > Ses ile aynı adlarla, aygıt başına bir tane olarak gösteriyor; tekrarlanan, kısaltılmış veya kodlu adlar yok. Kayıtlı ama bağlı olmayan bir aygıt listede kalır.
 - Pix anahtarı: bir sohbette veya grupta gönderilen Pix anahtarı "Sipariş güncellemesi, referans ...: Ödeme istendi, toplam R$ 0,00" olarak görünüyordu, sanki bir siparişmiş gibi. Artık satırda "Alınan Pix anahtarı" veya "Gönderilen Pix anahtarı", anahtarın türü ve kayıtlı olduğu ad yazıyor, tutar yok. Mesajda Enter'a basmak ya da bağlam menüsünden "Pix anahtarını görüntüle..." seçmek anahtarı ve talimatları içeren bir pencere açar; "Pix anahtarını kopyala" düğmesi anahtarı kopyalar (gruplarda da). Daha önce kaydedilmiş Pix anahtarları eskisi gibi görünmeye devam eder.
 - Gelen aramalar: telefonda reddedilen veya yanıtlanan ya da arayanın kapattığı bir arama artık WinZapp'ta çalmaya devam etmez. Zil sesi, arama penceresi ve penceredeki arama çubuğu durur ve ekran okuyucu "Arama sona erdi" der (issue 1145).
+- Yazım hatası sesi artık NVDA'nın çıkardığı ses yerine kendi kısa, iki notalı uyarısı; böylece NVDA'da yazım hatası uyarısı açıkken ikisi artık üst üste binmiyor.
 
 V3.0.1.0
 

@@ -195,6 +195,7 @@ FIXES
 - Calls: the microphone and speaker lists in the call audio window now show devices with the same names as Settings > Audio, one per device, instead of repeated, truncated or code-like names. A saved device that is not connected stays in the list.
 - Pix keys: a Pix key sent in a chat or group showed up as "Order update, reference ...: Payment requested, total R$ 0.00", as if it were an order. The row now says "Pix key received" or "Pix key sent", with the key type and the name it is registered to, and no amount. Enter on the message, or "View Pix key..." in its context menu, opens a window with the key and its instructions, and the "Copy Pix key" button copies the key (groups included). Pix keys already saved keep showing as they did.
 - Incoming calls: a call that was declined or answered on your phone, or that the caller hung up, no longer keeps ringing in WinZapp. The ring, the call window and the in-window call bar stop, and the screen reader says "Call ended" (issue 1145).
+- The spelling error sound is now a short two-note cue of its own instead of the one NVDA plays, so with NVDA's spelling error alert on, the two no longer overlap.
 
 V3.0.1.0
 
