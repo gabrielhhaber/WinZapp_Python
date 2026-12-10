@@ -42,6 +42,8 @@ LABEL_KEYS = {
 NEONIZE_SERVER = "http://127.0.0.1"
 NEONIZE_WS_SERVER = "ws://127.0.0.1"
 NEONIZE_PORT = 6300
+#: The install-wide key (app_settings._CONNECTION_GLOBAL) that moves it.
+NEONIZE_PORT_KEY = "neonize_port"
 
 
 def engine_of(custom_api: bool, server: str, ws_server: str, port) -> str:
@@ -94,12 +96,30 @@ def uses_profile_backup(engine: str) -> bool:
     return engine != NEONIZE
 
 
-def fixed_address(engine: str):
+def fixed_address(engine: str, port=None):
     """(server, websocket server, port) the engine always uses, or None when
-    the user (custom) or the bundled server (wppconnect) decides."""
+    the user (custom) or the bundled server (wppconnect) decides.
+
+    *port* is the Neonize bridge's port when Settings > Advanced fixed one
+    (neonize_port()); without it the bridge uses NEONIZE_PORT."""
     if engine == NEONIZE:
-        return NEONIZE_SERVER, NEONIZE_WS_SERVER, NEONIZE_PORT
+        return NEONIZE_SERVER, NEONIZE_WS_SERVER, port or NEONIZE_PORT
     return None
+
+
+def neonize_port(settings) -> int:
+    """The port every account of this copy of WinZapp expects the Neonize
+    bridge on: ``connection.neonize_port`` (install-wide, Settings > Advanced,
+    applied the next time WinZapp starts), else NEONIZE_PORT. *settings* is an
+    account's settings or ``{"connection": {...}}`` read from the shared file;
+    0, a missing key or a value that is not a usable port mean the default.
+
+    Not ``advanced.local_api_port``: that one is per account (WPPConnect runs a
+    Node for each), and the bridge is a single process that all of them share."""
+    from core import local_api_port
+    connection = settings.get("connection") if isinstance(settings, dict) else None
+    value = connection.get(NEONIZE_PORT_KEY) if isinstance(connection, dict) else None
+    return local_api_port.parse_port(value) or NEONIZE_PORT
 
 
 def addresses_editable(engine: str) -> bool:

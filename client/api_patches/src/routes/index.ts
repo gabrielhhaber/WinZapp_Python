@@ -34,12 +34,14 @@ import * as PinnedMessagesController from '../controller/pinnedMessagesControlle
 import * as PrivacyController from '../controller/privacyController';
 import * as PollController from '../controller/pollController';
 import * as EventController from '../controller/eventController';
+import * as ScheduleController from '../controller/scheduleController';
 import * as CommunityCommentsController from '../controller/communityCommentsController';
 import * as CommunityOverviewController from '../controller/communityOverviewController';
 import * as ChannelsPanelController from '../controller/channelsPanelController';
 import * as CommunityJoinController from '../controller/communityJoinController';
 import * as PageHeapController from '../controller/pageHeapController';
 import * as StatusDeleteController from '../controller/statusDeleteController';
+import * as StatusViewersController from '../controller/statusViewersController';
 import * as CommunityAdminController from '../controller/communityAdminController';
 import * as CommerceController from '../controller/commerceController';
 import * as OrderConfirmController from '../controller/orderConfirmController';
@@ -261,6 +263,24 @@ routes.post(
   verifyToken,
   statusConnection,
   EventController.editEventRoute
+);
+routes.post(
+  '/api/:session/schedule-message',
+  verifyToken,
+  statusConnection,
+  ScheduleController.scheduleMessageRoute
+);
+routes.post(
+  '/api/:session/scheduled-messages',
+  verifyToken,
+  statusConnection,
+  ScheduleController.listScheduledRoute
+);
+routes.post(
+  '/api/:session/unschedule-message',
+  verifyToken,
+  statusConnection,
+  ScheduleController.unscheduleRoute
 );
 routes.post(
   '/api/:session/mark-played',
@@ -1111,6 +1131,14 @@ routes.post(
   verifyToken,
   statusConnection,
   StatusDeleteController.deleteStatus
+);
+// Who viewed one of the account's own posted statuses, and when
+// (statusViewersController.ts).
+routes.get(
+  '/api/:session/status/:statusId/viewers',
+  verifyToken,
+  statusConnection,
+  StatusViewersController.statusViewers
 );
 
 // Labels

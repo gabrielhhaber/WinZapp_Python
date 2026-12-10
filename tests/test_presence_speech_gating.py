@@ -298,4 +298,10 @@ def test_group_timer_expiry_announces_the_remaining_people_then_stays_silent(mon
         "Ana e Bia estão digitando...",
         "Bia está digitando...",
     ]
-    assert GROUP_JID not in stub._group_activity_spoken
+    # Expiry is not a stop: the phone's ~10 s repeat of the same sentence
+    # just after it must not be spoken again.
+    _event(stub, **{BIA: "composing"})
+    assert stub.speak_output.outputs == [
+        "Ana e Bia estão digitando...",
+        "Bia está digitando...",
+    ]

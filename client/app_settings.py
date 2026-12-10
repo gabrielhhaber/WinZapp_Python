@@ -60,6 +60,16 @@ _DEFAULTS: dict[str, Any] = {
     # ones (core/wpp_upstream.py). Global because api/ is shared.
     "wpp_all_updates": False,
     "show_tray_icon": True,
+    # The older on/off form of close_action below; no longer edited, only read
+    # while close_action is "" (main_window/close_action.py).
+    "background_on_close": True,
+    # What closing the window does: "background", "exit" or "ask". "" means
+    # not chosen yet: background_on_close above decides (main_window/close_action.py).
+    "close_action": "",
+    # Settings > Interface: run without WinZapp's wx.Accessible objects, so
+    # NVDA's Tab is faster but button shortcuts are no longer announced
+    # (core/accessible_ab.py, issue #992). Read at startup: needs a restart.
+    "remove_button_shortcuts": False,
     "autostart": False,
     # Open every paired account (in the background) whenever WinZapp starts,
     # not only the one that would open. Edited by the account manager's check
@@ -90,6 +100,12 @@ _DEFAULTS: dict[str, Any] = {
     # engine. "" means not stored yet; _apply_global_settings() fills it in
     # from the connection keys an older install already had.
     "wpp_engine": "",
+    # The port of the Neonize bridge, Settings > Advanced (core/
+    # connection_engine.neonize_port). Global because the bridge is one process
+    # per copy of WinZapp, shared by every account: a per-account port would
+    # leave the second account unable to reach it. 0 means the default
+    # (connection_engine.NEONIZE_PORT). Applies the next time WinZapp starts.
+    "neonize_port": 0,
     # Where the Whisper transcription models are downloaded to. Global rather
     # than per-account because the files themselves are shared — a single model
     # is up to 3 GB, which is exactly why model_store.default_models_dir() puts
@@ -122,18 +138,23 @@ _DEFAULTS: dict[str, Any] = {
     # "switch to account N" only means something if every account answers to
     # the same key. Name pinned to core.keyboard_shortcuts.SECTION by a test.
     "keyboard_shortcuts": {},
+    # The virtual buffer's system-wide keys ({general setting key: {"vk",
+    # "mod"}}) for every account that shares its shortcuts
+    # (core/virtual_buffer_accounts.py).
+    "virtual_buffer_hotkeys": {},
 }
 
 # Which legacy general.* keys are global (the rest stay per-account).
 _GENERAL_GLOBAL = ("language", "updates_enabled", "alpha_updates_enabled",
                    "background_update_downloads", "update_on_exit", "update_ready_action",
                    "wpp_all_updates",
-                   "show_tray_icon", "autostart",
+                   "show_tray_icon", "background_on_close", "close_action", "remove_button_shortcuts",
+                   "autostart",
                    "first_run", "hotkey_first_run_asked", "api_type_first_run_asked",
                    "neonize_offer_asked",
                    "switch_behavior")
 _CONNECTION_GLOBAL = ("wpp_server", "wpp_ws_server", "wpp_api_key", "wpp_custom_api",
-                      "wpp_engine")
+                      "wpp_engine", "neonize_port")
 # Whole top-level sections of settings.json that are install-wide; reconciled
 # with the shared file by MainWindow._persist_global_settings() like the keys
 # above, at self.settings[name].
@@ -213,12 +234,13 @@ class AppSettings:
             raise KeyError(f"{key!r} is not a global setting")
         return self._read(strict=True).get(key, _default(key))
 
-    def get_snapshot(self, key: str) -> Any:
-        """Read a setting without waiting on another process's writer."""
+    def get_snapshot(self, key: str, strict: bool = False) -> Any:
+        """Read a setting without waiting on another process's writer
+        (*strict*: as get_strict())."""
         if key not in _DEFAULTS:
             raise KeyError(f"{key!r} is not a global setting")
         with app_settings_lock(self.global_dir, timeout=0):
-            return self._read_unlocked().get(key, _default(key))
+            return self._read_unlocked(strict).get(key, _default(key))
 
     def set(self, key: str, value: Any) -> None:
         if key not in _DEFAULTS:

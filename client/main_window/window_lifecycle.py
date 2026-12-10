@@ -13,6 +13,7 @@ import threading
 import time
 import wx
 from main_window.typing_feedback import stop_typing_sound
+from main_window.close_action import ask_close_action, close_decision, resolve_close_action
 from core.api_client import api_post
 from core.away_mode import away_enabled, away_from_computer, away_minutes, stay_online_enabled
 from core.system_idle import system_idle_seconds
@@ -292,19 +293,29 @@ class WindowLifecycleMixin:
     def _on_close(self, event):
         """
         Intercept the window-close button.
-        If the tray icon is active, hide the window instead of exiting.
+        What happens follows the close_action setting (close_action.py):
+        hide to the tray (the default), exit, or ask. Without a tray icon the
+        window always exits.
 
         Uses Win32 ShowWindow(SW_HIDE) directly so that the window is
         physically hidden even when wx's internal IsShown() state has drifted
         out of sync (e.g. after another process showed the window via Win32
         without going through wx's Show() path).
         """
+        decision = close_decision(
+            resolve_close_action(self.settings.get("general", {})),
+            self.tray_icon is not None)
+        if decision == "ask":
+            decision = ask_close_action(self) if event.CanVeto() else "exit"
+            if decision == "cancel":
+                event.Veto()
+                return
         stop_typing_sound(self)
         self.lock_chat_vault(silent=True, show_conversations=False)
         cp = getattr(self, "conversations_panel", None)
         if cp is not None and hasattr(cp, "close_ai_media"):
             cp.close_ai_media()
-        if self.tray_icon is not None:
+        if decision == "hide":
             try:
                 import ctypes
                 ctypes.windll.user32.ShowWindow(self.GetHandle(), 0)  # SW_HIDE = 0
@@ -658,6 +669,9 @@ class WindowLifecycleMixin:
             release_call_keys = getattr(self, "_release_call_hotkeys", None)
             if release_call_keys is not None:
                 release_call_keys()
+            release_buffer_keys = getattr(self, "_release_virtual_buffer_hotkeys", None)
+            if release_buffer_keys is not None:
+                release_buffer_keys()
             self._stop_default_output_follow()
             for identity in list(getattr(self, "_incoming_call_watchdogs", {})):
                 self._cancel_incoming_call_watchdog(identity)

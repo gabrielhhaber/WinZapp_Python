@@ -58,6 +58,12 @@ CREATE INDEX IF NOT EXISTS channel_posts_by_server_id ON channel_posts(channel, 
 CREATE TABLE IF NOT EXISTS lid_map(
     lid TEXT PRIMARY KEY, pn TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS lid_map_by_pn ON lid_map(pn);
+-- messages WhatsApp holds to reveal later (scheduled_messages.py): never in msgs
+-- until the server reveals them; the list and the unschedule survive a restart
+CREATE TABLE IF NOT EXISTS scheduled_messages(
+    rkid TEXT PRIMARY KEY, chat TEXT NOT NULL, id TEXT NOT NULL, text TEXT NOT NULL,
+    due INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'pending');
+CREATE INDEX IF NOT EXISTS scheduled_messages_by_chat ON scheduled_messages(chat, status);
 """
 
 # Databases written before the bridge's names were in English use these table and
@@ -522,6 +528,43 @@ class Store:
             return [(r["who"], r["response"], r["guests"]) for r in self._conn.execute(
                 "SELECT who, response, guests FROM event_responses WHERE msg=? ORDER BY ts, rowid",
                 (msg_id,))]
+
+    # ---------------------------------------------------- scheduled messages
+    def scheduled_put(self, rkid, chat, msg_id, text, due, status="pending"):
+        with self._lock:
+            self._conn.execute(
+                "INSERT OR REPLACE INTO scheduled_messages(rkid, chat, id, text, due, status) "
+                "VALUES (?,?,?,?,?,?)", (rkid, chat, msg_id, text, int(due), status))
+            self._conn.commit()
+
+    def scheduled_list(self, chat, status="pending"):
+        """[{rkid, chat, id, text, due, status}] of a chat, soonest first."""
+        with self._lock:
+            return [dict(r) for r in self._conn.execute(
+                "SELECT rkid, chat, id, text, due, status FROM scheduled_messages "
+                "WHERE chat=? AND status=? ORDER BY due, rowid", (chat, status))]
+
+    def scheduled_get(self, rkid=None, msg_id=None):
+        with self._lock:
+            r = self._conn.execute(
+                "SELECT rkid, chat, id, text, due, status FROM scheduled_messages WHERE "
+                + ("rkid=?" if rkid is not None else "id=?"),
+                (rkid if rkid is not None else msg_id,)).fetchone()
+        return dict(r) if r else None
+
+    def scheduled_expire(self, before):
+        """Marks 'expired' the pending ones due before `before` whose
+        notification this bridge never saw (it was off when WhatsApp revealed them)."""
+        with self._lock:
+            self._conn.execute(
+                "UPDATE scheduled_messages SET status='expired' WHERE status='pending' AND due<?",
+                (int(before),))
+            self._conn.commit()
+
+    def scheduled_status(self, rkid, status):
+        with self._lock:
+            self._conn.execute("UPDATE scheduled_messages SET status=? WHERE rkid=?", (status, rkid))
+            self._conn.commit()
 
     def wpp_message(self, msg_id):
         """The message (WhatsApp Web format) of an id, in any chat, or None."""

@@ -1031,9 +1031,8 @@ class MessageActionsMixin:
         self.conversation_panel.Layout()
         self.message_field.SetFocus()
 
-    def _on_cancel_reply(self, event=None):
-        """Leave reply mode without sending."""
-        self._quoted_message = None
+    def _compose_label(self) -> str:
+        """"Type a message to <chat>": the field's label out of reply mode."""
         i18n     = self.main_window.i18n
         jid      = self.conversation.get("remoteJid", "") if self.conversation else ""
         is_group = jid.endswith("@g.us")
@@ -1042,7 +1041,13 @@ class MessageActionsMixin:
         )
         if self.conversation_name:
             label = f"{label} {self.conversation_name}"
-        set_shortcut_label(self, self.message_label, 'messages.ID_ALT_FOCUS_FIELD', label)
+        return label
+
+    def _on_cancel_reply(self, event=None):
+        """Leave reply mode without sending."""
+        self._quoted_message = None
+        set_shortcut_label(self, self.message_label, 'messages.ID_ALT_FOCUS_FIELD',
+                           self._compose_label())
         self._remove_quote_btn.Hide()
         self.conversation_panel.Layout()
         self.message_field.SetFocus()

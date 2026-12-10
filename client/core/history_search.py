@@ -25,6 +25,7 @@ selects every message of that chat, which is a list, not a search.
 Tested in test_history_search.py. Never log the query or a result.
 """
 import json
+import re
 from dataclasses import dataclass
 
 from core.transcription import stored
@@ -42,6 +43,23 @@ DONE, LIMIT_REACHED, CANCELLED = "done", "limit", "cancelled"
 #: Types with nothing to search in (a reaction, a deletion notice, a vote, a
 #: message not decrypted yet); the SQL leaves them out so they cost no read.
 SKIPPED_TYPES = ("reactionMessage", "protocolMessage", "pollUpdateMessage", "ciphertext")
+
+
+#: The kinds the search can be narrowed to, in the order the window lists
+#: them; "all" keeps every message. "people" is not a kind of message: the
+#: window lists chats and contacts for it (core/people_search.py), and
+#: message_is_kind() treats it like "all".
+KINDS = ("all", "people", "links", "photos", "videos", "audio", "documents")
+
+#: kind -> the stored message types of that kind
+_KIND_TYPES = {
+    "photos": ("imageMessage",),
+    "videos": ("videoMessage",),
+    "audio": ("audioMessage", "pttMessage"),
+    "documents": ("documentMessage", "documentWithCaptionMessage"),
+}
+
+_LINK = re.compile(r"https?://|(?<![a-z0-9])www\.", re.IGNORECASE)
 
 
 @dataclass(frozen=True)
@@ -165,6 +183,29 @@ def find_in_message(msg, words, mode, chat_name="", self_label=""):
     return _snippet(texts[best], words, mode)
 
 
+def _has_link(msg) -> bool:
+    body = _body(msg)
+    extended = body.get("extendedTextMessage")
+    if isinstance(extended, dict) and _strings(extended.get("matchedText"),
+                                               extended.get("canonicalUrl")):
+        return True
+    return any(_LINK.search(text) for text in message_texts(msg))
+
+
+def message_is_kind(msg, kind) -> bool:
+    """Whether *msg* belongs to *kind* (one of KINDS; anything unknown, like
+    "all", keeps every message)."""
+    if kind == "links":
+        return _has_link(msg)
+    types = _KIND_TYPES.get(kind)
+    if types is None:
+        return True
+    if not isinstance(msg, dict):
+        return False
+    body = _body(msg)
+    return msg.get("messageType") in types or any(t in body for t in types)
+
+
 def _timestamp(msg) -> int:
     for value in (msg.get("messageTimestamp"), msg.get("timestamp")):
         try:
@@ -176,7 +217,7 @@ def _timestamp(msg) -> int:
 
 def scan_history(read_page, decrypt, words, *, mode="nfd", is_hidden, chat_name=None,
                  self_label="", limit=RESULT_LIMIT, cancelled=lambda: False,
-                 on_hits=None, batch_size=BATCH_SIZE) -> ScanResult:
+                 on_hits=None, batch_size=BATCH_SIZE, kind="all") -> ScanResult:
     """Walk the history newest row first and report what matches *words*.
 
     read_page(before_rowid, size) -> [(rowid, jid, token)] (before_rowid None
@@ -184,7 +225,8 @@ def scan_history(read_page, decrypt, words, *, mode="nfd", is_hidden, chat_name=
     dict or falsy; is_hidden(jid) -> True for a chat that must not be opened;
     chat_name(jid) -> its name for the name match. on_hits(list of Hit) is
     called after each page that had any. Stops at *limit* hits (LIMIT_REACHED)
-    or when cancelled() turns true (CANCELLED); a message found under two
+    or when cancelled() turns true (CANCELLED); *kind* (one of KINDS) leaves
+    out every message that is not of that kind; a message found under two
     addresses of a chat is reported once.
     """
     chat_name = chat_name or (lambda _jid: "")
@@ -207,6 +249,8 @@ def scan_history(read_page, decrypt, words, *, mode="nfd", is_hidden, chat_name=
                 continue
             msg = decrypt(token)
             if not isinstance(msg, dict):
+                continue
+            if not message_is_kind(msg, kind):
                 continue
             snippet = find_in_message(msg, words, mode, chat_name(jid), self_label)
             if snippet is None:

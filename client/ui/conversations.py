@@ -103,6 +103,7 @@ from datetime import datetime, timedelta
 # the map). The helpers and ArchivedConversationsPanel are re-exported here
 # because tests and callers reach them as ui.conversations.<name>; new code
 # should import them from their module.
+from ui.conversation_panel.composer import message_field_style
 from ui.conversation_panel.archived_panel import (  # noqa: F401
     ArchivedConversationsPanel,
 )
@@ -159,6 +160,7 @@ from ui.conversation_panel.conversation_info import ConversationInfoMixin
 from ui.conversation_panel.contact_presence import ContactPresencePanelMixin
 from ui.conversation_panel.forwarding import ForwardingMixin
 from ui.conversation_panel.message_actions import MessageActionsMixin
+from ui.conversation_panel.message_labels import MessageLabelsMixin
 from ui.conversation_panel.message_stars import StarActionsMixin
 from ui.conversation_panel.message_accels import MessageAccelsMixin
 from ui.conversation_panel.semantic_jump import SemanticJumpMixin
@@ -177,6 +179,7 @@ from ui.conversation_panel.attachments import AttachmentsMixin
 from ui.conversation_panel.poll_inline import PollInlineMixin
 from ui.conversation_panel.poll_messages import PollMessagesMixin
 from ui.conversation_panel.event_messages import EventMessagesMixin
+from ui.conversation_panel.scheduled_messages import ScheduledMessagesMixin
 from ui.conversation_panel.contact_messages import ContactMessagesMixin
 from ui.conversation_panel.bulk_messages import BulkMessagesMixin
 from ui.conversation_panel.bulk_copy_files import BulkCopyFilesMixin
@@ -230,6 +233,7 @@ class ConversationsPanel(
     ForwardingMixin,
     MessageActionsMixin,
     StarActionsMixin,
+    MessageLabelsMixin,
     MessageAccelsMixin,
     SemanticJumpMixin,
     DictationMixin,
@@ -246,6 +250,7 @@ class ConversationsPanel(
     AttachmentsMixin,
     PollMessagesMixin,
     EventMessagesMixin,
+    ScheduledMessagesMixin,
     PollInlineMixin,
     ContactMessagesMixin,
     BulkMessagesMixin,
@@ -990,7 +995,7 @@ class ConversationsPanel(
 
         self.message_field = wx.TextCtrl(
             self.conversation_panel,
-            style=wx.TE_MULTILINE | wx.TE_PROCESS_ENTER | wx.TE_DONTWRAP,
+            style=message_field_style(self.main_window.settings),
         )
         self.message_field.Bind(wx.EVT_TEXT,       self.on_change_message_field)
         self.message_field.Bind(wx.EVT_TEXT_ENTER, self.on_send_message)

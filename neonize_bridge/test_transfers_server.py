@@ -114,9 +114,11 @@ async def _open(tmp_path, sessions, client, seen_when=None):
     return bridge
 
 
-def _send_file(upload_id=None):
+def _send_file(upload_id=None, announce=False):
     form = FormData()
     form.add_field("phone", PN)
+    if announce:
+        form.add_field("announce", "true")
     form.add_field("type", "document")
     if upload_id is not None:
         form.add_field("uploadId", upload_id)
@@ -313,5 +315,33 @@ async def test_get_media_of_a_sticker_with_sound_downloads_the_sound_only_when_a
         assert response.status == 200
         assert seen[0].HasField("audioMessage") is sound
         assert seen[0].HasField("stickerMessage") is not sound
+    finally:
+        await bridge.http.close()
+
+
+@pytest.mark.asyncio
+async def test_send_file_of_a_forward_announces_the_stored_copy(tmp_path, sessions):
+    """A forward re-sent as a file has no pending row of the client's waiting for
+    it: without the announcement it only showed up after a resync (Shift+F5)."""
+    bridge = await _open(tmp_path, sessions, ClientWithoutFork())
+    try:
+        response = await bridge.http.post(bridge.url("send-file"),
+                                          data=_send_file(announce=True))
+        assert response.status == 200
+        assert [(e, d["response"]["id"]["id"]) for e, d in bridge.events
+                if e == "received-message"] == [("received-message", "NEW1")]
+    finally:
+        await bridge.http.close()
+
+
+@pytest.mark.asyncio
+async def test_send_file_of_an_ordinary_send_is_not_announced(tmp_path, sessions):
+    """The client's own pending row is bound to the answer; announcing it too
+    would add the message twice."""
+    bridge = await _open(tmp_path, sessions, ClientWithoutFork())
+    try:
+        response = await bridge.http.post(bridge.url("send-file"), data=_send_file())
+        assert response.status == 200
+        assert not [e for e, _ in bridge.events if e == "received-message"]
     finally:
         await bridge.http.close()

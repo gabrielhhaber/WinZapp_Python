@@ -105,4 +105,6 @@ def test_only_the_toast_paths_ask_for_the_toast_order():
     src = (Path(__file__).resolve().parents[1] / "client" / "main_window"
            / "message_events.py").read_text(encoding="utf-8")
     assert src.count("format_notification_title(msg, self, self.i18n, toast=True)") == 2
-    assert src.count("format_notification_title(msg, self, self.i18n)") == 2
+    # Three spoken ones: fg_new_msg, reaction speech and the virtual buffer's
+    # "New message from <name>" announcement.
+    assert src.count("format_notification_title(msg, self, self.i18n)") == 3

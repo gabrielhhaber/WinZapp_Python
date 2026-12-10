@@ -158,6 +158,7 @@ class Window:
         self.token = "synthetic"
         self._wa_connected = True
         self.background_mode = False
+        self.settings = {}
         self._window_hidden = False
         self._shutting_down = False
         self.active = self.shown = True

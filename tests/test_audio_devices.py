@@ -780,3 +780,76 @@ def test_load_sounds_drops_the_cached_notification_sounds(monkeypatch):
     except Exception:
         pass  # the per-event loading below the cache reset is not under test
     assert stub._notification_sound_cache == {}
+
+
+class _FakeSounddevice:
+    """query_devices/query_hostapis shaped like PortAudio's Windows listing:
+    the same hardware once per host API."""
+
+    def __init__(self, devices, apis):
+        self._devices = devices
+        self._apis = apis
+
+    def query_devices(self):
+        return list(self._devices)
+
+    def query_hostapis(self, index):
+        return {"name": self._apis[index]}
+
+
+class TestSounddeviceDevices:
+    def _fake(self):
+        out = lambda name, api: {"name": name, "hostapi": api,
+                                 "max_output_channels": 2, "max_input_channels": 0}
+        return _FakeSounddevice(
+            [out("Alto-falantes (Realtek High Defini", 0),
+             out("Alto-falantes (Realtek High Definition Audio)", 1),
+             out("Alto-falantes (Realtek High Definition Audio)", 2),
+             out("Alto-falantes (Realtek HD Audio output)", 3),
+             {"name": "Microfone (Realtek)", "hostapi": 2,
+              "max_output_channels": 0, "max_input_channels": 2}],
+            ["MME", "Windows DirectSound", "Windows WASAPI", "Windows WDM-KS"],
+        )
+
+    def test_keeps_one_clean_wasapi_entry_per_device(self):
+        from core.audio_devices import sounddevice_devices
+
+        assert sounddevice_devices(self._fake(), input_device=False) == [
+            (2, "Alto-falantes (Realtek High Definition Audio)")]
+
+    def test_inputs_are_filtered_by_direction(self):
+        from core.audio_devices import sounddevice_devices
+
+        assert sounddevice_devices(self._fake(), input_device=True) == [
+            (4, "Microfone (Realtek)")]
+
+    def test_without_wasapi_repeated_names_are_dropped(self):
+        from core.audio_devices import sounddevice_devices
+
+        fake = _FakeSounddevice(
+            [{"name": "Speakers (USB)", "hostapi": 0, "max_output_channels": 2},
+             {"name": "Speakers (USB)", "hostapi": 1, "max_output_channels": 2}],
+            ["MME", "Windows DirectSound"])
+        assert sounddevice_devices(fake, input_device=False) == [(0, "Speakers (USB)")]
+
+
+class TestCallOutputDevices:
+    def test_uses_the_names_of_the_settings_combo(self, monkeypatch):
+        import core.audio_devices as ad
+
+        monkeypatch.setattr(ad, "enumerate_output_devices", lambda: [(2, "Fones CORSAIR")])
+        assert ad.enumerate_call_output_devices() == [(2, "Fones CORSAIR")]
+
+    def test_falls_back_when_bass_lists_nothing(self, monkeypatch):
+        import sys
+        import types
+        import core.audio_devices as ad
+
+        monkeypatch.setattr(ad, "enumerate_output_devices", lambda: [])
+        fake = TestSounddeviceDevices()._fake()
+        module = types.ModuleType("sounddevice")
+        module.query_devices = fake.query_devices
+        module.query_hostapis = fake.query_hostapis
+        monkeypatch.setitem(sys.modules, "sounddevice", module)
+        assert ad.enumerate_call_output_devices() == [
+            (2, "Alto-falantes (Realtek High Definition Audio)")]

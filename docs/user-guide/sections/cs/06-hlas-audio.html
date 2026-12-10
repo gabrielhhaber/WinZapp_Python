@@ -15,7 +15,7 @@
   <li><strong>Kanály nahrávání hlasových zpráv:</strong> Existuje jedno tlačítko nahrávání. V Nastavení &gt; Zvuk nabízí "Kanály pro nahrávání hlasové zprávy" možnosti "Automaticky (použít kanály zařízení)" (výchozí), "Mono (smíchat levý a pravý)" a "Stereo (když je k dispozici)". Automatic a Stereo zachovají dva kanály, pokud je zařízení podporuje, jinak použijí mono. Mono zprůměruje levý a pravý kanál do jednoho: použijte ho pro mikrofon připojený jen k INPUT 1 nebo INPUT 2 zvukového rozhraní. Jediný aktivní vstup je po zprůměrování tišší a nepoužije se žádné automatické zesílení. V režimu Automatic se nahrávka s jednou stranou úplně tichou odešle jako mono, převzaté ze strany se zvukem. Volba se zafixuje při zahájení nahrávání a platí i pro pozastavený náhled. Neovlivňuje hovory ani nahrávání mikrofonu + zvuku počítače. Stereofonní hlasové zprávy se přehrají i na iPhonu.</li>
   <li><strong>Mikrofon + zvuk počítače:</strong> nahraje do jedné zprávy váš hlas a to, co počítač přehrává (video, hudbu, čtečku obrazovky). Během nahrávání dva posuvníky upravují hlasitost ostatních zvuků a NVDA (bez NVDA je druhý zakázaný); platí jen pro nahrávku a uchovávají se pro každý účet zvlášť. Před zahájením WinZapp upozorní, že do nahrávky půjde všechno, co se přehrává, s políčkem "Už nezobrazovat" (volba "Upozornit před nahráváním zvuku počítače" upozornění vrátí). Pokud se WinZapp na vteřinu nebo dvě zasekne (pomalý nebo vytížený počítač), zvuk z té chvíle se přeskočí a nahrávání pokračuje. Nahrávka se odešle jako hlasová zpráva, stereofonně, pokud oba kanály nesou zvuk.</li>
   <li>Oznámení nahrávání lze umlčet; čtečka obrazovky nezačne říkat "Odeslat", než je přerušena.</li>
-  <li><strong>Potlačení šumu mikrofonu:</strong> se zaškrtnutou volbou "Zapnout potlačení šumu mikrofonu" v Nastavení &gt; Zvuk otevřete nastavení potlačení šumu a vyberete engine (neuronový, nebo základní), kdy zpracovávat (při nahrávání, nebo při odeslání) a co se stane, když neuronové potlačení selže. Neuronový model se stahuje jednou z nastavení potlačení šumu.</li>
+  <li><strong>Potlačení šumu mikrofonu:</strong> se zaškrtnutou volbou "Zapnout potlačení šumu mikrofonu" v Nastavení &gt; Zvuk otevřete nastavení potlačení šumu a vyberete engine (neuronový, nebo základní), kdy zpracovávat (při nahrávání, nebo při odeslání) a co se stane, když neuronové potlačení selže. Neuronový model se stahuje jednou z nastavení potlačení šumu. Po zaškrtnutí této volby WinZapp, pokud neuronový model ještě není stažen, hned nabídne jeho stažení.</li>
   <li>Použitý mikrofon a reproduktor jsou v Nastavení &gt; Zvuk.</li>
   <li>U Neonize se hlasová zpráva doručí i kontaktům na Androidu.</li>
   <li>Pokud se nenačte knihovna typů souborů počítače (libmagic), Neonize pozná typ ze samotného souboru a hlasová zpráva odejde normálně.</li>
@@ -33,6 +33,7 @@
 <ul>
   <li>U hlasových a zvukových zpráv <strong>Enter</strong> nebo <strong>Mezerník</strong> přehrává a pozastavuje. V Nastavení &gt; Zvuk můžete hlasové zprávy odlišit od zvukových souborů.</li>
   <li><strong>Rychlost:</strong> Alt+, zpomaluje a Alt+. zrychluje. Výchozí rychlost se nastavuje v Nastavení &gt; Zvuk &gt; Audio playback.</li>
+  <li><strong>Průběh:</strong> Když má posuvník průběhu fokus, čtečka obrazovky čte pozici jako úplnou větu ve vašem jazyce, například „1 minuta a 40 sekund, celkem 2 minuty a 29 sekund“ nebo „5 minut, celkem 1 hodina, 4 minuty a 19 sekund“, se správným číslem a bez nulových částí. Aktualizuje se při převíjení posuvníkem nebo klávesnicí.</li>
   <li><strong>Vpřed a vzad:</strong> Shift+Šipka vpravo/vlevo posune o 5 sekund; Shift+Page Down/Up o 1 minutu; Shift+Home a Shift+End přejdou na začátek a na konec toho, co se přehrává.</li>
   <li>Následující hlasové zprávy se přehrávají za sebou, pokud nezrušíte zaškrtnutí "Automaticky přehrávat hlasové zprávy za sebou" v Nastavení &gt; Uživatelské rozhraní. Během sekvence řádek s fokusem počká s aktualizací svého stavu, aby čtečka obrazovky nečetla přes zvuk.</li>
   <li><strong>Ctrl+Alt+Shift+P</strong> pozastaví nebo obnoví zvuk, který se přehrává, z libovolného panelu.</li>
@@ -46,7 +47,7 @@
 
 <p>Potlačení šumu mikrofonu zapněte v Nastavení &gt; Zvuk. Otevřete nastavení potlačení šumu, stáhněte model (stačí jednou), vyberte procesor (CPU, CUDA 12/13 ve Windows nebo CoreML na Macu) a spravujte jeho požadované součásti. Zpracování zůstává ve vašem počítači. Ve stejném okně vyberte engine, okamžik zpracování a akci při selhání:</p>
 <dl>
-  <dt>Typ potlačení šumu</dt><dd>Neurální / Základní (šumová brána)</dd>
+  <dt>Typ potlačení šumu</dt><dd>Neurální / Střední (SpeexDSP) / Lehká (WebRTC) / Základní (šumová brána)</dd>
   <dt>Zpracovat hlasové zprávy</dt><dd>Při odeslání / Při nahrávání</dd>
   <dt>Když potlačení šumu selže</dt><dd>Odeslat se základním potlačením šumu (výchozí) / Ponechat hlasovou zprávu čekající, abyste ji zkusili odeslat znovu</dd>
 </dl>

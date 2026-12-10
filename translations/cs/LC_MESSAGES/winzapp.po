@@ -379,6 +379,22 @@ msgid "Announce even when WinZapp is not &focused"
 msgstr "Ohlašovat, i když WinZapp nemá &fokus"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
+msgctxt "accessibility_virtual_buffer_label"
+msgid ""
+"Enable the &virtual buffer (global keys to read chats and messages from any "
+"program)"
+msgstr ""
+"Zapnout &virtuální buffer (globální klávesy pro čtení chatů a zpráv z "
+"libovolného programu)"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
+msgctxt "accessibility_virtual_buffer_toasts_label"
+msgid "Show Windows &notifications while the virtual buffer is on"
+msgstr "Zobrazovat oznámení &Windows, když je virtuální buffer zapnutý"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/new_poll_dialog.py
 msgctxt "accessible_alt_down"
 msgid "Alt+Down Arrow"
@@ -605,6 +621,15 @@ msgstr "&Spouštět místní API na pevném portu"
 msgctxt "advanced_fixed_port_label"
 msgid "Local API &port (applies the next time WinZapp starts):"
 msgstr "Port &místního API (projeví se při příštím spuštění WinZappu):"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/ui/dialogs/advanced_tab.py
+msgctxt "advanced_fixed_port_label_neonize"
+msgid ""
+"Local API &port (all accounts of this WinZapp; applies the next time WinZapp"
+" starts):"
+msgstr ""
+"Port &místního API (pro všechny účty tohoto WinZappu; projeví se při příštím"
+" spuštění WinZappu):"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "advanced_log_level_debug"
@@ -3020,6 +3045,18 @@ msgid "Poll"
 msgstr "Anketa"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/conversation_panel/attachments.py
+msgctxt "attachment_schedule"
+msgid "Schedule message"
+msgstr "Naplánovat zprávu"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/conversation_panel/attachments.py
+msgctxt "attachment_scheduled_list"
+msgid "Scheduled messages"
+msgstr "Naplánované zprávy"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "attachment_sending"
 msgid "sending..."
 msgstr "odesílání..."
@@ -3159,7 +3196,8 @@ msgctxt "audio_playback_failed"
 msgid "Could not play this audio."
 msgstr "Tento zvuk nešlo přehrát."
 
-#: translations/en-US/LC_MESSAGES/winzapp.po client/ui/conversations.py
+#: translations/en-US/LC_MESSAGES/winzapp.po client/ui/accessible.py
+#: client/ui/conversations.py
 msgctxt "audio_progress_label"
 msgid "Audio progress"
 msgstr "Průběh zvuku"
@@ -4609,12 +4647,14 @@ msgstr "Nastavení &videa hovoru"
 #: client/ui/dialogs/add_member_dialog.py
 #: client/ui/dialogs/ai_result_dialog.py
 #: client/ui/dialogs/attach_contact_dialog.py client/ui/dialogs/call_invite.py
-#: client/ui/dialogs/community_create.py client/ui/dialogs/emoji_picker.py
-#: client/ui/dialogs/live_translation.py client/ui/dialogs/meta_ai_terms.py
-#: client/ui/dialogs/new_contact.py client/ui/dialogs/new_group.py
-#: client/ui/dialogs/new_poll_dialog.py
+#: client/ui/dialogs/community_create.py
+#: client/ui/dialogs/copy_format_dialog.py client/ui/dialogs/emoji_picker.py
+#: client/ui/dialogs/link_chooser.py client/ui/dialogs/live_translation.py
+#: client/ui/dialogs/meta_ai_terms.py client/ui/dialogs/new_contact.py
+#: client/ui/dialogs/new_group.py client/ui/dialogs/new_poll_dialog.py
 #: client/ui/dialogs/order_create_dialog.py
-#: client/ui/dialogs/settings_dialog.py client/ui/dialogs/shortcut_capture.py
+#: client/ui/dialogs/quick_composer.py client/ui/dialogs/settings_dialog.py
+#: client/ui/dialogs/shortcut_capture.py
 #: client/ui/dialogs/status_audience_dialog.py
 #: client/ui/dialogs/summary_voice_choice.py
 #: client/ui/dialogs/update_sound_settings.py client/updater.py
@@ -6219,7 +6259,7 @@ msgstr "Vymazat vybrané chaty"
 #: translations/en-US/LC_MESSAGES/winzapp.po client/account_ui.py
 #: client/main.py client/main_window/window_chrome.py client/status_panel.py
 #: client/status_tab/status_composer.py client/status_tab/status_dialogs.py
-#: client/ui/call_captions_window.py
+#: client/status_tab/status_viewers.py client/ui/call_captions_window.py
 #: client/ui/conversation_panel/message_data.py
 #: client/ui/conversation_panel/message_menu.py
 #: client/ui/dialogs/call_participants.py
@@ -6240,6 +6280,47 @@ msgstr "Vymazat vybrané chaty"
 msgctxt "close"
 msgid "&Close"
 msgstr "&Zavřít"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "close_action_ask"
+msgid "Ask me what to do each time"
+msgstr "Pokaždé se zeptat, co udělat"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "close_action_background"
+msgid "Keep running in the background (tray icon)"
+msgstr "Nechat běžet na pozadí (ikona v oznamovací oblasti)"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "close_action_exit"
+msgid "Exit WinZapp"
+msgstr "Ukončit WinZapp"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
+msgctxt "close_action_label"
+msgid "Window close behavio&r (Alt+F4)"
+msgstr "P&ři zavření okna (Alt+F4)"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "close_ask_exit"
+msgid "&Exit WinZapp"
+msgstr "&Ukončit WinZapp"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "close_ask_hide"
+msgid "&Hide to the tray"
+msgstr "&Skrýt do oznamovací oblasti"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "close_ask_message"
+msgid "What do you want to do?"
+msgstr "Co chcete udělat?"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "close_ask_title"
+msgid "Close WinZapp"
+msgstr "Zavřít WinZapp"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/chat_menu.py
@@ -7825,6 +7906,42 @@ msgid "Copy file"
 msgstr "Kopírovat soubor"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "copy_format_field_datetime"
+msgid "Date and time"
+msgstr "Datum a čas"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "copy_format_field_sender"
+msgid "Sender"
+msgstr "Odesílatel"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "copy_format_field_text"
+msgid "Message"
+msgstr "Zpráva"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/copy_format_dialog.py
+msgctxt "copy_format_hint"
+msgid ""
+"Space checks or unchecks a field. Alt+Shift+Up and Alt+Shift+Down move it."
+msgstr ""
+"Mezerník pole zaškrtne nebo zruší jeho zaškrtnutí. Alt+Shift+Šipka nahoru a "
+"Alt+Shift+Šipka dolů ho přesouvají."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/copy_format_dialog.py
+msgctxt "copy_format_list_label"
+msgid "&Fields to copy"
+msgstr "&Pole ke zkopírování"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/copy_format_dialog.py
+msgctxt "copy_format_title"
+msgid "Copy format"
+msgstr "Formát kopírování"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/links.py
 msgctxt "copy_link"
 msgid "Copy link"
@@ -7906,7 +8023,7 @@ msgstr "Při ukládání souboru se zprávami došlo k chybě:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/text_helpers.py
-#: client/ui/dialogs/event_dialog.py
+#: client/ui/dialogs/event_dialog.py client/ui/dialogs/schedule_dialog.py
 msgctxt "date_fmt"
 msgid "%m/%d/%Y"
 msgstr "%d. %m. %Y"
@@ -9021,6 +9138,11 @@ msgid ""
 msgstr "Zvuk zpráv v otevřeném chatu, když je WinZapp v popředí:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "foreground_sound_active_label_virtual_buffer"
+msgid "Sound for messages in the open chat (foreground and virtual buffer):"
+msgstr "Zvuk zpráv v otevřeném chatu (popředí a virtuální buffer):"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "foreground_sound_dedicated"
 msgid "Dedicated foreground sound"
 msgstr "Vlastní zvuk pro popředí"
@@ -9034,6 +9156,11 @@ msgstr "Stejný jako zvuk oznámení na pozadí"
 msgctxt "foreground_sound_other_label"
 msgid "Sound for messages in other chats while WinZapp is in the foreground:"
 msgstr "Zvuk zpráv v ostatních chatech, když je WinZapp v popředí:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "foreground_sound_other_label_virtual_buffer"
+msgid "Sound for messages in other chats (foreground and virtual buffer):"
+msgstr "Zvuk zpráv v ostatních chatech (popředí a virtuální buffer):"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/forwarding.py
@@ -9075,6 +9202,17 @@ msgstr "Ponechat náhled odkazu"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/forwarding.py
+#, python-brace-format
+msgctxt "forward_limit_reached"
+msgid ""
+"You can forward to at most {count} chats at a time. Deselect one to choose "
+"another."
+msgstr ""
+"Najednou můžete přeposlat nejvýše do {count} chatů. Zrušte výběr jednoho, "
+"abyste mohli vybrat jiný."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/conversation_panel/forwarding.py
 #: client/ui/conversation_panel/message_menu.py
 msgctxt "forward_message"
 msgid "Forward"
@@ -9082,16 +9220,22 @@ msgstr "Přeposlat"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/forwarding.py
+#, python-brace-format
+#| msgid ""
+#| "Ctrl+Space: select/deselect contact. Space: whenever a selection already "
+#| "exists, selects/deselects the focused contact. Ctrl+Shift+Space: "
+#| "select/deselect all. With nothing selected, forwards to the focused contact."
 msgctxt "forward_multiselect_hint"
 msgid ""
 "Ctrl+Space: select/deselect contact. Space: whenever a selection already "
 "exists, selects/deselects the focused contact. Ctrl+Shift+Space: "
-"select/deselect all. With nothing selected, forwards to the focused contact."
+"select/deselect all, only when they fit in the limit. Up to {count} contacts"
+" at a time. With nothing selected, forwards to the focused contact."
 msgstr ""
 "Ctrl+mezerník: vybrat/zrušit výběr kontaktu. Mezerník: když už je něco "
 "vybrané, vybere nebo zruší výběr kontaktu s fokusem. Ctrl+Shift+mezerník: "
-"vybrat/zrušit výběr všech. Když není nic vybrané, přepošle se kontaktu s "
-"fokusem."
+"vybrat/zrušit výběr všech, jen pokud se vejdou do limitu. Najednou nejvýše "
+"{count} kontaktů. Když není nic vybrané, přepošle se kontaktu s fokusem."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/forwarding.py
@@ -10089,6 +10233,47 @@ msgstr ""
 "Výsledků: {count}. Toto je limit; pro zobrazení dalších hledání upřesněte."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "history_search_kind_all"
+msgid "All messages"
+msgstr "Všechny zprávy"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "history_search_kind_audio"
+msgid "Audio and voice messages"
+msgstr "Zvuk a hlasové zprávy"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "history_search_kind_documents"
+msgid "Documents"
+msgstr "Dokumenty"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/history_search.py
+msgctxt "history_search_kind_label"
+msgid "&Type"
+msgstr "T&yp"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "history_search_kind_links"
+msgid "Links"
+msgstr "Odkazy"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "history_search_kind_people"
+msgid "Contacts and chats"
+msgstr "Kontakty a chaty"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "history_search_kind_photos"
+msgid "Photos"
+msgstr "Fotky"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "history_search_kind_videos"
+msgid "Videos"
+msgstr "Videa"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/history_search.py
 msgctxt "history_search_label"
 msgid "&Search text"
@@ -10099,6 +10284,30 @@ msgstr "&Text"
 msgctxt "history_search_none"
 msgid "No messages found."
 msgstr "Nebyly nalezeny žádné zprávy."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/history_search.py
+msgctxt "history_search_none_people"
+msgid "No contacts or chats found."
+msgstr "Nebyl nalezen žádný kontakt ani chat."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "history_search_person_chat"
+msgid "{name} — chat"
+msgstr "{name} — chat"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "history_search_person_contact"
+msgid "{name} — contact"
+msgstr "{name} — kontakt"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "history_search_person_group"
+msgid "{name} — group"
+msgstr "{name} — skupina"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/history_search.py
@@ -10550,7 +10759,7 @@ msgid "Loading link preview..."
 msgstr "Načítá se náhled odkazu..."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/conversation_panel/links.py
+#: client/ui/conversation_panel/links.py client/ui/dialogs/link_chooser.py
 msgctxt "links_list_label"
 msgid "Message links list"
 msgstr "Seznam odkazů ve zprávě"
@@ -11001,6 +11210,21 @@ msgid "Smallest first"
 msgstr "Nejmenší první"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "media_tab_empty_downloaded"
+msgid "No downloaded media"
+msgstr "Žádná stažená média"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "media_tab_empty_not_downloaded"
+msgid "No media left to download"
+msgstr "Žádná média ke stažení"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "media_tab_loading"
+msgid "Loading media..."
+msgstr "Načítání médií..."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/attachments.py
 #, python-brace-format
 msgctxt "media_too_large"
@@ -11124,6 +11348,7 @@ msgid "Mention suggestions available"
 msgstr "Jsou k dispozici návrhy zmínek"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/ui/conversations.py
+#: client/ui/dialogs/quick_composer.py
 msgctxt "mention_suggestions_label"
 msgid "Mention suggestions"
 msgstr "Návrhy zmínek"
@@ -11225,6 +11450,12 @@ msgstr "Sloučit zprávy z jiné kopie..."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/main_window/window_chrome.py
+msgctxt "menu_official_page"
+msgid "&Official page"
+msgstr "&Oficiální stránka"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/main_window/window_chrome.py
 msgctxt "menu_reconnect_now"
 msgid "Reco&nnect now"
 msgstr "Znovu připo&jit"
@@ -11307,6 +11538,60 @@ msgstr "Získávám údaje o zprávě z WhatsAppu..."
 msgctxt "message_data_status_label"
 msgid "Status"
 msgstr "Stav"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "message_label_add"
+msgid "Add label…"
+msgstr "Přidat štítek…"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/conversation_panel/message_rendering.py
+#, python-brace-format
+msgctxt "message_label_clause"
+msgid "Label: {label}"
+msgstr "Štítek: {label}"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "message_label_edit"
+msgid "Edit label…"
+msgstr "Upravit štítek…"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/conversation_panel/message_labels.py
+msgctxt "message_label_prompt"
+msgid ""
+"Label for this message. It is kept only on this computer. Leave it empty to "
+"remove the label:"
+msgstr ""
+"Štítek této zprávy. Ukládá se pouze v tomto počítači. Chcete-li štítek "
+"odebrat, nechte pole prázdné:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/conversation_panel/message_menu.py
+msgctxt "message_label_remove"
+msgid "Remove label"
+msgstr "Odebrat štítek"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "message_label_removed"
+msgid "Label removed"
+msgstr "Štítek odebrán"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "message_label_saved"
+msgid "Label saved"
+msgstr "Štítek uložen"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/conversation_panel/message_labels.py
+msgctxt "message_label_title"
+msgid "Message label"
+msgstr "Štítek zprávy"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "message_label_unchanged"
+msgid "Label unchanged"
+msgstr "Štítek beze změny"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/message_rendering.py
@@ -11615,6 +11900,32 @@ msgstr "Přepnout na Neonize (vyžaduje spárování)"
 msgctxt "neonize_offer_title"
 msgid "New Neonize engine available"
 msgstr "Je k dispozici nový engine Neonize"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "neonize_port_busy_message"
+msgid ""
+"Port {port} is in use by another program, so WinZapp could not start the "
+"Neonize bridge and is offline. Close that program, or choose another port in"
+" Settings, Advanced (it applies the next time WinZapp starts)."
+msgstr ""
+"Port {port} používá jiný program, takže WinZapp nemohl spustit most Neonize "
+"a je offline. Zavřete ten program nebo zvolte jiný port v Nastavení, "
+"Upřesnit (platí při dalším spuštění WinZappu)."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "neonize_port_other_message"
+msgid ""
+"The Neonize bridge of this WinZapp is already running on port {running}, so "
+"it cannot use port {port}, and WinZapp is offline. All accounts share one "
+"bridge: close every WinZapp window and open it again to use the new port, "
+"with the same port in every account."
+msgstr ""
+"Most Neonize tohoto WinZappu už běží na portu {running}, takže nemůže použít"
+" port {port}, a WinZapp je offline. Všechny účty sdílejí jeden most: zavřete"
+" všechna okna WinZappu a otevřete jej znovu, aby se použil nový port, a to "
+"stejný ve všech účtech."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/neteq_component_dialog.py
@@ -12441,6 +12752,14 @@ msgstr ""
 "Neurální potlačení šumu nešlo použít; bylo použito základní potlačení šumu."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/conversation_panel/voice_recording.py
+msgctxt "noise_reduction_fallback_classic"
+msgid ""
+"Could not use the chosen noise reduction; basic noise reduction was used."
+msgstr ""
+"Zvolené potlačení šumu nešlo použít; bylo použito základní potlačení šumu."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "noise_reduction_kept_pending"
 msgid ""
 "Could not apply neural noise reduction; the voice message stayed pending so "
@@ -12684,7 +13003,7 @@ msgctxt "nr_pending_send_raw"
 msgid "Send without noise reduction"
 msgstr "Odeslat bez potlačení šumu"
 
-#: translations/en-US/LC_MESSAGES/winzapp.po client/ui/accessible.py
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/message_rendering.py
 msgctxt "of"
 msgid "of"
@@ -12715,6 +13034,7 @@ msgstr "Režim offline zapnut. Některé funkce nemusí být dostupné."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/account_ui.py
 #: client/main_window/calls.py client/main_window/settings.py
+#: client/ui/dialogs/copy_format_dialog.py
 #: client/ui/dialogs/live_translation.py client/ui/dialogs/settings_dialog.py
 #: client/ui/dialogs/shortcut_capture.py
 #: client/ui/dialogs/status_audience_dialog.py
@@ -12752,7 +13072,7 @@ msgid "Open image"
 msgstr "Otevřít obrázek"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/conversation_panel/links.py
+#: client/ui/conversation_panel/links.py client/ui/dialogs/link_chooser.py
 msgctxt "open_link"
 msgid "Open link"
 msgstr "Otevřít odkaz"
@@ -12762,6 +13082,12 @@ msgstr "Otevřít odkaz"
 msgctxt "open_location"
 msgid "Open location"
 msgstr "Otevřít polohu"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/conversation_panel/chat_menu.py
+msgctxt "open_media_tab"
+msgid "Open media tab"
+msgstr "Otevřít kartu Média"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "open_video_menu"
@@ -13267,6 +13593,11 @@ msgstr "Načítám hlasy..."
 msgctxt "poll_voters_title"
 msgid "Poll votes"
 msgstr "Hlasy v anketě"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/main_window/port_notice.py
+msgctxt "port_notice_title"
+msgid "Port in use"
+msgstr "Port je obsazený"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/installed_account_copy.py
 msgctxt "portable_close_installed"
@@ -14356,6 +14687,195 @@ msgid "Save selected"
 msgstr "Uložit vybrané"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_button"
+msgid "&Schedule"
+msgstr "&Naplánovat"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_chats_button"
+msgid "Send to more c&hats..."
+msgstr "Odeslat do dalších &chatů..."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "schedule_chats_label"
+msgid "C&hats (up to {count}):"
+msgstr "&Chaty (nejvýše {count}):"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "schedule_chats_limit"
+msgid ""
+"You can schedule to at most {count} chats at a time. Untick one to choose "
+"another."
+msgstr ""
+"Najednou lze naplánovat zprávu nejvýše pro {count} chatů. Zrušte zaškrtnutí "
+"jednoho, abyste vybrali jiný."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_chats_none"
+msgid "Tick at least one chat."
+msgstr "Zaškrtněte alespoň jeden chat."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_chats_summary_label"
+msgid "Sending to:"
+msgstr "Odesílá se do:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/conversation_panel/scheduled_messages.py
+msgctxt "schedule_chats_this_chat"
+msgid "This chat"
+msgstr "Tento chat"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_chats_title"
+msgid "Choose chats"
+msgstr "Vybrat chaty"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "schedule_date_invalid"
+msgid "Type the date like {date} and the time like {time}."
+msgstr "Datum zadejte jako {date} a čas jako {time}."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_date_label"
+msgid "&Date:"
+msgstr "&Datum:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_done"
+msgid "Message scheduled."
+msgstr "Zpráva naplánována."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "schedule_done_many"
+msgid "Message scheduled in {count} chats."
+msgstr "Zpráva naplánována v {count} chatech."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_edit_button"
+msgid "&Edit"
+msgstr "Upra&vit"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_edit_failed"
+msgid ""
+"The scheduled message could not be changed. Check the list: it may have been"
+" unscheduled."
+msgstr ""
+"Naplánovanou zprávu se nepodařilo změnit. Zkontrolujte seznam: plán mohl být"
+" zrušen."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_edited"
+msgid "Scheduled message changed."
+msgstr "Naplánovaná zpráva byla změněna."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_error_limit"
+msgid "This chat already has 30 scheduled messages."
+msgstr "V tomto chatu už je 30 naplánovaných zpráv."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/conversation_panel/scheduled_messages.py
+msgctxt "schedule_error_unavailable"
+msgid "Scheduling messages is not available in this chat."
+msgstr "Plánování zpráv není v tomto chatu dostupné."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_error_window"
+msgid "Choose a time between 10 minutes and 14 days from now."
+msgstr "Vyberte čas od 10 minut do 14 dní od teď."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_failed"
+msgid "The message could not be scheduled."
+msgstr "Zprávu nešlo naplánovat."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_list_empty"
+msgid "There are no scheduled messages in this chat."
+msgstr "V tomto chatu nejsou žádné naplánované zprávy."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_list_failed"
+msgid "The scheduled messages could not be read."
+msgstr "Naplánované zprávy nešlo přečíst."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_list_label"
+msgid "&Scheduled messages:"
+msgstr "&Naplánované zprávy:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_list_title"
+msgid "Scheduled messages"
+msgstr "Naplánované zprávy"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "schedule_partly_done"
+msgid ""
+"Message scheduled in {done} of {total} chats. Not scheduled in: {names}."
+msgstr ""
+"Zpráva naplánována v {done} z {total} chatů. Nenaplánováno v: {names}."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/scheduled_messages.py
+#, python-brace-format
+msgctxt "schedule_row"
+msgid "{date} {time}: {text}"
+msgstr "{date} {time}: {text}"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/scheduled_messages.py
+msgctxt "schedule_row_failed"
+msgid "Failed, it will not be sent"
+msgstr "Selhalo, nebude odeslána"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_text_label"
+msgid "&Message:"
+msgstr "Zp&ráva:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_text_required"
+msgid "Type the message to schedule."
+msgstr "Zadejte zprávu, kterou chcete naplánovat."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_time_label"
+msgid "&Time:"
+msgstr "Č&as:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/schedule_dialog.py
+msgctxt "schedule_title"
+msgid "Schedule message"
+msgstr "Naplánovat zprávu"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_unschedule_button"
+msgid "&Unschedule"
+msgstr "Zr&ušit plán"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_unschedule_confirm"
+msgid "Unschedule this message? It will not be sent."
+msgstr "Zrušit plán této zprávy? Nebude odeslána."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_unschedule_failed"
+msgid "The message could not be unscheduled."
+msgstr "Plán zprávy nešlo zrušit."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_unscheduled"
+msgid "Message unscheduled."
+msgstr "Plán zprávy zrušen."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/archived_panel.py
 msgctxt "search_archived_conversations"
 msgid "Search archived chats"
@@ -14593,6 +15113,7 @@ msgstr ""
 "neodešle, aktualizujte WinZapp a připojení k WhatsAppu a zkuste to znovu."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/ui/conversations.py
+#: client/ui/dialogs/quick_composer.py
 msgctxt "send_message"
 msgid "Send message"
 msgstr "Odeslat zprávu"
@@ -15578,6 +16099,19 @@ msgstr ""
 "Nejdřív toto přiřazení odeberte nebo změňte."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/shortcuts_tab.py
+#, python-brace-format
+msgctxt "shortcut_conflict_save"
+msgid ""
+"{command} ({keys}) is already used in an overlapping screen by:\n"
+"{actions}\n"
+"Remove or change one of the two assignments first."
+msgstr ""
+"{command} ({keys}) už na překrývající se obrazovce používá:\n"
+"{actions}\n"
+"Nejdřív jedno z těchto přiřazení odeberte nebo změňte."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_ctrl_alt_num_label"
 msgid "Ctrl+Alt+1 to Ctrl+Alt+9: switch to the matching paired account"
@@ -16139,6 +16673,12 @@ msgid "Next emoji skin tone"
 msgstr "Další odstín pleti emoji"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/shortcuts_dialog.py
+msgctxt "shortcut_open_media_tab_label"
+msgid "Alt+Shift+X: open the conversation's Media tab"
+msgstr "Alt+Shift+X: otevřít kartu Média konverzace"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "shortcut_open_status"
 msgid "Open or play the focused status"
 msgstr "Otevřít nebo přehrát status s fokusem"
@@ -16555,6 +17095,7 @@ msgstr "Hledání v chatu"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/main_window/shortcut_sharing.py
+#: client/main_window/virtual_buffer_accounts.py
 msgctxt "shortcuts_shared_save_failed"
 msgid ""
 "The shortcuts for every account could not be saved. Please try again in a "
@@ -16608,6 +17149,60 @@ msgid "Show message text in PopUp"
 msgstr "Zobrazit text zprávy v samostatném okně"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "sound_classic_2016_download_failed"
+msgid ""
+"The sounds could not be downloaded. Check your Internet connection and try "
+"again. The current sounds stay in use."
+msgstr ""
+"Zvuky se nepodařilo stáhnout. Zkontrolujte připojení k internetu a zkuste to"
+" znovu. Nadále se používají stávající zvuky."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "sound_classic_2016_download_not_writable"
+msgid ""
+"The sounds could not be saved because the sounds folder cannot be written "
+"to. The current sounds stay in use."
+msgstr ""
+"Zvuky se nepodařilo uložit, protože do složky se zvuky nelze zapisovat. "
+"Nadále se používají stávající zvuky."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
+msgctxt "sound_classic_2016_download_prompt"
+msgid ""
+"Download the classic WhatsApp sounds now? They will be saved in the sounds "
+"folder."
+msgstr "Stáhnout nyní klasické zvuky WhatsApp? Uloží se do složky se zvuky."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
+msgctxt "sound_classic_2016_download_title"
+msgid "Classic WhatsApp sounds"
+msgstr "Klasické zvuky WhatsApp"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
+msgctxt "sound_classic_2016_downloading"
+msgid "Downloading the sounds..."
+msgstr "Stahují se zvuky..."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
+msgctxt "sound_classic_2016_label"
+msgid "Use old &WhatsApp sounds (2016)"
+msgstr "Používat staré zvuky &WhatsAppu (2016)"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
+msgctxt "sound_classic_2016_unavailable"
+msgid ""
+"This option requires the full sound set; it is not available when only "
+"WhatsApp's sounds are installed."
+msgstr ""
+"Tato volba vyžaduje úplnou sadu zvuků; není k dispozici, pokud jsou "
+"nainstalovány pouze zvuky WhatsApp."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "sound_event_ai_processing"
 msgid "AI processing in progress"
 msgstr "Probíhá zpracování AI"
@@ -16624,6 +17219,7 @@ msgstr "Přechod na další hlasovou zprávu"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/sound_event_files.py
+#: client/ui/dialogs/sound_file_picker.py
 msgctxt "sound_event_browse"
 msgid "C&hoose sound file..."
 msgstr "&Vybrat zvukový soubor..."
@@ -16640,6 +17236,7 @@ msgstr "Příchozí hovor"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/sound_event_files.py
+#: client/ui/dialogs/sound_file_picker.py
 msgctxt "sound_event_choose_file"
 msgid "Choose a sound file"
 msgstr "Vyberte zvukový soubor"
@@ -16656,6 +17253,7 @@ msgstr "Chyba"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/sound_event_files.py
+#: client/ui/dialogs/sound_file_picker.py
 msgctxt "sound_event_file_filter"
 msgid "Audio files (*.wav;*.ogg;*.mp3)|*.wav;*.ogg;*.mp3|All files (*.*)|*.*"
 msgstr ""
@@ -16666,6 +17264,15 @@ msgstr ""
 msgctxt "sound_event_message_background"
 msgid "Message while the program is in the background"
 msgstr "Zpráva, když je program na pozadí"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "sound_event_message_background_virtual_buffer"
+msgid ""
+"Message while the program is in the background (used by the virtual buffer "
+"only if chosen below)"
+msgstr ""
+"Zpráva, když je program na pozadí (virtuální buffer jej použije jen při "
+"volbě níže)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "sound_event_message_current"
@@ -16691,6 +17298,11 @@ msgstr "Zprávu upravil někdo jiný (aplikace v popředí)"
 msgctxt "sound_event_message_foreground"
 msgid "Message in another chat (app in foreground)"
 msgstr "Zpráva v jiném chatu (aplikace v popředí)"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "sound_event_message_foreground_virtual_buffer"
+msgid "Message in another chat (app in foreground or virtual buffer)"
+msgstr "Zpráva v jiném chatu (aplikace v popředí nebo virtuální buffer)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "sound_event_message_sent"
@@ -17045,6 +17657,114 @@ msgstr "Zpět"
 msgctxt "spell_orthography"
 msgid "Spelling"
 msgstr "Pravopis"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "spoken_duration_hours_few"
+msgid "{count} hours"
+msgstr "{count} hodiny"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "spoken_duration_hours_many"
+msgid "{count} hours"
+msgstr "{count} hodin"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "spoken_duration_hours_one"
+msgid "{count} hour"
+msgstr "{count} hodina"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "spoken_duration_hours_other"
+msgid "{count} hours"
+msgstr "{count} hodin"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "spoken_duration_hours_two"
+msgid "{count} hours"
+msgstr "{count} hodin"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "spoken_duration_join_and"
+msgid "{first} and {second}"
+msgstr "{first} a {second}"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "spoken_duration_join_comma"
+msgid "{first}, {second}"
+msgstr "{first}, {second}"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "spoken_duration_minutes_few"
+msgid "{count} minutes"
+msgstr "{count} minuty"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "spoken_duration_minutes_many"
+msgid "{count} minutes"
+msgstr "{count} minut"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "spoken_duration_minutes_one"
+msgid "{count} minute"
+msgstr "{count} minuta"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "spoken_duration_minutes_other"
+msgid "{count} minutes"
+msgstr "{count} minut"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "spoken_duration_minutes_two"
+msgid "{count} minutes"
+msgstr "{count} minut"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "spoken_duration_seconds_few"
+msgid "{count} seconds"
+msgstr "{count} sekundy"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "spoken_duration_seconds_many"
+msgid "{count} seconds"
+msgstr "{count} sekund"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "spoken_duration_seconds_one"
+msgid "{count} second"
+msgstr "{count} sekunda"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "spoken_duration_seconds_other"
+msgid "{count} seconds"
+msgstr "{count} sekund"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "spoken_duration_seconds_two"
+msgid "{count} seconds"
+msgstr "{count} sekund"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "spoken_progress_value"
+msgid "{current} of {total}"
+msgstr "{current}, celkem {total}"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "star_added"
@@ -17476,6 +18196,7 @@ msgid "Could not send the reaction to this status."
 msgstr "Reakci na tento status nešlo odeslat."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/status_tab/status_list.py
+#: client/status_tab/status_viewers.py
 msgctxt "status_loading"
 msgid "Loading statuses..."
 msgstr "Načítám statusy..."
@@ -17506,6 +18227,12 @@ msgstr "Další status"
 msgctxt "status_no_reactions"
 msgid "No reactions yet."
 msgstr "Zatím žádné reakce."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/status_tab/status_viewers.py
+msgctxt "status_no_viewers"
+msgid "No viewers yet."
+msgstr "Zatím žádná zobrazení."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "status_none"
@@ -17763,10 +18490,29 @@ msgctxt "status_view_reactions"
 msgid "View reactions"
 msgstr "Zobrazit reakce"
 
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/status_tab/status_dialogs.py client/status_tab/status_viewers.py
+msgctxt "status_view_viewers"
+msgid "Who viewed"
+msgstr "Kdo zobrazil"
+
 #: translations/en-US/LC_MESSAGES/winzapp.po client/status_tab/status_list.py
 msgctxt "status_viewed_updates"
 msgid "Viewed"
 msgstr "Zobrazené"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/status_tab/status_viewers.py
+#, python-brace-format
+msgctxt "status_viewer_row"
+msgid "{name} — {when}"
+msgstr "{name} — {when}"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/status_tab/status_dialogs.py client/status_tab/status_viewers.py
+msgctxt "status_viewers_unavailable"
+msgid "Viewers are not available right now."
+msgstr "Zobrazení nejsou nyní k dispozici."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/core/notification_manager.py client/status_tab/status_rules.py
@@ -19448,7 +20194,7 @@ msgstr "WinZapp | Důležité upozornění"
 #: client/core/locale_format.py client/main_window/chat_events.py
 #: client/main_window/chat_list.py client/ui/conversation_panel/formatting.py
 #: client/ui/conversation_panel/text_helpers.py
-#: client/ui/dialogs/event_dialog.py
+#: client/ui/dialogs/event_dialog.py client/ui/dialogs/schedule_dialog.py
 msgctxt "time_fmt"
 msgid "%I:%M %p"
 msgstr "%H:%M"
@@ -20103,7 +20849,7 @@ msgstr ""
 #: client/ui/dialogs/noise_model_section.py
 #: client/ui/dialogs/noise_reducer_dialog.py
 #: client/ui/dialogs/transcription_queue.py
-#: client/ui/dialogs/transcription_tab.py
+#: client/ui/dialogs/transcription_tab.py client/ui/voice_nr_model_offer.py
 msgctxt "transcription_download_confirm_title"
 msgid "Confirm download"
 msgstr "Potvrdit stahování"
@@ -22710,6 +23456,27 @@ msgid "{name} is typing..."
 msgstr "{name} píše..."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "ui_appearance_dark"
+msgid "Dark mode"
+msgstr "Tmavý režim"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/appearance_options.py
+msgctxt "ui_appearance_label"
+msgid "A&ppearance:"
+msgstr "Vz&hled:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "ui_appearance_light"
+msgid "Light mode"
+msgstr "Světlý režim"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "ui_appearance_system"
+msgid "Follow system appearance"
+msgstr "Podle vzhledu systému"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_auto_focus_next_audio"
 msgid ""
@@ -22799,6 +23566,18 @@ msgstr ""
 msgctxt "ui_conversation_video_media_viewer_dialog_label"
 msgid "&Show chat videos in a separate player (opens a new dialog)"
 msgstr "Zo&brazovat videa z chatu v samostatném přehrávači (otevře nové okno)"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/copy_format_dialog.py
+msgctxt "ui_copy_format_ask_label"
+msgid "&Ask for the copy format before copying messages"
+msgstr "P&řed kopírováním zpráv se zeptat na formát kopírování"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/copy_format_options.py
+msgctxt "ui_copy_format_button"
+msgid "Cop&y format..."
+msgstr "&Formát kopírování..."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
@@ -22980,6 +23759,16 @@ msgstr "Ponechat ji jako koncept daného chatu"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
+msgctxt "ui_message_field_wrap"
+msgid ""
+"Make Up and Down in the message box move by line instead of by paragraph "
+"(re&quires a restart)"
+msgstr ""
+"Šipky nahoru a dol&ů v poli zprávy posouvají po řádcích, ne po odstavcích "
+"(po restartu)"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_message_list_mode_classic"
 msgid "Classic message &list (default, 512-character limit)"
 msgstr "Klasický &seznam zpráv (výchozí, limit 512 znaků)"
@@ -23120,6 +23909,12 @@ msgstr ""
 msgctxt "ui_remove_bookmarks_after_use"
 msgid "Remo&ve permanent bookmarks automatically after the first use"
 msgstr "Automaticky odebírat &trvalé záložky po prvním použití"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
+msgctxt "ui_remove_button_shortcuts_label"
+msgid "Remove shortcuts &from button descriptions (may speed up navigation)"
+msgstr "Odebrat zkratky z popisu tlačítek (&může zrychlit navigaci)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/reading_position_options.py
@@ -23559,6 +24354,7 @@ msgstr ""
 "hned zase otevře. Nainstalovat teď?"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/update_background.py
+#: client/update_on_exit.py
 #, python-brace-format
 msgctxt "update_background_running"
 msgid ""
@@ -23569,6 +24365,7 @@ msgstr ""
 " instalaci, dozvíte se to."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/update_background.py
+#: client/update_on_exit.py
 msgctxt "update_background_started"
 msgid ""
 "Downloading the WinZapp update in the background. You will be told when it "
@@ -23916,6 +24713,264 @@ msgid "View once message. Open it on your phone to see it."
 msgstr "Zpráva k jednorázovému zobrazení. Zobrazíte ji v telefonu."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/main_window/virtual_buffer_accounts.py
+#, python-brace-format
+msgctxt "virtual_buffer_account_unavailable"
+msgid "Could not switch to {account}"
+msgstr "Nelze přepnout na {account}"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_accounts"
+msgid "Accounts"
+msgstr "Účty"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "virtual_buffer_already_at"
+msgid "{buffer} is already at position {position} of {total}"
+msgstr "{buffer} už je na pozici {position} z {total}"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "virtual_buffer_already_first"
+msgid "{buffer} is already first"
+msgstr "{buffer} už je na první pozici"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "virtual_buffer_already_last"
+msgid "{buffer} is already last"
+msgstr "{buffer} už je na poslední pozici"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_bottom"
+msgid "Bottom"
+msgstr "Konec"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_chats"
+msgid "Chats"
+msgstr "Chaty"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "virtual_buffer_count_many"
+msgid "{buffer}, {count} items"
+msgstr "{buffer}, položky: {count}"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "virtual_buffer_count_one"
+msgid "{buffer}, 1 item"
+msgstr "{buffer}, 1 položka"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_cycle_speech_mode_label"
+msgid "Virtual buffer: change which incoming messages are spoken"
+msgstr "Virtuální buffer: změnit, které příchozí zprávy se čtou"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_discard_recording_label"
+msgid "Virtual buffer: discard the recording"
+msgstr "Virtuální buffer: zahodit nahrávku"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_first_item_label"
+msgid "Virtual buffer: first item"
+msgstr "Virtuální buffer: první položka"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_last_item_label"
+msgid "Virtual buffer: last item"
+msgstr "Virtuální buffer: poslední položka"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/main_window/virtual_buffer.py
+msgctxt "virtual_buffer_loading"
+msgid "Loading older messages"
+msgstr "Načítání starších zpráv"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/main_window/virtual_buffer_compose.py
+msgctxt "virtual_buffer_message_not_sent"
+msgid "Message not sent"
+msgstr "Zpráva nebyla odeslána"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_messages"
+msgid "Messages"
+msgstr "Zprávy"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_move_earlier_label"
+msgid "Virtual buffer: move the current buffer one position earlier"
+msgstr "Virtuální buffer: posunout aktuální buffer o jednu pozici nahoru"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_move_later_label"
+msgid "Virtual buffer: move the current buffer one position later"
+msgstr "Virtuální buffer: posunout aktuální buffer o jednu pozici dolů"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_move_to_1_label"
+msgid "Virtual buffer: move the current buffer to position 1"
+msgstr "Virtuální buffer: přesunout aktuální buffer na pozici 1"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_move_to_2_label"
+msgid "Virtual buffer: move the current buffer to position 2"
+msgstr "Virtuální buffer: přesunout aktuální buffer na pozici 2"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_move_to_3_label"
+msgid "Virtual buffer: move the current buffer to position 3"
+msgstr "Virtuální buffer: přesunout aktuální buffer na pozici 3"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "virtual_buffer_moved"
+msgid "{buffer} moved to position {position} of {total}"
+msgstr "{buffer} je nyní na pozici {position} z {total}"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_next_buffer_label"
+msgid "Virtual buffer: next buffer"
+msgstr "Virtuální buffer: další buffer"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_next_item_label"
+msgid "Virtual buffer: next item"
+msgstr "Virtuální buffer: další položka"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/main_window/virtual_buffer_links.py
+msgctxt "virtual_buffer_no_links"
+msgid "No links in this message"
+msgstr "V této zprávě nejsou žádné odkazy"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/main_window/virtual_buffer_compose.py
+msgctxt "virtual_buffer_no_message"
+msgid "No message to reply to"
+msgstr "Žádná zpráva, na kterou odpovědět"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_open_link_label"
+msgid "Virtual buffer: open a link of the current message"
+msgstr "Virtuální buffer: otevřít odkaz z aktuální zprávy"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/main_window/virtual_buffer_links.py
+msgctxt "virtual_buffer_opening_link"
+msgid "Opening link"
+msgstr "Otevírám odkaz"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_pause_recording_label"
+msgid "Virtual buffer: pause or resume recording"
+msgstr "Virtuální buffer: pozastavit nebo obnovit nahrávání"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_play_preview_label"
+msgid "Virtual buffer: play or stop the recording"
+msgstr "Virtuální buffer: přehrát nebo zastavit nahrávku"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_previous_buffer_label"
+msgid "Virtual buffer: previous buffer"
+msgstr "Virtuální buffer: předchozí buffer"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_previous_item_label"
+msgid "Virtual buffer: previous item"
+msgstr "Virtuální buffer: předchozí položka"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_reply_label"
+msgid "Virtual buffer: reply to the current message"
+msgstr "Virtuální buffer: odpovědět na aktuální zprávu"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_send_message_label"
+msgid "Virtual buffer: send a message"
+msgstr "Virtuální buffer: odeslat zprávu"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_send_voice_label"
+msgid "Virtual buffer: send the voice message"
+msgstr "Virtuální buffer: odeslat hlasovou zprávu"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_speech_all"
+msgid "All messages"
+msgstr "Všechny zprávy"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_speech_important"
+msgid "Mentions, replies and one-to-one chats"
+msgstr "Zmínky, odpovědi a soukromé chaty"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_speech_muted"
+msgid "Muted"
+msgstr "Ztlumeno"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_start_recording_label"
+msgid "Virtual buffer: start recording"
+msgstr "Virtuální buffer: spustit nahrávání"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_top"
+msgid "Top"
+msgstr "Začátek"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_voice_already_recording"
+msgid "Already recording"
+msgstr "Už se nahrává"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_voice_discarded"
+msgid "Discarded"
+msgstr "Zahozeno"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_voice_not_recording"
+msgid "Not recording"
+msgstr "Nic se nenahrává"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_voice_pause_first"
+msgid "Pause the recording to hear it"
+msgstr "Pro poslech nahrávání pozastavte"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_voice_paused"
+msgid "Paused"
+msgstr "Pozastaveno"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_voice_preview_playing"
+msgid "Playing the recording"
+msgstr "Přehrávám nahrávku"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_voice_preview_stopped"
+msgid "Playback stopped"
+msgstr "Přehrávání zastaveno"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_voice_recording"
+msgid "Recording"
+msgstr "Nahrávám"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_voice_resumed"
+msgid "Recording resumed"
+msgstr "Nahrávání obnoveno"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
 msgctxt "voice_call_active_label"
 msgid "Voice call with {name}."
@@ -24110,6 +25165,15 @@ msgctxt "voice_call_window_title"
 msgid "Voice call"
 msgstr "Hlasový hovor"
 
+#: translations/en-US/LC_MESSAGES/winzapp.po client/ui/voice_nr_model_offer.py
+msgctxt "voice_neural_noise_download_prompt"
+msgid ""
+"Neural noise reduction for voice messages needs a model that has not been "
+"downloaded yet. Until it is, voice messages use the basic noise reduction."
+msgstr ""
+"Neurální potlačení šumu hlasových zpráv potřebuje model, který ještě nebyl "
+"stažen. Do té doby hlasové zprávy používají základní potlačení šumu."
+
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/noise_reducer_dialog.py
 msgctxt "voice_nr_engine_basic"
@@ -24127,6 +25191,18 @@ msgstr "&Typ potlačení šumu"
 msgctxt "voice_nr_engine_neural"
 msgid "Neural"
 msgstr "Neurální"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/noise_reducer_dialog.py
+msgctxt "voice_nr_engine_speex"
+msgid "Medium (SpeexDSP)"
+msgstr "Střední (SpeexDSP)"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/noise_reducer_dialog.py
+msgctxt "voice_nr_engine_webrtc"
+msgid "Light (WebRTC)"
+msgstr "Lehká (WebRTC)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/noise_reducer_dialog.py
@@ -24862,6 +25938,54 @@ msgstr ""
 "Nechat &Windows otevírat odkazy WhatsApp (pozvánky do skupin, chaty a odkazy"
 " na hovory) ve WinZappu"
 
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
+msgctxt "window_title_position_after"
+msgid "After the name: WinZapp (1)"
+msgstr "Za názvem: WinZapp (1)"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
+msgctxt "window_title_position_before"
+msgid "Before the name: 1) WinZapp"
+msgstr "Před názvem: 1) WinZapp"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
+msgctxt "window_title_position_label"
+msgid "Unread count position in the &window title:"
+msgstr "Poloha počtu nepřečtený&ch v titulku okna:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
+msgctxt "window_title_unit_chats"
+msgid "Chats with unread messages"
+msgstr "Chaty s nepřečtenými zprávami"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
+msgctxt "window_title_unit_label"
+msgid "The window title co&unts:"
+msgstr "Titule&k okna počítá:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
+msgctxt "window_title_unit_messages"
+msgid "Unread messages"
+msgstr "Nepřečtené zprávy"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "wpp_fixed_port_busy_message"
+msgid ""
+"The fixed port {port} chosen in Settings, Advanced is in use by another "
+"program or account, so WinZapp is using an automatic port in this session. "
+"Close the other program, or choose another fixed port."
+msgstr ""
+"Pevný port {port} zvolený v Nastavení, Upřesnit používá jiný program nebo "
+"účet, proto WinZapp v této relaci používá automatický port. Zavřete druhý "
+"program nebo zvolte jiný pevný port."
+
 #: translations/en-US/LC_MESSAGES/winzapp.po client/updater.py
 #, python-brace-format
 msgctxt "wpp_force_reinstall_confirm_msg"
@@ -25135,6 +26259,10 @@ msgstr "&Ano"
 msgctxt "yesterday_at"
 msgid "Yesterday at {time}"
 msgstr "Včera v {time}"
+
+#~ msgctxt "background_on_close_label"
+#~ msgid "Keep WinZapp &running in the background when I close the window"
+#~ msgstr "Po zavření okna nechat WinZapp běžet na poza&dí"
 
 #~ msgctxt "calls_neural_noise_model_missing"
 #~ msgid ""

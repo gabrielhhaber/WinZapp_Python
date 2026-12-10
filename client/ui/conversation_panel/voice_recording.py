@@ -33,7 +33,8 @@ from core.voice_recording_mode import (
 )
 from core.voice_nr_send_plan import plan_send_reduction
 from core.voice_nr_options import (
-    effective_nr_on_failure, nr_local_id, voice_nr_engine, voice_nr_moment)
+    CLASSIC_ENGINES, effective_nr_on_failure, nr_local_id, voice_nr_engine,
+    voice_nr_moment)
 from core import dictation
 from core.focus_cloak import cloak_panel_focus_fallback
 from app_paths import data_path
@@ -152,6 +153,10 @@ class VoiceRecordingMixin:
         """
         if getattr(self, "_recording_system_audio", False):
             return
+        if getattr(self.main_window, "_virtual_buffer_answering", False):
+            # A virtual buffer key from another program: WinZapp's focus did
+            # not move, and the burst would cut that program's speech.
+            return
         if not self._voice_recording_focus_suppression_enabled():
             return
         speak_output = getattr(self.main_window, "speak_output", None)
@@ -181,9 +186,13 @@ class VoiceRecordingMixin:
         for delay_ms in (40, 90, 160, 260, 400):
             wx.CallLater(delay_ms, _silence_now)
 
-    def _start_voice_recording(self):
+    def _start_voice_recording(self, report=None):
         """
         Start capturing audio from the default input device.
+
+        *report* takes a failure's message instead of a dialog: the virtual
+        buffer's record key, pressed from another program, says it rather
+        than leave the user in a WinZapp message box.
 
         Quality strategy (highest to lowest preference):
           48 000 Hz stereo → 48 000 Hz mono → 44 100 Hz stereo → 44 100 Hz mono
@@ -206,7 +215,8 @@ class VoiceRecordingMixin:
             # file's own `import pyaudio` — so recording degrades to a
             # clear message instead of crashing on the first pyaudio.*
             # reference below.
-            self.main_window.output(self.main_window.i18n.t("voice_recording_unavailable"))
+            (report or self.main_window.output)(
+                self.main_window.i18n.t("voice_recording_unavailable"))
             return
 
         stop_typing_for_capture(self.main_window)
@@ -390,6 +400,16 @@ class VoiceRecordingMixin:
             finally:
                 wx.CallAfter(_on_stream_opened, stream, rate, ch, fell_back)
 
+        def _warn(message):
+            if report is not None:
+                report(message)
+                return
+            wx.MessageBox(
+                message,
+                self.main_window.i18n.t("error").format(app_name=self.main_window.app_name),
+                wx.OK | wx.ICON_WARNING, self,
+            )
+
         def _on_stream_opened(stream, rate, ch, fell_back):
             # Discard the result if the user cancelled, or switched/closed
             # the conversation, while the stream was still opening.
@@ -416,11 +436,8 @@ class VoiceRecordingMixin:
                     # If it didn't, recording never started at all, and the
                     # message below is the accurate thing to report instead
                     # of two dialogs in a row.
-                    wx.MessageBox(
-                        self.main_window.i18n.t("audio_device_failed_input").format(device=configured_name),
-                        self.main_window.i18n.t("error").format(app_name=self.main_window.app_name),
-                        wx.OK | wx.ICON_WARNING, self,
-                    )
+                    _warn(self.main_window.i18n.t("audio_device_failed_input").format(
+                        device=configured_name))
 
             if stream is None:
                 # This used to `return` in silence unless a *configured*
@@ -439,11 +456,8 @@ class VoiceRecordingMixin:
                 logging.warning(
                     "[audio] No input stream could be opened — recording not started."
                 )
-                wx.MessageBox(
-                    self.main_window.i18n.t("voice_recording_device_failed"),
-                    self.main_window.i18n.t("error").format(app_name=self.main_window.app_name),
-                    wx.OK | wx.ICON_WARNING, self,
-                )
+                self.main_window.voicemsg_errorrecording_sound.play()
+                _warn(self.main_window.i18n.t("voice_recording_device_failed"))
                 return
 
             self._recording_stream      = stream
@@ -985,6 +999,20 @@ class VoiceRecordingMixin:
             if basic_only:
                 logging.info("[VOICE_TIMING] Applying the basic noise gate "
                              "(incremental slot was occupied)...")
+                chosen = voice_nr_engine(getattr(mw, "settings", None))
+                if chosen in CLASSIC_ENGINES:
+                    # The user's own choice (Speex or WebRTC), not a fallback.
+                    # When its library is missing the gate takes over below.
+                    try:
+                        from core.classic_noise_reduction import reduce_classic_noise
+                        audio_data = reduce_classic_noise(audio_data, rate, channels, chosen)
+                        return audio_data, chosen
+                    except Exception as exc:
+                        logging.warning("[noise_reduction] %s could not run (%s); "
+                                        "using the noise gate", chosen, exc)
+                        announce = getattr(mw, "output", None)
+                        if announce is not None:
+                            wx.CallAfter(announce, mw.i18n.t("noise_reduction_fallback_classic"))
                 from core.audio_processing import apply_noise_gate
                 audio_data = apply_noise_gate(audio_data, rate, channels, strict=True)
                 engine = "gate"
@@ -993,7 +1021,9 @@ class VoiceRecordingMixin:
                 from core.neural_noise_reduction import reduce_voice_noise
                 audio_data, engine = reduce_voice_noise(audio_data, rate, channels)
             logging.info("[VOICE_TIMING] Noise reduction engine: %s", engine)
-            if engine != "neural" and not keep_pending:
+            if engine != "neural" and not keep_pending and not (
+                    engine in CLASSIC_ENGINES) and not (
+                    basic_only and voice_nr_engine(getattr(mw, "settings", None)) in CLASSIC_ENGINES):
                 # Never let the plain gate pass for the neural model.
                 announce = getattr(mw, "output", None)
                 if announce is not None:
@@ -2315,7 +2345,7 @@ class VoiceRecordingMixin:
                 # the published fallback for both, but keep_pending only
                 # exists for a user who chose NEURAL — a basic engine chosen
                 # on purpose sends gated exactly as published.
-                chosen_basic = voice_nr_engine(mw.settings) == "basic"
+                chosen_basic = voice_nr_engine(mw.settings) != "neural"
                 from core import noise_model
                 try:
                     _model_installed = noise_model.is_installed()

@@ -121,6 +121,12 @@ class SubPageDialog(wx.Dialog):
             first, self._first_open = self._first_open, None
             first()
         self.ShowModal()
+        parent = getattr(self, "GetParent", lambda: None)()
+        if parent is not None and getattr(parent, "IsShown", lambda: False)():
+            try:
+                parent.Raise()
+            except RuntimeError:
+                pass
 
 
 def _fold(text: str) -> str:

@@ -3,8 +3,11 @@
 These keys live in the existing "general" settings cluster, next to
 noise_reduction_enabled, and apply only while that flag is on:
 
-- voice_nr_engine: "neural" (the deep-filter model, default) or "basic"
-  (the noise gate, core.dsp.dsp_noisereduce.apply_noise_gate).
+- voice_nr_engine: "neural" (the deep-filter model, default), "speex" (the
+  SpeexDSP preprocessor), "webrtc" (WebRTC's noise suppressor) or "basic"
+  (the noise gate, core.dsp.dsp_noisereduce.apply_noise_gate). Speex and
+  WebRTC (core/classic_noise_reduction.py) work on the whole note when it is
+  sent, like the gate, and ignore the moment and the failure action.
 - voice_nr_moment: "send" (offline pass when the recording is sent, the
   published behavior) or "record" (incremental pass while recording, so the
   note leaves already processed). The basic engine ignores the moment: it
@@ -19,7 +22,8 @@ Defaults reproduce the published behavior exactly (neural, at send time),
 so current installs change nothing until the user chooses otherwise.
 """
 
-NR_ENGINES = ("neural", "basic")
+NR_ENGINES = ("neural", "basic", "speex", "webrtc")
+CLASSIC_ENGINES = ("speex", "webrtc")
 NR_MOMENTS = ("send", "record")
 NR_ON_FAILURE = ("basic", "keep_pending")
 
@@ -33,6 +37,9 @@ def voice_nr_engine(settings):
     if not isinstance(general, dict):
         return "neural"
     # The current upstream preference is authoritative, including existing installs.
+    # A Speex/WebRTC choice is stored with the neural flag off.
+    if general.get("voice_nr_engine") in CLASSIC_ENGINES and general.get("noise_reduction_neural") is False:
+        return general["voice_nr_engine"]
     if "noise_reduction_neural" in general:
         return "neural" if general["noise_reduction_neural"] is not False else "basic"
     return normalize_nr_engine(general.get("voice_nr_engine"))

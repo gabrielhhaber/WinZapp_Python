@@ -11,6 +11,23 @@ SCOPE_ACTIVE = "active"
 SCOPE_OTHER = "other"
 SCOPES = (SCOPE_ACTIVE, SCOPE_OTHER)
 
+_LABEL_KEYS: dict[str, tuple[str, str]] = {
+    SCOPE_ACTIVE: (
+        "foreground_sound_active_label",
+        "foreground_sound_active_label_virtual_buffer",
+    ),
+    SCOPE_OTHER: (
+        "foreground_sound_other_label",
+        "foreground_sound_other_label_virtual_buffer",
+    ),
+}
+
+
+def foreground_sound_label_key(scope: str, virtual_buffer: bool = False) -> str:
+    """The i18n key for *scope*'s dropdown label in Settings > Event sounds."""
+    normal_key, vb_key = _LABEL_KEYS[scope]
+    return vb_key if virtual_buffer else normal_key
+
 CHOICE_DEDICATED = "dedicated"
 CHOICE_NOTIFICATION = "notification"
 CHOICES = (CHOICE_DEDICATED, CHOICE_NOTIFICATION)

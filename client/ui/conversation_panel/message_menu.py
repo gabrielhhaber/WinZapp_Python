@@ -14,6 +14,7 @@ import tempfile
 import threading
 import wx
 from core.menu_binds import releases_menu_binds
+from core.message_labels import message_label
 from ui.conversation_panel.channel_conversation import refuse_in_channel
 from core.quote_recovery import RECOVERED_FROM_QUOTE
 from core.message_resend import resend_request
@@ -396,6 +397,16 @@ class MessageMenuMixin:
                 star_item,
             )
 
+            # Own label (issue 1125): local text that identifies the message.
+            has_label = bool(message_label(msg))
+            label_item = menu.Append(wx.ID_ANY, i18n.t(
+                "message_label_edit" if has_label else "message_label_add"))
+            self.Bind(wx.EVT_MENU, lambda e, m=msg: self._on_menu_message_label(m), label_item)
+            if has_label:
+                unlabel_item = menu.Append(wx.ID_ANY, i18n.t("message_label_remove"))
+                self.Bind(wx.EVT_MENU, lambda e, m=msg: self._on_menu_remove_message_label(m),
+                          unlabel_item)
+
             # Pin / Unpin in chat (Ctrl+Shift+P) — the real WhatsApp message-pin
             # feature, visible to every participant, unlike the private star
             # above. Shares its accelerator with the recording pause/resume
@@ -745,13 +756,14 @@ class MessageMenuMixin:
         if hasattr(self, "messages_list"):
             self.messages_list.SetFocus()
 
-    def _on_menu_reply(self, msg: dict):
-        """Enter reply mode: change field label, store quoted message, focus field."""
+    def _reply_refused(self, msg: dict) -> bool:
+        """True (and says why) when *msg* cannot be replied to. Shared with
+        the virtual buffer's Reply key (main_window/virtual_buffer_compose.py)."""
         if refuse_in_channel(self):
-            return
+            return True
         if is_call_log(msg):
             self._reject_system_event_action(msg)
-            return
+            return True
         if self._is_system_event(msg):
             # System events ("Fulano tornou Sicrano administrador do grupo",
             # joins/leaves, revokes) carry no quotable content — WhatsApp
@@ -760,18 +772,24 @@ class MessageMenuMixin:
             # Announce the same message the send path already uses for a
             # lost quote and stay out of reply mode entirely.
             self.main_window.output(self.main_window.i18n.t("reply_quote_lost"))
-            return
-        self._quoted_message = msg
+            return True
+        return False
+
+    def _reply_label(self, msg: dict) -> str:
+        """"Reply to <sender>" (in <group>): the field's label in reply mode."""
         i18n      = self.main_window.i18n
         sender    = self._sender_label(msg)
         jid       = self.conversation.get("remoteJid", "") if self.conversation else ""
-        is_group  = jid.endswith("@g.us")
+        if jid.endswith("@g.us") and not msg.get("key", {}).get("fromMe", False):
+            return i18n.t("reply_to_group").format(name=sender, group=self.conversation_name)
+        return i18n.t("reply_to").format(name=sender)
 
-        if is_group and not msg.get("key", {}).get("fromMe", False):
-            group_name = self.conversation_name
-            label = i18n.t("reply_to_group").format(name=sender, group=group_name)
-        else:
-            label = i18n.t("reply_to").format(name=sender)
+    def _on_menu_reply(self, msg: dict):
+        """Enter reply mode: change field label, store quoted message, focus field."""
+        if self._reply_refused(msg):
+            return
+        self._quoted_message = msg
+        label = self._reply_label(msg)
 
         set_shortcut_label(self, self.message_label, 'messages.ID_ALT_FOCUS_FIELD', label)
         self._remove_quote_btn.Show()

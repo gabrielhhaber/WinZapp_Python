@@ -10,6 +10,7 @@ import threading
 import wx
 from core.page_size import messages_page_size
 from core.utils import history_window
+from ui.conversation_panel.message_rows import announce_row_focus
 from main_window import history_boundary
 
 
@@ -454,6 +455,7 @@ class HistoryLoadingMixin:
         except Exception:
             pass
             
+        refocus_idx = None
         self.messages_list.Freeze()
         try:
             _old_rows = list(self._sorted_messages)
@@ -499,8 +501,14 @@ class HistoryLoadingMixin:
             self.messages_list.Focus(focus_idx)
             self.messages_list.Select(focus_idx, True)
             self.messages_list.EnsureVisible(focus_idx)
+            refocus_idx = focus_idx
         finally:
             self.messages_list.Thaw()
+        # Inserting rows at index 0 already moved the native focus to
+        # focus_idx, so Focus() above changed nothing and raised no event:
+        # NVDA kept the stale object of the old first row (issue 1093).
+        if refocus_idx is not None:
+            announce_row_focus(self.messages_list, refocus_idx)
 
 
     def _load_more_messages(self):

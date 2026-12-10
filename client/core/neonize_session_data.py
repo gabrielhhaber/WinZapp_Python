@@ -61,13 +61,18 @@ def startup_deleter(global_dir: str):
     from core import neonize_bridge_process as bridge
 
     app = AppSettings(global_dir)
-    # The port is each account's own; the address alone tells the bridge apart.
+    # The bridge's own port is install-wide (connection.neonize_port, Settings >
+    # Advanced), so it is known here, before any account's settings are read.
+    port = engines.neonize_port({"connection": {engines.NEONIZE_PORT_KEY: app.get(
+        engines.NEONIZE_PORT_KEY)}})
+    # The address alone tells the bridge apart from a custom server (the
+    # default port stands in for the account's, which is not read here).
     engine = engines.engine_to_keep(
         app.get("wpp_engine"), app.get("wpp_custom_api"), app.get("wpp_server"),
         app.get("wpp_ws_server"), engines.NEONIZE_PORT)
     if engine != engines.NEONIZE:
         return None
     secret = bridge.read_secret(bridge.bridge_dir())
-    if secret and bridge.port_open(engines.NEONIZE_PORT):
-        return bridge_deleter(f"{engines.NEONIZE_SERVER}:{engines.NEONIZE_PORT}", secret)
+    if secret and bridge.port_open(port):
+        return bridge_deleter(f"{engines.NEONIZE_SERVER}:{port}", secret)
     return lambda name: False

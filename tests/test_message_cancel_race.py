@@ -531,6 +531,7 @@ class TestACancelThatLandsInsideAnOutcomeBranch:
             # The real handlers, which is where the routing under test lives.
             _on_message_unconfirmed = MainWindow._on_message_unconfirmed
             _on_message_failed = MainWindow._on_message_failed
+            _virtual_buffer_send_settled = MainWindow._virtual_buffer_send_settled
             _is_cancelled_send = MainWindow._is_cancelled_send
             background_mode = True
 
@@ -746,6 +747,7 @@ class TestACancelInsideTheGapBetweenTheCheckAndThePop:
         class _Reporting(_MainWindow):
             _on_message_sent = MainWindow._on_message_sent
             _on_message_unconfirmed = MainWindow._on_message_unconfirmed
+            _virtual_buffer_send_settled = MainWindow._virtual_buffer_send_settled
             _on_message_failed = MainWindow._on_message_failed
             _is_cancelled_send = MainWindow._is_cancelled_send
             background_mode = True
@@ -1375,6 +1377,7 @@ class _SentStub:
 
     _on_message_sent = MainWindow._on_message_sent
     _is_cancelled_send = MainWindow._is_cancelled_send
+    _virtual_buffer_send_settled = MainWindow._virtual_buffer_send_settled
 
     def __init__(self, cancelled):
         self.conversations_panel = types.SimpleNamespace(

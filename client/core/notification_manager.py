@@ -511,6 +511,10 @@ def format_locked_notification(unread_count: int, i18n, app_name="WinZapp") -> t
 REACTION_SOUND_EVENT = "reaction_received"
 # ... and someone else's edit of a message (main_window/edit_alerts.py).
 EDIT_SOUND_EVENT = "message_edited_background"
+# A banner only: the virtual buffer has already played the message's sound and
+# said it (main_window/virtual_buffer_speech.py), so no sound and no spoken
+# stand-in for a banner Windows could not show.
+SILENT_SOUND_EVENT = "silent"
 
 
 def reaction_notifications_enabled(settings) -> bool:
@@ -1195,7 +1199,8 @@ class NotificationManager:
             # tell it apart from an ordinary message.
             if sound_event in (REACTION_SOUND_EVENT, EDIT_SOUND_EVENT):
                 wx.CallAfter(self._play_sound, *sound_args)
-            self._announce_unshown(title, body)
+            if sound_event != SILENT_SOUND_EVENT:
+                self._announce_unshown(title, body)
             return
         try:
             from windows_toasts import (
@@ -1358,7 +1363,8 @@ class NotificationManager:
             # two plain assignments follow it), so no banner reached the
             # screen — fall back to speaking it.
             print(f"[NotificationManager] send_worker error: {e}")
-            self._announce_unshown(title, body)
+            if sound_event != SILENT_SOUND_EVENT:
+                self._announce_unshown(title, body)
 
     # ── Public API ────────────────────────────────────────────────────────────
 
@@ -1410,7 +1416,7 @@ class NotificationManager:
         # for the sound half of a background notification — see
         # announce_background_message() for the spoken half.
         from core.quiet_hours import is_quiet_hours_active
-        if is_quiet_hours_active():
+        if is_quiet_hours_active() or sound_event == SILENT_SOUND_EVENT:
             return
         if sound_event == REACTION_SOUND_EVENT:
             self.main_window.reaction_received_sound.play()

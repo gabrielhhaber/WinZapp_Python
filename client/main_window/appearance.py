@@ -1,0 +1,76 @@
+"""AppearanceMixin — part of MainWindow (see main_window/__init__.py).
+
+Settings > Interface > Appearance: follow Windows, light or dark (issue #1063).
+The rules and the walk over the native controls are in core/appearance.py and
+its Windows half in core/appearance_windows.py; this mixin owns the saved
+value, the windows it is applied to and the reaction to Windows changing.
+
+Windows opened later get the appearance when they are shown: one EVT_SHOW
+handler on the application sees every top-level window as it appears (the same
+reason as main_window/font_scale.py). In light mode, with nothing ever painted
+dark, that handler returns at once and nothing is changed anywhere.
+"""
+
+import logging
+
+import wx
+
+from core import appearance
+from core import appearance_windows
+
+
+class AppearanceMixin:
+    def install_appearance(self):
+        """Once, after the window is built: follow every window that is shown
+        and Windows' own switch between light and dark, and apply the saved mode."""
+        app = wx.GetApp()
+        if app is not None and not getattr(self, "_appearance_hooked", False):
+            app.Bind(wx.EVT_SHOW, self._on_appearance_show)
+            self.Bind(wx.EVT_SYS_COLOUR_CHANGED, self._on_appearance_system_changed)
+            self._appearance_native = appearance_windows.WindowsNative()
+            self._appearance_hooked = True
+        self.apply_appearance()
+
+    def _appearance_is_dark(self):
+        return appearance.wants_dark(
+            appearance.mode_of(self.settings),
+            appearance_windows.system_is_dark(),
+            appearance_windows.high_contrast_on())
+
+    def _paint_window(self, window, dark):
+        appearance.apply_appearance(
+            window, dark, wx.Colour, wx.NullColour,
+            getattr(self, "_appearance_native", None))
+
+    def _on_appearance_show(self, event):
+        event.Skip()
+        try:
+            window = event.GetEventObject()
+            if not event.IsShown() or window is None or not window.IsTopLevel():
+                return
+            dark = self._appearance_is_dark()
+            if not dark and not getattr(self, "_appearance_active", False):
+                return
+            self._paint_window(window, dark)
+        except Exception:
+            logging.exception("[appearance] painting a window that was just shown failed")
+
+    def _on_appearance_system_changed(self, event):
+        event.Skip()
+        # Also in explicit dark mode: a high-contrast theme switched on while
+        # the app runs must win (core/appearance.py).
+        wx.CallAfter(self.apply_appearance)
+
+    def apply_appearance(self):
+        """Give every window that exists now the saved appearance."""
+        dark = self._appearance_is_dark()
+        if not dark and not getattr(self, "_appearance_active", False):
+            return      # never dark in this run: not even a walk over the controls
+        self._appearance_active = dark
+        for window in list(wx.GetTopLevelWindows()):
+            try:
+                self._paint_window(window, dark)
+            except RuntimeError:     # destroyed while being walked
+                continue
+            except Exception:
+                logging.exception("[appearance] painting a window failed")

@@ -10,6 +10,7 @@ import threading
 import time
 from core.chat_notices import conversation_start_text, empty_conversation_key
 from core.community_comments import comment_count
+from core.message_labels import message_label
 from core.view_once import VIEW_ONCE_UNAVAILABLE_TYPE
 from core.sticker_sound import label_key
 from core.polls import POLL_MESSAGE_TYPES, poll_content, poll_row_text
@@ -49,6 +50,7 @@ from ui.conversation_panel.row_reading import (
     CLASSIC_ROW_LIMIT, CONCISE, compose_row_line, reading_profile, same_sender,
     selected_reserve,
 )
+from core.meta_ai import shows_edited_marker
 
 
 def _inline_clauses(main_window, msg, i18n) -> list:
@@ -1366,10 +1368,12 @@ class MessageRenderingMixin:
             "comments": i18n.t('community_comments_count').format(count=replies) if replies else "",
             "time": time_str, "status": status,
             "edited": (i18n.t('status_edited')
-                       if msg.get("_edited") and not self._is_system_event(msg) else ""),
+                       if shows_edited_marker(msg) and not self._is_system_event(msg) else ""),
             "forwarded_suffix": (i18n.t('status_forwarded')
                                  if is_forwarded and not forwarded_prefix else ""),
             "starred_suffix": i18n.t('status_starred') if is_starred and not starred_prefix else "",
+            "label": (i18n.t('message_label_clause').format(label=message_label(msg))
+                      if message_label(msg) and not self._is_system_event(msg) else ""),
             "quoted": quoted, "reactions": reactions_clause,
             "position": position_clause, "upload": upload_clause,
         }

@@ -15,7 +15,7 @@
   <li><strong>Sesli mesaj kayıt kanalları:</strong> Tek kayıt düğmesi vardır. Ayarlar &gt; Ses içindeki "Sesli mesaj kayıt kanalları" alanında varsayılan "Otomatik (aygıtın kanallarını kullan)", "Mono (sol ve sağı birleştir)" ve "Stereo (destekleniyorsa)" seçenekleri bulunur. Otomatik ve Stereo, aygıt destekliyorsa iki kanal kullanır; aksi halde mono kaydeder. Mono, sol ve sağın ortalamasını tek kanala dönüştürür: ses kartında yalnız INPUT 1 veya INPUT 2 girişine bağlı mikrofon için bunu seçin. Tek giriş etkinse ortalama sonrası ses düzeyi azalır ve otomatik kazanç uygulanmaz. Otomatik modda bir kanalı tamamen sessiz olan kayıt, sesin olduğu kanaldan mono olarak gönderilir. Seçim kayıt başında sabitlenir ve duraklatılmış kaydın önizlemesine de uygulanır. Aramaları ve mikrofon + bilgisayar sesi kaydını etkilemez. Stereo sesli mesaj iPhone’da da çalar.</li>
   <li><strong>Mikrofon + bilgisayar sesi:</strong> sesinizi ve bilgisayarın çaldığı her şeyi (bir video, müzik, ekran okuyucu) tek mesajda kaydeder. Kayıt sırasında iki kaydırıcı diğer seslerin ve NVDA'nın ses düzeyini ayarlar (NVDA yoksa ikincisi devre dışıdır); yalnızca kayda uygulanır ve hesap başına saklanır. Başlamadan önce WinZapp, çalan her şeyin kayda gireceği konusunda "Tekrar gösterme" ile birlikte uyarır ("Bilgisayar sesini kaydetmeden önce uyar" seçeneği uyarıyı geri getirir). WinZapp bir iki saniye takılırsa (yavaş veya meşgul bilgisayar) o andaki ses atlanır ve kayıt devam eder. Kayıt sesli mesaj olarak gönderilir; her iki kanalda ses varsa stereo olarak.</li>
   <li>Kayıt duyuruları sessize alınabilir; ekran okuyucu kesilmeden önce "Gönder" demeye başlamaz.</li>
-  <li><strong>Mikrofon gürültü azaltma:</strong> Ayarlar &gt; Ses bölümünde “Mikrofon gürültü azaltmayı etkinleştir” işaretliyken gürültü azaltıcı ayarlarını açıp motoru (sinirsel veya temel), işleme anını (kayıt sırasında veya gönderirken) ve sinirsel azaltma başarısız olduğunda yapılacakları seçin. Sinirsel model, gürültü azaltıcı ayarlarından bir kez indirilir.</li>
+  <li><strong>Mikrofon gürültü azaltma:</strong> Ayarlar &gt; Ses bölümünde “Mikrofon gürültü azaltmayı etkinleştir” işaretliyken gürültü azaltıcı ayarlarını açıp motoru (sinirsel veya temel), işleme anını (kayıt sırasında veya gönderirken) ve sinirsel azaltma başarısız olduğunda yapılacakları seçin. Sinirsel model, gürültü azaltıcı ayarlarından bir kez indirilir. Bu seçeneği işaretlediğinizde sinirsel model henüz indirilmemişse WinZapp hemen indirmeyi önerir.</li>
   <li>Kullanılan mikrofon ve hoparlör Ayarlar &gt; Ses içindedir.</li>
   <li>Neonize ile sesli mesaj Android kullanan kişilere de teslim edilir.</li>
   <li>Bilgisayarın dosya türü kitaplığı (libmagic) yüklenmezse Neonize türü dosyanın kendisinden tanır ve sesli mesaj normal şekilde gönderilir.</li>
@@ -33,6 +33,7 @@
 <ul>
   <li>Sesli mesajlarda ve seslerde <strong>Enter</strong> veya <strong>Boşluk</strong> oynatır ve duraklatır. Ayarlar &gt; Ses içinde sesli mesajları ses dosyalarından ayırabilirsiniz.</li>
   <li><strong>Hız:</strong> Alt+, yavaşlatır ve Alt+. hızlandırır. Varsayılan hız Ayarlar &gt; Ses &gt; Ses oynatma içinde belirlenir.</li>
+  <li><strong>İlerleme:</strong> Ilerleme çubuğuna odaklandığınızda ekran okuyucu konumu kendi dilinizde tam bir cümle olarak okur, örneğin "1 dakika ve 40 saniye, toplam 2 dakika ve 29 saniye" veya "5 dakika, toplam 1 saat, 4 dakika ve 19 saniye"; sıfır olan parçalar söylenmez. Çubukla veya klavyeyle ileri ya da geri sardığınızda güncellenir.</li>
   <li><strong>İleri ve geri:</strong> Shift+Sağ/Sol Ok 5 saniye kaydırır; Shift+Page Down/Up 1 dakika kaydırır; Shift+Home ve Shift+End çalanın başına ve sonuna gider.</li>
   <li>Sonraki sesli mesajlar sırayla çalınır; "Sesli mesajları otomatik olarak sırayla çal" seçeneğinin işaretini Ayarlar &gt; Kullanıcı arayüzü bölümünde kaldırmadıkça. Sıra sırasında odaktaki satır durumunu güncellemeyi bekler; böylece ekran okuyucu sesin üzerine konuşmaz.</li>
   <li><strong>Ctrl+Alt+Shift+P</strong>, çalan sesi herhangi bir panelden duraklatır veya sürdürür.</li>
@@ -46,7 +47,7 @@
 
 <p>Ayarlar &gt; Ses bölümünde mikrofon gürültüsü azaltmayı açın. Modeli bir kez indirmek, işlemciyi (CPU, Windows’ta CUDA 12/13 veya Mac’te CoreML) seçmek ve gerekli bileşenleri yönetmek için gürültü azaltıcı ayarlarını açın. Ses bilgisayarınızda işlenir. Aynı pencerede motoru, işleme zamanını ve başarısızlık durumundaki eylemi seçin:</p>
 <dl>
-  <dt>Gürültü azaltma motoru</dt><dd>Sinirsel / Temel (gürültü kapısı)</dd>
+  <dt>Gürültü azaltma motoru</dt><dd>Sinirsel / Orta (SpeexDSP) / Hafif (WebRTC) / Temel (gürültü kapısı)</dd>
   <dt>Sesli mesajları işle</dt><dd>Gönderirken / Kayıt sırasında</dd>
   <dt>Gürültü azaltma başarısız olduğunda</dt><dd>Temel gürültü azaltma ile gönder (varsayılan) / Sesli mesajı yeniden göndermeyi denemek için beklemede tut</dd>
 </dl>

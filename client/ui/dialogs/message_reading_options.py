@@ -1,4 +1,4 @@
-"""Settings > Interface > Messages: the reading profile of a message row
+"""Settings > Accessibility > Spoken content: the reading profile of a message row
 (ui/conversation_panel/row_reading.py) — default, content first, concise."""
 
 import wx

@@ -16,6 +16,7 @@ from ui.conversation_panel.typing_row import (
     message_row_count,
     sync_typing_row,
 )
+from core.meta_ai import shows_edited_marker
 
 
 class ListRefreshMixin:
@@ -599,7 +600,7 @@ class ListRefreshMixin:
                 m.get("status", ""),
                 bool(m.get("starred")),
                 bool(m.get("pinInChat")),
-                bool(m.get("_edited")),
+                shows_edited_marker(m),
                 bool(m.get("_local_pending")),
                 self._extract_timestamp(m) or 0,
                 self._get_message_content(m) or "",

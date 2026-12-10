@@ -47,6 +47,40 @@ def row_text_unchanged(shown: str, wanted: str, limit: int = _LIST_CTRL_TEXT_UNI
     return keep > 0 and wanted_units[:keep] == shown_units[:keep]
 
 
+_EVENT_OBJECT_FOCUS = 0x8005
+_OBJID_CLIENT = -4
+
+
+def announce_row_focus(lst, index: int, notify=None) -> bool:
+    """Tell the screen reader that row *index* of *lst* has the focus.
+
+    Rows inserted above the focused one shift the native focus down with it,
+    so a following ``Focus(index)`` changes nothing and Windows raises no
+    focus event: NVDA keeps the object of the old row (issue 1093). This
+    raises ``EVENT_OBJECT_FOCUS`` for the row by hand (MSAA child id =
+    index + 1). Returns whether the event was sent; off Windows, or for a
+    list without a native handle, it does nothing.
+    """
+    if notify is None:
+        try:
+            import ctypes
+            notify = ctypes.windll.user32.NotifyWinEvent
+        except (AttributeError, ImportError, OSError):
+            return False
+    try:
+        hwnd = lst.GetHandle()
+    except Exception:
+        return False
+    if not hwnd or index < 0:
+        return False
+    try:
+        notify(_EVENT_OBJECT_FOCUS, hwnd, _OBJID_CLIENT, index + 1)
+    except Exception:
+        logging.debug("[announce_row_focus] NotifyWinEvent failed", exc_info=True)
+        return False
+    return True
+
+
 class MessageRowsMixin:
     """Per-row writes to the messages list."""
 

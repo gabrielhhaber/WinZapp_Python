@@ -79,7 +79,7 @@ from core.message_edit import (
     response_not_sent,
 )
 from core.i18n import I18n
-from core import connection_engine
+from core import accessible_ab, connection_engine
 from core import log_level
 from core.remote_deletions import (
     comparable_local_ids,
@@ -292,10 +292,16 @@ from main_window.call_participants import CallParticipantsMixin
 from main_window.call_links import CallLinksMixin
 from main_window.call_media_stall import CallMediaStallMixin
 from main_window.call_hotkeys import CallHotkeysMixin
+from main_window.virtual_buffer import VirtualBufferMixin
+from main_window.virtual_buffer_accounts import VirtualBufferAccountsMixin
+from main_window.virtual_buffer_compose import VirtualBufferComposeMixin
+from main_window.virtual_buffer_links import VirtualBufferLinksMixin
+from main_window.virtual_buffer_speech import VirtualBufferSpeechMixin
 from main_window.default_audio_devices import DefaultAudioDevicesMixin
 from main_window.edit_alerts import EditAlertsMixin
 from main_window.identity import IdentityMixin
 from main_window.message_events import MessageEventsMixin
+from main_window.meta_ai_replies import MetaAiRepliesMixin
 from main_window.wpp_server import WppServerMixin
 from main_window.neonize_bridge import NeonizeBridgeMixin
 from main_window.manual_reconnect import ManualReconnectMixin
@@ -338,6 +344,7 @@ from main_window.message_pins import MessagePinsMixin
 from main_window.quick_audio_devices import QuickAudioDevicesMixin
 from main_window.quick_chats import QuickChatsMixin
 from main_window.font_scale import FontScaleMixin
+from main_window.appearance import AppearanceMixin
 from main_window.message_ack import MessageAckMixin
 from main_window.whatsapp_privacy import WhatsAppPrivacyMixin
 from main_window.whatsapp_profile import WhatsAppProfileMixin
@@ -372,9 +379,15 @@ class MainWindow(
     CallLinksMixin,
     CallMediaStallMixin,
     CallHotkeysMixin,
+    VirtualBufferMixin,
+    VirtualBufferAccountsMixin,
+    VirtualBufferComposeMixin,
+    VirtualBufferLinksMixin,
+    VirtualBufferSpeechMixin,
     DefaultAudioDevicesMixin,
     IdentityMixin,
     MessageEventsMixin,
+    MetaAiRepliesMixin,
     EditAlertsMixin,
     WppServerMixin,
     NeonizeBridgeMixin,
@@ -386,6 +399,7 @@ class MainWindow(
     ShortcutsMixin,
     QuickChatsMixin,
     FontScaleMixin,
+    AppearanceMixin,
     SettingsMixin,
     AccountMergeMixin,
     ShortcutSharingMixin,
@@ -1550,6 +1564,7 @@ class MainWindow(
 
         self.create_accelerator_table()
         self.install_font_scale()
+        self.install_appearance()
         logging.info("[init_UI] panels built — building menu bar")
 
         # ── Menu bar ──────────────────────────────────────────────────────────
@@ -1584,6 +1599,7 @@ class MainWindow(
         # ── Global hotkey ─────────────────────────────────────────────────────
         self._hotkey_manager = None
         self._apply_global_hotkey()
+        self._sync_virtual_buffer_hotkeys()
         logging.info("[init_UI] global hotkey applied — showing window")
 
         # Intercept window-close: hide to tray instead of quitting (when tray active)
@@ -2169,6 +2185,7 @@ if __name__ == "__main__":
             logging.exception("[startup] connecting all accounts failed")
         logging.info("Creating wx.App...")
         app = wx.App()
+        accessible_ab.apply(wx, enabled_by_setting=accessible_ab.setting_enabled_in(gd))
         # WinZapp only ever exits on purpose (real_exit(), the tray, Windows
         # ending the session). wx's default is to end the main loop when the
         # last VISIBLE top-level window goes away — and with the main window

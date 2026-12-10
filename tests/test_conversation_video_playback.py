@@ -196,6 +196,7 @@ class _ControlsStub:
     _format_speed         = ConversationsPanel._format_speed
     on_audio_timer        = ConversationsPanel.on_audio_timer
     on_audio_slider       = ConversationsPanel.on_audio_slider
+    _notify_audio_progress_changed = ConversationsPanel._notify_audio_progress_changed
     _apply_audio_speed    = ConversationsPanel._apply_audio_speed
 
     def __init__(self, sorted_messages, focused=0, current_video_msg_id=None,

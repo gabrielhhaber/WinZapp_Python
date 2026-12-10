@@ -24,7 +24,8 @@ from core.utils import (
 from window_title import format_window_title
 from main_window.backlog_flood import held_status
 from core.profile_recovery import profile_is_local
-from core.unread_badge import counts_toward_badge
+from core.unread_badge import (
+    counts_toward_badge, title_unread_first, title_unread_total)
 
 
 class WindowChromeMixin:
@@ -53,8 +54,10 @@ class WindowChromeMixin:
         Single/legacy account -> plain 'WinZapp'; multi-account -> 'WinZapp — <name>'.
         Kept as a pure helper so it's unit-testable and reused by tray/refresh.
         """
-        return format_window_title("WinZapp", self.account_name, unread,
-                                   is_multi=self._is_multi_account())
+        return format_window_title(
+            "WinZapp", self.account_name, unread,
+            is_multi=self._is_multi_account(),
+            unread_first=title_unread_first(getattr(self, "settings", None)))
 
     def _is_multi_account(self) -> bool:
         """True only when MORE than one account is paired.
@@ -98,6 +101,7 @@ class WindowChromeMixin:
         self._ID_WHATS_NEW     = wx.NewIdRef()
         self._ID_WHATS_NEW_SINCE = wx.NewIdRef()
         self._ID_ABOUT         = wx.NewIdRef()
+        self._ID_OFFICIAL_PAGE = wx.NewIdRef()
 
         menubar = wx.MenuBar()
 
@@ -268,6 +272,7 @@ class WindowChromeMixin:
         help_menu.AppendSeparator()
         help_menu.Append(self._ID_WHATS_NEW, self.i18n.t("menu_whats_new"))
         help_menu.Append(self._ID_WHATS_NEW_SINCE, self.i18n.t("menu_whats_new_since"))
+        help_menu.Append(self._ID_OFFICIAL_PAGE, self.i18n.t("menu_official_page"))
         help_menu.Append(self._ID_ABOUT, self.i18n.t("menu_about"))
         menubar.Append(help_menu, self.i18n.t("menu_help"))
 
@@ -299,6 +304,7 @@ class WindowChromeMixin:
         self.Bind(wx.EVT_MENU, self._on_whats_new_since, id=self._ID_WHATS_NEW_SINCE)
         self.Bind(wx.EVT_MENU, self._on_about,         id=self._ID_ABOUT)
         self.Bind(wx.EVT_MENU, self._on_open_help_guide, id=self._ID_HELP_GUIDE)
+        self.Bind(wx.EVT_MENU, self._on_open_official_page, id=self._ID_OFFICIAL_PAGE)
 
     def _on_account_hotkey_char(self, event):
         """Frame-level Ctrl+Alt+1..9 → switch to the n-th paired account.
@@ -820,6 +826,10 @@ class WindowChromeMixin:
                 # Another account's call-end key (main_window/call_hotkeys.py);
                 # answers at once, the reject itself is marshalled.
                 on_reject_ringing_call=getattr(self, "_ipc_reject_ringing_call", None),
+                # Another account hands over the virtual buffer's keys
+                # (main_window/virtual_buffer_accounts.py); answers at once.
+                on_virtual_buffer_take=getattr(self, "_ipc_virtual_buffer_take", None),
+                on_virtual_buffer_resync=getattr(self, "_ipc_virtual_buffer_resync", None),
             )
             self._ipc_listener.start()
             ready = self._ipc_listener.wait_ready(timeout=3.0)
@@ -1041,6 +1051,9 @@ class WindowChromeMixin:
             help_menu.FindItemById(self._ID_WHATS_NEW_SINCE).SetItemLabel(
                 self.i18n.t("menu_whats_new_since")
             )
+            help_menu.FindItemById(self._ID_OFFICIAL_PAGE).SetItemLabel(
+                self.i18n.t("menu_official_page")
+            )
             help_menu.FindItemById(self._ID_ABOUT).SetItemLabel(
                 self.i18n.t("menu_about")
             )
@@ -1072,6 +1085,11 @@ class WindowChromeMixin:
         from core.help_guide import open_help_guide
         if not open_help_guide(self.i18n.language):
             self.speak_output.output(self.i18n.t("help_guide_unavailable"))
+
+    def _on_open_official_page(self, event=None):
+        """Help > Official page: opens the WinZapp website in the browser."""
+        from core.help_guide import open_official_page
+        open_official_page()
 
     def _on_about(self, event=None):
         """Show application authorship, version and license information."""
@@ -1324,8 +1342,9 @@ class WindowChromeMixin:
             # the user sees in the window title, which used to make the
             # title claim unread conversations that were not visible
             # anywhere in the main conversations list.
-            unread_chats = sum(
-                1 for jid, chat in list(self.chats.items())
+            unread_chats = title_unread_total(self.settings, [
+                effective_unread_count(chat)
+                for jid, chat in list(self.chats.items())
                 if jid not in deleted
                 and counts_toward_badge(
                     self.settings,
@@ -1333,8 +1352,7 @@ class WindowChromeMixin:
                     muted=self.is_chat_muted(jid),
                 )
                 and not self.is_chat_locked(jid)
-                and effective_unread_count(chat) > 0
-            )
+            ])
         # Base title carries the account name (multi-account) + unread count,
         # so the user/screen reader can always tell which account this window
         # is — _format_title is the single source of that logic (previously

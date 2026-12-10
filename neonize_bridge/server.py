@@ -46,10 +46,12 @@ import loop_watch
 import ongoing_calls
 import quote_fallback
 import receipt_ids
+import status_viewers
 import synthetic_ack
 import undecryptable
 import group_events
 import events
+import scheduled_messages
 import contact_events
 import block_events
 import privacy_events
@@ -435,8 +437,17 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
             ts=original["t"], message=new)
         if w is None:
             return True
-        fields = {"body": w.get("body", "")} if w.get("type") == "chat" \
-            else {"caption": w.get("caption", "")}
+        if w.get("type") == "rich_response":
+            # A Meta AI reply streamed as edits (issue #1122): each edit carries
+            # the reply so far. Writing it as a caption (below) kept the first
+            # words forever, and an empty first copy never got its text.
+            fields = {"type": "rich_response", "body": "",
+                      "richResponse": w.get("richResponse") or {"fragments": []},
+                      "unifiedResponse": w.get("unifiedResponse")}
+        elif w.get("type") == "chat":
+            fields = {"body": w.get("body", "")}
+        else:
+            fields = {"caption": w.get("caption", "")}
         timestamp = msgmap.unwrap(e.Message).protocolMessage.timestampMS or e.Info.Timestamp
         edited = self.mark_edited(target, msgmap.jid_wpp(chat), e.Info.ID,
                                   o.IsFromMe, edit_timestamp=timestamp,
@@ -1227,6 +1238,19 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
                 log.info("receipt %s%s (%d message(s)) in %s -> ack %s ids=%s", kind,
                          " [mine]" if is_mine else "", len(ids), redact(chat), ack,
                          ",".join(ids[:5]))
+                # A READ receipt on status@broadcast with IsFromMe set is not me
+                # reading my own status elsewhere — every status stored there is
+                # already one I posted (status_wpp()'s own fromMe split), so
+                # IsFromMe is set because the STATUS is mine; Sender is the
+                # viewer, not another of my own devices (status_viewers.py).
+                if chat == "status@broadcast" and is_mine and kind == "READ":
+                    viewer = msgmap.jid_wpp(jid_text(e.MessageSource.Sender))
+                    ts = msgmap.seconds(e.Timestamp)
+                    status_viewers.record_view(self.db, ids, viewer, ts)
+                    log.info("status viewed by %s (%d status(es))", redact(viewer), len(ids))
+                    self.emit("status-viewed", {"session": self.name,
+                        "statusIds": ids, "viewer": viewer, "t": ts})
+                    return
                 # read receipt that comes from me: I read on the phone (or on another device)
                 if kind == "READ_SELF" or (kind == "READ" and is_mine):
                     read_on_another_device(c, e)
@@ -2732,6 +2756,13 @@ def create_app(folder, fixed=""):
         asyncio.get_running_loop().call_later(0.6, _emit_ack1)
         return ok(status="success", response=[{"id": serial, "ack": 1}])
 
+    def announce_copy(s, message_id):
+        """Announces a message just sent and stored, as the real server does
+        (received-message): the client appends it to its chat from this event."""
+        copy = s.db.wpp_message(message_id)
+        if copy is not None:
+            s.emit("received-message", {"session": s.name, "response": copy})
+
     def quoted_context(s, quoted, ctx=None, fallback=None):
         """ContextInfo that quotes the message `quoted` (serialized id), or None if
         it is neither stored nor described by the client (`fallback`, see
@@ -2834,7 +2865,13 @@ def create_app(folder, fixed=""):
                 lambda c: send_media(s, destination, one("type", "document"), path,
                                      one("caption"), one("filename"), mime,
                                      one("isPtt") == "true", ctx, client=c))
-            return store_sent(s, destination, resp)
+            answer = store_sent(s, destination, resp)
+            if one("announce") == "true":
+                # a forward re-sent as a file (to keep its caption): no pending
+                # row of the client's waits for it, so it is announced like a
+                # forward is (see forward_messages)
+                announce_copy(s, resp.ID)
+            return answer
         except Exception as error:
             log.exception("send-file")
             return web.json_response({"status": "error", "message": str(error)}, status=500)
@@ -2925,6 +2962,13 @@ def create_app(folder, fixed=""):
 
     async def statuses(req):
         return ok(status="success", response=session(req).status_wpp())
+
+    async def status_viewers_route(req):
+        # Any status in this account's own list is already fromMe (status_wpp()'s
+        # own split); there is no server-side viewer list for someone else's.
+        s = session(req)
+        viewers = status_viewers.viewers_of(s.db, req.match_info["id"])
+        return ok(status="success", response=viewers)
 
     async def delete_status(req):
         s = session(req)
@@ -3126,6 +3170,7 @@ def create_app(folder, fixed=""):
     r.add_post("/api/{tok}/send-video-storie", send_video_storie)
     r.add_post("/api/{tok}/send-status-voice-base64", send_status_voice)
     r.add_get("/api/{tok}/statuses", statuses)
+    r.add_get("/api/{tok}/status/{id}/viewers", status_viewers_route)
     r.add_post("/api/{tok}/status/{id}/delete", delete_status)
     r.add_post("/api/{tok}/send-reply", send_reply)
     r.add_post("/api/{tok}/send-mentioned", send_mentioned)
@@ -3343,9 +3388,7 @@ def create_app(folder, fixed=""):
             # Announced like the real server does (received-message): the client
             # appends the copy to the destination chat from this event, and
             # without it the copy only showed up after a manual refresh.
-            copy = s.db.wpp_message(resp.ID)
-            if copy is not None:
-                s.emit("received-message", {"session": s.name, "response": copy})
+            announce_copy(s, resp.ID)
         return ok(status="success", response=[{"forwarded": len(sent),
                                                "messageIds": new_ids}])
 
@@ -3488,6 +3531,8 @@ def create_app(folder, fixed=""):
     r.add_post("/api/{tok}/send-poll-message", send_poll_message)
     events.register_routes(r, session=session, ok=ok, destination_of=destination_of,
                            store_sent=store_sent, in_thread=in_thread)
+    scheduled_messages.register_routes(r, session=session, ok=ok, destination_of=destination_of,
+                                       in_thread=in_thread)
     r.add_post("/api/{tok}/poll-votes", poll_votes)
     r.add_post("/api/{tok}/poll-voters", poll_voters)
     r.add_post("/api/{tok}/vote-poll", vote_poll)

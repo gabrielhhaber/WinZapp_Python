@@ -40,6 +40,18 @@ def _write(path):
 # Each scenario: the keys it saves with their expected values (a callable taking
 # tmp_path when the value depends on it), how to set the controls, and how to
 # tell the reopened dialog shows it. Every function receives (dialog, tmp_path).
+def _type_the_bridge_port(dialog, text):
+    """Settings > Advanced with the Neonize engine chosen on the Connection
+    page (as `_on_engine_choice` leaves it), then back to the stored one."""
+    before = vars(dialog).get("_engine_shown")
+    dialog._engine_shown = engines.NEONIZE
+    dialog._sync_fixed_port_field()
+    dialog._fixed_port_check.SetValue(True)
+    dialog._fixed_port_field.SetValue(text)
+    dialog._engine_shown = before
+    dialog._sync_fixed_port_field()
+
+
 SCENARIOS = {
     # Settings > General, what a finished background update download does
     # (update_replace.py).
@@ -47,6 +59,12 @@ SCENARIOS = {
         saves={("general", "update_ready_action"): "notify"},
         set=lambda d, t: d._update_ready_choice.SetSelection(1),
         shows=lambda d, t: d._update_ready_choice.GetSelection() == 1,
+    ),
+    # Settings > General, what closing the window does (main_window/close_action.py).
+    "close_action": dict(
+        saves={("general", "close_action"): "ask"},
+        set=lambda d, t: d._close_action_choice.SetSelection(2),
+        shows=lambda d, t: d._close_action_choice.GetSelection() == 2,
     ),
     # Settings > General > Notifications (core/notification_burst.py).
     "notification_burst_limit": dict(
@@ -66,7 +84,13 @@ SCENARIOS = {
         set=lambda d, t: d._font_scale_choice.SetSelection(3),
         shows=lambda d, t: d._font_scale_choice.GetSelection() == 3,
     ),
-    # Settings > Messages (ui/dialogs/message_reading_options.py).
+    # Settings > Interface (ui/dialogs/appearance_options.py).
+    "appearance": dict(
+        saves={("user_interface", "appearance"): "dark"},
+        set=lambda d, t: d._appearance_choice.SetSelection(2),
+        shows=lambda d, t: d._appearance_choice.GetSelection() == 2,
+    ),
+    # Settings > Accessibility > Spoken content (ui/dialogs/message_reading_options.py).
     "message_reading_profile": dict(
         saves={("user_interface", "message_reading_profile"): "content_first"},
         set=lambda d, t: d._reading_profile_radio.SetSelection(1),
@@ -102,6 +126,14 @@ SCENARIOS = {
         saves={("general", "wpp_all_updates"): True},
         set=lambda d, t: d._wpp_all_updates_check.SetValue(True),
         shows=lambda d, t: d._wpp_all_updates_check.GetValue() is True,
+    ),
+    # The same box, as the Neonize bridge's port (install-wide): typed while the
+    # engine shown is Neonize, kept aside when it is switched back.
+    "advanced_neonize_port": dict(
+        saves={("connection", "neonize_port"): 7300},
+        set=lambda d, t: _type_the_bridge_port(d, "7300"),
+        # Touching the box builds the page first (lazy pages), which loads the value.
+        shows=lambda d, t: (d._fixed_port_check, d._neonize_port_value() == 7300)[1],
     ),
     "language": dict(
         saves={("general", "language"): "en-US"},
@@ -551,6 +583,21 @@ def test_the_quick_reaction_list_is_named_by_its_instruction(make_dialog):
     assert dialog._quick_reaction_slots_list.GetFirstSelected() == 0
 
 
+def test_apply_hands_the_virtual_buffer_its_keys_after_saving(make_dialog):
+    """The buffer's keys follow its check box: OK registers them (or lets them
+    go) right away, reading the value it has just stored."""
+    dialog = make_dialog({})
+    seen = []
+    frame = dialog.main_window
+    frame._sync_virtual_buffer_hotkeys = lambda: seen.append(
+        frame.settings["accessibility"]["virtual_buffer_enabled"])
+    dialog._virtual_buffer_check.SetValue(True)
+
+    assert dialog._apply_values() is True
+
+    assert seen == [True]
+
+
 @pytest.fixture
 def error_boxes(monkeypatch):
     """wx.MessageBox is modal; record what it would say instead."""
@@ -674,3 +721,15 @@ def test_ok_without_changes_resets_nothing(make_dialog, tmp_path):
     settings = reopened.main_window.settings
     wrong = {f"{s}.{k}": _stored(settings, (s, k)) for (s, k), v in expected.items() if _stored(settings, (s, k)) != v}
     assert wrong == {}
+
+
+def test_the_virtual_buffer_toasts_box_round_trips(make_dialog):
+    """Off by default: with the buffer on, its own speech stands in for the
+    Windows notification."""
+    dialog = make_dialog({})
+    assert dialog._virtual_buffer_toasts_check.GetValue() is False
+    dialog._virtual_buffer_toasts_check.SetValue(True)
+
+    assert dialog._apply_values() is True
+
+    assert dialog.main_window.settings["accessibility"]["virtual_buffer_show_toasts"] is True

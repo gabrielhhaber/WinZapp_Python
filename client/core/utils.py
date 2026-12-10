@@ -1057,7 +1057,8 @@ DEFAULT_SETTINGS = {
         "wpp_ws_server": "ws://127.0.0.1",
         "wpp_api_key": "70733f08be1ed195bda1c31b6e135f5ebeb9fb8c6c28530a3a46e4093357b037",
         "wpp_custom_api": False,
-        "wpp_engine": ""
+        "wpp_engine": "",
+        "neonize_port": 0
     },
     "general": {
         "language": "",
@@ -1082,6 +1083,10 @@ DEFAULT_SETTINGS = {
         "notify_reactions": True,
         "discount_archived_from_unread_badge": True,
         "discount_muted_from_unread_badge": True,
+        # Window title: count after ("WinZapp (1)") or before ("1) WinZapp")
+        # the name; unread chats or unread messages (core/unread_badge.py, #919).
+        "window_title_unread_position": "after",
+        "window_title_unread_unit": "chats",
         # Message notifications let through per second when many arrive at
         # once (core.notification_burst).
         "notification_burst_limit": 3,
@@ -1094,6 +1099,12 @@ DEFAULT_SETTINGS = {
         # migration.
         "background_update_downloads": False,
         "update_on_exit": False,
+        # Closing the window keeps WinZapp running in the background (tray).
+        "background_on_close": True,
+        # "background", "exit" or "ask"; "" = not chosen, background_on_close decides.
+        "close_action": "",
+        # Settings > Interface: run without wx.Accessible objects (core/accessible_ab.py).
+        "remove_button_shortcuts": False,
         # "ask" or "notify" (update_replace.py).
         "update_ready_action": "ask",
         # Offer every WPPConnect Server release, not only the approved ones
@@ -1143,6 +1154,28 @@ DEFAULT_SETTINGS = {
         # window (main_window/call_hotkeys.py). {"vk": 0, "mod": 0} = removed.
         "call_answer_hotkey": {"vk": 13, "mod": 7},
         "call_end_hotkey": {"vk": 8, "mod": 7},
+        # The virtual buffer's system-wide keys (main_window/virtual_buffer.py):
+        # none is bound until the user picks one in Settings.
+        "virtual_buffer_previous_buffer_hotkey": {"vk": 0, "mod": 0},
+        "virtual_buffer_next_buffer_hotkey": {"vk": 0, "mod": 0},
+        "virtual_buffer_previous_item_hotkey": {"vk": 0, "mod": 0},
+        "virtual_buffer_next_item_hotkey": {"vk": 0, "mod": 0},
+        "virtual_buffer_first_item_hotkey": {"vk": 0, "mod": 0},
+        "virtual_buffer_last_item_hotkey": {"vk": 0, "mod": 0},
+        "virtual_buffer_move_earlier_hotkey": {"vk": 0, "mod": 0},
+        "virtual_buffer_move_later_hotkey": {"vk": 0, "mod": 0},
+        "virtual_buffer_move_to_1_hotkey": {"vk": 0, "mod": 0},
+        "virtual_buffer_move_to_2_hotkey": {"vk": 0, "mod": 0},
+        "virtual_buffer_move_to_3_hotkey": {"vk": 0, "mod": 0},
+        "virtual_buffer_send_message_hotkey": {"vk": 0, "mod": 0},
+        "virtual_buffer_reply_hotkey": {"vk": 0, "mod": 0},
+        "virtual_buffer_open_link_hotkey": {"vk": 0, "mod": 0},
+        "virtual_buffer_start_recording_hotkey": {"vk": 0, "mod": 0},
+        "virtual_buffer_pause_recording_hotkey": {"vk": 0, "mod": 0},
+        "virtual_buffer_play_preview_hotkey": {"vk": 0, "mod": 0},
+        "virtual_buffer_discard_recording_hotkey": {"vk": 0, "mod": 0},
+        "virtual_buffer_send_voice_hotkey": {"vk": 0, "mod": 0},
+        "virtual_buffer_cycle_speech_mode_hotkey": {"vk": 0, "mod": 0},
         "switch_behavior": "single",
         # Master mute (Settings > Geral) for the spoken+sound announcements of
         # sync progress/completion, media downloads and the automatic offline
@@ -1193,6 +1226,7 @@ DEFAULT_SETTINGS = {
         "messages_page_size": 200,
         "page_jump_size": 15,
         "font_scale_percent": 100,
+        "appearance": "light",
         "focus_on_open": "message_field",
         "message_list_open_position": "unread_or_last",
         "remove_bookmarks_after_use": False,
@@ -1205,6 +1239,9 @@ DEFAULT_SETTINGS = {
         # read as it lands and adds nothing to the unread separator
         # (ConversationsPanel._is_read_on_arrival). Off: it accumulates there.
         "read_on_arrival_when_focused": False,
+        # Message field wraps long lines, so Up/Down move by visual line
+        # instead of by paragraph. Read when the panel is built (restart).
+        "message_field_wrap": False,
         # Away mode: offline and nothing marked read after this many minutes
         # without an interaction (core/away_mode.py).
         "away_enabled": True,
@@ -1280,6 +1317,10 @@ DEFAULT_SETTINGS = {
         # How a message row is ordered and trimmed: "default", "content_first"
         # or "concise" (ui/conversation_panel/row_reading.py).
         "message_reading_profile": "default",
+        # Copy format of Copy selected messages (core/message_copy_format.py):
+        # the fields copied, in order, and whether to ask before each copy.
+        "copy_format_fields": ["datetime", "sender", "text"],
+        "copy_format_ask": False,
         # The message text window (Alt+C) wraps long lines at ~100 characters
         # (core/wrapped_text.py). Off: only the message's own breaks (#923).
         "message_viewer_word_wrap": True,
@@ -1352,7 +1393,16 @@ DEFAULT_SETTINGS = {
     "accessibility": {
         "extended_sr_compat_enabled": True,
         "sapi_fallback_enabled": True,
-        "speak_in_background": False
+        "speak_in_background": False,
+        # Virtual buffer (issue #1037): system-wide keys walk the chat list and
+        # the open chat. Off, none of its keys is registered with Windows.
+        "virtual_buffer_enabled": False,
+        "virtual_buffer_order": ["accounts", "chats", "messages"],
+        # Off, no toast is shown while the buffer speaks the messages itself
+        # (the screen reader would read each one twice).
+        "virtual_buffer_show_toasts": False,
+        # core/virtual_buffer_speech.py: all, important or muted.
+        "virtual_buffer_speech_mode": "all",
     },
     # Local (offline) transcription of voice messages. Every value is a stored
     # "automatic" rather than a blank — see core/transcription/preferences.py,
@@ -1430,6 +1480,11 @@ DEFAULT_SETTINGS = {
     },
     "active_sound_pack": "default",
     "sound_events": {},
+    # Settings > Sound events: use the sounds WhatsApp had in 2016 for the
+    # events in core/sound_system.CLASSIC_EVENT_FILES. New key: no migration.
+    "classic_sounds": {
+        "whatsapp_2016": False
+    },
     "alert_tones": {
         "private": "default",
         "private_custom_path": "",

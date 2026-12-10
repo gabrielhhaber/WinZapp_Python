@@ -327,36 +327,90 @@ def _fetching_checker(responses):
 
     checker._get_json = _get_json
     checker._calls = calls
+
+    def _no_pages(*_a, **_k):
+        raise RuntimeError("github.com pages unavailable in this test")
+    checker._fetch_releases_without_api = _no_pages  # these tests drive the API fallback
+    return checker
+
+
+def _alpha_on(checker):
+    checker._mw.settings["general"]["alpha_updates_enabled"] = True
     return checker
 
 
 def test_fetch_merges_listing_and_latest_stable():
     """The listing is the only place alphas appear; /releases/latest is the only
     thing that keeps finding the newest STABLE release once alphas fill the
-    listing's first page. Both are needed."""
-    listing = [_release(f"v0.25.0.{n}alpha") for n in range(1500, 1600)]
+    listing's first page. An alpha-channel user needs both."""
+    listing = [_release(f"v0.25.0.{n}alpha") for n in range(1590, 1600)]
     stable  = _release("v0.25.0.0beta")
-    checker = _fetching_checker({"/releases/latest": stable, "/releases": listing})
+    checker = _alpha_on(_fetching_checker({"/releases/latest": stable, "/releases": listing}))
 
     fetched = checker._fetch_releases()
     tags = {r["tag_name"] for r in fetched}
     assert "v0.25.0.0beta" in tags          # would have been off the page
     assert "v0.25.0.1599alpha" in tags
 
-    # And the stable user still gets the stable release out of it.
     picked = updater.select_release(fetched, include_alpha=False)
     assert picked["tag_name"] == "v0.25.0.0beta"
 
 
-def test_fetch_asks_for_a_full_page():
-    """Default paging is 30; alphas land far more often than stable releases."""
-    checker = _fetching_checker({
+def test_fetch_asks_for_only_a_few_releases():
+    """Asking for 100 a time is what exhausted GitHub's unauthenticated limit."""
+    checker = _alpha_on(_fetching_checker({
         "/releases/latest": _release("v0.25.0.0beta"),
         "/releases": [],
-    })
+    }))
     checker._fetch_releases()
     listing_call = [c for c in checker._calls if c[0].endswith("/releases")][0]
-    assert listing_call[1] == {"per_page": 100}
+    assert listing_call[1] == {"per_page": updater.LISTING_PAGE_SIZE}
+    assert updater.LISTING_PAGE_SIZE <= 10
+
+
+def test_stable_user_reads_only_the_latest_stable_release(monkeypatch):
+    """No alpha channel, stable build: one request, no listing at all."""
+    monkeypatch.setattr(updater, "__version__", "3.0.0.0")
+    checker = _fetching_checker({"/releases/latest": _release("v3.0.1.0")})
+    fetched = checker._fetch_releases()
+    assert [r["tag_name"] for r in fetched] == ["v3.0.1.0"]
+    assert [c[0] for c in checker._calls] == [updater.GITHUB_API_LATEST_STABLE_RELEASE]
+
+
+def test_alpha_build_still_reads_the_listing(monkeypatch):
+    """A running alpha is told about an alpha its disabled channel hides."""
+    monkeypatch.setattr(updater, "__version__", "3.1.0.6000alpha")
+    checker = _fetching_checker({
+        "/releases/latest": _release("v3.0.1.0"),
+        "/releases": [_release("v3.1.0.6001alpha")],
+    })
+    tags = {r["tag_name"] for r in checker._fetch_releases()}
+    assert "v3.1.0.6001alpha" in tags
+
+
+def test_rate_limit_wait_reads_the_github_headers(monkeypatch):
+    monkeypatch.setattr(updater.time, "time", lambda: 1000.0)
+    wait = updater.rate_limit_wait
+    assert wait(403, {"X-RateLimit-Remaining": "0", "X-RateLimit-Reset": "1900"}) == 900.0
+    assert wait(403, {"X-RateLimit-Remaining": "0", "X-RateLimit-Reset": "1010"}) == 60.0
+    assert wait(403, {"Retry-After": "120"}) == 120.0
+    assert wait(403, {"X-RateLimit-Remaining": "12"}) is None   # a plain refusal
+    assert wait(429, {}) == 15 * 60.0
+    assert wait(500, {"Retry-After": "5"}) is None
+
+
+def test_rate_limited_check_waits_for_the_reset_instead_of_quick_retrying(monkeypatch):
+    checker = _checker({"general": {}})
+    scheduled = []
+    checker._force = False
+    checker._fetch_failures = 0
+    checker._schedule_retry = lambda interval=None: scheduled.append(interval)
+    def limited():
+        raise updater.GitHubRateLimited("https://api.github.com/x", 900.0)
+    checker._fetch_releases = limited
+    checker._check_once()
+    assert scheduled == [900.0]
+    assert checker._fetch_failures == 0
 
 
 def test_fetch_dedupes_a_release_returned_by_both_endpoints():
@@ -624,3 +678,93 @@ def test_install_while_shutting_down_releases_the_prompt():
     stub = _Stub(shutting_down=True)
     ur.ReconfirmMixin._install_reconfirmed(stub, *OFFERED)
     assert stub.calls == [("release",), ("retry",)]
+
+
+# ── _fetch_releases_without_api: github.com pages, no API rate limit ───────────
+
+class _Resp:
+    def __init__(self, status=200, headers=None, text=""):
+        self.status_code, self.headers, self.text = status, headers or {}, text
+
+    def close(self):
+        pass
+
+    def raise_for_status(self):
+        if self.status_code >= 400:
+            raise RuntimeError(f"HTTP {self.status_code}")
+
+
+def _feed(*tags):
+    entries = "".join(
+        f'<entry><link rel="alternate" href="https://github.com/gabrielhhaber/WinZapp_Python/releases/tag/{t}"/>'
+        f'<title>{t}</title><content type="html">&lt;ul&gt;&lt;li&gt;note {t}&lt;/li&gt;&lt;/ul&gt;</content></entry>'
+        for t in tags)
+    return f'<feed xmlns="http://www.w3.org/2005/Atom">{entries}</feed>'
+
+
+def _pages_checker(monkeypatch, *, alpha, latest_tag, feed_tags=(), missing=()):
+    """A checker whose github.com requests are answered locally. *missing*
+    are file names (tag/name) that 404."""
+    monkeypatch.setattr(updater, "__version__", "3.0.0.0")
+    checker = _checker({"general": {"alpha_updates_enabled": alpha}})
+    requested = []
+    repo_url = "https://github.com/gabrielhhaber/WinZapp_Python/releases"
+
+    def get_response(url, **kwargs):
+        requested.append(url)
+        if url == repo_url + "/latest":
+            return _Resp(302, {"Location": f"{repo_url}/tag/{latest_tag}"})
+        if url == repo_url + ".atom":
+            return _Resp(200, text=_feed(*feed_tags))
+        if "/download/" in url:
+            return _Resp(404 if url.split("/download/")[1] in missing else 302)
+        raise AssertionError(url)
+
+    checker._get_response = get_response
+    checker._requested = requested
+    return checker
+
+
+def test_stable_user_reads_no_api_and_no_feed(monkeypatch):
+    checker = _pages_checker(monkeypatch, alpha=False, latest_tag="v3.0.1.0")
+    releases = checker._fetch_releases()
+    assert [r["tag_name"] for r in releases] == ["v3.0.1.0"]
+    assert not any(u.endswith(".atom") or "api.github.com" in u for u in checker._requested)
+    names = [a["name"] for a in releases[0]["assets"]]
+    assert names == ["WinZapp.zip", "SHA256SUMS.txt", "SHA256SUMS.txt.sig"]
+    assert updater.select_release(releases, False)["tag_name"] == "v3.0.1.0"
+
+
+def test_alpha_user_gets_the_feed_notes_and_the_newest_alpha_files(monkeypatch):
+    checker = _pages_checker(
+        monkeypatch, alpha=True, latest_tag="v3.0.1.0",
+        feed_tags=("v3.1.0.6088alpha", "v3.1.0.6087alpha", "v3.0.1.0"))
+    releases = checker._fetch_releases()
+    picked = updater.select_release(releases, True)
+    assert picked["tag_name"] == "v3.1.0.6088alpha"
+    assert "- note v3.1.0.6088alpha" in picked["body"]
+    assert updater.select_release(releases, False)["tag_name"] == "v3.0.1.0"
+
+
+def test_an_alpha_without_a_zip_is_passed_over(monkeypatch):
+    """A build whose upload was cut short must not hide the previous one."""
+    checker = _pages_checker(
+        monkeypatch, alpha=True, latest_tag="v3.0.1.0",
+        feed_tags=("v3.1.0.6088alpha", "v3.1.0.6087alpha"),
+        missing={"v3.1.0.6088alpha/WinZapp.zip"})
+    picked = updater.select_release(checker._fetch_releases(), True)
+    assert picked["tag_name"] == "v3.1.0.6087alpha"
+
+
+def test_the_api_is_the_fallback_when_github_pages_fail(monkeypatch):
+    checker = _fetching_checker({"/releases/latest": _release("v0.25.0.0beta")})
+    assert [r["tag_name"] for r in checker._fetch_releases()] == ["v0.25.0.0beta"]
+
+
+def test_a_custom_release_source_skips_the_pages(monkeypatch):
+    """The Mac layer repoints the API URLs and names its files differently."""
+    checker = _pages_checker(monkeypatch, alpha=False, latest_tag="v3.0.1.0")
+    monkeypatch.setattr(updater, "GITHUB_API_LATEST_RELEASE", "https://api.github.com/repos/other/repo/releases")
+    with pytest.raises(RuntimeError):
+        checker._fetch_releases_without_api()
+    assert checker._requested == []

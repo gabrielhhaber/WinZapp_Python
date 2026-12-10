@@ -210,6 +210,9 @@ def test_alpha_listing_failure_does_not_report_up_to_date(monkeypatch):
             raise RuntimeError("synthetic listing failure")
         return release("2.0.0.0")
     monkeypatch.setattr(obj, "_get_json", get_json)
+    def no_pages():
+        raise RuntimeError("github.com pages unavailable in this test")
+    monkeypatch.setattr(obj, "_fetch_releases_without_api", no_pages)
     monkeypatch.setattr(obj, "_fetch_releases", lambda: updater.UpdateChecker._fetch_releases(obj))
     obj._check_once()
     assert events == ["retry"]

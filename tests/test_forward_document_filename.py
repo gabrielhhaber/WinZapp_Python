@@ -79,13 +79,14 @@ def test_resend_media_message_preserves_document_filename(tmp_path, monkeypatch)
     monkeypatch.setattr("core.utils.decrypt_bytes", lambda data, key: b"decrypted_file_bytes")
 
     sent_calls = []
-    def _mock_send_media(target_jid, file_path, media_type, caption="", custom_filename=""):
+    def _mock_send_media(target_jid, file_path, media_type, caption="", custom_filename="", announce=False):
         sent_calls.append({
             "target_jid": target_jid,
             "file_path": file_path,
             "media_type": media_type,
             "caption": caption,
             "custom_filename": custom_filename,
+            "announce": announce,
         })
         return True
 
@@ -111,3 +112,5 @@ def test_resend_media_message_preserves_document_filename(tmp_path, monkeypatch)
     assert sent_calls[0]["custom_filename"] == "relatorio_final.zip"
     assert sent_calls[0]["caption"] == "Segue o arquivo"
     assert sent_calls[0]["media_type"] == "document"
+    # no pending row waits for the copy: the bridge has to announce it
+    assert sent_calls[0]["announce"] is True

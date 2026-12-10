@@ -257,6 +257,7 @@ def test_composition_snapshot_keeps_display_text_and_wire_mentions(monkeypatch):
     stub.main_window.message_queue = types.SimpleNamespace(enqueue=queued.append)
     stub.main_window.mark_conversation_as_read = lambda jid: None
     stub.main_window._schedule_set_chats = lambda: None
+    stub._queue_text_message = types.MethodType(ConversationsPanel._queue_text_message, stub)
     ConversationsPanel._send_new_text_message(stub, '@Name hello', GROUP)
     assert saved[0]['_reply_draft_text'] == '@Name hello'
     assert saved[0]['_reply_draft_mentions'] == [MENTION]

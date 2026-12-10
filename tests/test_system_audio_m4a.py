@@ -531,6 +531,7 @@ class TestMixedComposer(unittest.TestCase):
         self.drain_ui()
         pm = self.p.main_window.message_queue.enqueue.call_args.args[0]
         mw = self.p.main_window
+        mw._virtual_buffer_send_settled = lambda local, outcome: False
         mw._is_cancelled_send = lambda local: False
         mw.db = SimpleNamespace(update_message_id=Mock())
         mw.message_sent_sound = SimpleNamespace(play=Mock())

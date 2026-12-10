@@ -136,7 +136,7 @@ class TestTheInstallerScript:
         asked = {}
 
         def _own(port, node_paths):
-            asked[port] = list(node_paths)
+            asked.setdefault(port, []).extend(node_paths)
             return [555] if port == 6311 else []
 
         monkeypatch.setattr(updater, "own_node_pids", _own)
@@ -149,6 +149,8 @@ class TestTheInstallerScript:
         assert os.path.join(str(install_dir), "node", "node.exe") in asked[6311]
         # the bridge is looked up on its own port, by its own exe
         assert os.path.join(str(install_dir), "neonize_bridge", "neonize_bridge.exe") in asked[6300]
+        # with the Neonize engine the bridge may sit on api_port (Settings > Advanced)
+        assert os.path.join(str(install_dir), "neonize_bridge", "neonize_bridge.exe") in asked[6311]
         assert "taskkill /F /PID 555" in seen["script"]
         assert '":6311"' in seen["script"]
 

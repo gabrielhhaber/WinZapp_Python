@@ -83,6 +83,13 @@ class UpdateOnExitMixin:
     def _say_staged_or_background_update(self) -> None:
         """A check the user asked for while an update is held or downloading."""
         mw = self._mw
+        replacing = getattr(self, "_replacing_version", "")
+        if replacing:
+            # A newer release is being fetched to take the waiting one's place:
+            # saying the old one is ready would hide that a newer one exists.
+            mw.output(mw.i18n.t("update_background_running").format(version=replacing),
+                      interrupt=True)
+            return
         if getattr(self, "_staged_update", None):
             mw.output(mw.i18n.t("update_on_exit_ready").format(
                 version=self._background_update_version()), interrupt=True)
@@ -92,6 +99,12 @@ class UpdateOnExitMixin:
                       interrupt=True)
             return
         self._say_background_update_running()
+
+    def _say_replacement_started(self) -> None:
+        """A check the user asked for found a newer release than the package
+        that waits, and its download began."""
+        mw = self._mw
+        mw.output(mw.i18n.t("update_background_started"), interrupt=True)
 
     def _continue_exit_without_install(self) -> None:
         """The install an Exit started ended without launching (cancelled, or

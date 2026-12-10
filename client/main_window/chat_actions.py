@@ -779,43 +779,58 @@ class ChatActionsMixin:
 
         return jid.replace("@s.whatsapp.net", "@c.us")
 
-    def send_typing_status(self, jid: str, value: bool, is_group: bool = False):
-        """Notify WPPConnect that the user started or stopped typing."""
+    def _post_chat_state(self, kind: str, jid: str, value: bool, is_group: bool):
+        """One typing/recording state to the server, on its own thread."""
         def _api():
             phone = self._resolve_jid_for_chat_state(jid)
-            url = f"{self.wpp_server}:{self.wpp_port}/api/{self.token}/typing"
+            url = f"{self.wpp_server}:{self.wpp_port}/api/{self.token}/{kind}"
             headers = {"Authorization": f"Bearer {self.token}", "Content-Type": "application/json"}
+            payload = {"phone": phone, "value": value, "isGroup": is_group}
+            if kind == "recording":
+                payload["duration"] = 0
             try:
-                r = api_post(
-                    url,
-                    json={"phone": phone, "value": value, "isGroup": is_group},
-                    headers=headers,
-                    timeout=10,
-                )
+                r = api_post(url, json=payload, headers=headers, timeout=10)
                 if not r.ok:
-                    logging.warning("[send_typing_status] API error %s: %s", r.status_code, r.text)
+                    logging.warning("[send_%s_status] API error %s: %s", kind, r.status_code, r.text)
             except Exception as exc:
-                logging.warning("[send_typing_status] Request failed: %s", exc)
+                logging.warning("[send_%s_status] Request failed: %s", kind, exc)
         threading.Thread(target=_api, daemon=True).start()
 
+    def _chat_state_keepalive(self):
+        keepalive = getattr(self, "_chatstate_keepalive", None)
+        if keepalive is None:
+            from core.chatstate_keepalive import ChatStateKeepalive
+
+            def send(kind, jid, active, is_group):
+                if getattr(self, "_shutting_down", False):
+                    return
+                self._post_chat_state(kind, jid, active, is_group)
+
+            keepalive = self._chatstate_keepalive = ChatStateKeepalive(send, wx.CallLater)
+        return keepalive
+
+    def _send_chat_state(self, kind: str, jid: str, value: bool, is_group: bool):
+        self._post_chat_state(kind, jid, value, is_group)
+        keepalive = self._chat_state_keepalive()
+        if value:
+            keepalive.start(kind, jid, is_group)
+        else:
+            keepalive.stop(kind)
+
+    def send_typing_status(self, jid: str, value: bool, is_group: bool = False):
+        """Notify the server that the user started or stopped typing; while
+        keys keep arriving it is repeated (note_typing_activity)."""
+        self._send_chat_state("typing", jid, value, is_group)
+
+    def note_typing_activity(self, jid: str, is_group: bool = False):
+        """A keystroke in the message box: keeps "typing" alive, or brings it
+        back after it went idle."""
+        self._chat_state_keepalive().touch("typing", jid, is_group)
+
     def send_recording_status(self, jid: str, value: bool, is_group: bool = False):
-        """Notify WPPConnect that the user started or stopped recording audio."""
-        def _api():
-            phone = self._resolve_jid_for_chat_state(jid)
-            url = f"{self.wpp_server}:{self.wpp_port}/api/{self.token}/recording"
-            headers = {"Authorization": f"Bearer {self.token}", "Content-Type": "application/json"}
-            try:
-                r = api_post(
-                    url,
-                    json={"phone": phone, "duration": 0, "value": value, "isGroup": is_group},
-                    headers=headers,
-                    timeout=10,
-                )
-                if not r.ok:
-                    logging.warning("[send_recording_status] API error %s: %s", r.status_code, r.text)
-            except Exception as exc:
-                logging.warning("[send_recording_status] Request failed: %s", exc)
-        threading.Thread(target=_api, daemon=True).start()
+        """Notify the server that the user started or stopped recording audio;
+        repeated until stopped."""
+        self._send_chat_state("recording", jid, value, is_group)
 
     def _is_cleared_message(self, jid: str, msg: dict) -> bool:
         """

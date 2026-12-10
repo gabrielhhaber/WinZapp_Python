@@ -1248,6 +1248,8 @@ class SendingMixin:
         if audio_path and hasattr(self, "message_sent_sound"):
             self.message_sent_sound.play()
 
+        # A quick-composer send whose row is not on screen gets its sound here.
+        self._virtual_buffer_send_settled(local_id, "sent")
         if hasattr(self, "conversations_panel"):
             self.conversations_panel._mark_message_sent(local_id, real_id=real_id, quote_lost=quote_lost)
 
@@ -1348,6 +1350,8 @@ class SendingMixin:
             return
         if hasattr(self, "conversations_panel"):
             self.conversations_panel._mark_message_unconfirmed(local_id)
+        if self._virtual_buffer_send_settled(local_id, "unconfirmed"):
+            return
         if not self.background_mode:
             self.output(self.i18n.t("message_send_unconfirmed"), interrupt=False)
 
@@ -1388,6 +1392,7 @@ class SendingMixin:
             return
         if hasattr(self, "conversations_panel"):
             self.conversations_panel._mark_message_failed(local_id)
+        self._virtual_buffer_send_settled(local_id, "failed")
         # _mark_message_failed() only updates the row inside the open
         # conversation — the chat-list preview reads the same underlying
         # record via _last_msg_preview()/_counts_as_last_message() (which
@@ -1410,10 +1415,13 @@ class SendingMixin:
         self, remote_jid: str, file_path: str,
         media_type: str, caption: str = "", quoted: dict = None,
         progress_callback=None, upload_id: str = "",
-        custom_filename: str = "",
+        custom_filename: str = "", announce: bool = False,
     ) -> bool:
         """
         Upload a file as a media message via multipart/form-data.
+        announce: a forward re-sent as a file, which no pending row of the
+        panel waits for — the Neonize bridge announces the copy as it does a
+        forward, or it only showed up after a resync.
         Avoids base64 encoding so payloads stay at true file size
         (no 33 % overhead, no JSON body-size limit).
         media_type: 'image' | 'video' | 'audio' | 'document'
@@ -1505,6 +1513,8 @@ class SendingMixin:
             "type":     _wpp_type,
             "uploadId": upload_id,
         }
+        if announce:
+            data["announce"] = "true"
         if _wpp_type == "audio":
             # An attached audio file is ordinary audio, never a voice note —
             # recordings go through /send-voice-base64 instead. Said outright

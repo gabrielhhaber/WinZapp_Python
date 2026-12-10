@@ -44,6 +44,12 @@ PORT = 6300
 PACKAGED_EXE = "neonize_bridge.exe" if sys.platform == "win32" else "neonize_bridge"
 START_TIMEOUT = 60.0          # seconds to wait for the port after spawning
 BRIDGE_PID_FILE = "bridge.pid"
+#: The port the running bridge was started on, written next to bridge.pid. A
+#: bridge from before the port could be chosen has none: it was on PORT.
+BRIDGE_PORT_FILE = "bridge.port"
+#: Why the last start() returned False, when the cause is the port (NeonizeBridge.failure).
+FAIL_PORT_BUSY = "port_busy"      # something that is not our bridge listens on it
+FAIL_OTHER_PORT = "other_port"    # our bridge is running, on another port
 CLIENTS_DIR = "clients"
 EXTRA_PATH_FILE = "path_extra.txt"    # one folder per line, e.g. another ffmpeg
 OUTPUT_FILE = "bridge.log"
@@ -395,6 +401,17 @@ def _read_pid_file(path: str):
         return 0, ""
 
 
+def _read_port_file(path: str) -> int:
+    """The port in bridge.port; PORT when the file is missing or unreadable (a
+    bridge started before the port could be chosen)."""
+    try:
+        with open(path, encoding="utf-8") as stream:
+            port = int(stream.read().strip())
+        return port if 0 < port < 65536 else PORT
+    except (OSError, ValueError):
+        return PORT
+
+
 def own_node_listeners(port: int) -> list:
     """PIDs listening on *port* that run WinZapp's own node.exe."""
     from update_node_kill import own_node_pids
@@ -431,11 +448,20 @@ class NeonizeBridge:
         self._identity = identity
         self.pid = my_pid or os.getpid()
         self.proc = None
+        #: Set by start() when it returns False because of the port: FAIL_PORT_BUSY
+        #: or FAIL_OTHER_PORT ("" for any other cause); running_port is the port
+        #: our own bridge is on for the second.
+        self.failure = ""
+        self.running_port = 0
 
     # -- files
     @property
     def _pid_file(self):
         return os.path.join(run_dir(self.bridge), BRIDGE_PID_FILE)
+
+    @property
+    def _port_file(self):
+        return os.path.join(run_dir(self.bridge), BRIDGE_PORT_FILE)
 
     @property
     def _clients(self):
@@ -501,10 +527,12 @@ class NeonizeBridge:
                 log.error("port %s is held by the neonize bridge of another WinZapp "
                           "installation (this one has no secret for it); refusing to use it",
                           self.port)
+                self.failure = FAIL_PORT_BUSY
                 return False
             return True
         log.error("port %s is taken by a program that is not the neonize bridge "
                   "(answer type: %s); refusing to use it", self.port, type(answer).__name__)
+        self.failure = FAIL_PORT_BUSY
         return False
 
     def _migrate_legacy_layout(self):
@@ -594,6 +622,17 @@ class NeonizeBridge:
                 return True
             if not self._port_frees_up():
                 return False
+        elif self._expected_bridge_pid():
+            # Our own bridge is running but not on this port (the fixed port in
+            # Settings > Advanced was changed while another account kept it up).
+            # Starting a second one would put two bridges on the same data.
+            running = _read_port_file(self._port_file)
+            if running != self.port:
+                self.failure, self.running_port = FAIL_OTHER_PORT, running
+                log.error("the neonize bridge of this install is running on port %s, not "
+                          "on %s; not starting a second one (close every WinZapp window "
+                          "to move it)", running, self.port)
+                return False
         os.makedirs(data_dir(self.bridge), exist_ok=True)
         os.makedirs(run_dir(self.bridge), exist_ok=True)
         # Two accounts starting together (at login) must not both find the port
@@ -620,6 +659,7 @@ class NeonizeBridge:
         if self._stop_orphan_node():
             return True
         log.error("port %s is still held by a WPPConnect Node; the neonize bridge cannot start", self.port)
+        self.failure = FAIL_PORT_BUSY
         return False
 
     def _waited_port_free(self) -> bool:
@@ -667,6 +707,11 @@ class NeonizeBridge:
         self.proc = self._spawn(cmd, environment(self.bridge), self.bridge, output)
         with open(self._pid_file, "w", encoding="utf-8") as stream:
             stream.write(f"{self.proc.pid}\n{self._created(self.proc.pid)}")
+        try:
+            with open(self._port_file, "w", encoding="utf-8") as stream:
+                stream.write(str(self.port))
+        except OSError:
+            log.warning("could not record the bridge's port (%s)", self.port)
         deadline = self._clock() + START_TIMEOUT
         while self._clock() < deadline:
             if self._is_open(self.port):
@@ -675,6 +720,7 @@ class NeonizeBridge:
                 if self.proc.poll() is not None:
                     log.error("neonize bridge exited with code %s but port %s is open "
                               "(taken by another program)", self.proc.returncode, self.port)
+                    self.failure = FAIL_PORT_BUSY
                     return False
                 if not self._listener_is_the_bridge(self.proc.pid):
                     return False

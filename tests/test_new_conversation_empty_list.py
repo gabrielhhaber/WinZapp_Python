@@ -394,3 +394,128 @@ class TestTypedQueryStillFilters:
 
         assert stub._results == []
         assert stub._results_list.items == ["Sem resultados"]
+
+
+class TestMetaAiListedOnce:
+    """Meta AI is known as 13135550002@c.us and as 867051314767696@bot; the
+    picker showed both, and only the @bot one is a working chat."""
+
+    def _mw(self):
+        return _FakeMw(
+            chats={"867051314767696@bot": _chat("867051314767696@bot", "Meta AI")},
+            contacts={
+                "13135550002@s.whatsapp.net": _contact(
+                    "13135550002@s.whatsapp.net", "Meta AI"
+                ),
+                "5@s.whatsapp.net": _contact("5@s.whatsapp.net", "Ana"),
+            },
+        )
+
+    def test_search_lists_one_meta_ai_row_and_it_is_the_bot_chat(self):
+        stub = _Stub(self._mw())
+
+        stub._do_search("meta ai")
+
+        assert [(n, j) for n, j, _ in stub._results] == [
+            ("Meta AI", "867051314767696@bot")
+        ]
+        assert stub._results_list.items == ["Meta AI"]
+
+    def test_other_contacts_are_kept(self):
+        stub = _Stub(self._mw())
+
+        stub._do_search("")
+
+        assert [n for n, _, _ in stub._results] == ["Ana", "Meta AI"]
+
+    def test_bot_row_wins_even_when_the_phone_row_comes_first(self):
+        from core.meta_ai import collapse_meta_ai_rows
+
+        rows = [
+            ("Meta AI", "13135550002@s.whatsapp.net", None),
+            ("Ana", "5@s.whatsapp.net", None),
+            ("Meta AI", "867051314767696@bot", {}),
+        ]
+
+        assert collapse_meta_ai_rows(rows) == rows[1:]
+
+    def test_other_bots_are_all_kept(self):
+        from core.meta_ai import collapse_meta_ai_rows
+
+        rows = [
+            ("Meta AI", "867051314767696@bot", {}),
+            ("Other bot", "111222333444555@bot", {}),
+        ]
+
+        assert collapse_meta_ai_rows(rows) == rows
+
+    def test_a_single_meta_ai_row_is_untouched(self):
+        from core.meta_ai import collapse_meta_ai_rows
+
+        rows = [("Meta AI", "13135550002@s.whatsapp.net", None)]
+
+        assert collapse_meta_ai_rows(rows) == rows
+
+
+class _Key:
+    def __init__(self, code, modifiers=False):
+        self._code = code
+        self._modifiers = modifiers
+        self.skipped = False
+
+    def GetKeyCode(self):
+        return self._code
+
+    def HasAnyModifiers(self):
+        return self._modifiers
+
+    def Skip(self):
+        self.skipped = True
+
+
+class _FocusableList:
+    def __init__(self):
+        self.focused = False
+
+    def SetFocus(self):
+        self.focused = True
+
+
+class TestDownArrowMovesToResults:
+    def _stub(self, results):
+        stub = _Stub(_FakeMw())
+        stub._results = results
+        stub._results_list = _FocusableList()
+        stub._on_search_key_down = NewConversationDialog._on_search_key_down.__get__(stub)
+        return stub
+
+    def test_down_focuses_the_results_list(self):
+        import wx
+
+        stub = self._stub([("Ana", "1@s.whatsapp.net", None)])
+        event = _Key(wx.WXK_DOWN)
+
+        stub._on_search_key_down(event)
+
+        assert stub._results_list.focused
+        assert not event.skipped
+
+    def test_down_with_no_results_stays_in_the_field(self):
+        import wx
+
+        stub = self._stub([])
+        event = _Key(wx.WXK_DOWN)
+
+        stub._on_search_key_down(event)
+
+        assert not stub._results_list.focused
+        assert event.skipped
+
+    def test_other_keys_and_modified_down_pass_through(self):
+        import wx
+
+        stub = self._stub([("Ana", "1@s.whatsapp.net", None)])
+        for event in (_Key(wx.WXK_UP), _Key(wx.WXK_DOWN, modifiers=True)):
+            stub._on_search_key_down(event)
+            assert event.skipped
+        assert not stub._results_list.focused

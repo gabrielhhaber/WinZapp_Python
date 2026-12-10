@@ -392,7 +392,9 @@ class TestImporting:
         ({"vk": 87, "mod": 0x0001 | 0x0004}, True),  # Alt+Shift+W
         ({"vk": 87, "mod": 0}, False),               # bare W, system-wide
         ({"vk": 87, "mod": 0x0004}, False),          # Shift only
-        ({"vk": 87, "mod": 0x0008 | 0x0002}, False), # Win bit, never captured
+        ({"vk": 87, "mod": 0x0008 | 0x0002}, True),  # Win+Ctrl+W
+        ({"vk": 87, "mod": 0x0008}, False),          # Win alone
+        ({"vk": 87, "mod": 0x0010 | 0x0002}, False), # unknown bit
         ({"vk": 0, "mod": 0x0002}, False),
         ({"vk": True, "mod": 0x0002}, False),
         ({"vk": 87}, False),
@@ -462,6 +464,25 @@ class TestImporting:
         assert merged["general"]["call_answer_hotkey"] == {"vk": 65, "mod": 0x0003}
         assert merged["general"]["call_end_hotkey"] == {"vk": 0, "mod": 0}
         assert ignored == []
+
+    def test_a_virtual_buffer_key_obeys_the_capture_rule(self):
+        key = "virtual_buffer_next_item_hotkey"
+        merged, _applied, ignored = transfer.merge_settings(_settings(), {"general": {
+            key: {"vk": 87, "mod": 0},                  # bare W, system-wide
+            "virtual_buffer_previous_item_hotkey": {"vk": 81, "mod": 0x0003},
+        }})
+        assert merged["general"][key] == {"vk": 0, "mod": 0}
+        assert f"general.{key}" in ignored
+        assert merged["general"]["virtual_buffer_previous_item_hotkey"] == {
+            "vk": 81, "mod": 0x0003}
+
+    def test_a_virtual_buffer_key_on_a_call_key_is_not_imported(self):
+        merged, _applied, ignored = transfer.merge_settings(_settings(), {"general": {
+            "call_answer_hotkey": {"vk": 87, "mod": 0x0003},
+            "virtual_buffer_next_buffer_hotkey": {"vk": 87, "mod": 0x0003},
+        }})
+        assert merged["general"]["virtual_buffer_next_buffer_hotkey"] == {"vk": 0, "mod": 0}
+        assert ignored == ["general.virtual_buffer_next_buffer_hotkey"]
 
     @pytest.mark.parametrize("language, kept", [
         ("pl", True), ("en-US", True), ("xx-YY", False), ("", False),

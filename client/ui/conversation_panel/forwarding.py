@@ -5,6 +5,7 @@ the ConversationsPanel instance, so every attribute set in
 ConversationsPanel.__init__/init_UI is available here.
 """
 
+import logging
 import threading
 import time
 import wx
@@ -12,6 +13,12 @@ from core.utils import append_selected_marker, contact_dedup_key
 from ui.dialogs.contact_list_picker import build_own_contact_rows
 from core.link_preview import message_link_preview
 from ui.conversation_panel.text_helpers import message_caption
+from ui.conversation_panel.forward_limit import (
+    FORWARD_MAX_TARGETS,
+    can_select_all,
+    can_toggle,
+    targets_within_limit,
+)
 from ui.conversation_panel.selection_rules import (
     toggle_jid_selection,
     visible_jid_selected,
@@ -170,7 +177,8 @@ class ForwardingMixin:
         vsz.Add(lst, 1, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.BOTTOM, 6)
 
         vsz.Add(
-            wx.StaticText(p, label=i18n.t("forward_multiselect_hint")),
+            wx.StaticText(p, label=i18n.t("forward_multiselect_hint").format(
+                count=FORWARD_MAX_TARGETS)),
             0, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.BOTTOM, 6,
         )
 
@@ -236,6 +244,17 @@ class ForwardingMixin:
             if 0 <= idx < lst.GetCount():
                 lst.SetString(idx, _row_text(idx))
 
+        def _warn_limit():
+            """The sixth chat is refused with an alert, never trimmed: the
+            alert is a dialog (read by the screen reader, dismissed with
+            Enter), and nothing was selected by the refused key."""
+            wx.MessageBox(
+                i18n.t("forward_limit_reached").format(count=FORWARD_MAX_TARGETS),
+                i18n.t("forward_message"),
+                wx.OK | wx.ICON_WARNING,
+                dlg,
+            )
+
         def _on_listbox_select(event):
             # Fires for any NATIVE focus change (arrow keys, letter
             # type-ahead, mouse click) — never for the SetSelection() calls
@@ -271,6 +290,9 @@ class ForwardingMixin:
             jid = _jid_at(row)
             if not jid:
                 return False
+            if not can_toggle(selected_jids, jid):
+                _warn_limit()
+                return True
             was_active = _selection_visible()
             # The set bookkeeping is the pure helper's; its own was_active is
             # the raw-set answer, which is the one this dialog must not use.
@@ -297,8 +319,11 @@ class ForwardingMixin:
             if shift and key in (wx.WXK_DOWN, wx.WXK_NUMPAD_DOWN):
                 target = (focus + 1) if focus >= 0 else 0
                 if target < count:
-                    lst.SetSelection(target)
                     jid = _jid_at(target)
+                    if jid and not can_toggle(selected_jids, jid):
+                        _warn_limit()
+                        return
+                    lst.SetSelection(target)
                     if jid and jid not in selected_jids:
                         was_active = _selection_visible()
                         selected_jids.add(jid)
@@ -315,6 +340,10 @@ class ForwardingMixin:
                 if count > 0:
                     focus0 = focus if focus >= 0 else 0
                     lo, hi = (focus0, count - 1) if to_end else (0, focus0)
+                    if not can_select_all(
+                            selected_jids, (_jid_at(i) for i in range(lo, hi + 1))):
+                        _warn_limit()
+                        return
                     was_active = _selection_visible()
                     newly = []
                     for i in range(lo, hi + 1):
@@ -340,6 +369,9 @@ class ForwardingMixin:
                 row_jids = [_jid_at(i) for i in range(count)]
                 real_jids = [j for j in row_jids if j]
                 all_selected = bool(real_jids) and all(j in selected_jids for j in real_jids)
+                if not all_selected and not can_select_all(selected_jids, real_jids):
+                    _warn_limit()
+                    return
                 was_active = _selection_visible()
                 for i, jid in enumerate(row_jids):
                     if not jid:
@@ -452,6 +484,13 @@ class ForwardingMixin:
                 target_names.append(_filtered_names[i])
         if not target_jids:
             return
+        # The dialog never lets more than the limit be selected; this is the
+        # second lock, in case any path to the list ever lets one through.
+        if not targets_within_limit(zip(target_jids, target_names)):
+            wx.MessageBox(
+                i18n.t("forward_limit_reached").format(count=FORWARD_MAX_TARGETS),
+                i18n.t("forward_message"), wx.OK | wx.ICON_WARNING, self)
+            return
 
         # Uses WPP.chat.forwardMessagesV2 server-side (main_window.forward_message),
         # which forwards the actual message as WhatsApp does — media, documents,
@@ -483,6 +522,15 @@ class ForwardingMixin:
         """Worker thread: forward every message to every target, then say how
         it went (forward_outcome())."""
         mw = self.main_window
+        if not targets_within_limit(targets):
+            # Nothing is sent, not even to the first five: a batch this wide
+            # is the mass send WhatsApp bans accounts for.
+            logging.error("[forward] refused: %d targets, limit is %d",
+                          len(targets), FORWARD_MAX_TARGETS)
+            wx.CallAfter(mw.error_sound.play)
+            wx.CallAfter(mw.output, mw.i18n.t("forward_limit_reached").format(
+                count=FORWARD_MAX_TARGETS))
+            return
         failed_names = set()
         forwarded = 0
         for i, m in enumerate(msgs_to_forward):

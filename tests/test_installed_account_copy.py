@@ -236,3 +236,20 @@ def test_a_copied_account_starts_with_autostart_off(tmp_path):
     copied = json.loads((data_root / "accounts" / ACCOUNT / "settings.json").read_text())
     assert copied["general"] == {"autostart": False, "language": "pt-BR"}
     assert json.loads(settings.read_text())["general"]["autostart"] is True, "the installation is only read"
+def test_the_offer_speaks_the_installed_language_when_the_portable_has_none(tmp_path):
+    install = make_install(tmp_path / "inst")
+    (install / "data" / "global" / "app.json").write_text(json.dumps({"language": "es-ES"}))
+    portable = tmp_path / "portable" / "data"
+    (portable / "global").mkdir(parents=True)
+    chosen = copy._offer_i18n(_I18n(), str(install), str(portable))
+    assert chosen.language == "es-ES"
+
+
+def test_the_offer_keeps_the_portables_own_language(tmp_path):
+    install = make_install(tmp_path / "inst")
+    (install / "data" / "global" / "app.json").write_text(json.dumps({"language": "es-ES"}))
+    portable = tmp_path / "portable" / "data"
+    (portable / "global").mkdir(parents=True)
+    (portable / "global" / "app.json").write_text(json.dumps({"language": "pt-BR"}))
+    own = _I18n()
+    assert copy._offer_i18n(own, str(install), str(portable)) is own

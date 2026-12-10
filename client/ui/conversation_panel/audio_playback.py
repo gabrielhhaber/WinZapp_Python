@@ -20,6 +20,7 @@ from core.utils import (
 )
 from core.audio_transcode import transcode_audio_to_wav
 from core import playback_controls
+from core.spoken_duration import spoken_progress
 
 
 
@@ -928,6 +929,42 @@ class AudioPlaybackMixin:
         self.main_window.settings.setdefault("audio_playback", {})["audio_default_speed"] = speed
         self.main_window.save_settings()
 
+    def audio_progress_seconds(self):
+        """(position, length) in whole seconds of the voice message or video
+        now playing, or None when nothing is."""
+        if self._current_video_msg_id is not None and self._video_player.is_playing:
+            total = self._video_player.get_length_seconds()
+            if total > 0:
+                return int(self._video_player.get_position_seconds()), int(total)
+            return None
+        if self._audio_stream is None or self._audio_stream_duration <= 0:
+            return None
+        _ctrl = self._audio_tempo_ctrl if self._audio_tempo_ctrl is not None else self._audio_stream
+        length = _ctrl.get_length()
+        duration = int(self._audio_stream_duration)
+        if length <= 0:
+            return 0, duration
+        return int(_ctrl.get_position() / length * duration), duration
+
+    def audio_progress_spoken(self) -> str:
+        """The slider's accessible value: "1 minute and 40 seconds of 2 minutes
+        and 29 seconds" in the app's language, "" when nothing is playing."""
+        progress = self.audio_progress_seconds()
+        if progress is None:
+            return ""
+        i18n = self.main_window.i18n
+        return spoken_progress(progress[0], progress[1], i18n.t, i18n.language)
+
+    def _notify_audio_progress_changed(self):
+        """Tell the screen reader the slider's value changed (after a seek)."""
+        try:
+            wx.Accessible.NotifyEvent(
+                wx.ACC_EVENT_OBJECT_VALUECHANGE, self.audio_slider,
+                wx.OBJID_CLIENT, wx.ACC_SELF,
+            )
+        except Exception:
+            pass
+
     def on_audio_slider(self, event):
         if self._current_video_msg_id is not None and self._video_player.is_playing:
             try:
@@ -935,6 +972,7 @@ class AudioPlaybackMixin:
                 total = self._video_player.get_length()
                 if total > 0:
                     self._video_player.set_position(int(val / 1000 * total))
+                    self._notify_audio_progress_changed()
             except Exception:
                 pass
             return
@@ -954,6 +992,7 @@ class AudioPlaybackMixin:
             val   = self.audio_slider.GetValue()
             total = _ctrl.get_length()
             _ctrl.set_position(int(val / 1000 * total))
+            self._notify_audio_progress_changed()
         except Exception:
             pass
 
@@ -986,6 +1025,7 @@ class AudioPlaybackMixin:
                     delta_bytes = -delta_bytes
                 new_pos = max(0, min(total - 1, pos + delta_bytes))
                 self._video_player.set_position(new_pos)
+                self._notify_audio_progress_changed()
                 return True
             except Exception:
                 return False
@@ -1002,6 +1042,7 @@ class AudioPlaybackMixin:
                 delta_bytes = -delta_bytes
             new_pos = max(0, min(total - 1, pos + delta_bytes))
             _ctrl.set_position(new_pos)
+            self._notify_audio_progress_changed()
             return True
         except Exception:
             return False
@@ -1033,6 +1074,7 @@ class AudioPlaybackMixin:
                 if total <= 0:
                     return False
                 self._video_player.set_position(max(0, total - 1) if to_end else 0)
+                self._notify_audio_progress_changed()
                 return True
             except Exception:
                 return False
@@ -1044,6 +1086,7 @@ class AudioPlaybackMixin:
             if total <= 0:
                 return False
             _ctrl.set_position(max(0, total - 1) if to_end else 0)
+            self._notify_audio_progress_changed()
             return True
         except Exception:
             return False
@@ -1056,6 +1099,8 @@ class AudioPlaybackMixin:
         self.audio_progress_label.Show(progress)
         self.audio_slider.Show(progress)
         self.conversation_panel.Layout()
+        if progress:
+            self._notify_audio_progress_changed()
 
     def _hide_audio_controls(self):
         focused = wx.Window.FindFocus()

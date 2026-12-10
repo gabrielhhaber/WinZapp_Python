@@ -26,3 +26,31 @@ def counts_toward_badge(settings, *, archived: bool, muted: bool) -> bool:
     if muted and discount_muted:
         return False
     return True
+
+
+TITLE_POSITION_KEY = "window_title_unread_position"
+TITLE_UNIT_KEY = "window_title_unread_unit"
+TITLE_POSITIONS = ("after", "before")
+TITLE_UNITS = ("chats", "messages")
+
+
+def _title_choice(settings, key, allowed):
+    value = ((settings or {}).get("general", {}) or {}).get(key)
+    return value if value in allowed else allowed[0]
+
+
+def title_unread_first(settings) -> bool:
+    """True when the window title puts the count first ("1) WinZapp")."""
+    return _title_choice(settings, TITLE_POSITION_KEY, TITLE_POSITIONS) == "before"
+
+
+def title_counts_messages(settings) -> bool:
+    """True when the window title counts unread messages, not unread chats."""
+    return _title_choice(settings, TITLE_UNIT_KEY, TITLE_UNITS) == "messages"
+
+
+def title_unread_total(settings, unread_counts) -> int:
+    """The number the window title shows, from the unread count of each
+    chat that counts toward the badge (zeros and negatives are skipped)."""
+    counts = [n for n in unread_counts if n and n > 0]
+    return sum(counts) if title_counts_messages(settings) else len(counts)

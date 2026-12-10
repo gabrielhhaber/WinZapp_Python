@@ -7,11 +7,11 @@ from core.keyboard_shortcuts import CTRL, ALT
 
 
 def capture_error(mod, key, global_hotkey=False):
-    if global_hotkey and not mod & (CTRL | ALT):
-        return 'shortcut_capture_modifier_required'
     if key in (wx.WXK_CONTROL, wx.WXK_ALT, wx.WXK_SHIFT, wx.WXK_WINDOWS_LEFT,
                wx.WXK_WINDOWS_RIGHT, wx.WXK_NONE):
         return 'shortcut_capture_wait'
+    if global_hotkey and not mod & (CTRL | ALT):
+        return 'shortcut_capture_modifier_required'
     if (not mod & (CTRL | ALT) and 33 <= key < wx.WXK_START
             and key != wx.WXK_DELETE):
         return 'shortcut_capture_modifier_required'
@@ -20,6 +20,14 @@ def capture_error(mod, key, global_hotkey=False):
                      (CTRL | 4, wx.WXK_ESCAPE)):
         return 'shortcut_capture_reserved'
     return ''
+
+
+def clears_hotkey(raw_vk, has_modifiers):
+    """Whether a key press empties the General-settings hotkey field: only an
+    unmodified Delete or Backspace. ``raw_vk`` is event.GetRawKeyCode(), which
+    on Windows is the virtual-key code (VK_DELETE 0x2E, VK_BACK 0x08), not
+    wx.WXK_DELETE (127)."""
+    return not has_modifiers and raw_vk in (0x2E, 0x08)
 
 
 def classify_chord(mod, key, global_hotkey=False):

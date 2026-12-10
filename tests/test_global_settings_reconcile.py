@@ -84,6 +84,17 @@ class _Window:
     _shared_shortcut_mirror = MainWindow._shared_shortcut_mirror
     _compose_shortcuts = MainWindow._compose_shortcuts
     _route_imported_shortcuts = MainWindow._route_imported_shortcuts
+    # The virtual buffer keys an import carries, to the install or the account.
+    _route_imported_virtual_buffer_keys = MainWindow._route_imported_virtual_buffer_keys
+    save_virtual_buffer_keys = MainWindow.save_virtual_buffer_keys
+    _virtual_buffer_shares_keys = MainWindow._virtual_buffer_shares_keys
+    _virtual_buffer_tell_others = MainWindow._virtual_buffer_tell_others
+    _virtual_buffer_install_keys = MainWindow._virtual_buffer_install_keys
+    _virtual_buffer_key_settings = MainWindow._virtual_buffer_key_settings
+    _virtual_buffer_multi_account = MainWindow._virtual_buffer_multi_account
+    _virtual_buffer_import_view = MainWindow._virtual_buffer_import_view
+    _split_imported_virtual_buffer_keys = MainWindow._split_imported_virtual_buffer_keys
+    _virtual_buffer_save_failed = MainWindow._virtual_buffer_save_failed
     shortcut_sharing_state = MainWindow.shortcut_sharing_state
     choose_keyboard_shortcuts = MainWindow.choose_keyboard_shortcuts
     _persist_global_settings = MainWindow._persist_global_settings
@@ -285,6 +296,24 @@ class TestASettingsImportIsWritten:
         assert _stored(tmp_path, "switch_behavior") == "keep_open"
 
 
+    def test_a_shared_accounts_buffer_keys_go_to_the_install(self, tmp_path):
+        """The keys a shared account answers to are the install's: the file's
+        go there, the install's other keys stay, and the account's own copy
+        (its keys if the box is unchecked) is left alone."""
+        nb, ni = "virtual_buffer_next_buffer_hotkey", "virtual_buffer_next_item_hotkey"
+        own = {nb: {"vk": 0x22, "mod": 3}, ni: {"vk": 0x28, "mod": 3}}
+        AppSettings(str(tmp_path)).set("virtual_buffer_hotkeys", {nb: {"vk": 0x21, "mod": 3}})
+        a = _started(tmp_path, general={"keyboard_shortcuts_shared": True, **own})
+
+        error, applied = a.import_settings_from_file(
+            self._export(tmp_path, {ni: {"vk": 0x26, "mod": 3}}))
+
+        assert error == "" and applied
+        assert _stored(tmp_path, "virtual_buffer_hotkeys") == {
+            nb: {"vk": 0x21, "mod": 3}, ni: {"vk": 0x26, "mod": 3}}
+        assert {k: a.settings["general"][k] for k in own} == own
+
+
 class TestFirstRun:
     def test_no_shared_file_is_seeded_from_the_account(self, tmp_path):
         _started(tmp_path, general={"switch_behavior": "keep_open",
@@ -442,6 +471,7 @@ NOT_EDITED_BY_THE_DIALOG = {
     "hotkey_first_run_asked": "set by the first-run questions",
     "api_type_first_run_asked": "set by the first-run questions",
     "neonize_offer_asked": "set when the one-time Neonize notice is shown",
+    "background_on_close": "the older on/off form of close_action, only read while close_action is empty",
     "autostart": ("the box mirrors the Windows Run entry and is applied through "
                   "MainWindow._apply_autostart() only when it differs from it"),
 }
@@ -453,6 +483,8 @@ _ANOTHER_VALUE = {
     "alpha_updates_enabled": True,
     "background_update_downloads": True,
     "update_on_exit": True,
+    "close_action": "ask",
+    "remove_button_shortcuts": True,
     "update_ready_action": "notify",
     "wpp_all_updates": True,
     "show_tray_icon": False,
@@ -462,6 +494,7 @@ _ANOTHER_VALUE = {
     "wpp_server": "http://192.0.2.10",
     "wpp_ws_server": "ws://192.0.2.10",
     "wpp_api_key": "outra-chave",
+    "neonize_port": 7300,
 }
 
 
@@ -488,15 +521,29 @@ class _SettingsDialog(_Dialog):
         self._alpha_updates_check = _Radio()
         self._background_updates_check = _Radio()
         self._update_on_exit_check = _Radio()
+        self._close_action_choice = _Combo()
         self._update_ready_choice = _Combo()
         self._wpp_all_updates_check = _Radio()
         self._tray_icon_check = _Radio()
+        self._remove_shortcuts_check = _Radio()
         self._custom_api_check = _Radio()
         self._engine_choice = _Combo()
         self._server_field = _Radio("")
         self._ws_server_field = _Radio("")
         self._api_key_field = _Radio("")
+        self._neonize_port = 0
 
+    def _set_port_slot(self, key, port):
+        """The Advanced page's box (ui/dialogs/advanced_tab.py), reduced to the
+        bridge's value, which is the only one this half of the dialog reads."""
+        assert key == "neonize"
+        self._neonize_port = port or 0
+
+    def _neonize_port_value(self):
+        return self._neonize_port
+
+    _close_action_value = SettingsDialog._close_action_value
+    _set_close_action_value = SettingsDialog._set_close_action_value
     _global_control_values = SettingsDialog._global_control_values
     _load_install_wide_values = SettingsDialog._load_install_wide_values
     _apply_install_wide_values = SettingsDialog._apply_install_wide_values
@@ -535,8 +582,12 @@ def _set_control(dialog, key, value):
         dialog._lang_combo.SetSelection(_LANGS.index(value))
     elif key == "wpp_engine":
         dialog._engine_choice.SetSelection(engines.index_of(value))
+    elif key == "neonize_port":
+        dialog._neonize_port = value
     elif key == "update_ready_action":
         dialog._update_ready_choice.SetSelection(("ask", "notify").index(value))
+    elif key == "close_action":
+        dialog._close_action_choice.SetSelection(("background", "exit", "ask").index(value))
     elif key == "switch_behavior":
         dialog._switch_behavior_keep_open_rb.SetValue(value == "keep_open")
         dialog._switch_behavior_single_rb.SetValue(value != "keep_open")
@@ -548,6 +599,7 @@ def _set_control(dialog, key, value):
             "update_on_exit": dialog._update_on_exit_check,
             "wpp_all_updates": dialog._wpp_all_updates_check,
             "show_tray_icon": dialog._tray_icon_check,
+            "remove_button_shortcuts": dialog._remove_shortcuts_check,
             "wpp_custom_api": dialog._custom_api_check,
             "wpp_server": dialog._server_field,
             "wpp_ws_server": dialog._ws_server_field,

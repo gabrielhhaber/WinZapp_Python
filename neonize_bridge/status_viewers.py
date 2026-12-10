@@ -1,0 +1,30 @@
+"""Who viewed one of this account's own posted statuses.
+
+whatsmeow's own READ receipt is reused for this. In a normal chat a READ
+receipt whose MessageSource.IsFromMe is True means "I read this myself, on
+another device" (see server.py's read_on_another_device()) — but for the
+status@broadcast chat, IsFromMe is True because the status MESSAGE is one of
+mine, while MessageSource.Sender is the viewer, not another of my own
+devices: that combination means someone else viewed my status. Measured live
+on 2026-12-06 (docs/reference/live-inspection.md): the self-read branch was
+swallowing every status view.
+
+Recorded in the same `receipts` table a normal message's per-recipient
+delivered/read/played receipts already use (store.py), with stage="viewed" —
+one more small list did not earn a table of its own.
+"""
+
+
+def record_view(db, status_ids, viewer, ts):
+    """Remembers that `viewer` viewed each of `status_ids` at `ts`."""
+    if status_ids:
+        db.receipts(status_ids, viewer, "viewed", ts)
+
+
+def viewers_of(db, status_id):
+    """[{"jid": ..., "t": ...}] of who viewed the account's own status
+    `status_id`, oldest view first. The same shape the WPPConnect engine's
+    own GET .../status/:id/viewers answers, so the Python client reads
+    either engine the same way (status_tab/status_viewers.py)."""
+    return [{"jid": who, "t": ts} for who, stage, ts in db.receipts_of(status_id)
+            if stage == "viewed"]

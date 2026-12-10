@@ -23,6 +23,7 @@ from core.sound_system import (
     discover_sound_packs,
     load_sound,
     resolve_alert_tone_path,
+    resolve_classic_sound_path,
     resolve_sound_event_path,
     sound_event_enabled,
     sound_event_override_path,
@@ -141,7 +142,7 @@ class SettingsMixin:
         connection["wpp_custom_api"] = engines.uses_custom_api(engine)
         self.wpp_custom_api = connection["wpp_custom_api"]
         connection["wpp_engine"] = self.wpp_engine = engine
-        fixed = engines.fixed_address(engine)
+        fixed = engines.fixed_address(engine, engines.neonize_port(self.settings))
         if fixed is not None:
             connection["wpp_server"], connection["wpp_ws_server"], connection["wpp_port"] = fixed
             self.wpp_server, self.wpp_ws_server, self.wpp_port = fixed
@@ -1245,7 +1246,10 @@ class SettingsMixin:
         """Write the shareable settings to `path`; '' or an i18n error key."""
         from core.settings_transfer import build_export
         try:
-            payload = build_export(self.settings, __version__)
+            # The virtual buffer keys this account answers to, which are the
+            # install's while the shortcuts are shared.
+            payload = build_export(
+                {**self.settings, "general": self._virtual_buffer_key_settings()}, __version__)
             with open(path, "w", encoding="utf-8") as f:
                 json.dump(payload, f, indent=4, ensure_ascii=False)
             logging.info("[settings-transfer] settings exported to %s", path)
@@ -1289,8 +1293,11 @@ class SettingsMixin:
         if server is not None:
             logging.info("[settings-transfer] file moves the API to %s: %s",
                          server, "accepted" if include_connection else "kept as it was")
+        # Against the virtual buffer keys this account answers to (the
+        # install's while shared), split back out before the update below.
         merged, applied, ignored = merge_settings(
-            self.settings, incoming, include_connection=include_connection)
+            self._virtual_buffer_import_view(), incoming, include_connection=include_connection)
+        answered_buffer_keys = self._split_imported_virtual_buffer_keys(merged)
         if ignored:
             # Not an error: a newer export, or one carrying this install's own
             # state, simply leaves those alone.
@@ -1324,8 +1331,13 @@ class SettingsMixin:
             # file describes (an export from before the engine was a setting
             # of its own does not name one).
             imported_global.append("wpp_engine")
+        from core.shared_shortcuts import shares_by_default
+        shared_before = shares_by_default(self.settings)
         with self._save_lock:
             self.settings.update(merged)
+            # The virtual buffer's keys, to the install or to this account.
+            self._route_imported_virtual_buffer_keys(
+                incoming, ignored, shared_before, answered_buffer_keys)
             if any(name in imported_global for name in _SECTION_GLOBAL):
                 # Each imported key to the install or to this account, as
                 # its check box on Settings > Shortcuts says.
@@ -1386,6 +1398,8 @@ class SettingsMixin:
             "wpp_port": getattr(self, "wpp_port", None),
             "wpp_api_key": getattr(self, "wpp_api_key", None),
             "wpp_engine": getattr(self, "wpp_engine", None),
+            # Not applied live (the bridge is already listening): kept as is.
+            "neonize_port": (self.settings.get("connection") or {}).get("neonize_port", 0),
         }
         source = self.settings
         if imported_global is not None:
@@ -1473,9 +1487,11 @@ class SettingsMixin:
             self.set_global_hotkey(hotkey.get("vk", 0), hotkey.get("mod", 0))
 
         _step("global hotkey", _apply_hotkey)
+        _step("virtual buffer keys", self._sync_virtual_buffer_hotkeys)
         from ui.shortcut_bindings import refresh_shortcuts
         _step("keyboard shortcuts", lambda: refresh_shortcuts(self))
         _step("font size", self.apply_font_scale)
+        _step("appearance", self.apply_appearance)
 
         def _apply_calls():
             if not self.settings.get("calls", {}).get("alerts_enabled", True):
@@ -1534,6 +1550,10 @@ class SettingsMixin:
         default_pack = self._default_sound_pack
         pack_id = active_pack.get("id") if active_pack else DEFAULT_PACK_ID
         events_cfg = self.settings.get("sound_events", {}).get(pack_id, {})
+        # "Use old WhatsApp sounds (2016)": the classic files replace their
+        # events below, except where the user set a custom file for the
+        # event (an explicit choice always wins over the option).
+        classic = bool(self.settings.get("classic_sounds", {}).get("whatsapp_2016", False))
         for key, _default_filename in SOUND_EVENTS:
             override_path = sound_event_override_path(events_cfg, key)
             if key == "typing":
@@ -1541,6 +1561,8 @@ class SettingsMixin:
                     self.sound_system, active_pack, default_pack, override_path, pack_id)
                 continue
             resolved = resolve_sound_event_path(active_pack, default_pack, key, override_path)
+            if resolved and not override_path and classic:
+                resolved = resolve_classic_sound_path(default_pack, key) or resolved
             if resolved:
                 setattr(
                     self,
@@ -1558,6 +1580,16 @@ class SettingsMixin:
                 # pack is missing this file) — a silent no-op beats a crash.
                 from core.sound_system import NullSound
                 setattr(self, f"{key}_sound", NullSound())
+
+        # A recording that fails to start has no Sound Events entry: the
+        # classic option's own error sound, silent otherwise.
+        error_path = (resolve_classic_sound_path(default_pack, "voicemsg_errorrecording")
+                      if classic else "")
+        if error_path:
+            self.voicemsg_errorrecording_sound = load_sound(self.sound_system, error_path)
+        else:
+            from core.sound_system import NullSound
+            self.voicemsg_errorrecording_sound = NullSound()
 
     def _apply_configured_audio_devices(self):
         """Finish applying the Settings > Audio Devices output/input device

@@ -644,6 +644,7 @@ class TestTheInstallWideBaseline:
             self.values = {"language": "pt-BR"}
             self.main_window = types.SimpleNamespace(install_wide_values=lambda: {})
             self._wpp_all_updates_check = types.SimpleNamespace(SetValue=lambda value: None)
+            self._set_port_slot = lambda key, port: None
 
         def _global_control_values(self):
             return dict(self.values)
@@ -684,6 +685,18 @@ class TestTheWindowOfAButton:
         stub._build = lambda: events.append("build")
         SubPageDialog.open(stub)
         assert events == ["build", "centre", "load", "modal"]
+
+    def test_closing_raises_a_shown_parent_dialog(self):
+        events = []
+        parent = types.SimpleNamespace(
+            IsShown=lambda: True,
+            Raise=lambda: events.append("raise"),
+        )
+        stub, _ = self._dialog()
+        stub.GetParent = lambda: parent
+        stub.ShowModal = lambda: events.append("modal")
+        SubPageDialog.open(stub)
+        assert events == ["modal", "raise"]
 
 
 class TestTheSearchReachesWindowsNotBuiltYet:

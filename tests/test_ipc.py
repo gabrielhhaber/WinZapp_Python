@@ -102,6 +102,75 @@ def test_reject_ringing_call_without_a_listener_is_no(tmp_path):
     assert ipc.request_reject_ringing_call(_gd(tmp_path), "d" * 32, timeout=0.3) is False
 
 
+@pytest.mark.parametrize("buffer, takes, expected, asked", [
+    ("chats", True, True, ["chats"]),
+    (None, True, True, [None]),          # a silent handoff (closing, turned off)
+    ("messages", False, False, ["messages"]),
+    ("accounts", True, False, []),      # never lands on Accounts: not even asked
+])
+def test_virtual_buffer_take_answers_whether_the_keys_were_taken(
+        tmp_path, buffer, takes, expected, asked):
+    """Another account hands over the virtual buffer's keys."""
+    gd = _gd(tmp_path)
+    acc = "e" * 32
+    seen = []
+
+    def on_take(b):
+        seen.append(b)
+        return takes
+
+    listener = ipc.IpcListener(gd, acc, on_activate=lambda s: None, on_quit=lambda: None,
+                               on_virtual_buffer_take=on_take)
+    listener.start()
+    try:
+        assert listener.wait_ready(timeout=2.0)
+        assert ipc.request_virtual_buffer_take(gd, acc, buffer, timeout=2.0) is expected
+        assert seen == asked
+    finally:
+        listener.stop()
+
+
+def test_virtual_buffer_take_failing_callback_is_no(tmp_path):
+    gd = _gd(tmp_path)
+    acc = "f" * 32
+
+    def on_take(b):
+        raise RuntimeError("boom")
+
+    listener = ipc.IpcListener(gd, acc, on_activate=lambda s: None, on_quit=lambda: None,
+                               on_virtual_buffer_take=on_take)
+    listener.start()
+    try:
+        assert listener.wait_ready(timeout=2.0)
+        assert ipc.request_virtual_buffer_take(gd, acc, "chats", timeout=2.0) is False
+    finally:
+        listener.stop()
+
+
+def test_virtual_buffer_take_without_a_listener_is_no(tmp_path):
+    assert ipc.request_virtual_buffer_take(_gd(tmp_path), "9" * 32, "chats", timeout=0.3) is False
+
+
+def test_virtual_buffer_resync_reaches_the_holder(tmp_path):
+    """Another account changed the install's buffer keys."""
+    gd = _gd(tmp_path)
+    acc = "d" * 32
+    seen = []
+    listener = ipc.IpcListener(gd, acc, on_activate=lambda s: None, on_quit=lambda: None,
+                               on_virtual_buffer_resync=lambda: seen.append(True))
+    listener.start()
+    try:
+        assert listener.wait_ready(timeout=2.0)
+        assert ipc.request_virtual_buffer_resync(gd, acc, timeout=2.0) is True
+        assert seen == [True]
+    finally:
+        listener.stop()
+
+
+def test_virtual_buffer_resync_without_a_listener_is_no(tmp_path):
+    assert ipc.request_virtual_buffer_resync(_gd(tmp_path), "9" * 32, timeout=0.3) is False
+
+
 def test_quit_ack_then_release(tmp_path):
     """request_quit returns True only after the target signals release."""
     gd = _gd(tmp_path)

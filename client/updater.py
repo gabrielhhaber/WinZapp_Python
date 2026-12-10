@@ -33,7 +33,8 @@ from core.release_signature import SIGNATURE_ASSET_NAME, check_release_manifest
 from core.dialog_foreground import bring_to_front_if_hidden, message_box, parent_is_hidden
 from core.wpp_runtime import homologated_wpp_tag
 from update_channel_choice import AlphaChannelChoiceMixin
-from config import GITHUB_API_LATEST_RELEASE, GITHUB_API_LATEST_STABLE_RELEASE
+from config import GITHUB_API_LATEST_RELEASE, GITHUB_API_LATEST_STABLE_RELEASE, GITHUB_REPO
+from core import release_feed
 from update_reconfirm import ReconfirmMixin
 from update_background import BackgroundDownloadMixin, background_downloads_enabled
 from update_on_exit import UpdateOnExitMixin, update_on_exit_enabled
@@ -318,6 +319,37 @@ def find_zip_asset(assets: list) -> str:
         if name.endswith(".zip") and not fallback:
             fallback = url
     return fallback
+
+
+LISTING_PAGE_SIZE = 10  # releases asked of GitHub's listing; newest first
+
+
+class GitHubRateLimited(RuntimeError):
+    """GitHub refused a request because the rate limit is used up."""
+
+    def __init__(self, url: str, wait: float):
+        self.wait = wait
+        super().__init__(
+            f"GitHub rate limit exceeded for {url}; resets in about {int(wait // 60) + 1} min")
+
+
+def rate_limit_wait(status: int, headers) -> "float | None":
+    """Seconds until GitHub accepts requests again when *status* and *headers*
+    are a rate-limit refusal (403/429 with no requests left, or a Retry-After),
+    else None. A plain 403 (permissions) is not one."""
+    if status not in (403, 429):
+        return None
+    headers = headers or {}
+    retry_after = headers.get("Retry-After")
+    try:
+        if retry_after is not None:
+            return max(float(retry_after), 60.0)
+        if str(headers.get("X-RateLimit-Remaining", "")) == "0":
+            reset = float(headers.get("X-RateLimit-Reset", 0))
+            return max(reset - time.time(), 60.0)
+    except (TypeError, ValueError):
+        pass
+    return 15 * 60.0 if status == 429 else None
 
 
 def select_release(releases: list, include_alpha: bool) -> "dict | None":
@@ -959,9 +991,13 @@ def _run_batch_installer(extracted_dir: str, install_dir: str, exe_name: str, pi
     # locations, because onefile runs Node from its extraction directory.
     node_pids = own_node_pids(api_port, (resource_path("node", "node.exe"),
                                          os.path.join(install_dir, "node", "node.exe")))
-    bridge_pids = own_node_pids(BRIDGE_PORT, (
-        resource_path("neonize_bridge", BRIDGE_EXE),
-        os.path.join(install_dir, "neonize_bridge", BRIDGE_EXE)))
+    # api_port too: with the Neonize engine it is the bridge's port, which
+    # Settings > Advanced can move off BRIDGE_PORT.
+    bridge_pids = []
+    for bridge_port in dict.fromkeys((BRIDGE_PORT, api_port)):
+        bridge_pids += [pid for pid in own_node_pids(bridge_port, (
+            resource_path("neonize_bridge", BRIDGE_EXE),
+            os.path.join(install_dir, "neonize_bridge", BRIDGE_EXE))) if pid not in bridge_pids]
     needs_admin = sys.platform == "win32" and _needs_admin()
     if sys.platform == "win32" and not needs_admin and _is_elevated():
         # Not de-elevated on purpose (update_relaunch.py): some people run
@@ -1593,48 +1629,148 @@ class UpdateChecker(AlphaChannelChoiceMixin, BackgroundDownloadMixin, UpdateOnEx
             params=params,
             timeout=15,
         )
+        wait = rate_limit_wait(resp.status_code, getattr(resp, "headers", None))
+        if wait is not None:
+            raise GitHubRateLimited(url, wait)
         resp.raise_for_status()
         return resp.json()
+
+    def _get_response(self, url: str, **kwargs):
+        return tls_trust.get(url, headers={"User-Agent": f"WinZapp/{__version__}"},
+                             timeout=15, **kwargs)
+
+    def _github_file_exists(self, url: str) -> bool:
+        """Whether a release file is published, asked of github.com (no API
+        rate limit): a download link answers with a redirect, or 404."""
+        resp = self._get_response(url, allow_redirects=False, stream=True)
+        try:
+            if resp.status_code in (200, 301, 302, 303, 307, 308):
+                return True
+            if resp.status_code == 404:
+                return False
+            raise RuntimeError(f"HTTP {resp.status_code} for {url}")
+        finally:
+            resp.close()
+
+    def _fetch_releases_without_api(self) -> list:
+        """The candidate releases read from github.com's own pages, which have
+        no 60-an-hour limit per address (core/release_feed.py). Raises when
+        nothing could be read, and the caller falls back to the REST API.
+
+        The newest stable tag comes from the /releases/latest redirect; with
+        the alpha channel in play (_listing_needed) the Atom feed adds the
+        newest releases and their notes. The feed lists no files, so the
+        newest candidate of each channel gets its files probed (a build whose
+        upload was cut short has no ZIP and is passed over, as select_release
+        does for the API's listing)."""
+        repo = GITHUB_REPO
+        if GITHUB_API_LATEST_RELEASE != f"https://api.github.com/repos/{repo}/releases":
+            # Another release source (the Mac layer repoints these URLs and
+            # names its files differently): only the API knows its files.
+            raise RuntimeError("a custom release source is configured")
+        by_tag: dict = {}
+        resp = self._get_response(release_feed.releases_url(repo, "/latest"),
+                                  allow_redirects=False, stream=True)
+        try:
+            stable_tag = release_feed.stable_tag_from_location(resp.headers.get("Location", ""))
+            status = resp.status_code
+        finally:
+            resp.close()
+        if not stable_tag and status not in (301, 302, 303, 307, 308, 404):
+            raise RuntimeError(f"HTTP {status} for the latest release page")
+        if self._listing_needed():
+            feed = self._get_response(release_feed.releases_url(repo, ".atom"))
+            feed.raise_for_status()
+            for release in release_feed.parse_atom(feed.text, repo)[:LISTING_PAGE_SIZE]:
+                by_tag[release["tag_name"]] = release
+        if stable_tag and stable_tag not in by_tag:
+            by_tag[stable_tag] = {"tag_name": stable_tag, "name": stable_tag,
+                                  "draft": False, "body": "", "assets": []}
+        if not by_tag:
+            raise RuntimeError("No releases could be read from github.com")
+
+        def newest_first(release):
+            parsed = parse_version(release["tag_name"].lstrip("vV"))
+            return (parsed[0], _PRE_ORDER.get(parsed[1], 0)) if parsed else None
+
+        ordered = sorted((r for r in by_tag.values() if newest_first(r) is not None),
+                         key=newest_first, reverse=True)
+        for channel_is_alpha in (False, True):
+            probed = 0
+            for release in ordered:
+                if is_alpha_release(release) != channel_is_alpha or probed >= 5:
+                    continue
+                probed += 1
+                tag = release["tag_name"]
+                existing = {name for name in release_feed.ASSET_NAMES
+                            if self._github_file_exists(release_feed.asset_url(repo, tag, name))}
+                if release_feed.ZIP_NAME in existing:
+                    by_tag[tag] = release_feed.with_assets(release, repo, existing)
+                    break
+        return list(by_tag.values())
+
+    def _listing_needed(self) -> bool:
+        """Whether the releases LISTING must be read up front.
+
+        Only alpha builds appear there, so it matters to a user on the alpha
+        channel and to a running alpha build (which is told about an alpha its
+        disabled channel is hiding). Everyone else is served by
+        /releases/latest alone: one request instead of two, which is what keeps
+        the shared, unauthenticated GitHub rate limit (60 requests an hour per
+        address) from locking users out of updates."""
+        if self._alpha_enabled():
+            return True
+        parsed = parse_version(__version__)
+        return parsed is not None and parsed[1] == "alpha"
+
+    def _fetch_listing(self, releases: list) -> None:
+        data = self._get_json(GITHUB_API_LATEST_RELEASE,
+                              params={"per_page": LISTING_PAGE_SIZE})
+        # A fork could point WINZAPP_GITHUB_REPO-derived URLs at a single
+        # release object rather than a listing.
+        if isinstance(data, dict):
+            releases.append(data)
+        elif isinstance(data, list):
+            releases.extend(d for d in data if isinstance(d, dict))
 
     def _fetch_releases(self) -> list:
         """Fetch the candidate releases to choose from. Raises if nothing at
         all could be fetched.
 
-        Reads TWO endpoints and merges them, because neither alone is
-        sufficient once alpha builds are published per commit:
-
-        - `/releases` is the only place alpha builds appear, but it is PAGED
-          (30 per page by default — hence per_page=100 here). Alphas land far
-          more often than stable releases, so given enough of them the newest
-          stable release falls off the first page entirely and a user on the
-          stable channel would silently stop being offered any update at all.
         - `/releases/latest` is defined by GitHub as the newest release that is
           neither draft nor prerelease. Alphas are published as prereleases, so
           this always resolves to the current stable release no matter how many
-          alphas were published since — the exact guarantee paging can't give.
+          alphas were published since, which paging can't guarantee.
+        - `/releases` (the listing) is the only place alpha builds appear. It
+          is newest-first and the newest alpha is always on its first entries,
+          so only LISTING_PAGE_SIZE of them are asked for, and only when the
+          alpha channel is in play (_listing_needed). A user who needs no alpha
+          reads the listing only as a fallback, when /releases/latest fails
+          (it 404s on a repo that has only ever published prereleases).
 
-        Either request failing on its own is survivable (a rate-limited listing
-        still leaves the stable release reachable; `/releases/latest` 404s on a
-        repo that has only ever published prereleases), so only a total failure
-        propagates — except that with the alpha channel on, a failed listing
-        propagates too: a stable-only result cannot prove an alpha user current.
+        With the alpha channel on, a failed listing propagates: a stable-only
+        result cannot prove an alpha user current. Otherwise only a total
+        failure propagates. A rate-limit answer (GitHubRateLimited) is
+        re-raised as such so the caller waits for the limit to reset.
         """
+        try:
+            return self._fetch_releases_without_api()
+        except Exception as exc:
+            logging.warning("Auto-updater: Could not read the releases from github.com, "
+                            "using the API: %s", exc)
+
         releases: list = []
         first_error = None
         listing_error = None
+        listing_first = self._listing_needed()
 
-        try:
-            data = self._get_json(GITHUB_API_LATEST_RELEASE, params={"per_page": 100})
-            # A fork could point WINZAPP_GITHUB_REPO-derived URLs at a single
-            # release object rather than a listing.
-            if isinstance(data, dict):
-                releases.append(data)
-            elif isinstance(data, list):
-                releases.extend(d for d in data if isinstance(d, dict))
-        except Exception as exc:
-            first_error = exc
-            listing_error = exc
-            logging.warning("Auto-updater: Could not fetch the releases listing: %s", exc)
+        if listing_first:
+            try:
+                self._fetch_listing(releases)
+            except Exception as exc:
+                first_error = exc
+                listing_error = exc
+                logging.warning("Auto-updater: Could not fetch the releases listing: %s", exc)
 
         try:
             data = self._get_json(GITHUB_API_LATEST_STABLE_RELEASE)
@@ -1644,6 +1780,14 @@ class UpdateChecker(AlphaChannelChoiceMixin, BackgroundDownloadMixin, UpdateOnEx
             logging.warning("Auto-updater: Could not fetch the latest stable release: %s", exc)
             if first_error is None:
                 first_error = exc
+            if not listing_first and not isinstance(exc, GitHubRateLimited):
+                # Nothing to lose by asking the listing now: the stable
+                # release could not be read the direct way.
+                try:
+                    self._fetch_listing(releases)
+                except Exception as listing_exc:
+                    logging.warning("Auto-updater: Could not fetch the releases listing: %s",
+                                    listing_exc)
 
         if listing_error is not None and self._alpha_enabled():
             # A stable-only fallback cannot establish that an alpha user is
@@ -1728,6 +1872,11 @@ class UpdateChecker(AlphaChannelChoiceMixin, BackgroundDownloadMixin, UpdateOnEx
             # At a Windows login the network is often not up yet when the first
             # check runs 15 s after launch; waiting the full retry interval
             # would put the next attempt hours away. A few quick retries first.
+            if isinstance(exc, GitHubRateLimited):
+                # Quick retries would only burn the limit further: wait for it
+                # to reset (capped at the normal interval).
+                self._schedule_retry(min(exc.wait, self._RETRY_INTERVAL))
+                return
             attempt = self._fetch_failures
             self._fetch_failures += 1
             if attempt < len(self._FETCH_RETRY_DELAYS):
@@ -1802,6 +1951,9 @@ class UpdateChecker(AlphaChannelChoiceMixin, BackgroundDownloadMixin, UpdateOnEx
             if is_replacement(remote_version, held_version, is_newer):
                 self._replace_ready_update(remote_version, zip_url, sha256sums_url,
                                            signature_url, release_is_alpha)
+                if forced:
+                    # The user asked: say the newer release is being fetched.
+                    wx.CallAfter(self._say_replacement_started)
             elif forced:
                 wx.CallAfter(self._say_staged_or_background_update)
             self._schedule_retry()

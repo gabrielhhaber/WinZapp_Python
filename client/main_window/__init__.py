@@ -30,6 +30,7 @@ Where to look (and where new code goes):
     history             on-demand older history (fetch_older_messages)
     conversation_sync   sync_chat_messages, remote windows, deletion reconcile
     message_events      on_new_message / on_historical_message, edits, revokes
+    meta_ai_replies     Meta AI's streamed reply re-read until its text is whole (#1122)
     edit_alerts         sounds, speech and notifications of edited messages (#824)
     chat_events         acks, presence, unread counters, archive/pin events
     group_activity      group typing/recording sentence: chat-list preview and spoken announcement
@@ -63,12 +64,18 @@ Where to look (and where new code goes):
     call_participants   explicit connected-participant views for active/joinable calls
     call_links          call links: create, join (also from a message or Windows), the link call's waiting room
     call_hotkeys        answer/decline a ringing call from any window (global keys, only while it rings)
+    virtual_buffer      walk the chat and message lists from any program with global keys (Settings > Accessibility)
+    virtual_buffer_accounts  the virtual buffer with several accounts: the Accounts buffer, which account holds its keys, passing them over
+    virtual_buffer_compose  the virtual buffer's quick composer and voice-message keys
+    virtual_buffer_links  the virtual buffer's Open link key (one link at once, several in a list)
+    virtual_buffer_speech  the virtual buffer speaks incoming messages in the background; its speech mode
     default_audio_devices  calls and program sounds on "system default" follow Windows' default (headset plugged in)
     chat_lock           locked-chats vault
     phone_chat_lock     chats locked with WhatsApp Chat Lock on the phone
     quick_audio_devices Ctrl+Alt+Shift+H/G quick output/recording device switch
     quick_chats         account-local numbered chat shortcuts
     font_scale          Settings > Interface > Font size and Ctrl+=/Ctrl+-/Ctrl+Shift+Z (low vision)
+    appearance          Settings > Interface > Appearance: follow Windows, light or dark mode
     message_ack         live delivered/read/played times of our own sent messages
     whatsapp_privacy    the paired account's privacy and Status audience (File > WhatsApp settings)
     whatsapp_profile    the paired account's display name, About text and photo (File > WhatsApp settings)

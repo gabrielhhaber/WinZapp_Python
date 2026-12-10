@@ -77,7 +77,8 @@ class NoiseReducerDialog(NoiseReducerOptionsMixin, NoiseModelSectionMixin, wx.Di
         sizer.Add(self._voice_nr_engine_label, 0, wx.LEFT | wx.TOP | wx.RIGHT, 8)
         self._voice_nr_engine_combo = wx.ComboBox(
             self, style=wx.CB_READONLY,
-            choices=[i18n.t("voice_nr_engine_neural"), i18n.t("voice_nr_engine_basic")])
+            choices=[i18n.t("voice_nr_engine_neural"), i18n.t("voice_nr_engine_basic"),
+                     i18n.t("voice_nr_engine_speex"), i18n.t("voice_nr_engine_webrtc")])
         sizer.Add(self._voice_nr_engine_combo, 0, wx.EXPAND | wx.ALL, 8)
         self._voice_nr_engine_combo.Bind(wx.EVT_COMBOBOX, self._on_voice_nr_engine_changed)
         self._voice_nr_moment_label = wx.StaticText(
@@ -284,6 +285,10 @@ class NoiseReducerButtonMixin:
 
     def _on_noise_reduction_toggled(self, event):
         self._sync_noise_reducer_button()
+        options = self._noise_reducer_options
+        engine = (options or {}).get("engine") or voice_nr_engine(self.main_window.settings)
+        from ui.voice_nr_model_offer import offer_voice_neural_model
+        offer_voice_neural_model(self, self.main_window, event.IsChecked(), engine)
         event.Skip()
 
     def _sync_noise_reducer_button(self):

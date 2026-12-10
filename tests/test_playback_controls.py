@@ -38,6 +38,7 @@ def _panel(settings):
         main_window=SimpleNamespace(settings=settings),
         audio_speed_btn=_Control(), audio_progress_label=_Control(), audio_slider=_Control(),
         conversation_panel=SimpleNamespace(Layout=lambda: None),
+        _notify_audio_progress_changed=lambda: None,
     )
 
 
