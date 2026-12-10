@@ -46,6 +46,7 @@ from core.utils import (
 )
 from core.transcription import stored as stored_transcription
 from ui.conversation_panel.own_sender import should_hide_sender
+from ui.conversation_panel.row_order import saved_order
 from ui.conversation_panel.row_reading import (
     CLASSIC_ROW_LIMIT, CONCISE, compose_row_line, reading_profile, same_sender,
     selected_reserve,
@@ -1378,6 +1379,9 @@ class MessageRenderingMixin:
             "position": position_clause, "upload": upload_clause,
         }
         profile = reading_profile(self.main_window.settings)
+        # A reading order saved in Settings > Accessibility > Spoken content
+        # wins over the profile; without one the profile decides.
+        custom = saved_order(self.main_window.settings)
         repeat_sender = repeat_time = False
         if profile == CONCISE and not standalone:
             repeat_sender, repeat_time = self._repeats_previous_row(
@@ -1393,6 +1397,7 @@ class MessageRenderingMixin:
         # fits would lose its time and status to the 511-unit cut.
         line = compose_row_line(
             parts, profile, repeat_sender=repeat_sender, repeat_time=repeat_time,
+            custom_order=custom,
             max_units=(CLASSIC_ROW_LIMIT - selected_reserve(marker, position, is_selected)
                        if classic else None))
         return append_selected_marker(line, marker, position, is_selected)

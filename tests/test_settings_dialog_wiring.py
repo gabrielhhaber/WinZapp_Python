@@ -71,6 +71,7 @@ ROUNDTRIP_EXEMPT = {
     ("audio_devices", "output_device_name"): "device names come from the machine; the test sound system lists none",
     ("audio_devices", "effects_output_device_name"): "device names come from the machine; the test sound system lists none",
     ("audio_devices", "input_device_name"): "device names come from the machine; the test sound system lists none",
+    ("speech_content", "message_row_order"): "set from the reading-order dialog (a list of five parts, not a control); tests/test_row_order.py covers the rules",
     (None, "sound_events"): "sound-pack machinery with its own file checks",
     (None, "active_sound_pack"): "sound-pack machinery with its own file checks",
 }
