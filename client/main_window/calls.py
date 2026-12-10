@@ -2048,8 +2048,7 @@ class CallsMixin:
         # or hung up by the caller) has no active call to match below, so its
         # terminal state used to be dropped and the ring went on.
         if is_terminal_call_event(state, event.get("event")):
-            self._end_ringing_calls_from_state_event(
-                state, call_id, group_jid or peer_jid)
+            self._end_ringing_calls_from_state_event(state, call_id, peer_jid)
         active = getattr(self, "_active_voice_call", None)
         if not active:
             # A call answered on the phone or from the page controls is adopted
@@ -2121,11 +2120,7 @@ class CallsMixin:
             self.output(self.i18n.t(active_call_label_key(active)).format(name=name), interrupt=True)
         # The Neonize engine has no WhatsApp Web page to play the ringback and the
         # connecting beeps; a call that is over silences them.
-        terminal_states = {
-            "ENDED", "REJECTED", "FAILED", "NOT_ANSWERED",
-            "HANDLED_REMOTELY", "REMOTE_CALL_IN_PROGRESS",
-        }
-        call_is_over = state in terminal_states or event.get("event") in {"ended", "timeout"}
+        call_is_over = is_terminal_call_event(state, event.get("event"))
         if call_is_over:
             stop_call_tone(self)
         else:

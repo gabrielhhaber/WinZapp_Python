@@ -966,12 +966,6 @@ def test_an_ended_outgoing_call_has_its_call_record_looked_up():
 def test_terminal_callstate_ends_a_ringing_call_declined_on_the_phone():
     """Issue 1145: the page's activeCall poll reports the end as a `callstate`
     only, and with no active voice call it used to be dropped."""
-    stub = _MainStub()
-    stub.on_incoming_call_event(_offer())
-    dialog = _Dialog()
-    stub._incoming_call_dialogs["call-1"] = dialog
-    stub.announcements.clear()
-
     for state in ("HANDLED_REMOTELY", "REJECTED", "ENDED"):
         stub = _MainStub()
         stub.on_incoming_call_event(_offer())
