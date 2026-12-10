@@ -42,7 +42,7 @@ from core.call_log import (
     is_call_log_pending,
     refile_call_log,
 )
-from core.audio_devices import enumerate_input_devices
+from core.audio_devices import enumerate_call_output_devices, enumerate_input_devices
 from core.call_media_ownership import valid_media_epoch, retire_media_epoch, is_retired_media_epoch
 
 
@@ -1409,7 +1409,6 @@ class CallsMixin:
         button, its camera-only button, and the in-call window's own settings
         button (audio always, camera only while the current call is video).
         """
-        import sounddevice as sd
         from core.call_video import list_camera_devices
         from ui.call_audio_options import confirm_exclusive_output, offer_neural_noise_model_download
         if parent is None:
@@ -1426,6 +1425,17 @@ class CallsMixin:
         def add_combo(label_key, names, selected):
             root.Add(wx.StaticText(dialog, label=self.i18n.t(label_key)),
                      0, wx.LEFT | wx.TOP | wx.RIGHT, 8)
+            # A saved device that is not plugged in now stays listed, as in
+            # Settings, so opening the dialog never silently drops it.
+            names = list(names)
+            # Compared without parentheses and case, as the call does: a name
+            # saved from the old list must not show up twice.
+            def fold(text):
+                return " ".join(str(text).replace("(", "").replace(")", "").lower().split())
+            if selected and fold(selected) not in {fold(n) for n in names}:
+                names.append(selected)
+            elif selected and selected not in names:
+                selected = next(n for n in names if fold(n) == fold(selected))
             combo = wx.ComboBox(dialog, style=wx.CB_READONLY,
                                 choices=[default_name] + names)
             combo.SetSelection(1 + names.index(selected) if selected in names else 0)
@@ -1435,11 +1445,7 @@ class CallsMixin:
         input_combo = output_combo = None
         if include_audio:
             audio_cfg = self.settings.setdefault("call_audio_devices", {})
-            try:
-                output_names = [str(d.get("name", "")).strip() for d in sd.query_devices()
-                                if d.get("max_output_channels", 0) > 0]
-            except Exception:
-                output_names = []
+            output_names = [name for _, name in enumerate_call_output_devices()]
             input_names = [name for _, name in enumerate_input_devices()]
             # The device the call is ON (a quick switch's override included),
             # not the saved one: with the saved one shown, choosing it again
