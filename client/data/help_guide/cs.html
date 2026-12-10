@@ -552,7 +552,7 @@
 <p>S fokusem na chatu v seznamu chatů nebo s otevřeným chatem stiskněte Ctrl+Alt+Shift+F1 až F10 a přiřaďte jej na rychlou pozici. Ctrl+Shift+stejná funkční klávesa jej otevře odkudkoli v hlavním okně. F1 až F9 jsou pozice 1 až 9; F10 je pozice 0. Přiřazení jsou pro každý účet zvlášť a zůstanou i po restartu. Tyto zkratky můžete změnit v Nastavení, Rozhraní, Klávesové zkratky, nebo chat přiřadit z jeho kontextové nabídky. Chráněné chaty přiřadit nelze.</p>
 
 <h3>Hledání v chatu</h3>
-<p>Ctrl+Shift+F otevře hledání. F3 přejde na další výsledek a Shift+F3 na předchozí, odkudkoli v otevřeném chatu; fokus následuje výsledek a čtečka obrazovky oznámí pozici. Fungují také tlačítka "Předchozí výsledek" a "Další výsledek" a v poli hledání dělají totéž Enter a Shift+Enter.</p>
+<p>Ctrl+Shift+F otevře hledání. F3 přejde na další výsledek a Shift+F3 na předchozí, odkudkoli v otevřeném chatu; fokus následuje výsledek a čtečka obrazovky oznámí pozici. Fungují také tlačítka "Předchozí výsledek" a "Další výsledek" a v poli hledání dělají totéž Enter a Shift+Enter. Hledání zahrnuje i starší zprávy uložené v tomto počítači, i ty, které ještě nejsou načtené v seznamu: přechod na starý výsledek ho přidá do seznamu.</p>
 <p>Esc v chatu: když je hledání ve zprávách aktivní, první Esc hledání vymaže a zavře lištu, teprve poté zavře chat. Volbu "Esc vymaže hledání ve zprávách v aktivním chatu" lze vypnout v Nastavení &gt; Rozhraní &gt; Chaty.</p>
 
 <h3>Odkazy</h3>
@@ -1724,6 +1724,7 @@
   <tr><td class="field-name">Zatím nevydáno</td><td>Individuální hovory přes Neonize: odstraněno dvojité čekání při příjmu zvuku při zachování automatického přizpůsobování přehrávání kolísání síťového zpoždění.</td></tr>
   <tr><td class="field-name">Zatím nevydáno</td><td>Hovory přes Neonize: převod zvuku mikrofonu byl optimalizován tak, aby se snížila zátěž Pythonu. Pokud nainstalovaný modul optimalizaci nepodporuje, automaticky se použije dosavadní zpracování.</td></tr>
   <tr><td class="field-name">Zatím nevydáno</td><td>Zkratky na tlačítkách: v Nastavení &gt; Rozhraní je nová volba "Odebrat zkratky z popisu tlačítek (může zrychlit navigaci)" ve výchozím stavu nezaškrtnutá. Zaškrtnutá: WinZapp přestane k ovládacím prvkům připojovat vlastní objekty přístupnosti (wx.Accessible); čtečka obrazovky už u tlačítek neohlašuje zkratky jako Ctrl+. a navigace klávesou Tab v panelu konverzace je rychlejší. Platí od příštího spuštění WinZapp (issue 992).</td></tr>
+  <tr><td class="field-name">Zatím nevydáno</td><td>Hledání v chatu (požadavek v issue 1147): hledání uvnitř chatu (Ctrl+Shift+F) nyní najde všechny odpovídající zprávy uložené v tomto počítači, i starší, které ještě nejsou načtené v seznamu. Když přejdete na starý výsledek, WinZapp ho přidá do seznamu a čtečka obrazovky oznámí jeho pozici mezi všemi výsledky.</td></tr>
 
   <tr><td class="field-name">3.0.0.0</td><td>Mac: engine Neonize je nyní i ve WinZapp pro Mac, na Apple Silicon i Intel, a připojuje se přímo k WhatsAppu, bez prohlížeče. Vyberte ho v seznamu "Engine připojení" v okně připojení nebo v Nastavení &gt; Připojení.</td></tr>
   <tr><td class="field-name">3.0.0.0</td><td>Připojit pomocí QR kódu: QR kód se zobrazuje i na samostatné přihlašovací stránce, kterou WhatsApp Web na některých počítačích otevírá.</td></tr>

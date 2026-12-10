@@ -106,6 +106,8 @@ NOVIDADES
 
 - Buffer virtual com várias contas (issue 1037): quando duas ou mais contas abertas têm o buffer virtual ativado, um terceiro buffer, Contas, lista essas contas; ele vem primeiro, e as teclas de mover o buffer mudam a posição dele como a dos outros. Só uma conta de cada vez fica com as teclas globais. Ponha o cursor do buffer Contas em outra conta e passe para Conversas ou Mensagens: todas as teclas passam para essa conta, que diz o nome dela e depois o buffer, então não é preciso uma tecla separada para trocar de conta. Se essa conta não puder recebê-las (nenhuma tecla definida nela, ou ela foi fechada), o WinZapp diz "Não foi possível alternar para" e o nome dela, e as teclas ficam onde estavam. Quando a conta com as teclas é fechada ou desativa o buffer virtual, outra conta com ele ativado fica com elas. As teclas seguem a caixa "Usar os mesmos atalhos em todas as contas" nas Configurações: marcada (o padrão), todas as contas usam as mesmas teclas; desmarcada, cada conta mantém as suas.
 
+- Pesquisa na conversa (pedido na issue 1147): a pesquisa dentro de uma conversa (Ctrl+Shift+F) agora encontra todas as mensagens guardadas neste computador que combinam, mesmo as mais antigas que ainda não foram carregadas na lista. Ao ir para um resultado antigo, o WinZapp o traz para a lista, e o leitor de tela anuncia a posição entre todos os resultados.
+
 CORREÇÕES
 
 - Buffer virtual: o compositor rápido (teclas Enviar mensagem e Responder) agora sugere @menções em grupos, como o campo de mensagem. Ao digitar @ aparece a lista de participantes e @todos, a seta para baixo entra na lista, Enter insere a escolha, e a mensagem sai com menções reais do WhatsApp (issue 1130).
