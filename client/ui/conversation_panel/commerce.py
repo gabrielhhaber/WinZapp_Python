@@ -7,6 +7,7 @@ an order from its message, and a business account's own tools.
 import wx
 
 from core.commerce import is_order_message, is_order_update_message
+from core.pix_key import is_pix_key_message
 
 
 class CommercePanelMixin:
@@ -97,6 +98,10 @@ class CommercePanelMixin:
                                            self._chat_name(chat)))
 
     def _can_view_order(self, msg):
+        if is_pix_key_message(msg):
+            # A Pix key is shared in any chat, a group included, and its
+            # details are in the message itself: nothing to ask the server.
+            return True
         jid = (self.conversation or {}).get("remoteJid", "")
         return bool(jid) and not jid.endswith(("@g.us", "@broadcast")) and (
             is_order_message(msg) or is_order_update_message(msg))
