@@ -188,6 +188,7 @@ CORREÇÕES
 - Meta AI (issue 1122): respostas antigas da Meta AI que vinham sem texto na lista de mensagens ("Mensagem incompatível") agora têm o texto lido de novo, uma a uma, depois de sincronizar a conversa.
 - Meta AI no Neonize (issue 1122): as respostas da Meta AI que o WhatsApp envia aos poucos, como edições, não eram atualizadas: a resposta ficava com as primeiras palavras ou vazia ("Mensagem incompatível"). Agora cada edição substitui o texto da resposta. Respostas já guardadas incompletas não são recuperadas por isso.
 - Mensagens para mim: as mensagens de um grupo antigo (cujo endereço contém um hífen) que uma versão anterior misturou por engano nesta conversa voltam para o grupo quando o WinZapp inicia. Antes, elas ficavam na sua própria conversa, que podia mostrar centenas de mensagens desse grupo.
+- Encaminhar mensagens com legenda (Neonize): ao encaminhar uma foto, vídeo ou documento com legenda, a cópia chegava ao destino mas só aparecia na conversa depois de ressincronizá-la (Shift+F5), e quem achava que o encaminhamento tinha falhado encaminhava de novo. Agora a cópia aparece na conversa de destino assim que é enviada.
 - Chamadas: as listas de microfone e alto-falante da janela de áudio da chamada agora mostram os dispositivos com os mesmos nomes de Configurações > Áudio, um por dispositivo, em vez de nomes repetidos, cortados ou com códigos. Um dispositivo salvo que não está conectado continua na lista.
 
 V3.0.1.0

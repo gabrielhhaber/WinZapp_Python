@@ -2749,6 +2749,13 @@ def create_app(folder, fixed=""):
         asyncio.get_running_loop().call_later(0.6, _emit_ack1)
         return ok(status="success", response=[{"id": serial, "ack": 1}])
 
+    def announce_copy(s, message_id):
+        """Announces a message just sent and stored, as the real server does
+        (received-message): the client appends it to its chat from this event."""
+        copy = s.db.wpp_message(message_id)
+        if copy is not None:
+            s.emit("received-message", {"session": s.name, "response": copy})
+
     def quoted_context(s, quoted, ctx=None, fallback=None):
         """ContextInfo that quotes the message `quoted` (serialized id), or None if
         it is neither stored nor described by the client (`fallback`, see
@@ -2851,7 +2858,13 @@ def create_app(folder, fixed=""):
                 lambda c: send_media(s, destination, one("type", "document"), path,
                                      one("caption"), one("filename"), mime,
                                      one("isPtt") == "true", ctx, client=c))
-            return store_sent(s, destination, resp)
+            answer = store_sent(s, destination, resp)
+            if one("announce") == "true":
+                # a forward re-sent as a file (to keep its caption): no pending
+                # row of the client's waits for it, so it is announced like a
+                # forward is (see forward_messages)
+                announce_copy(s, resp.ID)
+            return answer
         except Exception as error:
             log.exception("send-file")
             return web.json_response({"status": "error", "message": str(error)}, status=500)
@@ -3368,9 +3381,7 @@ def create_app(folder, fixed=""):
             # Announced like the real server does (received-message): the client
             # appends the copy to the destination chat from this event, and
             # without it the copy only showed up after a manual refresh.
-            copy = s.db.wpp_message(resp.ID)
-            if copy is not None:
-                s.emit("received-message", {"session": s.name, "response": copy})
+            announce_copy(s, resp.ID)
         return ok(status="success", response=[{"forwarded": len(sent),
                                                "messageIds": new_ids}])
 
