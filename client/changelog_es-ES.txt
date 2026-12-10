@@ -106,6 +106,8 @@ NOVEDADES
 
 - Búfer virtual con varias cuentas (issue 1037): cuando dos o más cuentas abiertas tienen el búfer virtual activado, un tercer búfer, Cuentas, las enumera; va primero, y las teclas de mover el búfer cambian su posición como la de los demás. Solo una cuenta a la vez tiene las teclas globales. Pon el cursor del búfer Cuentas en otra cuenta y pasa a Chats o Mensajes: todas las teclas pasan a esa cuenta, que dice su nombre y luego el búfer, así que no hace falta una tecla aparte para cambiar de cuenta. Si esa cuenta no puede recibirlas (no tiene ninguna tecla asignada o se cerró), WinZapp dice "No se pudo cambiar a" y su nombre, y las teclas se quedan donde estaban. Cuando la cuenta que tiene las teclas se cierra o desactiva el búfer virtual, otra cuenta que lo tenga activado se queda con ellas. Las teclas siguen la casilla "Usar los mismos atajos en todas las cuentas" de la Configuración: marcada (lo predeterminado), todas las cuentas usan las mismas teclas; desmarcada, cada cuenta conserva las suyas.
 
+- Búsqueda en el chat (pedido en la issue 1147): la búsqueda dentro de un chat (Ctrl+Shift+F) ahora encuentra todos los mensajes guardados en este equipo que coinciden, incluso los más antiguos que aún no se han cargado en la lista. Al ir a un resultado antiguo, WinZapp lo trae a la lista y el lector de pantalla anuncia su posición entre todos los resultados.
+
 CORRECCIONES
 
 - Búfer virtual: el compositor rápido (teclas Enviar mensaje y Responder) ahora sugiere @menciones en los grupos, como el campo de mensaje. Al escribir @ aparece la lista de participantes y @todos, la flecha abajo entra en la lista, Intro inserta la elección y el mensaje sale con menciones reales de WhatsApp (issue 1130).

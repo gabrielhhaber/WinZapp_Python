@@ -135,6 +135,8 @@ class _Stub:
     _is_separator = ConversationsPanel._is_separator
     _message_search_text = ConversationsPanel._message_search_text
     _on_search_text_changed = ConversationsPanel._on_search_text_changed
+    _cancel_stored_search = ConversationsPanel._cancel_stored_search
+    _start_stored_search = lambda self, query, fold: None  # database part: test_chat_search_stored_history.py
 
     def __init__(self, messages, mode):
         self._sorted_messages = messages

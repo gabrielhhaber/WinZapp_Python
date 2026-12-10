@@ -330,8 +330,8 @@ class DatabaseBridge(EventWritesMixin):
         return self._call(self._db.get_starred_messages(limit, remote_jids),
                           timeout=_BULK_CALL_TIMEOUT)
 
-    def get_message_rows_page(self, before_rowid, limit: int) -> list:
-        return self._call(self._db.get_message_rows_page(before_rowid, limit))
+    def get_message_rows_page(self, before_rowid, limit: int, remote_jid: str = "") -> list:
+        return self._call(self._db.get_message_rows_page(before_rowid, limit, remote_jid))
 
     def decrypt_message_json(self, token: str):
         """One stored row's message, decrypted on the calling thread (Fernet
