@@ -20,6 +20,7 @@ body, time, status, ...) and ``compose_row_line()`` joins them.
 """
 
 from ui.conversation_panel.own_sender import row_lead
+from ui.conversation_panel.row_order import compose_row
 
 DEFAULT = "default"
 CONTENT_FIRST = "content_first"
@@ -136,8 +137,25 @@ def _content_first_line(parts: dict, time_str: str) -> str:
     return " ".join([first] + _tail_pieces(parts))
 
 
+def _custom_line(parts: dict, order, time_str: str) -> str:
+    """The row in the user's own five-part order (Settings > Accessibility >
+    Spoken content > reading order): the message, the name, the reply
+    reference, the time and the status where they put them. The start markers
+    (pinned, starred, forwarded) still open the row, and the quoted preview,
+    reactions, position and upload progress still follow it, as in any
+    profile. A system event has no sender or reply part."""
+    system = bool(parts.get("system"))
+    sender = "" if system or parts.get("hide_sender") else parts.get("sender", "")
+    reply = "" if system else parts.get("replying_to", "")
+    status = ", ".join(_trailing(parts))
+    first = _wrap_prefixes(compose_row(order, parts["body"], sender, reply,
+                                       time_str, status), parts)
+    return " ".join([first] + _tail_pieces(parts))
+
+
 def compose_row_line(parts: dict, profile: str = DEFAULT, *, repeat_sender: bool = False,
-                     repeat_time: bool = False, max_units: int | None = None) -> str:
+                     repeat_time: bool = False, custom_order=None,
+                     max_units: int | None = None) -> str:
     """The row text, before the "selected" marker.
 
     *parts* holds finished strings, empty when absent: ``body`` (always),
@@ -146,11 +164,18 @@ def compose_row_line(parts: dict, profile: str = DEFAULT, *, repeat_sender: bool
     ``comments``, ``time``, ``status``, ``edited``, ``forwarded_suffix``,
     ``starred_suffix``, ``label``, ``quoted``, ``reactions``, ``position``, ``upload``.
     ``repeat_sender`` / ``repeat_time`` say the previous message had the same
-    sender / time (only the concise profile acts on them). *max_units* is the
-    classic list's row limit, or None for the listbox.
+    sender / time (only the concise profile acts on them). *custom_order* is a
+    valid five-part order from ui.conversation_panel.row_order and wins over
+    the profile. *max_units* is the classic list's row limit, or None for the
+    listbox.
     """
     hide = bool(parts.get("hide_sender"))
     time_str = parts.get("time", "")
+    if custom_order:
+        line = _custom_line(parts, custom_order, time_str)
+        if max_units is None or _units(line) <= max_units:
+            return line
+        return _default_line(parts, hide, time_str)
     if profile == CONTENT_FIRST:
         line = _content_first_line(parts, time_str)
         if max_units is None or _units(line) <= max_units:

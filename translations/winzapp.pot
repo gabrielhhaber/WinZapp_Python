@@ -4274,6 +4274,7 @@ msgstr ""
 #: client/ui/dialogs/community_create.py
 #: client/ui/dialogs/copy_format_dialog.py client/ui/dialogs/emoji_picker.py
 #: client/ui/dialogs/link_chooser.py client/ui/dialogs/live_translation.py
+#: client/ui/dialogs/message_row_order_dialog.py
 #: client/ui/dialogs/meta_ai_terms.py client/ui/dialogs/new_contact.py
 #: client/ui/dialogs/new_group.py client/ui/dialogs/new_poll_dialog.py
 #: client/ui/dialogs/order_create_dialog.py
@@ -11002,6 +11003,78 @@ msgctxt "message_recovered_from_quote_label"
 msgid "(recovered from a reply)"
 msgstr ""
 
+#. translations/en-US/LC_MESSAGES/winzapp.po
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/message_row_order_dialog.py
+msgctxt "message_row_example_label"
+msgid "&Example:"
+msgstr ""
+
+#. translations/en-US/LC_MESSAGES/winzapp.po
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "message_row_field_message"
+msgid "Message"
+msgstr ""
+
+#. translations/en-US/LC_MESSAGES/winzapp.po
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "message_row_field_reply"
+msgid "Reply to a message"
+msgstr ""
+
+#. translations/en-US/LC_MESSAGES/winzapp.po
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "message_row_field_sender"
+msgid "Name"
+msgstr ""
+
+#. translations/en-US/LC_MESSAGES/winzapp.po
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "message_row_field_status"
+msgid "Status"
+msgstr ""
+
+#. translations/en-US/LC_MESSAGES/winzapp.po
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "message_row_field_time"
+msgid "Time"
+msgstr ""
+
+#. translations/en-US/LC_MESSAGES/winzapp.po
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/message_row_order_dialog.py
+msgctxt "message_row_move_down"
+msgid "Move &down"
+msgstr ""
+
+#. translations/en-US/LC_MESSAGES/winzapp.po
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/message_row_order_dialog.py
+msgctxt "message_row_move_up"
+msgid "Move &up"
+msgstr ""
+
+#. translations/en-US/LC_MESSAGES/winzapp.po
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/message_row_order_dialog.py
+msgctxt "message_row_order_list_label"
+msgid "&Parts of a message line, in reading order:"
+msgstr ""
+
+#. translations/en-US/LC_MESSAGES/winzapp.po
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/message_row_order_dialog.py
+msgctxt "message_row_order_title"
+msgid "Reading order of the message list"
+msgstr ""
+
+#. translations/en-US/LC_MESSAGES/winzapp.po
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/message_row_order_dialog.py
+msgctxt "message_row_sample_body"
+msgid "Hello"
+msgstr ""
+
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/message_search.py
 msgctxt "message_search_cleared"
@@ -12315,8 +12388,9 @@ msgstr ""
 #: translations/en-US/LC_MESSAGES/winzapp.po client/account_ui.py
 #: client/main_window/calls.py client/main_window/settings.py
 #: client/ui/dialogs/copy_format_dialog.py
-#: client/ui/dialogs/live_translation.py client/ui/dialogs/settings_dialog.py
-#: client/ui/dialogs/shortcut_capture.py
+#: client/ui/dialogs/live_translation.py
+#: client/ui/dialogs/message_row_order_dialog.py
+#: client/ui/dialogs/settings_dialog.py client/ui/dialogs/shortcut_capture.py
 #: client/ui/dialogs/status_audience_dialog.py
 #: client/ui/dialogs/transcription_windows.py
 #: client/ui/dialogs/update_sound_settings.py
@@ -13642,6 +13716,7 @@ msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/message_rendering.py
+#: client/ui/dialogs/message_row_order_dialog.py
 #, python-brace-format
 msgctxt "replying_to"
 msgid "replying to {name}"
@@ -16643,6 +16718,13 @@ msgctxt "speech_announce_typing_label"
 msgid "Announce when a contact is &typing in a chat"
 msgstr ""
 
+#. translations/en-US/LC_MESSAGES/winzapp.po
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/message_reading_options.py
+msgctxt "speech_message_row_order_button"
+msgid "Message list &reading order..."
+msgstr ""
+
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "speech_silence_while_recording_label"
@@ -17372,6 +17454,7 @@ msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/message_rendering.py
+#: client/ui/dialogs/message_row_order_dialog.py
 msgctxt "status_read"
 msgid "Read"
 msgstr ""

@@ -247,6 +247,7 @@
         "announce_link_previews": true,
         "speak_active_conv_messages": true,
         "speak_other_conv_messages": true,
+        "message_row_order": [],
         "silence_while_recording": false
     },
     "active_sound_pack": "default",
