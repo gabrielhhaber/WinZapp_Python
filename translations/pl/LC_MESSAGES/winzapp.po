@@ -5,8 +5,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WinZapp\n"
 "Report-Msgid-Bugs-To: https://github.com/gabrielhhaber/WinZapp_Python/issues\n"
-"POT-Creation-Date: 2026-11-22 03:21+0100\n"
-"PO-Revision-Date: 2026-11-30 13:01+0100\n"
+"POT-Creation-Date: 2026-12-08 01:57+0100\n"
+"PO-Revision-Date: 2026-12-10 11:51+0100\n"
 "Last-Translator: DJ Graco\n"
 "Language-Team: \n"
 "Language: pl\n"
@@ -80,7 +80,8 @@ msgctxt "about_translation_thanks"
 msgid ""
 "Wendrill Aksenow Brandão: for translating WinZapp into European Portuguese."
 msgstr ""
-"Wendrill Aksenow Brandão: za tłumaczenie WinZapp na portugalski europejski."
+"Wendrill Aksenow Brandão: za przetłumaczenie WinZappa na europejską odmianę "
+"portugalskiego."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/main_window/window_chrome.py
@@ -152,7 +153,7 @@ msgid ""
 "want to continue?"
 msgstr ""
 "Żadne inne konto nie jest otwarte. Zamknięcie tego konta zakończy działanie "
-"WinZapp. Czy chcesz kontynuować?"
+"WinZappa. Czy chcesz kontynuować?"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/account_ui.py
 msgctxt "acc_col_name"
@@ -187,9 +188,9 @@ msgid ""
 " media, preferences and profile backups, and close WinZapp? This cannot be "
 "undone."
 msgstr ""
-"„{name}” to jedyne konto. Trwale usunąć je razem ze wszystkimi "
-"wiadomościami, multimediami, preferencjami i kopiami zapasowymi profilu oraz"
-" zamknąć WinZapp? Tej operacji nie można cofnąć."
+"„{name}” to jedyne konto. Trwale usunąć je razem ze wszystkimi wiadomościami,"
+" multimediami, preferencjami i kopiami zapasowymi profilu oraz zakończyć "
+"działanie WinZappa? Tej operacji nie można cofnąć."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "acc_err_archive_current"
@@ -264,7 +265,7 @@ msgstr "Konta"
 #: translations/en-US/LC_MESSAGES/winzapp.po client/account_ui.py
 msgctxt "acc_mgr_label"
 msgid "Your WinZapp accounts:"
-msgstr "Twoje konta WinZapp:"
+msgstr "Twoje konta WinZappa:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/account_ui.py
 msgctxt "acc_mgr_title"
@@ -434,8 +435,8 @@ msgid ""
 "Merge finished: {messages} messages, {chats} chats and {files} files added "
 "from the other copy."
 msgstr ""
-"Scalanie zakończone: dodano z drugiej kopii {messages} wiadomości, {chats} "
-"czatów i {files} plików."
+"Scalanie zakończone. Z drugiej kopii dodano: wiadomości — {messages}, czaty —"
+" {chats}, pliki — {files}."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "account_merge_failed"
@@ -458,8 +459,9 @@ msgid ""
 "The WinZapp this account was copied from has {count} messages this one does "
 "not have. Merge them now? Nothing in the other WinZapp is changed."
 msgstr ""
-"WinZapp, z którego skopiowano to konto, ma {count} wiadomości, których tu "
-"brakuje. Scalić je teraz? Nic w drugim WinZappie się nie zmieni."
+"W tej kopii brakuje wiadomości z kopii źródłowej WinZappa. Liczba brakujących"
+" wiadomości: {count}. Czy scalić je teraz? Dane drugiej kopii pozostaną bez "
+"zmian."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "account_merge_other_running"
@@ -467,8 +469,8 @@ msgid ""
 "The other WinZapp is open. Close it, then start this one again to merge the "
 "messages."
 msgstr ""
-"Drugi WinZapp jest otwarty. Zamknij go i uruchom ten ponownie, aby scalić "
-"wiadomości."
+"Druga kopia WinZappa jest uruchomiona. Zamknij ją i uruchom ponownie tę "
+"kopię, aby scalić wiadomości."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "account_merge_pick_folder"
@@ -476,8 +478,8 @@ msgid ""
 "Choose the folder of the other WinZapp copy of this account (the one with "
 "WinZapp.exe)"
 msgstr ""
-"Wybierz folder drugiej kopii WinZappa dla tego konta (tego z plikiem "
-"WinZapp.exe)"
+"Wybierz folder drugiej kopii WinZappa z tym kontem (folder zawierający plik "
+"WinZapp.exe)."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "account_merge_restart"
@@ -486,9 +488,9 @@ msgid ""
 "\n"
 "Close WinZapp now, then open it again to do the merge?"
 msgstr ""
-"Wiadomości, które ma druga kopia, a których brakuje w tej, zostaną dodane przy następnym uruchomieniu tego konta. Najpierw zamknij drugiego WinZappa; nic się w nim nie zmieni.\n"
+"Brakujące wiadomości z drugiej kopii zostaną dodane przy następnym uruchomieniu tego konta. Najpierw zamknij drugą kopię WinZappa. Jej dane pozostaną bez zmian.\n"
 "\n"
-"Zamknąć teraz WinZappa i otworzyć go ponownie, aby scalić wiadomości?"
+"Czy zamknąć i ponownie uruchomić tę kopię WinZappa, aby scalić wiadomości?"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/main_window/window_chrome.py
@@ -496,7 +498,7 @@ msgctxt "account_switch_failed"
 msgid "Could not switch accounts. The other WinZapp process failed to start."
 msgstr ""
 "Nie udało się przełączyć konta. Nie udało się uruchomić drugiego procesu "
-"WinZapp."
+"WinZappa."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
@@ -632,7 +634,8 @@ msgstr "&Uruchamiaj lokalne API na stałym porcie"
 #: translations/en-US/LC_MESSAGES/winzapp.po client/ui/dialogs/advanced_tab.py
 msgctxt "advanced_fixed_port_label"
 msgid "Local API &port (applies the next time WinZapp starts):"
-msgstr "&Port lokalnego API (obowiązuje od następnego uruchomienia WinZapp):"
+msgstr ""
+"&Port lokalnego API (zmiana obowiązuje po ponownym uruchomieniu WinZappa):"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/ui/dialogs/advanced_tab.py
 msgctxt "advanced_fixed_port_label_neonize"
@@ -640,8 +643,8 @@ msgid ""
 "Local API &port (all accounts of this WinZapp; applies the next time WinZapp"
 " starts):"
 msgstr ""
-"&Port lokalnego API (wszystkie konta tego WinZapp; obowiązuje od następnego "
-"uruchomienia WinZapp):"
+"&Port lokalnego API (wspólny dla wszystkich kont w tej instalacji WinZappa, "
+"zmiana obowiązuje po ponownym uruchomieniu):"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "advanced_log_level_debug"
@@ -674,8 +677,8 @@ msgid ""
 "Show &every WPPConnect Server update, not only the ones the WinZapp "
 "maintainers checked"
 msgstr ""
-"Pokazuj &wszystkie aktualizacje WPPConnect Server, nie tylko sprawdzone "
-"przez opiekunów WinZapp"
+"Pokazuj &wszystkie aktualizacje WPPConnect Server, nie tylko sprawdzone przez"
+" opiekunów WinZappa"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_accessibility_enabled_label"
@@ -916,12 +919,12 @@ msgid ""
 "answers require your own API key and may cost money; no simulated answers "
 "are supplied."
 msgstr ""
-"To fikcyjny czat — bez połączenia z WhatsApp i bez wysyłania wiadomości. "
+"To fikcyjny czat — bez połączenia z WhatsAppem i bez wysyłania wiadomości. "
 "Wygenerowany obraz zawiera napis WINZAPP DEMO 123, niebieski prostokąt, "
 "czerwone koło i żółty trójkąt. Ustawienia i klucze są oddzielne od tych w "
 "zainstalowanym WinZappie. Otwórz Ustawienia, ustaw fokus na zdjęciu i "
-"naciśnij Ctrl+Shift+I. Rzeczywiste odpowiedzi AI wymagają własnego klucza "
-"API i mogą wiązać się z opłatami; program nie udostępnia symulowanych "
+"naciśnij Ctrl+Shift+I. Rzeczywiste odpowiedzi AI wymagają własnego klucza API"
+" i mogą wiązać się z opłatami; program nie udostępnia symulowanych "
 "odpowiedzi."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/ui/ai_media_demo.py
@@ -938,7 +941,7 @@ msgstr "Kontakt demonstracyjny: Ta wiadomość jest fikcyjna; nic nie wysłano."
 #: translations/en-US/LC_MESSAGES/winzapp.po client/ui/ai_media_demo.py
 msgctxt "ai_demo_title"
 msgid "WinZapp — manual photo demo (no WhatsApp)"
-msgstr "WinZapp — ręczny test zdjęć (bez WhatsApp)"
+msgstr "WinZapp — ręczny test zdjęć (bez WhatsAppa)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/status_panel.py
 #: client/ui/ai_media_demo.py client/ui/conversations.py
@@ -988,8 +991,8 @@ msgid ""
 "Turn on AI features, add a key for a provider and enable this kind of media "
 "in Settings > Online AI: Transcriptions and Descriptions first."
 msgstr ""
-"Najpierw włącz funkcje AI, dodaj klucz API dostawcy i włącz obsługę tego "
-"rodzaju plików w Ustawienia > AI online: transkrypcje i opisy."
+"Najpierw włącz funkcje AI i dodaj klucz API dostawcy. Następnie włącz obsługę"
+" tego rodzaju plików w ustawieniach „AI online: transkrypcje i opisy”."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_error_authentication"
@@ -1135,9 +1138,9 @@ msgid ""
 " Transcriptions and Descriptions, add a key to a provider that handles it "
 "and turn it on."
 msgstr ""
-"Dla tego rodzaju pliku nie jest dostępny żaden dostawca AI. W Ustawienia > "
-"AI online: transkrypcje i opisy dodaj klucz dostawcy obsługującego ten typ "
-"plików i włącz tego dostawcę."
+"Żaden dostawca AI nie jest dostępny dla tego rodzaju pliku. W ustawieniach "
+"„AI online: transkrypcje i opisy” włącz dostawcę, który obsługuje ten format,"
+" i dodaj jego klucz API."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_error_providers_audio"
@@ -1146,9 +1149,9 @@ msgid ""
 "Settings > Online AI: Transcriptions and Descriptions, turn on another one "
 "and add its key."
 msgstr ""
-"Żaden z włączonych dostawców z kluczem nie potrafi słuchać dźwięku. W "
-"Ustawienia > AI online: transkrypcje i opisy włącz innego dostawcę i dodaj "
-"jego klucz."
+"Żaden z włączonych dostawców z zapisanym kluczem API nie obsługuje dźwięku. W"
+" ustawieniach „AI online: transkrypcje i opisy” włącz innego dostawcę i dodaj"
+" jego klucz API."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_error_providers_none"
@@ -1156,8 +1159,8 @@ msgid ""
 "No AI provider is set up. In Settings > Online AI: Transcriptions and "
 "Descriptions, turn on a provider and add its key."
 msgstr ""
-"Nie skonfigurowano żadnego dostawcy AI. W Ustawienia > AI online: "
-"transkrypcje i opisy włącz dostawcę i dodaj jego klucz."
+"Nie skonfigurowano żadnego dostawcy AI. W ustawieniach „AI online: "
+"transkrypcje i opisy” włącz dostawcę i dodaj jego klucz API."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_error_providers_pdf"
@@ -1166,9 +1169,9 @@ msgid ""
 "Settings > Online AI: Transcriptions and Descriptions, turn on another one "
 "and add its key."
 msgstr ""
-"Żaden z włączonych dostawców z kluczem nie potrafi czytać plików PDF. W "
-"Ustawienia > AI online: transkrypcje i opisy włącz innego dostawcę i dodaj "
-"jego klucz."
+"Żaden z włączonych dostawców z zapisanym kluczem API nie obsługuje plików "
+"PDF. W ustawieniach „AI online: transkrypcje i opisy” włącz innego dostawcę i"
+" dodaj jego klucz API."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_error_providers_vision"
@@ -1177,9 +1180,9 @@ msgid ""
 "videos. In Settings > Online AI: Transcriptions and Descriptions, turn on "
 "another one and add its key."
 msgstr ""
-"Żaden z włączonych dostawców z kluczem nie potrafi oglądać obrazów ani "
-"filmów. W Ustawienia > AI online: transkrypcje i opisy włącz innego dostawcę"
-" i dodaj jego klucz."
+"Żaden z włączonych dostawców z zapisanym kluczem API nie obsługuje obrazów "
+"ani filmów. W ustawieniach „AI online: transkrypcje i opisy” włącz innego "
+"dostawcę i dodaj jego klucz API."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_error_question"
@@ -1237,8 +1240,8 @@ msgid ""
 "This copy of WinZapp lacks a component the offline translation needs. "
 "Reinstall WinZapp, or choose another translation provider."
 msgstr ""
-"W tej kopii WinZappa brakuje składnika potrzebnego do tłumaczenia lokalnego."
-" Zainstaluj ponownie WinZapp lub wybierz innego dostawcę tłumaczenia."
+"W tej kopii WinZappa brakuje składnika potrzebnego do tłumaczenia lokalnego. "
+"Zainstaluj ponownie WinZappa lub wybierz innego dostawcę tłumaczenia."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_error_translation_language"
@@ -1441,9 +1444,9 @@ msgid ""
 "discard with Cancel. The API key in your provider account will not be "
 "revoked."
 msgstr ""
-"Zapisany klucz oznaczono do usunięcia z WinZapp. Aby zatwierdzić usunięcie, "
-"wybierz Zastosuj lub OK; aby je anulować, wybierz Anuluj. Klucz API na "
-"koncie dostawcy nie zostanie unieważniony."
+"Zapisany klucz oznaczono do usunięcia z WinZappa. Aby zatwierdzić usunięcie, "
+"wybierz Zastosuj lub OK; aby je anulować, wybierz Anuluj. Klucz API na koncie"
+" dostawcy nie zostanie unieważniony."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_key_removal_pending"
@@ -1888,7 +1891,7 @@ msgstr "Odpowiadanie na Twoje pytanie…"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_read_answers"
 msgid "Read &new answers aloud using WinZapp speech settings"
-msgstr "Odczytuj nowe odpowiedzi na głos zgodnie z ustawieniami &mowy WinZapp"
+msgstr "Odczytuj nowe odpowiedzi na głos zgodnie z ustawieniami &mowy WinZappa"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/ui/ai_media_launch.py
 #: client/ui/conversation_panel/ai_actions.py
@@ -2202,9 +2205,9 @@ msgid ""
 "Settings > Online AI: Transcriptions and Descriptions, turn on a provider "
 "and add its key."
 msgstr ""
-"Żaden dostawca z zapisanym kluczem nie obsługuje tekstu. Aby podsumować "
-"wiadomości, w Ustawienia > AI online: transkrypcje i opisy włącz dostawcę i "
-"dodaj jego klucz."
+"Żaden dostawca z zapisanym kluczem API nie obsługuje tekstu. Aby podsumować "
+"wiadomości, w ustawieniach „AI online: transkrypcje i opisy” włącz dostawcę "
+"obsługującego tekst i dodaj jego klucz API."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_summary_nothing"
@@ -2217,8 +2220,8 @@ msgid ""
 "AI features are off. To summarize messages, turn them on in Settings > "
 "Online AI: Transcriptions and Descriptions."
 msgstr ""
-"Funkcje AI są wyłączone. Aby podsumować wiadomości, włącz je w Ustawienia > "
-"AI online: transkrypcje i opisy."
+"Funkcje AI są wyłączone. Aby podsumować wiadomości, włącz AI w kategorii „AI "
+"online: transkrypcje i opisy” w ustawieniach."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/ai_result_dialog.py
@@ -2750,8 +2753,8 @@ msgid ""
 "Extract the WinZapp ZIP file again or reinstall the program. The program "
 "will now close."
 msgstr ""
-"Nie znaleziono niezbędnego pliku \"start.js\" w folderze \"api\". Rozpakuj "
-"ponownie plik ZIP WinZapp lub zainstaluj program ponownie. Program zostanie "
+"W folderze „api” brakuje wymaganego pliku „start.js”. Rozpakuj ponownie "
+"archiwum ZIP z WinZappem lub zainstaluj program ponownie. WinZapp zostanie "
 "teraz zamknięty."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -2905,8 +2908,8 @@ msgid ""
 "Please wait while the modules required for WinZapp to work are installed and"
 " configured."
 msgstr ""
-"Proszę czekać, trwa instalacja i konfiguracja modułów wymaganych do "
-"działania WinZapp."
+"Instalowanie i konfigurowanie modułów potrzebnych do działania WinZappa. "
+"Proszę czekać…"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "api_setup_success_message"
@@ -2930,9 +2933,8 @@ msgid ""
 "Starting the WinZapp API. On the first run this process may take up to 3 "
 "minutes while the database is being prepared. Please wait..."
 msgstr ""
-"Uruchamianie API WinZapp. Przy pierwszym uruchomieniu ten proces może "
-"potrwać do 3 minut, podczas gdy przygotowywana jest baza danych. Proszę "
-"czekać..."
+"Uruchamianie API WinZappa. Przy pierwszym uruchomieniu przygotowanie bazy "
+"danych może potrwać do 3 minut. Proszę czekać..."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "api_startup_title"
@@ -2943,7 +2945,8 @@ msgstr "WinZapp | Uruchamianie WPPConnect, proszę czekać..."
 msgctxt "api_startup_warning"
 msgid "WinZapp API failed to start in time. The program will now close."
 msgstr ""
-"API WinZapp nie uruchomiło się na czas. Program zostanie teraz zamknięty."
+"API WinZappa nie uruchomiło się w wyznaczonym czasie. Program zostanie teraz "
+"zamknięty."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "api_update_continue"
@@ -3242,9 +3245,9 @@ msgid ""
 "No working playback device was found. WinZapp started without sound. "
 "Reconnect a device and restart WinZapp, or choose one in Settings, Audio."
 msgstr ""
-"Nie znaleziono działającego urządzenia odtwarzającego. WinZapp uruchomił się"
-" bez dźwięku. Podłącz urządzenie i uruchom WinZapp ponownie albo wybierz je "
-"w Ustawieniach, Dźwięk."
+"Nie znaleziono działającego urządzenia odtwarzającego. WinZapp uruchomił się "
+"bez dźwięku. Podłącz urządzenie i uruchom WinZappa ponownie albo wybierz "
+"urządzenie w kategorii „Dźwięk” w ustawieniach."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
@@ -3318,12 +3321,12 @@ msgstr ""
 #: translations/en-US/LC_MESSAGES/winzapp.po client/main_window/settings.py
 msgctxt "autostart_ask_title"
 msgid "Start WinZapp with Windows"
-msgstr "Uruchamiaj WinZapp z systemem Windows"
+msgstr "Uruchamiaj WinZappa z systemem Windows"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "autostart_ask_title_macos"
 msgid "Start WinZapp at login"
-msgstr "Uruchamiaj WinZapp po zalogowaniu"
+msgstr "Uruchamiaj WinZappa po zalogowaniu"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/main_window/settings.py
 msgctxt "autostart_error_message"
@@ -3334,12 +3337,12 @@ msgstr "Nie udało się dodać wpisu autostartu. Błąd:"
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "autostart_label"
 msgid "Start WinZapp &in the background when Windows starts"
-msgstr "&Uruchamiaj WinZapp w tle przy starcie systemu Windows"
+msgstr "&Uruchamiaj WinZappa w tle przy starcie systemu Windows"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "autostart_label_macos"
 msgid "Start WinZapp &in the background when you log in"
-msgstr "&Uruchamiaj WinZapp w tle po zalogowaniu na Macu"
+msgstr "&Uruchamiaj WinZappa w tle po zalogowaniu na Macu"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/main_window/settings.py
 msgctxt "autostart_success_message"
@@ -3495,10 +3498,10 @@ msgid ""
 "cannot start. Open Settings and reinstall the API. If it happens again, add "
 "the WinZapp folder to your antivirus exclusions before reinstalling."
 msgstr ""
-"Wbudowana przeglądarka, której WinZapp używa do połączenia z WhatsApp, jest "
-"niekompletna i nie może się uruchomić. Otwórz Ustawienia i zainstaluj "
-"ponownie API. Jeśli problem wróci, przed ponowną instalacją dodaj folder "
-"WinZapp do wyjątków programu antywirusowego."
+"Wbudowana przeglądarka, której WinZapp używa do połączenia z WhatsAppem, jest"
+" niekompletna i nie może się uruchomić. Otwórz ustawienia i zainstaluj "
+"ponownie API. Jeśli problem wystąpi ponownie, przed ponowną instalacją dodaj "
+"folder WinZappa do wyjątków programu antywirusowego."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/chat_list_selection.py
@@ -4026,8 +4029,8 @@ msgid ""
 "Anyone with this link can join the call. People who open it without a "
 "WhatsApp account wait until you let them in."
 msgstr ""
-"Każdy, kto ma ten link, może dołączyć do połączenia. Osoby, które otworzą go"
-" bez konta WhatsApp, czekają, aż je wpuścisz."
+"Link pozwala dołączyć do połączenia. Osoby bez konta WhatsApp czekają w "
+"poczekalni na decyzję organizatora."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "call_link_external_not_connected"
@@ -4181,8 +4184,8 @@ msgid ""
 "{name} is waiting to join the call. Open the waiting room in the call window"
 " to let them in."
 msgstr ""
-"{name} czeka na dołączenie do połączenia. Otwórz poczekalnię w oknie "
-"połączenia, aby wpuścić tę osobę."
+"{name} czeka na dołączenie do połączenia. Otwórz „Poczekalnię” w oknie "
+"połączenia, aby zatwierdzić lub odrzucić prośbę."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/main_window/call_links.py
 msgctxt "call_link_waiting_room_button"
@@ -4394,7 +4397,7 @@ msgstr "Uczestnicy połączenia"
 #, python-brace-format
 msgctxt "call_participants_count"
 msgid "Connected participants: {count}"
-msgstr "Połączeni uczestnicy: {count}"
+msgstr "Liczba osób uczestniczących w połączeniu: {count}"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/call_participants.py
@@ -4421,14 +4424,14 @@ msgstr "To połączenie zakończyło się lub nie jest już dostępne."
 msgctxt "call_participants_failed"
 msgid "Could not load the current participants. Use Refresh to try again."
 msgstr ""
-"Nie udało się wczytać listy uczestników połączenia. Spróbuj ponownie, "
-"wybierając „Odśwież”."
+"Nie udało się wczytać listy uczestników połączenia. Użyj skrótu odświeżania "
+"listy uczestników (domyślnie F5), aby spróbować ponownie."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/call_participants.py
 msgctxt "call_participants_list"
 msgid "Connected participants"
-msgstr "Połączeni uczestnicy"
+msgstr "Lista uczestników połączenia"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/call_participants.py
@@ -4598,7 +4601,7 @@ msgstr "Ogłaszaj, gdy &ktoś opuszcza połączenie"
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "calls_audio_settings_button"
 msgid "Ca&ll audio settings"
-msgstr "Ustawienia &dźwięku połączenia"
+msgstr "Ustawienia &dźwięku połączeń"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/calls_panel.py
 msgctxt "calls_create_call_link_button"
@@ -4699,7 +4702,7 @@ msgstr "Otwieraj okno &przy połączeniu przychodzącym"
 #: client/ui/conversation_panel/group_calls.py
 msgctxt "calls_return_to_current"
 msgid "Return to call"
-msgstr "Powrót do połączenia"
+msgstr "Wróć do połączenia"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "calls_tab_all"
@@ -4730,7 +4733,7 @@ msgstr "Trwające"
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "calls_video_settings_button"
 msgid "Call &video settings"
-msgstr "&Ustawienia wideo połączenia"
+msgstr "&Ustawienia kamery do połączeń"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/account_ui.py
 #: client/main_window/calls.py client/ui/chat_lock.py
@@ -6334,9 +6337,9 @@ msgid ""
 "cannot clear them, and they will reappear here at the next sync. To be able "
 "to clear them, use {menu} > {option}."
 msgstr ""
-"Wiadomości oznaczone gwiazdką zostały zachowane na telefonie, ponieważ "
-"zainstalowane API WinZapp nie potrafi ich usunąć, i pojawią się tu ponownie "
-"przy następnej synchronizacji. Aby móc je wyczyścić, użyj {menu} > {option}."
+"Wiadomości oznaczone gwiazdką nadal są na telefonie, ponieważ zainstalowane "
+"API WinZappa nie może ich usunąć. Przy następnej synchronizacji ponownie "
+"pojawią się w tym czacie. Aby móc je usunąć, wybierz {menu} → {option}."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/archived_panel.py
@@ -6388,7 +6391,7 @@ msgstr "&Zamknij"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "close_action_ask"
 msgid "Ask me what to do each time"
-msgstr "Pytaj, co zrobić, za każdym razem"
+msgstr "Za każdym razem pytaj, co zrobić"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "close_action_background"
@@ -6398,7 +6401,7 @@ msgstr "Nadal działaj w tle (ikona w zasobniku)"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "close_action_exit"
 msgid "Exit WinZapp"
-msgstr "Zakończ WinZapp"
+msgstr "Zakończ działanie WinZappa"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
@@ -6409,7 +6412,7 @@ msgstr "Po zamkni&ęciu okna (Alt+F4)"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "close_ask_exit"
 msgid "&Exit WinZapp"
-msgstr "&Zakończ WinZapp"
+msgstr "&Zakończ działanie WinZappa"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "close_ask_hide"
@@ -6424,7 +6427,7 @@ msgstr "Co chcesz zrobić?"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "close_ask_title"
 msgid "Close WinZapp"
-msgstr "Zamknij WinZapp"
+msgstr "Zamknij WinZappa"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/chat_menu.py
@@ -7499,7 +7502,7 @@ msgid ""
 "Could not load the replies. Check the connection and update the WinZapp API."
 msgstr ""
 "Nie udało się wczytać odpowiedzi. Sprawdź połączenie i zaktualizuj API "
-"WinZapp."
+"WinZappa."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/community_comments.py
@@ -7607,8 +7610,8 @@ msgid ""
 "Choose how WinZapp connects to WhatsApp. You can change this later in "
 "Settings, Connection."
 msgstr ""
-"Wybierz sposób łączenia WinZappa z WhatsAppem. Możesz go później zmienić w "
-"Ustawienia > Połączenie."
+"Wybierz sposób łączenia WinZappa z WhatsAppem. Wybór możesz później zmienić w"
+" kategorii „Połączenie” w ustawieniach."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/engine_picker.py
@@ -7629,9 +7632,9 @@ msgid ""
 "which must be running. Changing the engine takes effect after restarting "
 "WinZapp."
 msgstr ""
-"Neonize łączy się bez przeglądarki przez lokalny most na porcie 6300, który "
-"musi być uruchomiony. Zmiana silnika zadziała po ponownym uruchomieniu "
-"WinZapp."
+"Neonize łączy się bez przeglądarki przez lokalny most. Domyślny port to 6300."
+" Możesz go zmienić w kategorii „Zaawansowane” w ustawieniach. Zmiana silnika "
+"obowiązuje po ponownym uruchomieniu WinZappa."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/connect_engine.py client/ui/dialogs/engine_picker.py
@@ -8262,8 +8265,8 @@ msgid ""
 "Are you sure you want to delete the local contact {name}? This does not "
 "affect WhatsApp — it only removes this contact from WinZapp."
 msgstr ""
-"Czy na pewno chcesz usunąć kontakt lokalny {name}? Nie wpływa to na WhatsApp"
-" — usuwa tylko ten kontakt z WinZapp."
+"Czy na pewno chcesz usunąć kontakt lokalny {name}? Kontakt zostanie usunięty "
+"tylko z WinZappa. Kontakty w WhatsAppie pozostaną bez zmian."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
@@ -8330,9 +8333,9 @@ msgid ""
 "stays on your WhatsApp and you remain a member. To leave the group, use the "
 "Leave group option."
 msgstr ""
-"Czy na pewno chcesz usunąć ten czat grupowy z WinZapp? Grupa pozostaje na "
-"Twoim WhatsApp i nadal jesteś jej członkiem. Aby opuścić grupę, użyj opcji "
-"Opuść grupę."
+"Czy na pewno chcesz usunąć ten czat grupowy z WinZappa? Grupa pozostanie w "
+"WhatsAppie i nadal będziesz jej członkiem. Aby opuścić grupę, wybierz „Opuść "
+"grupę”."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/message_actions.py
@@ -9235,7 +9238,7 @@ msgstr "Filtry wyczyszczone"
 #: client/ui/conversation_panel/message_menu.py
 msgctxt "focused_message_actions"
 msgid "Apply action to the focused message"
-msgstr "Zastosuj akcję do wiadomości z fokusem"
+msgstr "Akcje dla wiadomości z fokusem"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/main_window/font_scale.py
 #, python-brace-format
@@ -9404,7 +9407,7 @@ msgstr "Naciśnij skrót (Delete lub Backspace, aby usunąć)"
 msgctxt "global_hotkey_label"
 msgid "&Global hotkey to open WinZapp or hide it to the system tray"
 msgstr ""
-"&Globalny skrót do otwierania WinZapp lub ukrywania go w zasobniku "
+"&Globalny skrót do otwierania WinZappa lub ukrywania go w zasobniku "
 "systemowym"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -9695,7 +9698,8 @@ msgstr ""
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "group_join_link_waiting"
 msgid "Group invitation received. Waiting for WhatsApp to connect."
-msgstr "Otrzymano zaproszenie do grupy. Oczekiwanie na połączenie z WhatsApp."
+msgstr ""
+"Otrzymano zaproszenie do grupy. Oczekiwanie na połączenie z WhatsAppem."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
@@ -10490,7 +10494,7 @@ msgid ""
 "\n"
 "If so, press your desired key combination in the field below (e.g. Ctrl+Shift+W). You can change or remove the hotkey at any time in Settings."
 msgstr ""
-"Czy chcesz ustawić globalny skrót do otwierania WinZapp z dowolnego miejsca?\n"
+"Czy chcesz ustawić globalny skrót do otwierania WinZappa z dowolnego miejsca?\n"
 "\n"
 "Jeśli tak, naciśnij żądaną kombinację klawiszy w polu poniżej (np. Ctrl+Shift+W). Skrót możesz w każdej chwili zmienić lub usunąć w Ustawieniach."
 
@@ -10507,7 +10511,7 @@ msgid ""
 "this shortcut. With WinZapp in the foreground, the same shortcut hides it to"
 " the system tray."
 msgstr ""
-"Ustawiono globalny skrót: {hotkey}. Możesz teraz otwierać WinZapp z "
+"Ustawiono globalny skrót: {hotkey}. Możesz teraz otwierać WinZappa z "
 "dowolnego miejsca za pomocą tego skrótu. Gdy WinZapp jest na pierwszym "
 "planie, ten sam skrót ukrywa go w zasobniku systemowym."
 
@@ -10712,8 +10716,8 @@ msgid ""
 "The minimum time between backups on close must be a whole number of hours (0"
 " or more)."
 msgstr ""
-"Minimalny odstęp między kopiami zapasowymi przy zamykaniu musi być liczbą "
-"całkowitą godzin (0 lub więcej)."
+"Podaj minimalny odstęp między kopiami tworzonymi przy zamykaniu WinZappa w "
+"pełnych godzinach. Wpisz 0 lub większą liczbę całkowitą."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
@@ -10722,8 +10726,8 @@ msgid ""
 "The time between backups while WinZapp is open must be a whole number of "
 "hours (1 or more)."
 msgstr ""
-"Odstęp między kopiami zapasowymi przy otwartym WinZapp musi być liczbą "
-"całkowitą godzin (1 lub więcej)."
+"Podaj odstęp między kopiami tworzonymi podczas działania WinZappa w pełnych "
+"godzinach. Wpisz liczbę całkowitą co najmniej 1."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
@@ -10766,10 +10770,11 @@ msgid ""
 " or voice notes may not reach every device. If it continues, export the logs"
 " in Settings, Advanced, and send them to the developer."
 msgstr ""
-"WhatsApp wciąż nie potrafi odszyfrować wiadomości na tym koncie, więc "
-"niektóre wiadomości lub wiadomości głosowe mogą nie dotrzeć do wszystkich "
-"urządzeń. Jeśli to się utrzymuje, wyeksportuj logi w Ustawieniach, "
-"Zaawansowane, i wyślij je deweloperowi."
+"WhatsApp wielokrotnie nie zdołał odszyfrować wiadomości na tym koncie. Część "
+"wiadomości, w tym głosowych, może trafić tylko do niektórych urządzeń albo "
+"nie dotrzeć wcale. Jeśli problem się powtarza, wybierz „Eksportuj logi tego "
+"konta...” w kategorii „Zaawansowane” w ustawieniach i wyślij logi "
+"deweloperowi."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
@@ -10944,8 +10949,8 @@ msgid ""
 "WinZapp does not have microphone permission. Turn it on in System Settings, "
 "Privacy and Security, Microphone."
 msgstr ""
-"WinZapp nie ma dostępu do mikrofonu. Włącz go w Ustawienia systemowe, "
-"Prywatność i ochrona, Mikrofon."
+"WinZapp nie ma dostępu do mikrofonu. W ustawieniach prywatności macOS wybierz"
+" „Mikrofon” i zezwól WinZappowi na dostęp."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "mac_mic_permission_waiting"
@@ -10969,9 +10974,10 @@ msgid ""
 "will be silent. Turn it on in System Settings, Privacy and Security, Screen "
 "and System Audio Recording."
 msgstr ""
-"WinZapp nie ma uprawnień do nagrywania dźwięku systemowego, więc dźwięk "
-"komputera nie zostanie nagrany. Przyznaj te uprawnienia w Ustawienia "
-"systemowe > Prywatność i ochrona > Nagrywanie ekranu i dźwięku systemowego."
+"WinZapp nie ma uprawnień do nagrywania dźwięku systemowego. Dźwięk komputera "
+"nie zostanie nagrany. W Ustawieniach systemowych przejdź do „Prywatność i "
+"ochrona” → „Nagrywanie ekranu i dźwięku systemowego” i przyznaj WinZappowi "
+"dostęp."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "mac_system_audio_permission_waiting"
@@ -10990,8 +10996,8 @@ msgid ""
 "A new version of WinZapp is available (v{new_version}). To install it, "
 "choose Help > Check for updates, or switch to WinZapp."
 msgstr ""
-"Dostępna jest nowa wersja WinZapp (v{new_version}). Aby ją zainstalować, "
-"wybierz Pomoc > Sprawdź aktualizacje lub przełącz się na WinZapp."
+"Dostępna jest nowa wersja WinZappa (v{new_version}). Aby ją zainstalować, "
+"wybierz „Sprawdź aktualizacje” w menu Pomoc lub przejdź do okna WinZappa."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
@@ -11001,9 +11007,10 @@ msgid ""
 " you quit WinZapp. To install it now, choose Help > Check for updates, or "
 "switch to WinZapp."
 msgstr ""
-"Aktualizacja WinZapp v{new_version} została pobrana i zostanie zainstalowana"
-" po zakończeniu działania WinZapp. Aby zainstalować ją teraz, wybierz Pomoc "
-"> Sprawdź aktualizacje lub przełącz się na WinZapp."
+"Pobrano aktualizację WinZappa do wersji v{new_version}. Zostanie "
+"zainstalowana po zakończeniu działania WinZappa. Aby rozpocząć instalację od "
+"razu, wybierz „Sprawdź aktualizacje” w menu Pomoc lub przejdź do okna "
+"WinZappa."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
@@ -11012,9 +11019,8 @@ msgid ""
 "WinZapp update v{new_version} has been downloaded and is ready to install. "
 "Choose Install and Relaunch in the Software Update window."
 msgstr ""
-"Aktualizacja WinZapp v{new_version} została pobrana i jest gotowa do "
-"instalacji. Wybierz Zainstaluj i uruchom ponownie w oknie Uaktualnienie "
-"oprogramowania."
+"Pobrano aktualizację WinZappa do wersji v{new_version}. W oknie "
+"„Uaktualnienie oprogramowania” wybierz „Zainstaluj i uruchom ponownie”."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "mac_update_reopened_other_accounts"
@@ -11022,8 +11028,8 @@ msgid ""
 "The update was not installed. The other WinZapp accounts that were closed "
 "for it have been opened again."
 msgstr ""
-"Aktualizacja nie została zainstalowana. Pozostałe konta WinZapp zamknięte na"
-" jej potrzeby zostały ponownie otwarte."
+"Aktualizacja nie została zainstalowana. WinZapp ponownie otworzył pozostałe "
+"konta zamknięte na czas aktualizacji."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "mac_update_verify_access_denied"
@@ -11659,7 +11665,7 @@ msgstr "Informacje o wiadomości"
 #: client/ui/conversation_panel/message_data.py
 msgctxt "message_data_loading"
 msgid "Getting the message data from WhatsApp..."
-msgstr "Pobieranie danych wiadomości z WhatsApp..."
+msgstr "Pobieranie danych wiadomości z WhatsAppa..."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/message_data.py
@@ -11991,9 +11997,9 @@ msgid ""
 " with this engine. Check the log, or choose another connection engine in "
 "Settings, Connection."
 msgstr ""
-"WinZapp nie mógł uruchomić mostu Neonize, dlatego nie może połączyć się z "
-"WhatsAppem za pomocą tego silnika. Sprawdź dziennik (log) lub wybierz inny "
-"silnik w Ustawienia > Połączenie."
+"WinZapp nie mógł uruchomić mostu Neonize, dlatego nie może nawiązać "
+"połączenia z WhatsAppem przez ten silnik. Sprawdź dziennik albo wybierz inny "
+"silnik w kategorii „Połączenie” w ustawieniach."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/main_window/neonize_bridge.py client/ui/dialogs/settings_dialog.py
@@ -12016,10 +12022,10 @@ msgid ""
 "Neonize advantages: fast connection, lower resource use and no browser.\n"
 "WPPConnect advantages: based entirely on WhatsApp Web, with faster support for the newest WhatsApp features."
 msgstr ""
-"WinZapp obsługuje teraz nowy silnik połączenia Neonize (opcjonalny). Program uruchamia się szybciej, działa lżej i zużywa znacznie mniej procesora oraz pamięci RAM komputera. Jeśli zdecydujesz się przełączyć, zawsze możesz to zmienić w Ustawieniach > Połączenie. Twoje połączenie WPPConnect zostaje zachowane jako kopia zapasowa.\n"
+"WinZapp może łączyć się przez Neonize. Z tym silnikiem uruchamia się szybciej i zużywa mniej zasobów procesora oraz pamięci RAM. Wybór możesz później zmienić w kategorii „Połączenie” w ustawieniach. Po powrocie do WPPConnect WinZapp użyje zapisanej sesji.\n"
 "\n"
-"Zalety Neonize: duża szybkość połączenia, mniejsze zużycie zasobów i brak przeglądarki.\n"
-"Zalety WPPConnect: oparty w całości na WhatsApp Web, szybsza obsługa najnowszych funkcji WhatsApp."
+"Neonize łączy się szybciej, zużywa mniej zasobów i działa bez przeglądarki.\n"
+"WPPConnect wykorzystuje WhatsApp Web i szybciej zyskuje obsługę nowych funkcji WhatsAppa."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/engine_picker.py
@@ -12041,9 +12047,10 @@ msgid ""
 "Neonize bridge and is offline. Close that program, or choose another port in"
 " Settings, Advanced (it applies the next time WinZapp starts)."
 msgstr ""
-"Port {port} jest używany przez inny program, więc WinZapp nie mógł uruchomić"
-" mostu Neonize i działa offline. Zamknij ten program albo wybierz inny port "
-"w Ustawienia, Zaawansowane (obowiązuje przy następnym uruchomieniu WinZapp)."
+"Port {port} jest zajęty przez inny program. WinZapp nie mógł uruchomić mostu "
+"Neonize i działa offline. Zamknij ten program albo wybierz inny port w "
+"kategorii „Zaawansowane” w ustawieniach. Zmiana portu obowiązuje po ponownym "
+"uruchomieniu WinZappa."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
@@ -12054,10 +12061,10 @@ msgid ""
 "bridge: close every WinZapp window and open it again to use the new port, "
 "with the same port in every account."
 msgstr ""
-"Most Neonize tego WinZapp już działa na porcie {running}, więc nie może użyć"
-" portu {port}, a WinZapp działa offline. Wszystkie konta współdzielą jeden "
-"most: zamknij wszystkie okna WinZapp i otwórz go ponownie, aby użyć nowego "
-"portu, tego samego na każdym koncie."
+"Most Neonize tej kopii WinZappa działa już na porcie {running}. WinZapp nie "
+"może użyć portu {port} i działa offline. Wszystkie konta tej kopii korzystają"
+" z jednego mostu. Aby użyć nowego portu, zamknij wszystkie okna tej kopii "
+"WinZappa i uruchom ją ponownie."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/neteq_component_dialog.py
@@ -12217,11 +12224,11 @@ msgid ""
 "\n"
 "WinZapp will close now."
 msgstr ""
-"WinZapp znajduje się w folderze sieciowym i nie może z niego działać:\n"
+"WinZapp znajduje się w folderze sieciowym i nie może się z niego uruchomić.\n"
 "\n"
 "{path}\n"
 "\n"
-"Zdarza się to na przykład w maszynach wirtualnych, takich jak Parallels na Macu, gdzie folder Pobrane jest w rzeczywistości folderem na drugim komputerze. Zainstaluj WinZapp za pomocą WinZappInstaller albo przenieś folder WinZapp na dysk tego komputera, na przykład C:\\WinZapp, i uruchom go stamtąd.\n"
+"Może się to zdarzyć na przykład w systemie Windows uruchomionym w Parallels na Macu, gdy folder „Pobrane” jest udostępniony przez inny komputer. Zainstaluj WinZappa za pomocą WinZappInstaller lub przenieś folder WinZappa na dysk lokalny, na przykład do C:\\WinZapp, i uruchom program z tego folderu.\n"
 "\n"
 "WinZapp zostanie teraz zamknięty."
 
@@ -13171,7 +13178,7 @@ msgstr "Tryb offline"
 #: client/main_window/window_chrome.py
 msgctxt "offline_mode_auto_enabled"
 msgid "No connection to WhatsApp. Offline mode enabled automatically."
-msgstr "Brak połączenia z WhatsApp. Tryb offline włączony automatycznie."
+msgstr "Brak połączenia z WhatsAppem. Tryb offline włączony automatycznie."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/main_window/window_chrome.py
@@ -13858,8 +13865,8 @@ msgid ""
 "&Minimum time between profile backups taken when closing WinZapp (hours, 0 ="
 " on every close)"
 msgstr ""
-"Minimalny odstęp między &kopiami zapasowymi profilu tworzonymi przy "
-"zamykaniu WinZapp (godziny, 0 = przy każdym zamknięciu)"
+"Minimalny odstęp między &kopiami zapasowymi profilu tworzonymi przy zamykaniu"
+" WinZappa (godziny, 0 = przy każdym zamknięciu)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/main_window/session_lifecycle.py
@@ -13914,7 +13921,7 @@ msgstr ""
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "profile_backup_live_confirm_label"
 msgid "&Ask before each backup while WinZapp is open"
-msgstr "&Pytaj przed każdą kopią zapasową przy otwartym WinZapp"
+msgstr "&Pytaj przed każdą kopią zapasową gdy WinZapp jest uruchomiony"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "profile_backup_live_confirm_title"
@@ -13945,7 +13952,7 @@ msgstr ""
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "profile_backup_live_hours_label"
 msgid "&Time between backups while WinZapp is open (hours)"
-msgstr "Odstęp &między kopiami zapasowymi przy otwartym WinZapp (godziny)"
+msgstr "Odstęp &między kopiami zapasowymi podczas działania WinZappa (godziny)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
@@ -13954,8 +13961,8 @@ msgid ""
 "Also &back up the profile while WinZapp is open (WhatsApp is disconnected "
 "while the backup runs)"
 msgstr ""
-"&Twórz kopię zapasową także przy otwartym WinZapp (WhatsApp jest rozłączony "
-"podczas jej tworzenia)"
+"&Twórz kopię zapasową także podczas działania WinZappa (WhatsApp jest "
+"rozłączony podczas jej tworzenia)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/main_window/session_lifecycle.py
@@ -14088,8 +14095,8 @@ msgid ""
 "The browser profile was damaged and has been restored from the last saved "
 "copy. Reconnecting to WhatsApp."
 msgstr ""
-"Profil przeglądarki był uszkodzony i został przywrócony z ostatniej "
-"zapisanej kopii. Ponowne łączenie z WhatsApp."
+"Profil przeglądarki był uszkodzony i został przywrócony z ostatniej zapisanej"
+" kopii. Ponowne łączenie z WhatsAppem."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/whatsapp_profile_panel.py
@@ -14585,7 +14592,7 @@ msgid ""
 " copy it before closing WinZapp."
 msgstr ""
 "Nie udało się zapisać odpowiedzi na dysku. Jej tekst nadal jest na liście "
-"wiadomości; skopiuj go przed zamknięciem WinZapp."
+"wiadomości; skopiuj go przed zamknięciem WinZappa."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/text_sending.py
@@ -14639,7 +14646,7 @@ msgstr "Wysyłanie ponownie."
 msgctxt "restart_required_message"
 msgid "Some changes will only take effect after restarting WinZapp."
 msgstr ""
-"Niektóre zmiany zaczną obowiązywać dopiero po ponownym uruchomieniu WinZapp."
+"Niektóre zmiany zaczną obowiązywać dopiero po ponownym uruchomieniu WinZappa."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/message_menu.py
@@ -14662,7 +14669,7 @@ msgid ""
 msgstr ""
 "Czy na pewno chcesz ponownie zsynchronizować wszystkie czaty? Czaty i "
 "wiadomości zapisane na tym komputerze zostaną usunięte i ponownie pobrane z "
-"WhatsApp, co może chwilę potrwać."
+"WhatsAppa, co może chwilę potrwać."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/main_window/sync.py
 msgctxt "resync_conversation_busy"
@@ -14677,7 +14684,7 @@ msgid ""
 " this computer."
 msgstr ""
 "Czy na pewno chcesz ponownie zsynchronizować ten czat? Jego wiadomości "
-"zostaną ponownie pobrane z WhatsApp, a te, których już tam nie ma, zostaną "
+"zostaną ponownie pobrane z WhatsAppa, a te, których już tam nie ma, zostaną "
 "usunięte z tego komputera."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -14711,7 +14718,7 @@ msgctxt "resync_conversation_up_to_date"
 msgid ""
 "This chat was already up to date: no new or removed messages on WhatsApp."
 msgstr ""
-"Czat był już aktualny: brak nowych lub usuniętych wiadomości w WhatsApp."
+"Czat był już aktualny: brak nowych lub usuniętych wiadomości w WhatsAppie."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/main_window/sync.py
 msgctxt "resync_failed_offline"
@@ -14882,7 +14889,7 @@ msgstr "&Zaplanuj"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "schedule_chats_button"
 msgid "Send to more c&hats..."
-msgstr "Wyślij do więcej &czatów..."
+msgstr "Wybierz &czaty..."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
@@ -14908,7 +14915,7 @@ msgstr "Zaznacz co najmniej jeden czat."
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "schedule_chats_summary_label"
 msgid "Sending to:"
-msgstr "Wysyłanie do:"
+msgstr "Czaty, do których trafi wiadomość:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/scheduled_messages.py
@@ -14941,7 +14948,7 @@ msgstr "Zaplanowano wiadomość."
 #, python-brace-format
 msgctxt "schedule_done_many"
 msgid "Message scheduled in {count} chats."
-msgstr "Wiadomość zaplanowana w {count} czatach."
+msgstr "Zaplanowano wysłanie wiadomości. Liczba czatów: {count}."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "schedule_edit_button"
@@ -14976,7 +14983,8 @@ msgstr "Planowanie wiadomości nie jest dostępne w tym czacie."
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "schedule_error_window"
 msgid "Choose a time between 10 minutes and 14 days from now."
-msgstr "Wybierz godzinę od 10 minut do 14 dni od teraz."
+msgstr ""
+"Zaplanuj wysłanie wiadomości najwcześniej za 10 minut i najpóźniej za 14 dni."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "schedule_failed"
@@ -15009,7 +15017,8 @@ msgctxt "schedule_partly_done"
 msgid ""
 "Message scheduled in {done} of {total} chats. Not scheduled in: {names}."
 msgstr ""
-"Wiadomość zaplanowana w {done} z {total} czatów. Nie zaplanowano w: {names}."
+"Zaplanowano wysłanie wiadomości. Liczba czatów: {done} z {total}. Czaty, dla "
+"których nie udało się zaplanować wysłania: {names}."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/core/scheduled_messages.py
 #, python-brace-format
@@ -15020,7 +15029,7 @@ msgstr "{date} {time}: {text}"
 #: translations/en-US/LC_MESSAGES/winzapp.po client/core/scheduled_messages.py
 msgctxt "schedule_row_failed"
 msgid "Failed, it will not be sent"
-msgstr "Nie powiodło się, nie zostanie wysłana"
+msgstr "Wysyłka nie powiodła się. Wiadomość nie zostanie wysłana."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "schedule_text_label"
@@ -15298,9 +15307,9 @@ msgid ""
 "Sending may not work with this WhatsApp connection. If a message fails to "
 "send, update WinZapp and the WhatsApp connection, then try again."
 msgstr ""
-"Wysyłanie może nie działać z tym połączeniem WhatsApp. Jeśli wiadomość nie "
-"zostanie wysłana, zaktualizuj WinZapp i połączenie WhatsApp, a następnie "
-"spróbuj ponownie."
+"Przy obecnym połączeniu z WhatsAppem mogą wystąpić problemy z wysyłaniem. "
+"Jeśli wysyłka się nie powiedzie, zaktualizuj WinZappa i silnik połączenia z "
+"WhatsAppem, a następnie spróbuj ponownie."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/ui/conversations.py
 #: client/ui/dialogs/quick_composer.py
@@ -15346,7 +15355,7 @@ msgid ""
 "Settings exported to {name}. Your WhatsApp connection and what belongs to "
 "this account are not in the file."
 msgstr ""
-"Ustawienia wyeksportowano do {name}. Połączenie z WhatsApp i to, co należy "
+"Ustawienia wyeksportowano do {name}. Połączenie z WhatsAppem i to, co należy "
 "do tego konta, nie trafia do pliku."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -15357,9 +15366,9 @@ msgid ""
 "this account are not in the file, but your custom API address and key are — "
 "keep the file somewhere safe."
 msgstr ""
-"Ustawienia wyeksportowano do {name}. Połączenie z WhatsApp i to, co należy "
-"do tego konta, nie trafia do pliku, ale adres i klucz twojego własnego API —"
-" tak. Przechowuj plik w bezpiecznym miejscu."
+"Ustawienia wyeksportowano do {name}. Połączenie z WhatsAppem i to, co należy "
+"do tego konta, nie trafia do pliku, ale adres i klucz twojego własnego API — "
+"tak. Przechowuj plik w bezpiecznym miejscu."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "settings_export_failed"
@@ -15369,7 +15378,7 @@ msgstr "Nie udało się zapisać pliku ustawień."
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "settings_file_wildcard"
 msgid "WinZapp settings (*.json)|*.json"
-msgstr "Ustawienia WinZapp (*.json)|*.json"
+msgstr "Ustawienia WinZappa (*.json)|*.json"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
@@ -15400,7 +15409,7 @@ msgstr ""
 "Zaimportować ustawienia z tego pliku? Twoje ustawienia zostaną zastąpione "
 "tymi z pliku i zaczną obowiązywać od razu. Jeśli plik zawiera własne API, "
 "WinZapp zacznie używać tego serwera, a opcje takie jak język i aktualizacje "
-"obowiązują dla wszystkich kont na tym komputerze. Połączenie z WhatsApp "
+"obowiązują dla wszystkich kont na tym komputerze. Połączenie z WhatsAppem "
 "pozostaje bez zmian."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -15425,13 +15434,13 @@ msgid ""
 "That file was exported by a newer version of WinZapp. Update the app to "
 "import it."
 msgstr ""
-"Ten plik wyeksportowała nowsza wersja WinZapp. Zaktualizuj program, aby go "
+"Ten plik wyeksportowała nowsza wersja WinZappa. Zaktualizuj program, aby go "
 "zaimportować."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "settings_import_not_an_export"
 msgid "That file is not a WinZapp settings export."
-msgstr "Ten plik nie jest eksportem ustawień WinZapp."
+msgstr "Ten plik nie ma formatu eksportu ustawień WinZappa."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "settings_import_nothing"
@@ -15972,10 +15981,10 @@ msgid ""
 " or open it when Enter and Space are set to transcribe (Settings > User "
 "Interface)"
 msgstr ""
-"Alt+Shift+N: transkrybuje lokalnie wiadomość głosową lub wideo za pomocą "
-"Whispera i wyświetla tekst w wierszu wiadomości. Jeśli Enter i Spacja służą "
-"do transkrypcji, ten skrót odtwarza, wstrzymuje lub otwiera wiadomość "
-"(Ustawienia > Dźwięk)"
+"Alt+Shift+N: tworzy lokalną transkrypcję wiadomości głosowej lub filmu za "
+"pomocą Whispera i wstawia ją do wiersza wiadomości. Jeśli w ustawieniach "
+"dźwięku Enter i Spacja są przypisane do transkrypcji, Alt+Shift+N odtwarza, "
+"wstrzymuje lub otwiera wiadomość."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
@@ -16204,7 +16213,9 @@ msgstr "Alt+L: przenosi fokus na listę połączeń"
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_calls_ctrl_shift_r_label"
 msgid "Ctrl+Shift+R: call back a missed call"
-msgstr "Ctrl+Shift+R: oddzwania po nieodebranym połączeniu"
+msgstr ""
+"Ctrl+Shift+R: oddzwania po nieodebranym połączeniu albo dołącza do trwającego"
+" połączenia lub wraca do niego"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
@@ -16212,15 +16223,15 @@ msgctxt "shortcut_calls_ctrl_tab_label"
 msgid ""
 "Ctrl+Tab and Ctrl+Shift+Tab: switch between the all, missed, declined and "
 "answered tabs"
-msgstr ""
-"Ctrl+Tab i Ctrl+Shift+Tab: przełącza karty Wszystkie, Nieodebrane, Odrzucone"
-" i Odebrane"
+msgstr "Ctrl+Tab: przełącza na następny filtr listy połączeń"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_calls_enter_label"
 msgid "Enter: open the call's chat"
-msgstr "Enter: otwiera czat powiązany z połączeniem"
+msgstr ""
+"Enter: otwiera czat powiązany z połączeniem, dołącza do trwającego połączenia"
+" lub wraca do niego, jeśli już w nim uczestniczysz"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
@@ -16290,9 +16301,9 @@ msgid ""
 "{actions}\n"
 "Remove or change that assignment first."
 msgstr ""
-"Ten skrót jest już przypisany do poleceń dostępnych w tym samym miejscu:\n"
+"Tego skrótu używają już polecenia dostępne w tym samym lub nakładającym się kontekście:\n"
 "{actions}\n"
-"Najpierw usuń lub zmień ich przypisania."
+"Zmień lub usuń kolidujące przypisanie."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_tab.py
@@ -16303,9 +16314,9 @@ msgid ""
 "{actions}\n"
 "Remove or change one of the two assignments first."
 msgstr ""
-"{command} ({keys}) jest już przypisany do poleceń dostępnych w tym samym miejscu:\n"
+"Skrót {keys} dla polecenia „{command}” jest już używany przez następujące polecenia w tym samym lub nakładającym się kontekście:\n"
 "{actions}\n"
-"Najpierw usuń lub zmień jedno z tych przypisań."
+"Zmień lub usuń jedno z kolidujących przypisań."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
@@ -16881,7 +16892,7 @@ msgstr "Wybiera następny odcień skóry emoji"
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_open_media_tab_label"
 msgid "Alt+Shift+X: open the conversation's Media tab"
-msgstr "Alt+Shift+X: otwórz kartę Media rozmowy"
+msgstr "Alt+Shift+X: otwiera kartę Media w danych czatu"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "shortcut_open_status"
@@ -16946,9 +16957,9 @@ msgid ""
 " > Interface > Reactions (1 is the first, 0 is the tenth); pressing the "
 "reaction already sent removes it, position"
 msgstr ""
-"Dodaje do wiadomości z fokusem reakcję z wybranej pozycji w sekcji "
-"Ustawienia > Interfejs > Reakcje. Cyfra 1 oznacza pierwszą pozycję, a 0 "
-"dziesiątą. Ponowne użycie tej samej reakcji ją usuwa. Pozycja"
+"Dodaje do wiadomości z fokusem reakcję przypisaną do danej pozycji w "
+"Ustawienia → Interfejs → Reakcje. 1 oznacza pierwszą pozycję, a 0 dziesiątą. "
+"Ponowne użycie tej samej reakcji ją usuwa. Pozycja"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "shortcut_remove"
@@ -17494,8 +17505,8 @@ msgid ""
 "Message while the program is in the background (used by the virtual buffer "
 "only if chosen below)"
 msgstr ""
-"Wiadomość, gdy program jest w tle (używany przez bufor wirtualny tylko po "
-"wybraniu poniżej)"
+"Wiadomość, gdy WinZapp działa w tle (bufor wirtualny używa tego dźwięku po "
+"wybraniu go poniżej)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "sound_event_message_current"
@@ -18007,8 +18018,8 @@ msgid ""
 "Local star removed. WhatsApp did not confirm this message; if it is starred "
 "there, the star will come back."
 msgstr ""
-"Usunięto lokalne oznaczenie gwiazdką. Nie udało się potwierdzić tej zmiany w"
-" WhatsApp; jeśli wiadomość nadal jest tam oznaczona gwiazdką, oznaczenie "
+"Usunięto lokalne oznaczenie gwiazdką. Nie udało się potwierdzić tej zmiany w "
+"WhatsAppie; jeśli wiadomość nadal jest tam oznaczona gwiazdką, oznaczenie "
 "pojawi się ponownie."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -18049,17 +18060,17 @@ msgid ""
 "WhatsApp? This only adds stars; it does not remove any. Messages unavailable"
 " to the linked device may not be synchronized."
 msgstr ""
-"{chat}: Oznaczyć w WhatsApp gwiazdką {count} wiadomości z tego czatu, które "
-"wcześniej oznaczono gwiazdką tylko lokalnie? Ta operacja tylko dodaje "
-"oznaczenia gwiazdką; żadnych nie usuwa. Wiadomości niedostępne na połączonym"
-" urządzeniu mogą nie zostać zsynchronizowane."
+"{chat}: Oznaczyć w WhatsAppie gwiazdką {count} wiadomości z tego czatu, które"
+" wcześniej oznaczono gwiazdką tylko lokalnie? Ta operacja tylko dodaje "
+"oznaczenia gwiazdką; żadnych nie usuwa. Wiadomości niedostępne na połączonym "
+"urządzeniu mogą nie zostać zsynchronizowane."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/chat_menu.py
 #: client/ui/conversation_panel/message_stars.py
 msgctxt "star_sync_local"
 msgid "Sync old local stars with WhatsApp…"
-msgstr "Synchronizuj wcześniejsze lokalne oznaczenia gwiazdką z WhatsApp…"
+msgstr "Synchronizuj wcześniejsze lokalne oznaczenia gwiazdką z WhatsAppem…"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/message_stars.py
@@ -18085,7 +18096,7 @@ msgstr ""
 #: client/ui/conversation_panel/message_stars.py
 msgctxt "star_sync_running"
 msgid "Synchronizing stars with WhatsApp. Please wait."
-msgstr "Synchronizowanie gwiazdek z WhatsApp. Proszę czekać."
+msgstr "Synchronizowanie gwiazdek z WhatsAppem. Proszę czekać."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/message_stars.py
@@ -18228,7 +18239,7 @@ msgstr "&Usuń gwiazdkę"
 #: client/main_window/neonize_bridge.py
 msgctxt "starting_api"
 msgid "Starting WinZapp, please wait..."
-msgstr "Uruchamianie WinZapp, proszę czekać..."
+msgstr "Uruchamianie WinZappa, proszę czekać..."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "startup_account_manager_unavailable"
@@ -18246,10 +18257,10 @@ msgid ""
 " it is still closing. Wait a few seconds and open it again. If it keeps "
 "happening, end WinZapp.exe in Task Manager and open WinZapp again."
 msgstr ""
-"To konto WinZapp jest już uruchomione, ale nie odpowiedziało; być może nadal"
-" się zamyka. Poczekaj kilka sekund i otwórz je ponownie. Jeśli to się "
-"powtarza, zakończ proces WinZapp.exe w Menedżerze zadań i otwórz WinZapp "
-"ponownie."
+"To konto jest już otwarte w WinZappie, ale aplikacja nie odpowiada. Być może "
+"nadal się zamyka. Odczekaj kilka sekund i spróbuj ponownie otworzyć konto. "
+"Jeśli problem będzie się powtarzał, zakończ proces WinZapp.exe w Menedżerze "
+"zadań i uruchom WinZappa ponownie."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/main.py
 #, python-brace-format
@@ -18262,7 +18273,7 @@ msgid ""
 "\n"
 "{details}"
 msgstr ""
-"Podczas uruchamiania WinZapp wystąpił błąd krytyczny i program nie może kontynuować.\n"
+"Podczas uruchamiania WinZappa wystąpił błąd krytyczny i program nie może kontynuować.\n"
 "\n"
 "Szczegóły zapisano w:\n"
 "{path}\n"
@@ -18291,9 +18302,10 @@ msgid ""
 "same device for WhatsApp, and running them together can lose messages. Close"
 " the other WinZapp, then open this one again."
 msgstr ""
-"To konto zostało skopiowane z innego WinZappa, który jest teraz otwarty. Dla"
-" WhatsAppa oba to to samo urządzenie, a uruchomienie ich razem może "
-"spowodować utratę wiadomości. Zamknij drugi WinZapp i otwórz ten ponownie."
+"To konto zostało skopiowane z innej kopii WinZappa, która jest teraz "
+"uruchomiona. WhatsApp widzi obie kopie jako to samo połączone urządzenie. Ich"
+" jednoczesne uruchomienie może spowodować utratę wiadomości. Zamknij drugą "
+"kopię WinZappa i uruchom ponownie tę kopię."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "startup_update_in_progress"
@@ -18302,10 +18314,9 @@ msgid ""
 " when the installation is done. If it has not opened within a few minutes, "
 "end WinZapp.exe in Task Manager and open WinZapp again."
 msgstr ""
-"WinZapp nadal kończy instalowanie aktualizacji i nie może się teraz "
-"otworzyć. Otworzy się sam po zakończeniu instalacji. Jeśli nie otworzy się w"
-" ciągu kilku minut, zakończ proces WinZapp.exe w Menedżerze zadań i otwórz "
-"WinZapp ponownie."
+"Trwa instalowanie aktualizacji. WinZapp uruchomi się po jej zakończeniu. "
+"Jeśli nie uruchomi się w ciągu kilku minut, zakończ proces WinZapp.exe w "
+"Menedżerze zadań i uruchom WinZappa ponownie."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/status_panel.py
 #: client/ui/ai_media_demo.py client/ui/dialogs/ai_result_dialog.py
@@ -18741,7 +18752,7 @@ msgstr "Zobacz reakcje"
 #: client/status_tab/status_dialogs.py client/status_tab/status_viewers.py
 msgctxt "status_view_viewers"
 msgid "Who viewed"
-msgstr "Zobacz wyświetlenia"
+msgstr "Zobacz, kto wyświetlił status"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/status_tab/status_list.py
 msgctxt "status_viewed_updates"
@@ -18759,7 +18770,7 @@ msgstr "{name} — {when}"
 #: client/status_tab/status_dialogs.py client/status_tab/status_viewers.py
 msgctxt "status_viewers_unavailable"
 msgid "Viewers are not available right now."
-msgstr "Wyświetlenia nie są teraz dostępne."
+msgstr "Lista osób, które wyświetliły status, jest teraz niedostępna."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/core/notification_manager.py client/status_tab/status_rules.py
@@ -21817,8 +21828,8 @@ msgid ""
 "That folder is inside the WinZapp models folder, which WinZapp already "
 "manages. Choose a folder outside it."
 msgstr ""
-"Ten folder znajduje się wewnątrz folderu modeli WinZapp, którym WinZapp już "
-"zarządza. Wybierz folder spoza niego."
+"Ten folder znajduje się wewnątrz folderu modeli WinZappa, którym ten program "
+"już zarządza. Wybierz folder spoza niego."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "transcription_external_refused_inside_root_file"
@@ -21826,8 +21837,8 @@ msgid ""
 "That file is inside the WinZapp models folder, which WinZapp already "
 "manages. Choose a file outside it."
 msgstr ""
-"Ten plik znajduje się wewnątrz folderu modeli WinZapp, którym WinZapp już "
-"zarządza. Wybierz plik spoza niego."
+"Ten plik znajduje się wewnątrz folderu modeli WinZappa, którym ten program "
+"już zarządza. Wybierz plik spoza niego."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
@@ -22910,7 +22921,7 @@ msgstr "&Folder bibliotek CUDA"
 #, python-brace-format
 msgctxt "transcription_reuse_cuda_missing"
 msgid "That folder does not hold the CUDA libraries WinZapp needs: {files}."
-msgstr "W tym folderze nie ma bibliotek CUDA potrzebnych WinZapp: {files}."
+msgstr "W tym folderze nie ma bibliotek CUDA potrzebnych WinZappowi: {files}."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "transcription_reuse_cuda_not_loadable"
@@ -23428,8 +23439,8 @@ msgid ""
 "future WinZapp accounts will be sent to {provider} for translation. Enable "
 "automatic translation for all accounts?"
 msgstr ""
-"Nowe wiadomości tekstowe ze wszystkich kwalifikujących się czatów na "
-"obecnych i przyszłych kontach WinZapp będą wysyłane do {provider} w celu "
+"Nowe wiadomości tekstowe ze wszystkich kwalifikujących się czatów na obecnych"
+" i przyszłych kontach WinZappa będą wysyłane do {provider} w celu "
 "tłumaczenia. Włączyć automatyczne tłumaczenie na wszystkich kontach?"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -23590,7 +23601,7 @@ msgstr "&Pobierz modele"
 #: client/ui/conversation_panel/message_menu.py
 msgctxt "translation_inline_message"
 msgid "Translate in the message row"
-msgstr "Przetłumacz w wierszu wiadomości"
+msgstr "Pokaż tłumaczenie w wierszu wiadomości"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "translation_key"
@@ -23736,8 +23747,8 @@ msgid ""
 "Set up translation in Settings > \"Online AI: Transcriptions and "
 "Descriptions\" > \"Message translation\"."
 msgstr ""
-"Skonfiguruj tłumaczenie w oknie Ustawienia > „AI online: transkrypcje i "
-"opisy” > „Tłumaczenie wiadomości”."
+"W ustawieniach „AI online: transkrypcje i opisy” otwórz „Tłumaczenie "
+"wiadomości” i skonfiguruj tę funkcję."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "translation_provider"
@@ -23987,8 +23998,8 @@ msgctxt "ui_auto_focus_next_audio"
 msgid ""
 "&Automatically move focus to the next audio when playing audios in sequence"
 msgstr ""
-"&Automatycznie przenoś fokus na następne audio podczas odtwarzania audio po "
-"kolei"
+"&Automatycznie przenoś fokus na kolejne nagranie, jeśli fokus jest na "
+"nagraniu, które właśnie się skończyło"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
@@ -24193,7 +24204,8 @@ msgstr "O&głaszaj \"Przekazano\" na początku wiadomości, przed nadawcą"
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_group_media_default_types_label"
 msgid "Message types shown &by default in a group's Media tab"
-msgstr "Typy wiadomości wyświetlane domyślnie w karcie &multimediów w grupach"
+msgstr ""
+"Typy &multimediów domyślnie wyświetlane na karcie Media czatów grupowych"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
@@ -24279,8 +24291,8 @@ msgid ""
 "Make Up and Down in the message box move by line instead of by paragraph "
 "(re&quires a restart)"
 msgstr ""
-"Strzałki w górę i w d&ół w polu wiadomości przesuwają co linię, a nie co "
-"akapit (po ponownym uruchomieniu)"
+"W polu wiadomości strzałki w górę i w d&ół przesuwają kursor o jeden wiersz "
+"(po ponownym uruchomieniu)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
@@ -24301,8 +24313,8 @@ msgid ""
 "List box (&full messages, screen reader does not announce position or item "
 "count)"
 msgstr ""
-"Pole listy (pełne wiadomości, &czytnik ekranu nie odczytuje pozycji ani "
-"liczby elementów)"
+"Pole listy (pełne wiadomości, &czytnik ekranu domyślnie nie odczytuje pozycji"
+" ani liczby elementów)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/reading_position_options.py
@@ -24436,7 +24448,9 @@ msgstr "Automat&ycznie usuwaj stałe zakładki po pierwszym użyciu"
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_remove_button_shortcuts_label"
 msgid "Remove shortcuts &from button descriptions (may speed up navigation)"
-msgstr "&Usuń skróty z opisu przycisków (może przyspieszyć nawigację)"
+msgstr ""
+"&Ukryj skróty w informacjach odczytywanych przez czytnik ekranu (może "
+"przyspieszyć nawigację, wymaga ponownego uruchomienia)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/reading_position_options.py
@@ -24526,9 +24540,7 @@ msgctxt "ui_show_listbox_item_count"
 msgid ""
 "Display item position and count when using List bo&x mode (Only applies when"
 " List box mode is selected)"
-msgstr ""
-"Pokazuj pozycję i liczbę &elementów w trybie Pola listy (dotyczy tylko trybu"
-" Pola listy)"
+msgstr "Ogłaszaj pozycję i liczbę &elementów w trybie pola listy"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
@@ -24571,8 +24583,8 @@ msgid ""
 "Sta&y online even when WinZapp is closed (prevents phone notifications while"
 " WinZapp runs in the background)"
 msgstr ""
-"Pozosta&ń online, nawet gdy WinZapp jest zamknięty (zapobiega powiadomieniom"
-" na telefonie, gdy WinZapp działa w tle)"
+"Pozosta&ń online, gdy WinZapp działa w tle (może ograniczyć powiadomienia na "
+"telefonie)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
@@ -24860,13 +24872,13 @@ msgid ""
 "A new version of WinZapp is available (v{new_version}). Would you like to "
 "download and install it now?"
 msgstr ""
-"Dostępna jest nowa wersja WinZapp (v{new_version}). Czy chcesz ją teraz "
+"Dostępna jest nowa wersja WinZappa (v{new_version}). Czy chcesz ją teraz "
 "pobrać i zainstalować?"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/updater.py
 msgctxt "update_available_title"
 msgid "WinZapp update available"
-msgstr "Dostępna aktualizacja WinZapp"
+msgstr "Dostępna aktualizacja WinZappa"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/update_background.py
 #, python-brace-format
@@ -24886,7 +24898,7 @@ msgid ""
 "WinZapp update {version} is already downloading in the background. You will "
 "be told when it is ready to install."
 msgstr ""
-"Aktualizacja WinZapp {version} jest już pobierana w tle. Otrzymasz "
+"Aktualizacja WinZappa {version} jest już pobierana w tle. Otrzymasz "
 "powiadomienie, gdy będzie gotowa do instalacji."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/update_background.py
@@ -24896,7 +24908,7 @@ msgid ""
 "Downloading the WinZapp update in the background. You will be told when it "
 "is ready to install."
 msgstr ""
-"Pobieranie aktualizacji WinZapp w tle. Otrzymasz powiadomienie, gdy będzie "
+"Pobieranie aktualizacji WinZappa w tle. Otrzymasz powiadomienie, gdy będzie "
 "gotowa do instalacji."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/update_package.py
@@ -24912,7 +24924,7 @@ msgstr ""
 #: translations/en-US/LC_MESSAGES/winzapp.po client/updater.py
 msgctxt "update_closing_other_accounts"
 msgid "Closing the other WinZapp accounts..."
-msgstr "Zamykanie pozostałych kont WinZapp..."
+msgstr "Zamykanie pozostałych kont WinZappa..."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/updater.py
 msgctxt "update_coordination_failed"
@@ -24959,9 +24971,9 @@ msgid ""
 "been replaced. Check the update log and repair the program files if "
 "necessary, keeping your existing data folder."
 msgstr ""
-"Ostatnia aktualizacja WinZapp nie została ukończona. Niektóre pliki programu"
-" mogły nie zostać zastąpione. Sprawdź dziennik aktualizacji i w razie "
-"potrzeby napraw pliki programu, zachowując swój obecny folder data."
+"Ostatnia aktualizacja WinZappa nie została ukończona. Niektóre pliki programu"
+" mogły pozostać w poprzedniej wersji. Sprawdź dziennik aktualizacji i w razie"
+" potrzeby napraw pliki programu, zachowując folder data."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/updater.py
 msgctxt "update_install_in_progress"
@@ -25059,7 +25071,7 @@ msgstr ""
 #: translations/en-US/LC_MESSAGES/winzapp.po client/core/update_exit_notice.py
 msgctxt "update_on_exit_notice_title"
 msgid "WinZapp update"
-msgstr "Aktualizacja WinZapp"
+msgstr "Aktualizacja WinZappa"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/update_on_exit.py
 #: client/update_replace.py
@@ -25086,8 +25098,8 @@ msgid ""
 "Another WinZapp account is still open and would keep the update from "
 "replacing the program files. Close the other accounts and try again."
 msgstr ""
-"Inne konto WinZapp jest nadal otwarte i uniemożliwiłoby aktualizacji "
-"zastąpienie plików programu. Zamknij pozostałe konta i spróbuj ponownie."
+"Inne konto jest nadal otwarte w WinZappie. Instalator nie może wtedy zastąpić"
+" plików programu. Zamknij pozostałe konta i spróbuj ponownie."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/update_background.py
 #: client/updater.py
@@ -25101,8 +25113,8 @@ msgid ""
 "An update window is already open in another WinZapp account. Finish or close"
 " that window to update."
 msgstr ""
-"Okno aktualizacji jest już otwarte na innym koncie WinZapp. Zakończ lub "
-"zamknij tamto okno, aby zaktualizować."
+"Okno aktualizacji jest już otwarte na innym koncie w WinZappie. Dokończ "
+"aktualizację w tamtym oknie lub zamknij je, aby rozpocząć aktualizację tutaj."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
@@ -25150,19 +25162,19 @@ msgid ""
 "\n"
 "After repairing, open WinZapp again. The update package and diagnostic files have been retained temporarily."
 msgstr ""
-"Naprawa aktualizacji WinZapp\n"
+"Naprawa aktualizacji WinZappa\n"
 "\n"
-"Aktualizacja nie została zakończona lub nie można było potwierdzić jej zakończenia. WinZapp nie został automatycznie otwarty ponownie, ponieważ pliki programu mogą być niekompletne.\n"
+"Aktualizacja nie została zakończona lub nie można było potwierdzić jej zakończenia. WinZapp nie uruchomił się automatycznie, ponieważ pliki programu mogą być niekompletne.\n"
 "\n"
-"Pozostaw WinZapp zamknięty. Jeśli aktualizacja nadal trwa, zaczekaj na jej zakończenie przed rozpoczęciem naprawy.\n"
+"Nie uruchamiaj jeszcze WinZappa. Jeśli aktualizacja nadal trwa, zaczekaj na jej zakończenie przed rozpoczęciem naprawy.\n"
 "\n"
-"Przed naprawą utwórz kopię zapasową swojego obecnego folderu data. Napraw pliki programu za pomocą oficjalnego instalatora WinZapp lub pliku WinZapp.zip, zachowując swój folder data. Nie usuwaj go ani nie zastępuj innym folderem data.\n"
+"Przed naprawą utwórz kopię zapasową swojego obecnego folderu data. Napraw pliki programu za pomocą oficjalnego instalatora WinZappa lub pliku WinZapp.zip, zachowując swój folder data. Nie usuwaj go ani nie zastępuj innym folderem data.\n"
 "Oficjalne pliki do pobrania: https://github.com/gabrielhhaber/WinZapp_Python/releases\n"
 "\n"
 "Folder instalacji: {install_dir}\n"
 "Dziennik aktualizacji: {log_path}\n"
 "\n"
-"Po naprawie otwórz WinZapp ponownie. Pakiet aktualizacji i pliki diagnostyczne zostały tymczasowo zachowane."
+"Po naprawie uruchom WinZappa ponownie. Pakiet aktualizacji i pliki diagnostyczne zostały tymczasowo zachowane."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/updater.py
 #, python-brace-format
@@ -25298,22 +25310,22 @@ msgstr "{buffer}, 1 element"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "virtual_buffer_cycle_speech_mode_label"
 msgid "Virtual buffer: change which incoming messages are spoken"
-msgstr "Bufor wirtualny: zmień, które przychodzące wiadomości są odczytywane"
+msgstr "Bufor wirtualny: przełącza tryb odczytywania nowych wiadomości"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "virtual_buffer_discard_recording_label"
 msgid "Virtual buffer: discard the recording"
-msgstr "Bufor wirtualny: odrzuć nagranie"
+msgstr "Bufor wirtualny: odrzuca nagranie"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "virtual_buffer_first_item_label"
 msgid "Virtual buffer: first item"
-msgstr "Bufor wirtualny: pierwszy element"
+msgstr "Bufor wirtualny: przechodzi do pierwszego elementu"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "virtual_buffer_last_item_label"
 msgid "Virtual buffer: last item"
-msgstr "Bufor wirtualny: ostatni element"
+msgstr "Bufor wirtualny: przechodzi do ostatniego elementu"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/main_window/virtual_buffer.py
@@ -25335,27 +25347,27 @@ msgstr "Wiadomości"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "virtual_buffer_move_earlier_label"
 msgid "Virtual buffer: move the current buffer one position earlier"
-msgstr "Bufor wirtualny: przenieś bieżący bufor o jedną pozycję w górę"
+msgstr "Bufor wirtualny: przenosi bieżący bufor o jedną pozycję w górę"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "virtual_buffer_move_later_label"
 msgid "Virtual buffer: move the current buffer one position later"
-msgstr "Bufor wirtualny: przenieś bieżący bufor o jedną pozycję w dół"
+msgstr "Bufor wirtualny: przenosi bieżący bufor o jedną pozycję w dół"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "virtual_buffer_move_to_1_label"
 msgid "Virtual buffer: move the current buffer to position 1"
-msgstr "Bufor wirtualny: przenieś bieżący bufor na pozycję 1"
+msgstr "Bufor wirtualny: przenosi bieżący bufor na pozycję 1"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "virtual_buffer_move_to_2_label"
 msgid "Virtual buffer: move the current buffer to position 2"
-msgstr "Bufor wirtualny: przenieś bieżący bufor na pozycję 2"
+msgstr "Bufor wirtualny: przenosi bieżący bufor na pozycję 2"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "virtual_buffer_move_to_3_label"
 msgid "Virtual buffer: move the current buffer to position 3"
-msgstr "Bufor wirtualny: przenieś bieżący bufor na pozycję 3"
+msgstr "Bufor wirtualny: przenosi bieżący bufor na pozycję 3"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
@@ -25366,12 +25378,12 @@ msgstr "{buffer}: teraz na pozycji {position} z {total}"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "virtual_buffer_next_buffer_label"
 msgid "Virtual buffer: next buffer"
-msgstr "Bufor wirtualny: następny bufor"
+msgstr "Bufor wirtualny: przełącza na następny bufor"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "virtual_buffer_next_item_label"
 msgid "Virtual buffer: next item"
-msgstr "Bufor wirtualny: następny element"
+msgstr "Bufor wirtualny: przechodzi do następnego elementu"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/main_window/virtual_buffer_links.py
@@ -25388,7 +25400,7 @@ msgstr "Brak wiadomości, na którą można odpowiedzieć"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "virtual_buffer_open_link_label"
 msgid "Virtual buffer: open a link of the current message"
-msgstr "Bufor wirtualny: otwórz link z bieżącej wiadomości"
+msgstr "Bufor wirtualny: otwiera link z bieżącej wiadomości"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/main_window/virtual_buffer_links.py
@@ -25399,37 +25411,37 @@ msgstr "Otwieranie linku"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "virtual_buffer_pause_recording_label"
 msgid "Virtual buffer: pause or resume recording"
-msgstr "Bufor wirtualny: wstrzymaj lub wznów nagrywanie"
+msgstr "Bufor wirtualny: wstrzymuje lub wznawia nagrywanie"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "virtual_buffer_play_preview_label"
 msgid "Virtual buffer: play or stop the recording"
-msgstr "Bufor wirtualny: odtwórz lub zatrzymaj nagranie"
+msgstr "Bufor wirtualny: odtwarza lub zatrzymuje odsłuch nagrania"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "virtual_buffer_previous_buffer_label"
 msgid "Virtual buffer: previous buffer"
-msgstr "Bufor wirtualny: poprzedni bufor"
+msgstr "Bufor wirtualny: przełącza na poprzedni bufor"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "virtual_buffer_previous_item_label"
 msgid "Virtual buffer: previous item"
-msgstr "Bufor wirtualny: poprzedni element"
+msgstr "Bufor wirtualny: przechodzi do poprzedniego elementu"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "virtual_buffer_reply_label"
 msgid "Virtual buffer: reply to the current message"
-msgstr "Bufor wirtualny: odpowiedz na bieżącą wiadomość"
+msgstr "Bufor wirtualny: otwiera pole odpowiedzi na bieżącą wiadomość"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "virtual_buffer_send_message_label"
 msgid "Virtual buffer: send a message"
-msgstr "Bufor wirtualny: wyślij wiadomość"
+msgstr "Bufor wirtualny: otwiera pole do napisania wiadomości"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "virtual_buffer_send_voice_label"
 msgid "Virtual buffer: send the voice message"
-msgstr "Bufor wirtualny: wyślij wiadomość głosową"
+msgstr "Bufor wirtualny: wysyła wiadomość głosową"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "virtual_buffer_speech_all"
@@ -25449,7 +25461,7 @@ msgstr "Wyciszone"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "virtual_buffer_start_recording_label"
 msgid "Virtual buffer: start recording"
-msgstr "Bufor wirtualny: rozpocznij nagrywanie"
+msgstr "Bufor wirtualny: rozpoczyna nagrywanie"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "virtual_buffer_top"
@@ -25595,7 +25607,7 @@ msgstr "Wycisz mikrofon"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "voice_call_playback_devices"
 msgid "Playback devices"
-msgstr "Urządzenia odtwarzania"
+msgstr "Urządzenie odtwarzające (głośnik)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/main.py
 #: client/main_window/calls.py
@@ -25618,7 +25630,7 @@ msgstr "Połączenie jest ponownie nawiązywane."
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "voice_call_recording_devices"
 msgid "Recording devices"
-msgstr "Urządzenia nagrywania"
+msgstr "Urządzenie nagrywające (mikrofon)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
@@ -25678,7 +25690,7 @@ msgstr "Włącz wideo"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "voice_call_video_settings_title"
 msgid "Call video settings"
-msgstr "Ustawienia wideo dla połączenia"
+msgstr "Ustawienia kamery do połączeń"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
@@ -25689,11 +25701,10 @@ msgid ""
 "the next time it starts, so restarting WinZapp may fix this. If it keeps "
 "happening, choose \"{option}\" in the {menu} menu."
 msgstr ""
-"Połączenia mogą być niedostępne w wersji WhatsApp Web, której używa WinZapp."
-" WinZapp pobiera nowszy katalog wersji podczas uruchamiania i stosuje go "
-"przy następnym uruchomieniu, więc ponowne uruchomienie WinZappa może "
-"rozwiązać problem. Jeśli problem się powtarza, wybierz \"{option}\" w menu "
-"{menu}."
+"Używana wersja WhatsApp Web może nie obsługiwać połączeń. Podczas "
+"uruchamiania WinZapp pobiera nowszą listę wersji i używa jej przy następnym "
+"starcie. Spróbuj ponownie uruchomić WinZappa. Jeśli to nie pomoże, w menu "
+"{menu} wybierz „{option}”."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/main.py
 #: client/main_window/shortcuts.py
@@ -25836,9 +25847,9 @@ msgid ""
 "is allowed to use it in System Settings, under Privacy and Security, "
 "Microphone."
 msgstr ""
-"Nie udało się otworzyć mikrofonu. Sprawdź, czy jest podłączony i czy WinZapp"
-" ma do niego dostęp w Ustawieniach systemowych, Prywatność i ochrona, "
-"Mikrofon."
+"Nie udało się otworzyć mikrofonu. Sprawdź, czy jest podłączony. W "
+"ustawieniach prywatności macOS wybierz „Mikrofon” i sprawdź, czy WinZapp ma "
+"dostęp."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/status_tab/status_voice.py
 #: client/ui/conversation_panel/voice_recording.py
@@ -25867,8 +25878,8 @@ msgid ""
 "The WhatsApp connection was interrupted. Waiting for automatic "
 "reconnection..."
 msgstr ""
-"Połączenie z WhatsApp zostało przerwane. Oczekiwanie na automatyczne ponowne"
-" połączenie..."
+"Połączenie z WhatsAppem zostało przerwane. Oczekiwanie na automatyczne "
+"ponowne połączenie..."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/whatsapp_privacy_panel.py
@@ -25964,7 +25975,7 @@ msgctxt "wa_lists_delete_confirm"
 msgid ""
 "Delete the list '{name}' from WhatsApp? Chats and messages will remain."
 msgstr ""
-"Usunąć listę '{name}' z WhatsApp? Czaty i wiadomości zostaną zachowane."
+"Usunąć listę '{name}' z WhatsAppa? Czaty i wiadomości zostaną zachowane."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/chat_lists.py
@@ -26110,7 +26121,7 @@ msgstr "&Informacje"
 #: client/ui/dialogs/whatsapp_privacy_panel.py
 msgctxt "wa_privacy_apply_button"
 msgid "Apply &to WhatsApp"
-msgstr "&Zastosuj w WhatsApp"
+msgstr "&Zastosuj w WhatsAppie"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/whatsapp_privacy_panel.py
@@ -26156,7 +26167,7 @@ msgstr "Ustawienia prywatności wczytane."
 #: client/ui/dialogs/whatsapp_privacy_panel.py
 msgctxt "wa_privacy_loading"
 msgid "Loading your privacy settings from WhatsApp..."
-msgstr "Wczytywanie ustawień prywatności z WhatsApp..."
+msgstr "Wczytywanie ustawień prywatności z WhatsAppa..."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/whatsapp_privacy_panel.py
@@ -26255,7 +26266,7 @@ msgid ""
 "The current contact list could not be read from WhatsApp. Choose the "
 "contacts to replace it."
 msgstr ""
-"Nie udało się odczytać z WhatsApp bieżącej listy kontaktów. Wybierz "
+"Nie udało się odczytać z WhatsAppa bieżącej listy kontaktów. Wybierz "
 "kontakty, aby ją zastąpić."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -26448,7 +26459,7 @@ msgstr "Co nowego od ostatniego przeglądu"
 #: translations/en-US/LC_MESSAGES/winzapp.po client/updater.py
 msgctxt "whats_new_title"
 msgid "What's new in WinZapp"
-msgstr "Co nowego w WinZapp"
+msgstr "Co nowego w WinZappie"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/main_window/group_invitation_links.py
@@ -26461,13 +26472,12 @@ msgid ""
 "choose WinZapp for the \"whatsapp\" link type in Windows Settings, under "
 "Apps, Default apps."
 msgstr ""
-"WinZapp jest teraz zarejestrowany dla linków WhatsApp. Gdy użyjesz przycisku"
-" dołączenia na stronie zaproszenia do grupy lub linku do połączenia albo "
-"przycisku otwierającego czat z linku wa.me lub WhatsApp, system Windows może"
-" za pierwszym razem zapytać, której aplikacji użyć: wybierz WinZapp. Jeśli "
-"zainstalowana jest inna aplikacja WhatsApp, możesz też wybrać WinZapp dla "
-"typu linku „whatsapp” w Ustawieniach systemu Windows, w sekcji Aplikacje, "
-"Aplikacje domyślne."
+"WinZapp jest teraz zarejestrowany jako aplikacja obsługująca linki WhatsAppa."
+" Przy pierwszym otwieraniu czatu z linku wa.me albo przy dołączaniu z linku "
+"do grupy lub połączenia system Windows może zapytać, której aplikacji użyć. "
+"Wybierz wtedy WinZappa. Jeśli masz zainstalowaną inną aplikację WhatsApp, "
+"możesz też przypisać WinZappa do typu linku „whatsapp” w ustawieniach systemu"
+" Windows. Otwórz „Aplikacje”, a potem „Aplikacje domyślne”."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/main_window/group_invitation_links.py
@@ -26529,9 +26539,10 @@ msgid ""
 "program or account, so WinZapp is using an automatic port in this session. "
 "Close the other program, or choose another fixed port."
 msgstr ""
-"Stały port {port} wybrany w Ustawienia, Zaawansowane jest używany przez inny"
-" program lub konto, więc WinZapp używa w tej sesji portu automatycznego. "
-"Zamknij drugi program albo wybierz inny stały port."
+"Stały port {port} wybrany w kategorii „Zaawansowane” jest zajęty przez inny "
+"program lub konto. W tej sesji WinZapp używa portu przydzielonego "
+"automatycznie. Zamknij ten program lub konto albo wybierz inny stały port w "
+"kategorii „Zaawansowane” w ustawieniach."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/updater.py
 #, python-brace-format
@@ -26675,7 +26686,7 @@ msgid ""
 "Another WinZapp account is still using the WPPConnect Server. Close the "
 "other accounts and try again."
 msgstr ""
-"Inne konto WinZapp nadal korzysta z WPPConnect Server. Zamknij pozostałe "
+"Inne konto WinZappa nadal korzysta z WPPConnect Server. Zamknij pozostałe "
 "konta i spróbuj ponownie."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -26697,8 +26708,8 @@ msgid ""
 "may not work with it. Update now? WinZapp will stop the API, install the new"
 " version, and restart it automatically."
 msgstr ""
-"Dostępna jest nowa wersja WPPConnect Server (obecna wersja: {current}, nowa:"
-" {new}). Opiekunowie WinZapp jeszcze jej nie sprawdzili, więc niektóre "
+"Dostępna jest nowa wersja WPPConnect Server (obecna wersja: {current}, nowa: "
+"{new}). Opiekunowie WinZappa jeszcze jej nie sprawdzili, więc niektóre "
 "funkcje mogą z nią nie działać. Zaktualizować teraz? WinZapp zatrzyma API, "
 "zainstaluje nową wersję i automatycznie uruchomi je ponownie."
 
@@ -26709,9 +26720,10 @@ msgid ""
 "contacts may fail silently; groups still work. Please update WinZapp's "
 "WhatsApp Web."
 msgstr ""
-"Ostrzeżenie: nie udało się przypiąć wersji WhatsApp Web. Wysyłanie do "
-"pojedynczych kontaktów może po cichu zawodzić; grupy nadal działają. "
-"Zaktualizuj WhatsApp Web w WinZapp."
+"WPPConnect nie mógł użyć wybranej wersji WhatsApp Web i uruchomił najnowszą. "
+"Wysłanie wiadomości do pojedynczego kontaktu może się nie powieść bez "
+"komunikatu o błędzie. Wysyłanie do grup nadal działa. Zaktualizuj WhatsApp "
+"Web w WinZappie."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "writing_action_check"
