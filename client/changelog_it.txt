@@ -188,6 +188,7 @@ FIXES
 - Meta AI (issue 1122): le vecchie risposte di Meta AI che comparivano senza testo nell'elenco dei messaggi («messaggio non supportato») ora vengono rilette una per una dopo la sincronizzazione della chat.
 - Meta AI su Neonize (issue 1122): le risposte di Meta AI che WhatsApp invia a pezzi, come modifiche, non venivano aggiornate: la risposta restava con le prime parole o vuota («Messaggio incompatibile»). Ora ogni modifica sostituisce il testo della risposta. Le risposte già salvate incomplete non vengono recuperate da questa correzione.
 - Messaggi a me stesso: i messaggi di un vecchio gruppo (il cui indirizzo contiene un trattino) che una versione precedente aveva unito per errore a questa chat tornano al loro gruppo all'avvio di WinZapp. Prima restavano nella tua chat personale, che poteva mostrare centinaia di messaggi di quel gruppo.
+- Chiamate in arrivo: una chiamata rifiutata o accettata sul telefono, o chiusa da chi chiamava, non continua più a squillare in WinZapp. La suoneria, la finestra della chiamata e la barra della chiamata nella finestra si fermano, e lo screen reader dice "Chiamata terminata" (issue 1145).
 
 V3.0.1.0
 

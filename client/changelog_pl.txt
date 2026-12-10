@@ -188,6 +188,7 @@ POPRAWKI
 - Meta AI (issue 1122): starsze odpowiedzi Meta AI, które na liście wiadomości pojawiały się bez tekstu („nieobsługiwana wiadomość”), są teraz odczytywane ponownie, pojedynczo, po synchronizacji czatu.
 - Meta AI w Neonize (issue 1122): odpowiedzi Meta AI, które WhatsApp wysyła po kawałku jako edycje, nie były aktualizowane: odpowiedź zostawała z pierwszymi słowami lub pusta („Niezgodna wiadomość”). Teraz każda edycja zastępuje tekst odpowiedzi. Odpowiedzi już zapisane jako niepełne nie są tym odzyskiwane.
 - Wiadomości do siebie: wiadomości starej grupy (której adres zawiera myślnik), które wcześniejsza wersja omyłkowo włączyła do tego czatu, wracają do swojej grupy przy uruchomieniu WinZapp. Wcześniej zostawały w Twoim własnym czacie, który mógł pokazywać setki wiadomości tej grupy.
+- Połączenia przychodzące: połączenie odrzucone lub odebrane na telefonie albo zakończone przez dzwoniącego nie dzwoni już dalej w WinZapp. Dzwonek, okno połączenia i pasek połączenia w oknie zatrzymują się, a czytnik ekranu mówi „Połączenie zakończone” (issue 1145).
 
 V3.0.1.0
 

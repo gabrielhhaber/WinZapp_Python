@@ -188,6 +188,7 @@ CORREÇÕES
 - Meta AI (issue 1122): respostas antigas da Meta AI que vinham sem texto na lista de mensagens ("Mensagem incompatível") agora têm o texto lido de novo, uma a uma, depois de sincronizar a conversa.
 - Meta AI no Neonize (issue 1122): as respostas da Meta AI que o WhatsApp envia aos poucos, como edições, não eram atualizadas: a resposta ficava com as primeiras palavras ou vazia ("Mensagem incompatível"). Agora cada edição substitui o texto da resposta. Respostas já guardadas incompletas não são recuperadas por isso.
 - Mensagens para mim: as mensagens de um grupo antigo (cujo endereço contém um hífen) que uma versão anterior misturou por engano nesta conversa voltam para o grupo quando o WinZapp inicia. Antes, elas ficavam na sua própria conversa, que podia mostrar centenas de mensagens desse grupo.
+- Ligações recebidas: uma ligação recusada ou atendida no celular, ou que a pessoa que ligou desligou, não continua mais tocando no WinZapp. O toque, a janela da ligação e a barra da ligação na janela param, e o leitor de tela diz "Ligação encerrada" (issue 1145).
 
 V3.0.1.0
 
