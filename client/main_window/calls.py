@@ -2416,6 +2416,8 @@ class CallsMixin:
             self, state: str, call_id: str, peer_jid: str):
         """Stop the ring of an incoming call that a ``callstate`` says is over."""
         ringing = getattr(self, "_active_incoming_calls", {})
+        if not ringing:
+            return
         ended = ringing_calls_ended_by_event(
             ringing, getattr(self, "_incoming_call_details", {}),
             call_id, peer_jid, self._chat_jids_equivalent)

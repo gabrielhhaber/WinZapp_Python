@@ -54,6 +54,7 @@ class _I18n:
 
 class _Stub:
     on_voice_call_state_event = MainWindow.on_voice_call_state_event
+    _end_ringing_calls_from_state_event = MainWindow._end_ringing_calls_from_state_event
     _normalize_jid = staticmethod(MainWindow._normalize_jid)
     _chat_jids_equivalent = MainWindow._chat_jids_equivalent
     _jid_address_forms = MainWindow._jid_address_forms
