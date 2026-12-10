@@ -189,6 +189,7 @@ POPRAWKI
 - Meta AI w Neonize (issue 1122): odpowiedzi Meta AI, które WhatsApp wysyła po kawałku jako edycje, nie były aktualizowane: odpowiedź zostawała z pierwszymi słowami lub pusta („Niezgodna wiadomość”). Teraz każda edycja zastępuje tekst odpowiedzi. Odpowiedzi już zapisane jako niepełne nie są tym odzyskiwane.
 - Wiadomości do siebie: wiadomości starej grupy (której adres zawiera myślnik), które wcześniejsza wersja omyłkowo włączyła do tego czatu, wracają do swojej grupy przy uruchomieniu WinZapp. Wcześniej zostawały w Twoim własnym czacie, który mógł pokazywać setki wiadomości tej grupy.
 - Przekazywanie wiadomości z podpisem (Neonize): po przekazaniu zdjęcia, filmu lub dokumentu z podpisem kopia docierała do celu, ale pojawiała się w rozmowie dopiero po ponownej synchronizacji (Shift+F5), a ktoś, kto sądził, że przekazanie się nie udało, przekazywał ją jeszcze raz. Teraz kopia pojawia się w rozmowie docelowej od razu po wysłaniu.
+- Połączenia: listy mikrofonu i głośnika w oknie dźwięku połączenia pokazują teraz urządzenia pod tymi samymi nazwami co w Ustawieniach > Dźwięk, po jednym na urządzenie, zamiast powtórzonych, ściętych lub zakodowanych nazw. Zapisane urządzenie, które nie jest podłączone, zostaje na liście.
 
 V3.0.1.0
 

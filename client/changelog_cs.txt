@@ -189,6 +189,7 @@ OPRAVY
 - Meta AI v Neonize (issue 1122): odpovědi Meta AI, které WhatsApp posílá po částech jako úpravy, se neaktualizovaly: odpověď zůstala s prvními slovy nebo prázdná („Nekompatibilní zpráva“). Nyní každá úprava nahradí text odpovědi. Již uložené neúplné odpovědi se tím neobnoví.
 - Zprávy sobě: zprávy staré skupiny (jejíž adresa obsahuje pomlčku), které dřívější verze omylem sloučila s tímto chatem, se při spuštění WinZappu vrátí do své skupiny. Dříve zůstávaly ve vašem vlastním chatu, který mohl ukazovat stovky zpráv této skupiny.
 - Přeposílání zpráv s popiskem (Neonize): při přeposlání fotky, videa nebo dokumentu s popiskem kopie dorazila do cíle, ale v konverzaci se objevila až po jejím opětovném synchronizování (Shift+F5) a kdo si myslel, že přeposlání selhalo, přeposlal ji znovu. Nyní se kopie v cílové konverzaci objeví hned po odeslání.
+- Hovory: seznamy mikrofonu a reproduktoru v okně zvuku hovoru nyní ukazují zařízení pod stejnými názvy jako Nastavení > Zvuk, jedno na zařízení, místo opakovaných, zkrácených nebo kódových názvů. Uložené zařízení, které není připojeno, zůstává v seznamu.
 
 V3.0.1.0
 

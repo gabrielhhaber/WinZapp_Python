@@ -189,6 +189,7 @@ CORECTĂRI
 - Meta AI în Neonize (issue 1122): răspunsurile Meta AI pe care WhatsApp le trimite bucată cu bucată, ca editări, nu erau actualizate: răspunsul rămânea cu primele cuvinte sau gol („Mesaj incompatibil”). Acum fiecare editare înlocuiește textul răspunsului. Răspunsurile deja salvate incomplet nu sunt recuperate prin aceasta.
 - Mesaje către mine: mesajele unui grup vechi (a cărui adresă conține o cratimă) pe care o versiune anterioară le amestecase din greșeală în această conversație se întorc la grupul lor când pornește WinZapp. Înainte rămâneau în propria ta conversație, care putea arăta sute de mesaje ale acelui grup.
 - Redirecționarea mesajelor cu descriere (Neonize): la redirecționarea unei fotografii, a unui videoclip sau a unui document cu descriere, copia ajungea la destinație, dar apărea în conversație abia după resincronizarea ei (Shift+F5), iar cine credea că redirecționarea eșuase o redirecționa din nou. Acum copia apare în conversația de destinație imediat ce este trimisă.
+- Apeluri: listele de microfon și difuzor din fereastra audio a apelului arată acum dispozitivele cu aceleași nume ca în Setări > Audio, câte unul pe dispozitiv, în loc de nume repetate, tăiate sau cu coduri. Un dispozitiv salvat care nu este conectat rămâne în listă.
 
 V3.0.1.0
 
