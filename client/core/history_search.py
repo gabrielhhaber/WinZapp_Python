@@ -270,3 +270,38 @@ def scan_history(read_page, decrypt, words, *, mode="nfd", is_hidden, chat_name=
             return ScanResult(LIMIT_REACHED, found)
         if cancelled():
             return ScanResult(CANCELLED, found)
+
+
+def scan_chat(read_page, decrypt, words, *, mode="nfd", cancelled=lambda: False,
+              batch_size=BATCH_SIZE) -> list:
+    """Every stored message of ONE chat that matches *words*, oldest first.
+
+    read_page(before_rowid, size) must already be narrowed to the chat. No
+    result limit: the search inside an open conversation shows them all, the
+    way WhatsApp does, however far back they are. Returns the Hits found so
+    far when cancelled."""
+    hits = []
+    scan_history(read_page, decrypt, words, mode=mode, is_hidden=lambda _jid: False,
+                 limit=1 << 60, cancelled=cancelled, on_hits=hits.extend,
+                 batch_size=batch_size)
+    hits.sort(key=lambda hit: hit.timestamp)
+    return hits
+
+
+def merge_chat_results(loaded, stored) -> list:
+    """Message ids in time order. *loaded* and *stored* are lists of
+    (message_id, timestamp): what matched in the rows on screen, and what
+    matched in the database. A message in both is listed once, and the
+    on-screen match wins its place (its text includes the quoted message)."""
+    seen, merged = set(), []
+    for mid, ts in list(loaded) + list(stored):
+        if mid and mid not in seen:
+            seen.add(mid)
+            merged.append((ts, mid))
+    merged.sort(key=lambda pair: pair[0])
+    return [mid for _ts, mid in merged]
+
+
+def message_timestamp(msg) -> int:
+    """The message's time in seconds, 0 when it has none."""
+    return _timestamp(msg) if isinstance(msg, dict) else 0

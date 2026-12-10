@@ -6,7 +6,11 @@ ConversationsPanel.__init__/init_UI is available here.
 """
 
 from ui.shortcut_bindings import command_key_event
+import logging
+import threading
+
 import wx
+from core import history_search
 from core.call_log import is_call_log
 from core.message_labels import message_label
 from core.utils import normalize_for_search
@@ -33,6 +37,7 @@ class MessageSearchMixin:
         self._search_open_btn.Show()
         self._search_results = []
         self._search_result_idx = -1
+        self._cancel_stored_search()
         self._search_field.SetValue("")
         self.conversation_panel.Layout()
         self.messages_list.SetFocus()
@@ -95,6 +100,8 @@ class MessageSearchMixin:
 
     def _on_search_text_changed(self, event):
         query = self._search_field.GetValue()
+        self._cancel_stored_search()
+        self._search_stored_messages = {}
         if not query.strip():
             self._search_results = []
             self._search_result_idx = -1
@@ -110,14 +117,80 @@ class MessageSearchMixin:
         # whatever unrelated row now sits at that same index. Messages with
         # no id (essentially never, in practice) are skipped rather than
         # matched by an ambiguous empty key.
-        self._search_results = [
-            msg.get("key", {}).get("id", "")
+        loaded = [
+            (msg.get("key", {}).get("id", ""), history_search.message_timestamp(msg))
             for msg in self._sorted_messages
             if not self._is_separator(msg)
             and msg.get("key", {}).get("id")
             and qlow in normalize_for_search(self._message_search_text(msg), fold)
         ]
+        self._search_loaded_hits = loaded
+        self._search_results = history_search.merge_chat_results(loaded, [])
+        self._start_stored_search(query, fold)
         self._search_result_idx = -1
+
+    # ── the rest of the chat, straight from the database ───────────────────
+
+    def _cancel_stored_search(self):
+        """Stop the scan of the stored history that the last query started."""
+        event = getattr(self, "_stored_search_cancel", None)
+        if event is not None:
+            event.set()
+        self._stored_search_cancel = None
+
+    def _start_stored_search(self, query, fold):
+        """Search the chat's stored messages too, not only the rows on screen:
+        a long chat loads a page at a time, and the person expects every
+        match, however old, as WhatsApp gives. Runs off the window's thread;
+        _add_stored_search_hits() merges what it finds."""
+        db = getattr(self.main_window, "db", None)
+        remote_jid = (self.conversation or {}).get("remoteJid", "")
+        words = history_search.query_words(query, fold)
+        if db is None or not remote_jid or not words:
+            return
+        storage_jid = self._history_storage_jid(remote_jid)
+        cancel = threading.Event()
+        self._stored_search_cancel = cancel
+
+        def read_page(before, size):
+            return db.get_message_rows_page(before, size, storage_jid)
+
+        def work():
+            try:
+                hits = history_search.scan_chat(
+                    read_page, db.decrypt_message_json, words, mode=fold,
+                    cancelled=cancel.is_set)
+            except Exception as exc:
+                logging.warning("[message_search] stored scan failed: %s", type(exc).__name__)
+                return
+            if not cancel.is_set():
+                wx.CallAfter(self._add_stored_search_hits, cancel, remote_jid, hits)
+
+        try:
+            threading.Thread(target=work, daemon=True, name="winzapp-chat-search").start()
+        except Exception:
+            self._stored_search_cancel = None
+
+    def _add_stored_search_hits(self, cancel, remote_jid, hits):
+        """On the window's thread: add the stored matches to the results, unless
+        the query changed or the conversation closed meanwhile. The result being
+        read keeps its place."""
+        if (cancel.is_set() or cancel is not getattr(self, "_stored_search_cancel", None)
+                or (self.conversation or {}).get("remoteJid", "") != remote_jid):
+            return
+        stored, self._search_stored_messages = [], {}
+        for hit in hits:
+            msg = hit.message
+            mid = (msg.get("key") or {}).get("id")
+            if mid and self._is_displayable_message(msg):
+                stored.append((mid, hit.timestamp))
+                self._search_stored_messages[mid] = msg
+        current = (self._search_results[self._search_result_idx]
+                   if 0 <= self._search_result_idx < len(self._search_results) else None)
+        self._search_results = history_search.merge_chat_results(
+            getattr(self, "_search_loaded_hits", []), stored)
+        self._search_result_idx = (
+            self._search_results.index(current) if current in self._search_results else -1)
 
     def _on_search_key_down(self, event):
         event = command_key_event(self, 'search', event)
@@ -163,6 +236,12 @@ class MessageSearchMixin:
                  if m.get("key", {}).get("id") == msg_id),
                 -1,
             )
+            if idx < 0:
+                stored = getattr(self, "_search_stored_messages", {}).get(msg_id)
+                if stored is not None:
+                    # Older than the loaded history: bring it in, as a pinned
+                    # message that far back is brought in.
+                    idx = self._resident_message_index(stored)
             if idx >= 0:
                 break
             del self._search_results[self._search_result_idx]
