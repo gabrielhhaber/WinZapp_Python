@@ -6854,6 +6854,68 @@ msgctxt "commerce_payment_pending"
 msgid "pending"
 msgstr "beklemede"
 
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/order_update_dialog.py
+msgctxt "commerce_pix_copied"
+msgid "Pix key copied."
+msgstr "Pix anahtarı kopyalandı."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/order_update_dialog.py
+msgctxt "commerce_pix_copy"
+msgid "Co&py Pix key"
+msgstr "Pix anahtarını ko&pyala"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/order_update_dialog.py
+msgctxt "commerce_pix_copy_failed"
+msgid "Could not copy the Pix key."
+msgstr "Pix anahtarı kopyalanamadı."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/pix_key.py
+#, python-brace-format
+msgctxt "commerce_pix_instructions"
+msgid "Instructions: {text}"
+msgstr "Talimatlar: {text}"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/pix_key.py
+#, python-brace-format
+msgctxt "commerce_pix_key_line"
+msgid "Pix key: {key}"
+msgstr "Pix anahtarı: {key}"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/pix_key.py
+msgctxt "commerce_pix_received"
+msgid "Pix key received"
+msgstr "Alınan Pix anahtarı"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/pix_key.py
+msgctxt "commerce_pix_sent"
+msgid "Pix key sent"
+msgstr "Gönderilen Pix anahtarı"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/order_update_dialog.py
+#, python-brace-format
+msgctxt "commerce_pix_title"
+msgid "Pix key - {name}"
+msgstr "Pix anahtarı - {name}"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/pix_key.py
+msgctxt "commerce_pix_type_email"
+msgid "email"
+msgstr "e-posta"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/pix_key.py
+msgctxt "commerce_pix_type_phone"
+msgid "phone"
+msgstr "telefon"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/pix_key.py
+msgctxt "commerce_pix_type_random"
+msgid "random key"
+msgstr "rastgele anahtar"
+
 #: translations/en-US/LC_MESSAGES/winzapp.po client/core/commerce.py
 msgctxt "commerce_product"
 msgid "Product"
@@ -6993,6 +7055,12 @@ msgstr "Adsız ürün"
 msgctxt "commerce_view_order"
 msgid "View order..."
 msgstr "Siparişi görüntüle..."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/conversation_panel/message_menu.py
+msgctxt "commerce_view_pix"
+msgid "View Pix key..."
+msgstr "Pix anahtarını görüntüle..."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/common_groups_tab.py
@@ -24210,7 +24278,6 @@ msgstr ""
 #: client/main_window/chat_list.py client/main_window/chats_store.py
 #: client/main_window/groups.py client/main_window/shortcuts.py
 #: client/status_tab/status_rules.py client/ui/contacts_panel.py
-#: client/ui/conversation_panel/commerce.py
 #: client/ui/conversation_panel/contact_messages.py
 #: client/ui/conversation_panel/message_menu.py
 #: client/ui/conversation_panel/message_rendering.py

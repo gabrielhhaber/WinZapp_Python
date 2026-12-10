@@ -573,7 +573,7 @@ class _ChatPanel:
         self.main_window = SimpleNamespace(
             i18n=I18N, commerce_account=lambda: account, is_seller_chat=lambda chat: seller,
             is_business_account=lambda: bool(account and account.business),
-            commerce_chat_id=lambda chat: "777@lid", _resolve_contact_name=lambda chat: "Bakery",
+            commerce_chat_id=lambda chat: "777@lid", _resolve_contact_name=lambda chat: "Bakery", chat_display_name=lambda chat: "Bakery",
             _serialize_msg_id=Mock(return_value=ORDER_ID), toggle_cart_enabled=Mock())
         self.conversation = {"remoteJid": jid}
         self.Bind = Mock()
@@ -628,6 +628,64 @@ def test_an_order_opens_from_its_message_in_a_one_to_one_chat(monkeypatch):
     monkeypatch.setattr("ui.dialogs.order_create_dialog.OrderCreateDialog", creating)
     panel._show_order_create(panel.conversation)
     creating.assert_not_called()  # not a business account
+
+
+def raw_pix_key(from_me=False, **fields):
+    """A Pix key as the phone sends it: a `payment_info` flow whose order has
+    no amount and a `pix_static_code` payment setting (core/pix_key.py).
+    Reported 2026-12-09: it showed as an order update with a total of R$ 0,00."""
+    params = {"order": {"items": [{"name": "", "retailer_id": "custom-item-4WX72TE5PPD",
+                                   "amount": {"offset": 1, "value": 0}, "quantity": 0}],
+                        "order_type": "ORDER_WITHOUT_AMOUNT", "status": "payment_requested",
+                        "subtotal": {"value": 0, "offset": 1}},
+              "total_amount": {"value": 0, "offset": 1}, "reference_id": "4WX72TE5PPD",
+              "payment_settings": [{"type": "pix_static_code", "pix_static_code": {
+                  "key_type": "PHONE", "merchant_name": "Maria Silva", "key": "+5564999990000"}}],
+              "external_payment_configurations": [{"payment_instruction": "", "type": "payment_instruction"}],
+              "currency": "BRL", "type": "physical-goods"}
+    return raw_update(flow="payment_info", params=params, fromMe=from_me, **fields)
+
+
+def test_a_pix_key_is_a_message_of_its_own_kind_not_an_orders_row():
+    message = normalized(raw_pix_key())
+    assert message["messageType"] == ORDER_UPDATE_MESSAGE_TYPE
+    assert message["message"][ORDER_UPDATE_MESSAGE_TYPE]["pix"] == {
+        "key": "+5564999990000", "keyType": "PHONE", "name": "Maria Silva", "instructions": ""}
+    assert commerce.message_label(message, I18N) == "Pix key received: phone, Maria Silva"
+    assert not commerce.should_read_buyer(message, ORDER_ID)
+
+
+def test_a_pix_key_opens_its_details_in_a_group_too(monkeypatch):
+    opened = Mock()
+    monkeypatch.setattr("ui.dialogs.order_update_dialog.OrderUpdateDialog", opened)
+    key = normalized(raw_pix_key())
+    group = _ChatPanel(None, jid="111-0@g.us")
+
+    # The address-book lookup knows no group: the window was titled "unnamed contact".
+    group.main_window._resolve_contact_name = lambda chat: None
+    group.main_window.chat_display_name = lambda chat: "West congregation"
+    assert group._can_view_order(key)
+    assert not group._can_view_order(normalized(raw_update(flow="order_details")))  # an order's stays 1:1
+    group._show_order(key)
+    opened.assert_called_once_with(group.main_window, group.main_window, key, ORDER_ID, "West congregation")
+
+
+def test_copying_a_pix_key_says_whether_it_was_copied(monkeypatch):
+    from ui.dialogs.order_update_dialog import OrderUpdateDialog
+    clipboard = Mock()
+    clipboard.Open.return_value = True
+    clipboard.SetData.return_value = True
+    monkeypatch.setattr("ui.dialogs.order_update_dialog.wx.TheClipboard", clipboard)
+    monkeypatch.setattr("ui.dialogs.order_update_dialog.wx.TextDataObject", lambda text: text)
+    dialog = SimpleNamespace(_pix="+5564999990000", _i18n=I18N, _announce=Mock())
+    OrderUpdateDialog._on_copy(dialog, None)
+    clipboard.SetData.assert_called_once_with("+5564999990000")
+    clipboard.Close.assert_called_once()
+    dialog._announce.assert_called_once_with("Pix key copied.")
+    clipboard.SetData.return_value = False
+    dialog._announce.reset_mock()
+    OrderUpdateDialog._on_copy(dialog, None)
+    dialog._announce.assert_called_once_with("Could not copy the Pix key.")
 
 
 # ── windows, on stubs ──────────────────────────────────────────────────────
