@@ -502,6 +502,7 @@ class MessageActionsMixin:
                 target_jid, temp_path, media_type,
                 caption=original_caption,
                 custom_filename=custom_filename,
+                announce=True,
             )
 
             try:

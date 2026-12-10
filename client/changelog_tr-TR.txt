@@ -188,6 +188,7 @@ DÜZELTMELER
 - Meta AI (issue 1122): ileti listesinde metinsiz görünen eski Meta AI yanıtlarının ("desteklenmeyen ileti") metni, sohbet eşitlendikten sonra tek tek yeniden okunuyor.
 - Neonize'da Meta AI (issue 1122): WhatsApp'ın parça parça, düzenleme olarak gönderdiği Meta AI yanıtları güncellenmiyordu: yanıt ilk sözcüklerle kalıyor ya da boş kalıyordu ("Uyumsuz ileti"). Artık her düzenleme yanıtın metnini değiştiriyor. Eksik olarak zaten kaydedilmiş yanıtlar bununla kurtarılmaz.
 - Kendime mesajlar: önceki bir sürümün yanlışlıkla bu sohbete kattığı eski bir grubun (adresinde tire bulunan) mesajları, WinZapp başlarken kendi grubuna geri döner. Önceden kendi sohbetinizde kalıyor ve o grubun yüzlerce mesajını gösterebiliyordu.
+- Açıklamalı mesajları iletme (Neonize): açıklamalı bir fotoğraf, video veya belge iletildiğinde kopya hedefe ulaşıyordu ancak sohbet yeniden eşitlenene kadar (Shift+F5) sohbette görünmüyordu; iletmenin başarısız olduğunu düşünenler tekrar iletiyordu. Artık kopya gönderilir gönderilmez hedef sohbette görünüyor.
 
 V3.0.1.0
 

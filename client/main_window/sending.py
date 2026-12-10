@@ -1415,10 +1415,13 @@ class SendingMixin:
         self, remote_jid: str, file_path: str,
         media_type: str, caption: str = "", quoted: dict = None,
         progress_callback=None, upload_id: str = "",
-        custom_filename: str = "",
+        custom_filename: str = "", announce: bool = False,
     ) -> bool:
         """
         Upload a file as a media message via multipart/form-data.
+        announce: a forward re-sent as a file, which no pending row of the
+        panel waits for — the Neonize bridge announces the copy as it does a
+        forward, or it only showed up after a resync.
         Avoids base64 encoding so payloads stay at true file size
         (no 33 % overhead, no JSON body-size limit).
         media_type: 'image' | 'video' | 'audio' | 'document'
@@ -1510,6 +1513,8 @@ class SendingMixin:
             "type":     _wpp_type,
             "uploadId": upload_id,
         }
+        if announce:
+            data["announce"] = "true"
         if _wpp_type == "audio":
             # An attached audio file is ordinary audio, never a voice note —
             # recordings go through /send-voice-base64 instead. Said outright
