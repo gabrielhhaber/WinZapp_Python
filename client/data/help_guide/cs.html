@@ -877,6 +877,7 @@
 
 <h3>Příchozí hovor</h3>
 <p>Okno obsahuje "Přijmout", "Odmítnout" a "Ztišit vyzvánění"; ve videohovoru "Přijmout s videem" a "Přijmout bez videa". Zkratkami tohoto okna jsou pouze Alt + podtržené písmeno (Alt+A přijme, Alt+V přijme bez videa, Alt+R odmítne, Alt+S ztiší upozornění, Alt+F zavře okno), aby omylem stisknutá klávesa hovor nepřijala ani neodmítla.</p>
+<p>Hovor odmítnutý nebo přijatý v telefonu, případně ukončený volajícím, už ve WinZappu nepokračuje v vyzvánění. Vyzvánění, okno hovoru i lišta hovoru v okně se zastaví a čtečka obrazovky řekne „Hovor skončil“.</p>
 
 <h3>Přijetí z libovolného okna</h3>
 <p>Dokud hovor zvoní, Ctrl+Alt+Shift+Enter ho přijme z jakéhokoli programu: okno hovoru se přesune do popředí a získá fokus. Videohovor se přijímá se zapnutou kamerou, stejně jako tlačítkem "Přijmout". Ctrl+Alt+Shift+Backspace odmítne zvonící hovor, včetně skupinového, a čtečka obrazovky řekne "Hovor odmítnut."; pokud nezvoní žádný hovor, zavěsí probíhající hovor. Je-li otevřeno více účtů, odmítne se nejdřív hovor zvonící v kterémkoli z nich. Obě klávesy lze změnit nebo odebrat v Nastavení &gt; Klávesové zkratky a WinZappu patří, jen dokud mohou něco provést; po zbytek času je mají k dispozici jiné programy.</p>
@@ -1725,6 +1726,7 @@
   <tr><td class="field-name">Zatím nevydáno</td><td>Hovory přes Neonize: převod zvuku mikrofonu byl optimalizován tak, aby se snížila zátěž Pythonu. Pokud nainstalovaný modul optimalizaci nepodporuje, automaticky se použije dosavadní zpracování.</td></tr>
   <tr><td class="field-name">Zatím nevydáno</td><td>Zkratky na tlačítkách: v Nastavení &gt; Rozhraní je nová volba "Odebrat zkratky z popisu tlačítek (může zrychlit navigaci)" ve výchozím stavu nezaškrtnutá. Zaškrtnutá: WinZapp přestane k ovládacím prvkům připojovat vlastní objekty přístupnosti (wx.Accessible); čtečka obrazovky už u tlačítek neohlašuje zkratky jako Ctrl+. a navigace klávesou Tab v panelu konverzace je rychlejší. Platí od příštího spuštění WinZapp (issue 992).</td></tr>
   <tr><td class="field-name">Zatím nevydáno</td><td>Hledání v chatu (požadavek v issue 1147): hledání uvnitř chatu (Ctrl+Shift+F) nyní najde všechny odpovídající zprávy uložené v tomto počítači, i starší, které ještě nejsou načtené v seznamu. Když přejdete na starý výsledek, WinZapp ho přidá do seznamu a čtečka obrazovky oznámí jeho pozici mezi všemi výsledky.</td></tr>
+  <tr><td class="field-name">Zatím nevydáno</td><td>Příchozí hovory: hovor odmítnutý nebo přijatý v telefonu, případně ukončený volajícím, už ve WinZappu nepokračuje v vyzvánění. Vyzvánění, okno hovoru i lišta hovoru v okně se zastaví a čtečka obrazovky řekne „Hovor skončil“ (issue 1145).</td></tr>
 
   <tr><td class="field-name">3.0.0.0</td><td>Mac: engine Neonize je nyní i ve WinZapp pro Mac, na Apple Silicon i Intel, a připojuje se přímo k WhatsAppu, bez prohlížeče. Vyberte ho v seznamu "Engine připojení" v okně připojení nebo v Nastavení &gt; Připojení.</td></tr>
   <tr><td class="field-name">3.0.0.0</td><td>Připojit pomocí QR kódu: QR kód se zobrazuje i na samostatné přihlašovací stránce, kterou WhatsApp Web na některých počítačích otevírá.</td></tr>

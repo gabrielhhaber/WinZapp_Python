@@ -12,7 +12,12 @@ import time
 
 import pytest
 
-from core.call_matching import call_event_matches_active, is_placeholder_call_id
+from core.call_matching import (
+    call_event_matches_active,
+    is_placeholder_call_id,
+    is_terminal_call_event,
+    ringing_calls_ended_by_event,
+)
 from main import MainWindow
 from tests.god_modules import main_window_method_source, main_window_source
 
@@ -242,3 +247,27 @@ class TestCallWindowDoesNotFightMainWindowForFocus:
         # anything and must stay.
         assert "incoming_call_answer_button" in code
         assert "incoming_call_bar" in code
+
+
+def test_terminal_events_are_recognised():
+    assert is_terminal_call_event("HANDLED_REMOTELY")
+    assert is_terminal_call_event("rejected")
+    assert is_terminal_call_event("", "timeout")
+    assert not is_terminal_call_event("INCOMING_RING", "state")
+    assert not is_terminal_call_event("ACTIVE")
+
+
+class TestRingingCallsEndedByEvent:
+    ringing = {"c1": PHONE, PHONE + "x": "other@s.whatsapp.net"}
+    details = {"c1": {"call_id": "c1"}}
+
+    def test_a_call_id_ends_only_that_call(self):
+        assert ringing_calls_ended_by_event(self.ringing, self.details, "c1", "") == ["c1"]
+        assert ringing_calls_ended_by_event(self.ringing, self.details, "zzz", PHONE) == []
+
+    def test_without_an_id_the_peer_decides_across_lid_and_phone(self):
+        same = _bridged({LID: PHONE})
+        assert ringing_calls_ended_by_event({"c1": PHONE}, {}, "", LID, same) == ["c1"]
+
+    def test_an_event_naming_nothing_ends_nothing(self):
+        assert ringing_calls_ended_by_event(self.ringing, self.details, "", "") == []
