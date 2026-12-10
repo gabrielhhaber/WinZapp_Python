@@ -660,6 +660,7 @@ def test_a_pix_key_opens_its_details_in_a_group_too(monkeypatch):
     monkeypatch.setattr("ui.dialogs.order_update_dialog.OrderUpdateDialog", opened)
     key = normalized(raw_pix_key())
     group = _ChatPanel(None, jid="111-0@g.us")
+
     # The address-book lookup knows no group: the window was titled "unnamed contact".
     group.main_window._resolve_contact_name = lambda chat: None
     group.main_window.chat_display_name = lambda chat: "West congregation"
