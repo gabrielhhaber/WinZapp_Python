@@ -88,6 +88,8 @@ class VirtualBufferMixin:
                 # a press queued before a handoff: the other account answers now
                 or not self._virtual_buffer_holds_keys()):
             return
+        # Native hotkeys arrive via CallAfter, bypassing the wx interaction filter.
+        getattr(self, "_away_interaction", lambda: None)()
         self._virtual_buffer_answering = True
         try:
             self._virtual_buffer_refresh_accounts()
