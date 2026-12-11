@@ -10,6 +10,7 @@ import threading
 import time
 import wx
 from core import deleted_chats
+from core.away_mode import away_enabled, should_mark_open_chat_read
 from main_window.typing_feedback import dismiss_typing_message
 from core.jid_device import strip_device_suffix
 from core.jid_alias_guard import lid_phone_pair_allowed, retire_cross_self_aliases
@@ -1279,9 +1280,36 @@ class MessageEventsMixin:
         # precedence over archived-chat silence.
         archived = self.is_chat_archived(remote_jid) and not locked
         priority = muted and self._is_reply_or_mention_of_me(msg, remote_jid)
-        if muted and not priority and self.settings.get("general", {}).get(
+        # Check if the WinZapp window is currently active/focused
+        window_active = (
+            not getattr(self, "_window_hidden", False)
+            and self.IsShown()
+            and not self.IsIconized()
+            and self.IsActive()
+        )
+
+        always_silent = muted and not priority and self.settings.get("general", {}).get(
             "keep_muted_chats_silent_when_open", True
+        )
+        tracking = away_enabled(self.settings.get("user_interface"))
+        if always_silent and not tracking:
+            return
+
+        # The buffer can be reading this chat even when the window is hidden.
+        # Decide before notification filters, including mute and burst limits.
+        is_current_conv = self._is_open_conversation(remote_jid)
+        if is_current_conv and should_mark_open_chat_read(
+            enabled=tracking, away=getattr(self, "is_user_away", lambda: False)(),
+            window_active=window_active,
+            focused_seconds=time.time() - getattr(self, "_last_activation_time", 0),
         ):
+            threading.Thread(
+                target=self.mark_conversation_as_read,
+                args=(remote_jid, True),
+                daemon=True,
+            ).start()
+
+        if always_silent:
             return
 
         from core.notification_manager import (
@@ -1291,17 +1319,7 @@ class MessageEventsMixin:
 
         body  = format_notification_body(msg, self, self.i18n)
 
-        # Check if the WinZapp window is currently active/focused
-        window_active = (
-            not getattr(self, "_window_hidden", False)
-            and self.IsShown()
-            and not self.IsIconized()
-            and self.IsActive()
-        )
-
         if window_active:
-            is_current_conv = self._is_open_conversation(remote_jid)
-
             # Muted + not the open conversation: stay silent even with the
             # window active (the "keep silent when open" setting only ever
             # exempts the chat that is actually open right now) — unless
@@ -1317,8 +1335,7 @@ class MessageEventsMixin:
                 return
 
             # A burst of messages arriving at once sounds and speaks for its
-            # first few only (core/notification_burst.py). The open
-            # conversation is still marked as read below.
+            # first few only (core/notification_burst.py).
             quiet = not notification_allowed(self)
             if quiet and not is_current_conv:
                 return
@@ -1331,18 +1348,6 @@ class MessageEventsMixin:
                     self._sound_and_speak_incoming(
                         msg, remote_jid, chat, body, locked=False,
                         is_current_conv=True, speak=self.output)
-                # Mark the active conversation as read immediately, but only if the
-                # window has been focused for at least 5 seconds (to prevent marking
-                # startup/offline messages as read automatically).
-                # Away (core/away_mode.py): nobody is looking, so it stays
-                # unread until the person is back (main_window/away.py).
-                last_act = getattr(self, "_last_activation_time", 0)
-                if time.time() - last_act >= 5.0 and not getattr(self, "is_user_away", lambda: False)():
-                    threading.Thread(
-                        target=self.mark_conversation_as_read,
-                        args=(remote_jid, True),
-                        daemon=True,
-                    ).start()
             else:
                 # Scenario 2: message in a DIFFERENT conversation (window
                 # active), or in a locked chat that is not the open one.

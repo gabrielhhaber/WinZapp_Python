@@ -71,6 +71,8 @@ NOVINKY
 
 - Režim nepřítomnosti: jeho dvě volby, „Považovat mě za nepřítomného po určité době bez používání WinZapp“ a počet minut bez používání WinZapp, jsou nyní přímo v Nastavení > Obecné, už ne v okně Oznámení.
 
+- V režimu nepřítomnosti označuje WinZapp nové zprávy v otevřeném chatu jako přečtené až do uplynutí nastavené doby nečinnosti, i když používáte jinou aplikaci.
+
 - Stažená aktualizace čeká: pokud ve zvoleném kanálu vyjde novější verze, zatímco je WinZapp otevřený, již stažená aktualizace, která čeká na ukončení (Nastavení > Obecné, instalace při ukončení) nebo kterou jste odložili, se jí nahradí, bez ptaní a bez instalace. WinZapp novou verzi stáhne a zkontroluje a teprve pak balíček vymění; pokud stažení nebo kontrola selže, poslední ověřený balíček dál čeká. Kanál a kontroly integrity se nemění.
 
 - Nastavení > Obecné, "Když se aktualizace WinZappu dokončí stahování na pozadí": "Zeptat se, zda ji nainstalovat hned" otevře otázku na instalaci hned po dokončení stahování; "Jen mi oznámit, že je připravená, a nainstaluji ji z nabídky Nápověda" jen oznámí, a nainstalujete, kdy chcete, v Nápověda > Nainstalovat staženou aktualizaci. Žádná z voleb nevyžaduje zapnout instalaci při ukončení.

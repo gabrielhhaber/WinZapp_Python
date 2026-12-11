@@ -71,6 +71,8 @@ NOWOŚCI
 
 - Tryb nieobecności: przełącznik ustawiania statusu offline i pole czasu bezczynności w WinZappie są teraz bezpośrednio w kategorii „Ogólne” w ustawieniach. Dotychczas znajdowały się w oknie „Powiadomienia”.
 
+- Gdy tryb nieobecności jest włączony, WinZapp oznacza nowe wiadomości w otwartym czacie jako przeczytane do upływu czasu bezczynności, nawet gdy korzystasz z innego programu.
+
 - Oczekująca aktualizacja: gdy podczas pracy WinZappa pojawi się nowsze wydanie w wybranym kanale, zastąpi ono pobraną aktualizację odłożoną na później lub czekającą na zamknięcie programu. WinZapp pobiera i weryfikuje nowszą paczkę przed wymianą. Jeśli pobieranie lub weryfikacja się nie powiedzie, ostatni sprawdzony pakiet pozostanie gotowy. Sama wymiana pakietu odbywa się bez pytania i bez instalacji. Ustawienie kanału i zasady weryfikacji pozostają takie same.
 
 - W kategorii „Ogólne” w ustawieniach opcja „Gdy pobieranie aktualizacji WinZappa w tle dobiegnie końca” pozwala wybrać „Pytaj, czy zainstalować ją od razu” albo „Tylko powiadamiaj o gotowej aktualizacji. Zainstaluję ją z menu Pomoc”. W drugim przypadku samodzielnie wybierasz Pomoc > Zainstaluj pobraną aktualizację. Oba ustawienia działają także przy wyłączonej instalacji przy zakończeniu pracy.

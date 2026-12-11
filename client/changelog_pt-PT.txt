@@ -71,6 +71,8 @@ NOVIDADES
 
 - Modo ausente: as duas opções, "Considerar-me ausente após algum tempo sem utilizar o WinZapp" e os minutos sem utilizar o WinZapp, passam a estar diretamente em Definições > Geral, e já não dentro da janela Notificações.
 
+- Com o modo ausente ativo, o WinZapp marca como lidas as novas mensagens da conversa aberta até terminar o período de inatividade, mesmo enquanto utiliza outra aplicação.
+
 - Atualização descarregada à espera: se sair uma versão mais recente do canal escolhido enquanto o WinZapp continua aberto, a atualização já descarregada que aguarda a saída (Configurações > Geral, instalar ao sair) ou que deixou para depois é substituída por ela, sem perguntar e sem instalar nada. O WinZapp descarrega e verifica a versão nova e só então troca o pacote; se a transferência ou a verificação falhar, o último pacote verificado continua à espera. O canal e as verificações de integridade não mudam.
 
 - Configurações > Geral, "Quando uma atualização do WinZapp terminar de ser descarregada em segundo plano": "Perguntar se quero instalar agora" abre a pergunta de instalação assim que a transferência termina; "Apenas avisar que está pronta; instalo-a a partir do menu Ajuda" apenas avisa, e instala quando quiser em Ajuda > Instalar atualização transferida. Nenhuma das duas escolhas exige ativar a instalação ao sair.
