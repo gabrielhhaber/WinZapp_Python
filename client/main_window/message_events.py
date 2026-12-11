@@ -1155,13 +1155,13 @@ class MessageEventsMixin:
         incoming = not from_me and is_countable_message(msg)
         if incoming:
             ui = getattr(self, "settings", {}).get("user_interface", {})
-            stay_online = stay_online_enabled(ui)
-            if stay_online:
+            idle = system_idle_seconds() if stay_online_enabled(ui) else None
+            if idle is not None:
                 # Read receipts require recent input, even if presence stays
                 # online during playback or the WinZapp Away switch is off.
-                idle = system_idle_seconds()
-                away = idle is None or idle >= away_minutes(ui) * 60
+                away = idle >= away_minutes(ui) * 60
             else:
+                # Without system idle data, keep the usual open-chat rules.
                 away = getattr(self, "is_user_away", lambda: False)()
             _cp   = getattr(self, "conversations_panel", None)
             _open = (
@@ -1298,7 +1298,7 @@ class MessageEventsMixin:
         is_current_conv = self._is_open_conversation(remote_jid)
         # Read before notification filters. The read command clears old toasts
         # on the UI thread and already sends its network request in the background.
-        if stay_online:
+        if idle is not None:
             mark_read = not away
         else:
             tracking = away_enabled(ui)

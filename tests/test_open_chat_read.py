@@ -54,6 +54,7 @@ def test_background_arrival(open_chat, away, enabled, muted, expected):
     (180, False, False, False),
     (180, True, False, False),
     (None, False, False, False),
+    (None, True, False, True),
 ])
 def test_stay_online_uses_computer_activity_for_every_chat(
         monkeypatch, idle, open_chat, muted, expected):
@@ -64,7 +65,7 @@ def test_stay_online_uses_computer_activity_for_every_chat(
         "stay_online_in_background": True, "away_minutes": 3,
     }
     # WinZapp itself can be idle during computer use, or active at the cutoff.
-    window.is_user_away = lambda: not open_chat
+    window.is_user_away = lambda: idle is not None and not open_chat
     monkeypatch.setattr(message_events, "system_idle_seconds", lambda: idle)
     window.on_new_message({
         "key": {"remoteJid": jid, "id": "live", "fromMe": False},
