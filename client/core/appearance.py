@@ -35,6 +35,13 @@ FIELD_CLASSES = frozenset({
     "Choice", "SpinCtrl", "SearchCtrl", "StyledTextCtrl", "DataViewCtrl",
 })
 
+#: Controls whose text colour is left to Windows' own dark control theme. In
+#: wxMSW a foreground colour on a check box or radio button turns it into an
+#: owner-drawn button, which a screen reader announces as a plain button
+#: (issue #1178); the dark theme (``native.control``) already draws their text
+#: light, so only the background is set.
+NATIVE_TEXT_CLASSES = frozenset({"CheckBox", "RadioButton"})
+
 #: Attribute that remembers a window was painted dark, so going back to light
 #: resets exactly the windows that were changed and no others.
 _PAINTED_ATTR = "_winzapp_dark_painted"
@@ -65,6 +72,10 @@ def wants_dark(mode, system_is_dark=False, high_contrast=False) -> bool:
     return mode == SYSTEM and bool(system_is_dark)
 
 
+def _has_native_text(window) -> bool:
+    return any(cls.__name__ in NATIVE_TEXT_CLASSES for cls in type(window).__mro__)
+
+
 def _is_field(window) -> bool:
     return any(cls.__name__ in FIELD_CLASSES for cls in type(window).__mro__)
 
@@ -90,11 +101,13 @@ def _paint(window, dark, colour, null_colour, native) -> None:
         if dark:
             background = FIELD_BACKGROUND if _is_field(window) else WINDOW_BACKGROUND
             window.SetBackgroundColour(colour(*background))
-            window.SetForegroundColour(colour(*TEXT))
+            if not _has_native_text(window):
+                window.SetForegroundColour(colour(*TEXT))
             setattr(window, _PAINTED_ATTR, True)
         elif getattr(window, _PAINTED_ATTR, False):
             window.SetBackgroundColour(null_colour)
-            window.SetForegroundColour(null_colour)
+            if not _has_native_text(window):
+                window.SetForegroundColour(null_colour)
             setattr(window, _PAINTED_ATTR, False)
         else:
             return              # never painted: leave it alone
