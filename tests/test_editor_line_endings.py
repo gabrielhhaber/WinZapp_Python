@@ -22,6 +22,7 @@ import pytest
 
 from core.utils import normalize_line_separators, to_editor_line_endings
 from ui.conversations import ConversationsPanel
+from ui.field_editing import paste_message_text
 from ui.conversation_panel.composer import message_field_style
 from tests.god_modules import conversations_source
 
@@ -84,7 +85,7 @@ class TestOnlyMultilineFieldsGetIt:
     hold the control characters."""
 
     def test_the_paste_handler_checks_the_control(self):
-        source = inspect.getsource(ConversationsPanel._on_text_field_paste)
+        source = inspect.getsource(paste_message_text)
         assert "IsMultiLine()" in source
         assert "to_editor_line_endings(" in source
 
@@ -109,12 +110,8 @@ class TestEveryPathThatFillsTheComposer:
     """Paste is what was reported, but text reaches the composer three ways and
     a screen-reader user cannot navigate any of them without CRLF."""
 
-    @pytest.mark.parametrize("method_name", [
-        "_on_text_field_paste",        # Ctrl+V in the composer
-        "_paste_from_messages_list",   # Ctrl+V with the history focused
-    ])
-    def test_the_paste_paths_produce_the_editor_form(self, method_name):
-        source = inspect.getsource(getattr(ConversationsPanel, method_name))
+    def test_paste_from_history_produces_the_editor_form(self):
+        source = inspect.getsource(ConversationsPanel._paste_from_messages_list)
         assert "to_editor_line_endings(" in source
 
     def test_editing_a_sent_message_produces_it_too(self):

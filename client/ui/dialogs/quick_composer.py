@@ -1,4 +1,4 @@
-"""The virtual buffer's quick composer: a one-line message for the open chat.
+"""The virtual buffer's quick composer: a message for the open chat.
 
 Opened by the virtual buffer's Send message / Reply keys from another program
 (main_window/virtual_buffer_compose.py), so it has no parent window: the main
@@ -28,7 +28,7 @@ from core.mention_suggestions import (
 )
 from core.text_surrogates import SurrogateJoiner
 from core.utils import normalize_line_separators
-from ui.field_editing import CARET_KEYS, edit_commands, menu_position, show_menu
+from ui.field_editing import CARET_KEYS, edit_commands, menu_position, paste_message_text, show_menu
 
 
 def _plain(label: str) -> str:
@@ -57,7 +57,10 @@ class QuickComposerDialog(wx.Dialog):
         prompt = wx.StaticText(self)
         prompt.SetLabelText(_plain(label))
         sizer.Add(prompt, 0, wx.ALL, 8)
-        self.field = wx.TextCtrl(self, style=wx.TE_PROCESS_ENTER, size=(420, -1))
+        # A single-line Windows edit drops everything after the first pasted break.
+        self.field = wx.TextCtrl(
+            self, style=wx.TE_MULTILINE | wx.TE_DONTWRAP | wx.TE_PROCESS_ENTER,
+            size=(420, -1))
         sizer.Add(self.field, 0, wx.EXPAND | wx.LEFT | wx.RIGHT, 8)
         self._mention_box = wx.BoxSizer(wx.VERTICAL)
         if mentions is not None:
@@ -82,6 +85,7 @@ class QuickComposerDialog(wx.Dialog):
         self.SetSizerAndFit(sizer)
         self.SetEscapeId(wx.ID_CANCEL)
 
+        self.field.Bind(wx.EVT_TEXT_PASTE, paste_message_text)
         self.field.Bind(wx.EVT_TEXT_ENTER, self._on_send)
         self.Bind(wx.EVT_BUTTON, self._on_send, id=wx.ID_OK)
         # Escape and the close box both end up here (SetEscapeId, wx's

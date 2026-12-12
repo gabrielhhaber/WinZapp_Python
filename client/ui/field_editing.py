@@ -1,8 +1,8 @@
-"""What the message field and the quick composer share for spell checking:
-the keys that move the caret, the word a context menu is for, and the edit
-commands of their spelling menu."""
+"""Editing commands, spelling and paste shared by the message field and quick composer."""
 
 import wx
+
+from core.utils import normalize_line_separators, to_editor_line_endings
 
 # Keys that move the caret in a text field; each may land on a misspelled
 # word.
@@ -10,6 +10,39 @@ CARET_KEYS = frozenset((
     wx.WXK_LEFT, wx.WXK_RIGHT, wx.WXK_UP, wx.WXK_DOWN, wx.WXK_HOME,
     wx.WXK_END, wx.WXK_PAGEUP, wx.WXK_PAGEDOWN,
 ))
+
+
+def paste_message_text(event, paste_attachment=None):
+    """Offer the open clipboard to the chat's attachment handler first, if any."""
+    if not wx.TheClipboard.Open():
+        event.Skip()
+        return
+    try:
+        if paste_attachment is not None and paste_attachment():
+            return
+        if not wx.TheClipboard.IsSupported(wx.DataFormat(wx.DF_UNICODETEXT)):
+            event.Skip()
+            return
+        data = wx.TextDataObject()
+        if not wx.TheClipboard.GetData(data):
+            event.Skip()
+            return
+        text = data.GetText()
+    finally:
+        wx.TheClipboard.Close()
+    target = event.GetEventObject()
+    # Screen readers navigate multiline fields by CRLF. Keep native paste
+    # when the clipboard is already in the right form.
+    if getattr(target, "IsMultiLine", None) and target.IsMultiLine():
+        normalized = to_editor_line_endings(text)
+    else:
+        normalized = normalize_line_separators(text)
+    if normalized != text and target is not None:
+        # WriteText() replaces the current selection and fires EVT_TEXT,
+        # keeping the mention check / send-button logic in sync.
+        target.WriteText(normalized)
+        return  # consume — the native paste must not run on top of this
+    event.Skip()
 
 
 def edit_commands(field, t):
