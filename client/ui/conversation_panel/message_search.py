@@ -11,6 +11,7 @@ import threading
 
 import wx
 from core import history_search
+from core.debounce import SEARCH_DEBOUNCE_MS, Debouncer
 from core.call_log import is_call_log
 from core.message_labels import message_label
 from core.utils import normalize_for_search
@@ -99,7 +100,34 @@ class MessageSearchMixin:
         return " ".join(p for p in parts if p)
 
     def _on_search_text_changed(self, event):
+        # Scanning every loaded message on each keystroke blocked the UI
+        # thread (and the screen reader): run once typing pauses. Enter
+        # (next/previous) flushes a pending scan first.
         query = self._search_field.GetValue()
+        self._cancel_stored_search()
+        if not query.strip():
+            self._message_search_debouncer().cancel()
+            self._run_message_search()
+            return
+        self._message_search_debouncer().call()
+
+    def _message_search_debouncer(self):
+        debouncer = getattr(self, "_message_search_debounce", None)
+        if debouncer is None:
+            debouncer = Debouncer(SEARCH_DEBOUNCE_MS, self._run_message_search, wx.CallLater)
+            self._message_search_debounce = debouncer
+        return debouncer
+
+    def _flush_message_search(self):
+        debouncer = getattr(self, "_message_search_debounce", None)
+        if debouncer is not None:
+            debouncer.flush()
+
+    def _run_message_search(self):
+        try:
+            query = self._search_field.GetValue()
+        except RuntimeError:  # the panel was destroyed with a timer pending
+            return
         self._cancel_stored_search()
         self._search_stored_messages = {}
         if not query.strip():
@@ -205,6 +233,7 @@ class MessageSearchMixin:
             event.Skip()
 
     def _on_search_next(self, event):
+        self._flush_message_search()
         i18n = self.main_window.i18n
         if not self._search_results:
             self.main_window.output(i18n.t("search_no_results"), interrupt=True)
@@ -213,6 +242,7 @@ class MessageSearchMixin:
         self._jump_to_search_result()
 
     def _on_search_prev(self, event):
+        self._flush_message_search()
         i18n = self.main_window.i18n
         if not self._search_results:
             self.main_window.output(i18n.t("search_no_results"), interrupt=True)

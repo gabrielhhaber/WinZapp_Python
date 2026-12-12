@@ -206,6 +206,7 @@ CORECTĂRI
 - Selectorul de reacții (issue 1163): când schimbi nuanța pielii unui emoji cu săgețile stânga și dreapta, cititorul de ecran nu mai anunță de două ori noul emoji.
 - Schimbarea conversației (PR 1175, de nibarAhmed): deschiderea altei conversații în Windows este mai rapidă, atât în fereastra principală, cât și în bufferul virtual. Lista de mesaje înlocuiește acum toate rândurile deodată, în loc să le șteargă una câte una; reîmprospătările aceleiași conversații păstrează în continuare poziția pentru cititorul de ecran.
 - Neonize: ștergerea unei conversații pe telefon o elimină acum și din lista de conversații din WinZapp, chiar și atunci când telefonul nu spune până la ce mesaj se aplică ștergerea (issue 1176).
+- Căutare (issue 1171): scrierea în căutarea din Setări și în căutarea din conversație nu mai blochează cititorul de ecran. Căutarea așteaptă o scurtă pauză în scriere și rulează o singură dată; Enter și săgeata în jos folosesc mereu cel mai recent rezultat.
 
 V3.0.1.0
 

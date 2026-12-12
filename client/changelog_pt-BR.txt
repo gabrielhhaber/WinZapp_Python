@@ -206,6 +206,7 @@ CORREÇÕES
 - Seletor de reações (issue 1163): ao mudar o tom de pele de um emoji com as setas para a esquerda e para a direita, o leitor de tela não anuncia mais o novo emoji duas vezes.
 - Troca de conversa (PR 1175, de nibarAhmed): abrir outra conversa no Windows ficou mais rápida, tanto na janela principal quanto no buffer virtual. A lista de mensagens agora troca todas as linhas de uma vez em vez de apagá-las uma a uma; as atualizações da mesma conversa continuam preservando a posição para o leitor de tela.
 - Neonize: apagar uma conversa no celular agora a remove também da lista de conversas do WinZapp, mesmo quando o celular não informa até qual mensagem a exclusão vale (issue 1176).
+- Busca (issue 1171): digitar nas Configurações e na busca dentro da conversa não trava mais o leitor de tela. A busca espera uma pausa curta na digitação e roda uma vez só; Enter e a seta para baixo usam sempre o resultado mais recente.
 
 V3.0.1.0
 

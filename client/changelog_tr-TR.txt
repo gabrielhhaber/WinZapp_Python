@@ -206,6 +206,7 @@ DÜZELTMELER
 - Tepki seçici (issue 1163): bir emojinin ten rengini Sol ve Sağ ok tuşlarıyla değiştirirken ekran okuyucu artık yeni emojiyi iki kez okumuyor.
 - Sohbet değiştirme (PR 1175, nibarAhmed tarafından): Windows'ta başka bir sohbeti açmak hem ana pencerede hem de sanal arabellekte daha hızlı. Mesaj listesi artık satırları tek tek silmek yerine hepsini bir seferde değiştiriyor; aynı sohbetin yenilemeleri ekran okuyucu için konumu korumaya devam ediyor.
 - Neonize: telefonda bir sohbeti silmek, telefon silmenin hangi mesaja kadar geçerli olduğunu bildirmese bile, sohbeti WinZapp'ın sohbet listesinden de kaldırır (issue 1176).
+- Arama (issue 1171): Ayarlar aramasında ve sohbet içi mesaj aramasında yazmak artık ekran okuyucuyu dondurmuyor. Arama, yazmada kısa bir duraklamayı bekler ve bir kez çalışır; Enter ve Aşağı ok her zaman en son sonucu kullanır.
 
 V3.0.1.0
 
