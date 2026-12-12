@@ -199,6 +199,7 @@ FIXES
 - Incoming calls: a call that was declined or answered on your phone, or that the caller hung up, no longer keeps ringing in WinZapp. The ring, the call window and the in-window call bar stop, and the screen reader says "Call ended" (issue 1145).
 - The spelling error sound is now a short two-note cue of its own instead of the one NVDA plays, so with NVDA's spelling error alert on, the two no longer overlap.
 - Group invitations (issue 1160): an invitation to join a group sent in a chat now appears in the message list ("Invitation to join the group ...", with the inviter's words), in the chat list preview and in the notification, instead of leaving the chat empty. Press Enter on the invitation to open the Join group by link window, which shows the group and joins only when you press the button; closing the window declines the invitation.
+- Reaction picker (issue 1163): changing an emoji's skin tone with the Left and Right arrows no longer makes the screen reader announce the new emoji twice.
 
 V3.0.1.0
 

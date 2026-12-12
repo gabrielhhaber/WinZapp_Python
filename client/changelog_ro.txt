@@ -199,6 +199,7 @@ CORECTĂRI
 - Apeluri primite: un apel refuzat sau preluat pe telefon, ori închis de cel care a sunat, nu mai continuă să sune în WinZapp. Sunetul, fereastra apelului și bara apelului din fereastră se opresc, iar cititorul de ecran spune „Apel încheiat” (issue 1145).
 - Sunetul pentru eroare de ortografie este acum un semnal propriu, scurt, din două note, în loc de cel redat de NVDA, așa că, atunci când alerta de ortografie din NVDA este activată, cele două nu se mai suprapun.
 - Invitații la grupuri (issue 1160): o invitație de a te alătura unui grup, trimisă într-o conversație, apare acum în lista de mesaje („Invitație în grupul ...”, cu textul celui care invită), în previzualizarea listei de conversații și în notificare, în loc să lase conversația goală. Apasă Enter pe invitație pentru a deschide fereastra de alăturare la grup prin link, care arată grupul și intră doar când apeși butonul; închiderea ferestrei refuză invitația.
+- Selectorul de reacții (issue 1163): când schimbi nuanța pielii unui emoji cu săgețile stânga și dreapta, cititorul de ecran nu mai anunță de două ori noul emoji.
 
 V3.0.1.0
 
