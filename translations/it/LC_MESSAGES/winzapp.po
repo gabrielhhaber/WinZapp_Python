@@ -18416,8 +18416,8 @@ msgstr "&Rimuovi stella"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "start_hidden_label"
-msgid "Start with the window hidden in the s&ystem tray"
-msgstr "Avvia con la finestra nascosta nell'area di &notifica"
+msgid "Start with the window hidden in the &system tray"
+msgstr "Avvia con la f&inestra nascosta nell'area di notifica"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/main_window/neonize_bridge.py

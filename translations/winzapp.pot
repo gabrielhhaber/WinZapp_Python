@@ -17125,7 +17125,7 @@ msgstr ""
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "start_hidden_label"
-msgid "Start with the window hidden in the s&ystem tray"
+msgid "Start with the window hidden in the &system tray"
 msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po

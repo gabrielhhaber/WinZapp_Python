@@ -18295,8 +18295,8 @@ msgstr "&Remover dos favoritos"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "start_hidden_label"
-msgid "Start with the window hidden in the s&ystem tray"
-msgstr "Iniciar com a janela oculta na bandeja do si&stema"
+msgid "Start with the window hidden in the &system tray"
+msgstr "Iniciar com a janela oculta na &bandeja do sistema"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/main_window/neonize_bridge.py

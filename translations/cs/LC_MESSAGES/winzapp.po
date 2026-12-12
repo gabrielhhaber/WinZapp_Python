@@ -18097,8 +18097,8 @@ msgstr "Odeb&rat hvězdičku"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "start_hidden_label"
-msgid "Start with the window hidden in the s&ystem tray"
-msgstr "Spouštět s oknem skrytým v oznamovací &oblasti"
+msgid "Start with the window hidden in the &system tray"
+msgstr "Spouštět s oknem skrytým v oznamovací ob&lasti"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/main_window/neonize_bridge.py
