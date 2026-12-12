@@ -334,6 +334,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         self.Bind(wx.EVT_COMBOBOX, self._mark_dirty)
         self.Bind(wx.EVT_CHOICE, self._mark_dirty)
         self.Bind(wx.EVT_TEXT, self._mark_dirty)
+        self.Bind(wx.EVT_SPINCTRL, self._mark_dirty)
         # Bound after _build_ui(): AddPage() itself fires this event while the
         # notebook is being built, and the transcription tab must not count
         # that as having been shown.

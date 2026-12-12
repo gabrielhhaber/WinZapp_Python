@@ -48,6 +48,10 @@ def exceeds_maximum(text, maximum) -> bool:
     return number is not None and number > maximum
 
 
+def _text(spin):
+    return spin.GetTextValue() if hasattr(spin, "GetTextValue") else str(spin.GetValue())
+
+
 def make_number_field(parent, minimum, maximum, initial=None):
     """A ``wx.SpinCtrl`` limited to [minimum, maximum] that clamps what is
     typed (see the module docstring)."""
@@ -63,12 +67,12 @@ def make_number_field(parent, minimum, maximum, initial=None):
 def read_number(spin, minimum, maximum) -> int:
     """The field's value for saving: always inside the range, whatever its
     text holds at this moment."""
-    return settle_text(spin.GetTextValue() if hasattr(spin, "GetTextValue") else spin.GetValue(),
+    return settle_text(_text(spin),
                        minimum, maximum, getattr(spin, "winzapp_last_good", minimum))
 
 
 def _on_text(spin, minimum, maximum, event):
-    text = spin.GetTextValue() if hasattr(spin, "GetTextValue") else str(spin.GetValue())
+    text = _text(spin)
     if exceeds_maximum(text, maximum):
         spin.SetValue(maximum)
         spin.winzapp_last_good = maximum
@@ -87,7 +91,7 @@ def _on_spin(spin, event):
 def _on_kill_focus(spin, minimum, maximum, event):
     value = read_number(spin, minimum, maximum)
     if spin.GetValue() != value or parse_whole_number(
-            spin.GetTextValue() if hasattr(spin, "GetTextValue") else value) != value:
+            _text(spin)) != value:
         spin.SetValue(value)
     spin.winzapp_last_good = value
     event.Skip()
