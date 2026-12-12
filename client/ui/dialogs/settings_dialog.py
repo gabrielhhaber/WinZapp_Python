@@ -3,6 +3,11 @@ import os
 import sys
 import wx
 from core.chat_row_text import AFTER as UNREAD_AFTER, BEFORE as UNREAD_BEFORE
+from core.link_preview_reading import (
+    STYLE_LABEL_KEYS as LINK_PREVIEW_STYLE_LABEL_KEYS,
+    style_at as link_preview_style_at,
+    style_index as link_preview_style_index,
+)
 from core.page_size import MAX_MESSAGES_PAGE_SIZE, clamp_messages_page_size
 from ui.dialogs.typing_feedback_controls import TypingFeedbackControls
 from ui.dialogs.sound_event_files import SoundEventFiles
@@ -1959,6 +1964,19 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._show_link_previews_cb, 0, wx.LEFT | wx.TOP | wx.RIGHT | wx.BOTTOM, 8
         )
 
+        # Where a link preview is read and how much of it (issue 1161;
+        # core/link_preview_reading.py). One drop-down for both options: this
+        # window has no Alt letters left for a second caption in every language.
+        self._link_preview_style_label = wx.StaticText(
+            self._messages_page, label=i18n.t("ui_link_preview_style_label")
+        )
+        messages_sizer.Add(self._link_preview_style_label, 0, wx.LEFT | wx.RIGHT | wx.TOP, 8)
+        self._link_preview_style_choice = wx.Choice(
+            self._messages_page, choices=self._link_preview_style_items()
+        )
+        self._link_preview_style_choice.SetSelection(0)
+        messages_sizer.Add(self._link_preview_style_choice, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
+
         self._forwarded_prefix_cb = wx.CheckBox(
             self._messages_page, label=i18n.t("ui_forwarded_prefix_label")
         )
@@ -2381,6 +2399,11 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
     def _close_action_items(self):
         t = self.main_window.i18n.t
         return [t("close_action_background"), t("close_action_exit"), t("close_action_ask")]
+
+    def _link_preview_style_items(self):
+        """One entry per (position, verbosity), in core.link_preview_reading.STYLES order."""
+        t = self.main_window.i18n.t
+        return [t(key) for key in LINK_PREVIEW_STYLE_LABEL_KEYS]
 
     def _set_close_action_value(self, action):
         self._close_action_choice.SetSelection(
@@ -3171,6 +3194,10 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         )
         if wanted(unit, "messages"):
             self._show_link_previews_cb.SetValue(bool(show_link_previews))
+            ui_settings = self.main_window.settings.get("user_interface", {})
+            self._link_preview_style_choice.SetSelection(link_preview_style_index(
+                ui_settings.get("link_preview_position"),
+                ui_settings.get("link_preview_verbosity")))
 
         forwarded_prefix_enabled = self.main_window.settings.get("user_interface", {}).get(
             "forwarded_prefix_enabled", False
@@ -4838,6 +4865,11 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self.main_window.settings.setdefault("user_interface", {})[
                 "show_link_previews"
             ] = self._show_link_previews_cb.GetValue()
+            _position, _verbosity = link_preview_style_at(
+                self._link_preview_style_choice.GetSelection())
+            _ui_settings = self.main_window.settings.setdefault("user_interface", {})
+            _ui_settings["link_preview_position"] = _position
+            _ui_settings["link_preview_verbosity"] = _verbosity
             self.main_window.settings.setdefault("user_interface", {})[
                 "forwarded_prefix_enabled"
             ] = self._forwarded_prefix_cb.GetValue()
@@ -5668,6 +5700,10 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._persist_message_drafts_cb.SetLabel(i18n.t("ui_persist_message_drafts"))
         if ready(self, "messages"):
             self._show_link_previews_cb.SetLabel(i18n.t("ui_show_link_previews_label"))
+            self._link_preview_style_label.SetLabel(i18n.t("ui_link_preview_style_label"))
+            _selection = self._link_preview_style_choice.GetSelection()
+            self._link_preview_style_choice.SetItems(self._link_preview_style_items())
+            self._link_preview_style_choice.SetSelection(max(_selection, 0))
             self._show_yesterday_label_cb.SetLabel(i18n.t("ui_show_yesterday_label"))
             self._forwarded_prefix_cb.SetLabel(i18n.t("ui_forwarded_prefix_label"))
             self._starred_prefix_cb.SetLabel(i18n.t("ui_starred_prefix_label"))
