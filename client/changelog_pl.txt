@@ -204,6 +204,7 @@ POPRAWKI
 - Dźwięk błędu pisowni to teraz własny, krótki sygnał z dwóch nut, a nie ten odtwarzany przez NVDA, więc przy włączonym ostrzeżeniu o błędach pisowni w NVDA oba dźwięki już się nie nakładają.
 - Zaproszenia do grup (issue 1160): zaproszenie do dołączenia do grupy wysłane w czacie pojawia się teraz na liście wiadomości („Zaproszenie do grupy ...”, z tekstem zapraszającego), w podglądzie listy czatów i w powiadomieniu, zamiast pozostawiać pusty czat. Naciśnij Enter na zaproszeniu, aby otworzyć okno dołączania do grupy przez link, które pokazuje grupę i dołącza dopiero po naciśnięciu przycisku; zamknięcie okna odrzuca zaproszenie.
 - Wybór reakcji (issue 1163): zmiana odcienia skóry emoji strzałkami w lewo i w prawo nie powoduje już dwukrotnego odczytania nowego emoji przez czytnik ekranu.
+- Przełączanie czatów (PR 1175, autor: nibarAhmed): otwieranie innego czatu w systemie Windows jest szybsze, zarówno w oknie głównym, jak i w buforze wirtualnym. Lista wiadomości zastępuje teraz wszystkie wiersze naraz zamiast usuwać je po jednym; odświeżenia tego samego czatu nadal zachowują pozycję dla czytnika ekranu.
 - Neonize: usunięcie rozmowy na telefonie usuwa ją teraz także z listy czatów w WinZapp, nawet gdy telefon nie podaje, do której wiadomości sięga usunięcie (issue 1176).
 - Wyszukiwanie (issue 1171): pisanie w wyszukiwarce Ustawień i w wyszukiwarce wiadomości w rozmowie nie zawiesza już czytnika ekranu. Wyszukiwanie czeka na krótką przerwę w pisaniu i uruchamia się raz; Enter i strzałka w dół zawsze używają najnowszego wyniku.
 
