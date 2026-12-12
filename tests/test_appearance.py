@@ -146,3 +146,25 @@ def test_non_windows_native_does_nothing(monkeypatch):
     native = appearance_windows.WindowsNative()
     native.control(object(), True)
     native.top_level(object(), True)
+
+
+class CheckBox(Window):
+    """Named like the wx class. A foreground colour on a wxMSW check box makes
+    it owner-drawn, so a screen reader announces a button (issue #1178)."""
+
+
+class RadioButton(CheckBox):
+    pass
+
+
+def test_check_boxes_and_radio_buttons_keep_their_own_text_colour():
+    box, radio, field = CheckBox(), RadioButton(), TextCtrl()
+    root = Panel([box, radio, field])
+    native = Native()
+    appearance.apply_appearance(root, True, colour, NULL, native)
+    assert box.bg == radio.bg == appearance.WINDOW_BACKGROUND
+    assert box.fg is None and radio.fg is None
+    assert field.fg == appearance.TEXT
+    assert (box, True) in native.controls and (radio, True) in native.controls
+    appearance.apply_appearance(root, False, colour, NULL, native)
+    assert box.bg == NULL and box.fg is None
