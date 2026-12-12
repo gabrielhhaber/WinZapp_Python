@@ -598,9 +598,24 @@ def test_reply_refused_for_a_system_event(monkeypatch):
     assert panel._reply_refused({}) is False
 
 
-# ── Spelling in the composer ────────────────────────────────────────────────
+# ── Pasting and spelling in the composer ────────────────────────────────────
 
 from ui.dialogs.quick_composer import QuickComposerDialog  # noqa: E402
+
+
+@pytest.mark.wxgui
+def test_quick_composer_pastes_both_paragraphs(wx_app):
+    from tests.conftest import set_clipboard_text
+
+    dialog = QuickComposerDialog("Send", types.SimpleNamespace(t=str))
+    try:
+        if not set_clipboard_text("First paragraph\n\nSecond paragraph BANANA 12345"):
+            pytest.skip("clipboard unavailable")
+        dialog.field.Paste()
+        assert dialog.field.GetNumberOfLines() == 3
+        assert dialog.text() == "First paragraph\n\nSecond paragraph BANANA 12345"
+    finally:
+        dialog.Destroy()
 
 
 class _Checker:
