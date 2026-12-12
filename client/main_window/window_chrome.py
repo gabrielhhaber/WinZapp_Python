@@ -1369,6 +1369,7 @@ class WindowChromeMixin:
             self.SetTitle(title)
         if getattr(self, "tray_icon", None) is not None:
             self.tray_icon.update_tooltip()
+        self.refresh_status_bar()
 
     def _allow_ui_focus_changes(self) -> bool:
         """Return True only when WinZapp is already visible and active."""

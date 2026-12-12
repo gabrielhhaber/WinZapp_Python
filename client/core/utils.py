@@ -1222,6 +1222,12 @@ DEFAULT_SETTINGS = {
         "fixed_quick_reactions": False,
         "quick_reaction_slots": list(DEFAULT_QUICK_REACTIONS),
     },
+    # Settings > Interface > Status bar (core/status_bar.py). "items" empty
+    # means the default items in the default order; saving writes the whole list.
+    "status_bar": {
+        "enabled": True,
+        "items": [],
+    },
     "user_interface": {
         "messages_page_size": 200,
         "page_jump_size": 15,

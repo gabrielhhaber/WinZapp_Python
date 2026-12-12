@@ -168,6 +168,7 @@ from ui.conversation_panel.dictation import DictationMixin
 from ui.conversation_panel.bookmarks import BookmarksMixin
 from ui.conversation_panel.reading_position import ReadingPositionMixin
 from ui.conversation_panel.message_search import MessageSearchMixin
+from ui.conversation_panel.status_bar_context import StatusBarContextMixin
 from ui.conversation_panel.community_comments import CommunityCommentsPanelMixin
 from ui.conversation_panel.commerce import CommercePanelMixin
 from ui.conversation_panel.business_buttons import BusinessButtonsMixin
@@ -240,6 +241,7 @@ class ConversationsPanel(
     BookmarksMixin,
     ReadingPositionMixin,
     MessageSearchMixin,
+    StatusBarContextMixin,
     CommunityCommentsPanelMixin,
     CommercePanelMixin,
     BusinessButtonsMixin,
