@@ -416,6 +416,7 @@ class ConversationNavigationMixin:
         records.extend(row for row in pending_rows if row.get("_local_id") not in known_local_ids)
 
         _conv_jid = conversation.get("remoteJid", "")
+        switching_chat = bool(self._last_open_jid and self._last_open_jid != _conv_jid)
         self._last_open_jid = _conv_jid
         self.conversation_name = self.main_window.chat_display_name(conversation)
         jid      = conversation.get("remoteJid", "")
@@ -477,7 +478,7 @@ class ConversationNavigationMixin:
             ).start()
         self._clear_chat_search_on_open()
         try:
-            self.populate_messages()
+            self.populate_messages(switching_chat=switching_chat)
         finally:
             self._disarm_reading_resume()
         self._sync_pending_document_gauge()

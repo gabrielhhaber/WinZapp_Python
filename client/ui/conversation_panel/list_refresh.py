@@ -1158,7 +1158,7 @@ class ListRefreshMixin:
         self._messages_signature_cache = sig
         self.populate_messages(preserve_focus=True)
 
-    def populate_messages(self, preserve_focus: bool = False):
+    def populate_messages(self, preserve_focus: bool = False, *, switching_chat=False):
         """Rebuild the messages list from self.conversation.
 
         preserve_focus=True keeps whatever message is currently focused
@@ -1246,9 +1246,8 @@ class ListRefreshMixin:
             self._refresh_expanded_window_before_rebuild()
         except Exception:
             logging.exception("[populate_messages] failed to record the window before rebuilding")
-        # What the control shows now. The rows are written below by
-        # _sync_message_rows(), which only touches the ones that differ — the
-        # list is never cleared (see message_rows.py for why).
+        # Only a switch to another chat can discard the current native rows.
+        # Refreshes preserve their identity for screen readers (message_rows.py).
         _old_rows = list(self._sorted_messages)
         self.messages_list.Freeze()
         try:
@@ -1295,7 +1294,7 @@ class ListRefreshMixin:
 
             self._sorted_messages = paginated
 
-            self._sync_message_rows(_old_rows, paginated)
+            self._sync_message_rows(_old_rows, paginated, switching_chat=switching_chat)
 
             # Restore scroll position if preserve_focus is True and we tracked a top visible message
             scrolled = False
