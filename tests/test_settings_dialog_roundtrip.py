@@ -60,6 +60,12 @@ SCENARIOS = {
         set=lambda d, t: d._update_ready_choice.SetSelection(1),
         shows=lambda d, t: d._update_ready_choice.GetSelection() == 1,
     ),
+    # Settings > General, start with the window hidden in the tray (main_window/start_hidden.py).
+    "start_hidden": dict(
+        saves={("general", "start_hidden"): True},
+        set=lambda d, t: d._start_hidden_check.SetValue(True),
+        shows=lambda d, t: d._start_hidden_check.GetValue() is True,
+    ),
     # Settings > General, what closing the window does (main_window/close_action.py).
     "close_action": dict(
         saves={("general", "close_action"): "ask"},

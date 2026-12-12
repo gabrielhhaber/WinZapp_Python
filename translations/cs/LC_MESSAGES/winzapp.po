@@ -18172,6 +18172,12 @@ msgid "&Remove star"
 msgstr "Odeb&rat hvězdičku"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
+msgctxt "start_hidden_label"
+msgid "Start with the &window hidden in the system tray"
+msgstr "Spouštět s ok&nem skrytým v oznamovací oblasti"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/main_window/neonize_bridge.py
 msgctxt "starting_api"
 msgid "Starting WinZapp, please wait..."

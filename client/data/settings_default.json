@@ -52,6 +52,7 @@
         "neonize_offer_asked": false,
         "hotkey_first_run_asked": false,
         "autostart": false,
+        "start_hidden": false,
         "show_tray_icon": true,
         "terms_alert_displayed": false,
         "quick_tip_shown": false,

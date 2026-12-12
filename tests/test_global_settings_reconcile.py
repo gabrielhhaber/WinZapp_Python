@@ -483,6 +483,7 @@ _ANOTHER_VALUE = {
     "alpha_updates_enabled": True,
     "background_update_downloads": True,
     "update_on_exit": True,
+    "start_hidden": True,
     "close_action": "ask",
     "remove_button_shortcuts": True,
     "update_ready_action": "notify",
@@ -521,6 +522,7 @@ class _SettingsDialog(_Dialog):
         self._alpha_updates_check = _Radio()
         self._background_updates_check = _Radio()
         self._update_on_exit_check = _Radio()
+        self._start_hidden_check = _Radio()
         self._close_action_choice = _Combo()
         self._update_ready_choice = _Combo()
         self._wpp_all_updates_check = _Radio()
@@ -597,6 +599,7 @@ def _set_control(dialog, key, value):
             "alpha_updates_enabled": dialog._alpha_updates_check,
             "background_update_downloads": dialog._background_updates_check,
             "update_on_exit": dialog._update_on_exit_check,
+            "start_hidden": dialog._start_hidden_check,
             "wpp_all_updates": dialog._wpp_all_updates_check,
             "show_tray_icon": dialog._tray_icon_check,
             "remove_button_shortcuts": dialog._remove_shortcuts_check,

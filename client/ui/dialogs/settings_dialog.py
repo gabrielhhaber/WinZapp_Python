@@ -869,6 +869,13 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         )
         self._ui_sizer.Add(self._remove_shortcuts_check, 0, wx.ALL, 8)
 
+        # Starts with the window hidden in the tray, at every start including
+        # the restart after an update (main_window/start_hidden.py).
+        self._start_hidden_check = wx.CheckBox(
+            self._ui_page, label=i18n.t("start_hidden_label")
+        )
+        self._ui_sizer.Add(self._start_hidden_check, 0, wx.ALL, 8)
+
         self._messages_btn = wx.Button(self._ui_page, label=i18n.t("ui_messages_button"))
         self._ui_sizer.Add(self._messages_btn, 0, wx.ALL, 8)
         self._messages_btn.Bind(wx.EVT_BUTTON, lambda e: self._messages_dialog.open())
@@ -2475,6 +2482,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             values["show_tray_icon"] = self._tray_icon_check.GetValue()
         if ready(self, "interface"):
             values["remove_button_shortcuts"] = self._remove_shortcuts_check.GetValue()
+            values["start_hidden"] = self._start_hidden_check.GetValue()
         if ready(self, "connection"):
             values.update({
                 "wpp_custom_api": self._custom_api_check.GetValue(),
@@ -2525,6 +2533,8 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         if wanted(unit, "interface"):
             self._remove_shortcuts_check.SetValue(
                 install_wide.get("general", {}).get("remove_button_shortcuts", False))
+            self._start_hidden_check.SetValue(
+                install_wide.get("general", {}).get("start_hidden", False))
         if wanted(unit, "general"):
             lang_code = install_wide.get("general", {}).get("language", "pt-BR")
             if lang_code in self._lang_codes:
@@ -2683,6 +2693,9 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
                 choices["remove_button_shortcuts"] = remove_shortcuts
                 # Read once at startup (core/accessible_ab.py).
                 self._restart_required = True
+            start_hidden = self._start_hidden_check.GetValue()
+            if self._global_control_changed("start_hidden", start_hidden):
+                choices["start_hidden"] = start_hidden
 
         # Connection settings. The port is not here: it is this account's own
         # (the Node server it runs), written by _apply_values() every time.
@@ -5651,6 +5664,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._relabel_bookmark_removal_options()
         if ready(self, "interface"):
             self._remove_shortcuts_check.SetLabel(i18n.t("ui_remove_button_shortcuts_label"))
+            self._start_hidden_check.SetLabel(i18n.t("start_hidden_label"))
             self._relabel_font_scale_options()
             self._relabel_appearance_options()
             self._relabel_status_bar_options()
