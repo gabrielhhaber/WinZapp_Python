@@ -11,13 +11,11 @@ import threading
 
 import wx
 from core import history_search
-from core.debounce import Debouncer
+from core.debounce import SEARCH_DEBOUNCE_MS, Debouncer
 from core.call_log import is_call_log
 from core.message_labels import message_label
 from core.utils import normalize_for_search
 from ui.conversation_panel.chat_list_selection import is_inside
-
-SEARCH_DEBOUNCE_MS = 150
 
 
 class MessageSearchMixin:
@@ -126,7 +124,10 @@ class MessageSearchMixin:
             debouncer.flush()
 
     def _run_message_search(self):
-        query = self._search_field.GetValue()
+        try:
+            query = self._search_field.GetValue()
+        except RuntimeError:  # the panel was destroyed with a timer pending
+            return
         self._cancel_stored_search()
         self._search_stored_messages = {}
         if not query.strip():

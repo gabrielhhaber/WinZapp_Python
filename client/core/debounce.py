@@ -10,6 +10,8 @@ The timer is injected (``wx.CallLater`` in the app, a fake in tests), so this
 module imports no wx.
 """
 
+SEARCH_DEBOUNCE_MS = 150
+
 
 class Debouncer:
     def __init__(self, delay_ms, callback, timer_factory):

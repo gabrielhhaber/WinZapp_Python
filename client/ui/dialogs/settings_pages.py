@@ -21,9 +21,7 @@ import unicodedata
 import wx
 from wx.lib.scrolledpanel import ScrolledPanel
 
-from core.debounce import Debouncer
-
-SEARCH_DEBOUNCE_MS = 150
+from core.debounce import SEARCH_DEBOUNCE_MS, Debouncer
 
 
 def owner_window(active, fallback):
