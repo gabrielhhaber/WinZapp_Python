@@ -162,6 +162,11 @@ class Store:
                 self._conn.execute("ALTER TABLE msgs ADD COLUMN raw BLOB")
             except sqlite3.OperationalError:
                 pass
+            for column in ("kind TEXT NOT NULL DEFAULT 'text'", "payload BLOB"):
+                try:    # scheduled photos and videos (scheduled_messages.py)
+                    self._conn.execute(f"ALTER TABLE scheduled_messages ADD COLUMN {column}")
+                except sqlite3.OperationalError:
+                    pass
             try:    # databases created before this column
                 self._conn.execute("ALTER TABLE chats ADD COLUMN read_ts INTEGER DEFAULT 0")
             except sqlite3.OperationalError:
@@ -530,24 +535,28 @@ class Store:
                 (msg_id,))]
 
     # ---------------------------------------------------- scheduled messages
-    def scheduled_put(self, rkid, chat, msg_id, text, due, status="pending"):
+    def scheduled_put(self, rkid, chat, msg_id, text, due, status="pending",
+                      kind="text", payload=None):
+        """`kind` is "text", "image" or "video"; for a media `text` is its
+        caption and `payload` the serialized message to show once revealed."""
         with self._lock:
             self._conn.execute(
-                "INSERT OR REPLACE INTO scheduled_messages(rkid, chat, id, text, due, status) "
-                "VALUES (?,?,?,?,?,?)", (rkid, chat, msg_id, text, int(due), status))
+                "INSERT OR REPLACE INTO scheduled_messages(rkid, chat, id, text, due, status, "
+                "kind, payload) VALUES (?,?,?,?,?,?,?,?)",
+                (rkid, chat, msg_id, text, int(due), status, kind, payload))
             self._conn.commit()
 
     def scheduled_list(self, chat, status="pending"):
-        """[{rkid, chat, id, text, due, status}] of a chat, soonest first."""
+        """[{rkid, chat, id, text, due, status, kind, payload}] of a chat, soonest first."""
         with self._lock:
             return [dict(r) for r in self._conn.execute(
-                "SELECT rkid, chat, id, text, due, status FROM scheduled_messages "
+                "SELECT rkid, chat, id, text, due, status, kind, payload FROM scheduled_messages "
                 "WHERE chat=? AND status=? ORDER BY due, rowid", (chat, status))]
 
     def scheduled_get(self, rkid=None, msg_id=None):
         with self._lock:
             r = self._conn.execute(
-                "SELECT rkid, chat, id, text, due, status FROM scheduled_messages WHERE "
+                "SELECT rkid, chat, id, text, due, status, kind, payload FROM scheduled_messages WHERE "
                 + ("rkid=?" if rkid is not None else "id=?"),
                 (rkid if rkid is not None else msg_id,)).fetchone()
         return dict(r) if r else None

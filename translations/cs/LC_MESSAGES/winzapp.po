@@ -4668,7 +4668,11 @@ msgctxt "cancel_edit"
 msgid "Cancel editing"
 msgstr "Zrušit úpravy"
 
-#: translations/en-US/LC_MESSAGES/winzapp.po client/ui/dialogs/connect.py
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/.history/connect_20260207161656.py
+#: client/.history/connect_20260207161749.py
+#: client/.history/connect_20260207161750.py
+#: client/.history/connect_20260207161751.py client/ui/dialogs/connect.py
 msgctxt "cancel_pairing"
 msgid "&Cancel pairing"
 msgstr "&Zrušit párování"
@@ -7519,18 +7523,30 @@ msgctxt "connect_dialog_cancel"
 msgid "Cance&l"
 msgstr "Zr&ušit"
 
-#: translations/en-US/LC_MESSAGES/winzapp.po client/ui/dialogs/connect.py
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/.history/connect_20260207161656.py
+#: client/.history/connect_20260207161749.py
+#: client/.history/connect_20260207161750.py
+#: client/.history/connect_20260207161751.py client/ui/dialogs/connect.py
 #, python-brace-format
 msgctxt "connect_phone"
 msgid "Connect to {app_name}"
 msgstr "Připojit k {app_name}"
 
-#: translations/en-US/LC_MESSAGES/winzapp.po client/ui/dialogs/connect.py
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/.history/connect_20260207161656.py
+#: client/.history/connect_20260207161749.py
+#: client/.history/connect_20260207161750.py
+#: client/.history/connect_20260207161751.py client/ui/dialogs/connect.py
 msgctxt "connect_with_phone"
 msgid "Connect with phone &number"
 msgstr "Připojit pomocí telefonního &čísla"
 
-#: translations/en-US/LC_MESSAGES/winzapp.po client/ui/dialogs/connect.py
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/.history/connect_20260207161656.py
+#: client/.history/connect_20260207161749.py
+#: client/.history/connect_20260207161750.py
+#: client/.history/connect_20260207161751.py client/ui/dialogs/connect.py
 msgctxt "connect_with_qrcode"
 msgid "Connect with &QR code"
 msgstr "Připojit pomocí &QR kódu"
@@ -7600,13 +7616,21 @@ msgctxt "connection_engine_wppconnect"
 msgid "WPPConnect (alternative, uses the Windows browser)"
 msgstr "WPPConnect (alternativa, používá prohlížeč ve Windows)"
 
-#: translations/en-US/LC_MESSAGES/winzapp.po client/main.py
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/.history/connect_20260207161656.py
+#: client/.history/connect_20260207161749.py
+#: client/.history/connect_20260207161750.py
+#: client/.history/connect_20260207161751.py client/main.py
 #: client/ui/dialogs/connect.py
 msgctxt "connection_error"
 msgid "Connection error"
 msgstr "Chyba připojení"
 
-#: translations/en-US/LC_MESSAGES/winzapp.po client/ui/dialogs/connect.py
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/.history/connect_20260207161656.py
+#: client/.history/connect_20260207161749.py
+#: client/.history/connect_20260207161750.py
+#: client/.history/connect_20260207161751.py client/ui/dialogs/connect.py
 #, python-brace-format
 msgctxt "connection_failed"
 msgid "Could not connect to {app_name}. The error message displayed was:"
@@ -7799,7 +7823,11 @@ msgctxt "contacts_tab_voice_call"
 msgid "Voice call"
 msgstr "Hlasový hovor"
 
-#: translations/en-US/LC_MESSAGES/winzapp.po client/ui/dialogs/connect.py
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/.history/connect_20260207161656.py
+#: client/.history/connect_20260207161749.py
+#: client/.history/connect_20260207161750.py
+#: client/.history/connect_20260207161751.py client/ui/dialogs/connect.py
 msgctxt "continue"
 msgid "&Continue"
 msgstr "&Pokračovat"
@@ -8807,7 +8835,11 @@ msgctxt "engine_switch_pair_again_title"
 msgid "Connection engine changed"
 msgstr "Engine připojení změněn"
 
-#: translations/en-US/LC_MESSAGES/winzapp.po client/ui/dialogs/connect.py
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/.history/connect_20260207161656.py
+#: client/.history/connect_20260207161749.py
+#: client/.history/connect_20260207161750.py
+#: client/.history/connect_20260207161751.py client/ui/dialogs/connect.py
 msgctxt "enter_phone"
 msgid "&Enter your phone number"
 msgstr "Zadejte své &telefonní číslo"
@@ -12388,6 +12420,10 @@ msgid "New poll"
 msgstr "Nová anketa"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/.history/connect_20260207161656.py
+#: client/.history/connect_20260207161749.py
+#: client/.history/connect_20260207161750.py
+#: client/.history/connect_20260207161751.py
 #, python-brace-format
 msgctxt "no_QRcode_received"
 msgid "Could not connect to {app_name}. No QR code was received."
@@ -12430,7 +12466,11 @@ msgctxt "no_messages_in_conversation"
 msgid "No messages available in this chat."
 msgstr "V tomto chatu nejsou žádné zprávy."
 
-#: translations/en-US/LC_MESSAGES/winzapp.po client/ui/dialogs/connect.py
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/.history/connect_20260207161656.py
+#: client/.history/connect_20260207161749.py
+#: client/.history/connect_20260207161750.py
+#: client/.history/connect_20260207161751.py client/ui/dialogs/connect.py
 #, python-brace-format
 msgctxt "no_pairing_code_received"
 msgid "Could not connect to {app_name}. No pairing code was received."
@@ -13210,7 +13250,11 @@ msgstr ""
 "Platnost párovacího kódu vypršela a už se znovu neobnoví. Zrušte to a zkuste"
 " to znovu, abyste dostali nový kód."
 
-#: translations/en-US/LC_MESSAGES/winzapp.po client/ui/dialogs/connect.py
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/.history/connect_20260207161656.py
+#: client/.history/connect_20260207161749.py
+#: client/.history/connect_20260207161750.py
+#: client/.history/connect_20260207161751.py client/ui/dialogs/connect.py
 msgctxt "pairing_code_label"
 msgid "Pairing code:"
 msgstr "Párovací kód:"
@@ -13231,7 +13275,11 @@ msgstr ""
 "několik minut a zkuste to v {app_name} znovu. Nebo místo toho zvolte "
 "„Připojit pomocí QR kódu“: ten párovací kód nepoužívá."
 
-#: translations/en-US/LC_MESSAGES/winzapp.po client/ui/dialogs/connect.py
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/.history/connect_20260207161656.py
+#: client/.history/connect_20260207161749.py
+#: client/.history/connect_20260207161750.py
+#: client/.history/connect_20260207161751.py client/ui/dialogs/connect.py
 msgctxt "pairing_dial_intro"
 msgid "Enter the pairing code"
 msgstr "Zadejte párovací kód"
@@ -13354,7 +13402,11 @@ msgctxt "pairing_history_recent"
 msgid "Recent ones only (WhatsApp's default)"
 msgstr "Jen nedávné (výchozí ve WhatsAppu)"
 
-#: translations/en-US/LC_MESSAGES/winzapp.po client/ui/dialogs/connect.py
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/.history/connect_20260207161656.py
+#: client/.history/connect_20260207161749.py
+#: client/.history/connect_20260207161750.py
+#: client/.history/connect_20260207161751.py client/ui/dialogs/connect.py
 msgctxt "pairing_instructions"
 msgid ""
 "Type the pairing code below in WhatsApp on your phone. Note: the pairing "
@@ -14078,7 +14130,11 @@ msgctxt "qrcode_image_updated"
 msgid "The QR code has been updated."
 msgstr "QR kód byl aktualizován."
 
-#: translations/en-US/LC_MESSAGES/winzapp.po client/ui/dialogs/connect.py
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/.history/connect_20260207161656.py
+#: client/.history/connect_20260207161749.py
+#: client/.history/connect_20260207161750.py
+#: client/.history/connect_20260207161751.py client/ui/dialogs/connect.py
 msgctxt "qrcode_instructions"
 msgid ""
 "Point your phone at the QR code displayed on the right side of the screen."
@@ -14789,9 +14845,44 @@ msgid "Save selected"
 msgstr "Uložit vybrané"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_attach_button"
+msgid "Attach &photo or video..."
+msgstr "Připojit &fotku nebo video..."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_attach_remove"
+msgid "&Remove file"
+msgstr "Odebrat &soubor"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_attach_title"
+msgid "Choose a photo or video to schedule"
+msgstr "Vyberte fotku nebo video k naplánování"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_attach_wildcard"
+msgid "Photos and videos"
+msgstr "Fotky a videa"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_attached_label"
+msgid "Attached file:"
+msgstr "Připojený soubor:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_attached_none"
+msgid "None"
+msgstr "Žádný"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "schedule_button"
 msgid "&Schedule"
 msgstr "&Naplánovat"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_caption_label"
+msgid "&Message (caption, optional):"
+msgstr "Zp&ráva (popisek, nepovinný):"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "schedule_chats_button"
@@ -14872,6 +14963,16 @@ msgstr ""
 " zrušen."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/schedule_dialog.py
+msgctxt "schedule_edit_media_unsupported"
+msgid ""
+"A scheduled photo or video cannot be edited. Unschedule it and schedule "
+"another one."
+msgstr ""
+"Naplánovanou fotku nebo video nelze upravit. Zrušte jeho plán a naplánujte "
+"jiné."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "schedule_edited"
 msgid "Scheduled message changed."
 msgstr "Naplánovaná zpráva byla změněna."
@@ -14897,6 +14998,16 @@ msgctxt "schedule_failed"
 msgid "The message could not be scheduled."
 msgstr "Zprávu nešlo naplánovat."
 
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/scheduled_messages.py
+msgctxt "schedule_kind_image"
+msgid "Photo"
+msgstr "Fotka"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/scheduled_messages.py
+msgctxt "schedule_kind_video"
+msgid "Video"
+msgstr "Video"
+
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "schedule_list_empty"
 msgid "There are no scheduled messages in this chat."
@@ -14913,9 +15024,23 @@ msgid "&Scheduled messages:"
 msgstr "&Naplánované zprávy:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/schedule_dialog.py
 msgctxt "schedule_list_title"
 msgid "Scheduled messages"
 msgstr "Naplánované zprávy"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_media_too_large"
+msgid "This file is too large to schedule. The limit is 30 MB."
+msgstr "Tento soubor je příliš velký na naplánování. Limit je 30 MB."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_media_unsupported"
+msgid ""
+"WhatsApp only schedules photos and videos (JPG, PNG, WebP, MP4, MOV and "
+"similar)."
+msgstr ""
+"WhatsApp plánuje jen fotky a videa (JPG, PNG, WebP, MP4, MOV a podobné)."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
@@ -25935,7 +26060,11 @@ msgstr ""
 "\n"
 "Budete přesměrováni do okna připojení, abyste to zkusili znovu."
 
-#: translations/en-US/LC_MESSAGES/winzapp.po client/ui/dialogs/connect.py
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/.history/connect_20260207161656.py
+#: client/.history/connect_20260207161749.py
+#: client/.history/connect_20260207161750.py
+#: client/.history/connect_20260207161751.py client/ui/dialogs/connect.py
 msgctxt "websocket_init_failed"
 msgid "An error occurred while connecting to the WebSocket:"
 msgstr "Při připojování k WebSocketu došlo k chybě:"

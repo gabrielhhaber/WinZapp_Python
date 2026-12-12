@@ -4720,7 +4720,11 @@ msgctxt "cancel_edit"
 msgid "Cancel editing"
 msgstr "Anulați editarea"
 
-#: translations/en-US/LC_MESSAGES/winzapp.po client/ui/dialogs/connect.py
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/.history/connect_20260207161656.py
+#: client/.history/connect_20260207161749.py
+#: client/.history/connect_20260207161750.py
+#: client/.history/connect_20260207161751.py client/ui/dialogs/connect.py
 msgctxt "cancel_pairing"
 msgid "&Cancel pairing"
 msgstr "&Anulați asocierea"
@@ -7593,18 +7597,30 @@ msgctxt "connect_dialog_cancel"
 msgid "Cance&l"
 msgstr "&Anulează"
 
-#: translations/en-US/LC_MESSAGES/winzapp.po client/ui/dialogs/connect.py
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/.history/connect_20260207161656.py
+#: client/.history/connect_20260207161749.py
+#: client/.history/connect_20260207161750.py
+#: client/.history/connect_20260207161751.py client/ui/dialogs/connect.py
 #, python-brace-format
 msgctxt "connect_phone"
 msgid "Connect to {app_name}"
 msgstr "Conectați-vă la {app_name}"
 
-#: translations/en-US/LC_MESSAGES/winzapp.po client/ui/dialogs/connect.py
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/.history/connect_20260207161656.py
+#: client/.history/connect_20260207161749.py
+#: client/.history/connect_20260207161750.py
+#: client/.history/connect_20260207161751.py client/ui/dialogs/connect.py
 msgctxt "connect_with_phone"
 msgid "Connect with phone &number"
 msgstr "&Conectați-vă cu numărul de telefon"
 
-#: translations/en-US/LC_MESSAGES/winzapp.po client/ui/dialogs/connect.py
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/.history/connect_20260207161656.py
+#: client/.history/connect_20260207161749.py
+#: client/.history/connect_20260207161750.py
+#: client/.history/connect_20260207161751.py client/ui/dialogs/connect.py
 msgctxt "connect_with_qrcode"
 msgid "Connect with &QR code"
 msgstr "&Conectați-vă cu codul QR"
@@ -7675,13 +7691,21 @@ msgctxt "connection_engine_wppconnect"
 msgid "WPPConnect (alternative, uses the Windows browser)"
 msgstr "WPPConnect (alternativ, folosește browserul Windows)"
 
-#: translations/en-US/LC_MESSAGES/winzapp.po client/main.py
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/.history/connect_20260207161656.py
+#: client/.history/connect_20260207161749.py
+#: client/.history/connect_20260207161750.py
+#: client/.history/connect_20260207161751.py client/main.py
 #: client/ui/dialogs/connect.py
 msgctxt "connection_error"
 msgid "Connection error"
 msgstr "Eroare de conectare"
 
-#: translations/en-US/LC_MESSAGES/winzapp.po client/ui/dialogs/connect.py
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/.history/connect_20260207161656.py
+#: client/.history/connect_20260207161749.py
+#: client/.history/connect_20260207161750.py
+#: client/.history/connect_20260207161751.py client/ui/dialogs/connect.py
 #, python-brace-format
 msgctxt "connection_failed"
 msgid "Could not connect to {app_name}. The error message displayed was:"
@@ -7874,7 +7898,11 @@ msgctxt "contacts_tab_voice_call"
 msgid "Voice call"
 msgstr "Apel vocal"
 
-#: translations/en-US/LC_MESSAGES/winzapp.po client/ui/dialogs/connect.py
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/.history/connect_20260207161656.py
+#: client/.history/connect_20260207161749.py
+#: client/.history/connect_20260207161750.py
+#: client/.history/connect_20260207161751.py client/ui/dialogs/connect.py
 msgctxt "continue"
 msgid "&Continue"
 msgstr "C&ontinuați"
@@ -8893,7 +8921,11 @@ msgctxt "engine_switch_pair_again_title"
 msgid "Connection engine changed"
 msgstr "Motorul de conectare a fost schimbat"
 
-#: translations/en-US/LC_MESSAGES/winzapp.po client/ui/dialogs/connect.py
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/.history/connect_20260207161656.py
+#: client/.history/connect_20260207161749.py
+#: client/.history/connect_20260207161750.py
+#: client/.history/connect_20260207161751.py client/ui/dialogs/connect.py
 msgctxt "enter_phone"
 msgid "&Enter your phone number"
 msgstr "&Introduceți numărul dvs. de telefon"
@@ -12529,6 +12561,10 @@ msgid "New poll"
 msgstr "Sondaj nou"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/.history/connect_20260207161656.py
+#: client/.history/connect_20260207161749.py
+#: client/.history/connect_20260207161750.py
+#: client/.history/connect_20260207161751.py
 #, python-brace-format
 msgctxt "no_QRcode_received"
 msgid "Could not connect to {app_name}. No QR code was received."
@@ -12571,7 +12607,11 @@ msgctxt "no_messages_in_conversation"
 msgid "No messages available in this chat."
 msgstr "Nu există mesaje disponibile în această conversație."
 
-#: translations/en-US/LC_MESSAGES/winzapp.po client/ui/dialogs/connect.py
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/.history/connect_20260207161656.py
+#: client/.history/connect_20260207161749.py
+#: client/.history/connect_20260207161750.py
+#: client/.history/connect_20260207161751.py client/ui/dialogs/connect.py
 #, python-brace-format
 msgctxt "no_pairing_code_received"
 msgid "Could not connect to {app_name}. No pairing code was received."
@@ -13361,7 +13401,11 @@ msgstr ""
 "Codul de asociere a expirat și nu va mai fi actualizat. Anulați și încercați"
 " din nou pentru a obține un cod nou."
 
-#: translations/en-US/LC_MESSAGES/winzapp.po client/ui/dialogs/connect.py
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/.history/connect_20260207161656.py
+#: client/.history/connect_20260207161749.py
+#: client/.history/connect_20260207161750.py
+#: client/.history/connect_20260207161751.py client/ui/dialogs/connect.py
 msgctxt "pairing_code_label"
 msgid "Pairing code:"
 msgstr "Cod de asociere:"
@@ -13379,7 +13423,11 @@ msgstr ""
 "număr. Așteptați câteva minute și încercați din nou în {app_name}. Sau "
 "alegeți „Conectați-vă cu codul QR”: nu folosește un cod de asociere."
 
-#: translations/en-US/LC_MESSAGES/winzapp.po client/ui/dialogs/connect.py
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/.history/connect_20260207161656.py
+#: client/.history/connect_20260207161749.py
+#: client/.history/connect_20260207161750.py
+#: client/.history/connect_20260207161751.py client/ui/dialogs/connect.py
 msgctxt "pairing_dial_intro"
 msgid "Enter the pairing code"
 msgstr "Introduceți codul de asociere"
@@ -13503,7 +13551,11 @@ msgctxt "pairing_history_recent"
 msgid "Recent ones only (WhatsApp's default)"
 msgstr "Doar cele recente (implicit în WhatsApp)"
 
-#: translations/en-US/LC_MESSAGES/winzapp.po client/ui/dialogs/connect.py
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/.history/connect_20260207161656.py
+#: client/.history/connect_20260207161749.py
+#: client/.history/connect_20260207161750.py
+#: client/.history/connect_20260207161751.py client/ui/dialogs/connect.py
 msgctxt "pairing_instructions"
 msgid ""
 "Type the pairing code below in WhatsApp on your phone. Note: the pairing "
@@ -14244,7 +14296,11 @@ msgctxt "qrcode_image_updated"
 msgid "The QR code has been updated."
 msgstr "Codul QR a fost actualizat."
 
-#: translations/en-US/LC_MESSAGES/winzapp.po client/ui/dialogs/connect.py
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/.history/connect_20260207161656.py
+#: client/.history/connect_20260207161749.py
+#: client/.history/connect_20260207161750.py
+#: client/.history/connect_20260207161751.py client/ui/dialogs/connect.py
 msgctxt "qrcode_instructions"
 msgid ""
 "Point your phone at the QR code displayed on the right side of the screen."
@@ -14969,9 +15025,44 @@ msgid "Save selected"
 msgstr "Salvează selecția"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_attach_button"
+msgid "Attach &photo or video..."
+msgstr "Atașează &fotografie sau videoclip..."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_attach_remove"
+msgid "&Remove file"
+msgstr "&Elimină fișierul"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_attach_title"
+msgid "Choose a photo or video to schedule"
+msgstr "Alegeți o fotografie sau un videoclip de programat"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_attach_wildcard"
+msgid "Photos and videos"
+msgstr "Fotografii și videoclipuri"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_attached_label"
+msgid "Attached file:"
+msgstr "Fișier atașat:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_attached_none"
+msgid "None"
+msgstr "Niciunul"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "schedule_button"
 msgid "&Schedule"
 msgstr "&Programează"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_caption_label"
+msgid "&Message (caption, optional):"
+msgstr "&Mesaj (descriere, opțional):"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "schedule_chats_button"
@@ -15052,6 +15143,16 @@ msgstr ""
 "putea fi anulată."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/schedule_dialog.py
+msgctxt "schedule_edit_media_unsupported"
+msgid ""
+"A scheduled photo or video cannot be edited. Unschedule it and schedule "
+"another one."
+msgstr ""
+"O fotografie sau un videoclip programat nu poate fi editat. Anulați "
+"programarea și programați altul."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "schedule_edited"
 msgid "Scheduled message changed."
 msgstr "Mesajul programat a fost modificat."
@@ -15077,6 +15178,16 @@ msgctxt "schedule_failed"
 msgid "The message could not be scheduled."
 msgstr "Mesajul nu a putut fi programat."
 
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/scheduled_messages.py
+msgctxt "schedule_kind_image"
+msgid "Photo"
+msgstr "Fotografie"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/scheduled_messages.py
+msgctxt "schedule_kind_video"
+msgid "Video"
+msgstr "Videoclip"
+
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "schedule_list_empty"
 msgid "There are no scheduled messages in this chat."
@@ -15093,9 +15204,25 @@ msgid "&Scheduled messages:"
 msgstr "Mesaje pro&gramate:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/schedule_dialog.py
 msgctxt "schedule_list_title"
 msgid "Scheduled messages"
 msgstr "Mesaje programate"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_media_too_large"
+msgid "This file is too large to schedule. The limit is 30 MB."
+msgstr ""
+"Acest fișier este prea mare pentru a fi programat. Limita este de 30 MB."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_media_unsupported"
+msgid ""
+"WhatsApp only schedules photos and videos (JPG, PNG, WebP, MP4, MOV and "
+"similar)."
+msgstr ""
+"WhatsApp programează doar fotografii și videoclipuri (JPG, PNG, WebP, MP4, "
+"MOV și similare)."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
@@ -26332,7 +26459,11 @@ msgstr ""
 "\n"
 "Veți fi redirecționat către dialogul de conectare pentru a încerca din nou."
 
-#: translations/en-US/LC_MESSAGES/winzapp.po client/ui/dialogs/connect.py
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/.history/connect_20260207161656.py
+#: client/.history/connect_20260207161749.py
+#: client/.history/connect_20260207161750.py
+#: client/.history/connect_20260207161751.py client/ui/dialogs/connect.py
 msgctxt "websocket_init_failed"
 msgid "An error occurred while connecting to the WebSocket:"
 msgstr "A apărut o eroare la conectarea la WebSocket:"
