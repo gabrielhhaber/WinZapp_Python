@@ -2395,7 +2395,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
 
     def _link_preview_style_items(self):
         """One entry per (position, verbosity), in core.link_preview_reading.STYLES order."""
-        t = i18n.t
+        t = self.main_window.i18n.t
         return [t(key) for key in LINK_PREVIEW_STYLE_LABEL_KEYS]
 
     def _set_close_action_value(self, action):
