@@ -97,7 +97,12 @@ export async function scheduleMessage(request: any) {
     const sent = await send({ chat, text, scheduledTimestampS: when, addSystemBubble: true, options: {} });
     if (!sent) return { ok: false, error: 'schedule_failed' };
   }
-  const made = (await store.getScheduledMessagesForChat(jid)).filter((r: any) => !before.has(r.msgId));
+  let made: any[] = [];
+  for (let attempt = 0; attempt < (media ? 5 : 1); attempt++) {
+    made = (await store.getScheduledMessagesForChat(jid)).filter((r: any) => !before.has(r.msgId));
+    if (made.length) break;
+    await new Promise((resolve) => setTimeout(resolve, 400));
+  }
   if (media && !made.length) return { ok: false, error: 'schedule_failed' };
   return { ok: true, id: made.length ? String(made[made.length - 1].msgId) : '' };
 }

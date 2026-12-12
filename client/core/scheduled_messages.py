@@ -38,7 +38,7 @@ MAX_PER_CHAT = 30
 #: What WhatsApp Web lets be scheduled besides text (SCHEDULABLE_MEDIA_TYPES),
 #: by file extension. A GIF is left out: WhatsApp sends it as a looping video.
 IMAGE_EXTENSIONS = (".jpg", ".jpeg", ".png", ".webp")
-VIDEO_EXTENSIONS = (".mp4", ".mov", ".3gp", ".m4v", ".webm", ".mkv", ".avi")
+VIDEO_EXTENSIONS = (".mp4", ".mov", ".3gp", ".m4v")
 #: The request carries the file as base64 inside a JSON body the servers cap
 #: at 50 MB; 30 MB of file is about 40 MB of base64.
 MAX_MEDIA_BYTES = 30 * 1024 * 1024
