@@ -302,7 +302,7 @@ class TestWiring:
     def test_opening_remembers_the_old_one_and_arms_the_new_one(self):
         src = conversations_method_source("navigate_to_conversation")
         assert src.index("_remember_reading_position()") < src.index("self.conversation = conversation\n        self._restore_message_draft()")
-        assert src.index("_arm_reading_resume(") < src.index("self.populate_messages()")
+        assert src.index("_arm_reading_resume(") < src.index("self.populate_messages(")
         assert "_disarm_reading_resume()" in src
 
     def test_the_opening_rebuild_lands_on_it(self):

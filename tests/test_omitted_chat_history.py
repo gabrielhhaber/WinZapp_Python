@@ -190,7 +190,7 @@ class TestEmptyConversationHomeAction:
         panel._merge_history_into_records = lambda msgs: None
         panel._remember_expanded_window = lambda: None
         panel._recompute_unread_sep_idx = lambda: None
-        panel._sync_message_rows = lambda old, new: None
+        panel._sync_message_rows = lambda old, new, *, switching_chat=False: None
         panel._is_displayable_message = lambda m: True
         panel._extract_timestamp = lambda m: m.get("timestamp", 0)
         panel._deduplicate_messages = lambda msgs: list(msgs)
