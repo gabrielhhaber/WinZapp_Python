@@ -51,7 +51,7 @@ class ConversationStarredTabMixin:
         self._starred_search.Bind(wx.EVT_TEXT, self._on_starred_search)
         self._starred_list = add_labelled(
             page, sizer, i18n.t("starred_list"),
-            lambda: wx.ListBox(page, style=wx.LB_SINGLE), 1)
+            lambda: wx.ListBox(page, style=wx.LB_SINGLE), 1)  # no type-ahead: rows are message text
         self._starred_list.Bind(wx.EVT_LISTBOX_DCLICK, self._on_starred_open)
         self._starred_list.Bind(wx.EVT_LISTBOX, lambda _e: self._update_starred_buttons())
         self._starred_list.Bind(wx.EVT_KEY_DOWN, self._on_starred_key_down)

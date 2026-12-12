@@ -47,7 +47,7 @@ class CallCaptionsWindow(wx.Frame):
         sizer = wx.BoxSizer(wx.VERTICAL)
         sizer.Add(wx.StaticText(panel, label=i18n.t("call_captions_list_label")),
                   0, wx.LEFT | wx.RIGHT | wx.TOP, 8)
-        self._list = wx.ListBox(panel, style=wx.LB_SINGLE)
+        self._list = wx.ListBox(panel, style=wx.LB_SINGLE)  # no type-ahead: rows are caption text
         sizer.Add(self._list, 1, wx.EXPAND | wx.ALL, 8)
         self._status = wx.StaticText(panel, label=i18n.t("call_captions_status_listening"))
         sizer.Add(self._status, 0, wx.LEFT | wx.RIGHT, 8)

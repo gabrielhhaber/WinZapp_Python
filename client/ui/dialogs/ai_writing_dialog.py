@@ -27,6 +27,7 @@ from core.ai_media import usage as ai_usage
 from core.ai_media.service import run_chain
 from ui.dialogs.ai_result_dialog import provider_names
 from ui.dialogs.ai_text_result_dialog import TextAIResultDialog
+from core.type_ahead_controls import TypeAheadChoice
 
 #: The action that goes to Google Translate instead of a provider.
 TRANSLATE = "translate"
@@ -85,7 +86,7 @@ class WritingHelpDialog(TextAIResultDialog):
             self._actions.append(TRANSLATE)
         labels = [self.i18n.t(writing.ACTION_KEY[action]) if action != TRANSLATE
                   else self.i18n.t("writing_action_translate") for action in self._actions]
-        self.action = wx.Choice(self, choices=labels, name=self.i18n.t("writing_action_label"))
+        self.action = TypeAheadChoice(self, choices=labels, name=self.i18n.t("writing_action_label"))
         initial = getattr(self, "_initial_action", None)
         index = self._actions.index(initial) if initial in self._actions else 0
         self.action.SetSelection(index)
@@ -96,7 +97,7 @@ class WritingHelpDialog(TextAIResultDialog):
         self.instruction.SetMaxLength(writing.MAX_INSTRUCTION_CHARS)
         layout.Add(self.instruction, 0, wx.EXPAND | wx.ALL, 8)
         layout.Add(wx.StaticText(self, label=self.i18n.t("writing_target_label")), 0, wx.LEFT, 8)
-        self.target = wx.Choice(self, choices=[self.i18n.t(key) for _code, key in gtranslate.TARGET_LANGUAGES],
+        self.target = TypeAheadChoice(self, choices=[self.i18n.t(key) for _code, key in gtranslate.TARGET_LANGUAGES],
                                 name=self.i18n.t("writing_target_label"))
         default = gtranslate.target_for_app_language(self.i18n.language)
         self.target.SetSelection(next((i for i, (code, _key) in enumerate(gtranslate.TARGET_LANGUAGES)

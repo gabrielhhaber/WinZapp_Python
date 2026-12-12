@@ -198,7 +198,7 @@ class ScheduledMessagesDialog(wx.Dialog):
         panel = wx.Panel(self)
         sizer = wx.BoxSizer(wx.VERTICAL)
         sizer.Add(wx.StaticText(panel, label=t("schedule_list_label")), 0, wx.LEFT | wx.TOP, 8)
-        self._list = wx.ListBox(panel, choices=[sm.row_text(i, i18n, date_fmt, time_fmt)
+        self._list = wx.ListBox(panel, choices=[sm.row_text(i, i18n, date_fmt, time_fmt)  # no type-ahead: rows are message text
                                                 for i in self._items], size=(520, 220))
         self._list.SetName(split_mnemonic(t("schedule_list_label"))[0])
         if self._items:

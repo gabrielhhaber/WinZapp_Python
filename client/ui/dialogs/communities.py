@@ -22,6 +22,7 @@ from ui.dialogs.background_work import BackgroundWork
 from ui.dialogs.community_admin import CommunityAdminActions
 from ui.dialogs.group_join_dialog import open_group_chat
 from ui.panel_labels import TranslatedLabels
+from core.type_ahead_controls import TypeAheadListBox
 
 
 def open_communities(owner, event=None):
@@ -85,7 +86,7 @@ class CommunitiesPanel(TranslatedLabels, CommunityAdminActions, BackgroundWork, 
         def labelled(key, make, proportion):
             return self._keep_labelled(add_labelled(self, sizer, i18n.t(key), make, proportion), key)
 
-        self._list = labelled("communities_list", lambda: wx.ListBox(self, style=wx.LB_SINGLE), 2)
+        self._list = labelled("communities_list", lambda: TypeAheadListBox(self, style=wx.LB_SINGLE), 2)
         self._list.Bind(wx.EVT_LISTBOX, self._on_select)
         # Straight after the list in the Tab order: the quick way into a
         # community is its group with the newest message. Enter on the list
@@ -105,7 +106,7 @@ class CommunitiesPanel(TranslatedLabels, CommunityAdminActions, BackgroundWork, 
                                               "communities_filter_not_joined"))
         self._filter_radio.Bind(wx.EVT_RADIOBOX, self._on_filter)
         sizer.Add(self._filter_radio, 0, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.TOP, 8)
-        self._groups = labelled("communities_groups_list", lambda: wx.ListBox(self, style=wx.LB_SINGLE), 2)
+        self._groups = labelled("communities_groups_list", lambda: TypeAheadListBox(self, style=wx.LB_SINGLE), 2)
         self._groups.Bind(wx.EVT_LISTBOX, lambda event: self._update_buttons())
         self._groups.Bind(wx.EVT_LISTBOX_DCLICK, self._on_open)
         self._details = labelled("communities_details", lambda: wx.TextCtrl(

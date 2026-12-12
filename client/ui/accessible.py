@@ -584,7 +584,7 @@ class MockListEvent:
         pass
 
 
-class CompatListBoxMessagesCtrl(wx.ListBox):
+class CompatListBoxMessagesCtrl(wx.ListBox):  # no type-ahead: rows are message text
     """
     Subclass of wx.ListBox that mimics the wx.ListCtrl API used elsewhere in
     the messages list code.

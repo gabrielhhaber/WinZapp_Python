@@ -23,6 +23,7 @@ from ui.conversation_panel.selection_rules import (
     toggle_jid_selection,
     visible_jid_selected,
 )
+from core.type_ahead_controls import TypeAheadListBox
 
 
 def focus_first_result(event, lst) -> bool:
@@ -173,7 +174,7 @@ class ForwardingMixin:
         search_field.SetHint(i18n.t("search_conversations"))
         vsz.Add(search_field, 0, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.BOTTOM, 6)
 
-        lst = wx.ListBox(p, choices=all_names, style=wx.LB_SINGLE)
+        lst = TypeAheadListBox(p, choices=all_names, style=wx.LB_SINGLE)
         vsz.Add(lst, 1, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.BOTTOM, 6)
 
         vsz.Add(

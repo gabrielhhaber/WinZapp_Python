@@ -18,6 +18,7 @@ from core.polls import (
     MAX_OPTIONS, TIME_LIMITS, clean_poll_input, move_option, poll_input_error,
     selectable_count, time_limit_seconds,
 )
+from core.type_ahead_controls import TypeAheadChoice, TypeAheadListBox
 
 
 class NewPollDialog(wx.Dialog):
@@ -65,7 +66,7 @@ class NewPollDialog(wx.Dialog):
 
         sizer.Add(wx.StaticText(panel, label=i18n.t("new_poll_options_list_label")),
                   0, wx.LEFT | wx.RIGHT, 8)
-        self._list = wx.ListBox(panel, style=wx.LB_SINGLE)
+        self._list = TypeAheadListBox(panel, style=wx.LB_SINGLE)
         sizer.Add(self._list, 1, wx.EXPAND | wx.ALL, 8)
         buttons = wx.BoxSizer(wx.HORIZONTAL)
         self._remove_btn = wx.Button(panel, label=i18n.t("new_poll_remove_option"))
@@ -97,7 +98,7 @@ class NewPollDialog(wx.Dialog):
         # The label comes right before the choice, so its Alt letter lands on it.
         sizer.Add(wx.StaticText(panel, label=i18n.t("new_poll_time_limit")),
                   0, wx.LEFT | wx.RIGHT, 8)
-        self._time_limit = wx.Choice(panel, choices=[i18n.t(key) for key, _ in TIME_LIMITS])
+        self._time_limit = TypeAheadChoice(panel, choices=[i18n.t(key) for key, _ in TIME_LIMITS])
         self._time_limit.SetSelection(0)
         sizer.Add(self._time_limit, 0, wx.EXPAND | wx.ALL, 8)
 

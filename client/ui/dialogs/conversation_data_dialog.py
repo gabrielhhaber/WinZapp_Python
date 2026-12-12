@@ -66,6 +66,7 @@ from ui.dialogs.sound_file_picker import browse_label, pick_sound_file
 from core.sound_system import (
     discover_alert_tone_choices, resolve_alert_tone_path, AlertPreviewController,
 )
+from core.type_ahead_controls import TypeAheadChoice, TypeAheadComboBox
 
 
 # The message actions the Media tab offers, with the accelerator each one
@@ -414,7 +415,7 @@ class ConversationDataDialog(ConversationStarredTabMixin, CommonGroupsTabMixin, 
         sound_choice_labels = [i18n.t("alert_tone_default")] + [
             label for _key, label in discovered
         ] + [i18n.t("alert_tone_custom")]
-        self._sound_combo = wx.ComboBox(
+        self._sound_combo = TypeAheadComboBox(
             panel, style=wx.CB_READONLY, choices=sound_choice_labels
         )
         sizer.Add(self._sound_combo, 0, wx.EXPAND | wx.ALL, 8)
@@ -712,7 +713,7 @@ class ConversationDataDialog(ConversationStarredTabMixin, CommonGroupsTabMixin, 
         self._media_sort = DEFAULT_MEDIA_SORT
         self._media_sort_choice = add_labelled(
             media_page, md_sizer, self._i18n.t("media_sort_label"),
-            lambda: wx.Choice(media_page, choices=[
+            lambda: TypeAheadChoice(media_page, choices=[
                 self._i18n.t(f"media_sort_{order}") for order in MEDIA_SORT_ORDERS]))
         self._media_sort_choice.SetSelection(MEDIA_SORT_ORDERS.index(self._media_sort))
         self._media_sort_choice.Bind(wx.EVT_CHOICE, self._on_media_sort_changed)

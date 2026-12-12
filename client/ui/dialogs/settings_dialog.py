@@ -32,7 +32,6 @@ from core.unread_badge import (
 from core.chat_lock_vault import AUTO_LOCK_MINUTE_OPTIONS
 from ui.dialogs import engine_picker
 from core.i18n import LANGUAGE_NAMES
-from core.combo_search import bind_incremental_search
 from update_replace import ACTION_ASK, ACTION_NOTIFY
 from ui.dialogs.sound_file_picker import browse_label, pick_sound_file
 from core.alert_tones import CUSTOM_PATH_CHECK_DELAY_MS, alert_tone_previewable
@@ -205,6 +204,7 @@ from core.profile_backup import (
     parse_hours_field, stored_hours,
     size_text as snapshot_size_text,
 )
+from core.type_ahead_controls import TypeAheadChoice, TypeAheadComboBox, TypeAheadListBox
 
 
 def ensure_default_settings_file():
@@ -541,18 +541,11 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         # Apply; an inline StaticText can never be relabelled.
         self._language_label = wx.StaticText(self._general_page, label=i18n.t("language_label"))
         gen_sizer.Add(self._language_label, 0, wx.LEFT | wx.TOP | wx.RIGHT, 8)
-        self._lang_combo = wx.ComboBox(
+        self._lang_combo = TypeAheadComboBox(
             self._general_page,
             style=wx.CB_READONLY,
             choices=list(LANGUAGE_NAMES.values()),
         )
-        # Same multi-character type-ahead as the pairing dialog's country
-        # combo and the first-run language picker — see
-        # core.combo_search.bind_incremental_search()'s own docstring for
-        # why a read-only wx.ComboBox needs this reimplemented by hand at
-        # all. No on_select needed: nothing reacts live to this combo, its
-        # selection is only read at Save/Apply time (_on_apply()).
-        bind_incremental_search(self._lang_combo)
         gen_sizer.Add(self._lang_combo, 0, wx.EXPAND | wx.ALL, 8)
 
 
@@ -663,7 +656,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         self._close_action_label = wx.StaticText(
             self._general_page, label=i18n.t("close_action_label"))
         gen_sizer.Add(self._close_action_label, 0, wx.LEFT | wx.RIGHT | wx.TOP, 8)
-        self._close_action_choice = wx.Choice(
+        self._close_action_choice = TypeAheadChoice(
             self._general_page, choices=self._close_action_items())
         self._close_action_choice.SetSelection(0)
         gen_sizer.Add(self._close_action_choice, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
@@ -674,7 +667,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         self._update_ready_label = wx.StaticText(
             self._general_page, label=i18n.t("update_ready_action_label"))
         gen_sizer.Add(self._update_ready_label, 0, wx.LEFT | wx.RIGHT, 8)
-        self._update_ready_choice = wx.Choice(
+        self._update_ready_choice = TypeAheadChoice(
             self._general_page,
             choices=[i18n.t("update_ready_action_ask"), i18n.t("update_ready_action_notify")])
         self._update_ready_choice.SetSelection(0)
@@ -816,7 +809,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         self._title_position_label = wx.StaticText(
             self._notifications_page, label=i18n.t("window_title_position_label"))
         notif_sizer.Add(self._title_position_label, 0, wx.LEFT | wx.RIGHT | wx.TOP, 8)
-        self._title_position_choice = wx.Choice(
+        self._title_position_choice = TypeAheadChoice(
             self._notifications_page,
             choices=[i18n.t("window_title_position_after"),
                      i18n.t("window_title_position_before")])
@@ -825,7 +818,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         self._title_unit_label = wx.StaticText(
             self._notifications_page, label=i18n.t("window_title_unit_label"))
         notif_sizer.Add(self._title_unit_label, 0, wx.LEFT | wx.RIGHT | wx.TOP, 8)
-        self._title_unit_choice = wx.Choice(
+        self._title_unit_choice = TypeAheadChoice(
             self._notifications_page,
             choices=[i18n.t("window_title_unit_chats"),
                      i18n.t("window_title_unit_messages")])
@@ -1081,21 +1074,21 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._audio_devices_page, label=i18n.t("audio_input_device_label")
         )
         adev_sizer.Add(self._audio_input_label, 0, wx.LEFT | wx.TOP | wx.RIGHT, 8)
-        self._audio_input_combo = wx.ComboBox(self._audio_devices_page, style=wx.CB_READONLY)
+        self._audio_input_combo = TypeAheadComboBox(self._audio_devices_page, style=wx.CB_READONLY)
         adev_sizer.Add(self._audio_input_combo, 0, wx.EXPAND | wx.ALL, 8)
 
         self._audio_output_label = wx.StaticText(
             self._audio_devices_page, label=i18n.t("audio_output_device_label")
         )
         adev_sizer.Add(self._audio_output_label, 0, wx.LEFT | wx.TOP | wx.RIGHT, 8)
-        self._audio_output_combo = wx.ComboBox(self._audio_devices_page, style=wx.CB_READONLY)
+        self._audio_output_combo = TypeAheadComboBox(self._audio_devices_page, style=wx.CB_READONLY)
         adev_sizer.Add(self._audio_output_combo, 0, wx.EXPAND | wx.ALL, 8)
 
         self._audio_effects_label = wx.StaticText(
             self._audio_devices_page, label=i18n.t("audio_effects_output_device_label")
         )
         adev_sizer.Add(self._audio_effects_label, 0, wx.LEFT | wx.TOP | wx.RIGHT, 8)
-        self._audio_effects_combo = wx.ComboBox(self._audio_devices_page, style=wx.CB_READONLY)
+        self._audio_effects_combo = TypeAheadComboBox(self._audio_devices_page, style=wx.CB_READONLY)
         adev_sizer.Add(self._audio_effects_combo, 0, wx.EXPAND | wx.ALL, 8)
 
         self._noise_reduction_check = wx.CheckBox(
@@ -1205,7 +1198,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._sound_events_page, label=i18n.t("sound_pack_label")
         )
         se_sizer.Add(self._sound_pack_label, 0, wx.LEFT | wx.TOP | wx.RIGHT, 8)
-        self._sound_pack_combo = wx.ComboBox(self._sound_events_page, style=wx.CB_READONLY)
+        self._sound_pack_combo = TypeAheadComboBox(self._sound_events_page, style=wx.CB_READONLY)
         se_sizer.Add(self._sound_pack_combo, 0, wx.EXPAND | wx.ALL, 8)
 
         import_btn_sizer = wx.BoxSizer(wx.HORIZONTAL)
@@ -1229,7 +1222,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         # Windows, so each item's on/off state is spelled out in its own
         # label instead (", Ativado"/", Desativado") — Enter/Space toggles
         # it. See _sound_event_label()/_toggle_current_sound_event().
-        self._sound_events_list = wx.ListBox(self._sound_events_page)
+        self._sound_events_list = TypeAheadListBox(self._sound_events_page)
         se_sizer.Add(self._sound_events_list, 1, wx.EXPAND | wx.LEFT | wx.RIGHT, 8)
 
         self._sound_event_path_label = wx.StaticText(
@@ -1293,7 +1286,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._alert_page, label=i18n.t("alert_tone_private_label")
         )
         alert_sizer.Add(self._alert_private_label, 0, wx.LEFT | wx.TOP | wx.RIGHT, 8)
-        self._alert_private_combo = wx.ComboBox(
+        self._alert_private_combo = TypeAheadComboBox(
             self._alert_page, style=wx.CB_READONLY, choices=alert_choice_labels
         )
         alert_sizer.Add(self._alert_private_combo, 0, wx.EXPAND | wx.ALL, 8)
@@ -1317,7 +1310,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._alert_page, label=i18n.t("alert_tone_group_label")
         )
         alert_sizer.Add(self._alert_group_label, 0, wx.LEFT | wx.TOP | wx.RIGHT, 8)
-        self._alert_group_combo = wx.ComboBox(
+        self._alert_group_combo = TypeAheadComboBox(
             self._alert_page, style=wx.CB_READONLY, choices=alert_choice_labels
         )
         alert_sizer.Add(self._alert_group_combo, 0, wx.EXPAND | wx.ALL, 8)
@@ -1542,7 +1535,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         )
         audio_sizer.Add(self._audio_speed_label, 0, wx.LEFT | wx.TOP | wx.RIGHT, 8)
 
-        self._audio_speed_combo = wx.ComboBox(
+        self._audio_speed_combo = TypeAheadComboBox(
             self._audio_page,
             style=wx.CB_READONLY,
             choices=[self._format_speed(s) for s in self._AUDIO_SPEED_STEPS],
@@ -1782,7 +1775,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._chat_lock_timeout_label,
             0, wx.LEFT | wx.TOP | wx.RIGHT, 8,
         )
-        self._chat_lock_timeout_choice = wx.Choice(
+        self._chat_lock_timeout_choice = TypeAheadChoice(
             self._chat_lock_page,
             choices=self._chat_lock_timeout_labels(),
         )
@@ -1978,7 +1971,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._messages_page, label=i18n.t("ui_link_preview_style_label")
         )
         messages_sizer.Add(self._link_preview_style_label, 0, wx.LEFT | wx.RIGHT | wx.TOP, 8)
-        self._link_preview_style_choice = wx.Choice(
+        self._link_preview_style_choice = TypeAheadChoice(
             self._messages_page, choices=self._link_preview_style_items()
         )
         self._link_preview_style_choice.SetSelection(0)

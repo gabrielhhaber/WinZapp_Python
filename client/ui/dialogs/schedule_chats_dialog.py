@@ -10,6 +10,7 @@ import wx
 
 from core import scheduled_messages as sm
 from ui.accessible import split_mnemonic
+from core.type_ahead_controls import TypeAheadCheckListBox
 
 
 class ScheduleChatsDialog(wx.Dialog):
@@ -36,7 +37,7 @@ class ScheduleChatsDialog(wx.Dialog):
         sizer.Add(self._search, 0, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.BOTTOM, 6)
         label = t("schedule_chats_label").format(count=sm.MAX_TARGETS)
         sizer.Add(wx.StaticText(panel, label=label), 0, wx.LEFT | wx.RIGHT, 6)
-        self._list = wx.CheckListBox(panel, choices=[n for _j, n in self._shown])
+        self._list = TypeAheadCheckListBox(panel, choices=[n for _j, n in self._shown])
         self._list.SetName(split_mnemonic(label)[0])
         sizer.Add(self._list, 1, wx.EXPAND | wx.ALL, 6)
         buttons = wx.StdDialogButtonSizer()

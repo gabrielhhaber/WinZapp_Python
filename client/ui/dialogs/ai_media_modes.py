@@ -14,6 +14,7 @@ import wx
 
 from core.ai_media import modes
 from core.ai_media.config import MAX_QUESTION_CHARS
+from core.type_ahead_controls import TypeAheadChoice
 
 
 class AIMediaModesMixin:
@@ -22,7 +23,7 @@ class AIMediaModesMixin:
         between the result and the buttons. Plain controls, no mnemonics."""
         layout.Add(wx.StaticText(self, label=self.i18n.t("ai_mode_label")), 0, wx.LEFT, 8)
         labels = [self.i18n.t(modes.MODE_KEY[mode]) for mode in modes.MODES]
-        self.mode = wx.Choice(self, choices=labels, name=self.i18n.t("ai_mode_label"))
+        self.mode = TypeAheadChoice(self, choices=labels, name=self.i18n.t("ai_mode_label"))
         self.mode.SetSelection(0)
         self.mode.Bind(wx.EVT_CHOICE, self._mode_changed)
         layout.Add(self.mode, 0, wx.EXPAND | wx.ALL, 8)

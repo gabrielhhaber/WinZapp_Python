@@ -17,6 +17,7 @@ import wx
 from core import conversation_auto_ai
 from core.ai_media import auto as ai_auto
 from core.transcription import auto_queue
+from core.type_ahead_controls import TypeAheadChoice
 
 #: The button on the page that opens the window, and the window's title.
 BUTTON_KEY = "ai_auto_button"
@@ -48,7 +49,7 @@ class AIAutoOptionsPanel(wx.Panel):
         # settings, beside the per-conversation boxes it is the default of.
         self.scope_label = wx.StaticText(self, label=page._t("ai_auto_scope"))
         sizer.Add(self.scope_label, 0, wx.LEFT | wx.TOP, 8)
-        self.scope = wx.Choice(self, choices=page._scope_labels(), name=page._plain("ai_auto_scope"))
+        self.scope = TypeAheadChoice(self, choices=page._scope_labels(), name=page._plain("ai_auto_scope"))
         self.scope.SetSelection(
             1 if conversation_auto_ai.scope(settings) == conversation_auto_ai.SCOPE_SELECTED else 0)
         sizer.Add(self.scope, 0, wx.EXPAND | wx.ALL, 8)
@@ -57,7 +58,7 @@ class AIAutoOptionsPanel(wx.Panel):
         # online (core/transcription/auto_queue.max_age_seconds()).
         self.max_age_label = wx.StaticText(self, label=page._t("ai_auto_max_age"))
         sizer.Add(self.max_age_label, 0, wx.LEFT | wx.TOP, 8)
-        self.max_age = wx.Choice(self, choices=page._age_labels(), name=page._plain("ai_auto_max_age"))
+        self.max_age = TypeAheadChoice(self, choices=page._age_labels(), name=page._plain("ai_auto_max_age"))
         minutes = int(auto_queue.max_age_seconds(settings) // 60)
         self.max_age.SetSelection(auto_queue.AGE_CHOICES_MINUTES.index(minutes))
         sizer.Add(self.max_age, 0, wx.EXPAND | wx.ALL, 8)

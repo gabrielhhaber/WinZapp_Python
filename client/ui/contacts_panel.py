@@ -21,6 +21,7 @@ from core.utils import format_number
 from ui.dialogs.contact_removal import delete_contact_with_confirmation
 from ui.dialogs.labelled_control import add_labelled
 from ui.panel_labels import TranslatedLabels
+from core.type_ahead_controls import TypeAheadChoice, TypeAheadListBox
 
 #: (catalog key of the label, handler name), in the order buttons and menu show them
 _ACTIONS = (
@@ -46,7 +47,7 @@ class ContactsPanel(TranslatedLabels, wx.Panel):
 
         self._search = labelled("contacts_tab_search", lambda: wx.TextCtrl(self))
         self._search.Bind(wx.EVT_TEXT, lambda event: self._show_rows())
-        self._list = labelled("contacts_tab_list", lambda: wx.ListBox(self, style=wx.LB_SINGLE), 1)
+        self._list = labelled("contacts_tab_list", lambda: TypeAheadListBox(self, style=wx.LB_SINGLE), 1)
         self._list.Bind(wx.EVT_LISTBOX_DCLICK, lambda event: self._do_enter_action())
         self._list.Bind(wx.EVT_CONTEXT_MENU, self._on_context_menu)
         self._status = wx.StaticText(self, label="")
@@ -61,7 +62,7 @@ class ContactsPanel(TranslatedLabels, wx.Panel):
             self._buttons.append(self._keep_label(control, key))
         sizer.Add(buttons, 0, wx.EXPAND | wx.ALL, 4)
 
-        self._enter = labelled("contacts_tab_enter_label", lambda: wx.Choice(
+        self._enter = labelled("contacts_tab_enter_label", lambda: TypeAheadChoice(
             self, choices=[i18n.t(ENTER_ACTION_KEYS[a]) for a in ENTER_ACTIONS]))
         self._keep_items(self._enter, tuple(ENTER_ACTION_KEYS[a] for a in ENTER_ACTIONS))
         self._enter.SetSelection(ENTER_ACTIONS.index(enter_action(main_window.settings)))

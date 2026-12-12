@@ -9,6 +9,7 @@ import wx
 from core.foreground_sound import (
     CHOICE_DEDICATED, CHOICES as _CHOICES, SCOPES, foreground_sound_label_key,
 )
+from core.type_ahead_controls import TypeAheadComboBox
 
 
 class ForegroundSoundChoice:
@@ -24,7 +25,7 @@ class ForegroundSoundChoice:
                     foreground_sound_label_key(scope, self._virtual_buffer)
                 ),
             )
-            combo = wx.ComboBox(page, style=wx.CB_READONLY, choices=self._choice_labels())
+            combo = TypeAheadComboBox(page, style=wx.CB_READONLY, choices=self._choice_labels())
             sizer.Add(label, 0, wx.LEFT | wx.TOP | wx.RIGHT, 8)
             sizer.Add(combo, 0, wx.EXPAND | wx.ALL, 8)
             self._labels[scope] = label

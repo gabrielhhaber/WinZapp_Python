@@ -167,7 +167,7 @@ def test_label_key_helpers_switch_only_affected_entries():
 
 def test_foreground_sound_choice_updates_labels_and_preserves_selection(monkeypatch):
     monkeypatch.setattr(fsc_module.wx, "StaticText", _FakeLabel)
-    monkeypatch.setattr(fsc_module.wx, "ComboBox", _FakeCombo)
+    monkeypatch.setattr(fsc_module, "TypeAheadComboBox", _FakeCombo)
 
     dialog = types.SimpleNamespace(main_window=types.SimpleNamespace(i18n=_I18n()))
     choice = ForegroundSoundChoice(dialog, None, _FakeSizer(), virtual_buffer=False)

@@ -25,6 +25,7 @@ from core.voice_nr_options import NR_ENGINES, NR_MOMENTS, NR_ON_FAILURE
 from ui.dialogs.noise_reducer_options import (
     NoiseReducerOptionsMixin, nr_options_from_settings)
 from ui.dialogs.transcription_progress import TranscriptionProgressDialog
+from core.type_ahead_controls import TypeAheadChoice, TypeAheadComboBox
 
 
 class NoiseReducerDialog(NoiseReducerOptionsMixin, NoiseModelSectionMixin, wx.Dialog):
@@ -39,7 +40,7 @@ class NoiseReducerDialog(NoiseReducerOptionsMixin, NoiseModelSectionMixin, wx.Di
         self._build_noise_model_section(self, sizer)
         self._device_label = wx.StaticText(self, label=i18n.t("noise_reducer_device_label"))
         sizer.Add(self._device_label, 0, wx.LEFT | wx.TOP | wx.RIGHT, 8)
-        self._device_choice = wx.Choice(
+        self._device_choice = TypeAheadChoice(
             self, choices=[i18n.t(ctext.DEVICE_LABEL_KEYS[d]) for d in self._devices],
             name=i18n.t("noise_reducer_device_label").replace("&", ""))
         self._device_choice.SetSelection(
@@ -75,7 +76,7 @@ class NoiseReducerDialog(NoiseReducerOptionsMixin, NoiseModelSectionMixin, wx.Di
         self._voice_nr_engine_label = wx.StaticText(
             self, label=i18n.t("voice_nr_engine_label"))
         sizer.Add(self._voice_nr_engine_label, 0, wx.LEFT | wx.TOP | wx.RIGHT, 8)
-        self._voice_nr_engine_combo = wx.ComboBox(
+        self._voice_nr_engine_combo = TypeAheadComboBox(
             self, style=wx.CB_READONLY,
             choices=[i18n.t("voice_nr_engine_neural"), i18n.t("voice_nr_engine_basic"),
                      i18n.t("voice_nr_engine_speex"), i18n.t("voice_nr_engine_webrtc")])
@@ -84,14 +85,14 @@ class NoiseReducerDialog(NoiseReducerOptionsMixin, NoiseModelSectionMixin, wx.Di
         self._voice_nr_moment_label = wx.StaticText(
             self, label=i18n.t("voice_nr_moment_label"))
         sizer.Add(self._voice_nr_moment_label, 0, wx.LEFT | wx.TOP | wx.RIGHT, 8)
-        self._voice_nr_moment_combo = wx.ComboBox(
+        self._voice_nr_moment_combo = TypeAheadComboBox(
             self, style=wx.CB_READONLY,
             choices=[i18n.t("voice_nr_moment_send"), i18n.t("voice_nr_moment_record")])
         sizer.Add(self._voice_nr_moment_combo, 0, wx.EXPAND | wx.ALL, 8)
         self._voice_nr_on_failure_label = wx.StaticText(
             self, label=i18n.t("voice_nr_on_failure_label"))
         sizer.Add(self._voice_nr_on_failure_label, 0, wx.LEFT | wx.TOP | wx.RIGHT, 8)
-        self._voice_nr_on_failure_combo = wx.ComboBox(
+        self._voice_nr_on_failure_combo = TypeAheadComboBox(
             self, style=wx.CB_READONLY,
             choices=[i18n.t("voice_nr_on_failure_basic"),
                      i18n.t("voice_nr_on_failure_pending")])

@@ -22,6 +22,7 @@ import wx
 from wx.lib.scrolledpanel import ScrolledPanel
 
 from core.debounce import SEARCH_DEBOUNCE_MS, Debouncer
+from core.type_ahead_controls import TypeAheadListBox
 
 
 def owner_window(active, fallback):
@@ -359,7 +360,7 @@ class SettingsPages(wx.Simplebook):
         right.Add(self, 1, wx.EXPAND)
         self._results_panel = wx.Panel(parent)
         res = wx.BoxSizer(wx.VERTICAL)
-        self._results = wx.ListBox(self._results_panel)
+        self._results = TypeAheadListBox(self._results_panel)
         self._results.Bind(wx.EVT_LISTBOX_DCLICK, self._on_result_activated)
         # CHAR_HOOK, not KEY_DOWN: the dialog turns Enter into a click on its
         # default button before a list sees the key, so only this event, which

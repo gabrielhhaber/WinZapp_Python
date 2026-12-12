@@ -44,6 +44,7 @@ from core.call_log import (
 )
 from core.audio_devices import enumerate_call_output_devices, enumerate_input_devices
 from core.call_media_ownership import valid_media_epoch, retire_media_epoch, is_retired_media_epoch
+from core.type_ahead_controls import TypeAheadComboBox
 
 
 class CallsMixin:
@@ -1436,7 +1437,7 @@ class CallsMixin:
                 names.append(selected)
             elif selected and selected not in names:
                 selected = next(n for n in names if fold(n) == fold(selected))
-            combo = wx.ComboBox(dialog, style=wx.CB_READONLY,
+            combo = TypeAheadComboBox(dialog, style=wx.CB_READONLY,
                                 choices=[default_name] + names)
             combo.SetSelection(1 + names.index(selected) if selected in names else 0)
             root.Add(combo, 0, wx.EXPAND | wx.ALL, 8)
