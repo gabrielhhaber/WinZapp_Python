@@ -24523,11 +24523,11 @@ msgstr ""
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_stay_online_in_background"
 msgid ""
-"Sta&y online even when WinZapp is closed (prevents phone notifications while"
-" WinZapp runs in the background)"
+"Sta&y online even when WinZapp is closed (mark messages in all chats as read"
+" while I use the computer)"
 msgstr ""
-"Rămâi online chiar și cu WinZapp &închis (evită notificările de pe telefon "
-"cât timp WinZapp rulează în fundal)"
+"Rămâi online chiar și cu WinZapp &închis (marchează mesajele din toate "
+"conversațiile ca citite cât timp folosesc computerul)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py

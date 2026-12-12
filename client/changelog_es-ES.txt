@@ -71,6 +71,8 @@ NOVEDADES
 
 - Modo ausente: sus dos opciones, "Considerarme ausente tras un tiempo sin usar WinZapp" y los minutos sin usar WinZapp, ahora están directamente en Configuración > General, y ya no dentro de la ventana Notificaciones.
 
+- Con el modo ausente activado, WinZapp marca como leídos los mensajes nuevos del chat abierto hasta que se agota el tiempo de inactividad, aunque uses otra aplicación.
+
 - Actualización descargada en espera: si sale una versión más reciente del canal elegido mientras WinZapp sigue abierto, la actualización ya descargada que espera a que salgas (Configuración > General, instalar al salir) o que dejaste para después se sustituye por ella, sin preguntar y sin instalar nada. WinZapp descarga y comprueba la versión nueva y solo entonces cambia el paquete; si la descarga o la comprobación falla, el último paquete verificado sigue esperando. El canal y las comprobaciones de integridad no cambian.
 
 - Configuración > General, "Cuando se haya descargado en segundo plano una actualización de WinZapp": "Preguntar si quiero instalarla ahora" abre la pregunta de instalación en cuanto termina la descarga; "Solo avisar de que está lista, y la instalo desde el menú Ayuda" solo avisa, y la instalas cuando quieras desde Ayuda > Instalar actualización descargada. Ninguna de las dos opciones exige activar la instalación al salir.
@@ -81,7 +83,7 @@ NOVEDADES
 
 - Sonido del sticker: Enter o Espacio en un sticker con sonido reproduce su sonido, como en un mensaje de voz, con los mismos controles de pausa y velocidad.
 
-- En Ajustes > General, la nueva opción "Permanecer en línea aunque WinZapp esté cerrado (evita las notificaciones del móvil mientras WinZapp se ejecuta en segundo plano)" mantiene la cuenta en línea mientras usas el ordenador, aunque la ventana de WinZapp esté en segundo plano, minimizada u oculta en la bandeja. Viene desactivada. Cuando dejas el ordenador sin usar durante el tiempo de la opción de ausencia, la cuenta pasa a desconectada, salvo que haya una llamada, una grabación o un audio en reproducción.
+- En Ajustes > General, la nueva opción "Permanecer en línea aunque WinZapp esté cerrado (marcar como leídos los mensajes de todos los chats mientras uso el ordenador)" mantiene la cuenta en línea mientras usas el ordenador, aunque la ventana de WinZapp esté en segundo plano, minimizada u oculta en la bandeja. Viene desactivada. Cuando dejas el ordenador sin usar durante el tiempo de la opción de ausencia, la cuenta pasa a desconectada, salvo que haya una llamada, una grabación o un audio en reproducción. Si activas la opción de permanecer en línea, cada mensaje nuevo marca su chat como leído, incluidos los mensajes anteriores, aunque nunca lo hayas abierto. Usar el teclado o el ratón en cualquier aplicación reinicia la cuenta. La lectura automática se detiene al agotarse el tiempo de inactividad.
 
 - En Ajustes > Almacenamiento, la nueva opción "Conservar los mensajes temporales de los grupos (si no, se eliminan con sus archivos multimedia al caducar)" viene desmarcada. Mientras está desmarcada, WinZapp elimina automáticamente los mensajes temporales de los grupos, y sus archivos multimedia, cuando pasa el tiempo definido en el grupo, con los dos motores (WPPConnect y Neonize). Los mensajes destacados y los anteriores a la activación del temporizador se conservan. Solo se elimina la copia de este equipo; no se elimina nada de WhatsApp. Marca la opción para conservarlo todo, como antes.
 

@@ -23,17 +23,14 @@ from core.link_preview import (
     find_first_url,
     link_preview_announcement,
 )
-from core.utils import (
-    normalize_line_separators,
-    to_editor_line_endings,
-)
+from core.utils import to_editor_line_endings
 from core.emoticons import (
     caret_value_index,
     native_newline_width,
     native_position,
     platform_counts_utf16,
 )
-from ui.field_editing import CARET_KEYS, edit_commands, menu_position, show_menu
+from ui.field_editing import CARET_KEYS, edit_commands, menu_position, paste_message_text, show_menu
 from core.spell_checker import (
     spell_check_active,
     windows_spellcheck_enabled,
@@ -658,37 +655,7 @@ class ComposerMixin:
         with weird breaks" report. Normalizing the pasted text here makes the
         field, the screen reader and the recipient all agree.
         """
-        if not wx.TheClipboard.Open():
-            event.Skip()
-            return
-        try:
-            if self._paste_clipboard_as_attachment():
-                return
-            if not wx.TheClipboard.IsSupported(wx.DataFormat(wx.DF_UNICODETEXT)):
-                event.Skip()
-                return
-            data = wx.TextDataObject()
-            if not wx.TheClipboard.GetData(data):
-                event.Skip()
-                return
-            text = data.GetText()
-        finally:
-            wx.TheClipboard.Close()
-        target = event.GetEventObject()
-        normalized = normalize_line_separators(text)
-        # Multiline only: a screen reader needs CRLF to navigate the pasted
-        # block line by line, and the send path collapses it back to a bare
-        # newline before anything reaches WhatsApp. The caption field shares
-        # this handler and is multiline too; a single-line control would just
-        # hold the control characters. See to_editor_line_endings().
-        if normalized and getattr(target, "IsMultiLine", None) and target.IsMultiLine():
-            normalized = to_editor_line_endings(normalized)
-        if normalized != text and target is not None:
-            # WriteText() replaces the current selection and fires EVT_TEXT,
-            # keeping the mention check / send-button logic in sync.
-            target.WriteText(normalized)
-            return  # consume — the native paste must not run on top of this
-        event.Skip()
+        paste_message_text(event, self._paste_clipboard_as_attachment)
 
     def _paste_from_messages_list(self) -> bool:
         """Paste clipboard content while the message history has focus.

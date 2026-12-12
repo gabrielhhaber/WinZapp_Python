@@ -3748,7 +3748,7 @@
   "ui_space_selects_in_selection_mode": "&Use Space to select/deselect whenever a selection already exists",
   "ui_starred_prefix_label": "Announce \"Starre&d\" at the start of the message, before the sender",
   "ui_status_media_viewer_dialog_label": "Show statuses &in a separate player (opens a new dialog)",
-  "ui_stay_online_in_background": "Sta&y online even when WinZapp is closed (prevents phone notifications while WinZapp runs in the background)",
+  "ui_stay_online_in_background": "Sta&y online even when WinZapp is closed (mark messages in all chats as read while I use the computer)",
   "ui_unread_position_after": "S&how the number after the chat name",
   "ui_unread_position_before": "Show the number &before the chat name",
   "ui_unread_position_label": "Number of new messages in the chat list:",

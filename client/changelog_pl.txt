@@ -71,6 +71,8 @@ NOWOŚCI
 
 - Tryb nieobecności: przełącznik ustawiania statusu offline i pole czasu bezczynności w WinZappie są teraz bezpośrednio w kategorii „Ogólne” w ustawieniach. Dotychczas znajdowały się w oknie „Powiadomienia”.
 
+- Gdy tryb nieobecności jest włączony, WinZapp oznacza nowe wiadomości w otwartym czacie jako przeczytane do upływu czasu bezczynności, nawet gdy korzystasz z innego programu.
+
 - Oczekująca aktualizacja: gdy podczas pracy WinZappa pojawi się nowsze wydanie w wybranym kanale, zastąpi ono pobraną aktualizację odłożoną na później lub czekającą na zamknięcie programu. WinZapp pobiera i weryfikuje nowszą paczkę przed wymianą. Jeśli pobieranie lub weryfikacja się nie powiedzie, ostatni sprawdzony pakiet pozostanie gotowy. Sama wymiana pakietu odbywa się bez pytania i bez instalacji. Ustawienie kanału i zasady weryfikacji pozostają takie same.
 
 - W kategorii „Ogólne” w ustawieniach opcja „Gdy pobieranie aktualizacji WinZappa w tle dobiegnie końca” pozwala wybrać „Pytaj, czy zainstalować ją od razu” albo „Tylko powiadamiaj o gotowej aktualizacji. Zainstaluję ją z menu Pomoc”. W drugim przypadku samodzielnie wybierasz Pomoc > Zainstaluj pobraną aktualizację. Oba ustawienia działają także przy wyłączonej instalacji przy zakończeniu pracy.
@@ -81,7 +83,7 @@ NOWOŚCI
 
 - Dźwięk naklejki: Enter lub Spacja na naklejce z dźwiękiem uruchamia odtwarzanie. Można je wstrzymać i zmienić jego szybkość, tak jak przy wiadomości głosowej.
 
-- W Ustawieniach > Ogólne nowa opcja „Pozostań online, gdy WinZapp działa w tle (może ograniczyć powiadomienia na telefonie)” utrzymuje konto online, gdy korzystasz z komputera, nawet gdy okno WinZappa jest w tle, zminimalizowane lub ukryte w zasobniku. Domyślnie jest wyłączona. Gdy nie używasz komputera przez czas ustawiony w opcji nieobecności, konto przechodzi w tryb offline, chyba że trwa połączenie, nagrywanie lub odtwarzanie dźwięku.
+- W Ustawieniach > Ogólne nowa opcja „Pozostań online, gdy WinZapp działa w tle (oznaczaj wiadomości we wszystkich czatach jako przeczytane, gdy korzystam z komputera)” utrzymuje konto online, gdy korzystasz z komputera, nawet gdy okno WinZappa jest w tle, zminimalizowane lub ukryte w zasobniku. Domyślnie jest wyłączona. Gdy nie używasz komputera przez czas ustawiony w opcji nieobecności, konto przechodzi w tryb offline, chyba że trwa połączenie, nagrywanie lub odtwarzanie dźwięku. Gdy opcja pozostawania online jest włączona, każda nowa wiadomość oznacza cały czat jako przeczytany, łącznie z wcześniejszymi wiadomościami, nawet jeśli czat nigdy nie był otwierany. Użycie klawiatury lub myszy w dowolnym programie uruchamia odliczanie od nowa. Po upływie czasu bezczynności automatyczne oznaczanie ustaje.
 
 - W Ustawienia > Pamięć nowa opcja "Zachowuj znikające wiadomości w grupach (w przeciwnym razie są usuwane razem z plikami multimedialnymi po wygaśnięciu)" jest domyślnie wyłączona. Gdy jest wyłączona, WinZapp automatycznie usuwa znikające wiadomości w grupach i ich pliki multimedialne, gdy minie czas ustawiony w grupie, w obu silnikach (WPPConnect i Neonize). Wiadomości z gwiazdką i wiadomości sprzed włączenia czasomierza zostają. Usuwana jest tylko kopia na tym komputerze; z WhatsApp nic nie jest usuwane. Zaznacz opcję, aby zachować wszystko, jak dawniej.
 

@@ -1,0 +1,13 @@
+{
+  "tests/test_global_settings_reconcile.py": true,
+  "tests/test_settings_mnemonics.py": true,
+  "tests/test_god_file_split_structure.py::test_no_member_is_defined_by_two_mixins[main.py-main_window-MainWindow-2500]": true,
+  "tests/test_god_file_split_structure.py::test_no_member_is_defined_by_two_mixins[ui/conversations.py-ui/conversation_panel-ConversationsPanel-1800]": true,
+  "tests/test_god_file_split_structure.py::test_no_member_is_defined_by_two_mixins[status_panel.py-status_tab-StatusPanel-800]": true,
+  "tests/test_god_file_split_structure.py::test_every_mixin_in_the_package_is_actually_mixed_in[main.py-main_window-MainWindow-2500]": true,
+  "tests/test_god_file_split_structure.py::test_every_mixin_in_the_package_is_actually_mixed_in[ui/conversations.py-ui/conversation_panel-ConversationsPanel-1800]": true,
+  "tests/test_god_file_split_structure.py::test_every_mixin_in_the_package_is_actually_mixed_in[status_panel.py-status_tab-StatusPanel-800]": true,
+  "tests/test_god_file_split_structure.py::test_mixin_methods_still_resolve_on_the_class[main.py-main_window-MainWindow-2500]": true,
+  "tests/test_god_file_split_structure.py::test_mixin_methods_still_resolve_on_the_class[ui/conversations.py-ui/conversation_panel-ConversationsPanel-1800]": true,
+  "tests/test_god_file_split_structure.py::test_mixin_methods_still_resolve_on_the_class[status_panel.py-status_tab-StatusPanel-800]": true
+}
