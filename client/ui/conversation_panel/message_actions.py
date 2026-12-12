@@ -918,8 +918,8 @@ class MessageActionsMixin:
 
         # Read the WIRE text, never _get_message_content() — that one returns
         # what the LIST shows, which is not what was sent:
-        #   * link_preview_text() PREPENDS the preview WhatsApp resolved for
-        #     the URL, as "<title>. <description>. <text>". Resending that
+        #   * link_preview_text() ADDS the preview WhatsApp resolved for
+        #     the URL, (title, domain, description), before or after the text, by setting. Resending that
         #     would deliver WhatsApp's own preview card to the recipient as
         #     literal characters in the message body.
         #   * _resolve_mentions_in_text() turns the stored "@554899..." back
