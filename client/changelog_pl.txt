@@ -206,7 +206,11 @@ POPRAWKI
 - Wybór reakcji (issue 1163): zmiana odcienia skóry emoji strzałkami w lewo i w prawo nie powoduje już dwukrotnego odczytania nowego emoji przez czytnik ekranu.
 - Przełączanie czatów (PR 1175, autor: nibarAhmed): otwieranie innego czatu w systemie Windows jest szybsze, zarówno w oknie głównym, jak i w buforze wirtualnym. Lista wiadomości zastępuje teraz wszystkie wiersze naraz zamiast usuwać je po jednym; odświeżenia tego samego czatu nadal zachowują pozycję dla czytnika ekranu.
 - Neonize: usunięcie rozmowy na telefonie usuwa ją teraz także z listy czatów w WinZapp, nawet gdy telefon nie podaje, do której wiadomości sięga usunięcie (issue 1176).
+<<<<<<< HEAD
 - Ustawienia: pola z liczbami całkowitymi (wiadomości na stronę, skok klawiszy Page Up i Page Down, port, limity multimediów i godziny kopii zapasowej profilu) są teraz polami liczbowymi z ustalonym zakresem: wpisz liczbę albo użyj strzałek w górę i w dół. Wartość powyżej maksimum jest poprawiana podczas pisania (10000 zmienia się w 1000), a wartość poniżej minimum, puste pole lub tekst niebędący liczbą są poprawiane po opuszczeniu pola, więc przy zapisie nie pojawia się okno błędu (issue 1170).
+=======
+- Wyszukiwanie (issue 1171): pisanie w wyszukiwarce Ustawień i w wyszukiwarce wiadomości w rozmowie nie zawiesza już czytnika ekranu. Wyszukiwanie czeka na krótką przerwę w pisaniu i uruchamia się raz; Enter i strzałka w dół zawsze używają najnowszego wyniku.
+>>>>>>> origin/main
 
 V3.0.1.0
 

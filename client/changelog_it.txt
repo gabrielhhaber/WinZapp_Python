@@ -206,7 +206,11 @@ FIXES
 - Selettore delle reazioni (issue 1163): cambiando il tono della pelle di un emoji con le frecce sinistra e destra, lo screen reader non annuncia più due volte il nuovo emoji.
 - Cambio di chat (PR 1175, di nibarAhmed): aprire un'altra chat su Windows è più veloce, sia nella finestra principale sia nel buffer virtuale. L'elenco dei messaggi ora sostituisce tutte le righe in una volta invece di eliminarle una per una; gli aggiornamenti della stessa chat continuano a mantenere la posizione per lo screen reader.
 - Neonize: eliminare una conversazione sul telefono ora la rimuove anche dall'elenco delle chat di WinZapp, anche quando il telefono non indica fino a quale messaggio vale l'eliminazione (issue 1176).
+<<<<<<< HEAD
 - Impostazioni: i campi a numero intero (messaggi per pagina, salto di Pag su e Pag giù, porta, limiti dei contenuti multimediali e ore del backup del profilo) sono ora caselle numeriche con un intervallo definito: scrivi un numero o usa le frecce su e giù. Un valore sopra il massimo viene corretto mentre scrivi (10000 diventa 1000), mentre uno sotto il minimo, un campo vuoto o un testo che non è un numero viene corretto quando esci dal campo, quindi al salvataggio non compare nessuna finestra di errore (issue 1170).
+=======
+- Ricerca (issue 1171): scrivere nella ricerca delle Impostazioni e in quella dentro la conversazione non blocca più lo screen reader. La ricerca attende una breve pausa nella digitazione e viene eseguita una sola volta; Invio e freccia giù usano sempre il risultato più recente.
+>>>>>>> origin/main
 
 V3.0.1.0
 

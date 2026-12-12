@@ -206,7 +206,11 @@ OPRAVY
 - Výběr reakcí (issue 1163): při změně odstínu pleti emoji šipkami doleva a doprava čtečka obrazovky už nové emoji neoznamuje dvakrát.
 - Přepínání chatů (PR 1175, autor nibarAhmed): otevření jiného chatu ve Windows je rychlejší, v hlavním okně i ve virtuálním bufferu. Seznam zpráv teď nahradí všechny řádky najednou místo jejich mazání jednoho po druhém; obnovení téhož chatu dál zachovává pozici pro čtečku obrazovky.
 - Neonize: smazání konverzace v telefonu ji nyní odstraní i ze seznamu chatů ve WinZapp, i když telefon neuvede, do které zprávy smazání sahá (issue 1176).
+<<<<<<< HEAD
 - Nastavení: pole s celými čísly (zprávy na stránku, skok kláves Page Up a Page Down, port, limity médií a hodiny zálohy profilu) jsou nyní číselná pole s pevným rozsahem: zadejte číslo nebo použijte šipky nahoru a dolů. Hodnota nad maximem se opraví během psaní (10000 se změní na 1000), hodnota pod minimem, prázdné pole nebo text, který není číslo, se opraví při opuštění pole, takže se při ukládání nezobrazí chybové okno (issue 1170).
+=======
+- Hledání (issue 1171): psaní do hledání v Nastavení a do hledání zpráv v konverzaci už nezasekává čtečku obrazovky. Hledání počká na krátkou pauzu v psaní a proběhne jen jednou; Enter a šipka dolů vždy použijí nejnovější výsledek.
+>>>>>>> origin/main
 
 V3.0.1.0
 
