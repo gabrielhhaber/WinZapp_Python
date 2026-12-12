@@ -9,7 +9,7 @@ import logging
 import threading
 import time
 import wx
-from core import bind_census, channel_invites, ui_census, ui_latency
+from core import bind_census, channel_invites, group_invites, ui_census, ui_latency
 from core.chat_row_text import name_with_unread, unread_position
 from core.conversation_view import ARCHIVED
 from core.listed_chats import channels_listed, is_listed_chat
@@ -917,6 +917,8 @@ class ChatListMixin:
         ORDER_MESSAGE_TYPE, ORDER_UPDATE_MESSAGE_TYPE, PRODUCT_MESSAGE_TYPE,
         # core/channel_invites.py
         "newsletterFollowerInviteMessage", "newsletterAdminInviteMessage",
+        # core/group_invites.py
+        "groupInviteMessage",
     })
 
     @classmethod
@@ -1296,6 +1298,8 @@ class ChatListMixin:
         elif msg_type == "listResponseMessage":
             response = msg_obj.get("listResponseMessage") or {}
             content = (response.get("title") or "").strip() or i18n.t("list_reply")
+        elif msg_type in group_invites.INVITE_TYPES:
+            content = group_invites.row_text(i18n, last)
         elif msg_type in channel_invites.INVITE_TYPES:
             # an invitation to follow a channel or to be its admin: the row
             # the conversation shows, not "unsupported message"

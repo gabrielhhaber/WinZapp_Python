@@ -1515,6 +1515,7 @@
   "group_invitation_status": "Invitation status",
   "group_invitation_title": "&Group invitation",
   "group_invitation_unavailable": "The invitation link and QR code could not be loaded. Check your connection and group permissions.",
+  "group_invite_row": "Invitation to join the group {name}",
   "group_join_action": "&Join group or request approval",
   "group_join_approval_not_required": "This preview does not indicate approval is required. Requirements may change before joining.",
   "group_join_approval_required": "Administrator approval is required. Joining will request approval.",

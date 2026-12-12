@@ -9700,6 +9700,12 @@ msgstr ""
 "Não foi possível carregar a ligação de convite e o código QR. Verifique a "
 "ligação e as permissões do grupo."
 
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/group_invites.py
+#, python-brace-format
+msgctxt "group_invite_row"
+msgid "Invitation to join the group {name}"
+msgstr "Convite para entrar no grupo {name}"
+
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "group_join_action"
 msgid "&Join group or request approval"
@@ -24935,7 +24941,7 @@ msgctxt "unknown_contact"
 msgid "Unnamed contact"
 msgstr "Contacto desconhecido"
 
-#: translations/en-US/LC_MESSAGES/winzapp.po
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/group_invites.py
 #: client/core/notification_manager.py client/main_window/calls.py
 #: client/main_window/chat_list.py client/main_window/chats_store.py
 #: client/ui/dialogs/common_groups_tab.py client/ui/dialogs/communities.py
