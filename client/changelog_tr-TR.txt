@@ -200,6 +200,7 @@ DÜZELTMELER
 - Pix anahtarı: bir sohbette veya grupta gönderilen Pix anahtarı "Sipariş güncellemesi, referans ...: Ödeme istendi, toplam R$ 0,00" olarak görünüyordu, sanki bir siparişmiş gibi. Artık satırda "Alınan Pix anahtarı" veya "Gönderilen Pix anahtarı", anahtarın türü ve kayıtlı olduğu ad yazıyor, tutar yok. Mesajda Enter'a basmak ya da bağlam menüsünden "Pix anahtarını görüntüle..." seçmek anahtarı ve talimatları içeren bir pencere açar; "Pix anahtarını kopyala" düğmesi anahtarı kopyalar (gruplarda da). Daha önce kaydedilmiş Pix anahtarları eskisi gibi görünmeye devam eder.
 - Gelen aramalar: telefonda reddedilen veya yanıtlanan ya da arayanın kapattığı bir arama artık WinZapp'ta çalmaya devam etmez. Zil sesi, arama penceresi ve penceredeki arama çubuğu durur ve ekran okuyucu "Arama sona erdi" der (issue 1145).
 - Yazım hatası sesi artık NVDA'nın çıkardığı ses yerine kendi kısa, iki notalı uyarısı; böylece NVDA'da yazım hatası uyarısı açıkken ikisi artık üst üste binmiyor.
+- Grup davetleri (issue 1160): bir sohbette gönderilen gruba katılma daveti artık mesaj listesinde ("... grubuna katılma daveti", davet edenin yazdığı metinle), sohbet listesi önizlemesinde ve bildirimde görünür; sohbet boş kalmaz. Davette Enter'a basarak bağlantıyla gruba katıl penceresini açın; pencere grubu gösterir ve yalnızca düğmeye bastığınızda katılır, pencereyi kapatmak daveti reddeder.
 - Tepki seçici (issue 1163): bir emojinin ten rengini Sol ve Sağ ok tuşlarıyla değiştirirken ekran okuyucu artık yeni emojiyi iki kez okumuyor.
 
 V3.0.1.0

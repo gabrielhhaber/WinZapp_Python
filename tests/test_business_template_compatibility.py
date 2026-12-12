@@ -84,6 +84,7 @@ def normalized(wpp):
     scope = dict(time=time, observe_payload=lambda *a, **k: None,
                  is_view_once_unavailable=lambda m: False,
                  channel_invites=types.SimpleNamespace(WPP_TYPES=()),
+                 group_invites=types.SimpleNamespace(WPP_TYPE="groups_v4_invite"),
                  VIEW_ONCE_UNAVAILABLE_TYPE="view_once_unavailable",
                  CALL_LOG_MESSAGE_TYPE="callLogMessage", ORDER_MESSAGE_TYPE="orderMessage",
                  ORDER_UPDATE_MESSAGE_TYPE="orderUpdateMessage", PRODUCT_MESSAGE_TYPE="productMessage",

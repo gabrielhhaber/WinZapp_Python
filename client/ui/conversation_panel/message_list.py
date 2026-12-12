@@ -16,7 +16,7 @@ import threading
 import wx
 from core.group_invitation_link import invitation_code
 from core.polls import POLL_MESSAGE_TYPES
-from core import channel_invites, ui_latency
+from core import channel_invites, group_invites, ui_latency
 from ui.conversation_panel.media_paths import _SAVEABLE_MESSAGE_TYPES, cached_media_path
 from core.call_log import (
     call_log_is_video,
@@ -355,6 +355,14 @@ class MessageListMixin:
                 from ui.dialogs.group_join_dialog import open_group_chat
                 open_group_chat(self.main_window, channel[0],
                                 channel[1] or self.main_window.i18n.t("channels_unnamed"))
+
+        elif msg_type in group_invites.INVITE_TYPES:
+            # Enter on a group invitation opens the join dialog: it previews
+            # the group and joins only on the button; closing it declines
+            link = group_invites.link_of(msg)
+            if link:
+                from ui.dialogs.group_join_dialog import join_group_by_link
+                join_group_by_link(self.main_window, self, link)
 
         elif msg_type == "contactMessage":
             # Enter on a contact message → open a conversation with that

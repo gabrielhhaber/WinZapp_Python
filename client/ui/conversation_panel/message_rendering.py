@@ -14,7 +14,7 @@ from core.message_labels import message_label
 from core.view_once import VIEW_ONCE_UNAVAILABLE_TYPE
 from core.sticker_sound import label_key
 from core.polls import POLL_MESSAGE_TYPES, poll_content, poll_row_text
-from core import channel_invites
+from core import channel_invites, group_invites
 from core import events
 from core.call_log import (
     CALL_LOG_MESSAGE_TYPE,
@@ -318,6 +318,9 @@ class MessageRenderingMixin:
         # ── Channel invitation (to follow, or to be an admin) ───────────────
         if msg_type in channel_invites.INVITE_TYPES:
             return channel_invites.row_text(i18n, msg)
+
+        if msg_type in group_invites.INVITE_TYPES:
+            return group_invites.row_text(i18n, msg)
 
         if msg_type == "contactsArrayMessage":
             arr = msg_obj.get("contactsArrayMessage") or {}
