@@ -108,6 +108,7 @@ YENİLİKLER
 
 - Sohbette arama (issue 1147'de istendi): bir sohbetin içinde arama (Ctrl+Shift+F) artık bu bilgisayarda saklanan ve eşleşen tüm iletileri bulur; henüz listeye yüklenmemiş eski iletiler de dahil. Eski bir sonuca gittiğinizde WinZapp onu listeye getirir ve ekran okuyucu sonucun tüm sonuçlar arasındaki konumunu duyurur.
 - Mesaj listesi okuma sırası: Bir mesaj satırının beş parçasını (mesaj, ad, bir mesaja yanıt, saat, durum) duymak istediğiniz sıraya koyduğunuz bir pencere açar; Yukarı taşı ve Aşağı taşı düğmeleri ya da Alt+Yukarı ok ve Alt+Aşağı ok kullanılır. Siz değiştirene kadar sıra eskisi gibi kalır. Yalnızca mesaj listesi değişir; yeni mesajların sesli duyuruları ve bildirimler değişmez.
+- Sistem tepsisinde başlatma (issue 1157 isteği): "Pencere sistem tepsisinde gizli olarak başlat" kutusu varsayılan olarak kapalıdır; işaretliyken WinZapp her başlatmada (Windows oturum açılışında, elle başlatırken ve güncellemeden sonra) pencereyi tepside gizli tutar, odağı almaz ve başlangıç sesi yine çalar. Tepsi simgesi yoksa veya hesap henüz eşleştirilmemişse pencere normal şekilde açılır.
 
 DÜZELTMELER
 

@@ -108,6 +108,7 @@ NOVIDADES
 
 - Pesquisa na conversa (pedido na issue 1147): a pesquisa dentro de uma conversa (Ctrl+Shift+F) agora encontra todas as mensagens guardadas neste computador que combinam, mesmo as mais antigas que ainda não foram carregadas na lista. Ao ir para um resultado antigo, o WinZapp o traz para a lista, e o leitor de tela anuncia a posição entre todos os resultados.
 - Ordem de leitura da lista de mensagens: Abre uma janela onde você coloca as cinco partes da linha de uma mensagem (mensagem, nome, resposta a uma mensagem, hora, status) na ordem em que quer ouvi-las, com Mover para cima e Mover para baixo ou Alt+Seta para cima e Alt+Seta para baixo. Enquanto você não mudar, a ordem continua como antes. Só a lista de mensagens muda; os anúncios falados de novas mensagens e as notificações não mudam.
+- Iniciar na bandeja (pedido na issue 1157): a caixa "Iniciar com a janela oculta na bandeja do sistema" vem desmarcada; marcada, o WinZapp inicia a cada vez (ao entrar no Windows, ao abrir à mão e após uma atualização) com a janela escondida na bandeja, sem tomar o foco, e o som de inicialização continua tocando. Sem o ícone da bandeja ou numa conta ainda não pareada, a janela abre normalmente.
 
 CORREÇÕES
 

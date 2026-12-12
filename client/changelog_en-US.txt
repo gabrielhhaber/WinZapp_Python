@@ -108,6 +108,7 @@ WHAT'S NEW
 
 - Search in chat (requested in issue 1147): searching inside a chat (Ctrl+Shift+F) now finds every matching message stored on this computer, including older ones not yet loaded into the list. When you go to an old result, WinZapp brings it into the list and the screen reader announces its position among all the results.
 - Message list reading order: Opens a window where you put the five parts of a message line (message, name, reply to a message, time, status) in the order you want to hear them, with Move up and Move down or Alt+Up and Alt+Down. Until you change it, the order stays as before. Only the message list changes; spoken announcements of new messages and toast notifications do not change.
+- Start in the tray (requested in issue 1157): the "Start with the window hidden in the system tray" box is off by default; when on, WinZapp starts every time (at Windows sign-in, when you start it by hand and after an update) with the window hidden in the tray, without taking focus, and the startup sound still plays. Without the tray icon, or on an account that is not paired yet, the window opens as usual.
 
 FIXES
 

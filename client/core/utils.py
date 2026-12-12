@@ -1146,6 +1146,7 @@ DEFAULT_SETTINGS = {
         "neonize_offer_asked": False,
         "hotkey_first_run_asked": False,
         "autostart": False,
+        "start_hidden": False,
         "show_tray_icon": True,
         "terms_alert_displayed": False,
         "quick_tip_shown": False,

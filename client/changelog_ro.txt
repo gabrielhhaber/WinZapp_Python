@@ -108,6 +108,7 @@ NOUTĂȚI
 
 - Căutare în conversație (cerută în issue 1147): căutarea în interiorul unei conversații (Ctrl+Shift+F) găsește acum toate mesajele potrivite salvate pe acest computer, inclusiv cele mai vechi, care nu sunt încă încărcate în listă. Când mergi la un rezultat vechi, WinZapp îl aduce în listă, iar cititorul de ecran anunță poziția lui printre toate rezultatele.
 - Ordinea de citire a listei de mesaje: Deschide o fereastră în care așezi cele cinci părți ale rândului unui mesaj (mesaj, nume, răspuns la un mesaj, oră, stare) în ordinea în care vrei să le auzi, cu Mută în sus și Mută în jos sau Alt+săgeată sus și Alt+săgeată jos. Până nu o schimbi, ordinea rămâne ca până acum. Se schimbă doar lista de mesaje; anunțurile vocale ale mesajelor noi și notificările toast nu se schimbă.
+- Pornire în bara de sistem (cerut în issue 1157): caseta "Pornește cu fereastra ascunsă în bara de sistem" este debifată implicit; bifată, WinZapp pornește de fiecare dată (la autentificarea în Windows, la pornirea manuală și după o actualizare) cu fereastra ascunsă în bara de sistem, fără să preia focalizarea, iar sunetul de pornire se aude în continuare. Fără pictograma din bara de sistem sau pe un cont încă neasociat, fereastra se deschide normal.
 
 CORECTĂRI
 

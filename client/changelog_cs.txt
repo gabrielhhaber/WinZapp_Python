@@ -108,6 +108,7 @@ NOVINKY
 
 - Hledání v chatu (požadavek v issue 1147): hledání uvnitř chatu (Ctrl+Shift+F) nyní najde všechny odpovídající zprávy uložené v tomto počítači, i starší, které ještě nejsou načtené v seznamu. Když přejdete na starý výsledek, WinZapp ho přidá do seznamu a čtečka obrazovky oznámí jeho pozici mezi všemi výsledky.
 - Pořadí čtení seznamu zpráv: Otevře okno, ve kterém seřadíte pět částí řádku zprávy (zpráva, jméno, odpověď na zprávu, čas, stav) do pořadí, v jakém je chcete slyšet, tlačítky Posunout nahoru a Posunout dolů nebo Alt+šipka nahoru a Alt+šipka dolů. Dokud to nezměníte, pořadí zůstává jako dosud. Mění se jen seznam zpráv; hlasová oznámení nových zpráv a vyskakovací oznámení se nemění.
+- Spuštění v oznamovací oblasti (požadavek z issue 1157): volba "Spouštět s oknem skrytým v oznamovací oblasti" je ve výchozím stavu vypnutá; po zapnutí se WinZapp při každém spuštění (při přihlášení do Windows, ručním spuštění i po aktualizaci) spustí s oknem skrytým v oznamovací oblasti, nepřebírá fokus a zvuk spuštění se přesto přehraje. Bez ikony v oznamovací oblasti nebo u dosud nespárovaného účtu se okno otevře normálně.
 
 OPRAVY
 

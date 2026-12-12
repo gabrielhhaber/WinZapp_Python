@@ -108,6 +108,7 @@ NOWOŚCI
 
 - Wyszukiwanie w czacie (prośba w issue 1147): wyszukiwanie wewnątrz czatu (Ctrl+Shift+F) znajduje teraz wszystkie pasujące wiadomości zapisane na tym komputerze, także starsze, które nie zostały jeszcze wczytane do listy. Po przejściu do starego wyniku WinZapp wczytuje go do listy, a czytnik ekranu ogłasza jego pozycję wśród wszystkich wyników.
 - Kolejność czytania listy wiadomości: Otwiera okno, w którym ustawiasz pięć części wiersza wiadomości (wiadomość, nazwa, odpowiedź na wiadomość, godzina, stan) w kolejności, w jakiej chcesz je słyszeć, przyciskami Przesuń w górę i Przesuń w dół albo Alt+strzałka w górę i Alt+strzałka w dół. Dopóki tego nie zmienisz, kolejność zostaje jak dotychczas. Zmienia się tylko lista wiadomości; głosowe powiadomienia o nowych wiadomościach i powiadomienia toast się nie zmieniają.
+- Start w zasobniku (prośba z issue 1157): pole "Uruchamiaj z oknem ukrytym w zasobniku systemowym" jest domyślnie wyłączone; po włączeniu WinZapp przy każdym starcie (przy logowaniu do Windows, ręcznym uruchomieniu i po aktualizacji) ukrywa okno w zasobniku, nie przejmuje fokusu, a dźwięk startowy nadal jest odtwarzany. Bez ikony w zasobniku lub na koncie jeszcze niesparowanym okno otwiera się normalnie.
 
 POPRAWKI
 
