@@ -2727,13 +2727,9 @@ class EmojiPickerDialog(wx.Dialog):
         if next_emoji is None:
             return False
         self._list.SetItem(index, 0, next_emoji)
-        # Screen readers name an emoji (tone included) themselves, so
-        # announcing just the character keeps the cue language-neutral.
-        if callable(self._announce):
-            try:
-                self._announce(next_emoji, interrupt=True)
-            except TypeError:
-                self._announce(next_emoji)
+        # No explicit announcement: replacing the focused row's text already
+        # makes the screen reader name the new emoji (tone included), and
+        # speaking it too made it be read twice (issue 1163).
         return True
 
     def _final_selection(self) -> str:
