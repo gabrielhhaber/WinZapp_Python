@@ -4697,11 +4697,7 @@ msgctxt "cancel_edit"
 msgid "Cancel editing"
 msgstr "Düzenlemeyi iptal et"
 
-#: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/.history/connect_20260207161656.py
-#: client/.history/connect_20260207161749.py
-#: client/.history/connect_20260207161750.py
-#: client/.history/connect_20260207161751.py client/ui/dialogs/connect.py
+#: translations/en-US/LC_MESSAGES/winzapp.po client/ui/dialogs/connect.py
 msgctxt "cancel_pairing"
 msgid "&Cancel pairing"
 msgstr "Eşlemeyi &iptal et"
@@ -7561,30 +7557,18 @@ msgctxt "connect_dialog_cancel"
 msgid "Cance&l"
 msgstr "İpta&l"
 
-#: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/.history/connect_20260207161656.py
-#: client/.history/connect_20260207161749.py
-#: client/.history/connect_20260207161750.py
-#: client/.history/connect_20260207161751.py client/ui/dialogs/connect.py
+#: translations/en-US/LC_MESSAGES/winzapp.po client/ui/dialogs/connect.py
 #, python-brace-format
 msgctxt "connect_phone"
 msgid "Connect to {app_name}"
 msgstr "{app_name} uygulamasına bağlan"
 
-#: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/.history/connect_20260207161656.py
-#: client/.history/connect_20260207161749.py
-#: client/.history/connect_20260207161750.py
-#: client/.history/connect_20260207161751.py client/ui/dialogs/connect.py
+#: translations/en-US/LC_MESSAGES/winzapp.po client/ui/dialogs/connect.py
 msgctxt "connect_with_phone"
 msgid "Connect with phone &number"
 msgstr "Telefon &numarası ile bağlan"
 
-#: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/.history/connect_20260207161656.py
-#: client/.history/connect_20260207161749.py
-#: client/.history/connect_20260207161750.py
-#: client/.history/connect_20260207161751.py client/ui/dialogs/connect.py
+#: translations/en-US/LC_MESSAGES/winzapp.po client/ui/dialogs/connect.py
 msgctxt "connect_with_qrcode"
 msgid "Connect with &QR code"
 msgstr "&QR kodu ile bağlan"
@@ -7655,21 +7639,13 @@ msgctxt "connection_engine_wppconnect"
 msgid "WPPConnect (alternative, uses the Windows browser)"
 msgstr "WPPConnect (alternatif, Windows tarayıcısını kullanır)"
 
-#: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/.history/connect_20260207161656.py
-#: client/.history/connect_20260207161749.py
-#: client/.history/connect_20260207161750.py
-#: client/.history/connect_20260207161751.py client/main.py
+#: translations/en-US/LC_MESSAGES/winzapp.po client/main.py
 #: client/ui/dialogs/connect.py
 msgctxt "connection_error"
 msgid "Connection error"
 msgstr "Bağlantı hatası"
 
-#: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/.history/connect_20260207161656.py
-#: client/.history/connect_20260207161749.py
-#: client/.history/connect_20260207161750.py
-#: client/.history/connect_20260207161751.py client/ui/dialogs/connect.py
+#: translations/en-US/LC_MESSAGES/winzapp.po client/ui/dialogs/connect.py
 #, python-brace-format
 msgctxt "connection_failed"
 msgid "Could not connect to {app_name}. The error message displayed was:"
@@ -7862,11 +7838,7 @@ msgctxt "contacts_tab_voice_call"
 msgid "Voice call"
 msgstr "Sesli arama"
 
-#: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/.history/connect_20260207161656.py
-#: client/.history/connect_20260207161749.py
-#: client/.history/connect_20260207161750.py
-#: client/.history/connect_20260207161751.py client/ui/dialogs/connect.py
+#: translations/en-US/LC_MESSAGES/winzapp.po client/ui/dialogs/connect.py
 msgctxt "continue"
 msgid "&Continue"
 msgstr "&Devam et"
@@ -8875,11 +8847,7 @@ msgctxt "engine_switch_pair_again_title"
 msgid "Connection engine changed"
 msgstr "Bağlantı motoru değişti"
 
-#: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/.history/connect_20260207161656.py
-#: client/.history/connect_20260207161749.py
-#: client/.history/connect_20260207161750.py
-#: client/.history/connect_20260207161751.py client/ui/dialogs/connect.py
+#: translations/en-US/LC_MESSAGES/winzapp.po client/ui/dialogs/connect.py
 msgctxt "enter_phone"
 msgid "&Enter your phone number"
 msgstr "Telefon numaranızı &girin"
@@ -12463,10 +12431,6 @@ msgid "New poll"
 msgstr "Yeni anket"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/.history/connect_20260207161656.py
-#: client/.history/connect_20260207161749.py
-#: client/.history/connect_20260207161750.py
-#: client/.history/connect_20260207161751.py
 #, python-brace-format
 msgctxt "no_QRcode_received"
 msgid "Could not connect to {app_name}. No QR code was received."
@@ -12509,11 +12473,7 @@ msgctxt "no_messages_in_conversation"
 msgid "No messages available in this chat."
 msgstr "Bu sohbette kullanılabilir mesaj yok."
 
-#: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/.history/connect_20260207161656.py
-#: client/.history/connect_20260207161749.py
-#: client/.history/connect_20260207161750.py
-#: client/.history/connect_20260207161751.py client/ui/dialogs/connect.py
+#: translations/en-US/LC_MESSAGES/winzapp.po client/ui/dialogs/connect.py
 #, python-brace-format
 msgctxt "no_pairing_code_received"
 msgid "Could not connect to {app_name}. No pairing code was received."
@@ -13297,11 +13257,7 @@ msgstr ""
 "Eşleme kodunun süresi doldu ve artık güncellenmeyecek. Yeni bir kod almak "
 "için iptal edip tekrar deneyin."
 
-#: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/.history/connect_20260207161656.py
-#: client/.history/connect_20260207161749.py
-#: client/.history/connect_20260207161750.py
-#: client/.history/connect_20260207161751.py client/ui/dialogs/connect.py
+#: translations/en-US/LC_MESSAGES/winzapp.po client/ui/dialogs/connect.py
 msgctxt "pairing_code_label"
 msgid "Pairing code:"
 msgstr "Eşleme kodu:"
@@ -13320,11 +13276,7 @@ msgstr ""
 " da bunun yerine “QR kodu ile bağlan” seçeneğini kullanın; bu yöntem eşleme "
 "kodu kullanmaz."
 
-#: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/.history/connect_20260207161656.py
-#: client/.history/connect_20260207161749.py
-#: client/.history/connect_20260207161750.py
-#: client/.history/connect_20260207161751.py client/ui/dialogs/connect.py
+#: translations/en-US/LC_MESSAGES/winzapp.po client/ui/dialogs/connect.py
 msgctxt "pairing_dial_intro"
 msgid "Enter the pairing code"
 msgstr "Eşleme kodunu girin"
@@ -13449,11 +13401,7 @@ msgctxt "pairing_history_recent"
 msgid "Recent ones only (WhatsApp's default)"
 msgstr "Yalnızca yeniler (WhatsApp varsayılanı)"
 
-#: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/.history/connect_20260207161656.py
-#: client/.history/connect_20260207161749.py
-#: client/.history/connect_20260207161750.py
-#: client/.history/connect_20260207161751.py client/ui/dialogs/connect.py
+#: translations/en-US/LC_MESSAGES/winzapp.po client/ui/dialogs/connect.py
 msgctxt "pairing_instructions"
 msgid ""
 "Type the pairing code below in WhatsApp on your phone. Note: the pairing "
@@ -14178,11 +14126,7 @@ msgctxt "qrcode_image_updated"
 msgid "The QR code has been updated."
 msgstr "QR kodu güncellendi."
 
-#: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/.history/connect_20260207161656.py
-#: client/.history/connect_20260207161749.py
-#: client/.history/connect_20260207161750.py
-#: client/.history/connect_20260207161751.py client/ui/dialogs/connect.py
+#: translations/en-US/LC_MESSAGES/winzapp.po client/ui/dialogs/connect.py
 msgctxt "qrcode_instructions"
 msgid ""
 "Point your phone at the QR code displayed on the right side of the screen."
@@ -26184,11 +26128,7 @@ msgstr ""
 "\n"
 "Tekrar denemek için bağlantı iletişim kutusuna yönlendirileceksiniz."
 
-#: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/.history/connect_20260207161656.py
-#: client/.history/connect_20260207161749.py
-#: client/.history/connect_20260207161750.py
-#: client/.history/connect_20260207161751.py client/ui/dialogs/connect.py
+#: translations/en-US/LC_MESSAGES/winzapp.po client/ui/dialogs/connect.py
 msgctxt "websocket_init_failed"
 msgid "An error occurred while connecting to the WebSocket:"
 msgstr "WebSocket bağlantısı kurulurken bir hata oluştu:"
