@@ -71,6 +71,8 @@ _DEFAULTS: dict[str, Any] = {
     # (core/accessible_ab.py, issue #992). Read at startup: needs a restart.
     "remove_button_shortcuts": False,
     "autostart": False,
+    # Start with the window hidden in the tray (main_window/start_hidden.py).
+    "start_hidden": False,
     # Open every paired account (in the background) whenever WinZapp starts,
     # not only the one that would open. Edited by the account manager's check
     # box; has no legacy flat-settings equivalent, so it is not in
@@ -149,7 +151,7 @@ _GENERAL_GLOBAL = ("language", "updates_enabled", "alpha_updates_enabled",
                    "background_update_downloads", "update_on_exit", "update_ready_action",
                    "wpp_all_updates",
                    "show_tray_icon", "background_on_close", "close_action", "remove_button_shortcuts",
-                   "autostart",
+                   "autostart", "start_hidden",
                    "first_run", "hotkey_first_run_asked", "api_type_first_run_asked",
                    "neonize_offer_asked",
                    "switch_behavior")

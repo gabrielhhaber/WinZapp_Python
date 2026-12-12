@@ -282,6 +282,7 @@ from main_window.connection import ConnectionMixin
 from main_window.sync import SyncMixin
 from main_window.updates import UpdatesMixin
 from main_window.wpp_background_update import WppBackgroundUpdateMixin
+from main_window.start_hidden import start_hidden_wanted
 from main_window.window_lifecycle import WindowLifecycleMixin
 from main_window.chat_list import ChatListMixin
 from main_window.chat_lists import WhatsAppListsMixin
@@ -1590,7 +1591,12 @@ class MainWindow(
         # True while the window is physically hidden to tray (set in _on_close,
         # cleared in restore_window).  Used to suppress tray-tooltip redraws
         # while the window is visible — prevents NVDA focus disruption.
-        self._window_hidden = self.background_mode
+        # Also hidden at a start with "start in the tray" on (start_hidden.py).
+        self._start_hidden = (not self.background_mode and not self._just_paired) and start_hidden_wanted(
+            self.settings.get("general", {}),
+            bool(self.settings.get("privateinfo", {}).get("paired")),
+        )
+        self._window_hidden = self.background_mode or self._start_hidden
         logging.info("[init_UI] menu bar built — initializing tray icon")
         self._init_tray()
         logging.info("[init_UI] tray icon initialized")
@@ -1675,7 +1681,12 @@ class MainWindow(
 
         # In background mode the window is intentionally hidden; it can be
         # restored later by a second instance or a future tray-icon action.
-        if not self.background_mode:
+        if self._start_hidden:
+            # Nothing is shown and nothing takes focus; the startup sound
+            # still plays so the person knows WinZapp is running.
+            logging.info("[init_UI] starting hidden in the tray (start_hidden)")
+            self.play_startup_sound()
+        elif not self.background_mode:
             # Reported by several users: the window used to open at wx's
             # computed "best size" (small, based on the sizer contents)
             # instead of maximized, which is especially awkward for the

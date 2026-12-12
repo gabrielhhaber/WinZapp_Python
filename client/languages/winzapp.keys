@@ -2851,6 +2851,7 @@
   "starred_title": "Starred messages",
   "starred_unavailable": "The starred messages could not be read.",
   "starred_unstar": "&Remove star",
+  "start_hidden_label": "Start with the &window hidden in the system tray",
   "starting_api": "Starting WinZapp, please wait...",
   "startup_account_manager_unavailable": "There are no accounts available to start. The account manager is not available yet.",
   "startup_account_not_answering": "This WinZapp account is already running but did not answer, possibly because it is still closing. Wait a few seconds and open it again. If it keeps happening, end WinZapp.exe in Task Manager and open WinZapp again.",
