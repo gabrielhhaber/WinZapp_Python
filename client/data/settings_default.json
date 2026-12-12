@@ -167,6 +167,8 @@
         "unread_count_position": "after",
         "show_yesterday_label": true,
         "show_link_previews": true,
+        "link_preview_position": "before",
+        "link_preview_verbosity": "detailed",
         "forwarded_prefix_enabled": false,
         "starred_prefix_enabled": false,
         "message_viewer_word_wrap": true,
