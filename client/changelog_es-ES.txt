@@ -206,7 +206,11 @@ CORRECCIONES
 - Selector de reacciones (issue 1163): al cambiar el tono de piel de un emoji con las flechas izquierda y derecha, el lector de pantalla ya no anuncia el nuevo emoji dos veces.
 - Cambio de chat (PR 1175, de nibarAhmed): abrir otro chat en Windows es más rápido, tanto en la ventana principal como en el búfer virtual. La lista de mensajes ahora sustituye todas las filas de una vez en lugar de borrarlas una a una; las actualizaciones del mismo chat siguen conservando la posición para el lector de pantalla.
 - Neonize: borrar una conversación en el teléfono ahora también la quita de la lista de chats de WinZapp, incluso cuando el teléfono no indica hasta qué mensaje llega el borrado (issue 1176).
+<<<<<<< HEAD
+- Configuración: los campos de número entero (mensajes por página, salto de Re Pág y Av Pág, puerto, límites de multimedia y horas de la copia del perfil) ahora son cuadros de número con un rango definido: escribe un número o usa las flechas arriba y abajo. Un valor por encima del máximo se corrige mientras escribes (10000 pasa a 1000), y uno por debajo del mínimo, un campo vacío o un texto que no es un número se corrige al salir del campo, así que no aparece ninguna ventana de error al guardar (issue 1170).
+=======
 - Búsqueda (issue 1171): escribir en la búsqueda de Configuración y en la búsqueda dentro de la conversación ya no bloquea el lector de pantalla. La búsqueda espera una breve pausa al escribir y se ejecuta una sola vez; Enter y la flecha abajo usan siempre el resultado más reciente.
+>>>>>>> origin/main
 
 V3.0.1.0
 
