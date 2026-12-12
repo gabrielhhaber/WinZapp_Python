@@ -277,6 +277,7 @@ from main_window.win32_helpers import (  # noqa: F401
     BOOKMARK_ZERO_HOTKEY_ID,
 )
 from main_window.window_chrome import WindowChromeMixin
+from main_window.status_bar import StatusBarMixin
 from main_window.connection import ConnectionMixin
 from main_window.sync import SyncMixin
 from main_window.updates import UpdatesMixin
@@ -365,6 +366,7 @@ except Exception:
 
 class MainWindow(
     WindowChromeMixin,
+    StatusBarMixin,
     ConnectionMixin,
     SyncMixin,
     UpdatesMixin,
@@ -1563,6 +1565,7 @@ class MainWindow(
         frame_sizer.Add(self.main_panel, 1, wx.EXPAND)
         self.SetSizer(frame_sizer)
 
+        self.install_status_bar()
         self.create_accelerator_table()
         self.install_font_scale()
         self.install_appearance()
