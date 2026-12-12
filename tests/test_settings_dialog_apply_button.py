@@ -102,7 +102,7 @@ class TestGenericControlsMarkDirty:
         """wx.TextCtrl.SetValue() itself fires wx.EVT_TEXT (unlike the
         Checkbox/RadioButton/ComboBox setters) — this is exactly what a
         real keystroke does, no ProcessEvent needed."""
-        dialog._messages_page_size_field.SetValue(999)
+        dialog._api_key_field.SetValue("abc")
         assert dialog._apply_btn.IsShown() is True
 
     def test_a_radio_button_with_its_own_dedicated_handler_still_propagates(self, dialog):
@@ -201,3 +201,11 @@ class TestMessageListModeOptions:
         assert panel.modes == ["listbox"]
         assert dialog.main_window.settings["user_interface"]["message_list_mode"] == "listbox"
         assert dialog._restart_required is False
+
+
+class TestSpinFieldsMarkDirty:
+    def test_a_number_field_changed_with_the_arrows(self, dialog):
+        """A spin control's Up/Down raise EVT_SPINCTRL (not EVT_TEXT)."""
+        dialog._messages_page_size_field.SetValue(321)
+        _fire(dialog._messages_page_size_field, wx.EVT_SPINCTRL)
+        assert dialog._apply_btn.IsShown() is True
