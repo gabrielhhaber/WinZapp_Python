@@ -15046,9 +15046,44 @@ msgid "Save selected"
 msgstr "Salva selezionati"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_attach_button"
+msgid "Attach &photo or video..."
+msgstr "Allega &foto o video..."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_attach_remove"
+msgid "&Remove file"
+msgstr "&Rimuovi file"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_attach_title"
+msgid "Choose a photo or video to schedule"
+msgstr "Scegli una foto o un video da pianificare"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_attach_wildcard"
+msgid "Photos and videos"
+msgstr "Foto e video"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_attached_label"
+msgid "Attached file:"
+msgstr "File allegato:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_attached_none"
+msgid "None"
+msgstr "Nessuno"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "schedule_button"
 msgid "&Schedule"
 msgstr "&Pianifica"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_caption_label"
+msgid "&Message (caption, optional):"
+msgstr "&Messaggio (didascalia, facoltativa):"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "schedule_chats_button"
@@ -15129,6 +15164,16 @@ msgstr ""
 "potrebbe essere stato annullato."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/schedule_dialog.py
+msgctxt "schedule_edit_media_unsupported"
+msgid ""
+"A scheduled photo or video cannot be edited. Unschedule it and schedule "
+"another one."
+msgstr ""
+"Una foto o un video pianificato non può essere modificato. Annulla la "
+"pianificazione e pianificane un altro."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "schedule_edited"
 msgid "Scheduled message changed."
 msgstr "Messaggio pianificato modificato."
@@ -15154,6 +15199,16 @@ msgctxt "schedule_failed"
 msgid "The message could not be scheduled."
 msgstr "Impossibile pianificare il messaggio."
 
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/scheduled_messages.py
+msgctxt "schedule_kind_image"
+msgid "Photo"
+msgstr "Foto"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/scheduled_messages.py
+msgctxt "schedule_kind_video"
+msgid "Video"
+msgstr "Video"
+
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "schedule_list_empty"
 msgid "There are no scheduled messages in this chat."
@@ -15170,9 +15225,24 @@ msgid "&Scheduled messages:"
 msgstr "Messaggi pia&nificati:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/schedule_dialog.py
 msgctxt "schedule_list_title"
 msgid "Scheduled messages"
 msgstr "Messaggi pianificati"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_media_too_large"
+msgid "This file is too large to schedule. The limit is 30 MB."
+msgstr ""
+"Questo file è troppo grande per essere pianificato. Il limite è 30 MB."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_media_unsupported"
+msgid ""
+"WhatsApp only schedules photos and videos (JPG, PNG, WebP, MP4, MOV and "
+"similar)."
+msgstr ""
+"WhatsApp pianifica solo foto e video (JPG, PNG, WebP, MP4, MOV e simili)."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format

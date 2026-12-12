@@ -1,12 +1,14 @@
 """WinZapp – scheduled message windows.
 
-ScheduleMessageDialog asks for the text and the date and time (typed in the
-app's own formats) of a message to send later. ScheduledMessagesDialog lists a
+ScheduleMessageDialog asks for the text (or a photo or video, with the text as
+its caption) and the date and time (typed in the app's own formats) of a
+message to send later. ScheduledMessagesDialog lists a
 chat's pending ones and unschedules the selected one. Plain wx controls, each
 with its label, so a screen reader reads them. The rules are
 core/scheduled_messages.py.
 """
 
+import os
 import time
 
 import wx
@@ -20,7 +22,8 @@ def _formats(i18n):
 
 
 class ScheduleMessageDialog(wx.Dialog):
-    """After ``wx.ID_OK``: :attr:`text` and :attr:`when` (epoch seconds)."""
+    """After ``wx.ID_OK``: :attr:`text`, :attr:`when` (epoch seconds) and
+    :attr:`attachment` (the path of the photo or video to send, or "")."""
 
     def __init__(self, main_window, text="", when=None, target=None, pick_chats=None):
         """*target* is the (jid, name) of the open chat and *pick_chats* a
@@ -35,6 +38,7 @@ class ScheduleMessageDialog(wx.Dialog):
                          style=wx.DEFAULT_DIALOG_STYLE | wx.RESIZE_BORDER)
         self.text = ""
         self.when = 0
+        self.attachment = ""
         date_fmt, time_fmt = _formats(i18n)
         now = time.time()
         if when is None or when - now < sm.MIN_SECONDS:     # a new one, or one already due
@@ -43,7 +47,11 @@ class ScheduleMessageDialog(wx.Dialog):
         panel = wx.Panel(self)
         sizer = wx.BoxSizer(wx.VERTICAL)
         sizer.Add(wx.StaticText(panel, label=t("schedule_error_window")), 0, wx.ALL, 8)
-        self._text = self._field(panel, sizer, t("schedule_text_label"), text, multiline=True)
+        self._text_label = wx.StaticText(panel, label=t("schedule_text_label"))
+        self._text = self._field(panel, sizer, t("schedule_text_label"), text, multiline=True,
+                                 caption=self._text_label)
+        if target and pick_chats:       # a new message: it may carry a photo or video
+            self._build_attachment(panel, sizer)
         self._date = self._field(panel, sizer, t("schedule_date_label"), date_text)
         self._time = self._field(panel, sizer, t("schedule_time_label"), time_text)
         if target and pick_chats:
@@ -89,9 +97,60 @@ class ScheduleMessageDialog(wx.Dialog):
             dlg.Destroy()
         self._summary.SetValue(self._summary_text())
 
+    def _build_attachment(self, panel, sizer):
+        t = self._mw.i18n.t
+        sizer.Add(wx.StaticText(panel, label=t("schedule_attached_label")), 0,
+                  wx.LEFT | wx.RIGHT | wx.TOP, 8)
+        self._file = wx.TextCtrl(panel, value=t("schedule_attached_none"), style=wx.TE_READONLY)
+        self._file.SetName(split_mnemonic(t("schedule_attached_label"))[0])
+        sizer.Add(self._file, 0, wx.EXPAND | wx.LEFT | wx.RIGHT, 8)
+        row = wx.BoxSizer(wx.HORIZONTAL)
+        attach = wx.Button(panel, label=t("schedule_attach_button"))
+        attach.Bind(wx.EVT_BUTTON, self._on_attach)
+        self._remove = wx.Button(panel, label=t("schedule_attach_remove"))
+        self._remove.Bind(wx.EVT_BUTTON, self._on_remove_attachment)
+        self._remove.Disable()
+        row.Add(attach, 0, wx.RIGHT, 5)
+        row.Add(self._remove, 0)
+        sizer.Add(row, 0, wx.LEFT | wx.TOP, 8)
+
+    def _on_attach(self, event=None):
+        t = self._mw.i18n.t
+        wildcard = "|".join((
+            t("schedule_attach_wildcard") + "|" + ";".join(
+                "*" + ext for ext in sm.IMAGE_EXTENSIONS + sm.VIDEO_EXTENSIONS),
+            "*.*|*.*"))
+        dlg = wx.FileDialog(self, t("schedule_attach_title"), wildcard=wildcard,
+                            style=wx.FD_OPEN | wx.FD_FILE_MUST_EXIST)
+        try:
+            if dlg.ShowModal() != wx.ID_OK:
+                return
+            path = dlg.GetPath()
+        finally:
+            dlg.Destroy()
+        problem = sm.attachment_problem(path)
+        if problem:
+            wx.MessageBox(t(problem), t("schedule_title"), wx.OK | wx.ICON_WARNING, self)
+            return
+        self._set_attachment(path)
+
+    def _on_remove_attachment(self, event=None):
+        self._set_attachment("")
+        self._text.SetFocus()
+
+    def _set_attachment(self, path):
+        """Show the chosen file and call the text field a caption while a file is attached."""
+        t = self._mw.i18n.t
+        self.attachment = path
+        self._file.SetValue(os.path.basename(path) if path else t("schedule_attached_none"))
+        self._remove.Enable(bool(path))
+        label = t("schedule_caption_label" if path else "schedule_text_label")
+        self._text_label.SetLabel(label)
+        self._text.SetName(split_mnemonic(label)[0])
+
     @staticmethod
-    def _field(panel, sizer, label, value, multiline=False):
-        sizer.Add(wx.StaticText(panel, label=label), 0, wx.LEFT | wx.RIGHT | wx.TOP, 8)
+    def _field(panel, sizer, label, value, multiline=False, caption=None):
+        sizer.Add(caption or wx.StaticText(panel, label=label), 0, wx.LEFT | wx.RIGHT | wx.TOP, 8)
         ctrl = wx.TextCtrl(panel, value=value,
                            style=wx.TE_MULTILINE if multiline else 0,
                            size=(-1, 90) if multiline else wx.DefaultSize)
@@ -104,7 +163,10 @@ class ScheduleMessageDialog(wx.Dialog):
         date_fmt, time_fmt = _formats(i18n)
         when = sm.parse_when(self._date.GetValue(), self._time.GetValue(), date_fmt, time_fmt)
         text = self._text.GetValue().strip()
-        problem = sm.validate(text, when, time.time())
+        problem = sm.validate(text, when, time.time(), self.attachment)
+        if problem in ("schedule_media_unsupported", "schedule_media_too_large"):
+            wx.MessageBox(i18n.t(problem), i18n.t("schedule_title"), wx.OK | wx.ICON_WARNING, self)
+            return
         if problem:
             example_date, example_time = sm.format_when(time.time(), date_fmt, time_fmt)
             if when is None:
@@ -162,6 +224,11 @@ class ScheduledMessagesDialog(wx.Dialog):
     def _pick(self, action):
         index = self._list.GetSelection()
         if index == wx.NOT_FOUND:
+            return
+        if action == "edit" and self._items[index].get("kind", "text") != "text":
+            # the file is not kept here, so a media cannot be scheduled again
+            wx.MessageBox(self._mw.i18n.t("schedule_edit_media_unsupported"),
+                          self._mw.i18n.t("schedule_list_title"), wx.OK | wx.ICON_INFORMATION, self)
             return
         self.item = self._items[index]
         self.chosen = self.item["id"]
