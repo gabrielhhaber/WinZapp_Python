@@ -205,6 +205,7 @@ CORECTĂRI
 - Invitații la grupuri (issue 1160): o invitație de a te alătura unui grup, trimisă într-o conversație, apare acum în lista de mesaje („Invitație în grupul ...”, cu textul celui care invită), în previzualizarea listei de conversații și în notificare, în loc să lase conversația goală. Apasă Enter pe invitație pentru a deschide fereastra de alăturare la grup prin link, care arată grupul și intră doar când apeși butonul; închiderea ferestrei refuză invitația.
 - Selectorul de reacții (issue 1163): când schimbi nuanța pielii unui emoji cu săgețile stânga și dreapta, cititorul de ecran nu mai anunță de două ori noul emoji.
 - Schimbarea conversației (PR 1175, de nibarAhmed): deschiderea altei conversații în Windows este mai rapidă, atât în fereastra principală, cât și în bufferul virtual. Lista de mesaje înlocuiește acum toate rândurile deodată, în loc să le șteargă una câte una; reîmprospătările aceleiași conversații păstrează în continuare poziția pentru cititorul de ecran.
+- Neonize: ștergerea unei conversații pe telefon o elimină acum și din lista de conversații din WinZapp, chiar și atunci când telefonul nu spune până la ce mesaj se aplică ștergerea (issue 1176).
 
 V3.0.1.0
 
