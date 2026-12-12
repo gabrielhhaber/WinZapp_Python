@@ -24467,11 +24467,11 @@ msgstr "Mostrar os &status em player separado (abre novo diálogo)"
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_stay_online_in_background"
 msgid ""
-"Sta&y online even when WinZapp is closed (prevents phone notifications while"
-" WinZapp runs in the background)"
+"Sta&y online even when WinZapp is closed (mark messages in all chats as read"
+" while I use the computer)"
 msgstr ""
-"Permanecer online mesmo com o WinZapp &fechado (evita notificações do "
-"celular enquanto o WinZapp está rodando em segundo plano)"
+"Permanecer online mesmo com o WinZapp &fechado (marcar mensagens de todas as"
+" conversas como lidas enquanto uso o computador)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py

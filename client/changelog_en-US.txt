@@ -71,6 +71,8 @@ WHAT'S NEW
 
 - Away mode: its two options, "Consider me away after a period without using WinZapp" and the minutes without using WinZapp, are now directly in Settings > General, no longer inside the Notifications window.
 
+- With Away mode on, WinZapp marks new messages in the open chat as read until the inactivity timer expires, even while you use another app.
+
 - Downloaded update waiting: when a newer release of the selected channel comes out while WinZapp stays open, the downloaded update that waits for you to exit (Settings > General, install on exit) or that you left for later is replaced by it, without asking and without installing anything. WinZapp downloads and checks the new version and only then swaps the package; if the download or the check fails, the last verified package keeps waiting. The channel and the integrity checks do not change.
 
 - Settings > General, "When a WinZapp update finishes downloading in the background": "Ask whether to install it now" opens the install question as soon as the download finishes; "Only tell me it is ready, and I install it from the Help menu" only tells you, and you install whenever you want from Help > Install downloaded update. Neither choice requires turning on installation on exit.
@@ -81,7 +83,7 @@ WHAT'S NEW
 
 - Playing a sticker's sound: Enter or Space on a sticker with sound plays its sound, like a voice message, with the same pause and speed controls.
 
-- In Settings > General, the new "Stay online even when WinZapp is closed (prevents phone notifications while WinZapp runs in the background)" option keeps the account online while you are using the computer, even with the WinZapp window in the background, minimized or hidden in the tray. It is off by default. When you leave the computer untouched for the time set in the away option, the account goes offline, unless a call, a recording or audio is playing.
+- In Settings > General, the new "Stay online even when WinZapp is closed (mark messages in all chats as read while I use the computer)" option keeps the account online while you are using the computer, even with the WinZapp window in the background, minimized or hidden in the tray. It is off by default. When you leave the computer untouched for the time set in the away option, the account goes offline, unless a call, a recording or audio is playing. With Stay online on, each new message marks its chat read, including earlier unread messages, even if you never opened the chat. Keyboard or mouse input in any app restarts the timer. Automatic reads stop at the Away timeout.
 
 - In Settings > Storage, the new "Retain disappearing messages of groups (otherwise they are deleted, with their media files, when they expire)" option is off by default. While it is off, WinZapp automatically deletes the disappearing messages of groups, and their media files, once the time set in the group has run out, with both engines (WPPConnect and Neonize). Starred messages, and messages from before the timer was turned on, are kept. Only the copy on this computer is deleted; nothing is deleted from WhatsApp. Tick the option to keep them all, as before.
 

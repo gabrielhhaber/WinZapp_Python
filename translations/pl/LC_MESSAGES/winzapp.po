@@ -24731,11 +24731,11 @@ msgstr "Pokaż &statusy w osobnym odtwarzaczu (otwiera nowe okno dialogowe)"
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_stay_online_in_background"
 msgid ""
-"Sta&y online even when WinZapp is closed (prevents phone notifications while"
-" WinZapp runs in the background)"
+"Sta&y online even when WinZapp is closed (mark messages in all chats as read"
+" while I use the computer)"
 msgstr ""
-"Pozosta&ń online, gdy WinZapp działa w tle (może ograniczyć powiadomienia na "
-"telefonie)"
+"Pozosta&ń online, gdy WinZapp działa w tle (oznaczaj wiadomości we "
+"wszystkich czatach jako przeczytane, gdy korzystam z komputera)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py

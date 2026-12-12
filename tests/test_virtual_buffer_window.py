@@ -242,6 +242,21 @@ class TestKeys:
         _Manager.created[0].callback()
         assert w.said == ["Messages, 3 items. m3"]
 
+    def test_buffer_key_restarts_the_away_timer_in_the_background(self):
+        from core.away_mode import AwayTracker
+
+        now = 0
+        tracker = AwayTracker(clock=lambda: now)
+        w = _Window(keys={"next_item": (0x28, 3)})
+        w._away_interaction = tracker.touch
+        w._sync_virtual_buffer_hotkeys()
+        now = 90
+        _Manager.created[0].callback()
+        now = 120
+        assert tracker.update(enabled=True, minutes=2) is None
+        now = 210
+        assert tracker.update(enabled=True, minutes=2) == "away"
+
     def test_a_key_pressed_after_the_setting_went_off_does_nothing(self):
         w = _Window()
         w.settings["accessibility"]["virtual_buffer_enabled"] = False

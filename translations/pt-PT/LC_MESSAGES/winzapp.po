@@ -24530,11 +24530,11 @@ msgstr "Mostrar os estados num leitor &separado (abre novo diálogo)"
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_stay_online_in_background"
 msgid ""
-"Sta&y online even when WinZapp is closed (prevents phone notifications while"
-" WinZapp runs in the background)"
+"Sta&y online even when WinZapp is closed (mark messages in all chats as read"
+" while I use the computer)"
 msgstr ""
-"Permanecer online mesmo com o WinZapp fec&hado (evita notificações do "
-"telemóvel enquanto o WinZapp está a funcionar em segundo plano)"
+"Permanecer online mesmo com o WinZapp fec&hado (marcar as mensagens de todas"
+" as conversas como lidas enquanto utilizo o computador)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py

@@ -24683,11 +24683,11 @@ msgstr ""
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_stay_online_in_background"
 msgid ""
-"Sta&y online even when WinZapp is closed (prevents phone notifications while"
-" WinZapp runs in the background)"
+"Sta&y online even when WinZapp is closed (mark messages in all chats as read"
+" while I use the computer)"
 msgstr ""
-"Rimani online anc&he con WinZapp chiuso (evita le notifiche sul telefono "
-"mentre WinZapp è in esecuzione in background)"
+"Rimani online anc&he con WinZapp chiuso (segna come letti i messaggi di "
+"tutte le chat mentre uso il computer)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py

@@ -71,6 +71,8 @@ NOVIDADES
 
 - Modo ausente: as duas opções, "Considerar-me ausente após algum tempo sem utilizar o WinZapp" e os minutos sem utilizar o WinZapp, passam a estar diretamente em Definições > Geral, e já não dentro da janela Notificações.
 
+- Com o modo ausente ativo, o WinZapp marca como lidas as novas mensagens da conversa aberta até terminar o período de inatividade, mesmo enquanto utiliza outra aplicação.
+
 - Atualização descarregada à espera: se sair uma versão mais recente do canal escolhido enquanto o WinZapp continua aberto, a atualização já descarregada que aguarda a saída (Configurações > Geral, instalar ao sair) ou que deixou para depois é substituída por ela, sem perguntar e sem instalar nada. O WinZapp descarrega e verifica a versão nova e só então troca o pacote; se a transferência ou a verificação falhar, o último pacote verificado continua à espera. O canal e as verificações de integridade não mudam.
 
 - Configurações > Geral, "Quando uma atualização do WinZapp terminar de ser descarregada em segundo plano": "Perguntar se quero instalar agora" abre a pergunta de instalação assim que a transferência termina; "Apenas avisar que está pronta; instalo-a a partir do menu Ajuda" apenas avisa, e instala quando quiser em Ajuda > Instalar atualização transferida. Nenhuma das duas escolhas exige ativar a instalação ao sair.
@@ -81,7 +83,7 @@ NOVIDADES
 
 - Som do sticker: Enter ou Espaço num sticker com som toca o seu som, como numa mensagem de voz, com os mesmos controlos de pausa e velocidade.
 
-- Em Definições > Geral, a nova opção "Permanecer online mesmo com o WinZapp fechado (evita notificações do telemóvel enquanto o WinZapp está a funcionar em segundo plano)" mantém a conta online enquanto está a utilizar o computador, mesmo com a janela do WinZapp em segundo plano, minimizada ou escondida no tabuleiro. Vem desativada. Quando fica sem utilizar o computador durante o tempo da opção de ausência, a conta fica offline, a menos que haja uma chamada, uma gravação ou um áudio a tocar.
+- Em Definições > Geral, a nova opção "Permanecer online mesmo com o WinZapp fechado (marcar as mensagens de todas as conversas como lidas enquanto utilizo o computador)" mantém a conta online enquanto está a utilizar o computador, mesmo com a janela do WinZapp em segundo plano, minimizada ou escondida no tabuleiro. Vem desativada. Quando fica sem utilizar o computador durante o tempo da opção de ausência, a conta fica offline, a menos que haja uma chamada, uma gravação ou um áudio a tocar. Com a opção de permanecer online ativa, cada nova mensagem marca a conversa como lida, incluindo as mensagens anteriores, mesmo que nunca a tenha aberto. O uso do teclado ou do rato em qualquer aplicação reinicia a contagem. A leitura automática para no fim do período de inatividade.
 
 - Em Definições > Armazenamento, a nova opção "Reter as mensagens temporárias dos grupos (desmarcado, são apagadas com os respetivos ficheiros multimédia quando expiram)" vem desmarcada. Desmarcada, o WinZapp apaga automaticamente as mensagens temporárias dos grupos, e os ficheiros multimédia respetivos, quando passa o tempo definido no grupo, nos dois motores (WPPConnect e Neonize). As mensagens favoritas e as de antes de o tempo ser ativado ficam. Só a cópia deste computador é apagada; nada é apagado do WhatsApp. Marque a opção para guardar tudo, como antes.
 
