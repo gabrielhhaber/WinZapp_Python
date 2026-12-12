@@ -986,18 +986,12 @@ def link_preview_text(ext: dict, text: str, main_window=None) -> str:
             return text
     if not isinstance(ext, dict):
         return text
-    bits = [
-        part
-        for part in (
-            decode_html_entities(ext.get("title") or "").strip(),
-            decode_html_entities(ext.get("description") or "").strip(),
-        )
-        if part
-    ]
-    if not bits:
-        return text
-    preview = ". ".join(bits)
-    return f"{preview}. {text}" if text else preview
+    from core.link_preview_reading import format_link_preview
+
+    ui = main_window.settings.get("user_interface", {}) if main_window is not None else {}
+    return format_link_preview(
+        ext, text, ui.get("link_preview_position"), ui.get("link_preview_verbosity")
+    )
 
 
 def get_downloads_folder() -> str:
@@ -1318,6 +1312,11 @@ DEFAULT_SETTINGS = {
         "unread_count_position": "after",
         "show_yesterday_label": True,
         "show_link_previews": True,
+        # Where the preview is read relative to the message text ("before" or
+        # "after") and how much of it ("brief": title and domain; "detailed":
+        # plus the description) — core/link_preview_reading.py.
+        "link_preview_position": "before",
+        "link_preview_verbosity": "detailed",
         "forwarded_prefix_enabled": False,
         "starred_prefix_enabled": False,
         # How a message row is ordered and trimmed: "default", "content_first"

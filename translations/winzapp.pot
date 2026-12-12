@@ -22666,6 +22666,32 @@ msgid ""
 msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "ui_link_preview_style_after_brief"
+msgid "After the text: title and domain only"
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "ui_link_preview_style_after_detailed"
+msgid "After the text: title, domain and description"
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "ui_link_preview_style_before_brief"
+msgid "Before the text: title and domain only"
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "ui_link_preview_style_before_detailed"
+msgid "Before the text: title, domain and description"
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
+msgctxt "ui_link_preview_style_label"
+msgid "Customi&ze how link previews are read:"
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_mark_unsaved_contacts"
 msgid ""

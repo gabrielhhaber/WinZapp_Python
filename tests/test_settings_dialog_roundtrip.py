@@ -210,6 +210,14 @@ SCENARIOS = {
         set=lambda d, t: d._unread_position_before_rb.SetValue(True),
         shows=lambda d, t: d._unread_position_before_rb.GetValue(),
     ),
+    # Settings > Interface > Messages (core/link_preview_reading.py): one drop-down,
+    # two stored keys.
+    "link_preview_style": dict(
+        saves={("user_interface", "link_preview_position"): "after",
+               ("user_interface", "link_preview_verbosity"): "brief"},
+        set=lambda d, t: d._link_preview_style_choice.SetSelection(3),
+        shows=lambda d, t: d._link_preview_style_choice.GetSelection() == 3,
+    ),
     "voice_message_mode": dict(
         saves={("user_interface", "voice_message_mode"): "audio"},
         set=lambda d, t: d._voice_msg_mode_audio_rb.SetValue(True),
