@@ -102,7 +102,7 @@ class TestGenericControlsMarkDirty:
         """wx.TextCtrl.SetValue() itself fires wx.EVT_TEXT (unlike the
         Checkbox/RadioButton/ComboBox setters) — this is exactly what a
         real keystroke does, no ProcessEvent needed."""
-        dialog._messages_page_size_field.SetValue("999")
+        dialog._messages_page_size_field.SetValue(999)
         assert dialog._apply_btn.IsShown() is True
 
     def test_a_radio_button_with_its_own_dedicated_handler_still_propagates(self, dialog):

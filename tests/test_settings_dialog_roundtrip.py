@@ -183,13 +183,13 @@ SCENARIOS = {
     ),
     "messages_page_size": dict(
         saves={("user_interface", "messages_page_size"): 321},
-        set=lambda d, t: d._messages_page_size_field.SetValue("321"),
-        shows=lambda d, t: d._messages_page_size_field.GetValue() == "321",
+        set=lambda d, t: d._messages_page_size_field.SetValue(321),
+        shows=lambda d, t: d._messages_page_size_field.GetValue() == 321,
     ),
     "page_jump_size": dict(
         saves={("user_interface", "page_jump_size"): 7, ("user_interface", "page_up_down_step"): 7},
-        set=lambda d, t: d._page_jump_size_field.SetValue("7"),
-        shows=lambda d, t: d._page_jump_size_field.GetValue() == "7",
+        set=lambda d, t: d._page_jump_size_field.SetValue(7),
+        shows=lambda d, t: d._page_jump_size_field.GetValue() == 7,
     ),
     "focus_on_open": dict(
         saves={("user_interface", "focus_on_open"): "unread_or_last"},
@@ -259,11 +259,11 @@ SCENARIOS = {
                ("connection", "wpp_api_key"): "chave-de-teste"},
         set=lambda d, t: (d._server_field.SetValue("http://10.0.0.5"),
                           d._ws_server_field.SetValue("ws://10.0.0.5"),
-                          d._port_field.SetValue("6400"),
+                          d._port_field.SetValue(6400),
                           d._api_key_field.SetValue("chave-de-teste")),
         shows=lambda d, t: (d._server_field.GetValue(), d._ws_server_field.GetValue(),
                             d._port_field.GetValue(), d._api_key_field.GetValue())
-        == ("http://10.0.0.5", "ws://10.0.0.5", "6400", "chave-de-teste"),
+        == ("http://10.0.0.5", "ws://10.0.0.5", 6400, "chave-de-teste"),
     ),
     "connection_engine": dict(
         saves={("connection", "wpp_engine"): "custom"},
@@ -273,8 +273,8 @@ SCENARIOS = {
     ),
     "storage_limits": dict(
         saves={("storage", "media_max_days"): 12, ("storage", "media_max_mb"): 34},
-        set=lambda d, t: (d._media_max_days_field.SetValue("12"), d._media_max_mb_field.SetValue("34")),
-        shows=lambda d, t: (d._media_max_days_field.GetValue(), d._media_max_mb_field.GetValue()) == ("12", "34"),
+        set=lambda d, t: (d._media_max_days_field.SetValue(12), d._media_max_mb_field.SetValue(34)),
+        shows=lambda d, t: (d._media_max_days_field.GetValue(), d._media_max_mb_field.GetValue()) == (12, 34),
     ),
     "auto_download_media_types": dict(
         saves={("storage", "auto_download_media_types"): list(AUTO_DOWNLOAD_MEDIA_TYPES[1:])},
@@ -322,12 +322,12 @@ SCENARIOS = {
     "profile_backup_intervals": dict(
         saves={("profile_backup", "close_snapshot_min_hours"): 6,
                ("profile_backup", "live_snapshot_interval_hours"): 3},
-        set=lambda d, t: (d._close_snapshot_hours_field.SetValue("6"),
+        set=lambda d, t: (d._close_snapshot_hours_field.SetValue(6),
                           d._live_snapshot_check.SetValue(True),
                           d._update_live_snapshot_fields(),
-                          d._live_snapshot_hours_field.SetValue("3")),
+                          d._live_snapshot_hours_field.SetValue(3)),
         shows=lambda d, t: (d._close_snapshot_hours_field.GetValue(),
-                            d._live_snapshot_hours_field.GetValue()) == ("6", "3")
+                            d._live_snapshot_hours_field.GetValue()) == (6, 3)
         and d._live_snapshot_hours_field.IsShown(),
     ),
 }
@@ -623,59 +623,11 @@ def error_boxes(monkeypatch):
     return shown
 
 
-_STORED = {"profile_backup": {"close_snapshot_min_hours": 5, "live_snapshot_interval_hours": 7}}
-
-
-@pytest.mark.parametrize("field, message_key, live_on", [
-    ("_close_snapshot_hours_field", "invalid_profile_backup_close_hours", False),
-    ("_close_snapshot_hours_field", "invalid_profile_backup_close_hours", True),
-    ("_live_snapshot_hours_field", "invalid_profile_backup_live_hours", True),
-    ("_live_snapshot_hours_field", "invalid_profile_backup_live_hours", False),
-])
-@pytest.mark.parametrize("bad", ["abc", "", "1.5", "-1"])
-def test_an_invalid_hour_value_refuses_to_save(make_dialog, error_boxes, field, message_key,
-                                               live_on, bad, monkeypatch):
-    """OK and Apply both go through _apply_values(): an hour field that is not
-    a whole number is an error, whether or not the live option is ticked, and
-    nothing is written."""
-    import copy
-
-    dialog = make_dialog(copy.deepcopy(_STORED))
-    monkeypatch.setattr(dialog._backup_dialog, "open", lambda control=None: None)
-    dialog._live_snapshot_check.SetValue(live_on)
-    dialog._update_live_snapshot_fields()
-    getattr(dialog, field).SetValue(bad)
-
-    assert dialog._apply_values() is False
-    assert error_boxes == [dialog.main_window.i18n.t(message_key)]
-    assert dialog.main_window.settings["profile_backup"] == _STORED["profile_backup"]
-    # The backup options live in a window opened from the Storage page: the
-    # error selects that page and asks for the window with the field focused.
-    assert dialog._notebook.GetSelection() == dialog._notebook.FindPage(dialog._storage_page)
-    # A hidden field cannot be corrected: the error brings it back into view.
-    assert getattr(dialog, field).IsShown()
-
-
-def test_a_revealed_field_hides_again_once_applied(make_dialog, error_boxes):
-    """Option off, invalid value in its hidden field: the error reveals it,
-    and fixing it then applying must not leave it visible under an unticked
-    checkbox."""
-    dialog = make_dialog({})
-    dialog._live_snapshot_hours_field.SetValue("abc")
-    assert dialog._apply_values() is False
-    assert dialog._live_snapshot_hours_field.IsShown()
-
-    dialog._live_snapshot_hours_field.SetValue("12")
-    dialog._on_apply(None)
-
-    assert dialog.main_window.settings["profile_backup"]["live_snapshot_interval_hours"] == 12
-    assert not any(c.IsShown() for c in _live_backup_options(dialog))
-
 
 @pytest.mark.parametrize("stored, close_shown, live_shown", [
-    ({"close_snapshot_min_hours": -3, "live_snapshot_interval_hours": 0}, "24", "24"),
-    ({"close_snapshot_min_hours": None, "live_snapshot_interval_hours": "abc"}, "24", "24"),
-    ({"close_snapshot_min_hours": "6", "live_snapshot_interval_hours": 1.5}, "6", "1"),
+    ({"close_snapshot_min_hours": -3, "live_snapshot_interval_hours": 0}, 24, 24),
+    ({"close_snapshot_min_hours": None, "live_snapshot_interval_hours": "abc"}, 24, 24),
+    ({"close_snapshot_min_hours": "6", "live_snapshot_interval_hours": 1.5}, 6, 1),
 ])
 def test_a_hand_edited_stored_value_never_blocks_saving(make_dialog, error_boxes, stored,
                                                         close_shown, live_shown):
@@ -688,35 +640,18 @@ def test_a_hand_edited_stored_value_never_blocks_saving(make_dialog, error_boxes
     assert error_boxes == []
 
 
-def test_zero_is_refused_for_the_live_interval_only(make_dialog, error_boxes):
+def test_zero_is_clamped_up_to_one_for_the_live_interval_only(make_dialog, error_boxes):
+    """No error box: the spin control keeps the live interval at 1 or more,
+    while 0 stays valid for "every clean close"."""
     dialog = make_dialog({})
-    dialog._close_snapshot_hours_field.SetValue("0")
+    dialog._close_snapshot_hours_field.SetValue(0)
     assert dialog._apply_values() is True
     assert dialog.main_window.settings["profile_backup"]["close_snapshot_min_hours"] == 0
 
-    dialog._live_snapshot_hours_field.SetValue("0")
-    assert dialog._apply_values() is False
-    assert error_boxes == [dialog.main_window.i18n.t("invalid_profile_backup_live_hours")]
-
-
-def test_ok_refuses_to_close_on_an_invalid_hour_value(make_dialog, error_boxes, monkeypatch):
-    """The OK button, not just Apply: the dialog stays open and nothing is saved."""
-    dialog = make_dialog({})
-    ended = []
-    monkeypatch.setattr(dialog, "EndModal", lambda code: ended.append(code))
-    dialog._close_snapshot_hours_field.SetValue("abc")
-
-    dialog._on_ok(None)
-
-    assert ended == []
-    assert error_boxes == [dialog.main_window.i18n.t("invalid_profile_backup_close_hours")]
-
-    # Positive control: with the value fixed, the same OK closes the dialog.
-    import wx
-
-    dialog._close_snapshot_hours_field.SetValue("6")
-    dialog._on_ok(None)
-    assert ended == [wx.ID_OK]
+    dialog._live_snapshot_hours_field.SetValue(0)
+    assert dialog._live_snapshot_hours_field.GetValue() == 1
+    assert dialog._apply_values() is True
+    assert error_boxes == []
 
 
 def test_ok_without_changes_resets_nothing(make_dialog, tmp_path):

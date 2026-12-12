@@ -9,6 +9,10 @@ from core.link_preview_reading import (
     style_index as link_preview_style_index,
 )
 from core.page_size import MAX_MESSAGES_PAGE_SIZE, clamp_messages_page_size
+from ui.dialogs.numeric_fields import (
+    BACKUP_HOURS_MAXIMUM, MEDIA_DAYS_RANGE, MEDIA_MB_RANGE, PAGE_JUMP_MAXIMUM, PORT_RANGE,
+    make_number_field, read_number, settle_text)
+
 from ui.dialogs.typing_feedback_controls import TypingFeedbackControls
 from ui.dialogs.sound_event_files import SoundEventFiles
 from ui.dialogs.shortcut_capture import clears_hotkey
@@ -1054,7 +1058,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
 
         self._port_label = wx.StaticText(self._conn_page, label=i18n.t("wpp_port_label"))
         conn_sizer.Add(self._port_label, 0, wx.LEFT | wx.TOP | wx.RIGHT, 8)
-        self._port_field = wx.TextCtrl(self._conn_page, style=wx.TE_DONTWRAP)
+        self._port_field = make_number_field(self._conn_page, *PORT_RANGE)
         conn_sizer.Add(self._port_field, 0, wx.EXPAND | wx.ALL, 8)
 
         self._api_key_label = wx.StaticText(self._conn_page, label=i18n.t("connection_api_key_label"))
@@ -1428,14 +1432,14 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._storage_page, label=i18n.t("media_max_days_label")
         )
         storage_sizer.Add(self._media_max_days_label, 0, wx.LEFT | wx.TOP | wx.RIGHT, 8)
-        self._media_max_days_field = wx.TextCtrl(self._storage_page, style=wx.TE_DONTWRAP)
+        self._media_max_days_field = make_number_field(self._storage_page, *MEDIA_DAYS_RANGE)
         storage_sizer.Add(self._media_max_days_field, 0, wx.EXPAND | wx.ALL, 8)
 
         self._media_max_mb_label = wx.StaticText(
             self._storage_page, label=i18n.t("media_max_mb_label")
         )
         storage_sizer.Add(self._media_max_mb_label, 0, wx.LEFT | wx.TOP | wx.RIGHT, 8)
-        self._media_max_mb_field = wx.TextCtrl(self._storage_page, style=wx.TE_DONTWRAP)
+        self._media_max_mb_field = make_number_field(self._storage_page, *MEDIA_MB_RANGE)
         storage_sizer.Add(self._media_max_mb_field, 0, wx.EXPAND | wx.ALL, 8)
 
         # Off by default: it costs one media decode per downloaded video, and
@@ -1657,9 +1661,8 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._profile_backup_page, label=i18n.t("profile_backup_close_hours_label")
         )
         backup_sizer.Add(self._close_snapshot_hours_label, 0, wx.LEFT | wx.TOP | wx.RIGHT, 8)
-        self._close_snapshot_hours_field = wx.TextCtrl(
-            self._profile_backup_page, style=wx.TE_DONTWRAP
-        )
+        self._close_snapshot_hours_field = make_number_field(
+            self._profile_backup_page, CLOSE_HOURS_MINIMUM, BACKUP_HOURS_MAXIMUM)
         backup_sizer.Add(self._close_snapshot_hours_field, 0, wx.EXPAND | wx.ALL, 8)
 
         # A live profile cannot be copied, so this closes the session for the
@@ -1673,9 +1676,8 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._profile_backup_page, label=i18n.t("profile_backup_live_hours_label")
         )
         backup_sizer.Add(self._live_snapshot_hours_label, 0, wx.LEFT | wx.TOP | wx.RIGHT, 8)
-        self._live_snapshot_hours_field = wx.TextCtrl(
-            self._profile_backup_page, style=wx.TE_DONTWRAP
-        )
+        self._live_snapshot_hours_field = make_number_field(
+            self._profile_backup_page, LIVE_HOURS_MINIMUM, BACKUP_HOURS_MAXIMUM)
         backup_sizer.Add(self._live_snapshot_hours_field, 0, wx.EXPAND | wx.ALL, 8)
 
         self._live_snapshot_confirm_check = wx.CheckBox(
@@ -1826,14 +1828,16 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._messages_page, label=i18n.t("ui_messages_page_size_label")
         )
         messages_sizer.Add(self._messages_page_size_label, 0, wx.LEFT | wx.TOP | wx.RIGHT, 8)
-        self._messages_page_size_field = wx.TextCtrl(self._messages_page, style=wx.TE_DONTWRAP)
+        self._messages_page_size_field = make_number_field(
+            self._messages_page, 1, MAX_MESSAGES_PAGE_SIZE, 200)
         messages_sizer.Add(self._messages_page_size_field, 0, wx.EXPAND | wx.ALL, 8)
 
         self._page_jump_size_label = wx.StaticText(
             self._messages_page, label=i18n.t("ui_page_jump_size_label")
         )
         messages_sizer.Add(self._page_jump_size_label, 0, wx.LEFT | wx.TOP | wx.RIGHT, 8)
-        self._page_jump_size_field = wx.TextCtrl(self._messages_page, style=wx.TE_DONTWRAP)
+        self._page_jump_size_field = make_number_field(
+            self._messages_page, 1, PAGE_JUMP_MAXIMUM, 15)
         messages_sizer.Add(self._page_jump_size_field, 0, wx.EXPAND | wx.ALL, 8)
 
         self._msg_list_mode_box = wx.StaticBox(
@@ -2858,11 +2862,11 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             # a hand-edited 0, null or "abc" in settings.json would otherwise open
             # as a field the validation refuses, blocking OK for a user who only
             # came to change something else.
-            self._close_snapshot_hours_field.SetValue(str(stored_hours(
+            self._close_snapshot_hours_field.SetValue(int(stored_hours(
                 profile_backup.get("close_snapshot_min_hours", 24),
                 DEFAULT_CLOSE_HOURS, CLOSE_HOURS_MINIMUM)))
             self._live_snapshot_check.SetValue(profile_backup.get("live_snapshot_enabled", False))
-            self._live_snapshot_hours_field.SetValue(str(stored_hours(
+            self._live_snapshot_hours_field.SetValue(int(stored_hours(
                 profile_backup.get("live_snapshot_interval_hours", 24),
                 DEFAULT_LIVE_HOURS, LIVE_HOURS_MINIMUM)))
             self._live_snapshot_confirm_check.SetValue(profile_backup.get("live_snapshot_confirm", True))
@@ -2980,12 +2984,13 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         page_size = clamp_messages_page_size(
             self.main_window.settings.get("user_interface", {}).get("messages_page_size", 200))
         if wanted(unit, "messages"):
-            self._messages_page_size_field.SetValue(str(page_size))
+            self._messages_page_size_field.SetValue(page_size)
 
         ui_settings = self.main_window.settings.get("user_interface", {})
         page_jump_size = ui_settings.get("page_jump_size", ui_settings.get("page_up_down_step", 15))
         if wanted(unit, "messages"):
-            self._page_jump_size_field.SetValue(str(page_jump_size))
+            self._page_jump_size_field.SetValue(
+                settle_text(page_jump_size, 1, PAGE_JUMP_MAXIMUM, 15))
 
         focus_on_open = self.main_window.settings.get("user_interface", {}).get("focus_on_open", "message_field")
         if wanted(unit, "chats"):
@@ -3343,7 +3348,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
 
         if wanted(unit, "connection"):
             # The rest of the connection block is loaded by _load_install_wide_values().
-            self._port_field.SetValue(str(self.main_window.wpp_port))
+            self._port_field.SetValue(self.main_window.wpp_port)
 
             self._update_fields_state()
 
@@ -3387,8 +3392,10 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         storage = self.main_window.settings.get("storage", {})
         if wanted(unit, "storage"):
             self._auto_download_media_check.SetValue(storage.get("auto_download_media", True))
-            self._media_max_days_field.SetValue(str(storage.get("media_max_days", 30)))
-            self._media_max_mb_field.SetValue(str(storage.get("media_max_mb", 100)))
+            self._media_max_days_field.SetValue(
+                settle_text(storage.get("media_max_days", 30), *MEDIA_DAYS_RANGE, 30))
+            self._media_max_mb_field.SetValue(
+                settle_text(storage.get("media_max_mb", 100), *MEDIA_MB_RANGE, 100))
             self._probe_video_duration_check.SetValue(
                 storage.get("probe_video_duration_on_download", False)
             )
@@ -3886,7 +3893,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             server, ws_server, port = fixed
             self._server_field.SetValue(server)
             self._ws_server_field.SetValue(ws_server)
-            self._port_field.SetValue(str(port))
+            self._port_field.SetValue(port)
         self._update_fields_state()
         self._sync_fixed_port_field()
         event.Skip()
@@ -4292,7 +4299,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
                     return False
 
         if ready(self, "messages"):
-            page_size_str = self._messages_page_size_field.GetValue().strip()
+            page_size_str = str(read_number(self._messages_page_size_field, 1, MAX_MESSAGES_PAGE_SIZE))
             try:
                 page_size = int(page_size_str)
                 if not 1 <= page_size <= MAX_MESSAGES_PAGE_SIZE:
@@ -4308,7 +4315,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
                 self._messages_page_size_field.SetFocus()
                 return False
 
-            page_jump_size_str = self._page_jump_size_field.GetValue().strip()
+            page_jump_size_str = str(read_number(self._page_jump_size_field, 1, PAGE_JUMP_MAXIMUM))
             try:
                 page_jump_size = int(page_jump_size_str)
                 if page_jump_size < 1:
@@ -4324,7 +4331,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
                 return False
 
         if ready(self, "connection"):
-            port_str = self._port_field.GetValue().strip()
+            port_str = str(read_number(self._port_field, *PORT_RANGE))
             try:
                 port = int(port_str)
                 if not (1024 <= port <= 65535):
@@ -4365,7 +4372,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             # Storage: media download day/size limits — 0 is the documented
             # "unlimited" sentinel, so only negative or non-integer values are
             # rejected.
-            max_days_str = self._media_max_days_field.GetValue().strip()
+            max_days_str = str(read_number(self._media_max_days_field, *MEDIA_DAYS_RANGE))
             try:
                 max_days = int(max_days_str)
                 if max_days < 0:
@@ -4381,7 +4388,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
                 self._media_max_days_field.SetFocus()
                 return False
 
-            max_mb_str = self._media_max_mb_field.GetValue().strip()
+            max_mb_str = str(read_number(self._media_max_mb_field, *MEDIA_MB_RANGE))
             try:
                 max_mb = int(max_mb_str)
                 if max_mb < 0:
@@ -4403,7 +4410,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             # interval has no such sentinel (0 would close the session on every
             # poll). Checked whether or not the live option is ticked: a value left
             # in its hidden field is still what Apply would save.
-            if parse_hours_field(self._close_snapshot_hours_field.GetValue(),
+            if parse_hours_field(str(self._close_snapshot_hours_field.GetValue()),
                                  CLOSE_HOURS_MINIMUM) is None:
                 self._show_page(self._profile_backup_page)
                 # Hidden while "keep no copies" is ticked; it has to be seen to
@@ -4419,7 +4426,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
                 )
                 self._show_page(self._profile_backup_page, self._close_snapshot_hours_field)
                 return False
-            if parse_hours_field(self._live_snapshot_hours_field.GetValue(),
+            if parse_hours_field(str(self._live_snapshot_hours_field.GetValue()),
                                  LIVE_HOURS_MINIMUM) is None:
                 self._show_page(self._profile_backup_page)
                 # A hidden field cannot take focus or be corrected: show it.
@@ -4691,11 +4698,11 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
 
         if ready(self, "messages"):
             # UI: messages page size
-            page_size = int(self._messages_page_size_field.GetValue().strip())
+            page_size = read_number(self._messages_page_size_field, 1, MAX_MESSAGES_PAGE_SIZE)
             self.main_window.settings.setdefault("user_interface", {})["messages_page_size"] = page_size
 
             # UI: Page Up/Page Down jump size (synced to both keys for full compatibility)
-            page_jump_size = int(self._page_jump_size_field.GetValue().strip())
+            page_jump_size = read_number(self._page_jump_size_field, 1, PAGE_JUMP_MAXIMUM)
             self.main_window.settings.setdefault("user_interface", {})["page_jump_size"] = page_jump_size
             self.main_window.settings.setdefault("user_interface", {})["page_up_down_step"] = page_jump_size
 
@@ -5035,7 +5042,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             # Connection: this account's own port. Server, websocket, key and the
             # custom-API switch are install-wide (_apply_install_wide_values()).
             self._flag_restart_if_engine_changed()
-            port = int(self._port_field.GetValue().strip())
+            port = read_number(self._port_field, *PORT_RANGE)
             self.main_window.settings.setdefault("connection", {})["wpp_port"] = port
             if self._engine_takes_effect_now():
                 self.main_window.wpp_port = port
@@ -5129,10 +5136,10 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         if ready(self, "backup"):
             profile_backup["snapshots_disabled"] = self._no_profile_snapshots_check.GetValue()
             profile_backup["close_snapshot_min_hours"] = parse_hours_field(
-                self._close_snapshot_hours_field.GetValue(), CLOSE_HOURS_MINIMUM)
+                str(self._close_snapshot_hours_field.GetValue()), CLOSE_HOURS_MINIMUM)
             profile_backup["live_snapshot_enabled"] = self._live_snapshot_check.GetValue()
             profile_backup["live_snapshot_interval_hours"] = parse_hours_field(
-                self._live_snapshot_hours_field.GetValue(), LIVE_HOURS_MINIMUM)
+                str(self._live_snapshot_hours_field.GetValue()), LIVE_HOURS_MINIMUM)
             profile_backup["live_snapshot_confirm"] = self._live_snapshot_confirm_check.GetValue()
         if ready(self, "calls"):
             if not calls["alerts_enabled"]:
@@ -5255,8 +5262,8 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         if ready(self, "storage"):
             self.main_window.settings.setdefault("storage", {}).update({
                 "auto_download_media": self._auto_download_media_check.GetValue(),
-                "media_max_days": int(self._media_max_days_field.GetValue().strip()),
-                "media_max_mb": int(self._media_max_mb_field.GetValue().strip()),
+                "media_max_days": read_number(self._media_max_days_field, *MEDIA_DAYS_RANGE),
+                "media_max_mb": read_number(self._media_max_mb_field, *MEDIA_MB_RANGE),
                 "probe_video_duration_on_download": self._probe_video_duration_check.GetValue(),
                 "retain_group_temporary_messages": self._retain_group_temp_check.GetValue(),
                 "auto_download_media_types": self._selected_auto_download_types(),

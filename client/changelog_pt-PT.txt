@@ -205,6 +205,7 @@ CORREÇÕES
 - Convites de grupo (issue 1160): um convite para entrar num grupo enviado numa conversa passa a aparecer na lista de mensagens ("Convite para entrar no grupo ...", com o texto de quem convidou), na pré-visualização da lista de conversas e na notificação, em vez de deixar a conversa vazia. Prima Enter no convite para abrir a janela Entrar no grupo por ligação, que mostra o grupo e só entra quando prime o botão; fechar a janela recusa o convite.
 - Seletor de reações (issue 1163): ao mudar o tom de pele de um emoji com as setas esquerda e direita, o leitor de ecrã deixa de anunciar o novo emoji duas vezes.
 - Neonize: apagar uma conversa no telemóvel passa a removê-la também da lista de conversas do WinZapp, mesmo quando o telemóvel não indica até que mensagem a eliminação se aplica (issue 1176).
+- Definições: os campos de número inteiro (mensagens por página, salto do Page Up e Page Down, porta, limites de multimédia e horas da cópia de segurança do perfil) passam a ser caixas de rotação com intervalo definido: escreva um número ou use as setas para cima e para baixo. Um valor acima do máximo é corrigido enquanto escreve (10000 passa a 1000), e um abaixo do mínimo, um campo vazio ou um texto que não é número é corrigido ao sair do campo, pelo que não aparece nenhuma janela de erro ao guardar (issue 1170).
 
 V3.0.1.0
 
