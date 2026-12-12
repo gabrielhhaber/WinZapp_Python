@@ -1184,11 +1184,12 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
                     return
                 self.db.delete_chat(jid)
                 chat_id = msgmap.jid_wpp(jid)
-                # Like the WPPConnect observer: only a deletion that states the
-                # range it covers is announced; the client rejects other ids.
-                if covered and chat_id.endswith(("@c.us", "@lid", "@g.us")):
+                # A deletion that states no range is announced with the time the
+                # phone deleted it; the client still refuses to drop a chat that
+                # holds anything newer than `until`.
+                if until and chat_id.endswith(("@c.us", "@lid", "@g.us")):
                     self.emit("chat-deleted", {"session": self.name,
-                        "chatId": chat_id, "until": int(covered)})
+                        "chatId": chat_id, "until": until})
                 log.info("chat deleted on the phone -> app")
             except Exception:
                 log.exception("chat delete on the phone")
