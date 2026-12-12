@@ -168,7 +168,8 @@ class MessageQueue:
             return bool(self._pending or self._in_flight)
 
     def pending_count(self) -> int:
-        """Messages queued or being sent right now (the status bar's count)."""
+        """Messages still waiting in the queue, including the one a worker has picked
+        up until its outcome is known (the status bar's count)."""
         with self._lock:
             return len(self._pending)
 

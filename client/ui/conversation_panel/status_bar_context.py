@@ -56,5 +56,6 @@ class StatusBarContextMixin:
         channels = getattr(self, "_recording_actual_ch", 0) or 0
         if rate <= 0 or channels <= 0:
             return None
+        # Both capture paths record 16-bit samples (paInt16 / dtype int16): 2 bytes.
         frames = list(getattr(self, "_recording_frames", None) or [])
         return int(sum(len(frame) for frame in frames) / (rate * channels * 2))
