@@ -205,6 +205,7 @@ DÜZELTMELER
 - Grup davetleri (issue 1160): bir sohbette gönderilen gruba katılma daveti artık mesaj listesinde ("... grubuna katılma daveti", davet edenin yazdığı metinle), sohbet listesi önizlemesinde ve bildirimde görünür; sohbet boş kalmaz. Davette Enter'a basarak bağlantıyla gruba katıl penceresini açın; pencere grubu gösterir ve yalnızca düğmeye bastığınızda katılır, pencereyi kapatmak daveti reddeder.
 - Tepki seçici (issue 1163): bir emojinin ten rengini Sol ve Sağ ok tuşlarıyla değiştirirken ekran okuyucu artık yeni emojiyi iki kez okumuyor.
 - Neonize: telefonda bir sohbeti silmek, telefon silmenin hangi mesaja kadar geçerli olduğunu bildirmese bile, sohbeti WinZapp'ın sohbet listesinden de kaldırır (issue 1176).
+- Arama (issue 1171): Ayarlar aramasında ve sohbet içi mesaj aramasında yazmak artık ekran okuyucuyu dondurmuyor. Arama, yazmada kısa bir duraklamayı bekler ve bir kez çalışır; Enter ve Aşağı ok her zaman en son sonucu kullanır.
 
 V3.0.1.0
 

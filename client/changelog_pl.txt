@@ -205,6 +205,7 @@ POPRAWKI
 - Zaproszenia do grup (issue 1160): zaproszenie do dołączenia do grupy wysłane w czacie pojawia się teraz na liście wiadomości („Zaproszenie do grupy ...”, z tekstem zapraszającego), w podglądzie listy czatów i w powiadomieniu, zamiast pozostawiać pusty czat. Naciśnij Enter na zaproszeniu, aby otworzyć okno dołączania do grupy przez link, które pokazuje grupę i dołącza dopiero po naciśnięciu przycisku; zamknięcie okna odrzuca zaproszenie.
 - Wybór reakcji (issue 1163): zmiana odcienia skóry emoji strzałkami w lewo i w prawo nie powoduje już dwukrotnego odczytania nowego emoji przez czytnik ekranu.
 - Neonize: usunięcie rozmowy na telefonie usuwa ją teraz także z listy czatów w WinZapp, nawet gdy telefon nie podaje, do której wiadomości sięga usunięcie (issue 1176).
+- Wyszukiwanie (issue 1171): pisanie w wyszukiwarce Ustawień i w wyszukiwarce wiadomości w rozmowie nie zawiesza już czytnika ekranu. Wyszukiwanie czeka na krótką przerwę w pisaniu i uruchamia się raz; Enter i strzałka w dół zawsze używają najnowszego wyniku.
 
 V3.0.1.0
 

@@ -21,6 +21,10 @@ import unicodedata
 import wx
 from wx.lib.scrolledpanel import ScrolledPanel
 
+from core.debounce import Debouncer
+
+SEARCH_DEBOUNCE_MS = 150
+
 
 def owner_window(active, fallback):
     """The window a question or a folder picker opens over: the one active now
@@ -332,6 +336,8 @@ class SettingsPages(wx.Simplebook):
         outer = wx.BoxSizer(wx.VERTICAL)
         self._search_label = wx.StaticText(parent, label="")
         self._search = wx.TextCtrl(parent, style=wx.TE_PROCESS_ENTER)
+        self._search_debouncer = Debouncer(
+            SEARCH_DEBOUNCE_MS, self._run_search, wx.CallLater)
         self._search.Bind(wx.EVT_TEXT, self._on_search_text)
         self._search.Bind(wx.EVT_TEXT_ENTER, self._on_search_enter)
         self._search.Bind(wx.EVT_KEY_DOWN, self._on_search_key)
@@ -456,6 +462,18 @@ class SettingsPages(wx.Simplebook):
                     window, i, f"{self._titles[i]}: {caption}", opener)
 
     def _on_search_text(self, event):
+        # Walking every page's controls on each keystroke froze the screen
+        # reader while typing: the search runs once typing pauses. Clearing
+        # the field is cheap and takes effect at once.
+        if not self._search.GetValue().strip():
+            self._search_debouncer.cancel()
+            self._end_search()
+            return
+        self._search_debouncer.call()
+
+    def _run_search(self):
+        if not self:
+            return
         query = _fold(self._search.GetValue()).split()
         if not query:
             self._end_search()
@@ -603,11 +621,14 @@ class SettingsPages(wx.Simplebook):
         self._outer_parent.Layout()
 
     def _on_search_enter(self, event):
+        self._search_debouncer.flush()
         if self._found:
             self._results.SetSelection(0)
             self._results.SetFocus()
 
     def _on_search_key(self, event):
+        if event.GetKeyCode() == wx.WXK_DOWN:
+            self._search_debouncer.flush()
         if event.GetKeyCode() == wx.WXK_DOWN and self._searching and self._found:
             # Down arrow goes straight into the results, on the first one.
             self._results.SetSelection(0)

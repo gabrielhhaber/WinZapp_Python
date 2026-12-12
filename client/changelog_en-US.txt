@@ -205,6 +205,7 @@ FIXES
 - Group invitations (issue 1160): an invitation to join a group sent in a chat now appears in the message list ("Invitation to join the group ...", with the inviter's words), in the chat list preview and in the notification, instead of leaving the chat empty. Press Enter on the invitation to open the Join group by link window, which shows the group and joins only when you press the button; closing the window declines the invitation.
 - Reaction picker (issue 1163): changing an emoji's skin tone with the Left and Right arrows no longer makes the screen reader announce the new emoji twice.
 - Neonize: deleting a conversation on the phone now removes it from the chat list in WinZapp too, even when the phone does not say which messages the deletion covered (issue 1176).
+- Search (issue 1171): typing in Settings search and in the in-chat message search no longer freezes the screen reader. The search waits for a short pause in typing and runs once; Enter and Down arrow always use the latest result.
 
 V3.0.1.0
 

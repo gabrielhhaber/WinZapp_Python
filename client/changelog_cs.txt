@@ -205,6 +205,7 @@ OPRAVY
 - Pozvánky do skupin (issue 1160): pozvánka do skupiny odeslaná v konverzaci se nyní zobrazuje v seznamu zpráv („Pozvánka do skupiny ...“, s textem pozývajícího), v náhledu seznamu konverzací a v oznámení, místo aby konverzace zůstala prázdná. Stisknutím Enter na pozvánce otevřete okno připojení ke skupině přes odkaz, které skupinu zobrazí a připojí vás až po stisknutí tlačítka; zavřením okna pozvánku odmítnete.
 - Výběr reakcí (issue 1163): při změně odstínu pleti emoji šipkami doleva a doprava čtečka obrazovky už nové emoji neoznamuje dvakrát.
 - Neonize: smazání konverzace v telefonu ji nyní odstraní i ze seznamu chatů ve WinZapp, i když telefon neuvede, do které zprávy smazání sahá (issue 1176).
+- Hledání (issue 1171): psaní do hledání v Nastavení a do hledání zpráv v konverzaci už nezasekává čtečku obrazovky. Hledání počká na krátkou pauzu v psaní a proběhne jen jednou; Enter a šipka dolů vždy použijí nejnovější výsledek.
 
 V3.0.1.0
 

@@ -205,6 +205,7 @@ FIXES
 - Inviti ai gruppi (issue 1160): un invito a unirsi a un gruppo inviato in una chat ora compare nell'elenco dei messaggi ("Invito a unirsi al gruppo ...", con le parole di chi invita), nell'anteprima dell'elenco delle chat e nella notifica, invece di lasciare la chat vuota. Premi Invio sull'invito per aprire la finestra per unirsi al gruppo tramite link, che mostra il gruppo e vi entra solo quando premi il pulsante; chiudere la finestra rifiuta l'invito.
 - Selettore delle reazioni (issue 1163): cambiando il tono della pelle di un emoji con le frecce sinistra e destra, lo screen reader non annuncia più due volte il nuovo emoji.
 - Neonize: eliminare una conversazione sul telefono ora la rimuove anche dall'elenco delle chat di WinZapp, anche quando il telefono non indica fino a quale messaggio vale l'eliminazione (issue 1176).
+- Ricerca (issue 1171): scrivere nella ricerca delle Impostazioni e in quella dentro la conversazione non blocca più lo screen reader. La ricerca attende una breve pausa nella digitazione e viene eseguita una sola volta; Invio e freccia giù usano sempre il risultato più recente.
 
 V3.0.1.0
 
