@@ -111,8 +111,9 @@ class ReactionsMixin:
                     if toned is not None:
                         emojis[idx] = toned
                         emoji_list.SetItem(idx, 0, toned)
-                        # The screen reader names the emoji, tone included.
-                        self.main_window.output(toned, interrupt=True)
+                        # No explicit speech: the changed focused row is
+                        # already read by the screen reader, tone included;
+                        # speaking it too read it twice (issue 1163).
                         return
             event.Skip()
 

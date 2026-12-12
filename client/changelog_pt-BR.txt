@@ -199,6 +199,7 @@ CORREÇÕES
 - Chave Pix: uma chave Pix enviada numa conversa ou num grupo aparecia como "Atualização de pedido, referência ...: Pagamento solicitado, total R$ 0,00", como se fosse um pedido. Agora a linha diz "Chave Pix recebida" ou "Chave Pix enviada", com o tipo da chave e o nome em que ela está registrada, sem valor nenhum. Enter na mensagem, ou "Ver chave Pix..." no menu de contexto, abre uma janela com a chave e as instruções, e o botão "Copiar chave Pix" copia a chave (também em grupos). As chaves Pix que já estavam guardadas continuam aparecendo como antes.
 - Ligações recebidas: uma ligação recusada ou atendida no celular, ou que a pessoa que ligou desligou, não continua mais tocando no WinZapp. O toque, a janela da ligação e a barra da ligação na janela param, e o leitor de tela diz "Ligação encerrada" (issue 1145).
 - O som de erro de ortografia agora é um aviso próprio de duas notas curtas, em vez do que o NVDA reproduz, então, com o aviso de ortografia do NVDA ativado, os dois não se sobrepõem mais.
+- Seletor de reações (issue 1163): ao mudar o tom de pele de um emoji com as setas para a esquerda e para a direita, o leitor de tela não anuncia mais o novo emoji duas vezes.
 
 V3.0.1.0
 
