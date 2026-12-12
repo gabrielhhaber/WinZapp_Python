@@ -604,13 +604,6 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         )
         gen_sizer.Add(self._autostart_check, 0, wx.ALL, 8)
 
-        # Starts with the window hidden in the tray, at every start including
-        # the restart after an update (main_window/start_hidden.py).
-        self._start_hidden_check = wx.CheckBox(
-            self._general_page, label=i18n.t("start_hidden_label")
-        )
-        gen_sizer.Add(self._start_hidden_check, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
-
         # Registers WinZapp for whatsapp: links (group invitations, chats and
         # call links opened from a browser or another program). One scheme,
         # so one option: Windows has a single handler for it. Windows only:
@@ -868,6 +861,13 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._ui_page, label=i18n.t("ui_remove_button_shortcuts_label")
         )
         self._ui_sizer.Add(self._remove_shortcuts_check, 0, wx.ALL, 8)
+
+        # Starts with the window hidden in the tray, at every start including
+        # the restart after an update (main_window/start_hidden.py).
+        self._start_hidden_check = wx.CheckBox(
+            self._ui_page, label=i18n.t("start_hidden_label")
+        )
+        self._ui_sizer.Add(self._start_hidden_check, 0, wx.ALL, 8)
 
         self._messages_btn = wx.Button(self._ui_page, label=i18n.t("ui_messages_button"))
         self._ui_sizer.Add(self._messages_btn, 0, wx.ALL, 8)
@@ -2444,7 +2444,6 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
                 "background_update_downloads": self._background_updates_check.GetValue(),
                 "update_on_exit": self._update_on_exit_check.GetValue(),
                 "close_action": self._close_action_value(),
-                "start_hidden": self._start_hidden_check.GetValue(),
                 "update_ready_action": _UPDATE_READY_ACTIONS[
                     max(self._update_ready_choice.GetSelection(), 0)],
                 "switch_behavior": (
@@ -2458,6 +2457,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             values["show_tray_icon"] = self._tray_icon_check.GetValue()
         if ready(self, "interface"):
             values["remove_button_shortcuts"] = self._remove_shortcuts_check.GetValue()
+            values["start_hidden"] = self._start_hidden_check.GetValue()
         if ready(self, "connection"):
             values.update({
                 "wpp_custom_api": self._custom_api_check.GetValue(),
@@ -2508,6 +2508,8 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         if wanted(unit, "interface"):
             self._remove_shortcuts_check.SetValue(
                 install_wide.get("general", {}).get("remove_button_shortcuts", False))
+            self._start_hidden_check.SetValue(
+                install_wide.get("general", {}).get("start_hidden", False))
         if wanted(unit, "general"):
             lang_code = install_wide.get("general", {}).get("language", "pt-BR")
             if lang_code in self._lang_codes:
@@ -2538,8 +2540,6 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
                 install_wide.get("general", {}).get("update_on_exit", False))
             self._set_close_action_value(
                 resolve_close_action(install_wide.get("general", {})))
-            self._start_hidden_check.SetValue(
-                install_wide.get("general", {}).get("start_hidden", False))
             update_ready = install_wide.get("general", {}).get("update_ready_action", ACTION_ASK)
             self._update_ready_choice.SetSelection(
                 _UPDATE_READY_ACTIONS.index(update_ready)
@@ -2638,9 +2638,6 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             close_action = self._close_action_value()
             if self._global_control_changed("close_action", close_action):
                 choices["close_action"] = close_action
-            start_hidden = self._start_hidden_check.GetValue()
-            if self._global_control_changed("start_hidden", start_hidden):
-                choices["start_hidden"] = start_hidden
             update_ready = _UPDATE_READY_ACTIONS[max(self._update_ready_choice.GetSelection(), 0)]
             if self._global_control_changed("update_ready_action", update_ready):
                 choices["update_ready_action"] = update_ready
@@ -2671,6 +2668,9 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
                 choices["remove_button_shortcuts"] = remove_shortcuts
                 # Read once at startup (core/accessible_ab.py).
                 self._restart_required = True
+            start_hidden = self._start_hidden_check.GetValue()
+            if self._global_control_changed("start_hidden", start_hidden):
+                choices["start_hidden"] = start_hidden
 
         # Connection settings. The port is not here: it is this account's own
         # (the Node server it runs), written by _apply_values() every time.
@@ -5590,7 +5590,6 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._alpha_updates_check.SetLabel(i18n.t("alpha_updates_label"))
             self._background_updates_check.SetLabel(i18n.t("background_updates_label"))
             self._update_on_exit_check.SetLabel(i18n.t("update_on_exit_label"))
-            self._start_hidden_check.SetLabel(i18n.t("start_hidden_label"))
             self._close_action_label.SetLabel(i18n.t("close_action_label"))
             selection = self._close_action_choice.GetSelection()
             self._close_action_choice.SetItems(self._close_action_items())
@@ -5628,6 +5627,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._relabel_bookmark_removal_options()
         if ready(self, "interface"):
             self._remove_shortcuts_check.SetLabel(i18n.t("ui_remove_button_shortcuts_label"))
+            self._start_hidden_check.SetLabel(i18n.t("start_hidden_label"))
             self._relabel_font_scale_options()
             self._relabel_appearance_options()
         if ready(self, "audio"):

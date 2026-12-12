@@ -18393,8 +18393,8 @@ msgstr "&Usuń gwiazdkę"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "start_hidden_label"
-msgid "Start with the window hidden in the &system tray"
-msgstr "Uruchamiaj z oknem ukrytym w zasobniku &systemowym"
+msgid "Start with the &window hidden in the system tray"
+msgstr "Uruchamiaj z oknem uk&rytym w zasobniku systemowym"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/main_window/neonize_bridge.py

@@ -18332,8 +18332,8 @@ msgstr "&Eliminați marcajul cu stea"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "start_hidden_label"
-msgid "Start with the window hidden in the &system tray"
-msgstr "Pornește &cu fereastra ascunsă în bara de sistem"
+msgid "Start with the &window hidden in the system tray"
+msgstr "Pornește cu fereastra ascunsă în &bara de sistem"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/main_window/neonize_bridge.py

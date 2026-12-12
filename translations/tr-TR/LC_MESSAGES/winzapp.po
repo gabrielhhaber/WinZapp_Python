@@ -18156,8 +18156,8 @@ msgstr "Yıldızı kal&dır"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "start_hidden_label"
-msgid "Start with the window hidden in the &system tray"
-msgstr "Pencere sistem tepsisinde gizli olarak b&aşlat"
+msgid "Start with the &window hidden in the system tray"
+msgstr "Pencere sistem tepsisinde gi&zli olarak başlat"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/main_window/neonize_bridge.py

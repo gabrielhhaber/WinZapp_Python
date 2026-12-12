@@ -18341,8 +18341,8 @@ msgstr "&Desmarcar estrela"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "start_hidden_label"
-msgid "Start with the window hidden in the &system tray"
-msgstr "Iniciar com a janela oculta no ta&buleiro do sistema"
+msgid "Start with the &window hidden in the system tray"
+msgstr "Iniciar com a &janela oculta no tabuleiro do sistema"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/main_window/neonize_bridge.py
