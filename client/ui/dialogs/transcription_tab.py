@@ -17,7 +17,6 @@ import os
 
 import wx
 
-from core.combo_search import bind_incremental_search
 # Aliased: the settings dialog this tab belongs to talks about audio devices
 # everywhere, so a bare `device` would read as one of those rather than as "GPU
 # or processor".
@@ -42,6 +41,7 @@ from ui.dialogs.transcription_progress import (
     TranscriptionProgressDialog,
     progress_status_text,
 )
+from core.type_ahead_controls import TypeAheadComboBox, TypeAheadListBox
 
 
 # The order the transcription device options are offered in, and the map from
@@ -502,8 +502,7 @@ class TranscriptionTabMixin:
             sizer.Add(
                 self._transcription_backend_label, 0, wx.LEFT | wx.TOP | wx.RIGHT, 8
             )
-            self._transcription_backend_combo = wx.ComboBox(page, style=wx.CB_READONLY)
-            bind_incremental_search(self._transcription_backend_combo)
+            self._transcription_backend_combo = TypeAheadComboBox(page, style=wx.CB_READONLY)
             sizer.Add(self._transcription_backend_combo, 0, wx.EXPAND | wx.ALL, 8)
             self._populate_transcription_backend_choices()
             self._transcription_backend_combo.Bind(
@@ -519,7 +518,7 @@ class TranscriptionTabMixin:
         # TranscriptionModelMarksMixin), and a closed combo box has no place
         # to read "selected" from and no Space that is not its own. The row
         # the list is on is still the chosen model; the marks are the queue.
-        self._transcription_model_list = wx.ListBox(
+        self._transcription_model_list = TypeAheadListBox(
             page, style=wx.LB_SINGLE,
             size=(-1, page.GetTextExtent("Xg").GetHeight() * 7),
         )
@@ -585,8 +584,7 @@ class TranscriptionTabMixin:
             page, label=i18n.t("transcription_language_label")
         )
         sizer.Add(self._transcription_language_label, 0, wx.LEFT | wx.TOP | wx.RIGHT, 8)
-        self._transcription_language_combo = wx.ComboBox(page, style=wx.CB_READONLY)
-        bind_incremental_search(self._transcription_language_combo)
+        self._transcription_language_combo = TypeAheadComboBox(page, style=wx.CB_READONLY)
         sizer.Add(self._transcription_language_combo, 0, wx.EXPAND | wx.ALL, 8)
         self._transcription_language_codes = []
         self._populate_transcription_language_choices()

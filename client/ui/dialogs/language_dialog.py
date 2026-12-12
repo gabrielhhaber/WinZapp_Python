@@ -22,8 +22,8 @@ import wx
 
 from app_paths import resource_path
 from core.utils import normalize_for_search
-from core.combo_search import bind_incremental_search
 from core.translation_catalog import load_catalog
+from core.type_ahead_controls import TypeAheadComboBox
 
 # Fallback used only if languages/language_map.json is missing or unreadable.
 _FALLBACK_LANGUAGE_CHOICES = [
@@ -140,7 +140,7 @@ class LanguageSelectionDialog(wx.Dialog):
         lbl = wx.StaticText(panel, label=strings["language_select_prompt"])
         sizer.Add(lbl, 0, wx.LEFT | wx.TOP | wx.RIGHT, 12)
 
-        self._combo = wx.ComboBox(
+        self._combo = TypeAheadComboBox(
             panel,
             style=wx.CB_READONLY,
             choices=[name for name, _ in _LANGUAGE_CHOICES],
@@ -149,7 +149,6 @@ class LanguageSelectionDialog(wx.Dialog):
             self._lang_codes.index(default_code) if default_code in self._lang_codes else 0
         )
         self._combo.SetSelection(default_idx)
-        bind_incremental_search(self._combo)
         sizer.Add(self._combo, 0, wx.EXPAND | wx.ALL, 8)
 
         btn_sizer = wx.StdDialogButtonSizer()

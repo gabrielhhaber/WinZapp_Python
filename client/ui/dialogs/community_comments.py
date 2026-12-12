@@ -30,7 +30,7 @@ class CommunityCommentsDialog(wx.Dialog):
         self._register()
         sizer = wx.BoxSizer(wx.VERTICAL)
         sizer.Add(wx.StaticText(self, label=i18n.t("community_comments_list")), 0, wx.ALL, 8)
-        self._list = wx.ListBox(self)
+        self._list = wx.ListBox(self)  # no type-ahead: rows are message text
         self._list.SetName(i18n.t("community_comments_list").replace("&", ""))
         sizer.Add(self._list, 1, wx.EXPAND | wx.LEFT | wx.RIGHT, 8)
         self._status = wx.StaticText(self, label=i18n.t("loading"))

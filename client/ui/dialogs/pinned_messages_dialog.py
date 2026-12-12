@@ -47,7 +47,7 @@ class PinnedMessagesDialog(wx.Dialog):
                          style=wx.DEFAULT_DIALOG_STYLE | wx.RESIZE_BORDER)
         sizer = wx.BoxSizer(wx.VERTICAL)
         self._list = add_labelled(self, sizer, i18n.t("pinned_messages_list"),
-                                  lambda: wx.ListBox(self, style=wx.LB_SINGLE), 1)
+                                  lambda: wx.ListBox(self, style=wx.LB_SINGLE), 1)  # no type-ahead: rows are message text
         self._list.Bind(wx.EVT_LISTBOX_DCLICK, lambda event: self._go())
         self._list.Bind(wx.EVT_CONTEXT_MENU, self._on_context_menu)
         buttons = wx.BoxSizer(wx.HORIZONTAL)

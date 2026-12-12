@@ -2,6 +2,7 @@
 import wx
 
 from core.live_translation_languages import LANGUAGES
+from core.type_ahead_controls import TypeAheadChoice
 
 
 class LiveTranslationDialog(wx.Dialog):
@@ -48,7 +49,7 @@ class LiveTranslationDialog(wx.Dialog):
 
     def _field(self, sizer, label, items):
         sizer.Add(wx.StaticText(self, label=label), 0, wx.LEFT | wx.TOP, 10)
-        control = wx.Choice(self, choices=items, name=label.replace("&", ""))
+        control = TypeAheadChoice(self, choices=items, name=label.replace("&", ""))
         sizer.Add(control, 0, wx.EXPAND | wx.ALL, 10)
         return control
 

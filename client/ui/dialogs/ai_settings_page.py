@@ -47,6 +47,7 @@ from .ai_routes_options import AIRoutesPanel
 from .settings_pages import SubPageDialog
 from ui.accessible import AccessibleReorderButton
 from ui.reorder_keys import MOVE_DOWN, MOVE_UP, bind_reorder_keys
+from core.type_ahead_controls import TypeAheadChoice, TypeAheadListBox
 
 #: i18n key naming each kind, for the "handles" line of the provider window.
 KIND_NAMES = (("image", "ai_kind_image"), ("sticker", "ai_kind_sticker"), ("video", "ai_kind_video"),
@@ -189,7 +190,7 @@ class AIProviderDialog(ModelSelectionMixin, wx.Dialog):
 
     def _choice(self, body, key, choices):
         self._caption(body, key)
-        control = wx.Choice(body, choices=choices, name=self._plain(key))
+        control = TypeAheadChoice(body, choices=choices, name=self._plain(key))
         self.sizer.Add(control, 0, wx.EXPAND | wx.ALL, 8)
         return control
 
@@ -356,7 +357,7 @@ class AISettingsPage(AILocalSettingsMixin, ScrolledPanel):
         self.sizer = wx.BoxSizer(wx.VERTICAL)
         self.enabled = self._check("ai_accessibility_enabled_label", config["enabled"])
         self._label("ai_provider_list_label")
-        self.providers = wx.ListBox(self, name=self._plain("ai_provider_list_label"))
+        self.providers = TypeAheadListBox(self, name=self._plain("ai_provider_list_label"))
         self.providers.Bind(wx.EVT_LISTBOX_DCLICK, self._configure)
         self.sizer.Add(self.providers, 0, wx.EXPAND | wx.ALL, 8)
         self.configure_button = self._button("ai_provider_configure_button", self._configure)
@@ -496,7 +497,7 @@ class AISettingsPage(AILocalSettingsMixin, ScrolledPanel):
 
     def _choice(self, key, choices):
         self._label(key)
-        control = wx.Choice(self, choices=choices, name=self._plain(key))
+        control = TypeAheadChoice(self, choices=choices, name=self._plain(key))
         self.sizer.Add(control, 0, wx.EXPAND | wx.ALL, 8)
         return control
 

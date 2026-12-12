@@ -136,6 +136,7 @@
     "d1eac42df50d": "Troca de conversa (PR 1175, de nibarAhmed): abrir outra conversa no Windows fico",
     "eaa1fe6eba4c": "Neonize: apagar uma conversa no celular agora a remove também da lista de conver",
     "e6dbfd36a6c4": "Configurações: os campos de número inteiro (mensagens por página, salto do Page ",
-    "3187dc4ad2c4": "Busca (issue 1171): digitar nas Configurações e na busca dentro da conversa não "
+    "3187dc4ad2c4": "Busca (issue 1171): digitar nas Configurações e na busca dentro da conversa não ",
+    "bafa079ba3b4": "Listas: digitar várias letras em sequência na lista de conversas para encaminhar"
   }
 }

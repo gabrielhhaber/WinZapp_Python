@@ -5,6 +5,7 @@ import re
 import wx
 from core.chat_lists import list_contains
 from ui.conversation_panel.chat_lists import list_completion_text
+from core.type_ahead_controls import TypeAheadChoice
 
 
 def _manage_title(i18n):
@@ -33,7 +34,7 @@ class WhatsAppListsDialog(wx.Dialog):
         explanation.Wrap(460)
         sizer.Add(explanation, 0, wx.EXPAND | wx.ALL, 8)
         sizer.Add(wx.StaticText(self, label=i18n.t("wa_lists_filter")), 0, wx.LEFT, 8)
-        self._choice = wx.Choice(self)
+        self._choice = TypeAheadChoice(self)
         self._choice.SetName(i18n.t("wa_lists_filter"))
         self._choice.Bind(wx.EVT_CHOICE, self._on_list_selected)
         sizer.Add(self._choice, 0, wx.EXPAND | wx.ALL, 8)

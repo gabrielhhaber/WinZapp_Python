@@ -10,6 +10,7 @@ from core.storage_manager.policy import Preferences
 from core.storage_manager.types import CATEGORIES
 from .storage_presentation import category_text
 from .storage_layout import note
+from core.type_ahead_controls import TypeAheadChoice
 
 
 class StorageOptionsPanel(wx.ScrolledWindow):
@@ -46,14 +47,14 @@ class StorageOptionsPanel(wx.ScrolledWindow):
             self._numbers[attr] = control
             sizer.Add(control, 0, wx.EXPAND | wx.ALL, 6)
         sizer.Add(wx.StaticText(self, label=self.i18n.t("storage_target_action")), 0, wx.ALL, 6)
-        self.action = wx.Choice(self, choices=[self.i18n.t("storage_notify_only"),
+        self.action = TypeAheadChoice(self, choices=[self.i18n.t("storage_notify_only"),
                                                self.i18n.t("storage_pause_downloads")],
                                 name=self.i18n.t("storage_target_action").replace("&", ""))
         sizer.Add(self.action, 0, wx.EXPAND | wx.ALL, 6)
-        self.target_scope = wx.Choice(self, choices=[self.i18n.t(k) for k in
+        self.target_scope = TypeAheadChoice(self, choices=[self.i18n.t(k) for k in
             ("storage_target_scope_all", "storage_protect_scope_account", "storage_protect_scope_shared")],
             name=self.i18n.t("storage_target_scope"))
-        self.target_category = wx.Choice(self, choices=[self.i18n.t("storage_all_categories")]
+        self.target_category = TypeAheadChoice(self, choices=[self.i18n.t("storage_all_categories")]
             + [category_text(c, self.i18n) for c in CATEGORIES], name=self.i18n.t("storage_target_category"))
         for control, key in ((self.target_scope, "storage_target_scope"), (self.target_category, "storage_target_category")):
             sizer.Add(wx.StaticText(self, label=self.i18n.t(key)), 0, wx.ALL, 6)

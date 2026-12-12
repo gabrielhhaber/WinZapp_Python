@@ -8,6 +8,7 @@ import wx
 from core.voice_recording_mode import RECORDING_MODES, voice_recording_mode
 from core.voice_stereo import (
     VOICE_BITRATES_KBPS, stereo_voice_bitrate_kbps, voice_bitrate_kbps)
+from core.type_ahead_controls import TypeAheadChoice
 
 
 class VoiceRecordingOptionsMixin:
@@ -26,13 +27,13 @@ class VoiceRecordingOptionsMixin:
         self._voice_bitrate_label = wx.StaticText(
             parent, label=i18n.t("voice_recording_bitrate_label"))
         sizer.Add(self._voice_bitrate_label, 0, wx.LEFT | wx.TOP | wx.RIGHT, 8)
-        self._voice_bitrate_choice = wx.Choice(
+        self._voice_bitrate_choice = TypeAheadChoice(
             parent, choices=[str(kbps) for kbps in VOICE_BITRATES_KBPS])
         sizer.Add(self._voice_bitrate_choice, 0, wx.ALL, 8)
         self._voice_bitrate_stereo_label = wx.StaticText(
             parent, label=i18n.t("voice_recording_bitrate_stereo_label"))
         sizer.Add(self._voice_bitrate_stereo_label, 0, wx.LEFT | wx.TOP | wx.RIGHT, 8)
-        self._voice_bitrate_stereo_choice = wx.Choice(
+        self._voice_bitrate_stereo_choice = TypeAheadChoice(
             parent, choices=[str(kbps) for kbps in VOICE_BITRATES_KBPS])
         sizer.Add(self._voice_bitrate_stereo_choice, 0, wx.ALL, 8)
 

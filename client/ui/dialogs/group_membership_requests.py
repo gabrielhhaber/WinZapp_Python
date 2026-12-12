@@ -9,6 +9,7 @@ from core.participant_names import person_name
 from core.utils import is_phone_like
 from ui.accessible import split_mnemonic
 from ui.dialogs.background_work import BackgroundWork
+from core.type_ahead_controls import TypeAheadListBox
 
 _METHODS = {"InviteLink": "group_requests_method_link",
             "LinkedGroupJoin": "group_requests_method_community"}
@@ -69,7 +70,7 @@ class GroupMembershipRequestsDialog(BackgroundWork, wx.Dialog):
                          size=(560, 460), style=wx.DEFAULT_DIALOG_STYLE | wx.RESIZE_BORDER)
         sizer = wx.BoxSizer(wx.VERTICAL)
         sizer.Add(wx.StaticText(self, label=i18n.t("group_requests_list")), 0, wx.LEFT | wx.TOP | wx.RIGHT, 8)
-        self._list = wx.ListBox(self, style=wx.LB_SINGLE)
+        self._list = TypeAheadListBox(self, style=wx.LB_SINGLE)
         self._list.SetName(split_mnemonic(i18n.t("group_requests_list"))[0])
         self._list.Bind(wx.EVT_LISTBOX, lambda event: self._update_buttons())
         sizer.Add(self._list, 1, wx.EXPAND | wx.ALL, 8)

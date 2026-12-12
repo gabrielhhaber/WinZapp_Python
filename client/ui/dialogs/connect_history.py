@@ -22,6 +22,7 @@ import threading
 import wx
 
 from core import connection_engine as engines
+from core.type_ahead_controls import TypeAheadChoice
 
 #: The ready-made periods, in the list's order; 0 is WhatsApp's own default
 #: (recent messages only). Must match pairing_history.CHOICES of the bridge.
@@ -170,7 +171,7 @@ class HistoryRow:
         sizer.Add(label, 0, wx.LEFT | wx.TOP | wx.RIGHT, 10)
         names = ([i18n.t(LABEL_KEYS[d]) for d in CHOICES]
                  + [i18n.t(CUSTOM_LABEL_KEYS[u]) for u in CUSTOM_ORDER])
-        self.choice = wx.Choice(parent, choices=names,
+        self.choice = TypeAheadChoice(parent, choices=names,
                                 name=i18n.t("pairing_history_label").replace("&", ""))
         sizer.Add(self.choice, 0, wx.EXPAND | wx.ALL, 10)
         self.amount_label = wx.StaticText(parent, label=i18n.t(AMOUNT_LABEL_KEYS["days"]))

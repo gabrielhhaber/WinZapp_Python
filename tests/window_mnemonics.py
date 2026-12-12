@@ -85,7 +85,9 @@ def _slots(node, keys=frozenset()):
 
 def _call_name(call):
     func = call.func
-    return func.attr if isinstance(func, ast.Attribute) else getattr(func, "id", "")
+    name = func.attr if isinstance(func, ast.Attribute) else getattr(func, "id", "")
+    # core/type_ahead_controls.py: the same control as its wx base.
+    return name.removeprefix("TypeAhead")
 
 
 #: a sizer is not a window: what is laid out in it is on its window's screen

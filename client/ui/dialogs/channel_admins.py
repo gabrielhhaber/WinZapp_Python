@@ -25,6 +25,7 @@ from ui.dialogs.background_work import BackgroundWork
 from ui.shortcut_bindings import make_shortcut_table
 from ui.accessible import split_mnemonic
 from ui.dialogs.labelled_control import add_labelled
+from core.type_ahead_controls import TypeAheadListBox
 
 
 def contact_name(entry, i18n) -> str:
@@ -61,7 +62,7 @@ class ChannelAdminsDialog(BackgroundWork, wx.Dialog):
         self._status = wx.StaticText(self, label=i18n.t("loading"))
         sizer.Add(self._status, 0, wx.ALL, 8)
         self._list = add_labelled(self, sizer, i18n.t("channel_people_list"),
-                                  lambda: wx.ListBox(self, style=wx.LB_SINGLE), 1)
+                                  lambda: TypeAheadListBox(self, style=wx.LB_SINGLE), 1)
         self._list.Bind(wx.EVT_LISTBOX, lambda event: self._update_buttons())
         buttons = wx.WrapSizer(wx.HORIZONTAL)
 

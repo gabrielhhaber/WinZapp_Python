@@ -17,6 +17,7 @@ from core.ai_media.errors import DescriptionError
 from core.ai_media.local_url import is_loopback_url, normalize_url
 from core.ai_media.service import RequestToken, probe_connection, submit
 from .ai_provider_models import ModelSelectionMixin
+from core.type_ahead_controls import TypeAheadChoice
 
 
 def describe(t, config, provider):
@@ -152,7 +153,7 @@ class AILocalProviderDialog(ModelSelectionMixin, wx.Dialog):
 
     def _choice(self, body, key, choices):
         self._caption(body, key)
-        control = wx.Choice(body, choices=choices, name=self._plain(key))
+        control = TypeAheadChoice(body, choices=choices, name=self._plain(key))
         self.sizer.Add(control, 0, wx.EXPAND | wx.ALL, 8)
         return control
 

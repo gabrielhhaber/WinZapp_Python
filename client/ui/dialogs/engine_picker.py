@@ -4,6 +4,7 @@ first-run question. The rules live in ``core.connection_engine``."""
 import wx
 
 from core import connection_engine as engines
+from core.type_ahead_controls import TypeAheadChoice
 
 
 def labels(i18n) -> list:
@@ -15,7 +16,7 @@ def build_row(parent, sizer, i18n):
     (label, choice, hint)."""
     label = wx.StaticText(parent, label=i18n.t("connection_engine_label"))
     sizer.Add(label, 0, wx.LEFT | wx.TOP | wx.RIGHT, 8)
-    choice = wx.Choice(parent, choices=labels(i18n), name=i18n.t("connection_engine_label").replace("&", ""))
+    choice = TypeAheadChoice(parent, choices=labels(i18n), name=i18n.t("connection_engine_label").replace("&", ""))
     sizer.Add(choice, 0, wx.EXPAND | wx.ALL, 8)
     hint = wx.StaticText(parent, label=i18n.t("connection_engine_hint"))
     sizer.Add(hint, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
