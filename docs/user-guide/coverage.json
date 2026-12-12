@@ -67,11 +67,8 @@
     "4f41bf195ec1": "Buffer virtual com várias contas (issue 1037): quando duas ou mais contas aberta",
     "dc579f046623": "Pesquisa na conversa (pedido na issue 1147): a pesquisa dentro de uma conversa (",
     "a7bc1ac44a42": "Ordem de leitura da lista de mensagens: Abre uma janela onde você coloca as cinc",
-<<<<<<< HEAD
     "9ea98f4a32e0": "Iniciar na bandeja (pedido na issue 1157): a caixa \"Iniciar com a janela oculta ",
-=======
     "27fd621f60f9": "Barra de status (pedido na issue 1162): uma barra de status na parte de baixo da",
->>>>>>> origin/main
     "fbbfd1731708": "Buffer virtual: o compositor rápido (teclas Enviar mensagem e Responder) agora s",
     "2e62cbfaba43": "Sons de eventos: com o buffer virtual ativado, Configurações > Sons de eventos a",
     "522c093e13ac": "Atalhos de teclado: ao fechar o aviso de conflito durante a troca de um atalho, ",
