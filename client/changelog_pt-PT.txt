@@ -198,6 +198,7 @@ CORREÇÕES
 - Chave Pix: uma chave Pix enviada numa conversa ou num grupo aparecia como "Atualização de encomenda, referência ...: Pagamento pedido, total R$ 0.00", como se fosse uma encomenda. Agora a linha diz "Chave Pix recebida" ou "Chave Pix enviada", com o tipo da chave e o nome em que está registada, sem qualquer valor. Enter na mensagem, ou "Ver chave Pix..." no menu de contexto, abre uma janela com a chave e as instruções, e o botão "Copiar chave Pix" copia a chave (também nos grupos). As chaves Pix que já estavam guardadas continuam a aparecer como antes.
 - Chamadas recebidas: uma chamada recusada ou atendida no telemóvel, ou que quem ligou desligou, deixa de continuar a tocar no WinZapp. O toque, a janela da chamada e a barra da chamada na janela param, e o leitor de ecrã diz "Chamada terminada" (issue 1145).
 - O som de erro ortográfico agora é um aviso próprio de duas notas curtas, em vez do que o NVDA reproduz, por isso, com o aviso de ortografia do NVDA ativado, os dois já não se sobrepõem.
+- Convites de grupo (issue 1160): um convite para entrar num grupo enviado numa conversa passa a aparecer na lista de mensagens ("Convite para entrar no grupo ...", com o texto de quem convidou), na pré-visualização da lista de conversas e na notificação, em vez de deixar a conversa vazia. Prima Enter no convite para abrir a janela Entrar no grupo por ligação, que mostra o grupo e só entra quando prime o botão; fechar a janela recusa o convite.
 
 V3.0.1.0
 

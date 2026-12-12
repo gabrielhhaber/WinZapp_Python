@@ -295,9 +295,11 @@ def format_notification_body(msg: dict, main_window, i18n) -> str:
         return i18n.t("view_once_message")
 
     # ── Channel invitation ────────────────────────────────────────────────────
-    from core import channel_invites
+    from core import channel_invites, group_invites
     if msg_type in channel_invites.INVITE_TYPES:
         return channel_invites.row_text(i18n, msg)
+    if msg_type in group_invites.INVITE_TYPES:
+        return group_invites.row_text(i18n, msg)
 
     # ── Contact ───────────────────────────────────────────────────────────────
     if msg_type == "contactMessage":
