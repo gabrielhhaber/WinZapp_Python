@@ -46,7 +46,7 @@ class TestLinkPreviewRendering:
         text = stub._get_message_content(msg)
 
         assert text == (
-            "Example Domain. Example site used for illustration. "
+            "Example Domain. example.com. Example site used for illustration. "
             "check this out https://example.com"
         )
 
@@ -56,7 +56,7 @@ class TestLinkPreviewRendering:
 
         text = stub._get_message_content(msg)
 
-        assert text == "Example Domain. https://example.com"
+        assert text == "Example Domain. example.com. https://example.com"
 
     def test_no_preview_fields_leaves_text_untouched(self):
         stub = _Stub()
