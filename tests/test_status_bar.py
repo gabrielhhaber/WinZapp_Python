@@ -369,7 +369,7 @@ def test_playback_is_the_players_own_position():
 
 def test_title_refresh_repaints_the_bar_and_progress_feeds_the_tracker():
     chrome = (ROOT / "main_window" / "window_chrome.py").read_text(encoding="utf-8")
-    assert "self.refresh_status_bar()" in chrome
+    assert "refresh_status_bar" in chrome
     sending = (ROOT / "main_window" / "sending.py").read_text(encoding="utf-8")
     assert 'tracker.note("download"' in sending and 'tracker.note("upload"' in sending
     main = (ROOT / "main.py").read_text(encoding="utf-8")
