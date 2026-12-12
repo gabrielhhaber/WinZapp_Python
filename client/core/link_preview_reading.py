@@ -67,6 +67,9 @@ def link_domain(ext: dict, text: str) -> str:
 
 def _already_said(part: str, said: list[str]) -> bool:
     low = part.casefold()
+    if len(low) < 4:
+        # A very short part ("A") is inside almost any text: only an exact repeat counts.
+        return any(low == other.casefold().strip() for other in said if other)
     return any(low in other.casefold() for other in said if other)
 
 
