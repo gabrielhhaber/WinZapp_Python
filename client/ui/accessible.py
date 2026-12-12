@@ -747,6 +747,10 @@ class CompatListBoxMessagesCtrl(wx.ListBox):
     def GetFirstSelected(self):
         return self.GetSelection()
 
+    def GetSelectedItemCount(self):
+        """One row is selected at a time on this single-selection control."""
+        return 0 if self.GetSelection() == wx.NOT_FOUND else 1
+
     def Bind(self, event_type, handler, *args, **kwargs):
         if event_type == wx.EVT_LIST_ITEM_ACTIVATED:
             # wx.ListBox has no Enter-to-activate notification of its own

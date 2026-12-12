@@ -73,6 +73,7 @@ from ui.dialogs.voice_recording_options import VoiceRecordingOptionsMixin
 from ui.dialogs.reading_position_options import ReadingPositionOptionsMixin
 from ui.dialogs.font_scale_options import FontScaleOptionsMixin
 from ui.dialogs.appearance_options import AppearanceOptionsMixin
+from ui.dialogs.status_bar_options import StatusBarOptionsMixin
 from ui.dialogs.message_reading_options import MessageReadingOptionsMixin
 from ui.dialogs.copy_format_options import CopyFormatOptionsMixin
 from ui.dialogs.transcription_result_field import TranscriptionResultFieldMixin
@@ -285,7 +286,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
                      TranscriptionOptionsMixin, TranscriptionReuseMixin,
                      TranscriptionWindowsMixin, AdvancedTabMixin, NoiseReducerButtonMixin,
                      NetEqComponentButtonMixin,
-                     VoiceRecordingOptionsMixin, ReadingPositionOptionsMixin, FontScaleOptionsMixin, AppearanceOptionsMixin,
+                     VoiceRecordingOptionsMixin, ReadingPositionOptionsMixin, FontScaleOptionsMixin, AppearanceOptionsMixin, StatusBarOptionsMixin,
                      MessageReadingOptionsMixin,
                      CopyFormatOptionsMixin,
                      wx.Dialog):
@@ -860,6 +861,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         # First on the page: a person who cannot read it needs it before the rest.
         self._build_font_scale_options(self._ui_page, ui_sizer)
         self._build_appearance_options(self._ui_page, ui_sizer)
+        self._build_status_bar_options(self._ui_page, ui_sizer)
 
         # Off by default; read at startup (core/accessible_ab.py, issue #992).
         self._remove_shortcuts_check = wx.CheckBox(
@@ -2984,6 +2986,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         if wanted(unit, "interface"):
             self._load_font_scale_options()
             self._load_appearance_options()
+            self._load_status_bar_options()
 
         voice_record_focus = self.main_window.settings.get("user_interface", {}).get(
             "voice_record_focus", "send"
@@ -4713,6 +4716,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         if ready(self, "interface"):
             self._save_font_scale_options()
             self._save_appearance_options()
+            self._save_status_bar_options()
 
         if ready(self, "audio"):
             # UI: focus when recording a voice message
@@ -5351,6 +5355,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         if ready(self, "interface"):
             self._apply_font_scale_live()
             self._apply_appearance_live()
+            self._apply_status_bar_live()
 
         return True
 
@@ -5648,6 +5653,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._remove_shortcuts_check.SetLabel(i18n.t("ui_remove_button_shortcuts_label"))
             self._relabel_font_scale_options()
             self._relabel_appearance_options()
+            self._relabel_status_bar_options()
         if ready(self, "audio"):
             self._voice_focus_box.SetLabel(i18n.t("ui_voice_record_focus_label"))
             self._voice_focus_send_rb.SetLabel(i18n.t("ui_voice_record_focus_send"))

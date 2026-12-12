@@ -155,6 +155,7 @@ class ConversationInfoMixin:
         conversation = self.conversation
         if conversation is None or conversation.get("remoteJid") != jid:
             return
+        self._group_size_known = (jid, size)  # the status bar's participant count
         note = group_size_note(self.main_window, conversation, size)
         try:
             if self._conv_data_btn.GetNote() != note:

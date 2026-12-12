@@ -74,6 +74,7 @@ Where to look (and where new code goes):
     message_list_proxy       the message list's menu and shortcuts run on a message from a window over it
     channel_conversation     a channel's role (who posts and pins) and its pinned updates
     message_search           search inside the conversation
+    status_bar_context       what the open conversation tells the main window's status bar
     chat_menu                conversations-list context menu and chat actions
     commerce                 a business's catalog and cart, an order's window, a business account's tools
     business_buttons         the buttons of a business's message: reply, link, copy code, phone number
