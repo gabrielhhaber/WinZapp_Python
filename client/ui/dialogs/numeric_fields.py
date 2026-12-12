@@ -52,7 +52,7 @@ def _text(spin):
     return spin.GetTextValue() if hasattr(spin, "GetTextValue") else str(spin.GetValue())
 
 
-def make_number_field(parent, minimum, maximum, initial=None):
+def make_number_field(parent, minimum, maximum, initial=None, on_change=None):
     """A ``wx.SpinCtrl`` limited to [minimum, maximum] that clamps what is
     typed (see the module docstring)."""
     initial = minimum if initial is None else clamp_to_range(initial, minimum, maximum)
@@ -60,6 +60,10 @@ def make_number_field(parent, minimum, maximum, initial=None):
     spin.winzapp_last_good = initial
     spin.Bind(wx.EVT_TEXT, lambda event: _on_text(spin, minimum, maximum, event))
     spin.Bind(wx.EVT_SPINCTRL, lambda event: _on_spin(spin, event))
+    if on_change is not None:
+        # Like the dialog's other spin controls: a SpinCtrl's own event does
+        # not reach a dialog-level binding.
+        spin.Bind(wx.EVT_SPINCTRL, on_change)
     spin.Bind(wx.EVT_KILL_FOCUS, lambda event: _on_kill_focus(spin, minimum, maximum, event))
     return spin
 

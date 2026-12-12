@@ -1059,7 +1059,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
 
         self._port_label = wx.StaticText(self._conn_page, label=i18n.t("wpp_port_label"))
         conn_sizer.Add(self._port_label, 0, wx.LEFT | wx.TOP | wx.RIGHT, 8)
-        self._port_field = make_number_field(self._conn_page, *PORT_RANGE)
+        self._port_field = make_number_field(self._conn_page, *PORT_RANGE, on_change=self._mark_dirty)
         conn_sizer.Add(self._port_field, 0, wx.EXPAND | wx.ALL, 8)
 
         self._api_key_label = wx.StaticText(self._conn_page, label=i18n.t("connection_api_key_label"))
@@ -1433,14 +1433,14 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._storage_page, label=i18n.t("media_max_days_label")
         )
         storage_sizer.Add(self._media_max_days_label, 0, wx.LEFT | wx.TOP | wx.RIGHT, 8)
-        self._media_max_days_field = make_number_field(self._storage_page, *MEDIA_DAYS_RANGE)
+        self._media_max_days_field = make_number_field(self._storage_page, *MEDIA_DAYS_RANGE, on_change=self._mark_dirty)
         storage_sizer.Add(self._media_max_days_field, 0, wx.EXPAND | wx.ALL, 8)
 
         self._media_max_mb_label = wx.StaticText(
             self._storage_page, label=i18n.t("media_max_mb_label")
         )
         storage_sizer.Add(self._media_max_mb_label, 0, wx.LEFT | wx.TOP | wx.RIGHT, 8)
-        self._media_max_mb_field = make_number_field(self._storage_page, *MEDIA_MB_RANGE)
+        self._media_max_mb_field = make_number_field(self._storage_page, *MEDIA_MB_RANGE, on_change=self._mark_dirty)
         storage_sizer.Add(self._media_max_mb_field, 0, wx.EXPAND | wx.ALL, 8)
 
         # Off by default: it costs one media decode per downloaded video, and
@@ -1663,7 +1663,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         )
         backup_sizer.Add(self._close_snapshot_hours_label, 0, wx.LEFT | wx.TOP | wx.RIGHT, 8)
         self._close_snapshot_hours_field = make_number_field(
-            self._profile_backup_page, CLOSE_HOURS_MINIMUM, BACKUP_HOURS_MAXIMUM)
+            self._profile_backup_page, CLOSE_HOURS_MINIMUM, BACKUP_HOURS_MAXIMUM, on_change=self._mark_dirty)
         backup_sizer.Add(self._close_snapshot_hours_field, 0, wx.EXPAND | wx.ALL, 8)
 
         # A live profile cannot be copied, so this closes the session for the
@@ -1678,7 +1678,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         )
         backup_sizer.Add(self._live_snapshot_hours_label, 0, wx.LEFT | wx.TOP | wx.RIGHT, 8)
         self._live_snapshot_hours_field = make_number_field(
-            self._profile_backup_page, LIVE_HOURS_MINIMUM, BACKUP_HOURS_MAXIMUM)
+            self._profile_backup_page, LIVE_HOURS_MINIMUM, BACKUP_HOURS_MAXIMUM, on_change=self._mark_dirty)
         backup_sizer.Add(self._live_snapshot_hours_field, 0, wx.EXPAND | wx.ALL, 8)
 
         self._live_snapshot_confirm_check = wx.CheckBox(
@@ -1830,7 +1830,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         )
         messages_sizer.Add(self._messages_page_size_label, 0, wx.LEFT | wx.TOP | wx.RIGHT, 8)
         self._messages_page_size_field = make_number_field(
-            self._messages_page, 1, MAX_MESSAGES_PAGE_SIZE, 200)
+            self._messages_page, 1, MAX_MESSAGES_PAGE_SIZE, 200, on_change=self._mark_dirty)
         messages_sizer.Add(self._messages_page_size_field, 0, wx.EXPAND | wx.ALL, 8)
 
         self._page_jump_size_label = wx.StaticText(
@@ -1838,7 +1838,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         )
         messages_sizer.Add(self._page_jump_size_label, 0, wx.LEFT | wx.TOP | wx.RIGHT, 8)
         self._page_jump_size_field = make_number_field(
-            self._messages_page, 1, PAGE_JUMP_MAXIMUM, 15)
+            self._messages_page, 1, PAGE_JUMP_MAXIMUM, 15, on_change=self._mark_dirty)
         messages_sizer.Add(self._page_jump_size_field, 0, wx.EXPAND | wx.ALL, 8)
 
         self._msg_list_mode_box = wx.StaticBox(
