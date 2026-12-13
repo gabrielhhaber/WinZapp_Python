@@ -212,6 +212,7 @@ OPRAVY
 - Seznamy: rychlé napsání několika písmen v seznamu chatů pro přeposlání i v dalších seznamech a rozbalovacích seznamech nyní přejde na položku, která jimi začíná, místo aby se přeskakovalo po každém písmenu.
 - Hledání (issue 1171): seznam konverzací, archivované a zamčené konverzace, kontakty, nová konverzace, přeposílání a výběr kontaktů pro stav teď před filtrováním také počkají na pauzu v psaní, takže se čtečka obrazovky nezasekává. Šipka dolů vždy ukáže nejnovější výsledek.
 - Neonize: skupina, do které jste byli právě přidáni, nyní zobrazuje název už od první zprávy, místo aby zůstala bez názvu do druhé. Konverzace také začíná oznámením, kdo vás přidal, nebo že jste skupinu vytvořili.
+- Identita kontaktů (PR 1195, od nibarAhmed): konverzace bez názvu po synchronizaci už nezobrazuje profilové jméno jiného kontaktu, když telefon nebo propojené ID přejde na někoho jiného; staré vazby se ruší v obou směrech a zprávy z historie jen doplňují mezery, aniž by nahradily známou dvojici.
 - Dlouhé kódy odeslané samostatně se teď zobrazují v chatech, náhledech, oznámeních a citovaných zprávách.
 - Chaty: po synchronizaci na pozadí mohl vyrovnávací paměť chatů zopakovat jméno, skončit dříve nebo otevřít jinou konverzaci, než byla oznámena. Nyní zůstává v souladu se seznamem i při skrytém okně.
 
