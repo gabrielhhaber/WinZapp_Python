@@ -200,8 +200,9 @@ def notice_summary(name, conversation, newest_stored, range_, accepted):
 def log_notice(s, name, conversation, range_, accepted):
     """`notice_summary` in the log; never fails the action it describes."""
     try:
-        last = s.db.raw_last(conversation)
-        newest = int(last["t"]) if last else 0
+        # both addresses of the chat, as chat_range reads them
+        items = s.db.messages(s.chat_keys(conversation) or [conversation], 1)
+        newest = int(items[-1]["t"]) if items else 0
         log.info(notice_summary(name, conversation, newest, range_, accepted))
     except Exception:
         log.exception("%s notice summary", name)

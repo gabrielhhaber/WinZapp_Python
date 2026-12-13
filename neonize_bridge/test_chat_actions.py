@@ -289,8 +289,14 @@ def test_a_chat_notice_is_summarised_without_ids(caplog):
     assert "newest_stored=none" in ca.notice_summary("clearChat", "1@g.us", 0, range_, False)
     assert "chat=group" in ca.notice_summary("clearChat", "1@g.us", 0, range_, False)
 
-    s = N(db=N(raw_last=lambda jid: {"t": 1002}))
+    asked = []
+    s = N(chat_keys=lambda jid: ["9@lid", "55@s.whatsapp.net"],
+          db=N(messages=lambda keys, n: asked.append(keys) or [{"t": 1002}]))
     with caplog.at_level(logging.INFO, logger="bridge"):
         ca.log_notice(s, "deleteChat", "9@lid", range_, True)
     assert "newest_stored=1002" in caplog.text
-    ca.log_notice(N(db=N(raw_last=lambda jid: 1 / 0)), "deleteChat", "9@lid", range_, True)
+    assert asked == [["9@lid", "55@s.whatsapp.net"]]
+    caplog.clear()
+    ca.log_notice(N(chat_keys=lambda jid: [], db=N(messages=lambda keys, n: 1 / 0)),
+                  "deleteChat", "9@lid", range_, True)
+    assert "deleteChat notice summary" in caplog.text
