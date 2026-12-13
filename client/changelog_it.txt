@@ -218,6 +218,7 @@ FIXES
 - Identità dei contatti (PR 1195, di nibarAhmed): una chat senza nome non mostra più il nome del profilo di un altro contatto dopo la sincronizzazione quando un telefono o un ID collegato cambia proprietario; i vecchi collegamenti vengono rimossi in entrambe le direzioni e i messaggi della cronologia riempiono solo i vuoti, senza sostituire una coppia già nota.
 - I codici lunghi inviati da soli ora appaiono nelle chat, nelle anteprime, nelle notifiche e nei messaggi citati.
 - Chat: dopo una sincronizzazione in background, il buffer delle chat poteva ripetere un nome, fermarsi prima o aprire una conversazione diversa da quella annunciata. Ora resta allineato all'elenco anche con la finestra nascosta.
+- Reazioni ricevute in righe proprie (richiesta nella issue 1196): in Impostazioni > Interfaccia > Reazioni, la nuova opzione "Mostra le reazioni ricevute come righe separate nell'elenco dei messaggi" è disattivata per impostazione predefinita. Attivata, ogni reazione che un'altra persona dà a un messaggio compare anche come riga dell'elenco, dopo il nome di chi ha reagito, per esempio "ha reagito con ❤️ a: testo del messaggio", e lo screen reader la trova scorrendo la chat. La reazione resta anche nella riga del messaggio originale. Le tue reazioni e quelle rimosse non creano una riga.
 
 V3.0.1.0
 

@@ -86,7 +86,8 @@ class TestTheConversationShowsItAsItsOwnRow:
         _get_message_content = ConversationsPanel._get_message_content
 
         def __init__(self, i18n):
-            self.main_window = types.SimpleNamespace(i18n=i18n, app_name="WinZapp")
+            self.main_window = types.SimpleNamespace(
+                i18n=i18n, app_name="WinZapp", settings={})
 
     def _stub(self):
         return self._Stub(self._I18n())

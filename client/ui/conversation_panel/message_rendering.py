@@ -8,6 +8,7 @@ ConversationsPanel.__init__/init_UI is available here.
 import logging
 import threading
 import time
+from core.reaction_rows import is_reaction_row, panel_reaction_rows_enabled, reaction_row_text
 from core.chat_notices import conversation_start_text, empty_conversation_key
 from core.community_comments import comment_count
 from core.message_labels import message_label
@@ -165,6 +166,12 @@ class MessageRenderingMixin:
         if reaction_targets_status(msg):
             emoji = ((msg_obj.get("reactionMessage") or {}).get("text") or "").strip()
             return i18n.t("status_reaction_received").format(emoji=emoji)
+        if msg_type == "reactionMessage":
+            reaction = msg_obj.get("reactionMessage") or {}
+            chat_jid = (getattr(self, "conversation", None) or {}).get("remoteJid", "")
+            preview = self.main_window._reacted_message_preview(
+                chat_jid, (reaction.get("key") or {}).get("id", ""))
+            return reaction_row_text(i18n, reaction.get("text", ""), preview)
 
         if not isinstance(msg_obj, dict):
             return i18n.t("unsupported_message").format(
@@ -527,6 +534,9 @@ class MessageRenderingMixin:
         # live as replies to a status that appeared and then were gone the
         # moment the conversation was opened.
         if reaction_targets_status(m):
+            return True
+        # Settings > Interface > Messages: a received reaction also gets a row.
+        if is_reaction_row(m, panel_reaction_rows_enabled(self)):
             return True
 
         # Whitelist of user-visible/displayable message types

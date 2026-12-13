@@ -218,6 +218,7 @@ CORECTĂRI
 - Identitatea contactelor (PR 1195, de nibarAhmed): o conversație fără nume nu mai arată după sincronizare numele de profil al altui contact atunci când un telefon sau un ID asociat trece la altcineva; legăturile vechi sunt eliminate în ambele sensuri, iar mesajele din istoric doar completează golurile, fără să înlocuiască o pereche cunoscută.
 - Codurile lungi trimise fără alt text apar acum în conversații, previzualizări, notificări și mesaje citate.
 - Conversații: după o sincronizare în fundal, bufferul de conversații putea repeta un nume, se putea opri prea devreme sau deschidea altă conversație decât cea anunțată. Acum rămâne aliniat cu lista chiar și cu fereastra ascunsă.
+- Reacțiile primite pe rânduri proprii (cerut în issue 1196): în Setări > Interfață > Reacții, noua opțiune „Afișează reacțiile primite ca rânduri separate în lista de mesaje” vine dezactivată. Când este activată, fiecare reacție pe care o dă altcineva unui mesaj apare și ca rând al listei, după numele celui care a reacționat, de exemplu „a reacționat cu ❤️ la: textul mesajului”, iar cititorul de ecran o găsește când parcurgi conversația. Reacția rămâne și pe rândul mesajului original. Reacțiile tale și reacțiile retrase nu primesc rând.
 
 V3.0.1.0
 

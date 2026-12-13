@@ -5,6 +5,7 @@ the ConversationsPanel instance, so every attribute set in
 ConversationsPanel.__init__/init_UI is available here.
 """
 
+from core.reaction_rows import is_reaction_row, panel_reaction_rows_enabled
 from core.page_size import messages_page_size
 import logging
 import time
@@ -427,8 +428,24 @@ class ListRefreshMixin:
         # for a chat the user is not currently looking at. See
         # apply_incoming_reaction().
         if msg.get("messageType") == "reactionMessage":
-            self.apply_incoming_reaction(remote_jid, msg)
-            return  # Don't add reaction as a separate row
+            record = self.apply_incoming_reaction(remote_jid, msg)
+            # Only with "show received reactions as separate rows" on does a
+            # reaction get a row of its own (core/reaction_rows.py); it is
+            # the persisted record that is appended, so the live row is the
+            # very dict a later rebuild finds.
+            if (not record or not panel_reaction_rows_enabled(self)
+                    or not self._matches_open_conversation(remote_jid)):
+                return
+            record_id = (record.get("key") or {}).get("id", "")
+            if any(not self._is_separator(m) and (m.get("key") or {}).get("id") == record_id
+                   for m in self._sorted_messages):
+                # The same sender changed or removed their reaction: the row
+                # already exists, so let the debounced rebuild repaint it.
+                self.main_window._schedule_refresh_messages()
+                return
+            if not is_reaction_row(record, True):
+                return
+            msg = record
 
         if self.conversation is None:
             return
