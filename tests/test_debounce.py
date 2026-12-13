@@ -79,3 +79,52 @@ def test_message_search_wiring(monkeypatch):
     s._search_field.value = ""
     M._on_search_text_changed(s, None)
     assert s.ran == 2
+
+
+def test_bind_debounced_search(monkeypatch):
+    import ui.debounced_search as ds
+
+    timers = []
+    monkeypatch.setattr(ds.wx, "CallLater", lambda d, fn: (timers.append(fn), FakeTimer(fn))[1])
+
+    class Event:
+        skipped = 0
+
+        def Skip(self):
+            self.skipped += 1
+
+    class Field:
+        value = ""
+        handlers = {}
+        alive = True
+
+        def __bool__(self):
+            return self.alive
+
+        def GetValue(self):
+            return self.value
+
+        def Bind(self, kind, fn):
+            self.handlers[kind] = fn
+
+    field, ran = Field(), []
+    deb = ds.bind_debounced_search(field, lambda: ran.append(field.value))
+    text, kill = field.handlers[ds.wx.EVT_TEXT], field.handlers[ds.wx.EVT_KILL_FOCUS]
+
+    field.value = "ab"
+    text(Event())
+    assert ran == [] and deb.pending
+    kill(Event())
+    assert ran == ["ab"] and not deb.pending
+
+    field.value = "abc"
+    text(Event())
+    field.value = "  "
+    text(Event())
+    assert ran == ["ab", "  "] and not deb.pending
+
+    field.value = "x"
+    text(Event())
+    field.alive = False
+    deb.flush()
+    assert ran == ["ab", "  "]

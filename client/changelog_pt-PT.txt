@@ -209,6 +209,7 @@ CORREÇÕES
 - Definições: os campos de número inteiro (mensagens por página, salto do Page Up e Page Down, porta, limites de multimédia e horas da cópia de segurança do perfil) passam a ser caixas de rotação com intervalo definido: escreva um número ou use as setas para cima e para baixo. Um valor acima do máximo é corrigido enquanto escreve (10000 passa a 1000), e um abaixo do mínimo, um campo vazio ou um texto que não é número é corrigido ao sair do campo, pelo que não aparece nenhuma janela de erro ao guardar (issue 1170).
 - Pesquisa (issue 1171): escrever nas Definições e na pesquisa dentro da conversa já não bloqueia o leitor de ecrã. A pesquisa espera uma pausa curta na escrita e corre uma só vez; Enter e a seta para baixo usam sempre o resultado mais recente.
 - Listas: escrever várias letras de seguida na lista de conversas para reencaminhar, e noutras listas e caixas de combinação, leva agora ao item que começa por elas, em vez de saltar a cada letra.
+- Pesquisa (issue 1171): a lista de conversas, as conversas arquivadas e bloqueadas, os contactos, a nova conversa, o reencaminhamento e a escolha de contactos do estado também esperam uma pausa na escrita antes de filtrar, sem bloquear o leitor de ecrã. A seta para baixo mostra sempre o resultado mais recente.
 
 V3.0.1.0
 
