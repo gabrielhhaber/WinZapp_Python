@@ -212,6 +212,7 @@ CORECTĂRI
 - Liste: tastarea rapidă a mai multor litere în lista de conversații pentru redirecționare, precum și în alte liste și liste derulante, duce acum la elementul care începe cu ele, în loc să sară la fiecare literă.
 - Căutare (issue 1171): lista de conversații, conversațiile arhivate și blocate, contactele, conversația nouă, redirecționarea și alegerea contactelor pentru status așteaptă acum o pauză în scriere înainte de a filtra, fără să blocheze cititorul de ecran. Săgeata în jos arată mereu cel mai recent rezultat.
 - Neonize: un grup în care tocmai ai fost adăugat își arată acum numele de la primul mesaj, în loc să rămână fără nume până la al doilea. Conversația începe acum și cu anunțul cine te-a adăugat sau că ai creat grupul.
+- Codurile lungi trimise fără alt text apar acum în conversații, previzualizări, notificări și mesaje citate.
 
 V3.0.1.0
 
