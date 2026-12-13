@@ -66,6 +66,7 @@ import chat_listing
 import chats
 import chat_aliases
 import chat_archive
+import chat_actions
 import chat_timers
 import read_receipts
 import phone_chat_delete
@@ -1985,6 +1986,7 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
         from neonize.proto.Neonize_pb2 import MutationInfo, PatchInfo
         if self.client is None or self.status != "CONNECTED":
             return False
+        value = chat_actions.stamp_action(value, time.time() * 1000)
         patch = PatchInfo(Timestamp=time.time_ns(), Type=kind, Mutations=[
             MutationInfo(Index=list(index), Version=version, Value=value)])
         collection = {PatchInfo.REGULAR_LOW: "regular_low",

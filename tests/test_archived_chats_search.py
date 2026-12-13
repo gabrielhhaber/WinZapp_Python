@@ -175,6 +175,7 @@ class _ArchivedStub:
     def __init__(self, list_count=1):
         self.main_window = _FakeMainWindow()
         self.search_field = _FakeSearchField()
+        self._search_debouncer = type("D", (), {"flush": lambda self: None})()
         self.conversations_list = _FakeConversationsList(list_count)
 
 

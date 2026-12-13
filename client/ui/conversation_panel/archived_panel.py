@@ -13,6 +13,7 @@ import threading
 import wx
 from core.menu_binds import releases_menu_binds
 from ui.list_column_fit import bind_single_column_fit
+from ui.debounced_search import bind_debounced_search
 from ui.accessible import (
     AccessibleMessagesListControl,
     AccessibleSearchConversations,
@@ -106,7 +107,8 @@ class ArchivedConversationsPanel(ChatListSelectionMixin, wx.Panel):
         sizer.Add(self.search_label, 0, wx.LEFT | wx.TOP, 5)
 
         self.search_field = wx.TextCtrl(self, style=wx.TE_DONTWRAP)
-        self.search_field.Bind(wx.EVT_TEXT, self.on_search_query_changed)
+        self._search_debouncer = bind_debounced_search(
+            self.search_field, lambda: self.on_search_query_changed(None))
         self.search_field.Bind(wx.EVT_KEY_DOWN, self._on_search_field_key_down)
         self.search_field.SetAccessible(AccessibleSearchConversations("Ctrl+F"))
         sizer.Add(self.search_field, 0, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.TOP, 5)
@@ -359,6 +361,7 @@ class ArchivedConversationsPanel(ChatListSelectionMixin, wx.Panel):
         """Down arrow in the search field moves focus to the first archived
         conversation — mirrors ConversationsPanel._on_search_field_key_down()."""
         if event.GetKeyCode() == wx.WXK_DOWN:
+            self._search_debouncer.flush()
             lst = self.conversations_list
             if lst.GetItemCount() > 0:
                 lst.SetFocus()

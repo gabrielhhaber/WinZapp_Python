@@ -1,3 +1,4 @@
+from ui.debounced_search import bind_debounced_search
 from ui.shortcut_bindings import set_shortcut_label
 import base64 as _b64
 import copy
@@ -609,7 +610,8 @@ class ConversationsPanel(
         self.search_field = wx.TextCtrl(
             self, style=wx.TE_DONTWRAP | wx.TE_PROCESS_ENTER
         )
-        self.search_field.Bind(wx.EVT_TEXT, self.on_search_query_changed)
+        self._search_debouncer = bind_debounced_search(
+            self.search_field, lambda: self.on_search_query_changed(None))
         self.search_field.Bind(wx.EVT_TEXT_ENTER, self._on_search_field_enter)
         self.search_field.Bind(wx.EVT_KEY_DOWN, self._on_search_field_key_down)
         self.search_field.SetAccessible(AccessibleSearchConversations("Ctrl+F"))

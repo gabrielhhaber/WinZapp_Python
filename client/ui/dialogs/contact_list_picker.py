@@ -18,6 +18,7 @@ matches) only has to happen once and applies everywhere identically.
 """
 
 import wx
+from ui.debounced_search import bind_debounced_search
 from core.utils import format_number, contact_dedup_key, contact_search_matches
 
 
@@ -132,7 +133,8 @@ class ContactListPicker:
         search_label = wx.StaticText(parent, label=i18n.t("group_search_label"))
         sizer.Add(search_label, 0, wx.LEFT | wx.TOP | wx.RIGHT, 8)
         self.search_field = wx.TextCtrl(parent, style=wx.TE_DONTWRAP)
-        self.search_field.Bind(wx.EVT_TEXT, self._on_search_text)
+        self._search_debouncer = bind_debounced_search(
+            self.search_field, lambda: self._render_rows(self.search_field.GetValue()))
         # Down/Up from the field walk into the list without a Tab, so the
         # search-then-pick sequence is one continuous keyboard gesture.
         self.search_field.Bind(wx.EVT_KEY_DOWN, self._on_search_key_down)
@@ -229,11 +231,9 @@ class ContactListPicker:
 
     # ── Search events ─────────────────────────────────────────────────────
 
-    def _on_search_text(self, event):
-        self._render_rows(self.search_field.GetValue())
-        event.Skip()
-
     def _on_search_key_down(self, event):
+        if event.GetKeyCode() in (wx.WXK_DOWN, wx.WXK_UP):
+            self._search_debouncer.flush()
         if event.GetKeyCode() in (wx.WXK_DOWN, wx.WXK_UP) and self._shown_entries:
             self.list.SetFocus()
             return

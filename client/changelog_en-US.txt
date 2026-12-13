@@ -206,10 +206,12 @@ FIXES
 - Reaction picker (issue 1163): changing an emoji's skin tone with the Left and Right arrows no longer makes the screen reader announce the new emoji twice.
 - Switching chats (PR 1175, by nibarAhmed): opening a different chat on Windows is faster, in both the main window and the virtual buffer. The message list now replaces all rows at once instead of deleting them one by one; refreshes of the same chat still keep their place for the screen reader.
 - Neonize: deleting a conversation on the phone now removes it from the chat list in WinZapp too, even when the phone does not say which messages the deletion covered (issue 1176).
+- Neonize: deleting a conversation in WinZapp now removes it from the phone too, including on Android: the notice sent to the phone now carries the time it was made, as WhatsApp Web does. Deleting a group also takes it off the phone's chat list, without leaving the group (issue 1176, issue 1185).
 - Settings: the whole-number fields (messages per page, Page Up and Page Down jump, port, media limits and profile backup hours) are now spin boxes with a set range: type a number or use the Up and Down arrows. A value above the maximum is corrected as you type (10000 becomes 1000), and one below the minimum, an empty field or text that is not a number is corrected when you leave the field, so no error window appears when you save (issue 1170).
 - Search (issue 1171): typing in Settings search and in the in-chat message search no longer freezes the screen reader. The search waits for a short pause in typing and runs once; Enter and Down arrow always use the latest result.
 - Lists: typing several letters quickly in the list of chats to forward to, and in other lists and drop-down lists, now goes to the item that starts with them, instead of jumping by each letter separately.
-- Neonize: deleting a group chat on the desktop now also asks the phone to delete it. Before, only the desktop list changed; you stay a member of the group (issue 1185).
+- Search (issue 1171): the chat list, archived and locked chats, contacts, new conversation, forwarding and the status audience picker also wait for a pause in typing before filtering, so the screen reader no longer freezes. Down arrow always shows the latest result.
+- Neonize: a group you were just added to now shows its name from the first message, instead of staying unnamed until the second one. The conversation also starts with the notice of who added you, or that you created the group.
 
 V3.0.1.0
 

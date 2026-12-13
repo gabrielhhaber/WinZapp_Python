@@ -26,6 +26,15 @@ from core.api_client import (
 )
 
 
+def sends_chat_delete(jid: str, uses_neonize: bool) -> bool:
+    """Whether deleting `jid` in WinZapp is also sent to the phone.
+
+    A group is kept local-only on WPPConnect: its server-side delete exits the
+    group first. Neonize sends the deleteChat app state notice instead, which
+    only removes the conversation from the phone's chat list."""
+    return uses_neonize or not jid.endswith("@g.us")
+
+
 class ChatActionsMixin:
     """Chat actions: block, mute, archive, delete, clear, typing/recording status
     and pin.
@@ -689,20 +698,22 @@ class ChatActionsMixin:
         that removes the conversation from the chat list and leaves the
         membership alone. WPPConnect's own delete exits the group first, so
         there a group is only ever deleted locally."""
-        uses_neonize = getattr(self, "_uses_neonize", None)
-        return bool(callable(uses_neonize) and uses_neonize())
+        return sends_chat_delete("x@g.us", self._uses_neonize())
 
     def delete_chat(self, jid: str):
         """Delete chat locally and sync to the server (a group on Neonize only)."""
         self.delete_chat_local(jid)
-        if jid.endswith("@g.us") and not self.deletes_group_on_phone():
-            # NEVER send delete-chat for a group on WPPConnect.  WhatsApp has
-            # no concept of "delete this group conversation but stay in it": its internal
+        if not sends_chat_delete(jid, self._uses_neonize()):
+            # NEVER send delete-chat for a group.  WhatsApp has no concept of
+            # "delete this group conversation but stay in it": its internal
             # sendDelete on a group you are still a member of exits the group
             # first — which is how users who only meant to tidy up their chat
             # list found themselves removed from groups.  Deleting a group is
             # therefore local-only here; leaving is a separate, explicit action
             # (leave_group / the "Sair do grupo" menu item).
+            # The Neonize engine is the exception (sends_chat_delete): its
+            # delete-chat is only the app state notice that removes the
+            # conversation from the phone's list, and never leaves the group.
             logging.info("[delete_chat] %s is a group — deleting locally only "
                          "(a server-side delete would leave the group).", jid)
             return

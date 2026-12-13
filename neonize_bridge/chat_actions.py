@@ -36,6 +36,19 @@ TYPING_STATES = {
 }
 
 
+def stamp_action(value, now_ms):
+    """The notice's action with the time it was made, in milliseconds.
+
+    Every action WhatsApp Web and whatsmeow's own builders send carries
+    SyncActionValue.timestamp; the phone orders (and, on some versions, accepts)
+    app state actions by it. The notices built here left it empty: the
+    iPhone applied them anyway, but a deleted or cleared chat stayed on an
+    Android phone (issue 1176/1185). One already set (labels) is kept."""
+    if value is not None and not value.timestamp:
+        value.timestamp = int(now_ms)
+    return value
+
+
 def keep_starred(body):
     """clear-chat: a missing `keepStarred` keeps the starred ones (as WhatsApp
     does by default)."""

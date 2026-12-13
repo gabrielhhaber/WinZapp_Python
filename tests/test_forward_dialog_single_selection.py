@@ -108,6 +108,6 @@ class TestSelectionSurvivesSearchFiltering:
         consults selected_jids) instead."""
         src = _forward_dialog_source()
         start = src.index("def _on_search(event):")
-        end = src.index("search_field.Bind(wx.EVT_TEXT, _on_search)")
+        end = src.index("_search_debouncer = bind_debounced_search(")
         search_fn = src[start:end]
         assert "lst.Set([_row_text(i) for i in range(len(_filtered_names))])" in search_fn

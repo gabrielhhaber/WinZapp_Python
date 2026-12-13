@@ -605,6 +605,7 @@ class ConversationNavigationMixin:
     def _on_search_field_key_down(self, event):
         """Down arrow in the search field moves focus to the first conversation."""
         if event.GetKeyCode() == wx.WXK_DOWN:
+            self._search_debouncer.flush()
             lst = self.conversations_list
             if lst.GetItemCount() > 0:
                 lst.SetFocus()

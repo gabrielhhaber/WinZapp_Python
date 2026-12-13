@@ -124,9 +124,39 @@ def test_the_account_joining_by_link_gets_its_own_notice():
     assert sm.own_join_notice(_joined(version="v2"), "9@c.us", NOW)["id"]["id"] != w["id"]["id"]
 
 
-def test_creating_or_being_added_is_not_a_join_by_link():
+def test_a_join_with_no_known_origin_gets_no_notice():
     assert sm.own_join_notice(_joined(reason=""), "9@c.us", NOW) is None
     assert sm.own_join_notice(_joined(), "", NOW) is None
+
+
+def _joined_by(sender, reason="", type_="", owner=None):
+    info = N(JID=jid("120", "g.us"), ParticipantVersionID="v1")
+    if owner is not None:
+        info.OwnerJID = owner
+    e = N(Reason=reason, Type=type_, GroupInfo=info)
+    if sender is not None:
+        e.Sender = sender
+    return e
+
+
+def test_being_added_by_someone_says_who_added_us():
+    w = sm.own_join_notice(_joined_by(jid("1")), "9@c.us", NOW, person)
+    assert (w["subtype"], w["author"], w["recipients"]) == ("add", "1@c.us", ["9@c.us"])
+    assert w["fromMe"] is False and w["id"]["remote"] == "120@g.us"
+
+
+def test_the_sender_lid_is_mapped_through_person_id():
+    w = sm.own_join_notice(_joined_by(jid("77", "lid")), "9@c.us", NOW,
+                           lambda j: "5511@c.us")
+    assert w["author"] == "5511@c.us"
+
+
+def test_creating_the_group_ourselves_says_created():
+    w = sm.own_join_notice(_joined_by(jid("9"), type_="new"), "9@c.us", NOW, person)
+    assert (w["subtype"], w["author"]) == ("create", "9@c.us")
+    # no Sender in the event: the group's owner tells it
+    w = sm.own_join_notice(_joined_by(None, type_="new", owner=jid("9")), "9@c.us", NOW, person)
+    assert (w["subtype"], w["author"]) == ("create", "9@c.us")
 
 
 def test_several_changes_of_the_same_event_have_different_ids_and_repeating_gives_the_same():
