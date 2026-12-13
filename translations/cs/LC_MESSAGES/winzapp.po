@@ -804,6 +804,16 @@ msgid "None of the providers could process this media:"
 msgstr "Žádný z poskytovatelů nedokázal toto médium zpracovat:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/ai_result_dialog.py
+msgctxt "ai_choose_before_run"
+msgid ""
+"Choose what to do with this content, then press the button. Nothing is sent "
+"until you do."
+msgstr ""
+"Vyberte, co chcete s tímto obsahem udělat, a stiskněte tlačítko. Nic se "
+"neodešle, dokud to neuděláte."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_connection_loading"
 msgid "Checking the connection…"
 msgstr "Ověřuji připojení…"
@@ -1759,6 +1769,18 @@ msgid ""
 msgstr ""
 "Toto PDF neobsahuje text čitelný v tomto počítači; vypadá naskenovaně. Místo"
 " toho se ptám poskytovatelů AI."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/ai_local_actions.py
+msgctxt "ai_pdf_scanned_stop"
+msgid ""
+"This PDF has no text that can be read on this computer; it looks scanned. "
+"Nothing was sent. To have the AI providers read it, choose \"Convert to "
+"accessible text\" and run it."
+msgstr ""
+"Toto PDF neobsahuje text čitelný v tomto počítači; vypadá naskenovaně. Nic "
+"nebylo odesláno. Aby ho přečetli poskytovatelé AI, vyberte „Převést na "
+"přístupný text“ a spusťte to."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_privacy_link"

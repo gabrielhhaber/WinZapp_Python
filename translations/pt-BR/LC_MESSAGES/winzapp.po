@@ -810,6 +810,16 @@ msgid "None of the providers could process this media:"
 msgstr "Nenhum dos provedores conseguiu processar esta mídia:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/ai_result_dialog.py
+msgctxt "ai_choose_before_run"
+msgid ""
+"Choose what to do with this content, then press the button. Nothing is sent "
+"until you do."
+msgstr ""
+"Escolha o que fazer com este conteúdo e pressione o botão. Nada é enviado "
+"até que você faça isso."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_connection_loading"
 msgid "Checking the connection…"
 msgstr "Verificando a conexão…"
@@ -1783,6 +1793,18 @@ msgid ""
 msgstr ""
 "Este PDF não tem texto que possa ser lido neste computador; parece ser "
 "escaneado. Vou consultar os provedores de IA."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/ai_local_actions.py
+msgctxt "ai_pdf_scanned_stop"
+msgid ""
+"This PDF has no text that can be read on this computer; it looks scanned. "
+"Nothing was sent. To have the AI providers read it, choose \"Convert to "
+"accessible text\" and run it."
+msgstr ""
+"Este PDF não tem texto que possa ser lido neste computador; parece ser "
+"escaneado. Nada foi enviado. Para que os provedores de IA o leiam, escolha "
+"\"Converter em texto acessível\" e execute."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_privacy_link"

@@ -13,8 +13,9 @@ from core.ai_media.payload import prepare_media
 from core.ai_media.service import submit
 from core.ai_media.transcript import render_history, spoken_answer
 
-#: Failures that end the action; any other failure of reading a PDF's own text
-#: falls back to asking the providers, which may well read the file.
+#: Failures that end the action even when the person asked for a request that
+#: may go on to the providers; any other failure of reading a PDF's own text
+#: then falls back to that request.
 _FINAL_ERRORS = ("ai_error_media", "ai_error_media_size", "ai_error_cancelled", "ai_error_timeout")
 
 _OCR_QUESTION = "Read the text in this picture."
@@ -87,6 +88,13 @@ class AILocalActionsMixin:
 
     # ── Windows OCR on a picture ─────────────────────────────────────────
 
+    def _read_local(self):
+        """The free local read of this kind: Windows OCR, or a PDF's own text."""
+        if self.kind == "pdf":
+            self._start_pdf_local()
+        else:
+            self._read_offline()
+
     def _read_offline(self, event=None):
         started = self._local_begin(_OCR_QUESTION, "ai_offline_reading")
         if started is None:
@@ -125,9 +133,12 @@ class AILocalActionsMixin:
 
     # ── The text layer of a PDF ──────────────────────────────────────────
 
-    def _start_pdf_local(self):
-        """A PDF's own text first: free, instant and private. A scanned PDF
-        (no text layer) goes on to the providers as before."""
+    def _start_pdf_local(self, fallback=None):
+        """A PDF's own text: free, instant and private. A scanned PDF (no text
+        layer) stops there and says so; nothing goes to the providers unless
+        the person chose a request that does: ``fallback`` is that request
+        ("Extract only the text"), sent only when the local read finds nothing."""
+        self._pdf_fallback = fallback
         started = self._local_begin(_PDF_QUESTION, "ai_pdf_reading_local")
         if started is None:
             return
@@ -147,20 +158,24 @@ class AILocalActionsMixin:
         if error is not None:
             self.session.accept(generation, _PDF_QUESTION, None)
             self._busy(False)
-            if error in _FINAL_ERRORS:
-                self._show_error(error)
+            fallback = getattr(self, "_pdf_fallback", None)
+            if fallback and error not in _FINAL_ERRORS:
+                self._start(fallback, regenerate=True, task=True)
             else:
-                self._regenerate()
+                self._show_error(error)
             return
         media, native = result
         if not native.usable:
             self.session.accept(generation, _PDF_QUESTION, None)
             self.session.media = media
             self._busy(False)
-            scanned = self.i18n.t("ai_pdf_scanned")
+            fallback = getattr(self, "_pdf_fallback", None)
+            scanned = (self.i18n.t("ai_pdf_scanned") if fallback
+                       else self.i18n.t("ai_pdf_scanned_stop"))
             self.status.ChangeValue(scanned)
             self._speak(scanned)
-            self._regenerate()
+            if fallback:
+                self._start(fallback, regenerate=True, task=True)
             return
         notes = [self.i18n.t("ai_pdf_local_ready")]
         if native.pages_without_text:
