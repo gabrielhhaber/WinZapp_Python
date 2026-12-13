@@ -209,6 +209,7 @@ CORRECCIONES
 - Configuración: los campos de número entero (mensajes por página, salto de Re Pág y Av Pág, puerto, límites de multimedia y horas de la copia del perfil) ahora son cuadros de número con un rango definido: escribe un número o usa las flechas arriba y abajo. Un valor por encima del máximo se corrige mientras escribes (10000 pasa a 1000), y uno por debajo del mínimo, un campo vacío o un texto que no es un número se corrige al salir del campo, así que no aparece ninguna ventana de error al guardar (issue 1170).
 - Búsqueda (issue 1171): escribir en la búsqueda de Configuración y en la búsqueda dentro de la conversación ya no bloquea el lector de pantalla. La búsqueda espera una breve pausa al escribir y se ejecuta una sola vez; Enter y la flecha abajo usan siempre el resultado más reciente.
 - Listas: al escribir varias letras seguidas en la lista de chats a los que reenviar, y en otras listas y cuadros combinados, ahora se va al elemento que empieza por ellas, en lugar de saltar con cada letra.
+- Neonize: borrar un chat de grupo en el ordenador ahora lo borra también en el teléfono. Antes solo cambiaba la lista del ordenador; sigues siendo miembro del grupo (issue 1185).
 
 V3.0.1.0
 

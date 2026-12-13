@@ -652,7 +652,8 @@ class ArchivedConversationsPanel(ChatListSelectionMixin, wx.Panel):
         # WPPConnect API for a non-group chat. Using the local-only variant
         # here meant a deleted archived 1:1 conversation reappeared on the
         # next full sync, since the server was never told about it.
-        confirm_key = "delete_group_confirm_msg" if jid.endswith("@g.us") else "delete_confirm_msg"
+        local_group = jid.endswith("@g.us") and not self.main_window.deletes_group_on_phone()
+        confirm_key = "delete_group_confirm_msg" if local_group else "delete_confirm_msg"
         if confirm_delete_chat(
             self, self.main_window,
             i18n.t(confirm_key),

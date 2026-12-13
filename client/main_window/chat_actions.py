@@ -682,11 +682,21 @@ class ChatActionsMixin:
             starred_cutoffs[jid] = cutoff
             self.save_settings()
 
+    def deletes_group_on_phone(self) -> bool:
+        """True when deleting a group chat is also sent to the phone.
+
+        Only on Neonize, where the delete is an app-state notice (deleteChat)
+        that removes the conversation from the chat list and leaves the
+        membership alone. WPPConnect's own delete exits the group first, so
+        there a group is only ever deleted locally."""
+        uses_neonize = getattr(self, "_uses_neonize", None)
+        return bool(callable(uses_neonize) and uses_neonize())
+
     def delete_chat(self, jid: str):
-        """Delete chat locally and sync to WPPConnect API."""
+        """Delete chat locally and sync to the server (a group on Neonize only)."""
         self.delete_chat_local(jid)
-        if jid.endswith("@g.us"):
-            # NEVER send delete-chat for a group.  WhatsApp has no concept of
+        if jid.endswith("@g.us") and not self.deletes_group_on_phone():
+            # NEVER send delete-chat for a group on WPPConnect.  WhatsApp has no concept of
             # "delete this group conversation but stay in it": its internal
             # sendDelete on a group you are still a member of exits the group
             # first — which is how users who only meant to tidy up their chat

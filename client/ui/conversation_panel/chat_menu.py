@@ -407,7 +407,8 @@ class ChatMenuMixin:
         # Deleting a group is local-only (see MainWindow.delete_chat: asking
         # WhatsApp to delete a group chat makes it exit the group first). Say so
         # in the prompt, so the difference from "Sair do grupo" is explicit.
-        confirm_key = "delete_group_confirm_msg" if jid.endswith("@g.us") else "delete_confirm_msg"
+        local_group = jid.endswith("@g.us") and not self.main_window.deletes_group_on_phone()
+        confirm_key = "delete_group_confirm_msg" if local_group else "delete_confirm_msg"
         if not confirm_delete_chat(
             self, self.main_window,
             i18n.t(confirm_key),
