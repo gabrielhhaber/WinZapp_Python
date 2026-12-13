@@ -565,6 +565,21 @@ class TestLidMappings:
         mappings = await in_memory_db.get_lid_mappings()
         assert mappings["lid@lid"] == "new@w"
 
+    async def test_legacy_conflict_waits_for_a_confirmed_pair(self, in_memory_db):
+        await in_memory_db.import_from_dict({"lid_to_phone": {
+            "old@lid": "phone@w", "new@lid": "phone@w", "other@lid": "other@w",
+        }})
+        assert await in_memory_db.get_lid_mappings() == {"other@lid": "other@w"}
+        await in_memory_db.set_lid_mapping("new@lid", "phone@w")
+        assert await in_memory_db.get_lid_mappings() == {
+            "new@lid": "phone@w", "other@lid": "other@w",
+        }
+
+    async def test_reassigned_phone_does_not_restore_displaced_lid(self, in_memory_db):
+        await in_memory_db.set_lid_mapping("old@lid", "phone@w")
+        await in_memory_db.set_lid_mapping("new@lid", "phone@w")
+        assert await in_memory_db.get_lid_mappings() == {"new@lid": "phone@w"}
+
     async def test_multiple_lid_mappings(self, in_memory_db):
         await in_memory_db.set_lid_mapping("l1@lid", "p1@w")
         await in_memory_db.set_lid_mapping("l2@lid", "p2@w")

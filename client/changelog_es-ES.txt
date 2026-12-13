@@ -212,6 +212,7 @@ CORRECCIONES
 - Listas: al escribir varias letras seguidas en la lista de chats a los que reenviar, y en otras listas y cuadros combinados, ahora se va al elemento que empieza por ellas, en lugar de saltar con cada letra.
 - Búsqueda (issue 1171): la lista de conversaciones, las conversaciones archivadas y bloqueadas, los contactos, la nueva conversación, el reenvío y la selección de contactos del estado también esperan una pausa al escribir antes de filtrar, sin bloquear el lector de pantalla. La flecha abajo muestra siempre el resultado más reciente.
 - Neonize: un grupo al que acabas de ser añadido ahora aparece con su nombre desde el primer mensaje, en lugar de quedarse sin nombre hasta el segundo. La conversación también empieza con el aviso de quién te añadió o de que creaste el grupo.
+- Los códigos largos enviados solos ahora se muestran en los chats, las vistas previas, las notificaciones y los mensajes citados.
 - Chats: tras una sincronización en segundo plano, el búfer de chats podía repetir un nombre, detenerse antes de tiempo o abrir una conversación distinta de la anunciada. Ahora se mantiene alineado con la lista incluso con la ventana oculta.
 
 V3.0.1.0
