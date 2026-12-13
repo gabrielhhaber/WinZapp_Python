@@ -1698,14 +1698,17 @@ def test_automatic_keeps_the_model_fields_locked_through_key_edits_and_model_lis
     assert window.model_choice.enabled is True
 
 
-def test_declining_the_first_consent_closes_the_window_instead_of_leaving_an_empty_result(dialog, monkeypatch):
+def test_declining_the_first_consent_returns_to_the_choice_and_sends_nothing(dialog, monkeypatch):
     module = _prepare_start(dialog, monkeypatch)
     dialog._consented = False
     dialog.config["consented"] = []
     dialog._consent = lambda providers: False
     monkeypatch.setattr(module, "submit", lambda *args: pytest.fail("dispatched without consent"))
+    idle = []
+    dialog._show_idle = lambda: idle.append(True)
     dialog._start("describe", regenerate=True)
-    assert dialog.closed and dialog.session.closed and dialog.session.requests == 0
+    assert idle == [True] and not dialog.closed and not dialog.session.closed
+    assert dialog.session.requests == 0
 
 
 def test_declining_a_later_consent_keeps_the_answer_that_is_already_shown(dialog, monkeypatch):
