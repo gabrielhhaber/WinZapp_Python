@@ -506,7 +506,9 @@ class ChatListMixin:
             else:
                 self.locked_conversations_panel.set_all_chats([], [])
 
-        if self.IsShown():
+        # The Chats buffer speaks ListCtrl rows but opens chats_list[row].
+        # Keep them aligned even before the window is first shown.
+        if self.IsShown() or self._virtual_buffer_enabled():
             self.add_chats_to_ui()
         # Refresh title whenever chat list / unread counts change.
         # Tray tooltip is only refreshed while the window is hidden — when
