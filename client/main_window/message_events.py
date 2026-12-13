@@ -909,7 +909,13 @@ class MessageEventsMixin:
                 # Unlike chats created by get_remote_chats() at sync time, a
                 # group first seen via a live socket event has no name yet —
                 # without this it stays "unnamed" until the next full sync.
-                self._resolve_group_name_async(remote_jid)
+                # A name announced before the first message (Neonize's
+                # JoinedGroupEv arrives ahead of it) waits in the cache.
+                known_name = getattr(self, "_group_name_cache", {}).get(remote_jid, "")
+                if known_name:
+                    self.chats[remote_jid]["name"] = known_name
+                else:
+                    self._resolve_group_name_async(remote_jid)
 
         chat = self.chats[remote_jid]
         # live=True: this is the funnel for events happening now, the only one

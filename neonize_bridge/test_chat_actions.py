@@ -300,3 +300,16 @@ def test_a_chat_notice_is_summarised_without_ids(caplog):
     ca.log_notice(N(chat_keys=lambda jid: [], db=N(messages=lambda keys, n: 1 / 0)),
                   "deleteChat", "9@lid", range_, True)
     assert "deleteChat notice summary" in caplog.text
+
+
+def test_a_state_notice_carries_the_time_it_was_made():
+    action = N(timestamp=0)
+    assert ca.stamp_action(action, 1_700_000_000_123.9) is action
+    assert action.timestamp == 1_700_000_000_123
+    assert ca.stamp_action(None, 5) is None
+
+
+def test_a_timestamp_already_set_is_kept():
+    action = N(timestamp=42)
+    ca.stamp_action(action, 99)
+    assert action.timestamp == 42

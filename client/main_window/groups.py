@@ -435,11 +435,17 @@ class GroupsMixin:
         # old subject (see _apply_group_subject_change's docstring).
         if not self._live_events_ready():
             return
-        if remote_jid not in self.chats:
-            return
-
         new_name = new_subject.strip()
         if not new_name:
+            return
+        if remote_jid not in self.chats:
+            # A group we were just added to: Neonize announces its name
+            # (JoinedGroupEv) before the first message creates the chat, which
+            # then showed up unnamed until the second message. Keep the name
+            # for the chat to pick up when it is created.
+            if remote_jid.endswith("@g.us"):
+                self._group_name_cache = getattr(self, "_group_name_cache", {})
+                self._group_name_cache[remote_jid] = new_name
             return
 
         chat = self.chats[remote_jid]

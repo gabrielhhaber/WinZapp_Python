@@ -135,8 +135,11 @@
     "a50c4db1584a": "Seletor de reações (issue 1163): ao mudar o tom de pele de um emoji com as setas",
     "d1eac42df50d": "Troca de conversa (PR 1175, de nibarAhmed): abrir outra conversa no Windows fico",
     "eaa1fe6eba4c": "Neonize: apagar uma conversa no celular agora a remove também da lista de conver",
+    "67646a5a8b05": "Neonize: apagar uma conversa no WinZapp agora a remove também do celular, inclus",
     "e6dbfd36a6c4": "Configurações: os campos de número inteiro (mensagens por página, salto do Page ",
     "3187dc4ad2c4": "Busca (issue 1171): digitar nas Configurações e na busca dentro da conversa não ",
-    "bafa079ba3b4": "Listas: digitar várias letras em sequência na lista de conversas para encaminhar"
+    "bafa079ba3b4": "Listas: digitar várias letras em sequência na lista de conversas para encaminhar",
+    "d18a75572a2e": "Busca (issue 1171): a lista de conversas, as conversas arquivadas e trancadas, o",
+    "58a388c17ee3": "Neonize: um grupo em que você acabou de ser adicionado agora aparece com o nome "
   }
 }
