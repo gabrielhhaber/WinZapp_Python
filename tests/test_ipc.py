@@ -103,10 +103,11 @@ def test_reject_ringing_call_without_a_listener_is_no(tmp_path):
 
 
 @pytest.mark.parametrize("buffer, takes, expected, asked", [
-    ("chats", True, True, ["chats"]),
+    ("messages", True, True, ["messages"]),
     (None, True, True, [None]),          # a silent handoff (closing, turned off)
     ("messages", False, False, ["messages"]),
     ("accounts", True, False, []),      # never lands on Accounts: not even asked
+    ("chats", True, False, []),         # no Chats buffer any more
 ])
 def test_virtual_buffer_take_answers_whether_the_keys_were_taken(
         tmp_path, buffer, takes, expected, asked):
@@ -142,13 +143,13 @@ def test_virtual_buffer_take_failing_callback_is_no(tmp_path):
     listener.start()
     try:
         assert listener.wait_ready(timeout=2.0)
-        assert ipc.request_virtual_buffer_take(gd, acc, "chats", timeout=2.0) is False
+        assert ipc.request_virtual_buffer_take(gd, acc, "messages", timeout=2.0) is False
     finally:
         listener.stop()
 
 
 def test_virtual_buffer_take_without_a_listener_is_no(tmp_path):
-    assert ipc.request_virtual_buffer_take(_gd(tmp_path), "9" * 32, "chats", timeout=0.3) is False
+    assert ipc.request_virtual_buffer_take(_gd(tmp_path), "9" * 32, "messages", timeout=0.3) is False
 
 
 def test_virtual_buffer_resync_reaches_the_holder(tmp_path):

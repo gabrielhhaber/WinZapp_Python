@@ -1153,6 +1153,8 @@ DEFAULT_SETTINGS = {
         # none is bound until the user picks one in Settings.
         "virtual_buffer_previous_buffer_hotkey": {"vk": 0, "mod": 0},
         "virtual_buffer_next_buffer_hotkey": {"vk": 0, "mod": 0},
+        "virtual_buffer_previous_chat_hotkey": {"vk": 0, "mod": 0},
+        "virtual_buffer_next_chat_hotkey": {"vk": 0, "mod": 0},
         "virtual_buffer_previous_item_hotkey": {"vk": 0, "mod": 0},
         "virtual_buffer_next_item_hotkey": {"vk": 0, "mod": 0},
         "virtual_buffer_first_item_hotkey": {"vk": 0, "mod": 0},
@@ -1161,7 +1163,6 @@ DEFAULT_SETTINGS = {
         "virtual_buffer_move_later_hotkey": {"vk": 0, "mod": 0},
         "virtual_buffer_move_to_1_hotkey": {"vk": 0, "mod": 0},
         "virtual_buffer_move_to_2_hotkey": {"vk": 0, "mod": 0},
-        "virtual_buffer_move_to_3_hotkey": {"vk": 0, "mod": 0},
         "virtual_buffer_send_message_hotkey": {"vk": 0, "mod": 0},
         "virtual_buffer_reply_hotkey": {"vk": 0, "mod": 0},
         "virtual_buffer_open_link_hotkey": {"vk": 0, "mod": 0},
@@ -1404,7 +1405,7 @@ DEFAULT_SETTINGS = {
         # Virtual buffer (issue #1037): system-wide keys walk the chat list and
         # the open chat. Off, none of its keys is registered with Windows.
         "virtual_buffer_enabled": False,
-        "virtual_buffer_order": ["accounts", "chats", "messages"],
+        "virtual_buffer_order": ["accounts", "messages"],
         # Off, no toast is shown while the buffer speaks the messages itself
         # (the screen reader would read each one twice).
         "virtual_buffer_show_toasts": False,

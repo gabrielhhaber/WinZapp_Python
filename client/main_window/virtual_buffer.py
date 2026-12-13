@@ -5,15 +5,19 @@ while another program keeps the focus. Settings > Accessibility turns it on;
 until then not one of its keys is registered with Windows. Every key starts
 unbound and is set in Settings > Keyboard shortcuts.
 
-Up to three buffers, two of them a mirror of a list on screen:
+Up to two buffers:
 
 * Accounts: the running accounts with the virtual buffer on, shown only when
   there are two or more (``virtual_buffer_accounts.py``, which also passes
   the keys from one account's process to another's);
-* Chats: the main chat list, rows as shown (search and filter applied);
-* Messages: the open chat's message list.
+* Messages: the open chat's message list, a mirror of the list on screen.
 
-The list's own focused row is the buffer's cursor. A key moves the list (focus
+Previous / Next chat walk the main chat list (rows as shown, search and
+filter applied) from any buffer and say the chat's row, as arrowing through
+the list would. The chat is only *chosen*: the Messages buffer opens it, and
+so marks it read, when a key first acts on its messages.
+
+The list's own focused row is the cursor. A key moves the list (focus
 and selection, never the keyboard focus) and says the row, so the window and
 the buffer can never disagree, and a live update that keeps the list's place
 keeps the buffer's too. The order of the buffers, the cursor and the speech
@@ -26,6 +30,7 @@ import logging
 import wx
 
 from core import virtual_buffer as vb
+from core import virtual_buffer_compose as vbc
 from core.accessible_speech import own_process_has_foreground
 from core.call_logic import call_hotkey_setting
 from core.conversation_view import MAIN
@@ -33,7 +38,7 @@ from core.hotkey_sync import release_hotkey_managers, sync_hotkey_managers
 from main_window.win32_helpers import _HotkeyManager
 from ui.accessible import CompatListBoxMessagesCtrl, MockListEvent
 
-_AVAILABLE = ("chats", "messages")
+_AVAILABLE = ("messages",)
 
 
 class VirtualBufferMixin:
@@ -93,8 +98,12 @@ class VirtualBufferMixin:
         self._virtual_buffer_answering = True
         try:
             self._virtual_buffer_refresh_accounts()
+            if vb.opens_chosen_chat(action, self._virtual_buffer_active_id()):
+                self._virtual_buffer_open_chosen_chat()
             if action in ("previous_buffer", "next_buffer"):
                 self._virtual_buffer_switch(-1 if action == "previous_buffer" else 1)
+            elif action in vb.CHAT_ACTIONS:
+                self._virtual_buffer_chat_step(action)
             elif action in vb.ITEM_ACTIONS:
                 self._virtual_buffer_step(action)
             elif action in vb.MOVE_ACTIONS:
@@ -220,7 +229,7 @@ class VirtualBufferMixin:
         """Land on *target* and say "<buffer>, N items" and its current item,
         after *prefix* (the account's name when the keys just came here)."""
         if target == "messages":
-            self._virtual_buffer_open_chat_under_cursor()
+            self._virtual_buffer_open_chosen_chat()
         rows, row = self._virtual_buffer_cursor(target)
         lst = self._virtual_buffer_list(target)
         if row is not None and lst.GetFocusedItem() not in rows:
@@ -228,21 +237,54 @@ class VirtualBufferMixin:
         self._virtual_buffer_speak(vb.join_speech(prefix, vb.switch_announcement(
             target, len(rows), self._virtual_buffer_item_text(target, row), self.i18n.t)))
 
-    def _virtual_buffer_open_chat_under_cursor(self):
-        """Messages is the chat the Chats cursor is on: open it (and so mark
-        it read) the way choosing it in the list does, focus left alone."""
+    def _virtual_buffer_chat_step(self, action: str):
+        """Previous / Next chat: move the chat list's cursor and say the row.
+        The chat becomes the Messages buffer's, opened by the next key on
+        its messages (_virtual_buffer_open_chosen_chat), not now."""
         panel = self.conversations_panel
-        rows, row = self._virtual_buffer_cursor("chats")
-        if row is None:
+        lst = panel.conversations_list
+        rows = self._virtual_buffer_item_rows("chats")
+        focused = lst.GetFocusedItem()
+        if focused not in rows:
+            # No chat row focused in the list: step from the open chat's.
+            open_jid = (panel.conversation or {}).get("remoteJid")
+            focused = next((i for i in rows if open_jid
+                            and panel.chats_list[i].get("remoteJid") == open_jid), focused)
+        row, edge = vb.step_row(rows, focused, vb.CHAT_ACTIONS[action])
+        self._virtual_buffer_active = "messages"
+        if edge == "empty":
+            self._virtual_buffer_speak(vb.buffer_summary("chats", 0, self.i18n.t))
             return
-        focused = panel.conversations_list.GetFocusedItem()
-        if focused not in rows and panel.conversation is not None:
-            return  # no chat chosen in the list: the open chat stays
-        chat = panel.chats_list[row]
-        open_jid = (panel.conversation or {}).get("remoteJid")
-        if open_jid and open_jid == chat.get("remoteJid"):
+        moved = row != lst.GetFocusedItem()
+        if moved:
+            self._virtual_buffer_go_to("chats", row)
+        row = lst.GetFocusedItem()
+        # With the chat open now: one opened in the window since drops it.
+        self._virtual_buffer_chosen_chat = (
+            panel.chats_list[row].get("remoteJid"), (panel.conversation or {}).get("remoteJid"))
+        self._virtual_buffer_speak(vb.item_announcement(
+            edge, self._virtual_buffer_item_text("chats", row), self.i18n.t,
+            quiet=moved and self._virtual_buffer_quiet("chats")))
+
+    def _virtual_buffer_open_chosen_chat(self):
+        """Open the chat Previous / Next chat chose, the way choosing it in
+        the list does (and so mark it read), focus left alone."""
+        chosen = getattr(self, "_virtual_buffer_chosen_chat", None)
+        if not chosen:
             return
-        panel.navigate_to_conversation(chat, origin=MAIN, take_focus=False)
+        panel = self.conversations_panel
+        # A recording or an open composer belongs to the open chat: later.
+        if (getattr(self, "_virtual_buffer_dialog", None) is not None
+                or vbc.voice_state(panel).recording):
+            return
+        self._virtual_buffer_chosen_chat = None
+        jid, open_then = chosen
+        open_now = (panel.conversation or {}).get("remoteJid")
+        if open_now != open_then or open_now == jid:
+            return
+        chat = next((c for c in panel.chats_list if c.get("remoteJid") == jid), None)
+        if chat is not None:  # else it left the list (archived, deleted)
+            panel.navigate_to_conversation(chat, origin=MAIN, take_focus=False)
 
     def _virtual_buffer_step(self, action: str):
         buffer_id = self._virtual_buffer_active_id()

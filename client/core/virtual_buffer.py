@@ -2,9 +2,13 @@
 
 A *buffer* is a list the user walks with global hotkeys while WinZapp stays
 in the background: Accounts (shown only with two or more accounts using
-the buffer, see ``virtual_buffer_accounts.py``), Chats (the chat list) and
-Messages (the open chat). ``visible_order()`` drops a buffer its caller does
-not offer as available.
+the buffer, see ``virtual_buffer_accounts.py``) and Messages (the open chat).
+``visible_order()`` drops a buffer its caller does not offer as available.
+
+The chat list is not a buffer: Previous / Next chat walk it from anywhere,
+say the chat's row, and the Messages buffer opens that chat (marking it read)
+only when a key first acts on its messages (``opens_chosen_chat()``), so
+skimming past a chat never sends it a read receipt.
 
 Nothing here knows about wx. The window side (``main_window/virtual_buffer.py``)
 reads the GUI lists, asks this module where the cursor goes and what to say,
@@ -14,13 +18,15 @@ buffer and its list can never disagree.
 
 from bisect import bisect_left, bisect_right
 
-BUFFER_IDS = ("accounts", "chats", "messages")
+BUFFER_IDS = ("accounts", "messages")
 DEFAULT_ORDER = BUFFER_IDS
 
 # The actions a system-wide key can be bound to, in the order Settings lists them.
 ACTIONS = (
     "previous_buffer",
     "next_buffer",
+    "previous_chat",
+    "next_chat",
     "previous_item",
     "next_item",
     "first_item",
@@ -29,7 +35,6 @@ ACTIONS = (
     "move_later",
     "move_to_1",
     "move_to_2",
-    "move_to_3",
     # The Messages buffer's chat: the quick composer and the recording panel.
     "send_message",
     "reply",
@@ -43,7 +48,9 @@ ACTIONS = (
     "cycle_speech_mode",
 )
 ITEM_ACTIONS = frozenset({"previous_item", "next_item", "first_item", "last_item"})
-MOVE_ACTIONS = frozenset({"move_earlier", "move_later", "move_to_1", "move_to_2", "move_to_3"})
+MOVE_ACTIONS = frozenset({"move_earlier", "move_later", "move_to_1", "move_to_2"})
+# Previous / Next chat step the chat list as Previous / Next item step a buffer.
+CHAT_ACTIONS = {"previous_chat": "previous_item", "next_chat": "next_item"}
 COMPOSE_ACTIONS = frozenset({"send_message", "reply"})
 VOICE_ACTIONS = frozenset({
     "start_recording", "pause_recording", "play_preview", "discard_recording", "send_voice"})
@@ -130,12 +137,12 @@ def step_row(item_rows, focused_row, action: str):
 
 def move_target(position: int, total: int, action: str) -> int:
     """The 0-based position *action* sends the buffer at *position* to.
-    "Move to position 3" with only two buffers goes to the last one."""
+    "Move to position 2" with only one buffer stays first."""
     if action == "move_earlier":
         return max(position - 1, 0)
     if action == "move_later":
         return min(position + 1, total - 1)
-    if action in ("move_to_1", "move_to_2", "move_to_3"):
+    if action in ("move_to_1", "move_to_2"):
         return min(int(action[-1]) - 1, total - 1)
     raise ValueError(f"not a move action: {action!r}")
 
@@ -174,6 +181,7 @@ def move_buffer(saved, visible, active, action: str):
 
 BUFFER_NAME_KEYS = {
     "accounts": "virtual_buffer_accounts",
+    # Not a buffer: named only to say an empty chat list ("Chats, 0 items").
     "chats": "virtual_buffer_chats",
     "messages": "virtual_buffer_messages",
 }
@@ -226,6 +234,16 @@ def move_announcement(buffer_id: str, result, translate) -> str:
         return translate("virtual_buffer_already_last").format(buffer=name)
     return translate("virtual_buffer_already_at").format(
         buffer=name, position=result[1], total=result[2])
+
+
+def opens_chosen_chat(action: str, active: str) -> bool:
+    """Whether *action* first opens the chat Previous / Next chat chose: a key
+    acting on the Messages buffer's chat (its items, sending, starting a
+    recording, a link), never a key walking Accounts. Landing on Messages from Accounts
+    opens it too (the window's ``_virtual_buffer_enter``)."""
+    if action in ITEM_ACTIONS:
+        return active == "messages"
+    return action in COMPOSE_ACTIONS or action in ("start_recording", "open_link")
 
 
 def older_history_step(loading: bool, reached_start: bool, offset: int) -> str:

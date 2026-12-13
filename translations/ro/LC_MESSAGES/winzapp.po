@@ -25704,11 +25704,6 @@ msgid "Virtual buffer: move the current buffer to position 2"
 msgstr "Buffer virtual: mută bufferul curent pe poziția 2"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-msgctxt "virtual_buffer_move_to_3_label"
-msgid "Virtual buffer: move the current buffer to position 3"
-msgstr "Buffer virtual: mută bufferul curent pe poziția 3"
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
 msgctxt "virtual_buffer_moved"
 msgid "{buffer} moved to position {position} of {total}"
@@ -25718,6 +25713,11 @@ msgstr "{buffer} este acum pe poziția {position} din {total}"
 msgctxt "virtual_buffer_next_buffer_label"
 msgid "Virtual buffer: next buffer"
 msgstr "Buffer virtual: bufferul următor"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_next_chat_label"
+msgid "Virtual buffer: next chat"
+msgstr "Buffer virtual: conversația următoare"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "virtual_buffer_next_item_label"
@@ -25761,6 +25761,11 @@ msgstr "Buffer virtual: redă sau oprește înregistrarea"
 msgctxt "virtual_buffer_previous_buffer_label"
 msgid "Virtual buffer: previous buffer"
 msgstr "Buffer virtual: bufferul anterior"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_previous_chat_label"
+msgid "Virtual buffer: previous chat"
+msgstr "Buffer virtual: conversația anterioară"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "virtual_buffer_previous_item_label"
@@ -27168,6 +27173,10 @@ msgstr "&Da"
 msgctxt "yesterday_at"
 msgid "Yesterday at {time}"
 msgstr "Ieri la {time}"
+
+#~ msgctxt "virtual_buffer_move_to_3_label"
+#~ msgid "Virtual buffer: move the current buffer to position 3"
+#~ msgstr "Buffer virtual: mută bufferul curent pe poziția 3"
 
 #~ msgctxt "background_on_close_label"
 #~ msgid "Keep WinZapp &running in the background when I close the window"

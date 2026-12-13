@@ -23823,11 +23823,6 @@ msgid "Virtual buffer: move the current buffer to position 2"
 msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-msgctxt "virtual_buffer_move_to_3_label"
-msgid "Virtual buffer: move the current buffer to position 3"
-msgstr ""
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
 msgctxt "virtual_buffer_moved"
 msgid "{buffer} moved to position {position} of {total}"
@@ -23836,6 +23831,11 @@ msgstr ""
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "virtual_buffer_next_buffer_label"
 msgid "Virtual buffer: next buffer"
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_next_chat_label"
+msgid "Virtual buffer: next chat"
 msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -23879,6 +23879,11 @@ msgstr ""
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "virtual_buffer_previous_buffer_label"
 msgid "Virtual buffer: previous buffer"
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_previous_chat_label"
+msgid "Virtual buffer: previous chat"
 msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po

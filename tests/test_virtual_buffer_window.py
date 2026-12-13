@@ -322,68 +322,20 @@ class TestKeys:
 # ── Switching buffers ────────────────────────────────────────────────────────
 
 class TestSwitching:
-    def test_the_first_buffer_is_the_first_in_the_saved_order(self):
+    def test_one_account_has_only_the_messages_buffer(self):
         w = _Window()
-        assert w._virtual_buffer_active_id() == "chats"
+        assert w._virtual_buffer_order() == ["messages"]
+        assert w._virtual_buffer_active_id() == "messages"
 
     def test_next_buffer_says_its_name_count_and_current_item(self):
         w = _Window()
         w._on_virtual_buffer_key("next_buffer")
         assert w.said == ["Messages, 3 items. m3"]
 
-    def test_switching_wraps_around(self):
-        w = _Window()
+    def test_a_saved_order_with_the_old_chats_buffer_still_works(self):
+        w = _Window(order=["chats", "messages", "accounts"])
         w._on_virtual_buffer_key("previous_buffer")
-        w._on_virtual_buffer_key("previous_buffer")
-        assert w.said == ["Messages, 3 items. m3", "Chats, 3 items. Ana"]
-
-    def test_a_chat_row_keeps_its_unread_tag(self):
-        w = _Window(_Panel(chat_focus=1, open_chat="Bia"))
-        w._virtual_buffer_active = "messages"
-        w._on_virtual_buffer_key("next_buffer")
-        assert w.said == ["Chats, 3 items. Bia, 1 unread"]
-
-    def test_switching_to_messages_opens_the_chat_under_the_chats_cursor(self):
-        panel = _Panel(chat_focus=2)
-        w = _Window(panel)
-        w._on_virtual_buffer_key("next_buffer")
-        assert panel.opened == [("Caio", False)]
-        # A main-list chat, even when an archived one was open alone.
-        assert panel.origins == ["main"]
-        assert w.said == ["Messages, 1 item. Caio says hi"]
-
-    def test_the_chat_already_open_is_not_reopened(self):
-        panel = _Panel(chat_focus=0)
-        w = _Window(panel)
-        w._on_virtual_buffer_key("next_buffer")
-        assert panel.opened == []
-
-    def test_with_no_chat_chosen_in_the_list_the_open_chat_stays(self):
-        panel = _Panel(chat_focus=-1, open_chat="Caio")
-        w = _Window(panel)
-        w._on_virtual_buffer_key("next_buffer")
-        assert panel.opened == []
-
-    def test_with_nothing_chosen_or_open_the_first_chat_opens(self):
-        panel = _Panel(chat_focus=-1, open_chat=None, messages=())
-        w = _Window(panel)
-        w._on_virtual_buffer_key("next_buffer")
-        assert panel.opened == [("Ana", False)]
-
-    def test_a_list_with_no_row_focused_gets_its_cursor_on_switch(self):
-        panel = _Panel(chat_focus=-1)
-        w = _Window(panel)
-        w._virtual_buffer_active = "messages"
-        w._on_virtual_buffer_key("next_buffer")
-        assert panel.conversations_list.focused == 0
-        assert w.said == ["Chats, 3 items. Ana"]
-
-    def test_an_empty_buffer_says_zero_items(self):
-        panel = _Panel(chats=(), chat_focus=-1, open_chat=None, messages=())
-        w = _Window(panel)
-        w._virtual_buffer_active = "messages"
-        w._on_virtual_buffer_key("next_buffer")
-        assert w.said == ["Chats, 0 items"]
+        assert w.said == ["Messages, 3 items. m3"]
 
     def test_the_no_messages_row_is_not_an_item(self):
         panel = _Panel(messages=("No messages",))
@@ -392,89 +344,211 @@ class TestSwitching:
         w._on_virtual_buffer_key("next_buffer")
         assert w.said == ["Messages, 0 items"]
 
-    def test_switching_never_takes_the_keyboard_focus(self):
+    def test_the_keys_never_take_the_keyboard_focus(self):
         # _List.SetFocus raises: reaching the end is the proof.
         w = _Window(_Panel(chat_focus=-1))
+        w._on_virtual_buffer_key("next_chat")
         w._on_virtual_buffer_key("next_buffer")
+        w._on_virtual_buffer_key("next_item")
+
+
+# ── Previous / Next chat ─────────────────────────────────────────────────────
+
+class TestChats:
+    def test_next_and_previous_move_the_chat_list_and_say_the_row(self):
+        panel = _Panel()
+        w = _Window(panel)
+        w._on_virtual_buffer_key("next_chat")
+        w._on_virtual_buffer_key("next_chat")
+        w._on_virtual_buffer_key("previous_chat")
+        assert w.said == ["Bia, 1 unread", "Caio", "Bia, 1 unread"]
+        assert panel.conversations_list.focused == 1
+        assert panel.conversations_list.selected == 1
+
+    def test_skimming_past_chats_opens_none_of_them(self):
+        # Opening marks a chat read: only the one the user goes into is.
+        panel = _Panel()
+        w = _Window(panel)
+        w._on_virtual_buffer_key("next_chat")
+        w._on_virtual_buffer_key("next_chat")
+        assert panel.opened == []
+        assert panel.conversation["name"] == "Ana"
+
+    def test_the_first_key_on_the_messages_opens_the_chosen_chat(self):
+        panel = _Panel()
+        w = _Window(panel)
+        w._on_virtual_buffer_key("next_chat")
+        w._on_virtual_buffer_key("next_item")
+        # A main-list chat, focus left alone; then the key does its own work.
+        assert panel.opened == [("Bia", False)]
+        assert panel.origins == ["main"]
+        assert w.said[-1] == "Bottom. Bia says hi"
+        w._on_virtual_buffer_key("previous_item")
+        assert panel.opened == [("Bia", False)]
+
+    def test_sending_goes_to_the_chosen_chat(self, monkeypatch):
+        panel = _Panel()
+        w = _Window(panel)
+        sent_to = []
+        w._virtual_buffer_compose = lambda action: sent_to.append(panel.conversation["name"])
+        w._on_virtual_buffer_key("next_chat")
+        w._on_virtual_buffer_key("send_message")
+        assert sent_to == ["Bia"]
+
+    def test_landing_on_messages_opens_the_chosen_chat(self):
+        panel = _Panel()
+        w = _Window(panel)
+        w._on_virtual_buffer_key("next_chat")
         w._on_virtual_buffer_key("next_buffer")
+        assert panel.opened == [("Bia", False)]
+        assert w.said[-1] == "Messages, 1 item. Bia says hi"
+
+    def test_back_on_the_open_chat_nothing_is_reopened(self):
+        panel = _Panel()
+        w = _Window(panel)
+        w._on_virtual_buffer_key("next_chat")
+        w._on_virtual_buffer_key("previous_chat")
+        w._on_virtual_buffer_key("next_item")
+        assert panel.opened == []
+
+    def test_a_chat_opened_in_the_window_meanwhile_wins(self):
+        panel = _Panel()
+        w = _Window(panel)
+        w._on_virtual_buffer_key("next_chat")                         # Bia
+        panel.navigate_to_conversation(panel.chats_list[2])           # Caio, by hand
+        w._on_virtual_buffer_key("next_item")
+        assert [name for name, _ in panel.opened] == ["Caio"]
+
+    def test_a_recording_keeps_its_chat_open(self):
+        panel = _Panel()
+        w = _Window(panel)
+        voice = []
+        w._virtual_buffer_voice = voice.append
+        w._on_virtual_buffer_key("next_chat")
+        panel._is_recording = True
+        w._on_virtual_buffer_key("start_recording")
+        w._on_virtual_buffer_key("send_voice")
+        assert panel.opened == []
+        assert voice == ["start_recording", "send_voice"]
+        panel._is_recording = False
+        w._on_virtual_buffer_key("start_recording")                   # the next one goes to Bia
+        assert panel.opened == [("Bia", False)]
+
+    def test_an_open_composer_keeps_its_chat_open(self):
+        panel = _Panel()
+        w = _Window(panel)
+        w._virtual_buffer_compose = lambda action: None
+        w._on_virtual_buffer_key("next_chat")
+        w._virtual_buffer_dialog = object()
+        w._on_virtual_buffer_key("send_message")                      # refocuses the composer
+        assert panel.opened == []
+
+    def test_a_chat_that_left_the_list_is_not_opened(self):
+        panel = _Panel()
+        w = _Window(panel)
+        w._on_virtual_buffer_key("next_chat")
+        del panel.chats_list[1]          # archived meanwhile
+        w._on_virtual_buffer_key("next_item")
+        assert panel.opened == []
+
+    def test_the_chat_list_keeps_its_place_while_reading_messages(self):
+        panel = _Panel()
+        w = _Window(panel)
+        w._on_virtual_buffer_key("next_chat")
+        w._on_virtual_buffer_key("next_item")
+        w._on_virtual_buffer_key("next_chat")
+        assert w.said[-1] == "Caio"
+
+    def test_the_ends_say_top_and_bottom_without_wrapping(self):
+        panel = _Panel(chat_focus=2, open_chat="Caio")
+        w = _Window(panel)
+        w._on_virtual_buffer_key("next_chat")
+        panel.conversations_list.focused = 0
+        w._on_virtual_buffer_key("previous_chat")
+        assert w.said == ["Bottom. Caio", "Top. Ana"]
+        assert panel.conversations_list.focus_calls == []
+
+    def test_with_no_row_focused_it_steps_from_the_open_chat(self):
+        panel = _Panel(chat_focus=-1, open_chat="Bia")
+        w = _Window(panel)
+        w._on_virtual_buffer_key("next_chat")
+        assert w.said == ["Caio"]
+
+    def test_with_no_row_focused_and_nothing_open_it_starts_at_the_first(self):
+        panel = _Panel(chat_focus=-1, open_chat=None, messages=())
+        w = _Window(panel)
+        w._on_virtual_buffer_key("next_chat")
+        assert w.said == ["Ana"]
+
+    def test_an_empty_chat_list_says_zero_items(self):
+        panel = _Panel(chats=(), chat_focus=-1, open_chat=None, messages=())
+        w = _Window(panel)
+        w._on_virtual_buffer_key("next_chat")
+        assert w.said == ["Chats, 0 items"]
+
+    def test_in_the_focused_chat_list_the_screen_reader_reads_the_row(self, monkeypatch):
+        panel = _Panel(chat_focus=1)
+        w = _Window(panel)
+        monkeypatch.setattr(window, "own_process_has_foreground", lambda: True)
+        monkeypatch.setattr(wx.Window, "FindFocus",
+                            staticmethod(lambda: panel.conversations_list))
+        w._on_virtual_buffer_key("next_chat")
+        w._on_virtual_buffer_key("next_chat")
+        # Moved: the screen reader says it. Unmoved: the edge goes with the row.
+        assert w.said == ["Bottom. Caio"]
 
 
 # ── Items ────────────────────────────────────────────────────────────────────
 
 class TestItems:
     def test_next_and_previous_move_the_list_and_say_the_row(self):
-        panel = _Panel()
+        panel = _Panel(message_focus=1)
         w = _Window(panel)
         w._on_virtual_buffer_key("next_item")
         w._on_virtual_buffer_key("previous_item")
-        assert w.said == ["Bia, 1 unread", "Ana"]
-        assert panel.conversations_list.focused == 0
-        assert panel.conversations_list.selected == 0
+        assert w.said == ["m3", "m2"]
+        assert panel.messages_list.focused == 1
+        assert panel.messages_list.selected == 1
 
     def test_next_on_the_last_item_says_bottom_and_stays(self):
-        panel = _Panel(chat_focus=2)
+        panel = _Panel(message_focus=2)
         w = _Window(panel)
         w._on_virtual_buffer_key("next_item")
-        assert w.said == ["Bottom. Caio"]
-        assert panel.conversations_list.focus_calls == []
-
-    def test_next_on_a_list_with_no_row_focused_reads_the_first(self):
-        panel = _Panel(chat_focus=-1)
-        w = _Window(panel)
-        w._on_virtual_buffer_key("next_item")
-        assert w.said == ["Ana"]
-        assert panel.conversations_list.focused == 0
+        assert w.said == ["Bottom. m3"]
+        assert panel.messages_list.focus_calls == []
 
     def test_first_and_last(self):
-        panel = _Panel(chat_focus=1)
+        panel = _Panel(message_focus=1)
+        panel._reached_server_start = {"Ana@s.whatsapp.net": True}
         w = _Window(panel)
         w._on_virtual_buffer_key("last_item")
         w._on_virtual_buffer_key("first_item")
-        assert w.said == ["Caio", "Ana"]
+        assert w.said == ["m3", "m1"]
 
-    def test_first_and_last_already_there_say_the_edge(self):
-        panel = _Panel(chat_focus=0)
+    def test_last_already_there_says_the_edge(self):
+        panel = _Panel(message_focus=2)
         w = _Window(panel)
-        w._on_virtual_buffer_key("first_item")
-        panel.conversations_list.focused = 2
         w._on_virtual_buffer_key("last_item")
-        assert w.said == ["Top. Ana", "Bottom. Caio"]
-
-    def test_each_buffer_keeps_its_own_cursor(self):
-        panel = _Panel(chat_focus=0, message_focus=2)
-        w = _Window(panel)
-        w._on_virtual_buffer_key("next_item")          # chats -> Bia
-        w._on_virtual_buffer_key("next_buffer")        # opens Bia
-        w._on_virtual_buffer_key("previous_buffer")
-        assert w.said[-1] == "Chats, 3 items. Bia, 1 unread"
+        assert w.said == ["Bottom. m3"]
 
     def test_an_unmoved_edge_press_in_the_focused_list_still_reads_the_item(self, monkeypatch):
-        panel = _Panel(chat_focus=2)
-        w = _Window(panel)
-        monkeypatch.setattr(window, "own_process_has_foreground", lambda: True)
-        monkeypatch.setattr(wx.Window, "FindFocus",
-                            staticmethod(lambda: panel.conversations_list))
-        w._on_virtual_buffer_key("next_item")
-        w._on_virtual_buffer_key("previous_item")
-        # Unmoved, the screen reader reads nothing: the item goes with the edge.
-        assert w.said == ["Bottom. Caio"]
-
-    def test_first_already_on_the_first_row_is_not_silent(self, monkeypatch):
-        panel = _Panel(chat_focus=0)
-        w = _Window(panel)
-        monkeypatch.setattr(window, "own_process_has_foreground", lambda: True)
-        monkeypatch.setattr(wx.Window, "FindFocus",
-                            staticmethod(lambda: panel.conversations_list))
-        w._on_virtual_buffer_key("first_item")
-        assert w.said == ["Top. Ana"]
-
-    def test_the_other_list_focused_still_speaks(self, monkeypatch):
-        panel = _Panel(chat_focus=0)
+        panel = _Panel(message_focus=2)
         w = _Window(panel)
         monkeypatch.setattr(window, "own_process_has_foreground", lambda: True)
         monkeypatch.setattr(wx.Window, "FindFocus", staticmethod(lambda: panel.messages_list))
         w._on_virtual_buffer_key("next_item")
-        assert w.said == ["Bia, 1 unread"]
+        w._on_virtual_buffer_key("previous_item")
+        # Unmoved, the screen reader reads nothing: the item goes with the edge.
+        assert w.said == ["Bottom. m3"]
+
+    def test_the_other_list_focused_still_speaks(self, monkeypatch):
+        panel = _Panel(message_focus=1)
+        w = _Window(panel)
+        monkeypatch.setattr(window, "own_process_has_foreground", lambda: True)
+        monkeypatch.setattr(wx.Window, "FindFocus",
+                            staticmethod(lambda: panel.conversations_list))
+        w._on_virtual_buffer_key("next_item")
+        assert w.said == ["m3"]
 
     def test_the_message_buffer_reads_the_full_message(self):
         panel = _Panel(message_focus=0)
@@ -571,26 +645,16 @@ class TestOlderHistory:
 
 class TestReordering:
     def test_moving_saves_the_order_and_says_the_position(self):
-        w = _Window()
+        w = _Window(order=["messages", "accounts"])
+        w._virtual_buffer_account_items = [("a" * 32, "Alice"), ("b" * 32, "Bob")]
+        w._virtual_buffer_refresh_accounts = lambda: None
         w._on_virtual_buffer_key("move_later")
-        assert w.said == ["Chats moved to position 2 of 2"]
-        assert w.settings["accessibility"]["virtual_buffer_order"] == [
-            "accounts", "messages", "chats"]
+        assert w.said == ["Messages moved to position 2 of 2"]
+        assert w.settings["accessibility"]["virtual_buffer_order"] == ["accounts", "messages"]
         assert w.saved == 1
 
-    def test_already_first_saves_nothing(self):
+    def test_the_only_buffer_is_already_first_and_saves_nothing(self):
         w = _Window()
-        w._on_virtual_buffer_key("move_earlier")
-        assert w.said == ["Chats is already first"]
+        w._on_virtual_buffer_key("move_later")
+        assert w.said == ["Messages is already first"]
         assert w.saved == 0
-
-    def test_move_to_position_3_with_two_buffers_goes_last(self):
-        w = _Window()
-        w._on_virtual_buffer_key("move_to_3")
-        assert w.said == ["Chats moved to position 2 of 2"]
-
-    def test_the_new_order_is_the_switching_order(self):
-        w = _Window(order=["messages", "chats", "accounts"])
-        assert w._virtual_buffer_active_id() == "messages"
-        w._on_virtual_buffer_key("next_buffer")
-        assert w.said[-1].startswith("Chats, 3 items")

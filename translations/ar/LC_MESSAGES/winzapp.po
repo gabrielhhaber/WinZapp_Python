@@ -25093,11 +25093,6 @@ msgid "Virtual buffer: move the current buffer to position 2"
 msgstr "المخزن المؤقت الافتراضي: نقل المخزن الحالي إلى الموضع 2"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-msgctxt "virtual_buffer_move_to_3_label"
-msgid "Virtual buffer: move the current buffer to position 3"
-msgstr "المخزن المؤقت الافتراضي: نقل المخزن الحالي إلى الموضع 3"
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
 msgctxt "virtual_buffer_moved"
 msgid "{buffer} moved to position {position} of {total}"
@@ -25107,6 +25102,11 @@ msgstr "{buffer} الآن في الموضع {position} من {total}"
 msgctxt "virtual_buffer_next_buffer_label"
 msgid "Virtual buffer: next buffer"
 msgstr "المخزن المؤقت الافتراضي: المخزن التالي"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_next_chat_label"
+msgid "Virtual buffer: next chat"
+msgstr "المخزن المؤقت الافتراضي: الدردشة التالية"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "virtual_buffer_next_item_label"
@@ -25150,6 +25150,11 @@ msgstr "المخزن المؤقت الافتراضي: تشغيل التسجيل 
 msgctxt "virtual_buffer_previous_buffer_label"
 msgid "Virtual buffer: previous buffer"
 msgstr "المخزن المؤقت الافتراضي: المخزن السابق"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_previous_chat_label"
+msgid "Virtual buffer: previous chat"
+msgstr "المخزن المؤقت الافتراضي: الدردشة السابقة"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "virtual_buffer_previous_item_label"
@@ -26515,6 +26520,10 @@ msgstr "&نعم"
 msgctxt "yesterday_at"
 msgid "Yesterday at {time}"
 msgstr "أمس في {time}"
+
+#~ msgctxt "virtual_buffer_move_to_3_label"
+#~ msgid "Virtual buffer: move the current buffer to position 3"
+#~ msgstr "المخزن المؤقت الافتراضي: نقل المخزن الحالي إلى الموضع 3"
 
 #~ msgctxt "background_on_close_label"
 #~ msgid "Keep WinZapp &running in the background when I close the window"

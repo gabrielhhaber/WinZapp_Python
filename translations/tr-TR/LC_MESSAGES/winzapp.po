@@ -25412,11 +25412,6 @@ msgid "Virtual buffer: move the current buffer to position 2"
 msgstr "Sanal arabellek: geçerli arabelleği 2. konuma taşı"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-msgctxt "virtual_buffer_move_to_3_label"
-msgid "Virtual buffer: move the current buffer to position 3"
-msgstr "Sanal arabellek: geçerli arabelleği 3. konuma taşı"
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
 msgctxt "virtual_buffer_moved"
 msgid "{buffer} moved to position {position} of {total}"
@@ -25426,6 +25421,11 @@ msgstr "{buffer} artık {position}. konumda, toplam {total}"
 msgctxt "virtual_buffer_next_buffer_label"
 msgid "Virtual buffer: next buffer"
 msgstr "Sanal arabellek: sonraki arabellek"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_next_chat_label"
+msgid "Virtual buffer: next chat"
+msgstr "Sanal arabellek: sonraki sohbet"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "virtual_buffer_next_item_label"
@@ -25469,6 +25469,11 @@ msgstr "Sanal arabellek: kaydı dinle veya durdur"
 msgctxt "virtual_buffer_previous_buffer_label"
 msgid "Virtual buffer: previous buffer"
 msgstr "Sanal arabellek: önceki arabellek"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_previous_chat_label"
+msgid "Virtual buffer: previous chat"
+msgstr "Sanal arabellek: önceki sohbet"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "virtual_buffer_previous_item_label"
@@ -26859,6 +26864,10 @@ msgstr "&Evet"
 msgctxt "yesterday_at"
 msgid "Yesterday at {time}"
 msgstr "Dün {time}"
+
+#~ msgctxt "virtual_buffer_move_to_3_label"
+#~ msgid "Virtual buffer: move the current buffer to position 3"
+#~ msgstr "Sanal arabellek: geçerli arabelleği 3. konuma taşı"
 
 #~ msgctxt "background_on_close_label"
 #~ msgid "Keep WinZapp &running in the background when I close the window"

@@ -473,7 +473,7 @@ class IpcListener:
         elif cmd == "virtual_buffer_take" and self.on_virtual_buffer_take is not None:
             buffer = req.get("buffer")
             taken = False
-            if buffer is None or buffer in ("chats", "messages"):
+            if buffer in (None, "messages"):
                 try:
                     taken = bool(self.on_virtual_buffer_take(buffer))
                 except Exception:
@@ -646,7 +646,7 @@ def request_reject_ringing_call(global_dir: str, account_id: str,
 def request_virtual_buffer_take(global_dir: str, account_id: str,
                                 buffer: Optional[str], timeout: float = 1.0) -> bool:
     """Hand the virtual buffer's system-wide keys to the process owning
-    account_id. *buffer* ("chats" or "messages") is where it lands and what it
+    account_id. *buffer* ("messages") is where it lands and what it
     announces; None hands the keys over silently (this account is closing or
     its virtual buffer was turned off).
 

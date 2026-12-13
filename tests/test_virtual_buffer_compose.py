@@ -530,6 +530,10 @@ def test_the_key_dispatch_raises_and_drops_the_answering_flag(action, method):
 
     class _Stub:
         _on_virtual_buffer_key = VirtualBufferMixin._on_virtual_buffer_key
+        _virtual_buffer_open_chosen_chat = VirtualBufferMixin._virtual_buffer_open_chosen_chat
+
+        def _virtual_buffer_active_id(self):
+            return "messages"
 
         def _virtual_buffer_enabled(self):
             return True
