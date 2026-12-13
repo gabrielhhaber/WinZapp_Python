@@ -1,3 +1,4 @@
+from ui.debounced_search import bind_debounced_search
 from ui.shortcut_bindings import set_shortcut_label
 import base64 as _b64
 import copy
@@ -11,7 +12,6 @@ import threading
 import time
 import uuid
 import wx
-from ui.debounced_search import bind_debounced_search
 import wx.adv
 from ui.list_column_fit import bind_single_column_fit
 import pyperclip

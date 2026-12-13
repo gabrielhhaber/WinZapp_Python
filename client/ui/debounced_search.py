@@ -34,5 +34,11 @@ def bind_debounced_search(field, search, delay_ms=SEARCH_DEBOUNCE_MS):
             debouncer.call()
         event.Skip()
 
+    def on_kill_focus(event):
+        # Tab to the list (or a button) must not act on the previous results.
+        debouncer.flush()
+        event.Skip()
+
     field.Bind(wx.EVT_TEXT, on_text)
+    field.Bind(wx.EVT_KILL_FOCUS, on_kill_focus)
     return debouncer
