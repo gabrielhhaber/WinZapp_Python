@@ -213,6 +213,7 @@ POPRAWKI
 - Wyszukiwanie (issue 1171): lista rozmów, rozmowy zarchiwizowane i zablokowane, kontakty, nowa rozmowa, przekazywanie i wybór kontaktów statusu również czekają na przerwę w pisaniu przed filtrowaniem, więc czytnik ekranu się nie zawiesza. Strzałka w dół zawsze pokazuje najnowszy wynik.
 - Neonize: grupa, do której właśnie dodano Ciebie, pokazuje teraz nazwę już od pierwszej wiadomości, zamiast pozostawać bez nazwy do drugiej. Rozmowa zaczyna się też powiadomieniem o tym, kto Cię dodał albo że utworzyłeś grupę.
 - Tożsamość kontaktów (PR 1195, od nibarAhmed): rozmowa bez nazwy nie pokazuje już po synchronizacji nazwy profilu innego kontaktu, gdy telefon lub powiązany identyfikator zmienia właściciela; stare powiązania są usuwane w obu kierunkach, a wiadomości z historii tylko uzupełniają luki, nie zastępując znanej pary.
+- Długie kody wysłane bez dodatkowego tekstu są teraz widoczne w rozmowach, podglądach, powiadomieniach i cytowanych wiadomościach.
 
 V3.0.1.0
 

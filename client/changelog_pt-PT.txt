@@ -213,6 +213,7 @@ CORREÇÕES
 - Pesquisa (issue 1171): a lista de conversas, as conversas arquivadas e bloqueadas, os contactos, a nova conversa, o reencaminhamento e a escolha de contactos do estado também esperam uma pausa na escrita antes de filtrar, sem bloquear o leitor de ecrã. A seta para baixo mostra sempre o resultado mais recente.
 - Neonize: um grupo a que acabou de ser adicionado passa a aparecer com o nome logo na primeira mensagem, em vez de ficar sem nome até à segunda. A conversa também passa a começar com o aviso de quem o adicionou ou de que criou o grupo.
 - Identificação de contactos (PR 1195, de nibarAhmed): uma conversa sem nome deixa de mostrar o nome do perfil de outro contacto depois da sincronização quando um telefone ou ID associado muda de dono; as ligações antigas são desfeitas nos dois sentidos, e as mensagens do histórico só preenchem lacunas, sem trocar um par já conhecido.
+- Os códigos longos enviados sem texto adicional aparecem agora nas conversas, nas pré-visualizações, nas notificações e nas mensagens citadas.
 
 V3.0.1.0
 

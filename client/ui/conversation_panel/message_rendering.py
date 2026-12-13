@@ -39,7 +39,7 @@ from core.utils import (
     is_phone_like,
     is_voice_message,
     link_preview_text,
-    looks_like_binary_blob,
+    has_binary_signature,
     reaction_targets_status,
     video_label,
     video_seconds,
@@ -210,7 +210,7 @@ class MessageRenderingMixin:
         # ── Text ────────────────────────────────────────────────────────────
         if msg_type == "conversation":
             text = msg_obj.get("conversation", "")
-            if looks_like_binary_blob(text):
+            if has_binary_signature(text):
                 # Some senders — the official WhatsApp updates account
                 # ("0@s.whatsapp.net") observed live — deliver a message
                 # whose "conversation" text field is itself a raw base64
@@ -224,7 +224,7 @@ class MessageRenderingMixin:
             # extendedTextMessage.text holds the body; .description is link preview
             ext  = msg_obj.get("extendedTextMessage") or {}
             text = ext.get("text", "") or ""
-            if looks_like_binary_blob(text):
+            if has_binary_signature(text):
                 return i18n.t("unsupported_message").format(
                     app_name=self.main_window.app_name
                 )
