@@ -4,6 +4,7 @@ This release brings fixes on top of 3.0.0.0.
 
 WHAT'S NEW
 
+- Impostazioni (issue 1203): Ctrl+F porta direttamente al campo di ricerca da qualsiasi pagina, e i risultati della ricerca ora mostrano il nome del campo senza i due punti finali.
 - Voice messages: in the noise reducer window (Settings > Audio), the engine list now has two more levels besides Neural and the noise gate: "Medium (SpeexDSP)" and "Light (WebRTC)". Both clean the whole recording when you send it, with no model to download. If the chosen one cannot run, the basic noise reduction is used and WinZapp says so.
 
 - Porta dell'API locale: l'opzione "Avvia l'API locale su una porta fissa" delle impostazioni Avanzate vale ora anche per il motore Neonize (la porta del ponte), non solo per WPPConnect, e continua a valere al prossimo avvio di WinZapp. Con Neonize la porta viene salvata per l'intera copia di WinZapp e vale per tutti gli account, perché condividono lo stesso ponte (con WPPConnect resta di ciascun account); la casella mostra la porta del motore scelto in Impostazioni > Connessione. Si possono eseguire due copie di WinZapp con Neonize, ciascuna su una porta propria. Se il ponte è già in esecuzione su un'altra porta, WinZapp non ne avvia un secondo e lo segnala. Quando la porta è occupata da un altro programma (Neonize o porta fissa di WPPConnect), WinZapp ora avvisa con una finestra, invece di avviarsi offline o cambiare porta solo nel registro.

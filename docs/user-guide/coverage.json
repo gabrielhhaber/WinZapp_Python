@@ -4,6 +4,7 @@
   "commit": "4b8a5c6a",
   "data": "14/10/2026",
   "itens": {
+    "082e29d15754": "Configurações (issue 1203): Ctrl+F leva direto ao campo de busca a partir de qua",
     "3dc1520df38a": "Mensagens de voz: na janela do redutor de ruído (Configurações > Áudio), a lista",
     "a9f8dad2c20b": "Porta da API local: a opção \"Iniciar a API local em uma porta fixa\" das configur",
     "747358d15267": "Mensagens de voz: pressione Shift+Enter numa mensagem de voz ou arquivo de áudio",
