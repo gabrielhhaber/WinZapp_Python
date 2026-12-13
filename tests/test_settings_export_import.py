@@ -18,6 +18,7 @@ import pytest
 from core import settings_transfer as transfer
 from core.utils import DEFAULT_SETTINGS
 from main import MainWindow
+from tests.settings_dialog_frame import give_settings_write_state
 
 
 class _Panel:
@@ -94,6 +95,7 @@ class _Stub:
         self.steps = []
         self.hotkeys = []
         self.trays_created = 0
+        give_settings_write_state(self)
 
     # What apply_settings_live() drives.
     def _apply_configured_audio_devices(self):

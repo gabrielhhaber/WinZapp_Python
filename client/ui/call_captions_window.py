@@ -134,7 +134,7 @@ class CallCaptionsWindow(wx.Frame):
             self._speech.clear()
         try:
             self._mw.settings.setdefault("calls", {})["captions_speak"] = bool(on)
-            self._mw.save_settings()
+            self._mw._schedule_save_settings(delay=0.5)
         except Exception as exc:
             logging.warning("[call_captions] could not save the speak choice: %s",
                             type(exc).__name__)

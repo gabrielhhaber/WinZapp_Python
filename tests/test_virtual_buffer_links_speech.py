@@ -298,6 +298,9 @@ class _ModeWindow(VirtualBufferSpeechMixin):
         self.speak_output = _Speech()
         self.saves = 0
 
+    def _schedule_save_settings(self, delay=2.0):
+        self.save_settings()  # written later, same outcome
+
     def save_settings(self):
         self.saves += 1
 

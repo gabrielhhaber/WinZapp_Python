@@ -72,7 +72,8 @@ def _port_window(settings, conn, *, registry=True, free=True, ours=False, peers=
     window = types.SimpleNamespace(
         settings=settings, account_id="acc" if registry else None,
         registry=object() if registry else None, global_dir=None,
-        save_settings=lambda: saved.append(dict(settings.get("connection", {}))),
+        save_settings=lambda durable=False: saved.append(
+            {**settings.get("connection", {}), "durable": durable}),
         _is_port_free=(free if callable(free) else (lambda port: free)),
         _port_runs_our_api=lambda port: ours,
         _peer_node_ports=lambda any_port=False: list(peers),
@@ -88,7 +89,7 @@ class TestResolveWithAFixedPort:
         window, saved = _port_window(settings, settings["connection"])
         assert window._resolve_wpp_port(settings["connection"]) == 7000
         assert settings["connection"]["wpp_port"] == 7000, "peers must see it"
-        assert saved
+        assert saved and saved[-1]["durable"], "read by the peers right after"
 
     def test_also_without_a_registry(self):
         settings = {"advanced": {"local_api_port": 7001}, "connection": {}}
@@ -108,6 +109,13 @@ class TestResolveWithAFixedPort:
         window, _ = _port_window(settings, settings["connection"], registry=False, free=False)
         assert window._resolve_wpp_port(settings["connection"]) == 6305
         assert settings["advanced"]["local_api_port"] == 7000, "tried again next start"
+
+    def test_an_allocated_port_is_saved_before_the_port_lock_is_released(self, tmp_path):
+        settings = {"connection": {}}
+        window, saved = _port_window(settings, settings["connection"])
+        window.global_dir = str(tmp_path)
+        window._resolve_wpp_port(settings["connection"])
+        assert saved and saved[-1]["durable"], "the other accounts read the file"
 
     def test_a_fixed_port_held_by_our_own_node_is_reused(self):
         settings = {"advanced": {"local_api_port": 7000}, "connection": {}}

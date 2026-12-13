@@ -177,6 +177,9 @@ class _Window(VirtualBufferMixin, VirtualBufferAccountsMixin):
             },
         }
 
+    def _schedule_save_settings(self, delay=2.0):
+        self.save_settings()  # written later, same outcome
+
     def save_settings(self):
         self.saved += 1
 
