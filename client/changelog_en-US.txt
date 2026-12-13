@@ -4,6 +4,7 @@ This release brings fixes on top of 3.0.0.0.
 
 WHAT'S NEW
 
+- Settings (issue 1203): Ctrl+F jumps straight to the search field from any page, and search results now show a field's name without its trailing colon.
 - Voice messages: in the noise reducer window (Settings > Audio), the engine list now has two more levels besides Neural and the noise gate: "Medium (SpeexDSP)" and "Light (WebRTC)". Both clean the whole recording when you send it, with no model to download. If the chosen one cannot run, the basic noise reduction is used and WinZapp says so.
 - Settings: saving a setting no longer waits for the message database, another account or a slow disk, so the window and the screen reader do not stall while settings are saved.
 

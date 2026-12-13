@@ -4,6 +4,7 @@ Esta versão traz correções sobre a 3.0.0.0.
 
 NOVIDADES
 
+- Configurações (issue 1203): Ctrl+F leva direto ao campo de busca a partir de qualquer página, e os resultados da busca agora mostram o nome do campo sem os dois-pontos do final.
 - Mensagens de voz: na janela do redutor de ruído (Configurações > Áudio), a lista de motores tem agora mais dois níveis além de Neural e do gate de ruído: "Média (SpeexDSP)" e "Leve (WebRTC)". Os dois limpam a gravação inteira ao enviar, sem baixar nenhum modelo. Se o escolhido não puder ser executado, a redução de ruído básica é usada e o WinZapp avisa.
 - Configurações: salvar uma configuração não espera mais pelo banco de dados de mensagens, por outra conta ou por um disco lento, então a janela e o leitor de tela não travam enquanto as configurações são salvas.
 

@@ -4,6 +4,7 @@ Esta versión trae correcciones sobre la 3.0.0.0.
 
 NOVEDADES
 
+- Ajustes (issue 1203): Ctrl+F lleva directamente al campo de búsqueda desde cualquier página, y los resultados de la búsqueda ahora muestran el nombre del campo sin los dos puntos finales.
 - Mensajes de voz: en la ventana del reductor de ruido (Ajustes > Audio), la lista de motores tiene ahora dos niveles más además de Neuronal y la compuerta de ruido: "Media (SpeexDSP)" y "Ligera (WebRTC)". Los dos limpian toda la grabación al enviarla, sin descargar ningún modelo. Si el elegido no puede ejecutarse, se usa la reducción de ruido básica y WinZapp lo avisa.
 - Configuración: guardar un ajuste ya no espera a la base de datos de mensajes, a otra cuenta ni a un disco lento, así que la ventana y el lector de pantalla no se quedan parados mientras se guarda la configuración.
 

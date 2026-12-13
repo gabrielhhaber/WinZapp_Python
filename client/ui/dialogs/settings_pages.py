@@ -194,6 +194,21 @@ def new_entries(found, matches):
     return [e for e in matches if (e.category, e.label) not in known]
 
 
+def is_search_shortcut(key_code, ctrl, alt, shift):
+    """Ctrl+F alone: jumps to the settings search from any page."""
+    return key_code in (ord("F"), ord("f")) and ctrl and not alt and not shift
+
+
+#: Characters a caption ends with that are not part of its name.
+CAPTION_TRAILING = " :\u00a0\uff1a"
+
+
+def clean_caption(text):
+    """A caption as the search shows it: no trailing colon or space, so a
+    result reads "Language", not "Language:"."""
+    return text.strip().rstrip(CAPTION_TRAILING)
+
+
 def collect_entries(page, page_index, category, opener=None):
     """The searchable controls of `page`, in the order they were created."""
     entries = []
@@ -210,7 +225,7 @@ def collect_entries(page, page_index, category, opener=None):
             if not child.IsShown():
                 continue
             if isinstance(child, wx.StaticText):
-                text = child.GetLabelText().strip()
+                text = clean_caption(child.GetLabelText())
                 if text:
                     caption[0] = text
                 continue
