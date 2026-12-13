@@ -64,6 +64,7 @@ def download_update_package(zip_url: str, sha256sums_url: str, signature_url: st
     try:
         resp = tls_trust.get(zip_url, stream=True, timeout=60)
         resp.raise_for_status()
+        updater.require_success_status(resp)
 
         total = int(resp.headers.get("content-length", 0))
         downloaded = 0
@@ -84,6 +85,12 @@ def download_update_package(zip_url: str, sha256sums_url: str, signature_url: st
         logging.info("Auto-updater: Download cancelled.")
         _remove(zip_path)
         return UpdatePackage(cancelled=True)
+
+    if not zipfile.is_zipfile(zip_path):
+        # An error page saved as the package (e.g. the CDN's 618): say it is a
+        # download problem, not an integrity one.
+        _remove(zip_path)
+        raise RuntimeError("The downloaded update is not a ZIP file")
 
     logging.info("Auto-updater: Download completed successfully.")
 
