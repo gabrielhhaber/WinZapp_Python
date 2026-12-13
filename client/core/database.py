@@ -1566,10 +1566,10 @@ class DatabaseManager:
     # ── LID Mappings ────────────────────────────────────────────────────────
 
     async def get_lid_mappings(self) -> dict[str, str]:
-        """Return ``{lid_jid: phone_jid}``."""
+        """Return unambiguous pairs. Older stores can have two LIDs for one phone."""
         conn = await self._ensure_conn()
         cursor = await conn.execute(
-            "SELECT lid_jid, phone_jid FROM lid_mappings"
+            "SELECT lid_jid, phone_jid FROM lid_mappings GROUP BY phone_jid HAVING COUNT(*) = 1"
         )
         rows = await cursor.fetchall()
         return {r["lid_jid"]: r["phone_jid"] for r in rows}
@@ -1578,11 +1578,19 @@ class DatabaseManager:
         """Insert or update a single LID → phone mapping."""
         async with self._write_lock:
             conn = await self._ensure_conn()
-            await conn.execute(
-                "INSERT OR REPLACE INTO lid_mappings (lid_jid, phone_jid) VALUES (?, ?)",
-                (lid_jid, phone_jid),
-            )
-            await conn.commit()
+            try:
+                await conn.execute(
+                    "DELETE FROM lid_mappings WHERE phone_jid = ? AND lid_jid <> ?",
+                    (phone_jid, lid_jid),
+                )
+                await conn.execute(
+                    "INSERT OR REPLACE INTO lid_mappings (lid_jid, phone_jid) VALUES (?, ?)",
+                    (lid_jid, phone_jid),
+                )
+                await conn.commit()
+            except Exception:
+                await conn.rollback()
+                raise
 
     async def delete_lid_mapping(self, lid_jid: str) -> None:
         """Delete a single JID mapping."""
