@@ -1696,16 +1696,12 @@ class MessageEventsMixin:
         if remote_jid.endswith("@broadcast") or remote_jid.endswith("@newsletter"):
             return
 
-        # Normalize Alt JID mapping if present
-        self._extract_lid_mapping(msg)
+        self._extract_lid_mapping(msg, from_history=True)
 
         # Same as on_new_message(): never a row, and never a reason to create
         # a chat (core/message_edit.py).
         if self._drop_protocol_edit(remote_jid, msg):
             return
-        alt_jid = self._normalize_jid(key.get("remoteJidAlt", ""))
-        if alt_jid:
-            self._extract_lid_mapping(msg)
 
         # A raw history event may use the LID of an already-open phone chat.
         # Reuse the live merge, including its pending-insert protection, but

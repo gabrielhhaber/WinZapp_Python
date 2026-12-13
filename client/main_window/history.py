@@ -608,7 +608,7 @@ class HistoryMixin:
                             normalized = self.ws._normalize_wpp_message(wm)
                             if not isinstance(normalized, dict):
                                 continue
-                            self._extract_lid_mapping(normalized)
+                            self._extract_lid_mapping(normalized, from_history=True)
                             readable = True
                             # Same filter as _normalize_fetched_messages() —
                             # scrolling up must not store edit events either.
