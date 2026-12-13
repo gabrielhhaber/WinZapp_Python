@@ -15650,6 +15650,7 @@ msgid "Failed to load the configuration file:"
 msgstr "Error al cargar el archivo de configuración:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/main_window/settings.py
+#: client/ui/dialogs/ai_settings_page.py
 msgctxt "settings_save_failed"
 msgid "An error occurred while saving the settings:"
 msgstr "Se produjo un error al guardar la configuración:"
@@ -15684,6 +15685,17 @@ msgstr "Resultados de la búsqueda: {count}"
 msgctxt "settings_search_results_list"
 msgid "Results"
 msgstr "Resultados"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/main_window/global_settings_writer.py
+msgctxt "settings_shared_save_failed"
+msgid ""
+"Some settings could not be saved yet. WinZapp will keep trying while it is "
+"open. Until then, anything you removed may still be stored."
+msgstr ""
+"Algunos ajustes aún no se han podido guardar. WinZapp seguirá intentándolo "
+"mientras esté abierto. Hasta entonces, lo que hayas eliminado puede seguir "
+"guardado."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/ui/navigation.py
 #: client/ui/shortcut_bindings.py

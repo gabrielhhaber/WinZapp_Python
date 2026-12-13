@@ -150,7 +150,7 @@ class ContactsPanel(TranslatedLabels, wx.Panel):
         index = self._enter.GetSelection()
         if 0 <= index < len(ENTER_ACTIONS):
             self._mw.settings.setdefault(SETTINGS_SECTION, {})["enter_action"] = ENTER_ACTIONS[index]
-            self._mw.save_settings()
+            self._mw._schedule_save_settings(delay=0.5)
 
     @releases_menu_binds
     def _on_context_menu(self, _event=None):
