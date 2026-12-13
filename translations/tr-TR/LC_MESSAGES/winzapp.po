@@ -806,6 +806,16 @@ msgid "None of the providers could process this media:"
 msgstr "Sağlayıcıların hiçbiri bu dosyayı işleyemedi:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/ai_result_dialog.py
+msgctxt "ai_choose_before_run"
+msgid ""
+"Choose what to do with this content, then press the button. Nothing is sent "
+"until you do."
+msgstr ""
+"Bu içerikle ne yapacağınızı seçin, ardından düğmeye basın. Siz yapana kadar "
+"hiçbir şey gönderilmez."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_connection_loading"
 msgid "Checking the connection…"
 msgstr "Bağlantı denetleniyor…"
@@ -1770,6 +1780,18 @@ msgid ""
 msgstr ""
 "Bu PDF'de bu bilgisayarda okunabilecek metin yok; taranmış görünüyor. Bunun "
 "yerine yapay zeka sağlayıcılarına soruluyor."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/ai_local_actions.py
+msgctxt "ai_pdf_scanned_stop"
+msgid ""
+"This PDF has no text that can be read on this computer; it looks scanned. "
+"Nothing was sent. To have the AI providers read it, choose \"Convert to "
+"accessible text\" and run it."
+msgstr ""
+"Bu PDF'de bu bilgisayarda okunabilecek metin yok; taranmış görünüyor. Hiçbir"
+" şey gönderilmedi. Yapay zeka sağlayıcılarının okuması için \"Erişilebilir "
+"metne dönüştür\" seçeneğini seçip çalıştırın."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_privacy_link"
@@ -15537,7 +15559,9 @@ msgctxt "settings_shared_save_failed"
 msgid ""
 "Some settings could not be saved yet. WinZapp will keep trying while it is "
 "open. Until then, anything you removed may still be stored."
-msgstr "Bazı ayarlar henüz kaydedilemedi. WinZapp açık olduğu sürece denemeye devam edecek. O zamana kadar kaldırdığınız bilgiler hâlâ saklanıyor olabilir."
+msgstr ""
+"Bazı ayarlar henüz kaydedilemedi. WinZapp açık olduğu sürece denemeye devam "
+"edecek. O zamana kadar kaldırdığınız bilgiler hâlâ saklanıyor olabilir."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/ui/navigation.py
 #: client/ui/shortcut_bindings.py

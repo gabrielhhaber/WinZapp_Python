@@ -794,6 +794,15 @@ msgid "None of the providers could process this media:"
 msgstr "لم يتمكن أي من الموفّرين من معالجة هذا الوسيط:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/ai_result_dialog.py
+msgctxt "ai_choose_before_run"
+msgid ""
+"Choose what to do with this content, then press the button. Nothing is sent "
+"until you do."
+msgstr ""
+"اختر ما تريد فعله بهذا المحتوى، ثم اضغط الزر. لن يُرسل أي شيء حتى تفعل ذلك."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_connection_loading"
 msgid "Checking the connection…"
 msgstr "جاري فحص الاتصال…"
@@ -1735,6 +1744,18 @@ msgid ""
 msgstr ""
 "لا يحتوي ملف PDF هذا على نص يمكن قراءته على هذا الكمبيوتر، ويبدو أنه ممسوح "
 "ضوئيًا. سيتم سؤال مزودي الذكاء الاصطناعي بدلًا من ذلك."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/ai_local_actions.py
+msgctxt "ai_pdf_scanned_stop"
+msgid ""
+"This PDF has no text that can be read on this computer; it looks scanned. "
+"Nothing was sent. To have the AI providers read it, choose \"Convert to "
+"accessible text\" and run it."
+msgstr ""
+"لا يحتوي ملف PDF هذا على نص يمكن قراءته على هذا الكمبيوتر، ويبدو أنه ممسوح "
+"ضوئيًا. لم يُرسل أي شيء. لكي يقرأه مزودو الذكاء الاصطناعي، اختر \"تحويل إلى "
+"نص يمكن الوصول إليه\" ثم شغّله."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_privacy_link"
@@ -15356,7 +15377,9 @@ msgctxt "settings_shared_save_failed"
 msgid ""
 "Some settings could not be saved yet. WinZapp will keep trying while it is "
 "open. Until then, anything you removed may still be stored."
-msgstr "تعذّر حفظ بعض الإعدادات بعد. سيواصل WinZapp المحاولة ما دام مفتوحًا. وحتى ذلك الحين قد يبقى ما أزلته محفوظًا."
+msgstr ""
+"تعذّر حفظ بعض الإعدادات بعد. سيواصل WinZapp المحاولة ما دام مفتوحًا. وحتى "
+"ذلك الحين قد يبقى ما أزلته محفوظًا."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/ui/navigation.py
 #: client/ui/shortcut_bindings.py

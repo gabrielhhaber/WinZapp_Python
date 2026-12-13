@@ -821,6 +821,16 @@ msgid "None of the providers could process this media:"
 msgstr "Żaden z dostawców nie zdołał przetworzyć tego pliku:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/ai_result_dialog.py
+msgctxt "ai_choose_before_run"
+msgid ""
+"Choose what to do with this content, then press the button. Nothing is sent "
+"until you do."
+msgstr ""
+"Wybierz, co zrobić z tą zawartością, i naciśnij przycisk. Nic nie zostanie "
+"wysłane, dopóki tego nie zrobisz."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_connection_loading"
 msgid "Checking the connection…"
 msgstr "Sprawdzanie połączenia…"
@@ -1804,6 +1814,18 @@ msgid ""
 msgstr ""
 "Nie znaleziono tekstu do odczytania w tym pliku PDF. Możliwe, że to skan. "
 "WinZapp spróbuje przetworzyć go za pomocą AI."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/ai_local_actions.py
+msgctxt "ai_pdf_scanned_stop"
+msgid ""
+"This PDF has no text that can be read on this computer; it looks scanned. "
+"Nothing was sent. To have the AI providers read it, choose \"Convert to "
+"accessible text\" and run it."
+msgstr ""
+"Nie znaleziono tekstu do odczytania w tym pliku PDF. Możliwe, że to skan. "
+"Nic nie zostało wysłane. Aby dostawcy AI go odczytali, wybierz „Konwertuj na"
+" dostępny tekst” i uruchom to."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_privacy_link"
@@ -15725,7 +15747,10 @@ msgctxt "settings_shared_save_failed"
 msgid ""
 "Some settings could not be saved yet. WinZapp will keep trying while it is "
 "open. Until then, anything you removed may still be stored."
-msgstr "Nie udało się jeszcze zapisać niektórych ustawień. WinZapp będzie ponawiać próby, dopóki jest otwarty. Do tego czasu usunięte dane mogą nadal być przechowywane."
+msgstr ""
+"Nie udało się jeszcze zapisać niektórych ustawień. WinZapp będzie ponawiać "
+"próby, dopóki jest otwarty. Do tego czasu usunięte dane mogą nadal być "
+"przechowywane."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/ui/navigation.py
 #: client/ui/shortcut_bindings.py

@@ -19,10 +19,11 @@ from core.type_ahead_controls import TypeAheadChoice
 
 class AIMediaModesMixin:
     def _build_mode_controls(self, layout):
-        """The choice of mode and the field for the person's own instruction,
-        between the result and the buttons. Plain controls, no mnemonics."""
+        """The choice of what to do and the field for the person's own
+        instruction, between the result and the buttons. Plain controls, no
+        mnemonics. Nothing is sent until the person runs the chosen entry."""
         layout.Add(wx.StaticText(self, label=self.i18n.t("ai_mode_label")), 0, wx.LEFT, 8)
-        labels = [self.i18n.t(modes.MODE_KEY[mode]) for mode in modes.MODES]
+        labels = [self.i18n.t(modes.choice_label_key(mode, self.kind)) for mode in self._mode_ids]
         self.mode = TypeAheadChoice(self, choices=labels, name=self.i18n.t("ai_mode_label"))
         self.mode.SetSelection(0)
         self.mode.Bind(wx.EVT_CHOICE, self._mode_changed)
@@ -33,8 +34,12 @@ class AIMediaModesMixin:
         layout.Add(self.mode_instruction, 0, wx.EXPAND | wx.ALL, 8)
         self._mode_changed()
 
+    def _selected_mode(self):
+        ids = getattr(self, "_mode_ids", None) or modes.MODES
+        return ids[self.mode.GetSelection()]
+
     def _mode_changed(self, event=None):
-        self.mode_instruction.Enable(modes.MODES[self.mode.GetSelection()] == modes.CUSTOM)
+        self.mode_instruction.Enable(AIMediaModesMixin._selected_mode(self) == modes.CUSTOM)
         if event is not None:
             event.Skip()
 
@@ -48,16 +53,34 @@ class AIMediaModesMixin:
         return False
 
     def _run_mode(self, event=None):
-        """Run the chosen mode on the media already loaded: the answer replaces
-        the first one, and the provider chain and consent are the usual ones."""
-        mode = modes.MODES[self.mode.GetSelection()]
+        """Run the chosen entry: the free local read, the main action, or a
+        preset on the media. The answer replaces the first one, and the
+        provider chain and consent are the usual ones."""
+        mode = AIMediaModesMixin._selected_mode(self)
+        if mode == modes.LOCAL:
+            self._read_local()
+            return
+        if mode == modes.DESCRIBE:
+            self._regenerate()
+            return
         try:
             question = modes.mode_question(mode, self.mode_instruction.GetValue())
         except ValueError:
             self._show_error("ai_error_question")
             self.mode_instruction.SetFocus()
             return
+        if getattr(self, "kind", None) == "pdf" and mode == "text_only":
+            # The PDF's own text layer first: free and private. Only a scanned
+            # PDF goes on to the providers, with this request.
+            self._start_pdf_local(fallback=question)
+            return
         self._start(question, regenerate=True, task=True)
+
+    def _build_primary_button(self, row):
+        """A kind without presets (voice message, summary): one button for its
+        main action, so the window opens without sending anything."""
+        key = modes.choice_label_key(modes.DESCRIBE, self.kind)
+        self.primary = self._button(row, key, lambda event=None: self._regenerate())
 
     def _consent_context(self, providers):
         """Consent to send the caption and/or the quoted message of this

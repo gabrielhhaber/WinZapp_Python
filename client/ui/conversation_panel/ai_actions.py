@@ -24,7 +24,7 @@ from core.ai_media import modes
 from core.ai_media.config import MAX_SOURCE_BYTES, MENU_KEY, preferences
 from core.ai_media.context import context_text
 from core.ai_media.errors import DescriptionError
-from core.ai_media.local_text import offline_ocr_kind
+from core.ai_media.local_text import offline_ocr_kind, offline_read_kind
 from core.ai_media.saved import saved_description
 from core.utils import decrypt_bytes
 from ui.ai_media_launch import close_open_dialog
@@ -55,7 +55,7 @@ class AIActionsMixin:
         kind = ai_config.offered_kind(msg, config, CredentialStore(global_dir()).saved())
         if kind:
             return i18n.t(MENU_KEY[kind])
-        if offline_ocr_kind(msg):
+        if offline_read_kind(msg):
             return i18n.t("ai_read_text_offline")
         return ""
 
@@ -137,7 +137,7 @@ class AIActionsMixin:
         mw = self.main_window
         app, config = self._ai_settings()
         offered = ai_config.offered_kind(message, config, CredentialStore(global_dir()).saved())
-        offline_only = offered is None and offline_ocr_kind(message) is not None
+        offline_only = offered is None and offline_read_kind(message) is not None
         if offered is None and not offline_only:
             mw.output(mw.i18n.t("ai_disabled"))
             return

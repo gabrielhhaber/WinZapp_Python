@@ -13,7 +13,8 @@ from core.ai_media import config as ai_config
 from core.ai_media import full_video
 from core.ai_media.config import MAX_QUESTION_CHARS, PROVIDERS, TITLE_KEY, asks_questions
 from core.ai_media.context import with_context
-from core.ai_media.modes import MODES, offered as modes_offered
+from core.ai_media import modes
+from core.ai_media.local_text import ocr_available
 from core.ai_media.errors import DescriptionError
 from core.ai_media.payload import prepare_media
 from core.ai_media.prompts import first_question, full_video_instructions, instructions
@@ -253,11 +254,14 @@ class AIResultDialog(AIMediaModesMixin, AILocalActionsMixin, AIFullVideoMixin, A
                                  name=self.i18n.t("ai_result"))
         layout.Add(self.result, 1, wx.EXPAND | wx.ALL, 8)
         buttons = wx.WrapSizer(wx.HORIZONTAL)
-        self.mode = self.mode_run = None
-        if not self._offline_only and modes_offered(kind):
+        self.mode = self.mode_run = self.primary = None
+        self._pdf_fallback = None
+        local_ok = kind == "pdf" or ocr_available()
+        self._mode_ids = () if self._offline_only else modes.choice_ids(kind, local_ok)
+        if len(self._mode_ids) > 1:
             self._build_mode_controls(layout)
-            if self.mode is not None and initial_mode in MODES:
-                self.mode.SetSelection(MODES.index(initial_mode))
+            if initial_mode in self._mode_ids:
+                self.mode.SetSelection(self._mode_ids.index(initial_mode))
                 self._mode_changed()
         self.question = None
         self.ask = None
@@ -274,6 +278,8 @@ class AIResultDialog(AIMediaModesMixin, AILocalActionsMixin, AIFullVideoMixin, A
             self.ask.SetAccessible(AccessibleAskQuestion())
         if self.mode is not None:
             self.mode_run = self._button(buttons, "ai_mode_run", self._run_mode)
+        elif self._mode_ids:
+            self._build_primary_button(buttons)
         self.copy = self._button(buttons, "ai_copy_answer", self._copy)
         self.regenerate = None
         if not self._offline_only:
@@ -305,20 +311,31 @@ class AIResultDialog(AIMediaModesMixin, AILocalActionsMixin, AIFullVideoMixin, A
         self._busy(False)
         self.result.SetFocus()
         # ShowModal's event loop must start before consent, loading or errors.
-        if initial_action == "offline_ocr" and self.offline is not None:
-            wx.CallAfter(self._read_offline)
+        if initial_action == "offline_ocr" and (self.offline is not None or kind == "pdf"):
+            wx.CallAfter(self._read_local)
         elif initial_action == "full_video" and self._full_hooks is not None:
             wx.CallAfter(self._full_video)
-        elif initial_mode and self.mode is not None and initial_mode in MODES:
+        elif initial_mode and self.mode is not None and initial_mode in self._mode_ids:
             wx.CallAfter(self._run_mode)
         elif self._saved_text:
             wx.CallAfter(self._show_saved)
         elif self._offline_only:
-            wx.CallAfter(self._read_offline)
-        elif kind == "pdf":
-            wx.CallAfter(self._start_pdf_local)
+            wx.CallAfter(self._read_local)
         else:
-            wx.CallAfter(self._regenerate)
+            # Nothing leaves the computer until the person chooses what to do.
+            wx.CallAfter(self._show_idle)
+
+    def _show_idle(self, event=None):
+        """The window opened without sending anything: say what to do next and
+        put focus on the choice (or the one action button)."""
+        if not self._valid() or self.session.active is not None or self.session.history:
+            return
+        text = self.i18n.t("ai_choose_before_run")
+        self.status.ChangeValue(text)
+        target = self.mode or self.primary
+        if target is not None:
+            target.SetFocus()
+        self._speak(text)
 
     def _show_saved(self):
         """Show the description stored with the message, with no request and no
@@ -390,6 +407,8 @@ class AIResultDialog(AIMediaModesMixin, AILocalActionsMixin, AIFullVideoMixin, A
             self.regenerate.Enable(not busy)
         if getattr(self, "mode_run", None) is not None:
             self.mode_run.Enable(not busy)
+        if getattr(self, "primary", None) is not None:
+            self.primary.Enable(not busy and not self._latest)
         if getattr(self, "offline", None) is not None:
             self.offline.Enable(not busy)
         if getattr(self, "full_video", None) is not None:
@@ -463,9 +482,8 @@ class AIResultDialog(AIMediaModesMixin, AILocalActionsMixin, AIFullVideoMixin, A
                 self._full_video_say("ai_full_video_declined")
                 return
             if not accepted and not self._latest and self._valid():
-                # Declining the first prompt leaves nothing to show: close the
-                # window rather than dropping focus into an empty result.
-                self._close()
+                # Declining leaves the choice open: nothing was sent.
+                self._show_idle()
                 return
             if not accepted or not self._valid():
                 return
