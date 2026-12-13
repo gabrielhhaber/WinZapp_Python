@@ -14,8 +14,11 @@ Up to two buffers:
 
 Previous / Next chat walk the main chat list (rows as shown, search and
 filter applied) from any buffer and say the chat's row, as arrowing through
-the list would. The chat is only *chosen*: the Messages buffer opens it, and
-so marks it read, when a key first acts on its messages.
+the list would. With WinZapp's window in front the chat opens there and then,
+the way choosing it in the list does (the open-chat focus setting included).
+From another program it is only *chosen*: the Messages buffer opens it, and so
+marks it read, when a key first acts on its messages, and bringing the window
+back opens it the normal way, even when the buffer already did.
 
 The list's own focused row is the cursor. A key moves the list (focus
 and selection, never the keyboard focus) and says the row, so the window and
@@ -239,8 +242,10 @@ class VirtualBufferMixin:
 
     def _virtual_buffer_chat_step(self, action: str):
         """Previous / Next chat: move the chat list's cursor and say the row.
-        The chat becomes the Messages buffer's, opened by the next key on
-        its messages (_virtual_buffer_open_chosen_chat), not now."""
+        With the window in front the chat opens now; from another program it
+        is chosen, opened by the next key on its messages
+        (_virtual_buffer_open_chosen_chat) and again when the window comes
+        back (_virtual_buffer_came_forward)."""
         panel = self.conversations_panel
         lst = panel.conversations_list
         rows = self._virtual_buffer_item_rows("chats")
@@ -259,16 +264,28 @@ class VirtualBufferMixin:
         if moved:
             self._virtual_buffer_go_to("chats", row)
         row = lst.GetFocusedItem()
+        jid = panel.chats_list[row].get("remoteJid")
+        in_front = self._virtual_buffer_window_in_front()
         # With the chat open now: one opened in the window since drops it.
-        self._virtual_buffer_chosen_chat = (
-            panel.chats_list[row].get("remoteJid"), (panel.conversation or {}).get("remoteJid"))
+        self._virtual_buffer_chosen_chat = (jid, (panel.conversation or {}).get("remoteJid"))
+        # Reached from another program: opened again when the window returns.
+        self._virtual_buffer_return_chat = None if in_front else jid
         self._virtual_buffer_speak(vb.item_announcement(
             edge, self._virtual_buffer_item_text("chats", row), self.i18n.t,
-            quiet=moved and self._virtual_buffer_quiet("chats")))
+            quiet=moved and not in_front and self._virtual_buffer_quiet("chats")))
+        if in_front:
+            self._virtual_buffer_open_chosen_chat(take_focus=True)
 
-    def _virtual_buffer_open_chosen_chat(self):
+    def _virtual_buffer_window_in_front(self) -> bool:
+        """WinZapp's main window is the active one (not one of its dialogs)."""
+        return (bool(getattr(self, "_main_window_active", False))
+                and not getattr(self, "_window_hidden", False))
+
+    def _virtual_buffer_open_chosen_chat(self, take_focus=False):
         """Open the chat Previous / Next chat chose, the way choosing it in
-        the list does (and so mark it read), focus left alone."""
+        the list does (and so mark it read). *take_focus*: as the list's
+        Enter does, the open-chat focus setting applies, and a chat already
+        open is opened again; without it, focus is left alone."""
         chosen = getattr(self, "_virtual_buffer_chosen_chat", None)
         if not chosen:
             return
@@ -280,11 +297,36 @@ class VirtualBufferMixin:
         self._virtual_buffer_chosen_chat = None
         jid, open_then = chosen
         open_now = (panel.conversation or {}).get("remoteJid")
-        if open_now != open_then or open_now == jid:
+        if open_now != open_then or (open_now == jid and not take_focus):
             return
+        self._virtual_buffer_open_chat(jid, take_focus)
+
+    def _virtual_buffer_open_chat(self, jid, take_focus):
+        panel = self.conversations_panel
         chat = next((c for c in panel.chats_list if c.get("remoteJid") == jid), None)
         if chat is not None:  # else it left the list (archived, deleted)
-            panel.navigate_to_conversation(chat, origin=MAIN, take_focus=False)
+            panel.navigate_to_conversation(chat, origin=MAIN, take_focus=take_focus)
+
+    def _virtual_buffer_came_forward(self):
+        """The main window became the active one: a chat Previous / Next chat
+        reached from another program opens the normal way, open-chat focus
+        setting included, even when the Messages buffer already opened it."""
+        if getattr(self, "_virtual_buffer_return_chat", None):
+            wx.CallAfter(self._virtual_buffer_open_returned_chat)
+
+    def _virtual_buffer_open_returned_chat(self):
+        jid = getattr(self, "_virtual_buffer_return_chat", None)
+        if not jid or getattr(self, "_shutting_down", False):
+            return
+        panel = self.conversations_panel
+        if vbc.voice_state(panel).recording:
+            return  # the recording belongs to the open chat: when it is over
+        self._virtual_buffer_return_chat = None
+        if getattr(self, "_virtual_buffer_chosen_chat", None):
+            self._virtual_buffer_open_chosen_chat(take_focus=True)
+        elif (panel.conversation or {}).get("remoteJid") == jid:
+            # The buffer opened it; anything opened since (a toast) wins.
+            self._virtual_buffer_open_chat(jid, take_focus=True)
 
     def _virtual_buffer_step(self, action: str):
         buffer_id = self._virtual_buffer_active_id()

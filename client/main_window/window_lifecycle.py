@@ -102,6 +102,9 @@ class WindowLifecycleMixin:
             # A key changed in another account answers here from the moment
             # this window comes forward, not from its next save.
             self._pull_shared_shortcuts()
+            # A chat the virtual buffer's chat keys reached from another
+            # program opens now, the normal way.
+            getattr(self, "_virtual_buffer_came_forward", lambda: None)()
         # A language another account chose while this window was the active
         # one waited for this: switching it with focus here would have NVDA
         # read the focused control again (_apply_pending_language_switch()).

@@ -498,6 +498,151 @@ class TestChats:
         assert w.said == ["Bottom. Caio"]
 
 
+class TestWindowInFront:
+    """With the main window in front a chat key opens the chat the way the
+    list's Enter does; from another program the chat is reopened that way
+    when the window comes back."""
+
+    @pytest.fixture(autouse=True)
+    def _call_after_now(self, monkeypatch):
+        monkeypatch.setattr(wx, "CallAfter", lambda fn, *a, **k: fn(*a, **k))
+
+    def _front(self, panel=None):
+        w = _Window(panel or _Panel())
+        w._main_window_active = True
+        return w
+
+    def test_in_front_a_chat_key_opens_the_chat_taking_focus(self):
+        panel = _Panel()
+        w = self._front(panel)
+        w._on_virtual_buffer_key("next_chat")
+        assert panel.opened == [("Bia", True)]
+        assert panel.origins == ["main"]
+        assert w.said == ["Bia, 1 unread"]
+
+    def test_in_front_the_open_chat_is_opened_again(self):
+        panel = _Panel(chat_focus=2, open_chat="Caio")
+        w = self._front(panel)
+        w._on_virtual_buffer_key("next_chat")                         # stays: bottom
+        assert panel.opened == [("Caio", True)]
+        assert w.said == ["Bottom. Caio"]
+
+    def test_in_front_the_row_is_said_even_from_the_chat_list(self, monkeypatch):
+        # Focus leaves the list for the chat, so the screen reader won't.
+        panel = _Panel()
+        w = self._front(panel)
+        monkeypatch.setattr(window, "own_process_has_foreground", lambda: True)
+        monkeypatch.setattr(wx.Window, "FindFocus",
+                            staticmethod(lambda: panel.conversations_list))
+        w._on_virtual_buffer_key("next_chat")
+        assert w.said == ["Bia, 1 unread"]
+
+    def test_hidden_in_the_tray_the_chat_is_only_chosen(self):
+        panel = _Panel()
+        w = self._front(panel)
+        w._window_hidden = True
+        w._on_virtual_buffer_key("next_chat")
+        assert panel.opened == []
+
+    def test_in_front_a_recording_keeps_its_chat_open(self):
+        panel = _Panel()
+        w = self._front(panel)
+        panel._is_recording = True
+        w._on_virtual_buffer_key("next_chat")
+        assert panel.opened == []
+
+    def test_coming_back_opens_the_chosen_chat_taking_focus(self):
+        panel = _Panel()
+        w = _Window(panel)
+        w._on_virtual_buffer_key("next_chat")
+        w._virtual_buffer_came_forward()
+        assert panel.opened == [("Bia", True)]
+        w._virtual_buffer_came_forward()                              # only once
+        assert panel.opened == [("Bia", True)]
+
+    def test_coming_back_reopens_a_chat_the_buffer_already_opened(self):
+        panel = _Panel()
+        w = _Window(panel)
+        w._on_virtual_buffer_key("next_chat")
+        w._on_virtual_buffer_key("next_item")                         # opened, focus left alone
+        w._virtual_buffer_came_forward()
+        assert panel.opened == [("Bia", False), ("Bia", True)]
+
+    def test_coming_back_after_skimming_back_to_the_open_chat_reopens_it(self):
+        panel = _Panel()
+        w = _Window(panel)
+        w._on_virtual_buffer_key("next_chat")
+        w._on_virtual_buffer_key("previous_chat")                     # Ana, already open
+        w._virtual_buffer_came_forward()
+        assert panel.opened == [("Ana", True)]
+
+    def test_a_chat_opened_on_the_way_back_wins(self):
+        # A notification click opens its chat as it brings the window up.
+        panel = _Panel()
+        w = _Window(panel)
+        w._on_virtual_buffer_key("next_chat")                         # Bia
+        panel.navigate_to_conversation(panel.chats_list[2])           # Caio
+        w._virtual_buffer_came_forward()
+        assert [name for name, _ in panel.opened] == ["Caio"]
+
+    def test_a_chat_opened_after_the_buffer_opened_one_wins(self):
+        panel = _Panel()
+        w = _Window(panel)
+        w._on_virtual_buffer_key("next_chat")
+        w._on_virtual_buffer_key("next_item")                         # Bia
+        panel.navigate_to_conversation(panel.chats_list[2])           # Caio
+        w._virtual_buffer_came_forward()
+        assert [name for name, _ in panel.opened] == ["Bia", "Caio"]
+
+    def test_coming_back_without_chat_keys_opens_nothing(self):
+        panel = _Panel()
+        w = _Window(panel)
+        w._virtual_buffer_came_forward()
+        assert panel.opened == []
+
+    def test_chat_keys_in_front_leave_nothing_for_the_next_return(self):
+        panel = _Panel()
+        w = _Window(panel)
+        w._on_virtual_buffer_key("next_chat")                         # from outside
+        w._main_window_active = True
+        w._on_virtual_buffer_key("next_chat")                         # Caio, in front
+        w._virtual_buffer_came_forward()
+        assert panel.opened == [("Caio", True)]
+
+    def test_a_recording_on_the_way_back_waits_for_the_next_return(self):
+        panel = _Panel()
+        w = _Window(panel)
+        w._on_virtual_buffer_key("next_chat")
+        panel._is_recording = True
+        w._virtual_buffer_came_forward()
+        assert panel.opened == []
+        panel._is_recording = False
+        w._virtual_buffer_came_forward()
+        assert panel.opened == [("Bia", True)]
+
+    @pytest.mark.parametrize("active, calls", [(True, 1), (False, 0)])
+    def test_the_window_coming_forward_asks_for_the_chat(self, active, calls):
+        from main_window.window_lifecycle import WindowLifecycleMixin
+        came = []
+
+        class _Frame:
+            background_mode = True
+            _set_bookmark_zero_hotkey = staticmethod(lambda active: None)
+            _pull_shared_shortcuts = staticmethod(lambda: None)
+            _retry_pending_language_switch = staticmethod(lambda: None)
+            _virtual_buffer_came_forward = staticmethod(lambda: came.append(1))
+
+        class _Activate:
+            def GetActive(self):
+                return active
+
+            def Skip(self):
+                pass
+
+        WindowLifecycleMixin._on_window_activate(_Frame(), _Activate())
+        assert len(came) == calls
+
+
 # ── Items ────────────────────────────────────────────────────────────────────
 
 class TestItems:
