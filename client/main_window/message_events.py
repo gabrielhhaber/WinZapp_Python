@@ -1173,6 +1173,7 @@ class MessageEventsMixin:
             _open = (
                 conversation_in_view(_cp)
                 and _cp.conversation.get("remoteJid") == remote_jid
+                and not getattr(self, "_virtual_buffer_left_open", bool)()
             )
             _visible = (
                 not getattr(self, "_window_hidden", False)
@@ -1484,6 +1485,9 @@ class MessageEventsMixin:
         current-chat sound, no read mark."""
         cp = getattr(self, "conversations_panel", None)
         if not conversation_in_view(cp):
+            return False
+        # The virtual buffer's chat keys moved on from it: nor is that one.
+        if getattr(self, "_virtual_buffer_left_open", bool)():
             return False
         if hasattr(cp, "_matches_open_conversation"):
             return cp._matches_open_conversation(remote_jid)

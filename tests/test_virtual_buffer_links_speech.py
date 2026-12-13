@@ -15,6 +15,7 @@ import main_window.virtual_buffer_compose as compose
 import main_window.virtual_buffer_links as links_module
 from core import virtual_buffer_speech as vbs
 from core.notification_manager import NotificationManager, SILENT_SOUND_EVENT
+from main_window.backfill import BackfillMixin
 from main_window.virtual_buffer import VirtualBufferMixin
 from main_window.virtual_buffer_accounts import VirtualBufferAccountsMixin
 from main_window.virtual_buffer_compose import VirtualBufferComposeMixin
@@ -341,6 +342,8 @@ class _BufferWindow(VirtualBufferSpeechMixin, _StubMainWindow):
     """The real on_new_message with the window in the background."""
 
     _virtual_buffer_enabled = VirtualBufferMixin._virtual_buffer_enabled
+    _chat_jids_equivalent = BackfillMixin._chat_jids_equivalent
+    _jid_address_forms = BackfillMixin._jid_address_forms
 
     def __init__(self, *, buffer=True, mode=None, toasts=False, open_jid="", **kwargs):
         super().__init__(window_active=False, open_jid=open_jid, **kwargs)
@@ -414,14 +417,45 @@ def test_the_chat_the_chat_keys_chose_sounds_as_the_open_one():
     assert mw.message_current_sound.play_count == 1
     assert mw.message_foreground_sound.play_count == 0
     assert not mw.heard()[0].startswith("Nova mensagem")
+    assert mw.read_marked == []                     # read when it opens
 
 
-def test_the_chat_left_open_behind_the_chosen_one_sounds_as_another():
+def test_the_chosen_chat_is_matched_across_its_lid_and_phone():
+    lid = "98765@lid"
+    mw = _BufferWindow(open_jid=GROUP)
+    mw._lid_to_phone[lid] = PERSON
+    mw._phone_to_lid[PERSON] = lid
+    mw._virtual_buffer_chosen_chat = (lid, GROUP)
+    # The message merged the chat into its phone JID on the way in.
+    assert mw._virtual_buffer_on_chat(PERSON, {"remoteJid": PERSON}, False)
+    assert not mw._virtual_buffer_on_chat(GROUP, {"remoteJid": GROUP}, False)
+
+
+def test_the_chat_left_open_behind_the_chosen_one_is_another_chat():
     mw = _BufferWindow(open_jid=GROUP)
     mw._virtual_buffer_chosen_chat = (PERSON, GROUP)
     mw.on_new_message(_msg(GROUP, "Oi"))
     assert mw.message_foreground_sound.play_count == 1
     assert mw.message_current_sound.play_count == 0
+    assert mw.heard()[0].startswith("Nova mensagem")
+    assert mw.read_marked == []                     # the user is not on it
+    assert mw.chats[GROUP]["unreadCount"] == 1
+
+
+def test_a_chosen_chat_locked_since_keeps_its_privacy():
+    mw = _BufferWindow(open_jid=GROUP, locked_jids=[PERSON])
+    mw.app_name = "WinZapp"
+    mw._virtual_buffer_chosen_chat = (PERSON, GROUP)
+    mw.on_new_message(_msg(PERSON, "Segredo"))
+    assert mw.message_current_sound.play_count == 0
+    assert all("Segredo" not in text for text in mw.heard())
+
+
+def test_a_choice_made_with_no_chat_open_counts():
+    mw = _BufferWindow()
+    mw._virtual_buffer_chosen_chat = (PERSON, None)
+    mw.on_new_message(_msg(PERSON, "Bom dia"))
+    assert mw.message_current_sound.play_count == 1
 
 
 def test_a_choice_dropped_by_another_open_chat_leaves_the_open_one_current():
@@ -429,7 +463,8 @@ def test_a_choice_dropped_by_another_open_chat_leaves_the_open_one_current():
     mw._virtual_buffer_chosen_chat = (PERSON, "someone-else@s.whatsapp.net")
     mw.on_new_message(_msg(PERSON, "Bom dia"))
     assert mw.message_foreground_sound.play_count == 1
-    assert mw.message_current_sound.play_count == 0
+    mw.on_new_message(_msg(GROUP, "Oi", msg_id="M2"))
+    assert mw.message_current_sound.play_count == 1
 
 
 def test_the_toast_box_adds_a_silent_toast():

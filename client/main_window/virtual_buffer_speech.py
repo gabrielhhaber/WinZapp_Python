@@ -47,25 +47,43 @@ class VirtualBufferSpeechMixin:
         level = notification_content_level(self.settings)
         self._sound_and_speak_incoming(
             msg, remote_jid, chat, body, locked=locked,
-            is_current_conv=self._virtual_buffer_on_chat(remote_jid, chat),
+            is_current_conv=self._virtual_buffer_on_chat(remote_jid, chat, locked),
             speak=(lambda _text: None) if level == "sound" else self._virtual_buffer_say_incoming,
             show_body=level == "full")
         if level == "sound":
             return "done"  # sound only: no banner either
         return "toast" if accessibility.get("virtual_buffer_show_toasts", False) else "done"
 
-    def _virtual_buffer_on_chat(self, remote_jid: str, chat) -> bool:
-        """Whether a message is for the chat the user is on: the one the chat
-        keys chose (it opens on the first key on its messages, a step never
-        heard), else the open chat."""
+    def _virtual_buffer_choice(self):
+        """The chat the chat keys chose and that has not opened yet (it opens
+        on the first key on its messages), or None: none chosen, or another
+        chat opened since, which drops it."""
         chosen = getattr(self, "_virtual_buffer_chosen_chat", None)
-        if chosen:
-            jid, open_then = chosen
-            open_now = (getattr(self.conversations_panel, "conversation", None)
-                        or {}).get("remoteJid")
-            if open_now == open_then:  # else it is dropped: the open chat counts
-                return jid in (remote_jid, (chat or {}).get("remoteJid"))
-        return self._is_open_conversation(remote_jid)
+        if not chosen or not chosen[0]:
+            return None
+        jid, open_then = chosen
+        panel = getattr(self, "conversations_panel", None)
+        open_now = (getattr(panel, "conversation", None) or {}).get("remoteJid")
+        return jid if open_now == open_then else None
+
+    def _virtual_buffer_left_open(self) -> bool:
+        """The open chat is one the chat keys moved away from: the user is on
+        another, so it is no longer the current one (no read mark)."""
+        choice = self._virtual_buffer_choice()
+        panel = getattr(self, "conversations_panel", None)
+        open_now = (getattr(panel, "conversation", None) or {}).get("remoteJid")
+        return bool(choice and open_now and choice != open_now)
+
+    def _virtual_buffer_on_chat(self, remote_jid: str, chat, locked: bool) -> bool:
+        """Whether a message is for the chat the user is on: the one the chat
+        keys chose (its lazy open is never heard), else the open chat. A chat
+        locked since it was chosen keeps its privacy."""
+        choice = self._virtual_buffer_choice()
+        if choice is None:
+            return self._is_open_conversation(remote_jid)
+        return not locked and any(
+            self._chat_jids_equivalent(choice, jid)
+            for jid in (remote_jid, (chat or {}).get("remoteJid")))
 
     def _virtual_buffer_say_incoming(self, text: str):
         # Queued, not interrupting: the answer to a key the user just pressed
