@@ -209,6 +209,7 @@ POPRAWKI
 - Ustawienia: pola z liczbami całkowitymi (wiadomości na stronę, skok klawiszy Page Up i Page Down, port, limity multimediów i godziny kopii zapasowej profilu) są teraz polami liczbowymi z ustalonym zakresem: wpisz liczbę albo użyj strzałek w górę i w dół. Wartość powyżej maksimum jest poprawiana podczas pisania (10000 zmienia się w 1000), a wartość poniżej minimum, puste pole lub tekst niebędący liczbą są poprawiane po opuszczeniu pola, więc przy zapisie nie pojawia się okno błędu (issue 1170).
 - Wyszukiwanie (issue 1171): pisanie w wyszukiwarce Ustawień i w wyszukiwarce wiadomości w rozmowie nie zawiesza już czytnika ekranu. Wyszukiwanie czeka na krótką przerwę w pisaniu i uruchamia się raz; Enter i strzałka w dół zawsze używają najnowszego wyniku.
 - Listy: szybkie wpisanie kilku liter na liście czatów do przekazania oraz na innych listach i listach rozwijanych przenosi teraz do pozycji, która się od nich zaczyna, zamiast przeskakiwać przy każdej literze.
+- Wyszukiwanie (issue 1171): lista rozmów, rozmowy zarchiwizowane i zablokowane, kontakty, nowa rozmowa, przekazywanie i wybór kontaktów statusu również czekają na przerwę w pisaniu przed filtrowaniem, więc czytnik ekranu się nie zawiesza. Strzałka w dół zawsze pokazuje najnowszy wynik.
 
 V3.0.1.0
 

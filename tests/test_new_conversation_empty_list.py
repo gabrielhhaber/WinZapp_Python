@@ -486,6 +486,7 @@ class TestDownArrowMovesToResults:
         stub = _Stub(_FakeMw())
         stub._results = results
         stub._results_list = _FocusableList()
+        stub._search_debouncer = type("D", (), {"flush": lambda self: None})()
         stub._on_search_key_down = NewConversationDialog._on_search_key_down.__get__(stub)
         return stub
 

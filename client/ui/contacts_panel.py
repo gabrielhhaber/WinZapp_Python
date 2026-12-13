@@ -20,6 +20,7 @@ from core.contacts_tab import (ENTER_ACTION_KEYS, ENTER_ACTIONS, SETTINGS_SECTIO
 from core.utils import format_number
 from ui.dialogs.contact_removal import delete_contact_with_confirmation
 from ui.dialogs.labelled_control import add_labelled
+from ui.debounced_search import bind_debounced_search
 from ui.panel_labels import TranslatedLabels
 from core.type_ahead_controls import TypeAheadChoice, TypeAheadListBox
 
@@ -46,7 +47,7 @@ class ContactsPanel(TranslatedLabels, wx.Panel):
             return self._keep_labelled(add_labelled(self, sizer, i18n.t(key), make, proportion), key)
 
         self._search = labelled("contacts_tab_search", lambda: wx.TextCtrl(self))
-        self._search.Bind(wx.EVT_TEXT, lambda event: self._show_rows())
+        self._search_debouncer = bind_debounced_search(self._search, self._show_rows)
         self._list = labelled("contacts_tab_list", lambda: TypeAheadListBox(self, style=wx.LB_SINGLE), 1)
         self._list.Bind(wx.EVT_LISTBOX_DCLICK, lambda event: self._do_enter_action())
         self._list.Bind(wx.EVT_CONTEXT_MENU, self._on_context_menu)

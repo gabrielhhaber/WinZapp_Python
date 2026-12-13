@@ -209,6 +209,7 @@ DÜZELTMELER
 - Ayarlar: tam sayı alanları (sayfa başına ileti, Page Up ve Page Down atlama miktarı, bağlantı noktası, medya sınırları ve profil yedeği saatleri) artık aralığı belirlenmiş sayı kutularıdır: bir sayı yazın ya da Yukarı ve Aşağı ok tuşlarını kullanın. Üst sınırı aşan değer yazarken düzeltilir (10000, 1000 olur); alt sınırın altındaki bir değer, boş bir alan ya da sayı olmayan bir metin ise alandan çıkarken düzeltilir, bu yüzden kaydederken hata penceresi çıkmaz (issue 1170).
 - Arama (issue 1171): Ayarlar aramasında ve sohbet içi mesaj aramasında yazmak artık ekran okuyucuyu dondurmuyor. Arama, yazmada kısa bir duraklamayı bekler ve bir kez çalışır; Enter ve Aşağı ok her zaman en son sonucu kullanır.
 - Listeler: iletilecek sohbetler listesinde ve diğer listelerde ve açılır listelerde art arda birkaç harf yazmak, artık her harfte ayrı ayrı atlamak yerine bu harflerle başlayan öğeye götürüyor.
+- Arama (issue 1171): sohbet listesi, arşivlenmiş ve kilitli sohbetler, kişiler, yeni sohbet, iletme ve durum kişi seçimi de filtrelemeden önce yazmada kısa bir duraklamayı bekler; ekran okuyucu artık donmaz. Aşağı ok her zaman en son sonucu gösterir.
 
 V3.0.1.0
 

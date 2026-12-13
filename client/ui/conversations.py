@@ -11,6 +11,7 @@ import threading
 import time
 import uuid
 import wx
+from ui.debounced_search import bind_debounced_search
 import wx.adv
 from ui.list_column_fit import bind_single_column_fit
 import pyperclip
@@ -609,7 +610,8 @@ class ConversationsPanel(
         self.search_field = wx.TextCtrl(
             self, style=wx.TE_DONTWRAP | wx.TE_PROCESS_ENTER
         )
-        self.search_field.Bind(wx.EVT_TEXT, self.on_search_query_changed)
+        self._search_debouncer = bind_debounced_search(
+            self.search_field, lambda: self.on_search_query_changed(None))
         self.search_field.Bind(wx.EVT_TEXT_ENTER, self._on_search_field_enter)
         self.search_field.Bind(wx.EVT_KEY_DOWN, self._on_search_field_key_down)
         self.search_field.SetAccessible(AccessibleSearchConversations("Ctrl+F"))

@@ -13,6 +13,7 @@ from core.menu_binds import releases_menu_binds
 from core.chat_row_text import name_with_unread, unread_position
 
 from ui.list_column_fit import bind_single_column_fit
+from ui.debounced_search import bind_debounced_search
 
 from core.conversation_view import mnemonic_letter
 from core.sound_system import load_sound
@@ -270,7 +271,8 @@ class LockedConversationsPanel(ChatListSelectionMixin, wx.Panel):
         sizer.Add(self.search_label, 0, wx.LEFT | wx.TOP, 5)
         self.search_field = wx.TextCtrl(self, style=wx.TE_DONTWRAP)
         self.search_field.SetName(i18n.t("search_locked_chats"))
-        self.search_field.Bind(wx.EVT_TEXT, self._on_search)
+        self._search_debouncer = bind_debounced_search(
+            self.search_field, lambda: self._on_search(None))
         self.search_field.Bind(wx.EVT_KEY_DOWN, self._on_search_key)
         sizer.Add(self.search_field, 0, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.TOP, 5)
 
@@ -404,6 +406,8 @@ class LockedConversationsPanel(ChatListSelectionMixin, wx.Panel):
         self.refresh()
 
     def _on_search_key(self, event):
+        if event.GetKeyCode() == wx.WXK_DOWN:
+            self._search_debouncer.flush()
         if event.GetKeyCode() == wx.WXK_DOWN and self.chats_list:
             self.restore_selection()
             return

@@ -209,6 +209,7 @@ CORECTĂRI
 - Setări: câmpurile cu număr întreg (mesaje pe pagină, saltul tastelor Page Up și Page Down, portul, limitele pentru conținutul media și orele copiei de siguranță a profilului) sunt acum casete numerice cu interval stabilit: scrie un număr sau folosește săgețile sus și jos. O valoare peste maxim este corectată în timp ce scrii (10000 devine 1000), iar una sub minim, un câmp gol sau un text care nu este număr este corectat când părăsești câmpul, deci la salvare nu apare nicio fereastră de eroare (issue 1170).
 - Căutare (issue 1171): scrierea în căutarea din Setări și în căutarea din conversație nu mai blochează cititorul de ecran. Căutarea așteaptă o scurtă pauză în scriere și rulează o singură dată; Enter și săgeata în jos folosesc mereu cel mai recent rezultat.
 - Liste: tastarea rapidă a mai multor litere în lista de conversații pentru redirecționare, precum și în alte liste și liste derulante, duce acum la elementul care începe cu ele, în loc să sară la fiecare literă.
+- Căutare (issue 1171): lista de conversații, conversațiile arhivate și blocate, contactele, conversația nouă, redirecționarea și alegerea contactelor pentru status așteaptă acum o pauză în scriere înainte de a filtra, fără să blocheze cititorul de ecran. Săgeata în jos arată mereu cel mai recent rezultat.
 
 V3.0.1.0
 

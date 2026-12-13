@@ -209,6 +209,7 @@ CORREÇÕES
 - Configurações: os campos de número inteiro (mensagens por página, salto do Page Up e Page Down, porta, limites de mídia e horas do backup do perfil) agora são caixas de rotação com faixa definida: digite um número ou use as setas para cima e para baixo. Um valor acima do máximo é corrigido enquanto você digita (10000 vira 1000), e um abaixo do mínimo, um campo vazio ou um texto que não é número é corrigido ao sair do campo, então nenhuma janela de erro aparece ao salvar (issue 1170).
 - Busca (issue 1171): digitar nas Configurações e na busca dentro da conversa não trava mais o leitor de tela. A busca espera uma pausa curta na digitação e roda uma vez só; Enter e a seta para baixo usam sempre o resultado mais recente.
 - Listas: digitar várias letras em sequência na lista de conversas para encaminhar, e em outras listas e caixas de combinação, agora leva ao item que começa com elas, em vez de pular a cada letra.
+- Busca (issue 1171): a lista de conversas, as conversas arquivadas e trancadas, os contatos, a nova conversa, o encaminhamento e a escolha de contatos do status também esperam uma pausa na digitação antes de filtrar, sem travar o leitor de tela. A seta para baixo mostra sempre o resultado mais recente.
 
 V3.0.1.0
 
