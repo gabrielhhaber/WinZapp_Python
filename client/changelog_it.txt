@@ -4,6 +4,7 @@ This release brings fixes on top of 3.0.0.0.
 
 WHAT'S NEW
 
+- Impostazioni (issue 1203): Ctrl+F porta direttamente al campo di ricerca da qualsiasi pagina, e i risultati della ricerca ora mostrano il nome del campo senza i due punti finali.
 - Voice messages: in the noise reducer window (Settings > Audio), the engine list now has two more levels besides Neural and the noise gate: "Medium (SpeexDSP)" and "Light (WebRTC)". Both clean the whole recording when you send it, with no model to download. If the chosen one cannot run, the basic noise reduction is used and WinZapp says so.
 - Impostazioni: il salvataggio di un'impostazione non aspetta più il database dei messaggi, un altro account o un disco lento, quindi la finestra e lo screen reader non si bloccano mentre le impostazioni vengono salvate.
 

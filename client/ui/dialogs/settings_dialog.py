@@ -83,7 +83,8 @@ from ui.dialogs.transcription_result_field import TranscriptionResultFieldMixin
 from ui.dialogs.transcription_precision import TranscriptionPrecisionMixin
 from ui.dialogs.shortcuts_tab import ShortcutsTabMixin
 from ui.dialogs.settings_lazy import LazyUnitsMixin, ready, wanted
-from ui.dialogs.settings_pages import ScrollingPage, SettingsPages, SubPageDialog
+from ui.dialogs.settings_pages import (
+    ScrollingPage, SettingsPages, SubPageDialog, is_search_shortcut)
 
 # Win32 modifier constants for RegisterHotKey
 _MOD_ALT     = 0x0001
@@ -3940,6 +3941,10 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
                 and wx.Window.FindFocus() is getattr(self, "_sound_events_list", None)):
             self._toggle_current_sound_event()
             return  # swallow — do NOT Skip, so it doesn't also fire the OK button
+        if is_search_shortcut(event.GetKeyCode(), event.ControlDown(),
+                              event.AltDown(), event.ShiftDown()):
+            self._notebook.search_field.SetFocus()
+            return
         event.Skip()
 
     def _on_chat_lock_settings_unlock(self, event):

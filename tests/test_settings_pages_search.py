@@ -83,3 +83,8 @@ def test_hidden_controls_are_skipped():
 def test_nested_panels_are_walked():
     inner = _Panel(children=[_Check("Deep option")])
     assert [e.label for e in _collect(inner)] == ["Deep option"]
+
+
+def test_caption_loses_its_trailing_colon():
+    entries = _collect(_Static("Output device:"), _Choice())
+    assert [e.label for e in entries] == ["Output device"]

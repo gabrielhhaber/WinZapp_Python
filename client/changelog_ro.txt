@@ -4,6 +4,7 @@ Această versiune aduce corectări față de 3.0.0.0.
 
 NOUTĂȚI
 
+- Setări (issue 1203): Ctrl+F duce direct la câmpul de căutare din orice pagină, iar rezultatele căutării arată acum numele câmpului fără două puncte la final.
 - Mesaje vocale: în fereastra reducerii zgomotului (Setări > Audio), lista de motoare are acum două niveluri în plus față de Neural și poarta de zgomot: "Medie (SpeexDSP)" și "Ușoară (WebRTC)". Ambele curăță toată înregistrarea la trimitere, fără niciun model de descărcat. Dacă motorul ales nu poate rula, se folosește reducerea de bază a zgomotului, iar WinZapp te anunță.
 - Setări: salvarea unei setări nu mai așteaptă baza de date a mesajelor, un alt cont sau un disc lent, astfel că fereastra și cititorul de ecran nu se mai blochează în timpul salvării setărilor.
 
