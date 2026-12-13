@@ -26,7 +26,6 @@ from core.api_client import (
 )
 
 
-
 def sends_chat_delete(jid: str, uses_neonize: bool) -> bool:
     """Whether deleting `jid` in WinZapp is also sent to the phone.
 
