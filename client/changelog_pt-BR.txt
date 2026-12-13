@@ -211,6 +211,7 @@ CORREÇÕES
 - Busca (issue 1171): digitar nas Configurações e na busca dentro da conversa não trava mais o leitor de tela. A busca espera uma pausa curta na digitação e roda uma vez só; Enter e a seta para baixo usam sempre o resultado mais recente.
 - Listas: digitar várias letras em sequência na lista de conversas para encaminhar, e em outras listas e caixas de combinação, agora leva ao item que começa com elas, em vez de pular a cada letra.
 - Busca (issue 1171): a lista de conversas, as conversas arquivadas e trancadas, os contatos, a nova conversa, o encaminhamento e a escolha de contatos do status também esperam uma pausa na digitação antes de filtrar, sem travar o leitor de tela. A seta para baixo mostra sempre o resultado mais recente.
+- Neonize: um grupo em que você acabou de ser adicionado agora aparece com o nome já na primeira mensagem, em vez de ficar sem nome até a segunda. A conversa também passa a começar com o aviso de quem adicionou você ou de que você criou o grupo.
 
 V3.0.1.0
 
