@@ -210,6 +210,7 @@ CORREÇÕES
 - Pesquisa (issue 1171): escrever nas Definições e na pesquisa dentro da conversa já não bloqueia o leitor de ecrã. A pesquisa espera uma pausa curta na escrita e corre uma só vez; Enter e a seta para baixo usam sempre o resultado mais recente.
 - Listas: escrever várias letras de seguida na lista de conversas para reencaminhar, e noutras listas e caixas de combinação, leva agora ao item que começa por elas, em vez de saltar a cada letra.
 - Pesquisa (issue 1171): a lista de conversas, as conversas arquivadas e bloqueadas, os contactos, a nova conversa, o reencaminhamento e a escolha de contactos do estado também esperam uma pausa na escrita antes de filtrar, sem bloquear o leitor de ecrã. A seta para baixo mostra sempre o resultado mais recente.
+- Neonize: um grupo a que acabou de ser adicionado passa a aparecer com o nome logo na primeira mensagem, em vez de ficar sem nome até à segunda. A conversa também passa a começar com o aviso de quem o adicionou ou de que criou o grupo.
 
 V3.0.1.0
 
