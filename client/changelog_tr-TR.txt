@@ -212,6 +212,7 @@ DÜZELTMELER
 - Listeler: iletilecek sohbetler listesinde ve diğer listelerde ve açılır listelerde art arda birkaç harf yazmak, artık her harfte ayrı ayrı atlamak yerine bu harflerle başlayan öğeye götürüyor.
 - Arama (issue 1171): sohbet listesi, arşivlenmiş ve kilitli sohbetler, kişiler, yeni sohbet, iletme ve durum kişi seçimi de filtrelemeden önce yazmada kısa bir duraklamayı bekler; ekran okuyucu artık donmaz. Aşağı ok her zaman en son sonucu gösterir.
 - Neonize: yeni eklendiğiniz bir grup artık adını ikinci mesajı beklemeden ilk mesajdan itibaren gösteriyor. Konuşma ayrıca sizi kimin eklediğini ya da grubu sizin oluşturduğunuzu belirten bildirimle başlıyor.
+- Sohbetler: arka planda bir eşitlemeden sonra sohbet arabelleği bir adı tekrarlayabiliyor, erken durabiliyor veya duyurulandan farklı bir sohbeti açabiliyordu. Artık pencere gizliyken bile listeyle uyumlu kalıyor.
 
 V3.0.1.0
 
