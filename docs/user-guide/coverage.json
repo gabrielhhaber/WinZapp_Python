@@ -143,6 +143,7 @@
     "58a388c17ee3": "Neonize: um grupo em que você acabou de ser adicionado agora aparece com o nome ",
     "4b61b9949838": "Identificação de contatos (PR 1195, de nibarAhmed): uma conversa sem nome não mo",
     "70e457c562da": "Códigos longos enviados sem texto adicional agora aparecem nas conversas, nas pr",
-    "b3575d3be61d": "Conversas: depois de uma sincronização em segundo plano, o buffer de conversas p"
+    "b3575d3be61d": "Conversas: depois de uma sincronização em segundo plano, o buffer de conversas p",
+    "0a3eef78da9f": "Reações recebidas em linhas próprias (pedido na issue 1196): em Configurações > "
   }
 }

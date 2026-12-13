@@ -1695,6 +1695,12 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         )
         reactions_sizer.Add(self._fixed_quick_reactions_cb, 0, wx.ALL, 8)
 
+        # Issue 1196: a received reaction also gets a row of its own.
+        self._reaction_rows_cb = wx.CheckBox(
+            self._reactions_page, label=i18n.t("ui_reaction_rows_label")
+        )
+        reactions_sizer.Add(self._reaction_rows_cb, 0, wx.ALL, 8)
+
         # The label right before the list is the list's accessible name, so
         # it carries the instruction: NVDA reads it on arriving by Tab, which
         # is how the user learns that Enter opens the emoji picker.
@@ -2877,6 +2883,8 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             )
             self._set_quick_reaction_slots(reactions.get("quick_reaction_slots"))
             self._update_quick_reaction_fields()
+            self._reaction_rows_cb.SetValue(bool(self.main_window.settings.get(
+                "user_interface", {}).get("reaction_rows_enabled", False)))
 
         pasted_audio_as = self.main_window.settings.get("general", {}).get("pasted_audio_as", "audio")
         if wanted(unit, "audio"):
@@ -4664,6 +4672,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         # Set where their options are read; a window never opened changed nothing.
         channels_changed = unsaved_mark_changed = sender_numbers_changed = False
         unread_position_changed = False
+        reaction_rows_changed = False
         self_reference_changed = vm_mode_changed = False
         if ready(self, "general") and self._global_hotkey_changed():
             # A new global hotkey is checked against every shortcut, which
@@ -4892,6 +4901,12 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
                 "forward_voice_as_voice"
             ] = self._forward_voice_as_voice_cb.GetValue()
         if ready(self, "reactions"):
+            reaction_rows_changed = bool(self.main_window.settings.get(
+                "user_interface", {}).get("reaction_rows_enabled", False)
+            ) != self._reaction_rows_cb.GetValue()
+            self.main_window.settings.setdefault("user_interface", {})[
+                "reaction_rows_enabled"
+            ] = self._reaction_rows_cb.GetValue()
             self.main_window.settings.setdefault("reactions", {})[
                 "fixed_quick_reactions"
             ] = self._fixed_quick_reactions_cb.GetValue()
@@ -5341,6 +5356,11 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
                 cp.populate_messages(preserve_focus=True)
             self.main_window._chats_ui_fp = None
             self.main_window.add_chats_to_ui()
+        if reaction_rows_changed and not (self_reference_changed or vm_mode_changed or unsaved_mark_changed
+                                          or channels_changed or unread_position_changed
+                                          or sender_numbers_changed):
+            if cp is not None and getattr(cp, "conversation", None) is not None:
+                cp.populate_messages(preserve_focus=True)
         if sender_numbers_changed and not (self_reference_changed or vm_mode_changed or unsaved_mark_changed
                                            or channels_changed or unread_position_changed):
             if cp is not None and getattr(cp, "conversation", None) is not None:
@@ -5526,6 +5546,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._load_chat_lock_values()
         if ready(self, "reactions"):
             self._fixed_quick_reactions_cb.SetLabel(i18n.t("reactions_fixed_label"))
+            self._reaction_rows_cb.SetLabel(i18n.t("ui_reaction_rows_label"))
             self._quick_reaction_slots_label.SetLabel(i18n.t("reactions_slots_label"))
             self._set_list_column_label(
                 self._quick_reaction_slots_list, i18n.t("reactions_slots_column")

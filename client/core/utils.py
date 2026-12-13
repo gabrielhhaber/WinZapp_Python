@@ -1319,6 +1319,7 @@ DEFAULT_SETTINGS = {
         "link_preview_position": "before",
         "link_preview_verbosity": "detailed",
         "forwarded_prefix_enabled": False,
+        "reaction_rows_enabled": False,
         "starred_prefix_enabled": False,
         # How a message row is ordered and trimmed: "default", "content_first"
         # or "concise" (ui/conversation_panel/row_reading.py).
