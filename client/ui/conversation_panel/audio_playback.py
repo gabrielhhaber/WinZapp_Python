@@ -927,7 +927,7 @@ class AudioPlaybackMixin:
             except Exception:
                 pass
         self.main_window.settings.setdefault("audio_playback", {})["audio_default_speed"] = speed
-        self.main_window.save_settings()
+        self.main_window._schedule_save_settings(delay=0.5)
 
     def audio_progress_seconds(self):
         """(position, length) in whole seconds of the voice message or video

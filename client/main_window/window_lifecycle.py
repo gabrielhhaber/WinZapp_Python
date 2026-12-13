@@ -719,6 +719,12 @@ class WindowLifecycleMixin:
                 noise_worker_host.stop_for_exit()
             except Exception:
                 logging.warning("[shutdown] stopping the noise reducer failed", exc_info=True)
+            # The settings first: settings.json is written now and the shared
+            # file meanwhile, not after the seconds the Node stop takes.
+            try:
+                self._write_pending_settings_file()
+            except Exception:
+                logging.exception("[shutdown] writing the pending settings failed")
             self._stop_wpp_server()
             self._flush_pending_debounced_saves()
             flush_drafts = getattr(cp, "flush_message_drafts", None)
@@ -766,20 +772,44 @@ class WindowLifecycleMixin:
             if pending_chat_save:
                 self._save_timer.cancel()
                 self._save_timer = None
-            pending_settings_save = getattr(self, "_settings_save_timer", None) is not None
-            if pending_settings_save:
-                self._settings_save_timer.cancel()
-                self._settings_save_timer = None
         if pending_chat_save:
             try:
                 self._do_save()
             except Exception:
                 logging.exception("[_flush_pending_debounced_saves] _do_save() failed")
-        if pending_settings_save:
+        self._flush_pending_settings_save()
+
+    def _flush_pending_settings_save(self):
+        """The settings half of the flush: settings.json, then whatever
+        global/app.json is still owed, both finished on this thread. Touches no
+        database, so it is also safe while another path owns the teardown."""
+        self._settings_flushing = True
+        self._settings_flush_thread = threading.get_ident()
+        try:
+            self._write_pending_settings_file()
+            self._flush_global_settings()
+        except Exception:
+            logging.exception("[_flush_pending_settings_save] failed")
+        finally:
+            self._settings_flushing = False
+            self._settings_flush_thread = None
+
+    def _write_pending_settings_file(self):
+        with self._save_timer_lock:
+            pending = getattr(self, "_settings_save_timer", None) is not None
+            if pending:
+                self._settings_save_timer.cancel()
+                self._settings_save_timer = None
+        # Also when the last save failed, and while one is being written on
+        # another thread: os._exit() would kill it, and save_settings() waits
+        # for it on the lock.
+        lock = getattr(self, "_save_lock", None)
+        if (pending or getattr(self, "_settings_unsaved", False)
+                or (lock is not None and lock.locked())):
             try:
-                self.save_settings()
+                self.save_settings(durable=True)
             except Exception:
-                logging.exception("[_flush_pending_debounced_saves] save_settings() failed")
+                logging.exception("[_write_pending_settings_file] save_settings() failed")
 
     def _terminate_process(self):
         """Terminal exit — never returns.

@@ -313,6 +313,7 @@ from main_window.poll_sending import PollSendingMixin
 from main_window.session_lifecycle import SessionLifecycleMixin
 from main_window.shortcuts import ShortcutsMixin
 from main_window.settings import SettingsMixin
+from main_window.global_settings_writer import GlobalSettingsWriterMixin
 from main_window.account_merge_ui import AccountMergeMixin
 from main_window.shortcut_sharing import ShortcutSharingMixin
 from main_window.session_tokens import SessionTokensMixin
@@ -404,6 +405,7 @@ class MainWindow(
     FontScaleMixin,
     AppearanceMixin,
     SettingsMixin,
+    GlobalSettingsWriterMixin,
     AccountMergeMixin,
     ShortcutSharingMixin,
     SessionTokensMixin,
@@ -492,7 +494,12 @@ class MainWindow(
         from core.incremental_denoise import IncrementalDenoiseController
         self._incremental_controller = IncrementalDenoiseController()
         # Locks and saving state (initialized early to prevent AttributeErrors on early saves/migrations)
-        self._save_lock = threading.Lock()
+        self._save_lock = threading.Lock()        # settings.json
+        self._data_save_lock = threading.Lock()   # save_data() (database)
+        self._init_settings_write_state()         # global/app.json writer
+        # sys.exit() paths do not go through _perform_shutdown().
+        atexit.register(self._flush_pending_settings_save)
+        self._report_shared_save_failures()
         self._save_timer = None
         self._save_timer_lock = threading.Lock()
         # Guards the _shutting_down check-and-set in _perform_shutdown() and
@@ -634,6 +641,8 @@ class MainWindow(
         self.connect = Connect(self)
         self.i18n = I18n(self)
         self.i18n.get_language()
+        # Needs the shared settings, and the strings a failed write is told with.
+        self._resume_pending_removals()
         # Published as soon as i18n exists, not at the end of __init__: if
         # anything further down this constructor raises (issue #104 — a
         # missing constructor argument deep in a sub-panel's init_UI()), the
