@@ -746,7 +746,7 @@ class ConversationSyncMixin:
 
         # After fetching, update chat messages
         for msg in all_messages:
-            self._extract_lid_mapping(msg)
+            self._extract_lid_mapping(msg, from_history=True)
         # Learn sender names from the synced history as well.  Without this,
         # every group message fetched by the initial sync had no resolvable
         # sender (its participant is usually a bare @lid), and only messages

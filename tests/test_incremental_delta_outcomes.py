@@ -93,7 +93,7 @@ class _DeltaStub:
         # left queued. Reached only by the tests that saturate the window.
         return []
 
-    def _extract_lid_mapping(self, msg):
+    def _extract_lid_mapping(self, msg, *, from_history=False):
         pass
 
     def _schedule_save(self, **kwargs):
