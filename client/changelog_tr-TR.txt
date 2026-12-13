@@ -219,7 +219,6 @@ DÜZELTMELER
 - Neonize: yeni eklendiğiniz bir grup artık adını ikinci mesajı beklemeden ilk mesajdan itibaren gösteriyor. Konuşma ayrıca sizi kimin eklediğini ya da grubu sizin oluşturduğunuzu belirten bildirimle başlıyor.
 - Kişi kimliği (PR 1195, nibarAhmed'den): bir telefon veya bağlı kimlik başka birine geçtiğinde adı olmayan bir sohbet artık eşitlemeden sonra başka bir kişinin profil adını göstermez; eski bağlantılar iki yönde de kaldırılır ve geçmiş mesajları yalnızca boşlukları doldurur, bilinen bir çifti değiştirmez.
 - Tek başına gönderilen uzun kodlar artık sohbetlerde, önizlemelerde, bildirimlerde ve alıntılanan mesajlarda görünüyor.
-- Sohbetler: arka planda bir eşitlemeden sonra sohbet arabelleği bir adı tekrarlayabiliyor, erken durabiliyor veya duyurulandan farklı bir sohbeti açabiliyordu. Artık pencere gizliyken bile listeyle uyumlu kalıyor.
 - Alınan tepkiler kendi satırlarında (issue 1196 isteği): Ayarlar > Arayüz > Tepkiler bölümündeki yeni "Alınan tepkileri ileti listesinde ayrı satırlar halinde göster" seçeneği varsayılan olarak kapalıdır. Açıkken, başka birinin bir mesaja verdiği her tepki, tepki verenin adından sonra, örneğin "❤️ ile tepki verdi: mesaj metni" gibi, mesaj listesinde ayrı bir satır olarak da görünür; böylece ekran okuyucu sohbette gezinirken onu bulur. Tepki, asıl mesajın satırında da kalır. Kendi tepkilerin ve kaldırılan tepkiler satır almaz.
 
 V3.0.1.0
