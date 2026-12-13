@@ -4,6 +4,7 @@ Bu sürüm 3.0.0.0 üzerine düzeltmeler getirir.
 
 YENİLİKLER
 
+- Güncellemeler: GitHub sunucuları bir indirmeye hata sayfasıyla yanıt verdiğinde (örneğin 618 hatası), WinZapp artık güncellemenin doğrulama dosyasının geçersiz olduğunu söylemek yerine bir indirme hatası bildirir ve yeniden denemenize izin verir.
 - Ayarlar (issue 1203): Ctrl+F, herhangi bir sayfadan doğrudan arama alanına götürür ve arama sonuçları artık alanın adını sondaki iki nokta olmadan gösterir.
 - Sesli mesajlar: gürültü azaltıcı penceresinde (Ayarlar > Ses) motor listesinde Sinirsel ve gürültü kapısının yanında iki seviye daha var: "Orta (SpeexDSP)" ve "Hafif (WebRTC)". İkisi de gönderirken kaydın tamamını temizler, indirilecek model yoktur. Seçilen motor çalışamazsa temel gürültü azaltma kullanılır ve WinZapp bunu bildirir.
 - Ayarlar: bir ayarı kaydetmek artık mesaj veritabanını, başka bir hesabı veya yavaş bir diski beklemiyor; böylece ayarlar kaydedilirken pencere ve ekran okuyucu takılmıyor.

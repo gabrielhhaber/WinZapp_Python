@@ -4,6 +4,7 @@ W tej wersji dodano tłumaczenie wiadomości głosowych, dyktowanie, napisy na �
 
 NOWOŚCI
 
+- Aktualizacje: gdy serwery GitHub odpowiadają na pobieranie stroną błędu (na przykład błąd 618), WinZapp zgłasza teraz błąd pobierania i pozwala spróbować ponownie, zamiast twierdzić, że plik weryfikacyjny aktualizacji jest nieprawidłowy.
 - Ustawienia (issue 1203): Ctrl+F przenosi bezpośrednio do pola wyszukiwania z każdej strony, a wyniki wyszukiwania pokazują teraz nazwę pola bez końcowego dwukropka.
 - Wiadomości głosowe: w oknie redukcji szumów (Ustawienia > Dźwięk) lista silników ma teraz dwa dodatkowe poziomy obok neuronowego i bramki szumów: „Średnia (SpeexDSP)” i „Lekka (WebRTC)”. Oba warianty przetwarzają całe nagranie przy wysyłaniu, bez pobierania modelu. Jeśli wybrany silnik nie może działać, używana jest podstawowa redukcja szumów, a WinZapp o tym informuje.
 - Ustawienia: zapisywanie ustawienia nie czeka już na bazę danych wiadomości, inne konto ani wolny dysk, więc okno i czytnik ekranu nie zacinają się podczas zapisywania ustawień.

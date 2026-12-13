@@ -4,6 +4,7 @@
   "commit": "4b8a5c6a",
   "data": "14/10/2026",
   "itens": {
+    "13118bf46613": "Atualizações: quando os servidores do GitHub respondem a um download com uma pág",
     "082e29d15754": "Configurações (issue 1203): Ctrl+F leva direto ao campo de busca a partir de qua",
     "3dc1520df38a": "Mensagens de voz: na janela do redutor de ruído (Configurações > Áudio), a lista",
     "16aebe14efd3": "Configurações: salvar uma configuração não espera mais pelo banco de dados de me",
