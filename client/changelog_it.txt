@@ -214,6 +214,7 @@ FIXES
 - Neonize: un gruppo a cui sei appena stato aggiunto ora mostra il nome già dal primo messaggio, invece di restare senza nome fino al secondo. La conversazione inizia anche con l'avviso di chi ti ha aggiunto o che hai creato il gruppo.
 - Identità dei contatti (PR 1195, di nibarAhmed): una chat senza nome non mostra più il nome del profilo di un altro contatto dopo la sincronizzazione quando un telefono o un ID collegato cambia proprietario; i vecchi collegamenti vengono rimossi in entrambe le direzioni e i messaggi della cronologia riempiono solo i vuoti, senza sostituire una coppia già nota.
 - I codici lunghi inviati da soli ora appaiono nelle chat, nelle anteprime, nelle notifiche e nei messaggi citati.
+- Chat: dopo una sincronizzazione in background, il buffer delle chat poteva ripetere un nome, fermarsi prima o aprire una conversazione diversa da quella annunciata. Ora resta allineato all'elenco anche con la finestra nascosta.
 
 V3.0.1.0
 

@@ -214,6 +214,7 @@ FIXES
 - Neonize: a group you were just added to now shows its name from the first message, instead of staying unnamed until the second one. The conversation also starts with the notice of who added you, or that you created the group.
 - Contact identity (PR 1195, by nibarAhmed): an unnamed chat no longer shows another contact's profile name after sync when a phone or linked ID changes hands; the old links are dropped in both directions, and history messages only fill gaps without replacing a known pair.
 - Long codes sent on their own now appear in chats, previews, notifications and quoted messages.
+- Chats: after a background sync, the Chats buffer could repeat a name, stop early or open a different conversation from the one announced. It now stays aligned with the list even while the window is hidden.
 
 V3.0.1.0
 

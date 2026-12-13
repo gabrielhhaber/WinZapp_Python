@@ -214,6 +214,7 @@ CORRECCIONES
 - Neonize: un grupo al que acabas de ser añadido ahora aparece con su nombre desde el primer mensaje, en lugar de quedarse sin nombre hasta el segundo. La conversación también empieza con el aviso de quién te añadió o de que creaste el grupo.
 - Identificación de contactos (PR 1195, de nibarAhmed): un chat sin nombre ya no muestra el nombre de perfil de otro contacto tras la sincronización cuando un teléfono o ID vinculado cambia de dueño; los vínculos antiguos se eliminan en ambos sentidos, y los mensajes del historial solo rellenan huecos sin reemplazar un par ya conocido.
 - Los códigos largos enviados solos ahora se muestran en los chats, las vistas previas, las notificaciones y los mensajes citados.
+- Chats: tras una sincronización en segundo plano, el búfer de chats podía repetir un nombre, detenerse antes de tiempo o abrir una conversación distinta de la anunciada. Ahora se mantiene alineado con la lista incluso con la ventana oculta.
 
 V3.0.1.0
 

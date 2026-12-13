@@ -214,6 +214,7 @@ CORREÇÕES
 - Neonize: um grupo a que acabou de ser adicionado passa a aparecer com o nome logo na primeira mensagem, em vez de ficar sem nome até à segunda. A conversa também passa a começar com o aviso de quem o adicionou ou de que criou o grupo.
 - Identificação de contactos (PR 1195, de nibarAhmed): uma conversa sem nome deixa de mostrar o nome do perfil de outro contacto depois da sincronização quando um telefone ou ID associado muda de dono; as ligações antigas são desfeitas nos dois sentidos, e as mensagens do histórico só preenchem lacunas, sem trocar um par já conhecido.
 - Os códigos longos enviados sem texto adicional aparecem agora nas conversas, nas pré-visualizações, nas notificações e nas mensagens citadas.
+- Conversas: depois de uma sincronização em segundo plano, o buffer de conversas podia repetir um nome, parar antes do tempo ou abrir uma conversa diferente da anunciada. Agora mantém-se alinhado com a lista mesmo com a janela oculta.
 
 V3.0.1.0
 
