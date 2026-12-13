@@ -209,7 +209,7 @@ FIXES
 - Settings: the whole-number fields (messages per page, Page Up and Page Down jump, port, media limits and profile backup hours) are now spin boxes with a set range: type a number or use the Up and Down arrows. A value above the maximum is corrected as you type (10000 becomes 1000), and one below the minimum, an empty field or text that is not a number is corrected when you leave the field, so no error window appears when you save (issue 1170).
 - Search (issue 1171): typing in Settings search and in the in-chat message search no longer freezes the screen reader. The search waits for a short pause in typing and runs once; Enter and Down arrow always use the latest result.
 - Lists: typing several letters quickly in the list of chats to forward to, and in other lists and drop-down lists, now goes to the item that starts with them, instead of jumping by each letter separately.
-- Neonize: deleting a group chat on the desktop now deletes it on the phone too. Before, only the desktop list changed; you stay a member of the group (issue 1185).
+- Neonize: deleting a group chat on the desktop now also asks the phone to delete it. Before, only the desktop list changed; you stay a member of the group (issue 1185).
 
 V3.0.1.0
 

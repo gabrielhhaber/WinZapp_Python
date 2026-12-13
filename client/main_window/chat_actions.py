@@ -696,8 +696,8 @@ class ChatActionsMixin:
         """Delete chat locally and sync to the server (a group on Neonize only)."""
         self.delete_chat_local(jid)
         if jid.endswith("@g.us") and not self.deletes_group_on_phone():
-            # NEVER send delete-chat for a group on WPPConnect.  WhatsApp has no concept of
-            # "delete this group conversation but stay in it": its internal
+            # NEVER send delete-chat for a group on WPPConnect.  WhatsApp has
+            # no concept of "delete this group conversation but stay in it": its internal
             # sendDelete on a group you are still a member of exits the group
             # first — which is how users who only meant to tidy up their chat
             # list found themselves removed from groups.  Deleting a group is

@@ -52,3 +52,14 @@ def test_a_group_stays_local_only_on_wppconnect(posts):
 def test_a_person_is_always_sent(posts, neonize):
     ChatActionsMixin.delete_chat(window(neonize), PERSON)
     assert len(posts) == 1 and posts[0][1]["isGroup"] is False
+
+
+@pytest.mark.parametrize("jid, on_phone, key", [
+    (GROUP, True, "delete_confirm_msg"),
+    (GROUP, False, "delete_group_confirm_msg"),
+    (PERSON, True, "delete_confirm_msg"),
+    (PERSON, False, "delete_confirm_msg"),
+])
+def test_the_group_confirmation_text_depends_on_where_the_delete_goes(jid, on_phone, key):
+    from ui.dialogs.delete_chat_confirm import delete_confirm_key
+    assert delete_confirm_key(jid, on_phone) == key
