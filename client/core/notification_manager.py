@@ -47,7 +47,7 @@ from core.view_once import VIEW_ONCE_UNAVAILABLE_TYPE
 from core.sticker_sound import label_key
 from core.commerce import message_label as commerce_message_label
 from core.message_queue import PendingMessage
-from core.utils import looks_like_binary_blob, link_preview_text, is_voice_message, video_label
+from core.utils import has_binary_signature, link_preview_text, is_voice_message, video_label
 
 
 def _notif_duration(seconds) -> str:
@@ -102,7 +102,7 @@ def _extract_msg_text(msg: dict) -> str:
     text = msg_obj.get("conversation") or ""
     if not text:
         text = (msg_obj.get("extendedTextMessage") or {}).get("text") or ""
-    if looks_like_binary_blob(text):
+    if has_binary_signature(text):
         return ""
     return text
 
@@ -185,12 +185,12 @@ def format_notification_body(msg: dict, main_window, i18n) -> str:
     # ── Text ──────────────────────────────────────────────────────────────────
     if msg_type == "conversation":
         text = msg_obj.get("conversation") or ""
-        return i18n.t("notif_unsupported") if looks_like_binary_blob(text) else text
+        return i18n.t("notif_unsupported") if has_binary_signature(text) else text
 
     if msg_type == "extendedTextMessage":
         ext  = msg_obj.get("extendedTextMessage") or {}
         text = ext.get("text") or ""
-        if looks_like_binary_blob(text):
+        if has_binary_signature(text):
             return i18n.t("notif_unsupported")
         mentioned = (
             (msg.get("contextInfo") or {}).get("mentionedJid")
