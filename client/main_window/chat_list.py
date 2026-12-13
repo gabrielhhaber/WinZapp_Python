@@ -33,7 +33,7 @@ from core.utils import (
     format_number,
     is_phone_like,
     is_voice_message,
-    looks_like_binary_blob,
+    has_binary_signature,
     normalize_for_search,
     video_label,
     video_seconds,
@@ -506,7 +506,9 @@ class ChatListMixin:
             else:
                 self.locked_conversations_panel.set_all_chats([], [])
 
-        if self.IsShown():
+        # The Chats buffer speaks ListCtrl rows but opens chats_list[row].
+        # Keep them aligned even before the window is first shown.
+        if self.IsShown() or self._virtual_buffer_enabled():
             self.add_chats_to_ui()
         # Refresh title whenever chat list / unread counts change.
         # Tray tooltip is only refreshed while the window is hidden — when
@@ -1164,7 +1166,7 @@ class ChatListMixin:
             content = business_message_text(last, i18n)
         elif msg_type == "conversation":
             content = msg_obj.get("conversation") or ""
-            if looks_like_binary_blob(content):
+            if has_binary_signature(content):
                 # Some senders — the official WhatsApp updates account
                 # ("0@s.whatsapp.net") observed live — deliver a message
                 # whose "conversation" text field is itself a raw base64
@@ -1173,7 +1175,7 @@ class ChatListMixin:
                 content = i18n.t("notif_unsupported")
         elif msg_type == "extendedTextMessage":
             content = (msg_obj.get("extendedTextMessage") or {}).get("text", "") or ""
-            if looks_like_binary_blob(content):
+            if has_binary_signature(content):
                 content = i18n.t("notif_unsupported")
             ext = msg_obj.get("extendedTextMessage") or {}
             mentioned = (
