@@ -100,6 +100,10 @@ def stamp(stamps: dict, path, at: float) -> bool:
     return True
 
 
+_FORGET_ATTEMPTS = 5
+_FORGET_PAUSE = 0.05
+
+
 # ── Removals on disk ──────────────────────────────────────────────────────────
 
 def record_removal(directory, target: str, data: dict, at: float) -> str:
@@ -148,10 +152,18 @@ def pending_removals(directory, target: str) -> list:
 
 
 def forget_removal(path: str) -> None:
-    try:
-        os.remove(path)
-    except FileNotFoundError:
-        pass
-    except OSError as exc:  # applied again later, which changes nothing
-        logging.warning("[settings] a written removal could not be cleared: %s",
-                        type(exc).__name__)
+    # On Windows a file another account (or a poller) has open for reading
+    # refuses the delete for a moment: try a few times before giving up.
+    for attempt in range(_FORGET_ATTEMPTS):
+        try:
+            os.remove(path)
+            return
+        except FileNotFoundError:
+            return
+        except OSError as exc:
+            if attempt + 1 < _FORGET_ATTEMPTS:
+                time.sleep(_FORGET_PAUSE)
+                continue
+            # applied again later, which changes nothing
+            logging.warning("[settings] a written removal could not be cleared: %s",
+                            type(exc).__name__)

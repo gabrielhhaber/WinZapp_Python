@@ -918,3 +918,22 @@ def test_startup_takes_a_removed_key_out_of_the_vault(tmp_path):
         assert time.monotonic() < deadline
         time.sleep(0.02)
     assert store._read() == {}
+
+
+def test_forget_removal_tries_again_when_the_file_is_briefly_held(tmp_path, monkeypatch):
+    path = tmp_path / "gone.json"
+    path.write_text("{}", encoding="utf-8")
+    real_remove = os.remove
+    calls = []
+
+    def flaky(target):
+        calls.append(target)
+        if len(calls) < 3:
+            raise PermissionError("held open")
+        real_remove(target)
+
+    monkeypatch.setattr(shared_changes.os, "remove", flaky)
+    monkeypatch.setattr(shared_changes, "_FORGET_PAUSE", 0)
+    shared_changes.forget_removal(str(path))
+    assert not path.exists()
+    assert len(calls) == 3
