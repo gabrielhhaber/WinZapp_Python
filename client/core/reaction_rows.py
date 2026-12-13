@@ -1,7 +1,7 @@
 """Optional "reaction as its own row" (issue 1196).
 
 A reaction normally decorates the row of the message it points at. With
-Settings > Interface > Messages > "Show received reactions as separate rows"
+Settings > Interface > Reactions > "Show received reactions as separate rows"
 on, a reaction someone else added also gets a row of its own in the message
 list, so a screen reader user walking the list finds out what arrived while
 they were away. The reaction stays attached to the original message as well.
