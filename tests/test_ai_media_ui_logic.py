@@ -1373,11 +1373,7 @@ def test_offline_ocr_is_offered_for_pictures_stickers_and_videos_without_ai_keys
     assert AIActionsMixin._ai_menu_label(panel, message("stickerMessage"), i18n) == "ai_read_text_offline"
     assert AIActionsMixin._ai_menu_label(panel, message("videoMessage"), i18n) == "ai_read_text_offline"
     assert AIActionsMixin._ai_menu_label(panel, message("audioMessage"), i18n) == ""
-    assert AIActionsMixin._ai_menu_label(panel, message("documentMessage", mimetype="application/pdf"), i18n) == ""
-
-    AIActionsMixin._on_ai_action(panel, message=message("documentMessage", mimetype="application/pdf"))
-    AIActionsMixin._on_ai_action(panel, message=message("audioMessage"))
-    assert spoken == ["ai_disabled", "ai_disabled"]
+    assert AIActionsMixin._ai_menu_label(panel, message("documentMessage", mimetype="application/pdf"), i18n) == "ai_read_text_offline"
 
     class WindowStub:
         def __init__(self, parent, identity, kind, locked, cfg, app_s, loader, mime, saved_text="",
@@ -1394,6 +1390,11 @@ def test_offline_ocr_is_offered_for_pictures_stickers_and_videos_without_ai_keys
     monkeypatch.setattr(module, "active_account_id", lambda: "account")
     monkeypatch.setattr(module, "cached_media_path", lambda *args: "unused")
     monkeypatch.setattr(dialog_module, "AIResultDialog", WindowStub)
+    AIActionsMixin._on_ai_action(panel, message=message("documentMessage", mimetype="application/pdf"))
+    AIActionsMixin._on_ai_action(panel, message=message("audioMessage"))
+    assert spoken == ["ai_disabled"]
+    assert built == [("pdf", "", {"offline_only": True})]
+    built.clear()
     AIActionsMixin._on_ai_action(panel, message=message("videoMessage", caption="caption"))
     assert built == [("video", "", {"offline_only": True})]
 
