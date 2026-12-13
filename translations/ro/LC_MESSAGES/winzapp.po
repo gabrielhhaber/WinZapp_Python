@@ -807,6 +807,16 @@ msgid "None of the providers could process this media:"
 msgstr "Niciun furnizor nu a putut procesa acest conținut:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/ai_result_dialog.py
+msgctxt "ai_choose_before_run"
+msgid ""
+"Choose what to do with this content, then press the button. Nothing is sent "
+"until you do."
+msgstr ""
+"Alege ce vrei să faci cu acest conținut, apoi apasă butonul. Nu se trimite "
+"nimic până nu o faci."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_connection_loading"
 msgid "Checking the connection…"
 msgstr "Se verifică conexiunea…"
@@ -1778,6 +1788,18 @@ msgid ""
 msgstr ""
 "Acest PDF nu conține text care să poată fi citit pe acest computer; pare "
 "scanat. Voi consulta furnizorii de IA."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/ai_local_actions.py
+msgctxt "ai_pdf_scanned_stop"
+msgid ""
+"This PDF has no text that can be read on this computer; it looks scanned. "
+"Nothing was sent. To have the AI providers read it, choose \"Convert to "
+"accessible text\" and run it."
+msgstr ""
+"Acest PDF nu conține text care să poată fi citit pe acest computer; pare "
+"scanat. Nu s-a trimis nimic. Ca furnizorii de IA să îl citească, alege "
+"\"Convertiți în text accesibil\" și rulează."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_privacy_link"
@@ -15664,7 +15686,9 @@ msgctxt "settings_shared_save_failed"
 msgid ""
 "Some settings could not be saved yet. WinZapp will keep trying while it is "
 "open. Until then, anything you removed may still be stored."
-msgstr "Unele setări nu au putut fi încă salvate. WinZapp va încerca în continuare cât timp este deschis. Până atunci, ce ați eliminat poate fi încă stocat."
+msgstr ""
+"Unele setări nu au putut fi încă salvate. WinZapp va încerca în continuare "
+"cât timp este deschis. Până atunci, ce ați eliminat poate fi încă stocat."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/ui/navigation.py
 #: client/ui/shortcut_bindings.py

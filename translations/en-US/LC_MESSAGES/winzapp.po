@@ -805,6 +805,16 @@ msgid "None of the providers could process this media:"
 msgstr "None of the providers could process this media:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/ai_result_dialog.py
+msgctxt "ai_choose_before_run"
+msgid ""
+"Choose what to do with this content, then press the button. Nothing is sent "
+"until you do."
+msgstr ""
+"Choose what to do with this content, then press the button. Nothing is sent "
+"until you do."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_connection_loading"
 msgid "Checking the connection…"
 msgstr "Checking the connection…"
@@ -1765,6 +1775,18 @@ msgid ""
 msgstr ""
 "This PDF has no text that can be read on this computer; it looks scanned. "
 "Asking the AI providers instead."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/ai_local_actions.py
+msgctxt "ai_pdf_scanned_stop"
+msgid ""
+"This PDF has no text that can be read on this computer; it looks scanned. "
+"Nothing was sent. To have the AI providers read it, choose \"Convert to "
+"accessible text\" and run it."
+msgstr ""
+"This PDF has no text that can be read on this computer; it looks scanned. "
+"Nothing was sent. To have the AI providers read it, choose \"Convert to "
+"accessible text\" and run it."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_privacy_link"
@@ -15501,7 +15523,9 @@ msgctxt "settings_shared_save_failed"
 msgid ""
 "Some settings could not be saved yet. WinZapp will keep trying while it is "
 "open. Until then, anything you removed may still be stored."
-msgstr "Some settings could not be saved yet. WinZapp will keep trying while it is open. Until then, anything you removed may still be stored."
+msgstr ""
+"Some settings could not be saved yet. WinZapp will keep trying while it is "
+"open. Until then, anything you removed may still be stored."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/ui/navigation.py
 #: client/ui/shortcut_bindings.py

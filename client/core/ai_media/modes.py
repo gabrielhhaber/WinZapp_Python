@@ -22,6 +22,30 @@ MODE_KEY = {
 }
 
 CUSTOM = "custom"
+#: Entries of the window's choice besides the presets above: the message's own
+#: main action (describe, transcribe, convert, summarize) and the free local read.
+DESCRIBE = "describe"
+LOCAL = "local"
+
+
+def choice_ids(kind, local_available):
+    """What the window's choice offers for ``kind``, free and local first.
+
+    Nothing is sent until the person picks one and presses the button. A kind
+    without presets (a voice message, a summary) has the one main action."""
+    if not offered(kind):
+        return (DESCRIBE,)
+    return ((LOCAL,) if local_available else ()) + (DESCRIBE,) + MODES
+
+
+def choice_label_key(mode, kind):
+    """i18n key of the label of ``mode`` in the window's choice for ``kind``."""
+    from core.ai_media.config import MENU_KEY, TITLE_KEY
+    if mode == LOCAL:
+        return "ai_read_text_offline"
+    if mode == DESCRIBE:
+        return MENU_KEY.get(kind) or TITLE_KEY[kind]
+    return MODE_KEY[mode]
 
 _QUESTION = {
     "text_only": (
