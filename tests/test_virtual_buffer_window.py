@@ -53,6 +53,10 @@ class _List:
         self.selected = None
         self.on_focus = on_focus
         self.focus_calls = []
+        self.shown = True
+
+    def IsShown(self):
+        return self.shown
 
     def GetItemCount(self):
         return len(self.texts)
@@ -108,6 +112,8 @@ class _Panel:
         self.origins = []
         self.focus_events = []
         self.select_events = []
+        self.shown = True
+        self.panels_shown = []
         cls = _ListBox if list_box else _List
         focus = len(messages) - 1 if message_focus is None else message_focus
         self.messages_list = cls(
@@ -142,6 +148,13 @@ class _Panel:
     def _load_more_messages(self):
         self._messages_offset = 0
         self._load_older_messages()
+
+    def IsShown(self):
+        return self.shown
+
+    def show_chat_panel(self, shown, *, focus=True):
+        self.panels_shown.append((shown, focus))
+        self.shown = self.conversations_list.shown = True
 
     def navigate_to_conversation(self, chat, *, origin=None, take_focus=True):
         self.opened.append((chat["name"], take_focus))
@@ -489,16 +502,6 @@ class TestChats:
         w._on_virtual_buffer_key("next_chat")
         assert w.said == ["Chats, 0 items"]
 
-    def test_in_the_focused_chat_list_the_screen_reader_reads_the_row(self, monkeypatch):
-        panel = _Panel(chat_focus=1)
-        w = _Window(panel)
-        monkeypatch.setattr(window, "own_process_has_foreground", lambda: True)
-        monkeypatch.setattr(wx.Window, "FindFocus",
-                            staticmethod(lambda: panel.conversations_list))
-        w._on_virtual_buffer_key("next_chat")
-        w._on_virtual_buffer_key("next_chat")
-        # Moved: the screen reader says it. Unmoved: the edge goes with the row.
-        assert w.said == ["Bottom. Caio"]
 
 
 class TestWindowInFront:
@@ -516,6 +519,11 @@ class TestWindowInFront:
         w._main_window_active = True
         self.monkeypatch.setattr(window, "own_process_has_foreground", lambda: True)
         return w
+
+    def _come_back(self, w):
+        w._main_window_active = True
+        self.monkeypatch.setattr(window, "own_process_has_foreground", lambda: True)
+        w._virtual_buffer_came_forward()
 
     def test_in_front_a_chat_key_opens_the_chat_taking_focus(self):
         panel = _Panel()
@@ -536,7 +544,6 @@ class TestWindowInFront:
         # Focus leaves the list for the chat, so the screen reader won't.
         panel = _Panel()
         w = self._front(panel)
-        monkeypatch.setattr(window, "own_process_has_foreground", lambda: True)
         monkeypatch.setattr(wx.Window, "FindFocus",
                             staticmethod(lambda: panel.conversations_list))
         w._on_virtual_buffer_key("next_chat")
@@ -549,8 +556,27 @@ class TestWindowInFront:
         self.monkeypatch.setattr(window, "own_process_has_foreground", lambda: False)
         w._on_virtual_buffer_key("next_chat")
         assert panel.opened == []
-        w._virtual_buffer_came_forward()
+        self._come_back(w)
         assert panel.opened == [("Bia", True)]
+
+    def test_in_front_from_another_panel_the_chats_come_back_first(self):
+        # Status, Calls, the archived or locked list on screen: as Alt+1.
+        panel = _Panel()
+        panel.shown = False
+        w = self._front(panel)
+        locked = []
+        w.lock_chat_vault = lambda **kw: locked.append(kw)
+        w._on_virtual_buffer_key("next_chat")
+        assert locked == [{"silent": True, "show_conversations": False}]
+        assert panel.panels_shown == [("main", False)]
+        assert panel.opened == [("Bia", True)]
+
+    def test_in_front_on_the_chat_list_no_panel_is_switched(self):
+        panel = _Panel()
+        w = self._front(panel)
+        w.lock_chat_vault = lambda **kw: pytest.fail("vault locked")
+        w._on_virtual_buffer_key("next_chat")
+        assert panel.panels_shown == []
 
     def test_hidden_in_the_tray_the_chat_is_only_chosen(self):
         panel = _Panel()
@@ -570,9 +596,9 @@ class TestWindowInFront:
         panel = _Panel()
         w = _Window(panel)
         w._on_virtual_buffer_key("next_chat")
-        w._virtual_buffer_came_forward()
+        self._come_back(w)
         assert panel.opened == [("Bia", True)]
-        w._virtual_buffer_came_forward()                              # only once
+        self._come_back(w)                              # only once
         assert panel.opened == [("Bia", True)]
 
     def test_coming_back_reopens_a_chat_the_buffer_already_opened(self):
@@ -580,7 +606,7 @@ class TestWindowInFront:
         w = _Window(panel)
         w._on_virtual_buffer_key("next_chat")
         w._on_virtual_buffer_key("next_item")                         # opened, focus left alone
-        w._virtual_buffer_came_forward()
+        self._come_back(w)
         assert panel.opened == [("Bia", False), ("Bia", True)]
 
     def test_coming_back_after_skimming_back_to_the_open_chat_reopens_it(self):
@@ -588,7 +614,7 @@ class TestWindowInFront:
         w = _Window(panel)
         w._on_virtual_buffer_key("next_chat")
         w._on_virtual_buffer_key("previous_chat")                     # Ana, already open
-        w._virtual_buffer_came_forward()
+        self._come_back(w)
         assert panel.opened == [("Ana", True)]
 
     def test_a_chat_opened_on_the_way_back_wins(self):
@@ -597,7 +623,7 @@ class TestWindowInFront:
         w = _Window(panel)
         w._on_virtual_buffer_key("next_chat")                         # Bia
         panel.navigate_to_conversation(panel.chats_list[2])           # Caio
-        w._virtual_buffer_came_forward()
+        self._come_back(w)
         assert [name for name, _ in panel.opened] == ["Caio"]
 
     def test_a_chat_opened_after_the_buffer_opened_one_wins(self):
@@ -606,13 +632,67 @@ class TestWindowInFront:
         w._on_virtual_buffer_key("next_chat")
         w._on_virtual_buffer_key("next_item")                         # Bia
         panel.navigate_to_conversation(panel.chats_list[2])           # Caio
-        w._virtual_buffer_came_forward()
+        self._come_back(w)
         assert [name for name, _ in panel.opened] == ["Bia", "Caio"]
+
+    def test_a_notification_click_opens_its_chat_not_the_chosen_one(self):
+        # _do_open forgets the chat keys, then restore_window() brings the
+        # window up (its activation runs first), then its chat is opened.
+        from core.notification_manager import NotificationManager
+        panel = _Panel()
+        w = _Window(panel)
+        w._on_virtual_buffer_key("next_chat")                         # Bia, from outside
+        w.restore_window = lambda: self._come_back(w)
+        w.navigate_to_conversation_jid = (
+            lambda jid: panel.navigate_to_conversation(
+                next(c for c in panel.chats_list if c["remoteJid"] == jid)))
+        manager = NotificationManager.__new__(NotificationManager)
+        manager.main_window = w
+        NotificationManager._do_open(manager, panel.chats_list[0]["remoteJid"])
+        assert panel.opened == [("Ana", True)]                       # the toast's, only
+        w._on_virtual_buffer_key("next_item")
+        assert panel.opened == [("Ana", True)]                       # Bia stays unopened
+
+    def test_opening_a_chat_by_its_jid_forgets_the_chat_keys(self):
+        # A participant list or a link opens its chat the same way.
+        from main_window.chat_list import ChatListMixin
+
+        class _Stub:  # no chats panel: stops right after forgetting
+            _window_hidden = False
+            _virtual_buffer_forget_chat_keys = VirtualBufferMixin._virtual_buffer_forget_chat_keys
+
+        w = _Stub()
+        w._virtual_buffer_return_chat = "bia"
+        w._virtual_buffer_chosen_chat = ("bia", "ana")
+        ChatListMixin.navigate_to_conversation_jid(w, "x@s.whatsapp.net")
+        assert w._virtual_buffer_return_chat is None
+        assert w._virtual_buffer_chosen_chat is None
+
+    def test_a_dialog_in_front_on_the_way_back_waits_for_the_next_return(self):
+        panel = _Panel()
+        w = _Window(panel)
+        w._on_virtual_buffer_key("next_chat")
+        w._main_window_active = False                                 # a dialog took it
+        w._virtual_buffer_came_forward()
+        assert panel.opened == []
+        self._come_back(w)
+        assert panel.opened == [("Bia", True)]
+
+    def test_a_ringing_call_on_the_way_back_keeps_the_answer_button(self):
+        panel = _Panel()
+        w = _Window(panel)
+        w._on_virtual_buffer_key("next_chat")
+        w.incoming_call_bar = _List([])
+        self._come_back(w)
+        assert panel.opened == []
+        w.incoming_call_bar.shown = False
+        self._come_back(w)
+        assert panel.opened == [("Bia", True)]
 
     def test_coming_back_without_chat_keys_opens_nothing(self):
         panel = _Panel()
         w = _Window(panel)
-        w._virtual_buffer_came_forward()
+        self._come_back(w)
         assert panel.opened == []
 
     def test_chat_keys_in_front_leave_nothing_for_the_next_return(self):
@@ -622,7 +702,7 @@ class TestWindowInFront:
         self._front()
         w._main_window_active = True
         w._on_virtual_buffer_key("next_chat")                         # Caio, in front
-        w._virtual_buffer_came_forward()
+        self._come_back(w)
         assert panel.opened == [("Caio", True)]
 
     def test_a_recording_on_the_way_back_waits_for_the_next_return(self):
@@ -630,10 +710,10 @@ class TestWindowInFront:
         w = _Window(panel)
         w._on_virtual_buffer_key("next_chat")
         panel._is_recording = True
-        w._virtual_buffer_came_forward()
+        self._come_back(w)
         assert panel.opened == []
         panel._is_recording = False
-        w._virtual_buffer_came_forward()
+        self._come_back(w)
         assert panel.opened == [("Bia", True)]
 
     @pytest.mark.parametrize("active, calls", [(True, 1), (False, 0)])

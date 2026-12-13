@@ -92,6 +92,7 @@ class ChatListMixin:
         moment (e.g. the user has already moved to another app after clicking
         the toast).
         """
+        getattr(self, "_virtual_buffer_forget_chat_keys", lambda: None)()
         if self._window_hidden:
             self.restore_window()
         if not hasattr(self, "conversations_panel"):

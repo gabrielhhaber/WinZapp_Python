@@ -271,8 +271,7 @@ class VirtualBufferMixin:
         # Reached from another program: opened again when the window returns.
         self._virtual_buffer_return_chat = None if in_front else jid
         self._virtual_buffer_speak(vb.item_announcement(
-            edge, self._virtual_buffer_item_text("chats", row), self.i18n.t,
-            quiet=moved and not in_front and self._virtual_buffer_quiet("chats")))
+            edge, self._virtual_buffer_item_text("chats", row), self.i18n.t))
         if in_front:
             self._virtual_buffer_open_chosen_chat(take_focus=True)
 
@@ -307,8 +306,20 @@ class VirtualBufferMixin:
     def _virtual_buffer_open_chat(self, jid, take_focus):
         panel = self.conversations_panel
         chat = next((c for c in panel.chats_list if c.get("remoteJid") == jid), None)
-        if chat is not None:  # else it left the list (archived, deleted)
-            panel.navigate_to_conversation(chat, origin=MAIN, take_focus=take_focus)
+        if chat is None:  # it left the list (archived, deleted)
+            return
+        if take_focus and not (panel.IsShown() and panel.conversations_list.IsShown()):
+            # Status, Calls, the archived or locked list is on screen: back
+            # to the chats first, as Alt+1 does, or focus lands out of sight.
+            self.lock_chat_vault(silent=True, show_conversations=False)
+            panel.show_chat_panel(MAIN, focus=False)
+        panel.navigate_to_conversation(chat, origin=MAIN, take_focus=take_focus)
+
+    def _virtual_buffer_forget_chat_keys(self):
+        """Something else opens a chat (a notification, a link): what the chat
+        keys chose must not open over it."""
+        self._virtual_buffer_chosen_chat = None
+        self._virtual_buffer_return_chat = None
 
     def _virtual_buffer_came_forward(self):
         """The main window became the active one: a chat Previous / Next chat
@@ -322,8 +333,11 @@ class VirtualBufferMixin:
         if not jid or getattr(self, "_shutting_down", False):
             return
         panel = self.conversations_panel
-        if vbc.voice_state(panel).recording:
-            return  # the recording belongs to the open chat: when it is over
+        call_bar = getattr(self, "incoming_call_bar", None)
+        if (vbc.voice_state(panel).recording  # it belongs to the open chat
+                or not self._virtual_buffer_window_in_front()  # a dialog came
+                or (call_bar is not None and call_bar.IsShown())):
+            return  # not now: on the next return
         self._virtual_buffer_return_chat = None
         if getattr(self, "_virtual_buffer_chosen_chat", None):
             self._virtual_buffer_open_chosen_chat(take_focus=True)

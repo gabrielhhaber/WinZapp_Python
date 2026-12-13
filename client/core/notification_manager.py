@@ -1455,6 +1455,9 @@ class NotificationManager:
         ).start()
 
     def _do_open(self, jid: str):
+        # Before restore_window(): the window coming back would otherwise
+        # open the chat the virtual buffer's chat keys chose ahead of this one.
+        getattr(self.main_window, "_virtual_buffer_forget_chat_keys", lambda: None)()
         self.main_window.restore_window()
         # navigate_to_conversation captures unreadCount BEFORE starting its own
         # mark-as-read thread, so we must not start a competing thread here —
