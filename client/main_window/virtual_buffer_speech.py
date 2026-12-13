@@ -47,12 +47,25 @@ class VirtualBufferSpeechMixin:
         level = notification_content_level(self.settings)
         self._sound_and_speak_incoming(
             msg, remote_jid, chat, body, locked=locked,
-            is_current_conv=self._is_open_conversation(remote_jid),
+            is_current_conv=self._virtual_buffer_on_chat(remote_jid, chat),
             speak=(lambda _text: None) if level == "sound" else self._virtual_buffer_say_incoming,
             show_body=level == "full")
         if level == "sound":
             return "done"  # sound only: no banner either
         return "toast" if accessibility.get("virtual_buffer_show_toasts", False) else "done"
+
+    def _virtual_buffer_on_chat(self, remote_jid: str, chat) -> bool:
+        """Whether a message is for the chat the user is on: the one the chat
+        keys chose (it opens on the first key on its messages, a step never
+        heard), else the open chat."""
+        chosen = getattr(self, "_virtual_buffer_chosen_chat", None)
+        if chosen:
+            jid, open_then = chosen
+            open_now = (getattr(self.conversations_panel, "conversation", None)
+                        or {}).get("remoteJid")
+            if open_now == open_then:  # else it is dropped: the open chat counts
+                return jid in (remote_jid, (chat or {}).get("remoteJid"))
+        return self._is_open_conversation(remote_jid)
 
     def _virtual_buffer_say_incoming(self, text: str):
         # Queued, not interrupting: the answer to a key the user just pressed

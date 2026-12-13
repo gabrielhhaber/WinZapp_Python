@@ -406,6 +406,32 @@ def test_the_open_chat_gets_its_own_sound_and_wording():
     assert not mw.heard()[0].startswith("Nova mensagem")
 
 
+def test_the_chat_the_chat_keys_chose_sounds_as_the_open_one():
+    # Not opened yet (that waits for a key on its messages): never heard.
+    mw = _BufferWindow(open_jid=GROUP)
+    mw._virtual_buffer_chosen_chat = (PERSON, GROUP)
+    mw.on_new_message(_msg(PERSON, "Bom dia"))
+    assert mw.message_current_sound.play_count == 1
+    assert mw.message_foreground_sound.play_count == 0
+    assert not mw.heard()[0].startswith("Nova mensagem")
+
+
+def test_the_chat_left_open_behind_the_chosen_one_sounds_as_another():
+    mw = _BufferWindow(open_jid=GROUP)
+    mw._virtual_buffer_chosen_chat = (PERSON, GROUP)
+    mw.on_new_message(_msg(GROUP, "Oi"))
+    assert mw.message_foreground_sound.play_count == 1
+    assert mw.message_current_sound.play_count == 0
+
+
+def test_a_choice_dropped_by_another_open_chat_leaves_the_open_one_current():
+    mw = _BufferWindow(open_jid=GROUP)
+    mw._virtual_buffer_chosen_chat = (PERSON, "someone-else@s.whatsapp.net")
+    mw.on_new_message(_msg(PERSON, "Bom dia"))
+    assert mw.message_foreground_sound.play_count == 1
+    assert mw.message_current_sound.play_count == 0
+
+
 def test_the_toast_box_adds_a_silent_toast():
     mw = _BufferWindow(toasts=True)
     mw.on_new_message(_msg(PERSON))
