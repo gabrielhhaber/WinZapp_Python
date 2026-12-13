@@ -2426,6 +2426,7 @@
   "settings_search_none": "No setting found.",
   "settings_search_results": "Search results: {count}",
   "settings_search_results_list": "Results",
+  "settings_shared_save_failed": "Some settings could not be saved yet. WinZapp will keep trying while it is open. Until then, anything you removed may still be stored.",
   "settings_shortcut": "ctrl+comma",
   "settings_title": "WinZapp | Settings",
   "shortcut_action_ai_ask": "Ask",

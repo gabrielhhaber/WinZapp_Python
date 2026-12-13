@@ -114,7 +114,7 @@ class StatusInteractionsMixin:
             remembered.remove(status_id)
             settings_changed = True
         if settings_changed:
-            mw.save_settings()
+            mw._schedule_save_settings(delay=0.5)
 
         # The status shown may have changed while the send was in flight
         # (Ctrl+Left/Right) — only touch the button if it's still this one.

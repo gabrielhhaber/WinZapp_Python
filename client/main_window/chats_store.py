@@ -1840,8 +1840,9 @@ class ChatsStoreMixin:
     def save_data(self, chats, contacts):
         """Write chat+contact data to SQLite via DatabaseBridge.
 
-        Protected by _save_lock so concurrent callers never write at the
-        same time.  Replaces the old messages.dat blob with a transactional
+        Protected by _data_save_lock so concurrent callers never write at the
+        same time. Not the settings' _save_lock: a database write can last
+        seconds, and saving a setting from the UI thread would wait for it.  Replaces the old messages.dat blob with a transactional
         full-state import.
         """
         # Root-level safety net: save_data() is reachable from several
@@ -1854,7 +1855,7 @@ class ChatsStoreMixin:
         if not hasattr(self, "db") or self.db is None:
             logging.warning("[save_data] Called before self.db exists — skipping.")
             return
-        with self._save_lock:
+        with self._data_save_lock:
             try:
                 lid_to_phone = getattr(self, "_lid_to_phone", {})
                 unresolvable_lids = list(getattr(self, "_unresolvable_lids", set()))
