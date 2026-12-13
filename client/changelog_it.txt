@@ -212,6 +212,7 @@ FIXES
 - Elenchi: digitando rapidamente più lettere nell'elenco delle chat a cui inoltrare, e in altri elenchi e caselle combinate, ora si va alla voce che inizia con quelle lettere, invece di saltare a ogni singola lettera.
 - Ricerca (issue 1171): l'elenco delle conversazioni, le conversazioni archiviate e bloccate, i contatti, la nuova conversazione, l'inoltro e la scelta dei contatti dello stato attendono ora una pausa nella digitazione prima di filtrare, senza bloccare lo screen reader. La freccia giù mostra sempre il risultato più recente.
 - Neonize: un gruppo a cui sei appena stato aggiunto ora mostra il nome già dal primo messaggio, invece di restare senza nome fino al secondo. La conversazione inizia anche con l'avviso di chi ti ha aggiunto o che hai creato il gruppo.
+- Identità dei contatti (PR 1195, di nibarAhmed): una chat senza nome non mostra più il nome del profilo di un altro contatto dopo la sincronizzazione quando un telefono o un ID collegato cambia proprietario; i vecchi collegamenti vengono rimossi in entrambe le direzioni e i messaggi della cronologia riempiono solo i vuoti, senza sostituire una coppia già nota.
 
 V3.0.1.0
 

@@ -212,6 +212,7 @@ FIXES
 - Lists: typing several letters quickly in the list of chats to forward to, and in other lists and drop-down lists, now goes to the item that starts with them, instead of jumping by each letter separately.
 - Search (issue 1171): the chat list, archived and locked chats, contacts, new conversation, forwarding and the status audience picker also wait for a pause in typing before filtering, so the screen reader no longer freezes. Down arrow always shows the latest result.
 - Neonize: a group you were just added to now shows its name from the first message, instead of staying unnamed until the second one. The conversation also starts with the notice of who added you, or that you created the group.
+- Contact identity (PR 1195, by nibarAhmed): an unnamed chat no longer shows another contact's profile name after sync when a phone or linked ID changes hands; the old links are dropped in both directions, and history messages only fill gaps without replacing a known pair.
 
 V3.0.1.0
 

@@ -212,6 +212,7 @@ DÜZELTMELER
 - Listeler: iletilecek sohbetler listesinde ve diğer listelerde ve açılır listelerde art arda birkaç harf yazmak, artık her harfte ayrı ayrı atlamak yerine bu harflerle başlayan öğeye götürüyor.
 - Arama (issue 1171): sohbet listesi, arşivlenmiş ve kilitli sohbetler, kişiler, yeni sohbet, iletme ve durum kişi seçimi de filtrelemeden önce yazmada kısa bir duraklamayı bekler; ekran okuyucu artık donmaz. Aşağı ok her zaman en son sonucu gösterir.
 - Neonize: yeni eklendiğiniz bir grup artık adını ikinci mesajı beklemeden ilk mesajdan itibaren gösteriyor. Konuşma ayrıca sizi kimin eklediğini ya da grubu sizin oluşturduğunuzu belirten bildirimle başlıyor.
+- Kişi kimliği (PR 1195, nibarAhmed'den): bir telefon veya bağlı kimlik başka birine geçtiğinde adı olmayan bir sohbet artık eşitlemeden sonra başka bir kişinin profil adını göstermez; eski bağlantılar iki yönde de kaldırılır ve geçmiş mesajları yalnızca boşlukları doldurur, bilinen bir çifti değiştirmez.
 
 V3.0.1.0
 

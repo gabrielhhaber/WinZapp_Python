@@ -212,6 +212,7 @@ CORREÇÕES
 - Listas: digitar várias letras em sequência na lista de conversas para encaminhar, e em outras listas e caixas de combinação, agora leva ao item que começa com elas, em vez de pular a cada letra.
 - Busca (issue 1171): a lista de conversas, as conversas arquivadas e trancadas, os contatos, a nova conversa, o encaminhamento e a escolha de contatos do status também esperam uma pausa na digitação antes de filtrar, sem travar o leitor de tela. A seta para baixo mostra sempre o resultado mais recente.
 - Neonize: um grupo em que você acabou de ser adicionado agora aparece com o nome já na primeira mensagem, em vez de ficar sem nome até a segunda. A conversa também passa a começar com o aviso de quem adicionou você ou de que você criou o grupo.
+- Identificação de contatos (PR 1195, de nibarAhmed): uma conversa sem nome não mostra mais o nome do perfil de outro contato depois da sincronização quando um telefone ou ID vinculado muda de dono; os vínculos antigos são desfeitos nos dois sentidos, e mensagens do histórico só preenchem lacunas, sem trocar um par já conhecido.
 
 V3.0.1.0
 
