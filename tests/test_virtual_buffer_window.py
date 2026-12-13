@@ -212,7 +212,7 @@ def _no_real_windows(monkeypatch):
     monkeypatch.setattr(wx.Window, "FindFocus", staticmethod(lambda: None))
 
 
-def test_hidden_chat_buffer_tracks_resync_and_opens_the_announced_chat(wx_app):
+def test_while_hidden_chat_keys_track_a_resync_and_open_the_announced_chat(wx_app):
     from main_window.chat_list import ChatListMixin
     from tests.conftest import hidden_frame
 
@@ -242,11 +242,14 @@ def test_hidden_chat_buffer_tracks_resync_and_opens_the_announced_chat(wx_app):
         sync("Bia", "Ana")
         assert w.refresh_chat_row_text(_chat("Ana")["remoteJid"])
         assert [w._virtual_buffer_item_text("chats", i) for i in range(2)] == ["Bia", "Ana"]
-        w._virtual_buffer_open_chat_under_cursor()
-        assert panel.opened == [("Ana", False)]
+        w._on_virtual_buffer_key("previous_chat")
+        assert w.said[-1] == "Bia"
+        w._on_virtual_buffer_key("next_item")
+        assert panel.opened == [("Bia", False)]
 
         sync("Bia", "Ana", "Caio")
-        w._virtual_buffer_step("next_item")
+        w._on_virtual_buffer_key("next_chat")
+        w._on_virtual_buffer_key("next_chat")
         assert w.said[-1] == "Caio"
     finally:
         frame.Destroy()
