@@ -19,7 +19,7 @@ from ui.accessible import (
     AccessibleSearchConversations,
 )
 from ui.dialogs.clear_chat_confirm import confirm_clear_chat
-from ui.dialogs.delete_chat_confirm import confirm_delete_chat
+from ui.dialogs.delete_chat_confirm import confirm_delete_chat, delete_confirm_key
 from core.conversation_view import ARCHIVED, mnemonic_letter
 from core.utils import format_number
 from ui.conversation_panel.chat_menu import ChatMenuMixin
@@ -652,10 +652,11 @@ class ArchivedConversationsPanel(ChatListSelectionMixin, wx.Panel):
         i18n = self.main_window.i18n
         # Mirrors ConversationsPanel._on_menu_delete_chat: delete_chat() (not
         # delete_chat_local()) is what actually sends the delete to the
-        # WPPConnect API for a non-group chat. Using the local-only variant
+        # server for a non-group chat (and for a group on Neonize). Using the
+        # local-only variant
         # here meant a deleted archived 1:1 conversation reappeared on the
         # next full sync, since the server was never told about it.
-        confirm_key = "delete_group_confirm_msg" if jid.endswith("@g.us") else "delete_confirm_msg"
+        confirm_key = delete_confirm_key(jid, self.main_window.deletes_group_on_phone())
         if confirm_delete_chat(
             self, self.main_window,
             i18n.t(confirm_key),
