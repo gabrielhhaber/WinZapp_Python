@@ -506,10 +506,12 @@ class TestWindowInFront:
     @pytest.fixture(autouse=True)
     def _call_after_now(self, monkeypatch):
         monkeypatch.setattr(wx, "CallAfter", lambda fn, *a, **k: fn(*a, **k))
+        self.monkeypatch = monkeypatch
 
     def _front(self, panel=None):
         w = _Window(panel or _Panel())
         w._main_window_active = True
+        self.monkeypatch.setattr(window, "own_process_has_foreground", lambda: True)
         return w
 
     def test_in_front_a_chat_key_opens_the_chat_taking_focus(self):
@@ -536,6 +538,16 @@ class TestWindowInFront:
                             staticmethod(lambda: panel.conversations_list))
         w._on_virtual_buffer_key("next_chat")
         assert w.said == ["Bia, 1 unread"]
+
+    def test_with_another_program_in_the_foreground_the_chat_is_only_chosen(self):
+        # Windows+D does not always tell the window it stopped being active.
+        panel = _Panel()
+        w = self._front(panel)
+        self.monkeypatch.setattr(window, "own_process_has_foreground", lambda: False)
+        w._on_virtual_buffer_key("next_chat")
+        assert panel.opened == []
+        w._virtual_buffer_came_forward()
+        assert panel.opened == [("Bia", True)]
 
     def test_hidden_in_the_tray_the_chat_is_only_chosen(self):
         panel = _Panel()
@@ -604,6 +616,7 @@ class TestWindowInFront:
         panel = _Panel()
         w = _Window(panel)
         w._on_virtual_buffer_key("next_chat")                         # from outside
+        self._front()
         w._main_window_active = True
         w._on_virtual_buffer_key("next_chat")                         # Caio, in front
         w._virtual_buffer_came_forward()

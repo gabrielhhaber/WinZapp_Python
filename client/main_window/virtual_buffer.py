@@ -277,9 +277,12 @@ class VirtualBufferMixin:
             self._virtual_buffer_open_chosen_chat(take_focus=True)
 
     def _virtual_buffer_window_in_front(self) -> bool:
-        """WinZapp's main window is the active one (not one of its dialogs)."""
+        """WinZapp's main window is the active one (not one of its dialogs).
+        The foreground is asked too: Windows+D leaves the window's own flag
+        saying active while the desktop has the keys."""
         return (bool(getattr(self, "_main_window_active", False))
-                and not getattr(self, "_window_hidden", False))
+                and not getattr(self, "_window_hidden", False)
+                and own_process_has_foreground())
 
     def _virtual_buffer_open_chosen_chat(self, take_focus=False):
         """Open the chat Previous / Next chat chose, the way choosing it in
