@@ -18,6 +18,7 @@ WhatsApp (bar a reply or a mention), an archived one, an old message.
 
 import core.quiet_hours as quiet_hours
 from core import virtual_buffer_speech as vbs
+from core.phone_variants import other_brazilian_mobile_jid
 from core.notification_manager import notification_content_level
 from core.notification_burst import log_background_skip, notification_allowed
 
@@ -56,10 +57,13 @@ class VirtualBufferSpeechMixin:
 
     def _virtual_buffer_choice(self):
         """The chat the chat keys chose and that has not opened yet (it opens
-        on the first key on its messages), or None: none chosen, or another
-        chat opened since, which drops it."""
+        on the first key on its messages), or None: none chosen, another
+        chat opened since, which drops it, or WinZapp in front, where the
+        open chat is the one the user is on."""
         chosen = getattr(self, "_virtual_buffer_chosen_chat", None)
-        if not chosen or not chosen[0]:
+        if not chosen or not chosen[0] or not self._virtual_buffer_enabled():
+            return None
+        if getattr(self, "_virtual_buffer_window_in_front", bool)():
             return None
         jid, open_then = chosen
         panel = getattr(self, "conversations_panel", None)
@@ -81,9 +85,10 @@ class VirtualBufferSpeechMixin:
         choice = self._virtual_buffer_choice()
         if choice is None:
             return self._is_open_conversation(remote_jid)
+        jids = {remote_jid, (chat or {}).get("remoteJid")}
+        jids |= {other_brazilian_mobile_jid(jid) for jid in jids}
         return not locked and any(
-            self._chat_jids_equivalent(choice, jid)
-            for jid in (remote_jid, (chat or {}).get("remoteJid")))
+            self._chat_jids_equivalent(choice, jid) for jid in jids if jid)
 
     def _virtual_buffer_say_incoming(self, text: str):
         # Queued, not interrupting: the answer to a key the user just pressed

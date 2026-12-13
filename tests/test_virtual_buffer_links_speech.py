@@ -442,6 +442,40 @@ def test_the_chat_left_open_behind_the_chosen_one_is_another_chat():
     assert mw.chats[GROUP]["unreadCount"] == 1
 
 
+def test_the_chat_left_open_counts_unread_with_the_window_visible_behind():
+    # Visible behind another app: only the chat keys' choice makes it unread.
+    mw = _BufferWindow(open_jid=GROUP)
+    mw._window_hidden = False
+    mw.IsShown = lambda: True
+    mw.IsIconized = lambda: False
+    mw._virtual_buffer_chosen_chat = (PERSON, GROUP)
+    mw.on_new_message(_msg(GROUP, "Oi"))
+    assert mw.chats[GROUP]["unreadCount"] == 1
+    assert mw.read_marked == []
+
+
+def test_the_chosen_chat_is_matched_across_its_brazilian_9th_digit():
+    eight, nine = "551188887777@s.whatsapp.net", "5511988887777@s.whatsapp.net"
+    mw = _BufferWindow(open_jid=GROUP)
+    mw._virtual_buffer_chosen_chat = (eight, GROUP)
+    assert mw._virtual_buffer_on_chat(nine, {"remoteJid": nine}, False)
+
+
+def test_a_choice_never_counts_with_winzapp_in_front():
+    # A recording or a ringing call kept it unopened: the open chat stays current.
+    mw = _BufferWindow(open_jid=GROUP)
+    mw._virtual_buffer_window_in_front = lambda: True
+    mw._virtual_buffer_chosen_chat = (PERSON, GROUP)
+    assert not mw._virtual_buffer_left_open()
+    assert mw._virtual_buffer_on_chat(GROUP, {"remoteJid": GROUP}, False)
+
+
+def test_a_choice_never_counts_with_the_buffer_off():
+    mw = _BufferWindow(open_jid=GROUP, buffer=False)
+    mw._virtual_buffer_chosen_chat = (PERSON, GROUP)
+    assert not mw._virtual_buffer_left_open()
+
+
 def test_a_chosen_chat_locked_since_keeps_its_privacy():
     mw = _BufferWindow(open_jid=GROUP, locked_jids=[PERSON])
     mw.app_name = "WinZapp"
