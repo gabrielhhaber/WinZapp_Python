@@ -12,7 +12,7 @@ import os
 import shutil
 import sys
 import threading
-import uuid
+import time
 import wx
 from main_window.typing_feedback import stop_typing_sound
 from core.typing_sound import load_typing_sound
@@ -41,6 +41,7 @@ from core.utils import (
     migrate_wpp_reinstall_notice,
 )
 from core.i18n import I18n
+from core import settings_file as core_settings_file
 from core.profile_recovery import profile_is_local
 from version import __version__
 from core.settings_transfer import connection_runtime as _connection_runtime
@@ -520,6 +521,8 @@ class SettingsMixin:
             # silently discards any customization (language, hotkeys, audio
             # devices, etc.) they had saved.
             logging.error("[load_settings] settings.json unreadable, resetting to defaults", exc_info=True)
+            settings_file_path = data_path("settings.json")
+            core_settings_file.keep_unreadable_copy(settings_file_path)
             self.settings = json.loads(json.dumps(fallback_dict))
             try:
                 with open(settings_file, "w", encoding="utf-8") as f:
@@ -611,6 +614,15 @@ class SettingsMixin:
         self._share_keyboard_shortcuts()
 
     def _persist_global_settings(self, explicit=()):
+        """One reconciliation at a time (_global_lock); see
+        _reconcile_global_settings()."""
+        with self._global_lock:
+            pulled = self._reconcile_global_settings(explicit)
+        if pulled:
+            # Applying touches wx, so it waits for the main thread.
+            wx.CallAfter(self._apply_pulled_global_settings, pulled)
+
+    def _reconcile_global_settings(self, explicit):
         """Reconcile the global keys of self.settings with global/app.json
         (plan Zad 2.3b): write the ones this account changed, and take the
         shared value for every other one.
@@ -639,15 +651,14 @@ class SettingsMixin:
         One lock around the read and the writes, so another account's change
         cannot land between them and be pulled back out as this one's.
 
-        The pull does not hold this window's own writers off, though, unless
-        they take `_save_lock` too. The Settings dialog used not to — its OK
-        could land between the comparison and the pull, seen by review as a
-        background save reading the file while OK set the language, pulling
-        the old one over it, and OK's own save then finding "equal to the
-        snapshot" and writing nothing. It now goes through
-        choose_global_settings(), under the lock and as `explicit`; the
-        first-run questions still write the local copy on their own, and for
-        them the check below remains. So a key is pulled only while it still
+        The pull does not hold this window's own writers off. The Settings
+        dialog's OK could land between the comparison and the pull, seen by
+        review as a background save reading the file while OK set the
+        language, pulling the old one over it. Its choices are now pending
+        (_mark_global_choices()) until written, and a pending key is written
+        as explicit and never pulled over. The first-run questions still
+        write the local copy on their own, and for them the check below
+        remains. So a key is pulled only while it still
         holds the value compared; one that moved meanwhile keeps the new value,
         and its snapshot entry becomes the value compared rather than the
         file's. The new value differs from the compared one by definition, so
@@ -657,7 +668,8 @@ class SettingsMixin:
         """
         app = getattr(self, "_app_settings", None)
         if app is None:
-            return
+            return None
+        self._global_sync_owed = False
         try:
             from app_settings import _GENERAL_GLOBAL, _CONNECTION_GLOBAL, _SECTION_GLOBAL
             from coord_locks import app_settings_lock
@@ -665,6 +677,7 @@ class SettingsMixin:
             # never treated as changed: with no baseline, a stale copy and a
             # new choice look the same, and writing would be the old bug.
             snapshot = getattr(self, "_global_settings_snapshot", None) or {}
+            before = dict(snapshot)
             # The whole-section keys (the keyboard shortcuts) are reconciled
             # through the in-memory mirror of the install's copy, not through
             # settings[SECTION]: that one also holds this account's own keys
@@ -675,6 +688,9 @@ class SettingsMixin:
                 (self._shared_shortcut_mirror(), _SECTION_GLOBAL),
             )
             compared = {}
+            with self._choices_lock:
+                chosen = dict(self._pending_global)
+            explicit = set(explicit) | set(chosen)
             with app_settings_lock(app.global_dir):
                 stored = app._read()
                 for section, keys in sections:
@@ -684,25 +700,39 @@ class SettingsMixin:
                         compared[k] = section[k]
                         changed = k in explicit or (k in snapshot and section[k] != snapshot[k])
                         if changed or k not in stored:
-                            app.set(k, section[k])
+                            app.set(k, section[k], at=self._global_chosen_at(
+                                k, section[k], chosen))
                 current = app.all()
             new_snapshot = {}
             pulled = {}
-            for section, keys in sections:
-                for k in keys:
-                    if k in compared and section.get(k) != compared[k]:
-                        new_snapshot[k] = compared[k]
-                        continue
-                    if k in section and section[k] != current[k]:
-                        pulled[k] = current[k]
-                    section[k] = current[k]
-                    new_snapshot[k] = current[k]
-            self._global_settings_snapshot = new_snapshot
-            self._compose_shortcuts()
-            if pulled:
-                # This runs on whatever thread saved, holding _save_lock;
-                # applying touches wx, so it waits for the main thread.
-                wx.CallAfter(self._apply_pulled_global_settings, pulled)
+            with self._choices_lock:
+                for key, token in chosen.items():
+                    if self._pending_global.get(key) is token:
+                        del self._pending_global[key]
+                # Looked up again: an import can have replaced these dicts
+                # while the file was being read.
+                sections = (
+                    (self.settings.setdefault("general", {}), _GENERAL_GLOBAL),
+                    (self.settings.setdefault("connection", {}), _CONNECTION_GLOBAL),
+                    (self._shared_shortcut_mirror(), _SECTION_GLOBAL),
+                )
+                for section, keys in sections:
+                    for k in keys:
+                        if k in snapshot and snapshot[k] != before.get(k):
+                            # choose_keyboard_shortcuts() wrote it meanwhile.
+                            new_snapshot[k] = snapshot[k]
+                            continue
+                        if k in compared and (k in self._pending_global
+                                              or section.get(k) != compared[k]):
+                            new_snapshot[k] = compared[k]
+                            continue
+                        if k in section and section[k] != current[k]:
+                            pulled[k] = current[k]
+                        section[k] = current[k]
+                        new_snapshot[k] = current[k]
+                self._global_settings_snapshot = new_snapshot
+                self._compose_shortcuts()
+            return pulled
         except Exception:
             logging.exception("[settings] persisting global app.json failed (non-fatal)")
 
@@ -720,26 +750,23 @@ class SettingsMixin:
         `explicit` of the same _persist_global_settings(): one write path to
         the shared file, not a second one to keep in step with it.
 
-        And under _save_lock, the lock every _persist_global_settings() call
-        runs under (save_settings(), the import). The dialog used to write the
-        local copy with no lock at all, so its write could land between a
-        background save comparing a key and pulling it -- the gap the
-        `compared` check in _persist_global_settings() narrows but, being two
-        separate steps, cannot close. Holding the lock closes it for the
-        dialog; the check stays for the first-run questions, which still write
-        the local copy on their own.
+        The choice is in self.settings when this returns. The shared file
+        gets it from the writer thread when called from the UI
+        (global_settings_writer.py); until then it is pending, which keeps a
+        reconciliation on another thread from pulling over it.
         """
         if not choices:
             return
         from app_settings import _CONNECTION_GLOBAL, _SECTION_GLOBAL
-        with self._save_lock:
+        with self._choices_lock:
             for key, value in choices.items():
                 if key in _SECTION_GLOBAL:
                     self._shared_shortcut_mirror()[key] = value
                     continue
                 section = "connection" if key in _CONNECTION_GLOBAL else "general"
                 self.settings.setdefault(section, {})[key] = value
-            self._persist_global_settings(explicit=tuple(choices))
+            self._mark_global_choices(choices)
+        self._sync_global_settings()
 
     def install_wide_values(self):
         """{"general": {...}, "connection": {...}} holding every install-wide
@@ -748,10 +775,8 @@ class SettingsMixin:
         The local copy is only as fresh as this account's last save, so the
         dialog loading from it showed values another account had changed
         since (the account-switch radio alone read the shared file). Read
-        here, not reconciled: bringing the copy up to date takes _save_lock,
-        which save_data() holds across a whole database write during a sync
-        (up to database_bridge's 120 s bulk timeout) -- opening Settings
-        would freeze the window for as long. The dialog does not need the
+        here, not reconciled: a reconciliation waits its turn behind any other
+        (_global_lock), on the UI thread. The dialog does not need the local
         copy current: what the user changes goes through
         choose_global_settings() as explicit, and the next save pulls the
         rest. Only the shared file's own lock is taken, by AppSettings.all().
@@ -762,6 +787,8 @@ class SettingsMixin:
         """
         from app_settings import _GENERAL_GLOBAL, _CONNECTION_GLOBAL
         shared = None
+        # Before the read: a write can finish between the two.
+        pending = set(self._pending_global)
         app = getattr(self, "_app_settings", None)
         if app is not None:
             try:
@@ -774,6 +801,9 @@ class SettingsMixin:
             local = self.settings.get(name) or {}
             source = shared if shared is not None else local
             view[name] = {k: source[k] for k in keys if k in source}
+            # Chosen here and still on its way to the shared file.
+            view[name].update({k: local[k] for k in keys
+                               if k in local and (k in pending or k in self._pending_global)})
         return view
 
     def _apply_pulled_global_settings(self, pulled):
@@ -1023,19 +1053,54 @@ class SettingsMixin:
         try:
             from core.save_location import remember_save_dialog_folder
             if remember_save_dialog_folder(self.settings, saved_path):
-                self.save_settings()
+                self._schedule_save_settings(delay=0.5)
         except Exception as exc:
             # Never let bookkeeping break a save the user already completed.
             logging.info("[remember_save_folder] ignored: %s", exc)
 
-    def save_settings(self):
+    #: A full or read-only disk fails every save: scheduled ones report it at
+    #: most once per this many seconds instead of stacking dialogs.
+    _SETTINGS_ERROR_DIALOG_COOLDOWN = 60.0
+
+    def save_settings(self, scheduled=False, durable=False):
+        """Save settings.json and report a failure.
+
+        Off the wx thread both settings.json and global/app.json are written
+        before this returns. On the wx thread of a running window the write is
+        queued and made at once on another thread, so a slow disk never freezes
+        the window; *durable* writes settings.json before returning even there
+        (something else is about to read it). For a change that only has to
+        reach the disk soon, use _schedule_save_settings(), whose own write
+        arrives here with scheduled=True. A save somebody asked for is always
+        reported when it fails.
+        """
+        if not durable and self._settings_write_may_wait():
+            self._schedule_save_settings(delay=0, asked=True)
+            return
         try:
             # WebSocket handlers and the debounce timer can save concurrently.
-            # Serialize the entire write so they cannot replace the same temp
-            # file or overwrite a newer snapshot with an older one.
+            # Serialize the entire write so an older snapshot can never land
+            # after a newer one.
             with self._save_lock:
-                self._save_settings_locked()
-        except Exception:
+                try:
+                    self._save_settings_locked()
+                except Exception:
+                    # Under the lock: the exit flush must never find the lock
+                    # free and the failure not yet recorded.
+                    self._settings_unsaved = True
+                    raise
+            self._settings_error_dialog_at = None
+            self._sync_global_settings()
+        except Exception as exc:
+            # Type and errno only: an OSError message holds the Windows user name.
+            logging.error("[settings] saving settings.json failed: %s errno=%s",
+                          type(exc).__name__, getattr(exc, "errno", None))
+            now = time.monotonic()
+            last = getattr(self, "_settings_error_dialog_at", None)
+            if (scheduled and last is not None
+                    and now - last < self._SETTINGS_ERROR_DIALOG_COOLDOWN):
+                return
+            self._settings_error_dialog_at = now
             self.error_sound.play()
             # save_settings() is called from many places, including several
             # background threads (e.g. WebSocketClient event handlers) — a
@@ -1046,55 +1111,76 @@ class SettingsMixin:
             wx.CallAfter(wx.MessageBox, msg, title, wx.OK | wx.ICON_ERROR)
 
     def _save_settings_locked(self):
-        target = data_path("settings.json")
-        # Write to a temp file in the same directory, then atomically replace
-        # the real file. The old file is never observably partial, even if the
-        # process dies mid-write.
-        tmp = f"{target}.{os.getpid()}.{uuid.uuid4().hex[:8]}.tmp"
-        try:
-            with open(tmp, "w", encoding="utf-8") as f:
-                json.dump(self.settings, f, indent=4)
-                f.flush()
-                os.fsync(f.fileno())
-            os.replace(tmp, target)
-        finally:
-            try:
-                if os.path.exists(tmp):
-                    os.remove(tmp)
-            except OSError:
-                pass
-        # Mirror install-wide keys to global/app.json so other accounts see the
-        # change (plan Zad 2.3b). Best-effort; never blocks the save.
-        self._persist_global_settings()
+        # Cleared before the snapshot: a change scheduled after it sets it again.
+        self._settings_unsaved = False
+        # Memory only: a change of several keys (an import) lands whole.
+        with self._choices_lock:
+            text = core_settings_file.serialize(self.settings)
+        core_settings_file.write_if_changed(data_path("settings.json"), text)
+        # Install-wide keys still have to reach global/app.json, so other
+        # accounts see them (plan Zad 2.3b): outside _save_lock, best-effort.
+        self._global_sync_owed = True
 
-    def _schedule_save_settings(self, delay=2.0):
-        """Debounce save_settings; recording sliders request 0.5 s, others 2 s.
+    #: A pending save is never pushed further than this from the first change
+    #: it carries, however many changes keep coming.
+    _SETTINGS_SAVE_MAX_WAIT = 5.0
 
-        Used when background events (e.g. presence.update bursts) update settings
-        frequently — avoids hammering the disk on every event.
+    def _schedule_save_settings(self, delay=2.0, asked=False):
+        """Save settings.json *delay* seconds after the last change, off the
+        calling thread.
+
+        The change is already in self.settings; only the disk write waits. A
+        further request moves the deadline instead of starting another timer
+        (up to _SETTINGS_SAVE_MAX_WAIT), so a burst costs one thread and one
+        write. A shorter delay (a slider's) wins over a longer one, which never
+        postpones it. *asked*: somebody is waiting to hear if it fails.
         """
         with self._save_timer_lock:
-            existing = getattr(self, "_settings_save_timer", None)
-            if existing is not None:
-                # Background changes must not postpone a slider's short save.
-                if existing.interval < delay:
+            self._settings_unsaved = True
+            if asked:
+                self._settings_save_asked = True
+            now = time.monotonic()
+            if getattr(self, "_settings_save_timer", None) is None:
+                self._settings_save_since = now
+                self._settings_save_delay = delay
+                self._settings_save_deadline = now + delay
+                self._arm_settings_save_timer(delay)
+                return
+            if delay > self._settings_save_delay:
+                return  # background changes must not postpone a slider's save
+            deadline = min(now + delay,
+                           self._settings_save_since + self._SETTINGS_SAVE_MAX_WAIT)
+            sooner = deadline < self._settings_save_deadline
+            self._settings_save_delay = delay
+            self._settings_save_deadline = deadline
+            if sooner:
+                # A later deadline is picked up when the running timer fires.
+                self._settings_save_timer.cancel()
+                self._arm_settings_save_timer(max(0.0, deadline - now))
+
+    def _arm_settings_save_timer(self, wait):
+        """Start the one pending-save timer. Under _save_timer_lock."""
+        def _fire():
+            with self._save_timer_lock:
+                if self._settings_save_timer is not t:
+                    return  # superseded or already flushed during shutdown
+                remaining = self._settings_save_deadline - time.monotonic()
+                if remaining > 0.005:
+                    self._arm_settings_save_timer(remaining)
                     return
-                existing.cancel()
-            def _fire():
                 # Clear the handle FIRST: left dangling after the timer
                 # fired, _flush_pending_debounced_saves() reads it as a
                 # still-pending write and re-saves settings.json on every
                 # single shutdown from the first settings change onwards.
-                with self._save_timer_lock:
-                    if self._settings_save_timer is not t:
-                        return  # superseded or already flushed during shutdown
-                    self._settings_save_timer = None
-                self.save_settings()
+                self._settings_save_timer = None
+                asked = getattr(self, "_settings_save_asked", False)
+                self._settings_save_asked = False
+            self.save_settings(scheduled=not asked)
 
-            t = threading.Timer(delay, _fire)
-            t.daemon = True
-            self._settings_save_timer = t
-            t.start()
+        t = threading.Timer(wait, _fire)
+        t.daemon = True
+        self._settings_save_timer = t
+        t.start()
 
     def refresh_sound_packs(self):
         """Re-scan client/sounds/*/ for soundpacks (a *.pack.json manifest
@@ -1333,16 +1419,21 @@ class SettingsMixin:
             imported_global.append("wpp_engine")
         from core.shared_shortcuts import shares_by_default
         shared_before = shares_by_default(self.settings)
-        with self._save_lock:
+        with self._choices_lock:
             self.settings.update(merged)
-            # The virtual buffer's keys, to the install or to this account.
-            self._route_imported_virtual_buffer_keys(
-                incoming, ignored, shared_before, answered_buffer_keys)
+            # Routed and marked together with the values: a reconciliation in
+            # between would compose the shortcuts from the old mirror, or pull
+            # over a value equal to the snapshot.
             if any(name in imported_global for name in _SECTION_GLOBAL):
-                # Each imported key to the install or to this account, as
-                # its check box on Settings > Shortcuts says.
+                # Each imported key to the install or to this account, as its
+                # check box on Settings > Shortcuts says.
                 self._route_imported_shortcuts()
-            self._persist_global_settings(explicit=imported_global)
+                self._compose_shortcuts()
+            self._mark_global_choices(imported_global)
+        # The virtual buffer's keys, to the install or to this account. Outside
+        # the lock: it reads and writes the shared file.
+        self._route_imported_virtual_buffer_keys(
+            incoming, ignored, shared_before, answered_buffer_keys)
         self.save_settings()
         self._engine_restart_pending = False
         self.apply_settings_live(imported_global)
@@ -1369,9 +1460,9 @@ class SettingsMixin:
         (_apply_pulled_global_settings(), which the same reconciliation has
         already scheduled).
         """
-        # The install-wide copy every account reads is written by the import
-        # itself before this runs (_persist_global_settings with the keys the
-        # file set as `explicit`) — including the connection block.
+        # The install-wide copy every account reads gets the keys the file set
+        # from the import's own pending choices (_mark_global_choices()),
+        # connection block included; from the UI thread, a moment later.
 
         def _step(what, fn):
             try:

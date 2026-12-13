@@ -221,6 +221,14 @@ release before.
 - **Settings windows in the mnemonic collector.** A new module with a window,
   page or panel reached from Settings must be listed in `FILES` of
   `tests/settings_controls.py`; otherwise its Alt letters go unchecked.
+- **Blocking the UI thread.** A new disk write, database write, network call or
+  lock shared with one of those, reachable from a wx event handler, needs to
+  say how long it can hold the window. A screen reader goes silent with it.
+- **Saving settings** (`docs/reference/settings-persistence.md`). Nothing but
+  settings.json work under `_save_lock`; a `change` given to
+  `AppSettings.update()` must not read a control or other moving state (it may
+  run later, on another thread); `durable=True` only where something else
+  reads the file next; no new timer or thread per call.
 - **Patches.** Node-side edits belong in `client/api_patches/`, never
   `client/api/`. A new patched file needs all three lists. A `node_modules`
   patch needs both call sites.

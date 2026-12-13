@@ -40,6 +40,7 @@ from core.i18n import I18n
 from core.profile_recovery import profile_is_local
 from core.settings_transfer import build_export
 from main import MainWindow
+from tests.settings_dialog_frame import give_settings_write_state
 from main_window import settings as settings_module
 from ui.dialogs.settings_dialog import SettingsDialog
 
@@ -77,6 +78,7 @@ class _Window:
         self._init_tray = Mock()
         self._window_hidden = False
         self.background_mode = False
+        give_settings_write_state(self)
 
     _apply_global_settings = MainWindow._apply_global_settings
     _share_keyboard_shortcuts = MainWindow._share_keyboard_shortcuts
@@ -869,13 +871,12 @@ class TestADialogChoiceIsExplicit:
 
         assert _stored(tmp_path, key) == chosen
 
-    def test_a_choice_held_off_by_a_running_save_cannot_land_inside_it(self, tmp_path):
+    def test_a_choice_made_during_a_running_save_is_not_pulled_over(self, tmp_path):
         """The TOCTOU: a background save compares a key, reads the file, and
         pulls -- two steps. OK used to write the local copy with no lock, so
         its write could land between them (interleaved here inside app.all(),
-        as the tests above do). It now waits for the save to finish: the
-        local copy the pull sees is untouched, and the choice is written
-        right after."""
+        as the tests above do). The choice now takes effect at once and stays
+        pending until written, so that pull leaves it alone."""
         a = _started(tmp_path, general={"language": "pt-BR"})
         b = _started(tmp_path, general={"language": "pt-BR"})
         dialog = _opened(a)
@@ -897,7 +898,7 @@ class TestADialogChoiceIsExplicit:
         ok_thread[0].join(5)
 
         assert not ok_thread[0].is_alive()
-        assert seen_during_the_pull == ["pt-BR"]
+        assert seen_during_the_pull == ["es-ES"]  # without waiting
         assert _stored(tmp_path, "language") == "es-ES"
         assert a.settings["general"]["language"] == "es-ES"
 
@@ -936,17 +937,16 @@ class TestTheDialogShowsTheSharedValue:
         assert _stored(tmp_path, key) == _ANOTHER_VALUE[key]
 
     def test_opening_does_not_wait_for_a_save_in_progress(self, tmp_path):
-        """save_data() holds _save_lock across a whole database write during
-        a sync (up to database_bridge's 120 s bulk timeout). Reconciling the
-        local copy before loading took that lock on the UI thread, so opening
-        Settings froze the window for as long; the values are read from the
-        shared file instead, under its own lock only."""
+        """Reconciling the local copy before loading took _save_lock on the UI
+        thread, so opening Settings waited for whatever save held it (then
+        also a sync's database write). The values are read from the shared
+        file instead, under its own lock only."""
         a = _started(tmp_path)
         b = _started(tmp_path)
         _change_elsewhere(b, "wpp_server", "http://192.0.2.10")
         opened = []
 
-        with a._save_lock:  # a sync's save_data(), mid-write
+        with a._save_lock:  # a save on another thread, mid-write
             worker = threading.Thread(target=lambda: opened.append(_opened(a)))
             worker.start()
             worker.join(2)
@@ -1305,15 +1305,12 @@ class TestANewEngineWaitsForTheRestart:
         assert ast.unparse(guard.test) == "self._engine_takes_effect_now()"
 
 
-class TestEveryReconciliationHoldsTheSaveLock:
+class TestEveryReconciliationHoldsTheGlobalLock:
     def test_by_source(self):
-        """choose_global_settings() closes the TOCTOU only if every
-        _persist_global_settings() call holds _save_lock -- the first-run
-        questions used to call it bare, right after a save_settings() that had
-        already reconciled. Allowed: inside `with self._save_lock:`, or in
-        _save_settings_locked(), which save_settings() runs under it. Every
-        module MainWindow is made of, so a call added to another mixin is
-        held to the same rule."""
+        """One reconciliation at a time: two interleaving would each write its
+        own snapshot. _reconcile_global_settings() is only ever reached through
+        _persist_global_settings(), under _global_lock. Every module MainWindow
+        is made of, so a call added to another mixin is held to the same rule."""
         package = Path(settings_module.__file__).parent
         modules = sorted(package.glob("*.py")) + [package.parent / "main.py"]
 
@@ -1324,26 +1321,25 @@ class TestEveryReconciliationHoldsTheSaveLock:
 
 
 def _bare_reconciliations(module):
-    """Lines of `_persist_global_settings(...)` calls not under _save_lock."""
+    """Lines of `_reconcile_global_settings(...)` calls not under _global_lock."""
     tree = ast.parse(module.read_text(encoding="utf-8"))
     parents = {child: node for node in ast.walk(tree)
                for child in ast.iter_child_nodes(node)}
     bare = []
     for node in ast.walk(tree):
         if not (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
-                and node.func.attr == "_persist_global_settings"):
+                and node.func.attr == "_reconcile_global_settings"):
             continue
         up, held = node, False
-        while up in parents:
+        while up in parents and not held:
             up = parents[up]
-            if isinstance(up, ast.With) and any(
-                    ast.unparse(item.context_expr) == "self._save_lock"
-                    for item in up.items):
-                held = True
-                break
-            if isinstance(up, ast.FunctionDef):
-                held = up.name == "_save_settings_locked"
-                break
+            held = (isinstance(up, ast.With) and any(
+                ast.unparse(item.context_expr) == "self._global_lock"
+                for item in up.items)
+                # The exit flush, which takes it with a deadline.
+                or isinstance(up, ast.Try) and any(
+                    ast.unparse(step) == "self._global_lock.release()"
+                    for step in up.finalbody))
         if not held:
             bare.append(node.lineno)
     return bare

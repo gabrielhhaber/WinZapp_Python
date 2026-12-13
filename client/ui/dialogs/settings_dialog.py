@@ -2422,7 +2422,11 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         switch_behavior = "single"
         app_settings = self._install_wide_settings()
         if app_settings is not None:
+            # Checked on both sides of the read: a write can finish in between.
+            pending = "switch_behavior" in getattr(self.main_window, "_pending_global", ())
             switch_behavior = app_settings.get("switch_behavior")
+            if pending or "switch_behavior" in getattr(self.main_window, "_pending_global", ()):
+                switch_behavior = self.main_window.settings["general"]["switch_behavior"]
         elif getattr(self.main_window, "settings", None):
             switch_behavior = self.main_window.settings.get("general", {}).get("switch_behavior", "single")
 
@@ -5923,7 +5927,8 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
 
     def _on_ok(self, event):
         self._stop_unit_loading()
-        if self._apply_values():
+        applied = self._apply_values()
+        if applied:
             self._stop_alert_previews()
             self._maybe_warn_restart_required()
             self.EndModal(wx.ID_OK)
@@ -5937,7 +5942,8 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
 
     def _on_apply(self, event):
         self._stop_unit_loading()
-        if self._apply_values():
+        applied = self._apply_values()
+        if applied:
             # An invalid interval revealed its field even with the option
             # off (_validate()); once the value is fixed, hide it again.
             if ready(self, "backup"):

@@ -171,23 +171,35 @@ def settings_window(folder, clock, settings=None):
     import uuid
     from tests.test_system_audio_ui import functions
     from tests.god_modules import main_window_source_files
+    from core import settings_file
     namespace = {
-        'threading': SimpleNamespace(Timer=clock.Timer), 'json': json, 'os': os,
+        'threading': SimpleNamespace(Timer=clock.Timer, get_ident=threading.get_ident), 'json': json, 'os': os,
         'uuid': uuid, 'logging': logging, 'data_path': lambda name: str(Path(folder) / name),
+        'time': SimpleNamespace(monotonic=lambda: clock.now),
+        'core_settings_file': settings_file,
     }
     # MainWindow is split into mixins: _schedule_save_settings/save_settings/
     # _save_settings_locked live in main_window/settings.py,
     # _flush_pending_debounced_saves in main_window/window_lifecycle.py.
     methods = functions(main_window_source_files(),
-        ['_schedule_save_settings', '_flush_pending_debounced_saves',
-         'save_settings', '_save_settings_locked'], namespace)
+        ['_schedule_save_settings', '_arm_settings_save_timer',
+         '_flush_pending_debounced_saves', '_flush_pending_settings_save',
+         '_write_pending_settings_file', 'save_settings',
+         '_save_settings_locked'], namespace)
     window = SimpleNamespace(settings=settings if settings is not None else {'general': {}},
         _save_timer_lock=threading.Lock(), _save_lock=threading.Lock(),
         _save_timer=None, _settings_save_timer=None,
-        _persist_global_settings=Mock(), _do_save=Mock())
-    for name in ('_schedule_save_settings', '_flush_pending_debounced_saves',
-                 'save_settings', '_save_settings_locked'):
+        _persist_global_settings=Mock(), _do_save=Mock(), _choices_lock=threading.Lock(),
+        _settings_write_may_wait=lambda: False,
+        _flush_global_settings=Mock(),
+        _SETTINGS_SAVE_MAX_WAIT=5.0)
+    for name in ('_schedule_save_settings', '_arm_settings_save_timer',
+                 '_flush_pending_debounced_saves', '_flush_pending_settings_save',
+         '_write_pending_settings_file', 'save_settings',
+                 '_save_settings_locked'):
         setattr(window, name, MethodType(methods[name], window))
+    # Every written file is followed by one reconciliation: the tests count it.
+    window._sync_global_settings = window._persist_global_settings
     return window
 
 

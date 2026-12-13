@@ -374,4 +374,4 @@ class StatusViewerMixin:
             remembered.append(status_id)
             if len(remembered) > self._MAX_REMEMBERED_VIEWED:
                 del remembered[:len(remembered) - self._MAX_REMEMBERED_VIEWED]
-            mw.save_settings()
+            mw._schedule_save_settings(delay=0.5)
