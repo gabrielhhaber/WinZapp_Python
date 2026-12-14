@@ -149,6 +149,8 @@ class WindowLifecycleMixin:
         if active:
             self._last_activation_time = time.time()
             clear_open_conversation_toast(self)
+            # The chat keys were used from another program (issue #1214).
+            getattr(self, "_virtual_buffer_open_on_activation", lambda: None)()
             getattr(self, "_away_interaction", lambda: None)()  # coming back to the window is being present
             # The Accounts menu is built once at startup from a registry
             # snapshot and shows only 'paired' accounts. If another account's

@@ -10,7 +10,7 @@ folder (``core/virtual_buffer_accounts.py``):
 * an account that turns the buffer on (at startup or in Settings) takes the
   keys unless another running account holds them;
 * the Accounts buffer lists the running accounts with the buffer on, when
-  there are two or more. Leaving it for Chats or Messages with its cursor on
+  there are two or more. Leaving it for Messages with its cursor on
   another account hands that account the keys over IPC; it lands on that
   buffer and says its name with it. No separate "switch account" key;
 * an account that closes, or turns the buffer off, hands the keys to the
