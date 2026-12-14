@@ -247,6 +247,38 @@ class TestOpen:
         dialog._on_starred_open()
         assert dialog.starred_choice is None and dialog.ended == []
 
+    @pytest.mark.parametrize("key", ["WXK_RETURN", "WXK_NUMPAD_ENTER"])
+    def test_enter_on_the_list_opens_from_the_dialogs_char_hook(self, monkeypatch, key):
+        dialog = _Dialog(_Panel())
+        entry = _entry("1")
+        self._selected(dialog, entry)
+        monkeypatch.setattr(tab.wx.Window, "FindFocus", staticmethod(lambda: dialog._starred_list))
+        event = types.SimpleNamespace(GetKeyCode=lambda: getattr(tab.wx, key),
+                                      HasAnyModifiers=lambda: False)
+        assert dialog._starred_enter_hook(event) is True
+        assert dialog.starred_choice is entry and dialog.ended == [tab.wx.ID_OK]
+
+    def test_enter_elsewhere_or_with_a_modifier_is_left_alone(self, monkeypatch):
+        dialog = _Dialog(_Panel())
+        self._selected(dialog, _entry("1"))
+        focus = [object()]
+        monkeypatch.setattr(tab.wx.Window, "FindFocus", staticmethod(lambda: focus[0]))
+        event = types.SimpleNamespace(GetKeyCode=lambda: tab.wx.WXK_RETURN,
+                                      HasAnyModifiers=lambda: False)
+        assert dialog._starred_enter_hook(event) is False
+        focus[0] = dialog._starred_list
+        modified = types.SimpleNamespace(GetKeyCode=lambda: tab.wx.WXK_RETURN,
+                                         HasAnyModifiers=lambda: True)
+        assert dialog._starred_enter_hook(modified) is False
+        assert dialog.ended == []
+
+    def test_the_data_dialog_char_hook_consults_the_starred_tab(self):
+        skipped = []
+        stub = types.SimpleNamespace(_starred_list=object(), _starred_enter_hook=lambda e: True)
+        event = types.SimpleNamespace(Skip=lambda: skipped.append(1), GetKeyCode=lambda: 0)
+        ConversationDataDialog._on_dialog_char_hook(stub, event)
+        assert skipped == []        # the starred tab took the key
+
     def test_the_jump_is_queued_for_after_the_dialog_is_gone(self, after):
         dialog = _Dialog(_Panel())
         dialog.starred_choice = _entry("1")

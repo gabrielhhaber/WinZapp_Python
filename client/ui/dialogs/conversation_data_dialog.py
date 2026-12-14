@@ -274,6 +274,10 @@ class ConversationDataDialog(ConversationStarredTabMixin, CommonGroupsTabMixin, 
         event.Skip()
 
     def _on_dialog_char_hook(self, event):
+        # Enter on the Starred messages list opens the message; without this
+        # the dialog presses its default button instead.
+        if hasattr(self, "_starred_list") and self._starred_enter_hook(event):
+            return
         if event.GetKeyCode() == wx.WXK_ESCAPE and hasattr(self, "_sound_preview"):
             self._sound_preview.stop()
         event.Skip()

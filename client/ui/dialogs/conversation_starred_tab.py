@@ -159,6 +159,17 @@ class ConversationStarredTabMixin:
             self._starred_status.SetLabel(
                 self._i18n.t("starred_count").format(count=len(self._starred_shown)))
 
+    def _starred_enter_hook(self, event):
+        """Called from the dialog's char hook, which runs before the dialog's
+        own Enter handling would press its default button ("Back"). True when
+        the key was Enter on the starred list and the message was opened."""
+        key = event.GetKeyCode()
+        if (key in (wx.WXK_RETURN, wx.WXK_NUMPAD_ENTER) and not event.HasAnyModifiers()
+                and wx.Window.FindFocus() is self._starred_list):
+            self._on_starred_open()
+            return True
+        return False
+
     def _on_starred_key_down(self, event):
         key = event.GetKeyCode()
         if key in (wx.WXK_RETURN, wx.WXK_NUMPAD_ENTER) and not event.HasAnyModifiers():

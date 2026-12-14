@@ -221,6 +221,7 @@ OPRAVY
 - Identita kontaktů (PR 1195, od nibarAhmed): konverzace bez názvu po synchronizaci už nezobrazuje profilové jméno jiného kontaktu, když telefon nebo propojené ID přejde na někoho jiného; staré vazby se ruší v obou směrech a zprávy z historie jen doplňují mezery, aniž by nahradily známou dvojici.
 - Dlouhé kódy odeslané samostatně se teď zobrazují v chatech, náhledech, oznámeních a citovaných zprávách.
 - Přijaté reakce na vlastních řádcích (požadavek z issue 1196): v Nastavení > Rozhraní > Reakce, nová volba „Zobrazit přijaté reakce jako samostatné řádky v seznamu zpráv“ je ve výchozím stavu vypnutá. Po zapnutí se každá reakce, kterou někdo jiný dá zprávě, objeví i jako řádek seznamu, za jménem toho, kdo reagoval, například „reakce ❤️ na: text zprávy“, takže ji čtečka obrazovky najde při procházení chatu. Reakce zůstává také na řádku původní zprávy. Vaše vlastní reakce a odebrané reakce řádek nedostanou.
+- Oblíbené zprávy v údajích konverzace nebo skupiny: Enter na zprávě teď otevře konverzaci u této zprávy, stejně jako v celkovém seznamu oblíbených, místo aby stiskl tlačítko Zpět.
 
 V3.0.1.0
 
