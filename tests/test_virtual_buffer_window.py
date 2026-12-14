@@ -679,6 +679,8 @@ class TestWindowInFront:
         assert panel.opened == [("Bia", True)]
 
     def test_a_ringing_call_on_the_way_back_keeps_the_answer_button(self):
+        # And drops the reopen: a return minutes later, after the call,
+        # must not pull the user away from wherever they went.
         panel = _Panel()
         w = _Window(panel)
         w._on_virtual_buffer_key("next_chat")
@@ -687,7 +689,7 @@ class TestWindowInFront:
         assert panel.opened == []
         w.incoming_call_bar.shown = False
         self._come_back(w)
-        assert panel.opened == [("Bia", True)]
+        assert panel.opened == []
 
     def test_coming_back_without_chat_keys_opens_nothing(self):
         panel = _Panel()
@@ -705,7 +707,7 @@ class TestWindowInFront:
         self._come_back(w)
         assert panel.opened == [("Caio", True)]
 
-    def test_a_recording_on_the_way_back_waits_for_the_next_return(self):
+    def test_a_recording_on_the_way_back_drops_the_reopen(self):
         panel = _Panel()
         w = _Window(panel)
         w._on_virtual_buffer_key("next_chat")
@@ -714,7 +716,7 @@ class TestWindowInFront:
         assert panel.opened == []
         panel._is_recording = False
         self._come_back(w)
-        assert panel.opened == [("Bia", True)]
+        assert panel.opened == []
 
     @pytest.mark.parametrize("active, calls", [(True, 1), (False, 0)])
     def test_the_window_coming_forward_asks_for_the_chat(self, active, calls):

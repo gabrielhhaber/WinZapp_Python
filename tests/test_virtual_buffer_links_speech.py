@@ -476,6 +476,14 @@ def test_a_choice_never_counts_with_the_buffer_off():
     assert not mw._virtual_buffer_left_open()
 
 
+def test_a_choice_never_counts_once_the_keys_pass_to_another_account():
+    mw = _BufferWindow(open_jid=GROUP)
+    mw._virtual_buffer_holds_keys = lambda: False
+    mw._virtual_buffer_chosen_chat = (PERSON, GROUP)
+    assert not mw._virtual_buffer_left_open()
+    assert not mw._virtual_buffer_on_chat(PERSON, {"remoteJid": PERSON}, False)
+
+
 def test_a_chosen_chat_locked_since_keeps_its_privacy():
     mw = _BufferWindow(open_jid=GROUP, locked_jids=[PERSON])
     mw.app_name = "WinZapp"

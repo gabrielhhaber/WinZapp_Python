@@ -58,11 +58,14 @@ class VirtualBufferSpeechMixin:
     def _virtual_buffer_choice(self):
         """The chat the chat keys chose and that has not opened yet (it opens
         on the first key on its messages), or None: none chosen, another
-        chat opened since, which drops it, or WinZapp in front, where the
-        open chat is the one the user is on."""
+        chat opened since, which drops it, WinZapp in front, where the
+        open chat is the one the user is on, or the keys passed to another
+        account."""
         chosen = getattr(self, "_virtual_buffer_chosen_chat", None)
         if not chosen or not chosen[0] or not self._virtual_buffer_enabled():
             return None
+        if not getattr(self, "_virtual_buffer_holds_keys", lambda: True)():
+            return None  # the keys went to another account
         if getattr(self, "_virtual_buffer_window_in_front", bool)():
             return None
         jid, open_then = chosen

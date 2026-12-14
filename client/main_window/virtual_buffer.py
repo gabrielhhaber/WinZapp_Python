@@ -334,11 +334,14 @@ class VirtualBufferMixin:
             return
         panel = self.conversations_panel
         call_bar = getattr(self, "incoming_call_bar", None)
-        if (vbc.voice_state(panel).recording  # it belongs to the open chat
-                or not self._virtual_buffer_window_in_front()  # a dialog came
-                or (call_bar is not None and call_bar.IsShown())):
-            return  # not now: on the next return
+        if not self._virtual_buffer_window_in_front():
+            return  # a dialog came forward: on the next return
         self._virtual_buffer_return_chat = None
+        if (vbc.voice_state(panel).recording  # it belongs to the open chat
+                or (call_bar is not None and call_bar.IsShown())):
+            # Dropped, not deferred: a later return, after the user moved
+            # on (the call, the locked chats), must not pull them away.
+            return
         if getattr(self, "_virtual_buffer_chosen_chat", None):
             self._virtual_buffer_open_chosen_chat(take_focus=True)
         elif (panel.conversation or {}).get("remoteJid") == jid:
