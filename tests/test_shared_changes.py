@@ -48,31 +48,47 @@ def vault(directory):
 
 
 def journal(directory, target="app.json"):
-    return shared_changes.pending_removals(directory, target)
+    return shared_changes.recorded(directory, target, lambda content: content)
 
 
-# ── merge ────────────────────────────────────────────────────────────────────
+def leave_behind(directory, operations, at):
+    """A change an earlier run wrote down and never put in app.json."""
+    entry = json.dumps({"at": at, "operations": operations}).encode()
+    shared_changes.record(directory, "app.json", entry, at, durable=True)
+
+
+def merge(old, proposed, on_disk_now, stamps, at, key="ai_media"):
+    """What a change from *old* to *proposed*, made at *at*, leaves of
+    *on_disk_now*."""
+    data = {key: on_disk_now}
+    shared_changes.apply_operations(
+        data, shared_changes.diff(old, proposed, [key]), stamps, at)
+    return data.get(key)
+
+
+# ── operations ───────────────────────────────────────────────────────────────
 
 def test_a_newer_value_stays_and_the_rest_of_the_change_lands():
-    stamps = {json.dumps(["k", "a"]): 200.0}
-    merged = shared_changes.merge({"a": "theirs", "b": 1}, {"a": "mine", "b": 2},
-                                  stamps, 100.0, ("k",))
-    assert merged == {"a": "theirs", "b": 2}
+    old = {"a": "old", "b": 1}
+    stamps = {json.dumps(["ai_media", "a"]): 200.0}
+    assert merge(old, {"a": "mine", "b": 2}, {"a": "theirs", "b": 1}, stamps, 100.0) \
+        == {"a": "theirs", "b": 2}
 
 
-def test_set_members_are_stamped_one_by_one():
-    path = ("ai_media", "consented")
+def test_set_members_are_changed_one_by_one():
     stamps = {}
-    shared_changes.merge(["x"], ["x", "theirs"], stamps, 200.0, path)
-    merged = shared_changes.merge(["x", "theirs"], ["mine"], stamps, 100.0, path)
-    assert sorted(merged) == ["mine", "theirs"]
+    theirs = merge({"consented": ["x"]}, {"consented": ["x", "theirs"]},
+                   {"consented": ["x"]}, stamps, 200.0)
+    merged = merge({"consented": ["x"]}, {"consented": ["mine"]}, theirs, stamps, 100.0)
+    assert sorted(merged["consented"]) == ["mine", "theirs"]
 
 
 def test_a_newer_order_is_kept():
-    path = ("ai_media", "order")
     stamps = {}
-    shared_changes.merge(["a", "b"], ["b", "a"], stamps, 200.0, path)
-    assert shared_changes.merge(["b", "a"], ["a", "b"], stamps, 100.0, path) == ["b", "a"]
+    theirs = merge({"order": ["a", "b"]}, {"order": ["b", "a"]},
+                   {"order": ["a", "b"]}, stamps, 200.0)
+    assert merge({"order": ["x"]}, {"order": ["a", "b"]}, theirs, stamps, 100.0) \
+        == {"order": ["b", "a"]}
 
 
 @pytest.mark.parametrize("key,start,newer,older", [
@@ -109,9 +125,12 @@ def test_a_newer_reset_of_a_shortcut_is_kept(tmp_path, window):
     assert on_disk(app)["keyboard_shortcuts"] == {}
 
 
-def test_a_stamp_from_a_clock_set_back_holds_nothing_back():
-    stamps = {json.dumps([]): time.time() + 5}
-    assert shared_changes.merge(1, 2, stamps, time.time()) == 2
+def test_an_unreadable_pending_change_is_set_aside(tmp_path, window):
+    app = AppSettings(str(tmp_path))
+    shared_changes.record(app.global_dir, "app.json", b"{not json", 1.0, durable=False)
+    assert app.get("switch_behavior") == "single"
+    assert not journal(tmp_path)
+    assert list((tmp_path / "pending_changes").glob("*.bad"))
 
 
 # ── an older held write against a newer one ──────────────────────────────────
@@ -139,7 +158,8 @@ def test_a_retry_after_a_failed_write_keeps_the_newer_value(tmp_path, window, mo
         with pytest.raises(OSError):
             app.commit()
     other = AppSettings(str(tmp_path))
-    as_other_account(window, lambda: other.set("ai_media", {"profile": "newer"}))
+    as_other_account(window, lambda: other.update(
+        "ai_media", lambda old: {**old, "profile": "newer"}))
 
     app.commit()
 
@@ -179,8 +199,8 @@ def test_a_removed_key_is_not_lost_with_the_process(tmp_path, window, reset):
     CredentialStore(tmp_path).apply({"openai": "secret-key"})
     window["running"] = True
     CredentialStore(tmp_path).apply({} if reset else {"openai": None}, reset=reset)
-    path, _entry = journal(tmp_path, "ai_credentials.enc")[0]
-    assert "secret-key" not in open(path, encoding="utf-8").read()
+    _path, content = journal(tmp_path, "ai_credentials.enc")[0]
+    assert b"secret-key" not in content
 
     restart(window)
     store = CredentialStore(tmp_path)
@@ -237,10 +257,9 @@ def test_a_withdrawn_consent_is_not_lost_with_the_process(tmp_path, window):
 def test_a_consent_given_after_a_pending_withdrawal_is_kept(tmp_path, window):
     app = AppSettings(str(tmp_path))
     window["running"] = False
-    app.set("ai_media", {"consented": ["gemini"]}, at=time.time())
-    shared_changes.record_removal(
-        app.global_dir, "app.json",
-        {"key": "ai_media", "drop_consents": ["gemini"], "values": {}}, time.time() - 100)
+    app.set("ai_media", {"consented": ["gemini"]})
+    leave_behind(app.global_dir,
+                 [["remove", ["ai_media", "consented"], "gemini", True]], time.time() - 100)
 
     app.update("language", lambda old: old)  # any write takes it along
 
@@ -266,10 +285,10 @@ def test_a_grant_older_than_a_withdrawal_does_not_land_after_it(tmp_path, window
 
 
 def test_a_removal_that_cannot_be_written_down_is_said_at_once(tmp_path, window, monkeypatch):
-    def full(*args):
+    def full(*args, **kwargs):
         raise OSError(28, "full")
 
-    monkeypatch.setattr(shared_changes, "record_removal", full)
+    monkeypatch.setattr(shared_changes, "record", full)
     with pytest.raises(CredentialError):
         CredentialStore(tmp_path).delete("openai")
     with pytest.raises(OSError):

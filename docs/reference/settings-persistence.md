@@ -42,9 +42,8 @@ Everything else written to those files (shortcuts, buffer keys, the AI page and
 consents, the models folder, AI keys) goes through `core/write_behind.py` when
 made on the window:
 
-- `update()` runs `change` once for the value it returns and again on the value
-  then on disk, so **`change` must not read a control or anything that moves
-  on**: take the values first, as `AISettingsPage.apply()` does.
+- `update()` runs `change` once and keeps what it altered (see "Changes as
+  data" below); the writer thread applies that to the file.
 - Every read of this process includes what is still held. Other accounts see it
   once written; `on_done` is the place to tell them.
 - Any write of the file, from any thread, first applies the held changes, so a
@@ -93,7 +92,9 @@ for a write in progress, finishes the shared file and writes what
 `_perform_shutdown()`, from the Windows session end (`WM_QUERYENDSESSION` and
 `WM_ENDSESSION`) and, for `sys.exit()` paths, from `atexit`. Both teardowns
 write settings.json before stopping Node, so the shared files are written while
-Node stops and not after. A killed process runs none of this.
+Node stops and not after. A killed process runs none of this: its changes to
+the shared files are already in `pending_changes/`, and a settings.json save
+still waiting out its debounce is lost.
 
 ## Still waits on the window
 
@@ -103,38 +104,46 @@ Node stops and not after. A killed process runs none of this.
 - `node_port_lock`, `registry_lock` and `virtual_buffer_lock`, which this does
   not cover.
 
-## When each value was chosen (`core/shared_changes.py`)
+## Changes as data (`core/shared_changes.py`)
 
-A held or retried write can reach the file long after the person acted, so every
-change carries the time of the action and an older one never replaces a newer
-one:
+A change is not replayed as a function. `update()` runs it once on the value it
+sees and records what it altered: operations on single values (dicts key by key;
+the sets (consents, disabled providers, external models) member by member; every
+other list and each key binding as one value). On the wx thread the operations
+are first written to `global/pending_changes/` and then put in the file by the
+writer thread, so:
 
-- app.json keeps `_changed`, one time per value: dicts key by key, the lists
-  that are sets (consents, disabled providers, external models) member by
-  member, every other list and each key binding as one value. A withdrawal is
-  stamped even when the file holds no grant yet. The vaults keep their times in
-  `<vault>.stamps`, a file of its own because an older build rejects unknown
-  names inside a vault.
-- A reconciliation passes the time of the choice (`_pending_global`, or the
-  first save request that saw the change), so its retry is not "newer".
-- A stamp in the future is ignored (a clock set back).
+- nothing chosen is lost with the process, even when the file was busy until
+  exit; reads apply pending changes at once, any account's next write carries
+  them out, and startup retries them. Keys are encrypted there, with a key of
+  their own;
+- a removal or a withdrawn consent is also flushed to the disk before the
+  dialog is told it succeeded. Other changes are not (one fsync per change is
+  what this design keeps off the window), so a power cut can lose them;
+- an install-wide choice the reconciliation could not write by exit is kept the
+  same way (`_keep_unwritten_choices()`).
 
-## Removals survive the process
+## Which change wins
 
-A removed key or a withdrawn consent is first written to
-`global/pending_removals/` (no shared lock, one fsync on the window, no secret
-in it). Reads apply it at once, any account's next write of that file carries it
-out and clears it, and startup retries it. If even that file cannot be written,
-the dialog says the save failed. New keys are not journalled: one still held at
-exit is lost, and was announced if a write had failed.
+- app.json keeps `_changed`, a time per value; the vaults keep theirs in
+  `<vault>.stamps` (an older build rejects unknown names inside a vault). An
+  older change never replaces a newer one, including on a retry.
+- The time only goes up (`next_time()`): later than everything the change was
+  made over, so a clock set back reorders nothing.
+- A value never stamped that no longer is what the person saw was written by a
+  build that records no times, and is left alone.
 
 ## Known limits
 
-- A clock set back between two changes can let the older one through, or hold
-  the newer one back, for as long as the step.
-- An account running a build without these times writes without recording them,
-  so its change can still be replaced by an older held one.
-- A value that another account saved again unchanged records no new time.
+- A build that records no times keeps the times already in app.json, so its
+  change to a value this one has stamped can still be overwritten by a change
+  waiting here. The key vaults have no protection against such a build at all.
+  It takes a pending change, a downgrade (or two builds on one data folder), the
+  same value changed there, and then this build again.
+- The build before this one kept removals in `pending_removals/`; they are
+  still read and applied.
+- An older build does not read `pending_changes/`: after a downgrade, changes
+  still waiting there are applied only once a newer build runs again.
 
 ## Checks
 
