@@ -57,6 +57,11 @@ class TestKeys:
         assert pinned_list.key_action(lambda s: s == pinned_list.AI_ACTION) == (
             "ai", pinned_list.AI_ACTION)
 
+    def test_save_as_answers_to_both_of_its_keys(self):
+        for sid in ("messages.ID_CTRL_SHIFT_S", "messages.ID_CTRL_SHIFT_S.1"):
+            assert pinned_list.key_action(lambda s, sid=sid: s == sid) == ("run", sid)
+            assert pinned_list.command_of(sid) == "ID_CTRL_SHIFT_S"
+
     def test_command_of(self):
         assert pinned_list.command_of("messages.ID_QUICK_REACTION[3]") == "ID_QUICK_REACTION[3]"
 
