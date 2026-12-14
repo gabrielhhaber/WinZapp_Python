@@ -43,6 +43,10 @@ UNREAD_MESSAGE_TYPES = frozenset({
     "locationMessage", "liveLocationMessage",
     "pollCreationMessage", "pollCreationMessageV2", "pollCreationMessageV3",
     "eventMessage", "interactiveMessage", "listMessage",
+    # What a business account sends: a template (the reported Mercado Livre
+    # chats arrive as templateMessage), buttons and an order. Left out, the
+    # divider found no unread message in such a chat and never appeared.
+    "templateMessage", "buttonsMessage", "orderMessage",
     "productMessage", "groupInviteMessage", "groups_v4_invite",
     "newsletterFollowerInviteMessage", "newsletterAdminInviteMessage",
     "ciphertext", "album", "stickerPackMessage",

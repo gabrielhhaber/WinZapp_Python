@@ -59,6 +59,7 @@
   "incoming": "Chiamata in arrivo",
   "channels": "Finestra Canali",
   "channel_people": "Amministratori e follower del canale",
-  "call_participants": "Partecipanti alla chiamata"
+  "call_participants": "Partecipanti alla chiamata",
+  "starred": "Messaggi con stella"
  }
 }

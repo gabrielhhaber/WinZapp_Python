@@ -79,6 +79,7 @@ from ui.dialogs.appearance_options import AppearanceOptionsMixin
 from ui.dialogs.status_bar_options import StatusBarOptionsMixin
 from ui.dialogs.message_reading_options import MessageReadingOptionsMixin
 from ui.dialogs.copy_format_options import CopyFormatOptionsMixin
+from ui.dialogs.vb_chat_announcement_dialog import VbChatAnnouncementOptionsMixin
 from ui.dialogs.transcription_result_field import TranscriptionResultFieldMixin
 from ui.dialogs.transcription_precision import TranscriptionPrecisionMixin
 from ui.dialogs.shortcuts_tab import ShortcutsTabMixin
@@ -294,7 +295,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
                      NetEqComponentButtonMixin,
                      VoiceRecordingOptionsMixin, ReadingPositionOptionsMixin, FontScaleOptionsMixin, AppearanceOptionsMixin, StatusBarOptionsMixin,
                      MessageReadingOptionsMixin,
-                     CopyFormatOptionsMixin,
+                     CopyFormatOptionsMixin, VbChatAnnouncementOptionsMixin,
                      wx.Dialog):
     """Settings dialog with a General, Connection, and Audio playback tab."""
 
@@ -390,6 +391,9 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         # read on the checkbox after the group and not on its radio buttons.
         self._ui_page = ScrolledPanel(self._notebook)
         self._notebook.AddPage(self._ui_page, i18n.t("tab_ui"))
+        # Chats has its own category; its page is built inside this panel.
+        self._chats_holder = wx.Panel(self._notebook)
+        self._notebook.AddPage(self._chats_holder, i18n.t("tab_chats"))
         self._accessibility_page = wx.Panel(self._notebook)
         self._notebook.AddPage(self._accessibility_page, i18n.t("tab_accessibility"))
         self._audio_devices_page = ScrollingPage(self._notebook)
@@ -442,8 +446,8 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         self._messages_dialog = SubPageDialog(
             self, i18n.t("ui_messages_button").replace("&", ""), i18n.t("ok"),
             on_change=self._mark_dirty, build=lambda: self._ensure_unit("messages"))
-        self._chats_dialog = SubPageDialog(
-            self, i18n.t("ui_chats_button").replace("&", ""), i18n.t("ok"),
+        self._selection_dialog = SubPageDialog(
+            self, i18n.t("ui_selection_button").replace("&", ""), i18n.t("ok"),
             on_change=self._mark_dirty, build=lambda: self._ensure_unit("chats"))
         self._shortcuts_dialog = SubPageDialog(
             self, i18n.t('tab_shortcuts').replace('&', ''), i18n.t('ok'),
@@ -494,13 +498,12 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             i18n.t("tab_reactions").replace("&", ""), "_reactions_page",
             lambda control=None: self._reactions_dialog.open(control))
         if self._chat_lock_tab_shown:
-            add(index_of(self._ui_page),
-                i18n.t("ui_chats_button").replace("&", "") + ": "
-                + i18n.t("locked_chats").replace("&", ""), "_chat_lock_page",
+            add(index_of(self._chats_holder),
+                i18n.t("locked_chats").replace("&", ""), "_chat_lock_page",
                 lambda control=None: self._chat_lock_dialog.open(control))
         add(index_of(self._ui_page),
-            i18n.t("ui_chats_button").replace("&", ""), "_chats_page",
-            lambda control=None: self._chats_dialog.open(control))
+            i18n.t("ui_selection_button").replace("&", ""), "_selection_page",
+            lambda control=None: self._selection_dialog.open(control))
         add(index_of(self._ui_page),
             i18n.t('tab_shortcuts').replace('&', ''), "_shortcuts_page",
             lambda control=None: self._shortcuts_dialog.open(control))
@@ -883,9 +886,9 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         # Which fields a copied message line holds, and in what order.
         self._build_copy_format_options(self._ui_page, self._ui_sizer)
 
-        self._chats_btn = wx.Button(self._ui_page, label=i18n.t("ui_chats_button"))
-        self._ui_sizer.Add(self._chats_btn, 0, wx.ALL, 8)
-        self._chats_btn.Bind(wx.EVT_BUTTON, lambda e: self._chats_dialog.open())
+        self._selection_btn = wx.Button(self._ui_page, label=i18n.t("ui_selection_button"))
+        self._ui_sizer.Add(self._selection_btn, 0, wx.ALL, 8)
+        self._selection_btn.Bind(wx.EVT_BUTTON, lambda e: self._selection_dialog.open())
 
         self._confirmations_caption = wx.StaticText(
             self._ui_page, label=i18n.t("customization_confirmations"))
@@ -933,6 +936,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._accessibility_page, label=i18n.t("accessibility_virtual_buffer_toasts_label")
         )
         accessibility_sizer.Add(self._virtual_buffer_toasts_check, 0, wx.ALL, 8)
+        self._build_vb_chat_announcement_options(self._accessibility_page, accessibility_sizer)
 
         self._accessibility_page.SetSizer(accessibility_sizer)
 
@@ -2077,9 +2081,9 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         self._messages_dialog.set_body(self._messages_page)
 
     def _build_chats_controls(self):
-        """The window of the Conversations button."""
+        """The Chats category and the window of the Selection and drafts button."""
         i18n = self.main_window.i18n
-        self._chats_page = ScrollingPage(self._chats_dialog)
+        self._chats_page = ScrollingPage(self._chats_holder)
         chats_sizer = wx.BoxSizer(wx.VERTICAL)
 
         # Wrap radio buttons in a StaticBox so NVDA reads the group label when
@@ -2130,92 +2134,6 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         )
         chats_sizer.Add(self._show_channels_cb, 0, wx.LEFT | wx.TOP | wx.RIGHT, 8)
 
-        # What happens to what was typed and not sent when the conversation is
-        # left (core/message_drafts.py MODES, in this order).
-        self._message_draft_radio = wx.RadioBox(
-            self._chats_page,
-            label=i18n.t("ui_message_draft_label"),
-            choices=[
-                i18n.t("ui_message_draft_keep_in_field"),
-                i18n.t("ui_message_draft_per_conversation"),
-                i18n.t("ui_message_draft_discard"),
-            ],
-            majorDimension=1,
-            style=wx.RA_SPECIFY_COLS,
-        )
-        chats_sizer.Add(self._message_draft_radio, 0, wx.EXPAND | wx.ALL, 8)
-
-        # Keep the per-conversation drafts, encrypted, across restarts
-        # (core/message_drafts.py persist_enabled()).
-        self._persist_message_drafts_cb = wx.CheckBox(
-            self._chats_page, label=i18n.t("ui_persist_message_drafts")
-        )
-        chats_sizer.Add(self._persist_message_drafts_cb, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
-
-        self._bulk_action_shortcuts_cb = wx.CheckBox(
-            self._chats_page, label=i18n.t("ui_bulk_action_shortcuts")
-        )
-        chats_sizer.Add(
-            self._bulk_action_shortcuts_cb, 0, wx.LEFT | wx.TOP | wx.RIGHT | wx.BOTTOM, 8
-        )
-
-        self._space_selects_cb = wx.CheckBox(
-            self._chats_page, label=i18n.t("ui_space_selects_in_selection_mode")
-        )
-        chats_sizer.Add(
-            self._space_selects_cb, 0, wx.LEFT | wx.TOP | wx.RIGHT | wx.BOTTOM, 8
-        )
-
-        self._escape_clears_selection_cb = wx.CheckBox(
-            self._chats_page, label=i18n.t("ui_escape_clears_selection")
-        )
-        chats_sizer.Add(
-            self._escape_clears_selection_cb, 0, wx.LEFT | wx.TOP | wx.RIGHT | wx.BOTTOM, 8
-        )
-
-        self._escape_clears_filters_cb = wx.CheckBox(
-            self._chats_page, label=i18n.t("ui_escape_clears_filters")
-        )
-        chats_sizer.Add(
-            self._escape_clears_filters_cb, 0, wx.LEFT | wx.TOP | wx.RIGHT | wx.BOTTOM, 8
-        )
-
-        self._escape_clears_message_search_cb = wx.CheckBox(
-            self._chats_page, label=i18n.t("ui_escape_clears_message_search")
-        )
-        chats_sizer.Add(
-            self._escape_clears_message_search_cb, 0,
-            wx.LEFT | wx.TOP | wx.RIGHT | wx.BOTTOM, 8
-        )
-
-        self._keep_search_after_open_cb = wx.CheckBox(
-            self._chats_page, label=i18n.t("ui_keep_search_after_open")
-        )
-        chats_sizer.Add(
-            self._keep_search_after_open_cb, 0, wx.LEFT | wx.TOP | wx.RIGHT | wx.BOTTOM, 8
-        )
-
-        self._selected_announce_box = wx.StaticBox(
-            self._chats_page, label=i18n.t("ui_selected_announce_position_label")
-        )
-        selected_announce_sizer = wx.StaticBoxSizer(self._selected_announce_box, wx.VERTICAL)
-
-        self._selected_announce_start_rb = wx.RadioButton(
-            self._chats_page,
-            label=i18n.t("ui_selected_announce_position_start"),
-            style=wx.RB_GROUP,
-        )
-        selected_announce_sizer.Add(self._selected_announce_start_rb, 0, wx.LEFT | wx.TOP, 5)
-
-        self._selected_announce_end_rb = wx.RadioButton(
-            self._chats_page, label=i18n.t("ui_selected_announce_position_end")
-        )
-        selected_announce_sizer.Add(
-            self._selected_announce_end_rb, 0, wx.LEFT | wx.TOP | wx.BOTTOM, 5
-        )
-
-        chats_sizer.Add(selected_announce_sizer, 0, wx.EXPAND | wx.ALL, 8)
-
         # Where a chat row says how many new messages it has (issue 684,
         # core/chat_row_text.py): after the name, as always, or before it.
         self._unread_position_box = wx.StaticBox(
@@ -2243,7 +2161,101 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         self._chat_lock_btn.Bind(wx.EVT_BUTTON, lambda e: self._chat_lock_dialog.open())
         self._chats_page.SetSizer(chats_sizer)
         self._chats_page.finish()
-        self._chats_dialog.set_body(self._chats_page)
+        holder_sizer = wx.BoxSizer(wx.VERTICAL)
+        holder_sizer.Add(self._chats_page, 1, wx.EXPAND)
+        self._chats_holder.SetSizer(holder_sizer)
+
+        # What selecting chats and messages, Esc and unsent text do: the
+        # window of the Selection and drafts button.
+        self._selection_page = ScrollingPage(self._selection_dialog)
+        selection_sizer = wx.BoxSizer(wx.VERTICAL)
+        # What happens to what was typed and not sent when the conversation is
+        # left (core/message_drafts.py MODES, in this order).
+        self._message_draft_radio = wx.RadioBox(
+            self._selection_page,
+            label=i18n.t("ui_message_draft_label"),
+            choices=[
+                i18n.t("ui_message_draft_keep_in_field"),
+                i18n.t("ui_message_draft_per_conversation"),
+                i18n.t("ui_message_draft_discard"),
+            ],
+            majorDimension=1,
+            style=wx.RA_SPECIFY_COLS,
+        )
+        selection_sizer.Add(self._message_draft_radio, 0, wx.EXPAND | wx.ALL, 8)
+
+        # Keep the per-conversation drafts, encrypted, across restarts
+        # (core/message_drafts.py persist_enabled()).
+        self._persist_message_drafts_cb = wx.CheckBox(
+            self._selection_page, label=i18n.t("ui_persist_message_drafts")
+        )
+        selection_sizer.Add(self._persist_message_drafts_cb, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
+
+        self._bulk_action_shortcuts_cb = wx.CheckBox(
+            self._selection_page, label=i18n.t("ui_bulk_action_shortcuts")
+        )
+        selection_sizer.Add(
+            self._bulk_action_shortcuts_cb, 0, wx.LEFT | wx.TOP | wx.RIGHT | wx.BOTTOM, 8
+        )
+
+        self._space_selects_cb = wx.CheckBox(
+            self._selection_page, label=i18n.t("ui_space_selects_in_selection_mode")
+        )
+        selection_sizer.Add(
+            self._space_selects_cb, 0, wx.LEFT | wx.TOP | wx.RIGHT | wx.BOTTOM, 8
+        )
+
+        self._escape_clears_selection_cb = wx.CheckBox(
+            self._selection_page, label=i18n.t("ui_escape_clears_selection")
+        )
+        selection_sizer.Add(
+            self._escape_clears_selection_cb, 0, wx.LEFT | wx.TOP | wx.RIGHT | wx.BOTTOM, 8
+        )
+
+        self._escape_clears_filters_cb = wx.CheckBox(
+            self._selection_page, label=i18n.t("ui_escape_clears_filters")
+        )
+        selection_sizer.Add(
+            self._escape_clears_filters_cb, 0, wx.LEFT | wx.TOP | wx.RIGHT | wx.BOTTOM, 8
+        )
+
+        self._escape_clears_message_search_cb = wx.CheckBox(
+            self._selection_page, label=i18n.t("ui_escape_clears_message_search")
+        )
+        selection_sizer.Add(
+            self._escape_clears_message_search_cb, 0,
+            wx.LEFT | wx.TOP | wx.RIGHT | wx.BOTTOM, 8
+        )
+
+        self._keep_search_after_open_cb = wx.CheckBox(
+            self._selection_page, label=i18n.t("ui_keep_search_after_open")
+        )
+        selection_sizer.Add(
+            self._keep_search_after_open_cb, 0, wx.LEFT | wx.TOP | wx.RIGHT | wx.BOTTOM, 8
+        )
+
+        self._selected_announce_box = wx.StaticBox(
+            self._selection_page, label=i18n.t("ui_selected_announce_position_label")
+        )
+        selected_announce_sizer = wx.StaticBoxSizer(self._selected_announce_box, wx.VERTICAL)
+
+        self._selected_announce_start_rb = wx.RadioButton(
+            self._selection_page,
+            label=i18n.t("ui_selected_announce_position_start"),
+            style=wx.RB_GROUP,
+        )
+        selected_announce_sizer.Add(self._selected_announce_start_rb, 0, wx.LEFT | wx.TOP, 5)
+
+        self._selected_announce_end_rb = wx.RadioButton(
+            self._selection_page, label=i18n.t("ui_selected_announce_position_end")
+        )
+        selected_announce_sizer.Add(
+            self._selected_announce_end_rb, 0, wx.LEFT | wx.TOP | wx.BOTTOM, 5
+        )
+        selection_sizer.Add(selected_announce_sizer, 0, wx.EXPAND | wx.ALL, 8)
+        self._selection_page.SetSizer(selection_sizer)
+        self._selection_page.finish()
+        self._selection_dialog.set_body(self._selection_page)
 
     def _build_ai_controls(self):
         """The AI page, inside the panel that held its place."""
@@ -5333,11 +5345,12 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._shortcuts_btn.SetLabel(i18n.t('tab_shortcuts'))
         self._notebook.SetPageText(0, i18n.t("tab_general"))
         self._notebook.SetPageText(1, i18n.t("tab_ui"))
-        self._notebook.SetPageText(2, i18n.t("tab_accessibility"))
-        self._notebook.SetPageText(3, i18n.t("tab_audio"))
-        self._notebook.SetPageText(4, i18n.t("tab_event_sounds"))
-        self._notebook.SetPageText(5, i18n.t("tab_storage"))
-        self._notebook.SetPageText(6, i18n.t("tab_calls"))
+        self._notebook.SetPageText(2, i18n.t("tab_chats"))
+        self._notebook.SetPageText(3, i18n.t("tab_accessibility"))
+        self._notebook.SetPageText(4, i18n.t("tab_audio"))
+        self._notebook.SetPageText(5, i18n.t("tab_event_sounds"))
+        self._notebook.SetPageText(6, i18n.t("tab_storage"))
+        self._notebook.SetPageText(7, i18n.t("tab_calls"))
         if ready(self, "chats"):
             self._chat_lock_btn.SetLabel(i18n.t("chat_lock_settings_button"))
         self._chat_lock_dialog.SetTitle(i18n.t("locked_chats").replace("&", ""))
@@ -5361,8 +5374,8 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._reactions_btn.SetLabel(i18n.t("tab_reactions"))
         self._reactions_dialog.SetTitle(i18n.t("tab_reactions").replace("&", ""))
         if ready(self, "interface"):
-            self._chats_btn.SetLabel(i18n.t("ui_chats_button"))
-        self._chats_dialog.SetTitle(i18n.t("ui_chats_button").replace("&", ""))
+            self._selection_btn.SetLabel(i18n.t("ui_selection_button"))
+        self._selection_dialog.SetTitle(i18n.t("ui_selection_button").replace("&", ""))
         self._backup_dialog.SetTitle(i18n.t("tab_profile_backup").replace("&", ""))
 
         if ready(self, "accessibility"):
@@ -5542,6 +5555,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._virtual_buffer_check.SetLabel(i18n.t("accessibility_virtual_buffer_label"))
             self._virtual_buffer_toasts_check.SetLabel(
                 i18n.t("accessibility_virtual_buffer_toasts_label"))
+            self._relabel_vb_chat_announcement_options()
         if ready(self, "storage"):
             self._probe_video_duration_check.SetLabel(i18n.t("probe_video_duration_on_download_label"))
             self._retain_group_temp_check.SetLabel(i18n.t("retain_group_temporary_messages_label"))

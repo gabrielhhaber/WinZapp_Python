@@ -1,6 +1,6 @@
 # WinZapp kısayol düzenleme envanteri
 
-Bu belge uygulamanın merkezi komut kataloğunu açıklar. Katalogda 304 ayrı düzenlenebilir yerel atama ve bunların 324 bağlam kaydı bulunur. Sistem genelinde WinZapp'ı gösterme ataması bunlara ek olarak listelenir. Aynı komutun ana pencere ve alt panellerdeki kayıtları tek ayarı paylaşır. Rakamlı ailelerin her rakamı ve alternatif tuş birleşimleri ayrı düzenlenebilir.
+Bu belge uygulamanın merkezi komut kataloğunu açıklar. Katalogda 308 ayrı düzenlenebilir yerel atama ve bunların 328 bağlam kaydı bulunur. Sistem genelinde WinZapp'ı gösterme ataması bunlara ek olarak listelenir. Aynı komutun ana pencere ve alt panellerdeki kayıtları tek ayarı paylaşır. Rakamlı ailelerin her rakamı ve alternatif tuş birleşimleri ayrı düzenlenebilir.
 
 ## Kullanım
 
@@ -117,7 +117,8 @@ Aşağıdaki değerler Türkçe arayüz içindir. Çevirinin mnemonik harfi değ
 | Sohbet içi | listede kısaltılmış bir metin mesajının geri kalanını oku | Alt+L | messages.ID_ALT_L |
 | Sohbet içi | odaklanılan mesajın durumunu duyur | Alt+Shift+L | messages.ID_ALT_SHIFT_L |
 | Sohbet içi | odaklanılan mesajın tarih ve saatini duyur | Alt+Shift+K | messages.ID_ALT_SHIFT_K |
-| Sohbet içi | medyayı kaydet/indir | Kontrol+Shift+S | messages.ID_CTRL_SHIFT_S |
+| Sohbet içi | medyayı kaydet/indir | Kontrol+S | messages.ID_CTRL_SHIFT_S |
+| Sohbet içi | medyayı kaydet/indir (alternatif) | Kontrol+Shift+S | messages.ID_CTRL_SHIFT_S.1 |
 | Sohbet içi | okundu/okunmadı olarak işaretle | Kontrol+Shift+M | messages.ID_CTRL_SHIFT_M |
 | Sohbet içi | sohbeti temizle | Kontrol+Shift+L | messages.ID_CTRL_SHIFT_L |
 | Sohbet içi | sohbette ara | Kontrol+Shift+F | messages.ID_CTRL_SHIFT_F |
@@ -230,7 +231,8 @@ Aşağıdaki değerler Türkçe arayüz içindir. Çevirinin mnemonik harfi değ
 | Durum paneli | Kaydı duraklat | Kontrol+Shift+P | status.ID_CTRL_SHIFT_P |
 | Durum paneli | Sesli mesajı sil | Kontrol+Shift+D | status.ID_CTRL_SHIFT_D |
 | Durum paneli | Emoji seç | Kontrol+. | status.ID_CTRL_PERIOD |
-| Durum paneli | medyayı kaydet/indir | Kontrol+Shift+S | status.ID_CTRL_SHIFT_S |
+| Durum paneli | medyayı kaydet/indir | Kontrol+S | status.ID_CTRL_SHIFT_S |
+| Durum paneli | medyayı kaydet/indir (alternatif) | Kontrol+Shift+S | status.ID_CTRL_SHIFT_S.1 |
 | Durum paneli | Betimle | Kontrol+Shift+I | status.ID_CTRL_SHIFT_I |
 | Aramalar paneli | arama listesine git | Alt+L | calls.ID_ALT_L |
 | Aramalar paneli | cevapsız bir aramayı geri ara | Kontrol+Shift+R | calls.ID_CTRL_SHIFT_R |
@@ -238,7 +240,8 @@ Aşağıdaki değerler Türkçe arayüz içindir. Çevirinin mnemonik harfi değ
 | Aramalar paneli | arama bağlantısı oluştur | Alt+B | calls.ID_ALT_CALL_LINK |
 | Medya görüntüleyici | önceki durum | Kontrol+Sol | media.ID_CTRL_LEFT |
 | Medya görüntüleyici | sonraki durum | Kontrol+Sağ | media.ID_CTRL_RIGHT |
-| Medya görüntüleyici | medyayı kaydet/indir | Kontrol+Shift+S | media.ID_CTRL_SHIFT_S |
+| Medya görüntüleyici | medyayı kaydet/indir | Kontrol+S | media.ID_CTRL_SHIFT_S |
+| Medya görüntüleyici | medyayı kaydet/indir (alternatif) | Kontrol+Shift+S | media.ID_CTRL_SHIFT_S.1 |
 | Medya görüntüleyici | Betimle | Kontrol+Shift+I | media.ID_CTRL_SHIFT_I |
 | Medya görüntüleyici | 10 saniye geri | Alt+V | media.ID_ALT_V |
 | Medya görüntüleyici | 10 saniye ileri | Alt+A | media.ID_ALT_A |
@@ -327,3 +330,4 @@ Aşağıdaki değerler Türkçe arayüz içindir. Çevirinin mnemonik harfi değ
 | Gelen arama | Reddet | Alt+R | incoming.incoming_call_reject_button |
 | Gelen arama | Sessize al | Alt+S | incoming.incoming_call_silence_button |
 | Gelen arama | Pencereyi kapat | Alt+K | incoming.incoming_call_close_button |
+| Yıldızlı mesajlar | sesi oynat veya dosyayı aç (Enter mesaja götürür) | Kontrol+Enter | starred.activate |

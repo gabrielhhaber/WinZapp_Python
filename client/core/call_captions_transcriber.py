@@ -40,11 +40,11 @@ class PhraseTranscriber:
         #: The last run's resolution, for the sentence of a setup failure.
         self.resolution = None
 
-    def _run(self, chunks=()):
+    def _run(self, chunks=(), on_finished=None):
         return self._make_run(
             self._settings, chunks, 16000, 1,
             ui_language=self._ui_language, find_ffmpeg=self._find_ffmpeg,
-            **self._arguments)
+            on_finished=on_finished, **self._arguments)
 
     def preflight(self) -> None:
         """Raise the TranscriptionError a phrase would stop at (no model, no
