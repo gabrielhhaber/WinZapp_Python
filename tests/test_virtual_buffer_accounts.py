@@ -346,6 +346,17 @@ class TestHandoff:
         assert bob.said == ["Bob. Messages, 3 items. m3"]
         assert bob._virtual_buffer_active_id() == "messages"
 
+    @pytest.mark.parametrize("action", ["next_chat", "previous_chat"])
+    def test_a_chat_key_on_another_account_moves_the_keys_there(self, world, action):
+        # Never the chats of the account still holding the keys.
+        alice, bob = _two_accounts(world)
+        alice.press("next_item")              # Bob
+        alice.press(action)
+        assert world.asked == [(BOB, "messages")]
+        assert world.owner() == BOB
+        assert alice.said == ["Bob"]
+        assert bob.said == ["Bob. Messages, 3 items. m3"]
+
     def test_the_next_key_is_answered_by_the_new_account(self, world):
         alice, bob = _two_accounts(world)
         alice.press("next_item")

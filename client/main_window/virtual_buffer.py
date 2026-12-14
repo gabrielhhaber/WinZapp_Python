@@ -245,7 +245,12 @@ class VirtualBufferMixin:
         With the window in front the chat opens now; from another program it
         is chosen, opened by the next key on its messages
         (_virtual_buffer_open_chosen_chat) and again when the window comes
-        back (_virtual_buffer_came_forward)."""
+        back (_virtual_buffer_came_forward). From Accounts with the cursor
+        on another account, the keys go to it first, as leaving Accounts
+        for Messages does: its chats are the ones the user is on."""
+        if (self._virtual_buffer_active_id() == "accounts"
+                and self._virtual_buffer_hand_off("messages")):
+            return  # that account says its name and its Messages buffer
         panel = self.conversations_panel
         lst = panel.conversations_list
         rows = self._virtual_buffer_item_rows("chats")
