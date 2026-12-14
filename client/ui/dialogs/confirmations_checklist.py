@@ -41,15 +41,15 @@ def apply_checked(ui_settings, checked):
 
 
 def build(parent, sizer, i18n, on_change):
-    """The caption and the list, added to `sizer`; both are returned."""
-    caption = wx.StaticText(parent, label=i18n.t("customization_confirmations"))
-    sizer.Add(caption, 0, wx.LEFT | wx.TOP | wx.RIGHT, 8)
+    """The list, added to `sizer`. Its caption is made by the dialog (a
+    method of a class listed in tests/settings_controls.py), so the Alt letter
+    of the caption is checked against the page's other controls."""
     checklist = ChecklistCtrl(
         parent, [(key, row_label(i18n, text)) for key, text in CONFIRMATIONS],
         size=(-1, 170))
     checklist.on_changed(on_change)
     sizer.Add(checklist, 0, wx.EXPAND | wx.ALL, 8)
-    return caption, checklist
+    return checklist
 
 
 def load(checklist, ui_settings):

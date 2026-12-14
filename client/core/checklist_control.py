@@ -37,9 +37,12 @@ class ChecklistCtrl(wx.ListCtrl):
         self._keys = []
         self._labels = []
         self._changed = None
+        self._loading = False
         for key, label in rows:
             self.add_row(key, label)
         self.Bind(wx.EVT_KEY_DOWN, self._on_key_down)
+        self.Bind(wx.EVT_LIST_ITEM_CHECKED, self._on_item_toggled)
+        self.Bind(wx.EVT_LIST_ITEM_UNCHECKED, self._on_item_toggled)
 
     def on_changed(self, callback):
         """`callback()` after the person toggles a row."""
@@ -59,19 +62,28 @@ class ChecklistCtrl(wx.ListCtrl):
 
     def set_checked(self, keys):
         wanted = set(keys)
-        for i, key in enumerate(self._keys):
-            self.CheckItem(i, key in wanted)
+        self._loading = True    # a load is not a change the person made
+        try:
+            for i, key in enumerate(self._keys):
+                self.CheckItem(i, key in wanted)
+        finally:
+            self._loading = False
 
     def get_checked(self):
         return checked_keys(
             self._keys, [self.IsItemChecked(i) for i in range(len(self._keys))])
+
+    def _on_item_toggled(self, event):
+        # Keyboard, mouse and CheckItem all end here.
+        if not self._loading:
+            self._notify_changed()
+        event.Skip()
 
     def _on_key_down(self, event):
         if is_toggle_key(event.GetKeyCode()):
             index = self.GetFirstSelected()
             if index != wx.NOT_FOUND:
                 self.CheckItem(index, not self.IsItemChecked(index))
-                self._notify_changed()
             return  # Enter must not reach the dialog's OK button
         event.Skip()
 

@@ -7628,6 +7628,7 @@ msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/confirmations_checklist.py
+#: client/ui/dialogs/settings_dialog.py
 msgctxt "customization_confirmations"
 msgid "Co&nfirmations"
 msgstr ""

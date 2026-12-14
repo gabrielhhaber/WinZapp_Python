@@ -887,9 +887,12 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         self._ui_sizer.Add(self._chats_btn, 0, wx.ALL, 8)
         self._chats_btn.Bind(wx.EVT_BUTTON, lambda e: self._chats_dialog.open())
 
-        self._confirmations_caption, self._confirmations_list = (
-            confirmations_checklist.build(self._ui_page, self._ui_sizer, i18n,
-                                          self._mark_dirty))
+        self._confirmations_caption = wx.StaticText(
+            self._ui_page, label=i18n.t("customization_confirmations"))
+        self._ui_sizer.Add(
+            self._confirmations_caption, 0, wx.LEFT | wx.TOP | wx.RIGHT, 8)
+        self._confirmations_list = confirmations_checklist.build(
+            self._ui_page, self._ui_sizer, i18n, self._mark_dirty)
         self._shortcuts_btn = wx.Button(self._ui_page, label=i18n.t('tab_shortcuts'))
         self._ui_sizer.Add(self._shortcuts_btn, 0, wx.ALL, 8)
         self._shortcuts_btn.Bind(wx.EVT_BUTTON, lambda e: self._shortcuts_dialog.open())
