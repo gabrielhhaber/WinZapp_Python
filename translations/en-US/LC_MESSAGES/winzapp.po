@@ -24107,7 +24107,6 @@ msgstr ""
 "&Replace shortcuts with bulk actions when selecting chats and messages"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_chats_button"
 msgid "C&hats"
 msgstr "C&hats"
@@ -24562,8 +24561,8 @@ msgstr "&Announce \"selected\" at the start of the message or chat"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_selection_button"
-msgid "S&election and unsent text"
-msgstr "S&election and unsent text"
+msgid "S&election and drafts"
+msgstr "S&election and drafts"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py

@@ -24331,7 +24331,6 @@ msgstr ""
 "&Substituir atalhos por ações em massa ao selecionar conversas e mensagens"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_chats_button"
 msgid "C&hats"
 msgstr "Co&nversas"
@@ -24789,8 +24788,8 @@ msgstr "&Anunciar \"selecionado\" no início da mensagem ou conversa"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_selection_button"
-msgid "S&election and unsent text"
-msgstr "S&eleção e texto não enviado"
+msgid "S&election and drafts"
+msgstr "S&eleção e rascunhos"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py

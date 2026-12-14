@@ -4,7 +4,7 @@ Esta versión trae correcciones sobre la 3.0.0.0.
 
 NOVEDADES
 
-- Ajustes (issue 1203): "Chats" es ahora una categoría propia de la lista, entre Interfaz y Accesibilidad, en lugar de una ventana abierta por un botón de Interfaz. Las opciones de selección, Esc y mensaje sin enviar pasan a la ventana "Selección y texto sin enviar", abierta por un botón de Interfaz. Las opciones son las mismas y algunas letras de acceso rápido de las etiquetas han cambiado.
+- Ajustes (issue 1203): "Chats" es ahora una categoría propia de la lista, entre Interfaz y Accesibilidad, en lugar de una ventana abierta por un botón de Interfaz. Las opciones de selección, Esc y mensaje sin enviar pasan a la ventana "Selección y borradores", abierta por un botón de Interfaz. Las opciones son las mismas y algunas letras de acceso rápido de las etiquetas han cambiado.
 - Ajustes > Interfaz (issue 1203): las confirmaciones ya no tienen un botón y una ventana propios; son la lista "Confirmaciones" en la propia página, con una casilla por pregunta (marcada, WinZapp pregunta). Espacio o Enter marca y desmarca la fila, y la búsqueda de ajustes encuentra cada una.
 - Actualizaciones: cuando los servidores de GitHub responden a una descarga con una página de error (por ejemplo el error 618), WinZapp ahora informa de un fallo de descarga y te deja volver a intentarlo, en lugar de decir que el archivo de verificación de la actualización no es válido.
 - Ajustes (issue 1203): Ctrl+F lleva directamente al campo de búsqueda desde cualquier página, y los resultados de la búsqueda ahora muestran el nombre del campo sin los dos puntos finales.

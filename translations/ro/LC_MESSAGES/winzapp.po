@@ -24371,7 +24371,6 @@ msgstr ""
 "conversații și mesaje"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_chats_button"
 msgid "C&hats"
 msgstr "Co&nversații"
@@ -24836,8 +24835,8 @@ msgstr "Anunțați „selectat” &la începutul mesajului sau al conversației"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_selection_button"
-msgid "S&election and unsent text"
-msgstr "Se&lecție și text netrimis"
+msgid "S&election and drafts"
+msgstr "Se&lecție și ciorne"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
