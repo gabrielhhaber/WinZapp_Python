@@ -21,6 +21,7 @@ import unicodedata
 import wx
 from wx.lib.scrolledpanel import ScrolledPanel
 
+from core.checklist_control import ChecklistCtrl
 from core.debounce import SEARCH_DEBOUNCE_MS, Debouncer
 from core.type_ahead_controls import TypeAheadListBox
 
@@ -228,6 +229,14 @@ def collect_entries(page, page_index, category, opener=None):
                 text = clean_caption(child.GetLabelText())
                 if text:
                     caption[0] = text
+                continue
+            if isinstance(child, ChecklistCtrl):
+                # A checklist is searched by its caption and by each row.
+                for label in [caption[0], *child.labels]:
+                    if label:
+                        entries.append(
+                            SearchEntry(page_index, category, label, child, opener))
+                caption[0] = ""
                 continue
             label = _label_of(child)
             if label:

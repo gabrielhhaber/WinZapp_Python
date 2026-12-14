@@ -4,6 +4,7 @@ This release brings fixes on top of 3.0.0.0.
 
 WHAT'S NEW
 
+- Impostazioni > Interfaccia (issue 1203): le conferme non hanno più un pulsante e una finestra propri; sono l'elenco "Conferme" nella pagina stessa, con una casella per domanda (selezionata, WinZapp chiede). Spazio o Invio seleziona e deseleziona la riga, e la ricerca nelle impostazioni trova ciascuna.
 - Aggiornamenti: quando i server di GitHub rispondono a un download con una pagina di errore (per esempio l'errore 618), WinZapp ora segnala un errore di download e permette di riprovare, invece di dire che il file di verifica dell'aggiornamento non è valido.
 - Impostazioni (issue 1203): Ctrl+F porta direttamente al campo di ricerca da qualsiasi pagina, e i risultati della ricerca ora mostrano il nome del campo senza i due punti finali.
 - Voice messages: in the noise reducer window (Settings > Audio), the engine list now has two more levels besides Neural and the noise gate: "Medium (SpeexDSP)" and "Light (WebRTC)". Both clean the whole recording when you send it, with no model to download. If the chosen one cannot run, the basic noise reduction is used and WinZapp says so.
