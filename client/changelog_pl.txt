@@ -223,6 +223,7 @@ POPRAWKI
 - Długie kody wysłane bez dodatkowego tekstu są teraz widoczne w rozmowach, podglądach, powiadomieniach i cytowanych wiadomościach.
 - Otrzymane reakcje w osobnych wierszach (zgłoszenie #1196): w Ustawienia > Interfejs > Reakcje, nowa opcja „Pokaż otrzymane reakcje jako osobne wiersze na liście wiadomości” jest domyślnie wyłączona. Po włączeniu każda reakcja, którą ktoś inny da wiadomości, pojawia się także jako wiersz listy, po nazwie osoby, która zareagowała, na przykład „reakcja ❤️ na: tekst wiadomości”, więc czytnik ekranu znajdzie ją podczas przechodzenia po czacie. Reakcja nadal pozostaje też w wierszu oryginalnej wiadomości. Twoje własne reakcje i usunięte reakcje nie dostają wiersza.
 - Wiadomości z gwiazdką w danych rozmowy lub grupy: Enter na wiadomości otwiera teraz rozmowę przy tej wiadomości, tak jak na ogólnej liście, zamiast naciskać przycisk Wstecz.
+- Czaty firmowe (np. Mercado Livre): separator nieprzeczytanych wiadomości pojawia się teraz po otwarciu czatu, gdy nowe wiadomości to szablony, przyciski lub zamówienia firmy, zamiast pokazywać wszystko jako przeczytane.
 
 V3.0.1.0
 
