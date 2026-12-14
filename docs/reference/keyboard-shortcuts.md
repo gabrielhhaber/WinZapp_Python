@@ -1,6 +1,6 @@
 # WinZapp kısayol düzenleme envanteri
 
-Bu belge uygulamanın merkezi komut kataloğunu açıklar. Katalogda 307 ayrı düzenlenebilir yerel atama ve bunların 327 bağlam kaydı bulunur. Sistem genelinde WinZapp'ı gösterme ataması bunlara ek olarak listelenir. Aynı komutun ana pencere ve alt panellerdeki kayıtları tek ayarı paylaşır. Rakamlı ailelerin her rakamı ve alternatif tuş birleşimleri ayrı düzenlenebilir.
+Bu belge uygulamanın merkezi komut kataloğunu açıklar. Katalogda 308 ayrı düzenlenebilir yerel atama ve bunların 328 bağlam kaydı bulunur. Sistem genelinde WinZapp'ı gösterme ataması bunlara ek olarak listelenir. Aynı komutun ana pencere ve alt panellerdeki kayıtları tek ayarı paylaşır. Rakamlı ailelerin her rakamı ve alternatif tuş birleşimleri ayrı düzenlenebilir.
 
 ## Kullanım
 
@@ -330,3 +330,4 @@ Aşağıdaki değerler Türkçe arayüz içindir. Çevirinin mnemonik harfi değ
 | Gelen arama | Reddet | Alt+R | incoming.incoming_call_reject_button |
 | Gelen arama | Sessize al | Alt+S | incoming.incoming_call_silence_button |
 | Gelen arama | Pencereyi kapat | Alt+K | incoming.incoming_call_close_button |
+| Yıldızlı mesajlar | sesi oynat veya dosyayı aç (Enter mesaja götürür) | Kontrol+Enter | starred.activate |

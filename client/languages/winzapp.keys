@@ -2861,6 +2861,8 @@
   "starred_no_text": "(no text)",
   "starred_none": "No starred messages.",
   "starred_open": "&Open in the conversation",
+  "starred_open_file": "Open with the default app",
+  "starred_play_or_open": "Play audio or open the file",
   "starred_row": "{chat}: {text}",
   "starred_row_in_chat_sender": "{sender}: {text}",
   "starred_row_sender": "{chat}, {sender}: {text}",

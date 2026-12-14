@@ -68,6 +68,7 @@ SCOPE_LABELS = {
     'calls': 'shortcuts_calls_section', 'media': 'media_viewer_title',
     'channels': 'channels_title', 'channel_people': 'shortcuts_channel_people_section',
     'call_participants': 'call_participants_list',
+    'starred': 'starred_title',
     'call': 'shortcuts_call_window_section', 'incoming': 'incoming_call_popup_title',
     'ai_result': 'tab_ai_accessibility',
     'emoji': 'emoji_picker_title', 'reorder': 'shortcut_scope_reorder',
