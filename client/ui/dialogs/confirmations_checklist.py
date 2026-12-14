@@ -60,7 +60,6 @@ def store(checklist, ui_settings):
     apply_checked(ui_settings, checklist.get_checked())
 
 
-def relabel(caption, checklist, i18n):
-    caption.SetLabel(i18n.t("customization_confirmations"))
+def relabel(checklist, i18n):
     for index, (_, text) in enumerate(CONFIRMATIONS):
         checklist.set_label(index, row_label(i18n, text))
