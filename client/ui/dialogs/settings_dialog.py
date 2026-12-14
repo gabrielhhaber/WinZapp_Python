@@ -5346,11 +5346,12 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._shortcuts_btn.SetLabel(i18n.t('tab_shortcuts'))
         self._notebook.SetPageText(0, i18n.t("tab_general"))
         self._notebook.SetPageText(1, i18n.t("tab_ui"))
-        self._notebook.SetPageText(2, i18n.t("tab_accessibility"))
-        self._notebook.SetPageText(3, i18n.t("tab_audio"))
-        self._notebook.SetPageText(4, i18n.t("tab_event_sounds"))
-        self._notebook.SetPageText(5, i18n.t("tab_storage"))
-        self._notebook.SetPageText(6, i18n.t("tab_calls"))
+        self._notebook.SetPageText(2, i18n.t("tab_chats"))
+        self._notebook.SetPageText(3, i18n.t("tab_accessibility"))
+        self._notebook.SetPageText(4, i18n.t("tab_audio"))
+        self._notebook.SetPageText(5, i18n.t("tab_event_sounds"))
+        self._notebook.SetPageText(6, i18n.t("tab_storage"))
+        self._notebook.SetPageText(7, i18n.t("tab_calls"))
         if ready(self, "chats"):
             self._chat_lock_btn.SetLabel(i18n.t("chat_lock_settings_button"))
         self._chat_lock_dialog.SetTitle(i18n.t("locked_chats").replace("&", ""))
@@ -5376,8 +5377,6 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         if ready(self, "interface"):
             self._selection_btn.SetLabel(i18n.t("ui_selection_button"))
         self._selection_dialog.SetTitle(i18n.t("ui_selection_button").replace("&", ""))
-        self._notebook.SetPageText(
-            self._notebook.FindPage(self._chats_holder), i18n.t("tab_chats"))
         self._backup_dialog.SetTitle(i18n.t("tab_profile_backup").replace("&", ""))
 
         if ready(self, "accessibility"):
