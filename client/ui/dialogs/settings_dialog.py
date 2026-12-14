@@ -499,8 +499,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             lambda control=None: self._reactions_dialog.open(control))
         if self._chat_lock_tab_shown:
             add(index_of(self._chats_holder),
-                i18n.t("ui_chats_button").replace("&", "") + ": "
-                + i18n.t("locked_chats").replace("&", ""), "_chat_lock_page",
+                i18n.t("locked_chats").replace("&", ""), "_chat_lock_page",
                 lambda control=None: self._chat_lock_dialog.open(control))
         add(index_of(self._ui_page),
             i18n.t("ui_selection_button").replace("&", ""), "_selection_page",

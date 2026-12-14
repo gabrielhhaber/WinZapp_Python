@@ -3802,7 +3802,7 @@
   "ui_selected_announce_position_end": "Announce \"selected\" at &the end of the message or chat",
   "ui_selected_announce_position_label": "Position to announce selected items:",
   "ui_selected_announce_position_start": "&Announce \"selected\" at the start of the message or chat",
-  "ui_selection_button": "S&election and unsent text",
+  "ui_selection_button": "S&election and drafts",
   "ui_self_reference_custom_label": "&Custom word",
   "ui_self_reference_eu": "Me",
   "ui_self_reference_eu_option": "&Me",

@@ -24521,7 +24521,6 @@ msgstr ""
 "messaggi"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_chats_button"
 msgid "C&hats"
 msgstr "C&hat"
@@ -24997,8 +24996,8 @@ msgstr "&Pronuncia \"selezionato\" all'inizio del messaggio o delle chat"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_selection_button"
-msgid "S&election and unsent text"
-msgstr "&Selezione e testo non inviato"
+msgid "S&election and drafts"
+msgstr "&Selezione e bozze"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py

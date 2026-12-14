@@ -23816,7 +23816,6 @@ msgid "&Replace shortcuts with bulk actions when selecting chats and messages"
 msgstr "استبدال الاختصارات بإجراءات جماعية عن&د تحديد الدردشات والرسائل"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_chats_button"
 msgid "C&hats"
 msgstr "ال&دردشات"
@@ -24264,8 +24263,8 @@ msgstr "إعلان \"&محدد\" في بداية الرسالة أو الدرد�
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_selection_button"
-msgid "S&election and unsent text"
-msgstr "الت&حديد والنص غير المرسل"
+msgid "S&election and drafts"
+msgstr "الت&حديد والمسودات"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
