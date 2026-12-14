@@ -16456,8 +16456,8 @@ msgstr "Ctrl+Shift+R: التفاعل مع الرسالة؛ على مكالمة �
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_ctrl_shift_s_label"
-msgid "Ctrl+Shift+S: save/download media"
-msgstr "Ctrl+Shift+S: حفظ/تنزيل الوسائط"
+msgid "Ctrl+S / Ctrl+Shift+S: save/download media"
+msgstr "Ctrl+S / Ctrl+Shift+S: حفظ/تنزيل الوسائط"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py

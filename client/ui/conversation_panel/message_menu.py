@@ -302,7 +302,7 @@ class MessageMenuMixin:
                     converse_card_item,
                 )
             save_card_item = menu.Append(
-                wx.ID_ANY, f"{i18n.t('save_contact')}\tCtrl+Shift+S"
+                wx.ID_ANY, f"{i18n.t('save_contact')}\tCtrl+S"
             )
             self.Bind(
                 wx.EVT_MENU,
@@ -444,7 +444,7 @@ class MessageMenuMixin:
             menu.AppendSeparator()
             media_actions_added = True
             save_item = menu.Append(
-                wx.ID_ANY, f"{i18n.t('save_as')}\tCtrl+Shift+S"
+                wx.ID_ANY, f"{i18n.t('save_as')}\tCtrl+S"
             )
             self.Bind(wx.EVT_MENU, self._on_action_save_as, save_item)
         elif msg_type == "audioMessage":
@@ -454,7 +454,7 @@ class MessageMenuMixin:
             menu.AppendSeparator()
             media_actions_added = True
             save_audio_item = menu.Append(
-                wx.ID_ANY, f"{i18n.t('save_audio_as')}\tCtrl+Shift+S"
+                wx.ID_ANY, f"{i18n.t('save_audio_as')}\tCtrl+S"
             )
             self.Bind(wx.EVT_MENU, self._on_action_save_as, save_audio_item)
 

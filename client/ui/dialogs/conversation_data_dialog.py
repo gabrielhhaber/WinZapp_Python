@@ -1844,7 +1844,7 @@ class ConversationDataDialog(ConversationStarredTabMixin, CommonGroupsTabMixin, 
             # longer has to be withheld while the conversation has messages
             # multi-selected: asking to save THIS row saves this row.
             save_item = menu.Append(
-                wx.ID_ANY, f"{i18n.t('save_as')}	Ctrl+Shift+S")
+                wx.ID_ANY, f"{i18n.t('save_as')}	Ctrl+S")
             self.Bind(
                 wx.EVT_MENU,
                 lambda _e: self._invoke(lambda: panel.save_media_message(msg, parent=self)),
