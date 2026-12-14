@@ -357,6 +357,15 @@ class TestHandoff:
         assert alice.said == ["Bob"]
         assert bob.said == ["Bob. Messages, 3 items. m3"]
 
+    @pytest.mark.parametrize("action, said", [
+        ("next_chat", "Bia, 1 unread"), ("previous_chat", "Top. Ana")])
+    def test_a_chat_key_on_this_account_walks_its_own_chats(self, world, action, said):
+        alice, bob = _two_accounts(world)
+        alice.press(action)
+        assert alice.said == [said]
+        assert world.asked == []
+        assert world.owner() == ALICE
+
     def test_the_next_key_is_answered_by_the_new_account(self, world):
         alice, bob = _two_accounts(world)
         alice.press("next_item")
