@@ -273,8 +273,11 @@ class TestOpen:
         assert dialog.ended == []
 
     def test_the_data_dialog_char_hook_consults_the_starred_tab(self):
-        source = inspect.getsource(ConversationDataDialog._on_dialog_char_hook)
-        assert "_starred_enter_hook" in source
+        skipped = []
+        stub = types.SimpleNamespace(_starred_list=object(), _starred_enter_hook=lambda e: True)
+        event = types.SimpleNamespace(Skip=lambda: skipped.append(1), GetKeyCode=lambda: 0)
+        ConversationDataDialog._on_dialog_char_hook(stub, event)
+        assert skipped == []        # the starred tab took the key
 
     def test_the_jump_is_queued_for_after_the_dialog_is_gone(self, after):
         dialog = _Dialog(_Panel())
