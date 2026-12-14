@@ -1,6 +1,7 @@
 """Window-free checks for the settings search: folding and entry collection."""
 
 import wx
+from core.checklist_control import ChecklistCtrl
 from ui.dialogs.settings_pages import SearchEntry, _fold, collect_entries
 
 
@@ -88,3 +89,20 @@ def test_nested_panels_are_walked():
 def test_caption_loses_its_trailing_colon():
     entries = _collect(_Static("Output device:"), _Choice())
     assert [e.label for e in entries] == ["Output device"]
+
+
+class _List(_Node, ChecklistCtrl):
+    def __init__(self, rows):
+        _Node.__init__(self)
+        self._rows = rows
+
+    @property
+    def labels(self):
+        return self._rows
+
+
+def test_a_checklist_is_searched_by_caption_and_rows():
+    lst = _List(["Clearing chats", "Deleting chats"])
+    entries = _collect(_Static("Ask before:"), lst)
+    assert [e.label for e in entries] == ["Ask before", "Clearing chats", "Deleting chats"]
+    assert all(e.control is lst for e in entries)

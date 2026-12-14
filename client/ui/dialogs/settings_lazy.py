@@ -51,7 +51,6 @@ UNITS = {
     "reactions": "_build_reactions_controls",
     "chats": "_build_chats_controls",
     "chat_lock": "_build_chat_lock_controls",
-    "confirmations": "_build_confirmations_controls",
     "shortcuts": "_build_shortcuts_page",
     "accessibility": "_build_accessibility_controls",
     "speech": "_build_speech_controls",

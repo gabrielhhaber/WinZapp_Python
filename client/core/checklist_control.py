@@ -35,15 +35,26 @@ class ChecklistCtrl(wx.ListCtrl):
         self.EnableCheckBoxes(True)
         self.InsertColumn(0, "")
         self._keys = []
+        self._labels = []
+        self._changed = None
         for key, label in rows:
             self.add_row(key, label)
         self.Bind(wx.EVT_KEY_DOWN, self._on_key_down)
+
+    def on_changed(self, callback):
+        """`callback()` after the person toggles a row."""
+        self._changed = callback
+
+    def _notify_changed(self):
+        if self._changed is not None:
+            self._changed()
 
     def add_row(self, key, label, checked=False):
         index = self.GetItemCount()
         self.InsertItem(index, label)
         self.CheckItem(index, checked)
         self._keys.append(key)
+        self._labels.append(label)
         self.SetColumnWidth(0, wx.LIST_AUTOSIZE)
 
     def set_checked(self, keys):
@@ -60,5 +71,15 @@ class ChecklistCtrl(wx.ListCtrl):
             index = self.GetFirstSelected()
             if index != wx.NOT_FOUND:
                 self.CheckItem(index, not self.IsItemChecked(index))
+                self._notify_changed()
             return  # Enter must not reach the dialog's OK button
         event.Skip()
+
+    @property
+    def labels(self):
+        return list(self._labels)
+
+    def set_label(self, index, label):
+        self._labels[index] = label
+        self.SetItemText(index, label)
+        self.SetColumnWidth(0, wx.LIST_AUTOSIZE)

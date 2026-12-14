@@ -83,6 +83,7 @@ from ui.dialogs.transcription_result_field import TranscriptionResultFieldMixin
 from ui.dialogs.transcription_precision import TranscriptionPrecisionMixin
 from ui.dialogs.shortcuts_tab import ShortcutsTabMixin
 from ui.dialogs.settings_lazy import LazyUnitsMixin, ready, wanted
+from ui.dialogs import confirmations_checklist
 from ui.dialogs.settings_pages import (
     ScrollingPage, SettingsPages, SubPageDialog, is_search_shortcut)
 
@@ -444,9 +445,6 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         self._chats_dialog = SubPageDialog(
             self, i18n.t("ui_chats_button").replace("&", ""), i18n.t("ok"),
             on_change=self._mark_dirty, build=lambda: self._ensure_unit("chats"))
-        self._confirmations_dialog = SubPageDialog(
-            self, i18n.t("customization_confirmations").replace("&", ""), i18n.t("ok"),
-            on_change=self._mark_dirty, build=lambda: self._ensure_unit("confirmations"))
         self._shortcuts_dialog = SubPageDialog(
             self, i18n.t('tab_shortcuts').replace('&', ''), i18n.t('ok'),
             on_change=self._mark_dirty, build=lambda: self._ensure_unit("shortcuts"))
@@ -503,9 +501,6 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         add(index_of(self._ui_page),
             i18n.t("ui_chats_button").replace("&", ""), "_chats_page",
             lambda control=None: self._chats_dialog.open(control))
-        add(index_of(self._ui_page),
-            i18n.t("customization_confirmations").replace("&", ""), "_confirmations_page",
-            lambda control=None: self._confirmations_dialog.open(control))
         add(index_of(self._ui_page),
             i18n.t('tab_shortcuts').replace('&', ''), "_shortcuts_page",
             lambda control=None: self._shortcuts_dialog.open(control))
@@ -892,11 +887,9 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         self._ui_sizer.Add(self._chats_btn, 0, wx.ALL, 8)
         self._chats_btn.Bind(wx.EVT_BUTTON, lambda e: self._chats_dialog.open())
 
-        self._confirmations_btn = wx.Button(
-            self._ui_page, label=i18n.t("customization_confirmations")
-        )
-        self._ui_sizer.Add(self._confirmations_btn, 0, wx.ALL, 8)
-        self._confirmations_btn.Bind(wx.EVT_BUTTON, lambda e: self._confirmations_dialog.open())
+        self._confirmations_caption, self._confirmations_list = (
+            confirmations_checklist.build(self._ui_page, self._ui_sizer, i18n,
+                                          self._mark_dirty))
         self._shortcuts_btn = wx.Button(self._ui_page, label=i18n.t('tab_shortcuts'))
         self._ui_sizer.Add(self._shortcuts_btn, 0, wx.ALL, 8)
         self._shortcuts_btn.Bind(wx.EVT_BUTTON, lambda e: self._shortcuts_dialog.open())
@@ -2249,76 +2242,6 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         self._chats_page.finish()
         self._chats_dialog.set_body(self._chats_page)
 
-    def _build_confirmations_controls(self):
-        """The window of the Confirmations button."""
-        i18n = self.main_window.i18n
-        self._confirmations_page = wx.Panel(self._confirmations_dialog)
-        confirm_sizer = wx.BoxSizer(wx.VERTICAL)
-
-        # Mirrors user_interface.confirm_mark_all_read, the same key the
-        # "don't show again" checkbox of that confirmation clears — this is
-        # the way back after ticking it.
-        self._confirm_mark_all_read_cb = wx.CheckBox(
-            self._confirmations_page, label=i18n.t("ui_confirm_mark_all_read")
-        )
-        confirm_sizer.Add(
-            self._confirm_mark_all_read_cb, 0, wx.LEFT | wx.TOP | wx.RIGHT | wx.BOTTOM, 8
-        )
-
-        # Same arrangement for clearing and deleting chats.
-        self._confirm_clear_chat_cb = wx.CheckBox(
-            self._confirmations_page, label=i18n.t("ui_confirm_clear_chat")
-        )
-        confirm_sizer.Add(
-            self._confirm_clear_chat_cb, 0, wx.LEFT | wx.TOP | wx.RIGHT | wx.BOTTOM, 8
-        )
-        self._confirm_delete_chat_cb = wx.CheckBox(
-            self._confirmations_page, label=i18n.t("ui_confirm_delete_chat")
-        )
-        confirm_sizer.Add(
-            self._confirm_delete_chat_cb, 0, wx.LEFT | wx.TOP | wx.RIGHT | wx.BOTTOM, 8
-        )
-
-        self._confirm_archive_chat_cb = wx.CheckBox(
-            self._confirmations_page, label=i18n.t("ui_confirm_archive_chat")
-        )
-        confirm_sizer.Add(
-            self._confirm_archive_chat_cb, 0, wx.LEFT | wx.TOP | wx.RIGHT | wx.BOTTOM, 8
-        )
-
-        # Off: a message that can only be deleted for me is deleted at once,
-        # with no dialog (issue #1045).
-        self._confirm_delete_message_cb = wx.CheckBox(
-            self._confirmations_page, label=i18n.t("ui_confirm_delete_message")
-        )
-        confirm_sizer.Add(
-            self._confirm_delete_message_cb, 0, wx.LEFT | wx.TOP | wx.RIGHT | wx.BOTTOM, 8
-        )
-
-        # Same arrangement for F5 and Shift+F5: each mirrors the key its
-        # confirmation's "don't show again" box clears.
-        self._confirm_resync_all_cb = wx.CheckBox(
-            self._confirmations_page, label=i18n.t("ui_confirm_resync_all")
-        )
-        confirm_sizer.Add(
-            self._confirm_resync_all_cb, 0, wx.LEFT | wx.TOP | wx.RIGHT | wx.BOTTOM, 8
-        )
-        self._confirm_resync_conversation_cb = wx.CheckBox(
-            self._confirmations_page, label=i18n.t("ui_confirm_resync_conversation")
-        )
-        confirm_sizer.Add(
-            self._confirm_resync_conversation_cb, 0, wx.LEFT | wx.TOP | wx.RIGHT | wx.BOTTOM, 8
-        )
-        self._warn_system_audio_cb = wx.CheckBox(
-            self._confirmations_page, label=i18n.t("ui_warn_system_audio_recording")
-        )
-        confirm_sizer.Add(
-            self._warn_system_audio_cb, 0, wx.LEFT | wx.TOP | wx.RIGHT | wx.BOTTOM, 8
-        )
-
-        self._confirmations_page.SetSizer(confirm_sizer)
-        self._confirmations_dialog.set_body(self._confirmations_page)
-
     def _build_ai_controls(self):
         """The AI page, inside the panel that held its place."""
         sizer = wx.BoxSizer(wx.VERTICAL)
@@ -3092,51 +3015,10 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         if wanted(unit, "chats"):
             self._bulk_action_shortcuts_cb.SetValue(bool(bulk_action_shortcuts))
 
-        confirm_mark_all_read = self.main_window.settings.get("user_interface", {}).get(
-            "confirm_mark_all_read", True
-        )
-        if wanted(unit, "confirmations"):
-            self._confirm_mark_all_read_cb.SetValue(bool(confirm_mark_all_read))
-
-        confirm_clear_chat = self.main_window.settings.get("user_interface", {}).get(
-            "confirm_clear_chat", True
-        )
-        if wanted(unit, "confirmations"):
-            self._confirm_clear_chat_cb.SetValue(bool(confirm_clear_chat))
-
-        confirm_delete_chat = self.main_window.settings.get("user_interface", {}).get(
-            "confirm_delete_chat", True
-        )
-        if wanted(unit, "confirmations"):
-            self._confirm_delete_chat_cb.SetValue(bool(confirm_delete_chat))
-
-        confirm_archive_chat = self.main_window.settings.get("user_interface", {}).get(
-            "confirm_archive_chat", True
-        )
-        if wanted(unit, "confirmations"):
-            self._confirm_archive_chat_cb.SetValue(bool(confirm_archive_chat))
-
-        confirm_delete_message = self.main_window.settings.get("user_interface", {}).get(
-            "confirm_delete_message", True
-        )
-        if wanted(unit, "confirmations"):
-            self._confirm_delete_message_cb.SetValue(bool(confirm_delete_message))
-
-        confirm_resync_all = self.main_window.settings.get("user_interface", {}).get(
-            "confirm_resync_all", True
-        )
-        if wanted(unit, "confirmations"):
-            self._confirm_resync_all_cb.SetValue(bool(confirm_resync_all))
-
-        confirm_resync_conversation = self.main_window.settings.get("user_interface", {}).get(
-            "confirm_resync_conversation", True
-        )
-        if wanted(unit, "confirmations"):
-            self._confirm_resync_conversation_cb.SetValue(bool(confirm_resync_conversation))
-
-            self._warn_system_audio_cb.SetValue(bool(
-                self.main_window.settings.get("user_interface", {}).get(
-                    "warn_system_audio_recording", True)))
+        if wanted(unit, "interface"):
+            confirmations_checklist.load(
+                self._confirmations_list,
+                self.main_window.settings.get("user_interface", {}))
 
         space_selects = self.main_window.settings.get("user_interface", {}).get(
             "space_selects_in_selection_mode", True
@@ -4818,31 +4700,10 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self.main_window.settings.setdefault("user_interface", {})[
                 "bulk_action_shortcuts"
             ] = self._bulk_action_shortcuts_cb.GetValue()
-        if ready(self, "confirmations"):
-            self.main_window.settings.setdefault("user_interface", {})[
-                "confirm_mark_all_read"
-            ] = self._confirm_mark_all_read_cb.GetValue()
-            self.main_window.settings.setdefault("user_interface", {})[
-                "confirm_clear_chat"
-            ] = self._confirm_clear_chat_cb.GetValue()
-            self.main_window.settings.setdefault("user_interface", {})[
-                "confirm_delete_chat"
-            ] = self._confirm_delete_chat_cb.GetValue()
-            self.main_window.settings.setdefault("user_interface", {})[
-                "confirm_archive_chat"
-            ] = self._confirm_archive_chat_cb.GetValue()
-            self.main_window.settings.setdefault("user_interface", {})[
-                "confirm_delete_message"
-            ] = self._confirm_delete_message_cb.GetValue()
-            self.main_window.settings.setdefault("user_interface", {})[
-                "confirm_resync_all"
-            ] = self._confirm_resync_all_cb.GetValue()
-            self.main_window.settings.setdefault("user_interface", {})[
-                "confirm_resync_conversation"
-            ] = self._confirm_resync_conversation_cb.GetValue()
-            self.main_window.settings.setdefault("user_interface", {})[
-                "warn_system_audio_recording"
-            ] = self._warn_system_audio_cb.GetValue()
+        if ready(self, "interface"):
+            confirmations_checklist.store(
+                self._confirmations_list,
+                self.main_window.settings.setdefault("user_interface", {}))
         if ready(self, "chats"):
             self.main_window.settings.setdefault("user_interface", {})[
                 "space_selects_in_selection_mode"
@@ -5499,10 +5360,6 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         if ready(self, "interface"):
             self._chats_btn.SetLabel(i18n.t("ui_chats_button"))
         self._chats_dialog.SetTitle(i18n.t("ui_chats_button").replace("&", ""))
-        if ready(self, "interface"):
-            self._confirmations_btn.SetLabel(i18n.t("customization_confirmations"))
-        self._confirmations_dialog.SetTitle(
-            i18n.t("customization_confirmations").replace("&", ""))
         self._backup_dialog.SetTitle(i18n.t("tab_profile_backup").replace("&", ""))
 
         if ready(self, "accessibility"):
@@ -5789,15 +5646,9 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         if ready(self, "chats"):
             self._persist_message_drafts_cb.SetLabel(i18n.t("ui_persist_message_drafts"))
             self._bulk_action_shortcuts_cb.SetLabel(i18n.t("ui_bulk_action_shortcuts"))
-        if ready(self, "confirmations"):
-            self._confirm_mark_all_read_cb.SetLabel(i18n.t("ui_confirm_mark_all_read"))
-            self._confirm_resync_all_cb.SetLabel(i18n.t("ui_confirm_resync_all"))
-            self._confirm_resync_conversation_cb.SetLabel(i18n.t("ui_confirm_resync_conversation"))
-            self._confirm_clear_chat_cb.SetLabel(i18n.t("ui_confirm_clear_chat"))
-            self._confirm_delete_chat_cb.SetLabel(i18n.t("ui_confirm_delete_chat"))
-            self._confirm_archive_chat_cb.SetLabel(i18n.t("ui_confirm_archive_chat"))
-            self._confirm_delete_message_cb.SetLabel(i18n.t("ui_confirm_delete_message"))
-            self._warn_system_audio_cb.SetLabel(i18n.t("ui_warn_system_audio_recording"))
+        if ready(self, "interface"):
+            confirmations_checklist.relabel(
+                self._confirmations_caption, self._confirmations_list, i18n)
         if ready(self, "chats"):
             self._space_selects_cb.SetLabel(i18n.t("ui_space_selects_in_selection_mode"))
             self._escape_clears_selection_cb.SetLabel(i18n.t("ui_escape_clears_selection"))

@@ -4,6 +4,7 @@ Esta versión trae correcciones sobre la 3.0.0.0.
 
 NOVEDADES
 
+- Ajustes > Interfaz (issue 1203): las confirmaciones ya no tienen un botón y una ventana propios; son la lista "Confirmaciones" en la propia página, con una casilla por pregunta (marcada, WinZapp pregunta). Espacio o Enter marca y desmarca la fila, y la búsqueda de ajustes encuentra cada una.
 - Actualizaciones: cuando los servidores de GitHub responden a una descarga con una página de error (por ejemplo el error 618), WinZapp ahora informa de un fallo de descarga y te deja volver a intentarlo, en lugar de decir que el archivo de verificación de la actualización no es válido.
 - Ajustes (issue 1203): Ctrl+F lleva directamente al campo de búsqueda desde cualquier página, y los resultados de la búsqueda ahora muestran el nombre del campo sin los dos puntos finales.
 - Mensajes de voz: en la ventana del reductor de ruido (Ajustes > Audio), la lista de motores tiene ahora dos niveles más además de Neuronal y la compuerta de ruido: "Media (SpeexDSP)" y "Ligera (WebRTC)". Los dos limpian toda la grabación al enviarla, sin descargar ningún modelo. Si el elegido no puede ejecutarse, se usa la reducción de ruido básica y WinZapp lo avisa.
