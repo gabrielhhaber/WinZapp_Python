@@ -28,6 +28,7 @@ from core.starred_actions import (
     ACTIVATE, UNSTAR, activation_route, can_activate, can_open, can_save,
     chat_is_open, command_for, gone_after_action, row_key,
 )
+from core.conversation_view import conversation_in_view
 from core.pinned_list import selection_within
 from ui.accessible import AccessibleSaveAs, AccessibleStarredActivate
 from ui.conversation_panel.copy_target import copy_method_for_message
@@ -92,7 +93,7 @@ class StarredRowActions:
     def chat_open(self, entry) -> bool:
         panel = self.panel
         conversation = getattr(panel, "conversation", None) if panel is not None else None
-        if not conversation:
+        if not conversation or not conversation_in_view(panel):
             return False
         forms = getattr(self._mw, "_jid_address_forms", lambda jid: (jid,))(entry.jid)
         return chat_is_open(conversation.get("remoteJid", ""), entry.jid, forms)
@@ -137,7 +138,10 @@ class StarredRowActions:
     def save(self, entry=None):
         entry = entry or self._selected()
         panel = self.panel
-        if entry is not None and panel is not None and can_save(entry.message):
+        if entry is not None and panel is not None and not can_save(entry.message):
+            self._nothing_to_save()
+            return
+        if entry is not None and panel is not None:
             # parent: a Save dialog owned by the main window, which this modal
             # window disabled, hands the activation back to a disabled window.
             self._invoke(lambda: panel.save_media_message(entry.message, parent=self._owner))
@@ -154,8 +158,14 @@ class StarredRowActions:
     def show_in_folder(self, entry=None):
         entry = entry or self._selected()
         panel = self.panel
-        if entry is not None and panel is not None and can_save(entry.message):
+        if entry is not None and panel is not None and not can_save(entry.message):
+            self._nothing_to_save()
+        elif entry is not None and panel is not None:
             self._invoke(lambda: panel.show_message_in_folder(entry.message))
+
+    def _nothing_to_save(self):
+        """A key on a row with no file: say so, as the message list does."""
+        self._mw.output(self._mw.i18n.t("save_as_nothing_to_save"), interrupt=True)
 
     # ── the conversation's commands ──────────────────────────────────────
 
@@ -166,7 +176,8 @@ class StarredRowActions:
         panel = self.panel
         if panel is None:
             return
-        self._invoke(lambda: panel._resident_message_index(entry.message))
+        index = []
+        self._invoke(lambda: index.append(panel._resident_message_index(entry.message)))
         # The window's keys act on its own rows, never on what the
         # conversation has selected.
         with selection_within(panel, [entry.message_id]) as outside:
@@ -175,7 +186,8 @@ class StarredRowActions:
             self._invoke(lambda: panel._refresh_message_rows_by_ids(sorted(outside)))
         records = ((panel.conversation or {}).get("messages", {}).get("messages", {})
                    .get("records", []))
-        if gone_after_action(records, entry.message_id):
+        resident = not index or not isinstance(index[0], int) or index[0] >= 0
+        if resident and gone_after_action(records, entry.message_id):
             self._drop(entry)
 
     def run_command(self, entry, command):
@@ -240,6 +252,8 @@ class StarredRowActions:
             self._list.PopupMenu(menu)
         finally:
             menu.Destroy()
+            # Ids are recycled: a later menu of the window must not match.
+            self._menu_entry, self._item_ids, self._ids = None, set(), {}
 
     def _conversation_menu(self, entry):
         """The message list's own menu for the row, led by "Open in the

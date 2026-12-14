@@ -61,11 +61,12 @@ class Harness:
     def __init__(self, panel=None, selected=None, forms=None):
         self.panel = panel if panel is not None else Panel()
         self.selected = selected
-        self.unstarred, self.dropped, self.left = [], [], []
+        self.unstarred, self.dropped, self.left, self.spoken = [], [], [], []
         mw = SimpleNamespace(
             conversations_panel=self.panel,
             _jid_address_forms=lambda jid: forms or (jid,),
             i18n=SimpleNamespace(t=lambda key: key),
+            output=lambda text, interrupt=False: self.spoken.append(text),
         )
         self.owner = SimpleNamespace()
         self.actions = StarredRowActions(
@@ -140,6 +141,7 @@ class TestFiles:
         h.actions.save()
         h.actions.open_file()
         assert h.panel.calls == []
+        assert h.spoken == ["save_as_nothing_to_save"]      # the key is not silent
 
     def test_open_hands_the_message_over(self):
         h = Harness(selected=entry("imageMessage"))
@@ -257,6 +259,12 @@ class TestInPlaceCommand:
         h.actions.run_command(h.selected, "ID_CTRL_SHIFT_O")
         assert h.dropped == [h.selected]
 
+    def test_a_message_that_could_not_be_loaded_is_not_dropped(self):
+        h = Harness(Panel(records=[]), selected=entry("conversation"))
+        h.panel._resident_message_index = lambda m: -1
+        h.actions.run_command(h.selected, "ID_ALT_SHIFT_D")
+        assert h.dropped == []
+
     def test_a_message_still_starred_stays(self):
         h = Harness(Panel(records=[message("conversation")]), selected=entry("conversation"))
         h.actions.run_command(h.selected, "ID_ALT_SHIFT_D")
@@ -319,6 +327,14 @@ class TestMenu:
         self.prepared(h, [10], {})
         assert h.actions.on_menu(self.event(999)) is False
         assert h.panel.calls == []
+
+    def test_the_popup_state_is_cleared_after_the_menu(self):
+        h = Harness(Panel(open_jid=OTHER), selected=entry("audioMessage"))
+        h.actions._list = SimpleNamespace(PopupMenu=lambda menu: None)
+        h.actions._short_menu = lambda e: SimpleNamespace(
+            GetMenuItems=lambda: [], Destroy=lambda: None)
+        h.actions.on_context_menu(None)
+        assert h.actions.on_menu(self.event(10)) is False
 
     def test_no_menu_popped_up_takes_nothing(self):
         h = Harness(selected=entry("conversation"))
