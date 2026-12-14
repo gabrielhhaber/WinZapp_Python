@@ -105,6 +105,8 @@ class VirtualBufferMixin:
             elif action in vb.COMPOSE_ACTIONS:
                 self._virtual_buffer_open_pending()
                 self._virtual_buffer_compose(action)
+            elif action == "play_preview":
+                self._virtual_buffer_play()
             elif action in vb.VOICE_ACTIONS:
                 if action == "start_recording":
                     self._virtual_buffer_open_pending()

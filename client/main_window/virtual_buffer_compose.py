@@ -227,6 +227,26 @@ class VirtualBufferComposeMixin:
 
     # ── Voice message ────────────────────────────────────────────────────────
 
+    def _virtual_buffer_play(self):
+        """The play key: while a recording is under way it plays back what
+        was recorded; otherwise it plays or pauses the voice message under
+        the Messages buffer's cursor, whatever Enter does on it."""
+        panel = self.conversations_panel
+        if vbc.voice_state(panel).recording:
+            self._virtual_buffer_voice("play_preview")
+            return
+        self._virtual_buffer_open_pending()
+        if panel._no_conversation_open_announced():
+            return
+        _rows, row = self._virtual_buffer_cursor("messages")
+        messages = panel._sorted_messages
+        msg = messages[row] if row is not None and row < len(messages) else None
+        if not vbc.is_playable(msg):
+            self._virtual_buffer_speak(self.i18n.t("virtual_buffer_not_voice_message"))
+            return
+        # The audio itself answers; nothing is said over it.
+        panel._toggle_audio_message_playback(msg)
+
     def _virtual_buffer_voice(self, action: str):
         panel = self.conversations_panel
         if panel._no_conversation_open_announced():
