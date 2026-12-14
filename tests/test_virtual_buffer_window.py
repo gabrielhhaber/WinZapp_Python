@@ -2,7 +2,8 @@
 
 The mixin runs on a plain stub: the lists are recorders with the few
 wx.ListCtrl calls it makes, the hotkey manager is replaced, and speech is
-collected instead of spoken. No window is created and no key registered.
+collected instead of spoken. The resync test uses a real list in a hidden
+frame. No key is registered.
 """
 
 import pytest
@@ -176,6 +177,9 @@ class _Window(VirtualBufferMixin, VirtualBufferAccountsMixin):
             },
         }
 
+    def _schedule_save_settings(self, delay=2.0):
+        self.save_settings()  # written later, same outcome
+
     def save_settings(self):
         self.saved += 1
 
@@ -206,6 +210,46 @@ def _no_real_windows(monkeypatch):
     monkeypatch.setattr(window, "CompatListBoxMessagesCtrl", _ListBox)
     monkeypatch.setattr(window, "own_process_has_foreground", lambda: False)
     monkeypatch.setattr(wx.Window, "FindFocus", staticmethod(lambda: None))
+
+
+def test_hidden_chat_buffer_tracks_resync_and_opens_the_announced_chat(wx_app):
+    from main_window.chat_list import ChatListMixin
+    from tests.conftest import hidden_frame
+
+    class Window(_Window, ChatListMixin):
+        def _build_chat_item_text(self, chat, name):
+            return name
+
+    frame = hidden_frame()
+    try:
+        w = Window(_Panel(open_chat=None))
+        w.IsShown = frame.IsShown
+        w._allow_ui_focus_changes = lambda: False
+        w._search_normalization_mode = lambda: "off"
+        w._update_title = lambda: None
+        w.chats = {}
+        panel = w.conversations_panel
+        panel.search_field = wx.TextCtrl(frame)
+        lst = panel.conversations_list = wx.ListCtrl(frame, style=wx.LC_REPORT | wx.LC_SINGLE_SEL)
+        lst.InsertColumn(0, "Chats")
+
+        def sync(*names):
+            w._apply_chat_lists([_chat(n) for n in names], list(names), [], [], [], [])
+
+        sync("Ana", "Bia")
+        w.add_chats_to_ui()
+        lst.Focus(0)
+        sync("Bia", "Ana")
+        assert w.refresh_chat_row_text(_chat("Ana")["remoteJid"])
+        assert [w._virtual_buffer_item_text("chats", i) for i in range(2)] == ["Bia", "Ana"]
+        w._virtual_buffer_open_chat_under_cursor()
+        assert panel.opened == [("Ana", False)]
+
+        sync("Bia", "Ana", "Caio")
+        w._virtual_buffer_step("next_item")
+        assert w.said[-1] == "Caio"
+    finally:
+        frame.Destroy()
 
 
 # ── Keys ─────────────────────────────────────────────────────────────────────

@@ -14,6 +14,7 @@ from core.jid_device import strip_device_suffix
 from core.jid_alias_guard import lid_phone_pair_allowed, retire_cross_self_aliases
 from core.contact_presence_query import query_targets
 from core.phone_variants import other_brazilian_mobile_jid
+from main_window.chat_aliases import link_alias
 from main_window.presence_work import presence_work, wake_waiting_presence
 from main_window.profile_presence import profile_last_seen
 from core import phone_contacts
@@ -212,14 +213,13 @@ class IdentityMixin:
             for lid, phone in list(self._lid_to_phone.items()):
                 if not lid_phone_pair_allowed(self, lid, phone):
                     del self._lid_to_phone[lid]
-            cache = {lid: phone for lid, phone in cache.items()
-                     if lid_phone_pair_allowed(self, lid, phone)}
-            # What this scan teaches: the pairs the bridge did not have, or
-            # had differently.
-            learned = [(lid, phone) for lid, phone in cache.items()
-                       if self._lid_to_phone.get(lid) != phone]
-            self._lid_to_phone.update(cache)
-            self._phone_to_lid  = {v: k for k, v in self._lid_to_phone.items()}
+            # History can fill gaps, but must not undo a newer reassignment.
+            self._phone_to_lid = {v: k for k, v in self._lid_to_phone.items()}
+            learned = []
+            for lid, phone in cache.items():
+                if (lid_phone_pair_allowed(self, lid, phone)
+                        and link_alias(self, lid, phone, from_history=True)):
+                    learned.append((lid, phone))
         # Like every writer of the bridge: a contact the user saved under an
         # @lid follows the person to the phone JID just learned. Only those
         # pairs; the bridge as a whole is gone over once, at startup
@@ -227,7 +227,7 @@ class IdentityMixin:
         if learned:
             self._follow_saved_contacts(learned)
 
-    def _extract_lid_mapping(self, msg):
+    def _extract_lid_mapping(self, msg, *, from_history=False):
         """Extract JID mapping from a message object and update cache & persist if new."""
         # WebSocketClient.on_messages_upsert() (core/websocket_client.py) calls
         # this directly on the socket.io callback thread — not via
@@ -301,23 +301,13 @@ class IdentityMixin:
                     self._message_pushname_cache = {}
                 self._message_pushname_cache[remote] = push_name
 
-            # Initialize dictionary if not present
-            if not hasattr(self, "_lid_to_phone"):
-                self._lid_to_phone = {}
-            if not hasattr(self, "_phone_to_lid"):
-                self._phone_to_lid = {}
-
             if alt and alt.endswith("@s.whatsapp.net"):
-                if remote.endswith("@lid") and self._lid_to_phone.get(remote) != alt:
-                    self._lid_to_phone[remote] = alt
-                    self._phone_to_lid[alt] = remote
+                if remote.endswith("@lid") and link_alias(self, remote, alt, from_history=from_history):
                     updated = True
                     updated_pairs.append((remote, alt))
                     logging.info(f"[LID Mapping] Extracted mapping from message key: {remote} <-> {alt}")
             elif alt and alt.endswith("@lid") and remote.endswith("@s.whatsapp.net"):
-                if self._lid_to_phone.get(alt) != remote:
-                    self._lid_to_phone[alt] = remote
-                    self._phone_to_lid[remote] = alt
+                if link_alias(self, alt, remote, from_history=from_history):
                     updated = True
                     updated_pairs.append((alt, remote))
                     logging.info(f"[LID Mapping] Extracted mapping from message key (alt): {alt} <-> {remote}")
@@ -326,16 +316,12 @@ class IdentityMixin:
             # ONLY if the message is NOT fromMe (if fromMe is True, participant is the user, and remote is the contact!)
             if not key.get("fromMe", False):
                 if remote.endswith("@lid") and participant.endswith("@s.whatsapp.net"):
-                    if self._lid_to_phone.get(remote) != participant:
-                        self._lid_to_phone[remote] = participant
-                        self._phone_to_lid[participant] = remote
+                    if link_alias(self, remote, participant, from_history=from_history):
                         updated = True
                         updated_pairs.append((remote, participant))
                         logging.info(f"[LID Mapping] Extracted mapping from 1:1 chat key: {remote} <-> {participant}")
                 elif remote.endswith("@s.whatsapp.net") and participant.endswith("@lid"):
-                    if self._lid_to_phone.get(participant) != remote:
-                        self._lid_to_phone[participant] = remote
-                        self._phone_to_lid[remote] = participant
+                    if link_alias(self, participant, remote, from_history=from_history):
                         updated = True
                         updated_pairs.append((participant, remote))
                         logging.info(f"[LID Mapping] Extracted mapping from 1:1 chat key (reversed): {participant} <-> {remote}")
@@ -1236,20 +1222,11 @@ class IdentityMixin:
         # because self.db blocks this thread until the coroutine returns —
         # exactly what must not happen while the Socket.IO thread is waiting
         # for the lock.
-        changed = False
         was_unresolvable = False
         followed = None
         with self._lid_mapping_lock:
-            if not hasattr(self, "_lid_to_phone"):
-                self._lid_to_phone = {}
-            if not hasattr(self, "_phone_to_lid"):
-                self._phone_to_lid = {}
-
-            current_phone = self._lid_to_phone.get(lid_jid)
-            if current_phone != phone_jid:
-                changed = True
-                self._lid_to_phone[lid_jid] = phone_jid
-                self._phone_to_lid[phone_jid] = lid_jid
+            changed = link_alias(self, lid_jid, phone_jid)
+            if changed:
                 logging.info(f"[LID Mapping] Registered JID mapping: {lid_jid} <-> {phone_jid}")
 
                 # If it was in the unresolvable set, remove it
@@ -1711,12 +1688,7 @@ class IdentityMixin:
                         # the DB write below stay outside it — no blocking
                         # call may run while holding this lock.
                         with self._lid_mapping_lock:
-                            if not hasattr(self, "_lid_to_phone"):
-                                self._lid_to_phone = {}
-                            if not hasattr(self, "_phone_to_lid"):
-                                self._phone_to_lid = {}
-                            self._lid_to_phone[original_jid] = canonical_jid
-                            self._phone_to_lid[canonical_jid] = original_jid
+                            link_alias(self, original_jid, canonical_jid)
 
                         self._follow_saved_contacts([(original_jid, canonical_jid)])
                         # Trigger UI refresh and save mapped JIDs

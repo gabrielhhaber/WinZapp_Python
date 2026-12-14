@@ -119,7 +119,7 @@ class TestTheTabIsWhereTheIndicesSayItIs:
         assert dialog._notebook.FindPage(dialog._shortcuts_page) == -1
         assert dialog._profile_backup_btn.GetParent() is dialog._storage_page
         assert dialog._shortcuts_btn.GetParent() is dialog._ui_page
-        assert dialog._confirmations_btn.GetParent() is dialog._ui_page
+        assert dialog._confirmations_list.GetParent() is dialog._ui_page
 
     def test_the_audio_options_moved_to_the_audio_page(self, make_dialog):
         dialog = make_dialog()
@@ -191,7 +191,7 @@ class TestRegroupedSettings:
     def test_the_interface_options_live_behind_buttons(self, make_dialog):
         dialog = make_dialog()
         for button in (dialog._messages_btn, dialog._chats_btn,
-                       dialog._confirmations_btn, dialog._shortcuts_btn):
+                       dialog._shortcuts_btn):
             assert button.GetParent() is dialog._ui_page
         assert dialog._messages_page_size_field.GetParent() is dialog._messages_page
         assert dialog._focus_message_field_rb.GetParent() is dialog._chats_page

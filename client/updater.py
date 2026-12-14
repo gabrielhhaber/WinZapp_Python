@@ -75,6 +75,18 @@ def _find_signature_asset(assets: list) -> str:
     return _find_named_asset(assets, SIGNATURE_ASSET_NAME)
 
 
+def require_success_status(resp) -> None:
+    """Raise unless *resp* is a 2xx answer.
+
+    ``raise_for_status()`` only raises for 4xx/5xx, so a CDN error page with an
+    unusual status (GitHub's "618 jwt-not-provided") would be stored as the
+    file that was asked for and surface later as an integrity failure.
+    """
+    status = getattr(resp, "status_code", 200)
+    if not (isinstance(status, int) and 200 <= status < 300):
+        raise RuntimeError(f"HTTP {status}")
+
+
 def _verify_sha256sums(file_path: str, filename: str, sha256sums_url: str,
                        signature_url: str = "", expected_version: str = "",
                        is_alpha: bool = False,
@@ -105,6 +117,7 @@ def _verify_sha256sums(file_path: str, filename: str, sha256sums_url: str,
         try:
             resp = tls_trust.get(sha256sums_url, timeout=15)
             resp.raise_for_status()
+            require_success_status(resp)
         except Exception as exc:
             return False, f"Failed to download SHA256SUMS.txt: {exc}"
         manifest = resp.content
@@ -114,6 +127,7 @@ def _verify_sha256sums(file_path: str, filename: str, sha256sums_url: str,
         try:
             sig_resp = tls_trust.get(signature_url, timeout=15)
             sig_resp.raise_for_status()
+            require_success_status(sig_resp)
         except Exception as exc:
             return False, f"Failed to download {SIGNATURE_ASSET_NAME}: {exc}"
         signature_text = sig_resp.text

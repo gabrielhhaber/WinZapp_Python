@@ -77,14 +77,23 @@ def _base(chat_w, msg_id, ts, kind, author="", from_me=False) -> dict:
     }
 
 
-def own_join_notice(e, me, now):
-    """JoinedGroupEv -> the `gp2` "invite" notice of the account itself joining
-    by the group's invite link ("You joined using this group's invite link"),
-    or None for any other join (created, added by someone: GroupInfoEv's own
-    notices say those). whatsmeow sets `Reason` to "invite" only for a join by
-    link. The id comes from the group's participant version, the same for the
-    same join delivered twice and new for a later one."""
-    if getattr(e, "Reason", "") != "invite" or not me:
+def own_join_notice(e, me, now, person_id=None):
+    """JoinedGroupEv -> the `gp2` notice of the account itself entering a group,
+    or None when nothing is known about how it got there:
+
+    - joined by the group's invite link: subtype "invite" ("You joined using
+      this group's invite link"), `Reason` is "invite";
+    - created by this account: subtype "create" (author = me, "You created the
+      group");
+    - added by someone else: subtype "add" with `Sender` as the author and the
+      account as the recipient ("X added you").
+
+    `person_id(jid)` maps the JID of `Sender` to the client's id (the number
+    instead of the LID). whatsmeow fires no GroupInfoEv for any of these, so
+    without this the chat opened with no hint of who added us. The id comes from
+    the group's participant version, the same for the same join delivered twice
+    and new for a later one."""
+    if not me:
         return None
     info = getattr(e, "GroupInfo", None)
     group = msgmap.jid_wpp(_text(getattr(info, "JID", None)))
@@ -92,9 +101,28 @@ def own_join_notice(e, me, now):
         return None
     ts = int(now)
     version = getattr(info, "ParticipantVersionID", "") or str(ts // 60)
-    w = _base(group, notice_id(group, "own-invite-join", me, version), ts, "gp2")
-    w.update(subtype="invite", recipients=[me], body="")
-    return w
+    resolve = person_id or (lambda j: msgmap.jid_wpp(_text(j)))
+
+    def make(subtype, author):
+        w = _base(group, notice_id(group, "own-join", subtype, me, version), ts, "gp2",
+                  author)
+        w.update(subtype=subtype, recipients=[me], body="")
+        if author:
+            w["author"] = author
+        return w
+
+    if getattr(e, "Reason", "") == "invite":
+        return make("invite", "")
+    sender = resolve(getattr(e, "Sender", None)) if _has(e, "Sender") else ""
+    if not sender:
+        owner = resolve(getattr(info, "OwnerJID", None)) if _has(info, "OwnerJID") else ""
+        if getattr(e, "Type", "") == "new" and owner == me:
+            sender = me
+    if not sender:
+        return None
+    if sender == me:
+        return make("create", me)
+    return make("add", sender)
 
 
 # ------------------------------------------------------------- group notices

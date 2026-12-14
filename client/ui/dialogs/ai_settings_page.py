@@ -17,11 +17,14 @@ Design notes that are easy to undo by accident:
 * Keys, deletions and the reset are staged until Apply/OK, like every other
   setting in this dialog; Cancel discards them.
 """
+import copy
 import wx
+from app_settings import UI_LOCK_TIMEOUT
 from wx.lib.scrolledpanel import ScrolledPanel
 
 from app_paths import global_dir
 from app_settings import AppSettings
+from coord_locks import LockTimeout
 from core.ai_credentials import (
     CredentialStore, CredentialError, apply_with_translation, store_for_translation,
 )
@@ -47,6 +50,7 @@ from .ai_routes_options import AIRoutesPanel
 from .settings_pages import SubPageDialog
 from ui.accessible import AccessibleReorderButton
 from ui.reorder_keys import MOVE_DOWN, MOVE_UP, bind_reorder_keys
+from core.type_ahead_controls import TypeAheadChoice, TypeAheadListBox
 
 #: i18n key naming each kind, for the "handles" line of the provider window.
 KIND_NAMES = (("image", "ai_kind_image"), ("sticker", "ai_kind_sticker"), ("video", "ai_kind_video"),
@@ -189,7 +193,7 @@ class AIProviderDialog(ModelSelectionMixin, wx.Dialog):
 
     def _choice(self, body, key, choices):
         self._caption(body, key)
-        control = wx.Choice(body, choices=choices, name=self._plain(key))
+        control = TypeAheadChoice(body, choices=choices, name=self._plain(key))
         self.sizer.Add(control, 0, wx.EXPAND | wx.ALL, 8)
         return control
 
@@ -356,7 +360,7 @@ class AISettingsPage(AILocalSettingsMixin, ScrolledPanel):
         self.sizer = wx.BoxSizer(wx.VERTICAL)
         self.enabled = self._check("ai_accessibility_enabled_label", config["enabled"])
         self._label("ai_provider_list_label")
-        self.providers = wx.ListBox(self, name=self._plain("ai_provider_list_label"))
+        self.providers = TypeAheadListBox(self, name=self._plain("ai_provider_list_label"))
         self.providers.Bind(wx.EVT_LISTBOX_DCLICK, self._configure)
         self.sizer.Add(self.providers, 0, wx.EXPAND | wx.ALL, 8)
         self.configure_button = self._button("ai_provider_configure_button", self._configure)
@@ -496,7 +500,7 @@ class AISettingsPage(AILocalSettingsMixin, ScrolledPanel):
 
     def _choice(self, key, choices):
         self._label(key)
-        control = wx.Choice(self, choices=choices, name=self._plain(key))
+        control = TypeAheadChoice(self, choices=choices, name=self._plain(key))
         self.sizer.Add(control, 0, wx.EXPAND | wx.ALL, 8)
         return control
 
@@ -741,48 +745,64 @@ class AISettingsPage(AILocalSettingsMixin, ScrolledPanel):
             removed |= changed_addresses(preferences(self.app)["local_urls"], self._local_urls)
             removed |= changed_cloud_models(preferences(self.app)["models"], self._models)
 
+            # Read off the controls now: the write may run later, on another
+            # thread (AppSettings.update()).
+            chosen = dict(
+                enabled=self.enabled.GetValue(), order=list(self._order),
+                routes=self.routes_panel.routes(),
+                disabled=sorted(self._disabled),
+                models={name: "" if name in self._auto else model
+                        for name, model in self._models.items()},
+                local_urls=dict(self._local_urls),
+                # Only a choice that differs from the default: like an
+                # automatic vision model, the default may move later.
+                transcribe_models={name: model for name, model in self._voice_models.items()
+                                   if model != PROVIDERS[name].transcribe_model},
+                kinds={kind: check.GetValue() for kind, check in self.toggles.items()},
+                profile=PROFILES[self.profile.GetSelection()],
+                video_frames="several" if self.several_frames.GetValue() else "one",
+                context_caption=self.context_caption.GetValue(),
+                context_quote=self.context_quote.GetValue(),
+                ai_streaming=self.streaming.GetValue(),
+                summary_hierarchy=self.hierarchy.GetValue(),
+                read_answers=self.read_answers.GetValue(),
+                hide_action_button=self.hide_action_button.GetValue(),
+                auto_transcribe=self.auto_transcribe.GetValue(),
+                auto_describe=self.auto_describe.GetValue(),
+                auto_daily_limit=int(self.auto_limit.GetValue()))
+            consents = (set(self._auto_consent)
+                        if chosen["auto_transcribe"] or chosen["auto_describe"] else None)
+
             def merge(old):
                 value = dict(old) if isinstance(old, dict) else {}
-                value.update(
-                    enabled=self.enabled.GetValue(), order=list(self._order),
-                    routes=self.routes_panel.routes(),
-                    disabled=sorted(self._disabled),
-                    models={name: "" if name in self._auto else model
-                            for name, model in self._models.items()},
-                    local_urls=dict(self._local_urls),
-                    # Only a choice that differs from the default: like an
-                    # automatic vision model, the default may move later.
-                    transcribe_models={name: model for name, model in self._voice_models.items()
-                                       if model != PROVIDERS[name].transcribe_model},
-                    kinds={kind: check.GetValue() for kind, check in self.toggles.items()},
-                    profile=PROFILES[self.profile.GetSelection()],
-                    video_frames="several" if self.several_frames.GetValue() else "one",
-                    context_caption=self.context_caption.GetValue(),
-                    context_quote=self.context_quote.GetValue(),
-                    ai_streaming=self.streaming.GetValue(),
-                    summary_hierarchy=self.hierarchy.GetValue(),
-                    read_answers=self.read_answers.GetValue(),
-                    hide_action_button=self.hide_action_button.GetValue(),
-                    auto_transcribe=self.auto_transcribe.GetValue(),
-                    auto_describe=self.auto_describe.GetValue(),
-                    auto_daily_limit=int(self.auto_limit.GetValue()))
+                value.update(copy.deepcopy(chosen))
                 consented = value.get("consented", [])
-                if self.auto_transcribe.GetValue() or self.auto_describe.GetValue():
+                if consents is not None:
                     value["consented"] = sorted(
                         (set(consented) if isinstance(consented, list) else set())
-                        | self._auto_consent)
+                        | consents)
                 return ai_config.drop_consents(value, removed)
-            self.app.update("ai_media", merge)
+            if removed:  # written down first: it must survive a quit
+                self.app.revoke("ai_media", drop_consents=removed)
+            self.app.update("ai_media", merge, timeout=UI_LOCK_TIMEOUT)
             if self._translation is not None or self._reset:
+                translation_saved = (self._translation.saved()
+                                     if self._translation is not None else {})
+                reset = self._reset
+
                 def merge_translation(old):
                     updated = dict(old) if isinstance(old, dict) else {}
-                    if self._translation is not None:
-                        updated.update(self._translation.saved())
-                    if self._reset:
+                    updated.update(translation_saved)
+                    if reset:
                         updated.update(automatic=False, all_accounts_confirmed=False)
                     return updated
 
-                saved_translation = self.app.update("message_translation", merge_translation)
+                withdrawn = {name: False for name in ("automatic", "all_accounts_confirmed")
+                             if reset or translation_saved.get(name) is False}
+                if withdrawn:
+                    self.app.revoke("message_translation", values=withdrawn)
+                saved_translation = self.app.update(
+                    "message_translation", merge_translation, timeout=UI_LOCK_TIMEOUT)
                 translation = settings_from_translation(saved_translation)
                 panel = getattr(self.main_window, "conversations_panel", None)
                 update_view = getattr(panel, "_set_translation_view", None)
@@ -807,6 +827,10 @@ class AISettingsPage(AILocalSettingsMixin, ScrolledPanel):
             resume = getattr(self.main_window, "resume_auto_ai_media", None)
             if callable(resume):
                 resume()
+        except LockTimeout as exc:
+            self.status.ChangeValue(
+                f'{self.main_window.i18n.t("settings_save_failed")} {type(exc).__name__}')
+            return False
         except (CredentialError, OSError, RuntimeError):
             self.status.ChangeValue(self._t("ai_error_credentials"))
             return False

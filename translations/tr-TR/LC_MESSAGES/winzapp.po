@@ -806,6 +806,16 @@ msgid "None of the providers could process this media:"
 msgstr "Sağlayıcıların hiçbiri bu dosyayı işleyemedi:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/ai_result_dialog.py
+msgctxt "ai_choose_before_run"
+msgid ""
+"Choose what to do with this content, then press the button. Nothing is sent "
+"until you do."
+msgstr ""
+"Bu içerikle ne yapacağınızı seçin, ardından düğmeye basın. Siz yapana kadar "
+"hiçbir şey gönderilmez."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_connection_loading"
 msgid "Checking the connection…"
 msgstr "Bağlantı denetleniyor…"
@@ -1770,6 +1780,18 @@ msgid ""
 msgstr ""
 "Bu PDF'de bu bilgisayarda okunabilecek metin yok; taranmış görünüyor. Bunun "
 "yerine yapay zeka sağlayıcılarına soruluyor."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/ai_local_actions.py
+msgctxt "ai_pdf_scanned_stop"
+msgid ""
+"This PDF has no text that can be read on this computer; it looks scanned. "
+"Nothing was sent. To have the AI providers read it, choose \"Convert to "
+"accessible text\" and run it."
+msgstr ""
+"Bu PDF'de bu bilgisayarda okunabilecek metin yok; taranmış görünüyor. Hiçbir"
+" şey gönderilmedi. Yapay zeka sağlayıcılarının okuması için \"Erişilebilir "
+"metne dönüştür\" seçeneğini seçip çalıştırın."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_privacy_link"
@@ -14313,6 +14335,18 @@ msgctxt "reaction_preview_you"
 msgid "you reacted with {emoji} to:"
 msgstr "{emoji} ile tepki verdiniz:"
 
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/reaction_rows.py
+#, python-brace-format
+msgctxt "reaction_row_text"
+msgid "reacted with {emoji} to: {preview}"
+msgstr "Mesajınıza {emoji} ile tepki verdi: {preview}"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/reaction_rows.py
+#, python-brace-format
+msgctxt "reaction_row_text_no_preview"
+msgid "reacted with {emoji}"
+msgstr "{emoji} ile tepki verildi"
+
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/reactions_dialog.py
 msgctxt "reactions_dialog_title"
@@ -15495,6 +15529,7 @@ msgid "Failed to load the configuration file:"
 msgstr "Yapılandırma dosyası yüklenemedi:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/main_window/settings.py
+#: client/ui/dialogs/ai_settings_page.py
 msgctxt "settings_save_failed"
 msgid "An error occurred while saving the settings:"
 msgstr "Ayarlar kaydedilirken bir hata oluştu:"
@@ -15529,6 +15564,16 @@ msgstr "Arama sonuçları: {count}"
 msgctxt "settings_search_results_list"
 msgid "Results"
 msgstr "Sonuçlar"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/main_window/global_settings_writer.py
+msgctxt "settings_shared_save_failed"
+msgid ""
+"Some settings could not be saved yet. WinZapp will keep trying while it is "
+"open. Until then, anything you removed may still be stored."
+msgstr ""
+"Bazı ayarlar henüz kaydedilemedi. WinZapp açık olduğu sürece denemeye devam "
+"edecek. O zamana kadar kaldırdığınız bilgiler hâlâ saklanıyor olabilir."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/ui/navigation.py
 #: client/ui/shortcut_bindings.py
@@ -24038,43 +24083,36 @@ msgid "C&hats"
 msgstr "&Sohbetler"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_confirm_archive_chat"
 msgid "Ask for confirmation before archi&ving chats"
 msgstr "Sohbetleri arşivlemeden ön&ce onay iste"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_confirm_clear_chat"
 msgid "Ask for confirmation &before clearing chats"
 msgstr "Sohbetleri temizlemeden önce onay &iste"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_confirm_delete_chat"
 msgid "Ask for &confirmation before deleting chats"
 msgstr "Sohbetleri silmeden önce &onay iste"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_confirm_delete_message"
 msgid "Ask for confirmation before &deleting messages"
 msgstr "M&esajları silmeden önce onay iste"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_confirm_mark_all_read"
 msgid "Ask for confirmation before &marking all chats as read"
 msgstr "Tü&m sohbetleri okundu olarak işaretlemeden önce onay iste"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_confirm_resync_all"
 msgid "Ask &for confirmation before resyncing all chats (F5)"
 msgstr "Tüm &sohbetleri yeniden eşitlemeden önce onay iste (F5)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_confirm_resync_conversation"
 msgid "&Ask for confirmation before resyncing the open chat (Shift+F5)"
 msgstr "&Açık sohbeti yeniden eşitlemeden önce onay iste (Shift+F5)"
@@ -24441,6 +24479,12 @@ msgstr "Ek ekle&rken yazılan mesajı açıklama olarak koru"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
+msgctxt "ui_reaction_rows_label"
+msgid "&Show received reactions as separate rows in the message list"
+msgstr "&Alınan tepkileri ileti listesinde ayrı satırlar halinde göster"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_read_on_arrival_when_focused"
 msgid ""
 "Stop new messages in the open chat from &joining the unread separator; mark "
@@ -24652,7 +24696,6 @@ msgid "S&end button (default)"
 msgstr "&Gönder düğmesi (varsayılan)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_warn_system_audio_recording"
 msgid "&Warn before recording computer audio"
 msgstr "&Bilgisayar sesini kaydetmeden önce uyar"

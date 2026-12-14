@@ -99,7 +99,9 @@ def _module_constants():
 def _ctor(node):
     if isinstance(node, ast.Call):
         func = node.func
-        return func.attr if isinstance(func, ast.Attribute) else getattr(func, "id", "")
+        name = func.attr if isinstance(func, ast.Attribute) else getattr(func, "id", "")
+        # core/type_ahead_controls.py: the same control as its wx base.
+        return name.removeprefix("TypeAhead")
     return ""
 
 

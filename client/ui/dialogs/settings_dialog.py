@@ -32,7 +32,6 @@ from core.unread_badge import (
 from core.chat_lock_vault import AUTO_LOCK_MINUTE_OPTIONS
 from ui.dialogs import engine_picker
 from core.i18n import LANGUAGE_NAMES
-from core.combo_search import bind_incremental_search
 from update_replace import ACTION_ASK, ACTION_NOTIFY
 from ui.dialogs.sound_file_picker import browse_label, pick_sound_file
 from core.alert_tones import CUSTOM_PATH_CHECK_DELAY_MS, alert_tone_previewable
@@ -84,7 +83,9 @@ from ui.dialogs.transcription_result_field import TranscriptionResultFieldMixin
 from ui.dialogs.transcription_precision import TranscriptionPrecisionMixin
 from ui.dialogs.shortcuts_tab import ShortcutsTabMixin
 from ui.dialogs.settings_lazy import LazyUnitsMixin, ready, wanted
-from ui.dialogs.settings_pages import ScrollingPage, SettingsPages, SubPageDialog
+from ui.dialogs import confirmations_checklist
+from ui.dialogs.settings_pages import (
+    ScrollingPage, SettingsPages, SubPageDialog, is_search_shortcut)
 
 # Win32 modifier constants for RegisterHotKey
 _MOD_ALT     = 0x0001
@@ -205,6 +206,7 @@ from core.profile_backup import (
     parse_hours_field, stored_hours,
     size_text as snapshot_size_text,
 )
+from core.type_ahead_controls import TypeAheadChoice, TypeAheadComboBox, TypeAheadListBox
 
 
 def ensure_default_settings_file():
@@ -443,9 +445,6 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         self._chats_dialog = SubPageDialog(
             self, i18n.t("ui_chats_button").replace("&", ""), i18n.t("ok"),
             on_change=self._mark_dirty, build=lambda: self._ensure_unit("chats"))
-        self._confirmations_dialog = SubPageDialog(
-            self, i18n.t("customization_confirmations").replace("&", ""), i18n.t("ok"),
-            on_change=self._mark_dirty, build=lambda: self._ensure_unit("confirmations"))
         self._shortcuts_dialog = SubPageDialog(
             self, i18n.t('tab_shortcuts').replace('&', ''), i18n.t('ok'),
             on_change=self._mark_dirty, build=lambda: self._ensure_unit("shortcuts"))
@@ -503,9 +502,6 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             i18n.t("ui_chats_button").replace("&", ""), "_chats_page",
             lambda control=None: self._chats_dialog.open(control))
         add(index_of(self._ui_page),
-            i18n.t("customization_confirmations").replace("&", ""), "_confirmations_page",
-            lambda control=None: self._confirmations_dialog.open(control))
-        add(index_of(self._ui_page),
             i18n.t('tab_shortcuts').replace('&', ''), "_shortcuts_page",
             lambda control=None: self._shortcuts_dialog.open(control))
 
@@ -541,18 +537,11 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         # Apply; an inline StaticText can never be relabelled.
         self._language_label = wx.StaticText(self._general_page, label=i18n.t("language_label"))
         gen_sizer.Add(self._language_label, 0, wx.LEFT | wx.TOP | wx.RIGHT, 8)
-        self._lang_combo = wx.ComboBox(
+        self._lang_combo = TypeAheadComboBox(
             self._general_page,
             style=wx.CB_READONLY,
             choices=list(LANGUAGE_NAMES.values()),
         )
-        # Same multi-character type-ahead as the pairing dialog's country
-        # combo and the first-run language picker — see
-        # core.combo_search.bind_incremental_search()'s own docstring for
-        # why a read-only wx.ComboBox needs this reimplemented by hand at
-        # all. No on_select needed: nothing reacts live to this combo, its
-        # selection is only read at Save/Apply time (_on_apply()).
-        bind_incremental_search(self._lang_combo)
         gen_sizer.Add(self._lang_combo, 0, wx.EXPAND | wx.ALL, 8)
 
 
@@ -663,7 +652,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         self._close_action_label = wx.StaticText(
             self._general_page, label=i18n.t("close_action_label"))
         gen_sizer.Add(self._close_action_label, 0, wx.LEFT | wx.RIGHT | wx.TOP, 8)
-        self._close_action_choice = wx.Choice(
+        self._close_action_choice = TypeAheadChoice(
             self._general_page, choices=self._close_action_items())
         self._close_action_choice.SetSelection(0)
         gen_sizer.Add(self._close_action_choice, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
@@ -674,7 +663,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         self._update_ready_label = wx.StaticText(
             self._general_page, label=i18n.t("update_ready_action_label"))
         gen_sizer.Add(self._update_ready_label, 0, wx.LEFT | wx.RIGHT, 8)
-        self._update_ready_choice = wx.Choice(
+        self._update_ready_choice = TypeAheadChoice(
             self._general_page,
             choices=[i18n.t("update_ready_action_ask"), i18n.t("update_ready_action_notify")])
         self._update_ready_choice.SetSelection(0)
@@ -816,7 +805,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         self._title_position_label = wx.StaticText(
             self._notifications_page, label=i18n.t("window_title_position_label"))
         notif_sizer.Add(self._title_position_label, 0, wx.LEFT | wx.RIGHT | wx.TOP, 8)
-        self._title_position_choice = wx.Choice(
+        self._title_position_choice = TypeAheadChoice(
             self._notifications_page,
             choices=[i18n.t("window_title_position_after"),
                      i18n.t("window_title_position_before")])
@@ -825,7 +814,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         self._title_unit_label = wx.StaticText(
             self._notifications_page, label=i18n.t("window_title_unit_label"))
         notif_sizer.Add(self._title_unit_label, 0, wx.LEFT | wx.RIGHT | wx.TOP, 8)
-        self._title_unit_choice = wx.Choice(
+        self._title_unit_choice = TypeAheadChoice(
             self._notifications_page,
             choices=[i18n.t("window_title_unit_chats"),
                      i18n.t("window_title_unit_messages")])
@@ -898,11 +887,12 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         self._ui_sizer.Add(self._chats_btn, 0, wx.ALL, 8)
         self._chats_btn.Bind(wx.EVT_BUTTON, lambda e: self._chats_dialog.open())
 
-        self._confirmations_btn = wx.Button(
-            self._ui_page, label=i18n.t("customization_confirmations")
-        )
-        self._ui_sizer.Add(self._confirmations_btn, 0, wx.ALL, 8)
-        self._confirmations_btn.Bind(wx.EVT_BUTTON, lambda e: self._confirmations_dialog.open())
+        self._confirmations_caption = wx.StaticText(
+            self._ui_page, label=i18n.t("customization_confirmations"))
+        self._ui_sizer.Add(
+            self._confirmations_caption, 0, wx.LEFT | wx.TOP | wx.RIGHT, 8)
+        self._confirmations_list = confirmations_checklist.build(
+            self._ui_page, self._ui_sizer, i18n, self._mark_dirty)
         self._shortcuts_btn = wx.Button(self._ui_page, label=i18n.t('tab_shortcuts'))
         self._ui_sizer.Add(self._shortcuts_btn, 0, wx.ALL, 8)
         self._shortcuts_btn.Bind(wx.EVT_BUTTON, lambda e: self._shortcuts_dialog.open())
@@ -1081,21 +1071,21 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._audio_devices_page, label=i18n.t("audio_input_device_label")
         )
         adev_sizer.Add(self._audio_input_label, 0, wx.LEFT | wx.TOP | wx.RIGHT, 8)
-        self._audio_input_combo = wx.ComboBox(self._audio_devices_page, style=wx.CB_READONLY)
+        self._audio_input_combo = TypeAheadComboBox(self._audio_devices_page, style=wx.CB_READONLY)
         adev_sizer.Add(self._audio_input_combo, 0, wx.EXPAND | wx.ALL, 8)
 
         self._audio_output_label = wx.StaticText(
             self._audio_devices_page, label=i18n.t("audio_output_device_label")
         )
         adev_sizer.Add(self._audio_output_label, 0, wx.LEFT | wx.TOP | wx.RIGHT, 8)
-        self._audio_output_combo = wx.ComboBox(self._audio_devices_page, style=wx.CB_READONLY)
+        self._audio_output_combo = TypeAheadComboBox(self._audio_devices_page, style=wx.CB_READONLY)
         adev_sizer.Add(self._audio_output_combo, 0, wx.EXPAND | wx.ALL, 8)
 
         self._audio_effects_label = wx.StaticText(
             self._audio_devices_page, label=i18n.t("audio_effects_output_device_label")
         )
         adev_sizer.Add(self._audio_effects_label, 0, wx.LEFT | wx.TOP | wx.RIGHT, 8)
-        self._audio_effects_combo = wx.ComboBox(self._audio_devices_page, style=wx.CB_READONLY)
+        self._audio_effects_combo = TypeAheadComboBox(self._audio_devices_page, style=wx.CB_READONLY)
         adev_sizer.Add(self._audio_effects_combo, 0, wx.EXPAND | wx.ALL, 8)
 
         self._noise_reduction_check = wx.CheckBox(
@@ -1205,7 +1195,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._sound_events_page, label=i18n.t("sound_pack_label")
         )
         se_sizer.Add(self._sound_pack_label, 0, wx.LEFT | wx.TOP | wx.RIGHT, 8)
-        self._sound_pack_combo = wx.ComboBox(self._sound_events_page, style=wx.CB_READONLY)
+        self._sound_pack_combo = TypeAheadComboBox(self._sound_events_page, style=wx.CB_READONLY)
         se_sizer.Add(self._sound_pack_combo, 0, wx.EXPAND | wx.ALL, 8)
 
         import_btn_sizer = wx.BoxSizer(wx.HORIZONTAL)
@@ -1229,7 +1219,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         # Windows, so each item's on/off state is spelled out in its own
         # label instead (", Ativado"/", Desativado") — Enter/Space toggles
         # it. See _sound_event_label()/_toggle_current_sound_event().
-        self._sound_events_list = wx.ListBox(self._sound_events_page)
+        self._sound_events_list = TypeAheadListBox(self._sound_events_page)
         se_sizer.Add(self._sound_events_list, 1, wx.EXPAND | wx.LEFT | wx.RIGHT, 8)
 
         self._sound_event_path_label = wx.StaticText(
@@ -1293,7 +1283,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._alert_page, label=i18n.t("alert_tone_private_label")
         )
         alert_sizer.Add(self._alert_private_label, 0, wx.LEFT | wx.TOP | wx.RIGHT, 8)
-        self._alert_private_combo = wx.ComboBox(
+        self._alert_private_combo = TypeAheadComboBox(
             self._alert_page, style=wx.CB_READONLY, choices=alert_choice_labels
         )
         alert_sizer.Add(self._alert_private_combo, 0, wx.EXPAND | wx.ALL, 8)
@@ -1317,7 +1307,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._alert_page, label=i18n.t("alert_tone_group_label")
         )
         alert_sizer.Add(self._alert_group_label, 0, wx.LEFT | wx.TOP | wx.RIGHT, 8)
-        self._alert_group_combo = wx.ComboBox(
+        self._alert_group_combo = TypeAheadComboBox(
             self._alert_page, style=wx.CB_READONLY, choices=alert_choice_labels
         )
         alert_sizer.Add(self._alert_group_combo, 0, wx.EXPAND | wx.ALL, 8)
@@ -1542,7 +1532,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         )
         audio_sizer.Add(self._audio_speed_label, 0, wx.LEFT | wx.TOP | wx.RIGHT, 8)
 
-        self._audio_speed_combo = wx.ComboBox(
+        self._audio_speed_combo = TypeAheadComboBox(
             self._audio_page,
             style=wx.CB_READONLY,
             choices=[self._format_speed(s) for s in self._AUDIO_SPEED_STEPS],
@@ -1702,6 +1692,12 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         )
         reactions_sizer.Add(self._fixed_quick_reactions_cb, 0, wx.ALL, 8)
 
+        # Issue 1196: a received reaction also gets a row of its own.
+        self._reaction_rows_cb = wx.CheckBox(
+            self._reactions_page, label=i18n.t("ui_reaction_rows_label")
+        )
+        reactions_sizer.Add(self._reaction_rows_cb, 0, wx.ALL, 8)
+
         # The label right before the list is the list's accessible name, so
         # it carries the instruction: NVDA reads it on arriving by Tab, which
         # is how the user learns that Enter opens the emoji picker.
@@ -1782,7 +1778,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._chat_lock_timeout_label,
             0, wx.LEFT | wx.TOP | wx.RIGHT, 8,
         )
-        self._chat_lock_timeout_choice = wx.Choice(
+        self._chat_lock_timeout_choice = TypeAheadChoice(
             self._chat_lock_page,
             choices=self._chat_lock_timeout_labels(),
         )
@@ -1978,7 +1974,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._messages_page, label=i18n.t("ui_link_preview_style_label")
         )
         messages_sizer.Add(self._link_preview_style_label, 0, wx.LEFT | wx.RIGHT | wx.TOP, 8)
-        self._link_preview_style_choice = wx.Choice(
+        self._link_preview_style_choice = TypeAheadChoice(
             self._messages_page, choices=self._link_preview_style_items()
         )
         self._link_preview_style_choice.SetSelection(0)
@@ -2249,76 +2245,6 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         self._chats_page.finish()
         self._chats_dialog.set_body(self._chats_page)
 
-    def _build_confirmations_controls(self):
-        """The window of the Confirmations button."""
-        i18n = self.main_window.i18n
-        self._confirmations_page = wx.Panel(self._confirmations_dialog)
-        confirm_sizer = wx.BoxSizer(wx.VERTICAL)
-
-        # Mirrors user_interface.confirm_mark_all_read, the same key the
-        # "don't show again" checkbox of that confirmation clears — this is
-        # the way back after ticking it.
-        self._confirm_mark_all_read_cb = wx.CheckBox(
-            self._confirmations_page, label=i18n.t("ui_confirm_mark_all_read")
-        )
-        confirm_sizer.Add(
-            self._confirm_mark_all_read_cb, 0, wx.LEFT | wx.TOP | wx.RIGHT | wx.BOTTOM, 8
-        )
-
-        # Same arrangement for clearing and deleting chats.
-        self._confirm_clear_chat_cb = wx.CheckBox(
-            self._confirmations_page, label=i18n.t("ui_confirm_clear_chat")
-        )
-        confirm_sizer.Add(
-            self._confirm_clear_chat_cb, 0, wx.LEFT | wx.TOP | wx.RIGHT | wx.BOTTOM, 8
-        )
-        self._confirm_delete_chat_cb = wx.CheckBox(
-            self._confirmations_page, label=i18n.t("ui_confirm_delete_chat")
-        )
-        confirm_sizer.Add(
-            self._confirm_delete_chat_cb, 0, wx.LEFT | wx.TOP | wx.RIGHT | wx.BOTTOM, 8
-        )
-
-        self._confirm_archive_chat_cb = wx.CheckBox(
-            self._confirmations_page, label=i18n.t("ui_confirm_archive_chat")
-        )
-        confirm_sizer.Add(
-            self._confirm_archive_chat_cb, 0, wx.LEFT | wx.TOP | wx.RIGHT | wx.BOTTOM, 8
-        )
-
-        # Off: a message that can only be deleted for me is deleted at once,
-        # with no dialog (issue #1045).
-        self._confirm_delete_message_cb = wx.CheckBox(
-            self._confirmations_page, label=i18n.t("ui_confirm_delete_message")
-        )
-        confirm_sizer.Add(
-            self._confirm_delete_message_cb, 0, wx.LEFT | wx.TOP | wx.RIGHT | wx.BOTTOM, 8
-        )
-
-        # Same arrangement for F5 and Shift+F5: each mirrors the key its
-        # confirmation's "don't show again" box clears.
-        self._confirm_resync_all_cb = wx.CheckBox(
-            self._confirmations_page, label=i18n.t("ui_confirm_resync_all")
-        )
-        confirm_sizer.Add(
-            self._confirm_resync_all_cb, 0, wx.LEFT | wx.TOP | wx.RIGHT | wx.BOTTOM, 8
-        )
-        self._confirm_resync_conversation_cb = wx.CheckBox(
-            self._confirmations_page, label=i18n.t("ui_confirm_resync_conversation")
-        )
-        confirm_sizer.Add(
-            self._confirm_resync_conversation_cb, 0, wx.LEFT | wx.TOP | wx.RIGHT | wx.BOTTOM, 8
-        )
-        self._warn_system_audio_cb = wx.CheckBox(
-            self._confirmations_page, label=i18n.t("ui_warn_system_audio_recording")
-        )
-        confirm_sizer.Add(
-            self._warn_system_audio_cb, 0, wx.LEFT | wx.TOP | wx.RIGHT | wx.BOTTOM, 8
-        )
-
-        self._confirmations_page.SetSizer(confirm_sizer)
-        self._confirmations_dialog.set_body(self._confirmations_page)
-
     def _build_ai_controls(self):
         """The AI page, inside the panel that held its place."""
         sizer = wx.BoxSizer(wx.VERTICAL)
@@ -2428,7 +2354,11 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         switch_behavior = "single"
         app_settings = self._install_wide_settings()
         if app_settings is not None:
+            # Checked on both sides of the read: a write can finish in between.
+            pending = "switch_behavior" in getattr(self.main_window, "_pending_global", ())
             switch_behavior = app_settings.get("switch_behavior")
+            if pending or "switch_behavior" in getattr(self.main_window, "_pending_global", ()):
+                switch_behavior = self.main_window.settings["general"]["switch_behavior"]
         elif getattr(self.main_window, "settings", None):
             switch_behavior = self.main_window.settings.get("general", {}).get("switch_behavior", "single")
 
@@ -2884,6 +2814,8 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             )
             self._set_quick_reaction_slots(reactions.get("quick_reaction_slots"))
             self._update_quick_reaction_fields()
+            self._reaction_rows_cb.SetValue(bool(self.main_window.settings.get(
+                "user_interface", {}).get("reaction_rows_enabled", False)))
 
         pasted_audio_as = self.main_window.settings.get("general", {}).get("pasted_audio_as", "audio")
         if wanted(unit, "audio"):
@@ -3086,51 +3018,10 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         if wanted(unit, "chats"):
             self._bulk_action_shortcuts_cb.SetValue(bool(bulk_action_shortcuts))
 
-        confirm_mark_all_read = self.main_window.settings.get("user_interface", {}).get(
-            "confirm_mark_all_read", True
-        )
-        if wanted(unit, "confirmations"):
-            self._confirm_mark_all_read_cb.SetValue(bool(confirm_mark_all_read))
-
-        confirm_clear_chat = self.main_window.settings.get("user_interface", {}).get(
-            "confirm_clear_chat", True
-        )
-        if wanted(unit, "confirmations"):
-            self._confirm_clear_chat_cb.SetValue(bool(confirm_clear_chat))
-
-        confirm_delete_chat = self.main_window.settings.get("user_interface", {}).get(
-            "confirm_delete_chat", True
-        )
-        if wanted(unit, "confirmations"):
-            self._confirm_delete_chat_cb.SetValue(bool(confirm_delete_chat))
-
-        confirm_archive_chat = self.main_window.settings.get("user_interface", {}).get(
-            "confirm_archive_chat", True
-        )
-        if wanted(unit, "confirmations"):
-            self._confirm_archive_chat_cb.SetValue(bool(confirm_archive_chat))
-
-        confirm_delete_message = self.main_window.settings.get("user_interface", {}).get(
-            "confirm_delete_message", True
-        )
-        if wanted(unit, "confirmations"):
-            self._confirm_delete_message_cb.SetValue(bool(confirm_delete_message))
-
-        confirm_resync_all = self.main_window.settings.get("user_interface", {}).get(
-            "confirm_resync_all", True
-        )
-        if wanted(unit, "confirmations"):
-            self._confirm_resync_all_cb.SetValue(bool(confirm_resync_all))
-
-        confirm_resync_conversation = self.main_window.settings.get("user_interface", {}).get(
-            "confirm_resync_conversation", True
-        )
-        if wanted(unit, "confirmations"):
-            self._confirm_resync_conversation_cb.SetValue(bool(confirm_resync_conversation))
-
-            self._warn_system_audio_cb.SetValue(bool(
-                self.main_window.settings.get("user_interface", {}).get(
-                    "warn_system_audio_recording", True)))
+        if wanted(unit, "interface"):
+            confirmations_checklist.load(
+                self._confirmations_list,
+                self.main_window.settings.get("user_interface", {}))
 
         space_selects = self.main_window.settings.get("user_interface", {}).get(
             "space_selects_in_selection_mode", True
@@ -3935,6 +3826,10 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
                 and wx.Window.FindFocus() is getattr(self, "_sound_events_list", None)):
             self._toggle_current_sound_event()
             return  # swallow — do NOT Skip, so it doesn't also fire the OK button
+        if is_search_shortcut(event.GetKeyCode(), event.ControlDown(),
+                              event.AltDown(), event.ShiftDown()):
+            self._notebook.search_field.SetFocus()
+            return
         event.Skip()
 
     def _on_chat_lock_settings_unlock(self, event):
@@ -4671,6 +4566,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         # Set where their options are read; a window never opened changed nothing.
         channels_changed = unsaved_mark_changed = sender_numbers_changed = False
         unread_position_changed = False
+        reaction_rows_changed = False
         self_reference_changed = vm_mode_changed = False
         if ready(self, "general") and self._global_hotkey_changed():
             # A new global hotkey is checked against every shortcut, which
@@ -4807,31 +4703,10 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self.main_window.settings.setdefault("user_interface", {})[
                 "bulk_action_shortcuts"
             ] = self._bulk_action_shortcuts_cb.GetValue()
-        if ready(self, "confirmations"):
-            self.main_window.settings.setdefault("user_interface", {})[
-                "confirm_mark_all_read"
-            ] = self._confirm_mark_all_read_cb.GetValue()
-            self.main_window.settings.setdefault("user_interface", {})[
-                "confirm_clear_chat"
-            ] = self._confirm_clear_chat_cb.GetValue()
-            self.main_window.settings.setdefault("user_interface", {})[
-                "confirm_delete_chat"
-            ] = self._confirm_delete_chat_cb.GetValue()
-            self.main_window.settings.setdefault("user_interface", {})[
-                "confirm_archive_chat"
-            ] = self._confirm_archive_chat_cb.GetValue()
-            self.main_window.settings.setdefault("user_interface", {})[
-                "confirm_delete_message"
-            ] = self._confirm_delete_message_cb.GetValue()
-            self.main_window.settings.setdefault("user_interface", {})[
-                "confirm_resync_all"
-            ] = self._confirm_resync_all_cb.GetValue()
-            self.main_window.settings.setdefault("user_interface", {})[
-                "confirm_resync_conversation"
-            ] = self._confirm_resync_conversation_cb.GetValue()
-            self.main_window.settings.setdefault("user_interface", {})[
-                "warn_system_audio_recording"
-            ] = self._warn_system_audio_cb.GetValue()
+        if ready(self, "interface"):
+            confirmations_checklist.store(
+                self._confirmations_list,
+                self.main_window.settings.setdefault("user_interface", {}))
         if ready(self, "chats"):
             self.main_window.settings.setdefault("user_interface", {})[
                 "space_selects_in_selection_mode"
@@ -4899,6 +4774,12 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
                 "forward_voice_as_voice"
             ] = self._forward_voice_as_voice_cb.GetValue()
         if ready(self, "reactions"):
+            reaction_rows_changed = bool(self.main_window.settings.get(
+                "user_interface", {}).get("reaction_rows_enabled", False)
+            ) != self._reaction_rows_cb.GetValue()
+            self.main_window.settings.setdefault("user_interface", {})[
+                "reaction_rows_enabled"
+            ] = self._reaction_rows_cb.GetValue()
             self.main_window.settings.setdefault("reactions", {})[
                 "fixed_quick_reactions"
             ] = self._fixed_quick_reactions_cb.GetValue()
@@ -5348,6 +5229,11 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
                 cp.populate_messages(preserve_focus=True)
             self.main_window._chats_ui_fp = None
             self.main_window.add_chats_to_ui()
+        if reaction_rows_changed and not (self_reference_changed or vm_mode_changed or unsaved_mark_changed
+                                          or channels_changed or unread_position_changed
+                                          or sender_numbers_changed):
+            if cp is not None and getattr(cp, "conversation", None) is not None:
+                cp.populate_messages(preserve_focus=True)
         if sender_numbers_changed and not (self_reference_changed or vm_mode_changed or unsaved_mark_changed
                                            or channels_changed or unread_position_changed):
             if cp is not None and getattr(cp, "conversation", None) is not None:
@@ -5477,10 +5363,6 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         if ready(self, "interface"):
             self._chats_btn.SetLabel(i18n.t("ui_chats_button"))
         self._chats_dialog.SetTitle(i18n.t("ui_chats_button").replace("&", ""))
-        if ready(self, "interface"):
-            self._confirmations_btn.SetLabel(i18n.t("customization_confirmations"))
-        self._confirmations_dialog.SetTitle(
-            i18n.t("customization_confirmations").replace("&", ""))
         self._backup_dialog.SetTitle(i18n.t("tab_profile_backup").replace("&", ""))
 
         if ready(self, "accessibility"):
@@ -5533,6 +5415,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._load_chat_lock_values()
         if ready(self, "reactions"):
             self._fixed_quick_reactions_cb.SetLabel(i18n.t("reactions_fixed_label"))
+            self._reaction_rows_cb.SetLabel(i18n.t("ui_reaction_rows_label"))
             self._quick_reaction_slots_label.SetLabel(i18n.t("reactions_slots_label"))
             self._set_list_column_label(
                 self._quick_reaction_slots_list, i18n.t("reactions_slots_column")
@@ -5766,15 +5649,10 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         if ready(self, "chats"):
             self._persist_message_drafts_cb.SetLabel(i18n.t("ui_persist_message_drafts"))
             self._bulk_action_shortcuts_cb.SetLabel(i18n.t("ui_bulk_action_shortcuts"))
-        if ready(self, "confirmations"):
-            self._confirm_mark_all_read_cb.SetLabel(i18n.t("ui_confirm_mark_all_read"))
-            self._confirm_resync_all_cb.SetLabel(i18n.t("ui_confirm_resync_all"))
-            self._confirm_resync_conversation_cb.SetLabel(i18n.t("ui_confirm_resync_conversation"))
-            self._confirm_clear_chat_cb.SetLabel(i18n.t("ui_confirm_clear_chat"))
-            self._confirm_delete_chat_cb.SetLabel(i18n.t("ui_confirm_delete_chat"))
-            self._confirm_archive_chat_cb.SetLabel(i18n.t("ui_confirm_archive_chat"))
-            self._confirm_delete_message_cb.SetLabel(i18n.t("ui_confirm_delete_message"))
-            self._warn_system_audio_cb.SetLabel(i18n.t("ui_warn_system_audio_recording"))
+        if ready(self, "interface"):
+            self._confirmations_caption.SetLabel(
+                i18n.t("customization_confirmations"))
+            confirmations_checklist.relabel(self._confirmations_list, i18n)
         if ready(self, "chats"):
             self._space_selects_cb.SetLabel(i18n.t("ui_space_selects_in_selection_mode"))
             self._escape_clears_selection_cb.SetLabel(i18n.t("ui_escape_clears_selection"))
@@ -5925,7 +5803,8 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
 
     def _on_ok(self, event):
         self._stop_unit_loading()
-        if self._apply_values():
+        applied = self._apply_values()
+        if applied:
             self._stop_alert_previews()
             self._maybe_warn_restart_required()
             self.EndModal(wx.ID_OK)
@@ -5939,7 +5818,8 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
 
     def _on_apply(self, event):
         self._stop_unit_loading()
-        if self._apply_values():
+        applied = self._apply_values()
+        if applied:
             # An invalid interval revealed its field even with the option
             # off (_validate()); once the value is fixed, hide it again.
             if ready(self, "backup"):

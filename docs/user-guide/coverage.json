@@ -4,7 +4,11 @@
   "commit": "4b8a5c6a",
   "data": "14/10/2026",
   "itens": {
+    "9e7198294781": "Configurações > Interface (issue 1203): as confirmações deixam de ter um botão e",
+    "13118bf46613": "Atualizações: quando os servidores do GitHub respondem a um download com uma pág",
+    "082e29d15754": "Configurações (issue 1203): Ctrl+F leva direto ao campo de busca a partir de qua",
     "3dc1520df38a": "Mensagens de voz: na janela do redutor de ruído (Configurações > Áudio), a lista",
+    "16aebe14efd3": "Configurações: salvar uma configuração não espera mais pelo banco de dados de me",
     "a9f8dad2c20b": "Porta da API local: a opção \"Iniciar a API local em uma porta fixa\" das configur",
     "747358d15267": "Mensagens de voz: pressione Shift+Enter numa mensagem de voz ou arquivo de áudio",
     "1db3a7cef98a": "Tradução de mensagens de voz: \"Traduzir mensagem\" (Shift+Enter ou o menu de cont",
@@ -70,6 +74,7 @@
     "a7bc1ac44a42": "Ordem de leitura da lista de mensagens: Abre uma janela onde você coloca as cinc",
     "9ea98f4a32e0": "Iniciar na bandeja (pedido na issue 1157): a caixa \"Iniciar com a janela oculta ",
     "27fd621f60f9": "Barra de status (pedido na issue 1162): uma barra de status na parte de baixo da",
+    "11ba20e140f8": "Janelas de IA (pedido na issue 1202): a janela de uma imagem, figurinha, vídeo, ",
     "fbbfd1731708": "Buffer virtual: o compositor rápido (teclas Enviar mensagem e Responder) agora s",
     "2e62cbfaba43": "Sons de eventos: com o buffer virtual ativado, Configurações > Sons de eventos a",
     "522c093e13ac": "Atalhos de teclado: ao fechar o aviso de conflito durante a troca de um atalho, ",
@@ -135,7 +140,15 @@
     "a50c4db1584a": "Seletor de reações (issue 1163): ao mudar o tom de pele de um emoji com as setas",
     "d1eac42df50d": "Troca de conversa (PR 1175, de nibarAhmed): abrir outra conversa no Windows fico",
     "eaa1fe6eba4c": "Neonize: apagar uma conversa no celular agora a remove também da lista de conver",
+    "67646a5a8b05": "Neonize: apagar uma conversa no WinZapp agora a remove também do celular, inclus",
     "e6dbfd36a6c4": "Configurações: os campos de número inteiro (mensagens por página, salto do Page ",
-    "3187dc4ad2c4": "Busca (issue 1171): digitar nas Configurações e na busca dentro da conversa não "
+    "3187dc4ad2c4": "Busca (issue 1171): digitar nas Configurações e na busca dentro da conversa não ",
+    "bafa079ba3b4": "Listas: digitar várias letras em sequência na lista de conversas para encaminhar",
+    "d18a75572a2e": "Busca (issue 1171): a lista de conversas, as conversas arquivadas e trancadas, o",
+    "58a388c17ee3": "Neonize: um grupo em que você acabou de ser adicionado agora aparece com o nome ",
+    "4b61b9949838": "Identificação de contatos (PR 1195, de nibarAhmed): uma conversa sem nome não mo",
+    "70e457c562da": "Códigos longos enviados sem texto adicional agora aparecem nas conversas, nas pr",
+    "b3575d3be61d": "Conversas: depois de uma sincronização em segundo plano, o buffer de conversas p",
+    "0a3eef78da9f": "Reações recebidas em linhas próprias (pedido na issue 1196): em Configurações > "
   }
 }

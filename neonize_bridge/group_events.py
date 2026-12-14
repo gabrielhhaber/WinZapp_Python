@@ -183,7 +183,8 @@ def register_events(cli, s):
             log.exception("group join")
         try:
             me = msgmap.jid_wpp(getattr(s, "me", "") or "")
-            notice = system_messages.own_join_notice(e, me, time.time())
+            notice = system_messages.own_join_notice(
+                e, me, time.time(), lambda j: person_id(c, j))
             if notice is not None:
                 chat = jid_text(getattr(getattr(e, "GroupInfo", None), "JID", None))
                 system_messages.store_and_emit(s, chat, notice, time.time())

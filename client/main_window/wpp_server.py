@@ -954,7 +954,7 @@ class WppServerMixin:
             )
             self.settings.setdefault("connection", {})["wpp_port"] = new_port
             try:
-                self.save_settings()
+                self.save_settings(durable=True)
             except Exception:
                 logging.exception(
                     "[node-port] persisting re-resolved port failed (non-fatal)"
@@ -1024,7 +1024,7 @@ class WppServerMixin:
             if conn.get("wpp_port") != fixed:
                 self.settings.setdefault("connection", {})["wpp_port"] = fixed
                 try:
-                    self.save_settings()
+                    self.save_settings(durable=True)
                 except Exception:
                     logging.exception("[node-port] persisting the fixed port failed (non-fatal)")
             logging.info("[node-port] account %s → fixed WPPConnect port %s",
@@ -1058,7 +1058,7 @@ class WppServerMixin:
             if conn.get("wpp_port") != port:
                 self.settings.setdefault("connection", {})["wpp_port"] = port
                 try:
-                    self.save_settings()
+                    self.save_settings(durable=True)
                 except Exception:
                     logging.exception(
                         "[node-port] persisting resolved port failed (non-fatal)"

@@ -11,6 +11,15 @@ from ui.dialogs.confirmation_prefs import (
 )
 
 
+def delete_confirm_key(jid: str, deletes_group_on_phone: bool) -> str:
+    """The catalog key of the delete confirmation for one chat. A group is only
+    deleted locally, and the text says the group stays on WhatsApp, unless the
+    delete also reaches the phone (Neonize): then the plain text applies."""
+    if jid.endswith("@g.us") and not deletes_group_on_phone:
+        return "delete_group_confirm_msg"
+    return "delete_confirm_msg"
+
+
 def confirm_delete_chat(parent, main_window, message: str, title: str,
                         dont_ask_label: str, *, yes_label: str, no_label: str) -> bool:
     """Return True when the chat(s) should be deleted."""

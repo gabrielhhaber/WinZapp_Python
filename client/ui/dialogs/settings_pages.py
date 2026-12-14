@@ -21,7 +21,9 @@ import unicodedata
 import wx
 from wx.lib.scrolledpanel import ScrolledPanel
 
+from core.checklist_control import ChecklistCtrl
 from core.debounce import SEARCH_DEBOUNCE_MS, Debouncer
+from core.type_ahead_controls import TypeAheadListBox
 
 
 def owner_window(active, fallback):
@@ -193,6 +195,21 @@ def new_entries(found, matches):
     return [e for e in matches if (e.category, e.label) not in known]
 
 
+def is_search_shortcut(key_code, ctrl, alt, shift):
+    """Ctrl+F alone: jumps to the settings search from any page."""
+    return key_code in (ord("F"), ord("f")) and ctrl and not alt and not shift
+
+
+#: Characters a caption ends with that are not part of its name.
+CAPTION_TRAILING = " :\u00a0\uff1a"
+
+
+def clean_caption(text):
+    """A caption as the search shows it: no trailing colon or space, so a
+    result reads "Language", not "Language:"."""
+    return text.strip().rstrip(CAPTION_TRAILING)
+
+
 def collect_entries(page, page_index, category, opener=None):
     """The searchable controls of `page`, in the order they were created."""
     entries = []
@@ -209,9 +226,17 @@ def collect_entries(page, page_index, category, opener=None):
             if not child.IsShown():
                 continue
             if isinstance(child, wx.StaticText):
-                text = child.GetLabelText().strip()
+                text = clean_caption(child.GetLabelText())
                 if text:
                     caption[0] = text
+                continue
+            if isinstance(child, ChecklistCtrl):
+                # A checklist is searched by its caption and by each row.
+                for label in [caption[0], *child.labels]:
+                    if label:
+                        entries.append(
+                            SearchEntry(page_index, category, label, child, opener))
+                caption[0] = ""
                 continue
             label = _label_of(child)
             if label:
@@ -359,7 +384,7 @@ class SettingsPages(wx.Simplebook):
         right.Add(self, 1, wx.EXPAND)
         self._results_panel = wx.Panel(parent)
         res = wx.BoxSizer(wx.VERTICAL)
-        self._results = wx.ListBox(self._results_panel)
+        self._results = TypeAheadListBox(self._results_panel)
         self._results.Bind(wx.EVT_LISTBOX_DCLICK, self._on_result_activated)
         # CHAR_HOOK, not KEY_DOWN: the dialog turns Enter into a click on its
         # default button before a list sees the key, so only this event, which

@@ -9,6 +9,7 @@ from core.call_desktop_audio import (
     should_auto_retry_desktop_audio,
 )
 from core.desktop_audio_sources import load_audio_apps
+from core.type_ahead_controls import TypeAheadChoice
 
 
 def stop_call_desktop_audio(window):
@@ -63,7 +64,7 @@ class DesktopCallAudioMixin:
         # control after the static text preceding it in creation order, and
         # the label's Alt letter moves focus to that next control.
         layout.Add(wx.StaticText(dialog, label=self.i18n.t("call_desktop_source")), 0, wx.LEFT | wx.TOP, 10)
-        source = wx.Choice(dialog, choices=[
+        source = TypeAheadChoice(dialog, choices=[
             self.i18n.t("call_desktop_no_app"), self.i18n.t("call_desktop_system"),
             *[f"{app.name} ({app.pid})" for app in apps],
         ])

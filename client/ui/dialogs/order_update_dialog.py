@@ -24,6 +24,7 @@ from core.commerce import BuyerOrder, CommerceError
 from core.pix_key import pix_key_text
 from ui.dialogs.background_work import BackgroundWork
 from ui.dialogs.labelled_control import add_labelled
+from core.type_ahead_controls import TypeAheadListBox
 
 
 class OrderUpdateDialog(BackgroundWork, wx.Dialog):
@@ -43,7 +44,7 @@ class OrderUpdateDialog(BackgroundWork, wx.Dialog):
         self._items = None
         if labels:
             self._items = add_labelled(self, sizer, i18n.t("commerce_order_items"),
-                                       lambda: wx.ListBox(self, choices=labels, style=wx.LB_SINGLE), 2)
+                                       lambda: TypeAheadListBox(self, choices=labels, style=wx.LB_SINGLE), 2)
             self._items.SetSelection(0)
         self._details = add_labelled(self, sizer, i18n.t("commerce_order_details"), lambda: wx.TextCtrl(
             self, value=commerce.order_update_description(msg, i18n),

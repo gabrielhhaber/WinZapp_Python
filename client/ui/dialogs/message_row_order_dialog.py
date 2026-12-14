@@ -9,6 +9,7 @@ reader announces its new place. A read-only line shows an example row.
 import wx
 
 from ui.conversation_panel import row_order as ro
+from core.type_ahead_controls import TypeAheadListBox
 
 _LABEL_KEYS = {
     ro.MESSAGE: "message_row_field_message",
@@ -50,7 +51,7 @@ class MessageRowOrderDialog(wx.Dialog):
         root = wx.BoxSizer(wx.VERTICAL)
         label = wx.StaticText(self, label=i18n.t("message_row_order_list_label"))
         root.Add(label, 0, wx.LEFT | wx.TOP | wx.RIGHT, 8)
-        self._list = wx.ListBox(self, choices=self._labels(),
+        self._list = TypeAheadListBox(self, choices=self._labels(),
                                 name=i18n.t("message_row_order_list_label").replace("&", ""))
         root.Add(self._list, 1, wx.EXPAND | wx.ALL, 8)
         self._list.SetSelection(0)

@@ -308,5 +308,5 @@ class VirtualBufferMixin:
             active, action)
         if result and result[0] == "moved":
             accessibility["virtual_buffer_order"] = order
-            self.save_settings()
+            self._schedule_save_settings(delay=0.5)
         self._virtual_buffer_speak(vb.move_announcement(active, result, self.i18n.t))

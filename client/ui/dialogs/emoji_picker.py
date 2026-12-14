@@ -10,6 +10,7 @@ from itertools import chain
 import wx
 
 from ui.dialogs.emoji_cldr_keywords_tr import EMOJI_CLDR_KEYWORDS_TR
+from core.type_ahead_controls import TypeAheadChoice
 
 
 # Categories follow the official Unicode/CLDR emoji ordering (Emoji 17.0,
@@ -2588,7 +2589,7 @@ class EmojiPickerDialog(wx.Dialog):
 
         category_label = wx.StaticText(panel, label=i18n.t("emoji_picker_category"))
         sizer.Add(category_label, 0, wx.LEFT | wx.RIGHT | wx.TOP, 8)
-        self._category = wx.Choice(
+        self._category = TypeAheadChoice(
             panel,
             choices=[i18n.t(key) for key, _ in EMOJI_CATEGORIES],
         )

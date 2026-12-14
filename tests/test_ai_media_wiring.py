@@ -113,7 +113,7 @@ def test_the_provider_list_is_not_a_checklistbox():
     """NVDA does not reliably announce a CheckListBox item's state; the state is
     part of the item text instead."""
     assert "wx.CheckListBox" not in read("ui", "dialogs", "ai_settings_page.py")
-    assert "wx.ListBox(" in read("ui", "dialogs", "ai_settings_page.py")
+    assert "TypeAheadListBox(" in read("ui", "dialogs", "ai_settings_page.py")
 
 
 def test_an_unexpected_error_logs_only_its_type():

@@ -5,6 +5,7 @@ from core.storage_manager.forms import number
 from core.storage_manager.policy import Rule
 from .storage_presentation import category_text, size_text
 from .storage_layout import note
+from core.type_ahead_controls import TypeAheadChoice, TypeAheadListBox
 
 
 CATEGORIES = ("media", "voice", "compile_cache")
@@ -30,7 +31,7 @@ class RuleEditor(wx.Dialog):
         for attr, key, choices in fields:
             label = i18n.t(key)
             sizer.Add(wx.StaticText(page, label=label), 0, wx.ALL, 5)
-            control = wx.Choice(page, choices=choices, name=label.replace("&", ""))
+            control = TypeAheadChoice(page, choices=choices, name=label.replace("&", ""))
             control.SetSelection(0)
             setattr(self, attr, control)
             sizer.Add(control, 0, wx.EXPAND | wx.ALL, 5)
@@ -104,7 +105,7 @@ class StorageRulesPanel(wx.Panel):
         super().__init__(parent)
         self.owner, self.rules = owner, list(owner.service.preferences.rules)
         sizer = wx.BoxSizer(wx.VERTICAL)
-        self.list = wx.ListBox(self, name=owner.i18n.t("storage_rules_tab"))
+        self.list = TypeAheadListBox(self, name=owner.i18n.t("storage_rules_tab"))
         sizer.Add(self.list, 1, wx.EXPAND | wx.ALL, 8)
         buttons = wx.WrapSizer(wx.HORIZONTAL)
         for key, callback in (("storage_add_rule", self.add), ("storage_edit_rule", self.edit),

@@ -1373,11 +1373,7 @@ def test_offline_ocr_is_offered_for_pictures_stickers_and_videos_without_ai_keys
     assert AIActionsMixin._ai_menu_label(panel, message("stickerMessage"), i18n) == "ai_read_text_offline"
     assert AIActionsMixin._ai_menu_label(panel, message("videoMessage"), i18n) == "ai_read_text_offline"
     assert AIActionsMixin._ai_menu_label(panel, message("audioMessage"), i18n) == ""
-    assert AIActionsMixin._ai_menu_label(panel, message("documentMessage", mimetype="application/pdf"), i18n) == ""
-
-    AIActionsMixin._on_ai_action(panel, message=message("documentMessage", mimetype="application/pdf"))
-    AIActionsMixin._on_ai_action(panel, message=message("audioMessage"))
-    assert spoken == ["ai_disabled", "ai_disabled"]
+    assert AIActionsMixin._ai_menu_label(panel, message("documentMessage", mimetype="application/pdf"), i18n) == "ai_read_text_offline"
 
     class WindowStub:
         def __init__(self, parent, identity, kind, locked, cfg, app_s, loader, mime, saved_text="",
@@ -1394,6 +1390,11 @@ def test_offline_ocr_is_offered_for_pictures_stickers_and_videos_without_ai_keys
     monkeypatch.setattr(module, "active_account_id", lambda: "account")
     monkeypatch.setattr(module, "cached_media_path", lambda *args: "unused")
     monkeypatch.setattr(dialog_module, "AIResultDialog", WindowStub)
+    AIActionsMixin._on_ai_action(panel, message=message("documentMessage", mimetype="application/pdf"))
+    AIActionsMixin._on_ai_action(panel, message=message("audioMessage"))
+    assert spoken == ["ai_disabled"]
+    assert built == [("pdf", "", {"offline_only": True})]
+    built.clear()
     AIActionsMixin._on_ai_action(panel, message=message("videoMessage", caption="caption"))
     assert built == [("video", "", {"offline_only": True})]
 
@@ -1697,14 +1698,17 @@ def test_automatic_keeps_the_model_fields_locked_through_key_edits_and_model_lis
     assert window.model_choice.enabled is True
 
 
-def test_declining_the_first_consent_closes_the_window_instead_of_leaving_an_empty_result(dialog, monkeypatch):
+def test_declining_the_first_consent_returns_to_the_choice_and_sends_nothing(dialog, monkeypatch):
     module = _prepare_start(dialog, monkeypatch)
     dialog._consented = False
     dialog.config["consented"] = []
     dialog._consent = lambda providers: False
     monkeypatch.setattr(module, "submit", lambda *args: pytest.fail("dispatched without consent"))
+    idle = []
+    dialog._show_idle = lambda: idle.append(True)
     dialog._start("describe", regenerate=True)
-    assert dialog.closed and dialog.session.closed and dialog.session.requests == 0
+    assert idle == [True] and not dialog.closed and not dialog.session.closed
+    assert dialog.session.requests == 0
 
 
 def test_declining_a_later_consent_keeps_the_answer_that_is_already_shown(dialog, monkeypatch):

@@ -9,6 +9,7 @@ import wx
 
 from core import status_bar as sb
 from ui.reorder_keys import MOVE_DOWN, MOVE_UP, reorder_direction
+from core.type_ahead_controls import TypeAheadCheckListBox
 
 
 def item_labels(i18n, items):
@@ -38,7 +39,7 @@ class StatusBarDialog(wx.Dialog):
         root.Add(self._enabled, 0, wx.ALL, 8)
         label = wx.StaticText(self, label=i18n.t("status_bar_list_label"))
         root.Add(label, 0, wx.LEFT | wx.RIGHT, 8)
-        self._list = wx.CheckListBox(
+        self._list = TypeAheadCheckListBox(
             self, choices=item_labels(i18n, self._items),
             name=i18n.t("status_bar_list_label").replace("&", ""))
         root.Add(self._list, 1, wx.EXPAND | wx.ALL, 8)

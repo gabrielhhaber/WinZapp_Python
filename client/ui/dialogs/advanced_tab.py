@@ -23,6 +23,7 @@ import wx
 
 from core import connection_engine as engines
 from core import local_api_port, log_export, log_level
+from core.type_ahead_controls import TypeAheadChoice
 
 #: The label key of each level, in core.log_level.LEVELS order.
 LEVEL_LABEL_KEYS = {
@@ -53,7 +54,7 @@ class AdvancedTabMixin:
         self._log_level_label = wx.StaticText(
             self._advanced_page, label=i18n.t("advanced_log_level_label"))
         sizer.Add(self._log_level_label, 0, wx.LEFT | wx.TOP | wx.RIGHT, 8)
-        self._log_level_choice = wx.Choice(
+        self._log_level_choice = TypeAheadChoice(
             self._advanced_page, choices=level_labels(i18n.t))
         sizer.Add(self._log_level_choice, 0, wx.ALL, 8)
 

@@ -1319,6 +1319,7 @@ DEFAULT_SETTINGS = {
         "link_preview_position": "before",
         "link_preview_verbosity": "detailed",
         "forwarded_prefix_enabled": False,
+        "reaction_rows_enabled": False,
         "starred_prefix_enabled": False,
         # How a message row is ordered and trimmed: "default", "content_first"
         # or "concise" (ui/conversation_panel/row_reading.py).
@@ -1650,6 +1651,13 @@ def is_phone_like(name: str) -> bool:
     digit_count = sum(1 for c in stripped if c.isdigit())
     return digit_count >= 7 and digit_count >= len(stripped) * 0.7
 
+def has_binary_signature(value) -> bool:
+    """Message text can be a long standalone code. Only filter known file prefixes."""
+    return isinstance(value, str) and value.lstrip().startswith(
+        ("/9j/", "iVBORw0", "R0lGOD", "data:image", "PHN2Zy", "JVBER")
+    )
+
+
 def looks_like_binary_blob(value) -> bool:
     """Return True if value looks like base64 image/thumbnail data, not a name.
 
@@ -1662,8 +1670,7 @@ def looks_like_binary_blob(value) -> bool:
     s = value.strip()
     if not s:
         return False
-    # Common base64 image/data signatures (JPEG, PNG, GIF, SVG, data URIs).
-    if s.startswith(("/9j/", "iVBORw0", "R0lGOD", "data:image", "PHN2Zy", "JVBER")):
+    if has_binary_signature(s):
         return True
     # A long, spaceless string drawn entirely from the base64 alphabet is
     # overwhelmingly binary data rather than a human name.
@@ -1734,7 +1741,7 @@ def quoted_message_text(quoted) -> str:
         or (quoted.get("extendedTextMessage") or {}).get("text")
         or ""
     )
-    if not isinstance(text, str) or looks_like_binary_blob(text):
+    if not isinstance(text, str) or has_binary_signature(text):
         return ""
     return text
 

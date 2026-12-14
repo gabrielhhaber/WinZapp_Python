@@ -1,0 +1,35 @@
+"""The list controls WinZapp builds its UI with: each has multi-letter
+type-ahead (core/combo_search.py). Use these instead of the wx classes;
+tests/test_type_ahead_controls.py rejects a direct wx.ListBox,
+wx.CheckListBox, wx.Choice or wx.ComboBox, unless that line carries
+"# no type-ahead: <reason>" (lists of messages, mention lists)."""
+
+import wx
+
+from core.combo_search import bind_incremental_search
+
+
+class TypeAheadListBox(wx.ListBox):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        bind_incremental_search(self)
+
+
+class TypeAheadCheckListBox(wx.CheckListBox):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        bind_incremental_search(self)
+
+
+class TypeAheadChoice(wx.Choice):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        bind_incremental_search(self)
+
+
+class TypeAheadComboBox(wx.ComboBox):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # An editable combo box takes typed letters as its text.
+        if self.HasFlag(wx.CB_READONLY):
+            bind_incremental_search(self)

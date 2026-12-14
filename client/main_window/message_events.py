@@ -909,7 +909,13 @@ class MessageEventsMixin:
                 # Unlike chats created by get_remote_chats() at sync time, a
                 # group first seen via a live socket event has no name yet —
                 # without this it stays "unnamed" until the next full sync.
-                self._resolve_group_name_async(remote_jid)
+                # A name announced before the first message (Neonize's
+                # JoinedGroupEv arrives ahead of it) waits in the cache.
+                known_name = getattr(self, "_group_name_cache", {}).get(remote_jid, "")
+                if known_name:
+                    self.chats[remote_jid]["name"] = known_name
+                else:
+                    self._resolve_group_name_async(remote_jid)
 
         chat = self.chats[remote_jid]
         # live=True: this is the funnel for events happening now, the only one
@@ -1690,16 +1696,12 @@ class MessageEventsMixin:
         if remote_jid.endswith("@broadcast") or remote_jid.endswith("@newsletter"):
             return
 
-        # Normalize Alt JID mapping if present
-        self._extract_lid_mapping(msg)
+        self._extract_lid_mapping(msg, from_history=True)
 
         # Same as on_new_message(): never a row, and never a reason to create
         # a chat (core/message_edit.py).
         if self._drop_protocol_edit(remote_jid, msg):
             return
-        alt_jid = self._normalize_jid(key.get("remoteJidAlt", ""))
-        if alt_jid:
-            self._extract_lid_mapping(msg)
 
         # A raw history event may use the LID of an already-open phone chat.
         # Reuse the live merge, including its pending-insert protection, but

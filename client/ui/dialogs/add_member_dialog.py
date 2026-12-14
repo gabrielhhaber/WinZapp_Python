@@ -14,6 +14,7 @@ import threading
 import wx
 from ui.dialogs.contact_list_picker import ContactListPicker
 from countries import get_countries
+from core.type_ahead_controls import TypeAheadComboBox
 
 
 def _focused_window():
@@ -132,7 +133,7 @@ class AddMemberDialog(wx.Dialog):
         num_box_sizer.Add(country_label, 0, wx.LEFT | wx.TOP | wx.RIGHT, 8)
 
         self._countries = get_countries(self._i18n.language)
-        self._country_combo = wx.ComboBox(
+        self._country_combo = TypeAheadComboBox(
             self, choices=[c[0] for c in self._countries],
             style=wx.CB_READONLY,
         )

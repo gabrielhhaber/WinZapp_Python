@@ -66,7 +66,7 @@ class QuickComposerDialog(wx.Dialog):
         if mentions is not None:
             self._mention_label = wx.StaticText(self)
             self._mention_label.SetLabelText(_plain(i18n.t("mention_suggestions_label")))
-            self._mention_list = wx.ListBox(self, style=wx.LB_SINGLE, size=(-1, 120))
+            self._mention_list = wx.ListBox(self, style=wx.LB_SINGLE, size=(-1, 120))  # no type-ahead: typed characters go to the message field
             self._mention_box.Add(self._mention_label, 0, wx.LEFT | wx.TOP, 8)
             self._mention_box.Add(self._mention_list, 0, wx.EXPAND | wx.ALL, 8)
             self._mention_list.Bind(wx.EVT_KEY_DOWN, self._on_list_key)

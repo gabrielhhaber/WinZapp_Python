@@ -73,7 +73,7 @@ class StarredMessagesDialog(BackgroundWork, wx.Dialog):
                                     lambda: wx.TextCtrl(self))
         self._search.Bind(wx.EVT_TEXT, self._on_search)
         self._list = add_labelled(self, sizer, i18n.t("starred_list"),
-                                  lambda: wx.ListBox(self, style=wx.LB_SINGLE), 1)
+                                  lambda: wx.ListBox(self, style=wx.LB_SINGLE), 1)  # no type-ahead: rows are message text
         self._list.Bind(wx.EVT_LISTBOX_DCLICK, self._on_open)
         self._list.Bind(wx.EVT_LISTBOX, lambda event: self._update_buttons())
         self._status = wx.StaticText(self, label="")

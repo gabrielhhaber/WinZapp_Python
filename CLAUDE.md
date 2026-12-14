@@ -39,7 +39,10 @@ you open a matching file; the reasoning is in `docs/traps/` and
    `build_neonize.py` prepares, never site-packages
    (`docs/reference/neonize-build.md`).
 5. **All speech goes through `MainWindow.speak_output`**; plain wx controls
-   only; list mutations inside `Freeze()`/`Thaw()`; titles and rows show
+   only; lists and read-only combos are built with the
+   `core/type_ahead_controls.py` classes (multi-letter type-ahead), except lists of
+   messages; list
+   mutations inside `Freeze()`/`Thaw()`; titles and rows show
    names, never raw JIDs. Skill: `accessible-ui`. **A new module holding a
    window, page or panel reached from Settings goes into `FILES` of
    `tests/settings_controls.py`** (hand-kept; every other window is found by

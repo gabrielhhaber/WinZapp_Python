@@ -19,6 +19,7 @@ from core.alert_tones import alert_tone_previewable
 from core.sound_system import (
     AlertPreviewController, discover_alert_tone_choices, resolve_alert_tone_path,
 )
+from core.type_ahead_controls import TypeAheadComboBox
 
 #: The events in the order the Event combo lists them, with their labels.
 SCOPE_LABEL_KEYS = (
@@ -66,7 +67,7 @@ class ConversationEditAlertsDialog(wx.Dialog):
 
         sizer.Add(wx.StaticText(panel, label=i18n.t("edit_alerts_event_label")),
                   0, wx.LEFT | wx.TOP | wx.RIGHT, 8)
-        self._event_combo = wx.ComboBox(
+        self._event_combo = TypeAheadComboBox(
             panel, style=wx.CB_READONLY,
             choices=[i18n.t(key) for _scope, key in SCOPE_LABEL_KEYS])
         sizer.Add(self._event_combo, 0, wx.EXPAND | wx.ALL, 8)
@@ -76,7 +77,7 @@ class ConversationEditAlertsDialog(wx.Dialog):
         self._sound_keys = sound_choice_keys([key for key, _label in alerts])
         sizer.Add(wx.StaticText(panel, label=i18n.t("edit_alerts_sound_label")),
                   0, wx.LEFT | wx.TOP | wx.RIGHT, 8)
-        self._sound_combo = wx.ComboBox(panel, style=wx.CB_READONLY, choices=(
+        self._sound_combo = TypeAheadComboBox(panel, style=wx.CB_READONLY, choices=(
             [i18n.t("edit_alerts_sound_default"), i18n.t("sound_event_state_disabled"),
              i18n.t("edit_alerts_sound_event")]
             + [label for _key, label in alerts] + [i18n.t("alert_tone_custom")]))

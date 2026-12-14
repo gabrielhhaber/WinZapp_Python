@@ -10,6 +10,7 @@ quick_composer.py); an opened link takes the focus itself.
 """
 
 import wx
+from core.type_ahead_controls import TypeAheadListBox
 
 
 class LinkChooserDialog(wx.Dialog):
@@ -24,7 +25,7 @@ class LinkChooserDialog(wx.Dialog):
         prompt = wx.StaticText(self)
         prompt.SetLabelText(title)
         sizer.Add(prompt, 0, wx.ALL, 8)
-        self.list = wx.ListBox(self, choices=self._links, size=(480, 160))
+        self.list = TypeAheadListBox(self, choices=self._links, size=(480, 160))
         self.list.SetSelection(0)
         sizer.Add(self.list, 1, wx.EXPAND | wx.LEFT | wx.RIGHT, 8)
 

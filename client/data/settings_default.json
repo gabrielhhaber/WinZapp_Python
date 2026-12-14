@@ -175,6 +175,7 @@
         "link_preview_position": "before",
         "link_preview_verbosity": "detailed",
         "forwarded_prefix_enabled": false,
+        "reaction_rows_enabled": false,
         "starred_prefix_enabled": false,
         "message_viewer_word_wrap": true,
         "delete_media_from_phone": true,

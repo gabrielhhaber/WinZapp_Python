@@ -1110,7 +1110,7 @@ def _echo_window(controller, jid, records):
         _lid_to_phone={},
         _phone_to_lid={},
         _redirect_self_chat_artifact=lambda rj, key, fm: (rj, fm),
-        _extract_lid_mapping=lambda msg: None,
+        _extract_lid_mapping=lambda msg, *, from_history=False: None,
         _drop_protocol_edit=lambda rj, msg: False,
         _deleted_chats=set(),
         chats={jid: {"t": 0, "messages": {"messages": {"records": records}}}},

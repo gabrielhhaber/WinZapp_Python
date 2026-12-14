@@ -48,7 +48,7 @@ class CallCaptionsWindow(wx.Frame):
         sizer = wx.BoxSizer(wx.VERTICAL)
         sizer.Add(wx.StaticText(panel, label=i18n.t("call_captions_list_label")),
                   0, wx.LEFT | wx.RIGHT | wx.TOP, 8)
-        self._list = wx.ListBox(panel, style=wx.LB_SINGLE)
+        self._list = wx.ListBox(panel, style=wx.LB_SINGLE)  # no type-ahead: rows are caption text
         sizer.Add(self._list, 1, wx.EXPAND | wx.ALL, 8)
         self._show_placeholder()
         self._status = wx.StaticText(panel, label=i18n.t("call_captions_status_listening"))
@@ -150,7 +150,7 @@ class CallCaptionsWindow(wx.Frame):
             self._speech.clear()
         try:
             self._mw.settings.setdefault("calls", {})["captions_speak"] = bool(on)
-            self._mw.save_settings()
+            self._mw._schedule_save_settings(delay=0.5)
         except Exception as exc:
             logging.warning("[call_captions] could not save the speak choice: %s",
                             type(exc).__name__)

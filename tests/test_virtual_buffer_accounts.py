@@ -166,6 +166,9 @@ class _AccountWindow(_Window):
         self.account_name = NAMES[account_id]
         self.registry = _Registry(world.root)
 
+    def _schedule_save_settings(self, delay=2.0):
+        self.save_settings()  # written later, same outcome
+
     def save_settings(self):
         super().save_settings()
         self.world.save(self)

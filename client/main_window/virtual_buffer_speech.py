@@ -65,5 +65,5 @@ class VirtualBufferSpeechMixin:
         accessibility = self.settings.setdefault("accessibility", {})
         mode = vbs.next_speech_mode(vbs.speech_mode(accessibility))
         accessibility[vbs.SETTING_KEY] = mode
-        self.save_settings()
+        self._schedule_save_settings(delay=0.5)
         self._virtual_buffer_speak(self.i18n.t(vbs.MODE_NAME_KEYS[mode]))

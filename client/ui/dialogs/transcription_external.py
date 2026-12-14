@@ -44,6 +44,7 @@ from core.transcription import (
     preferences as transcription_preferences,
 )
 from ui.dialogs.transcription_progress import TranscriptionProgressDialog
+from core.type_ahead_controls import TypeAheadListBox
 
 # The five buttons, in the order they are offered and tabbed: (name, label key).
 # `external_view.button_states()` answers for the same names.
@@ -92,7 +93,7 @@ class ExternalModelsMixin:
         # Rows are sentences, so the list is as wide as the page and as tall as
         # five lines of the font in use — never a pixel count, which crops at
         # the scaling a low-vision user runs.
-        self._transcription_external_list = wx.ListBox(
+        self._transcription_external_list = TypeAheadListBox(
             page, style=wx.LB_SINGLE,
             size=(-1, page.GetTextExtent("Xg").GetHeight() * 5),
         )

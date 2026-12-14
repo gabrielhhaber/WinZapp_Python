@@ -9,6 +9,7 @@ import wx
 
 from core.ai_media import summary_voice_choice as svc
 from core.ai_media.config import PROVIDERS
+from core.type_ahead_controls import TypeAheadChoice
 
 
 class SummaryVoiceChoiceDialog(wx.Dialog):
@@ -35,12 +36,12 @@ class SummaryVoiceChoiceDialog(wx.Dialog):
         layout.Add(self.mode, 0, wx.EXPAND | wx.ALL, 10)
         self.provider_label = wx.StaticText(self, label=i18n.t("ai_summary_voice_provider"))
         layout.Add(self.provider_label, 0, wx.LEFT | wx.TOP, 10)
-        self.provider = wx.Choice(self, choices=[PROVIDERS[p].name for p in self._providers],
+        self.provider = TypeAheadChoice(self, choices=[PROVIDERS[p].name for p in self._providers],
                                   name=i18n.t("ai_summary_voice_provider"))
         layout.Add(self.provider, 0, wx.EXPAND | wx.ALL, 10)
         self.model_label = wx.StaticText(self, label=i18n.t("ai_summary_voice_model"))
         layout.Add(self.model_label, 0, wx.LEFT | wx.TOP, 10)
-        self.model = wx.Choice(self, name=i18n.t("ai_summary_voice_model"))
+        self.model = TypeAheadChoice(self, name=i18n.t("ai_summary_voice_model"))
         layout.Add(self.model, 0, wx.EXPAND | wx.ALL, 10)
         buttons = wx.WrapSizer(wx.HORIZONTAL)
         buttons.Add(wx.Button(self, wx.ID_OK, label=i18n.t("ai_summary_voice_continue")), 0, wx.ALL, 8)

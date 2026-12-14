@@ -821,6 +821,16 @@ msgid "None of the providers could process this media:"
 msgstr "Żaden z dostawców nie zdołał przetworzyć tego pliku:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/ai_result_dialog.py
+msgctxt "ai_choose_before_run"
+msgid ""
+"Choose what to do with this content, then press the button. Nothing is sent "
+"until you do."
+msgstr ""
+"Wybierz, co zrobić z tą zawartością, i naciśnij przycisk. Nic nie zostanie "
+"wysłane, dopóki tego nie zrobisz."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_connection_loading"
 msgid "Checking the connection…"
 msgstr "Sprawdzanie połączenia…"
@@ -1804,6 +1814,18 @@ msgid ""
 msgstr ""
 "Nie znaleziono tekstu do odczytania w tym pliku PDF. Możliwe, że to skan. "
 "WinZapp spróbuje przetworzyć go za pomocą AI."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/ai_local_actions.py
+msgctxt "ai_pdf_scanned_stop"
+msgid ""
+"This PDF has no text that can be read on this computer; it looks scanned. "
+"Nothing was sent. To have the AI providers read it, choose \"Convert to "
+"accessible text\" and run it."
+msgstr ""
+"Nie znaleziono tekstu do odczytania w tym pliku PDF. Możliwe, że to skan. "
+"Nic nie zostało wysłane. Aby dostawcy AI go odczytali, wybierz „Konwertuj na"
+" dostępny tekst” i uruchom to."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_privacy_link"
@@ -14493,6 +14515,18 @@ msgctxt "reaction_preview_you"
 msgid "you reacted with {emoji} to:"
 msgstr "Twoja reakcja {emoji} na:"
 
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/reaction_rows.py
+#, python-brace-format
+msgctxt "reaction_row_text"
+msgid "reacted with {emoji} to: {preview}"
+msgstr "reakcja {emoji} na: {preview}"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/reaction_rows.py
+#, python-brace-format
+msgctxt "reaction_row_text_no_preview"
+msgid "reacted with {emoji}"
+msgstr "reakcja {emoji}"
+
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/reactions_dialog.py
 msgctxt "reactions_dialog_title"
@@ -15683,6 +15717,7 @@ msgid "Failed to load the configuration file:"
 msgstr "Nie udało się wczytać pliku konfiguracji:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/main_window/settings.py
+#: client/ui/dialogs/ai_settings_page.py
 msgctxt "settings_save_failed"
 msgid "An error occurred while saving the settings:"
 msgstr "Wystąpił błąd podczas zapisywania ustawień:"
@@ -15717,6 +15752,17 @@ msgstr "Wyniki wyszukiwania: {count}"
 msgctxt "settings_search_results_list"
 msgid "Results"
 msgstr "Wyniki"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/main_window/global_settings_writer.py
+msgctxt "settings_shared_save_failed"
+msgid ""
+"Some settings could not be saved yet. WinZapp will keep trying while it is "
+"open. Until then, anything you removed may still be stored."
+msgstr ""
+"Nie udało się jeszcze zapisać niektórych ustawień. WinZapp będzie ponawiać "
+"próby, dopóki jest otwarty. Do tego czasu usunięte dane mogą nadal być "
+"przechowywane."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/ui/navigation.py
 #: client/ui/shortcut_bindings.py
@@ -24518,45 +24564,38 @@ msgid "C&hats"
 msgstr "&Czaty"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_confirm_archive_chat"
 msgid "Ask for confirmation before archi&ving chats"
 msgstr "Pytaj o potwierdzenie przed &archiwizowaniem czatów"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_confirm_clear_chat"
 msgid "Ask for confirmation &before clearing chats"
 msgstr "Pytaj o potwierdzenie przed wyczyszczeniem &czatów"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_confirm_delete_chat"
 msgid "Ask for &confirmation before deleting chats"
 msgstr "Pytaj o potwierdzenie przed &usunięciem czatów"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_confirm_delete_message"
 msgid "Ask for confirmation before &deleting messages"
 msgstr "Pytaj o potwierdzenie przed usunięciem wiado&mości"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_confirm_mark_all_read"
 msgid "Ask for confirmation before &marking all chats as read"
 msgstr ""
 "Pytaj o potwierdzenie przed oznaczeniem wszystkich czatów &jako przeczytane"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_confirm_resync_all"
 msgid "Ask &for confirmation before resyncing all chats (F5)"
 msgstr ""
 "Pytaj o potwierdzenie przed ponowną synchronizacją &wszystkich czatów (F5)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_confirm_resync_conversation"
 msgid "&Ask for confirmation before resyncing the open chat (Shift+F5)"
 msgstr ""
@@ -24935,6 +24974,12 @@ msgstr "Zac&howaj wpisaną wiadomość jako podpis przy załączaniu"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
+msgctxt "ui_reaction_rows_label"
+msgid "&Show received reactions as separate rows in the message list"
+msgstr "Pokaż otrzymane &reakcje jako osobne wiersze na liście wiadomości"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_read_on_arrival_when_focused"
 msgid ""
 "Stop new messages in the open chat from &joining the unread separator; mark "
@@ -25146,7 +25191,6 @@ msgid "S&end button (default)"
 msgstr "Prz&ycisk Wyślij (domyślnie)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_warn_system_audio_recording"
 msgid "&Warn before recording computer audio"
 msgstr "Ostrzegaj &przed nagrywaniem dźwięku komputera"

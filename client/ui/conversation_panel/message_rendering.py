@@ -8,6 +8,7 @@ ConversationsPanel.__init__/init_UI is available here.
 import logging
 import threading
 import time
+from core.reaction_rows import is_reaction_row, panel_reaction_rows_enabled, reaction_row_text
 from core.chat_notices import conversation_start_text, empty_conversation_key
 from core.community_comments import comment_count
 from core.message_labels import message_label
@@ -39,7 +40,7 @@ from core.utils import (
     is_phone_like,
     is_voice_message,
     link_preview_text,
-    looks_like_binary_blob,
+    has_binary_signature,
     reaction_targets_status,
     video_label,
     video_seconds,
@@ -165,6 +166,12 @@ class MessageRenderingMixin:
         if reaction_targets_status(msg):
             emoji = ((msg_obj.get("reactionMessage") or {}).get("text") or "").strip()
             return i18n.t("status_reaction_received").format(emoji=emoji)
+        if msg_type == "reactionMessage":
+            reaction = msg_obj.get("reactionMessage") or {}
+            chat_jid = (getattr(self, "conversation", None) or {}).get("remoteJid", "")
+            preview = self.main_window._reacted_message_preview(
+                chat_jid, (reaction.get("key") or {}).get("id", ""))
+            return reaction_row_text(i18n, reaction.get("text", ""), preview)
 
         if not isinstance(msg_obj, dict):
             return i18n.t("unsupported_message").format(
@@ -210,7 +217,7 @@ class MessageRenderingMixin:
         # ── Text ────────────────────────────────────────────────────────────
         if msg_type == "conversation":
             text = msg_obj.get("conversation", "")
-            if looks_like_binary_blob(text):
+            if has_binary_signature(text):
                 # Some senders — the official WhatsApp updates account
                 # ("0@s.whatsapp.net") observed live — deliver a message
                 # whose "conversation" text field is itself a raw base64
@@ -224,7 +231,7 @@ class MessageRenderingMixin:
             # extendedTextMessage.text holds the body; .description is link preview
             ext  = msg_obj.get("extendedTextMessage") or {}
             text = ext.get("text", "") or ""
-            if looks_like_binary_blob(text):
+            if has_binary_signature(text):
                 return i18n.t("unsupported_message").format(
                     app_name=self.main_window.app_name
                 )
@@ -527,6 +534,9 @@ class MessageRenderingMixin:
         # live as replies to a status that appeared and then were gone the
         # moment the conversation was opened.
         if reaction_targets_status(m):
+            return True
+        # Settings > Interface > Messages: a received reaction also gets a row.
+        if is_reaction_row(m, panel_reaction_rows_enabled(self)):
             return True
 
         # Whitelist of user-visible/displayable message types
