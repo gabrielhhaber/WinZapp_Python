@@ -207,6 +207,15 @@ class AccessibleSaveAs(wx.Accessible):
         return (wx.ACC_OK, accessible_shortcut(self, "Ctrl+S", ('messages.ID_CTRL_SHIFT_S', 'status.ID_CTRL_SHIFT_S', 'media.ID_CTRL_SHIFT_S')))
 
 
+class AccessibleStarredActivate(wx.Accessible):
+    """Reports Ctrl+Enter (whatever the person set under Shortcuts) as the
+    shortcut of the starred messages windows' "Play audio or open the file"
+    button."""
+
+    def GetKeyboardShortcut(self, childId):
+        return (wx.ACC_OK, accessible_shortcut(self, "Ctrl+Enter", ('starred.activate',)))
+
+
 class AccessibleDescribeButton(wx.Accessible):
     """Reports Ctrl+Shift+I as the shortcut for the AI action button."""
 

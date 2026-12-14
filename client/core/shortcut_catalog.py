@@ -348,6 +348,9 @@ SHORTCUTS = (
              description_key='shortcut_action_translation_message'),
     Shortcut('message_list.show_folder', 'message_list', 'show_folder', 'show_in_folder', 2, 13, 0,
              description_key='shortcut_action_show_in_folder'),
+    # The starred messages windows: Enter goes to the message, so Ctrl+Enter plays
+    # or opens its file. Their other keys are the message list's.
+    Shortcut('starred.activate', 'starred', 'activate', 'starred_play_or_open', 2, 13, 0),
     Shortcut('message_list.paste', 'message_list', 'paste', 'shortcut_paste', 2, 86, 0),
     Shortcut('message_list.seek_back', 'message_list', 'seek_back', 'shortcut_shift_left_label', 4, 314, 0),
     Shortcut('message_list.seek_forward', 'message_list', 'seek_forward', 'shortcut_shift_right_label', 4, 316, 0),

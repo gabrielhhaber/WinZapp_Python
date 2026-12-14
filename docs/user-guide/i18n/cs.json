@@ -59,6 +59,7 @@
   "incoming": "Příchozí hovor",
   "channels": "Okno Kanály",
   "channel_people": "Správci a sledující kanálu",
-  "call_participants": "Účastníci hovoru"
+  "call_participants": "Účastníci hovoru",
+  "starred": "Zprávy s hvězdičkou"
  }
 }

@@ -19,7 +19,7 @@ TECLAS.update({340 + i: f'F{i + 1}' for i in range(12)})
 GRUPOS = ['main', 'navigation', 'device', 'chats', 'chat_selection', 'archived', 'locked', 'search',
           'messages', 'message_list', 'composer', 'links', 'mention', 'autocomplete', 'media', 'emoji', 'reorder',
           'ai_result', 'status', 'status_list', 'status_reply', 'calls', 'call', 'incoming',
-          'call_participants', 'channels', 'channel_people']
+          'call_participants', 'channels', 'channel_people', 'starred']
 
 def carregar_po(po_path):
     texto = po_path.read_text(encoding='utf-8')

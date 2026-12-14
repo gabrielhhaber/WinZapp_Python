@@ -59,6 +59,7 @@
   "incoming": "Apel primit",
   "channels": "Fereastra Canale",
   "channel_people": "Administratorii și urmăritorii canalului",
-  "call_participants": "Participanții la apel"
+  "call_participants": "Participanții la apel",
+  "starred": "Mesaje marcate cu stea"
  }
 }

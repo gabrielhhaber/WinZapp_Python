@@ -97,6 +97,7 @@ class _Dialog(ConversationStarredTabMixin):
         self._starred_search, self._starred_status = _Control(), _Control()
         self._starred_list = _List()
         self._starred_open_btn, self._starred_unstar_btn = _Control(), _Control()
+        self._starred_actions = types.SimpleNamespace(update_buttons=lambda: None, on_key=lambda event: False)
 
     def EndModal(self, code):
         self.ended.append(code)
@@ -293,15 +294,15 @@ class TestOpen:
 
     def test_the_conversation_on_screen_is_jumped_to_in_place(self, monkeypatch):
         calls = []
-        monkeypatch.setattr(tab, "jump_in_view", lambda mw, e: calls.append("view") or True)
-        monkeypatch.setattr(tab, "open_starred_message", lambda mw, e: calls.append("open"))
+        monkeypatch.setattr(tab, "jump_in_view", lambda mw, e, then=None: calls.append("view") or True)
+        monkeypatch.setattr(tab, "open_starred_message", lambda mw, e, then=None: calls.append("open"))
         tab.jump_to_starred(object(), _entry("1"))
         assert calls == ["view"]
 
     def test_another_conversation_is_opened(self, monkeypatch):
         calls = []
-        monkeypatch.setattr(tab, "jump_in_view", lambda mw, e: calls.append("view") or False)
-        monkeypatch.setattr(tab, "open_starred_message", lambda mw, e: calls.append("open"))
+        monkeypatch.setattr(tab, "jump_in_view", lambda mw, e, then=None: calls.append("view") or False)
+        monkeypatch.setattr(tab, "open_starred_message", lambda mw, e, then=None: calls.append("open"))
         tab.jump_to_starred(object(), _entry("1"))
         assert calls == ["view", "open"]
 
