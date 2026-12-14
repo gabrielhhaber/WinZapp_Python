@@ -20554,6 +20554,12 @@ msgstr "Hovory"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
+msgctxt "tab_chats"
+msgid "Chats"
+msgstr "Chaty"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
 msgctxt "tab_connection"
 msgid "Connection"
 msgstr "Připojení"
@@ -24128,13 +24134,13 @@ msgstr "Po otevření chatu přejít na:"
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_focus_message_field"
 msgid "Message &field (default)"
-msgstr "&Pole zprávy (výchozí)"
+msgstr "Pol&e zprávy (výchozí)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_focus_unread_or_last"
 msgid "Unread &message indicator or last message"
-msgstr "Oddělovač nepřečtených &zpráv nebo poslední zprávu"
+msgstr "Odd&ělovač nepřečtených zpráv nebo poslední zprávu"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/font_scale_options.py
@@ -24468,6 +24474,12 @@ msgstr "Ohla&šovat „vybráno“ na začátku zprávy nebo chatu"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
+msgctxt "ui_selection_button"
+msgid "S&election and unsent text"
+msgstr "V&ýběr a neodeslaný text"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_self_reference_custom_label"
 msgid "&Custom word"
 msgstr "V&lastní slovo"
@@ -24509,13 +24521,13 @@ msgstr "&Vy"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_show_channels_in_chat_list"
-msgid "Show &channels in the chat list"
+msgid "Sho&w channels in the chat list"
 msgstr "Zobrazovat &kanály v seznamu chatů"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_show_delivery_status_in_chat_list"
-msgid "&Show last message's delivery status in the chat list"
+msgid "Show las&t message's delivery status in the chat list"
 msgstr "Zobrazovat v &seznamu chatů stav doručení poslední zprávy"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po

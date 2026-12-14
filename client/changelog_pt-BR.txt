@@ -4,6 +4,7 @@ Esta versão traz correções sobre a 3.0.0.0.
 
 NOVIDADES
 
+- Configurações (issue 1203): "Conversas" agora é uma categoria própria da lista, entre Interface e Acessibilidade, em vez de uma janela aberta por um botão da Interface. As opções de seleção, Esc e mensagem não enviada passam para a janela "Seleção e texto não enviado", aberta por um botão da Interface. As opções são as mesmas, e algumas teclas de atalho dos rótulos mudaram de letra.
 - Configurações > Interface (issue 1203): as confirmações deixam de ter um botão e uma janela própria e viram a lista "Confirmações" na própria página, com uma caixa por pergunta (marcada, o WinZapp pergunta). Espaço ou Enter marca e desmarca a linha, e a busca das configurações encontra cada uma.
 - Atualizações: quando os servidores do GitHub respondem a um download com uma página de erro (por exemplo o erro 618), o WinZapp agora informa uma falha de download e deixa você tentar de novo, em vez de dizer que o arquivo de verificação da atualização é inválido.
 - Configurações (issue 1203): Ctrl+F leva direto ao campo de busca a partir de qualquer página, e os resultados da busca agora mostram o nome do campo sem os dois-pontos do final.

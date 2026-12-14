@@ -4,6 +4,7 @@ Bu sürüm 3.0.0.0 üzerine düzeltmeler getirir.
 
 YENİLİKLER
 
+- Ayarlar (issue 1203): "Sohbetler" artık Arayüz'deki bir düğmeyle açılan pencere yerine, Arayüz ile Erişilebilirlik arasında listenin kendi kategorisi. Seçim, Esc ve gönderilmemiş mesaj seçenekleri, Arayüz'deki bir düğmeyle açılan "Seçim ve gönderilmemiş metin" penceresine taşındı. Seçenekler aynı; bazı etiketlerin Alt harfleri değişti.
 - Ayarlar > Arayüz (issue 1203): onaylar artık kendi düğmesi ve penceresiyle gelmiyor; sayfanın kendisinde "Onaylar" listesi olarak duruyor ve her soru için bir onay kutusu var (işaretliyse WinZapp sorar). Boşluk veya Enter satırı işaretler ya da kaldırır, ayar araması da her birini bulur.
 - Güncellemeler: GitHub sunucuları bir indirmeye hata sayfasıyla yanıt verdiğinde (örneğin 618 hatası), WinZapp artık güncellemenin doğrulama dosyasının geçersiz olduğunu söylemek yerine bir indirme hatası bildirir ve yeniden denemenize izin verir.
 - Ayarlar (issue 1203): Ctrl+F, herhangi bir sayfadan doğrudan arama alanına götürür ve arama sonuçları artık alanın adını sondaki iki nokta olmadan gösterir.
