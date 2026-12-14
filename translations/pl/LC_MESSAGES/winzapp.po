@@ -20898,6 +20898,12 @@ msgstr "Połączenia"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
+msgctxt "tab_chats"
+msgid "Chats"
+msgstr "Czaty"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
 msgctxt "tab_connection"
 msgid "Connection"
 msgstr "Połączenie"

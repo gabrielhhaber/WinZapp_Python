@@ -391,6 +391,9 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         # read on the checkbox after the group and not on its radio buttons.
         self._ui_page = ScrolledPanel(self._notebook)
         self._notebook.AddPage(self._ui_page, i18n.t("tab_ui"))
+        # Chats has its own category; its page is built inside this panel.
+        self._chats_holder = wx.Panel(self._notebook)
+        self._notebook.AddPage(self._chats_holder, i18n.t("tab_chats"))
         self._accessibility_page = wx.Panel(self._notebook)
         self._notebook.AddPage(self._accessibility_page, i18n.t("tab_accessibility"))
         self._audio_devices_page = ScrollingPage(self._notebook)
@@ -443,9 +446,6 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         self._messages_dialog = SubPageDialog(
             self, i18n.t("ui_messages_button").replace("&", ""), i18n.t("ok"),
             on_change=self._mark_dirty, build=lambda: self._ensure_unit("messages"))
-        self._chats_dialog = SubPageDialog(
-            self, i18n.t("ui_chats_button").replace("&", ""), i18n.t("ok"),
-            on_change=self._mark_dirty, build=lambda: self._ensure_unit("chats"))
         self._shortcuts_dialog = SubPageDialog(
             self, i18n.t('tab_shortcuts').replace('&', ''), i18n.t('ok'),
             on_change=self._mark_dirty, build=lambda: self._ensure_unit("shortcuts"))
@@ -495,13 +495,10 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             i18n.t("tab_reactions").replace("&", ""), "_reactions_page",
             lambda control=None: self._reactions_dialog.open(control))
         if self._chat_lock_tab_shown:
-            add(index_of(self._ui_page),
+            add(index_of(self._chats_holder),
                 i18n.t("ui_chats_button").replace("&", "") + ": "
                 + i18n.t("locked_chats").replace("&", ""), "_chat_lock_page",
                 lambda control=None: self._chat_lock_dialog.open(control))
-        add(index_of(self._ui_page),
-            i18n.t("ui_chats_button").replace("&", ""), "_chats_page",
-            lambda control=None: self._chats_dialog.open(control))
         add(index_of(self._ui_page),
             i18n.t('tab_shortcuts').replace('&', ''), "_shortcuts_page",
             lambda control=None: self._shortcuts_dialog.open(control))
@@ -884,16 +881,6 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         # Which fields a copied message line holds, and in what order.
         self._build_copy_format_options(self._ui_page, self._ui_sizer)
 
-        self._chats_btn = wx.Button(self._ui_page, label=i18n.t("ui_chats_button"))
-        self._ui_sizer.Add(self._chats_btn, 0, wx.ALL, 8)
-        self._chats_btn.Bind(wx.EVT_BUTTON, lambda e: self._chats_dialog.open())
-
-        self._confirmations_caption = wx.StaticText(
-            self._ui_page, label=i18n.t("customization_confirmations"))
-        self._ui_sizer.Add(
-            self._confirmations_caption, 0, wx.LEFT | wx.TOP | wx.RIGHT, 8)
-        self._confirmations_list = confirmations_checklist.build(
-            self._ui_page, self._ui_sizer, i18n, self._mark_dirty)
         self._shortcuts_btn = wx.Button(self._ui_page, label=i18n.t('tab_shortcuts'))
         self._ui_sizer.Add(self._shortcuts_btn, 0, wx.ALL, 8)
         self._shortcuts_btn.Bind(wx.EVT_BUTTON, lambda e: self._shortcuts_dialog.open())
@@ -2079,9 +2066,9 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         self._messages_dialog.set_body(self._messages_page)
 
     def _build_chats_controls(self):
-        """The window of the Conversations button."""
+        """The Chats category."""
         i18n = self.main_window.i18n
-        self._chats_page = ScrollingPage(self._chats_dialog)
+        self._chats_page = ScrollingPage(self._chats_holder)
         chats_sizer = wx.BoxSizer(wx.VERTICAL)
 
         # Wrap radio buttons in a StaticBox so NVDA reads the group label when
@@ -2245,7 +2232,9 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         self._chat_lock_btn.Bind(wx.EVT_BUTTON, lambda e: self._chat_lock_dialog.open())
         self._chats_page.SetSizer(chats_sizer)
         self._chats_page.finish()
-        self._chats_dialog.set_body(self._chats_page)
+        holder_sizer = wx.BoxSizer(wx.VERTICAL)
+        holder_sizer.Add(self._chats_page, 1, wx.EXPAND)
+        self._chats_holder.SetSizer(holder_sizer)
 
     def _build_ai_controls(self):
         """The AI page, inside the panel that held its place."""
@@ -5362,9 +5351,8 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         if ready(self, "interface"):
             self._reactions_btn.SetLabel(i18n.t("tab_reactions"))
         self._reactions_dialog.SetTitle(i18n.t("tab_reactions").replace("&", ""))
-        if ready(self, "interface"):
-            self._chats_btn.SetLabel(i18n.t("ui_chats_button"))
-        self._chats_dialog.SetTitle(i18n.t("ui_chats_button").replace("&", ""))
+        self._notebook.SetPageText(
+            self._notebook.FindPage(self._chats_holder), i18n.t("tab_chats"))
         self._backup_dialog.SetTitle(i18n.t("tab_profile_backup").replace("&", ""))
 
         if ready(self, "accessibility"):
