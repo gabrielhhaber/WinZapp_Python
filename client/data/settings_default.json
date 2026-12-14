@@ -61,6 +61,8 @@
         "call_end_hotkey": {"vk": 8, "mod": 7},
         "virtual_buffer_previous_buffer_hotkey": {"vk": 0, "mod": 0},
         "virtual_buffer_next_buffer_hotkey": {"vk": 0, "mod": 0},
+        "virtual_buffer_previous_chat_hotkey": {"vk": 0, "mod": 0},
+        "virtual_buffer_next_chat_hotkey": {"vk": 0, "mod": 0},
         "virtual_buffer_previous_item_hotkey": {"vk": 0, "mod": 0},
         "virtual_buffer_next_item_hotkey": {"vk": 0, "mod": 0},
         "virtual_buffer_first_item_hotkey": {"vk": 0, "mod": 0},
@@ -214,7 +216,7 @@
         "sapi_fallback_enabled": true,
         "speak_in_background": false,
         "virtual_buffer_enabled": false,
-        "virtual_buffer_order": ["accounts", "chats", "messages"],
+        "virtual_buffer_order": ["accounts", "messages"],
         "virtual_buffer_show_toasts": false,
         "virtual_buffer_speech_mode": "all"
     },

@@ -298,6 +298,8 @@ class ConversationNavigationMixin:
                                  take_focus=True):
         """Open `conversation`. `origin` is the panel it belongs to (MAIN,
         ARCHIVED or LOCKED); left out, it follows resolve_origin()."""
+        # Whatever the virtual buffer's chat keys had chosen is overtaken.
+        getattr(self.main_window, "_virtual_buffer_forget_pending", lambda: None)()
         self._begin_conversation_visit(conversation, origin)
         if self.conversation is not None and self.conversation.get("remoteJid") == conversation.get("remoteJid"):
             self.conversation = conversation

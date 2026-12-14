@@ -25109,9 +25109,19 @@ msgid "Virtual buffer: next buffer"
 msgstr "المخزن المؤقت الافتراضي: المخزن التالي"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_next_chat_label"
+msgid "Virtual buffer: next chat"
+msgstr "المخزن المؤقت الافتراضي: الدردشة التالية"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "virtual_buffer_next_item_label"
 msgid "Virtual buffer: next item"
 msgstr "المخزن المؤقت الافتراضي: العنصر التالي"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_no_chats"
+msgid "No chats"
+msgstr "لا توجد دردشات"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/main_window/virtual_buffer_links.py
@@ -25150,6 +25160,11 @@ msgstr "المخزن المؤقت الافتراضي: تشغيل التسجيل 
 msgctxt "virtual_buffer_previous_buffer_label"
 msgid "Virtual buffer: previous buffer"
 msgstr "المخزن المؤقت الافتراضي: المخزن السابق"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_previous_chat_label"
+msgid "Virtual buffer: previous chat"
+msgstr "المخزن المؤقت الافتراضي: الدردشة السابقة"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "virtual_buffer_previous_item_label"

@@ -25930,9 +25930,19 @@ msgid "Virtual buffer: next buffer"
 msgstr "Bufor wirtualny: przełącza na następny bufor"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_next_chat_label"
+msgid "Virtual buffer: next chat"
+msgstr "Bufor wirtualny: przechodzi do następnego czatu"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "virtual_buffer_next_item_label"
 msgid "Virtual buffer: next item"
 msgstr "Bufor wirtualny: przechodzi do następnego elementu"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_no_chats"
+msgid "No chats"
+msgstr "Brak czatów"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/main_window/virtual_buffer_links.py
@@ -25971,6 +25981,11 @@ msgstr "Bufor wirtualny: odtwarza lub zatrzymuje odsłuch nagrania"
 msgctxt "virtual_buffer_previous_buffer_label"
 msgid "Virtual buffer: previous buffer"
 msgstr "Bufor wirtualny: przełącza na poprzedni bufor"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_previous_chat_label"
+msgid "Virtual buffer: previous chat"
+msgstr "Bufor wirtualny: przechodzi do poprzedniego czatu"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "virtual_buffer_previous_item_label"
