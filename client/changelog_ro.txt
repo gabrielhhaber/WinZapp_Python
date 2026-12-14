@@ -122,6 +122,7 @@ NOUTĂȚI
 
 CORECTĂRI
 
+- Statusuri: vizualizarea statusului unui contact în WinZapp îl marchează acum ca văzut și pe telefon și în lista celor care l-au văzut; înainte telefonul îl arăta în continuare ca nevăzut, deoarece WinZapp reținea asta doar local. Notificarea de vizualizare se trimite o dată, la prima deschidere a statusului.
 - Buffer virtual: compozitorul rapid (tastele Trimite mesaj și Răspunde) sugerează acum @mențiuni în grupuri, ca și câmpul de mesaj. La tastarea @ apare lista participanților și @toți, săgeata în jos intră în listă, Enter inserează alegerea, iar mesajul pleacă cu mențiuni WhatsApp reale (issue 1130).
 - Sunete de evenimente: când bufferul virtual este activat, Setări > Sunete de evenimente actualizează etichetele evenimentelor sonore pentru mesajele primite și ale opțiunilor de sunet în prim-plan, pentru a fi clar că bufferul virtual folosește sunetele pentru conversația deschisă și alte conversații, dacă nu sunt schimbate acolo (issue 1128).
 - Comenzi rapide de la tastatură: după închiderea avertismentului de conflict la schimbarea unei comenzi rapide, focalizarea nu mai rămâne în fereastra Setări dezactivată (cititoarele de ecran spuneau „indisponibil"). Avertismentul aparține acum ferestrei de comenzi rapide, iar focalizarea revine în ea (issue 1100).

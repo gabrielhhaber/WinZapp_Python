@@ -122,6 +122,7 @@ NOVIDADES
 
 CORREÇÕES
 
+- Estados: ver o estado de um contacto no WinZapp passa a marcá-lo como visto também no telemóvel e na lista de visualizadores dele; antes o telemóvel continuava a mostrar o estado como não visto, porque o WinZapp só o guardava localmente. O aviso de visto é enviado uma vez, na primeira vez que abre o estado.
 - Buffer virtual: o compositor rápido (teclas Enviar mensagem e Responder) passa a sugerir @menções em grupos, como o campo de mensagem. Ao escrever @ aparece a lista de participantes e @todos, a seta para baixo entra na lista, Enter insere a escolha, e a mensagem sai com menções reais do WhatsApp (issue 1130).
 - Sons de eventos: com o buffer virtual ativado, Definições > Sons de eventos atualiza as etiquetas dos eventos de som de mensagens recebidas e das escolhas de som em primeiro plano para deixar claro que o buffer virtual usa os sons da conversa aberta e de outras conversas, salvo se alterado ali (issue 1128).
 - Atalhos de teclado: ao fechar o aviso de conflito durante a alteração de um atalho, o foco já não fica na janela de Definições desativada (os leitores de ecrã diziam "indisponível"). O aviso passa a pertencer à janela de atalhos de teclado e o foco volta para ela (issue 1100).

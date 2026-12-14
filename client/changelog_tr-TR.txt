@@ -122,6 +122,7 @@ YENİLİKLER
 
 DÜZELTMELER
 
+- Durum: WinZapp'ta bir kişinin durumuna bakmak artık durumu telefonda da görüldü olarak işaretliyor ve görüntüleyenler listesinde sizi gösteriyor; önceden WinZapp bunu yalnızca yerelde sakladığı için telefon durumu görülmemiş gösteriyordu. Görüldü bildirimi, durumu ilk açtığınızda bir kez gönderilir.
 - Sanal arabellek: hızlı yazıcı (Mesaj gönder ve Yanıtla tuşları) artık gruplarda mesaj alanı gibi @bahsetmeler öneriyor. @ yazınca katılımcıların ve @herkes listesi açılır, aşağı ok listeye girer, Enter seçimi ekler ve mesaj gerçek WhatsApp bahsetmeleriyle gönderilir (issue 1130).
 - Olay sesleri: sanal arabellek açıkken Ayarlar > Olay sesleri, gelen mesaj ses olaylarının ve ön plan ses seçimlerinin etiketlerini güncelleyerek, orada değiştirilmediği sürece sanal arabelleğin açık sohbet ve diğer sohbet seslerini kullandığını açıkça gösterir (issue 1128).
 - Klavye kısayolları: bir kısayol değiştirilirken çakışma uyarısı kapatıldığında odak artık devre dışı Ayarlar penceresinde kalmıyor (ekran okuyucular "kullanılamıyor" diyordu). Uyarı artık Klavye kısayolları penceresine ait ve odak ona dönüyor (issue 1100).
