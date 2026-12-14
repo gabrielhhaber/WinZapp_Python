@@ -3019,6 +3019,7 @@ msgid "Archived chats, 1 unread alt+4"
 msgstr "Archived chats, 1 unread alt+4"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/main_window/chat_list.py
+#: client/main_window/vb_chat_text.py
 msgctxt "archived_suffix"
 msgid "archived"
 msgstr "archived"
@@ -4691,7 +4692,8 @@ msgstr "Call &video settings"
 #: client/ui/dialogs/status_audience_dialog.py
 #: client/ui/dialogs/status_bar_options.py
 #: client/ui/dialogs/summary_voice_choice.py
-#: client/ui/dialogs/update_sound_settings.py client/updater.py
+#: client/ui/dialogs/update_sound_settings.py
+#: client/ui/dialogs/vb_chat_announcement_dialog.py client/updater.py
 msgctxt "cancel"
 msgid "&Cancel"
 msgstr "&Cancel"
@@ -11721,6 +11723,7 @@ msgstr "Time"
 #. translations/en-US/LC_MESSAGES/winzapp.po
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/message_row_order_dialog.py
+#: client/ui/dialogs/vb_chat_announcement_dialog.py
 msgctxt "message_row_move_down"
 msgid "Move &down"
 msgstr "Move &down"
@@ -11728,6 +11731,7 @@ msgstr "Move &down"
 #. translations/en-US/LC_MESSAGES/winzapp.po
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/message_row_order_dialog.py
+#: client/ui/dialogs/vb_chat_announcement_dialog.py
 msgctxt "message_row_move_up"
 msgid "Move &up"
 msgstr "Move &up"
@@ -13153,6 +13157,7 @@ msgid "Send without noise reduction"
 msgstr "Send without noise reduction"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/main_window/vb_chat_text.py
 #: client/ui/conversation_panel/message_rendering.py
 msgctxt "of"
 msgid "of"
@@ -13191,6 +13196,7 @@ msgstr "Offline mode enabled. Some features may be unavailable."
 #: client/ui/dialogs/status_bar_options.py
 #: client/ui/dialogs/transcription_windows.py
 #: client/ui/dialogs/update_sound_settings.py
+#: client/ui/dialogs/vb_chat_announcement_dialog.py
 msgctxt "ok"
 msgid "&OK"
 msgstr "&OK"
@@ -15251,7 +15257,8 @@ msgid "Selected"
 msgstr "Selected"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/main_window/chat_list.py
-#: client/ui/chat_lock.py client/ui/conversation_panel/forwarding.py
+#: client/main_window/vb_chat_text.py client/ui/chat_lock.py
+#: client/ui/conversation_panel/forwarding.py
 #: client/ui/conversation_panel/message_rendering.py
 #: client/ui/dialogs/call_invite_marks.py
 #: client/ui/dialogs/transcription_model_marks.py
@@ -25267,6 +25274,101 @@ msgstr "Updating chats"
 msgctxt "uploading_progress"
 msgid "uploading, {pct}% done"
 msgstr "uploading, {pct}% done"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/vb_chat_announcement_dialog.py
+msgctxt "vb_chat_announcement_button"
+msgid "Virtual buffer c&hat announcements..."
+msgstr "Virtual buffer c&hat announcements..."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/vb_chat_announcement_dialog.py
+msgctxt "vb_chat_announcement_hint"
+msgid ""
+"Space checks or unchecks an item. Alt+Shift+Up and Alt+Shift+Down move it. "
+"The chat name is always read."
+msgstr ""
+"Space checks or unchecks an item. Alt+Shift+Up and Alt+Shift+Down move it. "
+"The chat name is always read."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/vb_chat_announcement_dialog.py
+msgctxt "vb_chat_announcement_list_label"
+msgid "&Information, in reading order"
+msgstr "&Information, in reading order"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "vb_chat_announcement_mode_custom"
+msgid "Custom: only the information checked below"
+msgstr "Custom: only the information checked below"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/vb_chat_announcement_dialog.py
+msgctxt "vb_chat_announcement_mode_label"
+msgid "&Announce each chat"
+msgstr "&Announce each chat"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "vb_chat_announcement_mode_list"
+msgid "Like the conversation list"
+msgstr "Like the conversation list"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/vb_chat_announcement_dialog.py
+msgctxt "vb_chat_announcement_restore"
+msgid "&Restore defaults"
+msgstr "&Restore defaults"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/vb_chat_announcement_dialog.py
+msgctxt "vb_chat_announcement_title"
+msgid "Virtual buffer chat announcements"
+msgstr "Virtual buffer chat announcements"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "vb_chat_field_activity"
+msgid "Typing or recording"
+msgstr "Typing or recording"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "vb_chat_field_archived"
+msgid "Archived"
+msgstr "Archived"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "vb_chat_field_blocked"
+msgid "Blocked"
+msgstr "Blocked"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "vb_chat_field_muted"
+msgid "Muted"
+msgstr "Muted"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "vb_chat_field_name"
+msgid "Chat name"
+msgstr "Chat name"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "vb_chat_field_pinned"
+msgid "Pinned"
+msgstr "Pinned"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "vb_chat_field_position"
+msgid "Position in the list"
+msgstr "Position in the list"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "vb_chat_field_preview"
+msgid "Last message"
+msgstr "Last message"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "vb_chat_field_unread"
+msgid "Unread messages"
+msgstr "Unread messages"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/core/utils.py
 #: client/main_window/chat_list.py client/status_tab/status_rules.py

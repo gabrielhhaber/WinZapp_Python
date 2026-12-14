@@ -2,7 +2,8 @@
 
 The virtual buffer's Previous / Next chat keys (issue #1214), which replace
 the old Chats buffer. They move the main chat list's own cursor and say the
-row as the list shows it (unread count included), without wrapping.
+row as the list shows it (unread count included), or what Settings >
+Accessibility > Virtual buffer chat announcements chooses, without wrapping.
 
 * WinZapp in front: the key opens the chat at once, as choosing it in the
   list does (the open-chat focus setting applies, it is marked read, and a
@@ -25,6 +26,7 @@ from core import virtual_buffer_chats as vbch
 from core import virtual_buffer_compose as vbc
 from core.accessible_speech import own_process_has_foreground
 from core.conversation_view import MAIN
+from main_window.vb_chat_text import custom_chat_text
 
 
 class VirtualBufferChatsMixin:
@@ -99,8 +101,7 @@ class VirtualBufferChatsMixin:
         row, edge = vbch.step_chat(rows, lst.GetFocusedItem(), action)
         if row is not None and row != lst.GetFocusedItem():
             self._virtual_buffer_go_to_chat(row)
-        text = vbch.chat_announcement(
-            edge, lst.GetItemText(row, 0) if row is not None else "", self.i18n.t)
+        text = vbch.chat_announcement(edge, self._virtual_buffer_chat_text(row), self.i18n.t)
         if row is not None:
             if self._virtual_buffer_window_in_front():
                 self._virtual_buffer_pending_jid = None
@@ -108,6 +109,15 @@ class VirtualBufferChatsMixin:
             else:
                 self._virtual_buffer_pending_jid = panel.chats_list[row].get("remoteJid") or None
         self._virtual_buffer_speak(text)
+
+    def _virtual_buffer_chat_text(self, row) -> str:
+        """The chat as Settings > Accessibility asks it to be said: the list
+        row, or the custom announcement (``vb_chat_text.py``)."""
+        if row is None:
+            return ""
+        panel = self.conversations_panel
+        custom = custom_chat_text(self, panel, row)
+        return custom if custom is not None else panel.conversations_list.GetItemText(row, 0)
 
     def _virtual_buffer_go_to_chat(self, row: int):
         """The chat list's cursor on *row*, as an arrow key would put it,

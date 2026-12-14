@@ -79,6 +79,7 @@ from ui.dialogs.appearance_options import AppearanceOptionsMixin
 from ui.dialogs.status_bar_options import StatusBarOptionsMixin
 from ui.dialogs.message_reading_options import MessageReadingOptionsMixin
 from ui.dialogs.copy_format_options import CopyFormatOptionsMixin
+from ui.dialogs.vb_chat_announcement_dialog import VbChatAnnouncementOptionsMixin
 from ui.dialogs.transcription_result_field import TranscriptionResultFieldMixin
 from ui.dialogs.transcription_precision import TranscriptionPrecisionMixin
 from ui.dialogs.shortcuts_tab import ShortcutsTabMixin
@@ -294,7 +295,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
                      NetEqComponentButtonMixin,
                      VoiceRecordingOptionsMixin, ReadingPositionOptionsMixin, FontScaleOptionsMixin, AppearanceOptionsMixin, StatusBarOptionsMixin,
                      MessageReadingOptionsMixin,
-                     CopyFormatOptionsMixin,
+                     CopyFormatOptionsMixin, VbChatAnnouncementOptionsMixin,
                      wx.Dialog):
     """Settings dialog with a General, Connection, and Audio playback tab."""
 
@@ -933,6 +934,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._accessibility_page, label=i18n.t("accessibility_virtual_buffer_toasts_label")
         )
         accessibility_sizer.Add(self._virtual_buffer_toasts_check, 0, wx.ALL, 8)
+        self._build_vb_chat_announcement_options(self._accessibility_page, accessibility_sizer)
 
         self._accessibility_page.SetSizer(accessibility_sizer)
 
@@ -5542,6 +5544,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._virtual_buffer_check.SetLabel(i18n.t("accessibility_virtual_buffer_label"))
             self._virtual_buffer_toasts_check.SetLabel(
                 i18n.t("accessibility_virtual_buffer_toasts_label"))
+            self._relabel_vb_chat_announcement_options()
         if ready(self, "storage"):
             self._probe_video_duration_check.SetLabel(i18n.t("probe_video_duration_on_download_label"))
             self._retain_group_temp_check.SetLabel(i18n.t("retain_group_temporary_messages_label"))

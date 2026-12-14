@@ -1412,6 +1412,10 @@ DEFAULT_SETTINGS = {
         "virtual_buffer_show_toasts": False,
         # core/virtual_buffer_speech.py: all, important or muted.
         "virtual_buffer_speech_mode": "all",
+        # core/vb_chat_announcement.py: the Previous / Next chat keys read the row as
+        # listed ("list") or the checked parts in order ("custom").
+        "virtual_buffer_chat_announcement": "list",
+        "virtual_buffer_chat_fields": ["name", "unread", "activity"],
     },
     # Local (offline) transcription of voice messages. Every value is a stored
     # "automatic" rather than a blank — see core/transcription/preferences.py,

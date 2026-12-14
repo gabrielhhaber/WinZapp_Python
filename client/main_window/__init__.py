@@ -71,6 +71,7 @@ Where to look (and where new code goes):
     virtual_buffer_compose  the virtual buffer's quick composer and voice-message keys
     virtual_buffer_links  the virtual buffer's Open link key (one link at once, several in a list)
     virtual_buffer_speech  the virtual buffer speaks incoming messages in the background; its speech mode
+    vb_chat_text        the chat keys' custom announcement of a chat (functions, no mixin)
     default_audio_devices  calls and program sounds on "system default" follow Windows' default (headset plugged in)
     chat_lock           locked-chats vault
     phone_chat_lock     chats locked with WhatsApp Chat Lock on the phone
