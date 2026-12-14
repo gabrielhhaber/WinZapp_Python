@@ -4,6 +4,7 @@ This release brings fixes on top of 3.0.0.0.
 
 WHAT'S NEW
 
+- Settings (issue 1203): "Chats" is now a category of its own in the list, between Interface and Accessibility, instead of a window opened by a button on Interface. The options for selecting, Esc and unsent messages move to the "Selection and unsent text" window, opened by a button on Interface. The options are the same, and some label Alt letters changed.
 - Settings > Interface (issue 1203): the confirmations no longer have a button and a window of their own; they are the "Confirmations" list on the page itself, one check box per question (checked, WinZapp asks). Space or Enter toggles the row, and the settings search finds each one.
 - Updates: when GitHub's servers answer a download with an error page (for example error 618), WinZapp now reports a download failure and lets you try again, instead of saying the update's verification file is invalid.
 - Settings (issue 1203): Ctrl+F jumps straight to the search field from any page, and search results now show a field's name without its trailing colon.

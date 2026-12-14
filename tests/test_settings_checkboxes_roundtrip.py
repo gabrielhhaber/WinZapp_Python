@@ -259,7 +259,7 @@ class TestTheUserInterfacePageScrolls:
 
     @staticmethod
     def _pages(dlg):
-        pages = (dlg._messages_page, dlg._chats_page)
+        pages = (dlg._messages_page, dlg._chats_page, dlg._selection_page)
         for page in pages:
             page.Layout()
             page.FitInside()
@@ -268,7 +268,7 @@ class TestTheUserInterfacePageScrolls:
     def test_the_pages_are_scrolled_panels(self, make_dialog):
         from wx.lib.scrolledpanel import ScrolledPanel
         dlg = make_dialog()
-        for page in (dlg._ui_page, dlg._messages_page, dlg._chats_page):
+        for page in (dlg._ui_page, dlg._messages_page, dlg._chats_page, dlg._selection_page):
             assert isinstance(page, ScrolledPanel)
 
     def test_no_option_is_squeezed_out_of_existence(self, make_dialog):
@@ -289,7 +289,7 @@ class TestTheUserInterfacePageScrolls:
     def test_the_reported_group_and_the_checkbox_before_it(self, make_dialog):
         from tests.test_settings_ui_page_scrolls import group_box_of
         dlg = make_dialog()
-        page = self._pages(dlg)[1]
+        page = self._pages(dlg)[2]
         boxes = [child for child in page.GetChildren() if isinstance(child, wx.StaticBox)]
         for radio in (dlg._selected_announce_start_rb, dlg._selected_announce_end_rb):
             assert group_box_of(radio, boxes) is dlg._selected_announce_box

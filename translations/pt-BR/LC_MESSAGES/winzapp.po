@@ -5989,7 +5989,7 @@ msgstr "Alterar &código secreto"
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "chat_lock_settings_button"
 msgid "&Locked chats"
-msgstr "&Conversas trancadas"
+msgstr "Co&nversas trancadas"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
@@ -20777,6 +20777,12 @@ msgstr "Chamadas"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
+msgctxt "tab_chats"
+msgid "Chats"
+msgstr "Conversas"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
 msgctxt "tab_connection"
 msgid "Connection"
 msgstr "Conexão"
@@ -24688,7 +24694,7 @@ msgid ""
 "&Jump to the Communities panel, with its groups, when opening a community "
 "from the chat list"
 msgstr ""
-"A&brir comunidades da lista de conversas no painel Comunidades, com os "
+"Abrir com&unidades da lista de conversas no painel Comunidades, com os "
 "grupos delas"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -24782,6 +24788,12 @@ msgstr "&Anunciar \"selecionado\" no início da mensagem ou conversa"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
+msgctxt "ui_selection_button"
+msgid "S&election and unsent text"
+msgstr "S&eleção e texto não enviado"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_self_reference_custom_label"
 msgid "&Custom word"
 msgstr "&Palavra personalizada"
@@ -24823,13 +24835,13 @@ msgstr "&Você"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_show_channels_in_chat_list"
-msgid "Show &channels in the chat list"
+msgid "Sho&w channels in the chat list"
 msgstr "Mostrar canais na lis&ta de conversas"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_show_delivery_status_in_chat_list"
-msgid "&Show last message's delivery status in the chat list"
+msgid "Show las&t message's delivery status in the chat list"
 msgstr "&Exibir status de entrega da última mensagem na lista de conversas"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po

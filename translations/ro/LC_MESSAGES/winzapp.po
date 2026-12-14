@@ -5981,7 +5981,7 @@ msgstr "&Schimbați codul secret"
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "chat_lock_settings_button"
 msgid "&Locked chats"
-msgstr "&Conversații blocate"
+msgstr "Con&versații blocate"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
@@ -20814,6 +20814,12 @@ msgstr "Apeluri"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
+msgctxt "tab_chats"
+msgid "Chats"
+msgstr "Conversații"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
 msgctxt "tab_connection"
 msgid "Connection"
 msgstr "Conexiune"
@@ -24670,7 +24676,7 @@ msgstr ""
 #: client/ui/dialogs/reading_position_options.py
 msgctxt "ui_message_list_open_position_label"
 msgid "Automatically focused position &in the messages list"
-msgstr "Po&ziția focalizată automat în lista de mesaje"
+msgstr "&Poziția focalizată automat în lista de mesaje"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ui_message_list_open_position_last_focused"
@@ -24829,6 +24835,12 @@ msgstr "Anunțați „selectat” &la începutul mesajului sau al conversației"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
+msgctxt "ui_selection_button"
+msgid "S&election and unsent text"
+msgstr "Se&lecție și text netrimis"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_self_reference_custom_label"
 msgid "&Custom word"
 msgstr "Cu&vânt personalizat"
@@ -24870,14 +24882,14 @@ msgstr "&Tu"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_show_channels_in_chat_list"
-msgid "Show &channels in the chat list"
+msgid "Sho&w channels in the chat list"
 msgstr "Afișează canalele în lis&ta de conversații"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_show_delivery_status_in_chat_list"
-msgid "&Show last message's delivery status in the chat list"
-msgstr "&Afișează starea de livrare a ultimului mesaj în lista de conversații"
+msgid "Show las&t message's delivery status in the chat list"
+msgstr "Afiș&ează starea de livrare a ultimului mesaj în lista de conversații"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py

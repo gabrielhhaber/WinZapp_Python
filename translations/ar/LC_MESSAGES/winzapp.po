@@ -20397,6 +20397,12 @@ msgstr "المكالمات"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
+msgctxt "tab_chats"
+msgid "Chats"
+msgstr "الدردشات"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
 msgctxt "tab_connection"
 msgid "Connection"
 msgstr "الاتصال"
@@ -24223,7 +24229,7 @@ msgstr ""
 #: client/ui/dialogs/reading_position_options.py
 msgctxt "ui_remove_bookmarks_after_use"
 msgid "Remo&ve permanent bookmarks automatically after the first use"
-msgstr "إزالة العلامات الدائمة تلقائيًا &بعد أول استخدام"
+msgstr "إ&زالة العلامات الدائمة تلقائيًا بعد أول استخدام"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
@@ -24254,6 +24260,12 @@ msgstr "الموضع لإعلان العناصر المحددة:"
 msgctxt "ui_selected_announce_position_start"
 msgid "&Announce \"selected\" at the start of the message or chat"
 msgstr "إعلان \"&محدد\" في بداية الرسالة أو الدردشة"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
+msgctxt "ui_selection_button"
+msgid "S&election and unsent text"
+msgstr "الت&حديد والنص غير المرسل"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
@@ -24298,13 +24310,13 @@ msgstr "&أنت"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_show_channels_in_chat_list"
-msgid "Show &channels in the chat list"
+msgid "Sho&w channels in the chat list"
 msgstr "إظهار ال&قنوات في قائمة المحادثات"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_show_delivery_status_in_chat_list"
-msgid "&Show last message's delivery status in the chat list"
+msgid "Show las&t message's delivery status in the chat list"
 msgstr "&إظهار حالة تسليم آخر رسالة في قائمة الدردشات"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po

@@ -4,6 +4,7 @@
   "commit": "4b8a5c6a",
   "data": "14/10/2026",
   "itens": {
+    "31a037e90eb5": "Configurações (issue 1203): \"Conversas\" agora é uma categoria própria da lista, ",
     "9e7198294781": "Configurações > Interface (issue 1203): as confirmações deixam de ter um botão e",
     "13118bf46613": "Atualizações: quando os servidores do GitHub respondem a um download com uma pág",
     "082e29d15754": "Configurações (issue 1203): Ctrl+F leva direto ao campo de busca a partir de qua",

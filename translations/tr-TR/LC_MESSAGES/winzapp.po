@@ -20611,6 +20611,12 @@ msgstr "Aramalar"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
+msgctxt "tab_chats"
+msgid "Chats"
+msgstr "Sohbetler"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
 msgctxt "tab_connection"
 msgid "Connection"
 msgstr "Bağlantı"
@@ -24338,7 +24344,7 @@ msgid ""
 "Precede &names of unsaved contacts with a tilde (~) in conversations and "
 "messages"
 msgstr ""
-"Kaydedilmemiş kişilerin &adlarının önüne sohbetlerde ve mesajlarda tilde (~)"
+"Kay&dedilmemiş kişilerin adlarının önüne sohbetlerde ve mesajlarda tilde (~)"
 " işareti koy"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -24555,6 +24561,12 @@ msgstr "&Mesajın veya sohbetin başında \"seçildi\" duyur"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
+msgctxt "ui_selection_button"
+msgid "S&election and unsent text"
+msgstr "&Seçim ve gönderilmemiş metin"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_self_reference_custom_label"
 msgid "&Custom word"
 msgstr "Ö&zel kelime"
@@ -24596,13 +24608,13 @@ msgstr "&Siz"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_show_channels_in_chat_list"
-msgid "Show &channels in the chat list"
+msgid "Sho&w channels in the chat list"
 msgstr "Ka&nalları sohbet listesinde göster"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_show_delivery_status_in_chat_list"
-msgid "&Show last message's delivery status in the chat list"
+msgid "Show las&t message's delivery status in the chat list"
 msgstr "Sohbet listesinde son mesajın &iletim durumunu göster"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
