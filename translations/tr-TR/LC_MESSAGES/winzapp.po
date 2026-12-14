@@ -3029,6 +3029,7 @@ msgid "Archived chats, 1 unread alt+4"
 msgstr "Arşivlenmiş sohbetler, 1 okunmamış alt+4"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/main_window/chat_list.py
+#: client/main_window/vb_chat_text.py
 msgctxt "archived_suffix"
 msgid "archived"
 msgstr "arşivlendi"
@@ -4710,7 +4711,8 @@ msgstr "&Görüntülü arama ayarları"
 #: client/ui/dialogs/status_audience_dialog.py
 #: client/ui/dialogs/status_bar_options.py
 #: client/ui/dialogs/summary_voice_choice.py
-#: client/ui/dialogs/update_sound_settings.py client/updater.py
+#: client/ui/dialogs/update_sound_settings.py
+#: client/ui/dialogs/vb_chat_announcement_dialog.py client/updater.py
 msgctxt "cancel"
 msgid "&Cancel"
 msgstr "İpta&l"
@@ -11747,6 +11749,7 @@ msgstr "Saat"
 #. translations/en-US/LC_MESSAGES/winzapp.po
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/message_row_order_dialog.py
+#: client/ui/dialogs/vb_chat_announcement_dialog.py
 msgctxt "message_row_move_down"
 msgid "Move &down"
 msgstr "Aşağı taşı (&d)"
@@ -11754,6 +11757,7 @@ msgstr "Aşağı taşı (&d)"
 #. translations/en-US/LC_MESSAGES/winzapp.po
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/message_row_order_dialog.py
+#: client/ui/dialogs/vb_chat_announcement_dialog.py
 msgctxt "message_row_move_up"
 msgid "Move &up"
 msgstr "Yukarı taşı (&u)"
@@ -13179,6 +13183,7 @@ msgid "Send without noise reduction"
 msgstr "Gürültü azaltma olmadan gönder"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/main_window/vb_chat_text.py
 #: client/ui/conversation_panel/message_rendering.py
 msgctxt "of"
 msgid "of"
@@ -13218,6 +13223,7 @@ msgstr "Çevrimdışı mod etkinleştirildi. Bazı özellikler kullanılamayabil
 #: client/ui/dialogs/status_bar_options.py
 #: client/ui/dialogs/transcription_windows.py
 #: client/ui/dialogs/update_sound_settings.py
+#: client/ui/dialogs/vb_chat_announcement_dialog.py
 msgctxt "ok"
 msgid "&OK"
 msgstr "&Tamam"
@@ -14774,13 +14780,15 @@ msgstr "Bu konumda mesaj yok."
 #: client/ui/conversation_panel/media_files.py
 #: client/ui/conversation_panel/message_menu.py client/ui/conversations.py
 #: client/ui/dialogs/advanced_tab.py
-#: client/ui/dialogs/conversation_data_dialog.py client/ui/media_viewer.py
+#: client/ui/dialogs/conversation_data_dialog.py
+#: client/ui/dialogs/starred_row_actions.py client/ui/media_viewer.py
 msgctxt "save_as"
 msgid "Save as..."
 msgstr "Farklı kaydet..."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/media_files.py
+#: client/ui/dialogs/starred_row_actions.py
 msgctxt "save_as_nothing_to_save"
 msgid "This message has no file to save"
 msgstr "Bu mesajda kaydedilecek bir dosya yok"
@@ -15286,7 +15294,8 @@ msgid "Selected"
 msgstr "Seçildi"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/main_window/chat_list.py
-#: client/ui/chat_lock.py client/ui/conversation_panel/forwarding.py
+#: client/main_window/vb_chat_text.py client/ui/chat_lock.py
+#: client/ui/conversation_panel/forwarding.py
 #: client/ui/conversation_panel/message_rendering.py
 #: client/ui/dialogs/call_invite_marks.py
 #: client/ui/dialogs/transcription_model_marks.py
@@ -16643,8 +16652,8 @@ msgstr "Ctrl+Shift+R: mesaja tepki ver; cevapsız bir aramada geri ara"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_ctrl_shift_s_label"
-msgid "Ctrl+Shift+S: save/download media"
-msgstr "Ctrl+Shift+S: medyayı kaydet/indir"
+msgid "Ctrl+S / Ctrl+Shift+S: save/download media"
+msgstr "Ctrl+S / Ctrl+Shift+S: medyayı kaydet/indir"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
@@ -18228,9 +18237,22 @@ msgstr "Yıldızlı mesaj yok."
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/conversation_starred_tab.py
 #: client/ui/dialogs/history_search.py client/ui/dialogs/starred_messages.py
+#: client/ui/dialogs/starred_row_actions.py
 msgctxt "starred_open"
 msgid "&Open in the conversation"
 msgstr "Sohbette a&ç"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/starred_row_actions.py
+msgctxt "starred_open_file"
+msgid "Open with the default app"
+msgstr "Varsayılan uygulamayla aç"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/starred_row_actions.py
+msgctxt "starred_play_or_open"
+msgid "Play audio or open the file"
+msgstr "Sesi oynat veya dosyayı aç"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
@@ -18272,6 +18294,7 @@ msgstr "Yıldızlı mesajlar okunamadı."
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/conversation_starred_tab.py
 #: client/ui/dialogs/starred_messages.py
+#: client/ui/dialogs/starred_row_actions.py
 msgctxt "starred_unstar"
 msgid "&Remove star"
 msgstr "Yıldızı kal&dır"
@@ -20585,6 +20608,12 @@ msgstr "Ses &oynatma"
 msgctxt "tab_calls"
 msgid "Calls"
 msgstr "Aramalar"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
+msgctxt "tab_chats"
+msgid "Chats"
+msgstr "Sohbetler"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
@@ -24077,7 +24106,6 @@ msgid "&Replace shortcuts with bulk actions when selecting chats and messages"
 msgstr "Sohbet &ve mesaj seçerken kısayolları toplu işlemlerle değiştir"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_chats_button"
 msgid "C&hats"
 msgstr "&Sohbetler"
@@ -24315,7 +24343,7 @@ msgid ""
 "Precede &names of unsaved contacts with a tilde (~) in conversations and "
 "messages"
 msgstr ""
-"Kaydedilmemiş kişilerin &adlarının önüne sohbetlerde ve mesajlarda tilde (~)"
+"Kay&dedilmemiş kişilerin adlarının önüne sohbetlerde ve mesajlarda tilde (~)"
 " işareti koy"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -24532,6 +24560,12 @@ msgstr "&Mesajın veya sohbetin başında \"seçildi\" duyur"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
+msgctxt "ui_selection_button"
+msgid "S&election and drafts"
+msgstr "&Seçim ve taslaklar"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_self_reference_custom_label"
 msgid "&Custom word"
 msgstr "Ö&zel kelime"
@@ -24573,13 +24607,13 @@ msgstr "&Siz"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_show_channels_in_chat_list"
-msgid "Show &channels in the chat list"
+msgid "Sho&w channels in the chat list"
 msgstr "Ka&nalları sohbet listesinde göster"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_show_delivery_status_in_chat_list"
-msgid "&Show last message's delivery status in the chat list"
+msgid "Show las&t message's delivery status in the chat list"
 msgstr "Sohbet listesinde son mesajın &iletim durumunu göster"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -25267,6 +25301,101 @@ msgctxt "uploading_progress"
 msgid "uploading, {pct}% done"
 msgstr "yükleniyor, {pct}% tamamlandı"
 
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/vb_chat_announcement_dialog.py
+msgctxt "vb_chat_announcement_button"
+msgid "Virtual buffer c&hat announcements..."
+msgstr "Sanal arabellekte sohbet duyuruları (&h)..."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/vb_chat_announcement_dialog.py
+msgctxt "vb_chat_announcement_hint"
+msgid ""
+"Space checks or unchecks an item. Alt+Shift+Up and Alt+Shift+Down move it. "
+"The chat name is always read."
+msgstr ""
+"Boşluk bir öğeyi işaretler veya işareti kaldırır. Alt+Shift+Yukarı ok ve "
+"Alt+Shift+Aşağı ok onu taşır. Sohbet adı her zaman okunur."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/vb_chat_announcement_dialog.py
+msgctxt "vb_chat_announcement_list_label"
+msgid "&Information, in reading order"
+msgstr "&Bilgiler, okuma sırasıyla"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "vb_chat_announcement_mode_custom"
+msgid "Custom: only the information checked below"
+msgstr "Özel: yalnızca aşağıda işaretlenen bilgiler"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/vb_chat_announcement_dialog.py
+msgctxt "vb_chat_announcement_mode_label"
+msgid "&Announce each chat"
+msgstr "&Her sohbeti duyur"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "vb_chat_announcement_mode_list"
+msgid "Like the conversation list"
+msgstr "Sohbet listesindeki gibi"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/vb_chat_announcement_dialog.py
+msgctxt "vb_chat_announcement_restore"
+msgid "&Restore defaults"
+msgstr "Varsayılanları geri &yükle"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/vb_chat_announcement_dialog.py
+msgctxt "vb_chat_announcement_title"
+msgid "Virtual buffer chat announcements"
+msgstr "Sanal arabellekte sohbet duyuruları"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "vb_chat_field_activity"
+msgid "Typing or recording"
+msgstr "Yazıyor veya kaydediyor"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "vb_chat_field_archived"
+msgid "Archived"
+msgstr "Arşivlendi"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "vb_chat_field_blocked"
+msgid "Blocked"
+msgstr "Engellendi"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "vb_chat_field_muted"
+msgid "Muted"
+msgstr "Sessize alındı"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "vb_chat_field_name"
+msgid "Chat name"
+msgstr "Sohbet adı"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "vb_chat_field_pinned"
+msgid "Pinned"
+msgstr "Sabitlendi"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "vb_chat_field_position"
+msgid "Position in the list"
+msgstr "Listedeki sıra"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "vb_chat_field_preview"
+msgid "Last message"
+msgstr "Son mesaj"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "vb_chat_field_unread"
+msgid "Unread messages"
+msgstr "Okunmamış mesajlar"
+
 #: translations/en-US/LC_MESSAGES/winzapp.po client/core/utils.py
 #: client/main_window/chat_list.py client/status_tab/status_rules.py
 #: client/ui/media_viewer.py
@@ -25428,9 +25557,19 @@ msgid "Virtual buffer: next buffer"
 msgstr "Sanal arabellek: sonraki arabellek"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_next_chat_label"
+msgid "Virtual buffer: next chat"
+msgstr "Sanal arabellek: sonraki sohbet"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "virtual_buffer_next_item_label"
 msgid "Virtual buffer: next item"
 msgstr "Sanal arabellek: sonraki öğe"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_no_chats"
+msgid "No chats"
+msgstr "Sohbet yok"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/main_window/virtual_buffer_links.py
@@ -25469,6 +25608,11 @@ msgstr "Sanal arabellek: kaydı dinle veya durdur"
 msgctxt "virtual_buffer_previous_buffer_label"
 msgid "Virtual buffer: previous buffer"
 msgstr "Sanal arabellek: önceki arabellek"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_previous_chat_label"
+msgid "Virtual buffer: previous chat"
+msgstr "Sanal arabellek: önceki sohbet"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "virtual_buffer_previous_item_label"

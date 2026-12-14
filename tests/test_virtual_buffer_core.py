@@ -10,7 +10,6 @@ from core import virtual_buffer as vb
 def fake_t(key):
     return {
         "virtual_buffer_accounts": "Accounts",
-        "virtual_buffer_chats": "Chats",
         "virtual_buffer_messages": "Messages",
         "virtual_buffer_count_one": "{buffer}, 1 item",
         "virtual_buffer_count_many": "{buffer}, {count} items",
@@ -25,47 +24,57 @@ def fake_t(key):
 
 # ── order ────────────────────────────────────────────────────────────────────
 
-def test_default_order_is_accounts_chats_messages():
-    assert vb.normalize_order(None) == ["accounts", "chats", "messages"]
+def test_default_order_is_accounts_messages():
+    assert vb.normalize_order(None) == ["accounts", "messages"]
+
+
+def test_chats_are_not_a_buffer_any_more():
+    assert "chats" not in vb.BUFFER_IDS
+    assert vb.normalize_order(["accounts", "chats", "messages"]) == ["accounts", "messages"]
 
 
 def test_normalize_keeps_saved_order_and_appends_missing_ids():
-    assert vb.normalize_order(["messages"]) == ["messages", "accounts", "chats"]
+    assert vb.normalize_order(["messages"]) == ["messages", "accounts"]
 
 
 def test_normalize_drops_unknown_and_duplicate_ids():
-    assert vb.normalize_order(["x", "chats", "chats", 3]) == ["chats", "accounts", "messages"]
+    assert vb.normalize_order(["x", "messages", "messages", 3]) == ["messages", "accounts"]
 
 
 def test_normalize_rejects_a_non_list():
-    assert vb.normalize_order("chats") == list(vb.DEFAULT_ORDER)
+    assert vb.normalize_order("messages") == list(vb.DEFAULT_ORDER)
 
 
 def test_visible_order_hides_unavailable_buffers():
-    assert vb.visible_order(["messages", "accounts", "chats"], {"chats", "messages"}) == [
-        "messages", "chats"]
+    assert vb.visible_order(["messages", "accounts"], {"messages"}) == ["messages"]
+
+
+def test_the_chat_keys_are_actions_and_start_unbound_names():
+    assert vb.CHAT_ACTIONS == {"previous_chat", "next_chat"}
+    assert vb.CHAT_ACTIONS <= set(vb.ACTIONS)
+    assert vb.hotkey_setting_key("next_chat") == "virtual_buffer_next_chat_hotkey"
 
 
 def test_hotkey_setting_keys_follow_the_actions():
     assert vb.hotkey_setting_key("next_item") == "virtual_buffer_next_item_hotkey"
-    assert len(vb.HOTKEY_SETTING_KEYS) == len(vb.ACTIONS) == 20
+    assert len(vb.HOTKEY_SETTING_KEYS) == len(vb.ACTIONS) == 22
 
 
 # ── switching ────────────────────────────────────────────────────────────────
 
 def test_switch_wraps_both_ways():
-    visible = ["chats", "messages"]
-    assert vb.switch_buffer(visible, "messages", 1) == "chats"
-    assert vb.switch_buffer(visible, "chats", -1) == "messages"
-    assert vb.switch_buffer(visible, "chats", 1) == "messages"
+    visible = ["accounts", "messages"]
+    assert vb.switch_buffer(visible, "messages", 1) == "accounts"
+    assert vb.switch_buffer(visible, "accounts", -1) == "messages"
+    assert vb.switch_buffer(visible, "accounts", 1) == "messages"
 
 
 def test_switch_from_unknown_active_lands_on_first():
-    assert vb.switch_buffer(["chats", "messages"], None, -1) == "chats"
+    assert vb.switch_buffer(["accounts", "messages"], None, -1) == "accounts"
 
 
 def test_switch_with_nothing_visible_is_none():
-    assert vb.switch_buffer([], "chats", 1) is None
+    assert vb.switch_buffer([], "accounts", 1) is None
 
 
 # ── cursor ───────────────────────────────────────────────────────────────────
@@ -125,48 +134,47 @@ def test_step_rejects_a_non_item_action():
 # ── reordering ───────────────────────────────────────────────────────────────
 
 def test_move_later_swaps_with_the_next_visible_buffer():
-    order, result = vb.move_buffer(None, ["chats", "messages"], "chats", "move_later")
-    assert order == ["accounts", "messages", "chats"]
+    order, result = vb.move_buffer(None, ["accounts", "messages"], "accounts", "move_later")
+    assert order == ["messages", "accounts"]
     assert result == ("moved", 2, 2)
 
 
 def test_move_earlier_keeps_hidden_buffers_in_their_slots():
-    order, result = vb.move_buffer(
-        ["chats", "accounts", "messages"], ["chats", "messages"], "messages", "move_earlier")
-    assert order == ["messages", "accounts", "chats"]
-    assert result == ("moved", 1, 2)
+    order, result = vb.move_buffer(["accounts", "messages"], ["messages"], "messages", "move_earlier")
+    assert order == ["accounts", "messages"]
+    assert result == ("already_first",)
 
 
 def test_move_earlier_when_first_is_already_first():
-    order, result = vb.move_buffer(None, ["chats", "messages"], "chats", "move_earlier")
-    assert order == ["accounts", "chats", "messages"]
+    order, result = vb.move_buffer(None, ["accounts", "messages"], "accounts", "move_earlier")
+    assert order == ["accounts", "messages"]
     assert result == ("already_first",)
 
 
 def test_move_later_when_last_is_already_last():
-    _, result = vb.move_buffer(None, ["chats", "messages"], "messages", "move_later")
+    _, result = vb.move_buffer(None, ["accounts", "messages"], "messages", "move_later")
     assert result == ("already_last",)
 
 
 def test_move_to_a_position_past_the_end_goes_last():
-    order, result = vb.move_buffer(None, ["chats", "messages"], "chats", "move_to_3")
-    assert order == ["accounts", "messages", "chats"]
+    order, result = vb.move_buffer(None, ["accounts", "messages"], "accounts", "move_to_3")
+    assert order == ["messages", "accounts"]
     assert result == ("moved", 2, 2)
 
 
 def test_move_to_position_one():
     order, result = vb.move_buffer(None, list(vb.DEFAULT_ORDER), "messages", "move_to_1")
-    assert order == ["messages", "accounts", "chats"]
-    assert result == ("moved", 1, 3)
+    assert order == ["messages", "accounts"]
+    assert result == ("moved", 1, 2)
 
 
-def test_move_to_the_middle_where_it_already_is():
-    _, result = vb.move_buffer(None, list(vb.DEFAULT_ORDER), "chats", "move_to_2")
-    assert result == ("already_at", 2, 3)
+def test_move_to_the_place_where_it_already_is():
+    _, result = vb.move_buffer(None, list(vb.DEFAULT_ORDER), "accounts", "move_to_1")
+    assert result == ("already_first",)
 
 
 def test_move_of_a_hidden_buffer_does_nothing():
-    order, result = vb.move_buffer(None, ["chats"], "messages", "move_to_1")
+    order, result = vb.move_buffer(None, ["accounts"], "messages", "move_to_1")
     assert order == list(vb.DEFAULT_ORDER)
     assert result is None
 
@@ -183,8 +191,8 @@ def test_switch_announcement_names_buffer_count_and_item():
 
 
 def test_switch_announcement_one_item_and_empty():
-    assert vb.switch_announcement("chats", 1, "Ana", fake_t) == "Chats, 1 item. Ana"
-    assert vb.switch_announcement("chats", 0, "", fake_t) == "Chats, 0 items"
+    assert vb.switch_announcement("accounts", 1, "Ana", fake_t) == "Accounts, 1 item. Ana"
+    assert vb.switch_announcement("accounts", 0, "", fake_t) == "Accounts, 0 items"
 
 
 def test_item_announcement_plain_and_at_the_edges():

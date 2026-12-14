@@ -934,7 +934,7 @@ class ConversationsPanel(
         conv_sizer.Add(self._contact_converse_btn, 0, wx.LEFT | wx.BOTTOM, 5)
         self._contact_converse_btn.Hide()
 
-        # Same Ctrl+Shift+S accelerator/accessible reporting as the media
+        # Same Ctrl+S accelerator/accessible reporting as the media
         # "Save as" button (_action_save_as_btn) — _on_action_save_as()
         # dispatches to _on_save_contact_message() for a contactMessage
         # instead of the file-save dialog.

@@ -271,6 +271,9 @@ class _Dispatch(VirtualBufferMixin, VirtualBufferAccountsMixin):
         self.settings = {"accessibility": {"virtual_buffer_enabled": True}}
         self.calls = []
 
+    def _virtual_buffer_open_pending(self):
+        pass
+
     def _virtual_buffer_open_link(self):
         self.calls.append("open_link")
 

@@ -537,6 +537,9 @@ def test_the_key_dispatch_raises_and_drops_the_answering_flag(action, method):
         def _virtual_buffer_refresh_accounts(self):
             pass
 
+        def _virtual_buffer_open_pending(self):
+            pass
+
         def _virtual_buffer_holds_keys(self):
             return True
 

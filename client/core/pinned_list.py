@@ -24,7 +24,8 @@ IN_PLACE = (
     "messages.ID_CTRL_SHIFT_R",         # react (return a missed call)
     "messages.ID_CTRL_SHIFT_O",         # star
     "messages.ID_CTRL_SHIFT_P",         # pin / unpin (the selection too)
-    "messages.ID_CTRL_SHIFT_S",         # save as
+    "messages.ID_CTRL_SHIFT_S",         # save as (Ctrl+S)
+    "messages.ID_CTRL_SHIFT_S.1",       # save as, the old Ctrl+Shift+S
     "messages.ID_CTRL_SHIFT_Y",         # try sending again
     "messages.ID_DELETE_MSG",           # delete (the selection too)
     "messages.ID_ALT_SHIFT_T",          # transcribe
@@ -71,8 +72,11 @@ SELECTION_KEYS = (SELECT, SELECT_ALL, SELECT_NEXT, SELECT_PREVIOUS, SHOW_FOLDER)
 
 def command_of(shortcut_id):
     """The panel attribute behind a catalog id: ``messages.ID_ALT_R`` ->
-    ``ID_ALT_R``."""
-    return shortcut_id.split(".", 1)[1]
+    ``ID_ALT_R``. A second key of the same command (``.1``) has the same
+    attribute."""
+    command = shortcut_id.split(".", 1)[1]
+    head, dot, slot = command.rpartition(".")
+    return head if dot and slot.isdigit() else command
 
 
 def key_action(matches):

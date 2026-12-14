@@ -4,6 +4,7 @@
   "commit": "4b8a5c6a",
   "data": "14/10/2026",
   "itens": {
+    "31a037e90eb5": "Configurações (issue 1203): \"Conversas\" agora é uma categoria própria da lista, ",
     "9e7198294781": "Configurações > Interface (issue 1203): as confirmações deixam de ter um botão e",
     "13118bf46613": "Atualizações: quando os servidores do GitHub respondem a um download com uma pág",
     "082e29d15754": "Configurações (issue 1203): Ctrl+F leva direto ao campo de busca a partir de qua",
@@ -24,6 +25,7 @@
     "83a932dccf4a": "Portátil: a oferta para usar as contas do WinZapp instalado agora aparece no idi",
     "67f6aa9cd581": "Campo de mensagem (pedido na issue 1083): em Configurações > Interface > Mensage",
     "babb405b89c1": "Prévias de links (pedido na issue 1161): em Configurações > Interface > Mensagen",
+    "425c13ba6e00": "Buffer virtual: em Configurações > Acessibilidade, \"Anúncio das conversas no buf",
     "212496a8a112": "Resumo de mensagens com IA: o texto enviado para o resumo agora inclui a descriç",
     "f36fbc54f9ce": "Texto sem enviar nada: na janela de IA de uma foto, figurinha ou vídeo, o botão ",
     "ac3f9f452048": "Pedidos de IA: quando um provedor responde \"muitas solicitações\" ou \"indisponíve",
@@ -75,6 +77,8 @@
     "9ea98f4a32e0": "Iniciar na bandeja (pedido na issue 1157): a caixa \"Iniciar com a janela oculta ",
     "27fd621f60f9": "Barra de status (pedido na issue 1162): uma barra de status na parte de baixo da",
     "11ba20e140f8": "Janelas de IA (pedido na issue 1202): a janela de uma imagem, figurinha, vídeo, ",
+    "7299afc64797": "Salvar como: o atalho de todos os botões \"Salvar como\" (mídia da mensagem, visua",
+    "2dc804c791fc": "Mensagens favoritas (Alt+0 e a aba de mensagens favoritas dos dados da conversa ",
     "fbbfd1731708": "Buffer virtual: o compositor rápido (teclas Enviar mensagem e Responder) agora s",
     "2e62cbfaba43": "Sons de eventos: com o buffer virtual ativado, Configurações > Sons de eventos a",
     "522c093e13ac": "Atalhos de teclado: ao fechar o aviso de conflito durante a troca de um atalho, ",
@@ -148,8 +152,9 @@
     "58a388c17ee3": "Neonize: um grupo em que você acabou de ser adicionado agora aparece com o nome ",
     "4b61b9949838": "Identificação de contatos (PR 1195, de nibarAhmed): uma conversa sem nome não mo",
     "70e457c562da": "Códigos longos enviados sem texto adicional agora aparecem nas conversas, nas pr",
-    "b3575d3be61d": "Conversas: depois de uma sincronização em segundo plano, o buffer de conversas p",
     "0a3eef78da9f": "Reações recebidas em linhas próprias (pedido na issue 1196): em Configurações > ",
-    "4b7176e59a3e": "Status (Neonize): a lista de visualizadores do seu status agora mostra quem viu,"
+    "4b7176e59a3e": "Status (Neonize): a lista de visualizadores do seu status agora mostra quem viu,",
+    "24c342fc3159": "Mensagens favoritas nos dados de uma conversa ou grupo: Enter sobre a mensagem a",
+    "bd1078179d00": "Conversas de empresas (como o Mercado Livre): o separador de mensagens não lidas"
   }
 }
