@@ -18,7 +18,7 @@ test('the receipt goes to the poster with the status id', async () => {
   const send = jest.fn().mockResolvedValue(undefined);
   expect(await inPage({ status: { sendReadStatus: send } }, { author: AUTHOR, statusId: STATUS }))
     .toEqual({ ok: true });
-  expect(send).toHaveBeenCalledWith(AUTHOR, STATUS);
+  expect(send).toHaveBeenCalledWith(AUTHOR, `false_status@broadcast_${STATUS}_${AUTHOR}`);
 });
 
 test('a bad id or author is refused before anything is sent', async () => {

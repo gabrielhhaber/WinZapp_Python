@@ -34,6 +34,7 @@ def author_to_mark_seen(message):
     """The poster of a stored status of someone else, whose seen receipt is
     owed, or None: the status is unknown, or it is one of mine (a status of
     mine is never marked seen — nobody is owed that receipt)."""
-    if not message or message.get("fromMe"):
+    if not message or message.get("fromMe") or not message.get("isStatus"):
         return None
-    return message.get("author") or message.get("from") or None
+    author = message.get("author") or message.get("from") or None
+    return None if author == "status@broadcast" else author

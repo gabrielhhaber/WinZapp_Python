@@ -155,15 +155,19 @@ def test_record_view_skips_an_empty_id_list():
 def test_author_to_mark_seen():
     assert status_viewers.author_to_mark_seen(None) is None
     assert status_viewers.author_to_mark_seen({"fromMe": True, "author": "a@c.us"}) is None
-    assert status_viewers.author_to_mark_seen({"fromMe": False, "author": "a@c.us"}) == "a@c.us"
-    assert status_viewers.author_to_mark_seen({"from": "b@c.us"}) == "b@c.us"
-    assert status_viewers.author_to_mark_seen({"author": ""}) is None
+    status = {"fromMe": False, "isStatus": True}
+    assert status_viewers.author_to_mark_seen({**status, "author": "a@c.us"}) == "a@c.us"
+    assert status_viewers.author_to_mark_seen({**status, "from": "b@c.us"}) == "b@c.us"
+    assert status_viewers.author_to_mark_seen({**status, "author": ""}) is None
+    assert status_viewers.author_to_mark_seen({**status, "author": "status@broadcast"}) is None
+    # an ordinary message is not a status
+    assert status_viewers.author_to_mark_seen({"fromMe": False, "author": "a@c.us"}) is None
 
 
 def test_mark_status_seen_sends_a_read_receipt_on_status_broadcast():
     calls = []
     stub = N(
-        db=N(wpp_message=lambda mid: {"fromMe": False, "author": "5511911110001@c.us"}),
+        db=N(wpp_message=lambda mid: {"fromMe": False, "isStatus": True, "author": "5511911110001@c.us"}),
         client=N(mark_read=lambda *a, **kw: calls.append((a, kw))),
         status="CONNECTED",
         receipt_for=lambda chat, kind: (chat, kind))

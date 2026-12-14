@@ -4,7 +4,7 @@ import type { Request, Response } from 'express';
 // READ receipt of the status to its poster, which is what makes the phone stop
 // showing the status as unread and lists this account under the poster's
 // "Viewed by". WPP (wa-js) wraps exactly that as status.sendReadStatus(chatId,
-// statusId), where chatId is the poster's id. A build without it answers
+// statusId), where chatId is the poster's id and statusId the serialized one. A build without it answers
 // 'unavailable', never throws: the Python side treats the receipt as best
 // effort (core/status_seen.py).
 export async function sendStatusSeen(
@@ -21,7 +21,8 @@ export async function sendStatusSeen(
     return { ok: false, code: 'unavailable' };
   }
   try {
-    await wpp.status.sendReadStatus(author, statusId);
+    // wa-js wants the status' serialized id: false_status@broadcast_<id>_<poster>
+    await wpp.status.sendReadStatus(author, `false_status@broadcast_${statusId}_${author}`);
   } catch (_) {
     return { ok: false, code: 'unavailable' };
   }
