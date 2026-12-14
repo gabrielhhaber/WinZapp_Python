@@ -8227,7 +8227,7 @@ msgid "Created on {date}"
 msgstr "Utworzono {date}"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
+#: client/ui/dialogs/confirmations_checklist.py
 msgctxt "customization_confirmations"
 msgid "Co&nfirmations"
 msgstr "&Potwierdzenia"
@@ -24564,45 +24564,38 @@ msgid "C&hats"
 msgstr "&Czaty"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_confirm_archive_chat"
 msgid "Ask for confirmation before archi&ving chats"
 msgstr "Pytaj o potwierdzenie przed &archiwizowaniem czatów"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_confirm_clear_chat"
 msgid "Ask for confirmation &before clearing chats"
 msgstr "Pytaj o potwierdzenie przed wyczyszczeniem &czatów"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_confirm_delete_chat"
 msgid "Ask for &confirmation before deleting chats"
 msgstr "Pytaj o potwierdzenie przed &usunięciem czatów"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_confirm_delete_message"
 msgid "Ask for confirmation before &deleting messages"
 msgstr "Pytaj o potwierdzenie przed usunięciem wiado&mości"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_confirm_mark_all_read"
 msgid "Ask for confirmation before &marking all chats as read"
 msgstr ""
 "Pytaj o potwierdzenie przed oznaczeniem wszystkich czatów &jako przeczytane"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_confirm_resync_all"
 msgid "Ask &for confirmation before resyncing all chats (F5)"
 msgstr ""
 "Pytaj o potwierdzenie przed ponowną synchronizacją &wszystkich czatów (F5)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_confirm_resync_conversation"
 msgid "&Ask for confirmation before resyncing the open chat (Shift+F5)"
 msgstr ""
@@ -25198,7 +25191,6 @@ msgid "S&end button (default)"
 msgstr "Prz&ycisk Wyślij (domyślnie)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_warn_system_audio_recording"
 msgid "&Warn before recording computer audio"
 msgstr "Ostrzegaj &przed nagrywaniem dźwięku komputera"
