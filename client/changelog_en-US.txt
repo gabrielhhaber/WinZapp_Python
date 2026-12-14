@@ -221,6 +221,7 @@ FIXES
 - Long codes sent on their own now appear in chats, previews, notifications and quoted messages.
 - Chats: after a background sync, the Chats buffer could repeat a name, stop early or open a different conversation from the one announced. It now stays aligned with the list even while the window is hidden.
 - Received reactions as their own rows (requested in issue 1196): in Settings > Interface > Reactions, the new option "Show received reactions as separate rows in the message list" is off by default. When on, each reaction someone else gives to a message also appears as a row in the message list, after the name of whoever reacted, for example "reacted with ❤️ to: the message text", so a screen reader finds it while moving through the conversation. The reaction also stays on the original message's row. Your own reactions and removed reactions get no row.
+- Status (Neonize): the list of who viewed your status now shows the viewers of a voice status, or any status whose read receipt arrived without the "mine" flag and was stored as a plain read. Viewing someone else's status on the phone also no longer shows up as a view of yours.
 
 V3.0.1.0
 

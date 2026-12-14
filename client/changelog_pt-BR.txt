@@ -221,6 +221,7 @@ CORREÇÕES
 - Códigos longos enviados sem texto adicional agora aparecem nas conversas, nas prévias, nas notificações e nas mensagens citadas.
 - Conversas: depois de uma sincronização em segundo plano, o buffer de conversas podia repetir um nome, parar antes da hora ou abrir uma conversa diferente da anunciada. Agora ele continua alinhado com a lista mesmo com a janela oculta.
 - Reações recebidas em linhas próprias (pedido na issue 1196): em Configurações > Interface > Reações, a nova opção "Mostrar as reações recebidas como linhas separadas na lista de mensagens" vem desmarcada. Marcada, cada reação que outra pessoa dá a uma mensagem aparece também como uma linha da lista, depois do nome de quem reagiu, por exemplo "reagiu com ❤️ a: texto da mensagem", e o leitor de tela a encontra ao percorrer a conversa. A reação continua também na linha da mensagem original. As suas reações e as reações removidas não ganham linha.
+- Status (Neonize): a lista de visualizadores do seu status agora mostra quem viu, também num status de voz ou de outro tipo cujo recibo de leitura chegava sem a marca de "meu" e ficava guardado como uma leitura comum. Ver o status de outra pessoa pelo celular também deixa de aparecer como visualização sua.
 
 V3.0.1.0
 

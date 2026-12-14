@@ -221,6 +221,7 @@ POPRAWKI
 - Długie kody wysłane bez dodatkowego tekstu są teraz widoczne w rozmowach, podglądach, powiadomieniach i cytowanych wiadomościach.
 - Czaty: po synchronizacji w tle bufor czatów mógł powtórzyć nazwę, zatrzymać się za wcześnie lub otworzyć inną rozmowę niż ogłoszona. Teraz pozostaje zgodny z listą także przy ukrytym oknie.
 - Otrzymane reakcje w osobnych wierszach (zgłoszenie #1196): w Ustawienia > Interfejs > Reakcje, nowa opcja „Pokaż otrzymane reakcje jako osobne wiersze na liście wiadomości” jest domyślnie wyłączona. Po włączeniu każda reakcja, którą ktoś inny da wiadomości, pojawia się także jako wiersz listy, po nazwie osoby, która zareagowała, na przykład „reakcja ❤️ na: tekst wiadomości”, więc czytnik ekranu znajdzie ją podczas przechodzenia po czacie. Reakcja nadal pozostaje też w wierszu oryginalnej wiadomości. Twoje własne reakcje i usunięte reakcje nie dostają wiersza.
+- Statusy (Neonize): lista osób, które obejrzały Twój status, pokazuje teraz, kto go widział, także w statusie głosowym lub innym, którego potwierdzenie odczytu przychodziło bez oznaczenia "mój" i było zapisywane jako zwykłe odczytanie. Obejrzenie cudzego statusu na telefonie nie pojawia się już jako Twoje wyświetlenie.
 
 V3.0.1.0
 
