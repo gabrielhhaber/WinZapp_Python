@@ -2603,7 +2603,7 @@
   "shortcut_ctrl_shift_p_label": "Ctrl+Shift+P: pause/resume recording (or pin/unpin the selected message, when not recording)",
   "shortcut_ctrl_shift_q_list_label": "Ctrl+Shift+Q: archive/unarchive the selected chat in the list",
   "shortcut_ctrl_shift_r_label": "Ctrl+Shift+R: react to message; on a missed call, call back",
-  "shortcut_ctrl_shift_s_label": "Ctrl+Shift+S: save/download media",
+  "shortcut_ctrl_shift_s_label": "Ctrl+S / Ctrl+Shift+S: save/download media",
   "shortcut_ctrl_shift_space_label": "Ctrl+Shift+Space: select every chat or message, or deselect all if everything is already selected",
   "shortcut_ctrl_shift_t_list_label": "Ctrl+Shift+T: lock the selected chat in the list",
   "shortcut_ctrl_space_label": "Ctrl+Space: select/deselect the focused chat or message",

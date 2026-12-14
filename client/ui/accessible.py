@@ -201,10 +201,10 @@ class AccessibleRecordVoiceMessage(wx.Accessible):
 
 
 class AccessibleSaveAs(wx.Accessible):
-    """Reports Ctrl+Shift+S as the keyboard shortcut for the Save-As button."""
+    """Reports Ctrl+S as the keyboard shortcut for the Save-As button."""
 
     def GetKeyboardShortcut(self, childId):
-        return (wx.ACC_OK, accessible_shortcut(self, "Ctrl+Shift+S", ('messages.ID_CTRL_SHIFT_S', 'status.ID_CTRL_SHIFT_S', 'media.ID_CTRL_SHIFT_S')))
+        return (wx.ACC_OK, accessible_shortcut(self, "Ctrl+S", ('messages.ID_CTRL_SHIFT_S', 'status.ID_CTRL_SHIFT_S', 'media.ID_CTRL_SHIFT_S')))
 
 
 class AccessibleDescribeButton(wx.Accessible):

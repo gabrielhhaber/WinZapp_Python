@@ -360,7 +360,8 @@ class MediaViewerDialog(wx.Dialog):
             # Same combo StatusPanel/ConversationsPanel already use for
             # "save as" — consistent muscle memory across every place media
             # can be saved from.
-            (wx.ACCEL_CTRL | wx.ACCEL_SHIFT, ord("S"), self.ID_CTRL_SHIFT_S),
+            (wx.ACCEL_CTRL, ord("S"), self.ID_CTRL_SHIFT_S),
+            (wx.ACCEL_CTRL | wx.ACCEL_SHIFT, ord("S"), self.ID_CTRL_SHIFT_S),  # the old chord keeps working
             (wx.ACCEL_ALT, ord("V"), self.ID_ALT_V),
             (wx.ACCEL_ALT, ord("A"), self.ID_ALT_A),
             (wx.ACCEL_CTRL | wx.ACCEL_SHIFT, ord("I"), self.ID_CTRL_SHIFT_I),
