@@ -5,7 +5,7 @@
 someone who reads messages with the Messages buffer anyway can hear a short
 summary instead: "Ana, 5 unread messages, typing...". The chat name is always
 read. Settings live under ``accessibility``; the window is
-ui/dialogs/vb_chat_announcement_dialog.py, the reading main_window/virtual_buffer.py.
+ui/dialogs/vb_chat_announcement_dialog.py, the reading main_window/vb_chat_text.py (spoken by main_window/virtual_buffer_chats.py).
 """
 
 MODE_SETTING = "virtual_buffer_chat_announcement"
