@@ -1251,13 +1251,17 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
                 log.info("receipt %s%s (%d message(s)) in %s -> ack %s ids=%s", kind,
                          " [mine]" if is_mine else "", len(ids), redact(chat), ack,
                          ",".join(ids[:5]))
-                # A READ receipt on status@broadcast with IsFromMe set is not me
-                # reading my own status elsewhere — every status stored there is
-                # already one I posted (status_wpp()'s own fromMe split), so
-                # IsFromMe is set because the STATUS is mine; Sender is the
-                # viewer, not another of my own devices (status_viewers.py).
-                if chat == "status@broadcast" and is_mine and kind == "READ":
+                # A READ receipt on status@broadcast is a view of one of MY
+                # statuses by Sender, whether or not IsFromMe is set (it was
+                # missing on a voice status, measured 2026-12-14) — unless
+                # Sender is this account: me reading someone else's status on
+                # the phone, which is neither a viewer nor a self-read of a chat
+                # (status_viewers.py).
+                if chat == "status@broadcast" and kind == "READ":
                     viewer = msgmap.jid_wpp(jid_text(e.MessageSource.Sender))
+                    own = {groups.user_of(self.me or ""), groups.user_of(self.lid or "")} - {""}
+                    if status_viewers.is_own_receipt(viewer, own):
+                        return
                     ts = msgmap.seconds(e.Timestamp)
                     status_viewers.record_view(self.db, ids, viewer, ts)
                     log.info("status viewed by %s (%d status(es))", redact(viewer), len(ids))

@@ -225,8 +225,12 @@ CORREÇÕES
 - Identificação de contatos (PR 1195, de nibarAhmed): uma conversa sem nome não mostra mais o nome do perfil de outro contato depois da sincronização quando um telefone ou ID vinculado muda de dono; os vínculos antigos são desfeitos nos dois sentidos, e mensagens do histórico só preenchem lacunas, sem trocar um par já conhecido.
 - Códigos longos enviados sem texto adicional agora aparecem nas conversas, nas prévias, nas notificações e nas mensagens citadas.
 - Reações recebidas em linhas próprias (pedido na issue 1196): em Configurações > Interface > Reações, a nova opção "Mostrar as reações recebidas como linhas separadas na lista de mensagens" vem desmarcada. Marcada, cada reação que outra pessoa dá a uma mensagem aparece também como uma linha da lista, depois do nome de quem reagiu, por exemplo "reagiu com ❤️ a: texto da mensagem", e o leitor de tela a encontra ao percorrer a conversa. A reação continua também na linha da mensagem original. As suas reações e as reações removidas não ganham linha.
+<<<<<<< HEAD
+- Status (Neonize): a lista de visualizadores do seu status agora mostra quem viu, também num status de voz ou de outro tipo cujo recibo de leitura chegava sem a marca de "meu" e ficava guardado como uma leitura comum. Ver o status de outra pessoa pelo celular também deixa de aparecer como visualização sua.
+=======
 - Mensagens favoritas nos dados de uma conversa ou grupo: Enter sobre a mensagem agora abre a conversa nela, como na lista global de favoritas, em vez de acionar o botão Voltar.
 - Conversas de empresas (como o Mercado Livre): o separador de mensagens não lidas agora aparece ao abrir a conversa quando as mensagens novas são modelos, botões ou pedidos da empresa, em vez de mostrar tudo como lido.
+>>>>>>> origin/main
 
 V3.0.1.0
 

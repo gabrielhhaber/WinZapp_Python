@@ -107,6 +107,31 @@ def test_a_read_receipt_on_my_own_status_records_a_viewer(tmp_path, monkeypatch)
     assert any(ev == "status-viewed" for ev, _ in s.emitted)
 
 
+def test_a_read_receipt_without_is_from_me_is_a_viewer_too(tmp_path, monkeypatch):
+    """A voice status' view arrived with IsFromMe False (bridge.log 2026-12-14)
+    and was stored as a plain read: the viewers list stayed empty."""
+    s = _session(tmp_path, monkeypatch)
+    _receive(s, "status@broadcast", A, False, STATUS_ID)
+    assert [v["jid"] for v in status_viewers.viewers_of(s.db, STATUS_ID)] == [
+        "5511911110001@c.us"]
+    assert any(ev == "status-viewed" for ev, _ in s.emitted)
+
+
+def test_me_reading_someones_status_is_not_a_viewer(tmp_path, monkeypatch):
+    s = _session(tmp_path, monkeypatch)
+    _receive(s, "status@broadcast", ME, True, "OTHERS_STATUS")
+    assert status_viewers.viewers_of(s.db, "OTHERS_STATUS") == []
+    assert [ev for ev, _ in s.emitted] == []
+
+
+def test_is_own_receipt():
+    own = {"5500000000", "99"}
+    assert status_viewers.is_own_receipt("5500000000@s.whatsapp.net", own)
+    assert status_viewers.is_own_receipt("99@lid", own)
+    assert status_viewers.is_own_receipt("", own)
+    assert not status_viewers.is_own_receipt("5511911110001@c.us", own)
+
+
 def test_a_status_view_never_reaches_read_on_another_device(tmp_path, monkeypatch):
     """Same receipt shape (IsFromMe True) a normal self-read uses — only the
     chat tells them apart."""
