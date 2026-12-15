@@ -53,3 +53,11 @@ async def test_without_a_stored_row_the_tombstone_goes_under_the_first_jid(in_me
     db = in_memory_db
     await persist_revoked_message(db, revoke_candidate_jids(db, PHONE, set()), _tombstone())
     assert (await db.get_message_by_id(PHONE, "M")) is not None
+
+
+async def test_a_star_kept_on_an_alias_row_survives_the_revoke(in_memory_db):
+    db = in_memory_db
+    await db.insert_message(LID, {**_msg(), "starred": True})
+    await persist_revoked_message(db, revoke_candidate_jids(db, PHONE, {LID}), _tombstone())
+    saved = await db.get_message_by_id(LID, "M")
+    assert saved["messageType"] == "protocolMessage" and saved["starred"] is True

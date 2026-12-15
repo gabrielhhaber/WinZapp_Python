@@ -10,6 +10,9 @@ message; a new row is made only when no alias holds it.
 """
 
 
+from core.star_storage import preserve_stars
+
+
 def revoke_candidate_jids(db, remote_jid: str, aliases) -> list[str]:
     """*remote_jid* first, then every alias, each with its @c.us/@s.whatsapp.net
     counterpart, without repeats."""
@@ -38,7 +41,8 @@ async def persist_revoked_message(db, jids: list[str], msg: dict) -> None:
         )
         holders = [row["remote_jid"] for row in await cursor.fetchall()] or [jids[0]]
         for jid in holders:
-            kept = await db._with_known_local_fields(conn, jid, msg)
+            kept = (await preserve_stars(db, conn, jid, [msg]))[0]
+            kept = await db._with_known_local_fields(conn, jid, kept)
             values = db._build_message_values(jid, kept)
             if values is None:
                 continue
