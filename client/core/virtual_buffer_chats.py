@@ -8,6 +8,7 @@ rules that need no wx.
 """
 
 from core import virtual_buffer as vb
+from core.phone_variants import other_brazilian_mobile_jid
 
 #: The item key each chat key steps like: the chat list has no wrap-around, so
 #: its ends say "Top" and "Bottom" as the messages do.
@@ -32,16 +33,22 @@ def chat_announcement(edge, row_text: str, translate) -> str:
 
 def same_chat(jid_a: str, jid_b: str, normalize) -> bool:
     """Whether two JIDs address one chat (a live event may carry either
-    form; *normalize* is the window's ``_normalize_jid``)."""
+    form, and a Brazilian mobile number either its 8- or 9-digit form;
+    *normalize* is the window's ``_normalize_jid``)."""
     if not jid_a or not jid_b:
         return False
-    return jid_a == jid_b or normalize(jid_a) == normalize(jid_b)
+    if jid_a == jid_b:
+        return True
+    a, b = normalize(jid_a), normalize(jid_b)
+    return (a == b or other_brazilian_mobile_jid(a) == b
+            or other_brazilian_mobile_jid(b) == a)
 
 
 def activation_blocker(recording: bool, dialog_open: bool, call_ringing: bool):
-    """Why coming back to the window must not open the chosen chat yet, or
-    None: a recording would be cancelled by the switch, a dialog or a ringing
-    call has the user's attention."""
+    """Why coming back to the window must not open the chosen chat, or None:
+    a recording would be cancelled by the switch, a dialog or a ringing call
+    has the user's attention. Only a dialog keeps it waiting
+    (``activation_waits``)."""
     if recording:
         return "recording"
     if dialog_open:
@@ -49,3 +56,11 @@ def activation_blocker(recording: bool, dialog_open: bool, call_ringing: bool):
     if call_ringing:
         return "call"
     return None
+
+
+def activation_waits(blocker) -> bool:
+    """Whether *blocker* keeps the chosen chat waiting for the next return.
+    A dialog does; a recording or a ringing call drops it, so a return much
+    later, after the user moved on (the call, the locked chats), does not
+    pull them away."""
+    return blocker == "dialog"
