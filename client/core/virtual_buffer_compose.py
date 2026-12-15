@@ -30,6 +30,11 @@ def voice_state(panel) -> VoiceState:
     )
 
 
+def is_playable(msg) -> bool:
+    """Whether the play key can play *msg*: a voice message or audio file."""
+    return isinstance(msg, dict) and msg.get("messageType") == "audioMessage"
+
+
 def voice_status(action: str, before: VoiceState, after: VoiceState):
     """The i18n key the *action* key speaks, or None to stay silent (the
     panel's sound already answered, or nothing changed and nothing is owed)."""

@@ -25265,6 +25265,12 @@ msgid "No message to reply to"
 msgstr "لا توجد رسالة للرد عليها"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/main_window/virtual_buffer_compose.py
+msgctxt "virtual_buffer_not_voice_message"
+msgid "Not a voice message"
+msgstr "ليست رسالة صوتية"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "virtual_buffer_open_link_label"
 msgid "Virtual buffer: open a link of the current message"
 msgstr "المخزن المؤقت الافتراضي: فتح رابط من الرسالة الحالية"
@@ -25282,8 +25288,8 @@ msgstr "المخزن المؤقت الافتراضي: إيقاف التسجيل 
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "virtual_buffer_play_preview_label"
-msgid "Virtual buffer: play or stop the recording"
-msgstr "المخزن المؤقت الافتراضي: تشغيل التسجيل أو إيقافه"
+msgid "Virtual buffer: play or pause a voice message"
+msgstr "المخزن المؤقت الافتراضي: تشغيل رسالة صوتية أو إيقافها مؤقتًا"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "virtual_buffer_previous_buffer_label"
@@ -25357,7 +25363,7 @@ msgstr "لا يوجد تسجيل"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "virtual_buffer_voice_pause_first"
-msgid "Pause the recording to hear it"
+msgid "Pause recording to listen to it"
 msgstr "أوقف التسجيل مؤقتًا للاستماع إليه"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -25367,13 +25373,13 @@ msgstr "متوقف مؤقتًا"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "virtual_buffer_voice_preview_playing"
-msgid "Playing the recording"
-msgstr "جاري تشغيل التسجيل"
+msgid "Playing your recording"
+msgstr "جاري تشغيل تسجيلك"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "virtual_buffer_voice_preview_stopped"
-msgid "Playback stopped"
-msgstr "تم إيقاف التشغيل"
+msgid "Recording playback stopped"
+msgstr "تم إيقاف تشغيل التسجيل"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "virtual_buffer_voice_recording"

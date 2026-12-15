@@ -280,12 +280,16 @@ class _Dispatch(VirtualBufferMixin, VirtualBufferAccountsMixin):
     def _virtual_buffer_cycle_speech_mode(self):
         self.calls.append("cycle_speech_mode")
 
+    def _virtual_buffer_play(self):
+        self.calls.append("play")
+
 
 def test_the_new_keys_are_dispatched():
     mw = _Dispatch()
     mw._on_virtual_buffer_key("open_link")
     mw._on_virtual_buffer_key("cycle_speech_mode")
-    assert mw.calls == ["open_link", "cycle_speech_mode"]
+    mw._on_virtual_buffer_key("play_preview")
+    assert mw.calls == ["open_link", "cycle_speech_mode", "play"]
 
 
 # ── Cycle speech mode ────────────────────────────────────────────────────────

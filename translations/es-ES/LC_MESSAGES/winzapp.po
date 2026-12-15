@@ -25890,6 +25890,12 @@ msgid "No message to reply to"
 msgstr "No hay ningún mensaje al que responder"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/main_window/virtual_buffer_compose.py
+msgctxt "virtual_buffer_not_voice_message"
+msgid "Not a voice message"
+msgstr "No es un mensaje de voz"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "virtual_buffer_open_link_label"
 msgid "Virtual buffer: open a link of the current message"
 msgstr "Búfer virtual: abrir un enlace del mensaje actual"
@@ -25907,8 +25913,8 @@ msgstr "Búfer virtual: pausar o reanudar la grabación"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "virtual_buffer_play_preview_label"
-msgid "Virtual buffer: play or stop the recording"
-msgstr "Búfer virtual: reproducir o detener la grabación"
+msgid "Virtual buffer: play or pause a voice message"
+msgstr "Búfer virtual: reproducir o pausar un mensaje de voz"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "virtual_buffer_previous_buffer_label"
@@ -25982,7 +25988,7 @@ msgstr "No se está grabando"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "virtual_buffer_voice_pause_first"
-msgid "Pause the recording to hear it"
+msgid "Pause recording to listen to it"
 msgstr "Pausa la grabación para escucharla"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -25992,13 +25998,13 @@ msgstr "En pausa"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "virtual_buffer_voice_preview_playing"
-msgid "Playing the recording"
-msgstr "Reproduciendo la grabación"
+msgid "Playing your recording"
+msgstr "Reproduciendo tu grabación"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "virtual_buffer_voice_preview_stopped"
-msgid "Playback stopped"
-msgstr "Reproducción detenida"
+msgid "Recording playback stopped"
+msgstr "Reproducción de la grabación detenida"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "virtual_buffer_voice_recording"

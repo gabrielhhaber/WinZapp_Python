@@ -50,6 +50,12 @@ class _Timer:
         self.cancelled = True
 
 
+def join_writer(host):
+    worker = host._global_worker  # it clears the attribute as it finishes
+    if worker is not None:
+        worker.join(10)
+
+
 class Host(settings_module.SettingsMixin, GlobalSettingsWriterMixin, ChatsStoreMixin,
            WindowLifecycleMixin):
     app_name = "WinZapp"
@@ -632,11 +638,11 @@ class TestSharedFileWriter:
         with monkeypatch.context() as patch:
             patch.setattr(host._app_settings, "set", refuse)
             host.choose_global_settings({"switch_behavior": "keep_open"})
-            host._global_worker and host._global_worker.join(10)
+            join_writer(host)
         assert self.stored_choice(host) == "single"
         assert host.settings["general"]["switch_behavior"] == "keep_open"
         host.save_settings()
-        host._global_worker and host._global_worker.join(10)
+        join_writer(host)
         assert self.stored_choice(host) == "keep_open"
 
     def test_many_saves_use_at_most_one_writer_thread(self, path, tmp_path, dialogs):
@@ -651,7 +657,7 @@ class TestSharedFileWriter:
         finally:
             release.set()
             other.join(5)
-        host._global_worker and host._global_worker.join(10)
+        join_writer(host)
 
 
 def on_the_window(host, monkeypatch):
@@ -882,14 +888,15 @@ def test_startup_resumes_the_removals_an_earlier_run_left(tmp_path, monkeypatch)
     directory = str(tmp_path / "global")
     host._app_settings = AppSettings(directory)
     host._app_settings.set("ai_media", {"consented": ["gemini"]})
-    shared_changes.record_removal(
-        directory, "app.json",
-        {"key": "ai_media", "drop_consents": ["gemini"], "values": {}}, time.time())
+    at = time.time() + 1
+    operations = [["remove", ["ai_media", "consented"], "gemini", True]]
+    shared_changes.record(directory, "app.json", json.dumps(
+        {"at": at, "operations": operations}).encode(), at, durable=True)
 
-    host._resume_pending_removals()
+    host._resume_pending_changes()
 
     deadline = time.monotonic() + 10
-    while shared_changes.pending_removals(directory, "app.json"):
+    while shared_changes.recorded(directory, "app.json", bytes):
         assert time.monotonic() < deadline
         time.sleep(0.02)
     assert host._app_settings.get("ai_media")["consented"] == []
@@ -897,7 +904,7 @@ def test_startup_resumes_the_removals_an_earlier_run_left(tmp_path, monkeypatch)
 
 def test_startup_resumes_removals_only_once_the_settings_are_loaded():
     source = (Path(__file__).parent.parent / "client" / "main.py").read_text(encoding="utf-8")
-    resume = source.index("self._resume_pending_removals()")
+    resume = source.index("self._resume_pending_changes()")
     assert source.index("self.load_settings()") < resume
     assert source.index("self.i18n.get_language()") < resume
 
@@ -908,19 +915,22 @@ def test_startup_takes_a_removed_key_out_of_the_vault(tmp_path):
     host._app_settings = AppSettings(directory)
     store = CredentialStore(directory)
     store.apply({"openai": "secret-key"})
-    shared_changes.record_removal(directory, store.data_path.name,
-                                  {"delete": ["openai"], "wipe": None}, time.time())
+    with pytest.MonkeyPatch.context() as held:
+        held.setattr(write_behind, "on_wx_thread", lambda: True)
+        held.setattr(write_behind, "_queues", {})
+        held.setattr(write_behind.WriteQueue, "_run", lambda self: None)
+        store.delete("openai")
 
-    host._resume_pending_removals()
+    host._resume_pending_changes()
 
     deadline = time.monotonic() + 10
-    while shared_changes.pending_removals(directory, store.data_path.name):
+    while shared_changes.recorded(directory, store.data_path.name, bytes):
         assert time.monotonic() < deadline
         time.sleep(0.02)
     assert store._read() == {}
 
 
-def test_forget_removal_tries_again_when_the_file_is_briefly_held(tmp_path, monkeypatch):
+def test_forgetting_a_change_tries_again_when_the_file_is_briefly_held(tmp_path, monkeypatch):
     path = tmp_path / "gone.json"
     path.write_text("{}", encoding="utf-8")
     real_remove = os.remove
@@ -934,6 +944,6 @@ def test_forget_removal_tries_again_when_the_file_is_briefly_held(tmp_path, monk
 
     monkeypatch.setattr(shared_changes.os, "remove", flaky)
     monkeypatch.setattr(shared_changes, "_FORGET_PAUSE", 0)
-    shared_changes.forget_removal(str(path))
+    shared_changes.forget(str(path))
     assert not path.exists()
     assert len(calls) == 3

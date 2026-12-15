@@ -21,7 +21,8 @@ _METHODS = ("choose_global_settings", "install_wide_values", "_persist_global_se
 
 _WRITER = ("_init_settings_write_state", "_mark_global_choices",
            "_sync_global_settings", "_reconcile_global_settings",
-           "_settings_write_may_wait", "_note_global_changes", "_global_chosen_at")
+           "_settings_write_may_wait", "_note_global_changes", "_global_chosen_at",
+           "_choice_time", "_keep_unwritten_choices")
 
 
 def give_settings_write_state(obj):
