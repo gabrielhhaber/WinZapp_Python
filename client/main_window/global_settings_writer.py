@@ -63,8 +63,8 @@ class GlobalSettingsWriterMixin:
                          interrupt=True)
         write_behind.failure_listener = failed
 
-    def _resume_pending_removals(self):
-        """Write key removals and withdrawn consents an earlier run left."""
+    def _resume_pending_changes(self):
+        """Write what an earlier run chose and could not put in the files."""
         app = getattr(self, "_app_settings", None)
         if app is None:
             return
@@ -74,7 +74,7 @@ class GlobalSettingsWriterMixin:
             for store in (CredentialStore, TranslationCredentialStore):
                 store(app.global_dir).resume_pending()
         except Exception as exc:  # reads apply them either way
-            logging.error("[settings] pending removals could not be resumed: %s",
+            logging.error("[settings] pending changes could not be resumed: %s",
                           type(exc).__name__)
 
     def _mark_global_choices(self, keys):
@@ -82,7 +82,7 @@ class GlobalSettingsWriterMixin:
         if getattr(self, "_app_settings", None) is None:
             return
         for key in keys:
-            self._pending_global[key] = [time.time()]  # one object per choice
+            self._pending_global[key] = [self._choice_time()]  # one object per choice
         self._global_sync_owed = True
 
     def _sync_global_settings(self):
@@ -117,7 +117,38 @@ class GlobalSettingsWriterMixin:
                     if key not in section or key not in snapshot or section[key] == snapshot[key]:
                         seen.pop(key, None)
                     elif key not in seen or seen[key][0] != section[key]:
-                        seen[key] = (copy.deepcopy(section[key]), time.time())
+                        seen[key] = (copy.deepcopy(section[key]), self._choice_time())
+
+    def _choice_time(self):
+        app = getattr(self, "_app_settings", None)
+        return app.now() if app is not None else time.time()
+
+    def _keep_unwritten_choices(self):
+        """At exit: whatever is chosen here and still not in app.json is written
+        down, or the next start would take the old shared value over it."""
+        app = getattr(self, "_app_settings", None)
+        snapshot = getattr(self, "_global_settings_snapshot", None) or {}
+        if app is None:
+            return
+        from app_settings import _GENERAL_GLOBAL, _CONNECTION_GLOBAL, _SECTION_GLOBAL
+        try:
+            chosen = dict(self._pending_global)
+            for section, keys in (
+                    (self.settings.get("general") or {}, _GENERAL_GLOBAL),
+                    (self.settings.get("connection") or {}, _CONNECTION_GLOBAL),
+                    (self._shared_shortcut_mirror() if snapshot else {}, _SECTION_GLOBAL)):
+                for key in keys:
+                    if key in section and (key in chosen or (
+                            key in snapshot and section[key] != snapshot[key])):
+                        try:  # one that fails must not cost the others
+                            app.keep(key, section[key],
+                                     self._global_chosen_at(key, section[key], chosen))
+                        except Exception as exc:
+                            logging.error("[settings] a choice could not be kept for "
+                                          "the next start: %s", type(exc).__name__)
+        except Exception as exc:
+            logging.error("[settings] choices could not be kept for the next start: %s",
+                          type(exc).__name__)
 
     def _global_chosen_at(self, key, value, chosen):
         """When the person chose *value* for *key*; None means just now."""
@@ -144,7 +175,10 @@ class GlobalSettingsWriterMixin:
         """Finish, on this thread, whatever the shared files are still owed:
         the reconciliation and the held writes, with one wait for all of them
         (write_behind.EXIT_FLUSH_SECONDS), not one each."""
+        self._note_global_changes()  # drops the ones already written
+        # A reconciliation that failed leaves nothing owed, only the change.
         owed = bool(self._global_sync_owed or self._pending_global
+                    or getattr(self, "_global_changed_at", None)
                     or self._global_worker is not None or self._global_lock.locked())
         if not owed and not write_behind.anything_held():
             return
@@ -159,6 +193,7 @@ class GlobalSettingsWriterMixin:
         # this thread waiting out another one's whole lock timeout.
         if not self._global_lock.acquire(timeout=left()):
             logging.error("[settings] the shared settings were still being written at exit")
+            self._keep_unwritten_choices()
             return
         pulled = None
         try:
@@ -175,6 +210,8 @@ class GlobalSettingsWriterMixin:
             logging.error("[settings] the shared settings were left unwritten at exit: %s",
                           type(exc).__name__)
         finally:
+            if owed:
+                self._keep_unwritten_choices()  # nothing to do after a good write
             self._global_lock.release()
         if pulled:
             wx.CallAfter(self._apply_pulled_global_settings, pulled)

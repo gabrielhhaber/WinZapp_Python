@@ -644,7 +644,7 @@ class MainWindow(
         self.i18n = I18n(self)
         self.i18n.get_language()
         # Needs the shared settings, and the strings a failed write is told with.
-        self._resume_pending_removals()
+        self._resume_pending_changes()
         # Published as soon as i18n exists, not at the end of __init__: if
         # anything further down this constructor raises (issue #104 — a
         # missing constructor argument deep in a sub-panel's init_UI()), the

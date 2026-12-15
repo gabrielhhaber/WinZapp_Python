@@ -8,6 +8,7 @@ made in the background (core/write_behind.py).
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
@@ -108,14 +109,48 @@ class CredentialStore:
             return {}
         return value if isinstance(value, dict) else {}
 
+    def _journal_cipher(self, create=False):
+        """Pending changes hold keys, so they are encrypted like the vault,
+        with a key of their own: a reset replaces the vault's."""
+        path = Path(shared_changes.folder(self.directory)) / (self.basename + ".journal-key")
+        while True:
+            if create and not path.exists():
+                path.parent.mkdir(parents=True, exist_ok=True)
+                shared_changes.create_once(str(path), Fernet.generate_key())
+            content = path.read_bytes()
+            try:
+                return Fernet(content)
+            except ValueError:
+                # Damaged, and nothing sealed with it can be read again: move
+                # to a next name, the same one for every account.
+                path = path.with_name(f"{path.name}-{hashlib.sha1(content).hexdigest()[:8]}")
+
+    def _decode(self, content):
+        entry = json.loads(self._journal_cipher().decrypt(content))
+        changes = {p: v for p, v in entry["changes"].items() if self._accepts(p)}
+        return float(entry["at"]), (changes, entry["wipe"])
+
+    def _decode_previous_removal(self, content):
+        entry = json.loads(content)
+        removed = {p: None for p in entry.get("delete", []) if self._accepts(p)}
+        return float(entry["at"]), (removed, entry.get("wipe"))
+
     def _pending(self):
-        journalled = [
-            (path, entry["at"],
-             ({p: None for p in entry.get("delete", []) if self._accepts(p)},
-              entry.get("wipe")))
-            for path, entry in shared_changes.pending_removals(self.directory,
-                                                               self.data_path.name)]
+        found = shared_changes.recorded(self.directory, self.data_path.name, self._decode)
+        found += shared_changes.recorded(
+            self.directory, self.data_path.name, self._decode_previous_removal,
+            shared_changes.PREVIOUS_REMOVALS)
+        journalled = [(path, at, change) for path, (at, change) in found]
         return write_behind.pending(self._queue(), journalled)
+
+    def _time(self, pending):
+        """The time of a change made now: after everything already known."""
+        try:
+            stamps = self._read_stamps()
+        except OSError:
+            stamps = {}
+        known = [t for t in stamps.values() if isinstance(t, (int, float))]
+        return shared_changes.next_time(max([0.0, *known, *(one.at for one in pending)]))
 
     def _view(self):
         """What the vault holds, pending changes included. Raises as _read()."""
@@ -221,20 +256,24 @@ class CredentialStore:
             raise CredentialError() from None
 
     def _hold(self, operation):
-        """Queue *operation*; what it removes is written down first, so it
-        outlives the process. Keys are never written there."""
+        """Write *operation* down, then have it put in the vault in the
+        background. A removal that cannot be written down is refused."""
         changes, wipe = operation
-        at = time.time()
-        removed = sorted(p for p, value in changes.items() if value is None)
-        journal = None
-        if removed or wipe:
-            journal = shared_changes.record_removal(
+        removes = wipe or any(value is None for value in changes.values())
+        at = self._time(self._pending())
+        path = None
+        try:
+            entry = json.dumps({"at": at, "changes": changes, "wipe": wipe}).encode()
+            path = shared_changes.record(
                 self.directory, self.data_path.name,
-                {"delete": removed, "wipe": "delete" if wipe else None}, at)
-        self._queue().add(operation, self.commit, at=at, journal=journal)
+                self._journal_cipher(create=True).encrypt(entry), at, durable=bool(removes))
+        except (OSError, ValueError):
+            if removes:
+                raise OSError("a removal could not be saved") from None
+        self._queue().add(operation, self.commit, at=at, journal=path)
 
     def resume_pending(self):
-        """Write, in the background, removals an earlier run could not."""
+        """Write, in the background, changes an earlier run could not."""
         for one in self._pending():
             if one.item is None:
                 self._queue().add(one.change, self.commit, at=one.at, journal=one.journal)
@@ -250,7 +289,7 @@ class CredentialStore:
             held = self._pending()
             operations = list(held)
             if operation is not None:
-                operations.append(write_behind.Pending(operation, time.time()))
+                operations.append(write_behind.Pending(operation, self._time(held)))
             if not operations:
                 return
             wipes = [one.change[1] for one in operations if one.change[1]]
@@ -284,7 +323,7 @@ class CredentialStore:
                 self._atomic(self.data_path, cipher.encrypt(json.dumps(data).encode()))
             for one in held:
                 if one.journal:
-                    shared_changes.forget_removal(one.journal)
+                    shared_changes.forget(one.journal)
             callbacks = self._queue().done([one.item for one in held if one.item is not None])
         write_behind.run(callbacks)
 

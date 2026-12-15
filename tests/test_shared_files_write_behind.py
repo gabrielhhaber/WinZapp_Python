@@ -371,7 +371,7 @@ def test_a_busy_file_is_not_replaced_by_the_held_keys_alone(tmp_path, window, mo
             raise PermissionError(13, "another process has it open")
         return real_read(self, strict)
 
-    app._queue().add(("ai_media", lambda old: {"a": 1}), kept_out)
+    app._queue().add([["set", ["ai_media", "a"], 1, []]], kept_out)
     monkeypatch.setattr(AppSettings, "_read_unlocked", read)
     with pytest.raises(PermissionError):
         app.commit()
@@ -400,7 +400,7 @@ def test_a_change_written_while_the_file_is_read_is_still_in_the_value(
 
 def test_a_snapshot_includes_what_is_still_held(tmp_path, window, monkeypatch):
     app = AppSettings(str(tmp_path))
-    app._queue().add(("switch_behavior", lambda old: "keep_open"), kept_out)
+    app._queue().add([["set", ["switch_behavior"], "keep_open", ["single"]]], kept_out)
     assert app.get_snapshot("switch_behavior") == "keep_open"
     forget(app._queue())
 
