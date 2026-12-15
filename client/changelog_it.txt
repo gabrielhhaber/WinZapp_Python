@@ -224,12 +224,10 @@ FIXES
 - Identità dei contatti (PR 1195, di nibarAhmed): una chat senza nome non mostra più il nome del profilo di un altro contatto dopo la sincronizzazione quando un telefono o un ID collegato cambia proprietario; i vecchi collegamenti vengono rimossi in entrambe le direzioni e i messaggi della cronologia riempiono solo i vuoti, senza sostituire una coppia già nota.
 - I codici lunghi inviati da soli ora appaiono nelle chat, nelle anteprime, nelle notifiche e nei messaggi citati.
 - Reazioni ricevute in righe proprie (richiesta nella issue 1196): in Impostazioni > Interfaccia > Reazioni, la nuova opzione "Mostra le reazioni ricevute come righe separate nell'elenco dei messaggi" è disattivata per impostazione predefinita. Attivata, ogni reazione che un'altra persona dà a un messaggio compare anche come riga dell'elenco, dopo il nome di chi ha reagito, per esempio "ha reagito con ❤️ a: testo del messaggio", e lo screen reader la trova scorrendo la chat. La reazione resta anche nella riga del messaggio originale. Le tue reazioni e quelle rimosse non creano una riga.
-<<<<<<< HEAD
 - Stati (Neonize): l'elenco di chi ha visto il tuo stato ora mostra chi lo ha visto, anche in uno stato vocale o di altro tipo la cui conferma di lettura arrivava senza il contrassegno "mio" e veniva salvata come una normale lettura. Guardare lo stato di un'altra persona dal telefono non compare più come una tua visualizzazione.
-=======
 - Messaggi preferiti nei dati di una chat o di un gruppo: Invio su un messaggio ora apre la conversazione a quel messaggio, come nell'elenco globale dei preferiti, invece di premere il pulsante Indietro.
 - Chat di aziende (come Mercado Livre): il separatore dei messaggi non letti ora compare all'apertura della chat quando i nuovi messaggi sono modelli, pulsanti o ordini dell'azienda, invece di mostrare tutto come letto.
->>>>>>> origin/main
+- Impostazioni: una scelta, un'impostazione o una chiave IA ancora in attesa di un file occupato non si perde più alla chiusura di WinZapp, né viene annullata da un orologio spostato indietro o dalla scrittura di una versione più vecchia. La rimozione di una chiave IA non è più bloccata da un registro danneggiato, e la copia portatile di un account include le modifiche in sospeso di app.json.
 
 V3.0.1.0
 
