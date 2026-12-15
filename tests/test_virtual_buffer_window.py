@@ -701,6 +701,24 @@ class TestChosenChatSounds:
         assert w._virtual_buffer_open_chat_in_view()
         assert w._is_open_conversation("Ana@s.whatsapp.net")
 
+    def test_the_choice_stops_counting_once_the_keys_are_with_another_account(self):
+        from main_window.message_events import MessageEventsMixin
+
+        class Win(_Window):
+            _is_open_conversation = MessageEventsMixin._is_open_conversation
+
+        panel = _Panel(chat_focus=0, open_chat="Ana")
+        panel.IsShown = lambda: True
+        panel.conversation_panel = panel
+        panel._matches_open_conversation = lambda jid: jid == "Ana@s.whatsapp.net"
+        w = Win(panel)
+        w._on_virtual_buffer_key("next_chat")
+        w._virtual_buffer_holds_keys = lambda: False   # handed to another account
+        assert w._is_open_conversation("Ana@s.whatsapp.net")
+        assert not w._is_open_conversation("Bia@s.whatsapp.net")
+        assert not w._virtual_buffer_is_pending("Bia@s.whatsapp.net")
+        assert w._virtual_buffer_open_chat_in_view()
+
 
 class TestComingBack:
     def _chosen(self, **panel_args):
@@ -729,15 +747,60 @@ class TestComingBack:
         w._virtual_buffer_open_on_activation()
         assert panel.opened == []
 
-    def test_a_blocker_keeps_it_waiting(self):
+    def test_a_dialog_keeps_it_waiting(self):
         w, panel = self._chosen()
-        w._virtual_buffer_activation_blocker = lambda: "recording"
+        w._virtual_buffer_activation_blocker = lambda: "dialog"
         w._virtual_buffer_open_on_activation()
         assert panel.opened == []
         assert w._virtual_buffer_pending_jid == "Bia@s.whatsapp.net"
         w._virtual_buffer_activation_blocker = lambda: None
         w._virtual_buffer_open_on_activation()
         assert panel.opened == [("Bia", True)]
+
+    @pytest.mark.parametrize("blocker", ["recording", "call"])
+    def test_a_recording_or_a_ringing_call_drops_it(self, blocker):
+        # A later return, after the user moved on, must not pull them away.
+        w, panel = self._chosen()
+        w._virtual_buffer_activation_blocker = lambda: blocker
+        w._virtual_buffer_open_on_activation()
+        w._virtual_buffer_activation_blocker = lambda: None
+        w._virtual_buffer_open_on_activation()
+        assert panel.opened == []
+        assert w._virtual_buffer_pending_jid is None
+        assert w._virtual_buffer_open_chat_in_view()
+
+    def _real_navigation(self, w, panel):
+        """navigate_to_conversation forgets the choice, as the panel's does."""
+        navigate = panel.navigate_to_conversation
+
+        def forgetting(chat, **kwargs):
+            w._virtual_buffer_forget_pending()
+            navigate(chat, **kwargs)
+        panel.navigate_to_conversation = forgetting
+
+    def test_it_opens_with_focus_even_after_the_messages_buffer_opened_it(self):
+        w, panel = self._chosen()
+        self._real_navigation(w, panel)
+        w._on_virtual_buffer_key("next_item")       # reading it opens it quietly
+        assert panel.opened == [("Bia", False)]
+        w._virtual_buffer_open_on_activation()
+        assert panel.opened == [("Bia", False), ("Bia", True)]
+        w._virtual_buffer_open_on_activation()      # once only
+        assert len(panel.opened) == 2
+
+    def test_a_chat_opened_another_way_since_wins(self):
+        w, panel = self._chosen()
+        self._real_navigation(w, panel)
+        w._on_virtual_buffer_key("next_item")
+        panel.navigate_to_conversation(panel.chats_list[2], take_focus=False)  # a toast
+        w._virtual_buffer_open_on_activation()
+        assert [name for name, _focus in panel.opened] == ["Bia", "Caio"]
+
+    def test_a_chat_that_left_the_list_opens_nothing(self):
+        w, panel = self._chosen()
+        panel.chats_list = [panel.chats_list[0]]
+        w._virtual_buffer_open_on_activation()
+        assert panel.opened == []
 
     def test_a_notification_click_wins(self):
         w, panel = self._chosen()
