@@ -4,6 +4,7 @@ Toto vydání přináší opravy oproti verzi 3.0.0.0.
 
 NOVINKY
 
+- Hovory: neuronové potlačení šumu mikrofonu se už uprostřed hovoru nevypíná (a nezůstává vypnuté do jeho konce), když sdílíte zvuk plochy. Zátěž se nyní měří procesorovým časem, který zvukové vlákno skutečně spotřebuje, takže vlákno čekající na vytíženém počítači se už nepovažuje za model, který nestíhá (issue 1233).
 - Nastavení (issue 1203): "Chaty" jsou nyní samostatná kategorie v seznamu, mezi Rozhraním a Přístupností, a ne okno otevřené tlačítkem v Rozhraní. Možnosti výběru, Esc a neodeslané zprávy se přesunuly do okna "Výběr a koncepty", které otevírá tlačítko v Rozhraní. Možnosti jsou stejné a některá písmena zkratek Alt u popisků se změnila.
 - Nastavení > Rozhraní (issue 1203): potvrzení už nemají vlastní tlačítko a okno; jsou seznamem "Potvrzení" přímo na stránce, s jedním zaškrtávacím políčkem pro každou otázku (zaškrtnuto, WinZapp se ptá). Mezerník nebo Enter řádek zaškrtne a odškrtne a vyhledávání v nastavení každé najde.
 - Aktualizace: když servery GitHubu odpovědí na stahování chybovou stránkou (například chyba 618), WinZapp nyní ohlásí selhání stahování a nechá vás zkusit to znovu, místo aby tvrdil, že ověřovací soubor aktualizace je neplatný.

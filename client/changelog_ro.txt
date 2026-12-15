@@ -4,6 +4,7 @@ Această versiune aduce corectări față de 3.0.0.0.
 
 NOUTĂȚI
 
+- Apeluri: reducerea neurală a zgomotului microfonului nu se mai oprește în mijlocul apelului (și nu mai rămâne oprită până la final) când partajezi sunetul desktopului. Încărcarea este acum măsurată prin timpul de procesor pe care îl consumă efectiv firul audio, așa că un fir aflat în așteptare pe un computer ocupat nu mai este confundat cu un model care nu face față (issue 1233).
 - Setări (issue 1203): "Conversații" este acum o categorie proprie în listă, între Interfață și Accesibilitate, nu o fereastră deschisă de un buton din Interfață. Opțiunile pentru selecție, Esc și mesajul netrimis au trecut în fereastra "Selecție și ciorne", deschisă de un buton din Interfață. Opțiunile sunt aceleași, iar unele litere Alt din etichete s-au schimbat.
 - Setări > Interfață (issue 1203): confirmările nu mai au un buton și o fereastră proprii; sunt lista "Confirmări" chiar pe pagină, cu o casetă pentru fiecare întrebare (bifată, WinZapp întreabă). Spațiu sau Enter bifează și debifează rândul, iar căutarea în setări o găsește pe fiecare.
 - Actualizări: când serverele GitHub răspund la o descărcare cu o pagină de eroare (de exemplu eroarea 618), WinZapp raportează acum o eroare de descărcare și te lasă să încerci din nou, în loc să spună că fișierul de verificare al actualizării este invalid.

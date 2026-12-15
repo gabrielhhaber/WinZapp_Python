@@ -132,9 +132,14 @@ class CallNeuralDenoiser:
     The model loads on the first ``process`` call, which runs on the sender
     thread: loading takes a moment and the thread that opens the microphone
     may be the UI's. ``loader`` exists for the tests.
+
+    The load is measured in the sender thread's own CPU time, not wall-clock:
+    when something else loads the machine (sharing desktop audio, issue 1233)
+    and the thread is descheduled in the middle of a model run, that wait is not
+    model time, and counting it dropped the stage for the rest of the call.
     """
 
-    def __init__(self, loader=None, *, clock=time.perf_counter):
+    def __init__(self, loader=None, *, clock=time.thread_time):
         self._loader = loader or _default_loader
         self._clock = clock
         self._stream = None

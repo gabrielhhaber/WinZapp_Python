@@ -4,6 +4,7 @@ This release brings fixes on top of 3.0.0.0.
 
 WHAT'S NEW
 
+- Chiamate: la riduzione del rumore neurale del microfono non si ferma più a metà chiamata (restando spenta fino alla fine) quando condividi l'audio del desktop. Il carico ora è misurato in base al tempo di processore che il thread audio usa davvero, quindi un thread in attesa su un computer occupato non viene più scambiato per un modello che non regge (issue 1233).
 - Impostazioni (issue 1203): "Chat" è ora una categoria a sé nell'elenco, tra Interfaccia e Accessibilità, invece di una finestra aperta da un pulsante di Interfaccia. Le opzioni di selezione, Esc e messaggio non inviato passano alla finestra "Selezione e bozze", aperta da un pulsante di Interfaccia. Le opzioni sono le stesse e alcune lettere di accesso rapido delle etichette sono cambiate.
 - Impostazioni > Interfaccia (issue 1203): le conferme non hanno più un pulsante e una finestra propri; sono l'elenco "Conferme" nella pagina stessa, con una casella per domanda (selezionata, WinZapp chiede). Spazio o Invio seleziona e deseleziona la riga, e la ricerca nelle impostazioni trova ciascuna.
 - Aggiornamenti: quando i server di GitHub rispondono a un download con una pagina di errore (per esempio l'errore 618), WinZapp ora segnala un errore di download e permette di riprovare, invece di dire che il file di verifica dell'aggiornamento non è valido.
