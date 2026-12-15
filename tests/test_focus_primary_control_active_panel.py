@@ -110,3 +110,55 @@ def test_the_message_list_never_outranks_a_visible_navigation_list():
 
     stub.conversations_panel.conversations_list.SetFocus.assert_called_once()
     stub.conversations_panel.messages_list.SetFocus.assert_not_called()
+
+
+class _RestoreStub(_Stub):
+    """Stand-in for _focus_after_restore(): the chat open or not, on screen
+    or not, and whether the virtual buffer's chat keys chose a chat."""
+
+    def __init__(self, *, chat_open=True, on_screen=True, vb_chosen=None):
+        super().__init__()
+        panel = self.conversations_panel
+        panel.conversation = {"remoteJid": "1@s.whatsapp.net"} if chat_open else None
+        panel.conversation_panel.IsShownOnScreen.return_value = on_screen
+        self._virtual_buffer_return_jid = vb_chosen
+        self._focus_primary_control = Mock()
+
+    _focus_after_restore = MainWindow._focus_after_restore
+
+
+def test_restore_with_a_chat_on_screen_applies_the_focus_setting():
+    stub = _RestoreStub()
+    stub._focus_after_restore()
+    stub.conversations_panel._focus_already_open_conversation.assert_called_once_with()
+    stub._focus_primary_control.assert_not_called()
+
+
+def test_restore_without_an_open_chat_focuses_the_panel_list():
+    stub = _RestoreStub(chat_open=False)
+    stub._focus_after_restore()
+    stub._focus_primary_control.assert_called_once_with()
+    stub.conversations_panel._focus_already_open_conversation.assert_not_called()
+
+
+def test_restore_with_the_open_chat_hidden_behind_another_panel_focuses_that_list():
+    # Status tab in front: the conversation stays open but off screen.
+    stub = _RestoreStub(on_screen=False)
+    stub._focus_after_restore()
+    stub._focus_primary_control.assert_called_once_with()
+    stub.conversations_panel._focus_already_open_conversation.assert_not_called()
+
+
+def test_restore_leaves_focus_to_a_chat_the_virtual_buffer_chose():
+    # Its own open on activation moves focus: one move, no jump.
+    stub = _RestoreStub(vb_chosen="2@s.whatsapp.net")
+    stub._focus_after_restore()
+    stub._focus_primary_control.assert_not_called()
+    stub.conversations_panel._focus_already_open_conversation.assert_not_called()
+
+
+def test_restore_window_queues_the_restore_focus_not_the_bare_list():
+    import inspect
+    source = inspect.getsource(MainWindow.restore_window)
+    assert "wx.CallAfter(self._focus_after_restore)" in source
+    assert "_focus_primary_control" not in source

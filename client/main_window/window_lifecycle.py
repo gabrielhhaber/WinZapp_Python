@@ -102,6 +102,13 @@ class WindowLifecycleMixin:
             # A key changed in another account answers here from the moment
             # this window comes forward, not from its next save.
             self._pull_shared_shortcuts()
+            # The chat keys were used from another program (issue #1214):
+            # open the chosen chat now, not after the presence debounce, or
+            # NVDA reads the chat list wx restores focus to and then jumps.
+            # CallAfter so it runs after wx's own focus restore.
+            open_chosen = getattr(self, "_virtual_buffer_open_on_activation", None)
+            if open_chosen is not None:
+                wx.CallAfter(open_chosen)
         # A language another account chose while this window was the active
         # one waited for this: switching it with focus here would have NVDA
         # read the focused control again (_apply_pending_language_switch()).
@@ -149,8 +156,6 @@ class WindowLifecycleMixin:
         if active:
             self._last_activation_time = time.time()
             clear_open_conversation_toast(self)
-            # The chat keys were used from another program (issue #1214).
-            getattr(self, "_virtual_buffer_open_on_activation", lambda: None)()
             getattr(self, "_away_interaction", lambda: None)()  # coming back to the window is being present
             # The Accounts menu is built once at startup from a registry
             # snapshot and shows only 'paired' accounts. If another account's
@@ -464,8 +469,26 @@ class WindowLifecycleMixin:
         # hide/restore (and especially repeated account switches) the frame can
         # come forward with focus sitting on the bare window, so arrow-key
         # navigation has nothing to act on until the user Tabs into a control.
-        # Land focus on the conversation list so the keyboard works immediately.
-        wx.CallAfter(self._focus_primary_control)
+        # Land focus on the open chat (focus setting) or the panel's list.
+        wx.CallAfter(self._focus_after_restore)
+
+    def _focus_after_restore(self):
+        """Where a restore from the tray puts focus: a chat open on screen
+        gets the "focus on open" setting, as choosing it in the list does;
+        otherwise the panel's own list. A chat the virtual buffer's chat keys
+        chose moves focus itself on activation, so this stays out of its way."""
+        if getattr(self, "_virtual_buffer_return_jid", None):
+            return
+        panel = getattr(self, "conversations_panel", None)
+        try:
+            chat_on_screen = (panel is not None and panel.conversation is not None
+                              and panel.conversation_panel.IsShownOnScreen())
+        except Exception:
+            chat_on_screen = False
+        if chat_on_screen:
+            panel._focus_already_open_conversation()
+            return
+        self._focus_primary_control()
 
     def _focus_primary_control(self):
         """Move keyboard focus to the primary navigable list of whichever

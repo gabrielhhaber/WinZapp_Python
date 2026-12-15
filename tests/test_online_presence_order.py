@@ -318,7 +318,7 @@ def test_restoring_background_window_reapplies_online_after_flags_clear(workers,
     window.background_mode = window._window_hidden = True
     window.GetHandle = lambda: 123
     window._sync_tray_icon_with_setting = lambda: None
-    window._focus_primary_control = lambda: None
+    window._focus_after_restore = lambda: None
     user32 = SimpleNamespace(
         ShowWindow=lambda *a: None, SetForegroundWindow=lambda *a: None,
         GetForegroundWindow=lambda: 0, BringWindowToTop=lambda *a: None,

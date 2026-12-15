@@ -807,3 +807,44 @@ class TestComingBack:
         w._virtual_buffer_forget_pending()  # NotificationManager._do_open
         w._virtual_buffer_open_on_activation()
         assert panel.opened == []
+
+
+class TestActivationHook:
+    """Coming back opens the chosen chat straight from EVT_ACTIVATE (after
+    wx's own focus restore), not from the 300 ms presence debounce: there,
+    NVDA first read the chat list and then jumped, and a background start or
+    a deactivation inside the debounce skipped it."""
+
+    def _activate(self, monkeypatch, active, **attrs):
+        from types import SimpleNamespace
+        from main_window import window_lifecycle
+        from main_window.window_lifecycle import WindowLifecycleMixin
+
+        queued = []
+        monkeypatch.setattr(window_lifecycle.wx, "CallAfter",
+                            lambda fn, *a, **k: queued.append(fn))
+        opened = []
+        stub = SimpleNamespace(
+            _set_bookmark_zero_hotkey=lambda active: None,
+            _pull_shared_shortcuts=lambda: None,
+            _retry_pending_language_switch=lambda: None,
+            _virtual_buffer_open_on_activation=lambda: opened.append(1),
+            **{"background_mode": False, "token": "t", **attrs})
+        event = SimpleNamespace(GetActive=lambda: active, Skip=lambda: None)
+        WindowLifecycleMixin._on_window_activate(stub, event)
+        for fn in queued:
+            fn()
+        return opened
+
+    @pytest.mark.parametrize("attrs", [{"background_mode": True}, {"token": None}])
+    def test_activation_queues_the_open_before_any_early_return(self, monkeypatch, attrs):
+        assert self._activate(monkeypatch, True, **attrs) == [1]
+
+    def test_deactivation_does_not_open(self, monkeypatch):
+        assert self._activate(monkeypatch, False, background_mode=True) == []
+
+    def test_the_presence_debounce_no_longer_opens_it(self):
+        import inspect
+        from main_window.window_lifecycle import WindowLifecycleMixin
+        source = inspect.getsource(WindowLifecycleMixin._apply_window_activate)
+        assert "_virtual_buffer_open_on_activation" not in source
