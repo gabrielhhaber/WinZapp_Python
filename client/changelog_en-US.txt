@@ -225,12 +225,10 @@ FIXES
 - Contact identity (PR 1195, by nibarAhmed): an unnamed chat no longer shows another contact's profile name after sync when a phone or linked ID changes hands; the old links are dropped in both directions, and history messages only fill gaps without replacing a known pair.
 - Long codes sent on their own now appear in chats, previews, notifications and quoted messages.
 - Received reactions as their own rows (requested in issue 1196): in Settings > Interface > Reactions, the new option "Show received reactions as separate rows in the message list" is off by default. When on, each reaction someone else gives to a message also appears as a row in the message list, after the name of whoever reacted, for example "reacted with ❤️ to: the message text", so a screen reader finds it while moving through the conversation. The reaction also stays on the original message's row. Your own reactions and removed reactions get no row.
-<<<<<<< HEAD
 - Status (Neonize): the list of who viewed your status now shows the viewers of a voice status, or any status whose read receipt arrived without the "mine" flag and was stored as a plain read. Viewing someone else's status on the phone also no longer shows up as a view of yours.
-=======
 - Starred messages in a chat's or group's data: Enter on a message now opens the conversation at that message, as in the global starred list, instead of pressing the Back button.
 - Business chats (such as Mercado Livre): the unread messages separator now appears when you open the chat when the new messages are templates, buttons or orders from the business, instead of showing everything as read.
->>>>>>> origin/main
+- Settings: a choice, setting or AI key still waiting for a busy file is no longer lost when WinZapp closes, nor undone by a clock set back or by a write from an older version. Removing an AI key is no longer blocked by a damaged journal, and an account's portable copy takes the pending app.json changes with it.
 
 V3.0.1.0
 

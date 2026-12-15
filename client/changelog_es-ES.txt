@@ -225,12 +225,10 @@ CORRECCIONES
 - Identificación de contactos (PR 1195, de nibarAhmed): un chat sin nombre ya no muestra el nombre de perfil de otro contacto tras la sincronización cuando un teléfono o ID vinculado cambia de dueño; los vínculos antiguos se eliminan en ambos sentidos, y los mensajes del historial solo rellenan huecos sin reemplazar un par ya conocido.
 - Los códigos largos enviados solos ahora se muestran en los chats, las vistas previas, las notificaciones y los mensajes citados.
 - Reacciones recibidas en filas propias (pedido en la issue 1196): en Ajustes > Interfaz > Reacciones, la nueva opción "Mostrar las reacciones recibidas como filas separadas en la lista de mensajes" viene desactivada. Activada, cada reacción que otra persona da a un mensaje aparece también como una fila de la lista, después del nombre de quien reaccionó, por ejemplo "reaccionó con ❤️ a: texto del mensaje", y el lector de pantalla la encuentra al recorrer el chat. La reacción también sigue en la fila del mensaje original. Tus propias reacciones y las reacciones retiradas no generan fila.
-<<<<<<< HEAD
 - Estados (Neonize): la lista de quién vio tu estado ahora muestra a quien lo vio, también en un estado de voz o de otro tipo cuyo acuse de lectura llegaba sin la marca de "mío" y se guardaba como una lectura normal. Ver el estado de otra persona en el teléfono tampoco aparece ya como una visualización tuya.
-=======
 - Mensajes destacados en los datos de una conversación o grupo: Enter sobre un mensaje ahora abre la conversación en ese mensaje, como en la lista global de destacados, en lugar de pulsar el botón Volver.
 - Chats de empresas (como Mercado Livre): el separador de mensajes no leídos ahora aparece al abrir el chat cuando los mensajes nuevos son plantillas, botones o pedidos de la empresa, en lugar de mostrar todo como leído.
->>>>>>> origin/main
+- Configuración: una elección, ajuste o clave de IA que aún espera a un archivo ocupado ya no se pierde al cerrar WinZapp, ni lo deshace un reloj atrasado o la escritura de una versión anterior. Quitar una clave de IA ya no se bloquea por un registro dañado, y la copia portátil de una cuenta incluye los cambios pendientes de app.json.
 
 V3.0.1.0
 
