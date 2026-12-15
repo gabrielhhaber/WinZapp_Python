@@ -379,6 +379,12 @@ class DatabaseBridge(EventWritesMixin):
     def insert_message(self, remote_jid: str, msg: dict) -> None:
         return self._call(self._db.insert_message(remote_jid, msg))
 
+    def persist_revoked_message(self, remote_jid: str, msg: dict, aliases=()) -> None:
+        """The tombstone over every stored row of the message (core/revoked_rows.py)."""
+        from core.revoked_rows import persist_revoked_message, revoke_candidate_jids
+        jids = revoke_candidate_jids(self._db, remote_jid, aliases)
+        return self._call(persist_revoked_message(self._db, jids, msg))
+
     def insert_messages_batch(
         self, remote_jid: str, msgs: list[dict]
     ) -> None:

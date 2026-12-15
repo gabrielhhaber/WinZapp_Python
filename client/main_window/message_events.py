@@ -56,6 +56,7 @@ from core.utils import (
     prune_message_record,
     reaction_targets_status,
 )
+from core.remote_message_state import chat_aliases
 from core.transcription import stored as stored_transcription
 
 
@@ -95,9 +96,14 @@ class MessageEventsMixin:
         # (core.transcription.stored), but this dict is the one on screen.
         existing.pop(stored_transcription.TRANSCRIPTION_KEY, None)
 
+        aliases = set(chat_aliases(self, remote_jid))
+        record_jid = (existing.get("key") or {}).get("remoteJid")
+        if isinstance(record_jid, str) and record_jid:
+            aliases |= chat_aliases(self, record_jid)
+
         def _bg_persist():
             try:
-                self.db.insert_message(remote_jid, existing)
+                self.db.persist_revoked_message(remote_jid, existing, aliases)
             except Exception as e:
                 logging.error(f"[_apply_remote_revoke] Failed to persist revoked message: {e}")
         self._msg_bg_executor.submit(_bg_persist)

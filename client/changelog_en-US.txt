@@ -4,6 +4,7 @@ This release brings fixes on top of 3.0.0.0.
 
 WHAT'S NEW
 
+- Messages: a message deleted for everyone no longer comes back with its original content after you leave the chat and open it again. The deleted-message notice now replaces every stored copy of the message, including the ones stored under another form of the contact's number (issue 1238).
 - Calls: the neural microphone noise reduction no longer stops mid-call (and stays off until the call ends) when you share desktop audio. Its load is now measured in the processor time the audio thread actually spends, so a thread kept waiting by a busy computer is no longer taken for a model that cannot keep up (issue 1233).
 - Settings (issue 1203): "Chats" is now a category of its own in the list, between Interface and Accessibility, instead of a window opened by a button on Interface. The options for selecting, Esc and unsent messages move to the "Selection and drafts" window, opened by a button on Interface. The options are the same, and some label Alt letters changed.
 - Settings > Interface (issue 1203): the confirmations no longer have a button and a window of their own; they are the "Confirmations" list on the page itself, one check box per question (checked, WinZapp asks). Space or Enter toggles the row, and the settings search finds each one.
