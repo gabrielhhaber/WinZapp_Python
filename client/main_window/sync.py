@@ -2359,8 +2359,9 @@ class SyncMixin:
     #:
     #: Five per round against a 60 s poll is 300 chats an hour, so an account
     #: the size of that report is fully re-verified in about the hour this
-    #: bounds staleness to — at a fixed cost per round however large the
-    #: account grows, which is the property a full sweep does not have.
+    #: bounds staleness to. Past that the per-round budget grows with the
+    #: account (see stale_recheck_budget), up to a cap, so the cost per round
+    #: stays bounded, which a full sweep is not.
     _STALE_RECHECK_AFTER = 60 * 60
     _STALE_RECHECK_PER_ROUND = 5
     #: Floor above. The budget grows with the account (issue 1239):
