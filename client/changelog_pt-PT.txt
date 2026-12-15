@@ -230,6 +230,7 @@ CORREÇÕES
 - Estados (Neonize): a lista de visualizadores do seu estado passa a mostrar quem viu, também num estado de voz ou de outro tipo cujo recibo de leitura chegava sem a marca de "meu" e ficava guardado como uma leitura comum. Ver o estado de outra pessoa no telemóvel também deixa de aparecer como uma visualização sua.
 - Mensagens favoritas nos dados de uma conversa ou grupo: Enter sobre a mensagem abre agora a conversa nela, como na lista global de favoritas, em vez de acionar o botão Voltar.
 - Conversas de empresas (como o Mercado Livre): o separador de mensagens não lidas passa a aparecer ao abrir a conversa quando as mensagens novas são modelos, botões ou pedidos da empresa, em vez de mostrar tudo como lido.
+- Sincronização: a verificação de conversas paradas (a rede de segurança que volta a procurar as conversas que o WhatsApp deixou de atualizar) passa a crescer com o tamanho da conta, em vez de olhar apenas 5 conversas por ronda. Assim, o limite de uma hora sem verificar uma conversa vale também em contas com mais de 300 conversas (issue 1239).
 - Definições: uma escolha, definição ou chave de IA que ainda aguarda por um ficheiro ocupado já não se perde quando o WinZapp fecha, nem é desfeita por um relógio acertado para trás ou pela escrita de uma versão mais antiga. A remoção de uma chave de IA já não é bloqueada por um registo danificado, e a cópia portátil de uma conta leva as alterações pendentes do app.json.
 
 V3.0.1.0

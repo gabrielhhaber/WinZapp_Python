@@ -230,6 +230,7 @@ OPRAVY
 - Stavy (Neonize): seznam těch, kdo viděli váš stav, nyní zobrazuje, kdo ho viděl, i u hlasového stavu nebo jiného stavu, jehož potvrzení o přečtení přišlo bez příznaku "můj" a ukládalo se jako obyčejné přečtení. Zobrazení cizího stavu v telefonu se také už neobjevuje jako vaše zhlédnutí.
 - Oblíbené zprávy v údajích konverzace nebo skupiny: Enter na zprávě teď otevře konverzaci u této zprávy, stejně jako v celkovém seznamu oblíbených, místo aby stiskl tlačítko Zpět.
 - Firemní chaty (například Mercado Livre): oddělovač nepřečtených zpráv se nyní zobrazí po otevření chatu, když jsou nové zprávy šablony, tlačítka nebo objednávky firmy, místo aby se vše zobrazilo jako přečtené.
+- Synchronizace: kontrola zastaralých chatů (pojistka, která znovu načte chaty, které WhatsApp přestal aktualizovat) nyní roste s velikostí účtu, místo aby v každém kole procházela jen 5 chatů, takže hodinový limit bez kontroly chatu platí i pro účty s více než 300 chaty (issue 1239).
 - Nastavení: volba, nastavení nebo klíč AI, který stále čeká na zaneprázdněný soubor, se už neztratí při zavření WinZappu a nevrátí ho zpět ani hodiny nastavené zpět, ani zápis starší verze. Odstranění klíče AI už neblokuje poškozený deník a přenosná kopie účtu obsahuje i čekající změny v app.json.
 
 V3.0.1.0

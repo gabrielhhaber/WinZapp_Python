@@ -230,6 +230,7 @@ FIXES
 - Stati (Neonize): l'elenco di chi ha visto il tuo stato ora mostra chi lo ha visto, anche in uno stato vocale o di altro tipo la cui conferma di lettura arrivava senza il contrassegno "mio" e veniva salvata come una normale lettura. Guardare lo stato di un'altra persona dal telefono non compare più come una tua visualizzazione.
 - Messaggi preferiti nei dati di una chat o di un gruppo: Invio su un messaggio ora apre la conversazione a quel messaggio, come nell'elenco globale dei preferiti, invece di premere il pulsante Indietro.
 - Chat di aziende (come Mercado Livre): il separatore dei messaggi non letti ora compare all'apertura della chat quando i nuovi messaggi sono modelli, pulsanti o ordini dell'azienda, invece di mostrare tutto come letto.
+- Sincronizzazione: il controllo delle chat ferme (la rete di sicurezza che richiede di nuovo le chat che WhatsApp ha smesso di aggiornare) ora cresce con la dimensione dell'account invece di guardare solo 5 chat per ciclo, così il limite di un'ora senza controllare una chat vale anche per gli account con più di 300 chat (issue 1239).
 - Impostazioni: una scelta, un'impostazione o una chiave IA ancora in attesa di un file occupato non si perde più alla chiusura di WinZapp, né viene annullata da un orologio spostato indietro o dalla scrittura di una versione più vecchia. La rimozione di una chiave IA non è più bloccata da un registro danneggiato, e la copia portatile di un account include le modifiche in sospeso di app.json.
 
 V3.0.1.0
