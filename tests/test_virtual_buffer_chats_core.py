@@ -60,6 +60,23 @@ def test_same_chat_tolerates_the_two_jid_forms():
     assert not vbch.same_chat("", "", normalize)
 
 
+def test_same_chat_matches_a_brazilian_mobile_with_or_without_its_9th_digit():
+    normalize = lambda jid: jid
+    nine, eight = "5511987654321@s.whatsapp.net", "551187654321@s.whatsapp.net"
+    assert vbch.same_chat(nine, eight, normalize)
+    assert vbch.same_chat(eight, nine, normalize)
+    assert not vbch.same_chat(nine, "5511987654322@s.whatsapp.net", normalize)
+    # Only Brazilian mobiles have the two forms.
+    assert not vbch.same_chat("4411987654321@s.whatsapp.net",
+                              "441187654321@s.whatsapp.net", normalize)
+
+
+@pytest.mark.parametrize("blocker,waits", [
+    ("dialog", True), ("recording", False), ("call", False)])
+def test_only_a_dialog_keeps_the_chosen_chat_waiting(blocker, waits):
+    assert vbch.activation_waits(blocker) is waits
+
+
 @pytest.mark.parametrize("recording,dialog,call,blocker", [
     (False, False, False, None),
     (True, True, True, "recording"),
