@@ -404,6 +404,28 @@ class TestHandoff:
         assert alice.registered() == [NEXT_BUFFER, NEXT_ITEM]
 
 
+class TestChatKeysInAccounts:
+    def test_a_chat_key_on_another_account_hands_the_keys_to_it(self, world):
+        alice, bob = _two_accounts(world)
+        alice.press("next_item")              # Bob
+        alice.press("next_chat")
+        assert world.asked == [(BOB, "messages")]
+        assert world.owner() == BOB
+        assert bob.said == ["Bob. Messages, 3 items. m3"]
+        assert alice.said == ["Bob"]          # Alice's chats did not move
+        assert alice._virtual_buffer_pending_jid is None
+        assert alice.conversations_panel.conversations_list.focused == 0
+
+    def test_on_this_account_it_walks_this_accounts_chats(self, world):
+        alice, bob = _two_accounts(world)
+        alice.press("next_item")              # Bob
+        alice.press("previous_item")          # back on Alice
+        alice.press("next_chat")
+        assert world.asked == []
+        assert alice.said[-1] == "Bia, 1 unread"
+        assert alice._virtual_buffer_pending_jid == "Bia@s.whatsapp.net"
+
+
 # ── the keys follow "use the same shortcuts in every account" ───────────────
 
 NB = vb.hotkey_setting_key("next_buffer")
