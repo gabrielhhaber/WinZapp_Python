@@ -229,6 +229,7 @@ POPRAWKI
 - Statusy (Neonize): lista osób, które obejrzały Twój status, pokazuje teraz, kto go widział, także w statusie głosowym lub innym, którego potwierdzenie odczytu przychodziło bez oznaczenia "mój" i było zapisywane jako zwykłe odczytanie. Obejrzenie cudzego statusu na telefonie nie pojawia się już jako Twoje wyświetlenie.
 - Wiadomości z gwiazdką w danych rozmowy lub grupy: Enter na wiadomości otwiera teraz rozmowę przy tej wiadomości, tak jak na ogólnej liście, zamiast naciskać przycisk Wstecz.
 - Czaty firmowe (np. Mercado Livre): separator nieprzeczytanych wiadomości pojawia się teraz po otwarciu czatu, gdy nowe wiadomości to szablony, przyciski lub zamówienia firmy, zamiast pokazywać wszystko jako przeczytane.
+- Synchronizacja: ponowne sprawdzanie nieaktualnych czatów (zabezpieczenie, które ponownie pobiera czaty, których WhatsApp przestał aktualizować) rośnie teraz razem z rozmiarem konta, zamiast sprawdzać tylko 5 czatów na rundę, dzięki czemu limit jednej godziny bez sprawdzenia czatu obowiązuje także na kontach z ponad 300 czatami (issue 1239).
 - Ustawienia: wybór, ustawienie lub klucz AI czekający na zajęty plik nie ginie już po zamknięciu WinZapp ani nie jest cofany przez cofnięty zegar czy zapis starszej wersji. Usunięcie klucza AI nie jest już blokowane przez uszkodzony dziennik, a przenośna kopia konta zabiera oczekujące zmiany app.json.
 
 V3.0.1.0

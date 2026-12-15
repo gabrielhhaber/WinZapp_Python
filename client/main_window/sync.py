@@ -27,6 +27,7 @@ from core.incremental_sync import (
     chat_sync_marker as _chat_sync_marker,
     classify_chat_sync as _classify_chat_sync,
     select_stale_rechecks as _select_stale_rechecks,
+    stale_recheck_budget as _stale_recheck_budget,
 )
 from core.api_client import api_post, sync_throttled
 from core.page_heap import collect_after_batch
@@ -2362,6 +2363,12 @@ class SyncMixin:
     #: account grows, which is the property a full sweep does not have.
     _STALE_RECHECK_AFTER = 60 * 60
     _STALE_RECHECK_PER_ROUND = 5
+    #: Floor above. The budget grows with the account (issue 1239):
+    #: ceil(chats * poll / _STALE_RECHECK_AFTER) per round, so the one-hour
+    #: bound no longer stops holding past 300 chats. The cap keeps one round
+    #: from starting an unbounded burst of get-messages (3,600 chats at 60 s).
+    _STALE_RECHECK_MAX_PER_ROUND = 60
+    _STALE_RECHECK_POLL_SECONDS = 60
 
     def _note_chat_verified_now(self, remote_jid: str, started_at=None) -> None:
         """Record that get-messages actually ran for this chat, just now.
@@ -2489,7 +2496,13 @@ class SyncMixin:
                 # the test stubs that bind this method answer any unknown
                 # attribute with a lambda — see the _verified_activity guard
                 # above for the same hazard.
-                SyncMixin._STALE_RECHECK_PER_ROUND,
+                _stale_recheck_budget(
+                    len(getattr(self, "chats", {}) or {}),
+                    SyncMixin._STALE_RECHECK_POLL_SECONDS,
+                    SyncMixin._STALE_RECHECK_AFTER,
+                    SyncMixin._STALE_RECHECK_PER_ROUND,
+                    SyncMixin._STALE_RECHECK_MAX_PER_ROUND,
+                ),
                 SyncMixin._STALE_RECHECK_AFTER,
             ))
             for jid, chat in skipped_chats:

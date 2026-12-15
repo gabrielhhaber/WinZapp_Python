@@ -229,6 +229,7 @@ CORRECCIONES
 - Estados (Neonize): la lista de quién vio tu estado ahora muestra a quien lo vio, también en un estado de voz o de otro tipo cuyo acuse de lectura llegaba sin la marca de "mío" y se guardaba como una lectura normal. Ver el estado de otra persona en el teléfono tampoco aparece ya como una visualización tuya.
 - Mensajes destacados en los datos de una conversación o grupo: Enter sobre un mensaje ahora abre la conversación en ese mensaje, como en la lista global de destacados, en lugar de pulsar el botón Volver.
 - Chats de empresas (como Mercado Livre): el separador de mensajes no leídos ahora aparece al abrir el chat cuando los mensajes nuevos son plantillas, botones o pedidos de la empresa, en lugar de mostrar todo como leído.
+- Sincronización: la comprobación de chats estancados (la red de seguridad que vuelve a consultar los chats que WhatsApp dejó de actualizar) ahora crece con el tamaño de la cuenta en lugar de revisar solo 5 chats por ronda, así que el límite de una hora sin revisar un chat también se cumple en cuentas con más de 300 chats (issue 1239).
 - Configuración: una elección, ajuste o clave de IA que aún espera a un archivo ocupado ya no se pierde al cerrar WinZapp, ni lo deshace un reloj atrasado o la escritura de una versión anterior. Quitar una clave de IA ya no se bloquea por un registro dañado, y la copia portátil de una cuenta incluye los cambios pendientes de app.json.
 
 V3.0.1.0

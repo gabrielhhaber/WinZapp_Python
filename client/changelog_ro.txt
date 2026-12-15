@@ -229,6 +229,7 @@ CORECTĂRI
 - Statusuri (Neonize): lista celor care v-au văzut statusul arată acum cine l-a văzut, inclusiv la un status vocal sau de alt tip a cărui confirmare de citire sosea fără marcajul "al meu" și era salvată ca o citire obișnuită. Vizualizarea statusului altei persoane pe telefon nu mai apare ca o vizualizare a dumneavoastră.
 - Mesaje cu stea în datele unei conversații sau ale unui grup: Enter pe un mesaj deschide acum conversația la acel mesaj, ca în lista globală, în loc să apese butonul Înapoi.
 - Conversații cu firme (de exemplu Mercado Livre): separatorul mesajelor necitite apare acum la deschiderea conversației când mesajele noi sunt șabloane, butoane sau comenzi ale firmei, în loc să arate totul ca citit.
+- Sincronizare: reverificarea conversațiilor rămase în urmă (plasa de siguranță care aduce din nou conversațiile pe care WhatsApp a încetat să le actualizeze) crește acum odată cu mărimea contului, în loc să verifice doar 5 conversații pe rundă, astfel că limita de o oră fără verificarea unei conversații se respectă și în conturile cu peste 300 de conversații (issue 1239).
 - Setări: o alegere, o setare sau o cheie IA care încă așteaptă un fișier ocupat nu se mai pierde când se închide WinZapp și nu este anulată de un ceas dat înapoi sau de scrierea unei versiuni mai vechi. Ștergerea unei chei IA nu mai este blocată de un jurnal deteriorat, iar copia portabilă a unui cont include modificările în așteptare din app.json.
 
 V3.0.1.0

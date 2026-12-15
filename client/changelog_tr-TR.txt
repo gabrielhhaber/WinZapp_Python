@@ -229,6 +229,7 @@ DÜZELTMELER
 - Durum (Neonize): durumunuzu kimlerin gördüğünü gösteren liste artık, okundu bilgisi "benim" işareti olmadan gelip sıradan bir okuma olarak kaydedilen sesli durumlarda ve diğer türlerde de görüntüleyenleri gösteriyor. Telefonda başkasının durumuna bakmak da artık sizin görüntülemeniz olarak görünmüyor.
 - Bir sohbetin veya grubun verilerindeki yıldızlı mesajlar: bir mesajda Enter artık genel yıldızlı mesajlar listesindeki gibi sohbeti o mesajda açar, Geri düğmesine basmaz.
 - İşletme sohbetleri (örneğin Mercado Livre): yeni mesajlar işletmenin şablonları, düğmeleri veya siparişleri olduğunda, okunmamış mesaj ayırıcısı artık sohbeti açtığınızda görünür; her şeyi okunmuş göstermez.
+- Eşitleme: durmuş sohbetlerin yeniden denetimi (WhatsApp'ın güncellemeyi bıraktığı sohbetleri yeniden getiren güvenlik ağı) artık turda yalnızca 5 sohbete bakmak yerine hesabın boyutuyla birlikte büyür; böylece bir sohbete bir saatten uzun süre bakılmama sınırı 300'den fazla sohbeti olan hesaplarda da geçerli olur (issue 1239).
 - Ayarlar: meşgul bir dosyayı bekleyen bir seçim, ayar veya yapay zekâ anahtarı artık WinZapp kapanınca kaybolmuyor; geri alınmış bir saat ya da eski bir sürümün yazması da onu geri almıyor. Hasarlı bir günlük artık yapay zekâ anahtarının kaldırılmasını engellemiyor ve bir hesabın taşınabilir kopyası app.json'daki bekleyen değişiklikleri de alıyor.
 
 V3.0.1.0

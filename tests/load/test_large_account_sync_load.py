@@ -40,6 +40,7 @@ import time
 
 import pytest
 
+from core.incremental_sync import stale_recheck_budget
 from main import MainWindow
 from tests.conftest import fastest_of, warm_cached_chat
 
@@ -102,7 +103,7 @@ class _PlanStub:
 
 class TestTheStalenessNetCostsTheSameAtAnySize:
     """`select_stale_rechecks()` promotes the chats that have gone longest
-    without a real get-messages, `_STALE_RECHECK_PER_ROUND` of them per plan.
+    without a real get-messages, `stale_recheck_budget()` of them per plan.
     The cap is the whole point: without it, an account that has been idle long
     enough re-fetches *every* chat on one round, which on 2,000 conversations
     is the full sync the incremental round exists to avoid.
@@ -119,10 +120,17 @@ class TestTheStalenessNetCostsTheSameAtAnySize:
         elapsed = time.perf_counter() - started
 
         promoted = [j for j, r in reasons.items() if r == "stale-recheck"]
-        assert len(promoted) == MainWindow._STALE_RECHECK_PER_ROUND
-        assert len(incremental) == MainWindow._STALE_RECHECK_PER_ROUND
+        budget = stale_recheck_budget(
+            CHAT_COUNT,
+            MainWindow._STALE_RECHECK_POLL_SECONDS,
+            MainWindow._STALE_RECHECK_AFTER,
+            MainWindow._STALE_RECHECK_PER_ROUND,
+            MainWindow._STALE_RECHECK_MAX_PER_ROUND,
+        )
+        assert len(promoted) == budget
+        assert len(incremental) == budget
         assert not full
-        assert skipped == CHAT_COUNT - MainWindow._STALE_RECHECK_PER_ROUND
+        assert skipped == CHAT_COUNT - budget
         print(
             f"\n[load] plan over {CHAT_COUNT} wholly-stale chats: "
             f"{elapsed:.3f}s, {len(incremental)} promoted"
