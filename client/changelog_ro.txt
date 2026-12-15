@@ -224,12 +224,10 @@ CORECTĂRI
 - Identitatea contactelor (PR 1195, de nibarAhmed): o conversație fără nume nu mai arată după sincronizare numele de profil al altui contact atunci când un telefon sau un ID asociat trece la altcineva; legăturile vechi sunt eliminate în ambele sensuri, iar mesajele din istoric doar completează golurile, fără să înlocuiască o pereche cunoscută.
 - Codurile lungi trimise fără alt text apar acum în conversații, previzualizări, notificări și mesaje citate.
 - Reacțiile primite pe rânduri proprii (cerut în issue 1196): în Setări > Interfață > Reacții, noua opțiune „Afișează reacțiile primite ca rânduri separate în lista de mesaje” vine dezactivată. Când este activată, fiecare reacție pe care o dă altcineva unui mesaj apare și ca rând al listei, după numele celui care a reacționat, de exemplu „a reacționat cu ❤️ la: textul mesajului”, iar cititorul de ecran o găsește când parcurgi conversația. Reacția rămâne și pe rândul mesajului original. Reacțiile tale și reacțiile retrase nu primesc rând.
-<<<<<<< HEAD
 - Statusuri (Neonize): lista celor care v-au văzut statusul arată acum cine l-a văzut, inclusiv la un status vocal sau de alt tip a cărui confirmare de citire sosea fără marcajul "al meu" și era salvată ca o citire obișnuită. Vizualizarea statusului altei persoane pe telefon nu mai apare ca o vizualizare a dumneavoastră.
-=======
 - Mesaje cu stea în datele unei conversații sau ale unui grup: Enter pe un mesaj deschide acum conversația la acel mesaj, ca în lista globală, în loc să apese butonul Înapoi.
 - Conversații cu firme (de exemplu Mercado Livre): separatorul mesajelor necitite apare acum la deschiderea conversației când mesajele noi sunt șabloane, butoane sau comenzi ale firmei, în loc să arate totul ca citit.
->>>>>>> origin/main
+- Setări: o alegere, o setare sau o cheie IA care încă așteaptă un fișier ocupat nu se mai pierde când se închide WinZapp și nu este anulată de un ceas dat înapoi sau de scrierea unei versiuni mai vechi. Ștergerea unei chei IA nu mai este blocată de un jurnal deteriorat, iar copia portabilă a unui cont include modificările în așteptare din app.json.
 
 V3.0.1.0
 
