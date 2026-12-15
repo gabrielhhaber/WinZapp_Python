@@ -40,7 +40,8 @@ def same_chat(jid_a: str, jid_b: str, normalize) -> bool:
     if jid_a == jid_b:
         return True
     a, b = normalize(jid_a), normalize(jid_b)
-    return a == b or other_brazilian_mobile_jid(a) == b
+    return (a == b or other_brazilian_mobile_jid(a) == b
+            or other_brazilian_mobile_jid(b) == a)
 
 
 def activation_blocker(recording: bool, dialog_open: bool, call_ringing: bool):
