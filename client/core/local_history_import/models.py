@@ -1,0 +1,150 @@
+"""Data structures, source constants, and errors for local history import."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Callable
+
+SOURCE_IOS_BACKUP = "ios_backup"
+SOURCE_IOS_FOLDER = "ios_folder"
+SOURCE_ANDROID_BACKUP = "android_backup"
+SOURCE_EXPORT_TXT = "export_txt"
+
+ALL_SOURCES = (
+    SOURCE_IOS_BACKUP,
+    SOURCE_IOS_FOLDER,
+    SOURCE_ANDROID_BACKUP,
+    SOURCE_EXPORT_TXT,
+)
+
+
+class LocalImportError(Exception):
+    """Expected, recoverable error during local conversation import."""
+
+    def __init__(self, code: str, detail: str = ""):
+        super().__init__(detail or code)
+        self.code = code
+        self.detail = detail
+
+
+@dataclass(frozen=True)
+class DiscoveredIosBackup:
+    """Metadata for a local iPhone/iPad backup found on Windows."""
+
+    path: str
+    device_name: str
+    product_name: str
+    last_backup_ts: int
+    encrypted: bool
+
+
+@dataclass
+class ImportedMediaRef:
+    """Reference and lazy byte loader for a media attachment in a backup."""
+
+    kind: str  # "image" | "video" | "audio" | "document" | "sticker"
+    mimetype: str = ""
+    filename: str = ""
+    file_size: int = 0
+    duration: int = 0
+    is_ptt: bool = False
+    is_gif: bool = False
+    source_path: str = ""
+    loader: Callable[[], bytes | None] | None = None
+
+
+@dataclass
+class ImportedMessage:
+    """Normalized intermediate message produced by any source reader."""
+
+    chat_jid: str
+    chat_name: str
+    is_group: bool
+    msg_id: str
+    from_me: bool
+    participant_jid: str
+    participant_name: str
+    timestamp: int
+    message_type: str
+    text: str = ""
+    caption: str = ""
+    starred: bool = False
+    quoted_id: str = ""
+    quoted_participant: str = ""
+    quoted_text: str = ""
+    latitude: float | None = None
+    longitude: float | None = None
+    location_name: str = ""
+    vcard_name: str = ""
+    vcard_text: str = ""
+    media: ImportedMediaRef | None = None
+
+
+@dataclass
+class ImportedChat:
+    """Normalized intermediate conversation metadata."""
+
+    jid: str
+    name: str = ""
+    push_name: str = ""
+    is_group: bool = False
+    archived: bool = False
+
+
+@dataclass
+class ImportedContact:
+    """Normalized intermediate contact metadata."""
+
+    jid: str
+    name: str = ""
+    push_name: str = ""
+
+
+@dataclass(frozen=True)
+class ImportRequest:
+    """Serializable parameters describing what the user asked to import."""
+
+    source_kind: str
+    source_path: str
+    include_media: bool = True
+    secret: str = ""
+    media_dir: str = ""
+    target_chat_jid: str = ""
+    target_chat_name: str = ""
+    own_sender_name: str = ""
+
+
+@dataclass(frozen=True)
+class ImportPreview:
+    """Summary returned before modifying the WinZapp database."""
+
+    source_kind: str
+    chat_count: int
+    message_count: int
+    media_count: int
+    earliest_ts: int
+    latest_ts: int
+    warnings: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
+class ImportResult:
+    """Counts and backup reference produced by a completed import."""
+
+    added_messages: int
+    skipped_messages: int
+    added_chats: int
+    added_contacts: int
+    copied_media: int
+    skipped_media: int
+    backup_filename: str
+
+
+@dataclass(frozen=True)
+class SafetyBackupInfo:
+    """A pre-import database backup stored inside the account folder."""
+
+    path: str
+    filename: str
+    created_ts: int
+    size_bytes: int

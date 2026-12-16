@@ -1,0 +1,144 @@
+"""Pure UI helper and startup mixin tests (no visible wx windows created)."""
+
+from __future__ import annotations
+
+import types
+
+import pytest
+
+from core.local_history_import.models import (
+    DiscoveredIosBackup,
+    ImportPreview,
+    ImportRequest,
+    ImportResult,
+    LocalImportError,
+    SafetyBackupInfo,
+    SOURCE_ANDROID_BACKUP,
+    SOURCE_EXPORT_TXT,
+    SOURCE_IOS_BACKUP,
+)
+from core.local_history_import.ui_helpers import (
+    chat_choices_from_window,
+    error_message_key,
+    format_backup_label,
+    format_ios_backup_label,
+    format_preview_summary,
+    format_size_mb,
+    source_hint_key,
+    validate_dialog_inputs,
+)
+from main import MainWindow
+from main_window import local_history_import_ui
+
+
+class TestLocalHistoryImportUiHelpers:
+    def test_chat_choices_never_expose_raw_jids_as_labels(self):
+        mw = types.SimpleNamespace(
+            chats={
+                "5511999991111@s.whatsapp.net": {"name": "Maria"},
+                "120363000999@g.us": {"name": ""},
+                "5511888882222@s.whatsapp.net": {"name": ""},
+            },
+            contacts={"5511888882222@s.whatsapp.net": {"pushName": "Joao"}},
+        )
+        choices = chat_choices_from_window(mw)
+        labels = [label for _jid, label in choices]
+        assert "Maria" in labels
+        assert "Joao" in labels
+        assert all("@" not in label for label in labels)
+
+    def test_validate_dialog_inputs_checks_required_fields(self, tmp_dir):
+        assert validate_dialog_inputs(SOURCE_IOS_BACKUP, "", "", "") == "local_import_err_source_not_found"
+
+        crypt = tmp_dir / "msgstore.db.crypt15"
+        crypt.write_bytes(b"data")
+        assert validate_dialog_inputs(SOURCE_ANDROID_BACKUP, str(crypt), "", "") == "local_import_err_key_required"
+        assert validate_dialog_inputs(SOURCE_ANDROID_BACKUP, str(crypt), "a" * 64, "") is None
+
+        txt = tmp_dir / "chat.txt"
+        txt.write_text("hi", encoding="utf-8")
+        assert validate_dialog_inputs(SOURCE_EXPORT_TXT, str(txt), "", "") == "local_import_err_target_chat_required"
+        assert validate_dialog_inputs(SOURCE_EXPORT_TXT, str(txt), "", "5511999991111@s.whatsapp.net") is None
+
+    def test_formatting_and_error_keys(self):
+        assert source_hint_key(SOURCE_ANDROID_BACKUP) == "local_import_hint_android"
+        assert error_message_key("e2ee_excluded") == "local_import_err_e2ee_excluded"
+        assert format_size_mb(2 * 1024 * 1024) == "2.0 MB"
+
+        t = lambda key: {
+            "local_import_backup_item": "{date} ({size})",
+            "local_import_ios_backup_item": "{device} - {date} ({status})",
+            "local_import_ios_encrypted_tag": "encrypted",
+            "local_import_ios_open_tag": "open",
+            "local_import_preview_text": "{chats}/{messages}/{media}/{earliest}/{latest}",
+        }[key]
+        assert "2.0 MB" in format_backup_label(SafetyBackupInfo("p", "f", 1_700_000_000, 2 * 1024 * 1024), t)
+        assert "encrypted" in format_ios_backup_label(
+            DiscoveredIosBackup("p", "iPhone", "iPhone15", 1_700_000_000, True), t
+        )
+        assert format_preview_summary(ImportPreview(SOURCE_IOS_BACKUP, 3, 25, 4, 1_700_000_000, 1_700_001_000), t).startswith("3/25/4/")
+
+
+class TestLocalHistoryImportStartupMixin:
+    def test_startup_runs_undo_and_import_without_raising(self, monkeypatch, tmp_dir, fernet_key):
+        spoken = []
+        boxes = []
+
+        class _Stub:
+            app_name = "WinZapp"
+            key = fernet_key
+            i18n = types.SimpleNamespace(t=lambda k: k)
+            speak_output = types.SimpleNamespace(output=spoken.append)
+            _run_local_history_import_at_startup = MainWindow._run_local_history_import_at_startup
+            _apply_local_import_undo = MainWindow._apply_local_import_undo
+
+            def _execute_startup_local_import(self, own, request, i18n):
+                boxes.append(("import", own, request.source_path))
+
+        monkeypatch.setattr(local_history_import_ui, "data_path", lambda: str(tmp_dir))
+        monkeypatch.setattr(local_history_import_ui, "consume_pending_undo", lambda _own: "messages.db.before-import-1")
+        monkeypatch.setattr(local_history_import_ui, "undo_import_from_backup", lambda _own, _f: None)
+        monkeypatch.setattr(
+            local_history_import_ui,
+            "consume_pending_import",
+            lambda _own, _k: ImportRequest(SOURCE_ANDROID_BACKUP, "msgstore.db"),
+        )
+        monkeypatch.setattr(
+            local_history_import_ui.wx,
+            "MessageBox",
+            lambda msg, *_a, **_kw: boxes.append(("msgbox", msg)) or 0,
+        )
+
+        _Stub()._run_local_history_import_at_startup()
+        assert ("msgbox", "local_import_undo_done") in boxes
+        assert ("import", str(tmp_dir), "msgstore.db") in boxes
+        assert "local_import_undo_done" in spoken
+
+    def test_startup_isolates_undo_error(self, monkeypatch, tmp_dir, fernet_key):
+        boxes = []
+
+        class _Stub:
+            app_name = "WinZapp"
+            key = fernet_key
+            i18n = types.SimpleNamespace(t=lambda k: k)
+            speak_output = types.SimpleNamespace(output=lambda _m: None)
+            _run_local_history_import_at_startup = MainWindow._run_local_history_import_at_startup
+            _apply_local_import_undo = MainWindow._apply_local_import_undo
+            _execute_startup_local_import = lambda *a: None
+
+        monkeypatch.setattr(local_history_import_ui, "data_path", lambda: str(tmp_dir))
+        monkeypatch.setattr(local_history_import_ui, "consume_pending_undo", lambda _own: "bad")
+
+        def _boom(_own, _f):
+            raise LocalImportError("backup_corrupt")
+
+        monkeypatch.setattr(local_history_import_ui, "undo_import_from_backup", _boom)
+        monkeypatch.setattr(local_history_import_ui, "consume_pending_import", lambda _o, _k: None)
+        monkeypatch.setattr(
+            local_history_import_ui.wx,
+            "MessageBox",
+            lambda msg, *_a, **_kw: boxes.append(msg) or 0,
+        )
+
+        _Stub()._run_local_history_import_at_startup()
+        assert boxes == ["local_import_err_backup_corrupt"]

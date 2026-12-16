@@ -316,6 +316,7 @@ from main_window.shortcuts import ShortcutsMixin
 from main_window.settings import SettingsMixin
 from main_window.global_settings_writer import GlobalSettingsWriterMixin
 from main_window.account_merge_ui import AccountMergeMixin
+from main_window.local_history_import_ui import LocalHistoryImportMixin
 from main_window.shortcut_sharing import ShortcutSharingMixin
 from main_window.session_tokens import SessionTokensMixin
 from main_window.chat_lock import ChatLockMixin
@@ -410,6 +411,7 @@ class MainWindow(
     SettingsMixin,
     GlobalSettingsWriterMixin,
     AccountMergeMixin,
+    LocalHistoryImportMixin,
     ShortcutSharingMixin,
     SessionTokensMixin,
     ChatLockMixin,

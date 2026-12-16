@@ -640,6 +640,11 @@ msgstr ""
 "Por&ta da API local (todas as contas deste WinZapp; aplica-se da próxima vez"
 " que o WinZapp abrir):"
 
+#: translations/en-US/LC_MESSAGES/winzapp.po client/ui/dialogs/advanced_tab.py
+msgctxt "advanced_import_local_history_button"
+msgid "&Import local conversations..."
+msgstr "&Importar conversas locais..."
+
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "advanced_log_level_debug"
 msgid "Debug: everything, to diagnose a problem"
@@ -4733,8 +4738,8 @@ msgid "Call &video settings"
 msgstr "&Definições de vídeo da chamada"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/account_ui.py
-#: client/main_window/calls.py client/ui/chat_lock.py
-#: client/ui/conversation_panel/bulk_messages.py
+#: client/main_window/calls.py client/main_window/local_history_import_ui.py
+#: client/ui/chat_lock.py client/ui/conversation_panel/bulk_messages.py
 #: client/ui/conversation_panel/chat_menu.py
 #: client/ui/conversation_panel/forwarding.py
 #: client/ui/conversation_panel/message_actions.py
@@ -6376,6 +6381,7 @@ msgstr "Limpar conversas selecionadas"
 #: client/ui/dialogs/channel_insights_dialog.py
 #: client/ui/dialogs/community_comments.py client/ui/dialogs/error_details.py
 #: client/ui/dialogs/history_search.py
+#: client/ui/dialogs/local_history_import_dialog.py
 #: client/ui/dialogs/media_cleanup_dialog.py
 #: client/ui/dialogs/neteq_component_dialog.py
 #: client/ui/dialogs/new_conversation.py
@@ -10978,6 +10984,430 @@ msgstr "seleção de lista"
 msgctxt "loading"
 msgid "Loading..."
 msgstr "A carregar..."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "local_import_backup_item"
+msgid "{date} ({size})"
+msgstr "{date} ({size})"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_dialog.py
+msgctxt "local_import_backups_label"
+msgid "Sa&fety backups:"
+msgstr "Cópias de &segurança:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_dialog.py
+msgctxt "local_import_browse_button"
+msgid "B&rowse..."
+msgstr "Procu&rar..."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_dialog.py
+msgctxt "local_import_browse_media_button"
+msgid "Browse m&edia..."
+msgstr "Procurar pasta de &multimédia..."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_cancelled"
+msgid "Local import was cancelled. No messages were added."
+msgstr "A importação local foi cancelada. Nenhuma mensagem foi adicionada."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_dialog.py
+msgctxt "local_import_delete_backup_button"
+msgid "De&lete safety backup..."
+msgstr "E&liminar cópia de segurança..."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_dialog.py
+#, python-brace-format
+msgctxt "local_import_delete_backup_confirm"
+msgid ""
+"Delete this safety backup ({size}) to free disk space? After deleting it, "
+"you will no longer be able to undo that import."
+msgstr ""
+"Eliminar esta cópia de segurança ({size}) para libertar espaço em disco? "
+"Depois de a eliminar, não será possível anular essa importação."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_dialog.py
+#, python-brace-format
+msgctxt "local_import_delete_backup_done"
+msgid "Safety backup deleted ({size} freed)."
+msgstr "Cópia de segurança eliminada ({size} libertados)."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_dialog.py
+msgctxt "local_import_detected_backups_label"
+msgid "&Detected iPhone backups:"
+msgstr "Cópias do iPhone &detetadas:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/main_window/local_history_import_ui.py
+#, python-brace-format
+msgctxt "local_import_done"
+msgid ""
+"Import finished: {messages} messages added across {chats} new chats ({media}"
+" media files copied)."
+msgstr ""
+"Importação concluída: {messages} mensagens adicionadas em {chats} novas "
+"conversas ({media} ficheiros de multimédia copiados)."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_err_backup_corrupt"
+msgid "This safety backup is damaged and cannot be restored."
+msgstr "Esta cópia de segurança está danificada e não pode ser restaurada."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_err_backup_not_found"
+msgid "The selected safety backup could not be found."
+msgstr "A cópia de segurança selecionada não foi encontrada."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_err_corrupt_source"
+msgid "The selected backup file is damaged or unreadable."
+msgstr "O ficheiro de cópia selecionado está danificado ou ilegível."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_err_e2ee_excluded"
+msgid ""
+"This iPhone backup only has an end-to-end encrypted WhatsApp file "
+"(ChatStorage.sqlite.enc). Turn off end-to-end encrypted iCloud backup on the"
+" iPhone before making a local Windows backup, or use an older backup."
+msgstr ""
+"Esta cópia do iPhone contém apenas um ficheiro do WhatsApp encriptado ponto "
+"a ponto (ChatStorage.sqlite.enc). Desative a cópia encriptada do iCloud no "
+"iPhone antes de criar uma cópia local no Windows, ou utilize uma cópia "
+"anterior."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/main_window/local_history_import_ui.py
+#: client/ui/dialogs/local_history_import_dialog.py
+msgctxt "local_import_err_generic"
+msgid "Local import failed. Check the logs for details."
+msgstr "A importação local falhou. Verifique os registos para mais detalhes."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_err_invalid_key"
+msgid "The encryption key must have 64 hexadecimal characters (0-9, A-F)."
+msgstr ""
+"A chave de encriptação tem de ter 64 caracteres hexadecimais (0-9, A-F)."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_err_key_required"
+msgid "Enter the 64-digit encryption key from WhatsApp on your Android phone."
+msgstr ""
+"Introduza a chave de encriptação de 64 dígitos obtida no WhatsApp do seu "
+"Android."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_err_no_messages"
+msgid "No messages were found in the selected source."
+msgstr "Nenhuma mensagem foi encontrada na origem selecionada."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_err_no_own_database"
+msgid "This account's WinZapp message database is not initialized yet."
+msgstr ""
+"A base de dados de mensagens desta conta no WinZapp ainda não foi "
+"inicializada."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_err_password_required"
+msgid ""
+"This iPhone backup is encrypted. Enter the backup password set in iTunes or "
+"Apple Devices."
+msgstr ""
+"Esta cópia do iPhone está encriptada. Introduza a palavra-passe definida no "
+"iTunes ou no Dispositivos Apple."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_err_source_not_found"
+msgid "Select a valid backup file or folder first."
+msgstr "Selecione primeiro um ficheiro ou pasta de cópia válido."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_err_target_chat_required"
+msgid "Choose the target conversation for this exported chat."
+msgstr "Escolha a conversa de destino para esta conversa exportada."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_err_unsupported_format"
+msgid ""
+"The selected file or folder is not in a supported WhatsApp backup format."
+msgstr ""
+"O ficheiro ou pasta selecionado não está num formato de cópia do WhatsApp "
+"suportado."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_err_wrong_password"
+msgid ""
+"Could not decrypt the backup. Check the password or 64-digit key and try "
+"again."
+msgstr ""
+"Não foi possível desencriptar a cópia. Verifique a palavra-passe ou a chave "
+"de 64 dígitos e tente novamente."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_hint_android"
+msgid ""
+"Select msgstore.db.crypt15 (or an unencrypted msgstore.db). On Android, open"
+" WhatsApp > Settings > Chats > Chat backup > End-to-end encrypted backup and"
+" use the 64-digit encryption key."
+msgstr ""
+"Selecione msgstore.db.crypt15 (ou um msgstore.db sem encriptação). No "
+"Android, abra WhatsApp > Definições > Conversas > Cópia de segurança > Cópia"
+" de segurança encriptada ponto a ponto e utilize a chave de 64 dígitos."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_dialog.py
+msgctxt "local_import_hint_ios_backup"
+msgid ""
+"WinZapp scans local Windows backups created by iTunes or Apple Devices. If "
+"encrypted, enter the backup password (not a 64-digit key)."
+msgstr ""
+"O WinZapp procura cópias locais do Windows criadas pelo iTunes ou "
+"Dispositivos Apple. Se tiver palavra-passe, introduza a palavra-passe da "
+"cópia (não uma chave de 64 dígitos)."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_hint_ios_folder"
+msgid ""
+"Select a folder containing ChatStorage.sqlite (for example from WQFiles, "
+"iMazing, or a manual container copy)."
+msgstr ""
+"Selecione uma pasta com ChatStorage.sqlite (por exemplo do WQFiles, iMazing "
+"ou cópia manual do contentor)."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_hint_txt"
+msgid ""
+"Select a .txt or .zip file created with WhatsApp's Export chat option, and "
+"choose which conversation it belongs to."
+msgstr ""
+"Selecione um ficheiro .txt ou .zip criado com a opção Exportar conversa do "
+"WhatsApp e escolha a que conversa pertence."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_dialog.py
+msgctxt "local_import_include_media_check"
+msgid "&Import photos, voice messages, videos, and files"
+msgstr "&Importar fotos, mensagens de voz, vídeos e ficheiros"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "local_import_ios_backup_item"
+msgid "{device} - {date} ({status})"
+msgstr "{device} - {date} ({status})"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_ios_encrypted_tag"
+msgid "encrypted"
+msgstr "encriptada"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_ios_open_tag"
+msgid "unencrypted"
+msgstr "sem palavra-passe"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_dialog.py
+msgctxt "local_import_media_path_label"
+msgid "&Media folder (optional, Android):"
+msgstr "P&asta de multimédia (opcional, Android):"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_dialog.py
+msgctxt "local_import_no_ios_backups"
+msgid "No local iPhone backups found on this PC"
+msgstr "Nenhuma cópia local de iPhone encontrada neste PC"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_dialog.py
+msgctxt "local_import_no_safety_backups"
+msgid "No pre-import safety backups found"
+msgstr "Nenhuma cópia de segurança pré-importação encontrada"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_dialog.py
+msgctxt "local_import_own_name_label"
+msgid "&Your name in the export (optional):"
+msgstr "O seu nom&e na exportação (opcional):"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_dialog.py
+msgctxt "local_import_path_label"
+msgid "&Backup file or folder:"
+msgstr "Ficheiro ou pasta da &cópia:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_dialog.py
+msgctxt "local_import_pick_file"
+msgid "Select backup file"
+msgstr "Selecionar ficheiro de cópia"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_dialog.py
+msgctxt "local_import_pick_folder"
+msgid "Select backup folder"
+msgstr "Selecionar pasta de cópia"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_dialog.py
+msgctxt "local_import_pick_media_folder"
+msgid "Select WhatsApp Media folder"
+msgstr "Selecionar pasta Media do WhatsApp"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_dialog.py
+msgctxt "local_import_preview_button"
+msgid "Pre&view summary"
+msgstr "&Pré-visualizar resumo"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "local_import_preview_text"
+msgid ""
+"Conversations: {chats}\n"
+"Messages: {messages}\n"
+"Media items available: {media}\n"
+"Date range: {earliest} to {latest}"
+msgstr ""
+"Conversas: {chats}\n"
+"Mensagens: {messages}\n"
+"Multimédia disponível: {media}\n"
+"Período: {earliest} até {latest}"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_dialog.py
+msgctxt "local_import_preview_working"
+msgid "Reading backup..."
+msgstr "A ler a cópia..."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/main_window/local_history_import_ui.py
+#, python-brace-format
+msgctxt "local_import_progress_count"
+msgid "Importing local history: {count} messages processed..."
+msgstr "A importar histórico local: {count} mensagens processadas..."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/main_window/local_history_import_ui.py
+msgctxt "local_import_progress_starting"
+msgid "Starting local conversation import..."
+msgstr "A iniciar importação local de conversas..."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/main_window/local_history_import_ui.py
+msgctxt "local_import_progress_title"
+msgid "Importing local conversations"
+msgstr "A importar conversas locais"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_dialog.py
+msgctxt "local_import_restart_now"
+msgid ""
+"WinZapp needs to close so the import or restore runs safely when this "
+"account starts again. Close WinZapp now?"
+msgstr ""
+"O WinZapp precisa de fechar para executar a importação ou o restauro com "
+"segurança ao abrir esta conta novamente. Fechar o WinZapp agora?"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_dialog.py
+msgctxt "local_import_secret_label"
+msgid "&Password or 64-digit key:"
+msgstr "Pala&vra-passe ou chave de 64 dígitos:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_source_android"
+msgid "Android backup (msgstore.db.crypt15 / msgstore.db)"
+msgstr "Cópia do Android (msgstore.db.crypt15 / msgstore.db)"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_source_ios_backup"
+msgid "iPhone backup on this PC (iTunes / Apple Devices)"
+msgstr "Cópia do iPhone neste PC (iTunes / Dispositivos Apple)"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_source_ios_folder"
+msgid "Extracted iPhone folder (ChatStorage.sqlite)"
+msgstr "Pasta extraída do iPhone (ChatStorage.sqlite)"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_dialog.py
+msgctxt "local_import_source_label"
+msgid "&Source:"
+msgstr "&Origem:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_source_txt"
+msgid "Exported WhatsApp chat (.txt or .zip)"
+msgstr "Conversa exportada do WhatsApp (.txt ou .zip)"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_dialog.py
+msgctxt "local_import_start_button"
+msgid "St&art import..."
+msgstr "E&xecutar importação..."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_dialog.py
+msgctxt "local_import_start_confirm"
+msgid ""
+"A safety backup of your current WinZapp database will be created before "
+"importing, and existing messages will not be modified. Queue this import for"
+" the next start?"
+msgstr ""
+"Será criada uma cópia de segurança da base de dados atual do WinZapp antes "
+"de começar, e as mensagens existentes não serão alteradas. Agendar esta "
+"importação para o próximo arranque?"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_dialog.py
+msgctxt "local_import_summary_label"
+msgid "S&ummary:"
+msgstr "Res&umo:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_dialog.py
+msgctxt "local_import_target_chat_label"
+msgid "&Target conversation (for .txt or .zip):"
+msgstr "Conversa de des&tino (para .txt ou .zip):"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_dialog.py
+msgctxt "local_import_title"
+msgid "Import local conversations"
+msgstr "Importar conversas locais"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_dialog.py
+msgctxt "local_import_undo_button"
+msgid "U&ndo import (restore backup)..."
+msgstr "A&nular importação (restaurar cópia)..."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_dialog.py
+msgctxt "local_import_undo_confirm"
+msgid ""
+"Restore your message database from this safety backup at the next start? "
+"Messages received or sent after that import will be replaced by the backup "
+"state."
+msgstr ""
+"Restaurar a base de mensagens a partir desta cópia de segurança no próximo "
+"arranque? As mensagens recebidas ou enviadas após essa importação serão "
+"substituídas pelo estado da cópia."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/main_window/local_history_import_ui.py
+msgctxt "local_import_undo_done"
+msgid "Your WinZapp message database was restored from the safety backup."
+msgstr ""
+"A base de dados de mensagens do WinZapp foi restaurada a partir da cópia de "
+"segurança."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/archived_panel.py

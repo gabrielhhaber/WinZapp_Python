@@ -1,0 +1,593 @@
+"""Unified local conversation import engine, pending queue, and safety backups."""
+
+from __future__ import annotations
+
+import dataclasses
+import datetime
+import json
+import logging
+import os
+import shutil
+import sqlite3
+import time
+from typing import Callable
+
+from cryptography.fernet import Fernet, InvalidToken
+
+from core.local_history_import.android_reader import open_android_source
+from core.local_history_import.canonical import build_canonical_message, normalize_timestamp
+from core.local_history_import.ios_reader import open_ios_backup_source, open_ios_folder_source
+from core.local_history_import.jid_normalize import normalize_jid, resolve_chat_jid
+from core.local_history_import.models import (
+    ALL_SOURCES,
+    ImportPreview,
+    ImportRequest,
+    ImportResult,
+    LocalImportError,
+    SafetyBackupInfo,
+    SOURCE_ANDROID_BACKUP,
+    SOURCE_EXPORT_TXT,
+    SOURCE_IOS_BACKUP,
+    SOURCE_IOS_FOLDER,
+)
+from core.local_history_import.txt_export_reader import open_txt_export_source
+from core.media_cleaned import CleanedMediaIndex
+from core.media_on_disk import stored_id
+
+DB_NAME = "messages.db"
+BACKUP_PREFIX = "messages.db.before-import-"
+PENDING_IMPORT_FILE = "pending_local_import.enc"
+PENDING_UNDO_FILE = "pending_local_import_undo.json"
+LAST_IMPORT_FILE = "last_local_import.json"
+
+
+def _utc_iso() -> str:
+    return datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+
+
+def _open_source(request: ImportRequest):
+    kind = request.source_kind
+    if kind == SOURCE_IOS_BACKUP:
+        return open_ios_backup_source(request.source_path, password=request.secret)
+    if kind == SOURCE_IOS_FOLDER:
+        return open_ios_folder_source(request.source_path)
+    if kind == SOURCE_ANDROID_BACKUP:
+        return open_android_source(
+            request.source_path, hex_key=request.secret, media_dir=request.media_dir
+        )
+    if kind == SOURCE_EXPORT_TXT:
+        return open_txt_export_source(
+            request.source_path,
+            target_chat_jid=request.target_chat_jid,
+            target_chat_name=request.target_chat_name,
+            own_sender_name=request.own_sender_name,
+        )
+    raise LocalImportError("unsupported_format")
+
+
+def _encrypt_json_str(fernet: Fernet, obj: dict) -> str:
+    return fernet.encrypt(json.dumps(obj, ensure_ascii=False).encode("utf-8")).decode("ascii")
+
+
+def _backup_sqlite_db(db_path: str, target_path: str) -> None:
+    tmp_path = target_path + ".tmp"
+    src = sqlite3.connect(db_path, timeout=15)
+    try:
+        dst = sqlite3.connect(tmp_path)
+        try:
+            src.backup(dst)
+        finally:
+            dst.close()
+    finally:
+        src.close()
+    os.replace(tmp_path, target_path)
+
+
+def _table_columns(conn: sqlite3.Connection, table: str) -> set[str]:
+    return {row[1] for row in conn.execute(f'PRAGMA table_info("{table}")').fetchall()}
+
+
+def preview_import(
+    request: ImportRequest,
+    existing_chats: set[str] | None = None,
+    lid_to_phone: dict[str, str] | None = None,
+    cancel_check: Callable[[], bool] | None = None,
+) -> ImportPreview:
+    """Inspect *request* read-only and summarize chats, messages, and media counts."""
+    chats, _contacts, source_lids, messages_iter, warnings = _open_source(request)
+    known_chats = set(existing_chats or ())
+    merged_lids = dict(lid_to_phone or {})
+    merged_lids.update(source_lids)
+
+    chat_jids: set[str] = set()
+    for c in chats:
+        resolved = resolve_chat_jid(c.jid, known_chats, merged_lids)
+        if resolved:
+            chat_jids.add(resolved)
+
+    msg_count = 0
+    media_count = 0
+    earliest = 0
+    latest = 0
+
+    try:
+        for item in messages_iter:
+            if cancel_check is not None and cancel_check():
+                raise LocalImportError("cancelled")
+            resolved_chat = resolve_chat_jid(item.chat_jid, known_chats, merged_lids)
+            if not resolved_chat or not item.msg_id:
+                continue
+            chat_jids.add(resolved_chat)
+            msg_count += 1
+            if item.media is not None and item.media.loader is not None:
+                media_count += 1
+            ts = normalize_timestamp(item.timestamp)
+            if ts > 0:
+                earliest = ts if earliest == 0 else min(earliest, ts)
+                latest = max(latest, ts)
+    finally:
+        close_iter = getattr(messages_iter, "close", None)
+        if callable(close_iter):
+            close_iter()
+
+    return ImportPreview(
+        source_kind=request.source_kind,
+        chat_count=len(chat_jids),
+        message_count=msg_count,
+        media_count=media_count,
+        earliest_ts=earliest,
+        latest_ts=latest,
+        warnings=tuple(warnings),
+    )
+
+
+def run_import(
+    own_dir: str,
+    key: bytes,
+    request: ImportRequest,
+    progress_cb: Callable[[int, int], None] | None = None,
+    cancel_check: Callable[[], bool] | None = None,
+) -> ImportResult:
+    """Import messages, chats, contacts, and optional media into ``own_dir/messages.db``.
+
+    Creates an atomic SQLite safety backup before modifying anything and never
+    overwrites existing messages in ``messages.db``.
+    """
+    own_db = os.path.join(own_dir, DB_NAME)
+    if not os.path.isfile(own_db):
+        raise LocalImportError("no_own_database")
+    if request.source_kind not in ALL_SOURCES:
+        raise LocalImportError("unsupported_format")
+
+    fernet = Fernet(key)
+    cleaned_index = CleanedMediaIndex(lambda: os.path.join(own_dir, "media_cleaned.json"))
+    chats, contacts, source_lids, messages_iter, _warnings = _open_source(request)
+
+    backup_name = f"{BACKUP_PREFIX}{int(time.time())}"
+    backup_path = os.path.join(own_dir, backup_name)
+    while os.path.exists(backup_path):
+        backup_name = f"{BACKUP_PREFIX}{int(time.time())}_{os.getpid()}"
+        backup_path = os.path.join(own_dir, backup_name)
+    _backup_sqlite_db(own_db, backup_path)
+
+    created_media: list[str] = []
+    added_messages = 0
+    skipped_messages = 0
+    added_chats = 0
+    added_contacts = 0
+    copied_media = 0
+    skipped_media = 0
+
+    conn = sqlite3.connect(own_db, timeout=15, isolation_level=None)
+    try:
+        msg_cols = _table_columns(conn, "messages")
+        contact_cols = _table_columns(conn, "contacts")
+        has_starred = "starred" in msg_cols
+        has_synced_to_phone = "synced_to_phone" in contact_cols
+
+        existing_chats: set[str] = {
+            row[0] for row in conn.execute("SELECT jid FROM chats").fetchall() if row[0]
+        }
+        lid_to_phone: dict[str, str] = {
+            row[0]: row[1]
+            for row in conn.execute("SELECT lid_jid, phone_jid FROM lid_mappings").fetchall()
+            if row[0] and row[1]
+        }
+        for lid, phone in source_lids.items():
+            nlid = normalize_jid(lid)
+            nphone = normalize_jid(phone)
+            if nlid.endswith("@lid") and nphone.endswith("@s.whatsapp.net"):
+                lid_to_phone.setdefault(nlid, nphone)
+
+        conn.execute("BEGIN IMMEDIATE")
+
+        # 1. Insert LID mappings
+        for lid, phone in lid_to_phone.items():
+            conn.execute(
+                "INSERT OR IGNORE INTO lid_mappings (lid_jid, phone_jid) VALUES (?, ?)",
+                (lid, phone),
+            )
+
+        # 2. Insert contacts that do not exist yet
+        now_iso = _utc_iso()
+        for contact in contacts:
+            cjid = resolve_chat_jid(contact.jid, existing_chats, lid_to_phone)
+            if not cjid or cjid.endswith("@g.us"):
+                continue
+            if has_synced_to_phone:
+                cur = conn.execute(
+                    "INSERT OR IGNORE INTO contacts "
+                    "(jid, remote_jid, name, push_name, profile_pic_url, is_saved, synced_to_phone, updated_at) "
+                    "VALUES (?, ?, ?, ?, '', 0, 0, ?)",
+                    (cjid, cjid, contact.name, contact.push_name, now_iso),
+                )
+            else:
+                cur = conn.execute(
+                    "INSERT OR IGNORE INTO contacts "
+                    "(jid, remote_jid, name, push_name, profile_pic_url, is_saved, updated_at) "
+                    "VALUES (?, ?, ?, ?, '', 0, ?)",
+                    (cjid, cjid, contact.name, contact.push_name, now_iso),
+                )
+            if cur.rowcount > 0:
+                added_contacts += 1
+
+        # Track metadata per chat for creating missing chat rows
+        chat_meta: dict[str, dict] = {}
+        for chat in chats:
+            cjid = resolve_chat_jid(chat.jid, existing_chats, lid_to_phone)
+            if cjid:
+                chat_meta[cjid] = {
+                    "name": chat.name,
+                    "push_name": chat.push_name,
+                    "is_group": chat.is_group or cjid.endswith("@g.us"),
+                    "archived": chat.archived,
+                }
+
+        latest_msg_by_chat: dict[str, tuple[int, dict]] = {}
+        processed = 0
+
+        for item in messages_iter:
+            if cancel_check is not None and cancel_check():
+                raise LocalImportError("cancelled")
+
+            resolved_chat = resolve_chat_jid(item.chat_jid, existing_chats, lid_to_phone)
+            if not resolved_chat or not item.msg_id:
+                continue
+
+            resolved_part = ""
+            if item.participant_jid:
+                resolved_part = resolve_chat_jid(item.participant_jid, existing_chats, lid_to_phone)
+
+            if resolved_chat not in chat_meta:
+                chat_meta[resolved_chat] = {
+                    "name": item.chat_name,
+                    "push_name": "",
+                    "is_group": item.is_group or resolved_chat.endswith("@g.us"),
+                    "archived": False,
+                }
+
+            canonical = build_canonical_message(item, resolved_chat, resolved_part)
+            ts = int(canonical["messageTimestamp"])
+            msg_json = _encrypt_json_str(fernet, canonical)
+            from_me = 1 if item.from_me else 0
+            status = int(canonical.get("status", 0))
+            starred = 1 if item.starred else 0
+            mtype = str(canonical["messageType"])
+
+            if has_starred:
+                cur = conn.execute(
+                    "INSERT OR IGNORE INTO messages "
+                    "(message_id, remote_jid, from_me, participant, message_type, message_json, timestamp, status, starred) "
+                    "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    (item.msg_id, resolved_chat, from_me, resolved_part, mtype, msg_json, ts, status, starred),
+                )
+            else:
+                cur = conn.execute(
+                    "INSERT OR IGNORE INTO messages "
+                    "(message_id, remote_jid, from_me, participant, message_type, message_json, timestamp, status) "
+                    "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                    (item.msg_id, resolved_chat, from_me, resolved_part, mtype, msg_json, ts, status),
+                )
+
+            if cur.rowcount > 0:
+                added_messages += 1
+                prev = latest_msg_by_chat.get(resolved_chat)
+                if prev is None or ts >= prev[0]:
+                    latest_msg_by_chat[resolved_chat] = (ts, canonical)
+
+                if request.include_media and item.media is not None:
+                    copied, skipped = _store_imported_media(
+                        own_dir, fernet, cleaned_index, item.msg_id, mtype,
+                        item.media.loader, created_media,
+                    )
+                    copied_media += copied
+                    skipped_media += skipped
+            else:
+                skipped_messages += 1
+
+            processed += 1
+            if progress_cb is not None and processed % 250 == 0:
+                progress_cb(processed, 0)
+
+        # 3. Insert missing chat rows (and never touch unread_count or existing rows)
+        for cjid, (last_ts, last_msg) in latest_msg_by_chat.items():
+            meta = chat_meta.get(cjid, {})
+            is_group = bool(meta.get("is_group", cjid.endswith("@g.us")))
+            chat_type = "group" if is_group else "chat"
+            last_enc = _encrypt_json_str(fernet, last_msg)
+            if cjid not in existing_chats:
+                cur = conn.execute(
+                    "INSERT OR IGNORE INTO chats "
+                    "(jid, remote_jid, unread_count, push_name, name, archived, chat_type, last_message_json, t, updated_at) "
+                    "VALUES (?, ?, 0, ?, ?, ?, ?, ?, ?, ?)",
+                    (
+                        cjid,
+                        cjid,
+                        meta.get("push_name", ""),
+                        meta.get("name", ""),
+                        1 if meta.get("archived") else 0,
+                        chat_type,
+                        last_enc,
+                        last_ts,
+                        now_iso,
+                    ),
+                )
+                if cur.rowcount > 0:
+                    added_chats += 1
+            else:
+                conn.execute(
+                    "UPDATE chats SET last_message_json = ?, t = ?, updated_at = ? "
+                    "WHERE jid = ? AND t = 0 AND (last_message_json IS NULL OR last_message_json = '')",
+                    (last_enc, last_ts, now_iso, cjid),
+                )
+
+        conn.execute("COMMIT")
+    except Exception:
+        try:
+            conn.execute("ROLLBACK")
+        except sqlite3.Error:
+            pass
+        _cleanup_paths(created_media)
+        _safe_unlink(backup_path)
+        raise
+    finally:
+        close_iter = getattr(messages_iter, "close", None)
+        if callable(close_iter):
+            close_iter()
+        conn.close()
+
+    if progress_cb is not None:
+        progress_cb(added_messages + skipped_messages, added_messages + skipped_messages)
+
+    result = ImportResult(
+        added_messages=added_messages,
+        skipped_messages=skipped_messages,
+        added_chats=added_chats,
+        added_contacts=added_contacts,
+        copied_media=copied_media,
+        skipped_media=skipped_media,
+        backup_filename=backup_name,
+    )
+    _write_last_import_summary(own_dir, request.source_kind, result)
+    logging.info(
+        "[local-import] source=%s added_messages=%d skipped=%d chats=%d media=%d",
+        request.source_kind, added_messages, skipped_messages, added_chats, copied_media,
+    )
+    return result
+
+
+def _store_imported_media(
+    own_dir: str,
+    fernet: Fernet,
+    cleaned_index: CleanedMediaIndex,
+    msg_id: str,
+    message_type: str,
+    loader: Callable[[], bytes | None] | None,
+    created_paths: list[str],
+) -> tuple[int, int]:
+    if loader is None:
+        return 0, 1
+    media_id = stored_id(msg_id)
+    if not media_id:
+        return 0, 1
+    if cleaned_index.contains(media_id):
+        return 0, 1
+
+    if message_type == "audioMessage":
+        rel_dir, ext = "voice_messages", ".msv"
+    else:
+        rel_dir, ext = "media", ".wzmedia"
+    target_dir = os.path.join(own_dir, rel_dir)
+    target = os.path.join(target_dir, f"{media_id}{ext}")
+    if os.path.isfile(target):
+        return 0, 0
+
+    raw = loader()
+    if not raw:
+        return 0, 1
+
+    os.makedirs(target_dir, exist_ok=True)
+    tmp = target + ".tmp"
+    encrypted = fernet.encrypt(raw)
+    with open(tmp, "wb") as stream:
+        stream.write(encrypted)
+    os.replace(tmp, target)
+    created_paths.append(target)
+    return 1, 0
+
+
+def _cleanup_paths(paths: list[str]) -> None:
+    for path in paths:
+        _safe_unlink(path)
+
+
+def _safe_unlink(path: str) -> None:
+    try:
+        if path and os.path.isfile(path):
+            os.remove(path)
+    except OSError:
+        pass
+
+
+def _write_last_import_summary(own_dir: str, source_kind: str, result: ImportResult) -> None:
+    path = os.path.join(own_dir, LAST_IMPORT_FILE)
+    tmp = path + ".tmp"
+    payload = {
+        "source_kind": source_kind,
+        "timestamp": int(time.time()),
+        "added_messages": result.added_messages,
+        "skipped_messages": result.skipped_messages,
+        "added_chats": result.added_chats,
+        "added_contacts": result.added_contacts,
+        "copied_media": result.copied_media,
+        "backup_filename": result.backup_filename,
+    }
+    try:
+        with open(tmp, "w", encoding="utf-8") as stream:
+            json.dump(payload, stream)
+        os.replace(tmp, path)
+    except OSError:
+        _safe_unlink(tmp)
+
+
+# ── Pending startup requests (encrypted for secrets safety) ───────────────────
+
+
+def request_pending_import(own_dir: str, key: bytes, request: ImportRequest) -> None:
+    """Persist an import request encrypted with *key* for the next account startup."""
+    os.makedirs(own_dir, exist_ok=True)
+    path = os.path.join(own_dir, PENDING_IMPORT_FILE)
+    tmp = path + ".tmp"
+    token = Fernet(key).encrypt(json.dumps(dataclasses.asdict(request)).encode("utf-8"))
+    with open(tmp, "wb") as stream:
+        stream.write(token)
+    os.replace(tmp, path)
+
+
+def has_pending_import(own_dir: str) -> bool:
+    return os.path.isfile(os.path.join(own_dir, PENDING_IMPORT_FILE))
+
+
+def consume_pending_import(own_dir: str, key: bytes) -> ImportRequest | None:
+    """Read and immediately delete the queued import request."""
+    path = os.path.join(own_dir, PENDING_IMPORT_FILE)
+    if not os.path.isfile(path):
+        return None
+    try:
+        with open(path, "rb") as stream:
+            token = stream.read()
+    except OSError:
+        return None
+    finally:
+        _safe_unlink(path)
+
+    try:
+        data = json.loads(Fernet(key).decrypt(token).decode("utf-8"))
+        return ImportRequest(**data)
+    except (InvalidToken, ValueError, TypeError):
+        logging.warning("[local-import] Could not read pending import request")
+        return None
+
+
+# ── Safety backup listing, deletion, and undo ─────────────────────────────────
+
+
+def _validate_backup_filename(own_dir: str, filename: str) -> str:
+    if not filename or os.path.basename(filename) != filename or not filename.startswith(BACKUP_PREFIX):
+        raise LocalImportError("backup_not_found")
+    candidate = os.path.join(own_dir, filename)
+    if not os.path.isfile(candidate):
+        raise LocalImportError("backup_not_found")
+    return candidate
+
+
+def list_safety_backups(own_dir: str) -> list[SafetyBackupInfo]:
+    """Return pre-import database backups in *own_dir*, newest first."""
+    if not own_dir or not os.path.isdir(own_dir):
+        return []
+    items: list[SafetyBackupInfo] = []
+    try:
+        names = os.listdir(own_dir)
+    except OSError:
+        return []
+    for name in names:
+        if not name.startswith(BACKUP_PREFIX) or name.endswith(".tmp"):
+            continue
+        full = os.path.join(own_dir, name)
+        if not os.path.isfile(full):
+            continue
+        try:
+            st = os.stat(full)
+        except OSError:
+            continue
+        suffix = name[len(BACKUP_PREFIX):].split("_", 1)[0]
+        try:
+            created_ts = int(suffix)
+        except ValueError:
+            created_ts = int(st.st_mtime)
+        items.append(SafetyBackupInfo(
+            path=full,
+            filename=name,
+            created_ts=created_ts,
+            size_bytes=int(st.st_size),
+        ))
+    items.sort(key=lambda b: b.created_ts, reverse=True)
+    return items
+
+
+def delete_safety_backup(own_dir: str, filename: str) -> int:
+    """Delete a pre-import safety backup and return the freed bytes."""
+    target = _validate_backup_filename(own_dir, filename)
+    size = os.path.getsize(target)
+    os.remove(target)
+    logging.info("[local-import] deleted safety backup %s (%d bytes)", filename, size)
+    return int(size)
+
+
+def request_pending_undo(own_dir: str, backup_filename: str) -> None:
+    """Queue restoring *backup_filename* at the next account startup."""
+    _validate_backup_filename(own_dir, backup_filename)
+    path = os.path.join(own_dir, PENDING_UNDO_FILE)
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as stream:
+        json.dump({"backup_filename": backup_filename}, stream)
+    os.replace(tmp, path)
+
+
+def consume_pending_undo(own_dir: str) -> str | None:
+    path = os.path.join(own_dir, PENDING_UNDO_FILE)
+    if not os.path.isfile(path):
+        return None
+    try:
+        with open(path, "r", encoding="utf-8") as stream:
+            data = json.load(stream)
+    except (OSError, ValueError):
+        return None
+    finally:
+        _safe_unlink(path)
+    name = data.get("backup_filename") if isinstance(data, dict) else None
+    return str(name) if isinstance(name, str) and name else None
+
+
+def undo_import_from_backup(own_dir: str, backup_filename: str) -> None:
+    """Restore ``messages.db`` from *backup_filename* after verifying integrity."""
+    backup_path = _validate_backup_filename(own_dir, backup_filename)
+    check_conn = sqlite3.connect(backup_path)
+    try:
+        row = check_conn.execute("PRAGMA quick_check").fetchone()
+        if not row or str(row[0]).lower() != "ok":
+            raise LocalImportError("backup_corrupt")
+    except sqlite3.Error as exc:
+        raise LocalImportError("backup_corrupt") from exc
+    finally:
+        check_conn.close()
+
+    own_db = os.path.join(own_dir, DB_NAME)
+    tmp_db = own_db + ".restore.tmp"
+    _backup_sqlite_db(backup_path, tmp_db)
+
+    for suffix in ("-wal", "-shm"):
+        _safe_unlink(own_db + suffix)
+    os.replace(tmp_db, own_db)
+    _safe_unlink(backup_path)
+    logging.info("[local-import] restored database from %s", backup_filename)

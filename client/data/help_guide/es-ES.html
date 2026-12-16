@@ -1148,6 +1148,15 @@
 <p>En Avanzadas, el botón "Exportar los registros de esta cuenta..." guarda, en segundo plano, un archivo .zip con los registros de la cuenta actual y los del puente Neonize, y avisa al terminar.</p>
 <p>Si WhatsApp falla muchas veces seguidas al descifrar los mensajes de la cuenta en el motor Neonize (errores de MAC, de sesión o de clave), WinZapp lo avisa una vez, como máximo cada seis horas, y sugiere exportar los registros en Avanzadas para enviarlos al desarrollador. El aviso solo informa; no se borra nada.</p>
 <p>Informa de problemas y pide funciones en los Issues del repositorio (<code>github.com/gabrielhhaber/WinZapp_Python/issues</code>). Ayuda &gt; Acerca del programa muestra la versión, que el formulario de errores pide.</p>
+<h3>Importación local de chats</h3>
+<p>En Configuración &gt; Avanzadas, "Importar chats locales..." trae historiales antiguos y archivos multimedia directamente en este equipo sin modificar los mensajes existentes en tu base de WinZapp. Elige el origen de tu copia:</p>
+<ul>
+  <li><strong>Copia de iPhone en este PC (iTunes / Dispositivos Apple):</strong> WinZapp lista las copias locales encontradas en Windows y solo pide la contraseña de la copia si está cifrada.</li>
+  <li><strong>Carpeta extraída de iPhone (ChatStorage.sqlite):</strong> funciona con cualquier carpeta que contenga <code>ChatStorage.sqlite</code> y <code>Media</code>, incluidas extracciones manuales o de otras herramientas.</li>
+  <li><strong>Copia de Android (msgstore.db.crypt15 / msgstore.db):</strong> en Android, abre WhatsApp &gt; Ajustes &gt; Chats &gt; Copia de seguridad &gt; Copia de seguridad cifrada de extremo a extremo y usa la clave de 64 dígitos para descifrar localmente sin root.</li>
+  <li><strong>Chat exportado de WhatsApp (.txt o .zip):</strong> importa un chat exportado desde WhatsApp en el chat que elijas.</li>
+</ul>
+<p>Antes de importar, WinZapp muestra un resumen y guarda una copia de seguridad de tu base. En la misma ventana puedes restaurar esa copia (deshacer la importación) o eliminarla para liberar espacio.</p>
 
   </section>
 
@@ -1646,6 +1655,7 @@
 <p>El árabe ya está disponible en Ajustes &gt; General > Idioma, con textos en árabe en el instalador y desinstalador de Windows.</p>
 <p class="lead">Cada alpha nueva que trae funciones se añade a la guía. Esta lista muestra hasta qué alpha está completa la guía y qué se añadió en cada ronda.</p>
 <table class="field-table">
+  <tr><td class="field-name">Aún no publicado</td><td>Importación local de chats: Configuración &gt; Avanzadas ahora incluye "Importar chats locales..." para importar historial antiguo y multimedia en este PC desde copias locales de iPhone en Windows, carpetas ChatStorage.sqlite, copias .crypt15 de Android (con clave de 64 dígitos) o msgstore.db, y chats exportados .txt/.zip, con copia de seguridad restaurable o eliminable.</td></tr>
   <tr><td class="field-name">Aún no publicado</td><td>Vuelta desde la bandeja con un chat abierto: el foco va a donde indica "Al abrir un chat, enfocar:", y un chat elegido con las teclas de chat del búfer virtual se abre al instante, sin pasar por la lista de chats. Con el atajo global decide la opción "Al restaurar el programa desde la bandeja con el atajo global, enfocar" (Configuración &gt; Interfaz): el control que tenía el foco antes de cerrar la ventana, o siempre la lista de chats.</td></tr>
   <tr><td class="field-name">Aún no publicado</td><td>Archivo antiguo del historial sin datos de descarga: Neonize pide al móvil que envíe el mensaje de nuevo y descarga el archivo (issue 1242).</td></tr>
   <tr><td class="field-name">Aún no publicado</td><td>Mensajes destacados (Alt+0 y la pestaña de mensajes destacados de los datos del chat o del grupo): botones "Reproducir audio o abrir el archivo" (Ctrl+Enter), "Abrir con la aplicación predeterminada" y "Guardar como..." (Ctrl+S), y el menú contextual de la lista de mensajes (eliminar, copiar, reenviar, reaccionar, responder y el resto). En un chat que no está abierto, las acciones que lo necesitan abren el chat en el mensaje.</td></tr>

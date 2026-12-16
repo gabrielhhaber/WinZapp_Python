@@ -1148,6 +1148,15 @@
 <p>V Pokročilé tlačítko "Exportovat protokoly tohoto účtu..." uloží na pozadí soubor .zip s protokoly aktuálního účtu a mostu Neonize a oznámí, kdy skončí.</p>
 <p>Pokud WhatsApp v enginu Neonize opakovaně za sebou selže při dešifrování zpráv účtu (chyby MAC, relace nebo klíče), WinZapp to jednou oznámí, nejvýše každých šest hodin, a doporučí exportovat protokoly v Pokročilé a poslat je vývojáři. Oznámení pouze informuje; nic se nemaže.</p>
 <p>Problémy hlaste a funkce požadujte v Issues repozitáře (<code>github.com/gabrielhhaber/WinZapp_Python/issues</code>). Nápověda &gt; O programu ukazuje verzi, kterou formulář pro hlášení chyb vyžaduje.</p>
+<h3>Místní import chatů</h3>
+<p>V Nastavení &gt; Pokročilé tlačítko "Importovat místní chaty..." přenese starší historii a média přímo na tomto počítači, aniž by změnilo stávající zprávy v databázi WinZappu. Vyberte zdroj své zálohy:</p>
+<ul>
+  <li><strong>Záloha iPhonu v tomto PC (iTunes / Zařízení Apple):</strong> WinZapp zobrazí místní zálohy nalezené ve Windows a vyžádá si pouze heslo zálohy, pokud je zašifrovaná.</li>
+  <li><strong>Extrahovaná složka iPhonu (ChatStorage.sqlite):</strong> funguje s jakoukoli složkou obsahující <code>ChatStorage.sqlite</code> a <code>Media</code>, včetně ručních nebo jiných extrakcí.</li>
+  <li><strong>Záloha Android (msgstore.db.crypt15 / msgstore.db):</strong> v Androidu otevřete WhatsApp &gt; Nastavení &gt; Chaty &gt; Zálohování chatů &gt; Záloha šifrovaná mezi koncovými body a použijte 64místný klíč k místnímu dešifrování bez rootu.</li>
+  <li><strong>Exportovaný chat WhatsApp (.txt nebo .zip):</strong> importuje jednotlivý chat exportovaný z WhatsApp do vybraného chatu.</li>
+</ul>
+<p>Před importem WinZapp zobrazí souhrn a uloží bezpečnostní zálohu databáze. Ve stejném okně můžete tuto zálohu obnovit (vrátit import) nebo ji smazat a uvolnit místo.</p>
 
   </section>
 
@@ -1646,6 +1655,7 @@
 <p>Arabština je nyní dostupná v Nastavení &gt; Obecné > Jazyk, včetně arabského textu v instalačním a odinstalačním programu pro Windows.</p>
 <p class="lead">Každá nová alpha, která přináší funkce, se přidává do návodu. Tento seznam ukazuje, do které alphy je průvodce úplný a co bylo přidáno v každém kole.</p>
 <table class="field-table">
+  <tr><td class="field-name">Zatím nevydáno</td><td>Místní import chatů: Nastavení &gt; Pokročilé nyní obsahují "Importovat místní chaty..." pro import starší historie a médií v tomto PC z místních záloh iPhonu ve Windows, složek ChatStorage.sqlite, záloh .crypt15 Androidu (s 64místným klíčem) nebo msgstore.db a exportovaných chatů .txt/.zip, s bezpečnostní zálohou, kterou lze obnovit nebo smazat.</td></tr>
   <tr><td class="field-name">Zatím nevydáno</td><td>Návrat z oznamovací oblasti s otevřeným chatem: fokus přejde tam, kam určuje "Po otevření chatu přejít na:", a chat vybraný klávesami chatů virtuálního bufferu se otevře hned, bez průchodu seznamem chatů. U globální zkratky rozhoduje volba "Při obnovení programu z oznamovací oblasti globální zkratkou přejít na" (Nastavení &gt; Rozhraní): ovládací prvek, na kterém byl před zavřením okna fokus, nebo vždy seznam chatů.</td></tr>
   <tr><td class="field-name">Zatím nevydáno</td><td>Starý soubor z historie bez údajů ke stažení: Neonize požádá telefon, aby zprávu poslal znovu, a soubor stáhne (issue 1242).</td></tr>
   <tr><td class="field-name">Zatím nevydáno</td><td>Zprávy s hvězdičkou (Alt+0 a karta zpráv s hvězdičkou v datech chatu nebo skupiny): tlačítka "Přehrát zvuk nebo otevřít soubor" (Ctrl+Enter), "Otevřít ve výchozí aplikaci" a "Uložit jako..." (Ctrl+S) a kontextová nabídka seznamu zpráv (smazat, kopírovat, přeposlat, reagovat, odpovědět a další). V chatu, který není otevřený, akce, které ho vyžadují, otevřou chat u zprávy.</td></tr>

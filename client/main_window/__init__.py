@@ -90,6 +90,7 @@ Where to look (and where new code goes):
     backlog_flood       old messages still arriving after the sync: status, chat list held still
     history_boundary    older history that is only on the phone (API verdict, probe)
     account_merge_ui    merging the messages of another copy of the account (#984)
+    local_history_import_ui  queued local backup import and safety-backup undo at startup
     history_transfer    spoken progress of the phone's history transfer (Neonize)
     identity_rules      linked phone number, group participant identity
     runtime_setup       legacy API state, npm health marker, restore choice

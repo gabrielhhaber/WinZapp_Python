@@ -1,0 +1,105 @@
+"""Pure JID normalization, alias matching, and safe path helpers."""
+
+from __future__ import annotations
+
+import hashlib
+import os
+
+from core.phone_variants import other_brazilian_mobile_jid
+
+_IGNORED_JIDS = frozenset({"status@broadcast", "call@s.whatsapp.net"})
+_IGNORED_SUFFIXES = ("@broadcast", "@newsletter")
+_ACCEPTED_SUFFIXES = ("@s.whatsapp.net", "@g.us", "@lid")
+
+
+def normalize_jid(raw: str) -> str:
+    """Return a canonical WinZapp JID, or empty string for unsupported JIDs."""
+    if not isinstance(raw, str):
+        return ""
+    cleaned = raw.strip()
+    if not cleaned or "@" not in cleaned:
+        digits = "".join(ch for ch in cleaned if ch.isdigit())
+        return f"{digits}@s.whatsapp.net" if len(digits) >= 5 else ""
+
+    user_part, domain_part = cleaned.split("@", 1)
+    domain = domain_part.strip().lower()
+    user = user_part.strip()
+    if not user or not domain:
+        return ""
+
+    if ":" in user:
+        user = user.split(":", 1)[0]
+
+    candidate = f"{user}@{domain}"
+    if candidate in _IGNORED_JIDS or domain.endswith("broadcast") or candidate.endswith(_IGNORED_SUFFIXES):
+        return ""
+
+    if domain == "c.us":
+        return f"{user}@s.whatsapp.net"
+    if f"@{domain}" in _ACCEPTED_SUFFIXES:
+        return candidate
+    return ""
+
+
+def resolve_chat_jid(
+    raw_jid: str,
+    existing_chats: set[str],
+    lid_to_phone: dict[str, str],
+) -> str:
+    """Resolve *raw_jid* against existing account chats, LID maps, and BR variants."""
+    jid = normalize_jid(raw_jid)
+    if not jid:
+        return ""
+
+    if jid.endswith("@lid"):
+        mapped = normalize_jid(lid_to_phone.get(jid, ""))
+        if mapped:
+            if mapped in existing_chats or jid not in existing_chats:
+                jid = mapped
+
+    if jid in existing_chats:
+        return jid
+
+    variant = other_brazilian_mobile_jid(jid)
+    if variant and variant in existing_chats:
+        return variant
+
+    return jid
+
+
+def deterministic_message_id(
+    chat_jid: str,
+    timestamp: int,
+    from_me: bool,
+    participant: str,
+    content_sig: str,
+    seq: int = 0,
+) -> str:
+    """Build a stable synthetic message ID when the source provides none."""
+    payload = "|".join([
+        chat_jid,
+        str(int(timestamp)),
+        "1" if from_me else "0",
+        participant,
+        content_sig,
+        str(int(seq)),
+    ])
+    digest = hashlib.sha256(payload.encode("utf-8", errors="replace")).hexdigest()
+    return f"LOCALIMP_{digest[:24].upper()}"
+
+
+def safe_subpath(root_dir: str, relative_path: str) -> str:
+    """Resolve *relative_path* strictly inside *root_dir*, or return empty string."""
+    if not root_dir or not relative_path:
+        return ""
+    cleaned = relative_path.replace("\\", "/").lstrip("/")
+    if not cleaned:
+        return ""
+    root_real = os.path.realpath(root_dir)
+    candidate = os.path.realpath(os.path.join(root_real, *cleaned.split("/")))
+    try:
+        if os.path.commonpath([root_real, candidate]) != root_real:
+            return ""
+    except ValueError:
+        return ""
+    return candidate if os.path.isfile(candidate) else ""

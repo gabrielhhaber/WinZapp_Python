@@ -1,0 +1,168 @@
+"""Startup execution of queued local conversation imports and safety-backup undos.
+
+Follows the same startup-before-DatabaseBridge boundary as
+``main_window/account_merge_ui.py`` so file-level SQLite changes never race an
+open database connection or live WebSocket events.
+"""
+
+from __future__ import annotations
+
+import logging
+import threading
+
+import wx
+
+from app_paths import data_path
+from core.local_history_import import (
+    LocalImportError,
+    consume_pending_import,
+    consume_pending_undo,
+    run_import,
+    undo_import_from_backup,
+)
+from core.local_history_import.ui_helpers import error_message_key
+
+
+class _LocalImportProgressDialog(wx.Dialog):
+    """Accessible modal progress dialog for startup local history import."""
+
+    def __init__(self, parent, main_window, cancel_event: threading.Event):
+        i18n = main_window.i18n
+        super().__init__(
+            parent,
+            title=i18n.t("local_import_progress_title"),
+            style=wx.DEFAULT_DIALOG_STYLE,
+        )
+        self._cancel_event = cancel_event
+        sizer = wx.BoxSizer(wx.VERTICAL)
+        self._status = wx.StaticText(self, label=i18n.t("local_import_progress_starting"))
+        sizer.Add(self._status, 0, wx.ALL | wx.EXPAND, 12)
+        self._gauge = wx.Gauge(self, range=100, style=wx.GA_HORIZONTAL)
+        sizer.Add(self._gauge, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM | wx.EXPAND, 12)
+        self._cancel_btn = wx.Button(self, wx.ID_CANCEL, i18n.t("cancel"))
+        self._cancel_btn.Bind(wx.EVT_BUTTON, self._on_cancel)
+        sizer.Add(self._cancel_btn, 0, wx.ALL | wx.ALIGN_RIGHT, 12)
+        self.Bind(wx.EVT_CLOSE, self._on_cancel)
+        self.SetSizerAndFit(sizer)
+        self.SetMinSize((420, -1))
+        self.CentreOnScreen()
+
+    def _on_cancel(self, event=None) -> None:
+        self._cancel_event.set()
+        self._cancel_btn.Enable(False)
+
+    def update_status(self, text: str, pulse: bool = True) -> None:
+        self._status.SetLabel(text)
+        if pulse:
+            self._gauge.Pulse()
+
+
+class LocalHistoryImportMixin:
+    """MainWindow mixin handling queued local imports and safety-backup undos."""
+
+    def _run_local_history_import_at_startup(self) -> None:
+        """Execute any queued undo or local import before ``DatabaseBridge`` opens.
+
+        Never raises: any failure must still let the account open normally.
+        """
+        try:
+            own = data_path()
+            i18n = self.i18n
+
+            undo_file = consume_pending_undo(own)
+            if undo_file:
+                self._apply_local_import_undo(own, undo_file, i18n)
+
+            request = consume_pending_import(own, self.key)
+            if request is None:
+                return
+            self._execute_startup_local_import(own, request, i18n)
+        except Exception:
+            logging.exception("[local-import] startup local import failed")
+
+    def _apply_local_import_undo(self, own: str, backup_filename: str, i18n) -> None:
+        try:
+            undo_import_from_backup(own, backup_filename)
+        except LocalImportError as err:
+            logging.warning("[local-import] undo refused: %s", err.code)
+            wx.MessageBox(
+                i18n.t(error_message_key(err.code)),
+                self.app_name,
+                wx.OK | wx.ICON_ERROR,
+                self,
+            )
+            return
+        except Exception:
+            logging.exception("[local-import] undo failed")
+            wx.MessageBox(
+                i18n.t("local_import_err_generic"),
+                self.app_name,
+                wx.OK | wx.ICON_ERROR,
+                self,
+            )
+            return
+
+        self.speak_output.output(i18n.t("local_import_undo_done"))
+        wx.MessageBox(
+            i18n.t("local_import_undo_done"),
+            self.app_name,
+            wx.OK | wx.ICON_INFORMATION,
+            self,
+        )
+
+    def _execute_startup_local_import(self, own: str, request, i18n) -> None:
+        cancel_event = threading.Event()
+        outcome: dict = {}
+        dlg = _LocalImportProgressDialog(self, self, cancel_event)
+        last_spoken_count = [-1]
+
+        def on_progress(processed: int, _total: int) -> None:
+            text = i18n.t("local_import_progress_count").format(count=processed)
+            wx.CallAfter(dlg.update_status, text, True)
+            if processed - last_spoken_count[0] >= 1000:
+                last_spoken_count[0] = processed
+                wx.CallAfter(self.speak_output.output, text)
+
+        def worker() -> None:
+            try:
+                outcome["result"] = run_import(
+                    own,
+                    self.key,
+                    request,
+                    progress_cb=on_progress,
+                    cancel_check=cancel_event.is_set,
+                )
+            except LocalImportError as err:
+                outcome["error_code"] = err.code
+            except Exception:
+                logging.exception("[local-import] import worker failed")
+                outcome["error_code"] = "generic"
+            finally:
+                wx.CallAfter(dlg.EndModal, wx.ID_OK)
+
+        self.speak_output.output(i18n.t("local_import_progress_starting"))
+        thread = threading.Thread(target=worker, daemon=True, name="local-history-import")
+        thread.start()
+        try:
+            dlg.ShowModal()
+        finally:
+            cancel_event.set()
+            thread.join(timeout=5.0)
+            dlg.Destroy()
+
+        if "result" in outcome:
+            res = outcome["result"]
+            summary = i18n.t("local_import_done").format(
+                messages=res.added_messages,
+                chats=res.added_chats,
+                media=res.copied_media,
+            )
+            self.speak_output.output(summary)
+            wx.MessageBox(summary, self.app_name, wx.OK | wx.ICON_INFORMATION, self)
+            return
+
+        code = outcome.get("error_code", "generic")
+        msg = i18n.t(error_message_key(code))
+        icon = wx.ICON_INFORMATION if code == "cancelled" else wx.ICON_WARNING
+        self.speak_output.output(msg)
+        wx.MessageBox(msg, self.app_name, wx.OK | icon, self)

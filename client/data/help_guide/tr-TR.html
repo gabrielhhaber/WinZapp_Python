@@ -1147,6 +1147,15 @@
 <p>Gelişmiş bölümünde "Bu hesabın günlüklerini dışa aktar..." düğmesi, geçerli hesabın ve Neonize köprüsünün günlüklerini içeren bir .zip dosyasını arka planda kaydeder ve bittiğinde duyurur.</p>
 <p>WhatsApp, Neonize motorunda hesabın mesajlarının şifresini art arda çok kez çözemezse (MAC, oturum veya anahtar hataları), WinZapp bunu en fazla altı saatte bir olmak üzere bir kez bildirir ve günlükleri Gelişmiş bölümünden dışa aktarıp geliştiriciye göndermenizi önerir. Bildirim yalnızca bilgi verir; hiçbir şey silinmez.</p>
 <p>Sorunları bildirin ve özellik isteyin: deponun Issues sayfası (<code>github.com/gabrielhhaber/WinZapp_Python/issues</code>). Yardım &gt; Program hakkında hata formunun istediği sürümü gösterir.</p>
+<h3>Yerel sohbet içe aktarma</h3>
+<p>Ayarlar &gt; Gelişmiş içindeki "Yerel sohbetleri içe aktar..." seçeneği, mevcut WinZapp veritabanınızdaki mesajları değiştirmeden eski geçmişi ve medyaları doğrudan bu bilgisayara aktarır. Yedeğinize uygun kaynağı seçin:</p>
+<ul>
+  <li><strong>Bu bilgisayardaki iPhone yedeği (iTunes / Apple Aygıtları):</strong> WinZapp, Windows'ta bulunan yerel yedekleri listeler ve yalnızca şifreliyse yedek parolasını ister.</li>
+  <li><strong>Çıkarılmış iPhone klasörü (ChatStorage.sqlite):</strong> elle alınan veya başka araçlarla çıkarılanlar dahil, <code>ChatStorage.sqlite</code> ve <code>Media</code> içeren tüm klasörlerle çalışır.</li>
+  <li><strong>Android yedeği (msgstore.db.crypt15 / msgstore.db):</strong> Android'de WhatsApp &gt; Ayarlar &gt; Sohbetler &gt; Sohbet yedeği &gt; Uçtan uca şifrelenmiş yedek bölümünü açın ve root olmadan yerel çözme için 64 haneli anahtarı kullanın.</li>
+  <li><strong>Dışa aktarılmış WhatsApp sohbeti (.txt veya .zip):</strong> WhatsApp'tan dışa aktarılan tek bir sohbeti seçtiğiniz sohbete aktarır.</li>
+</ul>
+<p>İçe aktarmadan önce WinZapp içeriği önizler ve veritabanınızın güvenlik yedeğini kaydeder. Aynı pencerede bu yedeği geri yükleyebilir (içe aktarmayı geri alabilir) veya yer açmak için silebilirsiniz.</p>
 
   </section>
 
@@ -1645,6 +1654,7 @@
 <p>Arapça artık Ayarlar &gt; Genel > Dil bölümünde ve Windows yükleyicisi ile kaldırma programında kullanılabilir.</p>
 <p class="lead">Özellik getiren her yeni alpha kılavuza eklenir. Bu liste kılavuzun hangi alpha'ya kadar tam olduğunu ve her turda neyin eklendiğini gösterir.</p>
 <table class="field-table">
+  <tr><td class="field-name">Henüz yayınlanmadı</td><td>Yerel sohbet içe aktarma: Ayarlar &gt; Gelişmiş artık bu bilgisayarda Windows'taki yerel iPhone yedeklerinden, ChatStorage.sqlite klasörlerinden, Android .crypt15 yedeklerinden (64 haneli anahtarla) veya msgstore.db dosyalarından ve dışa aktarılmış .txt/.zip sohbetlerinden eski geçmişi ve medyaları aktarmak için geri yüklenebilir veya silinebilir güvenlik yedekli "Yerel sohbetleri içe aktar..." seçeneğine sahiptir.</td></tr>
   <tr><td class="field-name">Henüz yayınlanmadı</td><td>Bir sohbet açıkken tepsiden dönüş: odak "Bir sohbet açıldığında odaklanılacak yer:" ayarının gösterdiği yere gider ve sanal arabelleğin sohbet tuşlarıyla seçilen sohbet, sohbet listesinden geçmeden hemen açılır. Genel kısayolda bunu "Program sistem tepsisinden genel kısayolla geri yüklendiğinde odaklanılacak yer" seçeneği (Ayarlar &gt; Arayüz) belirler: pencere kapatılmadan önce odaklanan denetim veya her zaman sohbet listesi.</td></tr>
   <tr><td class="field-name">Henüz yayınlanmadı</td><td>Geçmişten gelen, indirme bilgisi olmayan eski dosya: Neonize telefondan mesajı yeniden göndermesini ister ve dosyayı indirir (issue 1242).</td></tr>
   <tr><td class="field-name">Henüz yayınlanmadı</td><td>Yıldızlı mesajlar (Alt+0 ve sohbet ya da grup bilgilerindeki yıldızlı mesajlar sekmesi): "Sesi oynat veya dosyayı aç" (Ctrl+Enter), "Varsayılan uygulamayla aç" ve "Farklı kaydet..." (Ctrl+S) düğmeleri ile mesaj listesinin bağlam menüsü (sil, kopyala, ilet, tepki ver, yanıtla ve diğerleri). Açık olmayan bir sohbette, sohbet gerektiren işlemler sohbeti mesajda açar.</td></tr>

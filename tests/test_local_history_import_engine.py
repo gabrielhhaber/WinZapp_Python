@@ -1,0 +1,209 @@
+"""Engine tests for JID normalization, atomic DB import, media protection, undo, and encrypted queue."""
+
+from __future__ import annotations
+
+import json
+import os
+import sqlite3
+
+import pytest
+from cryptography.fernet import Fernet
+
+from core.database import DatabaseManager
+from core.local_history_import import (
+    BACKUP_PREFIX,
+    ImportRequest,
+    LocalImportError,
+    SOURCE_IOS_FOLDER,
+    consume_pending_import,
+    consume_pending_undo,
+    delete_safety_backup,
+    has_pending_import,
+    list_safety_backups,
+    preview_import,
+    request_pending_import,
+    request_pending_undo,
+    run_import,
+    undo_import_from_backup,
+)
+from core.local_history_import.ios_reader import APPLE_CORE_DATA_EPOCH
+from core.local_history_import.jid_normalize import normalize_jid, resolve_chat_jid
+
+
+def _make_ios_fixture(root) -> str:
+    folder = root / "ios_export"
+    media_dir = folder / "Media"
+    media_dir.mkdir(parents=True)
+    (media_dir / "voice.opus").write_bytes(b"voice-bytes")
+    (media_dir / "blocked.jpg").write_bytes(b"blocked-bytes")
+
+    conn = sqlite3.connect(folder / "ChatStorage.sqlite")
+    conn.executescript("""
+        CREATE TABLE ZWACHATSESSION (Z_PK INTEGER PRIMARY KEY, ZCONTACTJID TEXT, ZPARTNERNAME TEXT, ZARCHIVED INTEGER);
+        CREATE TABLE ZWAMEDIAITEM (Z_PK INTEGER PRIMARY KEY, ZMEDIALOCALPATH TEXT, ZTITLE TEXT, ZFILESIZE INTEGER, ZMOVIEDURATION INTEGER);
+        CREATE TABLE ZWAMESSAGE (
+            Z_PK INTEGER PRIMARY KEY, ZCHATSESSION INTEGER, ZSTANZAID TEXT, ZISFROMME INTEGER,
+            ZMESSAGETYPE INTEGER, ZTEXT TEXT, ZMESSAGEDATE REAL, ZSTARRED INTEGER, ZMEDIAITEM INTEGER
+        );
+    """)
+    conn.execute("INSERT INTO ZWACHATSESSION VALUES (1, '5511988887777@s.whatsapp.net', 'Ana', 0)")
+    conn.execute("INSERT INTO ZWACHATSESSION VALUES (2, '551177776666@s.whatsapp.net', 'Pedro', 0)")
+    conn.execute("INSERT INTO ZWAMEDIAITEM VALUES (10, 'Media/voice.opus', 'Audio', 11, 3)")
+    conn.execute("INSERT INTO ZWAMEDIAITEM VALUES (11, 'Media/blocked.jpg', 'Photo', 13, 0)")
+
+    t1 = 1_650_000_000 - APPLE_CORE_DATA_EPOCH
+    t2 = 1_700_000_000 - APPLE_CORE_DATA_EPOCH
+    conn.execute("INSERT INTO ZWAMESSAGE VALUES (1, 1, 'EXISTING-ID', 0, 0, 'Old version', ?, 0, NULL)", (t1,))
+    conn.execute("INSERT INTO ZWAMESSAGE VALUES (2, 1, 'NEW-VOICE', 0, 3, '', ?, 0, 10)", (t1 + 60,))
+    conn.execute("INSERT INTO ZWAMESSAGE VALUES (3, 1, 'BLOCKED-PIC', 0, 1, 'Blocked', ?, 0, 11)", (t1 + 120,))
+    conn.execute("INSERT INTO ZWAMESSAGE VALUES (4, 2, 'PEDRO-1', 1, 0, 'Hi Pedro', ?, 1, NULL)", (t2,))
+    conn.commit()
+    conn.close()
+    return str(folder)
+
+
+class TestJidNormalization:
+    def test_normalizes_c_us_device_suffix_and_ignores_broadcast(self):
+        assert normalize_jid("5511999991111:12@c.us") == "5511999991111@s.whatsapp.net"
+        assert normalize_jid("status@broadcast") == ""
+        assert normalize_jid("12345@newsletter") == ""
+        assert normalize_jid("120363000111@g.us") == "120363000111@g.us"
+
+    def test_resolves_lid_and_brazilian_8_9_digit_variant(self):
+        existing = {"5511999998888@s.whatsapp.net"}
+        lids = {"12345@lid": "5511999998888@s.whatsapp.net"}
+        assert resolve_chat_jid("12345@lid", existing, lids) == "5511999998888@s.whatsapp.net"
+        # Missing 9th digit resolves to existing 9-digit chat
+        assert resolve_chat_jid("551199998888@s.whatsapp.net", existing, {}) == "5511999998888@s.whatsapp.net"
+
+
+class TestImportEngine:
+    async def test_run_import_preserves_existing_decrypts_cleanly_and_undoes(self, tmp_dir, fernet_key):
+        own_dir = tmp_dir / "account"
+        own_dir.mkdir()
+        db_path = str(own_dir / "messages.db")
+
+        # Seed existing WinZapp DB with 1 chat (unread=3) and 1 edited message
+        async with DatabaseManager(db_path, fernet_key) as db:
+            await db.upsert_chat("5511988887777@s.whatsapp.net", {
+                "remoteJid": "5511988887777@s.whatsapp.net",
+                "name": "Ana Live",
+                "unreadCount": 3,
+                "t": 1710000000,
+                "lastMessage": {"conversation": "Latest"},
+            })
+            await db.insert_message("5511988887777@s.whatsapp.net", {
+                "key": {"remoteJid": "5511988887777@s.whatsapp.net", "id": "EXISTING-ID", "fromMe": False},
+                "message": {"conversation": "Edited locally in WinZapp"},
+                "messageType": "conversation",
+                "messageTimestamp": 1650000000,
+            })
+
+        # Mark BLOCKED-PIC as cleaned in media_cleaned.json so it is NOT restored
+        (own_dir / "media_cleaned.json").write_text(
+            json.dumps({"ids": ["BLOCKED-PIC"]}), encoding="utf-8"
+        )
+
+        ios_folder = _make_ios_fixture(tmp_dir)
+        req = ImportRequest(source_kind=SOURCE_IOS_FOLDER, source_path=ios_folder, include_media=True)
+
+        preview = preview_import(req, existing_chats={"5511988887777@s.whatsapp.net"})
+        assert preview.chat_count == 2
+        assert preview.message_count == 4
+        assert preview.media_count == 2
+
+        result = run_import(str(own_dir), fernet_key, req)
+        assert result.added_messages == 3
+        assert result.skipped_messages == 1
+        assert result.added_chats == 1
+        assert result.copied_media == 1
+        assert result.backup_filename.startswith(BACKUP_PREFIX)
+
+        # Verify DatabaseManager reads every imported row + encrypted voice note
+        async with DatabaseManager(db_path, fernet_key) as db:
+            ana_msgs = await db.get_messages("5511988887777@s.whatsapp.net", limit=20)
+            by_id = {m["key"]["id"]: m for m in ana_msgs}
+            assert by_id["EXISTING-ID"]["message"]["conversation"] == "Edited locally in WinZapp"
+            assert "NEW-VOICE" in by_id
+            assert by_id["NEW-VOICE"]["message"]["audioMessage"]["ptt"] is True
+            pedro_msgs = await db.get_messages("551177776666@s.whatsapp.net", limit=20)
+            assert len(pedro_msgs) == 1
+            assert pedro_msgs[0]["starred"] is True
+            chats = await db.get_chats()
+            assert chats["5511988887777@s.whatsapp.net"]["unreadCount"] == 3
+            assert chats["551177776666@s.whatsapp.net"]["unreadCount"] == 0
+
+        voice_file = own_dir / "voice_messages" / "NEW-VOICE.msv"
+        assert voice_file.is_file()
+        assert Fernet(fernet_key).decrypt(voice_file.read_bytes()) == b"voice-bytes"
+        assert not (own_dir / "media" / "BLOCKED-PIC.wzmedia").exists()
+
+        # Undo restores original pre-import DB state and deletes the backup
+        backups = list_safety_backups(str(own_dir))
+        assert len(backups) == 1
+        undo_import_from_backup(str(own_dir), backups[0].filename)
+        assert list_safety_backups(str(own_dir)) == []
+        async with DatabaseManager(db_path, fernet_key) as db:
+            chats = await db.get_chats()
+            assert "551177776666@s.whatsapp.net" not in chats
+
+    async def test_cancel_rolls_back_db_media_and_safety_backup(self, tmp_dir, fernet_key):
+        own_dir = tmp_dir / "account"
+        own_dir.mkdir()
+        db_path = str(own_dir / "messages.db")
+        async with DatabaseManager(db_path, fernet_key):
+            pass
+
+        ios_folder = _make_ios_fixture(tmp_dir)
+        req = ImportRequest(source_kind=SOURCE_IOS_FOLDER, source_path=ios_folder, include_media=True)
+        calls = [0]
+
+        def cancel_after_one() -> bool:
+            calls[0] += 1
+            return calls[0] > 2
+
+        with pytest.raises(LocalImportError) as exc:
+            run_import(str(own_dir), fernet_key, req, cancel_check=cancel_after_one)
+        assert exc.value.code == "cancelled"
+        assert list_safety_backups(str(own_dir)) == []
+        assert not (own_dir / "voice_messages" / "NEW-VOICE.msv").exists()
+
+    def test_pending_import_encrypts_secret_and_deletes_on_consume(self, tmp_dir, fernet_key):
+        own_dir = tmp_dir / "account"
+        own_dir.mkdir()
+        secret = "super-secret-backup-password"
+        req = ImportRequest(source_kind=SOURCE_IOS_FOLDER, source_path="C:/dummy", secret=secret)
+        request_pending_import(str(own_dir), fernet_key, req)
+        assert has_pending_import(str(own_dir)) is True
+
+        raw_blob = (own_dir / "pending_local_import.enc").read_bytes()
+        assert secret.encode("utf-8") not in raw_blob
+
+        loaded = consume_pending_import(str(own_dir), fernet_key)
+        assert loaded == req
+        assert has_pending_import(str(own_dir)) is False
+
+    def test_delete_safety_backup_and_reject_traversal(self, tmp_dir):
+        own_dir = tmp_dir / "account"
+        own_dir.mkdir()
+        bfile = own_dir / f"{BACKUP_PREFIX}1700000000"
+        bfile.write_bytes(b"123456")
+        other = tmp_dir / "outside.txt"
+        other.write_bytes(b"keep")
+
+        with pytest.raises(LocalImportError):
+            delete_safety_backup(str(own_dir), "../outside.txt")
+        assert other.is_file()
+
+        freed = delete_safety_backup(str(own_dir), bfile.name)
+        assert freed == 6
+        assert not bfile.exists()
+
+    def test_pending_undo_round_trip(self, tmp_dir):
+        own_dir = tmp_dir / "account"
+        own_dir.mkdir()
+        bfile = own_dir / f"{BACKUP_PREFIX}1700000001"
+        bfile.write_bytes(b"db")
+        request_pending_undo(str(own_dir), bfile.name)
+        assert consume_pending_undo(str(own_dir)) == bfile.name
+        assert consume_pending_undo(str(own_dir)) is None
