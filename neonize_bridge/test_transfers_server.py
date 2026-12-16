@@ -269,6 +269,50 @@ async def test_get_media_of_a_stored_message_without_a_record_says_the_details_a
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("answers", [True, False])
+async def test_get_media_asks_the_phone_for_a_message_without_a_record(
+        tmp_path, sessions, monkeypatch, answers):
+    """Issue #1242: the phone sends the message again, or does not answer."""
+    import media_placeholder
+    monkeypatch.setattr(media_placeholder, "TIMEOUT", 0.3)
+    monkeypatch.setattr(media_placeholder, "_jid", lambda text: text)
+    client = ForkClient(threading.Event())
+    asked = []
+
+    def build(chat, sender, msg_id):
+        asked.append((chat, sender, msg_id))
+        return "request"
+
+    def send_peer(request):
+        if answers:        # what the message handler does when the copy arrives
+            raw = Message(imageMessage=ImageMessage(fileLength=len(CONTENT))).SerializeToString()
+            bridge.s.db.set_media_record("OLD1", raw)
+            media_placeholder.answers_of(bridge.s).deliver("OLD1", object())
+    client.build_unavailable_message_request = build
+    client.send_peer_message = send_peer
+    bridge = await _open(tmp_path, sessions, client,
+                         lambda e, d: e == "media-download-progress" and d["progress"] == 0.5)
+    try:
+        s = bridge.s
+        s.db.chat(PN, name="Ana")
+        s.db.message(PN, {"id": {"id": "OLD1", "fromMe": False, "remote": PN,
+                                 "_serialized": f"false_{PN}_OLD1"},
+                          "fromMe": False, "t": 100, "timestamp": 100, "type": "image",
+                          "body": "", "from": PN, "to": ME})
+        response = await bridge.http.post(
+            bridge.url(f"get-media-by-message/false_{PN}_OLD1"), json={"progressId": "M1"},
+            headers={"Accept": "application/octet-stream"})
+        assert asked == [(PN, PN, "OLD1")]
+        if answers:
+            assert response.status == 200 and await response.read() == CONTENT
+        else:
+            assert response.status == 504
+            assert (await response.json())["code"] == "media_retry_no_answer"
+    finally:
+        await bridge.http.close()
+
+
+@pytest.mark.asyncio
 @pytest.mark.parametrize(("error", "status", "code"), [
     ("no_answer", 504, "media_retry_no_answer"),
     ("unreadable", 410, "media_retry_unreadable"),

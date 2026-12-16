@@ -294,6 +294,10 @@ class Answers:
         with self._lock:
             self._waiting.pop(msg_id, None)
 
+    def waiting(self, msg_id):
+        with self._lock:
+            return msg_id in self._waiting
+
 
 def ask_phone(client, answers, parsed, media, timeout=TIMEOUT):
     """Asks the phone to upload the media again and returns the new direct path;

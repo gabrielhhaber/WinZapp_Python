@@ -581,6 +581,18 @@ class Store:
             r = self._conn.execute("SELECT data FROM msgs WHERE id=?", (msg_id,)).fetchone()
         return json.loads(r["data"]) if r else None
 
+    def set_media_record(self, msg_id, raw):
+        """Keeps `raw` as the media record of a stored message, changing nothing
+        else of it (its stars, edits and reactions stay). False if there is none
+        to keep or the message is not stored."""
+        if not raw:
+            return False
+        with self._lock:
+            done = self._conn.execute(
+                "UPDATE msgs SET raw=? WHERE id=?", (raw, msg_id)).rowcount
+            self._conn.commit()
+        return bool(done)
+
     def media_record(self, msg_id):
         """The media record of a message (any chat, or a cached channel
         update) or None."""

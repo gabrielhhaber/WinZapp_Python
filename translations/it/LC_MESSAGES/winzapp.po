@@ -11338,12 +11338,11 @@ msgstr "{count} file multimediali"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "media_download_details_missing"
 msgid ""
-"WinZapp does not have the download details of this file, because WhatsApp "
-"left them out of the chat history, so the phone cannot be asked for it."
+"WinZapp does not have the download details of this file, and the phone did "
+"not provide them."
 msgstr ""
-"WinZapp non ha i dati di download di questo file, perché WhatsApp non li ha "
-"inclusi nella cronologia della chat, quindi non si possono chiedere al "
-"telefono."
+"WinZapp non ha i dati di download di questo file e il telefono non li ha "
+"forniti."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "media_download_failed"
