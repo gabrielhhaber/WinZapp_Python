@@ -134,6 +134,7 @@ class GroupsMixin:
                     body = None
                 if group_info_refused(body):
                     self.__dict__.setdefault("_group_info_refused", set()).add(jid)
+                    self._set_group_left(jid, True)
             if resp.ok:
                 body = resp.json()
                 info = body.get("response", body) if isinstance(body, dict) else {}
@@ -511,8 +512,14 @@ class GroupsMixin:
                     self._reconcile_group_info_name(jid, response)
                     self._remember_group_kind(jid, response)
                     self._remember_group_send_perms(jid, response)
+                    self._note_group_info_participants(jid, response)
                     return response
                 return {}
+            try:
+                body = r.json()
+            except ValueError:
+                body = None
+            self._note_group_info_refused(jid, body)
         except Exception as e:
             logging.error(f"[get_group_info] error: {e}")
         return {}
@@ -599,6 +606,7 @@ class GroupsMixin:
             response = api_post(url, json={"groupId": jid}, headers=headers, timeout=10)
             body = response.json()
             if response.status_code in (200, 201) and isinstance(body, dict) and str(body.get("status", "")).lower() == "success":
+                self._set_group_left(jid, True)
                 return True, ""
         except Exception:
             pass
@@ -709,7 +717,10 @@ class GroupsMixin:
     def remove_group_members(self, group_jid: str, participant_jids: list) -> tuple:
         """Remove one or more participants from a group.
         Returns (True, "") on success, (False, error_message) on failure."""
-        return self._group_participant_action("remove-participant-group", group_jid, participant_jids)
+        result = self._group_participant_action("remove-participant-group", group_jid, participant_jids)
+        if result[0]:
+            self._note_own_removal(group_jid, participant_jids)
+        return result
 
     def promote_group_members(self, group_jid: str, participant_jids: list) -> tuple:
         """Promote one or more participants to group admin."""

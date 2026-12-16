@@ -930,6 +930,7 @@ class MessageEventsMixin:
         # does not — see _apply_group_subject_change).
         self._apply_group_subject_change(remote_jid, chat, msg, live=True)
         self._refresh_mention_cache_on_membership_change(remote_jid, msg)
+        self._apply_group_membership_change(remote_jid, msg)
         self._apply_group_settings_change(remote_jid, chat, msg)
 
         msg_ts = int(msg.get("messageTimestamp", 0) or msg.get("t", 0) or time.time())

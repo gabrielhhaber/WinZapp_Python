@@ -43,6 +43,20 @@ class _FakeTextField(_FakeButton):
     def __init__(self):
         super().__init__()
         self.editable = None
+        self.shown = True
+        self.focused = False
+
+    def Show(self):
+        self.shown = True
+
+    def Hide(self):
+        self.shown = False
+
+    def HasFocus(self):
+        return self.focused
+
+    def SetFocus(self):
+        self.focused = True
 
     def SetEditable(self, value):
         self.editable = value
@@ -54,9 +68,17 @@ class _FakeTextField(_FakeButton):
 class _FakeLabel:
     def __init__(self):
         self.label = None
+        self.notice_active = False
+        self.focused = False
 
     def SetLabel(self, text):
         self.label = text
+
+    def set_notice_active(self, active):
+        self.notice_active = active
+
+    def SetFocus(self):
+        self.focused = True
 
 
 class _FakePanel:
@@ -73,14 +95,18 @@ class _FakeI18n:
 
 
 class _FakeMainWindow:
-    def __init__(self, restricted=(), chats=None):
+    def __init__(self, restricted=(), chats=None, left=()):
         self._restricted = set(restricted)
+        self._left = set(left)
         self.i18n = _FakeI18n()
         self.chats = chats if chats is not None else {}
         self.spoken = []
 
     def _is_group_send_restricted(self, chat):
         return chat.get("remoteJid", "") in self._restricted
+
+    def _is_group_left(self, jid):
+        return jid in self._left
 
     def output(self, text, interrupt=False):
         self.spoken.append(text)
@@ -91,10 +117,14 @@ class _Panel:
     _channel_admin = ConversationsPanel._channel_admin
     _apply_composer_permissions = ConversationsPanel._apply_composer_permissions
     _message_label_text = ConversationsPanel._message_label_text
+    _send_block_reason = ConversationsPanel._send_block_reason
+    _set_send_notice = ConversationsPanel._set_send_notice
+    _focus_composer = ConversationsPanel._focus_composer
+    _refuse_when_send_blocked = ConversationsPanel._refuse_when_send_blocked
     refresh_composer_permissions = ConversationsPanel.refresh_composer_permissions
 
-    def __init__(self, restricted=(), open_jid=None, chats=None):
-        self.main_window = _FakeMainWindow(restricted, chats)
+    def __init__(self, restricted=(), open_jid=None, chats=None, left=()):
+        self.main_window = _FakeMainWindow(restricted, chats, left)
         self.message_field = _FakeTextField()
         self.send_message_btn = _FakeButton()
         self.record_voice_message_btn = _FakeButton()
@@ -118,11 +148,13 @@ class TestRestrictedGroup:
         assert panel.record_voice_message_btn.enabled is False
         assert panel._add_attachment_btn.enabled is False
 
-    def test_message_field_stays_focusable_but_read_only(self):
+    def test_the_field_gives_way_to_a_focusable_notice(self):
+        # Not a read-only edit box: the label carries the reason and takes focus.
         panel = _Panel(restricted=[_GROUP])
         panel._apply_composer_permissions(_GROUP, {"remoteJid": _GROUP})
-        assert panel.message_field.enabled is True
-        assert panel.message_field.editable is False
+        assert panel.message_field.shown is False
+        assert panel.message_field.enabled is False
+        assert panel.message_label.notice_active is True
 
 
 class TestChannel:
@@ -217,7 +249,7 @@ class TestLiveReapply:
         assert panel.message_field.editable is True
         panel.main_window._restricted.add(_GROUP)
         panel.refresh_composer_permissions(_GROUP)
-        assert panel.message_field.editable is False
+        assert panel.message_field.shown is False
         assert panel._emoji_btn.enabled is False
         assert panel.message_label.label == "group_admins_only"
 
@@ -237,20 +269,22 @@ class TestLiveReapply:
         panel = self._open_panel()
         panel.main_window._restricted.add(_GROUP)
         panel.refresh_composer_permissions(_GROUP, False)
-        assert panel.message_field.editable is False
+        assert panel.message_field.shown is False
         assert panel.main_window.spoken == ["group_send_restricted"]
 
     def test_a_refresh_that_changes_nothing_says_nothing(self):
         panel = self._open_panel(restricted=[_GROUP])
         panel.refresh_composer_permissions(_GROUP)
-        assert panel.message_field.editable is False
+        assert panel.message_field.shown is False
         assert panel.main_window.spoken == []
 
     def test_becoming_writable_again_reenables_without_announcing(self):
         panel = self._open_panel(restricted=[_GROUP])
         panel.main_window._restricted.discard(_GROUP)
         panel.refresh_composer_permissions(_GROUP)
+        assert panel.message_field.shown is True
         assert panel.message_field.editable is True
+        assert panel.message_label.notice_active is False
         assert panel.send_message_btn.enabled is True
         assert panel.main_window.spoken == []
 
@@ -266,3 +300,81 @@ class TestLiveReapply:
         panel = _Panel(restricted=[_GROUP])
         panel.refresh_composer_permissions(_GROUP)
         assert panel.message_field.editable is None
+
+
+class TestLeftGroup:
+    """A group the account left takes no message: it was typed, sent, refused
+    by WhatsApp (HTTP 401) and shown as "Envio não confirmado"."""
+
+    def _open_panel(self, left=(), restricted=(), jid=_GROUP):
+        panel = _Panel(restricted=restricted, left=left, open_jid=jid,
+                       chats={jid: {"remoteJid": jid}})
+        panel._apply_composer_permissions(jid, {"remoteJid": jid})
+        return panel
+
+    def test_every_send_control_is_off_and_the_field_is_hidden(self):
+        panel = self._open_panel(left=[_GROUP])
+        assert panel.message_field.shown is False
+        assert panel.message_label.notice_active is True
+        assert panel.send_message_btn.enabled is False
+        assert panel.record_voice_message_btn.enabled is False
+        assert panel._add_attachment_btn.enabled is False
+        assert panel._emoji_btn.enabled is False
+
+    def test_the_label_is_the_reason(self):
+        panel = _Panel(left=[_GROUP])
+        assert panel._message_label_text(_GROUP, {"remoteJid": _GROUP}, "Grupo") == "group_send_blocked_left"
+
+    def test_leaving_wins_over_admins_only(self):
+        panel = _Panel(left=[_GROUP], restricted=[_GROUP])
+        assert panel._message_label_text(_GROUP, {"remoteJid": _GROUP}, "Grupo") == "group_send_blocked_left"
+
+    def test_a_private_chat_is_not_affected(self):
+        jid = "5511988888888@s.whatsapp.net"
+        panel = self._open_panel(left=[_GROUP], jid=jid)
+        assert panel.message_field.shown is True
+        assert panel.send_message_btn.enabled is True
+
+    def test_leaving_while_the_group_is_open_speaks_and_moves_focus_to_the_notice(self):
+        panel = self._open_panel()
+        panel.message_field.focused = True
+        panel.main_window._left.add(_GROUP)
+        panel.refresh_composer_permissions(_GROUP)
+        assert panel.main_window.spoken == ["group_send_blocked_left"]
+        assert panel.message_label.focused is True
+        assert panel.message_label.label == "group_send_blocked_left"
+
+    def test_no_focus_is_taken_when_the_field_did_not_have_it(self):
+        panel = self._open_panel()
+        panel.main_window._left.add(_GROUP)
+        panel.refresh_composer_permissions(_GROUP)
+        assert panel.message_label.focused is False
+
+    def test_joining_again_gives_the_field_back_silently(self):
+        panel = self._open_panel(left=[_GROUP])
+        panel.main_window._left.discard(_GROUP)
+        panel.refresh_composer_permissions(_GROUP)
+        assert panel.message_field.shown is True
+        assert panel.message_field.enabled is True
+        assert panel.message_label.notice_active is False
+        assert panel.send_message_btn.enabled is True
+        assert panel.main_window.spoken == []
+
+    def test_focus_goes_to_the_notice_while_blocked_and_to_the_field_otherwise(self):
+        blocked = self._open_panel(left=[_GROUP])
+        blocked._focus_composer()
+        assert blocked.message_label.focused is True and blocked.message_field.focused is False
+        free = self._open_panel()
+        free._focus_composer()
+        assert free.message_field.focused is True and free.message_label.focused is False
+
+    def test_a_reply_or_quote_is_refused_with_the_reason(self):
+        panel = self._open_panel(left=[_GROUP])
+        panel.conversation_name = "Grupo"
+        assert panel._refuse_when_send_blocked() is True
+        assert panel.main_window.spoken == ["group_send_blocked_left"]
+
+    def test_nothing_is_refused_in_a_writable_chat(self):
+        panel = self._open_panel()
+        assert panel._refuse_when_send_blocked() is False
+        assert panel.main_window.spoken == []

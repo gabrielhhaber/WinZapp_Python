@@ -233,6 +233,7 @@ CORECTĂRI
 - Conversații cu firme (de exemplu Mercado Livre): separatorul mesajelor necitite apare acum la deschiderea conversației când mesajele noi sunt șabloane, butoane sau comenzi ale firmei, în loc să arate totul ca citit.
 - Sincronizare: reverificarea conversațiilor rămase în urmă (plasa de siguranță care aduce din nou conversațiile pe care WhatsApp a încetat să le actualizeze) crește acum odată cu mărimea contului, în loc să verifice doar 5 conversații pe rundă, astfel că limita de o oră fără verificarea unei conversații se respectă și în conturile cu peste 300 de conversații (issue 1239).
 - Setări: o alegere, o setare sau o cheie IA care încă așteaptă un fișier ocupat nu se mai pierde când se închide WinZapp și nu este anulată de un ceas dat înapoi sau de scrierea unei versiuni mai vechi. Ștergerea unei chei IA nu mai este blocată de un jurnal deteriorat, iar copia portabilă a unui cont include modificările în așteptare din app.json.
+- Grupuri pe care le-ai părăsit: într-un grup pe care l-ai părăsit (din WinZapp, de pe telefon sau prin eliminare) nu se mai poate scrie. În locul câmpului de mesaj apare textul "Nu poți trimite mesaje în acest grup, pentru că nu mai ești participant.", la care ajungi cu Tab sau cu comanda rapidă a câmpului de mesaj, iar trimiterea, atașarea și înregistrarea sunt dezactivate. Același text înlocuiește câmpul în grupurile în care doar administratorii pot trimite mesaje. Înainte puteai scrie și trimite, iar WhatsApp refuza mesajul.
 
 V3.0.1.0
 

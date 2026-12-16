@@ -744,7 +744,7 @@ class MessageMenuMixin:
         redirecting focus once its text changed to the reply-mode label.
         """
         if hasattr(self, "message_field"):
-            self.message_field.SetFocus()
+            self._focus_composer()
 
     def _on_accel_focus_list(self, event):
         """Alt+<messages-label mnemonic>: focus the messages list.
@@ -762,6 +762,8 @@ class MessageMenuMixin:
         """True (and says why) when *msg* cannot be replied to. Shared with
         the virtual buffer's Reply key (main_window/virtual_buffer_compose.py)."""
         if refuse_in_channel(self):
+            return True
+        if self._refuse_when_send_blocked():
             return True
         if is_call_log(msg):
             self._reject_system_event_action(msg)

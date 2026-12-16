@@ -9434,8 +9434,8 @@ msgstr "group admin"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/conversation_navigation.py
 msgctxt "group_admins_only"
-msgid "Only admins can send messages in this grou&p"
-msgstr "Only admins can send messages in this grou&p"
+msgid "Only admins can send messages in this group"
+msgstr "Only admins can send messages in this group"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/group_calls.py client/ui/ongoing_calls.py
@@ -10219,6 +10219,16 @@ msgstr ""
 msgctxt "group_search_label"
 msgid "&Search contact"
 msgstr "&Search contact"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/conversation_panel/conversation_navigation.py
+msgctxt "group_send_blocked_left"
+msgid ""
+"You can't send messages to this group because you're no longer a "
+"participant."
+msgstr ""
+"You can't send messages to this group because you're no longer a "
+"participant."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "group_send_restricted"

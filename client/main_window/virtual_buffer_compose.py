@@ -74,6 +74,8 @@ class VirtualBufferComposeMixin:
         # The chats map holds the latest metadata (a sync replaces the dict),
         # as the composer's own permission refresh reads it.
         latest = getattr(self, "chats", {}).get(jid) or conversation
+        if jid.endswith("@g.us") and self._is_group_left(jid):
+            return "group_send_blocked_left"
         if jid.endswith("@g.us") and self._is_group_send_restricted(latest):
             return "group_admins_only"
         return None

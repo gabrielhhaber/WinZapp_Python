@@ -233,6 +233,7 @@ DÜZELTMELER
 - İşletme sohbetleri (örneğin Mercado Livre): yeni mesajlar işletmenin şablonları, düğmeleri veya siparişleri olduğunda, okunmamış mesaj ayırıcısı artık sohbeti açtığınızda görünür; her şeyi okunmuş göstermez.
 - Eşitleme: durmuş sohbetlerin yeniden denetimi (WhatsApp'ın güncellemeyi bıraktığı sohbetleri yeniden getiren güvenlik ağı) artık turda yalnızca 5 sohbete bakmak yerine hesabın boyutuyla birlikte büyür; böylece bir sohbete bir saatten uzun süre bakılmama sınırı 300'den fazla sohbeti olan hesaplarda da geçerli olur (issue 1239).
 - Ayarlar: meşgul bir dosyayı bekleyen bir seçim, ayar veya yapay zekâ anahtarı artık WinZapp kapanınca kaybolmuyor; geri alınmış bir saat ya da eski bir sürümün yazması da onu geri almıyor. Hasarlı bir günlük artık yapay zekâ anahtarının kaldırılmasını engellemiyor ve bir hesabın taşınabilir kopyası app.json'daki bekleyen değişiklikleri de alıyor.
+- Ayrıldığınız gruplar: ayrıldığınız bir gruba (WinZapp'tan, telefondan veya çıkarılarak) artık yazılamaz. Mesaj alanının yerinde "Bu gruba mesaj gönderemezsiniz çünkü artık bu grubun katılımcısı değilsiniz." metni görünür; ona Tab ile veya mesaj alanı kısayoluyla ulaşırsınız, gönderme, ekleme ve kayıt kapalıdır. Aynı metin, yalnızca yöneticilerin mesaj gönderebildiği gruplarda da alanın yerini alır. Önceden yazıp gönderebiliyordunuz ve WhatsApp mesajı reddediyordu.
 
 V3.0.1.0
 

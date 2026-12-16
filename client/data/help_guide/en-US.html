@@ -965,6 +965,10 @@
 
 <p>Groups: the conversations-list preview and the screen reader show everyone who is typing or recording audio at the same time, with the right singular and plural: "Ana and Bia are typing...", "Ana is typing and Bia is recording audio...", "Ana, Bia and Caio are typing, Dan and Eva are recording audio...". With one person it reads "Ana is typing...". The screen reader announces the whole list on every change, also when someone stops and others carry on, and says nothing once nobody is active; "Announce when a contact is typing in a chat" and "Announce when a contact is recording an audio message in a chat" apply to each kind. Alt+T says the same list. In Settings &gt; Accessibility &gt; Spoken content, "Consider activity from multiple participants when announcing a group's status" is on by default; turned off, the preview and the live announcements show only one participant, as before.</p>
 
+<h3>Groups you left</h3>
+<p>In a group you left (from WinZapp, from your phone or by being removed), the message field gives way to the text "You can't send messages to this group because you're no longer a participant." You reach it with Tab or with the message field shortcut, and the screen reader reads it as text, not as an edit field. Send, attach, record and emoji are off, and replying to a message says the same text. If you join the group again, the field comes back. The same text takes the place of the field in groups where only admins can send messages: "Only admins can send messages in this group".</p>
+
+
   </section>
 
   <section id="locked-chats" class="wiki-section" aria-labelledby="h-locked-chats">
@@ -1972,6 +1976,7 @@
   <tr><td class="field-name">3.1.0.0</td><td>Settings: saving a setting no longer waits for the message database, another account or a slow disk, so the window and the screen reader do not stall while settings are saved.</td></tr>
   <tr><td class="field-name">3.1.0.0</td><td>Settings > Interface (issue 1203): the confirmations no longer have a button and a window of their own; they are the "Confirmations" list on the page itself, one check box per question (checked, WinZapp asks). Space or Enter toggles the row, and the settings search finds each one.</td></tr>
   <tr><td class="field-name">3.1.0.0</td><td>Settings (issue 1203): "Chats" is now a category of its own in the list, between Interface and Accessibility, instead of a window opened by a button on Interface. The options for selecting, Esc and unsent messages move to the "Selection and drafts" window, opened by a button on Interface. The options are the same, and some label Alt letters changed.</td></tr>
+  <tr><td class="field-name">3.1.0.0</td><td>Groups you left: a group you left (from WinZapp, from your phone or by being removed) no longer lets you write in it. Where the message field was, a text now says "You can't send messages to this group because you're no longer a participant." You reach it with Tab or the shortcut for the message field, and sending, attaching and recording are off. The same text replaces the field in groups where only admins can send messages. Before, you could type and send, and WhatsApp refused the message.</td></tr>
 </table>
 
   </section>
