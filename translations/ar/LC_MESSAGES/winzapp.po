@@ -9336,8 +9336,8 @@ msgstr "مسؤول المجموعة"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/conversation_navigation.py
 msgctxt "group_admins_only"
-msgid "Only admins can send messages in this grou&p"
-msgstr "فقط المسؤولون يمكنهم إرسال ا&لرسائل في هذه المجموعة"
+msgid "Only admins can send messages in this group"
+msgstr "فقط المسؤولون يمكنهم إرسال الرسائل في هذه المجموعة"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/group_calls.py client/ui/ongoing_calls.py
@@ -10112,20 +10112,12 @@ msgid "&Search contact"
 msgstr "بحث عن جه&ة اتصال"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-msgctxt "group_send_restricted"
+#: client/ui/conversation_panel/conversation_navigation.py
+msgctxt "group_send_blocked_left"
 msgid ""
-"Only admins can send messages in this group. The message field is read-only."
-msgstr ""
-"فقط المسؤولون يمكنهم إرسال الرسائل في هذه المجموعة. حقل الرسالة للقراءة فقط."
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
-msgctxt "group_send_restricted_now"
-msgid ""
-"Only admins can send messages in this group now. The message field is read-"
-"only."
-msgstr ""
-"فقط المسؤولون يمكنهم إرسال الرسائل في هذه المجموعة الآن. حقل الرسالة للقراءة"
-" فقط."
+"You can't send messages to this group because you're no longer a "
+"participant."
+msgstr "لا يمكنك إرسال رسائل إلى هذه المجموعة لأنك لم تعد مشاركًا فيها."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/conversation_info.py

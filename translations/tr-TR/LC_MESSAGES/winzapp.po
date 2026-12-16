@@ -9458,8 +9458,8 @@ msgstr "grup yöneticisi"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/conversation_navigation.py
 msgctxt "group_admins_only"
-msgid "Only admins can send messages in this grou&p"
-msgstr "Bu grupta yalnızca yöneticiler mesaj ya&zabilir"
+msgid "Only admins can send messages in this group"
+msgstr "Bu grupta yalnızca yöneticiler mesaj yazabilir"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/group_calls.py client/ui/ongoing_calls.py
@@ -10242,21 +10242,13 @@ msgid "&Search contact"
 msgstr "Kişi &ara"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-msgctxt "group_send_restricted"
+#: client/ui/conversation_panel/conversation_navigation.py
+msgctxt "group_send_blocked_left"
 msgid ""
-"Only admins can send messages in this group. The message field is read-only."
+"You can't send messages to this group because you're no longer a "
+"participant."
 msgstr ""
-"Bu grupta yalnızca yöneticiler mesaj gönderebilir. Mesaj alanı salt "
-"okunurdur."
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
-msgctxt "group_send_restricted_now"
-msgid ""
-"Only admins can send messages in this group now. The message field is read-"
-"only."
-msgstr ""
-"Bu grupta artık yalnızca yöneticiler mesaj gönderebilir. Mesaj alanı salt "
-"okunurdur."
+"Bu gruba mesaj gönderemezsiniz çünkü artık bu grubun katılımcısı değilsiniz."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/conversation_info.py

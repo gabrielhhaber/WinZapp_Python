@@ -66,6 +66,19 @@ def subgroup_label(group, i18n):
     return i18n.t(key).format(label=label)
 
 
+def _mark_groups_not_joined(main_window, communities):
+    """A group of a community the account is not in takes no message either
+    (core/group_membership): its chat, if one is still listed, shows the
+    notice."""
+    mark = getattr(main_window, "_set_group_left", None)
+    if mark is None:
+        return
+    for community in communities:
+        for group in community.subgroups:
+            if not group.joined:
+                mark(group.jid, True)
+
+
 class CommunitiesPanel(TranslatedLabels, CommunityAdminActions, BackgroundWork, wx.Panel):
     def __init__(self, main_window, parent):
         self._init_background(main_window)
@@ -287,6 +300,7 @@ class CommunitiesPanel(TranslatedLabels, CommunityAdminActions, BackgroundWork, 
         communities = sorted(communities, key=lambda community: (
             (community.name or i18n.t("communities_unnamed")).casefold(), community.jid))
         self._communities = communities
+        _mark_groups_not_joined(self._mw, communities)
         index = next((position for position, community in enumerate(communities)
                       if kept is not None and community.jid == kept.jid), 0)
         self._list.Freeze()
@@ -422,6 +436,9 @@ class CommunitiesPanel(TranslatedLabels, CommunityAdminActions, BackgroundWork, 
             self._announce(self._i18n.t(_JOIN_REFUSALS.get(value, fallback)))
             return
         if value == JOINED:
+            mark = getattr(self._mw, "_set_group_left", None)
+            if mark is not None:
+                mark(group.jid, False)
             self._announce(self._i18n.t("communities_joined"))
             self._open_group(dataclasses.replace(group, joined=True, requested=False))
             return

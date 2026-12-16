@@ -132,6 +132,7 @@ from ui.conversation_panel.transfer_gauge import (  # noqa: F401
     _FocusedTransferGaugeAccessible,
     _FocusedTransferGauge,
 )
+from ui.conversation_panel.send_notice import SendNotice
 from ui.conversation_panel.accelerators import AcceleratorsMixin
 from ui.conversation_panel.conversation_navigation import ConversationNavigationMixin
 from ui.conversation_panel.chat_lists import WhatsAppListFilterMixin
@@ -992,7 +993,7 @@ class ConversationsPanel(
         self._reactions_btn.Hide()
 
         # ── Message input ───────────────────────────────────────────────────
-        self.message_label = wx.StaticText(
+        self.message_label = SendNotice(
             self.conversation_panel, label=i18n.t("type_message")
         )
         conv_sizer.Add(self.message_label, 0, wx.LEFT | wx.TOP, 5)
@@ -1341,7 +1342,12 @@ class ConversationsPanel(
         self._action_download_btn.SetLabel(i18n.t("download"))
 
         if self.conversation is not None and self.conversation_panel.IsShown():
-            if self.conversation_name:
+            if getattr(self, "_send_block", None):
+                set_shortcut_label(self, self.message_label, 'messages.ID_ALT_FOCUS_FIELD',
+                    self._message_label_text(self.conversation.get("remoteJid", ""),
+                                             self.conversation, self.conversation_name)
+                )
+            elif self.conversation_name:
                 set_shortcut_label(self, self.message_label, 'messages.ID_ALT_FOCUS_FIELD',
                     f"{i18n.t('type_message')} {self.conversation_name}"
                 )

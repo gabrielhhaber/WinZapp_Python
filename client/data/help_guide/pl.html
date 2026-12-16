@@ -944,7 +944,7 @@
 <ul>
   <li><strong>Kontakt:</strong> karta Przegląd z nazwą, nazwą profilu wybraną przez kontakt, zweryfikowaną nazwą i informacją, czy konto jest kontem firmowym, czy powiadomienia są wyciszone (i do kiedy), z licznikiem znikających wiadomości oraz z informacją, że wiadomości i połączenia są szyfrowane end-to-end. Przycisk "Zdjęcie profilowe" (Alt+F) pokazuje zdjęcie, a "Otwórz w zewnętrznej przeglądarce" (Alt+A) otwiera je w domyślnym programie Windows; jeśli nie ma zdjęcia lub osoba nie pozwala ci go zobaczyć, WinZapp o tym mówi. Jest też karta <strong>Wspólne grupy</strong> (Enter otwiera grupę) i karta Media.</li>
   <li><strong>Grupa:</strong> karta Przegląd (nazwa, opis, zdjęcie grupy, czy tylko administratorzy wysyłają wiadomości), karta Członkowie (Enter na uczestniku otwiera z nim czat prywatny; "Dodaj członka" przyjmuje kontakty lub dodatkowy numer) i karta Media. Dane pojawiają się, gdy tylko grupa odpowie, a brakujące nazwy i numery są uzupełniane zaraz potem. Na karcie Media Ctrl+C na dokumencie, zdjęciu, filmie lub nagraniu audio kopiuje plik do schowka, tak jak na liście wiadomości.</li>
-  <li><strong>Komunikaty:</strong> w grupach, w których tylko administratorzy wysyłają wiadomości, pole wiadomości jest tylko do odczytu i WinZapp o tym mówi.</li>
+  <li><strong>Komunikaty:</strong> w grupach, w których tylko administratorzy wysyłają wiadomości, tekst z tą informacją zastępuje pole wiadomości i WinZapp o tym mówi.</li>
 </ul>
 
 <h3>Tworzenie grupy i zaproszenia</h3>
@@ -972,6 +972,10 @@
 <p>Zaproszenia do obserwowania kanału lub do roli administratora kanału pojawiają się w czacie jako "Zaproszenie do obserwowania kanału..." (lub "Zaproszenie do roli administratora kanału..."), z wiadomością od osoby zapraszającej. Enter otwiera kanał, gdzie możesz go obserwować.</p>
 
 <p>Grupy: podgląd na liście czatów i czytnik ekranu pokazują wszystkie osoby, które w tej samej chwili piszą lub nagrywają wiadomość głosową, z poprawną liczbą pojedynczą i mnogą: "Ana i Bia piszą...", "Ana pisze i Bia nagrywa wiadomość głosową...". Przy jednej osobie: "Ana pisze...". Czytnik ekranu ogłasza całą listę przy każdej zmianie, także gdy ktoś przestaje, a inni piszą dalej, i milczy, gdy nikt już nie jest aktywny; opcje ogłaszania pisania i nagrywania dotyczą każdego rodzaju. Alt+T mówi tę samą listę. W Ustawienia &gt; Dostępność &gt; Zawartość mówiona opcja "Uwzględniaj aktywność wielu członków grupy przy ogłaszaniu jej stanu" jest domyślnie zaznaczona; po odznaczeniu podgląd i komunikaty na żywo pokazują jednego uczestnika, jak dawniej.</p>
+
+<h3>Grupy, które opuściłeś</h3>
+<p>W grupie, którą opuściłeś (z WinZapp, z telefonu lub przez usunięcie), pole wiadomości ustępuje miejsca tekstowi "Nie możesz wysyłać wiadomości do tej grupy, ponieważ już do niej nie należysz." Dojdziesz do niego klawiszem Tab lub skrótem pola wiadomości, a czytnik ekranu czyta go jako tekst, a nie pole edycji. Wysyłanie, załączanie, nagrywanie i emoji są wyłączone, a odpowiedź na wiadomość mówi ten sam tekst. Gdy wrócisz do grupy, pole wraca. Ten sam tekst zastępuje pole w grupach, w których wiadomości wysyłają tylko administratorzy: "Tylko administratorzy mogą wysyłać wiadomości w tej grupie".</p>
+
 
   </section>
 
@@ -1975,6 +1979,7 @@
   <tr><td class="field-name">3.1.0.0</td><td>Ustawienia: zapisywanie ustawienia nie czeka już na bazę danych wiadomości, inne konto ani wolny dysk, więc okno i czytnik ekranu nie zacinają się podczas zapisywania ustawień.</td></tr>
   <tr><td class="field-name">3.1.0.0</td><td>Ustawienia > Interfejs (issue 1203): potwierdzenia nie mają już osobnego przycisku i okna; są listą "Potwierdzenia" na samej stronie, z jednym polem wyboru na pytanie (zaznaczone, WinZapp pyta). Spacja lub Enter zaznacza i odznacza wiersz, a wyszukiwarka ustawień znajduje każde z nich.</td></tr>
   <tr><td class="field-name">3.1.0.0</td><td>Ustawienia (issue 1203): "Czaty" są teraz osobną kategorią na liście, między Interfejsem a Dostępnością, a nie oknem otwieranym przyciskiem w Interfejsie. Opcje zaznaczania, Esc i niewysłanej wiadomości przeniesiono do okna "Zaznaczanie i szkice", otwieranego przyciskiem w Interfejsie. Opcje są te same, a niektóre litery skrótów Alt w etykietach się zmieniły.</td></tr>
+  <tr><td class="field-name">3.1.0.0</td><td>Grupy, które opuściłeś: w grupie, którą opuściłeś (z WinZapp, z telefonu lub przez usunięcie), nie można już pisać. W miejscu pola wiadomości pojawia się tekst „Nie możesz wysyłać wiadomości do tej grupy, ponieważ już do niej nie należysz.”, do którego dojdziesz klawiszem Tab lub skrótem pola wiadomości, a wysyłanie, załączanie i nagrywanie są wyłączone. Ten sam tekst zastępuje pole w grupach, w których wiadomości wysyłają tylko administratorzy. Wcześniej można było pisać i wysyłać, a WhatsApp odrzucał wiadomość.</td></tr>
 </table>
 
   </section>
