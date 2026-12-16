@@ -4,6 +4,7 @@ Esta versão traz correções sobre a 3.0.0.0.
 
 NOVIDADES
 
+- Mensagens: ao tentar baixar uma mensagem de voz, foto ou outro arquivo antigo que veio do histórico do WhatsApp sem a chave e o endereço de download, o Neonize agora diz que o WinZapp não tem esses dados e que não dá para pedi-los ao celular, em vez de dizer que o link pode ter expirado (issue 1242).
 - Mensagens: uma mensagem apagada para todos não volta mais com o conteúdo original ao sair da conversa e entrar de novo. O aviso de mensagem apagada agora substitui todas as cópias guardadas da mensagem, também as guardadas sob outra forma do número do contato (issue 1238).
 - Chamadas: a redução de ruído neural do microfone não para mais no meio da chamada (e fica desligada até ela acabar) quando você compartilha o áudio da área de trabalho. A carga agora é medida pelo tempo de processador que a thread de áudio realmente gasta, então uma thread que fica esperando num computador ocupado deixa de ser confundida com um modelo que não dá conta (issue 1233).
 - Configurações (issue 1203): "Conversas" agora é uma categoria própria da lista, entre Interface e Acessibilidade, em vez de uma janela aberta por um botão da Interface. As opções de seleção, Esc e mensagem não enviada passam para a janela "Seleção e rascunhos", aberta por um botão da Interface. As opções são as mesmas, e algumas teclas de atalho dos rótulos mudaram de letra.

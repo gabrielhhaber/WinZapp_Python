@@ -69,6 +69,26 @@ class RetriedUnreadable(RuntimeError):
     code = "media_retry_unreadable"
 
 
+#: the code of a stored message that has no media record (issue #1242)
+DETAILS_MISSING_CODE = "media_details_missing"
+
+
+def missing_record_answer(stored_message):
+    """(HTTP status, body) for a download of a message with no media record.
+
+    A message the store holds but whose media record it never kept (an old
+    one of a history sync, which can carry the message without the key and path
+    of its media) cannot be downloaded, and the phone cannot be asked for it: a
+    retry needs the media key. That is 410 with a code, so the client says so and
+    remembers the media as unavailable; a message the store does not know is
+    still a plain 404 "media not found".
+    """
+    if isinstance(stored_message, dict) and stored_message.get("type") not in (None, "chat"):
+        return 410, {"status": "error", "message": "media details not kept",
+                     "code": DETAILS_MISSING_CODE}
+    return 404, {"status": "error", "message": "media not found"}
+
+
 def failure_code(error) -> str:
     """The code the client words its message by, or "" for any other fault."""
     return getattr(error, "code", "") if isinstance(

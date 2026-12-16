@@ -21,6 +21,7 @@ def _msg(mid="M1"):
     ("media_retry_no_answer", "media_download_phone_no_answer"),
     ("media_retry_unreadable", "media_download_retried_unreadable"),
     ("media_gone_from_phone", "media_download_gone_from_phone"),
+    ("media_details_missing", "media_download_details_missing"),
 ])
 def test_each_reason_has_its_sentence_once(code, key):
     media_failure.note("M1", json.dumps({"status": "error", "code": code}))

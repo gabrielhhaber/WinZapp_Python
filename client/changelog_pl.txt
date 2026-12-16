@@ -4,6 +4,7 @@ W tej wersji dodano tłumaczenie wiadomości głosowych, dyktowanie, napisy na �
 
 NOWOŚCI
 
+- Wiadomości: przy próbie pobrania starej wiadomości głosowej, zdjęcia lub innego pliku, który trafił z historii WhatsApp bez klucza i adresu pobierania, Neonize mówi teraz, że WinZapp nie ma tych danych i nie można o nie poprosić telefonu, zamiast informować, że łącze mogło wygasnąć (issue 1242).
 - Wiadomości: wiadomość usunięta dla wszystkich nie wraca już z oryginalną treścią po wyjściu z czatu i ponownym jego otwarciu. Informacja o usuniętej wiadomości zastępuje teraz każdą zapisaną kopię wiadomości, także te zapisane pod inną postacią numeru kontaktu (issue 1238).
 - Połączenia: neuronowa redukcja szumu mikrofonu nie wyłącza się już w trakcie połączenia (i nie pozostaje wyłączona do jego końca), gdy udostępniasz dźwięk pulpitu. Obciążenie jest teraz mierzone czasem procesora, który wątek audio faktycznie zużywa, więc wątek czekający na zajętym komputerze nie jest już brany za model, który nie nadąża (issue 1233).
 - Ustawienia (issue 1203): "Czaty" są teraz osobną kategorią na liście, między Interfejsem a Dostępnością, a nie oknem otwieranym przyciskiem w Interfejsie. Opcje zaznaczania, Esc i niewysłanej wiadomości przeniesiono do okna "Zaznaczanie i szkice", otwieranego przyciskiem w Interfejsie. Opcje są te same, a niektóre litery skrótów Alt w etykietach się zmieniły.

@@ -4,6 +4,7 @@ Esta versión trae correcciones sobre la 3.0.0.0.
 
 NOVEDADES
 
+- Mensajes: al intentar descargar un mensaje de voz, una foto u otro archivo antiguo que llegó del historial de WhatsApp sin su clave y su dirección de descarga, Neonize ahora dice que WinZapp no tiene esos datos y que no se pueden pedir al móvil, en lugar de decir que el enlace puede haber caducado (issue 1242).
 - Mensajes: un mensaje eliminado para todos ya no vuelve con su contenido original al salir del chat y volver a entrar. El aviso de mensaje eliminado ahora sustituye todas las copias guardadas del mensaje, también las guardadas con otra forma del número del contacto (issue 1238).
 - Llamadas: la reducción de ruido neuronal del micrófono ya no se detiene a mitad de llamada (y se queda apagada hasta que termina) cuando compartes el audio del escritorio. La carga ahora se mide por el tiempo de procesador que realmente gasta el hilo de audio, así que un hilo que espera en un equipo ocupado ya no se confunde con un modelo que no da abasto (issue 1233).
 - Ajustes (issue 1203): "Chats" es ahora una categoría propia de la lista, entre Interfaz y Accesibilidad, en lugar de una ventana abierta por un botón de Interfaz. Las opciones de selección, Esc y mensaje sin enviar pasan a la ventana "Selección y borradores", abierta por un botón de Interfaz. Las opciones son las mismas y algunas letras de acceso rápido de las etiquetas han cambiado.

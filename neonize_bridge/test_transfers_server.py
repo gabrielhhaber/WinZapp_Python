@@ -246,6 +246,29 @@ async def test_get_media_with_a_download_error_still_answers_410(tmp_path, sessi
 
 
 @pytest.mark.asyncio
+async def test_get_media_of_a_stored_message_without_a_record_says_the_details_are_missing(
+        tmp_path, sessions):
+    """Issue #1242: an old history message stored with no media record."""
+    bridge = await _open(tmp_path, sessions, ForkClient(threading.Event()))
+    try:
+        s = bridge.s
+        s.db.chat(PN, name="Ana")
+        s.db.message(PN, {"id": {"id": "OLD1", "fromMe": False, "remote": PN,
+                                 "_serialized": f"false_{PN}_OLD1"},
+                          "fromMe": False, "t": 100, "timestamp": 100, "type": "ptt",
+                          "body": "", "from": PN, "to": ME})
+        response = await bridge.http.post(
+            bridge.url(f"get-media-by-message/false_{PN}_OLD1"), json={})
+        body = await response.json()
+        assert response.status == 410 and body["code"] == "media_details_missing"
+        unknown = await bridge.http.post(
+            bridge.url(f"get-media-by-message/false_{PN}_NOPE"), json={})
+        assert unknown.status == 404
+    finally:
+        await bridge.http.close()
+
+
+@pytest.mark.asyncio
 @pytest.mark.parametrize(("error", "status", "code"), [
     ("no_answer", 504, "media_retry_no_answer"),
     ("unreadable", 410, "media_retry_unreadable"),
