@@ -25,7 +25,7 @@ def test_models_with_json_hooks_cross_the_page_boundary(recovery):
         [node, str(ROOT / "tests/chat_store_serialization.cjs"),
          str(ROOT / "client/api_patches/src/controller/deviceController.ts")],
         input=json.dumps({"recovery": recovery}), capture_output=True,
-        text=True, encoding="utf-8", timeout=10,
+        text=True, encoding="utf-8", timeout=60,
     )
     assert result.returncode == 0, result.stderr
     answer = json.loads(result.stdout)

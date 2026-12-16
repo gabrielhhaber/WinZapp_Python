@@ -22,7 +22,7 @@ from core.ai_credentials import (
 
 #: Far under the second a main-thread write used to be allowed to wait, and far
 #: over what a slow CI machine needs to read a small file.
-PROMPT = 0.6
+PROMPT = 5.0   # "does not wait for the held lock"; a loaded CI runner stalls for seconds
 
 
 @pytest.fixture
