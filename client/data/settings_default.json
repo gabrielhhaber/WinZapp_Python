@@ -120,6 +120,7 @@
         "messages_page_size": 200,
         "page_jump_size": 15,
         "focus_on_open": "message_field",
+        "tray_restore_focus": "last_focused",
         "message_list_open_position": "unread_or_last",
         "remove_bookmarks_after_use": false,
         "remove_temp_bookmarks_after_use": false,

@@ -190,5 +190,9 @@ class VirtualBufferChatsMixin:
             if chat is not None:
                 self.conversations_panel.navigate_to_conversation(
                     chat, origin=MAIN, take_focus=True)
+            elif not blocker:
+                # The chat left the list while hidden: restore_window() left
+                # focus to this open, so land it as a plain restore would.
+                self._focus_after_restore()
         except Exception:
             logging.exception("[virtual_buffer] opening the chosen chat on activation failed")

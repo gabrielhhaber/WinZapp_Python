@@ -77,6 +77,7 @@ from ui.dialogs.reading_position_options import ReadingPositionOptionsMixin
 from ui.dialogs.font_scale_options import FontScaleOptionsMixin
 from ui.dialogs.appearance_options import AppearanceOptionsMixin
 from ui.dialogs.status_bar_options import StatusBarOptionsMixin
+from ui.dialogs.tray_restore_focus_options import TrayRestoreFocusOptionsMixin
 from ui.dialogs.message_reading_options import MessageReadingOptionsMixin
 from ui.dialogs.copy_format_options import CopyFormatOptionsMixin
 from ui.dialogs.vb_chat_announcement_dialog import VbChatAnnouncementOptionsMixin
@@ -294,6 +295,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
                      TranscriptionWindowsMixin, AdvancedTabMixin, NoiseReducerButtonMixin,
                      NetEqComponentButtonMixin,
                      VoiceRecordingOptionsMixin, ReadingPositionOptionsMixin, FontScaleOptionsMixin, AppearanceOptionsMixin, StatusBarOptionsMixin,
+                     TrayRestoreFocusOptionsMixin,
                      MessageReadingOptionsMixin,
                      CopyFormatOptionsMixin, VbChatAnnouncementOptionsMixin,
                      wx.Dialog):
@@ -872,6 +874,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._ui_page, label=i18n.t("start_hidden_label")
         )
         self._ui_sizer.Add(self._start_hidden_check, 0, wx.ALL, 8)
+        self._build_tray_restore_focus_options(self._ui_page, self._ui_sizer)
 
         self._messages_btn = wx.Button(self._ui_page, label=i18n.t("ui_messages_button"))
         self._ui_sizer.Add(self._messages_btn, 0, wx.ALL, 8)
@@ -2950,6 +2953,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._load_font_scale_options()
             self._load_appearance_options()
             self._load_status_bar_options()
+            self._load_tray_restore_focus_options()
 
         voice_record_focus = self.main_window.settings.get("user_interface", {}).get(
             "voice_record_focus", "send"
@@ -4646,6 +4650,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._save_font_scale_options()
             self._save_appearance_options()
             self._save_status_bar_options()
+            self._save_tray_restore_focus_options()
 
         if ready(self, "audio"):
             # UI: focus when recording a voice message
@@ -5573,6 +5578,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._relabel_font_scale_options()
             self._relabel_appearance_options()
             self._relabel_status_bar_options()
+            self._relabel_tray_restore_focus_options()
         if ready(self, "audio"):
             self._voice_focus_box.SetLabel(i18n.t("ui_voice_record_focus_label"))
             self._voice_focus_send_rb.SetLabel(i18n.t("ui_voice_record_focus_send"))

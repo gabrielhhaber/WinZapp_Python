@@ -24972,6 +24972,25 @@ msgstr ""
 "mensajes de todos los chats mientras uso el ordenador)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/tray_restore_focus_options.py
+msgctxt "ui_tray_restore_focus_label"
+msgid ""
+"When restoring the program from the tray with the &global shortcut, focus:"
+msgstr ""
+"Al restaurar el programa desde la bandeja con el atajo &global, enfocar:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "ui_tray_restore_focus_last"
+msgid "The control that was focused before closing the window (default)"
+msgstr ""
+"El control que tenía el foco antes de cerrar la ventana (predeterminado)"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "ui_tray_restore_focus_list"
+msgid "Always the chat list"
+msgstr "Siempre la lista de chats"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_unread_position_after"
 msgid "S&how the number after the chat name"

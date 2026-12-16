@@ -4,6 +4,7 @@
   "commit": "4b8a5c6a",
   "data": "14/10/2026",
   "itens": {
+    "24fdde698e6b": "Janela: trazer o WinZapp de volta da bandeja (ícone da bandeja) com uma conversa",
     "10d99dd3ec8e": "Mensagens: ao baixar uma mensagem de voz, foto ou outro arquivo antigo que veio ",
     "c62f3b3c8e0f": "Mensagens: uma mensagem apagada para todos não volta mais com o conteúdo origina",
     "44208167bcbd": "Chamadas: a redução de ruído neural do microfone não para mais no meio da chamad",

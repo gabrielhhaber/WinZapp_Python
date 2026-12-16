@@ -56,6 +56,9 @@ class _Window:
         self.locked = False
         self._window_hidden = False
 
+    def _remember_focus_before_hide(self):
+        pass
+
     def lock_chat_vault(self, **kwargs):
         self.locked = True
 

@@ -762,6 +762,7 @@ class TestComingBack:
         # A later return, after the user moved on, must not pull them away.
         w, panel = self._chosen()
         w._virtual_buffer_activation_blocker = lambda: blocker
+        w._focus_after_restore = lambda: pytest.fail("the recording/call keeps focus")
         w._virtual_buffer_open_on_activation()
         w._virtual_buffer_activation_blocker = lambda: None
         w._virtual_buffer_open_on_activation()
@@ -799,11 +800,64 @@ class TestComingBack:
     def test_a_chat_that_left_the_list_opens_nothing(self):
         w, panel = self._chosen()
         panel.chats_list = [panel.chats_list[0]]
+        landed = []
+        w._focus_after_restore = lambda: landed.append(1)
         w._virtual_buffer_open_on_activation()
         assert panel.opened == []
+        assert landed == [1]   # focus still lands, as a plain restore's would
 
     def test_a_notification_click_wins(self):
         w, panel = self._chosen()
         w._virtual_buffer_forget_pending()  # NotificationManager._do_open
         w._virtual_buffer_open_on_activation()
         assert panel.opened == []
+
+
+class TestActivationHook:
+    """Coming back opens the chosen chat straight from EVT_ACTIVATE (after
+    wx's own focus restore), not from the 300 ms presence debounce: there,
+    NVDA first read the chat list and then jumped, and a background start or
+    a deactivation inside the debounce skipped it."""
+
+    def _activate(self, monkeypatch, active, **attrs):
+        from types import SimpleNamespace
+        from main_window import window_lifecycle
+        from main_window.window_lifecycle import WindowLifecycleMixin
+
+        queued = []
+        monkeypatch.setattr(window_lifecycle.wx, "CallAfter",
+                            lambda fn, *a, **k: queued.append(fn))
+        opened = []
+        stub = SimpleNamespace(
+            _set_bookmark_zero_hotkey=lambda active: None,
+            _pull_shared_shortcuts=lambda: None,
+            _retry_pending_language_switch=lambda: None,
+            _virtual_buffer_open_on_activation=lambda: opened.append(1),
+            **{"background_mode": False, "token": "t", **attrs})
+        event = SimpleNamespace(GetActive=lambda: active, Skip=lambda: None)
+        WindowLifecycleMixin._on_window_activate(stub, event)
+        for fn in queued:
+            fn()
+        return opened
+
+    @pytest.mark.parametrize("attrs", [{"background_mode": True}, {"token": None}])
+    def test_activation_queues_the_open_before_any_early_return(self, monkeypatch, attrs):
+        assert self._activate(monkeypatch, True, **attrs) == [1]
+
+    def test_deactivation_does_not_open(self, monkeypatch):
+        assert self._activate(monkeypatch, False, background_mode=True) == []
+
+    def test_the_presence_debounce_no_longer_opens_it(self, monkeypatch):
+        from types import SimpleNamespace
+        from main_window import window_lifecycle
+        monkeypatch.setattr(window_lifecycle, "clear_open_conversation_toast",
+                            lambda window: None)
+        monkeypatch.setattr(window_lifecycle, "refresh_missing_presence",
+                            lambda window: None)
+        opened = []
+        stub = SimpleNamespace(
+            _refresh_accounts_menu_if_stale=lambda: None,
+            _sync_online_presence=lambda: None,
+            _virtual_buffer_open_on_activation=lambda: opened.append(1))
+        window_lifecycle.WindowLifecycleMixin._apply_window_activate(stub, True)
+        assert opened == []
