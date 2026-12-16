@@ -4,7 +4,7 @@ Toto vydání přináší opravy oproti verzi 3.0.0.0.
 
 NOVINKY
 
-- Zprávy: když se pokusíte stáhnout starou hlasovou zprávu, fotku nebo jiný soubor, který přišel z historie WhatsAppu bez klíče a adresy ke stažení, Neonize nyní řekne, že WinZapp tyto údaje nemá a nelze je vyžádat od telefonu, místo aby řekl, že odkaz mohl vypršet (issue 1242).
+- Zprávy: když stahujete starou hlasovou zprávu, fotku nebo jiný soubor, který přišel z historie WhatsAppu bez klíče a adresy ke stažení, Neonize nyní požádá telefon, aby zprávu poslal znovu, a pak soubor stáhne. Pokud telefon neodpoví včas, WinZapp vás požádá, abyste to zkusili později; pokud údaje nemá, upozornění to řekne místo tvrzení, že odkaz vypršel (issue 1242).
 - Zprávy: zpráva smazaná pro všechny se už po opuštění chatu a jeho opětovném otevření nevrací s původním obsahem. Oznámení o smazané zprávě nyní nahrazuje všechny uložené kopie zprávy, i ty uložené pod jinou podobou čísla kontaktu (issue 1238).
 - Hovory: neuronové potlačení šumu mikrofonu se už uprostřed hovoru nevypíná (a nezůstává vypnuté do jeho konce), když sdílíte zvuk plochy. Zátěž se nyní měří procesorovým časem, který zvukové vlákno skutečně spotřebuje, takže vlákno čekající na vytíženém počítači se už nepovažuje za model, který nestíhá (issue 1233).
 - Nastavení (issue 1203): "Chaty" jsou nyní samostatná kategorie v seznamu, mezi Rozhraním a Přístupností, a ne okno otevřené tlačítkem v Rozhraní. Možnosti výběru, Esc a neodeslané zprávy se přesunuly do okna "Výběr a koncepty", které otevírá tlačítko v Rozhraní. Možnosti jsou stejné a některá písmena zkratek Alt u popisků se změnila.

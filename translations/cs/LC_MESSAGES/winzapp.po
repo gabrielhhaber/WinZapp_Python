@@ -11160,9 +11160,9 @@ msgstr "Mediální soubory: {count}"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "media_download_details_missing"
 msgid ""
-"WinZapp does not have the download details of this file, because WhatsApp "
-"left them out of the chat history, so the phone cannot be asked for it."
-msgstr "WinZapp nemá údaje potřebné ke stažení tohoto souboru, protože je WhatsApp nezahrnul do historie chatu, takže je nelze vyžádat od telefonu."
+"WinZapp does not have the download details of this file, and the phone did "
+"not provide them."
+msgstr "WinZapp nemá údaje ke stažení tohoto souboru a telefon je neposkytl."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "media_download_failed"
