@@ -239,15 +239,14 @@ class ConversationNavigationMixin:
         self.conversation_panel.Layout()
         reason = getattr(self, "_send_block", None)
         if reason and not was_blocked:
+            # One message, the notice itself: with the focus on the field it
+            # moves there and the screen reader reads the notice; elsewhere
+            # it is said once. Opening a chat says nothing (``transition`` is
+            # False): the notice is what the focus lands on.
             if field_had_focus:
                 self.message_label.SetFocus()
-            i18n = self.main_window.i18n
-            if reason == BLOCK_LEFT:
-                self.main_window.output(i18n.t("group_send_blocked_left"))
-            else:
-                self.main_window.output(i18n.t(
-                    "group_send_restricted_now" if transition else "group_send_restricted"
-                ))
+            elif transition:
+                self.main_window.output(self.message_label.GetLabel())
 
     def update_conversation_name(self, jid: str, new_name: str):
         """Apply a group rename to the conversation currently on screen.

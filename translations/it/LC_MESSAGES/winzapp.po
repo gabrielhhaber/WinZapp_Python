@@ -10373,17 +10373,6 @@ msgstr ""
 "partecipante."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-msgctxt "group_send_restricted"
-msgid "Only admins can send messages in this group."
-msgstr "Solo gli amministratori possono inviare messaggi in questo gruppo."
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
-msgctxt "group_send_restricted_now"
-msgid "Only admins can send messages in this group now."
-msgstr ""
-"Ora solo gli amministratori possono inviare messaggi in questo gruppo."
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/conversation_info.py
 #: client/ui/dialogs/conversation_data_dialog.py
 #, python-brace-format

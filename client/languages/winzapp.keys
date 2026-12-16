@@ -1614,8 +1614,6 @@
   "group_result_unconfirmed": "The result was not confirmed. Check the participant list before trying again.",
   "group_search_label": "&Search contact",
   "group_send_blocked_left": "You can't send messages to this group because you're no longer a participant.",
-  "group_send_restricted": "Only admins can send messages in this group.",
-  "group_send_restricted_now": "Only admins can send messages in this group now.",
   "group_size": "{count} participant(s)",
   "group_toast_order_group": "Group name first",
   "group_toast_order_label": "Order of &group messages in toast notifications:",

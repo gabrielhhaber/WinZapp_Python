@@ -279,6 +279,18 @@ class CommunitiesPanel(TranslatedLabels, CommunityAdminActions, BackgroundWork, 
         else:
             self._announce_if_shown(text)
 
+    def _mark_groups_not_joined(self, communities):
+        """A group of a community the account is not in takes no message
+        either (core/group_membership): its chat, if one is still listed,
+        shows the notice."""
+        mark = getattr(self._mw, "_set_group_left", None)
+        if mark is None:
+            return
+        for community in communities:
+            for group in community.subgroups:
+                if not group.joined:
+                    mark(group.jid, True)
+
     def _show(self, communities):
         """Replace the list, keeping the selected community and group."""
         i18n = self._i18n
@@ -287,6 +299,7 @@ class CommunitiesPanel(TranslatedLabels, CommunityAdminActions, BackgroundWork, 
         communities = sorted(communities, key=lambda community: (
             (community.name or i18n.t("communities_unnamed")).casefold(), community.jid))
         self._communities = communities
+        self._mark_groups_not_joined(communities)
         index = next((position for position, community in enumerate(communities)
                       if kept is not None and community.jid == kept.jid), 0)
         self._list.Freeze()
@@ -422,6 +435,9 @@ class CommunitiesPanel(TranslatedLabels, CommunityAdminActions, BackgroundWork, 
             self._announce(self._i18n.t(_JOIN_REFUSALS.get(value, fallback)))
             return
         if value == JOINED:
+            mark = getattr(self._mw, "_set_group_left", None)
+            if mark is not None:
+                mark(group.jid, False)
             self._announce(self._i18n.t("communities_joined"))
             self._open_group(dataclasses.replace(group, joined=True, requested=False))
             return

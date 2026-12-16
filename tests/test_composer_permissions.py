@@ -74,6 +74,9 @@ class _FakeLabel:
     def SetLabel(self, text):
         self.label = text
 
+    def GetLabel(self):
+        return self.label
+
     def set_notice_active(self, active):
         self.notice_active = active
 
@@ -253,15 +256,24 @@ class TestLiveReapply:
         assert panel._emoji_btn.enabled is False
         assert panel.message_label.label == "group_admins_only"
 
-    def test_the_transition_to_read_only_is_spoken(self):
+    def test_the_live_change_says_the_notice_and_nothing_else(self):
         # A message field that silently stops accepting text is precisely the
-        # reported failure — a screen-reader user gets no other signal.
+        # reported failure — a screen-reader user gets no other signal. The
+        # one thing said is the notice that replaces the field.
         panel = self._open_panel()
         panel.main_window._restricted.add(_GROUP)
         panel.refresh_composer_permissions(_GROUP)
-        assert panel.main_window.spoken == ["group_send_restricted_now"]
+        assert panel.main_window.spoken == ["group_admins_only"]
 
-    def test_a_first_ever_verdict_is_announced_without_saying_now(self):
+    def test_with_the_focus_on_the_field_the_focus_moves_and_nothing_is_said(self):
+        panel = self._open_panel()
+        panel.message_field.focused = True
+        panel.main_window._restricted.add(_GROUP)
+        panel.refresh_composer_permissions(_GROUP)
+        assert panel.message_label.focused is True
+        assert panel.main_window.spoken == []
+
+    def test_a_first_ever_verdict_says_nothing(self):
         # get_remote_chats() passes transition=False when it had no previous
         # verdict for the group: the composer was writable only because
         # nothing had answered yet, so the group did not just become
@@ -270,7 +282,7 @@ class TestLiveReapply:
         panel.main_window._restricted.add(_GROUP)
         panel.refresh_composer_permissions(_GROUP, False)
         assert panel.message_field.shown is False
-        assert panel.main_window.spoken == ["group_send_restricted"]
+        assert panel.main_window.spoken == []
 
     def test_a_refresh_that_changes_nothing_says_nothing(self):
         panel = self._open_panel(restricted=[_GROUP])
@@ -335,14 +347,20 @@ class TestLeftGroup:
         assert panel.message_field.shown is True
         assert panel.send_message_btn.enabled is True
 
-    def test_leaving_while_the_group_is_open_speaks_and_moves_focus_to_the_notice(self):
+    def test_leaving_while_the_group_is_open_moves_focus_to_the_notice(self):
         panel = self._open_panel()
         panel.message_field.focused = True
         panel.main_window._left.add(_GROUP)
         panel.refresh_composer_permissions(_GROUP)
-        assert panel.main_window.spoken == ["group_send_blocked_left"]
         assert panel.message_label.focused is True
         assert panel.message_label.label == "group_send_blocked_left"
+        assert panel.main_window.spoken == []
+
+    def test_leaving_elsewhere_says_the_notice_once(self):
+        panel = self._open_panel()
+        panel.main_window._left.add(_GROUP)
+        panel.refresh_composer_permissions(_GROUP)
+        assert panel.main_window.spoken == ["group_send_blocked_left"]
 
     def test_no_focus_is_taken_when_the_field_did_not_have_it(self):
         panel = self._open_panel()
