@@ -10121,19 +10121,13 @@ msgstr "لا يمكنك إرسال رسائل إلى هذه المجموعة ل�
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "group_send_restricted"
-msgid ""
-"Only admins can send messages in this group. The message field is read-only."
-msgstr ""
-"فقط المسؤولون يمكنهم إرسال الرسائل في هذه المجموعة. حقل الرسالة للقراءة فقط."
+msgid "Only admins can send messages in this group."
+msgstr "فقط المسؤولون يمكنهم إرسال الرسائل في هذه المجموعة."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "group_send_restricted_now"
-msgid ""
-"Only admins can send messages in this group now. The message field is read-"
-"only."
-msgstr ""
-"فقط المسؤولون يمكنهم إرسال الرسائل في هذه المجموعة الآن. حقل الرسالة للقراءة"
-" فقط."
+msgid "Only admins can send messages in this group now."
+msgstr "فقط المسؤولون يمكنهم إرسال الرسائل في هذه المجموعة الآن."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/conversation_info.py

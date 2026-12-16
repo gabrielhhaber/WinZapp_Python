@@ -10337,20 +10337,13 @@ msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "group_send_restricted"
-msgid ""
-"Only admins can send messages in this group. The message field is read-only."
-msgstr ""
-"Solo los administradores pueden enviar mensajes en este grupo. El campo de "
-"mensaje quedó en solo lectura."
+msgid "Only admins can send messages in this group."
+msgstr "Solo los administradores pueden enviar mensajes en este grupo."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "group_send_restricted_now"
-msgid ""
-"Only admins can send messages in this group now. The message field is read-"
-"only."
-msgstr ""
-"Ahora solo los administradores pueden enviar mensajes en este grupo. El "
-"campo de mensaje quedó en solo lectura."
+msgid "Only admins can send messages in this group now."
+msgstr "Ahora solo los administradores pueden enviar mensajes en este grupo."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/conversation_info.py

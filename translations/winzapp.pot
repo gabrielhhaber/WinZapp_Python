@@ -9649,15 +9649,12 @@ msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "group_send_restricted"
-msgid ""
-"Only admins can send messages in this group. The message field is read-only."
+msgid "Only admins can send messages in this group."
 msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "group_send_restricted_now"
-msgid ""
-"Only admins can send messages in this group now. The message field is read-"
-"only."
+msgid "Only admins can send messages in this group now."
 msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
