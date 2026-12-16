@@ -762,6 +762,7 @@ class TestComingBack:
         # A later return, after the user moved on, must not pull them away.
         w, panel = self._chosen()
         w._virtual_buffer_activation_blocker = lambda: blocker
+        w._focus_after_restore = lambda: pytest.fail("the recording/call keeps focus")
         w._virtual_buffer_open_on_activation()
         w._virtual_buffer_activation_blocker = lambda: None
         w._virtual_buffer_open_on_activation()
@@ -799,8 +800,11 @@ class TestComingBack:
     def test_a_chat_that_left_the_list_opens_nothing(self):
         w, panel = self._chosen()
         panel.chats_list = [panel.chats_list[0]]
+        landed = []
+        w._focus_after_restore = lambda: landed.append(1)
         w._virtual_buffer_open_on_activation()
         assert panel.opened == []
+        assert landed == [1]   # focus still lands, as a plain restore's would
 
     def test_a_notification_click_wins(self):
         w, panel = self._chosen()
