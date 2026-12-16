@@ -4,6 +4,7 @@ Toto vydání přináší opravy oproti verzi 3.0.0.0.
 
 NOVINKY
 
+- Zprávy: když se pokusíte stáhnout starou hlasovou zprávu, fotku nebo jiný soubor, který přišel z historie WhatsAppu bez klíče a adresy ke stažení, Neonize nyní řekne, že WinZapp tyto údaje nemá a nelze je vyžádat od telefonu, místo aby řekl, že odkaz mohl vypršet (issue 1242).
 - Nastavení > Rozhraní (issue 1203): potvrzení už nemají vlastní tlačítko a okno; jsou seznamem "Potvrzení" přímo na stránce, s jedním zaškrtávacím políčkem pro každou otázku (zaškrtnuto, WinZapp se ptá). Mezerník nebo Enter řádek zaškrtne a odškrtne a vyhledávání v nastavení každé najde.
 - Aktualizace: když servery GitHubu odpovědí na stahování chybovou stránkou (například chyba 618), WinZapp nyní ohlásí selhání stahování a nechá vás zkusit to znovu, místo aby tvrdil, že ověřovací soubor aktualizace je neplatný.
 - Nastavení (issue 1203): Ctrl+F přeskočí z libovolné stránky přímo do vyhledávacího pole a výsledky hledání nyní zobrazují název pole bez koncové dvojtečky.

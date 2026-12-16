@@ -4,6 +4,7 @@ W tej wersji dodano tłumaczenie wiadomości głosowych, dyktowanie, napisy na �
 
 NOWOŚCI
 
+- Wiadomości: przy próbie pobrania starej wiadomości głosowej, zdjęcia lub innego pliku, który trafił z historii WhatsApp bez klucza i adresu pobierania, Neonize mówi teraz, że WinZapp nie ma tych danych i nie można o nie poprosić telefonu, zamiast informować, że łącze mogło wygasnąć (issue 1242).
 - Ustawienia > Interfejs (issue 1203): potwierdzenia nie mają już osobnego przycisku i okna; są listą "Potwierdzenia" na samej stronie, z jednym polem wyboru na pytanie (zaznaczone, WinZapp pyta). Spacja lub Enter zaznacza i odznacza wiersz, a wyszukiwarka ustawień znajduje każde z nich.
 - Aktualizacje: gdy serwery GitHub odpowiadają na pobieranie stroną błędu (na przykład błąd 618), WinZapp zgłasza teraz błąd pobierania i pozwala spróbować ponownie, zamiast twierdzić, że plik weryfikacyjny aktualizacji jest nieprawidłowy.
 - Ustawienia (issue 1203): Ctrl+F przenosi bezpośrednio do pola wyszukiwania z każdej strony, a wyniki wyszukiwania pokazują teraz nazwę pola bez końcowego dwukropka.

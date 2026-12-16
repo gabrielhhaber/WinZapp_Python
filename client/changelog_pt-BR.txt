@@ -4,6 +4,7 @@ Esta versão traz correções sobre a 3.0.0.0.
 
 NOVIDADES
 
+- Mensagens: ao tentar baixar uma mensagem de voz, foto ou outro arquivo antigo que veio do histórico do WhatsApp sem a chave e o endereço de download, o Neonize agora diz que o WinZapp não tem esses dados e que não dá para pedi-los ao celular, em vez de dizer que o link pode ter expirado (issue 1242).
 - Configurações > Interface (issue 1203): as confirmações deixam de ter um botão e uma janela própria e viram a lista "Confirmações" na própria página, com uma caixa por pergunta (marcada, o WinZapp pergunta). Espaço ou Enter marca e desmarca a linha, e a busca das configurações encontra cada uma.
 - Atualizações: quando os servidores do GitHub respondem a um download com uma página de erro (por exemplo o erro 618), o WinZapp agora informa uma falha de download e deixa você tentar de novo, em vez de dizer que o arquivo de verificação da atualização é inválido.
 - Configurações (issue 1203): Ctrl+F leva direto ao campo de busca a partir de qualquer página, e os resultados da busca agora mostram o nome do campo sem os dois-pontos do final.

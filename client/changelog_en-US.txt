@@ -4,6 +4,7 @@ This release brings fixes on top of 3.0.0.0.
 
 WHAT'S NEW
 
+- Messages: when you try to download an old voice message, photo or other file that came from WhatsApp's history without its key and download address, Neonize now says that WinZapp does not have those details and that the phone cannot be asked for them, instead of saying the link may have expired (issue 1242).
 - Settings > Interface (issue 1203): the confirmations no longer have a button and a window of their own; they are the "Confirmations" list on the page itself, one check box per question (checked, WinZapp asks). Space or Enter toggles the row, and the settings search finds each one.
 - Updates: when GitHub's servers answer a download with an error page (for example error 618), WinZapp now reports a download failure and lets you try again, instead of saying the update's verification file is invalid.
 - Settings (issue 1203): Ctrl+F jumps straight to the search field from any page, and search results now show a field's name without its trailing colon.

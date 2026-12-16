@@ -2678,7 +2678,8 @@ def create_app(folder, fixed=""):
         msg_id = parts[2] if len(parts) > 2 else parts[-1]
         record = s.db.media_record(msg_id)
         if record is None:
-            return web.json_response({"status": "error", "message": "media not found"}, status=404)
+            status, answer = media_retry.missing_record_answer(s.db.wpp_message(msg_id))
+            return web.json_response(answer, status=status)
         if s.client is None or s.status != "CONNECTED":
             return responses.disconnected()
         from neonize.proto.waE2E.WAWebProtobufsE2E_pb2 import Message

@@ -25,6 +25,7 @@ REASON_KEYS = {
     "media_retry_no_answer": "media_download_phone_no_answer",
     "media_retry_unreadable": "media_download_retried_unreadable",
     "media_gone_from_phone": "media_download_gone_from_phone",
+    "media_details_missing": "media_download_details_missing",
 }
 #: a few failed downloads at once at most; old notes are dropped
 _KEEP = 64

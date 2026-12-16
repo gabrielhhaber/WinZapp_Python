@@ -4,6 +4,7 @@ Această versiune aduce corectări față de 3.0.0.0.
 
 NOUTĂȚI
 
+- Mesaje: când încerci să descarci un mesaj vocal, o fotografie sau alt fișier vechi venit din istoricul WhatsApp fără cheie și adresă de descărcare, Neonize spune acum că WinZapp nu are aceste date și că nu pot fi cerute de la telefon, în loc să spună că linkul poate să fi expirat (issue 1242).
 - Setări > Interfață (issue 1203): confirmările nu mai au un buton și o fereastră proprii; sunt lista "Confirmări" chiar pe pagină, cu o casetă pentru fiecare întrebare (bifată, WinZapp întreabă). Spațiu sau Enter bifează și debifează rândul, iar căutarea în setări o găsește pe fiecare.
 - Actualizări: când serverele GitHub răspund la o descărcare cu o pagină de eroare (de exemplu eroarea 618), WinZapp raportează acum o eroare de descărcare și te lasă să încerci din nou, în loc să spună că fișierul de verificare al actualizării este invalid.
 - Setări (issue 1203): Ctrl+F duce direct la câmpul de căutare din orice pagină, iar rezultatele căutării arată acum numele câmpului fără două puncte la final.
