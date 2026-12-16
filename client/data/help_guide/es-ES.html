@@ -937,7 +937,7 @@
 <ul>
   <li><strong>Contacto:</strong> pestaña Resumen con el nombre, el nombre de perfil que eligió el contacto, el nombre verificado y si la cuenta es de empresa, si las notificaciones están silenciadas (y hasta cuándo), el temporizador de mensajes temporales y el aviso de que los mensajes y las llamadas están cifrados de extremo a extremo. El botón "Foto de perfil" (Alt+F) muestra la foto y "Abrir en visor externo" (Alt+A) la abre en el programa predeterminado de Windows; si no hay foto, o la persona no permite que la veas, WinZapp lo dice. También está la pestaña <strong>Grupos en común</strong> (Intro abre el grupo) y la pestaña Multimedia.</li>
   <li><strong>Grupo:</strong> pestaña Resumen (nombre, descripción, foto del grupo, si solo los administradores envían mensajes), pestaña Participantes (Intro en un participante abre el chat privado con él; "Agregar miembro" admite contactos o un número aparte) y pestaña Multimedia. Los datos aparecen en cuanto el grupo responde y los nombres y números que faltan se completan justo después. En la pestaña Multimedia, Ctrl+C sobre un documento, foto, vídeo o audio copia el archivo al portapapeles, como en la lista de mensajes.</li>
-  <li><strong>Avisos:</strong> en los grupos donde solo los administradores envían mensajes, el campo de mensaje es de solo lectura y WinZapp lo dice.</li>
+  <li><strong>Avisos:</strong> en los grupos donde solo los administradores envían mensajes, un texto que lo indica ocupa el lugar del campo de mensaje y WinZapp lo dice.</li>
 </ul>
 
 <h3>Crear un grupo e invitaciones</h3>
@@ -965,6 +965,10 @@
 <p>Las invitaciones para seguir un canal o para ser su administrador aparecen en el chat como "Invitación para seguir el canal..." (o "para ser administrador del canal..."), con el mensaje de quien invitó. Intro abre el canal, donde puedes seguirlo.</p>
 
 <p>Grupos: la vista previa de la lista de chats y el lector de pantalla muestran a todas las personas que están escribiendo o grabando audio a la vez, con el singular y el plural correctos: "Ana y Bia están escribiendo...", "Ana está escribiendo y Bia está grabando audio...". Con una sola persona: "Ana está escribiendo...". El lector de pantalla anuncia la lista completa en cada cambio, también cuando alguien para y otros siguen, y no dice nada cuando ya nadie está en actividad; las opciones de anunciar que se escribe y que se graba valen para cada tipo. Alt+T dice la misma lista. En Configuración &gt; Accesibilidad &gt; Contenido hablado, "Tener en cuenta la actividad de varios participantes al anunciar el estado de un grupo" viene marcada; si se desmarca, la vista previa y los anuncios en directo muestran solo a un participante, como antes.</p>
+
+<h3>Grupos que has dejado</h3>
+<p>En un grupo que has dejado (desde WinZapp, desde el móvil o por haber sido eliminado), el campo de mensaje deja su lugar al texto "No puedes enviar mensajes a este grupo porque ya no eres participante." Llegas a él con Tab o con el atajo del campo de mensaje, y el lector de pantalla lo lee como texto, no como campo de edición. Enviar, adjuntar, grabar y emoji quedan desactivados, y responder a un mensaje dice el mismo texto. Si vuelves al grupo, el campo vuelve. El mismo texto ocupa el lugar del campo en los grupos donde solo los administradores envían mensajes: "Solo los administradores pueden enviar mensajes en este grupo".</p>
+
 
   </section>
 
@@ -1974,6 +1978,7 @@
   <tr><td class="field-name">3.1.0.0</td><td>Configuración: guardar un ajuste ya no espera a la base de datos de mensajes, a otra cuenta ni a un disco lento, así que la ventana y el lector de pantalla no se quedan parados mientras se guarda la configuración.</td></tr>
   <tr><td class="field-name">3.1.0.0</td><td>Ajustes > Interfaz (issue 1203): las confirmaciones ya no tienen un botón y una ventana propios; son la lista "Confirmaciones" en la propia página, con una casilla por pregunta (marcada, WinZapp pregunta). Espacio o Enter marca y desmarca la fila, y la búsqueda de ajustes encuentra cada una.</td></tr>
   <tr><td class="field-name">3.1.0.0</td><td>Ajustes (issue 1203): "Chats" es ahora una categoría propia de la lista, entre Interfaz y Accesibilidad, en lugar de una ventana abierta por un botón de Interfaz. Las opciones de selección, Esc y mensaje sin enviar pasan a la ventana "Selección y borradores", abierta por un botón de Interfaz. Las opciones son las mismas y algunas letras de acceso rápido de las etiquetas han cambiado.</td></tr>
+  <tr><td class="field-name">3.1.0.0</td><td>Grupos que has dejado: en un grupo que has dejado (desde WinZapp, desde el móvil o por haber sido eliminado) ya no se puede escribir. En el lugar del campo de mensaje aparece el texto "No puedes enviar mensajes a este grupo porque ya no eres participante.", al que llegas con Tab o con el atajo del campo de mensaje, y enviar, adjuntar y grabar quedan desactivados. El mismo texto sustituye al campo en los grupos donde solo los administradores envían mensajes. Antes se podía escribir y enviar, y WhatsApp rechazaba el mensaje.</td></tr>
 </table>
 
   </section>

@@ -1036,6 +1036,8 @@ class MessageActionsMixin:
         i18n     = self.main_window.i18n
         jid      = self.conversation.get("remoteJid", "") if self.conversation else ""
         is_group = jid.endswith("@g.us")
+        if getattr(self, "_send_block", None):
+            return self._message_label_text(jid, self.conversation, self.conversation_name)
         label = (
             i18n.t("type_message_group") if is_group else i18n.t("type_message")
         )
@@ -1050,4 +1052,4 @@ class MessageActionsMixin:
                            self._compose_label())
         self._remove_quote_btn.Hide()
         self.conversation_panel.Layout()
-        self.message_field.SetFocus()
+        self._focus_composer()

@@ -234,6 +234,9 @@ class _Window(VirtualBufferComposeMixin):
     def _is_group_send_restricted(self, chat):
         return bool(chat.get("admins_only"))
 
+    def _is_group_left(self, jid):
+        return jid in getattr(self, "left_groups", ())
+
     def said(self):
         return [text for text, _ in self.speak_output.said]
 
@@ -384,6 +387,13 @@ def test_a_chat_that_takes_nothing_from_the_user_says_so_up_front(conversation, 
         mw._virtual_buffer_voice(action)
     assert mw.dialogs == [] and mw.conversations_panel.calls == []
     assert mw.said() == [f"<{key}>"]
+
+
+def test_a_group_the_user_left_says_so_up_front_and_wins_over_admins_only():
+    mw = _Window(panel=_Panel(conversation={"remoteJid": "9@g.us", "admins_only": True}))
+    mw.left_groups = {"9@g.us"}
+    mw._virtual_buffer_compose("send_message")
+    assert mw.dialogs == [] and mw.said() == ["<group_send_blocked_left>"]
 
 
 def test_the_refusal_is_spoken_without_its_alt_letter():
@@ -615,6 +625,7 @@ class _ReplyPanel:
     _reply_refused = ConversationsPanel._reply_refused
     _reply_label = ConversationsPanel._reply_label
     _compose_label = ConversationsPanel._compose_label
+    _refuse_when_send_blocked = ConversationsPanel._refuse_when_send_blocked
 
     def __init__(self, jid="1@g.us"):
         self.conversation = {"remoteJid": jid}

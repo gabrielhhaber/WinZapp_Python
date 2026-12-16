@@ -92,6 +92,7 @@ Where to look (and where new code goes):
     selection_rules          pure chat multi-selection rules
     bulk_copy_plan           which selected messages copy as text, which as files; staged names
     transfer_gauge           the focus-keeping transfer gauge control
+    send_notice              the composer's label as a focusable "cannot send here" notice
     audio_seek               jump the playing voice message to a second (the transcription's [mm:ss] list)
 
 Rules for this package:

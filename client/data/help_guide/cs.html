@@ -937,7 +937,7 @@
 <ul>
   <li><strong>Kontakt:</strong> karta Přehled se jménem, profilovým jménem, které si kontakt zvolil, ověřeným jménem a informací, zda jde o firemní účet, zda jsou oznámení ztlumena (a do kdy), časovačem mizejících zpráv a upozorněním, že zprávy a hovory jsou koncově šifrované. Tlačítko "Profilový obrázek" (Alt+F) zobrazí obrázek a "Otevřít v externím prohlížeči" (Alt+A) ho otevře ve výchozím programu Windows; pokud obrázek neexistuje nebo vám ho dotyčná osoba nepovoluje vidět, WinZapp to oznámí. Je zde také karta <strong>Společné skupiny</strong> (Enter otevře skupinu) a karta Média.</li>
   <li><strong>Skupina:</strong> karta Přehled (název, popis, obrázek skupiny, zda zprávy posílají jen správci), karta Účastníci (Enter na účastníkovi otevře s ním soukromý chat; "Přidat člena" přijímá kontakty nebo další číslo) a karta Média. Údaje se objeví, jakmile skupina odpoví, a chybějící jména a čísla se doplní hned poté. Na kartě Média Ctrl+C na dokumentu, fotce, videu nebo zvuku zkopíruje soubor do schránky, stejně jako v seznamu zpráv.</li>
-  <li><strong>Upozornění:</strong> ve skupinách, kde zprávy posílají jen správci, je textové pole jen pro čtení a WinZapp to oznámí.</li>
+  <li><strong>Upozornění:</strong> ve skupinách, kde zprávy posílají jen správci, nahradí pole zprávy text, který to říká, a WinZapp to oznámí.</li>
 </ul>
 
 <h3>Vytvoření skupiny a pozvánky</h3>
@@ -965,6 +965,10 @@
 <p>Pozvánky ke sledování kanálu nebo k tomu, abyste se stali jeho správcem, se v chatu zobrazují jako "Pozvánka ke sledování kanálu..." (nebo "Pozvánka stát se správcem kanálu..."), se slovy zvoucího. Enter otevře kanál, kde ho můžete začít sledovat.</p>
 
 <p>Skupiny: náhled seznamu konverzací a čtečka obrazovky ukazují všechny, kdo zároveň píší nebo nahrávají zvuk, se správným jednotným a množným číslem: "Ana a Bia píšou...", "Ana píše a Bia nahrává zvuk...", "Ana, Bia a Caio píšou, Dan a Eva nahrávají zvuk...". U jedné osoby zní "Ana píše...". Čtečka obrazovky oznámí celý seznam při každé změně, i když někdo přestane a ostatní pokračují, a neřekne nic, jakmile nikdo není aktivní; "Ohlásit, když kontakt v chatu píše" a "Ohlásit, když kontakt v chatu nahrává hlasovou zprávu" platí pro každý druh zvlášť. Alt+T řekne tentýž seznam. V Nastavení &gt; Přístupnost &gt; Mluvený obsah je "Při ohlašování stavu skupiny brát v úvahu aktivitu více účastníků" ve výchozím stavu zapnuto; po vypnutí náhled i živá oznámení ukazují jen jednoho účastníka, jako dříve.</p>
+
+<h3>Skupiny, které jste opustili</h3>
+<p>Ve skupině, kterou jste opustili (z WinZappu, z telefonu nebo vyřazením), ustoupí pole zprávy textu "Do této skupiny nemůžete posílat zprávy, protože už nejste jejím účastníkem." Dostanete se k němu klávesou Tab nebo zkratkou pole zprávy a čtečka obrazovky ho čte jako text, ne jako pole k úpravě. Odeslání, přiložení, nahrávání i emoji jsou vypnuté a odpověď na zprávu řekne stejný text. Když se do skupiny vrátíte, pole se vrátí. Stejný text nahrazuje pole ve skupinách, kam smějí psát jen správci: "V této skupině mohou zprávy napsat jen správci".</p>
+
 
   </section>
 
@@ -1970,6 +1974,7 @@
   <tr><td class="field-name">3.1.0.0</td><td>Nastavení: ukládání nastavení už nečeká na databázi zpráv, na jiný účet ani na pomalý disk, takže okno ani čtečka obrazovky se při ukládání nezasekávají.</td></tr>
   <tr><td class="field-name">3.1.0.0</td><td>Nastavení > Rozhraní (issue 1203): potvrzení už nemají vlastní tlačítko a okno; jsou seznamem "Potvrzení" přímo na stránce, s jedním zaškrtávacím políčkem pro každou otázku (zaškrtnuto, WinZapp se ptá). Mezerník nebo Enter řádek zaškrtne a odškrtne a vyhledávání v nastavení každé najde.</td></tr>
   <tr><td class="field-name">3.1.0.0</td><td>Nastavení (issue 1203): "Chaty" jsou nyní samostatná kategorie v seznamu, mezi Rozhraním a Přístupností, a ne okno otevřené tlačítkem v Rozhraní. Možnosti výběru, Esc a neodeslané zprávy se přesunuly do okna "Výběr a koncepty", které otevírá tlačítko v Rozhraní. Možnosti jsou stejné a některá písmena zkratek Alt u popisků se změnila.</td></tr>
+  <tr><td class="field-name">3.1.0.0</td><td>Skupiny, které jste opustili: do skupiny, kterou jste opustili (z WinZappu, z telefonu nebo vyřazením), už nelze psát. Na místě pole zprávy se objeví text „Do této skupiny nemůžete posílat zprávy, protože už nejste jejím účastníkem.“, ke kterému se dostanete klávesou Tab nebo zkratkou pole zprávy, a odesílání, přikládání i nahrávání jsou vypnuté. Stejný text nahrazuje pole ve skupinách, kam smějí psát jen správci. Dříve šlo psát a odeslat a WhatsApp zprávu odmítl.</td></tr>
 </table>
 
   </section>

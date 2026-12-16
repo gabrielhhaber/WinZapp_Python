@@ -563,6 +563,7 @@ class SyncMixin:
             for k, v in dict(self.db.get_metadata_json("group_send_perms", {})).items()
             if isinstance(v, dict)
         }
+        self._load_left_groups()
 
         if settings_dirty:
             self.save_settings()

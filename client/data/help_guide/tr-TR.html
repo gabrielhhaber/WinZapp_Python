@@ -936,7 +936,7 @@
 <ul>
   <li><strong>Kişi:</strong> ad, kişinin seçtiği profil adı, doğrulanmış ad ve hesabın işletme hesabı olup olmadığı, bildirimlerin sessize alınıp alınmadığı (ve ne zamana kadar), kaybolan mesajlar zamanlayıcısı ve mesajların ve aramaların uçtan uca şifreli olduğu bilgisini içeren Genel bakış sekmesi. "Profil fotoğrafı" düğmesi (Alt+F) fotoğrafı gösterir, "Harici görüntüleyicide aç" (Alt+A) onu Windows'un varsayılan programında açar; fotoğraf yoksa ya da kişi görmenize izin vermiyorsa WinZapp bunu söyler. Ayrıca <strong>Ortak gruplar</strong> sekmesi (Enter grubu açar) ve Medya sekmesi vardır.</li>
   <li><strong>Grup:</strong> Genel bakış sekmesi (ad, açıklama, grup fotoğrafı, yalnızca yöneticilerin mesaj gönderip göndermediği), Katılımcılar sekmesi (bir katılımcıda Enter onunla özel sohbeti açar; "Üye ekle" kişileri ya da ek bir numarayı kabul eder) ve Medya sekmesi. Veriler grup yanıt verir vermez görünür, eksik adlar ve numaralar hemen ardından tamamlanır. Medya sekmesinde bir belge, fotoğraf, video veya sesin üzerinde Ctrl+C, mesaj listesindeki gibi dosyayı panoya kopyalar.</li>
-  <li><strong>Uyarılar:</strong> yalnızca yöneticilerin mesaj gönderdiği gruplarda mesaj alanı salt okunurdur ve WinZapp bunu söyler.</li>
+  <li><strong>Uyarılar:</strong> yalnızca yöneticilerin mesaj gönderdiği gruplarda mesaj alanının yerini bunu söyleyen bir metin alır ve WinZapp bunu söyler.</li>
 </ul>
 
 <h3>Grup oluşturma ve davetler</h3>
@@ -964,6 +964,10 @@
 <p>Bir kanalı takip etme ya da yöneticisi olma davetleri sohbette "... kanalını takip etme daveti" (ya da "... kanalında yönetici olma daveti") olarak, davet edenin sözleriyle görünür. Enter kanalı açar; orada takip edebilirsiniz.</p>
 
 <p>Gruplar: sohbet listesindeki önizleme ve ekran okuyucu, aynı anda yazan ya da ses kaydeden herkesi doğru tekil ve çoğul kullanımıyla gösterir: "Ana ve Bia yazıyor...", "Ana yazıyor ve Bia ses kaydediyor...". Tek kişide: "Ana yazıyor...". Ekran okuyucu her değişiklikte listenin tamamını duyurur, biri durup diğerleri devam ederken de; kimse etkin kalmadığında hiçbir şey söylemez; yazma ve ses kaydetme duyurusu seçenekleri her tür için geçerlidir. Alt+T aynı listeyi söyler. Ayarlar &gt; Erişilebilirlik &gt; Konuşulan içerik altındaki "Bir grubun durumunu duyururken birden çok katılımcının etkinliğini dikkate al" varsayılan olarak işaretlidir; işareti kaldırılırsa önizleme ve canlı duyurular eskisi gibi tek bir katılımcıyı gösterir.</p>
+
+<h3>Ayrıldığınız gruplar</h3>
+<p>Ayrıldığınız bir grupta (WinZapp'tan, telefondan veya çıkarılarak) mesaj alanının yerini "Bu gruba mesaj gönderemezsiniz çünkü artık bu grubun katılımcısı değilsiniz." metni alır. Ona Tab ile veya mesaj alanı kısayoluyla ulaşırsınız; ekran okuyucu onu düzenleme alanı olarak değil, metin olarak okur. Gönderme, ekleme, kayıt ve emoji kapalıdır, bir mesaja yanıt vermek de aynı metni söyler. Gruba yeniden katılırsanız alan geri gelir. Aynı metin, yalnızca yöneticilerin mesaj gönderebildiği gruplarda da alanın yerini alır: "Bu grupta yalnızca yöneticiler mesaj yazabilir".</p>
+
 
   </section>
 
@@ -1973,6 +1977,7 @@
   <tr><td class="field-name">3.1.0.0</td><td>Ayarlar: bir ayarı kaydetmek artık mesaj veritabanını, başka bir hesabı veya yavaş bir diski beklemiyor; böylece ayarlar kaydedilirken pencere ve ekran okuyucu takılmıyor.</td></tr>
   <tr><td class="field-name">3.1.0.0</td><td>Ayarlar > Arayüz (issue 1203): onaylar artık kendi düğmesi ve penceresiyle gelmiyor; sayfanın kendisinde "Onaylar" listesi olarak duruyor ve her soru için bir onay kutusu var (işaretliyse WinZapp sorar). Boşluk veya Enter satırı işaretler ya da kaldırır, ayar araması da her birini bulur.</td></tr>
   <tr><td class="field-name">3.1.0.0</td><td>Ayarlar (issue 1203): "Sohbetler" artık Arayüz'deki bir düğmeyle açılan pencere yerine, Arayüz ile Erişilebilirlik arasında listenin kendi kategorisi. Seçim, Esc ve gönderilmemiş mesaj seçenekleri, Arayüz'deki bir düğmeyle açılan "Seçim ve taslaklar" penceresine taşındı. Seçenekler aynı; bazı etiketlerin Alt harfleri değişti.</td></tr>
+  <tr><td class="field-name">3.1.0.0</td><td>Ayrıldığınız gruplar: ayrıldığınız bir gruba (WinZapp'tan, telefondan veya çıkarılarak) artık yazılamaz. Mesaj alanının yerinde "Bu gruba mesaj gönderemezsiniz çünkü artık bu grubun katılımcısı değilsiniz." metni görünür; ona Tab ile veya mesaj alanı kısayoluyla ulaşırsınız, gönderme, ekleme ve kayıt kapalıdır. Aynı metin, yalnızca yöneticilerin mesaj gönderebildiği gruplarda da alanın yerini alır. Önceden yazıp gönderebiliyordunuz ve WhatsApp mesajı reddediyordu.</td></tr>
 </table>
 
   </section>

@@ -167,6 +167,8 @@ class _Stub:
     _sender_label = ConversationsPanel._sender_label
     _reply_refused = ConversationsPanel._reply_refused
     _reply_label = ConversationsPanel._reply_label
+    _refuse_when_send_blocked = ConversationsPanel._refuse_when_send_blocked
+    _focus_composer = ConversationsPanel._focus_composer
 
     def __init__(self):
         self.main_window = _FakeMainWindow()

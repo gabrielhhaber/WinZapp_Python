@@ -234,6 +234,7 @@ OPRAVY
 - Firemní chaty (například Mercado Livre): oddělovač nepřečtených zpráv se nyní zobrazí po otevření chatu, když jsou nové zprávy šablony, tlačítka nebo objednávky firmy, místo aby se vše zobrazilo jako přečtené.
 - Synchronizace: kontrola zastaralých chatů (pojistka, která znovu načte chaty, které WhatsApp přestal aktualizovat) nyní roste s velikostí účtu, místo aby v každém kole procházela jen 5 chatů, takže hodinový limit bez kontroly chatu platí i pro účty s více než 300 chaty (issue 1239).
 - Nastavení: volba, nastavení nebo klíč AI, který stále čeká na zaneprázdněný soubor, se už neztratí při zavření WinZappu a nevrátí ho zpět ani hodiny nastavené zpět, ani zápis starší verze. Odstranění klíče AI už neblokuje poškozený deník a přenosná kopie účtu obsahuje i čekající změny v app.json.
+- Skupiny, které jste opustili: do skupiny, kterou jste opustili (z WinZappu, z telefonu nebo vyřazením), už nelze psát. Na místě pole zprávy se objeví text „Do této skupiny nemůžete posílat zprávy, protože už nejste jejím účastníkem.“, ke kterému se dostanete klávesou Tab nebo zkratkou pole zprávy, a odesílání, přikládání i nahrávání jsou vypnuté. Stejný text nahrazuje pole ve skupinách, kam smějí psát jen správci. Dříve šlo psát a odeslat a WhatsApp zprávu odmítl.
 
 V3.0.1.0
 

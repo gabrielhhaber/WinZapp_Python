@@ -234,6 +234,7 @@ FIXES
 - Chat di aziende (come Mercado Livre): il separatore dei messaggi non letti ora compare all'apertura della chat quando i nuovi messaggi sono modelli, pulsanti o ordini dell'azienda, invece di mostrare tutto come letto.
 - Sincronizzazione: il controllo delle chat ferme (la rete di sicurezza che richiede di nuovo le chat che WhatsApp ha smesso di aggiornare) ora cresce con la dimensione dell'account invece di guardare solo 5 chat per ciclo, così il limite di un'ora senza controllare una chat vale anche per gli account con più di 300 chat (issue 1239).
 - Impostazioni: una scelta, un'impostazione o una chiave IA ancora in attesa di un file occupato non si perde più alla chiusura di WinZapp, né viene annullata da un orologio spostato indietro o dalla scrittura di una versione più vecchia. La rimozione di una chiave IA non è più bloccata da un registro danneggiato, e la copia portatile di un account include le modifiche in sospeso di app.json.
+- Gruppi che hai lasciato: in un gruppo che hai lasciato (da WinZapp, dal telefono o perché sei stato rimosso) non si può più scrivere. Al posto del campo del messaggio compare il testo "Non puoi inviare messaggi a questo gruppo perché non sei più un partecipante.", che raggiungi con Tab o con la scorciatoia del campo del messaggio, e inviare, allegare e registrare sono disattivati. Lo stesso testo sostituisce il campo nei gruppi in cui solo gli amministratori possono inviare messaggi. Prima si poteva scrivere e inviare, e WhatsApp rifiutava il messaggio.
 
 V3.0.1.0
 
