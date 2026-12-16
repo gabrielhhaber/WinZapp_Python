@@ -40,6 +40,15 @@ def expected(s, msg_id) -> bool:
     return answers_of(s).waiting(msg_id)
 
 
+def worth_asking(stored_message) -> bool:
+    """Should the phone be asked for the media of a message with no record? Yes
+    when the store holds a media message, or no such message at all (the app
+    has it from an older store and sends us only its id); never for a text."""
+    if stored_message is None:
+        return True
+    return media_retry.missing_record_answer(stored_message)[0] == 410
+
+
 def can_ask(client) -> bool:
     return callable(getattr(client, "build_unavailable_message_request", None)) and \
         callable(getattr(client, "send_peer_message", None))

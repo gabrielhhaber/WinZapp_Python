@@ -268,10 +268,17 @@ async def test_get_media_of_a_stored_message_without_a_record_says_the_details_a
         await bridge.http.close()
 
 
+def _old_image():
+    return {"id": {"id": "OLD1", "fromMe": False, "remote": PN,
+                   "_serialized": f"false_{PN}_OLD1"},
+            "fromMe": False, "t": 100, "timestamp": 100, "type": "image",
+            "body": "", "from": PN, "to": ME}
+
+
 @pytest.mark.asyncio
-@pytest.mark.parametrize("answers", [True, False])
+@pytest.mark.parametrize(("answers", "stored"), [(True, True), (False, True), (True, False)])
 async def test_get_media_asks_the_phone_for_a_message_without_a_record(
-        tmp_path, sessions, monkeypatch, answers):
+        tmp_path, sessions, monkeypatch, answers, stored):
     """Issue #1242: the phone sends the message again, or does not answer."""
     import media_placeholder
     monkeypatch.setattr(media_placeholder, "TIMEOUT", 0.3)
@@ -286,7 +293,10 @@ async def test_get_media_asks_the_phone_for_a_message_without_a_record(
     def send_peer(request):
         if answers:        # what the message handler does when the copy arrives
             raw = Message(imageMessage=ImageMessage(fileLength=len(CONTENT))).SerializeToString()
-            bridge.s.db.set_media_record("OLD1", raw)
+            if stored:
+                bridge.s.db.set_media_record("OLD1", raw)
+            else:       # the handler stores a message the bridge never had
+                bridge.s.db.message(PN, _old_image(), raw)
             media_placeholder.answers_of(bridge.s).deliver("OLD1", object())
     client.build_unavailable_message_request = build
     client.send_peer_message = send_peer
@@ -295,10 +305,8 @@ async def test_get_media_asks_the_phone_for_a_message_without_a_record(
     try:
         s = bridge.s
         s.db.chat(PN, name="Ana")
-        s.db.message(PN, {"id": {"id": "OLD1", "fromMe": False, "remote": PN,
-                                 "_serialized": f"false_{PN}_OLD1"},
-                          "fromMe": False, "t": 100, "timestamp": 100, "type": "image",
-                          "body": "", "from": PN, "to": ME})
+        if stored:
+            s.db.message(PN, _old_image())
         response = await bridge.http.post(
             bridge.url(f"get-media-by-message/false_{PN}_OLD1"), json={"progressId": "M1"},
             headers={"Accept": "application/octet-stream"})

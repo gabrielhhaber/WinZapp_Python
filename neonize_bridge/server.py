@@ -1032,9 +1032,13 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
                     if not self.db.revocation(chat, w):
                         return      # unknown original and chat: not a conversation (#762)
                 elif media_placeholder.expected(self, e.Info.ID):
-                    # the phone's copy of a history message we asked for (#1242): it
-                    # is already in the app, so only its media record is kept
-                    self.db.set_media_record(e.Info.ID, msgmap.media_record_of(e.Message))
+                    # the phone's copy of a message we asked for (#1242): it is already
+                    # in the app, so only its media record is kept
+                    raw = msgmap.media_record_of(e.Message)
+                    if self.db.wpp_message(e.Info.ID) is not None:
+                        self.db.set_media_record(e.Info.ID, raw)
+                    else:       # the bridge never had it (the app did): store it, quietly
+                        self.db.message(chat, w, raw)
                     media_placeholder.answers_of(self).deliver(e.Info.ID, e)
                     return
                 else:
@@ -2707,9 +2711,9 @@ def create_app(folder, fixed=""):
         msg_id = parts[2] if len(parts) > 2 else parts[-1]
         record = s.db.media_record(msg_id)
         if record is None and s.client is not None and s.status == "CONNECTED" \
-                and media_retry.missing_record_answer(s.db.wpp_message(msg_id))[0] == 410:
-            # an old history message stored without its media details: the phone
-            # sends the whole message again (issue #1242)
+                and media_placeholder.worth_asking(s.db.wpp_message(msg_id)):
+            # an old message the store holds without its media details, or does
+            # not hold at all: the phone sends the whole message again (#1242)
             try:
                 record = await media_placeholder.record_async(s, req.match_info["msgid"])
             except media_retry.PhoneDidNotAnswer as error:

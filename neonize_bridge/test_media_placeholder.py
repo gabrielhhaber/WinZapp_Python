@@ -80,3 +80,13 @@ def test_ask_phone_without_an_answer_raises_and_stops_waiting(monkeypatch):
     with pytest.raises(media_retry.PhoneDidNotAnswer):
         media_placeholder.ask_phone(s, (False, "5511888880000@c.us", "A1", ""), timeout=0.1)
     assert not media_placeholder.expected(s, "A1")
+
+
+@pytest.mark.parametrize(("stored", "asks"), [
+    (None, True),                       # the app has it, the bridge never did
+    ({"type": "ptt"}, True),
+    ({"type": "image"}, True),
+    ({"type": "chat"}, False),          # a text has no media to ask for
+])
+def test_worth_asking(stored, asks):
+    assert media_placeholder.worth_asking(stored) is asks
