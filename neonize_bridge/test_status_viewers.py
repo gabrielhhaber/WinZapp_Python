@@ -107,6 +107,31 @@ def test_a_read_receipt_on_my_own_status_records_a_viewer(tmp_path, monkeypatch)
     assert any(ev == "status-viewed" for ev, _ in s.emitted)
 
 
+def test_a_read_receipt_without_is_from_me_is_a_viewer_too(tmp_path, monkeypatch):
+    """A voice status' view arrived with IsFromMe False (bridge.log 2026-12-14)
+    and was stored as a plain read: the viewers list stayed empty."""
+    s = _session(tmp_path, monkeypatch)
+    _receive(s, "status@broadcast", A, False, STATUS_ID)
+    assert [v["jid"] for v in status_viewers.viewers_of(s.db, STATUS_ID)] == [
+        "5511911110001@c.us"]
+    assert any(ev == "status-viewed" for ev, _ in s.emitted)
+
+
+def test_me_reading_someones_status_is_not_a_viewer(tmp_path, monkeypatch):
+    s = _session(tmp_path, monkeypatch)
+    _receive(s, "status@broadcast", ME, True, "OTHERS_STATUS")
+    assert status_viewers.viewers_of(s.db, "OTHERS_STATUS") == []
+    assert [ev for ev, _ in s.emitted] == []
+
+
+def test_is_own_receipt():
+    own = {"5500000000", "99"}
+    assert status_viewers.is_own_receipt("5500000000@s.whatsapp.net", own)
+    assert status_viewers.is_own_receipt("99@lid", own)
+    assert status_viewers.is_own_receipt("", own)
+    assert not status_viewers.is_own_receipt("5511911110001@c.us", own)
+
+
 def test_a_status_view_never_reaches_read_on_another_device(tmp_path, monkeypatch):
     """Same receipt shape (IsFromMe True) a normal self-read uses — only the
     chat tells them apart."""
@@ -150,3 +175,40 @@ def test_record_view_skips_an_empty_id_list():
     assert calls == []
     status_viewers.record_view(FakeDb(), ["S1"], "a@c.us", 10)
     assert calls == [(["S1"], "a@c.us", "viewed", 10)]
+
+
+def test_author_to_mark_seen():
+    assert status_viewers.author_to_mark_seen(None) is None
+    assert status_viewers.author_to_mark_seen({"fromMe": True, "author": "a@c.us"}) is None
+    status = {"fromMe": False, "isStatus": True}
+    assert status_viewers.author_to_mark_seen({**status, "author": "a@c.us"}) == "a@c.us"
+    assert status_viewers.author_to_mark_seen({**status, "from": "b@c.us"}) == "b@c.us"
+    assert status_viewers.author_to_mark_seen({**status, "author": ""}) is None
+    assert status_viewers.author_to_mark_seen({**status, "author": "status@broadcast"}) is None
+    # an ordinary message is not a status
+    assert status_viewers.author_to_mark_seen({"fromMe": False, "author": "a@c.us"}) is None
+
+
+def test_mark_status_seen_sends_a_read_receipt_on_status_broadcast():
+    calls = []
+    stub = N(
+        db=N(wpp_message=lambda mid: {"fromMe": False, "isStatus": True, "author": "5511911110001@c.us"}),
+        client=N(mark_read=lambda *a, **kw: calls.append((a, kw))),
+        status="CONNECTED",
+        receipt_for=lambda chat, kind: (chat, kind))
+    assert server.Session.mark_status_seen(stub, "ST1") is True
+    (ids, kw), = calls
+    assert ids == ("ST1",)
+    assert kw["receipt"] == ("status@broadcast", "READ")
+    assert (kw["chat"].User, kw["chat"].Server) == ("status", "broadcast")
+    assert (kw["sender"].User, kw["sender"].Server) == ("5511911110001", "s.whatsapp.net")
+
+
+def test_mark_status_seen_skips_my_own_and_unknown_statuses():
+    calls = []
+    for stored in (None, {"fromMe": True, "author": "x@c.us"}):
+        stub = N(db=N(wpp_message=lambda mid, stored=stored: stored),
+                 client=N(mark_read=lambda *a, **kw: calls.append(a)),
+                 status="CONNECTED", receipt_for=lambda *a: None)
+        assert server.Session.mark_status_seen(stub, "ST1") is False
+    assert calls == []

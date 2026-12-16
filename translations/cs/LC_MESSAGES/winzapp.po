@@ -3014,6 +3014,7 @@ msgid "Archived chats, 1 unread alt+4"
 msgstr "Archivované chaty, 1 nepřečtený alt+4"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/main_window/chat_list.py
+#: client/main_window/vb_chat_text.py
 msgctxt "archived_suffix"
 msgid "archived"
 msgstr "archivováno"
@@ -4681,7 +4682,8 @@ msgstr "Nastavení &videa hovoru"
 #: client/ui/dialogs/status_audience_dialog.py
 #: client/ui/dialogs/status_bar_options.py
 #: client/ui/dialogs/summary_voice_choice.py
-#: client/ui/dialogs/update_sound_settings.py client/updater.py
+#: client/ui/dialogs/update_sound_settings.py
+#: client/ui/dialogs/vb_chat_announcement_dialog.py client/updater.py
 msgctxt "cancel"
 msgid "&Cancel"
 msgstr "&Zrušit"
@@ -11710,6 +11712,7 @@ msgstr "Čas"
 #. translations/en-US/LC_MESSAGES/winzapp.po
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/message_row_order_dialog.py
+#: client/ui/dialogs/vb_chat_announcement_dialog.py
 msgctxt "message_row_move_down"
 msgid "Move &down"
 msgstr "Posunout dolů (&d)"
@@ -11717,6 +11720,7 @@ msgstr "Posunout dolů (&d)"
 #. translations/en-US/LC_MESSAGES/winzapp.po
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/message_row_order_dialog.py
+#: client/ui/dialogs/vb_chat_announcement_dialog.py
 msgctxt "message_row_move_up"
 msgid "Move &up"
 msgstr "Posunout nahoru (&u)"
@@ -13140,6 +13144,7 @@ msgid "Send without noise reduction"
 msgstr "Odeslat bez potlačení šumu"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/main_window/vb_chat_text.py
 #: client/ui/conversation_panel/message_rendering.py
 msgctxt "of"
 msgid "of"
@@ -13178,6 +13183,7 @@ msgstr "Režim offline zapnut. Některé funkce nemusí být dostupné."
 #: client/ui/dialogs/status_bar_options.py
 #: client/ui/dialogs/transcription_windows.py
 #: client/ui/dialogs/update_sound_settings.py
+#: client/ui/dialogs/vb_chat_announcement_dialog.py
 msgctxt "ok"
 msgid "&OK"
 msgstr "&OK"
@@ -14727,13 +14733,15 @@ msgstr "Na této pozici není žádná zpráva."
 #: client/ui/conversation_panel/media_files.py
 #: client/ui/conversation_panel/message_menu.py client/ui/conversations.py
 #: client/ui/dialogs/advanced_tab.py
-#: client/ui/dialogs/conversation_data_dialog.py client/ui/media_viewer.py
+#: client/ui/dialogs/conversation_data_dialog.py
+#: client/ui/dialogs/starred_row_actions.py client/ui/media_viewer.py
 msgctxt "save_as"
 msgid "Save as..."
 msgstr "Uložit jako..."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/media_files.py
+#: client/ui/dialogs/starred_row_actions.py
 msgctxt "save_as_nothing_to_save"
 msgid "This message has no file to save"
 msgstr "Tato zpráva nemá žádný soubor k uložení"
@@ -15236,7 +15244,8 @@ msgid "Selected"
 msgstr "Vybráno"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/main_window/chat_list.py
-#: client/ui/chat_lock.py client/ui/conversation_panel/forwarding.py
+#: client/main_window/vb_chat_text.py client/ui/chat_lock.py
+#: client/ui/conversation_panel/forwarding.py
 #: client/ui/conversation_panel/message_rendering.py
 #: client/ui/dialogs/call_invite_marks.py
 #: client/ui/dialogs/transcription_model_marks.py
@@ -16589,8 +16598,8 @@ msgstr "Ctrl+Shift+R: reagovat na zprávu; na zmeškaném hovoru zavolat zpět"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_ctrl_shift_s_label"
-msgid "Ctrl+Shift+S: save/download media"
-msgstr "Ctrl+Shift+S: uložit/stáhnout médium"
+msgid "Ctrl+S / Ctrl+Shift+S: save/download media"
+msgstr "Ctrl+S / Ctrl+Shift+S: uložit/stáhnout médium"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
@@ -18175,9 +18184,22 @@ msgstr "Žádné zprávy s hvězdičkou."
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/conversation_starred_tab.py
 #: client/ui/dialogs/history_search.py client/ui/dialogs/starred_messages.py
+#: client/ui/dialogs/starred_row_actions.py
 msgctxt "starred_open"
 msgid "&Open in the conversation"
 msgstr "&Otevřít v chatu"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/starred_row_actions.py
+msgctxt "starred_open_file"
+msgid "Open with the default app"
+msgstr "Otevřít ve výchozí aplikaci"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/starred_row_actions.py
+msgctxt "starred_play_or_open"
+msgid "Play audio or open the file"
+msgstr "Přehrát zvuk nebo otevřít soubor"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
@@ -18219,6 +18241,7 @@ msgstr "Zprávy s hvězdičkou nešlo načíst."
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/conversation_starred_tab.py
 #: client/ui/dialogs/starred_messages.py
+#: client/ui/dialogs/starred_row_actions.py
 msgctxt "starred_unstar"
 msgid "&Remove star"
 msgstr "Odeb&rat hvězdičku"
@@ -20535,6 +20558,12 @@ msgstr "P&řehrávání zvuku"
 msgctxt "tab_calls"
 msgid "Calls"
 msgstr "Hovory"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
+msgctxt "tab_chats"
+msgid "Chats"
+msgstr "Chaty"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
@@ -23998,7 +24027,6 @@ msgid "&Replace shortcuts with bulk actions when selecting chats and messages"
 msgstr "Při výběru chatů a zpráv &nahradit zkratky hromadnými akcemi"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_chats_button"
 msgid "C&hats"
 msgstr "&Chaty"
@@ -24112,13 +24140,13 @@ msgstr "Po otevření chatu přejít na:"
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_focus_message_field"
 msgid "Message &field (default)"
-msgstr "&Pole zprávy (výchozí)"
+msgstr "Pol&e zprávy (výchozí)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_focus_unread_or_last"
 msgid "Unread &message indicator or last message"
-msgstr "Oddělovač nepřečtených &zpráv nebo poslední zprávu"
+msgstr "Odd&ělovač nepřečtených zpráv nebo poslední zprávu"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/font_scale_options.py
@@ -24452,6 +24480,12 @@ msgstr "Ohla&šovat „vybráno“ na začátku zprávy nebo chatu"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
+msgctxt "ui_selection_button"
+msgid "S&election and drafts"
+msgstr "V&ýběr a koncepty"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_self_reference_custom_label"
 msgid "&Custom word"
 msgstr "V&lastní slovo"
@@ -24493,13 +24527,13 @@ msgstr "&Vy"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_show_channels_in_chat_list"
-msgid "Show &channels in the chat list"
+msgid "Sho&w channels in the chat list"
 msgstr "Zobrazovat &kanály v seznamu chatů"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_show_delivery_status_in_chat_list"
-msgid "&Show last message's delivery status in the chat list"
+msgid "Show las&t message's delivery status in the chat list"
 msgstr "Zobrazovat v &seznamu chatů stav doručení poslední zprávy"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -25185,6 +25219,101 @@ msgctxt "uploading_progress"
 msgid "uploading, {pct}% done"
 msgstr "nahrávání, hotovo {pct} %"
 
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/vb_chat_announcement_dialog.py
+msgctxt "vb_chat_announcement_button"
+msgid "Virtual buffer c&hat announcements..."
+msgstr "Oznamování c&hatů ve virtuálním bufferu..."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/vb_chat_announcement_dialog.py
+msgctxt "vb_chat_announcement_hint"
+msgid ""
+"Space checks or unchecks an item. Alt+Shift+Up and Alt+Shift+Down move it. "
+"The chat name is always read."
+msgstr ""
+"Mezerník zaškrtne nebo zruší zaškrtnutí položky. Alt+Shift+Šipka nahoru a "
+"Alt+Shift+Šipka dolů ji posunou. Název chatu se čte vždy."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/vb_chat_announcement_dialog.py
+msgctxt "vb_chat_announcement_list_label"
+msgid "&Information, in reading order"
+msgstr "&Informace v pořadí čtení"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "vb_chat_announcement_mode_custom"
+msgid "Custom: only the information checked below"
+msgstr "Vlastní: jen informace zaškrtnuté níže"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/vb_chat_announcement_dialog.py
+msgctxt "vb_chat_announcement_mode_label"
+msgid "&Announce each chat"
+msgstr "Oz&namovat každý chat"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "vb_chat_announcement_mode_list"
+msgid "Like the conversation list"
+msgstr "Jako v seznamu chatů"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/vb_chat_announcement_dialog.py
+msgctxt "vb_chat_announcement_restore"
+msgid "&Restore defaults"
+msgstr "Obnovit vý&chozí"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/vb_chat_announcement_dialog.py
+msgctxt "vb_chat_announcement_title"
+msgid "Virtual buffer chat announcements"
+msgstr "Oznamování chatů ve virtuálním bufferu"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "vb_chat_field_activity"
+msgid "Typing or recording"
+msgstr "Píše nebo nahrává"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "vb_chat_field_archived"
+msgid "Archived"
+msgstr "Archivováno"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "vb_chat_field_blocked"
+msgid "Blocked"
+msgstr "Zablokováno"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "vb_chat_field_muted"
+msgid "Muted"
+msgstr "Ztlumeno"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "vb_chat_field_name"
+msgid "Chat name"
+msgstr "Název chatu"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "vb_chat_field_pinned"
+msgid "Pinned"
+msgstr "Připnuto"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "vb_chat_field_position"
+msgid "Position in the list"
+msgstr "Pozice v seznamu"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "vb_chat_field_preview"
+msgid "Last message"
+msgstr "Poslední zpráva"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "vb_chat_field_unread"
+msgid "Unread messages"
+msgstr "Nepřečtené zprávy"
+
 #: translations/en-US/LC_MESSAGES/winzapp.po client/core/utils.py
 #: client/main_window/chat_list.py client/status_tab/status_rules.py
 #: client/ui/media_viewer.py
@@ -25346,9 +25475,19 @@ msgid "Virtual buffer: next buffer"
 msgstr "Virtuální buffer: další buffer"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_next_chat_label"
+msgid "Virtual buffer: next chat"
+msgstr "Virtuální buffer: další chat"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "virtual_buffer_next_item_label"
 msgid "Virtual buffer: next item"
 msgstr "Virtuální buffer: další položka"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_no_chats"
+msgid "No chats"
+msgstr "Žádné chaty"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/main_window/virtual_buffer_links.py
@@ -25361,6 +25500,12 @@ msgstr "V této zprávě nejsou žádné odkazy"
 msgctxt "virtual_buffer_no_message"
 msgid "No message to reply to"
 msgstr "Žádná zpráva, na kterou odpovědět"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/main_window/virtual_buffer_compose.py
+msgctxt "virtual_buffer_not_voice_message"
+msgid "Not a voice message"
+msgstr "Není to hlasová zpráva"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "virtual_buffer_open_link_label"
@@ -25380,13 +25525,18 @@ msgstr "Virtuální buffer: pozastavit nebo obnovit nahrávání"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "virtual_buffer_play_preview_label"
-msgid "Virtual buffer: play or stop the recording"
-msgstr "Virtuální buffer: přehrát nebo zastavit nahrávku"
+msgid "Virtual buffer: play or pause a voice message"
+msgstr "Virtuální buffer: přehrát nebo pozastavit hlasovou zprávu"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "virtual_buffer_previous_buffer_label"
 msgid "Virtual buffer: previous buffer"
 msgstr "Virtuální buffer: předchozí buffer"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "virtual_buffer_previous_chat_label"
+msgid "Virtual buffer: previous chat"
+msgstr "Virtuální buffer: předchozí chat"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "virtual_buffer_previous_item_label"
@@ -25450,7 +25600,7 @@ msgstr "Nic se nenahrává"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "virtual_buffer_voice_pause_first"
-msgid "Pause the recording to hear it"
+msgid "Pause recording to listen to it"
 msgstr "Pro poslech nahrávání pozastavte"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -25460,13 +25610,13 @@ msgstr "Pozastaveno"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "virtual_buffer_voice_preview_playing"
-msgid "Playing the recording"
-msgstr "Přehrávám nahrávku"
+msgid "Playing your recording"
+msgstr "Přehrávám vaši nahrávku"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "virtual_buffer_voice_preview_stopped"
-msgid "Playback stopped"
-msgstr "Přehrávání zastaveno"
+msgid "Recording playback stopped"
+msgstr "Přehrávání nahrávky zastaveno"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "virtual_buffer_voice_recording"

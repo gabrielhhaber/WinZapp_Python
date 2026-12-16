@@ -117,6 +117,14 @@ uv run translations-check               # release-ready catalog validation
   Process: `docs/user-guide/PROCESS.md`.
 - A dependency change goes into `pyproject.toml` and `requirements.txt`, then
   `uv lock` (`tests/test_requirements_in_sync.py`).
+- **Never commit compiled or cache files** (`__pycache__/`, `*.pyc`, `*.pyo`,
+  tool caches, `build/`, `dist/`). Before committing, look at `git status` and
+  `git ls-files "*.pyc" "*.pyo"`; if such a file is tracked, untrack it with
+  `git rm -r --cached` (the copy on disk stays) and, if `.gitignore` does not
+  cover it, add it there in the same change. `.gitignore` alone does nothing
+  for a file already tracked. What is committed on purpose stays: the vendored
+  libraries, the compiled `.mo` catalogs and `client/data/help_guide/`.
+  `tests/test_no_bytecode_tracked.py` checks the bytecode part.
 - `client/api/` and `client/node/` are git-ignored and must exist before
   building. The Node version lives in `client/node_download_config.py`.
   Details: `docs/reference/build-and-setup.md`.

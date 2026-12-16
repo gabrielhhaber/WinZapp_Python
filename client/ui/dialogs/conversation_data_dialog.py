@@ -274,6 +274,10 @@ class ConversationDataDialog(ConversationStarredTabMixin, CommonGroupsTabMixin, 
         event.Skip()
 
     def _on_dialog_char_hook(self, event):
+        # Enter on the Starred messages list opens the message; without this
+        # the dialog presses its default button instead.
+        if hasattr(self, "_starred_list") and self._starred_enter_hook(event):
+            return
         if event.GetKeyCode() == wx.WXK_ESCAPE and hasattr(self, "_sound_preview"):
             self._sound_preview.stop()
         event.Skip()
@@ -1840,7 +1844,7 @@ class ConversationDataDialog(ConversationStarredTabMixin, CommonGroupsTabMixin, 
             # longer has to be withheld while the conversation has messages
             # multi-selected: asking to save THIS row saves this row.
             save_item = menu.Append(
-                wx.ID_ANY, f"{i18n.t('save_as')}	Ctrl+Shift+S")
+                wx.ID_ANY, f"{i18n.t('save_as')}	Ctrl+S")
             self.Bind(
                 wx.EVT_MENU,
                 lambda _e: self._invoke(lambda: panel.save_media_message(msg, parent=self)),

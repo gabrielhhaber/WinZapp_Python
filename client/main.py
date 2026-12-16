@@ -296,6 +296,7 @@ from main_window.call_media_stall import CallMediaStallMixin
 from main_window.call_hotkeys import CallHotkeysMixin
 from main_window.virtual_buffer import VirtualBufferMixin
 from main_window.virtual_buffer_accounts import VirtualBufferAccountsMixin
+from main_window.virtual_buffer_chats import VirtualBufferChatsMixin
 from main_window.virtual_buffer_compose import VirtualBufferComposeMixin
 from main_window.virtual_buffer_links import VirtualBufferLinksMixin
 from main_window.virtual_buffer_speech import VirtualBufferSpeechMixin
@@ -385,6 +386,7 @@ class MainWindow(
     CallHotkeysMixin,
     VirtualBufferMixin,
     VirtualBufferAccountsMixin,
+    VirtualBufferChatsMixin,
     VirtualBufferComposeMixin,
     VirtualBufferLinksMixin,
     VirtualBufferSpeechMixin,
@@ -642,7 +644,7 @@ class MainWindow(
         self.i18n = I18n(self)
         self.i18n.get_language()
         # Needs the shared settings, and the strings a failed write is told with.
-        self._resume_pending_removals()
+        self._resume_pending_changes()
         # Published as soon as i18n exists, not at the end of __init__: if
         # anything further down this constructor raises (issue #104 — a
         # missing constructor argument deep in a sub-panel's init_UI()), the

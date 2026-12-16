@@ -225,9 +225,9 @@ release before.
   lock shared with one of those, reachable from a wx event handler, needs to
   say how long it can hold the window. A screen reader goes silent with it.
 - **Saving settings** (`docs/reference/settings-persistence.md`). Nothing but
-  settings.json work under `_save_lock`; a `change` given to
-  `AppSettings.update()` must not read a control or other moving state (it may
-  run later, on another thread); `durable=True` only where something else
+  settings.json work under `_save_lock`; a change to app.json or a key
+  vault goes through `AppSettings`/`CredentialStore`, which record it as
+  operations (`core/shared_changes.py`), never by writing the file; `durable=True` only where something else
   reads the file next; no new timer or thread per call.
 - **Patches.** Node-side edits belong in `client/api_patches/`, never
   `client/api/`. A new patched file needs all three lists. A `node_modules`

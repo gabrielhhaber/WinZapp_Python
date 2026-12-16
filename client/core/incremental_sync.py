@@ -283,6 +283,26 @@ def classify_chat_sync(
     return "skip", "unchanged"
 
 
+def stale_recheck_budget(chat_count, poll_seconds, after, minimum, maximum):
+    """How many stale chats to re-check per round so the bound holds.
+
+    A fixed budget only keeps "at most `after` seconds without looking at a
+    chat" up to `minimum * after / poll_seconds` chats. Past that the budget
+    has to grow with the account: ceil(chats * poll / after) per round clears
+    every chat once per `after`. `maximum` caps the burst of get-messages a
+    single round can start; an account so large that the cap binds falls back
+    to the longer interval the cap allows.
+    """
+    try:
+        count = max(0, int(chat_count or 0))
+        poll = max(1, int(poll_seconds or 1))
+        window = max(1, int(after or 1))
+    except (TypeError, ValueError):
+        return max(0, int(minimum))
+    needed = -(-count * poll // window)
+    return max(0, min(int(maximum), max(int(minimum), needed)))
+
+
 def select_stale_rechecks(candidates, verified_at, now, per_round, after):
     """Which skipped chats have gone too long without an actual get-messages.
 

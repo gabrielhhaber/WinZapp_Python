@@ -500,6 +500,60 @@ def test_keys_while_nothing_records_call_nothing():
     assert mw.said() == ["<virtual_buffer_voice_not_recording>"]
 
 
+VOICE = {"key": {"id": "V1"}, "messageType": "audioMessage"}
+TEXT = {"key": {"id": "T1"}, "messageType": "conversation"}
+
+
+class _PlayPanel(_Panel):
+    def _toggle_audio_message_playback(self, msg):
+        self.calls.append(("play", msg["key"]["id"]))
+
+
+class _PlayWindow(_Window):
+    def _virtual_buffer_open_pending(self):
+        self.conversations_panel.calls.append("open_pending")
+
+
+def test_is_playable():
+    assert vbc.is_playable(VOICE)
+    assert not vbc.is_playable(TEXT)
+    assert not vbc.is_playable(None)
+
+
+def test_play_key_plays_the_voice_message_under_the_cursor():
+    panel = _PlayPanel(messages=[TEXT, VOICE])
+    mw = _PlayWindow(panel=panel, cursor_row=1)
+    mw._virtual_buffer_play()
+    assert panel.calls == ["open_pending", ("play", "V1")]
+    assert mw.said() == []  # the audio itself answers
+
+
+@pytest.mark.parametrize("row", [0, None, 5])
+def test_play_key_on_anything_else_says_so(row):
+    panel = _PlayPanel(messages=[TEXT, VOICE])
+    mw = _PlayWindow(panel=panel, cursor_row=row)
+    mw._virtual_buffer_play()
+    assert panel.calls == ["open_pending"]
+    assert mw.said() == ["<virtual_buffer_not_voice_message>"]
+
+
+def test_play_key_with_no_chat_open():
+    panel = _PlayPanel(conversation=None)
+    mw = _PlayWindow(panel=panel)
+    mw._virtual_buffer_play()
+    assert panel.calls == ["open_pending", "no_chat_open"]
+    assert mw.said() == []
+
+
+def test_play_key_while_recording_plays_back_the_recording():
+    panel = _PlayPanel(messages=[VOICE])
+    panel._is_recording = panel._recording_paused = True
+    mw = _PlayWindow(panel=panel, cursor_row=0)
+    mw._virtual_buffer_play()
+    # No chat is switched mid-recording and no message is played.
+    assert panel.calls == [("preview", None)]
+
+
 def test_discard():
     panel = _Panel()
     panel._is_recording = True
@@ -535,6 +589,9 @@ def test_the_key_dispatch_raises_and_drops_the_answering_flag(action, method):
             return True
 
         def _virtual_buffer_refresh_accounts(self):
+            pass
+
+        def _virtual_buffer_open_pending(self):
             pass
 
         def _virtual_buffer_holds_keys(self):

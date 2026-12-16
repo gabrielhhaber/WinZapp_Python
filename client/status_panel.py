@@ -436,9 +436,10 @@ class StatusPanel(
             (wx.ACCEL_CTRL | wx.ACCEL_SHIFT,   ord("D"),      self.ID_CTRL_SHIFT_D),
             (wx.ACCEL_CTRL,                    ord("."),      self.ID_CTRL_PERIOD),
             # Same combo ConversationsPanel already uses for "save as"
-            # (client/ui/conversations.py's ID_CTRL_SHIFT_S) — consistent
+            # (client/ui/conversations.py's ID_CTRL_SHIFT_S, now Ctrl+S) — consistent
             # muscle memory across both places media can be saved from.
-            (wx.ACCEL_CTRL | wx.ACCEL_SHIFT,   ord("S"),      self.ID_CTRL_SHIFT_S),
+            (wx.ACCEL_CTRL,                    ord("S"),      self.ID_CTRL_SHIFT_S),
+            (wx.ACCEL_CTRL | wx.ACCEL_SHIFT,   ord("S"),      self.ID_CTRL_SHIFT_S),  # the old chord keeps working
             (wx.ACCEL_CTRL | wx.ACCEL_SHIFT,   ord("I"),      self.ID_CTRL_SHIFT_I),
             # The conversation's own two transcription keys, on an audio or
             # video status (status_tab/status_transcription.py).

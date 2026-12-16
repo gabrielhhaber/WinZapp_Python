@@ -343,6 +343,24 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
         return {"myStatus": mine, "myStatusReady": bool(mine),
                 "contacts": [{"jid": a, "msgs": ms} for a, ms in by_author.items()]}
 
+    def mark_status_seen(self, status_id):
+        """Sends the READ receipt of someone else's status, which is what makes
+        the phone (and the poster's viewers list) show it as seen. True if it
+        went out."""
+        author = status_viewers.author_to_mark_seen(self.db.wpp_message(status_id))
+        if not author or self.client is None or self.status != "CONNECTED":
+            return False
+        from neonize.utils import build_jid
+        au, _, asrv = msgmap.jid_whatsmeow(author).partition("@")
+        try:
+            self.client.mark_read(status_id, chat=build_jid("status", "broadcast"),
+                                  sender=build_jid(au, asrv),
+                                  receipt=self.receipt_for("status@broadcast", "READ"))
+        except Exception:
+            log.exception("mark status seen")
+            return False
+        return True
+
     def delete_status(self, status_id):
         """Deletes a status of mine for everyone."""
         if self.client is None or self.status != "CONNECTED":
@@ -1233,13 +1251,17 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
                 log.info("receipt %s%s (%d message(s)) in %s -> ack %s ids=%s", kind,
                          " [mine]" if is_mine else "", len(ids), redact(chat), ack,
                          ",".join(ids[:5]))
-                # A READ receipt on status@broadcast with IsFromMe set is not me
-                # reading my own status elsewhere — every status stored there is
-                # already one I posted (status_wpp()'s own fromMe split), so
-                # IsFromMe is set because the STATUS is mine; Sender is the
-                # viewer, not another of my own devices (status_viewers.py).
-                if chat == "status@broadcast" and is_mine and kind == "READ":
+                # A READ receipt on status@broadcast is a view of one of MY
+                # statuses by Sender, whether or not IsFromMe is set (it was
+                # missing on a voice status, measured 2026-12-14) — unless
+                # Sender is this account: me reading someone else's status on
+                # the phone, which is neither a viewer nor a self-read of a chat
+                # (status_viewers.py).
+                if chat == "status@broadcast" and kind == "READ":
                     viewer = msgmap.jid_wpp(jid_text(e.MessageSource.Sender))
+                    own = {groups.user_of(self.me or ""), groups.user_of(self.lid or "")} - {""}
+                    if status_viewers.is_own_receipt(viewer, own):
+                        return
                     ts = msgmap.seconds(e.Timestamp)
                     status_viewers.record_view(self.db, ids, viewer, ts)
                     log.info("status viewed by %s (%d status(es))", redact(viewer), len(ids))
@@ -2967,6 +2989,16 @@ def create_app(folder, fixed=""):
         viewers = status_viewers.viewers_of(s.db, req.match_info["id"])
         return ok(status="success", response=viewers)
 
+    async def status_seen_route(req):
+        s = session(req)
+        error = without_connection(s)
+        if error is not None:
+            return error
+        done = await in_thread(s.mark_status_seen, req.match_info["id"])
+        if not done:
+            return web.json_response({"status": "error", "code": "not_found"}, status=404)
+        return ok(status="success")
+
     async def delete_status(req):
         s = session(req)
         if not session_lifecycle.deletable_status(s.db.wpp_message(req.match_info["id"])):
@@ -3168,6 +3200,7 @@ def create_app(folder, fixed=""):
     r.add_post("/api/{tok}/send-status-voice-base64", send_status_voice)
     r.add_get("/api/{tok}/statuses", statuses)
     r.add_get("/api/{tok}/status/{id}/viewers", status_viewers_route)
+    r.add_post("/api/{tok}/status/{id}/seen", status_seen_route)
     r.add_post("/api/{tok}/status/{id}/delete", delete_status)
     r.add_post("/api/{tok}/send-reply", send_reply)
     r.add_post("/api/{tok}/send-mentioned", send_mentioned)

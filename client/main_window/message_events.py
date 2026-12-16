@@ -56,6 +56,7 @@ from core.utils import (
     prune_message_record,
     reaction_targets_status,
 )
+from core.remote_message_state import chat_aliases
 from core.transcription import stored as stored_transcription
 
 
@@ -95,9 +96,14 @@ class MessageEventsMixin:
         # (core.transcription.stored), but this dict is the one on screen.
         existing.pop(stored_transcription.TRANSCRIPTION_KEY, None)
 
+        aliases = set(chat_aliases(self, remote_jid))
+        record_jid = (existing.get("key") or {}).get("remoteJid")
+        if isinstance(record_jid, str) and record_jid:
+            aliases |= chat_aliases(self, record_jid)
+
         def _bg_persist():
             try:
-                self.db.insert_message(remote_jid, existing)
+                self.db.persist_revoked_message(remote_jid, existing, aliases)
             except Exception as e:
                 logging.error(f"[_apply_remote_revoke] Failed to persist revoked message: {e}")
         self._msg_bg_executor.submit(_bg_persist)
@@ -1173,6 +1179,9 @@ class MessageEventsMixin:
             _open = (
                 conversation_in_view(_cp)
                 and _cp.conversation.get("remoteJid") == remote_jid
+                # not while another chat is chosen with the chat keys and
+                # waiting to open (main_window/virtual_buffer_chats.py)
+                and getattr(self, "_virtual_buffer_open_chat_in_view", lambda: True)()
             )
             _visible = (
                 not getattr(self, "_window_hidden", False)
@@ -1482,6 +1491,11 @@ class MessageEventsMixin:
         """Whether *remote_jid* is the chat open on screen. A conversation
         left open behind another panel is not "the current one": no
         current-chat sound, no read mark."""
+        # A chat chosen with the virtual buffer's chat keys and not opened
+        # yet sounds as the open one; the chat left open behind it does not.
+        is_pending = getattr(self, "_virtual_buffer_is_pending", None)
+        if is_pending is not None and self._virtual_buffer_pending_chat() is not None:
+            return is_pending(remote_jid)
         cp = getattr(self, "conversations_panel", None)
         if not conversation_in_view(cp):
             return False

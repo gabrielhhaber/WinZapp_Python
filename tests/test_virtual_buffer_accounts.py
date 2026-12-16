@@ -301,13 +301,13 @@ class TestAccountsBuffer:
     def test_hidden_while_only_one_account_has_the_buffer_on(self, world):
         alice, bob = _two_accounts(world, enabled=False)
         alice.press("next_buffer")
-        assert alice._virtual_buffer_order() == ["chats", "messages"]
+        assert alice._virtual_buffer_order() == ["messages"]
         assert alice.said == ["Messages, 3 items. m3"]
 
     def test_shown_first_with_two_accounts(self, world):
         alice, bob = _two_accounts(world)
         alice.press("next_item")
-        assert alice._virtual_buffer_order() == ["accounts", "chats", "messages"]
+        assert alice._virtual_buffer_order() == ["accounts", "messages"]
         # The cursor starts on this account; the next item is Bob.
         assert alice.said == ["Bob"]
 
@@ -322,13 +322,13 @@ class TestAccountsBuffer:
     def test_it_takes_part_in_reordering(self, world):
         alice, bob = _two_accounts(world)
         alice.press("move_later")
-        assert alice.settings["accessibility"]["virtual_buffer_order"][:2] == ["chats", "accounts"]
-        assert alice.said == ["Accounts moved to position 2 of 3"]
+        assert alice.settings["accessibility"]["virtual_buffer_order"][:2] == ["messages", "accounts"]
+        assert alice.said == ["Accounts moved to position 2 of 2"]
 
     def test_leaving_it_on_this_account_stays_here(self, world):
         alice, bob = _two_accounts(world)
         alice.press("next_buffer")
-        assert alice.said == ["Chats, 3 items. Ana"]
+        assert alice.said == ["Messages, 3 items. m3"]
         assert world.asked == []
         assert alice.registered() == [NEXT_BUFFER, NEXT_ITEM]
 
@@ -337,21 +337,21 @@ class TestHandoff:
     def test_leaving_accounts_on_another_account_moves_every_key_there(self, world):
         alice, bob = _two_accounts(world)
         alice.press("next_item")              # Bob
-        alice.press("next_buffer")            # to Chats, in Bob's process
-        assert world.asked == [(BOB, "chats")]
+        alice.press("next_buffer")            # to Messages, in Bob's process
+        assert world.asked == [(BOB, "messages")]
         assert alice.registered() == []
         assert bob.registered() == [NEXT_BUFFER, NEXT_ITEM]
         assert world.owner() == BOB
         assert alice.said == ["Bob"]
-        assert bob.said == ["Bob. Chats, 3 items. Ana"]
-        assert bob._virtual_buffer_active_id() == "chats"
+        assert bob.said == ["Bob. Messages, 3 items. m3"]
+        assert bob._virtual_buffer_active_id() == "messages"
 
     def test_the_next_key_is_answered_by_the_new_account(self, world):
         alice, bob = _two_accounts(world)
         alice.press("next_item")
         alice.press("next_buffer")
-        _Manager.created[-1].callback()       # Bob's next_item key, in Bob's Chats
-        assert bob.said[-1] == "Bia, 1 unread"
+        _Manager.created[-1].callback()       # Bob's next_item key, in Bob's Messages
+        assert bob.said[-1] == "Bottom. m3"
         assert alice.said == ["Bob"]
 
     def test_a_press_queued_before_the_handoff_does_nothing_here(self, world):
@@ -360,13 +360,12 @@ class TestHandoff:
         alice.press("next_buffer")
         alice.press("next_buffer")            # reached Alice's queue before her keys went
         assert alice.said == ["Bob"]
-        assert world.asked == [(BOB, "chats")]
+        assert world.asked == [(BOB, "messages")]
 
     def test_the_new_accounts_accounts_cursor_starts_on_itself(self, world):
         alice, bob = _two_accounts(world)
         alice.press("next_item")
         alice.press("next_buffer")
-        bob.press("next_buffer")
         bob.press("next_buffer")              # back to Accounts
         assert bob.said[-1] == "Accounts, 2 items. Bob"
 
@@ -382,7 +381,7 @@ class TestHandoff:
         bob.settings["accessibility"][vbs.SETTING_KEY] = vbs.MUTED
         alice.press("next_item")
         alice.press("next_buffer")
-        assert bob.said == ["Bob. Chats, 3 items. Ana"]
+        assert bob.said == ["Bob. Messages, 3 items. m3"]
         assert bob.speak_output.options[-1] == {"interrupt": True, "even_in_background": True}
 
     def test_a_target_that_refuses_leaves_the_keys_here_and_says_so(self, world):
@@ -403,6 +402,28 @@ class TestHandoff:
         alice.press("next_buffer")
         assert alice.said[-1] == "Could not switch to Bob"
         assert alice.registered() == [NEXT_BUFFER, NEXT_ITEM]
+
+
+class TestChatKeysInAccounts:
+    def test_a_chat_key_on_another_account_hands_the_keys_to_it(self, world):
+        alice, bob = _two_accounts(world)
+        alice.press("next_item")              # Bob
+        alice.press("next_chat")
+        assert world.asked == [(BOB, "messages")]
+        assert world.owner() == BOB
+        assert bob.said == ["Bob. Messages, 3 items. m3"]
+        assert alice.said == ["Bob"]          # Alice's chats did not move
+        assert alice._virtual_buffer_pending_jid is None
+        assert alice.conversations_panel.conversations_list.focused == 0
+
+    def test_on_this_account_it_walks_this_accounts_chats(self, world):
+        alice, bob = _two_accounts(world)
+        alice.press("next_item")              # Bob
+        alice.press("previous_item")          # back on Alice
+        alice.press("next_chat")
+        assert world.asked == []
+        assert alice.said[-1] == "Bia, 1 unread"
+        assert alice._virtual_buffer_pending_jid == "Bia@s.whatsapp.net"
 
 
 # ── the keys follow "use the same shortcuts in every account" ───────────────
@@ -474,7 +495,7 @@ def shared_world(world, monkeypatch):
 
 def _hand_to_bob(alice):
     alice.press("next_item")              # Bob
-    alice.press("next_buffer")            # to Chats, in Bob's process
+    alice.press("next_buffer")            # to Messages, in Bob's process
 
 
 class TestSharedKeys:

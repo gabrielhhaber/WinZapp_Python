@@ -108,6 +108,8 @@ MIRRORED_FILES = [
     "src/tests/controller/statusDeleteController.test.ts",
     "src/controller/statusViewersController.ts",
     "src/tests/controller/statusViewersController.test.ts",
+    "src/controller/statusSeenController.ts",
+    "src/tests/controller/statusSeenController.test.ts",
     "src/controller/pageHeapController.ts",
     "src/tests/controller/pageHeapController.test.ts",
     "src/controller/orderConfirmController.ts",

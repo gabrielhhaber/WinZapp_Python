@@ -5,13 +5,15 @@ while another program keeps the focus. Settings > Accessibility turns it on;
 until then not one of its keys is registered with Windows. Every key starts
 unbound and is set in Settings > Keyboard shortcuts.
 
-Up to three buffers, two of them a mirror of a list on screen:
+Up to two buffers:
 
 * Accounts: the running accounts with the virtual buffer on, shown only when
   there are two or more (``virtual_buffer_accounts.py``, which also passes
   the keys from one account's process to another's);
-* Chats: the main chat list, rows as shown (search and filter applied);
-* Messages: the open chat's message list.
+* Messages: the open chat's message list, a mirror of the list on screen.
+
+The chats are not a buffer: the Previous / Next chat keys walk the main chat
+list and open the chat (``virtual_buffer_chats.py``, issue #1214).
 
 The list's own focused row is the buffer's cursor. A key moves the list (focus
 and selection, never the keyboard focus) and says the row, so the window and
@@ -28,12 +30,11 @@ import wx
 from core import virtual_buffer as vb
 from core.accessible_speech import own_process_has_foreground
 from core.call_logic import call_hotkey_setting
-from core.conversation_view import MAIN
 from core.hotkey_sync import release_hotkey_managers, sync_hotkey_managers
 from main_window.win32_helpers import _HotkeyManager
 from ui.accessible import CompatListBoxMessagesCtrl, MockListEvent
 
-_AVAILABLE = ("chats", "messages")
+_AVAILABLE = ("messages",)
 
 
 class VirtualBufferMixin:
@@ -95,15 +96,23 @@ class VirtualBufferMixin:
             self._virtual_buffer_refresh_accounts()
             if action in ("previous_buffer", "next_buffer"):
                 self._virtual_buffer_switch(-1 if action == "previous_buffer" else 1)
+            elif action in vb.CHAT_ACTIONS:
+                self._virtual_buffer_chat_step(action)
             elif action in vb.ITEM_ACTIONS:
                 self._virtual_buffer_step(action)
             elif action in vb.MOVE_ACTIONS:
                 self._virtual_buffer_move(action)
             elif action in vb.COMPOSE_ACTIONS:
+                self._virtual_buffer_open_pending()
                 self._virtual_buffer_compose(action)
+            elif action == "play_preview":
+                self._virtual_buffer_play()
             elif action in vb.VOICE_ACTIONS:
+                if action == "start_recording":
+                    self._virtual_buffer_open_pending()
                 self._virtual_buffer_voice(action)
             elif action == "open_link":
+                self._virtual_buffer_open_pending()
                 self._virtual_buffer_open_link()
             elif action == "cycle_speech_mode":
                 self._virtual_buffer_cycle_speech_mode()
@@ -131,10 +140,7 @@ class VirtualBufferMixin:
     def _virtual_buffer_list(self, buffer_id):
         if buffer_id == "accounts":
             return self._virtual_buffer_accounts_cursor()
-        panel = self.conversations_panel
-        if buffer_id == "chats":
-            return panel.conversations_list
-        return panel.messages_list
+        return self.conversations_panel.messages_list
 
     def _virtual_buffer_item_rows(self, buffer_id) -> list:
         """The rows of the list that are items: a chat each, or a message (or
@@ -143,8 +149,6 @@ class VirtualBufferMixin:
             return list(range(len(self._virtual_buffer_account_items)))
         panel = self.conversations_panel
         lst = self._virtual_buffer_list(buffer_id)
-        if buffer_id == "chats":
-            return list(range(min(len(panel.chats_list), lst.GetItemCount())))
         if panel.conversation is None:
             return []
         rows = panel._sorted_messages[:lst.GetItemCount()]
@@ -160,8 +164,6 @@ class VirtualBufferMixin:
             items = self._virtual_buffer_account_items
             return items[row][1] if row < len(items) else ""
         panel = self.conversations_panel
-        if buffer_id == "chats":
-            return self._virtual_buffer_list("chats").GetItemText(row, 0)
         messages = panel._sorted_messages
         if row >= len(messages):
             return ""
@@ -219,8 +221,10 @@ class VirtualBufferMixin:
     def _virtual_buffer_enter(self, target: str, prefix: str = ""):
         """Land on *target* and say "<buffer>, N items" and its current item,
         after *prefix* (the account's name when the keys just came here)."""
+        if target not in vb.BUFFER_IDS:
+            target = "messages"  # an older process named a buffer that is gone
         if target == "messages":
-            self._virtual_buffer_open_chat_under_cursor()
+            self._virtual_buffer_open_pending()
         rows, row = self._virtual_buffer_cursor(target)
         lst = self._virtual_buffer_list(target)
         if row is not None and lst.GetFocusedItem() not in rows:
@@ -228,24 +232,10 @@ class VirtualBufferMixin:
         self._virtual_buffer_speak(vb.join_speech(prefix, vb.switch_announcement(
             target, len(rows), self._virtual_buffer_item_text(target, row), self.i18n.t)))
 
-    def _virtual_buffer_open_chat_under_cursor(self):
-        """Messages is the chat the Chats cursor is on: open it (and so mark
-        it read) the way choosing it in the list does, focus left alone."""
-        panel = self.conversations_panel
-        rows, row = self._virtual_buffer_cursor("chats")
-        if row is None:
-            return
-        focused = panel.conversations_list.GetFocusedItem()
-        if focused not in rows and panel.conversation is not None:
-            return  # no chat chosen in the list: the open chat stays
-        chat = panel.chats_list[row]
-        open_jid = (panel.conversation or {}).get("remoteJid")
-        if open_jid and open_jid == chat.get("remoteJid"):
-            return
-        panel.navigate_to_conversation(chat, origin=MAIN, take_focus=False)
-
     def _virtual_buffer_step(self, action: str):
         buffer_id = self._virtual_buffer_active_id()
+        if buffer_id == "messages":
+            self._virtual_buffer_open_pending()  # the first key on its messages
         lst = self._virtual_buffer_list(buffer_id)
         rows = self._virtual_buffer_item_rows(buffer_id)
         row, edge = vb.step_row(rows, lst.GetFocusedItem(), action)

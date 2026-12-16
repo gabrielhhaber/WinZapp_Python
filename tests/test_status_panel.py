@@ -263,6 +263,9 @@ class _Stub:
     _send_status_reply_bg         = StatusPanel._send_status_reply_bg
     _on_status_reply_sent         = StatusPanel._on_status_reply_sent
     _mark_status_viewed           = StatusPanel._mark_status_viewed
+
+    def _send_status_seen(self, status_id):   # the real one starts a thread
+        self.seen_sent = getattr(self, "seen_sent", []) + [status_id]
     _MAX_REMEMBERED_VIEWED        = StatusPanel._MAX_REMEMBERED_VIEWED
     _populate_list                = StatusPanel._populate_list
     _unsent_rows                  = StatusPanel._unsent_rows
@@ -1473,6 +1476,15 @@ class TestMarkStatusViewed:
 
         assert stub.main_window.settings["status_panel"]["viewed_status_ids"] == ["s1"]
         assert stub.main_window.save_settings_calls == 1
+
+    def test_the_seen_receipt_goes_out_only_on_the_first_view(self):
+        stub = _Stub()
+
+        stub._mark_status_viewed("s1")
+        stub._mark_status_viewed("s1")
+        stub._mark_status_viewed("s2")
+
+        assert stub.seen_sent == ["s1", "s2"]
 
     def test_viewing_the_same_status_again_does_not_re_save(self):
         stub = _Stub()

@@ -16,7 +16,8 @@ Guarded to global keys only (get/set raise KeyError on a per-account key) so a
 caller can't accidentally route a per-account setting through the shared file.
 Writes are atomic (tmp+fsync+os.replace); a corrupt file falls back to defaults.
 On the wx thread neither reads nor writes wait for another process: reads go
-ahead without the lock, writes are held and written by core/write_behind.py.
+ahead without the lock, changes are written down (core/shared_changes.py) and
+put in the file by core/write_behind.py.
 """
 
 from __future__ import annotations
@@ -179,31 +180,33 @@ _CONNECTION_GLOBAL = ("wpp_server", "wpp_ws_server", "wpp_api_key", "wpp_custom_
 _SECTION_GLOBAL = ("keyboard_shortcuts",)
 
 
+#: {app.json path: newest change time this process has come across}.
+_seen: dict = {}
+
+
 def _default(key: str) -> Any:
     return copy.deepcopy(_DEFAULTS[key])
 
 
-def _removal(entry: dict):
-    """(key, change) for a journalled consent withdrawal, or None."""
-    key = entry.get("key")
-    if key not in _DEFAULTS:
-        return None
+def _decode(content: bytes):
+    entry = json.loads(content.decode("utf-8"))
+    return float(entry["at"]), list(entry["operations"])
 
-    def change(old):
-        from core.ai_media.config import drop_consents
-        value = dict(old) if isinstance(old, dict) else {}
-        if entry.get("drop_consents"):
-            value = drop_consents(value, set(entry["drop_consents"]))
-        value.update(entry.get("values") or {})
-        return value
 
-    change.withdrawn = [(key, field) for field in entry.get("values") or {}]
-    change.withdrawn += [
-        (key, field, "[]", shared_changes.member(provider))
-        for provider in entry.get("drop_consents") or ()
-        for field in ("consented", "consented_text", "consented_writing",
-                      "consented_context", "consented_reply")]
-    return key, change
+def _withdrawals(key: str, drop_consents, values) -> list:
+    """The operations of a consent withdrawal (core/shared_changes.py)."""
+    operations = [["withdraw", [key, field], value, []]
+                  for field, value in (values or {}).items()]
+    return operations + [["remove", [key, field], provider, True]
+                         for provider in sorted(drop_consents or ())
+                         for field in ("consented", "consented_text", "consented_writing",
+                                       "consented_context", "consented_reply")]
+
+
+def _decode_previous_removal(content: bytes):
+    entry = json.loads(content.decode("utf-8"))
+    return float(entry["at"]), _withdrawals(
+        entry["key"], entry.get("drop_consents"), entry.get("values"))
 
 
 class AppSettings:
@@ -229,6 +232,7 @@ class AppSettings:
                 raise
             return {}
         if isinstance(data, dict):
+            self._saw(self._stamps(data).values())
             return data
         if strict:
             raise ValueError("app.json does not hold an object")
@@ -238,44 +242,86 @@ class AppSettings:
         return write_behind.queue_for(self._path)
 
     @staticmethod
-    def _stamp_withdrawn(stamps: dict, change, at: float) -> None:
-        """A withdrawal counts even if the file holds no grant yet: one made
-        before it and still on its way must not land afterwards."""
-        for path in getattr(change, "withdrawn", ()):
-            shared_changes.stamp(stamps, path, at)
+    def _stamps(data: dict) -> dict:
+        stamps = data.get(_STAMPS)
+        return dict(stamps) if isinstance(stamps, dict) else {}
 
-    @staticmethod
-    def _fold(data: dict, pending) -> dict:
-        """*data* with the pending changes applied, none of them over a value
-        chosen after it. One that fails is dropped: it would otherwise block
-        every later write."""
+    @classmethod
+    def _apply(cls, data: dict, operations, at: float) -> None:
+        """One change, onto *data*. One that does not fit is dropped: it would
+        otherwise block every later write."""
+        stamps = cls._stamps(data)
+        try:
+            for key in {operation[1][0] for operation in operations}:
+                if key not in _DEFAULTS:
+                    raise KeyError(key)
+                data.setdefault(key, _default(key))
+            shared_changes.apply_operations(data, operations, stamps, at)
+        except Exception as exc:
+            logging.error("[settings] a pending change was dropped: %s", type(exc).__name__)
+            return
+        if stamps:
+            data[_STAMPS] = stamps
+
+    @classmethod
+    def _fold(cls, data: dict, pending) -> dict:
         for one in pending:
-            key, change = one.change
-            stamps = data.get(_STAMPS)
-            stamps = dict(stamps) if isinstance(stamps, dict) else {}
-            try:
-                old = data.get(key, _default(key))
-                new = change(copy.deepcopy(old))
-                data[key] = shared_changes.merge(old, new, stamps, one.at, (key,))
-                AppSettings._stamp_withdrawn(stamps, change, one.at)
-            except Exception as exc:
-                logging.error("[settings] a held change to %s was dropped: %s",
-                              key, type(exc).__name__)
-                continue
-            if stamps:
-                data[_STAMPS] = stamps
+            cls._apply(data, one.change, one.at)
         return data
 
     def _pending(self) -> list:
-        journalled = [(path, entry["at"], _removal(entry)) for path, entry
-                      in shared_changes.pending_removals(self.global_dir, _FILE)]
-        return write_behind.pending(self._queue(), [j for j in journalled if j[2]])
+        found = shared_changes.recorded(self.global_dir, _FILE, _decode)
+        found += shared_changes.recorded(self.global_dir, _FILE, _decode_previous_removal,
+                                         shared_changes.PREVIOUS_REMOVALS)
+        journalled = [(path, at, operations) for path, (at, operations) in found]
+        pending = write_behind.pending(self._queue(), journalled)
+        self._saw(one.at for one in pending)
+        return pending
+
+    def _saw(self, times) -> None:
+        newest = max((t for t in times if isinstance(t, (int, float))), default=0.0)
+        if newest > _seen.get(self._path, 0.0):
+            _seen[self._path] = newest
+
+    def _time(self, data: dict, pending) -> float:
+        """The time of a change made now: after everything it was made over."""
+        known = [t for t in self._stamps(data).values() if isinstance(t, (int, float))]
+        return shared_changes.next_time(max([0.0, *known, *(one.at for one in pending)]))
+
+    def now(self) -> float:
+        """The time to give a choice made now and written later (set(at=)):
+        after everything this process has read. Touches no file, so it never
+        waits, under whatever lock it is called."""
+        return shared_changes.next_time(_seen.get(self._path, 0.0))
+
+    def _view(self, key: str):
+        """(value as the next change finds it, its time)."""
+        pending = self._pending()
+        data = self._read_disk(strict=False)
+        at = self._time(data, pending)
+        return self._fold(data, pending).get(key, _default(key)), at
+
+    def _hold(self, operations, at: float, on_done=None, *, durable=False) -> None:
+        """Write the change down, then have it put in app.json in the
+        background."""
+        path = None
+        try:
+            if operations:
+                entry = json.dumps({"at": at, "operations": operations}, ensure_ascii=False)
+                path = shared_changes.record(self.global_dir, _FILE, entry.encode("utf-8"),
+                                             at, durable=durable)
+        except OSError as exc:
+            if durable:
+                raise
+            logging.warning("[settings] a change is held in memory only: %s errno=%s",
+                            type(exc).__name__, exc.errno)
+        self._queue().add(operations, self.commit, on_done, at=at, journal=path)
 
     def _written(self, pending) -> list:
         """Forget what is now on disk. Returns the callbacks to run."""
         for one in pending:
             if one.journal:
-                shared_changes.forget_removal(one.journal)
+                shared_changes.forget(one.journal)
         return self._queue().done([one.item for one in pending if one.item is not None])
 
     def _read(self, strict: bool = False) -> dict:
@@ -365,9 +411,8 @@ class AppSettings:
         return self._fold(data, held).get(key, _default(key))
 
     def set(self, key: str, value: Any, timeout: float = 10.0, at=None) -> None:
-        """*at*: when the person chose it, if that was not just now."""
+        """*at* (from now()): when the person chose it, if that was earlier."""
         value = copy.deepcopy(value)  # it may be written after the caller moves on
-        # A copy each time: what get() hands out must not be what gets written.
         self.update(key, lambda current: copy.deepcopy(value), timeout=timeout, at=at)
 
     def update(self, key: str, change, timeout: float = 10.0, on_done=None,
@@ -382,57 +427,69 @@ class AppSettings:
         each append to: both read the same list, each writes back its own
         addition, and one of the two is silently lost.
 
-        Returns the new value. On the wx thread of a running window the write
-        is held and made in the background (core/write_behind.py): `change`
-        runs here for the value returned and again on the value then on disk,
-        so it must depend on nothing that changes meanwhile (no control, no
-        dialog state). `on_done` runs once the file holds it.
+        `change` runs once; what it altered is what gets written, value by
+        value (core/shared_changes.py). Returns the new value. On the wx thread
+        of a running window the write is made in the background and
+        `on_done` runs once the file holds it.
         """
         if key not in _DEFAULTS:
             raise KeyError(f"{key!r} is not a global setting")
         if write_behind.on_wx_thread():
-            value = change(self.get(key))
-            self._queue().add((key, change), self.commit, on_done, at=at)
-            return value
-        at = time.time() if at is None else at
+            old, now = self._view(key)
+            at = now if at is None else at
+            operations = shared_changes.diff(old, change(copy.deepcopy(old)), [key])
+            if operations or on_done:
+                self._hold(operations, at, on_done)
+            data = {key: copy.deepcopy(old)}
+            self._apply(data, operations, at)
+            return data[key]
         with app_settings_lock(self.global_dir, timeout=timeout):
             held = self._pending()
-            data = self._fold(self._read_unlocked(), held)
+            data = self._read_unlocked()
+            now = self._time(data, held)
+            data = self._fold(data, held)
             old = data.get(key, _default(key))
-            new = change(copy.deepcopy(old))
-            stamps = data.get(_STAMPS)
-            stamps = dict(stamps) if isinstance(stamps, dict) else {}
-            value = data[key] = shared_changes.merge(old, new, stamps, at, (key,))
-            self._stamp_withdrawn(stamps, change, at)
-            if stamps:
-                data[_STAMPS] = stamps
+            operations = shared_changes.diff(old, change(copy.deepcopy(old)), [key])
+            data.setdefault(key, old)
+            self._apply(data, operations, now if at is None else at)
             self._write(data)
             callbacks = self._written(held)
         write_behind.run(callbacks + ([on_done] if on_done else []))
-        return value
+        return data[key]
 
     def revoke(self, key: str, *, drop_consents=(), values=None) -> None:
         """Withdraw consent: forget it for the providers in *drop_consents*, or
-        set the fields in *values*. On the wx thread it is written down first,
-        so it cannot be lost if the process ends before app.json is free.
-        Raises OSError if not even that could be done."""
+        set the fields in *values*, whether or not the file holds a grant yet.
+        It is written down and on the disk before this returns, so it cannot be
+        lost if the process ends. Raises OSError if that could not be done."""
         if key not in _DEFAULTS:
             raise KeyError(f"{key!r} is not a global setting")
-        entry = {"key": key, "drop_consents": sorted(drop_consents),
-                 "values": dict(values or {})}
-        if not write_behind.on_wx_thread():
-            self.update(*_removal(entry))
+        operations = _withdrawals(key, drop_consents, values)
+        _value, at = self._view(key)
+        if write_behind.on_wx_thread():
+            self._hold(operations, at, durable=True)
             return
-        at = time.time()
-        path = shared_changes.record_removal(self.global_dir, _FILE, entry, at)
-        self._queue().add(_removal(entry), self.commit, at=at, journal=path)
+        with app_settings_lock(self.global_dir):
+            held = self._pending()
+            data = self._fold(self._read_unlocked(), held)
+            self._apply(data, operations, at)
+            self._write(data)
+            callbacks = self._written(held)
+        write_behind.run(callbacks)
+
+    def keep(self, key: str, value: Any, at=None) -> None:
+        """Write down a choice that could not be put in app.json, for the next
+        write of it (at exit, when there is no time left)."""
+        old, now = self._view(key)
+        operations = shared_changes.diff(old, value, [key])
+        if operations:
+            self._hold(operations, now if at is None else at, durable=True)
 
     def resume_pending(self) -> None:
-        """Write, in the background, removals an earlier run could not."""
-        for path, entry in shared_changes.pending_removals(self.global_dir, _FILE):
-            change = _removal(entry)
-            if change and all(i.journal != path for i in self._queue().items()):
-                self._queue().add(change, self.commit, at=entry["at"], journal=path)
+        """Write, in the background, changes an earlier run could not."""
+        for one in self._pending():
+            if one.item is None:
+                self._queue().add(one.change, self.commit, at=one.at, journal=one.journal)
 
     def commit(self, timeout: float = 10.0) -> None:
         """Write the held changes, if any."""

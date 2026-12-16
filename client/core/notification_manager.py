@@ -1455,6 +1455,8 @@ class NotificationManager:
         ).start()
 
     def _do_open(self, jid: str):
+        # A click wins over a chat the virtual buffer's chat keys chose.
+        getattr(self.main_window, "_virtual_buffer_forget_pending", lambda: None)()
         self.main_window.restore_window()
         # navigate_to_conversation captures unreadCount BEFORE starting its own
         # mark-as-read thread, so we must not start a competing thread here —
