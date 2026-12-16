@@ -55,6 +55,7 @@ import scheduled_messages
 import contact_events
 import block_events
 import privacy_events
+import media_placeholder
 import media_retry
 import offline_sync
 import app_state_mirror
@@ -988,7 +989,7 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
         @cli.event(nev.MessageEv)
         def _message(c, e):
             try:
-                if e.UnavailableRequestID:
+                if e.UnavailableRequestID and not media_placeholder.expected(self, e.Info.ID):
                     undecryptable_tally.recovered()
                 _report_undecryptable()
             except Exception:
@@ -1030,6 +1031,12 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
                     # deleted for everyone by whoever sent it: the original becomes deleted too
                     if not self.db.revocation(chat, w):
                         return      # unknown original and chat: not a conversation (#762)
+                elif media_placeholder.expected(self, e.Info.ID):
+                    # the phone's copy of a history message we asked for (#1242): it
+                    # is already in the app, so only its media record is kept
+                    self.db.set_media_record(e.Info.ID, msgmap.media_record_of(e.Message))
+                    media_placeholder.answers_of(self).deliver(e.Info.ID, e)
+                    return
                 else:
                     self.db.message(chat, w, msgmap.media_record_of(e.Message))
                     if w.get("type") == "event_creation":
@@ -2699,6 +2706,15 @@ def create_app(folder, fixed=""):
         parts = req.match_info["msgid"].split("_")
         msg_id = parts[2] if len(parts) > 2 else parts[-1]
         record = s.db.media_record(msg_id)
+        if record is None and s.client is not None and s.status == "CONNECTED" \
+                and media_retry.missing_record_answer(s.db.wpp_message(msg_id))[0] == 410:
+            # an old history message stored without its media details: the phone
+            # sends the whole message again (issue #1242)
+            try:
+                record = await media_placeholder.record_async(s, req.match_info["msgid"])
+            except media_retry.PhoneDidNotAnswer as error:
+                return web.json_response(
+                    {"status": "error", "message": str(error), "code": error.code}, status=504)
         if record is None:
             status, answer = media_retry.missing_record_answer(s.db.wpp_message(msg_id))
             return web.json_response(answer, status=status)
