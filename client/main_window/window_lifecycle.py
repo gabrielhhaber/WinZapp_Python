@@ -470,15 +470,17 @@ class WindowLifecycleMixin:
         # come forward with focus sitting on the bare window, so arrow-key
         # navigation has nothing to act on until the user Tabs into a control.
         # Land focus on the open chat (focus setting) or the panel's list.
+        # A chat the virtual buffer's chat keys chose is opened, and focused,
+        # by the activation hook; checked here because that queued open clears
+        # the choice before any CallAfter of ours could see it.
+        if getattr(self, "_virtual_buffer_return_jid", None):
+            return
         wx.CallAfter(self._focus_after_restore)
 
     def _focus_after_restore(self):
         """Where a restore from the tray puts focus: a chat open on screen
         gets the "focus on open" setting, as choosing it in the list does;
-        otherwise the panel's own list. A chat the virtual buffer's chat keys
-        chose moves focus itself on activation, so this stays out of its way."""
-        if getattr(self, "_virtual_buffer_return_jid", None):
-            return
+        otherwise the panel's own list."""
         panel = getattr(self, "conversations_panel", None)
         try:
             chat_on_screen = (panel is not None and panel.conversation is not None

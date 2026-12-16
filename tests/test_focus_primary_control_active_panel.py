@@ -114,14 +114,13 @@ def test_the_message_list_never_outranks_a_visible_navigation_list():
 
 class _RestoreStub(_Stub):
     """Stand-in for _focus_after_restore(): the chat open or not, on screen
-    or not, and whether the virtual buffer's chat keys chose a chat."""
+    or not."""
 
-    def __init__(self, *, chat_open=True, on_screen=True, vb_chosen=None):
+    def __init__(self, *, chat_open=True, on_screen=True):
         super().__init__()
         panel = self.conversations_panel
         panel.conversation = {"remoteJid": "1@s.whatsapp.net"} if chat_open else None
         panel.conversation_panel.IsShownOnScreen.return_value = on_screen
-        self._virtual_buffer_return_jid = vb_chosen
         self._focus_primary_control = Mock()
 
     _focus_after_restore = MainWindow._focus_after_restore
@@ -149,16 +148,42 @@ def test_restore_with_the_open_chat_hidden_behind_another_panel_focuses_that_lis
     stub.conversations_panel._focus_already_open_conversation.assert_not_called()
 
 
-def test_restore_leaves_focus_to_a_chat_the_virtual_buffer_chose():
-    # Its own open on activation moves focus: one move, no jump.
-    stub = _RestoreStub(vb_chosen="2@s.whatsapp.net")
-    stub._focus_after_restore()
-    stub._focus_primary_control.assert_not_called()
-    stub.conversations_panel._focus_already_open_conversation.assert_not_called()
+def _run_restore_window(monkeypatch, vb_chosen=None):
+    """Run restore_window() on a stub with Win32 stubbed out; returns what it
+    queued with wx.CallAfter."""
+    import ctypes
+    from types import SimpleNamespace
+    from main_window import window_lifecycle
+    user32 = SimpleNamespace(
+        ShowWindow=lambda *a: None, SetForegroundWindow=lambda *a: None,
+        GetForegroundWindow=lambda: 0, BringWindowToTop=lambda *a: None,
+        SetActiveWindow=lambda *a: None)
+    monkeypatch.setattr(ctypes, "windll", SimpleNamespace(
+        user32=user32, kernel32=SimpleNamespace(GetCurrentThreadId=lambda: 1)),
+        raising=False)
+    queued = []
+    monkeypatch.setattr(window_lifecycle.wx, "CallAfter",
+                        lambda fn, *a, **k: queued.append(fn))
+    monkeypatch.setattr(window_lifecycle.wx, "GetTopLevelWindows", lambda: [],
+                        raising=False)
+    stub = SimpleNamespace(
+        GetHandle=lambda: 123, IsShown=lambda: True,
+        _sync_tray_icon_with_setting=lambda: None,
+        _sync_online_presence=Mock(), _focus_after_restore=Mock(),
+        _focus_primary_control=Mock(), _virtual_buffer_return_jid=vb_chosen)
+    window_lifecycle.WindowLifecycleMixin.restore_window(stub)
+    return stub, queued
 
 
-def test_restore_window_queues_the_restore_focus_not_the_bare_list():
-    import inspect
-    source = inspect.getsource(MainWindow.restore_window)
-    assert "wx.CallAfter(self._focus_after_restore)" in source
-    assert "_focus_primary_control" not in source
+def test_restore_window_queues_the_restore_focus_not_the_bare_list(monkeypatch):
+    stub, queued = _run_restore_window(monkeypatch)
+    assert stub._focus_after_restore in queued
+    assert stub._focus_primary_control not in queued
+
+
+def test_restore_leaves_focus_to_a_chat_the_virtual_buffer_chose(monkeypatch):
+    # Its own open on activation moves focus: one move, no jump. The choice is
+    # still pending when restore_window() returns (the open is only queued).
+    stub, queued = _run_restore_window(monkeypatch, vb_chosen="2@s.whatsapp.net")
+    assert stub._focus_after_restore not in queued
+    assert stub._focus_primary_control not in queued

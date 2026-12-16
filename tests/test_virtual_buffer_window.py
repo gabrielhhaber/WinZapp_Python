@@ -843,8 +843,17 @@ class TestActivationHook:
     def test_deactivation_does_not_open(self, monkeypatch):
         assert self._activate(monkeypatch, False, background_mode=True) == []
 
-    def test_the_presence_debounce_no_longer_opens_it(self):
-        import inspect
-        from main_window.window_lifecycle import WindowLifecycleMixin
-        source = inspect.getsource(WindowLifecycleMixin._apply_window_activate)
-        assert "_virtual_buffer_open_on_activation" not in source
+    def test_the_presence_debounce_no_longer_opens_it(self, monkeypatch):
+        from types import SimpleNamespace
+        from main_window import window_lifecycle
+        monkeypatch.setattr(window_lifecycle, "clear_open_conversation_toast",
+                            lambda window: None)
+        monkeypatch.setattr(window_lifecycle, "refresh_missing_presence",
+                            lambda window: None)
+        opened = []
+        stub = SimpleNamespace(
+            _refresh_accounts_menu_if_stale=lambda: None,
+            _sync_online_presence=lambda: None,
+            _virtual_buffer_open_on_activation=lambda: opened.append(1))
+        window_lifecycle.WindowLifecycleMixin._apply_window_activate(stub, True)
+        assert opened == []
