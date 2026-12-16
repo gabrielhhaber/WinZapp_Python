@@ -19,6 +19,9 @@ import base64
 import logging
 import time
 
+from aiohttp import web
+
+import media_retry
 import msgmap
 import responses
 from chat_listing import boolean, chat_jid
@@ -437,7 +440,8 @@ def register_routes(r, *, session, ok, error, in_thread):
         _, _, mid, _ = s.id_parts(serial)
         record = s.db.media_record(mid)
         if record is None:
-            return error("media not found", 404)
+            status, answer = media_retry.missing_record_answer(s.db.wpp_message(mid))
+            return web.json_response(answer, status=status)
         if not connected(s):
             return responses.disconnected()
         from neonize.proto.waE2E.WAWebProtobufsE2E_pb2 import Message
