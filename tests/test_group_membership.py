@@ -212,3 +212,19 @@ class TestLiveNotifications:
         window = _Window()
         window._apply_group_membership_change(GROUP, {"messageType": "conversation"})
         assert window._is_group_left(GROUP) is False
+
+
+class TestSettingsChangeFunnel:
+    """The live funnel reaches the membership rules through
+    _apply_group_settings_change (the one hook every stub window already has)."""
+
+    def test_a_remove_notification_marks_the_group(self):
+        from main_window.groups import GroupsMixin
+
+        class _Funnel(_Window):
+            _GROUP_ADMIN_NOTIF_SUBTYPES = GroupsMixin._GROUP_ADMIN_NOTIF_SUBTYPES
+            _apply_group_settings_change = GroupsMixin._apply_group_settings_change
+
+        window = _Funnel()
+        window._apply_group_settings_change(GROUP, {}, _notice("remove"))
+        assert window._is_group_left(GROUP) is True

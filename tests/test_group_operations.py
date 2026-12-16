@@ -18,6 +18,7 @@ PN = '111@c.us'
 class API(GroupsMixin):
     wpp_server, wpp_port, token = 'http://localhost', 6300, 'synthetic-token'
     i18n = SimpleNamespace(t=lambda key: key)
+    _set_group_left = lambda self, jid, left: True  # membership state: tests/test_group_membership.py
 
 
 def response(body, status=201):

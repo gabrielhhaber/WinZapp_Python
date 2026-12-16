@@ -21,6 +21,7 @@ from core.api_client import (
     api_get,
     api_post,
 )
+from core.group_membership import membership_from_notification
 from core.group_operations import created_group, member_outcomes
 from main_window.identity_rules import (
     group_send_permission_from_metadata,
@@ -260,6 +261,9 @@ class GroupsMixin:
             return
         notif = (msg.get("message") or {}).get("groupNotification") or {}
         subtype = (notif.get("subtype") or "").lower()
+        if membership_from_notification(subtype) is not None:
+            self._apply_group_membership_change(remote_jid, msg)
+            return
         if subtype in self._GROUP_ADMIN_NOTIF_SUBTYPES:
             self._apply_group_admin_change(remote_jid, chat, notif, subtype)
             return
@@ -602,14 +606,19 @@ class GroupsMixin:
             "Authorization": f"Bearer {token}",
             "Content-Type": "application/json",
         }
+        confirmed = False
         try:
             response = api_post(url, json={"groupId": jid}, headers=headers, timeout=10)
             body = response.json()
-            if response.status_code in (200, 201) and isinstance(body, dict) and str(body.get("status", "")).lower() == "success":
-                self._set_group_left(jid, True)
-                return True, ""
+            confirmed = (response.status_code in (200, 201) and isinstance(body, dict)
+                         and str(body.get("status", "")).lower() == "success")
         except Exception:
             pass
+        if confirmed:
+            # Outside the try: a fault while marking must not turn a leave
+            # the server confirmed into "unconfirmed".
+            self._set_group_left(jid, True)
+            return True, ""
         return False, self.i18n.t("group_leave_unconfirmed")
 
     def create_group(self, name: str, participants: list) -> tuple:
