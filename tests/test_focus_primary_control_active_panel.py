@@ -187,3 +187,67 @@ def test_restore_leaves_focus_to_a_chat_the_virtual_buffer_chose(monkeypatch):
     stub, queued = _run_restore_window(monkeypatch, vb_chosen="2@s.whatsapp.net")
     assert stub._focus_after_restore not in queued
     assert stub._focus_primary_control not in queued
+
+
+# --- the global shortcut's own setting (Settings > Interface) ---------------
+
+class _ShortcutStub(_RestoreStub):
+    def __init__(self, mode, remembered=None, **kwargs):
+        super().__init__(**kwargs)
+        self.settings = {"user_interface": {"tray_restore_focus": mode}} if mode else {}
+        self._focus_before_hide = remembered
+
+    _focus_last_control = MainWindow._focus_last_control
+
+
+def _control(shown=True, enabled=True):
+    return Mock(**{"IsShownOnScreen.return_value": shown, "IsEnabled.return_value": enabled})
+
+
+def test_shortcut_restore_returns_to_the_control_focused_before_hiding():
+    control = _control()
+    stub = _ShortcutStub("last_focused", remembered=control)
+    stub._focus_after_restore(True)
+    control.SetFocus.assert_called_once_with()
+    stub._focus_primary_control.assert_not_called()
+    stub.conversations_panel._focus_already_open_conversation.assert_not_called()
+
+
+def test_shortcut_restore_is_last_focused_by_default():
+    control = _control()
+    stub = _ShortcutStub(None, remembered=control)
+    stub._focus_after_restore(True)
+    control.SetFocus.assert_called_once_with()
+
+
+def test_shortcut_restore_can_always_focus_the_chat_list():
+    control = _control()
+    stub = _ShortcutStub("chat_list", remembered=control, chat_open=True)
+    stub._focus_after_restore(True)
+    stub._focus_primary_control.assert_called_once_with()
+    control.SetFocus.assert_not_called()
+    stub.conversations_panel._focus_already_open_conversation.assert_not_called()
+
+
+def test_shortcut_restore_falls_back_when_the_control_is_gone():
+    control = _control(shown=False)
+    stub = _ShortcutStub("last_focused", remembered=control)
+    stub._focus_after_restore(True)
+    control.SetFocus.assert_not_called()
+    stub.conversations_panel._focus_already_open_conversation.assert_called_once_with()
+
+
+def test_shortcut_restore_falls_back_when_the_control_was_destroyed():
+    control = Mock()
+    control.IsShownOnScreen.side_effect = RuntimeError("wrapped C/C++ object deleted")
+    stub = _ShortcutStub("last_focused", remembered=control, chat_open=False)
+    stub._focus_after_restore(True)
+    stub._focus_primary_control.assert_called_once_with()
+
+
+def test_the_setting_is_ignored_when_not_restored_by_the_shortcut():
+    control = _control()
+    stub = _ShortcutStub("chat_list", remembered=control)
+    stub._focus_after_restore(False)
+    control.SetFocus.assert_not_called()
+    stub.conversations_panel._focus_already_open_conversation.assert_called_once_with()

@@ -1231,6 +1231,7 @@ DEFAULT_SETTINGS = {
         "font_scale_percent": 100,
         "appearance": "light",
         "focus_on_open": "message_field",
+        "tray_restore_focus": "last_focused",
         "message_list_open_position": "unread_or_last",
         "remove_bookmarks_after_use": False,
         "remove_temp_bookmarks_after_use": False,

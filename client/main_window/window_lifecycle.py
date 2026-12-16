@@ -317,6 +317,7 @@ class WindowLifecycleMixin:
             if decision == "cancel":
                 event.Veto()
                 return
+        self._remember_focus_before_hide()
         stop_typing_sound(self)
         self.lock_chat_vault(silent=True, show_conversations=False)
         cp = getattr(self, "conversations_panel", None)
@@ -353,6 +354,7 @@ class WindowLifecycleMixin:
         """
         if getattr(self, "tray_icon", None) is None:
             return
+        self._remember_focus_before_hide()
         stop_typing_sound(self)
         self.lock_chat_vault(silent=True, show_conversations=False)
         cp = getattr(self, "conversations_panel", None)
@@ -394,9 +396,9 @@ class WindowLifecycleMixin:
             logging.info("[hotkey] window in front — hiding to the tray")
             self.hide_to_tray()
             return
-        self.restore_window()
+        self.restore_window(from_global_shortcut=True)
 
-    def restore_window(self):
+    def restore_window(self, from_global_shortcut=False):
         """Bring the WinZapp window to the foreground.
 
         Uses Win32 ShowWindow + SetForegroundWindow directly to avoid wx
@@ -475,12 +477,43 @@ class WindowLifecycleMixin:
         # the choice before any CallAfter of ours could see it.
         if getattr(self, "_virtual_buffer_return_jid", None):
             return
-        wx.CallAfter(self._focus_after_restore)
+        wx.CallAfter(self._focus_after_restore, from_global_shortcut)
 
-    def _focus_after_restore(self):
-        """Where a restore from the tray puts focus: a chat open on screen
-        gets the "focus on open" setting, as choosing it in the list does;
-        otherwise the panel's own list."""
+    def _remember_focus_before_hide(self):
+        """The control that has focus as the window goes to the tray, for the
+        global shortcut's "last focused control" restore."""
+        try:
+            self._focus_before_hide = wx.Window.FindFocus()
+        except Exception:
+            self._focus_before_hide = None
+
+    def _focus_last_control(self):
+        """Give focus back to the control remembered when the window was
+        hidden; False when it is gone or not on screen."""
+        control = getattr(self, "_focus_before_hide", None)
+        self._focus_before_hide = None
+        try:
+            if control is None or not control.IsShownOnScreen() or not control.IsEnabled():
+                return False
+            control.SetFocus()
+            return True
+        except Exception:  # a destroyed wx object raises RuntimeError
+            return False
+
+    def _focus_after_restore(self, from_global_shortcut=False):
+        """Where a restore from the tray puts focus. By the global shortcut,
+        Settings > Interface decides: the control focused before hiding, or
+        always the list of chats (core/tray_restore_focus.py). Otherwise a chat
+        open on screen gets the "focus on open" setting, as choosing it in the
+        list does; else the panel's own list."""
+        from core import tray_restore_focus
+        settings = getattr(self, "settings", None)
+        if tray_restore_focus.wants_chat_list(settings, from_global_shortcut):
+            self._focus_primary_control()
+            return
+        if (tray_restore_focus.wants_last_focused(settings, from_global_shortcut)
+                and self._focus_last_control()):
+            return
         panel = getattr(self, "conversations_panel", None)
         try:
             chat_on_screen = (panel is not None and panel.conversation is not None

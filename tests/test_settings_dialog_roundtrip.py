@@ -91,6 +91,11 @@ SCENARIOS = {
         shows=lambda d, t: d._font_scale_choice.GetSelection() == 3,
     ),
     # Settings > Interface (ui/dialogs/appearance_options.py).
+    "tray_restore_focus": dict(
+        saves={("user_interface", "tray_restore_focus"): "chat_list"},
+        set=lambda d, t: d._tray_restore_focus_choice.SetSelection(1),
+        shows=lambda d, t: d._tray_restore_focus_choice.GetSelection() == 1,
+    ),
     "appearance": dict(
         saves={("user_interface", "appearance"): "dark"},
         set=lambda d, t: d._appearance_choice.SetSelection(2),
