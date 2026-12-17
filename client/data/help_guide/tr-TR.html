@@ -701,7 +701,7 @@
   <li>Kullanılan mikrofon ve hoparlör Ayarlar &gt; Ses içindedir.</li>
   <li>Neonize ile sesli mesaj Android kullanan kişilere de teslim edilir.</li>
   <li>Bilgisayarın dosya türü kitaplığı (libmagic) yüklenmezse Neonize türü dosyanın kendisinden tanır ve sesli mesaj normal şekilde gönderilir.</li>
-  <li>Mono sesli mesajlar varsayılan olarak 64 kbps, stereo olanlar 128 kbps ile kaydedilir. Ayarlar &gt; Ses içindeki "Sesli mesaj bit hızı (kbps)" (mono) ve "Stereo sesli mesaj bit hızı (kbps)" ile 32 ile 256 kbps arasında seçim yapılır.</li>
+  <li>Mono sesli mesajlar varsayılan olarak 64 kbps, stereo olanlar 128 kbps ile kaydedilir. Ayarlar &gt; Ses içindeki "Sesli mesaj bit hızı (kbps)" (mono) ve "Stereo sesli mesaj bit hızı (kbps)" ile 32 ile 256 kbps arasında seçim yapılır. O bit hızında WhatsApp'ın ses için 16 MB sınırına sığmayacak kadar uzun bir kayıt, sığan en yüksek bit hızıyla gönderilir; böylece boyutu yüzünden asla reddedilmez.</li>
 </ul>
 
 <h3>Mesaja dikte etme</h3>
@@ -1645,6 +1645,7 @@
 <p>Arapça artık Ayarlar &gt; Genel > Dil bölümünde ve Windows yükleyicisi ile kaldırma programında kullanılabilir.</p>
 <p class="lead">Özellik getiren her yeni alpha kılavuza eklenir. Bu liste kılavuzun hangi alpha'ya kadar tam olduğunu ve her turda neyin eklendiğini gösterir.</p>
 <table class="field-table">
+  <tr><td class="field-name">Henüz yayınlanmadı</td><td>Sesli mesajlar: seçilen bit hızında WhatsApp'ın ses için 16 MB sınırına sığmayacak kadar uzun bir kayıt artık gönderilemeden kalmak yerine sığan en yüksek bit hızıyla gönderiliyor. 256 kbps'de bu yaklaşık sekiz buçuk dakikadan sonra oluyordu. Daha kısa kayıtlar seçilen bit hızını korur.</td></tr>
   <tr><td class="field-name">Henüz yayınlanmadı</td><td>Bir sohbet açıkken tepsiden dönüş: odak "Bir sohbet açıldığında odaklanılacak yer:" ayarının gösterdiği yere gider ve sanal arabelleğin sohbet tuşlarıyla seçilen sohbet, sohbet listesinden geçmeden hemen açılır. Genel kısayolda bunu "Program sistem tepsisinden genel kısayolla geri yüklendiğinde odaklanılacak yer" seçeneği (Ayarlar &gt; Arayüz) belirler: pencere kapatılmadan önce odaklanan denetim veya her zaman sohbet listesi.</td></tr>
   <tr><td class="field-name">Henüz yayınlanmadı</td><td>Geçmişten gelen, indirme bilgisi olmayan eski dosya: Neonize telefondan mesajı yeniden göndermesini ister ve dosyayı indirir (issue 1242).</td></tr>
   <tr><td class="field-name">Henüz yayınlanmadı</td><td>Yıldızlı mesajlar (Alt+0 ve sohbet ya da grup bilgilerindeki yıldızlı mesajlar sekmesi): "Sesi oynat veya dosyayı aç" (Ctrl+Enter), "Varsayılan uygulamayla aç" ve "Farklı kaydet..." (Ctrl+S) düğmeleri ile mesaj listesinin bağlam menüsü (sil, kopyala, ilet, tepki ver, yanıtla ve diğerleri). Açık olmayan bir sohbette, sohbet gerektiren işlemler sohbeti mesajda açar.</td></tr>
