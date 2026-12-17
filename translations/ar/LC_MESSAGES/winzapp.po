@@ -14764,6 +14764,13 @@ msgid "Send to more c&hats..."
 msgstr "إرسال إلى المزيد من ال&دردشات..."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/schedule_chats_dialog.py
+#, python-brace-format
+msgctxt "schedule_chats_count"
+msgid "{count} of {max} chats chosen"
+msgstr "الدردشات المختارة: {count} من {max}"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
 msgctxt "schedule_chats_label"
 msgid "C&hats (up to {count}):"

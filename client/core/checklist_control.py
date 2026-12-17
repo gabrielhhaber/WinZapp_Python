@@ -55,7 +55,7 @@ class ChecklistCtrl(wx.ListCtrl):
     def add_row(self, key, label, checked=False):
         index = self.GetItemCount()
         self.InsertItem(index, label)
-        self.CheckItem(index, checked)
+        self.set_row_checked(index, checked)
         self._keys.append(key)
         self._labels.append(label)
         self.SetColumnWidth(0, wx.LIST_AUTOSIZE)
@@ -68,6 +68,33 @@ class ChecklistCtrl(wx.ListCtrl):
                 self.CheckItem(i, key in wanted)
         finally:
             self._loading = False
+
+    def clear(self):
+        """Remove every row (a reload, not a change the person made)."""
+        self._loading = True
+        try:
+            self.DeleteAllItems()
+        finally:
+            self._loading = False
+        self._keys = []
+        self._labels = []
+
+    def is_row_checked(self, index):
+        return self.IsItemChecked(index)
+
+    def set_row_checked(self, index, checked):
+        """Check or uncheck one row without telling `on_changed`."""
+        self._loading = True
+        try:
+            self.CheckItem(index, checked)
+        finally:
+            self._loading = False
+
+    def select_row(self, index):
+        """Put the item cursor (and the selection) on row `index`."""
+        if 0 <= index < self.GetItemCount():
+            self.Select(index)
+            self.Focus(index)
 
     def get_checked(self):
         return checked_keys(
