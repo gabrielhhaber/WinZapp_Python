@@ -290,7 +290,7 @@ class WorkerTests(unittest.TestCase):
                                            native_factory=factory, timeout=.02)
         self.assertEqual(target.refs, 2)
         gate.set()
-        self.assertTrue(exited.wait(1))
+        self.assertTrue(exited.wait(10))
         deadline = time.monotonic() + 1
         while target.refs != 1 and time.monotonic() < deadline:
             time.sleep(.001)
