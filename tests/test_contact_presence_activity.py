@@ -67,7 +67,7 @@ def test_all_three_views_show_activity_without_fabricating_online(state, online)
     announcement = ChatEventsMixin._presence_announcement_for_chat(owner, panel.conversation)
     ConversationDataDialog._populate_personal_unsafe(dialog, {})
     expected = "typing_indicator" if state == "composing" else "recording_indicator"
-    assert button.text == announcement == expected and expected in text.text
+    assert announcement == expected and button.text == f"Contact, {expected}" and expected in text.text
     assert "Online" not in text.text
 
 
