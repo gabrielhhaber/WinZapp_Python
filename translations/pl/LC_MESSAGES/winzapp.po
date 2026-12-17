@@ -14047,7 +14047,7 @@ msgid ""
 "&Minimum time between profile backups taken when closing WinZapp (hours, 0 ="
 " on every close)"
 msgstr ""
-"Minimalny odstęp między &kopiami zapasowymi profilu tworzonymi przy "
+"M&inimalny odstęp między kopiami zapasowymi profilu tworzonymi przy "
 "zamykaniu WinZappa (godziny, 0 = przy każdym zamknięciu)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -14103,7 +14103,7 @@ msgstr ""
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "profile_backup_live_confirm_label"
 msgid "Ask b&efore each backup while WinZapp is open"
-msgstr "&Pytaj przed każdą kopią zapasową gdy WinZapp jest uruchomiony"
+msgstr "P&ytaj przed każdą kopią zapasową gdy WinZapp jest uruchomiony"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "profile_backup_live_confirm_title"

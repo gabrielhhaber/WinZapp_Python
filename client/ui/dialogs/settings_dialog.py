@@ -4343,7 +4343,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
                 self._media_max_mb_field.SetFocus()
                 return False
 
-        if ready(self, "connection") and self._profile_backup_applies:
+        if ready(self, "connection"):
             # Profile backup: both hour fields must hold a whole number of hours —
             # 0 is the documented "every clean close" for the first, while the live
             # interval has no such sentinel (0 would close the session on every

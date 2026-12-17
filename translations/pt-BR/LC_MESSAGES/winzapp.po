@@ -14038,7 +14038,7 @@ msgstr ""
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "profile_backup_live_confirm_label"
 msgid "Ask b&efore each backup while WinZapp is open"
-msgstr "&Perguntar antes de cada cópia de segurança com o WinZapp aberto"
+msgstr "Pe&rguntar antes de cada cópia de segurança com o WinZapp aberto"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "profile_backup_live_confirm_title"
