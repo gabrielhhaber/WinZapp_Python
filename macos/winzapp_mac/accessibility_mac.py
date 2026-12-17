@@ -14,8 +14,11 @@ This module:
     NSView's accessibilityLabel / accessibilityHelp / accessibilityValue;
   * labels any still-unlabelled control from the wx.StaticText before it,
     as NVDA would;
-  * refreshes those on focus, so names that depend on state (e.g. a
-    playback position slider) are current when VoiceOver reads them.
+  * refreshes those on focus, so names that depend on state are current
+    when VoiceOver reads them;
+  * gives a slider whose accessible offers ``mac_slider_value_text`` its
+    visible label as name and that text as value, kept current on every
+    SetValue and every user move (the audio position slider).
 """
 
 import logging
@@ -33,6 +36,10 @@ _accessibles = {}   # id(window) -> accessible
 KEY_FILTERS = []    # callables(wx.KeyEvent) run on every key event first
 KEY_HANDLERS = []   # callables(wx.KeyEvent) -> True to consume, after KEY_FILTERS
 TEXT_FILTERS = []   # callables(str) -> str applied to labels/help text
+#: accessible class -> callable(accessible, value, maximum) -> spoken value of
+#: its slider. For WinZapp's own accessible classes, which the layer does
+#: not add attributes to (tests/test_macos_layer_contract.py).
+SLIDER_VALUE_TEXT = {}
 
 
 class MacAccessible:
@@ -115,6 +122,13 @@ def _apply(win):
             logging.debug("[mac-a11y] accessible callback failed", exc_info=True)
     static = _static_label_widget(win)
     static_text = _clean(static.GetLabel()) if static is not None else ""
+    slider_value = _slider_value_text(win)
+    if slider_value is not None:
+        # The Mac model of a slider: the name says what it is ("Audio
+        # progress"), the value where it is ("1:23 of 4:56"). VoiceOver
+        # reads the value again whenever it changes; a name it never re-reads.
+        label = static_text or label
+        value = slider_value
     if not label:
         label = static_text
     for f in TEXT_FILTERS:
@@ -126,16 +140,81 @@ def _apply(win):
     if static is not None and static_text and label and \
             static_text.lower() in label.lower():
         _hide_from_voiceover(static)
-    if not (label or help_text or value):
+    if not (label or help_text or value or slider_value is not None):
         return
-    for view in _ns_views(win):
+    views = _ns_views(win)
+    if isinstance(win, (wx.SpinCtrl, wx.SpinCtrlDouble)):
+        # A number field is a plain view holding a text field and a stepper;
+        # VoiceOver skips the holder and lands on those two.
+        for child in win.GetChildren():
+            views += _ns_views(child)
+        refresh_spin_value(win)
+    for view in views:
         try:
             if label:
                 view.setAccessibilityLabel_(label)
             if help_text:
                 view.setAccessibilityHelp_(help_text)
-            if value and isinstance(win, wx.Slider):
+            if slider_value is not None:
+                view.setAccessibilityValueDescription_(slider_value or None)
+            elif value and isinstance(win, wx.Slider):
                 view.setAccessibilityValueDescription_(value)
+        except Exception:
+            pass
+
+
+def _slider_value_text(win):
+    """The spoken value of a slider whose accessible provides one, through
+    ``mac_slider_value_text(value, maximum)`` or SLIDER_VALUE_TEXT, worked
+    out from the slider's own position so it is right the moment the
+    position changes; "" when there is nothing to say, None when the slider
+    has no such accessible."""
+    if not isinstance(win, wx.Slider):
+        return None
+    acc = _accessibles.get(id(win))
+    if acc is None:
+        return None
+    fn = getattr(acc, "mac_slider_value_text", None)
+    if fn is None:
+        provider = next((SLIDER_VALUE_TEXT[c] for c in type(acc).__mro__
+                         if c in SLIDER_VALUE_TEXT), None)
+        if provider is None:
+            return None
+        fn = lambda value, maximum: provider(acc, value, maximum)  # noqa: E731
+    try:
+        return str(fn(win.GetValue(), win.GetMax()) or "")
+    except Exception:
+        logging.debug("[mac-a11y] slider value text failed", exc_info=True)
+        return ""
+
+
+def refresh_spin_value(win):
+    """Give a number field's stepper the field's number as its value:
+    wx moves the text, not the stepper, which VoiceOver read as a bare
+    percentage of a position that never changes."""
+    try:
+        text = str(win.GetValue())
+    except Exception:
+        return
+    for child in win.GetChildren():
+        if isinstance(child, wx.SpinButton):
+            for view in _ns_views(child):
+                try:
+                    view.setAccessibilityValueDescription_(text)
+                except Exception:
+                    pass
+
+
+def refresh_slider_value(win):
+    """Push a slider's current spoken value to VoiceOver. Playback moves the
+    position slider several times a second and the user moves it with the
+    arrows; without this VoiceOver kept the value from when focus arrived."""
+    text = _slider_value_text(win)
+    if text is None:
+        return
+    for view in _ns_views(win):
+        try:
+            view.setAccessibilityValueDescription_(text or None)
         except Exception:
             pass
 
@@ -257,6 +336,14 @@ class _Filter:
             win = evt.GetEventObject()
             if isinstance(win, wx.Window):
                 _apply(win)
+        elif et in (wx.wxEVT_SPINCTRL, wx.wxEVT_SPINCTRLDOUBLE):
+            win = evt.GetEventObject()
+            if isinstance(win, (wx.SpinCtrl, wx.SpinCtrlDouble)):
+                refresh_spin_value(win)
+        elif et == wx.wxEVT_SLIDER:
+            win = evt.GetEventObject()
+            if isinstance(win, wx.Slider):
+                refresh_slider_value(win)
         elif et == wx.wxEVT_DESTROY:
             win = evt.GetEventObject()
             _accessibles.pop(id(win), None)
@@ -290,8 +377,18 @@ def _install_filter():
     wx.App.OnPreInit = OnPreInit
 
 
+def _slider_set_value(self, value):
+    _orig_slider_set_value(self, value)
+    if id(self) in _accessibles:
+        refresh_slider_value(self)
+
+
+_orig_slider_set_value = wx.Slider.SetValue
+
+
 def install():
     wx.Accessible = MacAccessible
+    wx.Slider.SetValue = _slider_set_value
     wx.Window.SetAccessible = _set_accessible
     wx.Window.GetAccessible = _get_accessible
     _install_filter()
