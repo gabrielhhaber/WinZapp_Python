@@ -2668,9 +2668,14 @@ class VoiceRecordingMixin:
         """The M4A bytes of a stereo voice message, or None if it could not be
         encoded."""
         from core.audio_transcode import encode_system_audio_to_m4a
-        m4a_path = encode_system_audio_to_m4a(
-            self.main_window._find_api_ffmpeg(), wav_path,
-            bitrate=bitrate_arg(stereo_voice_bitrate_kbps(self.main_window.settings)))
+        from core.voice_size_fit import MIN_AAC_KBPS, encode_to_fit
+        ffmpeg = self.main_window._find_api_ffmpeg()
+        # The chosen bitrate, or the highest that fits WhatsApp's upload limit.
+        m4a_path = encode_to_fit(
+            lambda kbps: encode_system_audio_to_m4a(
+                ffmpeg, wav_path, bitrate=bitrate_arg(kbps)),
+            wav_path, stereo_voice_bitrate_kbps(self.main_window.settings),
+            MIN_AAC_KBPS)
         if not m4a_path:
             return None
         try:

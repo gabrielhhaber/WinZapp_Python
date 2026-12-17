@@ -4,6 +4,7 @@ Bu sürüm 3.0.0.0 üzerine düzeltmeler getirir.
 
 YENİLİKLER
 
+- Sesli mesajlar: seçilen bit hızında WhatsApp'ın ses için 16 MB sınırına sığmayacak kadar uzun bir kayıt artık gönderilemeden kalmak yerine sığan en yüksek bit hızıyla gönderiliyor. 256 kbps'de bu yaklaşık sekiz buçuk dakikadan sonra oluyordu. Daha kısa kayıtlar seçilen bit hızını korur. WhatsApp'ın boyutu nedeniyle reddettiği bir sesli mesaj, fotoğraf, video veya belge artık WhatsApp'ın gönderimi onaylamadığı söylenmek yerine sınırıyla birlikte çok büyük olarak bildiriliyor.
 - Mac: Ayarlar, Olay sesleri'nde bir ses üzerinde VO-Boşluk artık Boşluk gibi sesi açıp kapatıyor; VoiceOver sesin üzerinde kalıp yeni durumunu okuyor.
 
 - Pencere: bir sohbet açıkken WinZapp'ı tepsiden geri getirmek (tepsi simgesiyle) artık odağı sohbet listesine değil, "Bir sohbet açıldığında odaklanılacak yer:" (Ayarlar > Sohbetler) ayarının gösterdiği yere koyuyor. Başka bir programdayken sanal arabelleğin sohbet tuşlarıyla seçilen sohbet artık WinZapp'a dönülür dönülmez açılıyor; ekran okuyucu önce sohbet listesini okuyup sonra mesajlara atlamıyor. Genel kısayolda bunu "Program sistem tepsisinden genel kısayolla geri yüklendiğinde odaklanılacak yer" seçeneği (Ayarlar > Arayüz) belirler: pencere kapatılmadan önce odaklanan denetim veya her zaman sohbet listesi.
