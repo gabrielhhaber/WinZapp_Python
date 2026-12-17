@@ -522,6 +522,13 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
         _, _, mid, _ = self.id_parts(serial)
         original = self.db.wpp_message(mid)
         if original is None:
+            # A channel post never enters msgs (channel_updates.kept_in_store),
+            # but reading the channel cached it, media record included
+            # (media_record below already reads that cache): without this,
+            # forwarding any channel media was refused as not forwardable.
+            post = self.db.channel_post(mid)
+            original = post[1] if post else None
+        if original is None:
             original = forwarding.described(fallback)
             if original is None:
                 log.info("forward: message not in the store and not described as text")

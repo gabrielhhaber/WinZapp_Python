@@ -813,6 +813,107 @@ async def test_forward_messages_keeps_the_link_preview_when_asked(tmp_path, sess
         await bridge.http.close()
 
 
+def _cache_channel_post(bridge, mid, kind, raw=None, **extra):
+    """A channel post as reading the channel caches it: the WPP record and
+    the media record in channel_posts, never a row in msgs."""
+    channel = "120363000000000001@newsletter"
+    w = _msg(mid, 100, channel, type=kind, **extra)
+    bridge.s.db.channel_posts_save(channel, [(w, 7, raw, 7)])
+    return f"false_{channel}_{mid}"
+
+
+@pytest.mark.asyncio
+async def test_forward_messages_forwards_a_cached_channel_sticker(tmp_path, sessions):
+    """Forwarding a channel sticker was refused with 501: the post lives in
+    channel_posts, and the forward only looked in msgs."""
+    bridge = await _open(tmp_path, sessions)
+    try:
+        sticker = Message()
+        sticker.stickerMessage.directPath = "/v/t62/sticker"
+        sticker.stickerMessage.mimetype = "image/webp"
+        serial = _cache_channel_post(bridge, "STK", "sticker",
+                                     sticker.SerializeToString())
+        status, body = await bridge.post("forward-messages", {
+            "phone": ["5522888880000@c.us"], "messageId": [serial]})
+        assert status == 200 and body["response"][0]["forwarded"] == 1
+        sent = bridge.fake.sent[0][1].stickerMessage
+        assert sent.directPath == "/v/t62/sticker"
+        assert sent.contextInfo.isForwarded and sent.contextInfo.forwardingScore == 1
+    finally:
+        await bridge.http.close()
+
+
+@pytest.mark.asyncio
+async def test_forward_messages_forwards_a_cached_channel_audio(tmp_path, sessions):
+    bridge = await _open(tmp_path, sessions)
+    try:
+        audio = Message()
+        audio.audioMessage.directPath = "/v/t62/audio"
+        audio.audioMessage.mimetype = "audio/ogg; codecs=opus"
+        audio.audioMessage.PTT = True
+        serial = _cache_channel_post(bridge, "AUD", "ptt",
+                                     audio.SerializeToString())
+        for keep_voice in (False, True):
+            body = {"phone": ["5522888880000@c.us"], "messageId": [serial]}
+            if keep_voice:
+                body["keepVoice"] = True
+            status, _ = await bridge.post("forward-messages", body)
+            assert status == 200
+        plain, kept = (sent[1].audioMessage for sent in bridge.fake.sent[-2:])
+        assert plain.PTT is False and kept.PTT is True
+        assert plain.contextInfo.isForwarded and kept.contextInfo.isForwarded
+    finally:
+        await bridge.http.close()
+
+
+@pytest.mark.asyncio
+async def test_forward_messages_keeps_a_cached_channel_photos_caption(tmp_path, sessions):
+    bridge = await _open(tmp_path, sessions)
+    try:
+        photo = Message()
+        photo.imageMessage.directPath = "/v/t62/photo"
+        photo.imageMessage.mimetype = "image/jpeg"
+        # the cached media record carries no caption (msgmap.media_record_of
+        # drops it); the caption lives on the cached WPP record
+        serial = _cache_channel_post(bridge, "PIC", "image",
+                                     photo.SerializeToString(), caption="legenda")
+        status, _ = await bridge.post("forward-messages", {
+            "phone": ["5522888880000@c.us"], "messageId": [serial]})
+        assert status == 200
+        sent = bridge.fake.sent[0][1].imageMessage
+        assert sent.caption == "legenda" and sent.contextInfo.isForwarded
+    finally:
+        await bridge.http.close()
+
+
+@pytest.mark.asyncio
+async def test_forward_messages_forwards_cached_channel_text_without_a_fallback(
+        tmp_path, sessions):
+    bridge = await _open(tmp_path, sessions)
+    try:
+        serial = _cache_channel_post(bridge, "TXT", "chat", body="post do canal")
+        status, _ = await bridge.post("forward-messages", {
+            "phone": ["5522888880000@c.us"], "messageId": [serial]})
+        assert status == 200
+        sent = bridge.fake.sent[0][1].extendedTextMessage
+        assert sent.text == "post do canal" and sent.contextInfo.isForwarded
+    finally:
+        await bridge.http.close()
+
+
+@pytest.mark.asyncio
+async def test_forward_messages_still_refuses_a_channel_post_it_never_cached(
+        tmp_path, sessions):
+    bridge = await _open(tmp_path, sessions)
+    try:
+        status, _ = await bridge.post("forward-messages", {
+            "phone": ["5522888880000@c.us"],
+            "messageId": ["false_120363000000000001@newsletter_GONE"]})
+        assert status == 501 and not bridge.fake.sent
+    finally:
+        await bridge.http.close()
+
+
 # ------------------------------------------------- edit-message in a channel
 CHANNEL = "120363000000000001@newsletter"
 
