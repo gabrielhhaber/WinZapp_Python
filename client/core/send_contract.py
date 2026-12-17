@@ -1,5 +1,12 @@
 """Strict normalization for WPPConnect send responses."""
 
+import re
+
+#: wa-js's refusal of a file over WhatsApp's upload limit, as WPPConnect
+#: embeds it in the send result: "File size 30.26 MB exceeds the upload limit
+#: of 16 MB for audio files" (wa-js formatFileSize, units of 1024).
+_SIZE_LIMIT_RE = re.compile(r"exceeds the upload limit of ([\d.]+)\s*(MB|GB)", re.I)
+
 
 class SendContractError(ValueError):
     """A send response that could not be confirmed as accepted.
@@ -10,6 +17,7 @@ class SendContractError(ValueError):
     ``reason`` instead of matching that text — ``"rejected"`` means WhatsApp
     itself refused the message (a negative ACK), everything else is
     ``"unconfirmed"``: the response simply never proved the send happened.
+    ``"too_large"`` is a file WhatsApp refused for its size (size_limit_mb()).
     """
 
     def __init__(self, message, reason="unconfirmed"):
@@ -56,6 +64,8 @@ def accepted_message_id(body) -> str:
     if embedded_error:
         if isinstance(embedded_error, dict):
             embedded_error = embedded_error.get("message") or repr(embedded_error)
+        if _SIZE_LIMIT_RE.search(str(embedded_error)):
+            raise SendContractError(str(embedded_error), "too_large")
         raise SendContractError(
             str(embedded_error), "rejected" if rejected else "unconfirmed"
         )
@@ -79,6 +89,21 @@ def accepted_message_id(body) -> str:
         raise SendContractError("success response has no message id")
     parts = message_id.split("_")
     return parts[2] if len(parts) > 2 else parts[-1]
+
+
+def size_limit_mb(exc) -> str:
+    """WhatsApp's upload limit in MB, as text, when *exc* is a refusal of a
+    file for its size; '' otherwise. Nothing was sent then, so the user can
+    be told why instead of being sent to check the chat."""
+    if getattr(exc, "reason", "") != "too_large":
+        return ""
+    match = _SIZE_LIMIT_RE.search(str(exc))
+    if not match:
+        return ""
+    amount = float(match.group(1))
+    if match.group(2).upper() == "GB":
+        amount *= 1024
+    return f"{amount:g}"
 
 
 def send_failure_is_ambiguous(status_code) -> bool:

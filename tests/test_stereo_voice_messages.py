@@ -221,6 +221,7 @@ def test_no_locale_keeps_the_mode_strings():
 
 class _Encoder:
     _convert_wav_to_ogg = MainWindow._convert_wav_to_ogg
+    _encode_wav_to_ogg = MainWindow._encode_wav_to_ogg
     settings = {"general": {"voice_recording_bitrate": 128}}
 
     def _find_api_ffmpeg(self):
