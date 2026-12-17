@@ -145,11 +145,10 @@ def _sticker_forward(client, message, sub):
     data = client.download_any(message)
     sticker = StickerMessage()
     for name in ("mimetype", "height", "width", "isAnimated", "accessibilityLabel",
-                 "isAiSticker", "premium", "isLottie", "isAvatar", "firstFrameLength"):
+                 "isAiSticker", "premium", "isLottie", "isAvatar", "firstFrameLength",
+                 "emojis"):
         if hasattr(sub, name):
             setattr(sticker, name, getattr(sub, name))
-    if hasattr(sub, "emojis"):
-        sticker.emojis.extend(sub.emojis)
     _uploaded(sticker, client.upload(data, MediaType.MediaImage))
     sound_msg = msgmap.sound_of_sticker(message)
     if sound_msg is None:

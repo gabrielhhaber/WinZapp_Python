@@ -979,6 +979,7 @@ async def test_forward_messages_reuploads_a_channel_sticker_with_its_sound(
         sticker.stickerMessage.directPath = "/v/t62/sticker"
         sticker.stickerMessage.mimetype = "image/webp"
         sticker.stickerMessage.isAnimated = True
+        sticker.stickerMessage.emojis = "😂"
         sound = sticker.stickerMessage.audioMessage
         sound.directPath = "/v/t62/sound"
         sound.mimetype = "audio/ogg; codecs=opus"
@@ -994,6 +995,7 @@ async def test_forward_messages_reuploads_a_channel_sticker_with_its_sound(
         sent = bridge.fake.sent[0][1].audioStickerMessage.message.stickerMessage
         assert sent.directPath == "/v/upload/1" and sent.mediaKey
         assert sent.isAnimated and sent.contextInfo.isForwarded
+        assert sent.emojis == "😂"
         assert sent.contextInfo.forwardingScore == 1
         audio = sent.audioMessage
         assert audio.directPath == "/v/upload/2" and audio.mediaKey
