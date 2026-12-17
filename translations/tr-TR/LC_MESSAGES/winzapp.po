@@ -24390,6 +24390,14 @@ msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
+msgctxt "ui_message_field_wrap_columns_label"
+msgid ""
+"Characters per &line in the message box, when moving by line (requires a "
+"restart):"
+msgstr "Mesaj kutusunda satır başına &karakter sayısı, satır satır gezinirken (yeniden başlatınca geçerli):"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_message_list_mode_classic"
 msgid "Classic message &list (default, 512-character limit)"
 msgstr "Klasik mesaj listesi (&varsayılan, 512 karakter sınırı)"
@@ -24456,6 +24464,12 @@ msgstr "Varsayılan: gönderen, mesaj, saat ve durum"
 msgctxt "ui_message_reading_profile_label"
 msgid "Customi&ze how each message row is read"
 msgstr "Mesaj &okuma profili"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
+msgctxt "ui_message_viewer_wrap_columns_label"
+msgid "Characters per line in the message te&xt window (Alt+C):"
+msgstr "Mesaj metni penceresinde satır başına karakter sayısı (&Alt+C):"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py

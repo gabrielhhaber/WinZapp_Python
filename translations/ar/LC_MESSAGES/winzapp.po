@@ -24093,6 +24093,14 @@ msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
+msgctxt "ui_message_field_wrap_columns_label"
+msgid ""
+"Characters per &line in the message box, when moving by line (requires a "
+"restart):"
+msgstr "عدد الأحرف في كل سطر في مربع الرسالة عند التنقل بسطر بسطر (بعد إعادة التش&غيل):"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_message_list_mode_classic"
 msgid "Classic message &list (default, 512-character limit)"
 msgstr "قائمة الرسائل الكلاسيكية (افتراضي، ح&د 512 حرف)"
@@ -24159,6 +24167,12 @@ msgstr "الافتراضي: المرسل، ثم الرسالة، ثم الوقت
 msgctxt "ui_message_reading_profile_label"
 msgid "Customi&ze how each message row is read"
 msgstr "&شكل قراءة كل رسالة في القائمة"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
+msgctxt "ui_message_viewer_wrap_columns_label"
+msgid "Characters per line in the message te&xt window (Alt+C):"
+msgstr "عدد الأحرف في كل سطر في نافذة نص الرسالة (Alt+C):"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
