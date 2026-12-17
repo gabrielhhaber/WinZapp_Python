@@ -409,7 +409,7 @@ class _FetchStub:
     def _normalize_wpp_message(self, m):
         return m
 
-    def _extract_lid_mapping(self, m):
+    def _extract_lid_mapping(self, m, *, from_history=False):
         pass
 
     def _normalize_jid(self, jid):

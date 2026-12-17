@@ -1,6 +1,6 @@
 """ScheduledMessagesMixin — part of ConversationsPanel (see ui/conversation_panel/__init__.py).
 
-WhatsApp's "schedule message": a text sent to the open conversation later
+WhatsApp's "schedule message": a text, photo or video sent to the open conversation later
 (attachment menu -> ScheduleMessageDialog), the list of what is pending there
 and unscheduling one (-> ScheduledMessagesDialog). The message arrives at the
 time as an ordinary one. The rules are core/scheduled_messages.py; only the
@@ -44,12 +44,13 @@ class ScheduledMessagesMixin:
             if dlg.ShowModal() != wx.ID_OK:
                 return
             text, when, targets = dlg.text, dlg.when, list(dlg.targets) or [current]
+            attachment = dlg.attachment
         finally:
             dlg.Destroy()
         if len(targets) > 1:
-            self._schedule_to_many(targets, text, when, draft)
+            self._schedule_to_many(targets, text, when, draft, attachment)
             return
-        self._run_schedule_action(lambda c: sm.schedule(c, targets[0][0], text, when),
+        self._run_schedule_action(lambda c: sm.schedule(c, targets[0][0], text, when, attachment),
                                   "schedule_done", "schedule_failed",
                                   on_done=lambda: self._clear_scheduled_draft(draft, text))
 
@@ -70,14 +71,15 @@ class ScheduledMessagesMixin:
                  if not is_channel(c.get("remoteJid", ""))]
         return [c for c, _n in pairs], [n for _c, n in pairs]
 
-    def _schedule_to_many(self, targets, text, when, draft) -> None:
+    def _schedule_to_many(self, targets, text, when, draft, attachment="") -> None:
         """The same message in up to five chats, then one sentence on how it went."""
         mw = self.main_window
         connection = connection_identity(mw)
 
         def run():
             try:
-                done, failed = sm.schedule_many(connection, targets, text, when)
+                done, failed = sm.schedule_many(connection, targets, text, when,
+                                             attachment=attachment or None)
             except Exception as exc:
                 logging.warning("[scheduled] several chats failed: %s", exc)
                 done, failed = 0, [(name, str(exc)) for _jid, name in targets]

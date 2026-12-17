@@ -1666,6 +1666,9 @@ class SendingMixin:
                     pass
 
     def on_media_upload_progress(self, upload_id: str, progress, stage: str = ""):
+        tracker = getattr(self, "status_bar_transfers", None)
+        if tracker is not None and progress is not None:
+            tracker.note("upload", upload_id, progress)
         if hasattr(self, "conversations_panel"):
             self.conversations_panel.update_media_upload_progress(
                 upload_id, progress, stage)
@@ -1674,6 +1677,9 @@ class SendingMixin:
         """Server-side CDN download progress, keyed by the id we sent with the
         request — the message's own `key.id` (see the `progressId` the
         get-media request carries), which is what the panel matches rows by."""
+        tracker = getattr(self, "status_bar_transfers", None)
+        if tracker is not None:
+            tracker.note("download", progress_id, progress)
         if hasattr(self, "conversations_panel"):
             self.conversations_panel.update_message_download_progress(
                 progress_id, progress)

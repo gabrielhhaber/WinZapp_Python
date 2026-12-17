@@ -7,7 +7,7 @@ from types import SimpleNamespace as N
 
 from aiohttp import web
 from aiohttp.test_utils import TestClient, TestServer
-from neonize.proto.waE2E.WAWebProtobufsE2E_pb2 import Message
+from neonize.proto.waE2E.WAWebProtobufsE2E_pb2 import ImageMessage, Message
 
 import scheduled_messages as sm
 from store import Store
@@ -106,7 +106,7 @@ def test_schedule_list_unschedule_and_the_reveal(monkeypatch, tmp_path):
     done, listed, gone, after = _run(s, steps)
     assert done[0] == 200 and done[1]["response"]["id"].endswith("_M1")
     assert listed[1]["response"] == [{"id": done[1]["response"]["id"], "text": "oi",
-                                      "scheduledTime": due, "status": "pending"}]
+                                      "kind": "text", "scheduledTime": due, "status": "pending"}]
     assert gone[0] == 200 and after[1]["response"] == []
     assert calls[0]["nodes"][0]["attrs"]["st"] == str(due)
     assert calls[1]["nodes"][0]["tag"] == "meta" and "st" not in calls[1]["nodes"][0]["attrs"]
@@ -179,3 +179,59 @@ def test_a_record_whose_notification_was_never_seen_expires(monkeypatch, tmp_pat
     status, body = _run(s, steps)
     assert [row["text"] for row in body["response"]] == ["y"]
     assert s.db.scheduled_get(rkid="old")["status"] == "expired"
+
+
+def _media_session(tmp_path):
+    s, emitted, calls = _session(tmp_path)
+    built = []
+
+    def build_image_message(path, caption=None):
+        built.append((open(path, "rb").read(), caption))
+        return Message(imageMessage=ImageMessage(caption=caption, mimetype="image/jpeg",
+                                                 directPath="/v/x", mediaKey=b"k" * 32))
+    s.client.build_image_message = build_image_message
+    return s, emitted, calls, built
+
+
+def test_a_photo_is_uploaded_wrapped_listed_and_revealed(monkeypatch, tmp_path):
+    monkeypatch.setattr(sm, "can_send", lambda c: True)
+    s, emitted, calls, built = _media_session(tmp_path)
+    due = int(time.time()) + 3600
+    body = {"phone": CHAT, "message": "legenda", "scheduledTime": due, "type": "image",
+            "base64": base64.b64encode(b"\xff\xd8jpeg").decode()}
+
+    async def steps(post):
+        return (await post("schedule-message", body), await post("scheduled-messages", {"phone": CHAT}))
+    done, listed = _run(s, steps)
+    assert done[0] == 200 and built == [(b"\xff\xd8jpeg", "legenda")]
+    assert listed[1]["response"][0]["kind"] == "image" and listed[1]["response"][0]["text"] == "legenda"
+    # the wire message is the wrapper: the photo's keys are only inside the ciphertext
+    wire = Message.FromString(__import__("base64").b64decode(calls[0]["message"]))
+    assert not wire.HasField("imageMessage") and b"/v/x" not in wire.SerializeToString()
+    row = s.db.scheduled_list(CHAT)[0]
+    event = N(Payload=json.dumps({"chat_jid": CHAT, "rkid": row["rkid"], "status": "SUCCESS"}))
+    assert sm.notified(s, "scheduled_message_post", event) is True
+    shown = emitted[0][1]["response"]
+    assert shown["type"] == "image" and shown["caption"] == "legenda" and shown["fromMe"]
+
+
+def test_a_photo_without_caption_is_fine_and_other_media_is_not(monkeypatch, tmp_path):
+    monkeypatch.setattr(sm, "can_send", lambda c: True)
+    s, _, calls, built = _media_session(tmp_path)
+    due = int(time.time()) + 3600
+    good = base64.b64encode(b"x").decode()
+
+    async def steps(post):
+        return [
+            await post("schedule-message", {"phone": CHAT, "scheduledTime": due, "type": "image", "base64": good}),
+            await post("schedule-message", {"phone": CHAT, "scheduledTime": due, "type": "audio", "base64": good}),
+            await post("schedule-message", {"phone": CHAT, "scheduledTime": due, "type": "image", "base64": "@@"}),
+        ]
+    got = _run(s, steps)
+    assert [a for a, _ in got] == [200, 400, 400]
+    assert built == [(b"x", None)] and len(calls) == 1
+
+
+def test_media_fields_reads_a_text_as_none():
+    assert sm.media_fields({"message": "oi"}) is None
+    assert sm.media_fields({"type": "video", "base64": "AAAA", "message": "c"}) == ("video", b"\x00\x00\x00", "c")

@@ -19,6 +19,9 @@ import base64
 import logging
 import time
 
+from aiohttp import web
+
+import media_retry
 import msgmap
 import responses
 from chat_listing import boolean, chat_jid
@@ -34,6 +37,19 @@ TYPING_STATES = {
     1: ("CHAT_PRESENCE_COMPOSING", "CHAT_PRESENCE_MEDIA_AUDIO"),   # recording audio
     2: ("CHAT_PRESENCE_PAUSED", "CHAT_PRESENCE_MEDIA_TEXT"),       # stopped
 }
+
+
+def stamp_action(value, now_ms):
+    """The notice's action with the time it was made, in milliseconds.
+
+    Every action WhatsApp Web and whatsmeow's own builders send carries
+    SyncActionValue.timestamp; the phone orders (and, on some versions, accepts)
+    app state actions by it. The notices built here left it empty: the
+    iPhone applied them anyway, but a deleted or cleared chat stayed on an
+    Android phone (issue 1176/1185). One already set (labels) is kept."""
+    if value is not None and not value.timestamp:
+        value.timestamp = int(now_ms)
+    return value
 
 
 def keep_starred(body):
@@ -181,15 +197,44 @@ def chat_range(s, conversation):
     return range_
 
 
+def notice_summary(name, conversation, newest_stored, range_, accepted):
+    """One log line about a clearChat/deleteChat notice, to see why a phone
+    ignores one WhatsApp accepted (#1185): what the range says against what the
+    store holds. No JID, number, name or message id: only the kind of chat,
+    counts and times (Unix seconds)."""
+    kind = ("group" if conversation.endswith("@g.us")
+            else "lid" if conversation.endswith("@lid") else "number")
+    messages = list(range_.messages)
+    own = sum(1 for m in messages if m.key.fromMe)
+    return ("%s notice: chat=%s accepted=%s range_last=%s last_system=%s keys=%d (own %d) "
+            "newest_stored=%s" % (
+                name, kind, accepted, range_.lastMessageTimestamp,
+                range_.lastSystemMessageTimestamp, len(messages), own,
+                newest_stored if newest_stored else "none"))
+
+
+def log_notice(s, name, conversation, range_, accepted):
+    """`notice_summary` in the log; never fails the action it describes."""
+    try:
+        # both addresses of the chat, as chat_range reads them
+        items = s.db.messages(s.chat_keys(conversation) or [conversation], 1)
+        newest = int(items[-1]["t"]) if items else 0
+        log.info(notice_summary(name, conversation, newest, range_, accepted))
+    except Exception:
+        log.exception("%s notice summary", name)
+
+
 def clear_on_phone(s, conversation, keep):
     """Sends the clearChat notice; clears the bridge's store if WhatsApp accepted."""
     from neonize.proto.Neonize_pb2 import PatchInfo
     from neonize.proto.waSyncAction.WAWebProtobufSyncAction_pb2 import (
         ClearChatAction, SyncActionValue)
+    range_ = chat_range(s, conversation)
     accepted = s.send_state(
         "clearChat", 6, PatchInfo.REGULAR_HIGH,
-        SyncActionValue(clearChatAction=ClearChatAction(messageRange=chat_range(s, conversation))),
+        SyncActionValue(clearChatAction=ClearChatAction(messageRange=range_)),
         conversation, extra=clear_index(keep))
+    log_notice(s, "clearChat", conversation, range_, accepted)
     if accepted:
         s.db.clear_chat(conversation, keep_starred=keep)
     return accepted
@@ -200,10 +245,12 @@ def delete_on_phone(s, conversation):
     from neonize.proto.Neonize_pb2 import PatchInfo
     from neonize.proto.waSyncAction.WAWebProtobufSyncAction_pb2 import (
         DeleteChatAction, SyncActionValue)
+    range_ = chat_range(s, conversation)
     accepted = s.send_state(
         "deleteChat", 6, PatchInfo.REGULAR_HIGH,
-        SyncActionValue(deleteChatAction=DeleteChatAction(messageRange=chat_range(s, conversation))),
+        SyncActionValue(deleteChatAction=DeleteChatAction(messageRange=range_)),
         conversation, extra=("1",))
+    log_notice(s, "deleteChat", conversation, range_, accepted)
     if accepted:
         s.db.delete_chat(conversation)
     return accepted
@@ -393,7 +440,8 @@ def register_routes(r, *, session, ok, error, in_thread):
         _, _, mid, _ = s.id_parts(serial)
         record = s.db.media_record(mid)
         if record is None:
-            return error("media not found", 404)
+            status, answer = media_retry.missing_record_answer(s.db.wpp_message(mid))
+            return web.json_response(answer, status=status)
         if not connected(s):
             return responses.disconnected()
         from neonize.proto.waE2E.WAWebProtobufsE2E_pb2 import Message

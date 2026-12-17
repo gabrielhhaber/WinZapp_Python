@@ -201,10 +201,19 @@ class AccessibleRecordVoiceMessage(wx.Accessible):
 
 
 class AccessibleSaveAs(wx.Accessible):
-    """Reports Ctrl+Shift+S as the keyboard shortcut for the Save-As button."""
+    """Reports Ctrl+S as the keyboard shortcut for the Save-As button."""
 
     def GetKeyboardShortcut(self, childId):
-        return (wx.ACC_OK, accessible_shortcut(self, "Ctrl+Shift+S", ('messages.ID_CTRL_SHIFT_S', 'status.ID_CTRL_SHIFT_S', 'media.ID_CTRL_SHIFT_S')))
+        return (wx.ACC_OK, accessible_shortcut(self, "Ctrl+S", ('messages.ID_CTRL_SHIFT_S', 'status.ID_CTRL_SHIFT_S', 'media.ID_CTRL_SHIFT_S')))
+
+
+class AccessibleStarredActivate(wx.Accessible):
+    """Reports Ctrl+Enter (whatever the person set under Shortcuts) as the
+    shortcut of the starred messages windows' "Play audio or open the file"
+    button."""
+
+    def GetKeyboardShortcut(self, childId):
+        return (wx.ACC_OK, accessible_shortcut(self, "Ctrl+Enter", ('starred.activate',)))
 
 
 class AccessibleDescribeButton(wx.Accessible):
@@ -584,7 +593,7 @@ class MockListEvent:
         pass
 
 
-class CompatListBoxMessagesCtrl(wx.ListBox):
+class CompatListBoxMessagesCtrl(wx.ListBox):  # no type-ahead: rows are message text
     """
     Subclass of wx.ListBox that mimics the wx.ListCtrl API used elsewhere in
     the messages list code.
@@ -746,6 +755,10 @@ class CompatListBoxMessagesCtrl(wx.ListBox):
 
     def GetFirstSelected(self):
         return self.GetSelection()
+
+    def GetSelectedItemCount(self):
+        """One row is selected at a time on this single-selection control."""
+        return 0 if self.GetSelection() == wx.NOT_FOUND else 1
 
     def Bind(self, event_type, handler, *args, **kwargs):
         if event_type == wx.EVT_LIST_ITEM_ACTIVATED:

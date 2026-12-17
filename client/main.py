@@ -277,10 +277,12 @@ from main_window.win32_helpers import (  # noqa: F401
     BOOKMARK_ZERO_HOTKEY_ID,
 )
 from main_window.window_chrome import WindowChromeMixin
+from main_window.status_bar import StatusBarMixin
 from main_window.connection import ConnectionMixin
 from main_window.sync import SyncMixin
 from main_window.updates import UpdatesMixin
 from main_window.wpp_background_update import WppBackgroundUpdateMixin
+from main_window.start_hidden import start_hidden_wanted
 from main_window.window_lifecycle import WindowLifecycleMixin
 from main_window.chat_list import ChatListMixin
 from main_window.chat_lists import WhatsAppListsMixin
@@ -294,6 +296,7 @@ from main_window.call_media_stall import CallMediaStallMixin
 from main_window.call_hotkeys import CallHotkeysMixin
 from main_window.virtual_buffer import VirtualBufferMixin
 from main_window.virtual_buffer_accounts import VirtualBufferAccountsMixin
+from main_window.virtual_buffer_chats import VirtualBufferChatsMixin
 from main_window.virtual_buffer_compose import VirtualBufferComposeMixin
 from main_window.virtual_buffer_links import VirtualBufferLinksMixin
 from main_window.virtual_buffer_speech import VirtualBufferSpeechMixin
@@ -311,6 +314,7 @@ from main_window.poll_sending import PollSendingMixin
 from main_window.session_lifecycle import SessionLifecycleMixin
 from main_window.shortcuts import ShortcutsMixin
 from main_window.settings import SettingsMixin
+from main_window.global_settings_writer import GlobalSettingsWriterMixin
 from main_window.account_merge_ui import AccountMergeMixin
 from main_window.shortcut_sharing import ShortcutSharingMixin
 from main_window.session_tokens import SessionTokensMixin
@@ -319,6 +323,7 @@ from main_window.phone_chat_lock import PhoneChatLockMixin
 from main_window.account_link import AccountLinkMixin
 from main_window.chats_store import ChatsStoreMixin
 from main_window.groups import GroupsMixin
+from main_window.group_membership import GroupMembershipMixin
 from main_window.group_invitation_links import GroupInvitationLinksMixin
 from main_window.status_transcription import StatusTranscriptionMixin
 from main_window.contacts import ContactsMixin
@@ -364,6 +369,7 @@ except Exception:
 
 class MainWindow(
     WindowChromeMixin,
+    StatusBarMixin,
     ConnectionMixin,
     SyncMixin,
     UpdatesMixin,
@@ -381,6 +387,7 @@ class MainWindow(
     CallHotkeysMixin,
     VirtualBufferMixin,
     VirtualBufferAccountsMixin,
+    VirtualBufferChatsMixin,
     VirtualBufferComposeMixin,
     VirtualBufferLinksMixin,
     VirtualBufferSpeechMixin,
@@ -401,6 +408,7 @@ class MainWindow(
     FontScaleMixin,
     AppearanceMixin,
     SettingsMixin,
+    GlobalSettingsWriterMixin,
     AccountMergeMixin,
     ShortcutSharingMixin,
     SessionTokensMixin,
@@ -409,6 +417,7 @@ class MainWindow(
     AccountLinkMixin,
     ChatsStoreMixin,
     GroupsMixin,
+    GroupMembershipMixin,
     GroupInvitationLinksMixin,
     StatusTranscriptionMixin,
     ContactsMixin,
@@ -489,7 +498,12 @@ class MainWindow(
         from core.incremental_denoise import IncrementalDenoiseController
         self._incremental_controller = IncrementalDenoiseController()
         # Locks and saving state (initialized early to prevent AttributeErrors on early saves/migrations)
-        self._save_lock = threading.Lock()
+        self._save_lock = threading.Lock()        # settings.json
+        self._data_save_lock = threading.Lock()   # save_data() (database)
+        self._init_settings_write_state()         # global/app.json writer
+        # sys.exit() paths do not go through _perform_shutdown().
+        atexit.register(self._flush_pending_settings_save)
+        self._report_shared_save_failures()
         self._save_timer = None
         self._save_timer_lock = threading.Lock()
         # Guards the _shutting_down check-and-set in _perform_shutdown() and
@@ -631,6 +645,8 @@ class MainWindow(
         self.connect = Connect(self)
         self.i18n = I18n(self)
         self.i18n.get_language()
+        # Needs the shared settings, and the strings a failed write is told with.
+        self._resume_pending_changes()
         # Published as soon as i18n exists, not at the end of __init__: if
         # anything further down this constructor raises (issue #104 — a
         # missing constructor argument deep in a sub-panel's init_UI()), the
@@ -1562,6 +1578,7 @@ class MainWindow(
         frame_sizer.Add(self.main_panel, 1, wx.EXPAND)
         self.SetSizer(frame_sizer)
 
+        self.install_status_bar()
         self.create_accelerator_table()
         self.install_font_scale()
         self.install_appearance()
@@ -1587,7 +1604,12 @@ class MainWindow(
         # True while the window is physically hidden to tray (set in _on_close,
         # cleared in restore_window).  Used to suppress tray-tooltip redraws
         # while the window is visible — prevents NVDA focus disruption.
-        self._window_hidden = self.background_mode
+        # Also hidden at a start with "start in the tray" on (start_hidden.py).
+        self._start_hidden = (not self.background_mode and not self._just_paired) and start_hidden_wanted(
+            self.settings.get("general", {}),
+            bool(self.settings.get("privateinfo", {}).get("paired")),
+        )
+        self._window_hidden = self.background_mode or self._start_hidden
         logging.info("[init_UI] menu bar built — initializing tray icon")
         self._init_tray()
         logging.info("[init_UI] tray icon initialized")
@@ -1672,7 +1694,12 @@ class MainWindow(
 
         # In background mode the window is intentionally hidden; it can be
         # restored later by a second instance or a future tray-icon action.
-        if not self.background_mode:
+        if self._start_hidden:
+            # Nothing is shown and nothing takes focus; the startup sound
+            # still plays so the person knows WinZapp is running.
+            logging.info("[init_UI] starting hidden in the tray (start_hidden)")
+            self.play_startup_sound()
+        elif not self.background_mode:
             # Reported by several users: the window used to open at wx's
             # computed "best size" (small, based on the sizer contents)
             # instead of maximized, which is especially awkward for the

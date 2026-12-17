@@ -24,6 +24,7 @@ from core import whatsapp_privacy as privacy
 from core.remote_privacy_events import (register_panel, event_state, observations_since,
                                         keep_archived_for_load, status_since)
 from core.sync_lifecycle import capture_sync_context, sync_context_is_current
+from core.type_ahead_controls import TypeAheadChoice
 
 
 class WhatsAppPrivacyPanel(wx.ScrolledWindow):
@@ -63,7 +64,7 @@ class WhatsAppPrivacyPanel(wx.ScrolledWindow):
         for field in privacy.PRIVACY_FIELDS:
             sizer.Add(wx.StaticText(self, label=i18n.t(field.label_key)), 0,
                       wx.LEFT | wx.TOP | wx.RIGHT, 8)
-            choice = wx.Choice(
+            choice = TypeAheadChoice(
                 self, choices=[i18n.t(label_key) for _value, label_key in field.options])
             choice.Disable()  # until WhatsApp has told us the current values
             self._choices[field.setting] = choice
@@ -71,7 +72,7 @@ class WhatsAppPrivacyPanel(wx.ScrolledWindow):
 
         sizer.Add(wx.StaticText(self, label=i18n.t("wa_privacy_status_label")), 0,
                   wx.LEFT | wx.TOP | wx.RIGHT, 8)
-        self._status_choice = wx.Choice(
+        self._status_choice = TypeAheadChoice(
             self, choices=[i18n.t(label_key) for _value, label_key in privacy.STATUS_OPTIONS])
         self._status_choice.Disable()
         self._status_choice.Bind(wx.EVT_CHOICE, lambda event: self._refresh_status_controls())

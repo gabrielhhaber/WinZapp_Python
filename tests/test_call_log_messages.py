@@ -112,6 +112,7 @@ class _Panel:
     _on_menu_react = ConversationsPanel._on_menu_react
     _on_menu_reply = ConversationsPanel._on_menu_reply
     _reply_refused = ConversationsPanel._reply_refused
+    _refuse_when_send_blocked = ConversationsPanel._refuse_when_send_blocked
     _reply_label = ConversationsPanel._reply_label
     _is_separator = staticmethod(lambda m: isinstance(m, dict) and m.get("_type") == "separator")
 
@@ -510,7 +511,7 @@ class _HistoricalStub:
     def _live_events_ready(self):
         return True
 
-    def _extract_lid_mapping(self, msg):
+    def _extract_lid_mapping(self, msg, *, from_history=False):
         pass
 
     def _learn_sender_name(self, msg, live=False):

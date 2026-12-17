@@ -12,6 +12,7 @@ Calls the WPPConnect POST /api/{session}/create-group endpoint.
 import re
 import threading
 import wx
+from core.type_ahead_controls import TypeAheadCheckListBox
 
 
 class NewGroupDialog(wx.Dialog):
@@ -86,7 +87,7 @@ class NewGroupDialog(wx.Dialog):
 
             # Checklist
             self._current_jids = list(self._all_contact_jids)
-            self._contacts_listbox = wx.CheckListBox(
+            self._contacts_listbox = TypeAheadCheckListBox(
                 panel,
                 choices=list(self._all_contact_labels),
                 style=wx.LB_NEEDED_SB,

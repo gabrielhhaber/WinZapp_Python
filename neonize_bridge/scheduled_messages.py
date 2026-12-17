@@ -28,27 +28,36 @@ table, only what the list and the unschedule need (rkid, chat, id, text, time)
 cancel + schedule again.
 
 Limits are WhatsApp Web's own: 600 s to 14 days ahead, 30 pending per chat.
-Text only. Receiving what somebody else scheduled (the ``..._reveal``
+Text, photos and videos (the only media WhatsApp Web schedules,
+SCHEDULABLE_MEDIA_TYPES): a media is uploaded when scheduled, like any send,
+and its message (with the upload's keys) is what gets encrypted into the
+wrapper; the same message is kept in the table's `payload` to show it once the
+server reveals it. Receiving what somebody else scheduled (the ``..._reveal``
 notification) is not handled.
 
 Pure functions first (test_scheduled_messages.py).
 """
 import base64
+import binascii
 import json
 import logging
 import os
+import tempfile
 import time
 import uuid
 
 from aiohttp import web
 
 import msgmap
+import video_message
 
 log = logging.getLogger("bridge")
 
 MIN_SECONDS = 600
 MAX_SECONDS = 1209600
 MAX_PER_CHAT = 30
+MEDIA_KINDS = ("image", "video")        # WAWebScheduledMsgConstants.SCHEDULABLE_MEDIA_TYPES
+MAX_MEDIA_BYTES = 45 * 1024 * 1024
 KEY_BYTES = 32
 IV_BYTES = 12
 UNSCHEDULE = 32             # ProtocolMessage.Type.MESSAGE_UNSCHEDULE
@@ -82,11 +91,59 @@ def inner_message(text, secret):
     return Message(conversation=text, messageContextInfo=MessageContextInfo(messageSecret=secret))
 
 
-def wrapper(text, rkid, key=None, iv=None, secret=None):
-    """(wrapper Message, reveal key) for a text scheduled under `rkid`."""
+def inner_media(message, secret):
+    """`message` (a built image or video Message) as WhatsApp reveals it: with
+    the message secret in its context info."""
+    from neonize.proto.waE2E.WAWebProtobufsE2E_pb2 import Message, MessageContextInfo
+    out = Message()
+    out.CopyFrom(message)
+    out.messageContextInfo.CopyFrom(MessageContextInfo(messageSecret=secret))
+    return out
+
+
+def media_fields(body):
+    """(kind, bytes, caption) of a schedule-message body carrying a photo or
+    video, or None for a text; ValueError('schedule_invalid') when malformed."""
+    data = body.get("base64")
+    if data in (None, ""):
+        return None
+    kind = str(body.get("type") or "")
+    if kind not in MEDIA_KINDS or not isinstance(data, str):
+        raise ValueError("schedule_invalid")
+    try:
+        raw = base64.b64decode(data, validate=True)
+    except (binascii.Error, ValueError):
+        raise ValueError("schedule_invalid")
+    if not raw or len(raw) > MAX_MEDIA_BYTES:
+        raise ValueError("schedule_invalid")
+    caption = body.get("message")
+    return kind, raw, caption if isinstance(caption, str) else ""
+
+
+def build_media(client, kind, raw, caption, suffix=None):
+    """The image or video Message for `raw`, uploaded now (the build does it)."""
+    ext = suffix or (".jpg" if kind == "image" else ".mp4")
+    handle, path = tempfile.mkstemp(suffix=ext)
+    try:
+        with os.fdopen(handle, "wb") as f:
+            f.write(raw)
+        if kind == "image":
+            return client.build_image_message(path, caption=caption or None)
+        return video_message.build(client, path, caption or None)
+    finally:
+        try:
+            os.unlink(path)
+        except OSError:
+            pass
+
+
+def wrapper(text, rkid, key=None, iv=None, secret=None, inner=None):
+    """(wrapper Message, reveal key) for a text, or the media Message `inner`,
+    scheduled under `rkid`."""
     from neonize.proto.waE2E.WAWebProtobufsE2E_pb2 import Message, MessageContextInfo
     secret = secret or os.urandom(32)
-    key, iv, payload = encrypt(inner_message(text, secret).SerializeToString(), key, iv)
+    plain = inner_media(inner, secret) if inner is not None else inner_message(text, secret)
+    key, iv, payload = encrypt(plain.SerializeToString(), key, iv)
     out = Message(messageContextInfo=MessageContextInfo(messageSecret=secret))
     reveal = out.conditionalRevealMessage       # the class is not exported by name
     reveal.conditionalRevealMessageType = SCHEDULED_MESSAGE
@@ -141,6 +198,7 @@ def row_wpp(row):
     """What the list route answers for a stored row."""
     chat_w = msgmap.jid_wpp(row["chat"])
     return {"id": f"true_{chat_w}_{row['id']}", "text": row["text"],
+            "kind": row.get("kind") or "text",
             "scheduledTime": int(row["due"]), "status": row["status"]}
 
 
@@ -155,6 +213,16 @@ def post_result(payload):
     status = str(data.get("status") or "").upper()
     failed = bool(data.get("error_code")) or status in ("FAILED", "FAILURE", "ERROR")
     return str(data.get("rkid") or ""), not failed
+
+
+def revealed_message(row):
+    """(Message, media record) a stored row turns into when revealed."""
+    payload = row.get("payload")
+    if row.get("kind") in MEDIA_KINDS and payload:
+        from neonize.proto.waE2E.WAWebProtobufsE2E_pb2 import Message
+        message = Message.FromString(bytes(payload))
+        return message, msgmap.media_record_of(message)
+    return inner_message(row["text"], b""), None
 
 
 def notified(s, op, event, jid_text=None):
@@ -176,11 +244,12 @@ def notified(s, op, event, jid_text=None):
         log.info("scheduled message post: refused by WhatsApp")
         return True
     s.db.scheduled_status(rkid, "sent")
+    revealed, raw = revealed_message(row)
     w = msgmap.build(chat=row["chat"], from_me=True, id=row["id"], sender=s.me,
-                     ts=row["due"], message=inner_message(row["text"], b""))
+                     ts=row["due"], message=revealed)
     if w is None:
         return True
-    s.db.message(row["chat"], w)
+    s.db.message(row["chat"], w, raw)
     s.db.on_arrival(row["chat"], w["t"], True)
     s.emit("received-message", {"session": s.name, "response": w})
     log.info("scheduled message revealed")
@@ -211,7 +280,13 @@ def register_routes(r, *, session, ok, destination_of, in_thread):
         body = await body_of(req)
         chat = chat_of(body.get("phone"))
         text, due = body.get("message"), body.get("scheduledTime")
-        if not isinstance(text, str) or not text.strip():
+        try:
+            media = media_fields(body)
+        except ValueError:
+            return error("schedule_invalid")
+        if media is not None:
+            text = media[2]
+        if not isinstance(text, str) or (media is None and not text.strip()):
             return error("schedule_invalid")
         if window_error(due, time.time()):
             return error("schedule_out_of_window")
@@ -221,13 +296,23 @@ def register_routes(r, *, session, ok, destination_of, in_thread):
         if len(s.db.scheduled_list(chat)) >= MAX_PER_CHAT:
             return error("schedule_limit")
         rkid = str(uuid.uuid4())
-        message, key = wrapper(text, rkid)
+        inner = None
+        if media is not None:
+            kind, raw, caption = media
+            try:
+                inner = await in_thread(lambda: build_media(s.client, kind, raw, caption))
+            except Exception:
+                log.exception("scheduled media upload")
+                return error("schedule_failed", 503)
+        message, key = wrapper(text, rkid, inner=inner)
         request = raw_request(chat, message, schedule_nodes(rkid, key, due))
         answer = await in_thread(lambda: s.client.send_raw_message(request))
         if not isinstance(answer, dict) or answer.get("error") or not answer.get("id"):
             log.info("scheduling refused (%s)", str((answer or {}).get("error"))[:80])
             return error("schedule_failed", 503)
-        s.db.scheduled_put(rkid, chat, answer["id"], text, due)
+        s.db.scheduled_put(rkid, chat, answer["id"], text, due,
+                           kind=media[0] if media else "text",
+                           payload=inner.SerializeToString() if inner is not None else None)
         return ok(status="success", response={"id": f"true_{msgmap.jid_wpp(chat)}_{answer['id']}"})
 
     async def listing(req):

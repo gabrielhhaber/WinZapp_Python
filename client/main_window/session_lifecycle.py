@@ -468,6 +468,15 @@ class SessionLifecycleMixin:
 
         stop_typing_sound(self)
         if already_tearing_down:
+            # A preference changed since the owning teardown flushed (its
+            # WM_QUERYENDSESSION, say) is still on its timer.
+            # settings.json only: waiting for the shared files here would come
+            # out of the Windows budget below, and the owning teardown and the
+            # writer threads are already at them.
+            try:
+                self._write_pending_settings_file()
+            except Exception:
+                logging.exception("[%s] Failed to write the pending settings", phase)
             # Do NOT just get out of the way: returning here hands control
             # straight back to Windows, which terminates the process at once
             # - potentially two seconds into a teardown whose flush wait
@@ -531,6 +540,12 @@ class SessionLifecycleMixin:
             logging.exception("[%s] Failed to arm the _shutting_down safety timer",
                               phase)
 
+        try:
+            # First the local file, before the Node budget is spent: Windows
+            # may end the process before the flush below is reached.
+            self._write_pending_settings_file()
+        except Exception:
+            logging.exception("[%s] Failed to write the pending settings", phase)
         try:
             # Deliberately still on this thread: the caller is answering
             # Windows, and Windows may terminate the process the moment it

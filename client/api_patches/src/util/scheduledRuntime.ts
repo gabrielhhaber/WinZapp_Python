@@ -13,6 +13,17 @@
 //    message (a mex notification NotificationScheduledMessagePost/Reveal,
 //    handled by WAWebScheduledMsgMexNotificationHandlers, which adds the
 //    ordinary message to the chat);
+//  - a photo or video: WAWebSendScheduledMsgAction.sendScheduledMediaMsgToChat({
+//    chat, medias: [{media}], scheduledTimestampS, addSystemBubble}) where media
+//    is an AttachMedia ({id, type, caption, state, mediaPrep, sendToChat}); only
+//    "image" and "video" (WAWebScheduledMsgConstants.SCHEDULABLE_MEDIA_TYPES),
+//    one per scheduling (MAX_MEDIA_MSGS_TO_SCHEDULE), never view once, gated by
+//    the AB prop scheduled_messages_photo_video_sender_enabled
+//    (isScheduledMediaAvailableForChat). The action returns nothing: it is told
+//    to have worked by the new row in the reveal-key store. Read and tried over
+//    CDP on 2026-12-12 against the account's own chat. A pending media row's
+//    msgData is the message with caption, type ("image" | "video") and the
+//    thumbnail in `body`;
 //  - the window comes from AB props (WAWebScheduledMessagesGatingUtils:
 //    min 600 s, max 1209600 s = 14 days, on 2026-12-06), at most 30 pending
 //    per chat (WAWebScheduledMsgConstants.SCHEDULED_MSG_MAX_PER_CHAT);
@@ -31,19 +42,22 @@ export async function scheduleMessage(request: any) {
   const chatId = String(request?.chatId || '');
   const text = String(request?.text || '');
   const when = Number(request?.scheduledTime) || 0;
-  if (!chatId || !text.trim() || !when) return { ok: false, error: 'schedule_invalid' };
+  const media = request?.media;
+  if (!chatId || (!media && !text.trim()) || !when) return { ok: false, error: 'schedule_invalid' };
   try { await req('JSResourceForInteraction')(LOADABLE).__setRef('WinZapp').load(); } catch (_) { /* may already be there */ }
   const send = req('WAWebSendScheduledMsgAction')?.sendScheduledTextMsgToChat;
   const store = req('WAWebScheduledMsgStore');
   const gating = req('WAWebScheduledMessagesGatingUtils');
   const toJid = req('WAWebWidToJid')?.widToChatJid;
-  if (typeof send !== 'function' || typeof store?.getScheduledMessagesForChat !== 'function'
-      || typeof toJid !== 'function') {
+  const sendMedia = req('WAWebSendScheduledMsgAction')?.sendScheduledMediaMsgToChat;
+  if ((media ? typeof sendMedia !== 'function' : typeof send !== 'function')
+      || typeof store?.getScheduledMessagesForChat !== 'function' || typeof toJid !== 'function') {
     return { ok: false, error: 'schedule_unavailable' };
   }
   const chat = await root.WPP?.chat?.find?.(chatId);
   if (!chat) return { ok: false, error: 'chat_not_found' };
-  const available = req('WAWebIsScheduledMessagesAvailableForChat')?.isScheduledMessagesAvailableForChat;
+  const availability = req('WAWebIsScheduledMessagesAvailableForChat');
+  const available = media ? availability?.isScheduledMediaAvailableForChat : availability?.isScheduledMessagesAvailableForChat;
   if (typeof available === 'function' && !available(chat)) return { ok: false, error: 'schedule_unavailable' };
   const now = Math.floor(Date.now() / 1000);
   const min = Number(gating?.getScheduledMessagesMinDurationSeconds?.()) || 600;
@@ -54,9 +68,42 @@ export async function scheduleMessage(request: any) {
   const jid = toJid(chat.id);
   if (await store.isChatAtScheduleLimit(jid)) return { ok: false, error: 'schedule_limit' };
   const before = new Set((await store.getScheduledMessagesForChat(jid)).map((r: any) => r.msgId));
-  const sent = await send({ chat, text, scheduledTimestampS: when, addSystemBubble: true, options: {} });
-  if (!sent) return { ok: false, error: 'schedule_failed' };
-  const made = (await store.getScheduledMessagesForChat(jid)).filter((r: any) => !before.has(r.msgId));
+  if (media) {
+    const wa = root.WPP?.whatsapp;
+    const prepRawMedia = req('WAWebPrepRawMedia')?.prepRawMedia;
+    if (typeof prepRawMedia !== 'function' || !wa?.OpaqueData?.createFromData) {
+      return { ok: false, error: 'schedule_unavailable' };
+    }
+    if (media.type !== 'image' && media.type !== 'video') return { ok: false, error: 'schedule_invalid' };
+    let file: any;
+    try {
+      const raw = atob(String(media.base64 || ''));
+      const bytes = new Uint8Array(raw.length);
+      for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+      file = new File([bytes], String(media.filename || media.type), { type: String(media.mimetype || '') });
+    } catch (_) {
+      return { ok: false, error: 'schedule_invalid' };
+    }
+    const opaque = await wa.OpaqueData.createFromData(file, file.type);
+    const prep = prepRawMedia(opaque, media.type === 'image' ? { maxDimension: 1600 } : {});
+    await prep.waitForPrep();
+    const attach = {
+      id: 'winzapp-' + Date.now(), type: media.type, caption: text, state: 'ok',
+      mimetype: file.type, filename: file.name, mediaPrep: prep,
+      sendToChat: (a: any) => (prep.sendToChat.length === 1 ? prep.sendToChat(a) : prep.sendToChat(a.chat, a.options)),
+    };
+    await sendMedia({ chat, medias: [{ media: attach }], scheduledTimestampS: when, addSystemBubble: true });
+  } else {
+    const sent = await send({ chat, text, scheduledTimestampS: when, addSystemBubble: true, options: {} });
+    if (!sent) return { ok: false, error: 'schedule_failed' };
+  }
+  let made: any[] = [];
+  for (let attempt = 0; attempt < (media ? 5 : 1); attempt++) {
+    made = (await store.getScheduledMessagesForChat(jid)).filter((r: any) => !before.has(r.msgId));
+    if (made.length) break;
+    await new Promise((resolve) => setTimeout(resolve, 400));
+  }
+  if (media && !made.length) return { ok: false, error: 'schedule_failed' };
   return { ok: true, id: made.length ? String(made[made.length - 1].msgId) : '' };
 }
 
@@ -74,7 +121,10 @@ export async function readScheduledMessages(request: any) {
   const rows = await store.getScheduledMsgDataForChat(toJid(chat.id));
   const items = rows.map((r: any) => ({
     id: String(r.msgId),
-    text: String(r.msgData?.body ?? ''),
+    // a photo or video keeps its thumbnail in `body`: its text is the caption
+    kind: r.msgData?.type === 'image' || r.msgData?.type === 'video' ? r.msgData.type : 'text',
+    text: String(r.msgData?.type === 'image' || r.msgData?.type === 'video'
+      ? (r.msgData?.caption ?? '') : (r.msgData?.body ?? '')),
     scheduledTime: Number(r.scheduledTimestampS) || 0,
     status: r.status === 'FAILED' ? 'failed' : 'pending',
   }));

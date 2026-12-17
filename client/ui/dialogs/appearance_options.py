@@ -8,6 +8,7 @@ leaves every control as it always was; Apply paints the open windows at once
 import wx
 
 from core import appearance
+from core.type_ahead_controls import TypeAheadChoice
 
 _LABEL_KEYS = {
     appearance.SYSTEM: "ui_appearance_system",
@@ -26,7 +27,7 @@ class AppearanceOptionsMixin:
         i18n = self.main_window.i18n
         self._appearance_label = wx.StaticText(parent, label=i18n.t("ui_appearance_label"))
         sizer.Add(self._appearance_label, 0, wx.LEFT | wx.TOP | wx.RIGHT, 8)
-        self._appearance_choice = wx.Choice(parent, choices=appearance_choice_labels(i18n))
+        self._appearance_choice = TypeAheadChoice(parent, choices=appearance_choice_labels(i18n))
         sizer.Add(self._appearance_choice, 0, wx.ALL, 8)
 
     # The key is written out (not appearance.SETTING) so

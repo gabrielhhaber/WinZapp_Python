@@ -408,3 +408,14 @@ def test_contacts_in_batch_keep_pushname_does_not_replace_a_stored_nickname(tmp_
     a.contacts_in_batch([("p1", "", "Velho"), ("p2", "", "Outro")], keep_pushname=True)
     assert a.contact_of("p1")["pushname"] == "Novo"
     assert a.contact_of("p2")["pushname"] == "Outro"
+
+
+def test_set_media_record_changes_only_the_record(tmp_path):
+    db = Store(str(tmp_path / "s.db"))
+    db.message("a@s.whatsapp.net", {"id": {"id": "M1"}, "t": 1, "star": True})
+    assert db.media_record("M1") is None
+    assert db.set_media_record("M1", b"raw") is True
+    assert db.media_record("M1") == b"raw"
+    assert db.wpp_message("M1")["star"] is True
+    assert db.set_media_record("M1", None) is False
+    assert db.set_media_record("NOPE", b"raw") is False

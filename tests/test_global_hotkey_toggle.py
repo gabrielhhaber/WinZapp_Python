@@ -57,8 +57,9 @@ class _Window:
     def hide_to_tray(self):
         self.calls.append("hide")
 
-    def restore_window(self):
+    def restore_window(self, from_global_shortcut=False):
         self.calls.append("restore")
+        self.from_global_shortcut = from_global_shortcut
 
 
 @pytest.fixture
@@ -85,6 +86,7 @@ class TestTheToggle:
         window.toggle_window_from_hotkey()
 
         assert window.calls == ["restore"]
+        assert window.from_global_shortcut is True
 
     def test_without_a_tray_it_only_restores(self, foreground):
         foreground["hwnd"] = HWND

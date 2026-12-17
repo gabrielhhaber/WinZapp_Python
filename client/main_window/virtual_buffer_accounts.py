@@ -10,7 +10,7 @@ folder (``core/virtual_buffer_accounts.py``):
 * an account that turns the buffer on (at startup or in Settings) takes the
   keys unless another running account holds them;
 * the Accounts buffer lists the running accounts with the buffer on, when
-  there are two or more. Leaving it for Chats or Messages with its cursor on
+  there are two or more. Leaving it for Messages with its cursor on
   another account hands that account the keys over IPC; it lands on that
   buffer and says its name with it. No separate "switch account" key;
 * an account that closes, or turns the buffer off, hands the keys to the
@@ -31,6 +31,7 @@ import threading
 
 import wx
 
+from app_settings import UI_LOCK_TIMEOUT
 from core import virtual_buffer_accounts as vba
 
 
@@ -140,12 +141,14 @@ class VirtualBufferAccountsMixin:
                 self._virtual_buffer_install_cache = self._app_settings.update(
                     vba.INSTALL_KEY,
                     lambda current: {**(current if isinstance(current, dict) else {}),
-                                     **to_install})
+                                     **to_install},
+                    timeout=UI_LOCK_TIMEOUT,
+                    # The others read the file: told once it holds the keys.
+                    on_done=self._virtual_buffer_tell_others)
             except Exception:
                 logging.exception("[virtual_buffer] could not save the install's keys")
                 self._virtual_buffer_save_failed()
                 return False
-            self._virtual_buffer_tell_others()
         general.update(to_own)
         return True
 

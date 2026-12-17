@@ -29,6 +29,7 @@ from core.starred_list import StarredEntry, one_line
 from ui.dialogs.background_work import BackgroundWork
 from ui.dialogs.labelled_control import add_labelled
 from ui.dialogs.starred_messages import open_starred_message
+from core.type_ahead_controls import TypeAheadChoice
 
 
 def _hidden_check(mw):
@@ -132,11 +133,11 @@ class HistorySearchDialog(BackgroundWork, wx.Dialog):
         self._query.Bind(wx.EVT_TEXT_ENTER, self._on_search)
         self._kind = add_labelled(
             self, sizer, i18n.t("history_search_kind_label"),
-            lambda: wx.Choice(self, choices=[i18n.t(f"history_search_kind_{k}")
+            lambda: TypeAheadChoice(self, choices=[i18n.t(f"history_search_kind_{k}")
                                              for k in search.KINDS]))
         self._kind.SetSelection(0)
         self._list = add_labelled(self, sizer, i18n.t("history_search_results"),
-                                  lambda: wx.ListBox(self, style=wx.LB_SINGLE), 1)
+                                  lambda: wx.ListBox(self, style=wx.LB_SINGLE), 1)  # no type-ahead: rows are message text
         self._list.Bind(wx.EVT_LISTBOX_DCLICK, self._on_open)
         self._list.Bind(wx.EVT_LISTBOX, lambda event: self._update_buttons())
         self._status = wx.StaticText(self, label="")

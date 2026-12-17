@@ -42,6 +42,7 @@ import * as CommunityJoinController from '../controller/communityJoinController'
 import * as PageHeapController from '../controller/pageHeapController';
 import * as StatusDeleteController from '../controller/statusDeleteController';
 import * as StatusViewersController from '../controller/statusViewersController';
+import * as StatusSeenController from '../controller/statusSeenController';
 import * as CommunityAdminController from '../controller/communityAdminController';
 import * as CommerceController from '../controller/commerceController';
 import * as OrderConfirmController from '../controller/orderConfirmController';
@@ -1139,6 +1140,15 @@ routes.get(
   verifyToken,
   statusConnection,
   StatusViewersController.statusViewers
+);
+
+// A contact's status was seen: the READ receipt of the status, so the phone no
+// longer shows it as unread (statusSeenController.ts).
+routes.post(
+  '/api/:session/status/:statusId/seen',
+  verifyToken,
+  statusConnection,
+  StatusSeenController.statusSeen
 );
 
 // Labels

@@ -330,8 +330,8 @@ class DatabaseBridge(EventWritesMixin):
         return self._call(self._db.get_starred_messages(limit, remote_jids),
                           timeout=_BULK_CALL_TIMEOUT)
 
-    def get_message_rows_page(self, before_rowid, limit: int) -> list:
-        return self._call(self._db.get_message_rows_page(before_rowid, limit))
+    def get_message_rows_page(self, before_rowid, limit: int, remote_jid: str = "") -> list:
+        return self._call(self._db.get_message_rows_page(before_rowid, limit, remote_jid))
 
     def decrypt_message_json(self, token: str):
         """One stored row's message, decrypted on the calling thread (Fernet
@@ -378,6 +378,12 @@ class DatabaseBridge(EventWritesMixin):
 
     def insert_message(self, remote_jid: str, msg: dict) -> None:
         return self._call(self._db.insert_message(remote_jid, msg))
+
+    def persist_revoked_message(self, remote_jid: str, msg: dict, aliases=()) -> None:
+        """The tombstone over every stored row of the message (core/revoked_rows.py)."""
+        from core.revoked_rows import persist_revoked_message, revoke_candidate_jids
+        jids = revoke_candidate_jids(self._db, remote_jid, aliases)
+        return self._call(persist_revoked_message(self._db, jids, msg))
 
     def insert_messages_batch(
         self, remote_jid: str, msgs: list[dict]

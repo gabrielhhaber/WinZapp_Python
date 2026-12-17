@@ -67,3 +67,48 @@ def call_event_matches_active(
     if call_id and call_id == active_identity:
         return True
     return bool(peer_jid and active_peer and same_peer(peer_jid, active_peer))
+
+
+# The call states after which a call that was ringing is over.
+TERMINAL_CALL_STATES = frozenset({
+    "ENDED", "REJECTED", "FAILED", "NOT_ANSWERED",
+    "HANDLED_REMOTELY", "REMOTE_CALL_IN_PROGRESS",
+})
+
+
+def is_terminal_call_event(state: str, event_name: str = "") -> bool:
+    """Whether a ``callstate`` event says the call is over."""
+    return (
+        str(state or "").upper() in TERMINAL_CALL_STATES
+        or str(event_name or "").lower() in {"ended", "timeout"}
+    )
+
+
+def ringing_calls_ended_by_event(
+    ringing: Mapping[str, str],
+    details: Mapping[str, Mapping],
+    call_id: str,
+    peer_jid: str,
+    same_peer: Optional[Callable[[str, str], bool]] = None,
+) -> list[str]:
+    """Identities of the ringing incoming calls a terminal ``callstate`` ends.
+
+    ``ringing`` maps an identity (the call id, or the peer when the offer had
+    no id) to the peer JID; ``details`` holds each one's call record. An event
+    that names a call id ends only that call; one without an id ends the calls
+    of that peer. An event naming neither ends nothing: it is not evidence
+    about any particular ringing call.
+    """
+    if same_peer is None:
+        same_peer = lambda left, right: bool(left) and left == right
+    call_id = str(call_id or "")
+    peer_jid = str(peer_jid or "")
+    ended = []
+    for identity, ring_peer in ringing.items():
+        held_id = str((details.get(identity) or {}).get("call_id") or "")
+        if call_id:
+            if call_id in {identity, held_id}:
+                ended.append(identity)
+        elif peer_jid and ring_peer and same_peer(peer_jid, ring_peer):
+            ended.append(identity)
+    return ended

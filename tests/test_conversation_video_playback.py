@@ -184,6 +184,9 @@ class _FakeSettingsMainWindow(_FakeMainWindow):
         self.settings = {}
         self.save_settings_calls = 0
 
+    def _schedule_save_settings(self, delay=2.0):
+        self.save_settings()  # written later, same outcome
+
     def save_settings(self):
         self.save_settings_calls += 1
 

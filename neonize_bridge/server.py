@@ -55,6 +55,7 @@ import scheduled_messages
 import contact_events
 import block_events
 import privacy_events
+import media_placeholder
 import media_retry
 import offline_sync
 import app_state_mirror
@@ -66,6 +67,7 @@ import chat_listing
 import chats
 import chat_aliases
 import chat_archive
+import chat_actions
 import chat_timers
 import read_receipts
 import phone_chat_delete
@@ -341,6 +343,24 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
         # has what the bridge saw: empty does not prove there are no stories.
         return {"myStatus": mine, "myStatusReady": bool(mine),
                 "contacts": [{"jid": a, "msgs": ms} for a, ms in by_author.items()]}
+
+    def mark_status_seen(self, status_id):
+        """Sends the READ receipt of someone else's status, which is what makes
+        the phone (and the poster's viewers list) show it as seen. True if it
+        went out."""
+        author = status_viewers.author_to_mark_seen(self.db.wpp_message(status_id))
+        if not author or self.client is None or self.status != "CONNECTED":
+            return False
+        from neonize.utils import build_jid
+        au, _, asrv = msgmap.jid_whatsmeow(author).partition("@")
+        try:
+            self.client.mark_read(status_id, chat=build_jid("status", "broadcast"),
+                                  sender=build_jid(au, asrv),
+                                  receipt=self.receipt_for("status@broadcast", "READ"))
+        except Exception:
+            log.exception("mark status seen")
+            return False
+        return True
 
     def delete_status(self, status_id):
         """Deletes a status of mine for everyone."""
@@ -976,7 +996,7 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
         @cli.event(nev.MessageEv)
         def _message(c, e):
             try:
-                if e.UnavailableRequestID:
+                if e.UnavailableRequestID and not media_placeholder.expected(self, e.Info.ID):
                     undecryptable_tally.recovered()
                 _report_undecryptable()
             except Exception:
@@ -1018,6 +1038,16 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
                     # deleted for everyone by whoever sent it: the original becomes deleted too
                     if not self.db.revocation(chat, w):
                         return      # unknown original and chat: not a conversation (#762)
+                elif media_placeholder.expected(self, e.Info.ID):
+                    # the phone's copy of a message we asked for (#1242): it is already
+                    # in the app, so only its media record is kept
+                    raw = msgmap.media_record_of(e.Message)
+                    if self.db.wpp_message(e.Info.ID) is not None:
+                        self.db.set_media_record(e.Info.ID, raw)
+                    else:       # the bridge never had it (the app did): store it, quietly
+                        self.db.message(chat, w, raw)
+                    media_placeholder.answers_of(self).deliver(e.Info.ID, e)
+                    return
                 else:
                     self.db.message(chat, w, msgmap.media_record_of(e.Message))
                     if w.get("type") == "event_creation":
@@ -1191,11 +1221,12 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
                     return
                 self.db.delete_chat(jid)
                 chat_id = msgmap.jid_wpp(jid)
-                # Like the WPPConnect observer: only a deletion that states the
-                # range it covers is announced; the client rejects other ids.
-                if covered and chat_id.endswith(("@c.us", "@lid", "@g.us")):
+                # A deletion that states no range is announced with the time the
+                # phone deleted it; the client still refuses to drop a chat that
+                # holds anything newer than `until`.
+                if until and chat_id.endswith(("@c.us", "@lid", "@g.us")):
                     self.emit("chat-deleted", {"session": self.name,
-                        "chatId": chat_id, "until": int(covered)})
+                        "chatId": chat_id, "until": until})
                 log.info("chat deleted on the phone -> app")
             except Exception:
                 log.exception("chat delete on the phone")
@@ -1238,13 +1269,17 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
                 log.info("receipt %s%s (%d message(s)) in %s -> ack %s ids=%s", kind,
                          " [mine]" if is_mine else "", len(ids), redact(chat), ack,
                          ",".join(ids[:5]))
-                # A READ receipt on status@broadcast with IsFromMe set is not me
-                # reading my own status elsewhere — every status stored there is
-                # already one I posted (status_wpp()'s own fromMe split), so
-                # IsFromMe is set because the STATUS is mine; Sender is the
-                # viewer, not another of my own devices (status_viewers.py).
-                if chat == "status@broadcast" and is_mine and kind == "READ":
+                # A READ receipt on status@broadcast is a view of one of MY
+                # statuses by Sender, whether or not IsFromMe is set (it was
+                # missing on a voice status, measured 2026-12-14) — unless
+                # Sender is this account: me reading someone else's status on
+                # the phone, which is neither a viewer nor a self-read of a chat
+                # (status_viewers.py).
+                if chat == "status@broadcast" and kind == "READ":
                     viewer = msgmap.jid_wpp(jid_text(e.MessageSource.Sender))
+                    own = {groups.user_of(self.me or ""), groups.user_of(self.lid or "")} - {""}
+                    if status_viewers.is_own_receipt(viewer, own):
+                        return
                     ts = msgmap.seconds(e.Timestamp)
                     status_viewers.record_view(self.db, ids, viewer, ts)
                     log.info("status viewed by %s (%d status(es))", redact(viewer), len(ids))
@@ -1991,6 +2026,7 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
         from neonize.proto.Neonize_pb2 import MutationInfo, PatchInfo
         if self.client is None or self.status != "CONNECTED":
             return False
+        value = chat_actions.stamp_action(value, time.time() * 1000)
         patch = PatchInfo(Timestamp=time.time_ns(), Type=kind, Mutations=[
             MutationInfo(Index=list(index), Version=version, Value=value)])
         collection = {PatchInfo.REGULAR_LOW: "regular_low",
@@ -2681,8 +2717,18 @@ def create_app(folder, fixed=""):
         parts = req.match_info["msgid"].split("_")
         msg_id = parts[2] if len(parts) > 2 else parts[-1]
         record = s.db.media_record(msg_id)
+        if record is None and s.client is not None and s.status == "CONNECTED" \
+                and media_placeholder.worth_asking(s.db.wpp_message(msg_id)):
+            # an old message the store holds without its media details, or does
+            # not hold at all: the phone sends the whole message again (#1242)
+            try:
+                record = await media_placeholder.record_async(s, req.match_info["msgid"])
+            except media_retry.PhoneDidNotAnswer as error:
+                return web.json_response(
+                    {"status": "error", "message": str(error), "code": error.code}, status=504)
         if record is None:
-            return web.json_response({"status": "error", "message": "media not found"}, status=404)
+            status, answer = media_retry.missing_record_answer(s.db.wpp_message(msg_id))
+            return web.json_response(answer, status=status)
         if s.client is None or s.status != "CONNECTED":
             return responses.disconnected()
         from neonize.proto.waE2E.WAWebProtobufsE2E_pb2 import Message
@@ -2970,6 +3016,16 @@ def create_app(folder, fixed=""):
         viewers = status_viewers.viewers_of(s.db, req.match_info["id"])
         return ok(status="success", response=viewers)
 
+    async def status_seen_route(req):
+        s = session(req)
+        error = without_connection(s)
+        if error is not None:
+            return error
+        done = await in_thread(s.mark_status_seen, req.match_info["id"])
+        if not done:
+            return web.json_response({"status": "error", "code": "not_found"}, status=404)
+        return ok(status="success")
+
     async def delete_status(req):
         s = session(req)
         if not session_lifecycle.deletable_status(s.db.wpp_message(req.match_info["id"])):
@@ -3171,6 +3227,7 @@ def create_app(folder, fixed=""):
     r.add_post("/api/{tok}/send-status-voice-base64", send_status_voice)
     r.add_get("/api/{tok}/statuses", statuses)
     r.add_get("/api/{tok}/status/{id}/viewers", status_viewers_route)
+    r.add_post("/api/{tok}/status/{id}/seen", status_seen_route)
     r.add_post("/api/{tok}/status/{id}/delete", delete_status)
     r.add_post("/api/{tok}/send-reply", send_reply)
     r.add_post("/api/{tok}/send-mentioned", send_mentioned)

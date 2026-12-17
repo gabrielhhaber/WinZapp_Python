@@ -1,0 +1,97 @@
+"""A checklist of one homogeneous multi-select set ("Ask before:",
+"Announce:"): a report-view wx.ListCtrl with real check boxes, which NVDA
+reads with the checked state, unlike wx.CheckListBox on wxMSW. Space and
+Enter toggle the row; a report-view wx.ListCtrl already jumps to a row on
+multi-letter typing (core/combo_search.py), so nothing is bound for that.
+
+The state lives in plain functions so it is tested without a window."""
+
+import wx
+
+
+def toggle_flags(flags, index):
+    """`flags` with row `index` flipped; out-of-range leaves it unchanged."""
+    out = list(flags)
+    if 0 <= index < len(out):
+        out[index] = not out[index]
+    return out
+
+
+def checked_keys(keys, flags):
+    """The keys whose row is checked, in order."""
+    return [k for k, on in zip(keys, flags) if on]
+
+
+def is_toggle_key(key_code):
+    return key_code in (wx.WXK_SPACE, wx.WXK_RETURN, wx.WXK_NUMPAD_ENTER)
+
+
+class ChecklistCtrl(wx.ListCtrl):
+    """Rows are (key, label); `get_checked()` returns the checked keys."""
+
+    def __init__(self, parent, rows=(), **kwargs):
+        kwargs.setdefault("style", wx.LC_REPORT | wx.LC_NO_HEADER | wx.LC_SINGLE_SEL)
+        super().__init__(parent, **kwargs)
+        self.EnableCheckBoxes(True)
+        self.InsertColumn(0, "")
+        self._keys = []
+        self._labels = []
+        self._changed = None
+        self._loading = False
+        for key, label in rows:
+            self.add_row(key, label)
+        self.Bind(wx.EVT_KEY_DOWN, self._on_key_down)
+        self.Bind(wx.EVT_LIST_ITEM_CHECKED, self._on_item_toggled)
+        self.Bind(wx.EVT_LIST_ITEM_UNCHECKED, self._on_item_toggled)
+
+    def on_changed(self, callback):
+        """`callback()` after the person toggles a row."""
+        self._changed = callback
+
+    def _notify_changed(self):
+        if self._changed is not None:
+            self._changed()
+
+    def add_row(self, key, label, checked=False):
+        index = self.GetItemCount()
+        self.InsertItem(index, label)
+        self.CheckItem(index, checked)
+        self._keys.append(key)
+        self._labels.append(label)
+        self.SetColumnWidth(0, wx.LIST_AUTOSIZE)
+
+    def set_checked(self, keys):
+        wanted = set(keys)
+        self._loading = True    # a load is not a change the person made
+        try:
+            for i, key in enumerate(self._keys):
+                self.CheckItem(i, key in wanted)
+        finally:
+            self._loading = False
+
+    def get_checked(self):
+        return checked_keys(
+            self._keys, [self.IsItemChecked(i) for i in range(len(self._keys))])
+
+    def _on_item_toggled(self, event):
+        # Keyboard, mouse and CheckItem all end here.
+        if not self._loading:
+            self._notify_changed()
+        event.Skip()
+
+    def _on_key_down(self, event):
+        if is_toggle_key(event.GetKeyCode()):
+            index = self.GetFirstSelected()
+            if index != wx.NOT_FOUND:
+                self.CheckItem(index, not self.IsItemChecked(index))
+            return  # Enter must not reach the dialog's OK button
+        event.Skip()
+
+    @property
+    def labels(self):
+        return list(self._labels)
+
+    def set_label(self, index, label):
+        self._labels[index] = label
+        self.SetItemText(index, label)
+        self.SetColumnWidth(0, wx.LIST_AUTOSIZE)

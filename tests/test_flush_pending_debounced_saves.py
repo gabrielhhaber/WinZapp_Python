@@ -26,6 +26,11 @@ from main import MainWindow
 
 class _Stub:
     _flush_pending_debounced_saves = MainWindow._flush_pending_debounced_saves
+    _flush_pending_settings_save = MainWindow._flush_pending_settings_save
+    _write_pending_settings_file = MainWindow._write_pending_settings_file
+
+    def _flush_global_settings(self):
+        pass
 
     def __init__(self):
         self._save_timer_lock = threading.Lock()
@@ -41,7 +46,9 @@ class _Stub:
         if self.do_save_raises:
             raise RuntimeError("boom")
 
-    def save_settings(self):
+    def save_settings(self, durable=False):
+        # The flush must not have the write queued for another thread.
+        assert durable
         self.save_settings_calls += 1
         if self.save_settings_raises:
             raise RuntimeError("boom")

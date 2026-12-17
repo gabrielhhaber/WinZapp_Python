@@ -53,7 +53,7 @@ class _Stub:
     _reset_after_chat_cleared = ConversationsPanel._reset_after_chat_cleared
     _repaint_chat_selection = ConversationsPanel._repaint_chat_selection
 
-    def _sync_message_rows(self, old_rows, new_rows):
+    def _sync_message_rows(self, old_rows, new_rows, *, switching_chat=False):
         # Stand-in for the per-row write: what matters here is that the open
         # chat's list was emptied (never via DeleteAllItems).
         if not new_rows:

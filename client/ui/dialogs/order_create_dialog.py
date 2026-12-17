@@ -8,6 +8,7 @@ from core.commerce import CommerceError
 from ui.dialogs.labelled_control import add_labelled
 from ui.accessible import split_mnemonic
 from ui.dialogs.background_work import BackgroundWork
+from core.type_ahead_controls import TypeAheadListBox
 
 
 def new_item_label(item, i18n):
@@ -72,7 +73,7 @@ class OrderCreateDialog(BackgroundWork, wx.Dialog):
                          size=(520, 440), style=wx.DEFAULT_DIALOG_STYLE | wx.RESIZE_BORDER)
         sizer = wx.BoxSizer(wx.VERTICAL)
         sizer.Add(wx.StaticText(self, label=i18n.t("commerce_new_order_items")), 0, wx.LEFT | wx.TOP | wx.RIGHT, 8)
-        self._list = wx.ListBox(self, style=wx.LB_SINGLE)
+        self._list = TypeAheadListBox(self, style=wx.LB_SINGLE)
         self._list.SetName(split_mnemonic(i18n.t("commerce_new_order_items"))[0])
         self._list.Bind(wx.EVT_LISTBOX, lambda event: self._update_buttons())
         sizer.Add(self._list, 1, wx.EXPAND | wx.ALL, 8)

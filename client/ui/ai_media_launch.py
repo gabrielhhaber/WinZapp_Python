@@ -13,7 +13,7 @@ from app_settings import AppSettings
 from core.ai_credentials import CredentialStore
 from core.ai_media import config as ai_config
 from core.ai_media.config import MENU_KEY, preferences
-from core.ai_media.local_text import offline_ocr_kind
+from core.ai_media.local_text import offline_read_kind
 
 #: Statuses are not chats; they carry this in the window's identity.
 STATUS_CHAT = "status@broadcast"
@@ -34,7 +34,7 @@ def describe_label(main_window, message):
     kind = ai_config.offered_kind(message, config, CredentialStore(global_dir()).saved())
     if kind:
         return main_window.i18n.t(MENU_KEY[kind])
-    if offline_ocr_kind(message):
+    if offline_read_kind(message):
         return main_window.i18n.t("ai_read_text_offline")
     return ""
 
@@ -50,7 +50,7 @@ def describe(parent, main_window, message, make_loader, chat=STATUS_CHAT):
         return
     app, config = _settings(main_window)
     offered = ai_config.offered_kind(message, config, CredentialStore(global_dir()).saved())
-    offline_only = offered is None and offline_ocr_kind(message) is not None
+    offline_only = offered is None and offline_read_kind(message) is not None
     if offered is None and not offline_only:
         main_window.output(main_window.i18n.t("ai_disabled"))
         return

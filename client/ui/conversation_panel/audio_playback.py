@@ -5,6 +5,7 @@ the ConversationsPanel instance, so every attribute set in
 ConversationsPanel.__init__/init_UI is available here.
 """
 
+import functools
 import logging
 import os
 import sound_lib.stream as sl_stream
@@ -53,6 +54,23 @@ def pause_voice_for_recording(panel):
         panel._release_chain_held_repaints()
     if getattr(panel, "_current_audio_is_voice", False) and panel._is_audio_playing:
         panel.toggle_current_audio_playback(pause_only=True)
+
+
+def answer_as_buffer_key(main_window, func, *args, **kwargs):
+    """Run *func* as a virtual buffer key's answer: what it says is heard
+    from the other program the key was pressed in. For the playback that a
+    buffer key started and that finishes later (after a download), when the
+    key itself has already returned."""
+    before = getattr(main_window, "_virtual_buffer_answering", False)
+    main_window._virtual_buffer_answering = True
+    try:
+        return func(*args, **kwargs)
+    finally:
+        main_window._virtual_buffer_answering = before
+
+
+def _run(func, *args, **kwargs):
+    return func(*args, **kwargs)
 
 
 class AudioPlaybackMixin:
@@ -188,6 +206,12 @@ class AudioPlaybackMixin:
             logging.info(f"[UI Audio Playback] File not found local, launching download thread. file_path={file_path}")
             self.main_window.output(self.main_window.i18n.t("downloading"))
             self._downloading_audio_ids.add(msg_id)
+            # Pressed as a virtual buffer key: "failed" must reach the other
+            # program as "downloading" did, though the key has returned by then.
+            if getattr(self.main_window, "_virtual_buffer_answering", False):
+                deliver = functools.partial(answer_as_buffer_key, self.main_window)
+            else:
+                deliver = _run
 
             def _download_and_play():
                 try:
@@ -212,7 +236,7 @@ class AudioPlaybackMixin:
                     logging.info(f"[UI Audio Playback] Finished download try. exists={exists}, size={size}")
                     if exists and size > 16:
                         wx.CallAfter(
-                            self._play_audio, msg_id, duration_seconds, file_path, audio_ext,
+                            deliver, self._play_audio, msg_id, duration_seconds, file_path, audio_ext,
                             voice_epoch=voice_epoch,
                         )
                     else:
@@ -221,7 +245,7 @@ class AudioPlaybackMixin:
                         # "baixando..." with no follow-up; tell them it failed
                         # instead of leaving that as the final word.
                         wx.CallAfter(
-                            self.main_window.output,
+                            deliver, self.main_window.output,
                             self.main_window.i18n.t(media_failure.failure_key(msg)),
                         )
                 finally:
@@ -927,7 +951,7 @@ class AudioPlaybackMixin:
             except Exception:
                 pass
         self.main_window.settings.setdefault("audio_playback", {})["audio_default_speed"] = speed
-        self.main_window.save_settings()
+        self.main_window._schedule_save_settings(delay=0.5)
 
     def audio_progress_seconds(self):
         """(position, length) in whole seconds of the voice message or video

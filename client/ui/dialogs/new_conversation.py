@@ -11,6 +11,7 @@ Ctrl+N shortcut is registered in ConversationsPanel.
 import re
 import threading
 import wx
+from ui.debounced_search import bind_debounced_search
 
 from core.meta_ai import collapse_meta_ai_rows, is_meta_ai_jid, is_meta_ai_phone_jid
 from core.number_lookup import resolve_typed_number
@@ -50,7 +51,8 @@ class NewConversationDialog(wx.Dialog):
         self._search_field = wx.TextCtrl(
             panel, style=wx.TE_DONTWRAP | wx.TE_PROCESS_ENTER
         )
-        self._search_field.Bind(wx.EVT_TEXT, self._on_search_text)
+        self._search_debouncer = bind_debounced_search(
+            self._search_field, lambda: self._on_search_text(None))
         self._search_field.Bind(wx.EVT_TEXT_ENTER, self._on_search_enter)
         self._search_field.Bind(wx.EVT_KEY_DOWN, self._on_search_key_down)
         sizer.Add(self._search_field, 0, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.TOP, 10)
@@ -105,6 +107,7 @@ class NewConversationDialog(wx.Dialog):
 
     def _on_search_enter(self, event):
         """Enter in the search field: if exactly one result, activate it."""
+        self._search_debouncer.flush()
         if len(self._results) == 1:
             self._open_conversation(0)
         elif self._results_list.GetItemCount() > 0:
@@ -119,6 +122,8 @@ class NewConversationDialog(wx.Dialog):
         with results listed it now lands on the list, on the row already
         selected (row 0 after every search).
         """
+        if event.GetKeyCode() == wx.WXK_DOWN:
+            self._search_debouncer.flush()
         if (event.GetKeyCode() == wx.WXK_DOWN and not event.HasAnyModifiers()
                 and self._results):
             self._results_list.SetFocus()

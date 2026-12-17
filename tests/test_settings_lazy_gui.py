@@ -103,6 +103,7 @@ def test_the_search_builds_everything_and_finds_an_option_in_a_window(make_dialo
     label = dialog._notifications_check.GetLabelText()
     built = set(dialog._built_units)
     dialog._notebook.search_field.SetValue(label)
+    dialog._notebook._search_debouncer.flush()
     assert dialog._built_units == built, "typing built nothing by itself"
     while dialog._notebook.search_loading:
         dialog._build_next_unit()
@@ -115,6 +116,7 @@ def test_results_keep_their_place_as_pages_arrive(make_dialog):
     dialog = make_dialog()
     book = dialog._notebook
     book.search_field.SetValue("a")
+    book._search_debouncer.flush()
     first = book._results.GetString(0)
     book._results.SetSelection(0)
     while book.search_loading:
@@ -128,6 +130,7 @@ def test_results_keep_their_place_as_pages_arrive(make_dialog):
 def test_closing_during_a_search_stops_the_building(make_dialog):
     dialog = make_dialog()
     dialog._notebook.search_field.SetValue("a")
+    dialog._notebook._search_debouncer.flush()
     dialog._stop_unit_loading()
     assert not dialog._unit_timer.IsRunning()
 

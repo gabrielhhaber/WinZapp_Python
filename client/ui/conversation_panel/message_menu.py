@@ -15,6 +15,7 @@ import threading
 import wx
 from core.menu_binds import releases_menu_binds
 from core.message_labels import message_label
+from core.pix_key import is_pix_key_message
 from ui.conversation_panel.channel_conversation import refuse_in_channel
 from core.quote_recovery import RECOVERED_FROM_QUOTE
 from core.message_resend import resend_request
@@ -301,7 +302,7 @@ class MessageMenuMixin:
                     converse_card_item,
                 )
             save_card_item = menu.Append(
-                wx.ID_ANY, f"{i18n.t('save_contact')}\tCtrl+Shift+S"
+                wx.ID_ANY, f"{i18n.t('save_contact')}\tCtrl+S"
             )
             self.Bind(
                 wx.EVT_MENU,
@@ -328,7 +329,8 @@ class MessageMenuMixin:
         # An order: its items and, for a business account that received it,
         # the answer (ui/conversation_panel/commerce.py).
         if self._can_view_order(msg):
-            order_item = menu.Append(wx.ID_ANY, i18n.t("commerce_view_order"))
+            order_item = menu.Append(wx.ID_ANY, i18n.t("commerce_view_pix") if is_pix_key_message(msg)
+                                     else i18n.t("commerce_view_order"))
             self.Bind(wx.EVT_MENU, lambda e, m=msg: self._show_order(m), order_item)
 
         # ── Group-only: Reply privately / Converse with participant ────────────
@@ -442,7 +444,7 @@ class MessageMenuMixin:
             menu.AppendSeparator()
             media_actions_added = True
             save_item = menu.Append(
-                wx.ID_ANY, f"{i18n.t('save_as')}\tCtrl+Shift+S"
+                wx.ID_ANY, f"{i18n.t('save_as')}\tCtrl+S"
             )
             self.Bind(wx.EVT_MENU, self._on_action_save_as, save_item)
         elif msg_type == "audioMessage":
@@ -452,7 +454,7 @@ class MessageMenuMixin:
             menu.AppendSeparator()
             media_actions_added = True
             save_audio_item = menu.Append(
-                wx.ID_ANY, f"{i18n.t('save_audio_as')}\tCtrl+Shift+S"
+                wx.ID_ANY, f"{i18n.t('save_audio_as')}\tCtrl+S"
             )
             self.Bind(wx.EVT_MENU, self._on_action_save_as, save_audio_item)
 
@@ -742,7 +744,7 @@ class MessageMenuMixin:
         redirecting focus once its text changed to the reply-mode label.
         """
         if hasattr(self, "message_field"):
-            self.message_field.SetFocus()
+            self._focus_composer()
 
     def _on_accel_focus_list(self, event):
         """Alt+<messages-label mnemonic>: focus the messages list.
@@ -760,6 +762,8 @@ class MessageMenuMixin:
         """True (and says why) when *msg* cannot be replied to. Shared with
         the virtual buffer's Reply key (main_window/virtual_buffer_compose.py)."""
         if refuse_in_channel(self):
+            return True
+        if self._refuse_when_send_blocked():
             return True
         if is_call_log(msg):
             self._reject_system_event_action(msg)

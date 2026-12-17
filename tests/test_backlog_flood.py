@@ -333,18 +333,14 @@ def test_a_burst_of_recent_messages_notifies_three_times(active):
     assert len(window.chats) == 40          # nothing dropped, only quiet
 
 
-def test_a_burst_in_the_open_conversation_is_still_marked_read(monkeypatch):
-    started = []
-    monkeypatch.setattr(
-        "main_window.message_events.threading.Thread",
-        lambda **kw: SimpleNamespace(start=lambda: started.append(kw["args"])))
+def test_a_burst_in_the_open_conversation_is_still_marked_read():
     window = _CountingWindow(open_jid=JID, window_active=True)
     window._last_activation_time = 0
     now = int(time.time())
     for i in range(10):
         window.on_new_message(_message(i, now))
     assert window.message_current_sound.play_count == 3
-    assert len(started) == 10
+    assert window.read_marked == [(JID, True)] * 10
 
 
 def test_a_muted_chat_does_not_use_up_the_limit():

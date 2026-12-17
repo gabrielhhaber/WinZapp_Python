@@ -21,7 +21,7 @@ def test_decode_html_entities_handles_double_escaped_text():
 
 def test_link_preview_text_decodes_entities_on_read():
     ext = {"title": "T&amp;iacute;tulo", "description": "Descri&amp;ccedil;&amp;atilde;o &amp;amp; mais"}
-    assert link_preview_text(ext, "http://x") == "Título. Descrição & mais. http://x"
+    assert link_preview_text(ext, "http://x") == "Título. x. Descrição & mais. http://x"
 
 
 def test_fetch_link_preview_decodes_description_entities():

@@ -271,18 +271,25 @@ class _Dispatch(VirtualBufferMixin, VirtualBufferAccountsMixin):
         self.settings = {"accessibility": {"virtual_buffer_enabled": True}}
         self.calls = []
 
+    def _virtual_buffer_open_pending(self):
+        pass
+
     def _virtual_buffer_open_link(self):
         self.calls.append("open_link")
 
     def _virtual_buffer_cycle_speech_mode(self):
         self.calls.append("cycle_speech_mode")
 
+    def _virtual_buffer_play(self):
+        self.calls.append("play")
+
 
 def test_the_new_keys_are_dispatched():
     mw = _Dispatch()
     mw._on_virtual_buffer_key("open_link")
     mw._on_virtual_buffer_key("cycle_speech_mode")
-    assert mw.calls == ["open_link", "cycle_speech_mode"]
+    mw._on_virtual_buffer_key("play_preview")
+    assert mw.calls == ["open_link", "cycle_speech_mode", "play"]
 
 
 # ── Cycle speech mode ────────────────────────────────────────────────────────
@@ -297,6 +304,9 @@ class _ModeWindow(VirtualBufferSpeechMixin):
         self.i18n = _I18n()
         self.speak_output = _Speech()
         self.saves = 0
+
+    def _schedule_save_settings(self, delay=2.0):
+        self.save_settings()  # written later, same outcome
 
     def save_settings(self):
         self.saves += 1

@@ -51,7 +51,6 @@ UNITS = {
     "reactions": "_build_reactions_controls",
     "chats": "_build_chats_controls",
     "chat_lock": "_build_chat_lock_controls",
-    "confirmations": "_build_confirmations_controls",
     "shortcuts": "_build_shortcuts_page",
     "accessibility": "_build_accessibility_controls",
     "speech": "_build_speech_controls",
@@ -80,6 +79,7 @@ NEEDS = {
 PAGE_UNITS = (
     ("_general_page", "general"),
     ("_ui_page", "interface"),
+    ("_chats_holder", "chats"),
     ("_accessibility_page", "accessibility"),
     ("_audio_devices_page", "audio"),
     ("_sound_events_page", "sounds"),

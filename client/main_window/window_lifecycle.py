@@ -102,6 +102,13 @@ class WindowLifecycleMixin:
             # A key changed in another account answers here from the moment
             # this window comes forward, not from its next save.
             self._pull_shared_shortcuts()
+            # The chat keys were used from another program (issue #1214):
+            # open the chosen chat now, not after the presence debounce, or
+            # NVDA reads the chat list wx restores focus to and then jumps.
+            # CallAfter so it runs after wx's own focus restore.
+            open_chosen = getattr(self, "_virtual_buffer_open_on_activation", None)
+            if open_chosen is not None:
+                wx.CallAfter(open_chosen)
         # A language another account chose while this window was the active
         # one waited for this: switching it with focus here would have NVDA
         # read the focused control again (_apply_pending_language_switch()).
@@ -310,6 +317,7 @@ class WindowLifecycleMixin:
             if decision == "cancel":
                 event.Veto()
                 return
+        self._remember_focus_before_hide()
         stop_typing_sound(self)
         self.lock_chat_vault(silent=True, show_conversations=False)
         cp = getattr(self, "conversations_panel", None)
@@ -346,6 +354,7 @@ class WindowLifecycleMixin:
         """
         if getattr(self, "tray_icon", None) is None:
             return
+        self._remember_focus_before_hide()
         stop_typing_sound(self)
         self.lock_chat_vault(silent=True, show_conversations=False)
         cp = getattr(self, "conversations_panel", None)
@@ -387,9 +396,9 @@ class WindowLifecycleMixin:
             logging.info("[hotkey] window in front — hiding to the tray")
             self.hide_to_tray()
             return
-        self.restore_window()
+        self.restore_window(from_global_shortcut=True)
 
-    def restore_window(self):
+    def restore_window(self, from_global_shortcut=False):
         """Bring the WinZapp window to the foreground.
 
         Uses Win32 ShowWindow + SetForegroundWindow directly to avoid wx
@@ -462,8 +471,59 @@ class WindowLifecycleMixin:
         # hide/restore (and especially repeated account switches) the frame can
         # come forward with focus sitting on the bare window, so arrow-key
         # navigation has nothing to act on until the user Tabs into a control.
-        # Land focus on the conversation list so the keyboard works immediately.
-        wx.CallAfter(self._focus_primary_control)
+        # Land focus on the open chat (focus setting) or the panel's list.
+        # A chat the virtual buffer's chat keys chose is opened, and focused,
+        # by the activation hook; checked here because that queued open clears
+        # the choice before any CallAfter of ours could see it.
+        if getattr(self, "_virtual_buffer_return_jid", None):
+            return
+        wx.CallAfter(self._focus_after_restore, from_global_shortcut)
+
+    def _remember_focus_before_hide(self):
+        """The control that has focus as the window goes to the tray, for the
+        global shortcut's "last focused control" restore."""
+        try:
+            self._focus_before_hide = wx.Window.FindFocus()
+        except Exception:
+            self._focus_before_hide = None
+
+    def _focus_last_control(self):
+        """Give focus back to the control remembered when the window was
+        hidden; False when it is gone or not on screen."""
+        control = getattr(self, "_focus_before_hide", None)
+        self._focus_before_hide = None
+        try:
+            if control is None or not control.IsShownOnScreen() or not control.IsEnabled():
+                return False
+            control.SetFocus()
+            return True
+        except Exception:  # a destroyed wx object raises RuntimeError
+            return False
+
+    def _focus_after_restore(self, from_global_shortcut=False):
+        """Where a restore from the tray puts focus. By the global shortcut,
+        Settings > Interface decides: the control focused before hiding, or
+        always the list of chats (core/tray_restore_focus.py). Otherwise a chat
+        open on screen gets the "focus on open" setting, as choosing it in the
+        list does; else the panel's own list."""
+        from core import tray_restore_focus
+        settings = getattr(self, "settings", None)
+        if tray_restore_focus.wants_chat_list(settings, from_global_shortcut):
+            self._focus_primary_control()
+            return
+        if (tray_restore_focus.wants_last_focused(settings, from_global_shortcut)
+                and self._focus_last_control()):
+            return
+        panel = getattr(self, "conversations_panel", None)
+        try:
+            chat_on_screen = (panel is not None and panel.conversation is not None
+                              and panel.conversation_panel.IsShownOnScreen())
+        except Exception:
+            chat_on_screen = False
+        if chat_on_screen:
+            panel._focus_already_open_conversation()
+            return
+        self._focus_primary_control()
 
     def _focus_primary_control(self):
         """Move keyboard focus to the primary navigable list of whichever
@@ -719,6 +779,12 @@ class WindowLifecycleMixin:
                 noise_worker_host.stop_for_exit()
             except Exception:
                 logging.warning("[shutdown] stopping the noise reducer failed", exc_info=True)
+            # The settings first: settings.json is written now and the shared
+            # file meanwhile, not after the seconds the Node stop takes.
+            try:
+                self._write_pending_settings_file()
+            except Exception:
+                logging.exception("[shutdown] writing the pending settings failed")
             self._stop_wpp_server()
             self._flush_pending_debounced_saves()
             flush_drafts = getattr(cp, "flush_message_drafts", None)
@@ -766,20 +832,44 @@ class WindowLifecycleMixin:
             if pending_chat_save:
                 self._save_timer.cancel()
                 self._save_timer = None
-            pending_settings_save = getattr(self, "_settings_save_timer", None) is not None
-            if pending_settings_save:
-                self._settings_save_timer.cancel()
-                self._settings_save_timer = None
         if pending_chat_save:
             try:
                 self._do_save()
             except Exception:
                 logging.exception("[_flush_pending_debounced_saves] _do_save() failed")
-        if pending_settings_save:
+        self._flush_pending_settings_save()
+
+    def _flush_pending_settings_save(self):
+        """The settings half of the flush: settings.json, then whatever
+        global/app.json is still owed, both finished on this thread. Touches no
+        database, so it is also safe while another path owns the teardown."""
+        self._settings_flushing = True
+        self._settings_flush_thread = threading.get_ident()
+        try:
+            self._write_pending_settings_file()
+            self._flush_global_settings()
+        except Exception:
+            logging.exception("[_flush_pending_settings_save] failed")
+        finally:
+            self._settings_flushing = False
+            self._settings_flush_thread = None
+
+    def _write_pending_settings_file(self):
+        with self._save_timer_lock:
+            pending = getattr(self, "_settings_save_timer", None) is not None
+            if pending:
+                self._settings_save_timer.cancel()
+                self._settings_save_timer = None
+        # Also when the last save failed, and while one is being written on
+        # another thread: os._exit() would kill it, and save_settings() waits
+        # for it on the lock.
+        lock = getattr(self, "_save_lock", None)
+        if (pending or getattr(self, "_settings_unsaved", False)
+                or (lock is not None and lock.locked())):
             try:
-                self.save_settings()
+                self.save_settings(durable=True)
             except Exception:
-                logging.exception("[_flush_pending_debounced_saves] save_settings() failed")
+                logging.exception("[_write_pending_settings_file] save_settings() failed")
 
     def _terminate_process(self):
         """Terminal exit — never returns.

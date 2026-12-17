@@ -11,6 +11,7 @@ import time
 import wx
 from core.utils import append_selected_marker, contact_dedup_key
 from ui.dialogs.contact_list_picker import build_own_contact_rows
+from ui.debounced_search import bind_debounced_search
 from core.link_preview import message_link_preview
 from ui.conversation_panel.text_helpers import message_caption
 from ui.conversation_panel.forward_limit import (
@@ -23,6 +24,7 @@ from ui.conversation_panel.selection_rules import (
     toggle_jid_selection,
     visible_jid_selected,
 )
+from core.type_ahead_controls import TypeAheadListBox
 
 
 def focus_first_result(event, lst) -> bool:
@@ -173,7 +175,7 @@ class ForwardingMixin:
         search_field.SetHint(i18n.t("search_conversations"))
         vsz.Add(search_field, 0, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.BOTTOM, 6)
 
-        lst = wx.ListBox(p, choices=all_names, style=wx.LB_SINGLE)
+        lst = TypeAheadListBox(p, choices=all_names, style=wx.LB_SINGLE)
         vsz.Add(lst, 1, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.BOTTOM, 6)
 
         vsz.Add(
@@ -450,9 +452,15 @@ class ForwardingMixin:
                 # whatever the search happened to focus first.
                 lst.SetSelection(0)
 
-        search_field.Bind(wx.EVT_TEXT, _on_search)
-        search_field.Bind(
-            wx.EVT_KEY_DOWN, lambda event: focus_first_result(event, lst))
+        _search_debouncer = bind_debounced_search(
+            search_field, lambda: _on_search(None))
+
+        def _on_search_key(event):
+            if event.GetKeyCode() == wx.WXK_DOWN:
+                _search_debouncer.flush()
+            focus_first_result(event, lst)
+
+        search_field.Bind(wx.EVT_KEY_DOWN, _on_search_key)
         if all_names:
             lst.SetSelection(0)
         ok_btn.SetDefault()

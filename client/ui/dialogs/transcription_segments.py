@@ -44,7 +44,7 @@ class TranscriptionSegmentList(wx.Panel):
         # to the list as its accessible name.
         sizer.Add(wx.StaticText(self, label=i18n.t("transcription_segments_label")),
                   0, wx.LEFT | wx.RIGHT | wx.TOP, 8)
-        self._list = wx.ListBox(self, choices=segment_list.rows(self._segments),
+        self._list = wx.ListBox(self, choices=segment_list.rows(self._segments),  # no type-ahead: rows are transcript text
                                 size=(520, 130))
         sizer.Add(self._list, 1, wx.EXPAND | wx.ALL, 8)
 

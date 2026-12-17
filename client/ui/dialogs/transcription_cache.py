@@ -26,6 +26,7 @@ import wx
 from core.transcription import model_names
 from core.transcription import preferences as transcription_preferences
 from core.transcription import stored as stored_transcription
+from core.type_ahead_controls import TypeAheadChoice
 
 
 class TranscriptionCacheMixin:
@@ -42,7 +43,7 @@ class TranscriptionCacheMixin:
             page, label=i18n.t("transcription_cache_model_label")
         )
         sizer.Add(self._transcription_cache_model_label, 0, wx.LEFT | wx.TOP | wx.RIGHT, 8)
-        self._transcription_cache_choice = wx.Choice(page)
+        self._transcription_cache_choice = TypeAheadChoice(page)
         self._transcription_cache_choice.Set(self._transcription_cache_choice_labels())
         self._transcription_cache_choice.SetSelection(0)
         self._transcription_cache_choice.Bind(wx.EVT_CHOICE, self._on_transcription_cache_choice)

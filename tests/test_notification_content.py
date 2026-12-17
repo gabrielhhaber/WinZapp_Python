@@ -166,7 +166,7 @@ class TestExtendedTextMessageLinkPreviewInToastBody:
             "description": "Um artigo de exemplo",
         }})
         body = format_notification_body(msg, self._MW(), _FakeI18n())
-        assert body == "Exemplo. Um artigo de exemplo. https://example.com/artigo"
+        assert body == "Exemplo. example.com. Um artigo de exemplo. https://example.com/artigo"
 
     def test_only_title_is_shown_when_there_is_no_description(self):
         msg = _msg("extendedTextMessage", {"extendedTextMessage": {
@@ -174,7 +174,7 @@ class TestExtendedTextMessageLinkPreviewInToastBody:
             "title": "Exemplo",
         }})
         body = format_notification_body(msg, self._MW(), _FakeI18n())
-        assert body == "Exemplo. https://example.com"
+        assert body == "Exemplo. example.com. https://example.com"
 
     def test_no_preview_fields_leaves_the_text_untouched(self):
         msg = _msg("extendedTextMessage", {"extendedTextMessage": {
@@ -201,7 +201,7 @@ class TestExtendedTextMessageLinkPreviewInToastBody:
             "title": "Exemplo",
         }})
         body = format_notification_body(msg, None, _FakeI18n())
-        assert body == "Exemplo. https://example.com"
+        assert body == "Exemplo. example.com. https://example.com"
 
 
 class TestMentionOfTheUserFollowsHowToReferToMe:

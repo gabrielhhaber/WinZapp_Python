@@ -9,6 +9,7 @@ import wx
 
 from app_paths import data_path, log_path
 from core import connection_engine as engines
+from core.type_ahead_controls import TypeAheadChoice
 
 
 def offered_engines(bridge_available: bool, current: str, other_account_running: bool = False) -> list:
@@ -41,7 +42,7 @@ def build_row(parent, sizer, i18n, offered, current):
         return None
     label = wx.StaticText(parent, label=i18n.t("connection_engine_label"))
     sizer.Add(label, 0, wx.LEFT | wx.TOP | wx.RIGHT, 10)
-    choice = wx.Choice(parent, choices=[i18n.t(engines.LABEL_KEYS[e]) for e in offered],
+    choice = TypeAheadChoice(parent, choices=[i18n.t(engines.LABEL_KEYS[e]) for e in offered],
                        name=i18n.t("connection_engine_label").replace("&", ""))
     choice.SetSelection(offered.index(current) if current in offered else 0)
     sizer.Add(choice, 0, wx.EXPAND | wx.ALL, 10)

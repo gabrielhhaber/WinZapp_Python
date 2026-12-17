@@ -40,7 +40,7 @@ from core.message_stars import remote_star_state
 from core.reaction_echo import reaction_echo_keys, take_matching_send
 from core.meta_ai import RICH_REPLY_FLAG, rich_response_text
 from core.polls import poll_message_from_wpp
-from core import channel_invites
+from core import channel_invites, group_invites
 from core import events
 from core.sync_contracts import observe_payload
 from core.vcard_payload import contact_message_payload
@@ -3260,6 +3260,11 @@ class WebSocketClient:
         elif msg_type in channel_invites.WPP_TYPES:
             # an invitation to follow a channel or to be its admin
             invite = channel_invites.from_wpp(msg_type, wpp_msg)
+            if invite is not None:
+                msg_type, message_content = invite
+        elif msg_type == group_invites.WPP_TYPE:
+            # an invitation to join a group (issue 1160)
+            invite = group_invites.from_wpp(msg_type, wpp_msg)
             if invite is not None:
                 msg_type, message_content = invite
         elif msg_type == "buttons":

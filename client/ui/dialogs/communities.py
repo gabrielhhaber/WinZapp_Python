@@ -22,6 +22,7 @@ from ui.dialogs.background_work import BackgroundWork
 from ui.dialogs.community_admin import CommunityAdminActions
 from ui.dialogs.group_join_dialog import open_group_chat
 from ui.panel_labels import TranslatedLabels
+from core.type_ahead_controls import TypeAheadListBox
 
 
 def open_communities(owner, event=None):
@@ -65,6 +66,19 @@ def subgroup_label(group, i18n):
     return i18n.t(key).format(label=label)
 
 
+def _mark_groups_not_joined(main_window, communities):
+    """A group of a community the account is not in takes no message either
+    (core/group_membership): its chat, if one is still listed, shows the
+    notice."""
+    mark = getattr(main_window, "_set_group_left", None)
+    if mark is None:
+        return
+    for community in communities:
+        for group in community.subgroups:
+            if not group.joined:
+                mark(group.jid, True)
+
+
 class CommunitiesPanel(TranslatedLabels, CommunityAdminActions, BackgroundWork, wx.Panel):
     def __init__(self, main_window, parent):
         self._init_background(main_window)
@@ -85,7 +99,7 @@ class CommunitiesPanel(TranslatedLabels, CommunityAdminActions, BackgroundWork, 
         def labelled(key, make, proportion):
             return self._keep_labelled(add_labelled(self, sizer, i18n.t(key), make, proportion), key)
 
-        self._list = labelled("communities_list", lambda: wx.ListBox(self, style=wx.LB_SINGLE), 2)
+        self._list = labelled("communities_list", lambda: TypeAheadListBox(self, style=wx.LB_SINGLE), 2)
         self._list.Bind(wx.EVT_LISTBOX, self._on_select)
         # Straight after the list in the Tab order: the quick way into a
         # community is its group with the newest message. Enter on the list
@@ -105,7 +119,7 @@ class CommunitiesPanel(TranslatedLabels, CommunityAdminActions, BackgroundWork, 
                                               "communities_filter_not_joined"))
         self._filter_radio.Bind(wx.EVT_RADIOBOX, self._on_filter)
         sizer.Add(self._filter_radio, 0, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.TOP, 8)
-        self._groups = labelled("communities_groups_list", lambda: wx.ListBox(self, style=wx.LB_SINGLE), 2)
+        self._groups = labelled("communities_groups_list", lambda: TypeAheadListBox(self, style=wx.LB_SINGLE), 2)
         self._groups.Bind(wx.EVT_LISTBOX, lambda event: self._update_buttons())
         self._groups.Bind(wx.EVT_LISTBOX_DCLICK, self._on_open)
         self._details = labelled("communities_details", lambda: wx.TextCtrl(
@@ -286,6 +300,7 @@ class CommunitiesPanel(TranslatedLabels, CommunityAdminActions, BackgroundWork, 
         communities = sorted(communities, key=lambda community: (
             (community.name or i18n.t("communities_unnamed")).casefold(), community.jid))
         self._communities = communities
+        _mark_groups_not_joined(self._mw, communities)
         index = next((position for position, community in enumerate(communities)
                       if kept is not None and community.jid == kept.jid), 0)
         self._list.Freeze()
@@ -421,6 +436,9 @@ class CommunitiesPanel(TranslatedLabels, CommunityAdminActions, BackgroundWork, 
             self._announce(self._i18n.t(_JOIN_REFUSALS.get(value, fallback)))
             return
         if value == JOINED:
+            mark = getattr(self._mw, "_set_group_left", None)
+            if mark is not None:
+                mark(group.jid, False)
             self._announce(self._i18n.t("communities_joined"))
             self._open_group(dataclasses.replace(group, joined=True, requested=False))
             return

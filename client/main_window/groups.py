@@ -22,6 +22,7 @@ from core.api_client import (
     api_post,
 )
 from core.number_lookup import resolve_typed_number
+from core.group_membership import membership_from_notification
 from core.group_operations import (
     created_group, member_aliases, member_failure_codes, member_outcomes, refusal_key)
 from main_window.identity_rules import (
@@ -136,6 +137,7 @@ class GroupsMixin:
                     body = None
                 if group_info_refused(body):
                     self.__dict__.setdefault("_group_info_refused", set()).add(jid)
+                    self._set_group_left(jid, True)
             if resp.ok:
                 body = resp.json()
                 info = body.get("response", body) if isinstance(body, dict) else {}
@@ -261,6 +263,9 @@ class GroupsMixin:
             return
         notif = (msg.get("message") or {}).get("groupNotification") or {}
         subtype = (notif.get("subtype") or "").lower()
+        if membership_from_notification(subtype) is not None:
+            self._apply_group_membership_change(remote_jid, msg)
+            return
         if subtype in self._GROUP_ADMIN_NOTIF_SUBTYPES:
             self._apply_group_admin_change(remote_jid, chat, notif, subtype)
             return
@@ -437,11 +442,17 @@ class GroupsMixin:
         # old subject (see _apply_group_subject_change's docstring).
         if not self._live_events_ready():
             return
-        if remote_jid not in self.chats:
-            return
-
         new_name = new_subject.strip()
         if not new_name:
+            return
+        if remote_jid not in self.chats:
+            # A group we were just added to: Neonize announces its name
+            # (JoinedGroupEv) before the first message creates the chat, which
+            # then showed up unnamed until the second message. Keep the name
+            # for the chat to pick up when it is created.
+            if remote_jid.endswith("@g.us"):
+                self._group_name_cache = getattr(self, "_group_name_cache", {})
+                self._group_name_cache[remote_jid] = new_name
             return
 
         chat = self.chats[remote_jid]
@@ -507,8 +518,14 @@ class GroupsMixin:
                     self._reconcile_group_info_name(jid, response)
                     self._remember_group_kind(jid, response)
                     self._remember_group_send_perms(jid, response)
+                    self._note_group_info_participants(jid, response)
                     return response
                 return {}
+            try:
+                body = r.json()
+            except ValueError:
+                body = None
+            self._note_group_info_refused(jid, body)
         except Exception as e:
             logging.error(f"[get_group_info] error: {e}")
         return {}
@@ -591,13 +608,19 @@ class GroupsMixin:
             "Authorization": f"Bearer {token}",
             "Content-Type": "application/json",
         }
+        confirmed = False
         try:
             response = api_post(url, json={"groupId": jid}, headers=headers, timeout=10)
             body = response.json()
-            if response.status_code in (200, 201) and isinstance(body, dict) and str(body.get("status", "")).lower() == "success":
-                return True, ""
+            confirmed = (response.status_code in (200, 201) and isinstance(body, dict)
+                         and str(body.get("status", "")).lower() == "success")
         except Exception:
             pass
+        if confirmed:
+            # Outside the try: a fault while marking must not turn a leave
+            # the server confirmed into "unconfirmed".
+            self._set_group_left(jid, True)
+            return True, ""
         return False, self.i18n.t("group_leave_unconfirmed")
 
     def create_group(self, name: str, participants: list) -> tuple:
@@ -744,7 +767,10 @@ class GroupsMixin:
     def remove_group_members(self, group_jid: str, participant_jids: list) -> tuple:
         """Remove one or more participants from a group.
         Returns (True, "") on success, (False, error_message) on failure."""
-        return self._group_participant_action("remove-participant-group", group_jid, participant_jids)
+        result = self._group_participant_action("remove-participant-group", group_jid, participant_jids)
+        if result[0]:
+            self._note_own_removal(group_jid, participant_jids)
+        return result
 
     def promote_group_members(self, group_jid: str, participant_jids: list) -> tuple:
         """Promote one or more participants to group admin."""

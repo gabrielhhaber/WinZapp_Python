@@ -865,11 +865,12 @@ class DatabaseManager:
         ``(remote_jid, msg)``: the starred messages window (star_storage)."""
         return await starred_messages(self, limit, remote_jids)
 
-    async def get_message_rows_page(self, before_rowid, limit: int) -> list:
+    async def get_message_rows_page(self, before_rowid, limit: int, remote_jid: str = "") -> list:
         """A page of still-encrypted rows for the history search
-        (core/history_search_store.py)."""
+        (core/history_search_store.py); *remote_jid* keeps it to one chat."""
         from core.history_search_store import message_rows_page
-        return await message_rows_page(self, before_rowid, limit)
+        jids = self._jid_variants(remote_jid) if remote_jid else None
+        return await message_rows_page(self, before_rowid, limit, jids)
 
     async def get_message_count(self, remote_jid: str) -> int:
         """Return total message count for a chat."""
@@ -1565,10 +1566,10 @@ class DatabaseManager:
     # ── LID Mappings ────────────────────────────────────────────────────────
 
     async def get_lid_mappings(self) -> dict[str, str]:
-        """Return ``{lid_jid: phone_jid}``."""
+        """Return unambiguous pairs. Older stores can have two LIDs for one phone."""
         conn = await self._ensure_conn()
         cursor = await conn.execute(
-            "SELECT lid_jid, phone_jid FROM lid_mappings"
+            "SELECT lid_jid, phone_jid FROM lid_mappings GROUP BY phone_jid HAVING COUNT(*) = 1"
         )
         rows = await cursor.fetchall()
         return {r["lid_jid"]: r["phone_jid"] for r in rows}
@@ -1577,11 +1578,19 @@ class DatabaseManager:
         """Insert or update a single LID → phone mapping."""
         async with self._write_lock:
             conn = await self._ensure_conn()
-            await conn.execute(
-                "INSERT OR REPLACE INTO lid_mappings (lid_jid, phone_jid) VALUES (?, ?)",
-                (lid_jid, phone_jid),
-            )
-            await conn.commit()
+            try:
+                await conn.execute(
+                    "DELETE FROM lid_mappings WHERE phone_jid = ? AND lid_jid <> ?",
+                    (phone_jid, lid_jid),
+                )
+                await conn.execute(
+                    "INSERT OR REPLACE INTO lid_mappings (lid_jid, phone_jid) VALUES (?, ?)",
+                    (lid_jid, phone_jid),
+                )
+                await conn.commit()
+            except Exception:
+                await conn.rollback()
+                raise
 
     async def delete_lid_mapping(self, lid_jid: str) -> None:
         """Delete a single JID mapping."""

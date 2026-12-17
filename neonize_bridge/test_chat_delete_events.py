@@ -25,8 +25,8 @@ def test_chat_deletion_is_emitted_only_after_eligible_storage_removal(session, f
     assert seen == ([("chat-deleted", {"session": "account1", "chatId": GROUP, "until": 100}, False)] if expected else [])
 
 
-def test_deletion_without_a_message_range_is_applied_but_not_announced(session, monkeypatch):
-    """Like the WPPConnect observer, only a deletion stating its range is announced."""
+def test_deletion_without_a_message_range_is_announced_with_its_timestamp(session, monkeypatch):
+    """The phone often states no range: the desktop must still drop the chat (#1176)."""
     import neonize.events as nev
     import server, sys
     def fail_on_exception(*args, **kwargs):
@@ -36,7 +36,8 @@ def test_deletion_without_a_message_range_is_applied_but_not_announced(session, 
     session.db.chat(GROUP)
     session.db.message(GROUP, {"id": {"id": "M"}, "t": 90})
     seen = []
-    session.emit = lambda name, payload: seen.append(name)
-    session.handlers[nev.ChatDeleteEv](session.client, N(JID=jid_n(GROUP), Timestamp=200000,
+    session.emit = lambda name, payload: seen.append((name, payload))
+    session.handlers[nev.ChatDeleteEv](session.client, N(JID=jid_n(GROUP), Timestamp=200,
         Action=DeleteChatAction(), FromFullSync=False))
-    assert not session.db.has_chat(GROUP) and seen == []
+    assert not session.db.has_chat(GROUP)
+    assert seen == [("chat-deleted", {"session": "account1", "chatId": GROUP, "until": 200})]

@@ -17,18 +17,27 @@ function withPage(run: (pending: any[]) => Promise<void>, { atLimit = false, ava
       getScheduledMessagesMinDurationSeconds: () => 600,
       getScheduledMessagesMaxDurationSeconds: () => 1209600,
     },
-    WAWebIsScheduledMessagesAvailableForChat: { isScheduledMessagesAvailableForChat: () => available },
+    WAWebIsScheduledMessagesAvailableForChat: {
+      isScheduledMessagesAvailableForChat: () => available,
+      isScheduledMediaAvailableForChat: () => available,
+    },
+    WAWebPrepRawMedia: { prepRawMedia: (data: any) => ({ data, waitForPrep: async () => {}, sendToChat: (_a: any) => 'sent' }) },
     WAWebScheduledMsgStore: {
       isChatAtScheduleLimit: async () => atLimit,
       getScheduledMessagesForChat: async () => pending,
       getScheduledMsgDataForChat: async () => pending.map((r) => ({
-        msgId: r.msgId, status: r.status, scheduledTimestampS: r.scheduledTimestampS, msgData: { body: r.text },
+        msgId: r.msgId, status: r.status, scheduledTimestampS: r.scheduledTimestampS,
+        msgData: r.type ? { type: r.type, caption: r.text, body: 'thumbnail' } : { body: r.text },
       })),
     },
     WAWebSendScheduledMsgAction: { sendScheduledTextMsgToChat: async (o: any) => {
       calls.push(['schedule', o.text, o.scheduledTimestampS]);
       pending.push({ msgId: MSG, status: 'PENDING', scheduledTimestampS: o.scheduledTimestampS, text: o.text });
       return true;
+    }, sendScheduledMediaMsgToChat: async (o: any) => {
+      const media = o.medias[0].media;
+      calls.push(['media', media.type, media.caption, o.scheduledTimestampS]);
+      pending.push({ msgId: MSG, status: 'PENDING', scheduledTimestampS: o.scheduledTimestampS, text: media.caption, type: media.type });
     } },
     WAWebScheduledMsgRevealKeyStore: { getRevealKeyByMsgId: async (id: string) => pending.find((r) => r.msgId === id) },
     WAWebUnscheduleMsgAction: { unscheduleMsgAction: async (_c: any, id: string) => {
@@ -37,7 +46,7 @@ function withPage(run: (pending: any[]) => Promise<void>, { atLimit = false, ava
     } },
   };
   root.require = (name: string) => modules[name];
-  root.WPP = { chat: { find: async (id: string) => (id === 'c@g.us' ? { id: { jid: 'c@g.us' } } : undefined) } };
+  root.WPP = { whatsapp: { OpaqueData: { createFromData: async (f: any) => f } }, chat: { find: async (id: string) => (id === 'c@g.us' ? { id: { jid: 'c@g.us' } } : undefined) } };
   return run(pending).finally(() => { [root.require, root.WPP] = previous; });
 }
 
@@ -73,7 +82,7 @@ test('pending messages are read with their text and time, and one is canceled', 
   const when = soon();
   await scheduleMessage({ chatId: 'c@g.us', text: 'oi', scheduledTime: when });
   expect(await readScheduledMessages({ chatId: 'c@g.us' })).toEqual({
-    ok: true, items: [{ id: MSG, text: 'oi', scheduledTime: when, status: 'pending' }],
+    ok: true, items: [{ id: MSG, kind: 'text', text: 'oi', scheduledTime: when, status: 'pending' }],
   });
   expect(await unscheduleMessage({ chatId: 'c@g.us', messageId: 'true_1@lid_NOPE' })).toEqual({ ok: false, error: 'schedule_not_found' });
   expect(await unscheduleMessage({ chatId: 'c@g.us', messageId: MSG })).toEqual({ ok: true });
@@ -87,4 +96,30 @@ test('a body is checked before the page is touched', () => {
   expect(scheduleFields({ phone: 'nope', message: 'oi', scheduledTime: 1800000000 })).toBeNull();
   expect(scheduleFields({ phone: '1@g.us', message: ' ', scheduledTime: 1800000000 })).toBeNull();
   expect(scheduleFields({ phone: '1@g.us', message: 'oi', scheduledTime: 1.5 })).toBeNull();
+});
+
+test('a photo or video is scheduled through the media action and listed with its caption', () => withPage(async () => {
+  const when = soon();
+  const media = { type: 'image', base64: 'AAAA', mimetype: 'image/png', filename: 'x.png' };
+  const out: any = await scheduleMessage({ chatId: 'c@g.us', text: 'legenda', scheduledTime: when, media });
+  expect(out).toEqual({ ok: true, id: MSG });
+  expect(calls).toContainEqual(['media', 'image', 'legenda', when]);
+  expect(await readScheduledMessages({ chatId: 'c@g.us' })).toEqual({
+    ok: true, items: [{ id: MSG, kind: 'image', text: 'legenda', scheduledTime: when, status: 'pending' }],
+  });
+  // only image and video exist for WhatsApp
+  expect(await scheduleMessage({ chatId: 'c@g.us', text: '', scheduledTime: when, media: { ...media, type: 'audio' } }))
+    .toEqual({ ok: false, error: 'schedule_invalid' });
+}, { available: true }));
+
+test('a media body is validated: only image and video, base64 only, caption optional', () => {
+  const base = { phone: '1@g.us', message: '', scheduledTime: 1800000000, base64: 'AAAA' };
+  expect(scheduleFields({ ...base, type: 'image', mimetype: 'image/png', filename: 'a/b.png' })).toEqual({
+    chatId: '1@g.us', text: '', scheduledTime: 1800000000,
+    media: { type: 'image', base64: 'AAAA', mimetype: 'image/png', filename: 'a_b.png' },
+  });
+  expect((scheduleFields({ ...base, type: 'video' }) as any).media.mimetype).toBe('video/mp4');
+  expect(scheduleFields({ ...base, type: 'audio', mimetype: 'audio/ogg' })).toBeNull();
+  expect(scheduleFields({ ...base, type: 'image', mimetype: 'video/mp4' })).toBeNull();
+  expect(scheduleFields({ ...base, type: 'image', base64: 'not base64!' })).toBeNull();
 });

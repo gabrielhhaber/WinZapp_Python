@@ -39,8 +39,10 @@ def test_the_picker_and_the_quick_list_share_the_one_ladder():
     source = inspect.getsource(reactions.ReactionsMixin._on_menu_react)
     assert "skin_tone_step(" in source and "wx.EVT_KEY_DOWN" in source
     assert "wx.WXK_LEFT" in source and "wx.WXK_RIGHT" in source
-    # Said aloud: a changed row is silent to a screen reader otherwise.
-    assert "self.main_window.output(toned, interrupt=True)" in source
+    # Never spoken by us as well: the screen reader already reads the changed
+    # row, and a second announcement made it be heard twice (issue 1163).
+    assert "output(" not in source.split("_on_list_key")[1].split("_on_emoji_selected")[0]
+    assert "_announce" not in inspect.getsource(EmojiPickerDialog._cycle_skin_tone)
 
 
 def test_only_the_very_reaction_already_sent_is_removed_by_choosing_it_again():

@@ -2,9 +2,10 @@
 
 A *buffer* is a list the user walks with global hotkeys while WinZapp stays
 in the background: Accounts (shown only with two or more accounts using
-the buffer, see ``virtual_buffer_accounts.py``), Chats (the chat list) and
-Messages (the open chat). ``visible_order()`` drops a buffer its caller does
-not offer as available.
+the buffer, see ``virtual_buffer_accounts.py``) and Messages (the open chat).
+The chats are walked with the Previous / Next chat keys, not a buffer of their
+own (``virtual_buffer_chats.py``). ``visible_order()`` drops a buffer its
+caller does not offer as available.
 
 Nothing here knows about wx. The window side (``main_window/virtual_buffer.py``)
 reads the GUI lists, asks this module where the cursor goes and what to say,
@@ -14,13 +15,15 @@ buffer and its list can never disagree.
 
 from bisect import bisect_left, bisect_right
 
-BUFFER_IDS = ("accounts", "chats", "messages")
+BUFFER_IDS = ("accounts", "messages")
 DEFAULT_ORDER = BUFFER_IDS
 
 # The actions a system-wide key can be bound to, in the order Settings lists them.
 ACTIONS = (
     "previous_buffer",
     "next_buffer",
+    "previous_chat",
+    "next_chat",
     "previous_item",
     "next_item",
     "first_item",
@@ -42,6 +45,7 @@ ACTIONS = (
     # Which incoming messages are spoken in the background.
     "cycle_speech_mode",
 )
+CHAT_ACTIONS = frozenset({"previous_chat", "next_chat"})
 ITEM_ACTIONS = frozenset({"previous_item", "next_item", "first_item", "last_item"})
 MOVE_ACTIONS = frozenset({"move_earlier", "move_later", "move_to_1", "move_to_2", "move_to_3"})
 COMPOSE_ACTIONS = frozenset({"send_message", "reply"})
@@ -174,7 +178,6 @@ def move_buffer(saved, visible, active, action: str):
 
 BUFFER_NAME_KEYS = {
     "accounts": "virtual_buffer_accounts",
-    "chats": "virtual_buffer_chats",
     "messages": "virtual_buffer_messages",
 }
 

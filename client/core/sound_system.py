@@ -640,7 +640,7 @@ class SoundSystem:
 SOUND_EVENTS: list[tuple[str, str]] = [
     ("startup", "startup.ogg"),
     ("error", "error.ogg"),
-    ("spelling_error", "textError.ogg"),
+    ("spelling_error", "spelling_error.ogg"),
     ("typing", "typing.ogg"),
     ("qrcode_loaded", "qrcode_loaded.ogg"),
     ("waiting_pairing", "waiting_pairing.ogg"),

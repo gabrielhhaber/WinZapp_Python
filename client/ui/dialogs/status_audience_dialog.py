@@ -33,6 +33,7 @@ from core import phone_contacts
 from core.utils import contact_dedup_key, contact_search_matches, format_number
 from core.whatsapp_privacy import AudienceSelection
 from ui.dialogs.contact_list_picker import build_own_contact_rows
+from ui.debounced_search import bind_debounced_search
 
 
 def _outside_contact_label(main_window, jid: str) -> str:
@@ -119,7 +120,7 @@ class StatusAudienceDialog(wx.Dialog):
         sizer.Add(wx.StaticText(self, label=i18n.t("group_search_label")), 0,
                   wx.LEFT | wx.TOP | wx.RIGHT, 8)
         self._search = wx.TextCtrl(self, style=wx.TE_DONTWRAP)
-        self._search.Bind(wx.EVT_TEXT, lambda event: self._render())
+        self._search_debouncer = bind_debounced_search(self._search, self._render)
         self._search.Bind(wx.EVT_KEY_DOWN, self._on_search_key)
         sizer.Add(self._search, 0, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.TOP, 8)
 
@@ -208,6 +209,8 @@ class StatusAudienceDialog(wx.Dialog):
         event.Skip()
 
     def _on_search_key(self, event):
+        if event.GetKeyCode() in (wx.WXK_DOWN, wx.WXK_UP):
+            self._search_debouncer.flush()
         if event.GetKeyCode() in (wx.WXK_DOWN, wx.WXK_UP) and self._selection.shown:
             self._list.SetFocus()
             return

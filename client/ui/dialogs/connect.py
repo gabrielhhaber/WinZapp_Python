@@ -16,12 +16,12 @@ import json
 import base64
 from io import BytesIO
 from countries import get_countries, get_default_country_index
-from core.combo_search import bind_incremental_search
 from core import app_restart, connection_engine, neonize_bridge_process
 from ui.dialogs import connect_engine, connect_history
 from ui.dialogs.connect_dialog_placement import bring_to_front, connection_dialog_parent
 from core import qr_geometry
 import logging
+from core.type_ahead_controls import TypeAheadComboBox
 
 
 def _resolve_protected_edit(
@@ -614,7 +614,7 @@ class Connect:
             self.phone_panel, label=self.i18n.t("country_label")
         )
         self._countries = get_countries(self.i18n.language)
-        self.country_combo = wx.ComboBox(
+        self.country_combo = TypeAheadComboBox(
             self.phone_panel,
             style=wx.CB_READONLY,
             choices=[c[0] for c in self._countries],
@@ -628,13 +628,7 @@ class Connect:
         default_idx = get_default_country_index(self._countries, self.i18n.language)
         self.country_combo.SetSelection(default_idx)
         self._current_dial_code = self._countries[default_idx][1]
-        # Routed through bind_incremental_search()'s on_select rather than
-        # a direct Bind(wx.EVT_COMBOBOX, ...) — see that function's own
-        # docstring: wx calls every handler bound to the same event on the
-        # same control regardless of Skip(), so a separately-bound handler
-        # here would react to the search's momentarily-wrong native jump
-        # before it gets corrected on a multi-character search.
-        bind_incremental_search(self.country_combo, on_select=self.on_country_changed)
+        self.country_combo.Bind(wx.EVT_COMBOBOX, self.on_country_changed)
 
         # ── Phone number field ────────────────────────────────────────────
         self.phone_number_label = wx.StaticText(

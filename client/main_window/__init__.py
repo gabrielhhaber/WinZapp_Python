@@ -13,6 +13,7 @@ Where to look (and where new code goes):
     call_desktop_audio  desktop audio sharing during voice calls
     window_chrome       menu bar, title, accounts menu, IPC, bookmark/global hotkeys
     window_lifecycle    activation, tray, close/hide/restore, focus, shutdown
+    status_bar          the status bar: customisable items, live values, no speech (#1162)
     shortcuts           accelerator table, Alt+N navigation, output() speech funnel
     settings            first run, settings load/save/migrate/export, sounds
     shortcut_sharing    keyboard shortcuts: the install's or this account's own, per command
@@ -57,6 +58,7 @@ Where to look (and where new code goes):
     contacts            local/remote contacts, self reference
     identity            JID normalization, @lid <-> phone, name resolution
     groups              group metadata, permissions, group management
+    group_membership    whether this account is still in each group (left groups refuse sends)
     group_invitation_links  invitation, chat and call links handed over by Windows, whatsapp: association
     status_transcription    saved transcriptions of statuses, their media and automatic runs
     calls               voice/video calls, call bar, call-log watcher
@@ -66,9 +68,11 @@ Where to look (and where new code goes):
     call_hotkeys        answer/decline a ringing call from any window (global keys, only while it rings)
     virtual_buffer      walk the chat and message lists from any program with global keys (Settings > Accessibility)
     virtual_buffer_accounts  the virtual buffer with several accounts: the Accounts buffer, which account holds its keys, passing them over
+    virtual_buffer_chats  the virtual buffer's Previous / Next chat keys: choose a chat in the background, open it on the first key on its messages or when the window returns
     virtual_buffer_compose  the virtual buffer's quick composer and voice-message keys
     virtual_buffer_links  the virtual buffer's Open link key (one link at once, several in a list)
     virtual_buffer_speech  the virtual buffer speaks incoming messages in the background; its speech mode
+    vb_chat_text        the chat keys' custom announcement of a chat (functions, no mixin)
     default_audio_devices  calls and program sounds on "system default" follow Windows' default (headset plugged in)
     chat_lock           locked-chats vault
     phone_chat_lock     chats locked with WhatsApp Chat Lock on the phone

@@ -234,6 +234,9 @@ class _Window(VirtualBufferComposeMixin):
     def _is_group_send_restricted(self, chat):
         return bool(chat.get("admins_only"))
 
+    def _is_group_left(self, jid):
+        return jid in getattr(self, "left_groups", ())
+
     def said(self):
         return [text for text, _ in self.speak_output.said]
 
@@ -386,6 +389,13 @@ def test_a_chat_that_takes_nothing_from_the_user_says_so_up_front(conversation, 
     assert mw.said() == [f"<{key}>"]
 
 
+def test_a_group_the_user_left_says_so_up_front_and_wins_over_admins_only():
+    mw = _Window(panel=_Panel(conversation={"remoteJid": "9@g.us", "admins_only": True}))
+    mw.left_groups = {"9@g.us"}
+    mw._virtual_buffer_compose("send_message")
+    assert mw.dialogs == [] and mw.said() == ["<group_send_blocked_left>"]
+
+
 def test_the_refusal_is_spoken_without_its_alt_letter():
     mw = _Window(panel=_Panel(conversation={"remoteJid": "9@g.us", "admins_only": True}))
     mw.i18n.t = lambda key: "Only admins can send messages in this grou&p"
@@ -500,6 +510,60 @@ def test_keys_while_nothing_records_call_nothing():
     assert mw.said() == ["<virtual_buffer_voice_not_recording>"]
 
 
+VOICE = {"key": {"id": "V1"}, "messageType": "audioMessage"}
+TEXT = {"key": {"id": "T1"}, "messageType": "conversation"}
+
+
+class _PlayPanel(_Panel):
+    def _toggle_audio_message_playback(self, msg):
+        self.calls.append(("play", msg["key"]["id"]))
+
+
+class _PlayWindow(_Window):
+    def _virtual_buffer_open_pending(self):
+        self.conversations_panel.calls.append("open_pending")
+
+
+def test_is_playable():
+    assert vbc.is_playable(VOICE)
+    assert not vbc.is_playable(TEXT)
+    assert not vbc.is_playable(None)
+
+
+def test_play_key_plays_the_voice_message_under_the_cursor():
+    panel = _PlayPanel(messages=[TEXT, VOICE])
+    mw = _PlayWindow(panel=panel, cursor_row=1)
+    mw._virtual_buffer_play()
+    assert panel.calls == ["open_pending", ("play", "V1")]
+    assert mw.said() == []  # the audio itself answers
+
+
+@pytest.mark.parametrize("row", [0, None, 5])
+def test_play_key_on_anything_else_says_so(row):
+    panel = _PlayPanel(messages=[TEXT, VOICE])
+    mw = _PlayWindow(panel=panel, cursor_row=row)
+    mw._virtual_buffer_play()
+    assert panel.calls == ["open_pending"]
+    assert mw.said() == ["<virtual_buffer_not_voice_message>"]
+
+
+def test_play_key_with_no_chat_open():
+    panel = _PlayPanel(conversation=None)
+    mw = _PlayWindow(panel=panel)
+    mw._virtual_buffer_play()
+    assert panel.calls == ["open_pending", "no_chat_open"]
+    assert mw.said() == []
+
+
+def test_play_key_while_recording_plays_back_the_recording():
+    panel = _PlayPanel(messages=[VOICE])
+    panel._is_recording = panel._recording_paused = True
+    mw = _PlayWindow(panel=panel, cursor_row=0)
+    mw._virtual_buffer_play()
+    # No chat is switched mid-recording and no message is played.
+    assert panel.calls == [("preview", None)]
+
+
 def test_discard():
     panel = _Panel()
     panel._is_recording = True
@@ -537,6 +601,9 @@ def test_the_key_dispatch_raises_and_drops_the_answering_flag(action, method):
         def _virtual_buffer_refresh_accounts(self):
             pass
 
+        def _virtual_buffer_open_pending(self):
+            pass
+
         def _virtual_buffer_holds_keys(self):
             return True
 
@@ -558,6 +625,7 @@ class _ReplyPanel:
     _reply_refused = ConversationsPanel._reply_refused
     _reply_label = ConversationsPanel._reply_label
     _compose_label = ConversationsPanel._compose_label
+    _refuse_when_send_blocked = ConversationsPanel._refuse_when_send_blocked
 
     def __init__(self, jid="1@g.us"):
         self.conversation = {"remoteJid": jid}
@@ -598,9 +666,24 @@ def test_reply_refused_for_a_system_event(monkeypatch):
     assert panel._reply_refused({}) is False
 
 
-# ── Spelling in the composer ────────────────────────────────────────────────
+# ── Pasting and spelling in the composer ────────────────────────────────────
 
 from ui.dialogs.quick_composer import QuickComposerDialog  # noqa: E402
+
+
+@pytest.mark.wxgui
+def test_quick_composer_pastes_both_paragraphs(wx_app):
+    from tests.conftest import set_clipboard_text
+
+    dialog = QuickComposerDialog("Send", types.SimpleNamespace(t=str))
+    try:
+        if not set_clipboard_text("First paragraph\n\nSecond paragraph BANANA 12345"):
+            pytest.skip("clipboard unavailable")
+        dialog.field.Paste()
+        assert dialog.field.GetNumberOfLines() == 3
+        assert dialog.text() == "First paragraph\n\nSecond paragraph BANANA 12345"
+    finally:
+        dialog.Destroy()
 
 
 class _Checker:

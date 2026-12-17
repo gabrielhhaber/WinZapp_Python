@@ -1,4 +1,4 @@
-"""The open conversation's message list is never cleared and rewritten.
+"""The open conversation's message list is never cleared on refresh.
 
 A native ListView row is one MSAA object: DeleteAllItems() plus re-Append()ing
 every row hands NVDA a new list and re-announces the focused message although
@@ -120,6 +120,33 @@ class _Stub:
 
 
 class TestSyncMessageRows:
+    def test_only_a_chat_switch_replaces_disjoint_rows(self, monkeypatch):
+        monkeypatch.setattr("ui.conversation_panel.message_rows.sys.platform", "win32")
+        old, new = [_msg("a"), _msg("b")], [_msg("c"), _msg("d")]
+        panel = _Stub(old)
+        lst = panel.messages_list
+        panel._message_list_mode = "classic"
+        panel._sync_message_rows(old, new)
+        assert [op[0] for op in lst.log] == ["delete", "delete", "insert", "insert"]
+        lst.log.clear()
+        panel._sync_message_rows(new, old, switching_chat=True)
+        assert lst.log == [("delete_all",), ("insert", 0, "a"), ("insert", 1, "b")]
+
+        panel._typing_row_list = lst
+        lst.rows.append("typing")
+        lst.log.clear()
+        panel._sync_message_rows(old, new, switching_chat=True)
+        assert lst.rows == ["c", "d", "typing"]
+        assert ("delete_all",) not in lst.log
+
+        panel._typing_row_list = None
+        lst.rows.pop()
+        panel._message_list_mode = "listbox"
+        lst.log.clear()
+        lst.SetItems = lambda texts: lst.log.append(("replace", texts))
+        panel._sync_message_rows(new, old, switching_chat=True)
+        assert lst.log == [("replace", ["a", "b"])]
+
     def test_nothing_changed_touches_nothing(self):
         rows = [_msg("a"), _msg("b"), _msg("c")]
         stub = _Stub(rows)

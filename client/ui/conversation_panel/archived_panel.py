@@ -13,12 +13,13 @@ import threading
 import wx
 from core.menu_binds import releases_menu_binds
 from ui.list_column_fit import bind_single_column_fit
+from ui.debounced_search import bind_debounced_search
 from ui.accessible import (
     AccessibleMessagesListControl,
     AccessibleSearchConversations,
 )
 from ui.dialogs.clear_chat_confirm import confirm_clear_chat
-from ui.dialogs.delete_chat_confirm import confirm_delete_chat
+from ui.dialogs.delete_chat_confirm import confirm_delete_chat, delete_confirm_key
 from core.conversation_view import ARCHIVED, mnemonic_letter
 from core.utils import format_number
 from ui.conversation_panel.chat_menu import ChatMenuMixin
@@ -106,7 +107,8 @@ class ArchivedConversationsPanel(ChatListSelectionMixin, wx.Panel):
         sizer.Add(self.search_label, 0, wx.LEFT | wx.TOP, 5)
 
         self.search_field = wx.TextCtrl(self, style=wx.TE_DONTWRAP)
-        self.search_field.Bind(wx.EVT_TEXT, self.on_search_query_changed)
+        self._search_debouncer = bind_debounced_search(
+            self.search_field, lambda: self.on_search_query_changed(None))
         self.search_field.Bind(wx.EVT_KEY_DOWN, self._on_search_field_key_down)
         self.search_field.SetAccessible(AccessibleSearchConversations("Ctrl+F"))
         sizer.Add(self.search_field, 0, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.TOP, 5)
@@ -359,6 +361,7 @@ class ArchivedConversationsPanel(ChatListSelectionMixin, wx.Panel):
         """Down arrow in the search field moves focus to the first archived
         conversation — mirrors ConversationsPanel._on_search_field_key_down()."""
         if event.GetKeyCode() == wx.WXK_DOWN:
+            self._search_debouncer.flush()
             lst = self.conversations_list
             if lst.GetItemCount() > 0:
                 lst.SetFocus()
@@ -649,10 +652,11 @@ class ArchivedConversationsPanel(ChatListSelectionMixin, wx.Panel):
         i18n = self.main_window.i18n
         # Mirrors ConversationsPanel._on_menu_delete_chat: delete_chat() (not
         # delete_chat_local()) is what actually sends the delete to the
-        # WPPConnect API for a non-group chat. Using the local-only variant
+        # server for a non-group chat (and for a group on Neonize). Using the
+        # local-only variant
         # here meant a deleted archived 1:1 conversation reappeared on the
         # next full sync, since the server was never told about it.
-        confirm_key = "delete_group_confirm_msg" if jid.endswith("@g.us") else "delete_confirm_msg"
+        confirm_key = delete_confirm_key(jid, self.main_window.deletes_group_on_phone())
         if confirm_delete_chat(
             self, self.main_window,
             i18n.t(confirm_key),

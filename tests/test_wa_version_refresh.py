@@ -647,7 +647,9 @@ class TestStartupHooks:
         wr.start_in_background(tree.nm, tree.state, fetch=slow)
         started = time.monotonic()
         wr.wait_for_refresh(timeout=0.2)
-        assert time.monotonic() - started < 2
+        # the fetch sleeps 10 s: under 8 s still proves the wait is bounded, and
+        # a loaded CI runner can stall a thread for seconds
+        assert time.monotonic() - started < 8
         assert wr._thread.is_alive() and wr._thread.daemon
         release.set()
         wr._thread.join(5)

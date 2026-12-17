@@ -6,10 +6,11 @@ available here.
 """
 
 import logging
-import threading
 import time
 import wx
 from core import deleted_chats
+from core.away_mode import away_enabled, away_minutes, should_mark_open_chat_read, stay_online_enabled
+from core.system_idle import system_idle_seconds
 from main_window.typing_feedback import dismiss_typing_message
 from core.jid_device import strip_device_suffix
 from core.jid_alias_guard import lid_phone_pair_allowed, retire_cross_self_aliases
@@ -55,6 +56,7 @@ from core.utils import (
     prune_message_record,
     reaction_targets_status,
 )
+from core.remote_message_state import chat_aliases
 from core.transcription import stored as stored_transcription
 
 
@@ -94,9 +96,14 @@ class MessageEventsMixin:
         # (core.transcription.stored), but this dict is the one on screen.
         existing.pop(stored_transcription.TRANSCRIPTION_KEY, None)
 
+        aliases = set(chat_aliases(self, remote_jid))
+        record_jid = (existing.get("key") or {}).get("remoteJid")
+        if isinstance(record_jid, str) and record_jid:
+            aliases |= chat_aliases(self, record_jid)
+
         def _bg_persist():
             try:
-                self.db.insert_message(remote_jid, existing)
+                self.db.persist_revoked_message(remote_jid, existing, aliases)
             except Exception as e:
                 logging.error(f"[_apply_remote_revoke] Failed to persist revoked message: {e}")
         self._msg_bg_executor.submit(_bg_persist)
@@ -908,7 +915,13 @@ class MessageEventsMixin:
                 # Unlike chats created by get_remote_chats() at sync time, a
                 # group first seen via a live socket event has no name yet —
                 # without this it stays "unnamed" until the next full sync.
-                self._resolve_group_name_async(remote_jid)
+                # A name announced before the first message (Neonize's
+                # JoinedGroupEv arrives ahead of it) waits in the cache.
+                known_name = getattr(self, "_group_name_cache", {}).get(remote_jid, "")
+                if known_name:
+                    self.chats[remote_jid]["name"] = known_name
+                else:
+                    self._resolve_group_name_async(remote_jid)
 
         chat = self.chats[remote_jid]
         # live=True: this is the funnel for events happening now, the only one
@@ -1151,19 +1164,30 @@ class MessageEventsMixin:
 
         # ── Update unread count (only for messages we received) ───────────────
         # System events never count as unread — see is_countable_message().
-        if not from_me and is_countable_message(msg):
-            # Don't increment unread for the conversation already open — it is
-            # immediately visible to the user and will be marked as read.
+        incoming = not from_me and is_countable_message(msg)
+        if incoming:
+            ui = getattr(self, "settings", {}).get("user_interface", {})
+            idle = system_idle_seconds() if stay_online_enabled(ui) else None
+            if idle is not None:
+                # Read receipts require recent input, even if presence stays
+                # online during playback or the WinZapp Away switch is off.
+                away = idle >= away_minutes(ui) * 60
+            else:
+                # Without system idle data, keep the usual open-chat rules.
+                away = getattr(self, "is_user_away", lambda: False)()
             _cp   = getattr(self, "conversations_panel", None)
             _open = (
                 conversation_in_view(_cp)
                 and _cp.conversation.get("remoteJid") == remote_jid
+                # not while another chat is chosen with the chat keys and
+                # waiting to open (main_window/virtual_buffer_chats.py)
+                and getattr(self, "_virtual_buffer_open_chat_in_view", lambda: True)()
             )
             _visible = (
                 not getattr(self, "_window_hidden", False)
                 and self.IsShown()
                 and not self.IsIconized()
-                and not getattr(self, "is_user_away", lambda: False)()
+                and not away
             )
             if not (_open and _visible):
                 chat["unreadCount"] = int(chat.get("unreadCount") or 0) + 1
@@ -1241,11 +1265,7 @@ class MessageEventsMixin:
                 self._maybe_auto_ai_media(remote_jid, msg)
 
         # ── Send notification ─────────────────────────────────────────────────
-        if from_me:
-            return
-        # System events never trigger a sound/toast/AO2 announcement either —
-        # see is_countable_message().
-        if not is_countable_message(msg):
+        if not incoming:
             return
 
         panel = getattr(self, "conversations_panel", None)
@@ -1279,9 +1299,34 @@ class MessageEventsMixin:
         # precedence over archived-chat silence.
         archived = self.is_chat_archived(remote_jid) and not locked
         priority = muted and self._is_reply_or_mention_of_me(msg, remote_jid)
-        if muted and not priority and self.settings.get("general", {}).get(
+        # Check if the WinZapp window is currently active/focused
+        window_active = (
+            not getattr(self, "_window_hidden", False)
+            and self.IsShown()
+            and not self.IsIconized()
+            and self.IsActive()
+        )
+
+        always_silent = muted and not priority and self.settings.get("general", {}).get(
             "keep_muted_chats_silent_when_open", True
-        ):
+        )
+        is_current_conv = self._is_open_conversation(remote_jid)
+        # Read before notification filters. The read command clears old toasts
+        # on the UI thread and already sends its network request in the background.
+        if idle is not None:
+            mark_read = not away
+        else:
+            tracking = away_enabled(ui)
+            if always_silent and not tracking:
+                return
+            mark_read = is_current_conv and should_mark_open_chat_read(
+                enabled=tracking, away=away, window_active=window_active,
+                focused_seconds=time.time() - getattr(self, "_last_activation_time", 0),
+            )
+        if mark_read:
+            self.mark_conversation_as_read(remote_jid, True)
+
+        if always_silent:
             return
 
         from core.notification_manager import (
@@ -1291,17 +1336,7 @@ class MessageEventsMixin:
 
         body  = format_notification_body(msg, self, self.i18n)
 
-        # Check if the WinZapp window is currently active/focused
-        window_active = (
-            not getattr(self, "_window_hidden", False)
-            and self.IsShown()
-            and not self.IsIconized()
-            and self.IsActive()
-        )
-
         if window_active:
-            is_current_conv = self._is_open_conversation(remote_jid)
-
             # Muted + not the open conversation: stay silent even with the
             # window active (the "keep silent when open" setting only ever
             # exempts the chat that is actually open right now) — unless
@@ -1317,8 +1352,7 @@ class MessageEventsMixin:
                 return
 
             # A burst of messages arriving at once sounds and speaks for its
-            # first few only (core/notification_burst.py). The open
-            # conversation is still marked as read below.
+            # first few only (core/notification_burst.py).
             quiet = not notification_allowed(self)
             if quiet and not is_current_conv:
                 return
@@ -1331,18 +1365,6 @@ class MessageEventsMixin:
                     self._sound_and_speak_incoming(
                         msg, remote_jid, chat, body, locked=False,
                         is_current_conv=True, speak=self.output)
-                # Mark the active conversation as read immediately, but only if the
-                # window has been focused for at least 5 seconds (to prevent marking
-                # startup/offline messages as read automatically).
-                # Away (core/away_mode.py): nobody is looking, so it stays
-                # unread until the person is back (main_window/away.py).
-                last_act = getattr(self, "_last_activation_time", 0)
-                if time.time() - last_act >= 5.0 and not getattr(self, "is_user_away", lambda: False)():
-                    threading.Thread(
-                        target=self.mark_conversation_as_read,
-                        args=(remote_jid, True),
-                        daemon=True,
-                    ).start()
             else:
                 # Scenario 2: message in a DIFFERENT conversation (window
                 # active), or in a locked chat that is not the open one.
@@ -1469,6 +1491,11 @@ class MessageEventsMixin:
         """Whether *remote_jid* is the chat open on screen. A conversation
         left open behind another panel is not "the current one": no
         current-chat sound, no read mark."""
+        # A chat chosen with the virtual buffer's chat keys and not opened
+        # yet sounds as the open one; the chat left open behind it does not.
+        is_pending = getattr(self, "_virtual_buffer_is_pending", None)
+        if is_pending is not None and self._virtual_buffer_pending_chat() is not None:
+            return is_pending(remote_jid)
         cp = getattr(self, "conversations_panel", None)
         if not conversation_in_view(cp):
             return False
@@ -1683,16 +1710,12 @@ class MessageEventsMixin:
         if remote_jid.endswith("@broadcast") or remote_jid.endswith("@newsletter"):
             return
 
-        # Normalize Alt JID mapping if present
-        self._extract_lid_mapping(msg)
+        self._extract_lid_mapping(msg, from_history=True)
 
         # Same as on_new_message(): never a row, and never a reason to create
         # a chat (core/message_edit.py).
         if self._drop_protocol_edit(remote_jid, msg):
             return
-        alt_jid = self._normalize_jid(key.get("remoteJidAlt", ""))
-        if alt_jid:
-            self._extract_lid_mapping(msg)
 
         # A raw history event may use the LID of an already-open phone chat.
         # Reuse the live merge, including its pending-insert protection, but

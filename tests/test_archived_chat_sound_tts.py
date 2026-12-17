@@ -217,7 +217,7 @@ class _StubMainWindow:
     def _learn_sender_name(self, msg, live=False):
         return False
 
-    def _extract_lid_mapping(self, msg):
+    def _extract_lid_mapping(self, msg, *, from_history=False):
         pass
 
     def _apply_group_settings_change(self, remote_jid, chat, msg):

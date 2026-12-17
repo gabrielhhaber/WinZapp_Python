@@ -307,7 +307,7 @@ def _main_window(percent=None):
         settings=settings,
         i18n=SimpleNamespace(t=lambda key: "Font {percent}%"),
         speak_output=SimpleNamespace(output=spoken.append),
-        save_settings=lambda: saved.append(dict(settings)),
+        _schedule_save_settings=lambda delay=2.0: saved.append(dict(settings)),
         apply_font_scale=lambda: saved.append("applied"))
     window.change_font_scale = lambda direction: FontScaleMixin.change_font_scale(window, direction)
     return window, spoken, saved

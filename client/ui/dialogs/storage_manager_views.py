@@ -8,6 +8,7 @@ from .storage_protections import StorageProtectionsPanel
 from .storage_presentation import category_text
 from .storage_rules import MEDIA_TYPES, TYPE_KEYS, StorageRulesPanel
 from .storage_layout import note
+from core.type_ahead_controls import TypeAheadChoice, TypeAheadListBox
 
 
 def button(parent, sizer, owner, key, callback):
@@ -64,12 +65,12 @@ def build(owner):
 def make_files(panel, owner):
     sizer = wx.BoxSizer(wx.VERTICAL)
     filters = wx.WrapSizer(wx.HORIZONTAL)
-    owner.category = wx.Choice(panel, choices=[owner.i18n.t("storage_all_categories")]
+    owner.category = TypeAheadChoice(panel, choices=[owner.i18n.t("storage_all_categories")]
                                + [category_text(c, owner.i18n) for c in CATEGORIES],
                                name=owner.i18n.t("storage_category"))
     owner.category.SetSelection(0)
     filters.Add(owner.category, 0, wx.ALL, 4)
-    owner.media_type = wx.Choice(panel, choices=[owner.i18n.t(key) for key in TYPE_KEYS],
+    owner.media_type = TypeAheadChoice(panel, choices=[owner.i18n.t(key) for key in TYPE_KEYS],
                                  name=owner.i18n.t("storage_media_type"))
     owner.media_type.SetSelection(0)
     filters.Add(owner.media_type, 0, wx.ALL, 4)
@@ -78,7 +79,7 @@ def make_files(panel, owner):
             "storage_protect_scope_shared", "storage_scope_program", "storage_scope_external", "storage_scope_other_accounts")),
         ("state", "storage_state", ("storage_state_all", "storage_state_eligible", "storage_state_protected")),
         ("sort", "storage_sort", ("storage_size", "storage_modified", "storage_category"))):
-        control = wx.Choice(panel, choices=[owner.i18n.t(k) for k in choices], name=owner.i18n.t(key))
+        control = TypeAheadChoice(panel, choices=[owner.i18n.t(k) for k in choices], name=owner.i18n.t(key))
         control.SetSelection(0)
         control.Bind(wx.EVT_CHOICE, owner.filter_rows)
         setattr(owner, attr, control)
@@ -92,7 +93,7 @@ def make_files(panel, owner):
         control = wx.TextCtrl(panel, value="0", size=(80, -1), name=label.replace("&", ""))
         setattr(owner, attr, control)
         filters.Add(control, 0, wx.ALL, 4)
-    owner.combine = wx.Choice(panel, choices=[owner.i18n.t("storage_match_all"), owner.i18n.t("storage_match_any")],
+    owner.combine = TypeAheadChoice(panel, choices=[owner.i18n.t("storage_match_all"), owner.i18n.t("storage_match_any")],
                               name=owner.i18n.t("storage_rule_combine"))
     owner.combine.SetSelection(0)
     filters.Add(owner.combine, 0, wx.ALL, 4)
@@ -128,7 +129,7 @@ def make_files(panel, owner):
     button(panel, row, owner, "storage_unprotect_chats", lambda e: owner.protect(False, chats=True))
     sizer.Add(row, 0, wx.EXPAND)
     row = wx.WrapSizer(wx.HORIZONTAL)
-    owner.method = wx.Choice(panel, choices=[owner.i18n.t("storage_method_hold"), owner.i18n.t("storage_method_remove")],
+    owner.method = TypeAheadChoice(panel, choices=[owner.i18n.t("storage_method_hold"), owner.i18n.t("storage_method_remove")],
                              name=owner.i18n.t("storage_method"))
     owner.method.SetSelection(0)
     row.Add(owner.method, 0, wx.ALL, 4)
@@ -146,7 +147,7 @@ def make_files(panel, owner):
 def make_held(panel, owner):
     sizer = wx.BoxSizer(wx.VERTICAL)
     sizer.Add(note(panel, owner.i18n.t("storage_held_note")), 0, wx.EXPAND | wx.ALL, 8)
-    owner.held_list = wx.ListBox(panel, style=wx.LB_EXTENDED, name=owner.i18n.t("storage_held_tab"))
+    owner.held_list = TypeAheadListBox(panel, style=wx.LB_EXTENDED, name=owner.i18n.t("storage_held_tab"))
     sizer.Add(owner.held_list, 1, wx.EXPAND | wx.ALL, 8)
     row = wx.WrapSizer(wx.HORIZONTAL)
     button(panel, row, owner, "storage_refresh_held", owner.refresh_held)

@@ -986,18 +986,12 @@ def link_preview_text(ext: dict, text: str, main_window=None) -> str:
             return text
     if not isinstance(ext, dict):
         return text
-    bits = [
-        part
-        for part in (
-            decode_html_entities(ext.get("title") or "").strip(),
-            decode_html_entities(ext.get("description") or "").strip(),
-        )
-        if part
-    ]
-    if not bits:
-        return text
-    preview = ". ".join(bits)
-    return f"{preview}. {text}" if text else preview
+    from core.link_preview_reading import format_link_preview
+
+    ui = main_window.settings.get("user_interface", {}) if main_window is not None else {}
+    return format_link_preview(
+        ext, text, ui.get("link_preview_position"), ui.get("link_preview_verbosity")
+    )
 
 
 def get_downloads_folder() -> str:
@@ -1146,6 +1140,7 @@ DEFAULT_SETTINGS = {
         "neonize_offer_asked": False,
         "hotkey_first_run_asked": False,
         "autostart": False,
+        "start_hidden": False,
         "show_tray_icon": True,
         "terms_alert_displayed": False,
         "quick_tip_shown": False,
@@ -1158,6 +1153,8 @@ DEFAULT_SETTINGS = {
         # none is bound until the user picks one in Settings.
         "virtual_buffer_previous_buffer_hotkey": {"vk": 0, "mod": 0},
         "virtual_buffer_next_buffer_hotkey": {"vk": 0, "mod": 0},
+        "virtual_buffer_previous_chat_hotkey": {"vk": 0, "mod": 0},
+        "virtual_buffer_next_chat_hotkey": {"vk": 0, "mod": 0},
         "virtual_buffer_previous_item_hotkey": {"vk": 0, "mod": 0},
         "virtual_buffer_next_item_hotkey": {"vk": 0, "mod": 0},
         "virtual_buffer_first_item_hotkey": {"vk": 0, "mod": 0},
@@ -1222,12 +1219,19 @@ DEFAULT_SETTINGS = {
         "fixed_quick_reactions": False,
         "quick_reaction_slots": list(DEFAULT_QUICK_REACTIONS),
     },
+    # Settings > Interface > Status bar (core/status_bar.py). "items" empty
+    # means the default items in the default order; saving writes the whole list.
+    "status_bar": {
+        "enabled": True,
+        "items": [],
+    },
     "user_interface": {
         "messages_page_size": 200,
         "page_jump_size": 15,
         "font_scale_percent": 100,
         "appearance": "light",
         "focus_on_open": "message_field",
+        "tray_restore_focus": "last_focused",
         "message_list_open_position": "unread_or_last",
         "remove_bookmarks_after_use": False,
         "remove_temp_bookmarks_after_use": False,
@@ -1312,7 +1316,13 @@ DEFAULT_SETTINGS = {
         "unread_count_position": "after",
         "show_yesterday_label": True,
         "show_link_previews": True,
+        # Where the preview is read relative to the message text ("before" or
+        # "after") and how much of it ("brief": title and domain; "detailed":
+        # plus the description) — core/link_preview_reading.py.
+        "link_preview_position": "before",
+        "link_preview_verbosity": "detailed",
         "forwarded_prefix_enabled": False,
+        "reaction_rows_enabled": False,
         "starred_prefix_enabled": False,
         # How a message row is ordered and trimmed: "default", "content_first"
         # or "concise" (ui/conversation_panel/row_reading.py).
@@ -1397,12 +1407,16 @@ DEFAULT_SETTINGS = {
         # Virtual buffer (issue #1037): system-wide keys walk the chat list and
         # the open chat. Off, none of its keys is registered with Windows.
         "virtual_buffer_enabled": False,
-        "virtual_buffer_order": ["accounts", "chats", "messages"],
+        "virtual_buffer_order": ["accounts", "messages"],
         # Off, no toast is shown while the buffer speaks the messages itself
         # (the screen reader would read each one twice).
         "virtual_buffer_show_toasts": False,
         # core/virtual_buffer_speech.py: all, important or muted.
         "virtual_buffer_speech_mode": "all",
+        # core/vb_chat_announcement.py: the Previous / Next chat keys read the row as
+        # listed ("list") or the checked parts in order ("custom").
+        "virtual_buffer_chat_announcement": "list",
+        "virtual_buffer_chat_fields": ["name", "unread", "activity"],
     },
     # Local (offline) transcription of voice messages. Every value is a stored
     # "automatic" rather than a blank — see core/transcription/preferences.py,
@@ -1476,6 +1490,8 @@ DEFAULT_SETTINGS = {
         "announce_link_previews": True,
         "speak_active_conv_messages": True,
         "speak_other_conv_messages": True,
+        # Reading order of the message-list rows (a list of the five parts).
+        "message_row_order": [],
         "silence_while_recording": False
     },
     "active_sound_pack": "default",
@@ -1642,6 +1658,13 @@ def is_phone_like(name: str) -> bool:
     digit_count = sum(1 for c in stripped if c.isdigit())
     return digit_count >= 7 and digit_count >= len(stripped) * 0.7
 
+def has_binary_signature(value) -> bool:
+    """Message text can be a long standalone code. Only filter known file prefixes."""
+    return isinstance(value, str) and value.lstrip().startswith(
+        ("/9j/", "iVBORw0", "R0lGOD", "data:image", "PHN2Zy", "JVBER")
+    )
+
+
 def looks_like_binary_blob(value) -> bool:
     """Return True if value looks like base64 image/thumbnail data, not a name.
 
@@ -1654,8 +1677,7 @@ def looks_like_binary_blob(value) -> bool:
     s = value.strip()
     if not s:
         return False
-    # Common base64 image/data signatures (JPEG, PNG, GIF, SVG, data URIs).
-    if s.startswith(("/9j/", "iVBORw0", "R0lGOD", "data:image", "PHN2Zy", "JVBER")):
+    if has_binary_signature(s):
         return True
     # A long, spaceless string drawn entirely from the base64 alphabet is
     # overwhelmingly binary data rather than a human name.
@@ -1726,7 +1748,7 @@ def quoted_message_text(quoted) -> str:
         or (quoted.get("extendedTextMessage") or {}).get("text")
         or ""
     )
-    if not isinstance(text, str) or looks_like_binary_blob(text):
+    if not isinstance(text, str) or has_binary_signature(text):
         return ""
     return text
 

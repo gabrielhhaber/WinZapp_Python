@@ -134,7 +134,9 @@ class _FakeMainWindow:
 class _Stub:
     _is_separator = ConversationsPanel._is_separator
     _message_search_text = ConversationsPanel._message_search_text
-    _on_search_text_changed = ConversationsPanel._on_search_text_changed
+    _run_message_search = ConversationsPanel._run_message_search
+    _cancel_stored_search = ConversationsPanel._cancel_stored_search
+    _start_stored_search = lambda self, query, fold: None  # database part: test_chat_search_stored_history.py
 
     def __init__(self, messages, mode):
         self._sorted_messages = messages
@@ -157,7 +159,7 @@ class _Stub:
 
     def search(self, query):
         self._search_field = _FakeSearchField(query)
-        self._on_search_text_changed(None)
+        self._run_message_search()
         return self._search_results
 
 

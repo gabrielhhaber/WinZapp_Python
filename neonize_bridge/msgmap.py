@@ -328,6 +328,8 @@ def _content(inner, field, chat_w, out) -> bool:
         out.update(events.event_fields(inner.eventMessage))
     elif field in CHANNEL_INVITES:
         out.update(channel_invite_fields(field, getattr(inner, field)))
+    elif field == "groupInviteMessage":
+        out.update(group_invite_fields(inner.groupInviteMessage))
     elif field == "orderMessage":
         out.update(commerce_messages.order_fields(inner.orderMessage))
     elif field == "productMessage":
@@ -369,6 +371,17 @@ def channel_invite_fields(field, invite) -> dict:
     if expiration:
         info["inviteExpiration"] = expiration
     return {"type": kind, "body": invite.caption, info_field: info}
+
+
+def group_invite_fields(invite) -> dict:
+    """An invitation to join a group, in the shape WhatsApp Web's model gives
+    it (type groups_v4_invite; client/core/group_invites.py reads it)."""
+    out = {"type": "groups_v4_invite", "body": invite.caption, "caption": invite.caption,
+           "inviteGrp": invite.groupJID, "inviteGrpName": invite.groupName,
+           "inviteCode": invite.inviteCode}
+    if int(invite.inviteExpiration or 0):
+        out["inviteCodeExp"] = int(invite.inviteExpiration)
+    return out
 
 
 def rich_response_fields(rich) -> dict:

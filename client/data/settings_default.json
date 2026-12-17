@@ -52,6 +52,7 @@
         "neonize_offer_asked": false,
         "hotkey_first_run_asked": false,
         "autostart": false,
+        "start_hidden": false,
         "show_tray_icon": true,
         "terms_alert_displayed": false,
         "quick_tip_shown": false,
@@ -60,6 +61,8 @@
         "call_end_hotkey": {"vk": 8, "mod": 7},
         "virtual_buffer_previous_buffer_hotkey": {"vk": 0, "mod": 0},
         "virtual_buffer_next_buffer_hotkey": {"vk": 0, "mod": 0},
+        "virtual_buffer_previous_chat_hotkey": {"vk": 0, "mod": 0},
+        "virtual_buffer_next_chat_hotkey": {"vk": 0, "mod": 0},
         "virtual_buffer_previous_item_hotkey": {"vk": 0, "mod": 0},
         "virtual_buffer_next_item_hotkey": {"vk": 0, "mod": 0},
         "virtual_buffer_first_item_hotkey": {"vk": 0, "mod": 0},
@@ -109,10 +112,15 @@
         "fixed_quick_reactions": false,
         "quick_reaction_slots": ["\u2764\ufe0f", "\ud83d\udc4d", "\ud83d\udc4e", "\ud83d\ude02", "\ud83d\ude2e", "\ud83d\ude22", "\ud83d\ude4f", "\ud83d\udd25", "\ud83c\udf89", "\ud83d\udcaf", "\ud83d\ude0e", "\ud83e\udd70"]
     },
+    "status_bar": {
+        "enabled": true,
+        "items": []
+    },
     "user_interface": {
         "messages_page_size": 200,
         "page_jump_size": 15,
         "focus_on_open": "message_field",
+        "tray_restore_focus": "last_focused",
         "message_list_open_position": "unread_or_last",
         "remove_bookmarks_after_use": false,
         "remove_temp_bookmarks_after_use": false,
@@ -167,7 +175,10 @@
         "unread_count_position": "after",
         "show_yesterday_label": true,
         "show_link_previews": true,
+        "link_preview_position": "before",
+        "link_preview_verbosity": "detailed",
         "forwarded_prefix_enabled": false,
+        "reaction_rows_enabled": false,
         "starred_prefix_enabled": false,
         "message_viewer_word_wrap": true,
         "delete_media_from_phone": true,
@@ -206,9 +217,11 @@
         "sapi_fallback_enabled": true,
         "speak_in_background": false,
         "virtual_buffer_enabled": false,
-        "virtual_buffer_order": ["accounts", "chats", "messages"],
+        "virtual_buffer_order": ["accounts", "messages"],
         "virtual_buffer_show_toasts": false,
-        "virtual_buffer_speech_mode": "all"
+        "virtual_buffer_speech_mode": "all",
+        "virtual_buffer_chat_announcement": "list",
+        "virtual_buffer_chat_fields": ["name", "unread", "activity"]
     },
     "transcription": {
         "backend": "auto",
@@ -247,6 +260,7 @@
         "announce_link_previews": true,
         "speak_active_conv_messages": true,
         "speak_other_conv_messages": true,
+        "message_row_order": [],
         "silence_while_recording": false
     },
     "active_sound_pack": "default",

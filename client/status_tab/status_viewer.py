@@ -14,6 +14,8 @@ from status_tab.status_rules import (
     _status_content_label,
     _status_media_extension,
 )
+from core.group_invitation import connection_identity
+from core.status_seen import mark_status_seen
 from core.utils import is_voice_message
 
 
@@ -360,6 +362,16 @@ class StatusViewerMixin:
     # "viewed" is tracked purely locally and never shrinks on its own.
     _MAX_REMEMBERED_VIEWED = 2000
 
+    def _send_status_seen(self, status_id: str):
+        """Tells WhatsApp this status was seen (once: only the first time it is
+        opened), so the phone no longer shows it as unread. In the background:
+        opening the status never waits for the network."""
+        entry = self._current_status_entry or {}
+        connection = connection_identity(self.main_window)
+        author = entry.get("jid") or ""
+        threading.Thread(target=mark_status_seen, args=(connection, status_id, author),
+                         daemon=True, name="status-seen").start()
+
     def _mark_status_viewed(self, status_id: str):
         """Remember that this status has been opened, persisted the same
         way _on_like_sent() remembers a like — read back by _parse_statuses()
@@ -371,7 +383,8 @@ class StatusViewerMixin:
         section = mw.settings.setdefault("status_panel", {})
         remembered = section.setdefault("viewed_status_ids", [])
         if status_id not in remembered:
+            self._send_status_seen(status_id)
             remembered.append(status_id)
             if len(remembered) > self._MAX_REMEMBERED_VIEWED:
                 del remembered[:len(remembered) - self._MAX_REMEMBERED_VIEWED]
-            mw.save_settings()
+            mw._schedule_save_settings(delay=0.5)

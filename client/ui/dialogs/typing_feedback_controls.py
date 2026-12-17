@@ -2,6 +2,7 @@
 import wx
 
 from core.typing_feedback import MODES, interval, mode, save_preferences, silence_during_capture
+from core.type_ahead_controls import TypeAheadChoice
 
 
 class TypingFeedbackControls:
@@ -10,7 +11,7 @@ class TypingFeedbackControls:
         i18n = dialog.main_window.i18n
         self.label = wx.StaticText(page, label=i18n.t("typing_feedback_label"))
         sizer.Add(self.label, 0, wx.LEFT | wx.RIGHT | wx.TOP, 8)
-        self.choice = wx.Choice(page, choices=self._labels())
+        self.choice = TypeAheadChoice(page, choices=self._labels())
         sizer.Add(self.choice, 0, wx.EXPAND | wx.ALL, 8)
         self.interval_label = wx.StaticText(page, label=i18n.t("typing_feedback_interval"))
         sizer.Add(self.interval_label, 0, wx.LEFT | wx.RIGHT, 8)

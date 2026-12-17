@@ -1,6 +1,7 @@
 """Native list filter and entry to WhatsApp custom-list management."""
 
 import wx
+from core.type_ahead_controls import TypeAheadChoice
 
 
 def list_editing_unavailable_text(i18n, snapshot):
@@ -44,7 +45,7 @@ class WhatsAppListFilterMixin:
         self._wa_list_label = wx.StaticText(self, label=i18n.t("wa_lists_filter"))
         outer_sizer.Add(self._wa_list_label, 0, wx.LEFT | wx.TOP, 5)
         row = wx.BoxSizer(wx.HORIZONTAL)
-        self._wa_list_choice = wx.Choice(self, choices=[i18n.t("wa_lists_all")])
+        self._wa_list_choice = TypeAheadChoice(self, choices=[i18n.t("wa_lists_all")])
         self._wa_list_choice.SetName(i18n.t("wa_lists_filter"))
         self._wa_list_choice.SetSelection(0)
         self._wa_list_choice.Bind(wx.EVT_CHOICE, self._on_wa_list_choice)

@@ -78,7 +78,7 @@ class FontScaleMixin:
         chosen = font_scale.step(current, direction)
         if chosen != current:
             self.settings.setdefault(font_scale.SECTION, {})[font_scale.SETTING] = chosen
-            self.save_settings()
+            self._schedule_save_settings(delay=0.5)
             self.apply_font_scale()
         self.speak_output.output(self.i18n.t("font_scale_announce").format(percent=chosen))
 

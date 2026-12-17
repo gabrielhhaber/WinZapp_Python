@@ -27,6 +27,7 @@ from ui.shortcut_bindings import make_shortcut_table
 from ui.dialogs.group_join_dialog import open_group_chat
 from ui.dialogs.labelled_control import add_labelled
 from ui.panel_labels import TranslatedLabels
+from core.type_ahead_controls import TypeAheadChoice, TypeAheadListBox
 
 MINE, FIND = 0, 1
 
@@ -167,7 +168,7 @@ class ChannelEditDialog(wx.Dialog):
             self, value=description, style=wx.TE_MULTILINE), 1)
         # never cut without saying so: core/channels.py sends at most this
         self._description.SetMaxLength(ch.DESCRIPTION_LIMIT)
-        self._reactions = add_labelled(self, sizer, i18n.t("channels_reactions"), lambda: wx.Choice(
+        self._reactions = add_labelled(self, sizer, i18n.t("channels_reactions"), lambda: TypeAheadChoice(
             self, choices=[i18n.t(key) for key in self.REACTION_KEYS]))
         if reactions in ch.REACTION_SETTINGS:
             self._reactions.SetSelection(ch.REACTION_SETTINGS.index(reactions))
@@ -254,7 +255,7 @@ class ChannelsPanel(TranslatedLabels, BackgroundWork, wx.Panel):
         self._keep_choice_label(self._view, "channels_view")
         sizer.Add(row, 0, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
         self._list = self._keep_labelled(add_labelled(
-            self, sizer, i18n.t("channels_list"), lambda: wx.ListBox(self, style=wx.LB_SINGLE), 2),
+            self, sizer, i18n.t("channels_list"), lambda: TypeAheadListBox(self, style=wx.LB_SINGLE), 2),
             "channels_list")
         self._list.Bind(wx.EVT_LISTBOX, lambda event: self._show_selected())
         self._list.Bind(wx.EVT_LISTBOX_DCLICK, self._on_open)
@@ -346,7 +347,7 @@ class ChannelsPanel(TranslatedLabels, BackgroundWork, wx.Panel):
     def _labelled_choice(self, row, label, items):
         text = wx.StaticText(self, label=label)
         row.Add(text, 0, wx.ALIGN_CENTER_VERTICAL | wx.RIGHT, 8)
-        choice = wx.Choice(self, choices=items)
+        choice = TypeAheadChoice(self, choices=items)
         choice._label_control = text
         choice.SetName(label.replace("&", ""))
         choice.SetSelection(0)
