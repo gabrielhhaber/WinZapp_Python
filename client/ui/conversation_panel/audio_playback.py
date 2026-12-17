@@ -222,12 +222,19 @@ class AudioPlaybackMixin:
             if not hasattr(self, "_downloading_audio_ids"):
                 self._downloading_audio_ids = set()
 
+            # A sticker's sound is tiny and lands in a blink: announcing
+            # "Baixando..." on every Enter only talked over the sticker
+            # itself, reported live. Voice/audio keep the announcement,
+            # and a failed sticker download still announces below.
+            sticker = isinstance(msg, dict) and bool(msg.get("soundSticker"))
             if msg_id in self._downloading_audio_ids:
-                self.main_window.output(self.main_window.i18n.t("downloading"))
+                if not sticker:
+                    self.main_window.output(self.main_window.i18n.t("downloading"))
                 return
 
             logging.info(f"[UI Audio Playback] File not found local, launching download thread. file_path={file_path}")
-            self.main_window.output(self.main_window.i18n.t("downloading"))
+            if not sticker:
+                self.main_window.output(self.main_window.i18n.t("downloading"))
             self._downloading_audio_ids.add(msg_id)
             # Pressed as a virtual buffer key: "failed" must reach the other
             # program as "downloading" did, though the key has returned by then.

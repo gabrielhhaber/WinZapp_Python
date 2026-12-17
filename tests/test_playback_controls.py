@@ -210,3 +210,74 @@ def test_sticker_speed_comes_before_describe_in_tab_order():
     panel._show_audio_controls()
     assert panel.audio_speed_btn.tab_calls[-1] == ("after", "contact_save")
     assert panel.audio_slider.tab_calls[-1] == ("after", "speed")
+
+
+def _download_panel(monkeypatch, tmp_path, *, downloads=True):
+    """A panel whose next _toggle_playback must fetch the file first, with
+    the download thread and wx.CallAfter run inline."""
+    from ui.conversation_panel import audio_playback
+
+    panel = _loaded_panel("s1", playing=False)
+    panel._current_audio_id = None
+    panel._audio_stream = None
+    panel._audio_positions = {}
+    panel._stop_audio = lambda: None
+    panel.played = []
+    panel._play_audio = lambda *args, **kwargs: panel.played.append(args[0])
+    panel.outputs = []
+    panel.main_window.output = panel.outputs.append
+    panel.main_window.i18n = SimpleNamespace(t=lambda key: key)
+    panel.main_window._wa_connected = True
+    target = tmp_path / "s1.msv"
+
+    def handle(_msg):
+        if downloads:
+            target.write_bytes(b"x" * 32)
+
+    panel.main_window.handle_audio_message = handle
+
+    class _Thread:
+        def __init__(self, target=None, daemon=None):
+            self._target = target
+
+        def start(self):
+            self._target()
+
+    monkeypatch.setattr(audio_playback.threading, "Thread", _Thread)
+    monkeypatch.setattr(audio_playback.wx, "CallAfter",
+                        lambda func, *args, **kwargs: func(*args, **kwargs))
+    return panel, str(target)
+
+
+def test_sticker_sound_downloads_without_announcing(monkeypatch, tmp_path):
+    # Enter on a sticker announced "Baixando..." for a sound that lands in
+    # a blink. The sticker path stays quiet; playback still starts.
+    panel, target = _download_panel(monkeypatch, tmp_path)
+    AudioPlaybackMixin._toggle_playback(
+        panel, "s1", 9, {"messageType": "audioMessage", "soundSticker": True},
+        target, ".ogg")
+    assert panel.outputs == []
+    assert panel.played == ["s1"]
+    # Pressing again while it downloads stays quiet too.
+    panel._downloading_audio_ids = {"s1"}
+    AudioPlaybackMixin._toggle_playback(
+        panel, "s1", 9, {"messageType": "audioMessage", "soundSticker": True},
+        target, ".ogg")
+    assert panel.outputs == []
+
+
+def test_voice_download_still_announces(monkeypatch, tmp_path):
+    panel, target = _download_panel(monkeypatch, tmp_path)
+    AudioPlaybackMixin._toggle_playback(
+        panel, "s1", 9, {"messageType": "audioMessage"}, target, ".ogg")
+    assert panel.outputs == ["downloading"]
+    assert panel.played == ["s1"]
+
+
+def test_failed_sticker_download_still_announces(monkeypatch, tmp_path):
+    panel, target = _download_panel(monkeypatch, tmp_path, downloads=False)
+    AudioPlaybackMixin._toggle_playback(
+        panel, "s1", 9, {"messageType": "audioMessage", "soundSticker": True},
+        target, ".ogg")
+    assert panel.played == []
+    assert len(panel.outputs) == 1 and panel.outputs[0] != "downloading"
