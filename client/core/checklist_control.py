@@ -22,6 +22,13 @@ def checked_keys(keys, flags):
     return [k for k, on in zip(keys, flags) if on]
 
 
+def row_to_focus_on_enter(selected, count):
+    """The row a list takes the focus on when nothing is selected yet: the
+    first one, as the other check lists of the program do (reactions, polls);
+    None when a row is already current or the list is empty."""
+    return 0 if selected < 0 and count > 0 else None
+
+
 def is_toggle_key(key_code):
     return key_code in (wx.WXK_SPACE, wx.WXK_RETURN, wx.WXK_NUMPAD_ENTER)
 
@@ -40,6 +47,7 @@ class ChecklistCtrl(wx.ListCtrl):
         self._loading = False
         for key, label in rows:
             self.add_row(key, label)
+        self.Bind(wx.EVT_SET_FOCUS, self._on_set_focus)
         self.Bind(wx.EVT_KEY_DOWN, self._on_key_down)
         self.Bind(wx.EVT_LIST_ITEM_CHECKED, self._on_item_toggled)
         self.Bind(wx.EVT_LIST_ITEM_UNCHECKED, self._on_item_toggled)
@@ -99,6 +107,13 @@ class ChecklistCtrl(wx.ListCtrl):
     def get_checked(self):
         return checked_keys(
             self._keys, [self.IsItemChecked(i) for i in range(len(self._keys))])
+
+    def _on_set_focus(self, event):
+        row = row_to_focus_on_enter(self.GetFirstSelected(), self.GetItemCount())
+        if row is not None:
+            self.Select(row)
+            self.Focus(row)
+        event.Skip()
 
     def _on_item_toggled(self, event):
         # Keyboard, mouse and CheckItem all end here.

@@ -4,6 +4,7 @@ Esta versão traz correções sobre a 3.0.0.0.
 
 NOVIDADES
 
+- Definições (issue 1203): as opções de cópia de segurança do perfil do WhatsApp (só com o motor WPPConnect) saem da janela "Cópia de segurança", aberta pela página Armazenamento, e ficam no fim da página Ligação. As listas de caixas de seleção das definições passam a focar o primeiro item ao receber o foco.
 - Atualizações (issue 1255): ao instalar uma atualização com o motor Neonize, o instalador passa também a esperar pela ponte do Neonize que este WinZapp iniciou, localizada pelo ficheiro bridge.pid, e a terminá-la se não sair a tempo, mesmo com a API personalizada ligada. Antes, uma ponte ainda aberta bloqueava os ficheiros de neonize_bridge e a instalação falhava com violação de partilha, ficando a meio e sem reabrir o WinZapp.
 - Mensagens de voz: uma gravação demasiado longa para caber no limite de 16 MB do WhatsApp para áudio na taxa de bits escolhida passa a ser enviada na maior taxa que cabe, em vez de falhar o envio. A 256 kbps isso acontecia ao fim de cerca de oito minutos e meio. As gravações mais curtas mantêm a taxa de bits escolhida. Uma mensagem de voz, fotografia, vídeo ou documento que o WhatsApp recusa pelo tamanho passa a ser indicado como demasiado grande, com o limite, em vez de dizer que o WhatsApp não confirmou o envio.
 - Mac: em Definições, Sons de eventos, VO-Espaço num som agora ativa-o ou desativa-o, como o Espaço, e o VoiceOver continua nele e lê o novo estado.

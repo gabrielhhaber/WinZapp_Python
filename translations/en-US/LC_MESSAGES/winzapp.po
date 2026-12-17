@@ -13903,8 +13903,8 @@ msgstr ""
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "profile_backup_live_confirm_label"
-msgid "&Ask before each backup while WinZapp is open"
-msgstr "&Ask before each backup while WinZapp is open"
+msgid "Ask b&efore each backup while WinZapp is open"
+msgstr "Ask b&efore each backup while WinZapp is open"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "profile_backup_live_confirm_title"

@@ -4,6 +4,7 @@ W tej wersji dodano tłumaczenie wiadomości głosowych, dyktowanie, napisy na �
 
 NOWOŚCI
 
+- Ustawienia (issue 1203): opcje kopii zapasowej profilu WhatsApp (tylko silnik WPPConnect) przeniesiono z okna "Kopia zapasowa", otwieranego ze strony Przechowywanie, na koniec strony Połączenie. Listy pól wyboru w ustawieniach ustawiają teraz fokus na pierwszym elemencie po wejściu.
 - Aktualizacje (issue 1255): przy instalowaniu aktualizacji z silnikiem Neonize instalator czeka teraz także na most Neonize uruchomiony przez ten WinZapp, znaleziony po pliku bridge.pid, i zatrzymuje go, jeśli nie zakończy się na czas, także przy włączonym własnym API. Wcześniej działający most blokował pliki neonize_bridge, instalacja kończyła się błędem naruszenia udostępniania, zostawała w połowie i WinZapp nie uruchamiał się ponownie.
 - Wiadomości głosowe: nagranie zbyt długie, by przy wybranej przepływności zmieścić się w limicie 16 MB, jaki WhatsApp stawia plikom audio, jest teraz wysyłane z najwyższą przepływnością, która się mieści, zamiast nie zostać wysłane. Przy 256 kb/s zdarzało się to po około ośmiu i pół minuty. Krótsze nagrania zachowują wybraną przepływność. Wiadomość głosowa, zdjęcie, film lub dokument, które WhatsApp odrzuca z powodu rozmiaru, są teraz zgłaszane jako zbyt duże, z podaniem limitu, zamiast komunikatu, że WhatsApp nie potwierdził wysłania.
 - Mac: w Ustawieniach, Dźwięki zdarzeń, VO-Spacja na dźwięku włącza go lub wyłącza, tak jak Spacja, a VoiceOver zostaje na nim i odczytuje nowy stan.
