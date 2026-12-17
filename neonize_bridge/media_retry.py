@@ -317,9 +317,9 @@ def ask_phone(client, answers, parsed, media, timeout=TIMEOUT):
     if opened.get("error"):
         raise RuntimeError("media retry answer could not be opened")
     result = opened.get("result")
-    log.info("media retry answer: result=%s new_path=%s message_secret=%s same_id=%s",
+    log.info("media retry answer: result=%s new_path=%s message_secret=%s same_id=%s fields=%s",
              result, bool(opened.get("direct_path")), opened.get("has_message_secret"),
-             opened.get("stanza_matches"))
+             opened.get("stanza_matches"), opened.get("fields"))
     if result == "NOT_FOUND":
         raise MediaGone("404 not found: the phone no longer has this media")
     if result != "SUCCESS" or not opened.get("direct_path"):
