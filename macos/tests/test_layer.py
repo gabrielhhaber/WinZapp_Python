@@ -723,3 +723,37 @@ def test_toggling_a_sound_says_its_new_state():
         main_window=types.SimpleNamespace(speak_output=types.SimpleNamespace(output=said.append)))
     announce_sound_event_state(dialog)
     assert said == ["Disabled"]
+
+
+def test_the_focused_control_is_hidden_only_after_focus_leaves(frame, app, monkeypatch):
+    """A button that disables itself while it works must not vanish from
+    under VoiceOver (review of #1253)."""
+    page, label, spin, check = _settings_page(frame)
+    monkeypatch.setattr(wx.Window, "FindFocus", staticmethod(lambda: check))
+    check.Disable()
+    assert check.IsShown() and not check.IsEnabled()
+    monkeypatch.setattr(wx.Window, "FindFocus", staticmethod(lambda: None))
+    evt = wx.FocusEvent(wx.wxEVT_KILL_FOCUS, check.GetId())
+    evt.SetEventObject(check)
+    check.GetEventHandler().ProcessEvent(evt)
+    app.ProcessPendingEvents()
+    assert not check.IsShown()
+    check.Enable()
+    assert check.IsShown()
+
+
+def test_the_code_hiding_a_control_takes_it_back(frame):
+    page, label, spin, check = _settings_page(frame)
+    check.Disable()                 # hidden here
+    check.Hide()                    # the code wants it hidden for its own reason
+    check.Enable()
+    assert not check.IsShown()
+
+
+def test_the_code_showing_a_control_takes_it_back(frame):
+    page, label, spin, check = _settings_page(frame)
+    check.Disable()                 # hidden here
+    check.Show()                    # the code shows it, dimmed
+    check.Hide()                    # and later hides it again itself
+    check.Enable()
+    assert not check.IsShown()
