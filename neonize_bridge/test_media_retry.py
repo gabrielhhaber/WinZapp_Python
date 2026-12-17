@@ -427,3 +427,12 @@ def test_a_stored_media_message_without_a_record_answers_410_with_a_code(stored)
 def test_an_unknown_or_text_message_stays_a_plain_404(stored):
     status, body = media_retry.missing_record_answer(stored)
     assert status == 404 and body["message"] == "media not found" and "code" not in body
+
+
+def test_the_fields_of_the_phones_answer_are_logged_without_values(caplog):
+    # issue #1254: whether the phone sent a key the schema does not name
+    import logging
+    s, _ = session_with({"result": "SUCCESS", "direct_path": "/new", "fields": "1:4,2:5,9:33"})
+    with caplog.at_level(logging.INFO, logger="bridge"):
+        assert run(s, image(), downloads([RuntimeError("403 forbidden"), b"data"])) == b"data"
+    assert "fields=1:4,2:5,9:33" in caplog.text
