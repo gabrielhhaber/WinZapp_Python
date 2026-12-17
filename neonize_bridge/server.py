@@ -513,10 +513,14 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
                          edit_timestamp=getattr(response, "Timestamp", None), **fields)
         return True
 
-    def message_to_forward(self, serial, keep_voice=False, keep_preview=False, fallback=None):
+    def message_to_forward(self, serial, keep_voice=False, keep_preview=False,
+                           fallback=None, to_channel=False):
         """The stored message, ready to be sent as forwarded, or None if the
         type is not supported yet. `fallback`: the client's description of a
-        text message, used only when the store does not hold the message."""
+        text message, used only when the store does not hold the message.
+        Plaintext media (a channel post) forwarded anywhere but a channel is
+        downloaded and re-uploaded encrypted: re-sending its proto as it is
+        was acked and never delivered."""
         from neonize.proto.waE2E.WAWebProtobufsE2E_pb2 import Message
         import forwarding
         _, _, mid, _ = self.id_parts(serial)
@@ -541,6 +545,9 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
             if not field:
                 log.info("forward: stored record without a media field")
                 return None
+            if not to_channel and forwarding.is_plaintext(msg):
+                return forwarding.reupload_forward(self.client, msg, original,
+                                                   keep_voice)
             sub = getattr(msg, field)
             if hasattr(sub, "caption") and original.get("caption"):
                 sub.caption = original["caption"]
@@ -3427,9 +3434,18 @@ def create_app(folder, fixed=""):
         # the client's text for a message the store does not hold (one id per call)
         fallback = body.get("fallback") if len(ids) == 1 else None
         for serial in ids:
-            msg = await in_thread(s.message_to_forward, serial,
-                                  bool(body.get("keepVoice")),
-                                  isinstance(body.get("linkPreview"), dict), fallback)
+            try:
+                msg = await in_thread(
+                    s.message_to_forward, serial, bool(body.get("keepVoice")),
+                    isinstance(body.get("linkPreview"), dict), fallback,
+                    getattr(destination, "Server", "") == "newsletter")
+            except Exception as download_error:
+                # plaintext media is downloaded and re-uploaded on the way
+                # out; a failure there is an answer, not "not forwardable"
+                log.exception("forward")
+                return web.json_response(
+                    {"status": "error", "message": str(download_error)},
+                    status=transfers.status_for_download_error(download_error))
             if msg is None:
                 return web.json_response(
                     {"status": "error", "message": "message type not yet forwardable"},

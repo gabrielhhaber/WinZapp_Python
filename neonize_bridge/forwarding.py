@@ -1,5 +1,6 @@
-"""Forwarding a stored message that has no media: text, location and contact
-cards, rebuilt from the record the client reads (msgmap.py writes it).
+"""Forwarding stored messages: text, location and contact cards rebuilt from
+the record the client reads (msgmap.py writes it), and plaintext media
+(channel posts) downloaded and re-uploaded encrypted.
 
 A text message keeps its link preview (title, description, address) when the
 caller asks for it; the thumbnail is not stored, so the card goes without one,
@@ -87,3 +88,108 @@ def plain_forward(original, keep_preview=False):
             contacts=[ContactMessage(displayName=card_name(c), vcard=c) for c in cards],
             contextInfo=_forwarded()))
     return None
+
+
+def is_plaintext(message):
+    """True when `message` carries media with no mediaKey: a channel post.
+
+    Channel media sits on the CDN unencrypted, so the stored record has no
+    key. Re-sending that proto to a person is acked by the server and then
+    never delivered (the recipient's app cannot fetch a plaintext blob as
+    encrypted media), so a forward has to download and re-upload it.
+    """
+    import msgmap
+    field = msgmap.media_field(message)
+    return bool(field) and not getattr(getattr(message, field), "mediaKey", b"")
+
+
+def _uploaded(sub, upload):
+    """Point a media submessage at a fresh encrypted upload."""
+    import time
+    sub.URL = upload.url
+    sub.directPath = upload.DirectPath
+    sub.mediaKey = upload.MediaKey
+    sub.fileEncSHA256 = upload.FileEncSHA256
+    sub.fileSHA256 = upload.FileSHA256
+    sub.fileLength = upload.FileLength
+    if hasattr(sub, "mediaKeyTimestamp"):
+        sub.mediaKeyTimestamp = int(time.time())
+    return sub
+
+
+def _mark_forwarded(message):
+    import msgmap
+    inner = msgmap.unwrap(message)      # a sticker with sound sits in a wrapper
+    field = msgmap.media_field(inner)
+    if field:
+        context = getattr(inner, field).contextInfo
+        context.isForwarded = True
+        context.forwardingScore = 1
+    return message
+
+
+def _sticker_forward(client, message, sub):
+    """A channel sticker, re-uploaded encrypted, sound included.
+
+    Built by hand rather than with neonize's sticker builder: that one
+    re-encodes the webp and has nowhere to put the sound a sticker carries
+    (stickerMessage.audioMessage, wrapped in audioStickerMessage) or the
+    forwarded mark. A failed sound download raises: sending the sticker
+    mute without saying so would be worse than failing the forward.
+    """
+    from neonize.proto.waE2E.WAWebProtobufsE2E_pb2 import (
+        AudioMessage, FutureProofMessage, Message, StickerMessage)
+    from neonize.utils.enum import MediaType
+
+    import msgmap
+    data = client.download_any(message)
+    sticker = StickerMessage()
+    for name in ("mimetype", "height", "width", "isAnimated", "accessibilityLabel",
+                 "isAiSticker", "premium", "isLottie", "isAvatar", "firstFrameLength"):
+        if hasattr(sub, name):
+            setattr(sticker, name, getattr(sub, name))
+    if hasattr(sub, "emojis"):
+        sticker.emojis.extend(sub.emojis)
+    _uploaded(sticker, client.upload(data, MediaType.MediaImage))
+    sound_msg = msgmap.sound_of_sticker(message)
+    if sound_msg is None:
+        return _mark_forwarded(Message(stickerMessage=sticker))
+    sound = client.download_any(sound_msg)
+    old = sound_msg.audioMessage
+    audio = AudioMessage(mimetype=old.mimetype, seconds=old.seconds, PTT=False)
+    if old.waveform:
+        audio.waveform = old.waveform
+    _uploaded(audio, client.upload(sound, MediaType.MediaAudio))
+    sticker.audioMessage.CopyFrom(audio)
+    return _mark_forwarded(Message(audioStickerMessage=FutureProofMessage(
+        message=Message(stickerMessage=sticker))))
+
+
+def reupload_forward(client, message, original, keep_voice=False):
+    """The Message that forwards plaintext media, downloaded and re-uploaded
+    encrypted, marked forwarded. Download/upload errors propagate: the
+    route answers them, never a silent 501 or a mute sticker."""
+    import audio_message
+    import msgmap
+    import video_message
+    field = msgmap.media_field(message)
+    sub = getattr(message, field)
+    if field == "stickerMessage":
+        return _sticker_forward(client, message, sub)
+    data = client.download_any(message)
+    caption = original.get("caption") or None
+    if field == "imageMessage":
+        rebuilt = client.build_image_message(data, caption=caption)
+    elif field == "videoMessage":
+        rebuilt = video_message.build(client, data, caption)
+    elif field == "audioMessage":
+        rebuilt = audio_message.build(client, data,
+                                      ptt=bool(sub.PTT and keep_voice))
+    elif field == "documentMessage":
+        rebuilt = client.build_document_message(
+            data, caption,
+            filename=original.get("filename") or sub.fileName or None,
+            mimetype=sub.mimetype or None)
+    else:
+        return None
+    return _mark_forwarded(rebuilt)
