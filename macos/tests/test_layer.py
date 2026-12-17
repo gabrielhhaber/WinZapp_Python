@@ -608,3 +608,47 @@ def test_a_slider_without_the_hook_is_left_alone(frame):
     from winzapp_mac import accessibility_mac
     slider = wx.Slider(frame, value=10, minValue=0, maxValue=100)
     assert accessibility_mac._slider_value_text(slider) is None
+
+
+def test_a_video_in_the_conversation_reads_its_time():
+    from winzapp_mac.audio_slider_mac import position_text
+    panel = _panel(loaded=False)
+    panel._current_video_msg_id = "V1"
+    panel._video_player = types.SimpleNamespace(is_playing=True,
+                                                get_length_seconds=lambda: 120.4)
+    assert position_text(types.SimpleNamespace(_panel=panel), 250, 1000) == "0:30 of 2:00"
+
+
+def _viewer(length=240.0):
+    from ui.media_viewer import MediaViewerDialog
+    return types.SimpleNamespace(
+        _player=types.SimpleNamespace(get_length_seconds=lambda: length),
+        _format_time=MediaViewerDialog._format_time,
+        i18n=types.SimpleNamespace(t=lambda k: k),
+    )
+
+
+def test_the_media_viewer_position_reads_in_its_own_time_format():
+    from winzapp_mac.audio_slider_mac import viewer_position_text
+    assert viewer_position_text(_viewer(240.0), 500, 1000) == "02:00 of 04:00"
+    assert viewer_position_text(_viewer(0), 500, 1000) == ""
+
+
+def test_the_media_viewer_slider_keeps_its_label_and_reads_the_time(frame):
+    from winzapp_mac import accessibility_mac
+    from winzapp_mac.audio_slider_mac import viewer_accessible
+    sizer = wx.BoxSizer(wx.HORIZONTAL)
+    sizer.Add(wx.StaticText(frame, label="Position"))
+    slider = wx.Slider(frame, value=0, minValue=0, maxValue=1000)
+    sizer.Add(slider)
+    frame.SetSizer(sizer)
+    slider.SetAccessible(viewer_accessible(_viewer(240.0)))
+    view = accessibility_mac._ns_views(slider)[0]
+    assert str(view.accessibilityLabel()) == "Position"
+    slider.SetValue(250)                      # what _on_progress_timer() does
+    assert str(view.accessibilityValueDescription()) == "01:00 of 04:00"
+
+
+def test_the_media_viewer_gets_the_mac_position_reading(app):
+    from ui.media_viewer import MediaViewerDialog
+    assert MediaViewerDialog.__init__.__module__ == "winzapp_mac.audio_slider_mac"
