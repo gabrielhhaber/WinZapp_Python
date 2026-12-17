@@ -2327,6 +2327,7 @@
   "schedule_button": "&Schedule",
   "schedule_caption_label": "&Message (caption, optional):",
   "schedule_chats_button": "Send to more c&hats...",
+  "schedule_chats_count": "{count} of {max} chats chosen",
   "schedule_chats_label": "C&hats (up to {count}):",
   "schedule_chats_limit": "You can schedule to at most {count} chats at a time. Untick one to choose another.",
   "schedule_chats_none": "Tick at least one chat.",
