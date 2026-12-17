@@ -50,7 +50,7 @@ def pipeline(monkeypatch):
 def test_published_offline_event_gets_one_followup_and_updates_three_views(monkeypatch):
     loop, deliver, rendered, button = pipeline(monkeypatch)
     loop.begin()
-    assert rendered() == ("Online", "Online", "Online")
+    assert rendered() == ("Online", "Contact, Online", "Online")
     loop.now = 101
     loop.ready()
     deliver("offline_event")
