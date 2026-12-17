@@ -117,27 +117,24 @@ class TrayIcon(wx.adv.TaskBarIcon):
     def _get_unread_info(self):
         """Return (total_unread_count, [chat_names_with_unread])."""
         from core.utils import effective_unread_count
-        from core.unread_badge import counts_toward_badge
+        from core.unread_badge import counts_toward_badge, listed_chat_entries
         total = 0
         names = []
         mw = self.main_window
         # Only return unread info if initial sync has completed
         if getattr(mw, "_sync_completed", False):
             deleted = getattr(mw, "_deleted_chats", set())
-            # A snapshot, like _update_title()'s own count: a sync (a Neonize
-            # account downloading media) moves a chat to another address
-            # while this walks, and the live view raised "dictionary keys
-            # changed during iteration" out of the title update. list() of
-            # the view is copied in C under the GIL.
-            for jid, chat in list(mw.chats.items()):
-                # Archived conversations get their own unread indicator on the
-                # "Conversas arquivadas" nav item — same exclusion as the
-                # window title (_update_title()), so the tray tooltip/icon
-                # doesn't announce unread messages for chats the user can't
-                # see anywhere in the main conversation list.
+            # Only conversations the list itself renders, like the window
+            # title (_update_title()): no channel/status entries, no hidden
+            # copy of a @lid/phone pair. Archived conversations get their
+            # own unread indicator on the "Conversas arquivadas" nav item,
+            # so the tray tooltip/icon doesn't announce unread messages for
+            # chats the user can't see anywhere in the main list.
+            for jid, chat in listed_chat_entries(
+                    mw.chats, mw.settings, deleted=deleted,
+                    lid_to_phone=getattr(mw, "_lid_to_phone", None)):
                 if (
-                    jid in deleted
-                    or not counts_toward_badge(
+                    not counts_toward_badge(
                         mw.settings,
                         archived=mw.is_chat_archived(jid),
                         muted=mw.is_chat_muted(jid),

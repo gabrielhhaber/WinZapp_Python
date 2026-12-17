@@ -458,6 +458,15 @@ class WindowLifecycleMixin:
             self._sync_tray_icon_with_setting()
         except Exception:
             logging.exception("[tray] syncing the icon on restore failed")
+        # The unread tally can have changed while hidden (read on the phone,
+        # synced in the background) through a path that never refreshed the
+        # title; recompute it now so restoring never shows a stale "(1)".
+        update_title = getattr(self, "_update_title", None)
+        if callable(update_title):
+            try:
+                update_title()
+            except Exception:
+                logging.exception("[title] refreshing on restore failed")
         if hasattr(self, "conversations_panel"):
             wx.CallAfter(self.add_chats_to_ui)
         # A modal dialog open (an update prompt waiting while the window was in
