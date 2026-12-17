@@ -24659,6 +24659,15 @@ msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
+msgctxt "ui_message_field_wrap_columns_label"
+msgid ""
+"Characters per line in the message b&ox, when moving by line (requires a "
+"restart):"
+msgstr ""
+"Caractere pe r&ând în câmpul de mesaj, la mutarea pe rând (după repornire):"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_message_list_mode_classic"
 msgid "Classic message &list (default, 512-character limit)"
 msgstr "&Lista clasică de mesaje (implicit, limită de 512 de caractere)"
@@ -24727,6 +24736,12 @@ msgstr "Implicit: expeditor, mesaj, oră și stare"
 msgctxt "ui_message_reading_profile_label"
 msgid "Customi&ze how each message row is read"
 msgstr "Cum se cite&ște fiecare mesaj din listă"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
+msgctxt "ui_message_viewer_wrap_columns_label"
+msgid "Characters per line in the message text window (Alt+C):"
+msgstr "Caractere pe rând în fereastra textului mesajului (Alt+C):"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py

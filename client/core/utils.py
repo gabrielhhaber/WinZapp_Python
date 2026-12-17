@@ -1246,6 +1246,10 @@ DEFAULT_SETTINGS = {
         # Message field wraps long lines, so Up/Down move by visual line
         # instead of by paragraph. Read when the panel is built (restart).
         "message_field_wrap": False,
+        # Characters per line of the message field when it wraps (the width
+        # it is allowed to grow to) and of the Alt+C message window.
+        "message_field_wrap_columns": 100,
+        "message_viewer_wrap_columns": 100,
         # Away mode: offline and nothing marked read after this many minutes
         # without an interaction (core/away_mode.py).
         "away_enabled": True,

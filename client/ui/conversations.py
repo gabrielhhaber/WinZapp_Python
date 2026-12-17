@@ -104,7 +104,7 @@ from datetime import datetime, timedelta
 # the map). The helpers and ArchivedConversationsPanel are re-exported here
 # because tests and callers reach them as ui.conversations.<name>; new code
 # should import them from their module.
-from ui.conversation_panel.composer import message_field_style
+from ui.conversation_panel.composer import add_message_field, message_field_style
 from ui.conversation_panel.archived_panel import (  # noqa: F401
     ArchivedConversationsPanel,
 )
@@ -1009,7 +1009,7 @@ class ConversationsPanel(
         self.message_field.Bind(wx.EVT_CONTEXT_MENU, self._on_message_field_context_menu)
         self.message_field.Bind(wx.EVT_CHAR,       self._on_message_field_char)
         self.message_field.Bind(wx.EVT_TEXT_PASTE, self._on_text_field_paste)
-        conv_sizer.Add(self.message_field, 0, wx.EXPAND | wx.ALL, 5)
+        add_message_field(conv_sizer, self.message_field, self.main_window.settings)
 
         # Criado (e adicionado ao sizer) antes do botão de emojis de propósito:
         # quando há uma citação ativa, remover a citação é a ação mais imediata,

@@ -129,7 +129,9 @@ def test_an_empty_selection_copies_nothing():
 
 def test_popup_copies_through_the_original_range_not_the_control_text():
     body = conversations_method_source("_show_message_text_popup")
-    assert "value=viewer_text(text, message_viewer_wraps(self.main_window.settings))" in body
+    assert "viewer_text(" in body
+    assert "message_viewer_wraps(self.main_window.settings)" in body
+    assert "message_viewer_columns(self.main_window.settings)" in body
     assert "selection_offsets(" in body
     assert "original_range(text, *offsets)" in body
     assert "pyperclip.copy(copied)" in body
