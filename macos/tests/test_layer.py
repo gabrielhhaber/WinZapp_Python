@@ -652,3 +652,74 @@ def test_the_media_viewer_slider_keeps_its_label_and_reads_the_time(frame):
 def test_the_media_viewer_gets_the_mac_position_reading(app):
     from ui.media_viewer import MediaViewerDialog
     assert MediaViewerDialog.__init__.__module__ == "winzapp_mac.audio_slider_mac"
+
+
+# ------------------------------------------------ number fields, Settings --
+
+def test_a_number_field_is_labelled_where_voiceover_lands(frame):
+    from winzapp_mac import accessibility_mac
+    sizer = wx.BoxSizer(wx.VERTICAL)
+    sizer.Add(wx.StaticText(frame, label="&Repeat interval (seconds):"))
+    spin = wx.SpinCtrl(frame, min=1, max=30, initial=3)
+    sizer.Add(spin)
+    frame.SetSizer(sizer)
+    accessibility_mac._apply(spin)
+    text, stepper = spin.GetChildren()
+    assert str(accessibility_mac._ns_views(text)[0].accessibilityLabel()) == "Repeat interval (seconds)"
+    step_view = accessibility_mac._ns_views(stepper)[0]
+    assert str(step_view.accessibilityLabel()) == "Repeat interval (seconds)"
+    assert str(step_view.accessibilityValueDescription()) == "3"
+    spin.SetValue(7)
+    evt = wx.CommandEvent(wx.wxEVT_SPINCTRL, spin.GetId())
+    evt.SetEventObject(spin)
+    accessibility_mac._Filter.filter(evt)
+    assert str(step_view.accessibilityValueDescription()) == "7"
+
+
+def _settings_page(frame):
+    from ui.dialogs.settings_pages import ScrollingPage
+    page = ScrollingPage(frame)
+    sizer = wx.BoxSizer(wx.VERTICAL)
+    label = wx.StaticText(page, label="Repeat interval (seconds):")
+    spin = wx.SpinCtrl(page, min=1, max=30, initial=3)
+    check = wx.CheckBox(page, label="Silence typing sounds")
+    for w in (label, spin, check):
+        sizer.Add(w)
+    page.SetSizer(sizer)
+    return page, label, spin, check
+
+
+def test_an_option_that_does_not_apply_is_hidden_with_its_label(frame):
+    page, label, spin, check = _settings_page(frame)
+    spin.Enable(False)
+    check.Disable()
+    assert not spin.IsShown() and not label.IsShown() and not check.IsShown()
+    spin.Enable(True)
+    check.Enable()
+    assert spin.IsShown() and label.IsShown() and check.IsShown()
+
+
+def test_a_control_the_code_hid_itself_stays_hidden(frame):
+    page, label, spin, check = _settings_page(frame)
+    check.Hide()
+    check.Disable()
+    check.Enable()
+    assert not check.IsShown()
+
+
+def test_dimming_outside_settings_is_unchanged(frame):
+    button = wx.Button(frame, label="Apply")
+    button.Disable()
+    assert button.IsShown() and not button.IsEnabled()
+
+
+def test_toggling_a_sound_says_its_new_state():
+    from winzapp_mac.settings_rows_mac import announce_sound_event_state
+    said = []
+    lb = types.SimpleNamespace(GetSelection=lambda: 0,
+                               GetString=lambda i: "Message received, Disabled")
+    dialog = types.SimpleNamespace(
+        _sound_events_list=lb,
+        main_window=types.SimpleNamespace(speak_output=types.SimpleNamespace(output=said.append)))
+    announce_sound_event_state(dialog)
+    assert said == ["Disabled"]

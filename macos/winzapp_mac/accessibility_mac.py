@@ -138,7 +138,14 @@ def _apply(win):
         _hide_from_voiceover(static)
     if not (label or help_text or value or slider_value is not None):
         return
-    for view in _ns_views(win):
+    views = _ns_views(win)
+    if isinstance(win, (wx.SpinCtrl, wx.SpinCtrlDouble)):
+        # A number field is a plain view holding a text field and a stepper;
+        # VoiceOver skips the holder and lands on those two.
+        for child in win.GetChildren():
+            views += _ns_views(child)
+        refresh_spin_value(win)
+    for view in views:
         try:
             if label:
                 view.setAccessibilityLabel_(label)
@@ -167,6 +174,23 @@ def _slider_value_text(win):
     except Exception:
         logging.debug("[mac-a11y] slider value text failed", exc_info=True)
         return ""
+
+
+def refresh_spin_value(win):
+    """Give a number field's stepper the field's number as its value:
+    wx moves the text, not the stepper, which VoiceOver read as a bare
+    percentage of a position that never changes."""
+    try:
+        text = str(win.GetValue())
+    except Exception:
+        return
+    for child in win.GetChildren():
+        if isinstance(child, wx.SpinButton):
+            for view in _ns_views(child):
+                try:
+                    view.setAccessibilityValueDescription_(text)
+                except Exception:
+                    pass
 
 
 def refresh_slider_value(win):
@@ -300,6 +324,10 @@ class _Filter:
             win = evt.GetEventObject()
             if isinstance(win, wx.Window):
                 _apply(win)
+        elif et in (wx.wxEVT_SPINCTRL, wx.wxEVT_SPINCTRLDOUBLE):
+            win = evt.GetEventObject()
+            if isinstance(win, (wx.SpinCtrl, wx.SpinCtrlDouble)):
+                refresh_spin_value(win)
         elif et == wx.wxEVT_SLIDER:
             win = evt.GetEventObject()
             if isinstance(win, wx.Slider):
