@@ -26,9 +26,17 @@ def test_only_an_explicit_true_hides():
 
 
 class _Control:
-    def __init__(self):
+    def __init__(self, name=""):
+        self.name = name
         self.shown = None
         self.label = None
+        self.tab_calls = []
+
+    def MoveBeforeInTabOrder(self, other):
+        self.tab_calls.append(("before", other.name))
+
+    def MoveAfterInTabOrder(self, other):
+        self.tab_calls.append(("after", other.name))
 
     def Show(self, show=True):
         self.shown = show
@@ -50,12 +58,18 @@ class _Control:
 
 
 def _panel(settings):
-    return SimpleNamespace(
+    panel = SimpleNamespace(
         main_window=SimpleNamespace(settings=settings),
-        audio_speed_btn=_Control(), audio_progress_label=_Control(), audio_slider=_Control(),
+        audio_speed_btn=_Control("speed"), audio_progress_label=_Control(),
+        audio_slider=_Control("slider"),
+        _media_action_slot=_Control("media_slot"),
+        _contact_save_btn=_Control("contact_save"),
         conversation_panel=SimpleNamespace(Layout=lambda: None),
         _notify_audio_progress_changed=lambda: None,
     )
+    panel._order_audio_controls_in_tab = MethodType(
+        AudioPlaybackMixin._order_audio_controls_in_tab, panel)
+    return panel
 
 
 def test_playback_shows_what_settings_allow():
@@ -105,7 +119,8 @@ def _loaded_panel(focused_id, playing):
     panel.hidden = []
     panel._hide_audio_controls = lambda: panel.hidden.append(True)
     for name in ("_show_audio_controls", "_show_audio_controls_if_focused",
-                 "_update_audio_controls_for_row", "_format_speed"):
+                 "_update_audio_controls_for_row", "_format_speed",
+                 "_order_audio_controls_in_tab"):
         setattr(panel, name, MethodType(getattr(AudioPlaybackMixin, name), panel))
     return panel
 
@@ -179,3 +194,19 @@ def test_timer_restores_sticker_controls_hidden_after_play():
     AudioPlaybackMixin.on_audio_timer(panel, None)
     assert panel.audio_speed_btn.shown is True
     assert panel.audio_slider.shown is True
+
+
+def test_sticker_speed_comes_before_describe_in_tab_order():
+    # The describe button ("Ler o texto nesse computador") sits in the
+    # media action slot, created before the audio controls: Tab reached it
+    # before the speed button. For the activated sticker, speed (then the
+    # bar) moves before the slot; voice restores the creation order.
+    panel = _loaded_panel("s1", playing=True)
+    panel._audio_controls_anchor_id = "s1"
+    panel._show_audio_controls()
+    assert panel.audio_speed_btn.tab_calls == [("before", "media_slot")]
+    assert panel.audio_slider.tab_calls == [("after", "speed")]
+    panel._audio_controls_anchor_id = None
+    panel._show_audio_controls()
+    assert panel.audio_speed_btn.tab_calls[-1] == ("after", "contact_save")
+    assert panel.audio_slider.tab_calls[-1] == ("after", "speed")

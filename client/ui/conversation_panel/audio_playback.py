@@ -1148,9 +1148,39 @@ class AudioPlaybackMixin:
         except Exception:
             return False
 
+    def _order_audio_controls_in_tab(self):
+        """Speed (then the bar) before Describe for a sticker's sound only.
+
+        The describe button ("Ler o texto nesse computador" for a sticker)
+        lives in _media_action_slot, created before the audio controls, so
+        Tab reached it before the speed button -- reported live: beside a
+        sticker's player, speed comes first. The slot and the audio
+        controls are siblings on conversation_panel, so the speed button
+        moves before the slot (and with it before every button inside)
+        while the activated sticker's anchor holds; voice and video keep
+        the creation order, restored here on their next show."""
+        slot = getattr(self, "_media_action_slot", None)
+        move_before = getattr(self.audio_speed_btn, "MoveBeforeInTabOrder", None)
+        move_after = getattr(self.audio_speed_btn, "MoveAfterInTabOrder", None)
+        if slot is None or move_before is None or move_after is None:
+            return
+        anchor = getattr(self, "_audio_controls_anchor_id", None)
+        sticker = bool(anchor) and anchor == getattr(self, "_current_audio_id", None) \
+            and getattr(self, "_current_video_msg_id", None) is None
+        if sticker:
+            move_before(slot)
+        else:
+            # Creation order: after the contact buttons, where
+            # conversations.py builds the audio controls.
+            move_after(getattr(self, "_contact_save_btn", None) or slot)
+        slider_after = getattr(self.audio_slider, "MoveAfterInTabOrder", None)
+        if slider_after is not None:
+            slider_after(self.audio_speed_btn)
+
     def _show_audio_controls(self):
         # Each may be left out in Settings (core/playback_controls.py); the
         # shortcuts act on the stream either way.
+        self._order_audio_controls_in_tab()
         speed, progress = playback_controls.shown(getattr(self.main_window, "settings", None))
         self.audio_speed_btn.Show(speed)
         self.audio_progress_label.Show(progress)
