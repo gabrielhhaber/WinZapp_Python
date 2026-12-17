@@ -1,0 +1,53 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 17 Dec 2026 22:59:15 +0000
+Subject: [PATCH] media retry: also try the history, app state, sticker pack
+ and link thumbnail key infos (issue #1254)
+
+A re-upload whose HMAC fails under the image, video, audio and document key
+infos may be keyed for another one whatsmeow knows; the plaintext hash keeps
+the wider search safe, and the answer already says which one authenticated.
+---
+ goneonize/mediaretry_decrypt.go      |  6 +++++-
+ goneonize/mediaretry_decrypt_test.go | 14 ++++++++++++++
+ 2 files changed, 19 insertions(+), 1 deletion(-)
+
+diff --git a/goneonize/mediaretry_decrypt.go b/goneonize/mediaretry_decrypt.go
+index 2239eed..366696f 100644
+--- a/goneonize/mediaretry_decrypt.go
++++ b/goneonize/mediaretry_decrypt.go
+@@ -50,7 +50,11 @@ func decryptRetried(data, mediaKey []byte, appInfo string, fileSHA256 []byte) ([
+ 
+ // retriedKeyInfos: every media key info, the message's own first.
+ var retriedKeyInfos = []string{string(whatsmeow.MediaImage), string(whatsmeow.MediaVideo),
+-	string(whatsmeow.MediaAudio), string(whatsmeow.MediaDocument)}
++	string(whatsmeow.MediaAudio), string(whatsmeow.MediaDocument),
++	// issue #1254: a re-upload whose HMAC fails under the four above may be
++	// keyed for one of the others whatsmeow knows
++	string(whatsmeow.MediaHistory), string(whatsmeow.MediaAppState),
++	string(whatsmeow.MediaStickerPack), string(whatsmeow.MediaLinkThumbnail)}
+ 
+ // openRetried decrypts with the message's key info, else with any other one
+ // (a media whose kind changed on the phone); the plaintext hash keeps it safe.
+diff --git a/goneonize/mediaretry_decrypt_test.go b/goneonize/mediaretry_decrypt_test.go
+index 786b970..9653dc8 100644
+--- a/goneonize/mediaretry_decrypt_test.go
++++ b/goneonize/mediaretry_decrypt_test.go
+@@ -87,3 +87,17 @@ func TestServedDiagnosticsSayWhatCameBack(t *testing.T) {
+ 		t.Fatalf("diagnostics: %v", d)
+ 	}
+ }
++
++func TestOpenRetriedAlsoTriesTheHistoryAndOtherKeyInfos(t *testing.T) {
++	key := bytes.Repeat([]byte{7}, 32)
++	plain := []byte("an old voice note")
++	sum := sha256.Sum256(plain)
++	for _, info := range []whatsmeow.MediaType{whatsmeow.MediaHistory, whatsmeow.MediaAppState,
++		whatsmeow.MediaStickerPack, whatsmeow.MediaLinkThumbnail} {
++		data := encryptLikeThePhone(t, plain, key, string(info))
++		got, used, err := openRetried(data, key, string(whatsmeow.MediaAudio), sum[:])
++		if err != nil || !bytes.Equal(got, plain) || used != string(info) {
++			t.Fatalf("%q: got %q with %q, %v", info, got, used, err)
++		}
++	}
++}
