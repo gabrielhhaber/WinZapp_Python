@@ -88,7 +88,8 @@ class ScheduleMessageDialog(wx.Dialog):
         from ui.dialogs.schedule_chats_dialog import ScheduleChatsDialog
         chats, names = self._pick_chats()
         dlg = ScheduleChatsDialog(self, self._mw.i18n, chats, names,
-                                  [jid for jid, _name in self.targets])
+                                  [jid for jid, _name in self.targets],
+                                  speak=self._mw.speak_output.output)
         try:
             if dlg.ShowModal() != wx.ID_OK:
                 return
