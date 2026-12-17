@@ -72,8 +72,8 @@ def install():
     from ui.accessible import AccessibleAudioSlider
     from ui import media_viewer
 
-    AccessibleAudioSlider.mac_slider_value_text = (
-        lambda self, value, maximum: position_text(self, value, maximum))
+    from .accessibility_mac import SLIDER_VALUE_TEXT
+    SLIDER_VALUE_TEXT[AccessibleAudioSlider] = position_text
 
     cls = media_viewer.MediaViewerDialog
     orig_init = cls.__init__

@@ -36,6 +36,10 @@ _accessibles = {}   # id(window) -> accessible
 KEY_FILTERS = []    # callables(wx.KeyEvent) run on every key event first
 KEY_HANDLERS = []   # callables(wx.KeyEvent) -> True to consume, after KEY_FILTERS
 TEXT_FILTERS = []   # callables(str) -> str applied to labels/help text
+#: accessible class -> callable(accessible, value, maximum) -> spoken value of
+#: its slider. For WinZapp's own accessible classes, which the layer does
+#: not add attributes to (tests/test_macos_layer_contract.py).
+SLIDER_VALUE_TEXT = {}
 
 
 class MacAccessible:
@@ -160,15 +164,23 @@ def _apply(win):
 
 
 def _slider_value_text(win):
-    """The spoken value of a slider whose accessible provides one through
-    ``mac_slider_value_text(value, maximum)``, worked out from the slider's
-    own position so it is right the moment the position changes; "" when
-    there is nothing to say, None when the slider has no such accessible."""
+    """The spoken value of a slider whose accessible provides one, through
+    ``mac_slider_value_text(value, maximum)`` or SLIDER_VALUE_TEXT, worked
+    out from the slider's own position so it is right the moment the
+    position changes; "" when there is nothing to say, None when the slider
+    has no such accessible."""
     if not isinstance(win, wx.Slider):
         return None
-    fn = getattr(_accessibles.get(id(win)), "mac_slider_value_text", None)
-    if fn is None:
+    acc = _accessibles.get(id(win))
+    if acc is None:
         return None
+    fn = getattr(acc, "mac_slider_value_text", None)
+    if fn is None:
+        provider = next((SLIDER_VALUE_TEXT[c] for c in type(acc).__mro__
+                         if c in SLIDER_VALUE_TEXT), None)
+        if provider is None:
+            return None
+        fn = lambda value, maximum: provider(acc, value, maximum)  # noqa: E731
     try:
         return str(fn(win.GetValue(), win.GetMax()) or "")
     except Exception:
