@@ -33,6 +33,7 @@ from core.send_contract import (
     accepted_message_id,
     quote_is_status,
     send_failure_is_ambiguous,
+    size_limit_mb,
 )
 from core.api_client import (
     api_get,
@@ -976,6 +977,10 @@ class SendingMixin:
                 return accepted_message_id(response.json())
             except (ValueError, TypeError) as exc:
                 logging.error("[send_audio_message] invalid success response: %s", exc)
+                limit_mb = size_limit_mb(exc)
+                if limit_mb:
+                    return {"ok": False, "retry": False,
+                            "error": self.i18n.t("media_too_large").format(max_mb=limit_mb)}
                 return {
                     "ok": False,
                     "error": self.i18n.t("send_not_confirmed_error"),
@@ -1610,7 +1615,10 @@ class SendingMixin:
                     # Switch on the machine-readable reason, not on the English
                     # text: only a negative ACK means WhatsApp examined the file
                     # and refused it, which is what media_unsupported_error says.
-                    if getattr(exc, "reason", "") == "rejected":
+                    limit_mb = size_limit_mb(exc)
+                    if limit_mb:
+                        error_text = self.i18n.t("media_too_large").format(max_mb=limit_mb)
+                    elif getattr(exc, "reason", "") == "rejected":
                         error_text = self.i18n.t("media_unsupported_error")
                     else:
                         error_text = self.i18n.t("send_not_confirmed_error")

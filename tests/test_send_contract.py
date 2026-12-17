@@ -14,6 +14,8 @@ So this file covers both halves: the pure function, and the return value the
 send_* wrappers hand to MessageQueue.
 """
 
+import types
+
 import pytest
 
 from core.send_contract import SendContractError, accepted_message_id
@@ -234,3 +236,52 @@ class TestSendTextMessageNeverAsksForARetry:
         stub = _SendStub()
 
         assert stub.send_text_message("551199990001@s.whatsapp.net", "oi") == "ABC"
+
+
+# ── A file refused for its size says so (the 2026-12-16 voice message) ───────
+
+_TOO_LARGE = ("send-voice-base64 failed: File size 30.26 MB exceeds the upload "
+              "limit of 16 MB for audio files")
+
+
+def test_a_file_refused_for_its_size_is_too_large_with_its_limit():
+    import pytest
+    from core.send_contract import SendContractError, accepted_message_id, size_limit_mb
+    with pytest.raises(SendContractError) as caught:
+        accepted_message_id({"status": "success",
+                             "response": [{"error": _TOO_LARGE, "ack": 0}]})
+    assert caught.value.reason == "too_large"
+    assert size_limit_mb(caught.value) == "16"
+
+
+def test_a_limit_in_gb_is_given_in_mb():
+    from core.send_contract import SendContractError, size_limit_mb
+    exc = SendContractError("File size 2.1 GB exceeds the upload limit of 2 GB for "
+                            "document files", "too_large")
+    assert size_limit_mb(exc) == "2048"
+
+
+def test_any_other_failure_has_no_size_limit():
+    from core.send_contract import SendContractError, size_limit_mb
+    assert size_limit_mb(SendContractError("send-file was rejected (ack=-1)", "rejected")) == ""
+    assert size_limit_mb(ValueError("bad json")) == ""
+
+
+class _VoiceStub(_SendStub):
+    send_audio_message = MainWindow.send_audio_message
+    _serialize_quoted_id = MainWindow._serialize_quoted_id
+    _check_wa_connection_closed = MainWindow._check_wa_connection_closed
+
+
+def test_a_voice_message_refused_for_its_size_says_so(monkeypatch):
+    """Not "WhatsApp did not confirm this send — check the chat": nothing was
+    sent, and the user is told the limit instead."""
+    patch_main_global(monkeypatch, "api_post", lambda *a, **k: _Response(
+        201, {"status": "success", "response": [{"error": _TOO_LARGE, "ack": 0}]}))
+    stub = _VoiceStub()
+    stub.i18n = types.SimpleNamespace(t=lambda key: f"<{key} {{max_mb}}>")
+
+    result = stub.send_audio_message("551199990001@s.whatsapp.net", "v.wav",
+                                     ogg_bytes=b"ogg")
+
+    assert result == {"ok": False, "retry": False, "error": "<media_too_large 16>"}
