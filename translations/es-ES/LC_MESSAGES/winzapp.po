@@ -11430,7 +11430,7 @@ msgctxt "media_tab_loading"
 msgid "Loading media..."
 msgstr "Cargando multimedia..."
 
-#: translations/en-US/LC_MESSAGES/winzapp.po
+#: translations/en-US/LC_MESSAGES/winzapp.po client/main_window/sending.py
 #: client/ui/conversation_panel/attachments.py
 #, python-brace-format
 msgctxt "media_too_large"
