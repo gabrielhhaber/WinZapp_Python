@@ -51,7 +51,7 @@ from update_relaunch import (relaunch_environment, relaunch_lines, run_elevated,
 from version import __version__
 from core.update_install_guard import batch_gate, batch_done
 from core.connection_engine import NEONIZE_PORT as BRIDGE_PORT   # the bridge's one fixed port
-from core.neonize_bridge_process import PACKAGED_EXE as BRIDGE_EXE   # shipped inside the install
+from core.neonize_bridge_process import PACKAGED_EXE as BRIDGE_EXE, recorded_bridge_pid   # shipped inside the install
 from core.update_outcome import batch_receipt, batch_success, RESULT_NAME
 
 
@@ -1017,6 +1017,12 @@ def _run_batch_installer(extracted_dir: str, install_dir: str, exe_name: str, pi
         bridge_pids += [pid for pid in own_node_pids(bridge_port, (
             resource_path("neonize_bridge", BRIDGE_EXE),
             os.path.join(install_dir, "neonize_bridge", BRIDGE_EXE))) if pid not in bridge_pids]
+    # The bridge this install started, by its own pid file, whatever the
+    # custom API setting and whether or not netstat shows it: a bridge missed
+    # here keeps neonize_bridge\\_internal open and xcopy fails (issue #1255).
+    recorded = recorded_bridge_pid()
+    if recorded and recorded not in bridge_pids:
+        bridge_pids.append(recorded)
     needs_admin = sys.platform == "win32" and _needs_admin()
     if sys.platform == "win32" and not needs_admin and _is_elevated():
         # Not de-elevated on purpose (update_relaunch.py): some people run
