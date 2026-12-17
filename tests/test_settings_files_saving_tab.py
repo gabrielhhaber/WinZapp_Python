@@ -113,11 +113,11 @@ class TestTheTabIsWhereTheIndicesSayItIs:
         dialog = make_dialog()
         assert dialog._notebook.FindPage(dialog._calls_page) == 7
 
-    def test_profile_backup_and_shortcuts_are_buttons_not_pages(self, make_dialog):
+    def test_profile_backup_is_on_the_connection_page_and_shortcuts_a_button(self, make_dialog):
         dialog = make_dialog()
-        assert dialog._notebook.FindPage(dialog._profile_backup_page) == -1
         assert dialog._notebook.FindPage(dialog._shortcuts_page) == -1
-        assert dialog._profile_backup_btn.GetParent() is dialog._storage_page
+        assert dialog._no_profile_snapshots_check.GetParent() is dialog._conn_page
+        assert dialog._close_snapshot_hours_field.GetParent() is dialog._conn_page
         assert dialog._shortcuts_btn.GetParent() is dialog._ui_page
         assert dialog._confirmations_list.GetParent() is dialog._ui_page
 

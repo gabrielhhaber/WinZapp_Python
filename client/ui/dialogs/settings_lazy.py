@@ -58,7 +58,6 @@ UNITS = {
     "audio_playback": "_build_audio_playback_controls",
     "sounds": "_build_sound_events_controls",
     "storage": "_build_storage_controls",
-    "backup": "_build_backup_controls",
     "calls": "_build_calls_controls",
     "ai": "_build_ai_controls",
     "transcription": "_build_transcription_controls",

@@ -13882,8 +13882,8 @@ msgstr ""
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "profile_backup_live_confirm_label"
-msgid "&Ask before each backup while WinZapp is open"
-msgstr "Před každou zálohou při otevřeném WinZappu se &zeptat"
+msgid "Ask b&efore each backup while WinZapp is open"
+msgstr "P&řed každou zálohou při otevřeném WinZappu se zeptat"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "profile_backup_live_confirm_title"
@@ -13921,7 +13921,7 @@ msgid ""
 "Also &back up the profile while WinZapp is open (WhatsApp is disconnected "
 "while the backup runs)"
 msgstr ""
-"Zálohovat profil i při otevřeném &WinZappu (během zálohy je WhatsApp "
+"Z&álohovat profil i při otevřeném WinZappu (během zálohy je WhatsApp "
 "odpojený)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po

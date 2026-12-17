@@ -422,7 +422,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         self._notebook.AddPage(self._transcription_holder, i18n.t("tab_transcription"))
         self._whatsapp_page = wx.Panel(self._notebook)
         self._notebook.AddPage(self._whatsapp_page, i18n.t("wa_settings_dialog_title"))
-        self._conn_page = wx.Panel(self._notebook)
+        self._conn_page = ScrollingPage(self._notebook)  # holds the profile backup too
         # Connection is the last category but one: rarely needed, so out of the
         # way. Advanced comes after it: options most people never need.
         self._notebook.AddPage(self._conn_page, i18n.t("tab_connection"))
@@ -439,9 +439,6 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         self._audio_dialog = SubPageDialog(
             self, i18n.t("tab_audio_playback").replace("&", ""), i18n.t("ok"),
             on_change=self._mark_dirty, build=lambda: self._ensure_unit("audio_playback"))
-        self._backup_dialog = SubPageDialog(
-            self, i18n.t("tab_profile_backup").replace("&", ""), i18n.t("ok"),
-            on_change=self._mark_dirty, build=lambda: self._ensure_unit("backup"))
         self._reactions_dialog = SubPageDialog(
             self, i18n.t("tab_reactions").replace("&", ""), i18n.t("ok"),
             on_change=self._mark_dirty, build=lambda: self._ensure_unit("reactions"))
@@ -478,10 +475,6 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         add(index_of(self._audio_devices_page),
             i18n.t("tab_audio_playback").replace("&", ""), "_audio_page",
             lambda control=None: self._audio_dialog.open(control))
-        if engines.uses_profile_backup(engines.loaded_engine(self.main_window)):
-            add(index_of(self._storage_page),
-                i18n.t("tab_profile_backup").replace("&", ""), "_profile_backup_page",
-                lambda control=None: self._backup_dialog.open(control))
         add(index_of(self._ai_holder), i18n.t("ai_auto_button").replace("&", "").rstrip(".… "),
             "_ai_page.auto_panel", lambda control=None: self._ai_page.open_auto(control))
         add(index_of(self._ai_holder), i18n.t("ai_kinds_button").replace("&", "").rstrip(".… "),
@@ -1067,7 +1060,9 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         self._api_key_field = wx.TextCtrl(self._conn_page, style=wx.TE_DONTWRAP)
         conn_sizer.Add(self._api_key_field, 0, wx.EXPAND | wx.ALL, 8)
 
+        self._build_backup_controls(conn_sizer)
         self._conn_page.SetSizer(conn_sizer)
+        self._conn_page.finish()
 
         self._custom_api_check.Bind(wx.EVT_CHECKBOX, self._on_custom_api_toggle)
         self._engine_choice.Bind(wx.EVT_CHOICE, self._on_engine_choice)
@@ -1469,16 +1464,6 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         self._storage_manager_btn.Bind(wx.EVT_BUTTON, self._on_storage_manager)
         storage_sizer.Add(self._storage_manager_btn, 0, wx.ALL, 8)
 
-        # The restore point of the WhatsApp login profile has its own window
-        # (built further down, where its options are).
-        self._profile_backup_btn = wx.Button(
-            self._storage_page, label=i18n.t("tab_profile_backup")
-        )
-        if engines.uses_profile_backup(engines.loaded_engine(self.main_window)):
-            storage_sizer.Add(self._profile_backup_btn, 0, wx.ALL, 8)
-        else:
-            self._profile_backup_btn.Hide()  # Neonize has no browser profile
-
         # Where saved files go and how a pasted audio file is sent belong with
         # the other storage options.
         files_sizer = storage_sizer
@@ -1529,7 +1514,6 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
 
         self._storage_page.SetSizer(storage_sizer)
         self._storage_page.finish()
-        self._profile_backup_btn.Bind(wx.EVT_BUTTON, lambda e: self._backup_dialog.open())
 
     def _build_audio_playback_controls(self):
         """The window of the Audio playback button."""
@@ -1644,52 +1628,53 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             wx.EVT_BUTTON, self._on_call_video_settings
         )
 
-    def _build_backup_controls(self):
-        """The window of the Profile backup button."""
+    def _build_backup_controls(self, conn_sizer):
+        """The restore point of the WhatsApp login profile, at the end of the
+        Connection page (WPPConnect only: Neonize has no browser profile)."""
         i18n = self.main_window.i18n
-        self._profile_backup_page = wx.Panel(self._backup_dialog)
-        backup_sizer = wx.BoxSizer(wx.VERTICAL)
+        backup_sizer = conn_sizer
 
         # Off by default: no restore point at all, for someone who would rather
         # re-pair after a broken profile than give its copy 1-2 GB of disk.
         # First on the tab because it decides whether the rest means anything.
         self._no_profile_snapshots_check = wx.CheckBox(
-            self._profile_backup_page, label=i18n.t("profile_backup_disabled_label")
+            self._conn_page, label=i18n.t("profile_backup_disabled_label")
         )
         backup_sizer.Add(self._no_profile_snapshots_check, 0, wx.ALL, 8)
 
         self._close_snapshot_hours_label = wx.StaticText(
-            self._profile_backup_page, label=i18n.t("profile_backup_close_hours_label")
+            self._conn_page, label=i18n.t("profile_backup_close_hours_label")
         )
         backup_sizer.Add(self._close_snapshot_hours_label, 0, wx.LEFT | wx.TOP | wx.RIGHT, 8)
         self._close_snapshot_hours_field = make_number_field(
-            self._profile_backup_page, CLOSE_HOURS_MINIMUM, BACKUP_HOURS_MAXIMUM, on_change=self._mark_dirty)
+            self._conn_page, CLOSE_HOURS_MINIMUM, BACKUP_HOURS_MAXIMUM, on_change=self._mark_dirty)
         backup_sizer.Add(self._close_snapshot_hours_field, 0, wx.EXPAND | wx.ALL, 8)
 
         # A live profile cannot be copied, so this closes the session for the
         # copy: a short disconnection each time, off by default.
         self._live_snapshot_check = wx.CheckBox(
-            self._profile_backup_page, label=i18n.t("profile_backup_live_label")
+            self._conn_page, label=i18n.t("profile_backup_live_label")
         )
         backup_sizer.Add(self._live_snapshot_check, 0, wx.ALL, 8)
 
         self._live_snapshot_hours_label = wx.StaticText(
-            self._profile_backup_page, label=i18n.t("profile_backup_live_hours_label")
+            self._conn_page, label=i18n.t("profile_backup_live_hours_label")
         )
         backup_sizer.Add(self._live_snapshot_hours_label, 0, wx.LEFT | wx.TOP | wx.RIGHT, 8)
         self._live_snapshot_hours_field = make_number_field(
-            self._profile_backup_page, LIVE_HOURS_MINIMUM, BACKUP_HOURS_MAXIMUM, on_change=self._mark_dirty)
+            self._conn_page, LIVE_HOURS_MINIMUM, BACKUP_HOURS_MAXIMUM, on_change=self._mark_dirty)
         backup_sizer.Add(self._live_snapshot_hours_field, 0, wx.EXPAND | wx.ALL, 8)
 
         self._live_snapshot_confirm_check = wx.CheckBox(
-            self._profile_backup_page, label=i18n.t("profile_backup_live_confirm_label")
+            self._conn_page, label=i18n.t("profile_backup_live_confirm_label")
         )
         backup_sizer.Add(self._live_snapshot_confirm_check, 0, wx.ALL, 8)
 
-        self._profile_backup_page.SetSizer(backup_sizer)
-        self._backup_dialog.set_body(self._profile_backup_page)
         self._live_snapshot_check.Bind(wx.EVT_CHECKBOX, self._on_live_snapshot_toggle)
         self._no_profile_snapshots_check.Bind(wx.EVT_CHECKBOX, self._on_live_snapshot_toggle)
+        self._profile_backup_applies = engines.uses_profile_backup(
+            engines.loaded_engine(self.main_window))
+        self._update_live_snapshot_fields()
 
     def _build_reactions_controls(self):
         """The window of the Reactions button."""
@@ -2828,7 +2813,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._update_call_fields_state()
 
         profile_backup = self.main_window.settings.get("profile_backup", {})
-        if wanted(unit, "backup"):
+        if wanted(unit, "connection"):
             # Shown as the value WinZapp actually applies (core/profile_backup.py):
             # a hand-edited 0, null or "abc" in settings.json would otherwise open
             # as a field the validation refuses, blocking OK for a user who only
@@ -4046,7 +4031,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         from main_window.storage_management import open_manager
         requested = open_manager(self, self.main_window)
         if requested == "backups":
-            self._backup_dialog.open()
+            self._notebook.SetSelection(self._notebook.FindPage(self._conn_page))
         elif requested == "models":
             self._notebook.SetSelection(self._notebook.FindPage(self._transcription_holder))
 
@@ -4173,6 +4158,17 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         no copies" box means anything while that one is ticked. Hidden rather
         than disabled, so Tab and the screen reader do not walk through
         options that do nothing."""
+        if not self._profile_backup_applies:
+            # Neonize has no browser profile: none of the options is offered.
+            for control in (self._no_profile_snapshots_check,
+                            self._close_snapshot_hours_label,
+                            self._close_snapshot_hours_field,
+                            self._live_snapshot_check,
+                            self._live_snapshot_hours_label,
+                            self._live_snapshot_hours_field,
+                            self._live_snapshot_confirm_check):
+                control.Show(False)
+            return
         copies_on = not self._no_profile_snapshots_check.GetValue()
         for control in (self._close_snapshot_hours_label,
                         self._close_snapshot_hours_field,
@@ -4183,7 +4179,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
                         self._live_snapshot_hours_field,
                         self._live_snapshot_confirm_check):
             control.Show(show)
-        self._profile_backup_page.Layout()
+        self._conn_page.Layout()
 
     def _offer_to_delete_profile_snapshots(self):
         """After OK/Apply: if "keep no copies" was just turned on and copies
@@ -4347,7 +4343,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
                 self._media_max_mb_field.SetFocus()
                 return False
 
-        if ready(self, "backup"):
+        if ready(self, "connection"):
             # Profile backup: both hour fields must hold a whole number of hours —
             # 0 is the documented "every clean close" for the first, while the live
             # interval has no such sentinel (0 would close the session on every
@@ -4355,34 +4351,34 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             # in its hidden field is still what Apply would save.
             if parse_hours_field(str(self._close_snapshot_hours_field.GetValue()),
                                  CLOSE_HOURS_MINIMUM) is None:
-                self._show_page(self._profile_backup_page)
+                self._show_page(self._conn_page)
                 # Hidden while "keep no copies" is ticked; it has to be seen to
                 # be corrected.
                 for control in (self._close_snapshot_hours_label, self._close_snapshot_hours_field):
                     control.Show()
-                self._profile_backup_page.Layout()
+                self._conn_page.Layout()
                 wx.MessageBox(
                     self.main_window.i18n.t("invalid_profile_backup_close_hours"),
                     self.main_window.i18n.t("error").format(app_name=self.main_window.app_name),
                     wx.OK | wx.ICON_ERROR,
                     self,
                 )
-                self._show_page(self._profile_backup_page, self._close_snapshot_hours_field)
+                self._show_page(self._conn_page, self._close_snapshot_hours_field)
                 return False
             if parse_hours_field(str(self._live_snapshot_hours_field.GetValue()),
                                  LIVE_HOURS_MINIMUM) is None:
-                self._show_page(self._profile_backup_page)
+                self._show_page(self._conn_page)
                 # A hidden field cannot take focus or be corrected: show it.
                 for control in (self._live_snapshot_hours_label, self._live_snapshot_hours_field):
                     control.Show()
-                self._profile_backup_page.Layout()
+                self._conn_page.Layout()
                 wx.MessageBox(
                     self.main_window.i18n.t("invalid_profile_backup_live_hours"),
                     self.main_window.i18n.t("error").format(app_name=self.main_window.app_name),
                     wx.OK | wx.ICON_ERROR,
                     self,
                 )
-                self._show_page(self._profile_backup_page, self._live_snapshot_hours_field)
+                self._show_page(self._conn_page, self._live_snapshot_hours_field)
                 return False
 
         if ready(self, "sounds"):
@@ -5069,7 +5065,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             calls["announce_participant_left"] = self._call_left_check.GetValue()
 
         profile_backup = self.main_window.settings.setdefault("profile_backup", {})
-        if ready(self, "backup"):
+        if ready(self, "connection"):
             profile_backup["snapshots_disabled"] = self._no_profile_snapshots_check.GetValue()
             profile_backup["close_snapshot_min_hours"] = parse_hours_field(
                 str(self._close_snapshot_hours_field.GetValue()), CLOSE_HOURS_MINIMUM)
@@ -5238,7 +5234,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             sync_buffer_keys()
         from core.pinned_chat_order import refresh_after_order_setting_change
         refresh_after_order_setting_change(self.main_window, old_keep_pinned_order)
-        if ready(self, "backup"):
+        if ready(self, "connection"):
             self._offer_to_delete_profile_snapshots()
         # Reload sound objects so per-event enabled/path changes (and the new
         # alert-tone defaults) take effect immediately, without a restart.
@@ -5403,8 +5399,6 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._whatsapp_profile_btn.SetLabel(i18n.t("wa_settings_tab_profile"))
         self._notebook.SetPageText(
             self._notebook.FindPage(self._conn_page), i18n.t("tab_connection"))
-        if ready(self, "storage"):
-            self._profile_backup_btn.SetLabel(i18n.t("tab_profile_backup"))
         if ready(self, "general"):
             self._notifications_btn.SetLabel(i18n.t("general_notifications_button"))
         self._notifications_dialog.SetTitle(
@@ -5418,7 +5412,6 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         if ready(self, "interface"):
             self._selection_btn.SetLabel(i18n.t("ui_selection_button"))
         self._selection_dialog.SetTitle(i18n.t("ui_selection_button").replace("&", ""))
-        self._backup_dialog.SetTitle(i18n.t("tab_profile_backup").replace("&", ""))
 
         if ready(self, "accessibility"):
             self._spoken_content_btn.SetLabel(i18n.t("tab_speech_content"))
@@ -5477,7 +5470,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             )
             self._fill_quick_reaction_slots()
             self._reset_quick_reactions_btn.SetLabel(i18n.t("reactions_reset_button"))
-        if ready(self, "backup"):
+        if ready(self, "connection"):
             self._no_profile_snapshots_check.SetLabel(i18n.t("profile_backup_disabled_label"))
             self._close_snapshot_hours_label.SetLabel(i18n.t("profile_backup_close_hours_label"))
             self._live_snapshot_check.SetLabel(i18n.t("profile_backup_live_label"))
@@ -5883,7 +5876,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         if applied:
             # An invalid interval revealed its field even with the option
             # off (_validate()); once the value is fixed, hide it again.
-            if ready(self, "backup"):
+            if ready(self, "connection"):
                 self._update_live_snapshot_fields()
             self._loading_values = True
             self._refresh_dialog_labels()

@@ -13878,7 +13878,7 @@ msgid ""
 "&Minimum time between profile backups taken when closing WinZapp (hours, 0 ="
 " on every close)"
 msgstr ""
-"WinZapp &kapatılırken alınan profil yedeklemeleri arasındaki en kısa süre "
+"Wi&nZapp kapatılırken alınan profil yedeklemeleri arasındaki en kısa süre "
 "(saat, 0 = her kapanışta)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -13916,7 +13916,7 @@ msgid ""
 "&Don't keep profile backups (saves space, but if the profile is damaged you "
 "will need to pair again)"
 msgstr ""
-"&Profil yedeklerini saklama (yer kazandırır, ancak profil hasar görürse "
+"P&rofil yedeklerini saklama (yer kazandırır, ancak profil hasar görürse "
 "tekrar eşlemeniz gerekir)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -13931,8 +13931,8 @@ msgstr ""
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "profile_backup_live_confirm_label"
-msgid "&Ask before each backup while WinZapp is open"
-msgstr "&WinZapp açıkken her yedeklemeden önce sor"
+msgid "Ask b&efore each backup while WinZapp is open"
+msgstr "W&inZapp açıkken her yedeklemeden önce sor"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "profile_backup_live_confirm_title"

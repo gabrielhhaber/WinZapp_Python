@@ -2168,7 +2168,7 @@
   "profile_backup_deleted": "Profile backups deleted, {size} freed.",
   "profile_backup_disabled_label": "&Don't keep profile backups (saves space, but if the profile is damaged you will need to pair again)",
   "profile_backup_live_confirm": "Back up the browser profile now? WhatsApp is disconnected while the backup runs, which can take a few minutes.",
-  "profile_backup_live_confirm_label": "&Ask before each backup while WinZapp is open",
+  "profile_backup_live_confirm_label": "Ask b&efore each backup while WinZapp is open",
   "profile_backup_live_confirm_title": "Profile backup",
   "profile_backup_live_done": "Profile backup finished.",
   "profile_backup_live_dont_ask_again": "Don't ask again",
