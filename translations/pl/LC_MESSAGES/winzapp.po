@@ -24879,9 +24879,11 @@ msgstr ""
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_message_field_wrap_columns_label"
 msgid ""
-"Characters per &line in the message box, when moving by line (requires a "
+"Characters per line in the message b&ox, when moving by line (requires a "
 "restart):"
-msgstr "Liczba znaków w &wierszu w polu wiadomości, przy przesuwaniu o wiersz (po ponownym uruchomieniu):"
+msgstr ""
+"Liczba znaków w wierszu w p&olu wiadomości, przy przesuwaniu o wiersz (po "
+"ponownym uruchomieniu):"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
@@ -24959,8 +24961,8 @@ msgstr "Pro&fil odczytu wiadomości na liście"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_message_viewer_wrap_columns_label"
-msgid "Characters per line in the message te&xt window (Alt+C):"
-msgstr "Liczba znaków w wierszu w oknie te&kstu wiadomości (Alt+C):"
+msgid "Characters per line in the message text window (Alt+C):"
+msgstr "Liczba znaków w wierszu w oknie tekstu wiadomości (Alt+C):"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py

@@ -24661,9 +24661,10 @@ msgstr ""
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_message_field_wrap_columns_label"
 msgid ""
-"Characters per &line in the message box, when moving by line (requires a "
+"Characters per line in the message b&ox, when moving by line (requires a "
 "restart):"
-msgstr "Caractere pe &rând în câmpul de mesaj, la mutarea pe rând (după repornire):"
+msgstr ""
+"Caractere pe r&ând în câmpul de mesaj, la mutarea pe rând (după repornire):"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
@@ -24739,8 +24740,8 @@ msgstr "Cum se cite&ște fiecare mesaj din listă"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_message_viewer_wrap_columns_label"
-msgid "Characters per line in the message te&xt window (Alt+C):"
-msgstr "Caractere pe rând în fereastra textului me&sajului (Alt+C):"
+msgid "Characters per line in the message text window (Alt+C):"
+msgstr "Caractere pe rând în fereastra textului mesajului (Alt+C):"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py

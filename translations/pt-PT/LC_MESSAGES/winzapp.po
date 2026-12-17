@@ -24674,9 +24674,11 @@ msgstr ""
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_message_field_wrap_columns_label"
 msgid ""
-"Characters per &line in the message box, when moving by line (requires a "
+"Characters per line in the message b&ox, when moving by line (requires a "
 "restart):"
-msgstr "Caracteres por &linha no campo de mensagem, ao mover por linha (aplica-se após reiniciar):"
+msgstr ""
+"Caracteres por linha no campo de mensagem, ao mover por linha (aplica-se "
+"ap&ós reiniciar):"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
@@ -24752,8 +24754,8 @@ msgstr "Perfil de leitura de cada mensagem (ordem e redu&ção)"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_message_viewer_wrap_columns_label"
-msgid "Characters per line in the message te&xt window (Alt+C):"
-msgstr "Caracteres por linha na janela de te&xto da mensagem (Alt+C):"
+msgid "Characters per line in the message text window (Alt+C):"
+msgstr "Caracteres por linha na janela de texto da mensagem (Alt+C):"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py

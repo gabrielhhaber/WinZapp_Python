@@ -24095,9 +24095,11 @@ msgstr ""
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_message_field_wrap_columns_label"
 msgid ""
-"Characters per &line in the message box, when moving by line (requires a "
+"Characters per line in the message b&ox, when moving by line (requires a "
 "restart):"
-msgstr "عدد الأحرف في كل سطر في مربع الرسالة عند التنقل بسطر بسطر (بعد إعادة التش&غيل):"
+msgstr ""
+"عدد الأحرف في كل س&طر في مربع الرسالة عند التنقل بسطر بسطر (بعد إعادة "
+"التشغيل):"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
@@ -24171,7 +24173,7 @@ msgstr "&شكل قراءة كل رسالة في القائمة"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_message_viewer_wrap_columns_label"
-msgid "Characters per line in the message te&xt window (Alt+C):"
+msgid "Characters per line in the message text window (Alt+C):"
 msgstr "عدد الأحرف في كل سطر في نافذة نص الرسالة (Alt+C):"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
