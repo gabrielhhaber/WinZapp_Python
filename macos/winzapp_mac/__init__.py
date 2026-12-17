@@ -14,7 +14,7 @@ def install():
     from . import paths_mac
     paths_mac.install()  # first: other modules bind app_paths names on import
     from . import accessibility_mac, audio_mac, autostart_mac, button_keys_mac, camera_mac, combo_mac, coord_mac, diagnostics_mac, focus_mac, hotkey_mac, keymap_mac, launch_mac, layout_mac, lifecycle_mac, listctrl, menubar_mac, notify_mac, platform_mac, profile_lock_mac, restart_mac, server_mac, sound_mac, sparkle_mac, speech, spell_mac, strings_mac, updater_mac, version_mac, wake_mac, vo_focus_mac
-    from . import mic_permission_mac, system_audio_mac
+    from . import audio_slider_mac, mic_permission_mac, system_audio_mac
     version_mac.install()  # before anything imports `from version import __version__`
     coord_mac.install()  # before main.py's start-up gate reads any lease
     diagnostics_mac.install()
@@ -38,6 +38,7 @@ def install():
     mic_permission_mac.install()
     system_audio_mac.install()
     layout_mac.install()
+    audio_slider_mac.install()  # after accessibility_mac
     spell_mac.install()
     camera_mac.install()
     hotkey_mac.install()

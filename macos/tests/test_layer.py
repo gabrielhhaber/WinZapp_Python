@@ -533,3 +533,78 @@ def test_home_on_the_first_row_stays_load_older():
     assert edge_row(wx.WXK_END, 9, 10) is None
     assert edge_row(wx.WXK_HOME, -1, 0) is None
     assert edge_row(wx.WXK_DOWN, 3, 10) is None
+
+
+# ------------------------------------------------- audio position slider --
+# VoiceOver kept reading the time from when focus reached the slider, because
+# the time was its name and only focus refreshed it. Now the name is the
+# visible label and the value is the time, refreshed on every SetValue (the
+# playback timer) and every user move (EVT_SLIDER).
+
+import types  # noqa: E402
+
+
+def _panel(duration=300, loaded=True):
+    return types.SimpleNamespace(
+        _audio_stream=object() if loaded else None,
+        _audio_stream_duration=duration,
+        _format_duration=lambda s: f"{s // 60}:{s % 60:02d}",
+        main_window=types.SimpleNamespace(i18n=types.SimpleNamespace(t=lambda k: k)),
+    )
+
+
+def test_the_position_follows_the_slider_value():
+    from winzapp_mac.audio_slider_mac import position_text
+    acc = types.SimpleNamespace(_panel=_panel(300))
+    assert position_text(acc, 0, 1000) == "0:00 of 5:00"
+    assert position_text(acc, 500, 1000) == "2:30 of 5:00"
+    assert position_text(acc, 1000, 1000) == "5:00 of 5:00"
+
+
+def test_nothing_is_said_without_loaded_audio():
+    from winzapp_mac.audio_slider_mac import position_text
+    assert position_text(types.SimpleNamespace(_panel=_panel(loaded=False)), 10, 1000) == ""
+    assert position_text(types.SimpleNamespace(_panel=_panel(duration=0)), 10, 1000) == ""
+
+
+def _slider(frame):
+    from winzapp_mac import accessibility_mac
+    from ui.accessible import AccessibleAudioSlider
+    sizer = wx.BoxSizer(wx.VERTICAL)
+    sizer.Add(wx.StaticText(frame, label="Audio progress"))
+    slider = wx.Slider(frame, value=0, minValue=0, maxValue=1000)
+    sizer.Add(slider)
+    frame.SetSizer(sizer)
+    slider.SetAccessible(AccessibleAudioSlider(_panel(300)))
+    view = accessibility_mac._ns_views(slider)[0]
+    return slider, view
+
+
+def test_the_name_is_the_label_and_the_value_the_time(frame):
+    slider, view = _slider(frame)
+    assert str(view.accessibilityLabel()) == "Audio progress"
+    assert str(view.accessibilityValueDescription()) == "0:00 of 5:00"
+
+
+def test_playback_moving_the_slider_updates_the_value(frame):
+    slider, view = _slider(frame)
+    slider.SetValue(200)                       # what on_audio_timer() does
+    assert str(view.accessibilityValueDescription()) == "1:00 of 5:00"
+    slider.SetValue(900)
+    assert str(view.accessibilityValueDescription()) == "4:30 of 5:00"
+
+
+def test_a_user_move_updates_the_value_before_any_handler_runs(frame):
+    from winzapp_mac import accessibility_mac
+    slider, view = _slider(frame)
+    accessibility_mac._orig_slider_set_value(slider, 600)   # the native move, no refresh
+    evt = wx.CommandEvent(wx.wxEVT_SLIDER, slider.GetId())
+    evt.SetEventObject(slider)
+    accessibility_mac._Filter.filter(evt)
+    assert str(view.accessibilityValueDescription()) == "3:00 of 5:00"
+
+
+def test_a_slider_without_the_hook_is_left_alone(frame):
+    from winzapp_mac import accessibility_mac
+    slider = wx.Slider(frame, value=10, minValue=0, maxValue=100)
+    assert accessibility_mac._slider_value_text(slider) is None
