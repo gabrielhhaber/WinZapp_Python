@@ -11008,6 +11008,12 @@ msgid "Loading..."
 msgstr "Wczytywanie..."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_dialog.py
+msgctxt "local_import_android_key_label"
+msgid "64-digit encryption &key (for .crypt15):"
+msgstr "64-cyfrowy klucz szyfrowa&nia (dla .crypt15):"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
 msgctxt "local_import_backup_item"
 msgid "{date} ({size})"
@@ -11233,6 +11239,43 @@ msgstr "niezaszyfrowana"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/local_history_import_dialog.py
+msgctxt "local_import_ios_password_label"
+msgid "Backup &password (if encrypted):"
+msgstr "&Hasło kopii (jeśli zaszyfrowana):"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_media_kind_audio"
+msgid "Voice messages and audio"
+msgstr "Wiadomości głosowe i dźwięki"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_media_kind_document"
+msgid "Documents and files"
+msgstr "Dokumenty i pliki"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_media_kind_image"
+msgid "Photos and images"
+msgstr "Zdjęcia i obrazy"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_media_kind_sticker"
+msgid "Stickers"
+msgstr "Naklejki"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_media_kind_video"
+msgid "Videos"
+msgstr "Filmy"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_dialog.py
+msgctxt "local_import_media_kinds_label"
+msgid "Media types to imp&ort:"
+msgstr "Rodza&je multimediów do importu:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_dialog.py
 msgctxt "local_import_media_path_label"
 msgid "&Media folder (optional, Android):"
 msgstr "Folder &multimediów (opcjonalnie, Android):"
@@ -11333,12 +11376,6 @@ msgid ""
 msgstr ""
 "WinZapp musi zostać zamknięty, aby bezpiecznie wykonać import lub "
 "przywracanie przy kolejnym uruchomieniu tego konta. Zamknąć WinZapp teraz?"
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/local_history_import_dialog.py
-msgctxt "local_import_secret_label"
-msgid "&Password or 64-digit key:"
-msgstr "&Hasło lub 64-cyfrowy klucz:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "local_import_source_android"
@@ -27968,6 +28005,10 @@ msgstr "&Tak"
 msgctxt "yesterday_at"
 msgid "Yesterday at {time}"
 msgstr "Wczoraj o {time}"
+
+#~ msgctxt "local_import_secret_label"
+#~ msgid "&Password or 64-digit key:"
+#~ msgstr "&Hasło lub 64-cyfrowy klucz:"
 
 #~ msgctxt "background_on_close_label"
 #~ msgid "Keep WinZapp &running in the background when I close the window"

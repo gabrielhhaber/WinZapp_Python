@@ -16,6 +16,7 @@ from core.local_history_import.models import (
     SOURCE_ANDROID_BACKUP,
     SOURCE_EXPORT_TXT,
     SOURCE_IOS_BACKUP,
+    SOURCE_IOS_FOLDER,
 )
 from core.local_history_import.ui_helpers import (
     chat_choices_from_window,
@@ -24,6 +25,8 @@ from core.local_history_import.ui_helpers import (
     format_ios_backup_label,
     format_preview_summary,
     format_size_mb,
+    secret_label_key,
+    should_show_secret_field,
     source_hint_key,
     validate_dialog_inputs,
 )
@@ -77,6 +80,21 @@ class TestLocalHistoryImportUiHelpers:
             DiscoveredIosBackup("p", "iPhone", "iPhone15", 1_700_000_000, True), t
         )
         assert format_preview_summary(ImportPreview(SOURCE_IOS_BACKUP, 3, 25, 4, 1_700_000_000, 1_700_001_000), t).startswith("3/25/4/")
+
+    def test_secret_field_label_and_visibility_by_source(self, tmp_dir):
+        assert secret_label_key(SOURCE_IOS_BACKUP) == "local_import_ios_password_label"
+        assert secret_label_key(SOURCE_ANDROID_BACKUP) == "local_import_android_key_label"
+
+        open_bkp = DiscoveredIosBackup(str(tmp_dir / "open"), "iPhone Open", "iPhone15", 10, False)
+        enc_bkp = DiscoveredIosBackup(str(tmp_dir / "enc"), "iPhone Enc", "iPhone15", 20, True)
+        backups = [open_bkp, enc_bkp]
+
+        assert should_show_secret_field(SOURCE_IOS_BACKUP, open_bkp.path, backups) is False
+        assert should_show_secret_field(SOURCE_IOS_BACKUP, enc_bkp.path, backups) is True
+        assert should_show_secret_field(SOURCE_IOS_BACKUP, str(tmp_dir / "custom"), backups) is True
+        assert should_show_secret_field(SOURCE_IOS_FOLDER, str(tmp_dir), backups) is False
+        assert should_show_secret_field(SOURCE_EXPORT_TXT, str(tmp_dir / "c.txt"), backups) is False
+        assert should_show_secret_field(SOURCE_ANDROID_BACKUP, str(tmp_dir / "m.crypt15"), backups) is True
 
 
 class TestLocalHistoryImportStartupMixin:

@@ -19,6 +19,7 @@ from core.local_history_import.canonical import build_canonical_message, normali
 from core.local_history_import.ios_reader import open_ios_backup_source, open_ios_folder_source
 from core.local_history_import.jid_normalize import normalize_jid, resolve_chat_jid
 from core.local_history_import.models import (
+    ALL_MEDIA_KINDS,
     ALL_SOURCES,
     ImportPreview,
     ImportRequest,
@@ -87,6 +88,13 @@ def _table_columns(conn: sqlite3.Connection, table: str) -> set[str]:
     return {row[1] for row in conn.execute(f'PRAGMA table_info("{table}")').fetchall()}
 
 
+def allowed_media_kinds(request: ImportRequest) -> frozenset[str]:
+    """Return the normalized set of media kinds enabled by *request*."""
+    if not request.include_media:
+        return frozenset()
+    return frozenset(k for k in request.media_kinds if k in ALL_MEDIA_KINDS)
+
+
 def preview_import(
     request: ImportRequest,
     existing_chats: set[str] | None = None,
@@ -94,6 +102,7 @@ def preview_import(
     cancel_check: Callable[[], bool] | None = None,
 ) -> ImportPreview:
     """Inspect *request* read-only and summarize chats, messages, and media counts."""
+    allowed = allowed_media_kinds(request)
     chats, _contacts, source_lids, messages_iter, warnings = _open_source(request)
     known_chats = set(existing_chats or ())
     merged_lids = dict(lid_to_phone or {})
@@ -119,7 +128,11 @@ def preview_import(
                 continue
             chat_jids.add(resolved_chat)
             msg_count += 1
-            if item.media is not None and item.media.loader is not None:
+            if (
+                item.media is not None
+                and item.media.loader is not None
+                and item.media.kind in allowed
+            ):
                 media_count += 1
             ts = normalize_timestamp(item.timestamp)
             if ts > 0:
@@ -160,6 +173,7 @@ def run_import(
         raise LocalImportError("unsupported_format")
 
     fernet = Fernet(key)
+    allowed_media = allowed_media_kinds(request)
     cleaned_index = CleanedMediaIndex(lambda: os.path.join(own_dir, "media_cleaned.json"))
     chats, contacts, source_lids, messages_iter, _warnings = _open_source(request)
 
@@ -295,7 +309,7 @@ def run_import(
                 if prev is None or ts >= prev[0]:
                     latest_msg_by_chat[resolved_chat] = (ts, canonical)
 
-                if request.include_media and item.media is not None:
+                if item.media is not None and item.media.kind in allowed_media:
                     copied, skipped = _store_imported_media(
                         own_dir, fernet, cleaned_index, item.msg_id, mtype,
                         item.media.loader, created_media,
@@ -483,6 +497,9 @@ def consume_pending_import(own_dir: str, key: bytes) -> ImportRequest | None:
 
     try:
         data = json.loads(Fernet(key).decrypt(token).decode("utf-8"))
+        if isinstance(data, dict) and "media_kinds" in data:
+            raw_kinds = data["media_kinds"]
+            data["media_kinds"] = tuple(raw_kinds) if isinstance(raw_kinds, list) else ALL_MEDIA_KINDS
         return ImportRequest(**data)
     except (InvalidToken, ValueError, TypeError):
         logging.warning("[local-import] Could not read pending import request")

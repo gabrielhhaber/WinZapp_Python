@@ -8,10 +8,17 @@ import threading
 import wx
 
 from app_paths import data_path
+from core.checklist_control import ChecklistCtrl
 from core.local_history_import import (
+    ALL_MEDIA_KINDS,
     ALL_SOURCES,
     ImportRequest,
     LocalImportError,
+    MEDIA_KIND_AUDIO,
+    MEDIA_KIND_DOCUMENT,
+    MEDIA_KIND_IMAGE,
+    MEDIA_KIND_STICKER,
+    MEDIA_KIND_VIDEO,
     SOURCE_ANDROID_BACKUP,
     SOURCE_EXPORT_TXT,
     SOURCE_IOS_BACKUP,
@@ -30,6 +37,8 @@ from core.local_history_import.ui_helpers import (
     format_ios_backup_label,
     format_preview_summary,
     format_size_mb,
+    secret_label_key,
+    should_show_secret_field,
     source_hint_key,
     validate_dialog_inputs,
 )
@@ -40,6 +49,14 @@ _SOURCE_LABEL_KEYS = (
     "local_import_source_ios_folder",
     "local_import_source_android",
     "local_import_source_txt",
+)
+
+_MEDIA_KIND_ROWS = (
+    (MEDIA_KIND_IMAGE, "local_import_media_kind_image"),
+    (MEDIA_KIND_VIDEO, "local_import_media_kind_video"),
+    (MEDIA_KIND_AUDIO, "local_import_media_kind_audio"),
+    (MEDIA_KIND_DOCUMENT, "local_import_media_kind_document"),
+    (MEDIA_KIND_STICKER, "local_import_media_kind_sticker"),
 )
 
 
@@ -88,6 +105,7 @@ class LocalHistoryImportDialog(wx.Dialog):
         sizer.Add(self._path_label, 0, wx.LEFT | wx.RIGHT, 8)
         path_row = wx.BoxSizer(wx.HORIZONTAL)
         self._path_ctrl = wx.TextCtrl(self, style=wx.TE_DONTWRAP)
+        self._path_ctrl.Bind(wx.EVT_TEXT, self._on_path_changed)
         self._browse_btn = wx.Button(self, label=i18n.t("local_import_browse_button"))
         self._browse_btn.Bind(wx.EVT_BUTTON, self._on_browse_source)
         path_row.Add(self._path_ctrl, 1, wx.EXPAND | wx.RIGHT, 6)
@@ -108,7 +126,9 @@ class LocalHistoryImportDialog(wx.Dialog):
         media_row.Add(self._browse_media_btn, 0)
         sizer.Add(media_row, 0, wx.EXPAND | wx.ALL, 8)
 
-        self._secret_label = wx.StaticText(self, label=i18n.t("local_import_secret_label"))
+        self._secret_label = wx.StaticText(
+            self, label=i18n.t("local_import_ios_password_label")
+        )
         sizer.Add(self._secret_label, 0, wx.LEFT | wx.RIGHT, 8)
         self._secret_ctrl = wx.TextCtrl(self, style=wx.TE_PASSWORD | wx.TE_DONTWRAP)
         sizer.Add(self._secret_ctrl, 0, wx.EXPAND | wx.ALL, 8)
@@ -131,7 +151,20 @@ class LocalHistoryImportDialog(wx.Dialog):
             self, label=i18n.t("local_import_include_media_check")
         )
         self._include_media_check.SetValue(True)
+        self._include_media_check.Bind(wx.EVT_CHECKBOX, lambda e: self._sync_media_kinds_fields())
         sizer.Add(self._include_media_check, 0, wx.ALL, 8)
+
+        self._media_kinds_label = wx.StaticText(
+            self, label=i18n.t("local_import_media_kinds_label")
+        )
+        sizer.Add(self._media_kinds_label, 0, wx.LEFT | wx.RIGHT, 8)
+        self._media_kinds_list = ChecklistCtrl(
+            self,
+            rows=[(kind, i18n.t(key).replace("&", "")) for kind, key in _MEDIA_KIND_ROWS],
+            size=(-1, 125),
+        )
+        self._media_kinds_list.set_checked(ALL_MEDIA_KINDS)
+        sizer.Add(self._media_kinds_list, 0, wx.EXPAND | wx.ALL, 8)
 
         self._preview_btn = wx.Button(self, label=i18n.t("local_import_preview_button"))
         self._preview_btn.Bind(wx.EVT_BUTTON, self._on_preview)
@@ -170,13 +203,14 @@ class LocalHistoryImportDialog(wx.Dialog):
         sizer.Add(actions, 0, wx.ALL | wx.ALIGN_RIGHT, 8)
 
         self.Bind(wx.EVT_CHAR_HOOK, self._on_char_hook)
-        self.SetSizerAndFit(sizer)
+        self.SetSizer(sizer)
         self.SetMinSize((580, -1))
-        self.CentreOnParent()
 
         self._populate_detected_backups()
         self._refresh_safety_backups()
         self._sync_source_fields()
+        self._sync_media_kinds_fields()
+        self.CentreOnParent()
         self._source_radio.SetFocus()
 
     def _on_char_hook(self, event) -> None:
@@ -227,6 +261,38 @@ class LocalHistoryImportDialog(wx.Dialog):
         self._undo_btn.Enable(True)
         self._delete_backup_btn.Enable(True)
 
+    @staticmethod
+    def _set_visible(controls, visible: bool, enable: bool | None = None) -> None:
+        enabled = visible if enable is None else enable
+        for ctrl in controls:
+            ctrl.Show(visible)
+            ctrl.Enable(enabled)
+
+    def _sync_secret_visibility(self, relayout: bool = True) -> None:
+        i18n = self._mw.i18n
+        kind = self._selected_source()
+        label_key = secret_label_key(kind)
+        self._secret_label.SetLabel(
+            i18n.t("local_import_android_key_label")
+            if label_key == "local_import_android_key_label"
+            else i18n.t("local_import_ios_password_label")
+        )
+        show_secret = should_show_secret_field(
+            kind, self._path_ctrl.GetValue(), self._discovered_backups
+        )
+        self._set_visible((self._secret_label, self._secret_ctrl), show_secret)
+        if not show_secret:
+            self._secret_ctrl.SetValue("")
+        if relayout:
+            self.Layout()
+            self.Fit()
+
+    def _sync_media_kinds_fields(self) -> None:
+        show_kinds = bool(self._include_media_check.GetValue())
+        self._set_visible((self._media_kinds_label, self._media_kinds_list), show_kinds)
+        self.Layout()
+        self.Fit()
+
     def _sync_source_fields(self) -> None:
         i18n = self._mw.i18n
         kind = self._selected_source()
@@ -237,21 +303,32 @@ class LocalHistoryImportDialog(wx.Dialog):
         is_android = kind == SOURCE_ANDROID_BACKUP
         is_txt = kind == SOURCE_EXPORT_TXT
 
-        self._detected_label.Enable(is_ios_backup)
-        self._detected_choice.Enable(is_ios_backup and bool(self._discovered_backups))
-        self._media_path_label.Enable(is_android)
-        self._media_path_ctrl.Enable(is_android)
-        self._browse_media_btn.Enable(is_android)
-        self._secret_label.Enable(is_ios_backup or is_android)
-        self._secret_ctrl.Enable(is_ios_backup or is_android)
-        self._target_chat_label.Enable(is_txt)
-        self._target_chat_choice.Enable(is_txt and bool(self._chat_choices))
-        self._own_name_label.Enable(is_txt)
-        self._own_name_ctrl.Enable(is_txt)
+        self._set_visible(
+            (self._detected_label,), is_ios_backup
+        )
+        self._set_visible(
+            (self._detected_choice,),
+            is_ios_backup,
+            enable=is_ios_backup and bool(self._discovered_backups),
+        )
+        self._set_visible(
+            (self._media_path_label, self._media_path_ctrl, self._browse_media_btn),
+            is_android,
+        )
+        self._set_visible((self._target_chat_label,), is_txt)
+        self._set_visible(
+            (self._target_chat_choice,),
+            is_txt,
+            enable=is_txt and bool(self._chat_choices),
+        )
+        self._set_visible((self._own_name_label, self._own_name_ctrl), is_txt)
+        self._sync_secret_visibility(relayout=False)
         self.Layout()
+        self.Fit()
 
     def _on_source_changed(self, event=None) -> None:
         self._path_ctrl.SetValue("")
+        self._secret_ctrl.SetValue("")
         if self._selected_source() == SOURCE_IOS_BACKUP and self._discovered_backups:
             self._path_ctrl.SetValue(self._discovered_backups[0].path)
         self._summary_ctrl.SetValue("")
@@ -261,6 +338,13 @@ class LocalHistoryImportDialog(wx.Dialog):
         idx = self._detected_choice.GetSelection()
         if 0 <= idx < len(self._discovered_backups):
             self._path_ctrl.SetValue(self._discovered_backups[idx].path)
+            self._sync_secret_visibility()
+
+    def _on_path_changed(self, event=None) -> None:
+        if self._selected_source() == SOURCE_IOS_BACKUP:
+            self._sync_secret_visibility()
+        if event is not None:
+            event.Skip()
 
     def _on_browse_source(self, event=None) -> None:
         i18n = self._mw.i18n
@@ -288,6 +372,7 @@ class LocalHistoryImportDialog(wx.Dialog):
         try:
             if dlg.ShowModal() == wx.ID_OK:
                 self._path_ctrl.SetValue(dlg.GetPath())
+                self._sync_secret_visibility()
         finally:
             dlg.Destroy()
 
@@ -307,7 +392,11 @@ class LocalHistoryImportDialog(wx.Dialog):
     def _build_request(self) -> tuple[ImportRequest | None, str | None]:
         kind = self._selected_source()
         path = self._path_ctrl.GetValue().strip()
-        secret = self._secret_ctrl.GetValue().strip()
+        secret = (
+            self._secret_ctrl.GetValue().strip()
+            if should_show_secret_field(kind, path, self._discovered_backups)
+            else ""
+        )
         media_dir = self._media_path_ctrl.GetValue().strip()
         target_jid = ""
         target_name = ""
@@ -318,10 +407,13 @@ class LocalHistoryImportDialog(wx.Dialog):
         err = validate_dialog_inputs(kind, path, secret, target_jid)
         if err:
             return None, err
+        include_media = bool(self._include_media_check.GetValue())
+        selected_kinds = tuple(self._media_kinds_list.get_checked()) if include_media else ()
         return ImportRequest(
             source_kind=kind,
             source_path=path,
-            include_media=bool(self._include_media_check.GetValue()),
+            include_media=include_media and bool(selected_kinds),
+            media_kinds=selected_kinds,
             secret=secret,
             media_dir=media_dir,
             target_chat_jid=target_jid,

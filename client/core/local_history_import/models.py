@@ -17,6 +17,20 @@ ALL_SOURCES = (
     SOURCE_EXPORT_TXT,
 )
 
+MEDIA_KIND_IMAGE = "image"
+MEDIA_KIND_VIDEO = "video"
+MEDIA_KIND_AUDIO = "audio"
+MEDIA_KIND_DOCUMENT = "document"
+MEDIA_KIND_STICKER = "sticker"
+
+ALL_MEDIA_KINDS = (
+    MEDIA_KIND_IMAGE,
+    MEDIA_KIND_VIDEO,
+    MEDIA_KIND_AUDIO,
+    MEDIA_KIND_DOCUMENT,
+    MEDIA_KIND_STICKER,
+)
+
 
 class LocalImportError(Exception):
     """Expected, recoverable error during local conversation import."""
@@ -107,6 +121,7 @@ class ImportRequest:
     source_kind: str
     source_path: str
     include_media: bool = True
+    media_kinds: tuple[str, ...] = ALL_MEDIA_KINDS
     secret: str = ""
     media_dir: str = ""
     target_chat_jid: str = ""

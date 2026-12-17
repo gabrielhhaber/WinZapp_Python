@@ -21,12 +21,18 @@ from core.local_history_import.ios_backup_crypto import (
     discover_ios_backups,
 )
 from core.local_history_import.models import (
+    ALL_MEDIA_KINDS,
     ALL_SOURCES,
     DiscoveredIosBackup,
     ImportPreview,
     ImportRequest,
     ImportResult,
     LocalImportError,
+    MEDIA_KIND_AUDIO,
+    MEDIA_KIND_DOCUMENT,
+    MEDIA_KIND_IMAGE,
+    MEDIA_KIND_STICKER,
+    MEDIA_KIND_VIDEO,
     SafetyBackupInfo,
     SOURCE_ANDROID_BACKUP,
     SOURCE_EXPORT_TXT,
@@ -35,6 +41,7 @@ from core.local_history_import.models import (
 )
 
 __all__ = [
+    "ALL_MEDIA_KINDS",
     "ALL_SOURCES",
     "BACKUP_PREFIX",
     "DiscoveredIosBackup",
@@ -43,6 +50,11 @@ __all__ = [
     "ImportResult",
     "LAST_IMPORT_FILE",
     "LocalImportError",
+    "MEDIA_KIND_AUDIO",
+    "MEDIA_KIND_DOCUMENT",
+    "MEDIA_KIND_IMAGE",
+    "MEDIA_KIND_STICKER",
+    "MEDIA_KIND_VIDEO",
     "PENDING_IMPORT_FILE",
     "PENDING_UNDO_FILE",
     "SOURCE_ANDROID_BACKUP",

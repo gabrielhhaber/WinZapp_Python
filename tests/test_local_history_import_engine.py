@@ -14,6 +14,8 @@ from core.local_history_import import (
     BACKUP_PREFIX,
     ImportRequest,
     LocalImportError,
+    MEDIA_KIND_AUDIO,
+    MEDIA_KIND_IMAGE,
     SOURCE_IOS_FOLDER,
     consume_pending_import,
     consume_pending_undo,
@@ -172,7 +174,12 @@ class TestImportEngine:
         own_dir = tmp_dir / "account"
         own_dir.mkdir()
         secret = "super-secret-backup-password"
-        req = ImportRequest(source_kind=SOURCE_IOS_FOLDER, source_path="C:/dummy", secret=secret)
+        req = ImportRequest(
+            source_kind=SOURCE_IOS_FOLDER,
+            source_path="C:/dummy",
+            media_kinds=(MEDIA_KIND_AUDIO, MEDIA_KIND_IMAGE),
+            secret=secret,
+        )
         request_pending_import(str(own_dir), fernet_key, req)
         assert has_pending_import(str(own_dir)) is True
 
@@ -182,6 +189,30 @@ class TestImportEngine:
         loaded = consume_pending_import(str(own_dir), fernet_key)
         assert loaded == req
         assert has_pending_import(str(own_dir)) is False
+
+    async def test_media_kinds_filters_preview_and_import_files(self, tmp_dir, fernet_key):
+        own_dir = tmp_dir / "account"
+        own_dir.mkdir()
+        db_path = str(own_dir / "messages.db")
+        async with DatabaseManager(db_path, fernet_key):
+            pass
+
+        ios_folder = _make_ios_fixture(tmp_dir)
+        req_audio_only = ImportRequest(
+            source_kind=SOURCE_IOS_FOLDER,
+            source_path=ios_folder,
+            include_media=True,
+            media_kinds=(MEDIA_KIND_AUDIO,),
+        )
+        preview = preview_import(req_audio_only)
+        assert preview.message_count == 4
+        assert preview.media_count == 1
+
+        res = run_import(str(own_dir), fernet_key, req_audio_only)
+        assert res.added_messages == 4
+        assert res.copied_media == 1
+        assert (own_dir / "voice_messages" / "NEW-VOICE.msv").is_file()
+        assert not (own_dir / "media" / "BLOCKED-PIC.wzmedia").exists()
 
     def test_delete_safety_backup_and_reject_traversal(self, tmp_dir):
         own_dir = tmp_dir / "account"

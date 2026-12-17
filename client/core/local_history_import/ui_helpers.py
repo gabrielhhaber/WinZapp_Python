@@ -46,6 +46,32 @@ def source_hint_key(source_kind: str) -> str:
     return _HINT_KEYS.get(source_kind, "local_import_hint_ios_backup")
 
 
+def secret_label_key(source_kind: str) -> str:
+    """Return the source-specific label key for the password/key field."""
+    if source_kind == SOURCE_ANDROID_BACKUP:
+        return "local_import_android_key_label"
+    return "local_import_ios_password_label"
+
+
+def should_show_secret_field(
+    source_kind: str,
+    source_path: str,
+    discovered_backups,
+) -> bool:
+    """Whether the password/key field applies to the current source & path."""
+    if source_kind == SOURCE_ANDROID_BACKUP:
+        return True
+    if source_kind != SOURCE_IOS_BACKUP:
+        return False
+    cleaned = (source_path or "").strip()
+    if cleaned and discovered_backups:
+        target = os.path.normcase(os.path.abspath(cleaned))
+        for item in discovered_backups:
+            if os.path.normcase(os.path.abspath(item.path)) == target:
+                return bool(item.encrypted)
+    return True
+
+
 def error_message_key(code: str) -> str:
     """Map a ``LocalImportError.code`` to a user-facing i18n key."""
     return _ERROR_KEYS.get(code, "local_import_err_generic")
