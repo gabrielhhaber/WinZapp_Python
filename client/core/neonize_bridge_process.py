@@ -401,6 +401,28 @@ def _read_pid_file(path: str):
         return 0, ""
 
 
+def recorded_bridge_pid(bridge=None, *, alive=None, created=None) -> int:
+    """The pid bridge.pid names when that process is still the bridge this
+    install started (alive, same creation stamp), else 0.
+
+    The updater asks this as well as the port's listener: the listener is
+    found by netstat plus the image path, and a bridge whose path cannot be
+    read, or whose port is already shut, was left running and held
+    neonize_bridge\\_internal open (xcopy sharing violation)."""
+    alive = alive or pid_alive
+    created = created or process_created
+    try:
+        pid, stamp = _read_pid_file(os.path.join(run_dir(bridge or bridge_dir()), BRIDGE_PID_FILE))
+        if not pid or not alive(pid):
+            return 0
+        now = created(pid)
+        if stamp and now and now != stamp:
+            return 0
+        return pid
+    except Exception:
+        return 0
+
+
 def _read_port_file(path: str) -> int:
     """The port in bridge.port; PORT when the file is missing or unreadable (a
     bridge started before the port could be chosen)."""
