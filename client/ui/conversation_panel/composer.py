@@ -67,11 +67,12 @@ def message_field_wraps(settings) -> bool:
 
 
 def add_message_field(sizer, field, settings) -> None:
-    """Put the message field in the conversation sizer. When it wraps, it is
-    allowed to grow only to about ``message_field_wrap_columns`` characters
-    (Settings > Messages, 100 by default): a wider window then no longer
-    stretches the lines, and Up/Down read about that many characters at a
-    time. A narrower window still wraps at its own width."""
+    """Put the message field in the conversation sizer. When it wraps, the
+    field is given the width of about ``message_field_wrap_columns``
+    characters (Settings > Messages, 100 by default), whatever the window
+    width: the lines then break at about that many characters, so Up/Down
+    read that much at a time instead of a few words. A window narrower than
+    that clips the field's right edge rather than breaking lines sooner."""
     if not message_field_wraps(settings):
         sizer.Add(field, 0, wx.EXPAND | wx.ALL, 5)
         return
@@ -79,12 +80,9 @@ def add_message_field(sizer, field, settings) -> None:
     sample_width = field.GetTextExtent(_WIDTH_SAMPLE)[0]
     text_width = int(sample_width * columns / len(_WIDTH_SAMPLE))
     chrome = wx.SystemSettings.GetMetric(wx.SYS_VSCROLL_X, field) + 12
-    field.SetMaxSize((field_max_width(text_width, columns, max(chrome, 0)), -1))
+    field.SetMinSize((field_max_width(text_width, columns, max(chrome, 0)), -1))
     row = wx.BoxSizer(wx.HORIZONTAL)
-    # Proportions: the field takes everything up to its maximum, the spacer
-    # only what is left over.
-    row.Add(field, 1000, wx.EXPAND)
-    row.AddStretchSpacer(1)
+    row.Add(field, 0, wx.EXPAND)
     sizer.Add(row, 0, wx.EXPAND | wx.ALL, 5)
 
 
