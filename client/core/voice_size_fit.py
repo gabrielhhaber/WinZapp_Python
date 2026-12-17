@@ -67,18 +67,26 @@ def encode_to_fit(encode, wav_path: str, chosen_kbps: int, minimum_kbps: int,
     fits under *limit_bytes*, or None when encoding failed.
 
     *encode* returns a file path or None. A file that came out too big is
-    deleted before the next try. When even the minimum rate is too big, that
-    file is returned: WhatsApp's refusal then says why."""
+    kept until a smaller one exists: when a later encode fails it is handed
+    on, as is the last one when even the minimum rate is too big, so
+    WhatsApp's refusal says why instead of a still larger WAV being sent."""
     duration = wav_duration_seconds(wav_path)
     kbps = fitting_bitrate_kbps(chosen_kbps, duration, minimum_kbps, limit_bytes)
     if kbps != chosen_kbps:
         logging.info("[voice_size_fit] %.0fs recording: %d kbit/s instead of %d, "
                      "to fit WhatsApp's %d-byte limit",
                      duration, kbps, chosen_kbps, limit_bytes)
+    previous = None
     for attempt in range(1, MAX_ATTEMPTS + 1):
         path = encode(kbps)
         if not path:
-            return None
+            if previous is not None:
+                logging.warning("[voice_size_fit] encoding at %d kbit/s failed; "
+                                "handing on the earlier, oversized encode", kbps)
+            return previous
+        if previous is not None and previous != path:
+            _discard(previous)
+        previous = None
         try:
             size = os.path.getsize(path)
         except OSError:
@@ -92,9 +100,24 @@ def encode_to_fit(encode, wav_path: str, chosen_kbps: int, minimum_kbps: int,
             return path
         logging.info("[voice_size_fit] %d bytes at %d kbit/s is over the limit; "
                      "encoding again at %d", size, kbps, lower)
-        try:
-            os.unlink(path)
-        except OSError:
-            pass
+        # The next encode may write to this same path (OGG), so keep the
+        # bytes aside under another name until it has succeeded.
+        previous = _set_aside(path)
         kbps = lower
-    return None
+    return previous
+
+
+def _set_aside(path):
+    aside = path + ".oversized"
+    try:
+        os.replace(path, aside)
+        return aside
+    except OSError:
+        return path
+
+
+def _discard(path):
+    try:
+        os.unlink(path)
+    except OSError:
+        pass

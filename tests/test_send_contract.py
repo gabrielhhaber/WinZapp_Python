@@ -285,3 +285,25 @@ def test_a_voice_message_refused_for_its_size_says_so(monkeypatch):
                                      ogg_bytes=b"ogg")
 
     assert result == {"ok": False, "retry": False, "error": "<media_too_large 16>"}
+
+
+class _MediaStub(_SendStub):
+    send_media_attachment = MainWindow.send_media_attachment
+    _serialize_quoted_id = MainWindow._serialize_quoted_id
+    _check_wa_connection_closed = MainWindow._check_wa_connection_closed
+
+
+def test_a_document_refused_for_its_size_says_so(monkeypatch, tmp_path):
+    """The media path answers the same refusal the same way."""
+    patch_main_global(monkeypatch, "api_post", lambda *a, **k: _Response(
+        201, {"status": "success", "response": [
+            {"error": "send-file failed: File size 120 MB exceeds the upload limit of "
+                      "100 MB for document files", "ack": 0}]}))
+    doc = tmp_path / "report.pdf"
+    doc.write_bytes(b"%PDF-1.4")
+    stub = _MediaStub()
+    stub.i18n = types.SimpleNamespace(t=lambda key: f"<{key} {{max_mb}}>")
+
+    result = stub.send_media_attachment("551199990001@s.whatsapp.net", str(doc), "document")
+
+    assert result == {"ok": False, "retry": False, "error": "<media_too_large 100>"}

@@ -1,6 +1,7 @@
 """A long voice message is encoded at the highest bitrate that fits WhatsApp's
 16 MB audio limit (core/voice_size_fit.py), instead of being refused."""
 
+import os
 import types
 import wave
 
@@ -82,8 +83,27 @@ def test_an_encode_still_over_the_limit_is_redone_lower_and_the_big_file_removed
                          MIN_OPUS_KBPS)
     assert tried[0] == 128 and len(tried) == 2 and tried[1] < 128
     assert not (tmp_path / "out128.ogg").exists()
+    assert not (tmp_path / "out128.ogg.oversized").exists()
     assert (tmp_path / f"out{tried[1]}.ogg").stat().st_size <= LIMIT
     assert path.endswith(f"out{tried[1]}.ogg")
+
+
+def test_a_failed_retry_hands_on_the_first_encode(tmp_path, monkeypatch):
+    """Not None: the caller would then send the WAV, larger still."""
+    monkeypatch.setattr(voice_size_fit, "wav_duration_seconds", lambda _p: None)
+    tried = []
+
+    def _encode(kbps):
+        tried.append(kbps)
+        if len(tried) > 1:
+            return None                       # e.g. ffmpeg timed out
+        out = tmp_path / "out.ogg"
+        out.write_bytes(b"\0" * (LIMIT + 1))
+        return str(out)
+
+    path = encode_to_fit(_encode, "v.wav", 128, MIN_OPUS_KBPS)
+    assert len(tried) == 2
+    assert path is not None and os.path.getsize(path) == LIMIT + 1
 
 
 def test_a_failed_encode_is_reported_as_failed(monkeypatch):
