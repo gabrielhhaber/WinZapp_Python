@@ -1,0 +1,105 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 17 Dec 2026 19:44:07 +0000
+Subject: [PATCH] media retry: say which fields the phone's answer carried
+ (issue #1254)
+
+The re-uploaded file does not authenticate with the message's media key.
+The answer lists number:length of every field, known or unknown, never a
+value, to show whether the phone sent a key the schema does not name.
+---
+ goneonize/mediaretry.go             |  2 ++
+ goneonize/mediaretry_fields.go      | 39 +++++++++++++++++++++++++++++
+ goneonize/mediaretry_fields_test.go | 25 ++++++++++++++++++
+ 3 files changed, 66 insertions(+)
+ create mode 100644 goneonize/mediaretry_fields.go
+ create mode 100644 goneonize/mediaretry_fields_test.go
+
+diff --git a/goneonize/mediaretry.go b/goneonize/mediaretry.go
+index acad9f8..c524028 100644
+--- a/goneonize/mediaretry.go
++++ b/goneonize/mediaretry.go
+@@ -130,5 +130,7 @@ func DecryptMediaRetry(request *C.char) *C.char {
+ 		// diagnostics (issue #766): what else the phone's answer carried
+ 		"has_message_secret": len(notification.GetMessageSecret()) > 0,
+ 		"stanza_matches":     notification.GetStanzaID() == req.MessageID,
++		// issue #1254: number:length of each field it carried, known or not
++		"fields": describeFields(notification),
+ 	})
+ }
+diff --git a/goneonize/mediaretry_fields.go b/goneonize/mediaretry_fields.go
+new file mode 100644
+index 0000000..16e9875
+--- /dev/null
++++ b/goneonize/mediaretry_fields.go
+@@ -0,0 +1,39 @@
++package main
++
++// Diagnostics for issue #1254: the phone's media retry answer opens, but the
++// file it re-uploads does not authenticate with the message's media key. This
++// says which fields the answer carried, known or not, as "number:length" pairs
++// (never a value: a field may be a key), so a log shows whether the phone sent
++// a new key that whatsmeow's schema does not name.
++
++import (
++	"fmt"
++	"strings"
++
++	"google.golang.org/protobuf/encoding/protowire"
++	"google.golang.org/protobuf/proto"
++)
++
++// describeFields lists "number:length" of every top-level field of a message
++// as it came on the wire (known and unknown), or the decoding fault.
++func describeFields(m proto.Message) string {
++	raw, err := proto.Marshal(m)
++	if err != nil {
++		return "marshal: " + err.Error()
++	}
++	var parts []string
++	for len(raw) > 0 {
++		num, typ, n := protowire.ConsumeTag(raw)
++		if n < 0 {
++			return strings.Join(parts, ",") + ",bad tag"
++		}
++		raw = raw[n:]
++		size := protowire.ConsumeFieldValue(num, typ, raw)
++		if size < 0 {
++			return strings.Join(parts, ",") + ",bad value"
++		}
++		parts = append(parts, fmt.Sprintf("%d:%d", num, size))
++		raw = raw[size:]
++	}
++	return strings.Join(parts, ",")
++}
+diff --git a/goneonize/mediaretry_fields_test.go b/goneonize/mediaretry_fields_test.go
+new file mode 100644
+index 0000000..d2c0cc1
+--- /dev/null
++++ b/goneonize/mediaretry_fields_test.go
+@@ -0,0 +1,25 @@
++package main
++
++import (
++	"testing"
++
++	"go.mau.fi/whatsmeow/proto/waMmsRetry"
++	"google.golang.org/protobuf/encoding/protowire"
++	"google.golang.org/protobuf/proto"
++)
++
++func TestDescribeFieldsListsKnownAndUnknownFieldsWithoutValues(t *testing.T) {
++	n := &waMmsRetry.MediaRetryNotification{
++		StanzaID:   proto.String("ABC"),
++		DirectPath: proto.String("/v/x"),
++	}
++	raw, _ := proto.Marshal(n)
++	raw = protowire.AppendTag(raw, 9, protowire.BytesType)
++	raw = protowire.AppendBytes(raw, make([]byte, 32))
++	if err := proto.Unmarshal(raw, n); err != nil {
++		t.Fatal(err)
++	}
++	if got, want := describeFields(n), "1:4,2:5,9:33"; got != want {
++		t.Fatalf("got %q want %q", got, want)
++	}
++}
