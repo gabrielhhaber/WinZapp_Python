@@ -101,6 +101,7 @@ class AudioPlaybackMixin:
                 if not pause_only and self._recover_audio_stream_after_device_switch():
                     self._is_audio_playing = True
                     self._audio_timer.Start(30)
+                    self._show_audio_controls_if_focused()
                 else:
                     self._stop_audio()
                 return
@@ -109,6 +110,7 @@ class AudioPlaybackMixin:
             # Same as the pause in _toggle_playback(): a paused sequence moves
             # no focus, so nothing it parked has a reason to stay unwritten.
             self._release_chain_held_repaints()
+            self._show_audio_controls_if_focused()
         elif not pause_only:
             try:
                 _ctrl.play()
@@ -116,11 +118,13 @@ class AudioPlaybackMixin:
                 if self._recover_audio_stream_after_device_switch():
                     self._is_audio_playing = True
                     self._audio_timer.Start(30)
+                    self._show_audio_controls_if_focused()
                 else:
                     self._stop_audio()
                 return
             self._is_audio_playing = True
             self._audio_timer.Start(30)
+            self._show_audio_controls_if_focused()
 
     def _toggle_playback(self, msg_id, duration_seconds, msg, file_path, audio_ext):
         """
@@ -147,6 +151,7 @@ class AudioPlaybackMixin:
                     if self._recover_audio_stream_after_device_switch():
                         self._is_audio_playing = True
                         self._audio_timer.Start(30)
+                        self._show_audio_controls_if_focused(msg_id)
                     else:
                         self._stop_audio()
                     return
@@ -164,11 +169,15 @@ class AudioPlaybackMixin:
                     if self._recover_audio_stream_after_device_switch():
                         self._is_audio_playing = True
                         self._audio_timer.Start(30)
+                        self._show_audio_controls_if_focused(msg_id)
                     else:
                         self._stop_audio()
                     return
                 self._is_audio_playing = True
                 self._audio_timer.Start(30)
+            # Pause and resume alike: the controls belong beside the focused
+            # row for as long as its sound is loaded, sticker or voice.
+            self._show_audio_controls_if_focused(msg_id)
             return
 
         # Save position of the outgoing audio before the stream is destroyed so
@@ -505,10 +514,7 @@ class AudioPlaybackMixin:
         self._is_audio_playing = True
         self._audio_timer.Start(30)
         # Show controls only if the playing message is currently focused in the list.
-        _speed = self._audio_speed_steps[self._audio_speed_index]
-        if self._focused_msg_id() == msg_id:
-            self._show_audio_controls()
-            self.audio_speed_btn.SetLabel(self._format_speed(_speed))
+        self._show_audio_controls_if_focused(msg_id)
 
     def _stop_audio(self):
         # A manual stop (or a different audio taking over) invalidates any
@@ -1125,6 +1131,26 @@ class AudioPlaybackMixin:
         self.conversation_panel.Layout()
         if progress:
             self._notify_audio_progress_changed()
+
+    def _show_audio_controls_if_focused(self, msg_id=None):
+        """Re-assert the speed/progress controls when the loaded audio's row
+        is the focused one.
+
+        Visibility used to be decided only when playback first started
+        (_play_audio) and when list focus moved (_on_message_focused).
+        Pausing and resuming the same row -- Enter on a sticker with sound,
+        whose whole sound lasts seconds, is the reported case -- returned
+        from the toggle without touching the controls, so any hide in
+        between (navigating away and back by Tab, a selection/rebuild
+        event) left the resumed sound playing with no speed button beside
+        it, unlike a voice note. Every play/pause/resume transition calls
+        this; a row that is not focused still gets no controls."""
+        if msg_id is None:
+            msg_id = getattr(self, "_current_audio_id", None)
+        if msg_id and self._focused_msg_id() == msg_id:
+            self._show_audio_controls()
+            self.audio_speed_btn.SetLabel(
+                self._format_speed(self._audio_speed_steps[self._audio_speed_index]))
 
     def _hide_audio_controls(self):
         focused = wx.Window.FindFocus()
