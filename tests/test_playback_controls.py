@@ -33,8 +33,20 @@ class _Control:
     def Show(self, show=True):
         self.shown = show
 
+    def Hide(self):
+        self.shown = False
+
+    def IsShown(self):
+        return bool(self.shown)
+
     def SetLabel(self, label):
         self.label = label
+
+    def SetValue(self, _value):
+        pass
+
+    def Refresh(self):
+        pass
 
 
 def _panel(settings):
@@ -64,6 +76,12 @@ class _Stream:
     def pause(self):
         pass
 
+    def get_position(self):
+        return 10
+
+    def get_length(self):
+        return 100
+
 
 def _loaded_panel(focused_id, playing):
     """A panel with a sticker's sound (or a voice note) loaded and its
@@ -80,8 +98,14 @@ def _loaded_panel(focused_id, playing):
     panel._audio_speed_index = 0
     panel._release_chain_held_repaints = lambda: None
     panel._focused_msg_id = lambda: focused_id
+    panel._audio_controls_anchor_id = None
+    panel._current_video_msg_id = None
+    panel._sorted_messages = [{"key": {"id": "s1"}}, {"key": {"id": "other"}}]
+    panel._is_separator = lambda _m: False
+    panel.hidden = []
+    panel._hide_audio_controls = lambda: panel.hidden.append(True)
     for name in ("_show_audio_controls", "_show_audio_controls_if_focused",
-                 "_format_speed"):
+                 "_update_audio_controls_for_row", "_format_speed"):
         setattr(panel, name, MethodType(getattr(AudioPlaybackMixin, name), panel))
     return panel
 
@@ -110,3 +134,48 @@ def test_resuming_an_unfocused_row_shows_no_controls():
     AudioPlaybackMixin._toggle_playback(panel, "s1", 9, {}, "s1.msv", ".ogg")
     assert panel._is_audio_playing is True
     assert panel.audio_speed_btn.shown is None
+
+
+def test_activated_sticker_shows_controls_even_if_focused_id_diverges():
+    # Enter on a channel sticker: by the time its sound plays, a rebuild
+    # can leave _focused_msg_id() pointing at another row. The activation
+    # anchor, not that divergent focus, decides the controls -- the
+    # reported "voice always, sticker never" (neither speed nor bar).
+    panel = _loaded_panel("other", playing=False)
+    AudioPlaybackMixin._toggle_playback(
+        panel, "s1", 9, {"soundSticker": True}, "s1.msv", ".ogg")
+    assert panel._is_audio_playing is True
+    assert panel.audio_speed_btn.shown is True
+    assert panel.audio_speed_btn.label == "1,0\u00d7"
+    assert panel.audio_slider.shown is True
+
+
+def test_rebuild_redecides_controls_for_the_sticker_row():
+    # populate_messages() ends by re-deciding the focused row's controls;
+    # the audio ones were not among them, so a channel refresh that hid
+    # them mid-playback never brought them back.
+    panel = _loaded_panel("s1", playing=True)
+    panel._audio_controls_anchor_id = "s1"
+    # A transient focus event mid-rebuild, on another row, hides nothing.
+    panel._populating_messages = True
+    panel._update_audio_controls_for_row(1)
+    assert panel.hidden == []
+    assert panel._audio_controls_anchor_id == "s1"
+    panel._populating_messages = False
+    panel._update_audio_controls_for_row(0, rebuild_done=True)
+    assert panel.audio_speed_btn.shown is True
+    assert panel.audio_slider.shown is True
+    # Moving to another real row still hides them and drops the anchor.
+    panel._update_audio_controls_for_row(1)
+    assert panel.hidden == [True]
+    assert panel._audio_controls_anchor_id is None
+
+
+def test_timer_restores_sticker_controls_hidden_after_play():
+    panel = _loaded_panel("s1", playing=True)
+    panel._audio_controls_anchor_id = "s1"
+    panel.audio_speed_btn.shown = False
+    panel.audio_slider.shown = False
+    AudioPlaybackMixin.on_audio_timer(panel, None)
+    assert panel.audio_speed_btn.shown is True
+    assert panel.audio_slider.shown is True

@@ -131,6 +131,18 @@ class AudioPlaybackMixin:
         Generic play/pause toggle for both audio messages (voice_messages/)
         and video messages (media/).
         """
+        if isinstance(msg, dict) and msg.get("soundSticker"):
+            # The row the user activated. A sticker's sound is short and
+            # its row is a channel post more often than not: between Enter
+            # and the download finishing, a channel rebuild can move the
+            # list's focused item (or fire a transient focus event on
+            # another row), so deciding the controls purely by
+            # _focused_msg_id() at play time left the sound playing with
+            # no speed button or duration bar beside it -- never, while a
+            # voice note in a quiet chat always showed them. The anchor
+            # remembers the activation; navigating to another row clears
+            # it (_on_message_focused), stopping clears it (_stop_audio).
+            self._audio_controls_anchor_id = msg_id
         # Same item: toggle play / pause
         if msg_id == self._current_audio_id and self._audio_stream is not None:
             _ctrl = self._audio_tempo_ctrl if self._audio_tempo_ctrl is not None else self._audio_stream
@@ -192,6 +204,8 @@ class AudioPlaybackMixin:
             except Exception:
                 pass
         self._stop_audio()
+        if isinstance(msg, dict) and msg.get("soundSticker"):
+            self._audio_controls_anchor_id = msg_id
 
         voice_epoch = getattr(self, "_voice_playback_epoch", 0) if is_voice_message(msg) else None
         if os.path.isfile(file_path):
@@ -537,6 +551,7 @@ class AudioPlaybackMixin:
             self._audio_stream = None
         self._is_audio_playing = False
         self._current_audio_id = None
+        self._audio_controls_anchor_id = None
         if not getattr(self, "_in_auto_chain_transition", False) and not getattr(self, "_in_auto_timer_stop", False):
             self._is_in_audio_chain = False
             # The sequence is over (user stopped it, started a different audio,
@@ -671,6 +686,18 @@ class AudioPlaybackMixin:
                     return
                 self.audio_slider.SetValue(int(pos / total * 1000))
                 self.audio_slider.Refresh()
+            # Any hide that landed after the sticker started (a rebuild's
+            # transient focus event, a selection event) is undone here
+            # while its sound plays and the user has not moved to another
+            # row: the controls stay beside the player, Tab-reachable.
+            if (getattr(self, "_audio_controls_anchor_id", None)
+                    and self._audio_controls_anchor_id == self._current_audio_id
+                    and self._focused_msg_id() in ("", self._current_audio_id)
+                    and not self.audio_speed_btn.IsShown()
+                    and not self.audio_slider.IsShown()
+                    and any(playback_controls.shown(
+                        getattr(self.main_window, "settings", None)))):
+                self._show_audio_controls_if_focused()
         except Exception:
             pass
 
@@ -1144,13 +1171,46 @@ class AudioPlaybackMixin:
         between (navigating away and back by Tab, a selection/rebuild
         event) left the resumed sound playing with no speed button beside
         it, unlike a voice note. Every play/pause/resume transition calls
-        this; a row that is not focused still gets no controls."""
+        this; a row that is not focused still gets no controls. A sticker
+        the user activated is the exception: its anchor (see
+        _toggle_playback) stands in for the focused row, because a channel
+        rebuild between Enter and playback can leave _focused_msg_id()
+        pointing elsewhere through no move of the user's."""
         if msg_id is None:
             msg_id = getattr(self, "_current_audio_id", None)
-        if msg_id and self._focused_msg_id() == msg_id:
+        if msg_id and (self._focused_msg_id() == msg_id
+                       or getattr(self, "_audio_controls_anchor_id", None) == msg_id):
             self._show_audio_controls()
             self.audio_speed_btn.SetLabel(
                 self._format_speed(self._audio_speed_steps[self._audio_speed_index]))
+
+    def _update_audio_controls_for_row(self, idx: int, *, rebuild_done=False):
+        """Re-decide the speed/progress controls for the row now focused,
+        after a rebuild that may have fired no (or a transient) focus
+        event of its own -- populate_messages() calls this through
+        _update_focused_row_controls(), beside Retornar ligação, Ler mais
+        and Reações, which were already re-decided there while the audio
+        controls were not: a channel refresh while a sticker's sound
+        played hid them and nothing brought them back."""
+        if getattr(self, "_current_audio_id", None) is None \
+                or getattr(self, "_audio_stream", None) is None:
+            return
+        if getattr(self, "_populating_messages", False) and not rebuild_done:
+            # A transient focus event mid-rebuild, on a row the user never
+            # moved to: populate_messages() re-decides with rebuild_done
+            # once the focused row is final.
+            return
+        row_id = ""
+        if 0 <= idx < len(getattr(self, "_sorted_messages", [])):
+            m = self._sorted_messages[idx]
+            if not self._is_separator(m):
+                row_id = m.get("key", {}).get("id", "")
+        if row_id and row_id == self._current_audio_id:
+            self._show_audio_controls_if_focused()
+        elif row_id:
+            # A different real row is focused: the user moved away.
+            self._audio_controls_anchor_id = None
+            self._hide_audio_controls()
 
     def _hide_audio_controls(self):
         focused = wx.Window.FindFocus()
