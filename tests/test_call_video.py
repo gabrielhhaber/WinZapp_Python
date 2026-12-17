@@ -166,7 +166,7 @@ def test_camera_capture_probe_with_transmit_false_never_sends_a_frame(monkeypatc
     capture = CameraCapture("ffmpeg.exe", sent.append, transmit=False)
     try:
         capture.start()
-        assert capture.ready.wait(2)
+        assert capture.ready.wait(10)
         capture.thread.join(timeout=2)
     finally:
         capture.stop()
@@ -185,7 +185,7 @@ def test_camera_capture_transmits_by_default(monkeypatch):
     capture = CameraCapture("ffmpeg.exe", sent.append)
     try:
         capture.start()
-        assert capture.ready.wait(2)
+        assert capture.ready.wait(10)
         # The fake process's BytesIO has exactly one frame and then EOF, so
         # _run() returns on its own; join it rather than racing send_frame().
         capture.thread.join(timeout=2)

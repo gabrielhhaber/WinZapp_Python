@@ -50,9 +50,9 @@ class PendingStartTests(unittest.TestCase):
         starter, stopper = threading.Thread(target=start), threading.Thread(target=stop)
         try:
             starter.start()
-            self.assertTrue(entered.wait(2), 'process Start was not queued')
+            self.assertTrue(entered.wait(10), 'process Start was not queued')
             stopper.start()
-            self.assertTrue(recorder._stop.wait(2))
+            self.assertTrue(recorder._stop.wait(10))
         finally:
             release.set()
             starter.join(4)

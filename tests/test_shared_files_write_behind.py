@@ -200,6 +200,8 @@ def test_a_held_change_that_cannot_be_applied_does_not_block_the_others(
     let_go()
 
     wait_until(lambda: on_disk(app, "switch_behavior") == "keep_open")
+    # The queue is cleared after the write lands, so wait for it too.
+    wait_until(lambda: app._queue().items() == [])
     assert app._queue().items() == []
 
 

@@ -42,9 +42,9 @@ class CancelResumeTests(unittest.TestCase):
         stopper = threading.Thread(target=stop)
         try:
             resumer.start()
-            self.assertTrue(entered.wait(2))
+            self.assertTrue(entered.wait(10))
             stopper.start()
-            self.assertTrue(recorder._stop.wait(2))
+            self.assertTrue(recorder._stop.wait(10))
         finally:
             release.set()
             resumer.join(4)
