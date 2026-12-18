@@ -2987,7 +2987,7 @@ class WebSocketClient:
 
         # Detect status/story messages: WPPConnect sends them with to="status@broadcast"
         # or sets isStatus=True.  The real sender is in the "from" field.
-        is_status = "broadcast" in (to_jid or "") or wpp_msg.get("isStatus", False)
+        is_status = (to_jid or "") == "status@broadcast" or wpp_msg.get("isStatus", False)
 
         if is_status:
             remote_jid = "status@broadcast"
