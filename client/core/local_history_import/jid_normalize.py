@@ -6,10 +6,26 @@ import hashlib
 import os
 
 from core.phone_variants import other_brazilian_mobile_jid
+from core.utils import is_phone_like
 
 _IGNORED_JIDS = frozenset({"status@broadcast", "call@s.whatsapp.net"})
 _IGNORED_SUFFIXES = ("@broadcast", "@newsletter")
 _ACCEPTED_SUFFIXES = ("@s.whatsapp.net", "@g.us", "@lid")
+_BIDI_AND_FORMAT_CHARS = frozenset(
+    "\u200e\u200f\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069\ufeff"
+)
+
+
+def clean_imported_name(raw: str | None, *, is_group: bool = False) -> str:
+    """Strip invisible bidi/format chars and drop phone-like private contact names."""
+    if not raw or not isinstance(raw, str):
+        return ""
+    cleaned = "".join(ch for ch in raw if ch not in _BIDI_AND_FORMAT_CHARS).strip()
+    if not cleaned:
+        return ""
+    if not is_group and is_phone_like(cleaned):
+        return ""
+    return cleaned
 
 
 def normalize_jid(raw: str) -> str:

@@ -352,3 +352,55 @@ class TestImportEngine:
         assert preview.estimated_bytes > 1024
         assert preview.available_bytes == 1024
         assert "low_disk_space" in preview.warnings
+
+    async def test_import_strips_ios_bidi_phone_from_chats_contacts_and_messages(
+        self, tmp_dir, fernet_key
+    ):
+        own_dir = tmp_dir / "account"
+        own_dir.mkdir()
+        db_path = str(own_dir / "messages.db")
+        async with DatabaseManager(db_path, fernet_key):
+            pass
+
+        folder = tmp_dir / "ios_bidi_engine"
+        folder.mkdir()
+        conn = sqlite3.connect(folder / "ChatStorage.sqlite")
+        conn.executescript("""
+            CREATE TABLE ZWACHATSESSION (Z_PK INTEGER PRIMARY KEY, ZCONTACTJID TEXT, ZPARTNERNAME TEXT, ZARCHIVED INTEGER);
+            CREATE TABLE ZWAPROFILEPUSHNAME (ZJID TEXT, ZPUSHNAME TEXT);
+            CREATE TABLE ZWAMESSAGE (
+                Z_PK INTEGER PRIMARY KEY, ZCHATSESSION INTEGER, ZSTANZAID TEXT, ZISFROMME INTEGER,
+                ZMESSAGETYPE INTEGER, ZTEXT TEXT, ZMESSAGEDATE REAL, ZSTARRED INTEGER
+            );
+        """)
+        bidi_phone_1 = "\u202a+55\u00a011\u00a099999\u20119999\u202c"
+        bidi_phone_2 = "\u202a+33\u00a06\u00a012\u00a034\u00a056\u00a078\u202c"
+        conn.execute("INSERT INTO ZWACHATSESSION VALUES (1, '5511999999999@s.whatsapp.net', ?, 0)", (bidi_phone_1,))
+        conn.execute("INSERT INTO ZWACHATSESSION VALUES (2, '33612345678@s.whatsapp.net', ?, 0)", (bidi_phone_2,))
+        conn.execute("INSERT INTO ZWAPROFILEPUSHNAME VALUES ('5511999999999@s.whatsapp.net', 'Carlos')")
+        t1 = 1_700_000_000 - APPLE_CORE_DATA_EPOCH
+        conn.execute("INSERT INTO ZWAMESSAGE VALUES (1, 1, 'BIDI-1', 0, 0, 'Oi', ?, 0)", (t1,))
+        conn.execute("INSERT INTO ZWAMESSAGE VALUES (2, 2, 'BIDI-2', 0, 0, 'Salut', ?, 0)", (t1 + 5,))
+        conn.commit()
+        conn.close()
+
+        req = ImportRequest(source_kind=SOURCE_IOS_FOLDER, source_path=str(folder), include_media=False)
+        res = run_import(str(own_dir), fernet_key, req)
+        assert res.added_messages == 2
+        assert res.added_contacts == 1
+
+        async with DatabaseManager(db_path, fernet_key) as db:
+            chats = await db.get_chats()
+            assert chats["5511999999999@s.whatsapp.net"]["name"] == ""
+            assert chats["5511999999999@s.whatsapp.net"]["pushName"] == "Carlos"
+            assert chats["33612345678@s.whatsapp.net"]["name"] == ""
+            assert chats["33612345678@s.whatsapp.net"]["pushName"] == ""
+            msgs1 = await db.get_messages("5511999999999@s.whatsapp.net", limit=5)
+            msgs2 = await db.get_messages("33612345678@s.whatsapp.net", limit=5)
+            assert msgs1[0]["pushName"] == "Carlos"
+            assert msgs2[0]["pushName"] == ""
+
+        check = sqlite3.connect(db_path)
+        rows = dict((r[0], (r[1], r[2])) for r in check.execute("SELECT jid, name, push_name FROM contacts").fetchall())
+        check.close()
+        assert rows == {"5511999999999@s.whatsapp.net": ("", "Carlos")}

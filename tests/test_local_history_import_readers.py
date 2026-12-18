@@ -246,3 +246,46 @@ class TestTxtExportReader:
         with pytest.raises(LocalImportError) as exc:
             open_txt_export_source(str(txt), target_chat_jid="")
         assert exc.value.code == "target_chat_required"
+
+
+class TestImportedNameSanitization:
+    def test_ios_bidi_phone_partner_name_uses_real_push_name_or_blank(self, tmp_dir):
+        folder = tmp_dir / "ios_bidi"
+        folder.mkdir()
+        conn = sqlite3.connect(folder / "ChatStorage.sqlite")
+        conn.executescript("""
+            CREATE TABLE ZWACHATSESSION (Z_PK INTEGER PRIMARY KEY, ZCONTACTJID TEXT, ZPARTNERNAME TEXT, ZARCHIVED INTEGER);
+            CREATE TABLE ZWAPROFILEPUSHNAME (ZJID TEXT, ZPUSHNAME TEXT);
+            CREATE TABLE ZWAMESSAGE (
+                Z_PK INTEGER PRIMARY KEY, ZCHATSESSION INTEGER, ZSTANZAID TEXT, ZISFROMME INTEGER,
+                ZMESSAGETYPE INTEGER, ZTEXT TEXT, ZMESSAGEDATE REAL, ZSTARRED INTEGER
+            );
+        """)
+        bidi_phone_1 = "\u202a+55\u00a011\u00a099999\u20119999\u202c"
+        bidi_phone_2 = "\u202a+1\u00a0(555)\u00a0123\u20114567\u202c"
+        conn.execute("INSERT INTO ZWACHATSESSION VALUES (1, '5511999999999@s.whatsapp.net', ?, 0)", (bidi_phone_1,))
+        conn.execute("INSERT INTO ZWACHATSESSION VALUES (2, '15551234567@s.whatsapp.net', ?, 0)", (bidi_phone_2,))
+        conn.execute("INSERT INTO ZWAPROFILEPUSHNAME VALUES ('5511999999999@s.whatsapp.net', 'Carlos')")
+        t1 = 1_700_000_000 - APPLE_CORE_DATA_EPOCH
+        conn.execute("INSERT INTO ZWAMESSAGE VALUES (1, 1, 'MSG-1', 0, 0, 'Oi', ?, 0)", (t1,))
+        conn.execute("INSERT INTO ZWAMESSAGE VALUES (2, 2, 'MSG-2', 0, 0, 'Hi', ?, 0)", (t1 + 10,))
+        conn.commit()
+        conn.close()
+
+        chats, contacts, _lids, msgs_iter, _w = open_ios_folder_source(str(folder))
+        msgs = list(msgs_iter)
+
+        chats_by_jid = {c.jid: c for c in chats}
+        contacts_by_jid = {c.jid: c for c in contacts}
+        msgs_by_id = {m.msg_id: m for m in msgs}
+
+        assert chats_by_jid["5511999999999@s.whatsapp.net"].name == ""
+        assert chats_by_jid["5511999999999@s.whatsapp.net"].push_name == "Carlos"
+        assert contacts_by_jid["5511999999999@s.whatsapp.net"].name == ""
+        assert contacts_by_jid["5511999999999@s.whatsapp.net"].push_name == "Carlos"
+        assert msgs_by_id["MSG-1"].participant_name == "Carlos"
+
+        assert chats_by_jid["15551234567@s.whatsapp.net"].name == ""
+        assert chats_by_jid["15551234567@s.whatsapp.net"].push_name == ""
+        assert "15551234567@s.whatsapp.net" not in contacts_by_jid
+        assert msgs_by_id["MSG-2"].participant_name == ""

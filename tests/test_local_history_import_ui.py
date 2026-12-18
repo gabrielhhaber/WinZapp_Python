@@ -225,3 +225,40 @@ class TestLocalHistoryImportStartupMixin:
 
         _Stub()._run_local_history_import_at_startup()
         assert boxes == ["local_import_err_backup_corrupt"]
+
+
+class TestPhoneLikeBidiHandling:
+    def test_is_phone_like_catches_ios_bidi_formats_and_keeps_real_names(self):
+        from core.utils import is_phone_like
+
+        assert is_phone_like("\u202a+55\u00a011\u00a099999\u20119999\u202c") is True
+        assert is_phone_like("\u202a+1\u00a0(555)\u00a0123\u20114567\u202c") is True
+        assert is_phone_like("\u202a+33\u00a06\u00a012\u00a034\u00a056\u00a078\u202c") is True
+
+        assert is_phone_like("Grupo 2026") is False
+        assert is_phone_like("Maria 1234567") is False
+        assert is_phone_like("20/12/2026") is False
+
+    def test_unsaved_marker_and_chat_display_name_ignore_bidi_phone(self):
+        from core.unsaved_contact_marker import mark_unsaved_name
+
+        bidi_phone = "\u202a+55\u00a011\u00a099999\u20119999\u202c"
+        mw = types.SimpleNamespace(
+            settings={"user_interface": {"mark_unsaved_contacts": True}},
+            i18n=types.SimpleNamespace(t=lambda k: k),
+            _is_bad_contact_name=MainWindow._is_bad_contact_name,
+            _get_contact_tolerant=lambda _j: None,
+            _resolve_contact_name=lambda _c: None,
+            find_name_through_messages=lambda _c: None,
+            find_jid_through_messages=lambda _c: None,
+            _format_jid_for_display=lambda _j: "+55 11 99999-9999",
+            get_chat=lambda jid: {"remoteJid": jid, "name": bidi_phone, "pushName": bidi_phone},
+            _lid_to_phone={},
+            _phone_to_lid={},
+        )
+
+        assert mark_unsaved_name(mw, "5511999999999@s.whatsapp.net", bidi_phone) == bidi_phone
+        shown = MainWindow.chat_display_name(mw, "5511999999999@s.whatsapp.net")
+        assert shown == "+55 11 99999-9999"
+        assert "\u202a" not in shown
+        assert not shown.startswith("~")

@@ -18,7 +18,11 @@ from cryptography.fernet import Fernet, InvalidToken
 from core.local_history_import.android_reader import open_android_source
 from core.local_history_import.canonical import build_canonical_message, normalize_timestamp
 from core.local_history_import.ios_reader import open_ios_backup_source, open_ios_folder_source
-from core.local_history_import.jid_normalize import normalize_jid, resolve_chat_jid
+from core.local_history_import.jid_normalize import (
+    clean_imported_name,
+    normalize_jid,
+    resolve_chat_jid,
+)
 from core.local_history_import.models import (
     ALL_MEDIA_KINDS,
     ALL_SOURCES,
@@ -304,19 +308,23 @@ def run_import(
             cjid = resolve_chat_jid(contact.jid, existing_chats, lid_to_phone)
             if not cjid or cjid.endswith("@g.us"):
                 continue
+            cname = clean_imported_name(contact.name)
+            cpush = clean_imported_name(contact.push_name)
+            if not cname and not cpush:
+                continue
             if has_synced_to_phone:
                 cur = conn.execute(
                     "INSERT OR IGNORE INTO contacts "
                     "(jid, remote_jid, name, push_name, profile_pic_url, is_saved, synced_to_phone, updated_at) "
                     "VALUES (?, ?, ?, ?, '', 0, 0, ?)",
-                    (cjid, cjid, contact.name, contact.push_name, now_iso),
+                    (cjid, cjid, cname, cpush, now_iso),
                 )
             else:
                 cur = conn.execute(
                     "INSERT OR IGNORE INTO contacts "
                     "(jid, remote_jid, name, push_name, profile_pic_url, is_saved, updated_at) "
                     "VALUES (?, ?, ?, ?, '', 0, ?)",
-                    (cjid, cjid, contact.name, contact.push_name, now_iso),
+                    (cjid, cjid, cname, cpush, now_iso),
                 )
             if cur.rowcount > 0:
                 added_contacts += 1
@@ -406,6 +414,8 @@ def run_import(
             chat_type = "group" if is_group else "chat"
             last_enc = _encrypt_json_str(fernet, last_msg)
             if cjid not in existing_chats:
+                clean_name = clean_imported_name(meta.get("name", ""), is_group=is_group)
+                clean_push = "" if is_group else clean_imported_name(meta.get("push_name", ""))
                 cur = conn.execute(
                     "INSERT OR IGNORE INTO chats "
                     "(jid, remote_jid, unread_count, push_name, name, archived, chat_type, last_message_json, t, updated_at) "
@@ -413,8 +423,8 @@ def run_import(
                     (
                         cjid,
                         cjid,
-                        meta.get("push_name", ""),
-                        meta.get("name", ""),
+                        clean_push,
+                        clean_name,
                         1 if meta.get("archived") else 0,
                         chat_type,
                         last_enc,

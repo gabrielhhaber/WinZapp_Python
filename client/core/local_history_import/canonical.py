@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from core.local_history_import.jid_normalize import clean_imported_name
 from core.local_history_import.models import ImportedMessage
 
 
@@ -147,7 +148,7 @@ def build_canonical_message(
         "message": message_body,
         "messageType": msg_type,
         "messageTimestamp": normalize_timestamp(item.timestamp),
-        "pushName": item.participant_name or "",
+        "pushName": clean_imported_name(item.participant_name),
         "status": 3 if item.from_me else 0,
         "_imported_local": True,
     }

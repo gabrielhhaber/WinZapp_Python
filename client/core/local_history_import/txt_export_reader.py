@@ -8,7 +8,11 @@ import zipfile
 from datetime import datetime
 from typing import Callable, Iterable
 
-from core.local_history_import.jid_normalize import deterministic_message_id, normalize_jid
+from core.local_history_import.jid_normalize import (
+    clean_imported_name,
+    deterministic_message_id,
+    normalize_jid,
+)
 from core.local_history_import.models import (
     ImportedChat,
     ImportedMediaRef,
@@ -215,6 +219,7 @@ def open_txt_export_source(
     dmy = _detect_dmy(date_samples)
     own_folded = own_sender_name.strip().casefold()
     is_group = chat_jid.endswith("@g.us")
+    clean_chat_name = clean_imported_name(target_chat_name, is_group=is_group)
 
     entries: list[tuple[int, str, str]] = []
     for line in lines:
@@ -255,12 +260,12 @@ def open_txt_export_source(
         )
         messages.append(ImportedMessage(
             chat_jid=chat_jid,
-            chat_name=target_chat_name,
+            chat_name=clean_chat_name,
             is_group=is_group,
             msg_id=msg_id,
             from_me=from_me,
             participant_jid=participant,
-            participant_name="" if from_me else sender,
+            participant_name="" if from_me else clean_imported_name(sender),
             timestamp=ts,
             message_type=msg_type,
             text=text,
@@ -268,5 +273,5 @@ def open_txt_export_source(
             media=media_ref,
         ))
 
-    chat = ImportedChat(jid=chat_jid, name=target_chat_name, is_group=is_group)
+    chat = ImportedChat(jid=chat_jid, name=clean_chat_name, is_group=is_group)
     return [chat], [], {}, iter(messages), []

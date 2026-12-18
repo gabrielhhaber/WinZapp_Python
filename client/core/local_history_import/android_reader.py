@@ -9,6 +9,7 @@ from typing import Callable, Iterable
 
 from core.local_history_import.android_crypt15 import SQLITE_MAGIC, decrypt_crypt15
 from core.local_history_import.jid_normalize import (
+    clean_imported_name,
     deterministic_message_id,
     normalize_jid,
     safe_subpath,
@@ -167,15 +168,15 @@ def _read_modern_android(conn: sqlite3.Connection, media_dir: str):
         if not jid:
             continue
         is_group = jid.endswith("@g.us")
-        name = str(row["subj"] or "").strip()
+        name = clean_imported_name(str(row["subj"] or ""), is_group=is_group)
         chats.append(ImportedChat(
             jid=jid,
             name=name,
-            push_name="" if is_group else name,
+            push_name="",
             is_group=is_group,
             archived=bool(row["arch"]),
         ))
-        if not is_group:
+        if not is_group and name:
             contacts[jid] = ImportedContact(jid=jid, name=name)
 
     media_join = ""
@@ -326,8 +327,12 @@ def _read_legacy_android(conn: sqlite3.Connection, media_dir: str):
         for row in conn.execute(f"SELECT key_remote_jid, {subj} AS s, {arch} AS a FROM chat_list"):
             jid = normalize_jid(str(row["key_remote_jid"] or ""))
             if jid:
+                is_group = jid.endswith("@g.us")
                 chats_map[jid] = ImportedChat(
-                    jid=jid, name=str(row["s"] or ""), is_group=jid.endswith("@g.us"), archived=bool(row["a"]),
+                    jid=jid,
+                    name=clean_imported_name(str(row["s"] or ""), is_group=is_group),
+                    is_group=is_group,
+                    archived=bool(row["a"]),
                 )
 
     m_name = "COALESCE(media_name, '')" if "media_name" in cols else "''"
@@ -393,7 +398,7 @@ def _read_legacy_android(conn: sqlite3.Connection, media_dir: str):
 
     contacts = [
         ImportedContact(jid=c.jid, name=c.name)
-        for c in chats_map.values() if not c.is_group
+        for c in chats_map.values() if not c.is_group and c.name
     ]
     return list(chats_map.values()), contacts, {}, iter(messages), []
 

@@ -13,6 +13,7 @@ from typing import Callable, Iterable
 
 from core.local_history_import.ios_backup_crypto import IosBackupExtractor
 from core.local_history_import.jid_normalize import (
+    clean_imported_name,
     deterministic_message_id,
     normalize_jid,
     safe_subpath,
@@ -123,8 +124,9 @@ def _read_ios_contacts_db(contacts_db: str) -> dict[str, str]:
                 f'SELECT "{jid_col}", "{name_col}" FROM ZWAADDRESSBOOKCONTACT'
             ):
                 jid = normalize_jid(jid_raw or "")
-                if jid and full_name and jid not in names:
-                    names[jid] = str(full_name).strip()
+                cleaned = clean_imported_name(str(full_name)) if full_name else ""
+                if jid and cleaned and jid not in names:
+                    names[jid] = cleaned
         conn.close()
     except sqlite3.Error:
         pass
@@ -239,8 +241,9 @@ def read_ios_storage(
             if "ZJID" in pcols and "ZPUSHNAME" in pcols:
                 for row in conn.execute("SELECT ZJID, ZPUSHNAME FROM ZWAPROFILEPUSHNAME"):
                     jid = normalize_jid(row["ZJID"] or "")
-                    if jid and row["ZPUSHNAME"]:
-                        push_names[jid] = str(row["ZPUSHNAME"]).strip()
+                    cleaned = clean_imported_name(str(row["ZPUSHNAME"])) if row["ZPUSHNAME"] else ""
+                    if jid and cleaned:
+                        push_names[jid] = cleaned
 
         group_members: dict[int, tuple[str, str]] = {}
         if has_members and {"Z_PK", "ZMEMBERJID"}.issubset(member_cols):
@@ -248,7 +251,10 @@ def read_ios_storage(
             for row in conn.execute(f"SELECT Z_PK, ZMEMBERJID, {name_sel} AS cname FROM ZWAGROUPMEMBER"):
                 jid = normalize_jid(row["ZMEMBERJID"] or "")
                 if jid:
-                    group_members[int(row["Z_PK"])] = (jid, str(row["cname"] or "").strip())
+                    group_members[int(row["Z_PK"])] = (
+                        jid,
+                        clean_imported_name(str(row["cname"] or "")),
+                    )
 
         chats: list[ImportedChat] = []
         contacts_by_jid: dict[str, ImportedContact] = {}
@@ -264,22 +270,24 @@ def read_ios_storage(
             if not jid:
                 continue
             is_group = jid.endswith("@g.us")
-            partner = str(row["pname"] or "").strip()
-            resolved_name = ab_names.get(jid, "") or partner
+            partner = clean_imported_name(str(row["pname"] or ""), is_group=is_group)
+            ab_name = ab_names.get(jid, "")
+            resolved_name = ab_name or partner
+            push_name = "" if is_group else push_names.get(jid, "")
             chat = ImportedChat(
                 jid=jid,
                 name=resolved_name,
-                push_name=push_names.get(jid, partner if not is_group else ""),
+                push_name=push_name,
                 is_group=is_group,
                 archived=bool(row["archived"]),
             )
             chat_by_pk[int(row["Z_PK"])] = chat
             chats.append(chat)
-            if not is_group:
+            if not is_group and (resolved_name or push_name):
                 contacts_by_jid[jid] = ImportedContact(
                     jid=jid,
-                    name=ab_names.get(jid, "") or partner,
-                    push_name=push_names.get(jid, ""),
+                    name=resolved_name,
+                    push_name=push_name,
                 )
 
         for jid, full_name in ab_names.items():
@@ -353,6 +361,7 @@ def read_ios_storage(
             text_body = str(row["text_body"] or "")
             participant_jid = ""
             participant_name = ""
+            row_push = clean_imported_name(str(row["push_name"] or ""))
             if chat.is_group and not from_me:
                 gm_pk = row["group_member"]
                 if gm_pk is not None and int(gm_pk) in group_members:
@@ -360,14 +369,14 @@ def read_ios_storage(
                 elif row["from_jid"]:
                     participant_jid = normalize_jid(str(row["from_jid"]))
                 if not participant_name and participant_jid:
-                    participant_name = (
+                    participant_name = clean_imported_name(
                         ab_names.get(participant_jid, "")
                         or push_names.get(participant_jid, "")
-                        or str(row["push_name"] or "")
+                        or row_push
                     )
             elif not from_me:
                 participant_jid = chat.jid
-                participant_name = chat.name or chat.push_name or str(row["push_name"] or "")
+                participant_name = chat.name or chat.push_name or row_push
 
             msg_id = str(row["stanza_id"] or "").strip()
             if not msg_id:
