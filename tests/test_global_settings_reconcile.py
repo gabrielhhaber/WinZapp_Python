@@ -127,6 +127,15 @@ class _Radio:
         return self.value
 
 
+class _Check(_Radio):
+    """A checkbox another one greys out (Enable)."""
+
+    enabled = True
+
+    def Enable(self, enable=True):
+        self.enabled = enable
+
+
 class _Dialog:
     """SettingsDialog carrying only the two radio buttons and the window."""
 
@@ -529,6 +538,8 @@ class _SettingsDialog(_Dialog):
         self._update_ready_choice = _Combo()
         self._wpp_all_updates_check = _Radio()
         self._tray_icon_check = _Radio()
+        # greyed out with the tray icon off (_update_tray_fields_state)
+        self._hide_tray_unread_check = _Check()
         self._remove_shortcuts_check = _Radio()
         self._custom_api_check = _Radio()
         self._engine_choice = _Combo()
@@ -550,6 +561,7 @@ class _SettingsDialog(_Dialog):
     _set_close_action_value = SettingsDialog._set_close_action_value
     _global_control_values = SettingsDialog._global_control_values
     _load_install_wide_values = SettingsDialog._load_install_wide_values
+    _update_tray_fields_state = SettingsDialog._update_tray_fields_state
     _apply_install_wide_values = SettingsDialog._apply_install_wide_values
     _engine_takes_effect_now = SettingsDialog._engine_takes_effect_now
 
