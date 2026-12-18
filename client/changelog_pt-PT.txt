@@ -242,6 +242,11 @@ CORREÇÕES
 - Definições: uma escolha, definição ou chave de IA que ainda aguarda por um ficheiro ocupado já não se perde quando o WinZapp fecha, nem é desfeita por um relógio acertado para trás ou pela escrita de uma versão mais antiga. A remoção de uma chave de IA já não é bloqueada por um registo danificado, e a cópia portátil de uma conta leva as alterações pendentes do app.json.
 - Grupos que abandonou: num grupo que deixou (pelo WinZapp, pelo telemóvel ou por ter sido removido) já não pode escrever. No lugar do campo de mensagem aparece o texto "Não pode enviar mensagens para o grupo porque já não participa nele.", a que chega com Tab ou com o atalho do campo de mensagem, e enviar, anexar e gravar ficam desativados. O mesmo texto substitui o campo nos grupos em que só os admins enviam mensagens. Antes dava para escrever e enviar, e o WhatsApp recusava a mensagem.
 
+- Tabuleiro do sistema: em Definições > Notificações, a nova opção "Esconder a contagem de não lidas no tabuleiro do sistema (mostrar apenas o nome da aplicação)" vem desmarcada. Marcada, a dica do ícone do tabuleiro mostra só o nome do WinZapp, sem o número de mensagens não lidas. O título da janela não muda.
+- Canais e autocolantes: reencaminhar uma foto, vídeo, áudio ou autocolante de um canal agora funciona também quando o ficheiro chegou sem os dados de transferência guardados: o WinZapp transfere o ficheiro e envia-o de novo encriptado, para a mensagem chegar mesmo ao destino. O som de um autocolante mantém os controlos de velocidade e de progresso junto do autocolante, também ao pausar e continuar; o botão de velocidade vem antes de "Ler o texto neste computador" na ordem do Tab, e o aviso "A transferir..." deixa de ser falado para o som do autocolante.
+- Não lidas e estados: o título da janela, o tabuleiro e as arquivadas contam só as conversas que aparecem na lista, por isso o "(1)" fantasma de canais, estados e conversas escondidas deixa de aparecer. O áudio e a voz de um estado agora tocam também quando o leitor não consegue abrir o ficheiro: o WinZapp converte com o ffmpeg e toca a cópia.
+- Mensagens de voz: o ruído de fundo nas pausas da fala fica agora contínuo, em vez de cortar entre silêncios. A biblioteca que toca o áudio Opus (bassopus) foi atualizada para a 2.4.3.
+
 V3.0.1.0
 
 Esta versão traz correções sobre a 3.0.0.0.

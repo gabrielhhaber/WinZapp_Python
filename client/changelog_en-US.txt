@@ -242,6 +242,11 @@ FIXES
 - Settings: a choice, setting or AI key still waiting for a busy file is no longer lost when WinZapp closes, nor undone by a clock set back or by a write from an older version. Removing an AI key is no longer blocked by a damaged journal, and an account's portable copy takes the pending app.json changes with it.
 - Groups you left: a group you left (from WinZapp, from your phone or by being removed) no longer lets you write in it. Where the message field was, a text now says "You can't send messages to this group because you're no longer a participant." You reach it with Tab or the shortcut for the message field, and sending, attaching and recording are off. The same text replaces the field in groups where only admins can send messages. Before, you could type and send, and WhatsApp refused the message.
 
+- System tray: in Settings > Notifications, the new option "Hide the unread message count in the system tray (show only the app name)" is unchecked by default. Checked, the tray icon tooltip shows only the WinZapp name, without the unread count. The window title does not change.
+- Channels and stickers: forwarding a photo, video, audio or sticker from a channel now also works when the media arrived without its download details stored: WinZapp downloads the file and sends it again encrypted, so the message really reaches its destination. A sticker's sound keeps its speed and progress controls beside the sticker, also when pausing and resuming; the speed button comes before "Describe this image on this computer" in Tab order, and "Downloading..." is no longer spoken for a sticker's sound.
+- Unread and status: the window title, the tray and the archived count now count only the chats shown in the list, so the ghost "(1)" from channels, status and hidden chats no longer appears. Status audio and voice now also play when the player cannot open the file: WinZapp converts it with ffmpeg and plays the copy.
+- Voice messages: the background noise in the pauses of speech now stays continuous instead of chopping into bursts and silence. The library that plays Opus audio (bassopus) was updated to 2.4.3.
+
 V3.0.1.0
 
 This release brings fixes on top of 3.0.0.0.
