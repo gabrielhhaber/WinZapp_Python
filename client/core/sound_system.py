@@ -61,6 +61,46 @@ class SoundSystem:
         self._configured_effects_device = ""
         logging.info("[sound_system] sound_dir = %s (exists=%s)", sound_dir, os.path.isdir(sound_dir))
 
+    @staticmethod
+    def _log_plugin_formats(bass_dll, handle, dll_name: str) -> None:
+        """Log the file extensions a loaded BASS plugin registers.
+
+        A plugin can load fine yet never be chosen for a file whose
+        extension it did not register (voice notes saved as .ogg were
+        rejected with error 41 while bassopus only claimed .opus), and
+        without this line the log cannot tell that apart from a broken
+        DLL. Best-effort: any failure here must not break playback.
+        """
+        try:
+            class _PluginForm(ctypes.Structure):
+                _fields_ = [("ctype", ctypes.c_ulong),
+                            ("name", ctypes.c_char_p),
+                            ("exts", ctypes.c_char_p)]
+
+            class _PluginInfo(ctypes.Structure):
+                _fields_ = [("version", ctypes.c_ulong),
+                            ("formatc", ctypes.c_ulong),
+                            ("formats", ctypes.POINTER(_PluginForm))]
+
+            get_info = bass_dll.BASS_PluginGetInfo
+            get_info.restype = ctypes.POINTER(_PluginInfo)
+            get_info.argtypes = [ctypes.c_ulong]
+            info = get_info(handle)
+            if not info:
+                return
+            formats = []
+            for i in range(info.contents.formatc):
+                form = info.contents.formats[i]
+                name = (form.name or b"").decode("utf-8", "replace")
+                exts = (form.exts or b"").decode("utf-8", "replace")
+                formats.append(f"{name} [{exts}]")
+            logging.info(
+                "[sound_system] %s plugin version=%#x formats: %s",
+                dll_name, info.contents.version, "; ".join(formats),
+            )
+        except Exception as _e:
+            logging.debug("[sound_system] plugin info for %s failed: %s", dll_name, _e)
+
     def _load_bass_plugin(self, dll_name: str) -> bool:
         """Load a BASS plugin DLL via BASS_PluginLoad with an absolute path.
 
@@ -147,6 +187,7 @@ class SoundSystem:
                 if handle:
                     logging.info("[sound_system] BASS_PluginLoad OK: %s (handle=%s)", path, handle)
                     self._last_plugin_handle = handle
+                    self._log_plugin_formats(bass_dll, handle, dll_name)
                     return True
                 else:
                     try:
