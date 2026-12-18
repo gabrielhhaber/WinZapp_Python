@@ -360,7 +360,7 @@ def test_the_parse_finds_the_checkboxes_on_every_tab():
     for page in (
         "_general_page", "_notifications_page", "_messages_page", "_chats_page", "_selection_page",
         "_accessibility_page",
-        "_conn_page", "_audio_devices_page", "_storage_page", "_audio_page",
+        "_conn_page", "_audio_devices_page", "_storage_page",
         "_calls_page", "_reactions_page",
         "_chat_lock_page",
     ):

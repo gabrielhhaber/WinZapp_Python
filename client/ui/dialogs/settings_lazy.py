@@ -54,7 +54,6 @@ UNITS = {
     "shortcuts": "_build_shortcuts_page",
     "accessibility": "_build_accessibility_controls",
     "audio": "_build_audio_devices_controls",
-    "audio_playback": "_build_audio_playback_controls",
     "sounds": "_build_sound_events_controls",
     "storage": "_build_storage_controls",
     "calls": "_build_calls_controls",

@@ -4,6 +4,7 @@ Toto vydání přináší opravy oproti verzi 3.0.0.0.
 
 NOVINKY
 
+- Nastavení (issue 1203): okno "Přehrávání zvuku", otevírané tlačítkem na stránce Zvuk, je nyní součástí samotné stránky. Výchozí rychlost zůstává rozbalovacím seznamem a ostatní možnosti jsou dva seznamy zaškrtávacích polí, "Přehrávání:" a "Skrýt při přehrávání:", zaškrtávané mezerníkem.
 - Nastavení (issue 1203): Oznámení jsou nyní samostatná kategorie v seznamu, hned za Rozhraním, místo okna otevíraného tlačítkem na stránce Obecné. Možnosti zůstávají stejné.
 - Nastavení (issue 1203): okno "Mluvený obsah", otevírané tlačítkem na stránce Přístupnost, je nyní součástí samotné stránky, hned pod rozšířenou kompatibilitou se čtečkami obrazovky, a je nedostupné, dokud je ta vypnutá. Oznámení jsou nyní dva seznamy zaškrtávacích polí, "Oznamovat:" a "Číst zprávy automaticky:", zaškrtávané mezerníkem. Oznámení psaní zůstává samostatným polem a profil a pořadí čtení zpráv následují níže.
 - Rozhraní > Viditelná tlačítka. Vyberte obrazovku a zrušte zaškrtnutí ovládacích prvků, které chcete skrýt. Stav změníte mezerníkem. Potvrďte tlačítkem OK a v nastavení uložte volbou Použít nebo OK. Chcete-li prvek znovu zobrazit, zaškrtněte jej v témže seznamu. Můžete také obnovit výchozí nastavení vybrané obrazovky, například tlačítko živých titulků v okně hovoru.

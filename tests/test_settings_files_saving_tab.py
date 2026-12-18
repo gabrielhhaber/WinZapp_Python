@@ -104,12 +104,11 @@ class TestTheTabIsWhereTheIndicesSayItIs:
         assert dialog._notebook.FindPage(dialog._audio_devices_page) == 5
         assert dialog._silence_while_recording_check.GetParent() is dialog._audio_devices_page
 
-    def test_spoken_content_is_on_the_accessibility_page_and_playback_is_not_a_page(
+    def test_spoken_content_is_on_the_accessibility_page(
             self, make_dialog):
         dialog = make_dialog()
         assert dialog._announce_list.GetParent() is dialog._spoken_panel
         assert dialog._spoken_panel.GetParent() is dialog._accessibility_page
-        assert dialog._notebook.FindPage(dialog._audio_page) == -1
 
     def test_the_calls_tab_follows_storage(self, make_dialog):
         dialog = make_dialog()
@@ -126,7 +125,9 @@ class TestTheTabIsWhereTheIndicesSayItIs:
     def test_the_audio_options_moved_to_the_audio_page(self, make_dialog):
         dialog = make_dialog()
         assert dialog._pasted_audio_radio.GetParent() is dialog._audio_devices_page
-        assert dialog._auto_focus_next_audio_cb.GetParent() is dialog._audio_page
+        assert dialog._audio_playback_list.GetParent() is dialog._audio_devices_page
+        assert dialog._audio_hidden_list.GetParent() is dialog._audio_devices_page
+        assert dialog._audio_speed_combo.GetParent() is dialog._audio_devices_page
 
     def test_reactions_are_a_button_between_messages_and_chats(self, make_dialog):
         dialog = make_dialog()

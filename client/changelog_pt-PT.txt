@@ -4,6 +4,7 @@ Esta versão traz correções sobre a 3.0.0.0.
 
 NOVIDADES
 
+- Definições (issue 1203): a janela "Reprodução de áudio", aberta por um botão da página Áudio, passa a fazer parte da própria página. A velocidade predefinida fica numa lista pendente, e as restantes opções passam a duas listas de caixas de seleção, "Reprodução:" e "Ocultar enquanto reproduz:", com Espaço para marcar.
 - Definições (issue 1203): Notificações passa a ser uma categoria própria da lista, logo a seguir a Interface, em vez de uma janela aberta por um botão da página Geral. As opções são as mesmas.
 - Definições (issue 1203): a janela "Conteúdo falado", aberta por um botão da página Acessibilidade, passa a fazer parte da própria página, logo abaixo da compatibilidade alargada com leitores de ecrã, e fica desativada enquanto esta estiver desligada. Os avisos passam a duas listas de caixas de seleção, "Anunciar:" e "Ler mensagens automaticamente:", com Espaço para marcar. O aviso de escrita continua como caixa à parte, e o perfil e a ordem de leitura das mensagens ficam logo abaixo.
 - Interface > Botões visíveis. Escolha o ecrã e desmarque os controlos que pretende ocultar. Prima Espaço para marcar ou desmarcar. Confirme com OK e guarde com Aplicar ou OK nas definições. Para voltar a mostrar um controlo, marque-o na mesma lista. Também pode repor as predefinições do ecrã selecionado, por exemplo, para voltar a mostrar o botão das legendas em direto na janela da chamada.

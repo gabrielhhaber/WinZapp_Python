@@ -89,7 +89,7 @@ from ui.dialogs.transcription_result_field import TranscriptionResultFieldMixin
 from ui.dialogs.transcription_precision import TranscriptionPrecisionMixin
 from ui.dialogs.shortcuts_tab import ShortcutsTabMixin
 from ui.dialogs.settings_lazy import LazyUnitsMixin, ready, wanted
-from ui.dialogs import confirmations_checklist, spoken_content_checklists
+from ui.dialogs import audio_playback_checklists, confirmations_checklist, spoken_content_checklists
 from ui.dialogs.settings_pages import (
     ScrollingPage, SettingsPages, SubPageDialog, is_search_shortcut)
 
@@ -434,9 +434,6 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         self._notebook.AddPage(self._advanced_page, i18n.t("tab_advanced"))
 
         # The windows opened from a button on a page.
-        self._audio_dialog = SubPageDialog(
-            self, i18n.t("tab_audio_playback").replace("&", ""), i18n.t("ok"),
-            on_change=self._mark_dirty, build=lambda: self._ensure_unit("audio_playback"))
         self._reactions_dialog = SubPageDialog(
             self, i18n.t("tab_reactions").replace("&", ""), i18n.t("ok"),
             on_change=self._mark_dirty, build=lambda: self._ensure_unit("reactions"))
@@ -466,9 +463,6 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         # Searched like the page's own options, once they are built.
         add = self._notebook.add_subpage
         index_of = self._notebook.FindPage
-        add(index_of(self._audio_devices_page),
-            i18n.t("tab_audio_playback").replace("&", ""), "_audio_page",
-            lambda control=None: self._audio_dialog.open(control))
         add(index_of(self._ai_holder), i18n.t("ai_auto_button").replace("&", "").rstrip(".… "),
             "_ai_page.auto_panel", lambda control=None: self._ai_page.open_auto(control))
         add(index_of(self._ai_holder), i18n.t("ai_kinds_button").replace("&", "").rstrip(".… "),
@@ -1133,15 +1127,33 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         )
         adev_sizer.Add(self._silence_while_recording_check, 0, wx.ALL, 8)
 
-        # Playback options open from a button, in a window of their own.
-        self._audio_playback_btn = OptionalButton(
-            self._audio_devices_page, self.main_window, "settings", "tab_audio_playback",
-            label=i18n.t("tab_audio_playback"))
-        adev_sizer.Add(self._audio_playback_btn, 0, wx.ALL, 8)
+        # Playback: the speed, then what voice notes do and which controls
+        # stay out of the Tab order while media plays.
+        self._audio_speed_label = wx.StaticText(
+            self._audio_devices_page, label=i18n.t("audio_speed_label")
+        )
+        adev_sizer.Add(self._audio_speed_label, 0, wx.LEFT | wx.TOP | wx.RIGHT, 8)
+        self._audio_speed_combo = TypeAheadComboBox(
+            self._audio_devices_page,
+            style=wx.CB_READONLY,
+            choices=[self._format_speed(s) for s in self._AUDIO_SPEED_STEPS],
+        )
+        adev_sizer.Add(self._audio_speed_combo, 0, wx.EXPAND | wx.ALL, 8)
+        self._audio_playback_caption = wx.StaticText(
+            self._audio_devices_page, label=i18n.t("audio_playback_options_caption"))
+        adev_sizer.Add(self._audio_playback_caption, 0, wx.LEFT | wx.TOP | wx.RIGHT, 8)
+        self._audio_playback_list = audio_playback_checklists.build(
+            self._audio_devices_page, adev_sizer, i18n, audio_playback_checklists.PLAYBACK,
+            self._mark_dirty, 110)
+        self._audio_hidden_caption = wx.StaticText(
+            self._audio_devices_page, label=i18n.t("audio_hidden_controls_caption"))
+        adev_sizer.Add(self._audio_hidden_caption, 0, wx.LEFT | wx.TOP | wx.RIGHT, 8)
+        self._audio_hidden_list = audio_playback_checklists.build(
+            self._audio_devices_page, adev_sizer, i18n, audio_playback_checklists.HIDDEN,
+            self._mark_dirty, 70)
 
         self._audio_devices_page.SetSizer(adev_sizer)
         self._audio_devices_page.finish()
-        self._audio_playback_btn.Bind(wx.EVT_BUTTON, lambda e: self._audio_dialog.open())
 
     def _build_sound_events_controls(self):
         """The Sound events page, with the alert tones."""
@@ -1473,63 +1485,6 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
 
         self._storage_page.SetSizer(storage_sizer)
         self._storage_page.finish()
-
-    def _build_audio_playback_controls(self):
-        """The window of the Audio playback button."""
-        i18n = self.main_window.i18n
-        self._audio_page = wx.Panel(self._audio_dialog)
-        audio_sizer = wx.BoxSizer(wx.VERTICAL)
-
-        self._audio_speed_label = wx.StaticText(
-            self._audio_page, label=i18n.t("audio_speed_label")
-        )
-        audio_sizer.Add(self._audio_speed_label, 0, wx.LEFT | wx.TOP | wx.RIGHT, 8)
-
-        self._audio_speed_combo = TypeAheadComboBox(
-            self._audio_page,
-            style=wx.CB_READONLY,
-            choices=[self._format_speed(s) for s in self._AUDIO_SPEED_STEPS],
-        )
-        audio_sizer.Add(self._audio_speed_combo, 0, wx.EXPAND | wx.ALL, 8)
-
-        # On by default — the existing behaviour. Off means a received voice
-        # note is never flagged "played" in the message list when playback
-        # ends, which also removes the row rewrite that a screen reader
-        # announces as a change on a message the user has usually already
-        # moved off (the next voice note in a chain).
-        self._mark_audio_played_check = wx.CheckBox(
-            self._audio_page, label=i18n.t("audio_mark_played_in_list_label")
-        )
-        audio_sizer.Add(self._mark_audio_played_check, 0, wx.ALL, 8)
-
-        self._auto_play_voice_in_sequence_cb = wx.CheckBox(
-            self._audio_page, label=i18n.t("ui_auto_play_voice_in_sequence")
-        )
-        audio_sizer.Add(self._auto_play_voice_in_sequence_cb, 0, wx.ALL, 8)
-        self._pause_voice_on_record_cb = wx.CheckBox(
-            self._audio_page, label=i18n.t("ui_pause_voice_on_record")
-        )
-        audio_sizer.Add(self._pause_voice_on_record_cb, 0, wx.ALL, 8)
-
-        # Moving to the next voice note while several play in a row.
-        self._auto_focus_next_audio_cb = wx.CheckBox(
-            self._audio_page, label=i18n.t("ui_auto_focus_next_audio")
-        )
-        audio_sizer.Add(self._auto_focus_next_audio_cb, 0, wx.ALL, 8)
-
-        # The controls after the message list while media plays, each one Tab
-        # stop fewer when hidden (core/playback_controls.py).
-        self._hide_audio_speed_cb = wx.CheckBox(
-            self._audio_page, label=i18n.t("audio_hide_speed_button")
-        )
-        audio_sizer.Add(self._hide_audio_speed_cb, 0, wx.ALL, 8)
-        self._hide_audio_progress_cb = wx.CheckBox(
-            self._audio_page, label=i18n.t("audio_hide_progress_bar")
-        )
-        audio_sizer.Add(self._hide_audio_progress_cb, 0, wx.ALL, 8)
-
-        self._audio_page.SetSizer(audio_sizer)
-        self._audio_dialog.set_body(self._audio_page)
 
     def _build_calls_controls(self):
         """The Calls page."""
@@ -3044,20 +2999,6 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         if wanted(unit, "chats"):
             self._keep_search_after_open_cb.SetValue(bool(keep_search_after_open))
 
-        auto_play_voice_in_sequence = self.main_window.settings.get("user_interface", {}).get(
-            "auto_play_voice_in_sequence", True
-        )
-        if wanted(unit, "audio_playback"):
-            self._auto_play_voice_in_sequence_cb.SetValue(bool(auto_play_voice_in_sequence))
-            self._pause_voice_on_record_cb.SetValue(self.main_window.settings.get(
-                "user_interface", {}).get("pause_voice_on_record", True))
-
-        auto_focus_next_audio = self.main_window.settings.get("user_interface", {}).get(
-            "auto_focus_next_audio", True
-        )
-        if wanted(unit, "audio_playback"):
-            self._auto_focus_next_audio_cb.SetValue(bool(auto_focus_next_audio))
-
         selected_announce_position = self.main_window.settings.get("user_interface", {}).get(
             "selected_announcement_position", "end"
         )
@@ -3276,12 +3217,13 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._update_auto_download_types_state()
 
         audio_playback = self.main_window.settings.get("audio_playback", {})
-        if wanted(unit, "audio_playback"):
-            self._mark_audio_played_check.SetValue(
-                audio_playback.get("mark_audio_played_in_list", True)
-            )
-            self._hide_audio_speed_cb.SetValue(audio_playback.get("hide_speed_button", False))
-            self._hide_audio_progress_cb.SetValue(audio_playback.get("hide_progress_bar", False))
+        if wanted(unit, "audio"):
+            audio_playback_checklists.load(
+                self._audio_playback_list, audio_playback_checklists.PLAYBACK,
+                self.main_window.settings)
+            audio_playback_checklists.load(
+                self._audio_hidden_list, audio_playback_checklists.HIDDEN,
+                self.main_window.settings)
 
         # This load used to sit inside _on_custom_api_toggle() instead of here,
         # so opening Settings showed the Audio playback speed with nothing
@@ -3292,7 +3234,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             speed_idx = self._AUDIO_SPEED_STEPS.index(float(saved_speed))
         except (ValueError, TypeError):
             speed_idx = 0
-        if wanted(unit, "audio_playback"):
+        if wanted(unit, "audio"):
             self._audio_speed_combo.SetSelection(speed_idx)
         if wanted(unit, "chat_lock"):
             self._load_chat_lock_values()
@@ -4719,16 +4661,6 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self.main_window.settings.setdefault("user_interface", {})[
                 "keep_search_after_open"
             ] = self._keep_search_after_open_cb.GetValue()
-        if ready(self, "audio_playback"):
-            self.main_window.settings.setdefault("user_interface", {})[
-                "auto_play_voice_in_sequence"
-            ] = self._auto_play_voice_in_sequence_cb.GetValue()
-            self.main_window.settings.setdefault("user_interface", {})[
-                "pause_voice_on_record"
-            ] = self._pause_voice_on_record_cb.GetValue()
-            self.main_window.settings.setdefault("user_interface", {})[
-                "auto_focus_next_audio"
-            ] = self._auto_focus_next_audio_cb.GetValue()
         if ready(self, "chats"):
             self.main_window.settings.setdefault("user_interface", {})[
                 "selected_announcement_position"
@@ -5054,7 +4986,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
                 self.main_window._apply_whatsapp_link_association(enable=new_links)
                 self._whatsapp_links_check.SetValue(self._whatsapp_links_registered())
 
-        if ready(self, "audio_playback"):
+        if ready(self, "audio"):
             # Audio playback speed
             speed_sel = self._audio_speed_combo.GetSelection()
             if speed_sel != wx.NOT_FOUND:
@@ -5116,16 +5048,13 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
                 "auto_download_media_types": self._selected_auto_download_types(),
             })
 
-        if ready(self, "audio_playback"):
-            self.main_window.settings.setdefault("audio_playback", {})[
-                "mark_audio_played_in_list"
-            ] = self._mark_audio_played_check.GetValue()
-            self.main_window.settings.setdefault("audio_playback", {})[
-                "hide_speed_button"
-            ] = self._hide_audio_speed_cb.GetValue()
-            self.main_window.settings.setdefault("audio_playback", {})[
-                "hide_progress_bar"
-            ] = self._hide_audio_progress_cb.GetValue()
+        if ready(self, "audio"):
+            audio_playback_checklists.store(
+                self._audio_playback_list, audio_playback_checklists.PLAYBACK,
+                self.main_window.settings)
+            audio_playback_checklists.store(
+                self._audio_hidden_list, audio_playback_checklists.HIDDEN,
+                self.main_window.settings)
 
         if ready(self, "transcription"):
             # Transcription — the four per-account settings plus the install-wide
@@ -5335,9 +5264,6 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._selection_btn.SetLabel(i18n.t("ui_selection_button"))
         self._selection_dialog.SetTitle(i18n.t("ui_selection_button").replace("&", ""))
 
-        if ready(self, "audio"):
-            self._audio_playback_btn.SetLabel(i18n.t("tab_audio_playback"))
-        self._audio_dialog.SetTitle(i18n.t("tab_audio_playback").replace("&", ""))
         self._whatsapp_privacy_dialog.SetTitle(
             i18n.t("wa_settings_tab_privacy").replace("&", ""))
         self._whatsapp_profile_dialog.SetTitle(
@@ -5595,10 +5521,13 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
                 self._group_media_types_list.SetItem(
                     _idx, 0, i18n.t(f"group_media_type_{_key}")
                 )
-        if ready(self, "audio_playback"):
-            self._mark_audio_played_check.SetLabel(
-                i18n.t("audio_mark_played_in_list_label")
-            )
+        if ready(self, "audio"):
+            self._audio_playback_caption.SetLabel(i18n.t("audio_playback_options_caption"))
+            self._audio_hidden_caption.SetLabel(i18n.t("audio_hidden_controls_caption"))
+            audio_playback_checklists.relabel(
+                self._audio_playback_list, audio_playback_checklists.PLAYBACK, i18n)
+            audio_playback_checklists.relabel(
+                self._audio_hidden_list, audio_playback_checklists.HIDDEN, i18n)
         if ready(self, "storage"):
             self._auto_download_types_label.SetLabel(
                 i18n.t("storage_auto_download_media_types_label")
@@ -5631,12 +5560,6 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._escape_clears_message_search_cb.SetLabel(
                 i18n.t("ui_escape_clears_message_search"))
             self._keep_search_after_open_cb.SetLabel(i18n.t("ui_keep_search_after_open"))
-        if ready(self, "audio_playback"):
-            self._auto_play_voice_in_sequence_cb.SetLabel(i18n.t("ui_auto_play_voice_in_sequence"))
-            self._pause_voice_on_record_cb.SetLabel(i18n.t("ui_pause_voice_on_record"))
-            self._auto_focus_next_audio_cb.SetLabel(i18n.t("ui_auto_focus_next_audio"))
-            self._hide_audio_speed_cb.SetLabel(i18n.t("audio_hide_speed_button"))
-            self._hide_audio_progress_cb.SetLabel(i18n.t("audio_hide_progress_bar"))
         if ready(self, "chats"):
             self._selected_announce_box.SetLabel(i18n.t("ui_selected_announce_position_label"))
             self._selected_announce_start_rb.SetLabel(i18n.t("ui_selected_announce_position_start"))
@@ -5662,7 +5585,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         self._ok_btn.SetLabel(i18n.t("ok"))
         self._cancel_btn.SetLabel(i18n.t("cancel"))
         self._apply_btn.SetLabel(i18n.t("apply"))
-        if ready(self, "audio_playback"):
+        if ready(self, "audio"):
             self._audio_speed_label.SetLabel(i18n.t("audio_speed_label"))
         if ready(self, "connection"):
             self._custom_api_check.SetLabel(i18n.t("connection_custom_api_label"))
@@ -5724,7 +5647,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._alert_private_preview.refresh_label()
             self._alert_group_preview.refresh_label()
 
-        if ready(self, "audio_playback"):
+        if ready(self, "audio"):
             # Regenerate speed labels — decimal separator may have changed with language
             cur_sel = self._audio_speed_combo.GetSelection()
             self._audio_speed_combo.Clear()

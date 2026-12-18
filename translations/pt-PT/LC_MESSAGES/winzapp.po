@@ -3214,13 +3214,17 @@ msgstr "Dispositivo de &saída de efeitos (alertas / sons)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
+msgctxt "audio_hidden_controls_caption"
+msgid "&Hide while media plays:"
+msgstr "&Ocultar enquanto reproduz:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "audio_hide_progress_bar"
 msgid "&Hide the duration bar while media plays (Tab skips it)"
 msgstr ""
 "Ocultar a barra de &duração durante a reprodução (o Tab não passa por ela)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "audio_hide_speed_button"
 msgid ""
 "Hide the speed &button while media plays (the speed shortcuts still work)"
@@ -3235,7 +3239,6 @@ msgid "Recording &device (microphone)"
 msgstr "Dispositivo de &gravação (microfone)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "audio_mark_played_in_list_label"
 msgid "&Mark audios as played in chats and announce it to the screen reader"
 msgstr ""
@@ -3264,6 +3267,12 @@ msgctxt "audio_playback_failed"
 msgid "Could not play this audio."
 msgstr "Não foi possível reproduzir este áudio."
 
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
+msgctxt "audio_playback_options_caption"
+msgid "Pl&ayback:"
+msgstr "&Reprodução:"
+
 #: translations/en-US/LC_MESSAGES/winzapp.po client/ui/accessible.py
 #: client/ui/conversations.py
 msgctxt "audio_progress_label"
@@ -3273,7 +3282,7 @@ msgstr "Progresso do áudio"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "audio_speed_label"
-msgid "&Default audio playback speed"
+msgid "Defa&ult audio playback speed"
 msgstr "&Velocidade de reprodução de áudio predefinida"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -21340,7 +21349,6 @@ msgid "Audio Devices"
 msgstr "Dispositivos de áudio"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "tab_audio_playback"
 msgid "A&udio playback"
 msgstr "&Reprodução de áudio"
@@ -24881,7 +24889,6 @@ msgid "Follow system appearance"
 msgstr "Seguir o aspeto do sistema"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_auto_focus_next_audio"
 msgid ""
 "&Automatically move focus to the next audio when playing audios in sequence"
@@ -24890,7 +24897,6 @@ msgstr ""
 "sequência"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_auto_play_voice_in_sequence"
 msgid "Automatically &play voice messages in sequence"
 msgstr "&Reproduzir mensagens de voz em sequência automaticamente"
@@ -25322,7 +25328,6 @@ msgid "Messages to jump forward/backward with Page Up and Page Down:"
 msgstr "Mensagens a avançar/recuar com Page Up e Page Down:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_pause_voice_on_record"
 msgid "Pa&use the playing voice message when recording a new one"
 msgstr "&Pausar a mensagem de voz em reprodução ao gravar uma nova"
@@ -26958,7 +26963,7 @@ msgstr "Automático (usar os canais do dispositivo)"
 #: client/ui/dialogs/voice_recording_options.py
 msgctxt "voice_recording_channels_label"
 msgid "Voice message &recording channels"
-msgstr "Canais de gravação de mensagens de &voz"
+msgstr "Canais de g&ravação de mensagens de voz"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/voice_recording_options.py

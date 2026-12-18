@@ -4,6 +4,7 @@ This release brings fixes on top of 3.0.0.0.
 
 WHAT'S NEW
 
+- Settings (issue 1203): the "Audio playback" window, opened by a button on the Audio page, is now part of the page itself. The default speed stays a drop-down, and the other options become two check lists, "Playback:" and "Hide while media plays:", with Space to check.
 - Settings (issue 1203): Notifications is now a category of its own in the list, right after Interface, instead of a window opened by a button on the General page. The options are the same.
 - Settings (issue 1203): the "Spoken content" window, opened by a button on the Accessibility page, is now part of the page itself, right below extended screen reader compatibility, and is unavailable while that is off. The announcements become two check lists, "Announce:" and "Read messages automatically:", with Space to check. The typing announcement stays a separate check box, and the reading profile and message reading order follow below.
 - Interface > Visible buttons. Choose the screen and clear the check boxes for the controls you want to hide. Press Space to check or clear a row. Confirm with OK, then save with Apply or OK in Settings. To show a control again, check it in the same list. You can also restore the defaults for the selected screen. For example, clear Live captions in the call window's list to take its button out of that window and its Tab order.

@@ -3190,12 +3190,16 @@ msgstr "Efekt &çıkış cihazı (uyarılar / sesler)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
+msgctxt "audio_hidden_controls_caption"
+msgid "&Hide while media plays:"
+msgstr "Oyn&atırken gizle:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "audio_hide_progress_bar"
 msgid "&Hide the duration bar while media plays (Tab skips it)"
 msgstr "Oynatma sırasında süre &çubuğunu gizle (Tab tuşu onu atlar)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "audio_hide_speed_button"
 msgid ""
 "Hide the speed &button while media plays (the speed shortcuts still work)"
@@ -3210,7 +3214,6 @@ msgid "Recording &device (microphone)"
 msgstr "Kayıt &cihazı (mikrofon)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "audio_mark_played_in_list_label"
 msgid "&Mark audios as played in chats and announce it to the screen reader"
 msgstr ""
@@ -3238,6 +3241,12 @@ msgctxt "audio_playback_failed"
 msgid "Could not play this audio."
 msgstr "Bu ses oynatılamadı."
 
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
+msgctxt "audio_playback_options_caption"
+msgid "Pl&ayback:"
+msgstr "&Oynatma:"
+
 #: translations/en-US/LC_MESSAGES/winzapp.po client/ui/accessible.py
 #: client/ui/conversations.py
 msgctxt "audio_progress_label"
@@ -3247,8 +3256,8 @@ msgstr "Ses ilerleme durumu"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "audio_speed_label"
-msgid "&Default audio playback speed"
-msgstr "&Varsayılan ses oynatma hızı"
+msgid "Defa&ult audio playback speed"
+msgstr "Va&rsayılan ses oynatma hızı"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
@@ -21121,7 +21130,6 @@ msgid "Audio Devices"
 msgstr "Ses Cihazları"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "tab_audio_playback"
 msgid "A&udio playback"
 msgstr "Ses &oynatma"
@@ -24599,14 +24607,12 @@ msgid "Follow system appearance"
 msgstr "Sistem görünümünü izle"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_auto_focus_next_audio"
 msgid ""
 "&Automatically move focus to the next audio when playing audios in sequence"
 msgstr "&Sesler sırayla çalınırken odağı otomatik olarak sonraki sese taşı"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_auto_play_voice_in_sequence"
 msgid "Automatically &play voice messages in sequence"
 msgstr "Sesli &mesajları otomatik olarak sırayla çal"
@@ -25032,7 +25038,6 @@ msgid "Messages to jump forward/backward with Page Up and Page Down:"
 msgstr "Page Up ve Page Down ile ileri/geri atlanacak mesaj sayısı:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_pause_voice_on_record"
 msgid "Pa&use the playing voice message when recording a new one"
 msgstr "&Yeni bir sesli mesaj kaydederken çalan sesli mesajı duraklat"
