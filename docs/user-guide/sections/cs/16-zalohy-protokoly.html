@@ -14,3 +14,12 @@
 <p>V Pokročilé tlačítko "Exportovat protokoly tohoto účtu..." uloží na pozadí soubor .zip s protokoly aktuálního účtu a mostu Neonize a oznámí, kdy skončí.</p>
 <p>Pokud WhatsApp v enginu Neonize opakovaně za sebou selže při dešifrování zpráv účtu (chyby MAC, relace nebo klíče), WinZapp to jednou oznámí, nejvýše každých šest hodin, a doporučí exportovat protokoly v Pokročilé a poslat je vývojáři. Oznámení pouze informuje; nic se nemaže.</p>
 <p>Problémy hlaste a funkce požadujte v Issues repozitáře (<code>github.com/gabrielhhaber/WinZapp_Python/issues</code>). Nápověda &gt; O programu ukazuje verzi, kterou formulář pro hlášení chyb vyžaduje.</p>
+<h3>Místní import chatů</h3>
+<p>V Nastavení &gt; Pokročilé tlačítko "Importovat místní chaty..." přenese starší historii a média přímo na tomto počítači, aniž by změnilo stávající zprávy v databázi WinZappu. Vyberte zdroj své zálohy:</p>
+<ul>
+  <li><strong>Záloha iPhonu v tomto PC (iTunes / Zařízení Apple):</strong> WinZapp zobrazí místní zálohy nalezené ve Windows a vyžádá si pouze heslo zálohy, pokud je zašifrovaná.</li>
+  <li><strong>Extrahovaná složka iPhonu (ChatStorage.sqlite):</strong> funguje s jakoukoli složkou obsahující <code>ChatStorage.sqlite</code> a <code>Media</code>, včetně ručních nebo jiných extrakcí.</li>
+  <li><strong>Záloha Android (msgstore.db.crypt15 / msgstore.db):</strong> v Androidu otevřete WhatsApp &gt; Nastavení &gt; Chaty &gt; Zálohování chatů &gt; Záloha šifrovaná mezi koncovými body a použijte 64místný klíč k místnímu dešifrování bez rootu.</li>
+  <li><strong>Exportovaný chat WhatsApp (.txt nebo .zip):</strong> importuje jednotlivý chat exportovaný z WhatsApp do vybraného chatu.</li>
+</ul>
+<p>Můžete zvolit, zda importovat média, a vybrat konkrétní typy (fotky, videa, hlasové zprávy a zvuky, dokumenty nebo nálepky). Před importem WinZapp zobrazí souhrn a uloží bezpečnostní zálohu databáze. Ve stejném okně můžete tuto zálohu obnovit (vrátit import) nebo ji smazat a uvolnit místo.</p>

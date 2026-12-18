@@ -14,3 +14,12 @@
 <p>Em Avançadas, o botão "Exportar os logs desta conta..." salva, em segundo plano, um arquivo .zip com os registros da conta atual e os da ponte Neonize, e avisa quando termina.</p>
 <p>Se o WhatsApp falhar muitas vezes seguidas ao descriptografar mensagens da conta no motor Neonize (erros de MAC, de sessão ou de chave), o WinZapp avisa por voz uma vez, no máximo a cada seis horas, e sugere exportar os logs em Avançadas para enviar ao desenvolvedor. O aviso só informa; nada é apagado.</p>
 <p>Relate problemas e peça recursos nas Issues do repositório (<code>github.com/gabrielhhaber/WinZapp_Python/issues</code>). Ajuda &gt; Sobre o programa mostra a versão, que o formulário de bug pede.</p>
+<h3>Importação local de conversas</h3>
+<p>Em Configurações &gt; Avançadas, "Importar conversas locais..." traz históricos antigos e mídias diretamente neste computador sem alterar as mensagens que já estão no banco do WinZapp. Escolha a origem do seu backup:</p>
+<ul>
+  <li><strong>Backup do iPhone neste PC (iTunes / Dispositivos Apple):</strong> o WinZapp lista os backups locais encontrados no Windows e pede apenas a senha do backup, se houver.</li>
+  <li><strong>Pasta extraída do iPhone (ChatStorage.sqlite):</strong> funciona com qualquer pasta contendo <code>ChatStorage.sqlite</code> e <code>Media</code>, inclusive extrações manuais ou de outros aplicativos.</li>
+  <li><strong>Backup do Android (msgstore.db.crypt15 / msgstore.db):</strong> no Android, abra WhatsApp &gt; Configurações &gt; Conversas &gt; Backup de conversas &gt; Backup criptografado de ponta a ponta e use a chave de 64 dígitos para descriptografar localmente sem root.</li>
+  <li><strong>Conversa exportada do WhatsApp (.txt ou .zip):</strong> importa uma conversa exportada pelo WhatsApp para a conversa que você escolher.</li>
+</ul>
+<p>Você pode escolher se deseja importar mídias e marcar quais tipos incluir (fotos, vídeos, mensagens de voz e áudios, documentos ou figurinhas). Antes de importar, o WinZapp mostra um resumo e salva uma cópia de segurança do seu banco. Na mesma janela você pode restaurar essa cópia (desfazer a importação) ou excluí-la para liberar espaço.</p>

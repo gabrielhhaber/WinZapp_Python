@@ -14,3 +14,12 @@
 <p>În Avansate, butonul "Exportă jurnalele acestui cont..." salvează în fundal un fișier .zip cu jurnalele contului curent și ale punții Neonize și anunță când termină.</p>
 <p>Dacă WhatsApp nu reușește de multe ori la rând să decripteze mesajele contului în motorul Neonize (erori de MAC, de sesiune sau de cheie), WinZapp anunță o dată, cel mult la fiecare șase ore, și sugerează exportul jurnalelor din Avansate pentru a fi trimise dezvoltatorului. Anunțul doar informează; nu se șterge nimic.</p>
 <p>Raportează probleme și cere funcții în Issues din depozit (<code>github.com/gabrielhhaber/WinZapp_Python/issues</code>). Ajutor &gt; Despre program arată versiunea, pe care formularul de erori o cere.</p>
+<h3>Import local al conversațiilor</h3>
+<p>În Setări &gt; Avansate, "Importă conversații locale..." aduce istoricul vechi și fișierele media direct pe acest computer fără a modifica mesajele existente din baza de date WinZapp. Alege sursa backupului tău:</p>
+<ul>
+  <li><strong>Backup iPhone pe acest PC (iTunes / Dispozitive Apple):</strong> WinZapp listează backupurile locale găsite în Windows și cere doar parola backupului dacă este criptat.</li>
+  <li><strong>Dosar extras de pe iPhone (ChatStorage.sqlite):</strong> funcționează cu orice dosar care conține <code>ChatStorage.sqlite</code> și <code>Media</code>, inclusiv extrageri manuale sau din alte instrumente.</li>
+  <li><strong>Backup Android (msgstore.db.crypt15 / msgstore.db):</strong> pe Android, deschide WhatsApp &gt; Setări &gt; Conversații &gt; Backup conversații &gt; Backup criptat cap-la-cap și folosește cheia de 64 de cifre pentru a decripta local fără root.</li>
+  <li><strong>Conversație WhatsApp exportată (.txt sau .zip):</strong> importă o conversație individuală exportată din WhatsApp în conversația aleasă.</li>
+</ul>
+<p>Poți alege dacă imporți fișiere media și poți selecta ce tipuri să incluzi (fotografii, videoclipuri, mesaje vocale și audio, documente sau stickere). Înainte de import, WinZapp afișează un rezumat și salvează o copie de siguranță a bazei de date. În aceeași fereastră poți restaura copia (anula importul) sau o poți șterge pentru a elibera spațiu.</p>

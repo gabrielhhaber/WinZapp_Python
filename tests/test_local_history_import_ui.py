@@ -1,0 +1,286 @@
+"""Pure UI helper and startup mixin tests (no visible wx windows created)."""
+
+from __future__ import annotations
+
+import types
+
+import pytest
+
+from core.local_history_import.models import (
+    DiscoveredIosBackup,
+    ImportPreview,
+    ImportRequest,
+    ImportResult,
+    LocalImportError,
+    SafetyBackupInfo,
+    SOURCE_ANDROID_BACKUP,
+    SOURCE_EXPORT_TXT,
+    SOURCE_IOS_BACKUP,
+    SOURCE_IOS_FOLDER,
+)
+from core.local_history_import.ui_helpers import (
+    chat_choices_from_window,
+    error_message_key,
+    format_backup_label,
+    format_ios_backup_label,
+    format_preview_summary,
+    format_size_human,
+    format_size_mb,
+    secret_label_key,
+    should_show_secret_field,
+    source_hint_key,
+    validate_dialog_inputs,
+)
+from main import MainWindow
+from main_window import local_history_import_ui
+
+
+class TestLocalHistoryImportUiHelpers:
+    def test_chat_choices_never_expose_raw_jids_as_labels(self):
+        mw = types.SimpleNamespace(
+            chats={
+                "5511999991111@s.whatsapp.net": {"name": "Maria"},
+                "120363000999@g.us": {"name": ""},
+                "5511888882222@s.whatsapp.net": {"name": ""},
+            },
+            contacts={"5511888882222@s.whatsapp.net": {"pushName": "Joao"}},
+        )
+        choices = chat_choices_from_window(mw)
+        labels = [label for _jid, label in choices]
+        assert "Maria" in labels
+        assert "Joao" in labels
+        assert all("@" not in label for label in labels)
+
+    def test_validate_dialog_inputs_checks_required_fields(self, tmp_dir):
+        assert validate_dialog_inputs(SOURCE_IOS_BACKUP, "", "", "") == "local_import_err_source_not_found"
+
+        crypt = tmp_dir / "msgstore.db.crypt15"
+        crypt.write_bytes(b"data")
+        assert validate_dialog_inputs(SOURCE_ANDROID_BACKUP, str(crypt), "", "") == "local_import_err_key_required"
+        assert validate_dialog_inputs(SOURCE_ANDROID_BACKUP, str(crypt), "a" * 64, "") is None
+
+        txt = tmp_dir / "chat.txt"
+        txt.write_text("hi", encoding="utf-8")
+        assert validate_dialog_inputs(SOURCE_EXPORT_TXT, str(txt), "", "") == "local_import_err_target_chat_required"
+        assert validate_dialog_inputs(SOURCE_EXPORT_TXT, str(txt), "", "5511999991111@s.whatsapp.net") is None
+
+    def test_formatting_and_error_keys(self):
+        assert source_hint_key(SOURCE_ANDROID_BACKUP) == "local_import_hint_android"
+        assert error_message_key("e2ee_excluded") == "local_import_err_e2ee_excluded"
+        assert error_message_key("no_space") == "local_import_err_no_space"
+        assert format_size_mb(2 * 1024 * 1024) == "2.0 MB"
+        assert format_size_human(500 * 1024 * 1024) == "500.0 MB"
+        assert format_size_human(2 * 1024 * 1024 * 1024) == "2.00 GB"
+
+        t = lambda key: {
+            "local_import_backup_item": "{date} ({size})",
+            "local_import_ios_backup_item": "{device} - {date} ({status})",
+            "local_import_ios_encrypted_tag": "encrypted",
+            "local_import_ios_open_tag": "open",
+            "local_import_preview_text": "{chats}/{messages}/{media}/{earliest}/{latest}",
+            "local_import_preview_space": "need:{needed}|free:{free}",
+            "local_import_preview_low_space": "LOW_SPACE",
+        }[key]
+        assert "2.0 MB" in format_backup_label(SafetyBackupInfo("p", "f", 1_700_000_000, 2 * 1024 * 1024), t)
+        assert "encrypted" in format_ios_backup_label(
+            DiscoveredIosBackup("p", "iPhone", "iPhone15", 1_700_000_000, True), t
+        )
+        ok_summary = format_preview_summary(
+            ImportPreview(
+                SOURCE_IOS_BACKUP,
+                3,
+                25,
+                4,
+                1_700_000_000,
+                1_700_001_000,
+                estimated_bytes=200 * 1024 * 1024,
+                available_bytes=2 * 1024 * 1024 * 1024,
+            ),
+            t,
+        )
+        assert ok_summary.startswith("3/25/4/")
+        assert "need:200.0 MB|free:2.00 GB" in ok_summary
+        assert "LOW_SPACE" not in ok_summary
+
+        low_summary = format_preview_summary(
+            ImportPreview(
+                SOURCE_IOS_BACKUP,
+                3,
+                25,
+                4,
+                1_700_000_000,
+                1_700_001_000,
+                warnings=("low_disk_space",),
+                estimated_bytes=3 * 1024 * 1024 * 1024,
+                available_bytes=1024 * 1024 * 1024,
+            ),
+            t,
+        )
+        assert "LOW_SPACE" in low_summary
+
+    def test_secret_field_label_and_visibility_by_source(self, tmp_dir):
+        assert secret_label_key(SOURCE_IOS_BACKUP) == "local_import_ios_password_label"
+        assert secret_label_key(SOURCE_ANDROID_BACKUP) == "local_import_android_key_label"
+
+        open_bkp = DiscoveredIosBackup(str(tmp_dir / "open"), "iPhone Open", "iPhone15", 10, False)
+        enc_bkp = DiscoveredIosBackup(str(tmp_dir / "enc"), "iPhone Enc", "iPhone15", 20, True)
+        backups = [open_bkp, enc_bkp]
+
+        assert should_show_secret_field(SOURCE_IOS_BACKUP, open_bkp.path, backups) is False
+        assert should_show_secret_field(SOURCE_IOS_BACKUP, enc_bkp.path, backups) is True
+        assert should_show_secret_field(SOURCE_IOS_BACKUP, str(tmp_dir / "custom"), backups) is True
+        assert should_show_secret_field(SOURCE_IOS_FOLDER, str(tmp_dir), backups) is False
+        assert should_show_secret_field(SOURCE_EXPORT_TXT, str(tmp_dir / "c.txt"), backups) is False
+        assert should_show_secret_field(SOURCE_ANDROID_BACKUP, str(tmp_dir / "m.crypt15"), backups) is True
+
+    def test_dates_follow_locale_format_not_iso(self, monkeypatch):
+        import datetime as dt
+
+        from core.local_history_import import ui_helpers
+
+        monkeypatch.setattr(ui_helpers, "get_datetime_format", lambda _fb: "%d/%m/%Y %H:%M")
+        ts = int(dt.datetime(2026, 12, 20, 14, 35).timestamp())
+        t = lambda key: {
+            "local_import_backup_item": "{date} ({size})",
+            "local_import_ios_backup_item": "{device} - {date} ({status})",
+            "local_import_ios_encrypted_tag": "encrypted",
+            "local_import_ios_open_tag": "open",
+            "local_import_preview_text": "{chats}/{messages}/{media}/{earliest}/{latest}",
+            "datetime_fmt": "%Y-%m-%d %H:%M",
+        }[key]
+
+        ios_label = format_ios_backup_label(
+            DiscoveredIosBackup("p", "iPhone", "iPhone15", ts, False), t
+        )
+        bkp_label = format_backup_label(SafetyBackupInfo("p", "f", ts, 1024 * 1024), t)
+        prev_text = format_preview_summary(
+            ImportPreview(SOURCE_IOS_BACKUP, 1, 2, 0, ts, ts), t
+        )
+
+        for rendered in (ios_label, bkp_label, prev_text):
+            assert "20/12/2026 14:35" in rendered
+            assert "2026-12-20" not in rendered
+
+
+class TestLocalHistoryImportStartupMixin:
+    def test_startup_runs_undo_and_import_without_raising(self, monkeypatch, tmp_dir, fernet_key):
+        spoken = []
+        boxes = []
+
+        class _Stub:
+            app_name = "WinZapp"
+            key = fernet_key
+            i18n = types.SimpleNamespace(t=lambda k: k)
+            speak_output = types.SimpleNamespace(output=spoken.append)
+            _run_local_history_import_at_startup = MainWindow._run_local_history_import_at_startup
+            _apply_local_import_undo = MainWindow._apply_local_import_undo
+
+            def _execute_startup_local_import(self, own, request, i18n):
+                boxes.append(("import", own, request.source_path))
+
+        monkeypatch.setattr(local_history_import_ui, "data_path", lambda: str(tmp_dir))
+        monkeypatch.setattr(local_history_import_ui, "consume_pending_undo", lambda _own: "messages.db.before-import-1")
+        monkeypatch.setattr(local_history_import_ui, "undo_import_from_backup", lambda _own, _f: None)
+        monkeypatch.setattr(
+            local_history_import_ui,
+            "consume_pending_import",
+            lambda _own, _k: ImportRequest(SOURCE_ANDROID_BACKUP, "msgstore.db"),
+        )
+        monkeypatch.setattr(
+            local_history_import_ui.wx,
+            "MessageBox",
+            lambda msg, *_a, **_kw: boxes.append(("msgbox", msg)) or 0,
+        )
+
+        _Stub()._run_local_history_import_at_startup()
+        assert ("msgbox", "local_import_undo_done") in boxes
+        assert ("import", str(tmp_dir), "msgstore.db") in boxes
+        assert "local_import_undo_done" in spoken
+
+    def test_startup_isolates_undo_error(self, monkeypatch, tmp_dir, fernet_key):
+        boxes = []
+
+        class _Stub:
+            app_name = "WinZapp"
+            key = fernet_key
+            i18n = types.SimpleNamespace(t=lambda k: k)
+            speak_output = types.SimpleNamespace(output=lambda _m: None)
+            _run_local_history_import_at_startup = MainWindow._run_local_history_import_at_startup
+            _apply_local_import_undo = MainWindow._apply_local_import_undo
+            _execute_startup_local_import = lambda *a: None
+
+        monkeypatch.setattr(local_history_import_ui, "data_path", lambda: str(tmp_dir))
+        monkeypatch.setattr(local_history_import_ui, "consume_pending_undo", lambda _own: "bad")
+
+        def _boom(_own, _f):
+            raise LocalImportError("backup_corrupt")
+
+        monkeypatch.setattr(local_history_import_ui, "undo_import_from_backup", _boom)
+        monkeypatch.setattr(local_history_import_ui, "consume_pending_import", lambda _o, _k: None)
+        monkeypatch.setattr(
+            local_history_import_ui.wx,
+            "MessageBox",
+            lambda msg, *_a, **_kw: boxes.append(msg) or 0,
+        )
+
+        _Stub()._run_local_history_import_at_startup()
+        assert boxes == ["local_import_err_backup_corrupt"]
+
+
+class TestPhoneLikeBidiHandling:
+    def test_is_phone_like_catches_ios_bidi_formats_and_keeps_real_names(self):
+        from core.utils import is_phone_like
+
+        assert is_phone_like("\u202a+55\u00a011\u00a099999\u20119999\u202c") is True
+        assert is_phone_like("\u202a+1\u00a0(555)\u00a0123\u20114567\u202c") is True
+        assert is_phone_like("\u202a+33\u00a06\u00a012\u00a034\u00a056\u00a078\u202c") is True
+
+        assert is_phone_like("Grupo 2026") is False
+        assert is_phone_like("Maria 1234567") is False
+        assert is_phone_like("20/12/2026") is False
+
+    def test_unsaved_marker_and_chat_display_name_ignore_bidi_phone(self):
+        from core.unsaved_contact_marker import mark_unsaved_name
+
+        bidi_phone = "\u202a+55\u00a011\u00a099999\u20119999\u202c"
+        mw = types.SimpleNamespace(
+            settings={"user_interface": {"mark_unsaved_contacts": True}},
+            i18n=types.SimpleNamespace(t=lambda k: k),
+            _is_bad_contact_name=MainWindow._is_bad_contact_name,
+            _get_contact_tolerant=lambda _j: None,
+            _resolve_contact_name=lambda _c: None,
+            find_name_through_messages=lambda _c: None,
+            find_jid_through_messages=lambda _c: None,
+            _format_jid_for_display=lambda _j: "+55 11 99999-9999",
+            get_chat=lambda jid: {"remoteJid": jid, "name": bidi_phone, "pushName": bidi_phone},
+            _lid_to_phone={},
+            _phone_to_lid={},
+        )
+
+        assert mark_unsaved_name(mw, "5511999999999@s.whatsapp.net", bidi_phone) == bidi_phone
+        shown = MainWindow.chat_display_name(mw, "5511999999999@s.whatsapp.net")
+        assert shown == "+55 11 99999-9999"
+        assert "\u202a" not in shown
+        assert not shown.startswith("~")
+
+    def test_format_import_progress_reports_percent_and_media_count(self):
+        from core.local_history_import.ui_helpers import format_import_progress
+
+        t = lambda key: {
+            "local_import_progress_detail_media": "{processed}/{total} ({percent}%) media={media}",
+            "local_import_progress_detail": "{processed}/{total} ({percent}%)",
+            "local_import_progress_count": "count={count}",
+        }[key]
+
+        text_media, pct_media = format_import_progress(250, 1000, 42, True, t)
+        assert pct_media == 25
+        assert text_media == "250/1000 (25%) media=42"
+
+        text_only, pct_only = format_import_progress(500, 1000, 0, False, t)
+        assert pct_only == 50
+        assert text_only == "500/1000 (50%)"
+        assert "media=" not in text_only
+
+        text_unknown, pct_unknown = format_import_progress(300, 0, 10, True, t)
+        assert pct_unknown == -1
+        assert text_unknown == "count=300"
