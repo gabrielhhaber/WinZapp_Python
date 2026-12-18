@@ -3175,12 +3175,16 @@ msgstr "Výstupní zařízení pro &efekty (upozornění / zvuky)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
+msgctxt "audio_hidden_controls_caption"
+msgid "&Hide while media plays:"
+msgstr "Skrýt &při přehrávání:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "audio_hide_progress_bar"
 msgid "&Hide the duration bar while media plays (Tab skips it)"
 msgstr "&Skrýt pruh délky během přehrávání médií (Tab ho přeskočí)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "audio_hide_speed_button"
 msgid ""
 "Hide the speed &button while media plays (the speed shortcuts still work)"
@@ -3195,7 +3199,6 @@ msgid "Recording &device (microphone)"
 msgstr "Nahr&ávací zařízení (mikrofon)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "audio_mark_played_in_list_label"
 msgid "&Mark audios as played in chats and announce it to the screen reader"
 msgstr ""
@@ -3223,6 +3226,12 @@ msgctxt "audio_playback_failed"
 msgid "Could not play this audio."
 msgstr "Tento zvuk nešlo přehrát."
 
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
+msgctxt "audio_playback_options_caption"
+msgid "Pl&ayback:"
+msgstr "P&řehrávání:"
+
 #: translations/en-US/LC_MESSAGES/winzapp.po client/ui/accessible.py
 #: client/ui/conversations.py
 msgctxt "audio_progress_label"
@@ -3232,8 +3241,8 @@ msgstr "Průběh zvuku"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "audio_speed_label"
-msgid "&Default audio playback speed"
-msgstr "&Výchozí rychlost přehrávání zvuku"
+msgid "Defa&ult audio playback speed"
+msgstr "V&ýchozí rychlost přehrávání zvuku"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
@@ -21060,7 +21069,6 @@ msgid "Audio Devices"
 msgstr "Zvuková zařízení"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "tab_audio_playback"
 msgid "A&udio playback"
 msgstr "P&řehrávání zvuku"
@@ -24508,7 +24516,6 @@ msgid "Follow system appearance"
 msgstr "Podle vzhledu systému"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_auto_focus_next_audio"
 msgid ""
 "&Automatically move focus to the next audio when playing audios in sequence"
@@ -24516,7 +24523,6 @@ msgstr ""
 "Při přehrávání zvuků za sebou &automaticky přesunout fokus na další zvuk"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_auto_play_voice_in_sequence"
 msgid "Automatically &play voice messages in sequence"
 msgstr "Automaticky &přehrávat hlasové zprávy za sebou"
@@ -24941,7 +24947,6 @@ msgid "Messages to jump forward/backward with Page Up and Page Down:"
 msgstr "Počet zpráv pro skok dopředu/dozadu klávesami Page Up a Page Down:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_pause_voice_on_record"
 msgid "Pa&use the playing voice message when recording a new one"
 msgstr "P&ři nahrávání nové hlasové zprávy pozastavit přehrávanou zprávu"

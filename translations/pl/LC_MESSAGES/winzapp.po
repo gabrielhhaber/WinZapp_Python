@@ -3242,12 +3242,16 @@ msgstr "Urz&ądzenie wyjściowe efektów (alerty / dźwięki)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
+msgctxt "audio_hidden_controls_caption"
+msgid "&Hide while media plays:"
+msgstr "Ukryj &podczas odtwarzania:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "audio_hide_progress_bar"
 msgid "&Hide the duration bar while media plays (Tab skips it)"
 msgstr "Ukryj pasek czasu &trwania podczas odtwarzania (Tab go pomija)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "audio_hide_speed_button"
 msgid ""
 "Hide the speed &button while media plays (the speed shortcuts still work)"
@@ -3262,7 +3266,6 @@ msgid "Recording &device (microphone)"
 msgstr "Urządzenie &nagrywające (mikrofon)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "audio_mark_played_in_list_label"
 msgid "&Mark audios as played in chats and announce it to the screen reader"
 msgstr ""
@@ -3290,6 +3293,12 @@ msgctxt "audio_playback_failed"
 msgid "Could not play this audio."
 msgstr "Nie udało się odtworzyć tego nagrania audio."
 
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
+msgctxt "audio_playback_options_caption"
+msgid "Pl&ayback:"
+msgstr "&Odtwarzanie:"
+
 #: translations/en-US/LC_MESSAGES/winzapp.po client/ui/accessible.py
 #: client/ui/conversations.py
 msgctxt "audio_progress_label"
@@ -3299,8 +3308,8 @@ msgstr "Postęp odtwarzania audio"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "audio_speed_label"
-msgid "&Default audio playback speed"
-msgstr "&Domyślna prędkość odtwarzania audio"
+msgid "Defa&ult audio playback speed"
+msgstr "Domy&ślna prędkość odtwarzania audio"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
@@ -21411,7 +21420,6 @@ msgid "Audio Devices"
 msgstr "Urządzenia audio"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "tab_audio_playback"
 msgid "A&udio playback"
 msgstr "Od&twarzanie audio"
@@ -25078,7 +25086,6 @@ msgid "Follow system appearance"
 msgstr "Zgodnie z wyglądem systemu"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_auto_focus_next_audio"
 msgid ""
 "&Automatically move focus to the next audio when playing audios in sequence"
@@ -25087,7 +25094,6 @@ msgstr ""
 "nagraniu, które właśnie się skończyło"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_auto_play_voice_in_sequence"
 msgid "Automatically &play voice messages in sequence"
 msgstr "Automatycznie odtwarzaj &wiadomości głosowe po kolei"
@@ -25527,7 +25533,6 @@ msgstr ""
 "Down:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_pause_voice_on_record"
 msgid "Pa&use the playing voice message when recording a new one"
 msgstr ""

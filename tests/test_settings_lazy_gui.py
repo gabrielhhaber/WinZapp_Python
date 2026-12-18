@@ -92,10 +92,10 @@ def test_a_page_leaves_the_windows_of_its_buttons_unbuilt(make_dialog):
 
 def test_a_window_is_built_when_its_button_opens_it(make_dialog, monkeypatch):
     dialog = make_dialog()
-    monkeypatch.setattr(dialog._audio_dialog, "ShowModal", lambda: wx.ID_OK)
-    dialog._audio_dialog.open()
-    assert "audio_playback" in dialog._built_units
-    assert dialog._audio_page.GetChildren()
+    monkeypatch.setattr(dialog._reactions_dialog, "ShowModal", lambda: wx.ID_OK)
+    dialog._reactions_dialog.open()
+    assert "reactions" in dialog._built_units
+    assert dialog._reactions_page.GetChildren()
 
 
 def test_the_search_builds_everything_and_finds_an_option_in_a_window(make_dialog):
