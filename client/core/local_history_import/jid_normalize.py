@@ -83,6 +83,31 @@ def resolve_chat_jid(
     return jid
 
 
+def chat_aliases(
+    jid: str,
+    lid_to_phone: dict[str, str],
+) -> set[str]:
+    """Every JID under which the same chat may already be stored.
+
+    The chat's own JID, its phone/LID counterpart from *lid_to_phone* and the
+    other Brazilian 8/9-digit form of each, so a message imported under one
+    form is recognised when the account already holds it under another.
+    """
+    base = normalize_jid(jid)
+    if not base:
+        return set()
+    forms = {base}
+    for lid, phone in lid_to_phone.items():
+        nlid, nphone = normalize_jid(lid), normalize_jid(phone)
+        if base in (nlid, nphone) and nlid and nphone:
+            forms.update((nlid, nphone))
+    for form in list(forms):
+        variant = other_brazilian_mobile_jid(form)
+        if variant:
+            forms.add(variant)
+    return forms
+
+
 def deterministic_message_id(
     chat_jid: str,
     timestamp: int,

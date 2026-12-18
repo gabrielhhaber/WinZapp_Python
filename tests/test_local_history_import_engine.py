@@ -425,3 +425,73 @@ class TestImportEngine:
         assert events[0] == (0, 4, 0)
         assert events[-1] == (4, 4, 2)
         assert all(total == 4 for _p, total, _m in events)
+
+
+class TestImportIdempotenceAndUndo:
+    async def _seed(self, tmp_dir, fernet_key):
+        own_dir = tmp_dir / "account"
+        own_dir.mkdir()
+        async with DatabaseManager(str(own_dir / "messages.db"), fernet_key) as db:
+            await db.upsert_chat("5511988887777@s.whatsapp.net", {
+                "remoteJid": "5511988887777@s.whatsapp.net",
+                "name": "Ana Live",
+                "unreadCount": 0,
+                "t": 1710000000,
+                "lastMessage": {"conversation": "Latest"},
+            })
+        return own_dir
+
+    async def test_second_import_adds_nothing(self, tmp_dir, fernet_key):
+        own_dir = await self._seed(tmp_dir, fernet_key)
+        req = ImportRequest(
+            source_kind=SOURCE_IOS_FOLDER, source_path=_make_ios_fixture(tmp_dir), include_media=False
+        )
+        first = run_import(str(own_dir), fernet_key, req)
+        second = run_import(str(own_dir), fernet_key, req)
+        assert first.added_messages == 4
+        assert second.added_messages == 0
+        assert second.skipped_messages == 4
+
+    async def test_message_known_under_other_chat_form_is_not_duplicated(self, tmp_dir, fernet_key):
+        own_dir = await self._seed(tmp_dir, fernet_key)
+        conn = sqlite3.connect(own_dir / "messages.db")
+        # Same message already stored under the other Brazilian form of Pedro's number.
+        conn.execute(
+            "INSERT INTO messages (message_id, remote_jid, from_me, participant, message_type, "
+            "message_json, timestamp, status) VALUES ('PEDRO-1', '5511977776666@s.whatsapp.net', "
+            "1, '', 'conversation', '', 1700000000, 0)"
+        )
+        conn.commit()
+        conn.close()
+        req = ImportRequest(
+            source_kind=SOURCE_IOS_FOLDER, source_path=_make_ios_fixture(tmp_dir), include_media=False
+        )
+        run_import(str(own_dir), fernet_key, req)
+        conn = sqlite3.connect(own_dir / "messages.db")
+        count = conn.execute("SELECT COUNT(*) FROM messages WHERE message_id = 'PEDRO-1'").fetchone()[0]
+        conn.close()
+        assert count == 1
+
+    async def test_undo_keeps_messages_received_after_the_import(self, tmp_dir, fernet_key):
+        own_dir = await self._seed(tmp_dir, fernet_key)
+        req = ImportRequest(
+            source_kind=SOURCE_IOS_FOLDER, source_path=_make_ios_fixture(tmp_dir), include_media=False
+        )
+        result = run_import(str(own_dir), fernet_key, req)
+        conn = sqlite3.connect(own_dir / "messages.db")
+        conn.execute(
+            "INSERT INTO messages (message_id, remote_jid, from_me, participant, message_type, "
+            "message_json, timestamp, status) VALUES ('LIVE-1', '5511988887777@s.whatsapp.net', "
+            "0, '', 'conversation', '', 1800000000, 0)"
+        )
+        conn.commit()
+        conn.close()
+        undo_import_from_backup(str(own_dir), result.backup_filename)
+        conn = sqlite3.connect(own_dir / "messages.db")
+        ids = {r[0] for r in conn.execute("SELECT message_id FROM messages")}
+        chats = {r[0] for r in conn.execute("SELECT jid FROM chats")}
+        conn.close()
+        assert ids == {"LIVE-1"}
+        assert "551177776666@s.whatsapp.net" not in chats
+        assert list_safety_backups(str(own_dir)) == []
+        assert not any(p.name.endswith(".imported.json") for p in own_dir.iterdir())

@@ -118,10 +118,15 @@ def _build_synthetic_ios_backup(
         wpky = aes_key_wrap(kek, class_key)
         keybag = (
             _tlv(b"VERS", struct.pack(">I", 3))
-            + _tlv(b"DPSL", dpsl)
-            + _tlv(b"DPIC", struct.pack(">I", dpic))
+            + _tlv(b"TYPE", struct.pack(">I", 1))
+            + _tlv(b"UUID", os.urandom(16))
+            + _tlv(b"HMCK", os.urandom(40))
+            + _tlv(b"WRAP", struct.pack(">I", 1))
             + _tlv(b"SALT", salt)
             + _tlv(b"ITER", struct.pack(">I", iterations))
+            + _tlv(b"DPWT", struct.pack(">I", 0))
+            + _tlv(b"DPIC", struct.pack(">I", dpic))
+            + _tlv(b"DPSL", dpsl)
             + _tlv(b"UUID", os.urandom(16))
             + _tlv(b"CLAS", struct.pack(">I", 3))
             + _tlv(b"WRAP", struct.pack(">I", 2))
@@ -277,3 +282,20 @@ class TestAndroidCrypt15:
         with pytest.raises(LocalImportError) as exc:
             decrypt_crypt15(crypt_path, str(tmp_dir / "out.db"), wrong_key)
         assert exc.value.code == "wrong_password"
+
+
+def test_keybag_header_uuid_does_not_start_a_class_record():
+    from core.local_history_import.ios_backup_crypto import BackupKeyBag
+
+    def tlv(tag, value):
+        return tag + struct.pack(">I", len(value)) + value
+
+    blob = (
+        tlv(b"VERS", struct.pack(">I", 3)) + tlv(b"TYPE", struct.pack(">I", 1))
+        + tlv(b"UUID", b"h" * 16) + tlv(b"SALT", b"s" * 20) + tlv(b"ITER", struct.pack(">I", 10))
+        + tlv(b"DPIC", struct.pack(">I", 5)) + tlv(b"DPSL", b"d" * 20)
+        + tlv(b"UUID", b"c" * 16) + tlv(b"CLAS", struct.pack(">I", 3)) + tlv(b"WPKY", b"w" * 40)
+    )
+    bag = BackupKeyBag(blob)
+    assert {b"SALT", b"ITER", b"DPIC", b"DPSL"} <= set(bag.attrs)
+    assert len(bag.class_records) == 1 and bag.class_records[0][b"CLAS"] == struct.pack(">I", 3)

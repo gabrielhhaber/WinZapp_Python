@@ -21,6 +21,7 @@ from core.local_history_import.ios_reader import open_ios_backup_source, open_io
 from core.local_history_import.jid_normalize import (
     clean_imported_name,
     normalize_jid,
+    chat_aliases,
     resolve_chat_jid,
 )
 from core.local_history_import.models import (
@@ -42,6 +43,7 @@ from core.media_on_disk import stored_id
 
 DB_NAME = "messages.db"
 BACKUP_PREFIX = "messages.db.before-import-"
+MANIFEST_SUFFIX = ".imported.json"
 PENDING_IMPORT_FILE = "pending_local_import.enc"
 PENDING_UNDO_FILE = "pending_local_import_undo.json"
 LAST_IMPORT_FILE = "last_local_import.json"
@@ -272,6 +274,9 @@ def run_import(
     added_contacts = 0
     copied_media = 0
     skipped_media = 0
+    inserted_messages: list[list[str]] = []
+    inserted_contacts: list[str] = []
+    inserted_chats: list[str] = []
 
     conn = sqlite3.connect(own_db, timeout=15, isolation_level=None)
     try:
@@ -329,6 +334,7 @@ def run_import(
                 )
             if cur.rowcount > 0:
                 added_contacts += 1
+                inserted_contacts.append(cjid)
 
         # Track metadata per chat for creating missing chat rows
         chat_meta: dict[str, dict] = {}
@@ -367,6 +373,16 @@ def run_import(
                     "archived": False,
                 }
 
+            aliases = tuple(chat_aliases(resolved_chat, lid_to_phone) or {resolved_chat})
+            marks = ",".join("?" * len(aliases))
+            if conn.execute(
+                f"SELECT 1 FROM messages WHERE message_id = ? AND remote_jid IN ({marks}) LIMIT 1",
+                (item.msg_id, *aliases),
+            ).fetchone():
+                skipped_messages += 1
+                processed += 1
+                continue
+
             canonical = build_canonical_message(item, resolved_chat, resolved_part)
             ts = int(canonical["messageTimestamp"])
             msg_json = _encrypt_json_str(fernet, canonical)
@@ -392,6 +408,7 @@ def run_import(
 
             if cur.rowcount > 0:
                 added_messages += 1
+                inserted_messages.append([item.msg_id, resolved_chat])
                 prev = latest_msg_by_chat.get(resolved_chat)
                 if prev is None or ts >= prev[0]:
                     latest_msg_by_chat[resolved_chat] = (ts, canonical)
@@ -437,6 +454,7 @@ def run_import(
                 )
                 if cur.rowcount > 0:
                     added_chats += 1
+                    inserted_chats.append(cjid)
             else:
                 conn.execute(
                     "UPDATE chats SET last_message_json = ?, t = ?, updated_at = ? "
@@ -460,6 +478,8 @@ def run_import(
         if callable(close_iter):
             close_iter()
         conn.close()
+
+    _write_import_manifest(backup_path, inserted_messages, inserted_contacts, inserted_chats)
 
     if progress_cb is not None:
         final_total = max(total_messages, added_messages + skipped_messages)
@@ -524,6 +544,60 @@ def _store_imported_media(
         raise
     created_paths.append(target)
     return 1, 0
+
+
+def _manifest_path(backup_path: str) -> str:
+    return backup_path + MANIFEST_SUFFIX
+
+
+def _write_import_manifest(
+    backup_path: str,
+    messages: list[list[str]],
+    contacts: list[str],
+    chats: list[str],
+) -> None:
+    """Record what an import added so undo can remove only that."""
+    path = _manifest_path(backup_path)
+    try:
+        with open(path + ".tmp", "w", encoding="utf-8") as stream:
+            json.dump({"messages": messages, "contacts": contacts, "chats": chats}, stream)
+        os.replace(path + ".tmp", path)
+    except OSError:
+        logging.warning("[local-import] Could not write the import manifest")
+        _safe_unlink(path + ".tmp")
+
+
+def _undo_from_manifest(own_db: str, manifest_path: str) -> bool:
+    """Delete only the rows the import added; False if the manifest is unusable."""
+    try:
+        with open(manifest_path, encoding="utf-8") as stream:
+            data = json.load(stream)
+        messages = [(str(m[0]), str(m[1])) for m in data["messages"]]
+        contacts = [str(c) for c in data["contacts"]]
+        chats = [str(c) for c in data["chats"]]
+    except (OSError, ValueError, KeyError, TypeError, IndexError):
+        return False
+    conn = sqlite3.connect(own_db, timeout=15, isolation_level=None)
+    try:
+        conn.execute("BEGIN IMMEDIATE")
+        conn.executemany("DELETE FROM messages WHERE message_id = ? AND remote_jid = ?", messages)
+        conn.executemany("DELETE FROM contacts WHERE jid = ?", [(c,) for c in contacts])
+        for chat in chats:
+            conn.execute(
+                "DELETE FROM chats WHERE jid = ? "
+                "AND NOT EXISTS (SELECT 1 FROM messages WHERE remote_jid = ?)",
+                (chat, chat),
+            )
+        conn.execute("COMMIT")
+    except sqlite3.Error:
+        try:
+            conn.execute("ROLLBACK")
+        except sqlite3.Error:
+            pass
+        return False
+    finally:
+        conn.close()
+    return True
 
 
 def _cleanup_paths(paths: list[str]) -> None:
@@ -624,7 +698,7 @@ def list_safety_backups(own_dir: str) -> list[SafetyBackupInfo]:
     except OSError:
         return []
     for name in names:
-        if not name.startswith(BACKUP_PREFIX) or name.endswith(".tmp"):
+        if not name.startswith(BACKUP_PREFIX) or name.endswith((".tmp", MANIFEST_SUFFIX)):
             continue
         full = os.path.join(own_dir, name)
         if not os.path.isfile(full):
@@ -653,6 +727,7 @@ def delete_safety_backup(own_dir: str, filename: str) -> int:
     target = _validate_backup_filename(own_dir, filename)
     size = os.path.getsize(target)
     os.remove(target)
+    _safe_unlink(_manifest_path(target))
     logging.info("[local-import] deleted safety backup %s (%d bytes)", filename, size)
     return int(size)
 
@@ -696,6 +771,14 @@ def undo_import_from_backup(own_dir: str, backup_filename: str) -> None:
         check_conn.close()
 
     own_db = os.path.join(own_dir, DB_NAME)
+    manifest = _manifest_path(backup_path)
+    # Prefer removing only what the import added, so messages received since
+    # then survive; fall back to the full restore for older backups.
+    if os.path.isfile(manifest) and os.path.isfile(own_db) and _undo_from_manifest(own_db, manifest):
+        _safe_unlink(manifest)
+        _safe_unlink(backup_path)
+        logging.info("[local-import] removed imported rows (%s)", backup_filename)
+        return
     tmp_db = own_db + ".restore.tmp"
     _backup_sqlite_db(backup_path, tmp_db)
 

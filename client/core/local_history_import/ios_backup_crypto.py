@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import os
+import re
 import plistlib
 import shutil
 import sqlite3
@@ -119,6 +120,10 @@ class BackupKeyBag:
     def _parse(self, blob: bytes) -> None:
         offset = 0
         current: dict[bytes, bytes] | None = None
+        # The first UUID identifies the keybag itself (VERS, TYPE, UUID, HMCK,
+        # WRAP, SALT, ITER, ... come before the class records); only later
+        # UUIDs start a protection-class record.
+        header_uuid_seen = False
         length = len(blob)
         while offset + 8 <= length:
             tag, val_len = struct.unpack_from(">4sI", blob, offset)
@@ -127,7 +132,10 @@ class BackupKeyBag:
                 break
             value = blob[offset:offset + val_len]
             offset += val_len
-            if tag == b"UUID":
+            if tag == b"UUID" and not header_uuid_seen:
+                header_uuid_seen = True
+                self.attrs[tag] = value
+            elif tag == b"UUID":
                 if current is not None:
                     self.class_records.append(current)
                 current = {tag: value}
@@ -337,6 +345,9 @@ class IosBackupExtractor:
         return dest
 
     def _locate_blob_path(self, file_id: str) -> str:
+        # A forged Manifest.db must not point outside the backup folder.
+        if not re.fullmatch(r"[0-9A-Fa-f]{40}", file_id or ""):
+            return ""
         nested = os.path.join(self.backup_dir, file_id[:2], file_id)
         if os.path.isfile(nested):
             return nested
