@@ -2,6 +2,7 @@ import ctypes
 import os
 import sys
 import wx
+from ui.optional_button import OptionalButton
 from core.chat_row_text import AFTER as UNREAD_AFTER, BEFORE as UNREAD_BEFORE
 from core.link_preview_reading import (
     STYLE_LABEL_KEYS as LINK_PREVIEW_STYLE_LABEL_KEYS,
@@ -546,9 +547,9 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         gen_sizer.Add(self._lang_combo, 0, wx.EXPAND | wx.ALL, 8)
 
 
-        self._notifications_btn = wx.Button(
-            self._general_page, label=i18n.t("general_notifications_button")
-        )
+        self._notifications_btn = OptionalButton(
+            self._general_page, self.main_window, "settings", "general_notifications_button",
+            label=i18n.t("general_notifications_button"))
         gen_sizer.Add(self._notifications_btn, 0, wx.ALL, 8)
         self._notifications_btn.Bind(wx.EVT_BUTTON, lambda e: self._notifications_dialog.open())
 
@@ -872,20 +873,32 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         self._ui_sizer.Add(self._start_hidden_check, 0, wx.ALL, 8)
         self._build_tray_restore_focus_options(self._ui_page, self._ui_sizer)
 
-        self._messages_btn = wx.Button(self._ui_page, label=i18n.t("ui_messages_button"))
+        from ui.dialogs.visible_buttons_dialog import edit_visible_buttons
+        self._visible_buttons_btn = wx.Button(
+            self._ui_page, label=i18n.t("visible_buttons_open"))
+        self._ui_sizer.Add(self._visible_buttons_btn, 0, wx.ALL, 8)
+        self._visible_buttons_btn.Bind(wx.EVT_BUTTON, lambda e: edit_visible_buttons(self))
+
+        self._messages_btn = OptionalButton(
+            self._ui_page, self.main_window, "settings", "ui_messages_button",
+            label=i18n.t("ui_messages_button"))
         self._ui_sizer.Add(self._messages_btn, 0, wx.ALL, 8)
         self._messages_btn.Bind(wx.EVT_BUTTON, lambda e: self._messages_dialog.open())
 
         # Between Messages and Conversations: reacting is about messages, but
         # its twelve slots are a group of their own.
-        self._reactions_btn = wx.Button(self._ui_page, label=i18n.t("tab_reactions"))
+        self._reactions_btn = OptionalButton(
+            self._ui_page, self.main_window, "settings", "tab_reactions",
+            label=i18n.t("tab_reactions"))
         self._ui_sizer.Add(self._reactions_btn, 0, wx.ALL, 8)
         self._reactions_btn.Bind(wx.EVT_BUTTON, lambda e: self._reactions_dialog.open())
 
         # Which fields a copied message line holds, and in what order.
         self._build_copy_format_options(self._ui_page, self._ui_sizer)
 
-        self._selection_btn = wx.Button(self._ui_page, label=i18n.t("ui_selection_button"))
+        self._selection_btn = OptionalButton(
+            self._ui_page, self.main_window, "settings", "ui_selection_button",
+            label=i18n.t("ui_selection_button"))
         self._ui_sizer.Add(self._selection_btn, 0, wx.ALL, 8)
         self._selection_btn.Bind(wx.EVT_BUTTON, lambda e: self._selection_dialog.open())
 
@@ -895,7 +908,9 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._confirmations_caption, 0, wx.LEFT | wx.TOP | wx.RIGHT, 8)
         self._confirmations_list = confirmations_checklist.build(
             self._ui_page, self._ui_sizer, i18n, self._mark_dirty)
-        self._shortcuts_btn = wx.Button(self._ui_page, label=i18n.t('tab_shortcuts'))
+        self._shortcuts_btn = OptionalButton(
+            self._ui_page, self.main_window, "settings", "tab_shortcuts",
+            label=i18n.t('tab_shortcuts'))
         self._ui_sizer.Add(self._shortcuts_btn, 0, wx.ALL, 8)
         self._shortcuts_btn.Bind(wx.EVT_BUTTON, lambda e: self._shortcuts_dialog.open())
         # The two buttons were added after the page was set up for scrolling.
@@ -939,9 +954,9 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
 
         self._accessibility_page.SetSizer(accessibility_sizer)
 
-        self._spoken_content_btn = wx.Button(
-            self._accessibility_page, label=i18n.t("tab_speech_content")
-        )
+        self._spoken_content_btn = OptionalButton(
+            self._accessibility_page, self.main_window, "settings", "tab_speech_content",
+            label=i18n.t("tab_speech_content"))
         # Right after the extended compatibility box it depends on, on screen
         # and for Tab alike.
         accessibility_sizer.Insert(1, self._spoken_content_btn, 0, wx.ALL, 8)
@@ -1177,9 +1192,9 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         adev_sizer.Add(self._silence_while_recording_check, 0, wx.ALL, 8)
 
         # Playback options open from a button, in a window of their own.
-        self._audio_playback_btn = wx.Button(
-            self._audio_devices_page, label=i18n.t("tab_audio_playback")
-        )
+        self._audio_playback_btn = OptionalButton(
+            self._audio_devices_page, self.main_window, "settings", "tab_audio_playback",
+            label=i18n.t("tab_audio_playback"))
         adev_sizer.Add(self._audio_playback_btn, 0, wx.ALL, 8)
 
         self._audio_devices_page.SetSizer(adev_sizer)
@@ -1204,12 +1219,12 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         se_sizer.Add(self._sound_pack_combo, 0, wx.EXPAND | wx.ALL, 8)
 
         import_btn_sizer = wx.BoxSizer(wx.HORIZONTAL)
-        self._import_folder_btn = wx.Button(
-            self._sound_events_page, label=i18n.t("import_sound_pack_folder_button")
-        )
-        self._import_zip_btn = wx.Button(
-            self._sound_events_page, label=i18n.t("import_sound_pack_zip_button")
-        )
+        self._import_folder_btn = OptionalButton(
+            self._sound_events_page, self.main_window, "sound_events", "import_sound_pack_folder_button",
+            label=i18n.t("import_sound_pack_folder_button"))
+        self._import_zip_btn = OptionalButton(
+            self._sound_events_page, self.main_window, "sound_events", "import_sound_pack_zip_button",
+            label=i18n.t("import_sound_pack_zip_button"))
         import_btn_sizer.Add(self._import_folder_btn, 0, wx.RIGHT, 8)
         import_btn_sizer.Add(self._import_zip_btn, 0, 0, 0)
         se_sizer.Add(import_btn_sizer, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
@@ -1236,12 +1251,12 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         self._sound_event_files = SoundEventFiles(self, self._sound_events_page, se_sizer)
 
         se_btn_row = wx.BoxSizer(wx.HORIZONTAL)
-        self._activate_all_btn = wx.Button(
-            self._sound_events_page, label=i18n.t("activate_all_sounds")
-        )
-        self._deactivate_all_btn = wx.Button(
-            self._sound_events_page, label=i18n.t("deactivate_all_sounds")
-        )
+        self._activate_all_btn = OptionalButton(
+            self._sound_events_page, self.main_window, "sound_events", "activate_all_sounds",
+            label=i18n.t("activate_all_sounds"))
+        self._deactivate_all_btn = OptionalButton(
+            self._sound_events_page, self.main_window, "sound_events", "deactivate_all_sounds",
+            label=i18n.t("deactivate_all_sounds"))
         se_btn_row.Add(self._activate_all_btn, 0, wx.RIGHT, 6)
         se_btn_row.Add(self._deactivate_all_btn, 0)
         se_sizer.Add(se_btn_row, 0, wx.ALL, 8)
@@ -1455,12 +1470,14 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
 
         # Frees disk space by deleting downloaded media files of chosen
         # conversations; the messages stay (ui/dialogs/media_cleanup_dialog.py).
-        self._media_cleanup_btn = wx.Button(
-            self._storage_page, label=i18n.t("cleanup_open_button")
-        )
+        self._media_cleanup_btn = OptionalButton(
+            self._storage_page, self.main_window, "settings", "cleanup_open_button",
+            label=i18n.t("cleanup_open_button"))
         self._media_cleanup_btn.Bind(wx.EVT_BUTTON, self._on_media_cleanup)
         storage_sizer.Add(self._media_cleanup_btn, 0, wx.ALL, 8)
-        self._storage_manager_btn = wx.Button(self._storage_page, label=i18n.t("storage_manager_open"))
+        self._storage_manager_btn = OptionalButton(
+            self._storage_page, self.main_window, "settings", "storage_manager_open",
+            label=i18n.t("storage_manager_open"))
         self._storage_manager_btn.Bind(wx.EVT_BUTTON, self._on_storage_manager)
         storage_sizer.Add(self._storage_manager_btn, 0, wx.ALL, 8)
 
@@ -1595,17 +1612,18 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._calls_page, label=i18n.t("calls_announce_left_label"))
         calls_sizer.Add(self._call_left_check, 0, wx.ALL, 8)
 
-        self._call_audio_settings_button = wx.Button(
-            self._calls_page, label=i18n.t("calls_audio_settings_button")
-        )
+        self._call_audio_settings_button = OptionalButton(
+            self._calls_page, self.main_window, "settings", "calls_audio_settings_button",
+            label=i18n.t("calls_audio_settings_button"))
         calls_sizer.Add(self._call_audio_settings_button, 0, wx.ALL, 8)
 
-        self._call_video_settings_button = wx.Button(
-            self._calls_page, label=i18n.t("calls_video_settings_button")
-        )
+        self._call_video_settings_button = OptionalButton(
+            self._calls_page, self.main_window, "settings", "calls_video_settings_button",
+            label=i18n.t("calls_video_settings_button"))
         calls_sizer.Add(self._call_video_settings_button, 0, wx.ALL, 8)
-        self._call_translation_settings_button = wx.Button(
-            self._calls_page, label=i18n.t("call_translation_options"))
+        self._call_translation_settings_button = OptionalButton(
+            self._calls_page, self.main_window, "settings", "call_translation_options",
+            label=i18n.t("call_translation_options"))
         calls_sizer.Add(self._call_translation_settings_button, 0, wx.ALL, 8)
         self._call_translation_settings_button.Bind(wx.EVT_BUTTON, self._on_call_translation_settings)
         # The optional NetEq download (Neonize calls), in a window of its own.
@@ -2295,8 +2313,9 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         self._whatsapp_page.SetSizer(whatsapp_sizer)
         self._whatsapp_privacy_btn = wx.Button(
             self._whatsapp_page, label=i18n.t("wa_settings_tab_privacy"))
-        self._whatsapp_profile_btn = wx.Button(
-            self._whatsapp_page, label=i18n.t("wa_settings_tab_profile"))
+        self._whatsapp_profile_btn = OptionalButton(
+            self._whatsapp_page, self.main_window, "settings", "wa_settings_tab_profile",
+            label=i18n.t("wa_settings_tab_profile"))
         whatsapp_sizer.Add(self._whatsapp_privacy_btn, 0, wx.ALL, 8)
         whatsapp_sizer.Add(self._whatsapp_profile_btn, 0, wx.ALL, 8)
         self._whatsapp_privacy_btn.Bind(
@@ -5226,7 +5245,16 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         if ready(self, "shortcuts"):
             # Persist and propagate
             self._apply_shortcut_values()
+        pending_buttons = getattr(self, "_pending_hidden_buttons", None)
+        if pending_buttons is not None:
+            from core.button_visibility import merge_hidden_buttons
+            ui = self.main_window.settings.setdefault("user_interface", {})
+            ui["hidden_buttons"] = merge_hidden_buttons(self.main_window.settings, pending_buttons)
+            self._pending_hidden_buttons = None
         self.main_window.save_settings()
+        if pending_buttons is not None:
+            from ui.optional_button import refresh_optional_buttons
+            refresh_optional_buttons(self.main_window)
         # The virtual buffer's keys follow both its check box and the
         # Keyboard shortcuts page. The dialog can sit on a plain frame.
         sync_buffer_keys = getattr(self.main_window, "_sync_virtual_buffer_hotkeys", None)
@@ -5404,6 +5432,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         self._notifications_dialog.SetTitle(
             i18n.t("general_notifications_button").replace("&", ""))
         if ready(self, "interface"):
+            self._visible_buttons_btn.SetLabel(i18n.t("visible_buttons_open"))
             self._messages_btn.SetLabel(i18n.t("ui_messages_button"))
         self._messages_dialog.SetTitle(i18n.t("ui_messages_button").replace("&", ""))
         if ready(self, "interface"):

@@ -11,6 +11,8 @@ reader reads each one by its label. Validation is core.polls.poll_input_error().
 
 import wx
 
+from ui.optional_button import OptionalButton
+
 from ui.accessible import AccessibleReorderButton
 from ui.reorder_keys import MOVE_DOWN, MOVE_UP, bind_reorder_keys
 
@@ -75,9 +77,13 @@ class NewPollDialog(wx.Dialog):
         buttons.Add(self._remove_btn, 0, wx.RIGHT, 6)
         # Moving needs two options to swap; like the AI provider list, the
         # buttons stay enabled at the ends and simply do nothing there.
-        self._up_btn = wx.Button(panel, label=i18n.t("new_poll_move_up"))
+        self._up_btn = OptionalButton(
+            panel, self._mw, "poll_create", "new_poll_move_up",
+            label=i18n.t("new_poll_move_up"))
         self._up_btn.Bind(wx.EVT_BUTTON, lambda event: self._on_move_option(-1))
-        self._down_btn = wx.Button(panel, label=i18n.t("new_poll_move_down"))
+        self._down_btn = OptionalButton(
+            panel, self._mw, "poll_create", "new_poll_move_down",
+            label=i18n.t("new_poll_move_down"))
         self._down_btn.Bind(wx.EVT_BUTTON, lambda event: self._on_move_option(1))
         self._up_btn.Disable()
         self._down_btn.Disable()

@@ -13,6 +13,8 @@ import re
 import threading
 
 import wx
+
+from ui.optional_button import OptionalButton, action_available
 from core.conversation_view import conversation_in_view
 from core.ongoing_calls import chat_call_button, ongoing_entries, ongoing_for_chat
 from ui.conversation_panel.call_capabilities import can_place_call, can_relocate_call_focus
@@ -24,8 +26,8 @@ class GroupCallJoinPanelMixin:
     _GROUP_CALL_POLL_MS = 10_000
 
     def _init_group_call_join_button(self, sizer):
-        self._group_call_join_btn = wx.Button(
-            self.conversation_panel,
+        self._group_call_join_btn = OptionalButton(
+            self.conversation_panel, self.main_window, "chat", "group_call_join_button",
             label=self.main_window.i18n.t("group_call_join_button"),
         )
         self._group_call_join_btn.Bind(wx.EVT_BUTTON, self._on_join_ongoing_group_call)
@@ -64,7 +66,7 @@ class GroupCallJoinPanelMixin:
             if button.GetLabel() != label:
                 button.SetLabel(label)
                 changed = True
-        if button.IsShown() != shown:
+        if action_available(button) != shown:
             button.Show(shown)
             changed = True
         changed = self._update_call_start_buttons(jid) or changed

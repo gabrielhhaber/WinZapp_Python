@@ -23,6 +23,8 @@ import threading
 
 import wx
 
+from ui.optional_button import OptionalButton
+
 from core import whatsapp_profile as profile
 from core.remote_own_profile import register_panel, revision, merge_read
 from core.sync_lifecycle import capture_sync_context, sync_context_is_current
@@ -79,7 +81,9 @@ class WhatsAppProfilePanel(wx.Panel):
         # Empty (and so silent) until the read says whether a photo is set.
         self._photo_current = wx.StaticText(self, label="")
         sizer.Add(self._photo_current, 0, wx.LEFT | wx.TOP | wx.RIGHT, 8)
-        self._photo_button = wx.Button(self, label=i18n.t("profile_choose_photo_button"))
+        self._photo_button = OptionalButton(
+            self, main_window, "whatsapp_profile", "profile_choose_photo_button",
+            label=i18n.t("profile_choose_photo_button"))
         self._photo_button.Bind(wx.EVT_BUTTON, self._on_choose_photo)
         sizer.Add(self._photo_button, 0, wx.LEFT | wx.RIGHT | wx.TOP, 8)
         self._photo_label = wx.StaticText(self, label=i18n.t("profile_no_photo_chosen"))
@@ -194,7 +198,7 @@ class WhatsAppProfilePanel(wx.Panel):
             # Refused here, not on the server: the person is told what to pick.
             self._show(i18n.t("profile_photo_unsupported"))
             self._say(i18n.t("profile_photo_unsupported"))
-            self._photo_button.SetFocus()
+            (self._photo_button if self._photo_button.IsShown() else self._name_field).SetFocus()
             return
 
         self._save_button.Disable()

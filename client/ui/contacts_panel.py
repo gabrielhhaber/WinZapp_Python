@@ -12,6 +12,8 @@ from core/contacts_tab.py.
 import threading
 
 import wx
+
+from ui.optional_button import OptionalButton
 from core.menu_binds import releases_menu_binds
 
 from core import phone_contacts
@@ -57,7 +59,7 @@ class ContactsPanel(TranslatedLabels, wx.Panel):
         buttons = wx.WrapSizer(wx.HORIZONTAL)
         self._buttons = []
         for key, handler in _ACTIONS + (("contacts_tab_new_contact", "_on_new_contact"),):
-            control = wx.Button(self, label=i18n.t(key))
+            control = OptionalButton(self, main_window, "contacts", key, label=i18n.t(key))
             control.Bind(wx.EVT_BUTTON, getattr(self, handler))
             buttons.Add(control, 0, wx.ALL, 4)
             self._buttons.append(self._keep_label(control, key))

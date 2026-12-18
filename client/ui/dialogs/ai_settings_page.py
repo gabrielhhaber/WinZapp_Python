@@ -49,6 +49,7 @@ from .ai_usage_options import AIUsagePanel
 from .ai_routes_options import AIRoutesPanel
 from .settings_pages import SubPageDialog
 from ui.accessible import AccessibleReorderButton
+from ui.optional_button import OptionalButton
 from ui.reorder_keys import MOVE_DOWN, MOVE_UP, bind_reorder_keys
 from core.type_ahead_controls import TypeAheadChoice, TypeAheadListBox
 
@@ -198,7 +199,11 @@ class AIProviderDialog(ModelSelectionMixin, wx.Dialog):
         return control
 
     def _button(self, body, key, handler):
-        button = wx.Button(body, label=self._t(key))
+        label = self._t(key)
+        if key not in {"ai_show_key", "ai_delete_key"}:
+            button = OptionalButton(body, self.main_window, "ai_provider", key, label=label)
+        else:
+            button = wx.Button(body, label=label)
         button.Bind(wx.EVT_BUTTON, handler)
         self.sizer.Add(button, 0, wx.ALL, 8)
         return button
@@ -512,7 +517,11 @@ class AISettingsPage(AILocalSettingsMixin, ScrolledPanel):
         return control
 
     def _button(self, key, handler):
-        button = wx.Button(self, label=self._t(key))
+        label = self._t(key)
+        if key not in {"ai_provider_configure_button", "ai_reset_keys"}:
+            button = OptionalButton(self, self.main_window, "ai_settings", key, label=label)
+        else:
+            button = wx.Button(self, label=label)
         self._labels.append((button, key))
         button.Bind(wx.EVT_BUTTON, handler)
         self.sizer.Add(button, 0, wx.ALL, 8)

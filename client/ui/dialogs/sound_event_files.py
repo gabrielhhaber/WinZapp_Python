@@ -5,6 +5,8 @@ Edits the dialog's working copy only; Cancel never changes account settings.
 import os
 import wx
 
+from ui.optional_button import OptionalButton
+
 from core.sound_system import (
     AlertPreviewController, SOUND_EVENTS, resolve_classic_sound_path,
     resolve_sound_event_path,
@@ -33,8 +35,12 @@ class SoundEventFiles:
         self.dialog = dialog
         i18n = dialog.main_window.i18n
         row = wx.BoxSizer(wx.HORIZONTAL)
-        self.browse = wx.Button(page, label=i18n.t("sound_event_browse"))
-        self.reset = wx.Button(page, label=i18n.t("sound_event_reset"))
+        self.browse = OptionalButton(
+            page, dialog.main_window, "sound_events", "sound_event_browse",
+            label=i18n.t("sound_event_browse"))
+        self.reset = OptionalButton(
+            page, dialog.main_window, "sound_events", "sound_event_reset",
+            label=i18n.t("sound_event_reset"))
         self.preview_button = wx.Button(page, label=i18n.t("sound_event_preview"))
         for button in (self.browse, self.reset, self.preview_button):
             row.Add(button, 0, wx.RIGHT, 8)

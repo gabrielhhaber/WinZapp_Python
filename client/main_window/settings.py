@@ -1583,6 +1583,8 @@ class SettingsMixin:
         _step("keyboard shortcuts", lambda: refresh_shortcuts(self))
         _step("font size", self.apply_font_scale)
         _step("appearance", self.apply_appearance)
+        from ui.optional_button import refresh_optional_buttons
+        _step("visible buttons", lambda: refresh_optional_buttons(self))
 
         def _apply_calls():
             if not self.settings.get("calls", {}).get("alerts_enabled", True):
