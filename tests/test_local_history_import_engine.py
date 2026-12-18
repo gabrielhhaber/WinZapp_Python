@@ -495,3 +495,31 @@ class TestImportIdempotenceAndUndo:
         assert "551177776666@s.whatsapp.net" not in chats
         assert list_safety_backups(str(own_dir)) == []
         assert not any(p.name.endswith(".imported.json") for p in own_dir.iterdir())
+
+    async def test_alias_via_lid_mapping_and_forged_file_id(self, tmp_dir, fernet_key):
+        from core.local_history_import.jid_normalize import chat_aliases
+
+        aliases = chat_aliases("12345@lid", {"12345@lid": "5511999998888@s.whatsapp.net"})
+        assert {"12345@lid", "5511999998888@s.whatsapp.net", "551199998888@s.whatsapp.net"} <= aliases
+
+    def test_forged_file_id_is_not_located(self, tmp_dir):
+        from core.local_history_import.ios_backup_crypto import IosBackupExtractor
+
+        stub = type("S", (), {"backup_dir": str(tmp_dir)})()
+        (tmp_dir / "x").write_bytes(b"1")
+        assert IosBackupExtractor._locate_blob_path(stub, "../x") == ""
+        assert IosBackupExtractor._locate_blob_path(stub, "x") == ""
+
+    async def test_undo_without_manifest_restores_whole_backup(self, tmp_dir, fernet_key):
+        own_dir = await self._seed(tmp_dir, fernet_key)
+        req = ImportRequest(
+            source_kind=SOURCE_IOS_FOLDER, source_path=_make_ios_fixture(tmp_dir), include_media=False
+        )
+        result = run_import(str(own_dir), fernet_key, req)
+        for p in own_dir.iterdir():
+            if p.name.endswith(".imported.json"):
+                p.unlink()
+        undo_import_from_backup(str(own_dir), result.backup_filename)
+        conn = sqlite3.connect(own_dir / "messages.db")
+        assert conn.execute("SELECT COUNT(*) FROM messages").fetchone()[0] == 0
+        conn.close()

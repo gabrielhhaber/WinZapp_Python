@@ -277,6 +277,8 @@ def run_import(
     inserted_messages: list[list[str]] = []
     inserted_contacts: list[str] = []
     inserted_chats: list[str] = []
+    revived_chats: list[str] = []
+    alias_cache: dict[str, tuple[str, ...]] = {}
 
     conn = sqlite3.connect(own_db, timeout=15, isolation_level=None)
     try:
@@ -373,7 +375,11 @@ def run_import(
                     "archived": False,
                 }
 
-            aliases = tuple(chat_aliases(resolved_chat, lid_to_phone) or {resolved_chat})
+            aliases = alias_cache.get(resolved_chat)
+            if aliases is None:
+                aliases = alias_cache[resolved_chat] = tuple(
+                    chat_aliases(resolved_chat, lid_to_phone) or {resolved_chat}
+                )
             marks = ",".join("?" * len(aliases))
             if conn.execute(
                 f"SELECT 1 FROM messages WHERE message_id = ? AND remote_jid IN ({marks}) LIMIT 1",
@@ -461,6 +467,7 @@ def run_import(
                     "WHERE jid = ? AND t = 0 AND (last_message_json IS NULL OR last_message_json = '')",
                     (last_enc, last_ts, now_iso, cjid),
                 )
+                revived_chats.append(cjid)
 
         conn.execute("COMMIT")
     except Exception as exc:
@@ -479,7 +486,9 @@ def run_import(
             close_iter()
         conn.close()
 
-    _write_import_manifest(backup_path, inserted_messages, inserted_contacts, inserted_chats)
+    _write_import_manifest(
+        backup_path, inserted_messages, inserted_contacts, inserted_chats, revived_chats
+    )
 
     if progress_cb is not None:
         final_total = max(total_messages, added_messages + skipped_messages)
@@ -555,12 +564,16 @@ def _write_import_manifest(
     messages: list[list[str]],
     contacts: list[str],
     chats: list[str],
+    revived: list[str],
 ) -> None:
     """Record what an import added so undo can remove only that."""
     path = _manifest_path(backup_path)
     try:
         with open(path + ".tmp", "w", encoding="utf-8") as stream:
-            json.dump({"messages": messages, "contacts": contacts, "chats": chats}, stream)
+            json.dump(
+                {"messages": messages, "contacts": contacts, "chats": chats, "revived": revived},
+                stream,
+            )
         os.replace(path + ".tmp", path)
     except OSError:
         logging.warning("[local-import] Could not write the import manifest")
@@ -575,6 +588,7 @@ def _undo_from_manifest(own_db: str, manifest_path: str) -> bool:
         messages = [(str(m[0]), str(m[1])) for m in data["messages"]]
         contacts = [str(c) for c in data["contacts"]]
         chats = [str(c) for c in data["chats"]]
+        revived = [str(c) for c in data.get("revived", [])]
     except (OSError, ValueError, KeyError, TypeError, IndexError):
         return False
     conn = sqlite3.connect(own_db, timeout=15, isolation_level=None)
@@ -585,6 +599,13 @@ def _undo_from_manifest(own_db: str, manifest_path: str) -> bool:
         for chat in chats:
             conn.execute(
                 "DELETE FROM chats WHERE jid = ? "
+                "AND NOT EXISTS (SELECT 1 FROM messages WHERE remote_jid = ?)",
+                (chat, chat),
+            )
+        # Empty chats that only got a preview/time from the import go back to empty.
+        for chat in revived:
+            conn.execute(
+                "UPDATE chats SET last_message_json = '', t = 0 WHERE jid = ? "
                 "AND NOT EXISTS (SELECT 1 FROM messages WHERE remote_jid = ?)",
                 (chat, chat),
             )
