@@ -23,11 +23,13 @@ from core.alert_tones import (
 )
 
 
-# ── Import plugin modules (early, so their symbols are available) ─────────────
-try:
-    import sound_lib.external.pybassopus as _pybassopus
-except Exception as _e:
-    _pybassopus = None
+# NOTE: never import sound_lib.external.pybassopus here. Importing it
+# loads and registers sound_lib's own bundled bassopus.dll (2.4.2, 2021)
+# with BASS before start() runs, and BASS then keeps that old plugin for
+# .opus even after the updated client/lib/bassopus.dll is loaded — voice
+# notes were rejected with error 41 and fell back to ffmpeg->WAV, where
+# the background noise chops in pauses. The plugin is loaded explicitly
+# by full path in _load_bass_plugin() instead.
 
 try:
     import sound_lib.external.pybass_aac as _pybass_aac
@@ -168,18 +170,16 @@ class SoundSystem:
                     bass_dll = ctypes.WinDLL("bass.dll")
                     BASS_PluginLoad = bass_dll.BASS_PluginLoad
                 
-                # 1) Try standard UTF-8 string
+                # 1) Full path, Unicode (BASS_UNICODE = 0x80000000). The
+                # bare filename must never go first: it can resolve to a
+                # same-named DLL bundled elsewhere (sound_lib ships its
+                # own old bassopus.dll) instead of the one in lib/.
                 BASS_PluginLoad.restype  = ctypes.c_ulong
-                BASS_PluginLoad.argtypes = [ctypes.c_char_p, ctypes.c_ulong]
-                handle = BASS_PluginLoad(dll_name.encode('utf-8'), 0)
-                
-                # 2) Try Unicode (BASS_UNICODE = 0x80000000) with full path if relative UTF-8 failed
-                if not handle:
-                    BASS_UNICODE = 0x80000000
-                    BASS_PluginLoad.argtypes = [ctypes.c_wchar_p, ctypes.c_ulong]
-                    handle = BASS_PluginLoad(path, BASS_UNICODE)
+                BASS_UNICODE = 0x80000000
+                BASS_PluginLoad.argtypes = [ctypes.c_wchar_p, ctypes.c_ulong]
+                handle = BASS_PluginLoad(path, BASS_UNICODE)
 
-                # 3) Try relative path UTF-8
+                # 2) Full path, UTF-8
                 if not handle:
                     BASS_PluginLoad.argtypes = [ctypes.c_char_p, ctypes.c_ulong]
                     handle = BASS_PluginLoad(path.encode('utf-8'), 0)
@@ -274,14 +274,6 @@ class SoundSystem:
                 retire_other_opus_plugins(getattr(self, "_last_plugin_handle", 0))
             except Exception:
                 logging.exception("[sound_system] retiring sound_lib's Opus plugin failed")
-        if not opus_loaded and _pybassopus is not None:
-            try:
-                if hasattr(_pybassopus, "BASS_OpusInit"):
-                    _pybassopus.BASS_OpusInit()
-                    opus_loaded = True
-                    logging.info("[sound_system] pybassopus.BASS_OpusInit OK")
-            except Exception as _e:
-                logging.debug("[sound_system] pybassopus.BASS_OpusInit failed: %s", _e)
 
         if not opus_loaded:
             logging.warning("[sound_system] bassopus.dll not loaded — OGG Opus playback will fail")
