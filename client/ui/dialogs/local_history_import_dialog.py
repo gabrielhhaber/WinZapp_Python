@@ -31,6 +31,7 @@ from core.local_history_import import (
     request_pending_undo,
 )
 from core.local_history_import.ui_helpers import (
+    build_import_request,
     chat_choices_from_window,
     error_message_key,
     format_backup_label,
@@ -40,7 +41,6 @@ from core.local_history_import.ui_helpers import (
     secret_label_key,
     should_show_secret_field,
     source_hint_key,
-    validate_dialog_inputs,
 )
 from core.type_ahead_controls import TypeAheadChoice
 
@@ -207,8 +207,10 @@ class LocalHistoryImportDialog(wx.Dialog):
         self.SetSizer(sizer)
         self.SetMinSize((580, -1))
 
-        self._populate_detected_backups()
-        self._refresh_safety_backups()
+        # Reading the backup folders can be slow; fill the lists off the UI thread.
+        self._apply_detected_backups([])
+        self._apply_safety_backups([])
+        self._start_scan()
         self._sync_source_fields()
         self._sync_media_kinds_fields()
         self.CentreOnParent()
@@ -226,9 +228,40 @@ class LocalHistoryImportDialog(wx.Dialog):
             return ALL_SOURCES[idx]
         return ALL_SOURCES[0]
 
-    def _populate_detected_backups(self) -> None:
+    def _start_scan(self, detected: bool = True) -> None:
+        """List iOS backups and safety backups in a worker, then apply on the UI thread."""
+        try:
+            own = data_path()
+        except RuntimeError:
+            own = ""
+
+        def work() -> None:
+            try:
+                found = discover_ios_backups() if detected else None
+            except Exception:
+                logging.exception("[local-import] could not list iOS backups")
+                found = [] if detected else None
+            try:
+                safety = list_safety_backups(own) if own else []
+            except Exception:
+                logging.exception("[local-import] could not list safety backups")
+                safety = []
+            wx.CallAfter(self._finish_scan, found, safety)
+
+        threading.Thread(target=work, daemon=True, name="local-import-scan").start()
+
+    def _finish_scan(self, found, safety) -> None:
+        try:
+            if found is not None:
+                self._apply_detected_backups(found)
+            self._apply_safety_backups(safety)
+            self._sync_source_fields()
+        except RuntimeError:
+            return  # dialog closed while scanning
+
+    def _apply_detected_backups(self, discovered) -> None:
         i18n = self._mw.i18n
-        self._discovered_backups = discover_ios_backups()
+        self._discovered_backups = discovered
         self._detected_choice.Clear()
         if not self._discovered_backups:
             self._detected_choice.Append(i18n.t("local_import_no_ios_backups"))
@@ -240,13 +273,9 @@ class LocalHistoryImportDialog(wx.Dialog):
         if not self._path_ctrl.GetValue().strip():
             self._path_ctrl.SetValue(self._discovered_backups[0].path)
 
-    def _refresh_safety_backups(self) -> None:
+    def _apply_safety_backups(self, backups) -> None:
         i18n = self._mw.i18n
-        try:
-            own = data_path()
-        except RuntimeError:
-            own = ""
-        self._safety_backups = list_safety_backups(own) if own else []
+        self._safety_backups = backups
         self._backups_choice.Clear()
         if not self._safety_backups:
             self._backups_choice.Append(i18n.t("local_import_no_safety_backups"))
@@ -404,29 +433,22 @@ class LocalHistoryImportDialog(wx.Dialog):
             if should_show_secret_field(kind, path, self._discovered_backups)
             else ""
         )
-        media_dir = self._media_path_ctrl.GetValue().strip()
-        target_jid = ""
-        target_name = ""
+        chat_choice = None
         if kind == SOURCE_EXPORT_TXT:
             idx = self._target_chat_choice.GetSelection()
             if 0 <= idx < len(self._chat_choices):
-                target_jid, target_name = self._chat_choices[idx]
-        err = validate_dialog_inputs(kind, path, secret, target_jid)
-        if err:
-            return None, err
+                chat_choice = tuple(self._chat_choices[idx])
         include_media = bool(self._include_media_check.GetValue())
-        selected_kinds = tuple(self._media_kinds_list.get_checked()) if include_media else ()
-        return ImportRequest(
-            source_kind=kind,
-            source_path=path,
-            include_media=include_media and bool(selected_kinds),
-            media_kinds=selected_kinds,
-            secret=secret,
-            media_dir=media_dir,
-            target_chat_jid=target_jid,
-            target_chat_name=target_name,
-            own_sender_name=self._own_name_ctrl.GetValue().strip(),
-        ), None
+        return build_import_request(
+            kind,
+            path,
+            secret,
+            self._media_path_ctrl.GetValue(),
+            chat_choice,
+            include_media,
+            self._media_kinds_list.get_checked() if include_media else (),
+            self._own_name_ctrl.GetValue(),
+        )
 
     def _on_preview(self, event=None) -> None:
         if self._preview_busy:
@@ -501,7 +523,7 @@ class LocalHistoryImportDialog(wx.Dialog):
             )
             return
         msg = i18n.t("local_import_delete_backup_done").format(size=format_size_mb(freed))
-        self._refresh_safety_backups()
+        self._start_scan(detected=False)
         self._mw.speak_output.output(msg)
         wx.MessageBox(msg, self._mw.app_name, wx.OK | wx.ICON_INFORMATION, self)
 
