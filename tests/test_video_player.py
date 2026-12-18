@@ -733,6 +733,7 @@ class TestAudioFallsBackToFfmpegWav:
 
         monkeypatch.setattr(video_player, "transcode_audio_to_wav", fake_transcode)
         player = self._player_with_fakes(wx_app, monkeypatch)
+        player._audio_only = True           # load_and_play(..., audio_only=True)
 
         assert player._start_audio(str(source)) is True
         assert player._audio_stream.file == str(wav)
@@ -774,20 +775,58 @@ class TestAudioFallsBackToFfmpegWav:
         assert player._start_audio(str(source)) is True
         assert player._audio_temp_wav is None
 
-    def test_when_even_the_wav_fallback_fails_it_does_not_claim_to_play(
+    def test_when_even_the_wav_fallback_fails_nothing_is_left_open(
             self, wx_app, monkeypatch, tmp_path):
         import core.video_player as video_player
 
         source = tmp_path / "status.ogg"
         source.write_bytes(b"not really opus")
-        monkeypatch.setattr(
-            video_player, "transcode_audio_to_wav", lambda *a: None)
+        transcoded = []
+        monkeypatch.setattr(video_player, "transcode_audio_to_wav",
+                            lambda *a: transcoded.append(a) and None)
         player = self._player_with_fakes(wx_app, monkeypatch)
         monkeypatch.setattr(player, "_start_video_pipe", lambda *a, **k: None)
 
-        player.load_and_play(str(source))
+        player.load_and_play(str(source), audio_only=True)
 
+        assert len(transcoded) == 1
         assert player._audio_stream is None
         assert player._tempo_ctrl is None
-        assert player.is_playing is False
+        assert player._audio_temp_wav is None
         assert source.exists()
+
+    def test_a_video_with_no_audio_track_keeps_playing_and_never_transcodes(
+            self, wx_app, monkeypatch, tmp_path):
+        """A GIF (an mp4 with no audio track) is refused by BASS too. It must
+        still count as playing from the first tick -- the conversation timer
+        hides the speed and progress controls of a player that is not -- and
+        must not run ffmpeg on the UI thread for audio it does not have."""
+        import core.video_player as video_player
+
+        gif = tmp_path / "gif.mp4"
+        gif.write_bytes(b"no audio track")
+        monkeypatch.setattr(
+            video_player, "transcode_audio_to_wav",
+            lambda *a: pytest.fail("a video's missing audio is not converted"))
+        player = self._player_with_fakes(wx_app, monkeypatch)
+        monkeypatch.setattr(player, "_start_video_pipe", lambda *a, **k: None)
+
+        player.load_and_play(str(gif))
+
+        assert player.is_playing is True
+        assert player._audio_stream is None
+
+
+def test_every_status_player_call_says_whether_the_status_is_audio():
+    """Only an audio status may fall back to the WAV conversion; the status
+    viewers are the callers that know (msg_type)."""
+    import re
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1] / "client" / "status_tab"
+    calls = []
+    for name in ("status_dialogs.py", "status_media.py"):
+        source = (root / name).read_text(encoding="utf-8")
+        calls += re.findall(r"load_and_play\((.*?)\)\n", source, re.S)
+    assert len(calls) == 4
+    assert all('audio_only=msg_type == "audioMessage"' in c for c in calls), calls

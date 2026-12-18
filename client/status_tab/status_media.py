@@ -64,7 +64,8 @@ class StatusMediaMixin:
             if msg_type == "videoMessage":
                 self._video_bitmap.Show()
                 self.Layout()
-            self._video_player.load_and_play(self._video_local_path)
+            self._video_player.load_and_play(
+                self._video_local_path, audio_only=msg_type == "audioMessage")
             self._update_play_pause_label()
             return
         threading.Thread(
@@ -126,7 +127,7 @@ class StatusMediaMixin:
             if msg_type == "videoMessage":
                 self._video_bitmap.Show()
                 self.Layout()
-            self._video_player.load_and_play(path)
+            self._video_player.load_and_play(path, audio_only=msg_type == "audioMessage")
             self._update_play_pause_label()
         except (RuntimeError, wx.wxAssertionError, Exception) as exc:
             logging.warning("[StatusPanel] _start_downloaded_video error: %s", exc)

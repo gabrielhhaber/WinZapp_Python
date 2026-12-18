@@ -209,8 +209,13 @@ class VideoPlayer:
 
     # ── Public API ───────────────────────────────────────────────────────
 
-    def load_and_play(self, video_path: str, speed: float = 1.0):
-        """Start playback from the beginning, replacing any active media."""
+    def load_and_play(self, video_path: str, speed: float = 1.0, *, audio_only=False):
+        """Start playback from the beginning, replacing any active media.
+
+        audio_only: the file is a voice or audio status, so audio BASS
+        cannot open is worth converting to WAV through ffmpeg. Never for a
+        video: a GIF or a silent video has no audio track to convert, and
+        the conversion runs on the caller's (UI) thread."""
         self.stop()
         self._stop_event.clear()
         self._eof_reached = False
@@ -218,15 +223,16 @@ class VideoPlayer:
         self._generation += 1
         self._video_path = video_path
         self._speed = speed if speed in _TEMPO_MAP else 1.0
+        self._audio_only = bool(audio_only)
 
         # Audio is cheap enough to open on the caller thread. Mark the player
-        # active immediately when it opened: ffmpeg may take a moment to
-        # spawn, and a viewer progress timer must not mistake that startup
-        # window for EOF. When the audio could not be opened at all, do not
-        # claim to be playing — for an audio-only status that was silence
-        # with a "playing" UI; a real video's picture pipe still flips this
-        # back on when it starts (_start_video_pipe()).
-        self.is_playing = self._start_audio(video_path, self._speed)
+        # active immediately: ffmpeg may take a moment to spawn, and a viewer
+        # progress timer must not mistake that startup window for EOF -- a
+        # GIF or a silent video has no audio at all and must still show its
+        # controls from the first tick. A player with neither audio nor
+        # picture is stopped by the end-of-file check (_on_timer).
+        self._start_audio(video_path, self._speed)
+        self.is_playing = True
         threading.Thread(target=self._start_video_pipe, daemon=True).start()
 
     def toggle_pause(self):
@@ -435,7 +441,11 @@ class VideoPlayer:
         # this player had no such fallback, so those statuses played as
         # silence. Same fallback here: the picture pipe keeps reading the
         # original file, and position/length/seek come from the WAV stream,
-        # whose timeline is the same audio.
+        # whose timeline is the same audio. Only for an audio status: a
+        # video without an audio track (a GIF) lands here too, and has
+        # nothing to convert.
+        if not getattr(self, "_audio_only", False):
+            return False
         wav_path = transcode_audio_to_wav(self._ffmpeg_bin(), video_path)
         if wav_path and wav_path != video_path:
             self._audio_temp_wav = wav_path
