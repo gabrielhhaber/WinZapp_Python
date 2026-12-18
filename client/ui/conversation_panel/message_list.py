@@ -589,6 +589,10 @@ class MessageListMixin:
                 self._load_more_messages()
             else:
                 self._load_older_messages()
+            # The load put older rows in front and moved focus onto the row
+            # the user was on, so `idx` (0) is now a different message; the
+            # controls must follow the row that actually has focus.
+            idx = self.messages_list.GetFocusedItem()
 
         self._update_focused_row_controls(idx)
         event.Skip()

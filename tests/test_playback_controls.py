@@ -358,3 +358,39 @@ def test_leaving_the_chat_drops_the_anchor():
     source = inspect.getsource(conversation_navigation)
     hide = source.index("        self._hide_audio_controls()\n        # Leaving the chat")
     assert "self._audio_controls_anchor_id = None" in source[hide:hide + 300]
+
+
+def test_controls_follow_the_row_focus_lands_on_after_a_history_load():
+    # Focus on row 0 pulls in older history; the load puts the new rows in
+    # front and moves focus onto the message the user was on. The controls
+    # must be decided for that row, not for the stale 0 (now another
+    # message), or the playing message's controls flash and disappear.
+    from ui.conversation_panel.message_list import MessageListMixin
+
+    decided = []
+
+    class _Messages:
+        focused = 0
+
+        def GetFocusedItem(self):
+            return self.focused
+
+    messages = _Messages()
+
+    def load_more():
+        messages.focused = 5
+
+    panel = SimpleNamespace(
+        _sorted_messages=[{"key": {"id": "m%d" % n}} for n in range(10)],
+        _is_separator=lambda msg: False,
+        selected_messages=set(),
+        _unread_sep_idx=-1,
+        _is_loading_more=False,
+        _messages_offset=20,
+        _load_more_messages=load_more,
+        messages_list=messages,
+        _update_focused_row_controls=decided.append,
+    )
+    event = SimpleNamespace(GetIndex=lambda: 0, Skip=lambda: None)
+    MessageListMixin._on_message_focused(panel, event)
+    assert decided == [5]
