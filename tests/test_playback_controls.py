@@ -281,3 +281,80 @@ def test_failed_sticker_download_still_announces(monkeypatch, tmp_path):
         target, ".ogg")
     assert panel.played == []
     assert len(panel.outputs) == 1 and panel.outputs[0] != "downloading"
+
+
+def test_moving_away_while_the_sound_downloads_drops_the_anchor():
+    # Enter on a sticker stops the current audio and downloads its sound;
+    # arrowing to another row meanwhile must not leave the anchor behind,
+    # or the controls appear beside that row when the download lands.
+    panel = _loaded_panel("other", playing=False)
+    panel._audio_controls_anchor_id = "s1"
+    panel._current_audio_id = None          # stopped while downloading
+    panel._audio_stream = None
+    panel._update_audio_controls_for_row(1)
+    assert panel._audio_controls_anchor_id is None
+    panel._current_audio_id = "s1"          # the download lands, _play_audio
+    panel._audio_stream = _Stream()
+    panel._show_audio_controls_if_focused("s1")
+    assert panel.audio_speed_btn.shown is None
+
+
+def test_the_separator_counts_as_moving_away():
+    panel = _loaded_panel("", playing=True)
+    panel._audio_controls_anchor_id = "s1"
+    panel._sorted_messages = [{"key": {"id": "s1"}}, {"separator": True}]
+    panel._is_separator = lambda m: bool(m.get("separator"))
+    panel._update_audio_controls_for_row(1)
+    assert panel.hidden == [True]
+    assert panel._audio_controls_anchor_id is None
+    # ...and the timer no longer brings them back 30 ms later.
+    panel.audio_speed_btn.shown = False
+    panel.audio_slider.shown = False
+    AudioPlaybackMixin.on_audio_timer(panel, None)
+    assert panel.audio_speed_btn.shown is False
+
+
+def test_a_rebuild_moving_focus_on_its_own_keeps_the_anchor():
+    # What the anchor is for: a channel refresh, not the user, moved focus.
+    panel = _loaded_panel("other", playing=True)
+    panel._audio_controls_anchor_id = "s1"
+    panel._update_audio_controls_for_row(1, rebuild_done=True)
+    assert panel._audio_controls_anchor_id == "s1"
+
+
+def test_another_chats_sound_never_shows_its_controls_here():
+    # Audio keeps playing across a chat switch; opening a chat on its
+    # unread separator (focused id "") used to let the timer show the
+    # other chat's sticker controls beside this one's rows.
+    panel = _loaded_panel("", playing=True)
+    panel._audio_controls_anchor_id = "s1"
+    panel._audio_conv_jid = "111@s.whatsapp.net"
+    panel.conversation = {"remoteJid": "222@s.whatsapp.net"}
+    panel.audio_speed_btn.shown = False
+    panel.audio_slider.shown = False
+    AudioPlaybackMixin.on_audio_timer(panel, None)
+    panel._show_audio_controls_if_focused("s1")
+    assert panel.audio_speed_btn.shown is False
+    panel.conversation = {"remoteJid": "111@s.whatsapp.net"}
+    panel._show_audio_controls_if_focused("s1")
+    assert panel.audio_speed_btn.shown is True
+
+
+def test_audio_in_open_chat():
+    from ui.conversation_panel.audio_playback import audio_in_open_chat
+    panel = SimpleNamespace(_audio_conv_jid="1@s.whatsapp.net",
+                            conversation={"remoteJid": "1@s.whatsapp.net"})
+    assert audio_in_open_chat(panel)
+    panel.conversation = {"remoteJid": "2@g.us"}
+    assert not audio_in_open_chat(panel)
+    # nothing to tell them apart: never hide on a guess
+    assert audio_in_open_chat(SimpleNamespace(_audio_conv_jid="", conversation=None))
+    assert audio_in_open_chat(SimpleNamespace(conversation={"remoteJid": "2@g.us"}))
+
+
+def test_leaving_the_chat_drops_the_anchor():
+    import inspect
+    from ui.conversation_panel import conversation_navigation
+    source = inspect.getsource(conversation_navigation)
+    hide = source.index("        self._hide_audio_controls()\n        # Leaving the chat")
+    assert "self._audio_controls_anchor_id = None" in source[hide:hide + 300]

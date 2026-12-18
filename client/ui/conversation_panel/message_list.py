@@ -570,26 +570,9 @@ class MessageListMixin:
             # using Alt+U or Alt+3. It is reset only when opening/closing conversations.
             pass
 
-        # Show audio controls only when the focused item IS the playing audio.
-        # Not during a rebuild: populate_messages() fires transient focus
-        # events on rows the user never moved to (the separator, the tail,
-        # row 0), and hiding there left a playing sticker's sound with no
-        # speed button or duration bar once the rebuild restored focus
-        # without an event of its own. The rebuild re-decides at its end
-        # (_update_focused_row_controls, in populate_messages' finally).
-        if (self._current_audio_id is not None and self._audio_stream is not None
-                and not getattr(self, "_populating_messages", False)):
-            if 0 <= idx < len(self._sorted_messages):
-                m = self._sorted_messages[idx]
-                if (not self._is_separator(m)
-                        and m.get("key", {}).get("id") == self._current_audio_id):
-                    self._show_audio_controls()
-                else:
-                    if not self._is_separator(m):
-                        # The user really moved to another row: the
-                        # activated sticker no longer owns the controls.
-                        self._audio_controls_anchor_id = None
-                    self._hide_audio_controls()
+        # The speed/progress controls follow the focused row in
+        # _update_focused_row_controls() below (_update_audio_controls_for_row),
+        # the one place that decides them, also after a rebuild.
 
         # Lazy-loading: whenever focus lands on the very first row, pull in
         # the previous page. This used to be handled only in the raw

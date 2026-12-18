@@ -73,6 +73,16 @@ def _run(func, *args, **kwargs):
     return func(*args, **kwargs)
 
 
+def audio_in_open_chat(panel) -> bool:
+    """Is the loaded audio from the conversation on screen? Audio keeps
+    playing across a chat switch, its controls stay with its own chat. An
+    unknown chat on either side counts as yes (nothing tells them apart)."""
+    playing = getattr(panel, "_audio_conv_jid", "") or ""
+    conversation = getattr(panel, "conversation", None) or {}
+    open_jid = conversation.get("remoteJid", "") if isinstance(conversation, dict) else ""
+    return not playing or not open_jid or playing == open_jid
+
+
 class AudioPlaybackMixin:
     """Playing voice/audio messages: play/pause, chaining, speed, seek and the
     audio controls.
@@ -700,6 +710,7 @@ class AudioPlaybackMixin:
             if (getattr(self, "_audio_controls_anchor_id", None)
                     and self._audio_controls_anchor_id == self._current_audio_id
                     and self._focused_msg_id() in ("", self._current_audio_id)
+                    and audio_in_open_chat(self)
                     and not self.audio_speed_btn.IsShown()
                     and not self.audio_slider.IsShown()
                     and any(playback_controls.shown(
@@ -1215,6 +1226,10 @@ class AudioPlaybackMixin:
         pointing elsewhere through no move of the user's."""
         if msg_id is None:
             msg_id = getattr(self, "_current_audio_id", None)
+        if not audio_in_open_chat(self):
+            # Audio keeps playing across a chat switch; its controls stay
+            # with its own chat (navigate_to_conversation re-shows them).
+            return
         if msg_id and (self._focused_msg_id() == msg_id
                        or getattr(self, "_audio_controls_anchor_id", None) == msg_id):
             self._show_audio_controls()
@@ -1229,24 +1244,29 @@ class AudioPlaybackMixin:
         and Reações, which were already re-decided there while the audio
         controls were not: a channel refresh while a sticker's sound
         played hid them and nothing brought them back."""
-        if getattr(self, "_current_audio_id", None) is None \
-                or getattr(self, "_audio_stream", None) is None:
-            return
         if getattr(self, "_populating_messages", False) and not rebuild_done:
             # A transient focus event mid-rebuild, on a row the user never
             # moved to: populate_messages() re-decides with rebuild_done
             # once the focused row is final.
             return
-        row_id = ""
-        if 0 <= idx < len(getattr(self, "_sorted_messages", [])):
-            m = self._sorted_messages[idx]
-            if not self._is_separator(m):
-                row_id = m.get("key", {}).get("id", "")
+        sorted_messages = getattr(self, "_sorted_messages", [])
+        if not 0 <= idx < len(sorted_messages):
+            return              # no row focused: nothing tells where the user is
+        m = sorted_messages[idx]
+        row_id = "" if self._is_separator(m) else m.get("key", {}).get("id", "")
+        if not rebuild_done and row_id != getattr(self, "_audio_controls_anchor_id", None):
+            # The user moved to another row, or to the separator: the
+            # activated sticker no longer owns the controls -- also while its
+            # sound is still downloading, or it would show them beside this
+            # row when the download lands. A rebuild moving focus on its own
+            # (a channel refresh) is exactly what the anchor outlives.
+            self._audio_controls_anchor_id = None
+        if getattr(self, "_current_audio_id", None) is None \
+                or getattr(self, "_audio_stream", None) is None:
+            return
         if row_id and row_id == self._current_audio_id:
             self._show_audio_controls_if_focused()
-        elif row_id:
-            # A different real row is focused: the user moved away.
-            self._audio_controls_anchor_id = None
+        else:
             self._hide_audio_controls()
 
     def _hide_audio_controls(self):
