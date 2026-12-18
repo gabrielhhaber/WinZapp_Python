@@ -2,11 +2,18 @@ from ui.shortcut_bindings import set_shortcut_label
 import os
 import sys
 import wx
+
+from core.button_visibility import SCREENS, hidden_buttons
 from core.conversation_view import ARCHIVED, MAIN
 from traceback import format_exc
 from core.sound_system import SoundSystem
 from ui.conversations import ConversationsPanel
 from ui.shortcut_bindings import command_key_event, navigation_shortcut_label
+
+
+def _hidden_navigation_items(main_window):
+    hidden = hidden_buttons(getattr(main_window, "settings", {}))
+    return {key.partition(".")[2] for key in hidden if key.startswith("navigation.")}
 
 
 class NavigationPanel(wx.Panel):
@@ -48,31 +55,22 @@ class NavigationPanel(wx.Panel):
         self.rebuild_items()
 
     def rebuild_items(self):
-        """Rebuild the small nav list when the optional vault row changes."""
+        """Rebuild the small nav list when the vault or visibility settings change."""
         previous_key = None
         focused = self.nav_list.GetFocusedItem()
         if 0 <= focused < len(getattr(self, "_nav_keys", [])):
             previous_key = self._nav_keys[focused]
 
-        keys = ["conversations", "archived"]
-        if getattr(
-            self.main_window, "chat_lock_navigation_visible", lambda: False
-        )():
-            keys.append("locked")
-        keys.extend(["status", "calls", "communities", "channels", "contacts", "starred", "settings"])
+        self._hidden_navigation = _hidden_navigation_items(self.main_window)
+        show_locked = getattr(self.main_window, "chat_lock_navigation_visible", lambda: False)()
         i18n = self.main_window.i18n
-        labels = {
-            "conversations": f"{i18n.t('conversations')} alt+1",
-            "archived": i18n.t("archived_chats_nav"),
-            "locked": i18n.t("locked_chats_nav"),
-            "status": i18n.t("status_nav"),
-            "calls": i18n.t("calls_nav"),
-            "contacts": i18n.t("contacts_nav"),
-            "communities": i18n.t("communities_nav"),
-            "channels": i18n.t("channels_nav"),
-            "starred": i18n.t("starred_nav"),
-            "settings": f"{i18n.t('settings')} {i18n.t('settings_shortcut')}",
-        }
+        labels = {"conversations": f"{i18n.t('conversations')} alt+1"}
+        for key, label in SCREENS["navigation"][1].items():
+            if key in self._hidden_navigation or (key == "locked" and not show_locked):
+                continue
+            labels[key] = i18n.t(label)
+        labels["settings"] = f"{i18n.t('settings')} {i18n.t('settings_shortcut')}"
+        keys = list(labels)
         labels = {key: navigation_shortcut_label(self.main_window, key, label)
                   for key, label in labels.items()}
         self.nav_list.Freeze()
@@ -88,6 +86,10 @@ class NavigationPanel(wx.Panel):
         if keys:
             self.nav_list.Focus(target)
             self.nav_list.Select(target)
+
+    def refresh_visibility(self):
+        if self._hidden_navigation != _hidden_navigation_items(self.main_window):
+            self.rebuild_items()
 
     def refresh_archived_label(self):
         """Update the "Conversas arquivadas" nav item to reflect how many

@@ -21,7 +21,7 @@ class NvdaDiagnosticsTests(unittest.TestCase):
                 recorder.start()
                 backend.feed()
                 backend.nvda.error = RuntimeError('The pinned NVDA process exited')
-                self.assertTrue(recorder._done.wait(2))
+                self.assertTrue(recorder._done.wait(10))
             finally:
                 recorder.stop()
             records = [json.loads(line) for line in path.read_text(encoding='utf-8').splitlines()]

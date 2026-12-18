@@ -26,6 +26,8 @@ import logging
 import threading
 
 import wx
+
+from ui.optional_button import OptionalButton
 from core.menu_binds import releases_menu_binds
 
 from core.call_log import (
@@ -112,14 +114,16 @@ class CallsPanel(OngoingCallsMixin, wx.Panel):
 
         # After the notebook, so it is the next Tab stop from the list. Shown
         # only while a returnable missed call is focused, as in a conversation.
-        self._return_call_btn = wx.Button(self, label=i18n.t("return_call_button"))
+        self._return_call_btn = OptionalButton(
+            self, self.main_window, "calls", "return_call_button", label=i18n.t("return_call_button"))
         self._return_call_btn.SetAccessible(AccessibleReturnCallButton())
         self._return_call_btn.Bind(wx.EVT_BUTTON, self._on_return_call)
         sizer.Add(self._return_call_btn, 0, wx.LEFT | wx.BOTTOM, 5)
         self._return_call_btn.Hide()
         self._init_ongoing_calls(sizer)
         # WhatsApp's "New call link" (ui/call_link_dialog.py); always there.
-        self._call_link_btn = wx.Button(self)
+        self._call_link_btn = OptionalButton(
+            self, self.main_window, "calls", "calls_create_call_link_button")
         self._label_call_link_button()
         self._call_link_btn.Bind(wx.EVT_BUTTON, self._on_create_call_link)
         sizer.Add(self._call_link_btn, 0, wx.LEFT | wx.BOTTOM, 5)

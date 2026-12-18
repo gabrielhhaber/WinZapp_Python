@@ -2707,7 +2707,6 @@ msgid "S&peak messages edited by others while the window is active"
 msgstr "Citește m&esajele editate de alții când fereastra este activă"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "announce_sync_events_label"
 msgid "Announce sync, &media downloads and automatic offline mode"
 msgstr "Anunțați sincronizarea, &descărcări media și modul offline automat"
@@ -4628,7 +4627,7 @@ msgctxt "calls_list_label"
 msgid "Ca&lls"
 msgstr "Ape&luri"
 
-#: translations/en-US/LC_MESSAGES/winzapp.po client/ui/navigation.py
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "calls_nav"
 msgid "Calls alt+6"
 msgstr "Apeluri alt+6"
@@ -4740,7 +4739,8 @@ msgstr "&Setări video pentru apeluri"
 #: client/ui/dialogs/status_bar_options.py
 #: client/ui/dialogs/summary_voice_choice.py
 #: client/ui/dialogs/update_sound_settings.py
-#: client/ui/dialogs/vb_chat_announcement_dialog.py client/updater.py
+#: client/ui/dialogs/vb_chat_announcement_dialog.py
+#: client/ui/dialogs/visible_buttons_dialog.py client/updater.py
 msgctxt "cancel"
 msgid "&Cancel"
 msgstr "Anulea&ză"
@@ -5434,7 +5434,7 @@ msgctxt "channels_name_required"
 msgid "Type a name for the channel."
 msgstr "Scrieți un nume pentru canal."
 
-#: translations/en-US/LC_MESSAGES/winzapp.po client/ui/navigation.py
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "channels_nav"
 msgid "Channels alt+9"
 msgstr "Canale alt+9"
@@ -7389,7 +7389,7 @@ msgctxt "communities_list"
 msgid "Co&mmunities"
 msgstr "Co&munități"
 
-#: translations/en-US/LC_MESSAGES/winzapp.po client/ui/navigation.py
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "communities_nav"
 msgid "Communities alt+8"
 msgstr "Comunități alt+8"
@@ -7838,7 +7838,7 @@ msgctxt "contacts_count"
 msgid "{count} contacts"
 msgstr "{count} contacte"
 
-#: translations/en-US/LC_MESSAGES/winzapp.po client/ui/navigation.py
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "contacts_nav"
 msgid "Contacts"
 msgstr "Contacte"
@@ -11493,7 +11493,7 @@ msgctxt "locked_chats"
 msgid "Locked chats"
 msgstr "Conversații blocate"
 
-#: translations/en-US/LC_MESSAGES/winzapp.po client/ui/navigation.py
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "locked_chats_nav"
 msgid "Locked chats alt+7"
 msgstr "Conversații blocate alt+7"
@@ -11932,7 +11932,7 @@ msgctxt "media_tab_loading"
 msgid "Loading media..."
 msgstr "Se încarcă suporturile media..."
 
-#: translations/en-US/LC_MESSAGES/winzapp.po
+#: translations/en-US/LC_MESSAGES/winzapp.po client/main_window/sending.py
 #: client/ui/conversation_panel/attachments.py
 #, python-brace-format
 msgctxt "media_too_large"
@@ -13846,6 +13846,7 @@ msgstr ""
 #: client/ui/dialogs/transcription_windows.py
 #: client/ui/dialogs/update_sound_settings.py
 #: client/ui/dialogs/vb_chat_announcement_dialog.py
+#: client/ui/dialogs/visible_buttons_dialog.py
 msgctxt "ok"
 msgid "&OK"
 msgstr "&OK"
@@ -14558,9 +14559,9 @@ msgstr ""
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "profile_backup_live_confirm_label"
-msgid "&Ask before each backup while WinZapp is open"
+msgid "Ask b&efore each backup while WinZapp is open"
 msgstr ""
-"&Cereți confirmare înainte de fiecare copie de siguranță creată când WinZapp"
+"C&ereți confirmare înainte de fiecare copie de siguranță creată când WinZapp"
 " este deschis"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -15580,6 +15581,13 @@ msgstr "&Mesaj (descriere, opțional):"
 msgctxt "schedule_chats_button"
 msgid "Send to more c&hats..."
 msgstr "Trimite la mai multe &conversații..."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/schedule_chats_dialog.py
+#, python-brace-format
+msgctxt "schedule_chats_count"
+msgid "{count} of {max} chats chosen"
+msgstr "Conversații alese: {count} din {max}"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
@@ -18494,18 +18502,21 @@ msgstr "Pachete de sunet (*.zip)|*.zip"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
+msgctxt "speech_announce_caption"
+msgid "&Announce:"
+msgstr "&Anunță:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "speech_announce_conversations_update_label"
 msgid "Announce when chats &update is complete"
 msgstr "Anunțați când actualizarea conversațiilor &este finalizată"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "speech_announce_conversations_update_start_label"
 msgid "Announce &when chats update starts"
 msgstr "A&nunțați când începe actualizarea conversațiilor"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "speech_announce_group_multiple_label"
 msgid ""
 "Consider activity from multiple &participants when announcing a group's "
@@ -18515,32 +18526,27 @@ msgstr ""
 "starea unui grup"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "speech_announce_link_previews_label"
 msgid "Announce link preview &loading and adding"
 msgstr "Anunțați încărcarea și adăugarea &previzualizărilor linkurilor"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "speech_announce_media_progress_label"
 msgid "Announce media &download progress every few seconds"
 msgstr "Anunțați &la câteva secunde progresul descărcării media"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "speech_announce_pinned_label"
 msgid "Announce &how many messages are pinned when a chat opens"
 msgstr "Anunțați câte mesaje sunt &fixate la deschiderea unei conversații"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "speech_announce_recording_label"
 msgid "Announce when a contact &is recording an audio message in a chat"
 msgstr ""
 "Anunțați când &un contact înregistrează un mesaj audio într-o conversație"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "speech_announce_sync_progress_label"
 msgid "Announce &chat sync progress every few seconds"
 msgstr "Anunțați la &câteva secunde progresul sincronizării conversațiilor"
@@ -18569,13 +18575,17 @@ msgstr ""
 "înregistrați un mesaj vocal"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "speech_speak_active_conv_label"
 msgid "Automatically &speak messages in the active chat"
 msgstr "Rostiți &automat mesajele în conversația activă"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
+msgctxt "speech_speak_caption"
+msgid "Read messages a&utomatically:"
+msgstr "Citește mesajele a&utomat:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "speech_speak_other_conv_label"
 msgid "&Automatically speak messages in other chats while the program is open"
 msgstr ""
@@ -18908,7 +18918,7 @@ msgctxt "starred_list"
 msgid "Starred &messages"
 msgstr "&Mesaje marcate cu stea"
 
-#: translations/en-US/LC_MESSAGES/winzapp.po client/ui/navigation.py
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "starred_nav"
 msgid "Starred messages alt+0"
 msgstr "Mesaje marcate cu stea alt+0"
@@ -19474,7 +19484,7 @@ msgctxt "status_media_saved"
 msgid "Status media saved successfully."
 msgstr "Conținutul media al stării a fost salvat cu succes."
 
-#: translations/en-US/LC_MESSAGES/winzapp.po client/ui/navigation.py
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "status_nav"
 msgid "Status alt+5"
 msgstr "Stare alt+5"
@@ -21378,7 +21388,6 @@ msgid "&Keyboard shortcuts"
 msgstr "Comenzi &rapide"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "tab_speech_content"
 msgid "S&poken content"
 msgstr "Conținut &vorbit"
@@ -25169,6 +25178,15 @@ msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
+msgctxt "ui_message_field_wrap_columns_label"
+msgid ""
+"Characters per line in the message b&ox, when moving by line (requires a "
+"restart):"
+msgstr ""
+"Caractere pe r&ând în câmpul de mesaj, la mutarea pe rând (după repornire):"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_message_list_mode_classic"
 msgid "Classic message &list (default, 512-character limit)"
 msgstr "&Lista clasică de mesaje (implicit, limită de 512 de caractere)"
@@ -25237,6 +25255,12 @@ msgstr "Implicit: expeditor, mesaj, oră și stare"
 msgctxt "ui_message_reading_profile_label"
 msgid "Customi&ze how each message row is read"
 msgstr "Cum se cite&ște fiecare mesaj din listă"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
+msgctxt "ui_message_viewer_wrap_columns_label"
+msgid "Characters per line in the message text window (Alt+C):"
+msgstr "Caractere pe rând în fereastra textului mesajului (Alt+C):"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
@@ -26541,6 +26565,76 @@ msgid "Recording resumed"
 msgstr "Înregistrare reluată"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "visible_buttons_active_call"
+msgid "Active call"
+msgstr "Apel în desfășurare"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "visible_buttons_ai_provider"
+msgid "AI provider"
+msgstr "Furnizor AI"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "visible_buttons_chat"
+msgid "Open chat"
+msgstr "Conversație deschisă"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "visible_buttons_chat_info"
+msgid "Chat details"
+msgstr "Detaliile conversației"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "visible_buttons_chat_starred"
+msgid "Starred messages in chat"
+msgstr "Mesaje cu stea din conversație"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "visible_buttons_composer"
+msgid "Message composer"
+msgstr "Compunere mesaj"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/visible_buttons_dialog.py
+msgctxt "visible_buttons_list"
+msgid "&Visible controls"
+msgstr "Controale &vizibile"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
+msgctxt "visible_buttons_open"
+msgid "&Visible buttons…"
+msgstr "Butoane &vizibile…"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/visible_buttons_dialog.py
+msgctxt "visible_buttons_restore"
+msgid "Restore &defaults for this screen"
+msgstr "&Restabilește setările implicite pentru acest ecran"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/visible_buttons_dialog.py
+msgctxt "visible_buttons_screen"
+msgid "&Screen:"
+msgstr "&Ecran:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "visible_buttons_text_answer"
+msgid "AI text results"
+msgstr "Rezultate text AI"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/visible_buttons_dialog.py
+msgctxt "visible_buttons_title"
+msgid "Visible buttons"
+msgstr "Butoane vizibile"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "visible_buttons_transcription_result"
+msgid "Transcription result"
+msgstr "Rezultatul transcrierii"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
 msgctxt "voice_call_active_label"
 msgid "Voice call with {name}."
@@ -26940,7 +27034,7 @@ msgstr ""
 "WhatsApp nu a activat editarea listelor pentru acest cont pe dispozitivele "
 "asociate. Poți vedea în continuare listele."
 
-#: translations/en-US/LC_MESSAGES/winzapp.po client/ui/dialogs/chat_lists.py
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "wa_lists_add"
 msgid "&Add chats"
 msgstr "Ada&ugă conversații"
@@ -26986,12 +27080,12 @@ msgctxt "wa_lists_close"
 msgid "&Close"
 msgstr "&Închide"
 
-#: translations/en-US/LC_MESSAGES/winzapp.po client/ui/dialogs/chat_lists.py
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "wa_lists_create"
 msgid "Cr&eate list"
 msgstr "Cr&eează listă"
 
-#: translations/en-US/LC_MESSAGES/winzapp.po client/ui/dialogs/chat_lists.py
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "wa_lists_delete"
 msgid "&Delete list"
 msgstr "Ș&terge lista"
@@ -27082,17 +27176,17 @@ msgid "WhatsApp did not accept this change."
 msgstr "WhatsApp nu a acceptat această modificare."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/conversation_panel/chat_lists.py client/ui/dialogs/chat_lists.py
+#: client/ui/conversation_panel/chat_lists.py
 msgctxt "wa_lists_reload"
 msgid "Refre&sh lists"
 msgstr "Reîmpros&pătează listele"
 
-#: translations/en-US/LC_MESSAGES/winzapp.po client/ui/dialogs/chat_lists.py
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "wa_lists_remove"
 msgid "Re&move chats"
 msgstr "Eli&mină conversații"
 
-#: translations/en-US/LC_MESSAGES/winzapp.po client/ui/dialogs/chat_lists.py
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "wa_lists_rename"
 msgid "Re&name list"
 msgstr "&Redenumește lista"

@@ -280,3 +280,27 @@ def test_all_authoritative_po_translations_match_runtime():
                 assert translator.pgettext(key, english[key].msgid) == runtime.t(key) == entry.msgstr
     finally:
         I18n.invalidate_cache()
+
+
+def test_build_indexes_new_optional_controls_without_opening_windows(example_root, tmp_path):
+    # No second registration or GUI import. The dialog may never have been opened.
+    code = """def build(parent, main):
+    OptionalButton(parent, main, 'message', 'first')
+    OptionalButton(parent, main, 'message', 'first')
+    OptionalButton(parent, main, 'new_screen', 'second')
+    OptionalButton(parent, main, 'new_screen', computed)
+    wx.Button(parent, wx.ID_CANCEL, label='Close')
+"""
+    (example_root / "client" / "future.py").write_text(code, encoding="utf-8")
+    payload = prepare_runtime(example_root, tmp_path / "packaged")
+    assert json.loads(payload[Path("optional_buttons.json")]) == {
+        "message": ["first"], "new_screen": ["second"]}
+
+
+def test_missing_button_key_fails_before_creating_build_resources(example_root, tmp_path):
+    (example_root / "client" / "future.py").write_text(
+        "OptionalButton(parent, main, 'message', 'absent')", encoding="utf-8")
+    target = tmp_path / "untranslated"
+    with pytest.raises(ValueError, match="message.absent"):
+        prepare_runtime(example_root, target)
+    assert not target.exists()

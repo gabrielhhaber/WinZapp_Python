@@ -2698,7 +2698,6 @@ msgid "S&peak messages edited by others while the window is active"
 msgstr "Pencere etkinken başkalarının düzenlediği mesajları &oku"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "announce_sync_events_label"
 msgid "Announce sync, &media downloads and automatic offline mode"
 msgstr "Eşitlemeyi, medya indirmelerini ve otomatik &çevrimdışı modu duyur"
@@ -4606,7 +4605,7 @@ msgctxt "calls_list_label"
 msgid "Ca&lls"
 msgstr "Arama&lar"
 
-#: translations/en-US/LC_MESSAGES/winzapp.po client/ui/navigation.py
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "calls_nav"
 msgid "Calls alt+6"
 msgstr "Aramalar alt+6"
@@ -4717,7 +4716,8 @@ msgstr "&Görüntülü arama ayarları"
 #: client/ui/dialogs/status_bar_options.py
 #: client/ui/dialogs/summary_voice_choice.py
 #: client/ui/dialogs/update_sound_settings.py
-#: client/ui/dialogs/vb_chat_announcement_dialog.py client/updater.py
+#: client/ui/dialogs/vb_chat_announcement_dialog.py
+#: client/ui/dialogs/visible_buttons_dialog.py client/updater.py
 msgctxt "cancel"
 msgid "&Cancel"
 msgstr "İpta&l"
@@ -5412,7 +5412,7 @@ msgctxt "channels_name_required"
 msgid "Type a name for the channel."
 msgstr "Kanal için bir ad yazın."
 
-#: translations/en-US/LC_MESSAGES/winzapp.po client/ui/navigation.py
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "channels_nav"
 msgid "Channels alt+9"
 msgstr "Kanallar alt+9"
@@ -7357,7 +7357,7 @@ msgctxt "communities_list"
 msgid "Co&mmunities"
 msgstr "&Topluluklar"
 
-#: translations/en-US/LC_MESSAGES/winzapp.po client/ui/navigation.py
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "communities_nav"
 msgid "Communities alt+8"
 msgstr "Topluluklar alt+8"
@@ -7802,7 +7802,7 @@ msgctxt "contacts_count"
 msgid "{count} contacts"
 msgstr "{count} kişi"
 
-#: translations/en-US/LC_MESSAGES/winzapp.po client/ui/navigation.py
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "contacts_nav"
 msgid "Contacts"
 msgstr "Kişiler"
@@ -11409,7 +11409,7 @@ msgctxt "locked_chats"
 msgid "Locked chats"
 msgstr "Kilitli sohbetler"
 
-#: translations/en-US/LC_MESSAGES/winzapp.po client/ui/navigation.py
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "locked_chats_nav"
 msgid "Locked chats alt+7"
 msgstr "Kilitli sohbetler alt+7"
@@ -11842,7 +11842,7 @@ msgctxt "media_tab_loading"
 msgid "Loading media..."
 msgstr "Medya yükleniyor..."
 
-#: translations/en-US/LC_MESSAGES/winzapp.po
+#: translations/en-US/LC_MESSAGES/winzapp.po client/main_window/sending.py
 #: client/ui/conversation_panel/attachments.py
 #, python-brace-format
 msgctxt "media_too_large"
@@ -13738,6 +13738,7 @@ msgstr "Çevrimdışı mod etkinleştirildi. Bazı özellikler kullanılamayabil
 #: client/ui/dialogs/transcription_windows.py
 #: client/ui/dialogs/update_sound_settings.py
 #: client/ui/dialogs/vb_chat_announcement_dialog.py
+#: client/ui/dialogs/visible_buttons_dialog.py
 msgctxt "ok"
 msgid "&OK"
 msgstr "&Tamam"
@@ -14391,7 +14392,7 @@ msgid ""
 "&Minimum time between profile backups taken when closing WinZapp (hours, 0 ="
 " on every close)"
 msgstr ""
-"WinZapp &kapatılırken alınan profil yedeklemeleri arasındaki en kısa süre "
+"Wi&nZapp kapatılırken alınan profil yedeklemeleri arasındaki en kısa süre "
 "(saat, 0 = her kapanışta)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -14429,7 +14430,7 @@ msgid ""
 "&Don't keep profile backups (saves space, but if the profile is damaged you "
 "will need to pair again)"
 msgstr ""
-"&Profil yedeklerini saklama (yer kazandırır, ancak profil hasar görürse "
+"P&rofil yedeklerini saklama (yer kazandırır, ancak profil hasar görürse "
 "tekrar eşlemeniz gerekir)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -14444,8 +14445,8 @@ msgstr ""
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "profile_backup_live_confirm_label"
-msgid "&Ask before each backup while WinZapp is open"
-msgstr "&WinZapp açıkken her yedeklemeden önce sor"
+msgid "Ask b&efore each backup while WinZapp is open"
+msgstr "W&inZapp açıkken her yedeklemeden önce sor"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "profile_backup_live_confirm_title"
@@ -15451,6 +15452,13 @@ msgstr "&İleti (alt yazı, isteğe bağlı):"
 msgctxt "schedule_chats_button"
 msgid "Send to more c&hats..."
 msgstr "Daha fazla soh&bete gönder..."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/schedule_chats_dialog.py
+#, python-brace-format
+msgctxt "schedule_chats_count"
+msgid "{count} of {max} chats chosen"
+msgstr "Seçilen sohbetler: {count} / {max}"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
@@ -18323,18 +18331,21 @@ msgstr "Ses Paketleri (*.zip)|*.zip"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
+msgctxt "speech_announce_caption"
+msgid "&Announce:"
+msgstr "&Duyur:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "speech_announce_conversations_update_label"
 msgid "Announce when chats &update is complete"
 msgstr "Sohbet &güncellemesi tamamlandığında duyur"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "speech_announce_conversations_update_start_label"
 msgid "Announce &when chats update starts"
 msgstr "Sohbet güncellemesi &başladığında duyur"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "speech_announce_group_multiple_label"
 msgid ""
 "Consider activity from multiple &participants when announcing a group's "
@@ -18344,31 +18355,26 @@ msgstr ""
 "al"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "speech_announce_link_previews_label"
 msgid "Announce link preview &loading and adding"
 msgstr "Bağlantı önizlemelerinin yüklenmesini &ve eklenmesini duyur"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "speech_announce_media_progress_label"
 msgid "Announce media &download progress every few seconds"
 msgstr "&Medya indirme ilerlemesini birkaç saniyede bir duyur"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "speech_announce_pinned_label"
 msgid "Announce &how many messages are pinned when a chat opens"
 msgstr "Bir sohbet &açılınca kaç mesajın sabitlendiğini duyur"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "speech_announce_recording_label"
 msgid "Announce when a contact &is recording an audio message in a chat"
 msgstr "Bir &kişi bir sohbette sesli mesaj kaydederken duyur"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "speech_announce_sync_progress_label"
 msgid "Announce &chat sync progress every few seconds"
 msgstr "&Sohbet eşitlemesinin ilerlemesini birkaç saniyede bir duyur"
@@ -18397,13 +18403,17 @@ msgstr ""
 "sessize al"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "speech_speak_active_conv_label"
 msgid "Automatically &speak messages in the active chat"
 msgstr "&Etkin sohbetteki mesajları otomatik olarak seslendir"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
+msgctxt "speech_speak_caption"
+msgid "Read messages a&utomatically:"
+msgstr "Mesajları o&tomatik oku:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "speech_speak_other_conv_label"
 msgid "&Automatically speak messages in other chats while the program is open"
 msgstr ""
@@ -18727,7 +18737,7 @@ msgctxt "starred_list"
 msgid "Starred &messages"
 msgstr "Yıldızlı &mesajlar"
 
-#: translations/en-US/LC_MESSAGES/winzapp.po client/ui/navigation.py
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "starred_nav"
 msgid "Starred messages alt+0"
 msgstr "Yıldızlı mesajlar alt+0"
@@ -19286,7 +19296,7 @@ msgctxt "status_media_saved"
 msgid "Status media saved successfully."
 msgstr "Durum medyası başarıyla kaydedildi."
 
-#: translations/en-US/LC_MESSAGES/winzapp.po client/ui/navigation.py
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "status_nav"
 msgid "Status alt+5"
 msgstr "Durumlar alt+5"
@@ -21171,7 +21181,6 @@ msgid "&Keyboard shortcuts"
 msgstr "&Kısayollar"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "tab_speech_content"
 msgid "S&poken content"
 msgstr "&Konuşulan içerik"
@@ -24896,6 +24905,16 @@ msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
+msgctxt "ui_message_field_wrap_columns_label"
+msgid ""
+"Characters per line in the message b&ox, when moving by line (requires a "
+"restart):"
+msgstr ""
+"Mesaj ku&tusunda satır başına karakter sayısı, satır satır gezinirken "
+"(yeniden başlatınca geçerli):"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_message_list_mode_classic"
 msgid "Classic message &list (default, 512-character limit)"
 msgstr "Klasik mesaj listesi (&varsayılan, 512 karakter sınırı)"
@@ -24962,6 +24981,12 @@ msgstr "Varsayılan: gönderen, mesaj, saat ve durum"
 msgctxt "ui_message_reading_profile_label"
 msgid "Customi&ze how each message row is read"
 msgstr "Mesaj &okuma profili"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
+msgctxt "ui_message_viewer_wrap_columns_label"
+msgid "Characters per line in the message text window (Alt+C):"
+msgstr "Mesaj metni penceresinde satır başına karakter sayısı (Alt+C):"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
@@ -26244,6 +26269,76 @@ msgid "Recording resumed"
 msgstr "Kayıt sürdürüldü"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "visible_buttons_active_call"
+msgid "Active call"
+msgstr "Aktif arama"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "visible_buttons_ai_provider"
+msgid "AI provider"
+msgstr "Yapay zekâ sağlayıcısı"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "visible_buttons_chat"
+msgid "Open chat"
+msgstr "Açık sohbet"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "visible_buttons_chat_info"
+msgid "Chat details"
+msgstr "Sohbet bilgileri"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "visible_buttons_chat_starred"
+msgid "Starred messages in chat"
+msgstr "Sohbetteki yıldızlı mesajlar"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "visible_buttons_composer"
+msgid "Message composer"
+msgstr "Mesaj yazma alanı"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/visible_buttons_dialog.py
+msgctxt "visible_buttons_list"
+msgid "&Visible controls"
+msgstr "&Görünen kontroller"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
+msgctxt "visible_buttons_open"
+msgid "&Visible buttons…"
+msgstr "Gö&rünen düğmeler…"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/visible_buttons_dialog.py
+msgctxt "visible_buttons_restore"
+msgid "Restore &defaults for this screen"
+msgstr "Bu ekranın &varsayılanlarını geri yükle"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/visible_buttons_dialog.py
+msgctxt "visible_buttons_screen"
+msgid "&Screen:"
+msgstr "&Ekran:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "visible_buttons_text_answer"
+msgid "AI text results"
+msgstr "Yapay zekâ metin sonuçları"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/visible_buttons_dialog.py
+msgctxt "visible_buttons_title"
+msgid "Visible buttons"
+msgstr "Görünen düğmeler"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "visible_buttons_transcription_result"
+msgid "Transcription result"
+msgstr "Yazıya döküm sonucu"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
 msgctxt "voice_call_active_label"
 msgid "Voice call with {name}."
@@ -26640,7 +26735,7 @@ msgstr ""
 "WhatsApp bu hesap için bağlı cihazlarda liste düzenlemeyi etkinleştirmemiş. "
 "Listeleri görüntüleyebilirsiniz."
 
-#: translations/en-US/LC_MESSAGES/winzapp.po client/ui/dialogs/chat_lists.py
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "wa_lists_add"
 msgid "&Add chats"
 msgstr "Sohbet e&kle"
@@ -26685,12 +26780,12 @@ msgctxt "wa_lists_close"
 msgid "&Close"
 msgstr "Ka&pat"
 
-#: translations/en-US/LC_MESSAGES/winzapp.po client/ui/dialogs/chat_lists.py
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "wa_lists_create"
 msgid "Cr&eate list"
 msgstr "Liste &oluştur"
 
-#: translations/en-US/LC_MESSAGES/winzapp.po client/ui/dialogs/chat_lists.py
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "wa_lists_delete"
 msgid "&Delete list"
 msgstr "Listeyi &sil"
@@ -26777,17 +26872,17 @@ msgid "WhatsApp did not accept this change."
 msgstr "WhatsApp bu değişikliği kabul etmedi."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/conversation_panel/chat_lists.py client/ui/dialogs/chat_lists.py
+#: client/ui/conversation_panel/chat_lists.py
 msgctxt "wa_lists_reload"
 msgid "Refre&sh lists"
 msgstr "Listeleri ye&nile"
 
-#: translations/en-US/LC_MESSAGES/winzapp.po client/ui/dialogs/chat_lists.py
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "wa_lists_remove"
 msgid "Re&move chats"
 msgstr "Sohbet &çıkar"
 
-#: translations/en-US/LC_MESSAGES/winzapp.po client/ui/dialogs/chat_lists.py
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "wa_lists_rename"
 msgid "Re&name list"
 msgstr "Listeyi yeniden &adlandır"

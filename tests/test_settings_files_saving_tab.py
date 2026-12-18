@@ -104,20 +104,22 @@ class TestTheTabIsWhereTheIndicesSayItIs:
         assert dialog._notebook.FindPage(dialog._audio_devices_page) == 4
         assert dialog._silence_while_recording_check.GetParent() is dialog._audio_devices_page
 
-    def test_spoken_content_and_playback_are_not_pages(self, make_dialog):
+    def test_spoken_content_is_on_the_accessibility_page_and_playback_is_not_a_page(
+            self, make_dialog):
         dialog = make_dialog()
-        assert dialog._notebook.FindPage(dialog._speech_page) == -1
+        assert dialog._announce_list.GetParent() is dialog._spoken_panel
+        assert dialog._spoken_panel.GetParent() is dialog._accessibility_page
         assert dialog._notebook.FindPage(dialog._audio_page) == -1
 
     def test_the_calls_tab_follows_storage(self, make_dialog):
         dialog = make_dialog()
         assert dialog._notebook.FindPage(dialog._calls_page) == 7
 
-    def test_profile_backup_and_shortcuts_are_buttons_not_pages(self, make_dialog):
+    def test_profile_backup_is_on_the_connection_page_and_shortcuts_a_button(self, make_dialog):
         dialog = make_dialog()
-        assert dialog._notebook.FindPage(dialog._profile_backup_page) == -1
         assert dialog._notebook.FindPage(dialog._shortcuts_page) == -1
-        assert dialog._profile_backup_btn.GetParent() is dialog._storage_page
+        assert dialog._no_profile_snapshots_check.GetParent() is dialog._conn_page
+        assert dialog._close_snapshot_hours_field.GetParent() is dialog._conn_page
         assert dialog._shortcuts_btn.GetParent() is dialog._ui_page
         assert dialog._confirmations_list.GetParent() is dialog._ui_page
 
@@ -202,10 +204,10 @@ class TestRegroupedSettings:
 
     def test_spoken_content_needs_extended_compatibility(self, make_dialog):
         dialog = make_dialog({"accessibility": {"extended_sr_compat_enabled": False}})
-        assert not dialog._spoken_content_btn.IsEnabled()
+        assert not dialog._spoken_panel.IsEnabled()
         dialog._extended_sr_compat_check.SetValue(True)
         dialog._on_extended_sr_compat_toggle(wx.CommandEvent(wx.EVT_CHECKBOX.typeId))
-        assert dialog._spoken_content_btn.IsEnabled()
+        assert dialog._spoken_panel.IsEnabled()
 
     def test_media_ai_options_hide_while_translation_and_key_reset_stay_available(self, make_dialog):
         dialog = make_dialog()
@@ -227,7 +229,6 @@ class TestRegroupedSettings:
         nb._rebuild_index()
         labels = {(e.category, e.label) for e in nb._index}
         assert any("tab_speech" not in c and e for c, e in labels)
-        assert any(c.startswith(nb.GetPageText(3) + ": ") for c, _ in labels)
         assert any(c.startswith(nb.GetPageText(4) + ": ") for c, _ in labels)
 
 

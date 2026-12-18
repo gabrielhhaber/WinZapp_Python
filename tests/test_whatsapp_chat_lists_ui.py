@@ -190,3 +190,27 @@ def test_member_picker_cancel_or_stale_lock_cannot_write_and_accept_preserves_hi
     assert shown == ["Ada"]
     assert requests == ([{"action": "removeChats", "id": "42", "chatIds": [LID]}]
                         if mode == "accept" else [])
+
+
+def test_hiding_lists_clears_only_the_active_list_and_does_not_refilter_twice():
+    from unittest.mock import Mock
+    panel = FilterPanel()
+    panel.Layout = Mock()
+    panel._wa_list_section = Mock()
+    panel._wa_list_reload, panel._wa_list_manage = object(), object()
+    panel._wa_list_section.FindFocus.return_value = panel._wa_list_choice
+    panel.main_window.settings = {"user_interface": {
+        "hidden_buttons": ["chat_list.wa_lists_filter", "chat_list.wa_lists_manage"]}}
+    panel._sync_wa_list_visibility()
+    panel._wa_list_section.Show.assert_called_with(False)
+    assert panel._wa_list_id is None and panel._wa_list_choice.GetSelection() == 0
+    assert panel.conversations_list.focus_moves == 1
+    panel._wa_list_section.FindFocus.return_value = None
+    panel._sync_wa_list_visibility()
+    panel._on_wa_list_choice(None)
+    assert panel.refreshes == 1
+    panel.main_window.settings["user_interface"]["hidden_buttons"].remove("chat_list.wa_lists_filter")
+    panel._sync_wa_list_visibility()
+    panel._wa_list_section.Show.assert_called_with(True)
+    assert panel._wa_list_choice.GetItems() == ["wa_lists_all", "Friends"]
+    assert panel.main_window.settings["user_interface"]["hidden_buttons"] == ["chat_list.wa_lists_manage"]

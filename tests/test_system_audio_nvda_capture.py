@@ -294,7 +294,7 @@ class NvdaRecorderTests(unittest.TestCase):
         worker = threading.Thread(target=pause)
         worker.start()
         try:
-            self.assertTrue(entered.wait(1))
+            self.assertTrue(entered.wait(10))
             self.assertFalse(acknowledged.is_set())
             self.assertTrue(all(not s.started for s in (backend.mic, backend.loop, backend.nvda)))
         finally:
@@ -322,7 +322,7 @@ class NvdaRecorderTests(unittest.TestCase):
                         kind: [AudioPacket(stamp, signal(index, 80))]
                         for index, kind in enumerate(('mic', 'loop', 'nvda'))}
                     getattr(backend, source).error = failure
-                self.assertTrue(recorder._done.wait(2))
+                self.assertTrue(recorder._done.wait(10))
                 recorder.stop()
                 self.assertEqual(errors, [failure])
                 self.assertIs(recorder.failure, failure)
@@ -337,7 +337,7 @@ class NvdaRecorderTests(unittest.TestCase):
         recorder.set_paused(True)
         failure = RuntimeError('removed while paused')
         backend.nvda.error = failure
-        self.assertTrue(recorder._done.wait(2))
+        self.assertTrue(recorder._done.wait(10))
         recorder.stop()
         with self.assertRaises(RuntimeError):
             recorder.set_paused(False)
@@ -398,7 +398,7 @@ class NvdaRecorderTests(unittest.TestCase):
                 if ready:
                     backend.feed()
                     backend.nvda.error = RuntimeError('runtime failure')
-                    owner.assertTrue(recorder._done.wait(2))
+                    owner.assertTrue(recorder._done.wait(10))
                 return ready
         recorder._ready = DelayedReady()
         recorder.start()

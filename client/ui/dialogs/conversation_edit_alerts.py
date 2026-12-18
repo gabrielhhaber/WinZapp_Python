@@ -13,6 +13,8 @@ button (and a handful of Alt letters) for three events.
 
 import wx
 
+from ui.optional_button import OptionalButton
+
 from core import edit_alerts
 from ui.dialogs.sound_file_picker import browse_label, pick_sound_file
 from core.alert_tones import alert_tone_previewable
@@ -91,7 +93,8 @@ class ConversationEditAlertsDialog(wx.Dialog):
         self._browse_btn = wx.Button(panel, label=browse_label(i18n))
         sizer.Add(self._browse_btn, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
 
-        self._preview_btn = wx.Button(panel, label=i18n.t("conversation_sound_preview_play"))
+        self._preview_btn = OptionalButton(
+            panel, main_window, "chat_alerts", "conversation_sound_preview_play", label=i18n.t("conversation_sound_preview_play"))
         sizer.Add(self._preview_btn, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
         self._preview = AlertPreviewController(
             main_window, self._preview_btn, self._preview_path,

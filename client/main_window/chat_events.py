@@ -324,7 +324,19 @@ class ChatEventsMixin:
             chat = cp._selected_chat_from_list()
         if not chat:
             return
-        self.output(self._presence_announcement_for_chat(chat))
+        self.output(self._presence_announcement_with_name(chat))
+
+    def _presence_announcement_with_name(self, chat: dict) -> str:
+        """Alt+T text: the conversation's name, then its presence, so the
+        user hears who the presence belongs to (also with no presence info)."""
+        announcement = self._presence_announcement_for_chat(chat)
+        try:
+            name = self.chat_display_name(chat)
+        except Exception:
+            name = ""
+        if not name or name.endswith(("@s.whatsapp.net", "@c.us", "@lid", "@g.us")):
+            return announcement
+        return f"{name}, {announcement}"
 
     def _refresh_presence_row_in_list(self, chat_jid_norm: str):
         """Activity suffix only; unread callers retain their normal title work."""

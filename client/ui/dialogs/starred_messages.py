@@ -16,6 +16,8 @@ import logging
 
 import wx
 
+from ui.optional_button import OptionalButton
+
 from core.conversation_view import conversation_in_view
 from core.starred_list import StarredEntry, matching, row_text, without
 from ui.dialogs.background_work import BackgroundWork
@@ -89,12 +91,14 @@ class StarredMessagesDialog(BackgroundWork, wx.Dialog):
         self._status = wx.StaticText(self, label="")
         sizer.Add(self._status, 0, wx.LEFT | wx.RIGHT, 8)
         file_buttons = wx.BoxSizer(wx.HORIZONTAL)
-        self._actions.add_buttons(self, file_buttons)
+        self._actions.add_buttons(self, file_buttons, screen="starred")
         sizer.Add(file_buttons, 0, wx.LEFT | wx.RIGHT, 4)
         buttons = wx.BoxSizer(wx.HORIZONTAL)
-        self._open = wx.Button(self, label=i18n.t("starred_open"))
+        self._open = OptionalButton(
+            self, main_window, "starred", "starred_open", label=i18n.t("starred_open"))
         self._open.Bind(wx.EVT_BUTTON, self._on_open)
-        self._unstar = wx.Button(self, label=i18n.t("starred_unstar"))
+        self._unstar = OptionalButton(
+            self, main_window, "starred", "starred_unstar", label=i18n.t("starred_unstar"))
         self._unstar.Bind(wx.EVT_BUTTON, self._on_unstar)
         close = wx.Button(self, wx.ID_CANCEL, label=i18n.t("close"))
         close.Bind(wx.EVT_BUTTON, self._on_close)

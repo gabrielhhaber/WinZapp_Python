@@ -3,6 +3,8 @@ import logging
 
 import wx
 
+from ui.optional_button import OptionalButton
+
 from app_paths import global_dir
 from app_settings import AppSettings
 from core.ai_credentials import CredentialError, CredentialStore
@@ -33,7 +35,8 @@ def _is_group_call(window, active):
 
 class CallTranslationMixin:
     def _make_live_translation_button(self, panel):
-        button = wx.Button(panel, label=self.i18n.t("call_translation_start"))
+        button = OptionalButton(
+            panel, self, "active_call", "call_translation_start", required=lambda: bool(getattr(getattr(self, "_call_audio_session", None), "live_translation", None)), label=self.i18n.t("call_translation_start"))
         button.Bind(wx.EVT_BUTTON, self._toggle_live_translation)
         button.Hide()
         return button

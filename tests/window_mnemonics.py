@@ -31,7 +31,7 @@ SKIPPED_DIRS = {"venv", "api", "node", "__pycache__"}
 SPLIT_CLASS = re.compile(r"(Mixin$|^MainWindow$|^ConversationsPanel$|^StatusPanel$)")
 #: wx calls whose label is a control on a screen
 CONTROLS = {"Button", "StaticText", "CheckBox", "RadioButton", "RadioBox", "ToggleButton",
-            "StaticBox", "CommandLinkButton", "HyperlinkCtrl", "CollapsiblePane"}
+            "StaticBox", "CommandLinkButton", "HyperlinkCtrl", "CollapsiblePane", "OptionalButton"}
 MENU_METHODS = {"Append", "AppendCheckItem", "AppendRadioItem", "AppendSubMenu", "Insert",
                 "Prepend", "PrependCheckItem", "InsertCheckItem"}
 #: the unit's own window, for a helper called without a parent

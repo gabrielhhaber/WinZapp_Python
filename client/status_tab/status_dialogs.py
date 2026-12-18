@@ -9,6 +9,8 @@ import os
 import tempfile
 import threading
 import wx
+
+from ui.optional_button import OptionalButton
 from ui.accessible import (
     AccessibleStatusNext,
     AccessibleStatusPrev,
@@ -202,14 +204,18 @@ class MyStatusDialog(MyStatusTranscriptionKeys, wx.Dialog):
             self._next_btn.Bind(wx.EVT_BUTTON, self._on_next)
             nav_sizer.Add(self._next_btn, 0, wx.RIGHT, 5)
 
-            self._view_reactions_btn = wx.Button(panel, label=i18n.t("status_view_reactions"))
+            self._view_reactions_btn = OptionalButton(
+                panel, self._mw, "own_status", "status_view_reactions",
+                label=i18n.t("status_view_reactions"))
             self._view_reactions_btn.Bind(wx.EVT_BUTTON, self._on_view_reactions)
             nav_sizer.Add(self._view_reactions_btn, 0, wx.RIGHT, 5)
 
             # Only ever opened for one of the user's OWN statuses — every
             # status shown by this dialog is one — since neither engine has
             # a viewer list for someone else's (status_tab/status_viewers.py).
-            self._view_viewers_btn = wx.Button(panel, label=i18n.t("status_view_viewers"))
+            self._view_viewers_btn = OptionalButton(
+                panel, self._mw, "own_status", "status_view_viewers",
+                label=i18n.t("status_view_viewers"))
             self._view_viewers_btn.Bind(wx.EVT_BUTTON, self._on_view_viewers)
             nav_sizer.Add(self._view_viewers_btn, 0, wx.RIGHT, 5)
 

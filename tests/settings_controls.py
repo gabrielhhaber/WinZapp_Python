@@ -56,18 +56,20 @@ FILES = (
     "transcription_tab.py", "transcription_whisper_cpp.py", "transcription_windows.py",
     "advanced_tab.py", "ai_auto_options.py", "ai_kinds_options.py", "ai_usage_options.py", "ai_routes_options.py", "reading_position_options.py", "message_reading_options.py", "message_row_order_dialog.py", "copy_format_options.py", "copy_format_dialog.py",
     "noise_reducer_dialog.py", "noise_model_section.py", "noise_reducer_options.py", "voice_recording_options.py", "font_scale_options.py", "appearance_options.py", "status_bar_options.py", "tray_restore_focus_options.py",
-    "neteq_component_dialog.py", "vb_chat_announcement_dialog.py", "local_history_import_dialog.py",
+    "neteq_component_dialog.py", "vb_chat_announcement_dialog.py",
+    "visible_buttons_dialog.py", "local_history_import_dialog.py",
 )
 
 LABELLED = {"Button", "CheckBox", "RadioButton", "ToggleButton", "RadioBox", "StaticText",
-            "CommandLinkButton"}
+            "CommandLinkButton", "OptionalButton"}
 #: Fields named by the StaticText created just before them (settings_pages.py's
 #: own search reads them the same way). A StaticText before anything else is a
 #: note or a status line, not a label.
 CAPTIONED = {"TextCtrl", "Choice", "ComboBox", "SpinCtrl", "SpinCtrlDouble", "ListBox",
-             "ListCtrl", "Slider", "CheckListBox", "TreeCtrl", "_HotkeyCapture"}
+             "ListCtrl", "ChecklistCtrl", "Slider", "CheckListBox", "TreeCtrl", "_HotkeyCapture"}
 CONTROLS = CAPTIONED | {"Button", "CheckBox", "RadioButton", "ToggleButton", "RadioBox",
-                        "StaticText", "StaticBox", "BitmapButton", "Gauge", "HyperlinkCtrl"}
+                        "StaticText", "StaticBox", "BitmapButton", "Gauge", "HyperlinkCtrl",
+                        "OptionalButton"}
 #: Helpers that make one labelled control from a literal key (ai_settings_page.py).
 HELPERS = {"_caption", "_text", "_choice", "_button", "_label", "_check", "_field"}
 SETTINGS = "SettingsDialog"
@@ -132,6 +134,8 @@ def _label_node(call, ctor):
     for kw in call.keywords:
         if kw.arg == "label":
             return kw.value
+    if ctor == "OptionalButton":
+        return None
     if len(call.args) >= 3:
         return call.args[2]
     if len(call.args) == 2 and ctor in ("StaticText", "Button", "CheckBox", "RadioButton",

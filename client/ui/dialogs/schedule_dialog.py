@@ -13,6 +13,8 @@ import time
 
 import wx
 
+from ui.optional_button import OptionalButton
+
 from core import scheduled_messages as sm
 from ui.accessible import split_mnemonic
 
@@ -62,7 +64,9 @@ class ScheduleMessageDialog(wx.Dialog):
             sizer.Add(wx.StaticText(panel, label=t("schedule_chats_summary_label")), 0,
                       wx.LEFT | wx.RIGHT | wx.TOP, 8)
             sizer.Add(self._summary, 0, wx.EXPAND | wx.LEFT | wx.RIGHT, 8)
-            more = wx.Button(panel, label=t("schedule_chats_button"))
+            more = OptionalButton(
+                panel, main_window, "schedule", "schedule_chats_button",
+                label=t("schedule_chats_button"))
             more.Bind(wx.EVT_BUTTON, self._on_more_chats)
             sizer.Add(more, 0, wx.LEFT | wx.TOP, 8)
         buttons = wx.BoxSizer(wx.HORIZONTAL)
@@ -88,7 +92,8 @@ class ScheduleMessageDialog(wx.Dialog):
         from ui.dialogs.schedule_chats_dialog import ScheduleChatsDialog
         chats, names = self._pick_chats()
         dlg = ScheduleChatsDialog(self, self._mw.i18n, chats, names,
-                                  [jid for jid, _name in self.targets])
+                                  [jid for jid, _name in self.targets],
+                                  speak=self._mw.speak_output.output)
         try:
             if dlg.ShowModal() != wx.ID_OK:
                 return
@@ -105,7 +110,8 @@ class ScheduleMessageDialog(wx.Dialog):
         self._file.SetName(split_mnemonic(t("schedule_attached_label"))[0])
         sizer.Add(self._file, 0, wx.EXPAND | wx.LEFT | wx.RIGHT, 8)
         row = wx.BoxSizer(wx.HORIZONTAL)
-        attach = wx.Button(panel, label=t("schedule_attach_button"))
+        attach = OptionalButton(
+            panel, self._mw, "schedule", "schedule_attach_button", label=t("schedule_attach_button"))
         attach.Bind(wx.EVT_BUTTON, self._on_attach)
         self._remove = wx.Button(panel, label=t("schedule_attach_remove"))
         self._remove.Bind(wx.EVT_BUTTON, self._on_remove_attachment)
@@ -208,7 +214,9 @@ class ScheduledMessagesDialog(wx.Dialog):
         remove = wx.Button(panel, label=t("schedule_unschedule_button"))
         remove.Bind(wx.EVT_BUTTON, lambda event: self._pick("unschedule"))
         buttons.Add(remove, 0, wx.ALL, 5)
-        edit = wx.Button(panel, label=t("schedule_edit_button"))
+        edit = OptionalButton(
+            panel, main_window, "scheduled_messages", "schedule_edit_button",
+            label=t("schedule_edit_button"))
         edit.Bind(wx.EVT_BUTTON, lambda event: self._pick("edit"))
         buttons.Add(edit, 0, wx.ALL, 5)
         buttons.Add(wx.Button(panel, wx.ID_CANCEL, label=t("close")), 0, wx.ALL, 5)

@@ -53,12 +53,10 @@ UNITS = {
     "chat_lock": "_build_chat_lock_controls",
     "shortcuts": "_build_shortcuts_page",
     "accessibility": "_build_accessibility_controls",
-    "speech": "_build_speech_controls",
     "audio": "_build_audio_devices_controls",
     "audio_playback": "_build_audio_playback_controls",
     "sounds": "_build_sound_events_controls",
     "storage": "_build_storage_controls",
-    "backup": "_build_backup_controls",
     "calls": "_build_calls_controls",
     "ai": "_build_ai_controls",
     "transcription": "_build_transcription_controls",
@@ -72,7 +70,7 @@ UNITS = {
 #: unit -> the units built before it: the typing sound choice on Sound events
 #: drives the typing announcement box on the Spoken content page.
 NEEDS = {
-    "sounds": ("speech",),
+    "sounds": ("accessibility",),
 }
 
 #: The unit of each category of the list, by the attribute of its page.

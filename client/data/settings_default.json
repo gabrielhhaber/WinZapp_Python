@@ -117,6 +117,7 @@
         "items": []
     },
     "user_interface": {
+        "hidden_buttons": [],
         "messages_page_size": 200,
         "page_jump_size": 15,
         "focus_on_open": "message_field",
@@ -130,6 +131,8 @@
         "show_typing_row": false,
         "read_on_arrival_when_focused": false,
         "message_field_wrap": false,
+        "message_field_wrap_columns": 100,
+        "message_viewer_wrap_columns": 100,
         "away_enabled": true,
         "away_minutes": 2,
         "stay_online_in_background": false,

@@ -78,6 +78,8 @@ def used_keys():
     keys.discard("ai_processing")
     keys.discard("ai_streaming")  # the preference of the streamed answer
     keys.discard("ai_media")  # the settings block and package name, not a string shown to anyone
+    keys.discard("ai_provider")  # OptionalButton screen ID, not a translation key
+    keys.discard("ai_settings")  # OptionalButton screen ID, not a translation key
     return keys
 
 

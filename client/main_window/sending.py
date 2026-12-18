@@ -33,6 +33,7 @@ from core.send_contract import (
     accepted_message_id,
     quote_is_status,
     send_failure_is_ambiguous,
+    size_limit_mb,
 )
 from core.api_client import (
     api_get,
@@ -48,6 +49,7 @@ from core.reaction_echo import (
 )
 from core.utils import encrypt
 from core.voice_stereo import opus_encode_args, voice_bitrate_kbps, voice_data_uri
+from core.voice_size_fit import MIN_OPUS_KBPS, encode_to_fit
 
 # The directory layout _find_api_ffmpeg() searches is relative to main.py.
 _MAIN_PY = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "main.py")
@@ -822,13 +824,21 @@ class SendingMixin:
         Returns the path to the new .ogg file, or None on failure.
 
         Always mono: a stereo voice message is M4A and never comes through
-        this encoder (core/voice_stereo.py).
+        this encoder (core/voice_stereo.py). Encoded at the chosen bitrate,
+        or the highest that fits WhatsApp's upload limit when a long
+        recording would pass it (core/voice_size_fit.py).
         """
         ffmpeg = self._find_api_ffmpeg()
         if not ffmpeg or not os.path.isfile(ffmpeg):
             logging.warning("[audio] ffmpeg not found — sending WAV (may fail). Searched: %s",
                             resource_path("api", "node_modules", "@ffmpeg-installer", "ffmpeg", "bin"))
             return None
+        return encode_to_fit(
+            lambda kbps: self._encode_wav_to_ogg(ffmpeg, wav_path, kbps),
+            wav_path, voice_bitrate_kbps(self.settings), MIN_OPUS_KBPS)
+
+    def _encode_wav_to_ogg(self, ffmpeg: str, wav_path: str, kbps: int) -> str | None:
+        """One mono OGG/Opus encode of *wav_path* at *kbps*; its path or None."""
         ogg_path = wav_path + ".ogg"
         try:
             creationflags = 0
@@ -837,7 +847,7 @@ class SendingMixin:
 
             result = subprocess.run(
                 [ffmpeg, "-y", "-i", wav_path,
-                 *opus_encode_args(voice_bitrate_kbps(self.settings)),
+                 *opus_encode_args(kbps),
                  "-vbr", "on", "-compression_level", "10",
                  ogg_path],
                 capture_output=True,
@@ -967,6 +977,10 @@ class SendingMixin:
                 return accepted_message_id(response.json())
             except (ValueError, TypeError) as exc:
                 logging.error("[send_audio_message] invalid success response: %s", exc)
+                limit_mb = size_limit_mb(exc)
+                if limit_mb:
+                    return {"ok": False, "retry": False,
+                            "error": self.i18n.t("media_too_large").format(max_mb=limit_mb)}
                 return {
                     "ok": False,
                     "error": self.i18n.t("send_not_confirmed_error"),
@@ -1601,7 +1615,10 @@ class SendingMixin:
                     # Switch on the machine-readable reason, not on the English
                     # text: only a negative ACK means WhatsApp examined the file
                     # and refused it, which is what media_unsupported_error says.
-                    if getattr(exc, "reason", "") == "rejected":
+                    limit_mb = size_limit_mb(exc)
+                    if limit_mb:
+                        error_text = self.i18n.t("media_too_large").format(max_mb=limit_mb)
+                    elif getattr(exc, "reason", "") == "rejected":
                         error_text = self.i18n.t("media_unsupported_error")
                     else:
                         error_text = self.i18n.t("send_not_confirmed_error")

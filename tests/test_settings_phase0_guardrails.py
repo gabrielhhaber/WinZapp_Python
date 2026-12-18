@@ -6,7 +6,8 @@ from pathlib import Path
 
 import wx
 
-from core.checklist_control import checked_keys, is_toggle_key, toggle_flags
+from core.checklist_control import (
+    checked_keys, is_toggle_key, row_to_focus_on_enter, toggle_flags)
 from ui.dialogs.settings_pages import clean_caption, is_search_shortcut
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -32,6 +33,12 @@ def test_toggle_flags_and_checked_keys():
     assert toggle_flags([False, True], 0) == [True, True]
     assert toggle_flags([False], 5) == [False]
     assert checked_keys(["a", "b", "c"], [True, False, True]) == ["a", "c"]
+
+
+def test_an_unselected_list_takes_the_focus_on_its_first_row():
+    assert row_to_focus_on_enter(-1, 8) == 0
+    assert row_to_focus_on_enter(3, 8) is None
+    assert row_to_focus_on_enter(-1, 0) is None
 
 
 def test_toggle_keys():

@@ -6,10 +6,11 @@ box on each, Alt+Shift+Up / Alt+Shift+Down (or the buttons) to move the
 selected one, and a button that restores the default configuration. The rules (items, order, defaults) live in ``core/status_bar``.
 """
 import wx
+from ui.optional_button import OptionalButton
 
 from core import status_bar as sb
 from ui.reorder_keys import MOVE_DOWN, MOVE_UP, reorder_direction
-from core.type_ahead_controls import TypeAheadCheckListBox
+from core.checklist_control import ChecklistCtrl
 
 
 def item_labels(i18n, items):
@@ -39,12 +40,13 @@ class StatusBarDialog(wx.Dialog):
         root.Add(self._enabled, 0, wx.ALL, 8)
         label = wx.StaticText(self, label=i18n.t("status_bar_list_label"))
         root.Add(label, 0, wx.LEFT | wx.RIGHT, 8)
-        self._list = TypeAheadCheckListBox(
-            self, choices=item_labels(i18n, self._items),
-            name=i18n.t("status_bar_list_label").replace("&", ""))
+        # A ListCtrl with check boxes, not a wx.CheckListBox: NVDA reads the
+        # checked state of the former and says nothing for the latter (#1251).
+        self._list = ChecklistCtrl(
+            self, name=i18n.t("status_bar_list_label").replace("&", ""))
         root.Add(self._list, 1, wx.EXPAND | wx.ALL, 8)
-        self._fill_checks()
-        self._list.SetSelection(0)
+        self._fill_rows()
+        self._list.select_row(0)
 
         buttons = wx.BoxSizer(wx.HORIZONTAL)
         self._up = wx.Button(self, label=i18n.t("status_bar_move_up"))
@@ -69,7 +71,7 @@ class StatusBarDialog(wx.Dialog):
         self._up.Bind(wx.EVT_BUTTON, lambda e: self._move(-1))
         self._down.Bind(wx.EVT_BUTTON, lambda e: self._move(1))
         self._restore.Bind(wx.EVT_BUTTON, self._on_restore)
-        self._list.Bind(wx.EVT_CHECKLISTBOX, self._on_check)
+        self._list.on_changed(self._on_check)
         self._list.Bind(wx.EVT_KEY_DOWN, self._on_key)
         self._list.SetFocus()
 
@@ -81,23 +83,25 @@ class StatusBarDialog(wx.Dialog):
     def items(self):
         return [dict(entry) for entry in self._items]
 
-    def _fill_checks(self):
-        for index, entry in enumerate(self._items):
-            self._list.Check(index, bool(entry["on"]))
+    def _fill_rows(self):
+        labels = item_labels(self._i18n, self._items)
+        for entry, label in zip(self._items, labels):
+            self._list.add_row(entry["id"], label, bool(entry["on"]))
 
     def _reload(self, selected):
-        self._list.Set(item_labels(self._i18n, self._items))
-        self._fill_checks()
-        self._list.SetSelection(selected)
+        self._list.Freeze()
+        self._list.clear()
+        self._fill_rows()
+        self._list.select_row(selected)
+        self._list.Thaw()
         self._list.SetFocus()
 
-    def _on_check(self, event):
-        index = event.GetInt()
-        if 0 <= index < len(self._items):
-            self._items[index]["on"] = self._list.IsChecked(index)
+    def _on_check(self):
+        for index, entry in enumerate(self._items):
+            entry["on"] = self._list.is_row_checked(index)
 
     def _move(self, step):
-        index = self._list.GetSelection()
+        index = self._list.GetFirstSelected()
         if index == wx.NOT_FOUND:
             return
         self._items, target = sb.moved(self._items, index, step)
@@ -121,7 +125,9 @@ class StatusBarOptionsMixin:
         self._status_bar_enabled = True
         self._status_bar_items = sb.default_items()
         self._status_bar_changed = False
-        self._status_bar_btn = wx.Button(parent, label=i18n.t("status_bar_button"))
+        self._status_bar_btn = OptionalButton(
+            parent, self.main_window, "settings", "status_bar_button",
+            label=i18n.t("status_bar_button"))
         sizer.Add(self._status_bar_btn, 0, wx.ALL, 8)
         self._status_bar_btn.Bind(wx.EVT_BUTTON, self._on_status_bar_button)
 

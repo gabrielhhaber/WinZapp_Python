@@ -11,6 +11,8 @@ opens.
 import dataclasses
 import logging
 import wx
+
+from ui.optional_button import OptionalButton
 from core.communities import (CANCELLED, JOINED, REQUEST_PENDING, REQUESTED, SUBGROUP_FILTERS,
                               cancel_join_request, empty_groups_key, filter_subgroups,
                               join_action,
@@ -104,7 +106,8 @@ class CommunitiesPanel(TranslatedLabels, CommunityAdminActions, BackgroundWork, 
         # Straight after the list in the Tab order: the quick way into a
         # community is its group with the newest message. Enter on the list
         # moves to the community's groups instead (_on_enter).
-        self._open_recent = wx.Button(self, label=i18n.t("communities_open_recent_group"))
+        self._open_recent = OptionalButton(
+            self, main_window, "communities", "communities_open_recent_group", label=i18n.t("communities_open_recent_group"))
         self._open_recent.Bind(wx.EVT_BUTTON, self._on_open_recent)
         sizer.Add(self._open_recent, 0, wx.LEFT | wx.RIGHT, 8)
         # The same kind of control, in the same place before its list, as
@@ -130,7 +133,7 @@ class CommunitiesPanel(TranslatedLabels, CommunityAdminActions, BackgroundWork, 
         buttons = wx.WrapSizer(wx.HORIZONTAL)
 
         def button(key, handler):
-            control = wx.Button(self, label=i18n.t(key))
+            control = OptionalButton(self, main_window, "communities", key, label=i18n.t(key))
             control.Bind(wx.EVT_BUTTON, handler)
             buttons.Add(control, 0, wx.ALL, 4)
             return self._keep_label(control, key)

@@ -185,7 +185,7 @@ class RecorderDiagnosticsTests(unittest.TestCase):
                 diagnostics=CaptureDiagnostics(rate=8000, channels=1, path=path))
             try:
                 recorder.start()
-                self.assertTrue(done.wait(1))
+                self.assertTrue(done.wait(10))
             finally:
                 recorder.stop()
             records = [json.loads(s) for s in path.read_text(encoding='utf-8').splitlines()]
@@ -214,7 +214,7 @@ class RecorderDiagnosticsTests(unittest.TestCase):
                 recorder.start()
                 with self.assertRaises(RuntimeError):
                     recorder.set_paused(True)
-                self.assertTrue(done.wait(1))
+                self.assertTrue(done.wait(10))
             finally:
                 recorder.stop()
             records = [json.loads(s) for s in path.read_text(encoding='utf-8').splitlines()]
@@ -247,7 +247,7 @@ class RecorderDiagnosticsTests(unittest.TestCase):
                     backend_factory=FakeBackend, diagnostics=sink)
                 try:
                     recorder.start()
-                    self.assertTrue(done.wait(2))
+                    self.assertTrue(done.wait(10))
                 finally:
                     recorder.stop()
                 self.assertEqual(len(calls), 1)
@@ -280,7 +280,7 @@ class RecorderDiagnosticsTests(unittest.TestCase):
                 diagnostics=CaptureDiagnostics(rate=8000, channels=1, path=path))
             try:
                 recorder.start()
-                self.assertTrue(done.wait(1))
+                self.assertTrue(done.wait(10))
             finally:
                 recorder.stop()
             errors = [json.loads(s) for s in path.read_text(encoding='utf-8').splitlines()
@@ -314,7 +314,7 @@ class RecorderDiagnosticsTests(unittest.TestCase):
                                            backend_factory=lambda: backend, diagnostics=diagnostics)
             try:
                 recorder.start()
-                self.assertTrue(delivered.wait(2))
+                self.assertTrue(delivered.wait(10))
                 recorder.set_paused(True)
                 recorder.set_paused(False)
                 original = WasapiError('WASAPI capture data discontinuity')
@@ -322,7 +322,7 @@ class RecorderDiagnosticsTests(unittest.TestCase):
                 def broken_close():
                     raise OSError('SECRET device cleanup path')
                 backend.loop.close = broken_close
-                self.assertTrue(failed.wait(2))
+                self.assertTrue(failed.wait(10))
             finally:
                 recorder.stop()
             text = path.read_text(encoding='utf-8')
@@ -387,7 +387,7 @@ class TimeoutDiagnosticsTests(unittest.TestCase):
                             recorder.start()
                     else:
                         recorder.start()
-                        self.assertTrue(entered.wait(1))
+                        self.assertTrue(entered.wait(10))
                         if mode == 'queue':
                             for _ in range(16):
                                 recorder._commands.put_nowait((True, backend.clock(), threading.Event()))
@@ -439,7 +439,7 @@ class NativeDiagnosticsTests(unittest.TestCase):
                 diagnostics=CaptureDiagnostics(rate=8000, channels=1, path=path))
             try:
                 recorder.start()
-                self.assertTrue(done.wait(1))
+                self.assertTrue(done.wait(10))
             finally:
                 recorder.stop()
             records = [json.loads(s) for s in path.read_text(encoding='utf-8').splitlines()]

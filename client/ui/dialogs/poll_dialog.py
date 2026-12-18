@@ -14,6 +14,8 @@ changing what the user ticked.
 
 import wx
 
+from ui.optional_button import OptionalButton
+
 from core.polls import (
     allows_multiple,
     option_label,
@@ -89,7 +91,9 @@ class PollDialog(wx.Dialog):
         self._vote_btn = wx.Button(panel, label=i18n.t("poll_vote_button"))
         self._vote_btn.Bind(wx.EVT_BUTTON, self._on_vote)
         btns.Add(self._vote_btn, 0, wx.ALL, 5)
-        voters_btn = wx.Button(panel, label=i18n.t("poll_voters_button"))
+        voters_btn = OptionalButton(
+            panel, main_window, "poll", "poll_voters_button",
+            label=i18n.t("poll_voters_button"))
         voters_btn.Bind(wx.EVT_BUTTON, self._on_view_votes)
         btns.Add(voters_btn, 0, wx.ALL, 5)
         btns.Add(wx.Button(panel, wx.ID_CANCEL, label=i18n.t("close")), 0, wx.ALL, 5)

@@ -14,6 +14,7 @@ from core.ai_media.summary import build_unread_transcript
 from core.ai_media.writing import REPLY_MESSAGES, REPLY_TRANSCRIPT_CHARS
 from core.message_copy_format import format_copied_message
 from ui.accessible import AccessibleWritingHelp
+from ui.optional_button import OptionalButton
 from ui.shortcut_bindings import popup_item_label
 
 
@@ -24,7 +25,9 @@ class AIWritingMixin:
         """A native, named button immediately after Emojis in tab order."""
         import wx
         label = self.main_window.i18n.t("writing_menu")
-        button = wx.Button(parent, label=label, name=label)
+        button = OptionalButton(
+            parent, self.main_window, "composer", "writing_menu", label=label)
+        button.SetName(label)
         button.SetAccessible(AccessibleWritingHelp())
         button.Bind(wx.EVT_BUTTON, self._on_writing_help)
         button.Enable(self._writing_help_offered())

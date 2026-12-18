@@ -290,10 +290,14 @@ def test_nothing_is_answered_with_nobody_selected():
 
 def test_the_data_dialog_button_starts_hidden(monkeypatch):
     button = Mock()
-    monkeypatch.setattr("ui.dialogs.group_membership_requests.wx.Button", Mock(return_value=button))
-    owner = SimpleNamespace(_i18n=SimpleNamespace(t=lambda key: key))
+    constructor = Mock(return_value=button)
+    monkeypatch.setattr("ui.dialogs.group_membership_requests.OptionalButton", constructor)
+    owner = SimpleNamespace(_mw=Mock(), _i18n=SimpleNamespace(t=lambda key: key))
+    page = Mock()
     sizer = Mock()
-    assert add_membership_requests_button(owner, Mock(), sizer) is button
+    assert add_membership_requests_button(owner, page, sizer) is button
+    constructor.assert_called_once_with(
+        page, owner._mw, "chat_info", "group_requests_button", label="group_requests_button")
     button.Hide.assert_called_once_with()
     sizer.Add.assert_called_once()
 
