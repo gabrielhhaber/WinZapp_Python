@@ -16,6 +16,7 @@ from core.ai_media.config import PROVIDERS, valid_model
 from core.ai_media.errors import DescriptionError
 from core.ai_media.local_url import is_loopback_url, normalize_url
 from core.ai_media.service import RequestToken, probe_connection, submit
+from ui.optional_button import OptionalButton
 from .ai_provider_models import ModelSelectionMixin
 from core.type_ahead_controls import TypeAheadChoice
 
@@ -158,7 +159,8 @@ class AILocalProviderDialog(ModelSelectionMixin, wx.Dialog):
         return control
 
     def _button(self, body, key, handler):
-        button = wx.Button(body, label=self._t(key))
+        label = self._t(key)
+        button = OptionalButton(body, self.main_window, "ai_provider", key, label=label)
         button.Bind(wx.EVT_BUTTON, handler)
         self.sizer.Add(button, 0, wx.ALL, 8)
         return button

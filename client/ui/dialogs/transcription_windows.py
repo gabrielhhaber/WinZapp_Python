@@ -26,6 +26,8 @@ and opens the window on the option (SettingsPages.add_subpage).
 
 import wx
 
+from ui.optional_button import OptionalButton
+
 from ui.dialogs.settings_pages import SubPageDialog
 
 
@@ -92,37 +94,44 @@ class TranscriptionWindowsMixin:
         )
 
     def _add_transcription_advanced_button(self, page, sizer) -> None:
-        self._transcription_advanced_btn = wx.Button(
-            page, label=self.main_window.i18n.t("transcription_advanced_button"))
+        self._transcription_advanced_btn = OptionalButton(
+            page, self.main_window, "transcription_settings", "transcription_advanced_button",
+            label=self.main_window.i18n.t("transcription_advanced_button"))
         self._transcription_advanced_btn.Bind(wx.EVT_BUTTON, lambda e: self._transcription_advanced_dialog.open())
         sizer.Add(self._transcription_advanced_btn, 0, wx.ALL, 8)
 
     def _add_transcription_saved_button(self, page, sizer) -> None:
-        self._transcription_saved_btn = wx.Button(page, label=self.main_window.i18n.t("transcription_saved_button"))
+        self._transcription_saved_btn = OptionalButton(
+            page, self.main_window, "transcription_settings", "transcription_saved_button",
+            label=self.main_window.i18n.t("transcription_saved_button"))
         self._transcription_saved_btn.Bind(wx.EVT_BUTTON, lambda e: self._transcription_saved_dialog.open())
         sizer.Add(self._transcription_saved_btn, 0, wx.ALL, 8)
 
     def _add_transcription_statuses_button(self, page, sizer) -> None:
-        self._transcription_statuses_btn = wx.Button(
-            page, label=self.main_window.i18n.t("transcription_statuses_button"))
+        self._transcription_statuses_btn = OptionalButton(
+            page, self.main_window, "transcription_settings", "transcription_statuses_button",
+            label=self.main_window.i18n.t("transcription_statuses_button"))
         self._transcription_statuses_btn.Bind(wx.EVT_BUTTON, lambda e: self._transcription_statuses_dialog.open())
         sizer.Add(self._transcription_statuses_btn, 0, wx.ALL, 8)
 
     def _add_transcription_folders_button(self, page, sizer) -> None:
-        self._transcription_folders_btn = wx.Button(
-            page, label=self.main_window.i18n.t("transcription_folders_button"))
+        self._transcription_folders_btn = OptionalButton(
+            page, self.main_window, "transcription_settings", "transcription_folders_button",
+            label=self.main_window.i18n.t("transcription_folders_button"))
         self._transcription_folders_btn.Bind(wx.EVT_BUTTON, lambda e: self._transcription_folders_dialog.open())
         sizer.Add(self._transcription_folders_btn, 0, wx.ALL, 8)
 
     def _add_transcription_cuda_button(self, page, sizer) -> None:
-        self._transcription_cuda_btn = wx.Button(
-            page, label=self.main_window.i18n.t("transcription_cuda_button"))
+        self._transcription_cuda_btn = OptionalButton(
+            page, self.main_window, "transcription_settings", "transcription_cuda_button",
+            label=self.main_window.i18n.t("transcription_cuda_button"))
         self._transcription_cuda_btn.Bind(wx.EVT_BUTTON, lambda e: self._transcription_cuda_dialog.open())
         sizer.Add(self._transcription_cuda_btn, 0, wx.ALL, 8)
 
     def _add_transcription_whisper_cpp_button(self, page, sizer) -> None:
-        self._transcription_whisper_btn = wx.Button(
-            page, label=self.main_window.i18n.t("transcription_whisper_cpp_button"))
+        self._transcription_whisper_btn = OptionalButton(
+            page, self.main_window, "transcription_settings", "transcription_whisper_cpp_button",
+            label=self.main_window.i18n.t("transcription_whisper_cpp_button"))
         self._transcription_whisper_btn.Bind(wx.EVT_BUTTON, lambda e: self._transcription_whisper_dialog.open())
         sizer.Add(self._transcription_whisper_btn, 0, wx.ALL, 8)
 

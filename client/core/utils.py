@@ -1226,6 +1226,7 @@ DEFAULT_SETTINGS = {
         "items": [],
     },
     "user_interface": {
+        "hidden_buttons": [],
         "messages_page_size": 200,
         "page_jump_size": 15,
         "font_scale_percent": 100,

@@ -14,6 +14,7 @@ docstring for why this dialog cannot be exercised against a stub.
 """
 
 import os
+from unittest.mock import patch
 
 import pytest
 
@@ -52,7 +53,34 @@ def _type_the_bridge_port(dialog, text):
     dialog._sync_fixed_port_field()
 
 
+def _captions_visibility(dialog, *, set_hidden=False):
+    import wx
+    from core.button_visibility import SCREENS
+    from ui.dialogs.visible_buttons_dialog import VisibleButtonsDialog, edit_visible_buttons
+
+    hidden = False
+
+    def interact(editor):
+        nonlocal hidden
+        editor._screen.SetSelection(tuple(SCREENS).index("active_call"))
+        editor._change_screen(None)
+        index = editor._rows.index("active_call.call_captions_button")
+        if set_hidden:
+            editor._list.CheckItem(index, False)
+        hidden = not editor._list.IsItemChecked(index)
+        return wx.ID_OK if set_hidden else wx.ID_CANCEL
+
+    with patch.object(VisibleButtonsDialog, "ShowModal", interact):
+        edit_visible_buttons(dialog)
+    return hidden
+
+
 SCENARIOS = {
+    "hidden_buttons": dict(
+        saves={("user_interface", "hidden_buttons"): ["active_call.call_captions_button"]},
+        set=lambda d, t: _captions_visibility(d, set_hidden=True),
+        shows=lambda d, t: _captions_visibility(d),
+    ),
     # Settings > General, what a finished background update download does
     # (update_replace.py).
     "update_ready_action": dict(

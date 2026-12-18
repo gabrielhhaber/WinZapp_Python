@@ -7,6 +7,8 @@ which builds it, runs it modally and tears it down.
 from ui.shortcut_bindings import command_key_event
 import wx
 
+from ui.optional_button import OptionalButton
+
 from app_paths import active_account_id, global_dir
 from core.ai_credentials import CredentialStore, CredentialError
 from core.ai_media import config as ai_config
@@ -356,8 +358,13 @@ class AIResultDialog(AIMediaModesMixin, AILocalActionsMixin, AIFullVideoMixin, A
         self.status.ChangeValue(ready)
         self._speak(spoken_answer(saved) if self.config["read_answers"] else ready)
 
-    def _button(self, row, key, handler):
-        button = wx.Button(self, label=plain(self.i18n, key))
+    def _button(self, row, key, handler, *, primary=False):
+        label = plain(self.i18n, key)
+        # The only start action for single-mode media must remain reachable.
+        if key != "cancel" and not primary:
+            button = OptionalButton(self, self.main_window, "media_answer", key, label=label)
+        else:
+            button = wx.Button(self, label=label)
         button.Bind(wx.EVT_BUTTON, handler)
         row.Add(button, 0, wx.ALL, 5)
         return button

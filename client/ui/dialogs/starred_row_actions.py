@@ -30,6 +30,7 @@ from core.starred_actions import (
 )
 from core.conversation_view import conversation_in_view
 from core.pinned_list import selection_within
+from ui.optional_button import OptionalButton
 from ui.accessible import AccessibleSaveAs, AccessibleStarredActivate
 from ui.conversation_panel.copy_target import copy_method_for_message
 from ui.conversation_panel.message_list import enter_transcribes
@@ -58,15 +59,18 @@ class StarredRowActions:
 
     # ── buttons ───────────────────────────────────────────────────────────
 
-    def add_buttons(self, parent, row):
+    def add_buttons(self, parent, row, *, screen):
         """The three buttons, after the window's own, in *row* (a sizer)."""
         i18n = self._mw.i18n
-        self.play_btn = wx.Button(parent, label=i18n.t("starred_play_or_open"))
+        self.play_btn = OptionalButton(
+            parent, self._mw, screen, "starred_play_or_open", label=i18n.t("starred_play_or_open"))
         self.play_btn.SetAccessible(AccessibleStarredActivate())
         self.play_btn.Bind(wx.EVT_BUTTON, lambda _e: self.activate())
-        self.open_btn = wx.Button(parent, label=i18n.t("starred_open_file"))
+        self.open_btn = OptionalButton(
+            parent, self._mw, screen, "starred_open_file", label=i18n.t("starred_open_file"))
         self.open_btn.Bind(wx.EVT_BUTTON, lambda _e: self.open_file())
-        self.save_btn = wx.Button(parent, label=i18n.t("save_as"))
+        self.save_btn = OptionalButton(
+            parent, self._mw, screen, "save_as", label=i18n.t("save_as"))
         self.save_btn.SetAccessible(AccessibleSaveAs())
         self.save_btn.Bind(wx.EVT_BUTTON, lambda _e: self.save())
         for button in (self.play_btn, self.open_btn, self.save_btn):

@@ -11,6 +11,7 @@ import threading
 import wx
 from ui.conversation_panel.channel_conversation import refuse_in_channel
 from ui.shortcut_bindings import command_key_event
+from ui.optional_button import action_available
 from ui.conversation_panel.call_capabilities import can_place_call, can_relocate_call_focus
 from core.call_logic import MAX_GROUP_CALL_PARTICIPANTS, group_too_large_for_call
 from ui.dialogs.emoji_picker import choose_and_insert_emoji
@@ -505,7 +506,7 @@ class ComposerMixin:
             (self._video_call_btn, callable_chat and video_supported and not too_large and not existing),
             (self._group_call_unavailable_btn, callable_chat and voice_supported and too_large and not existing),
         ):
-            if button.IsShown() == shown:
+            if action_available(button) == shown:
                 continue
             hidden_focus |= not shown and button.HasFocus()
             button.Show(shown)

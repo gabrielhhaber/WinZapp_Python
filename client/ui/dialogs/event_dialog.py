@@ -14,6 +14,8 @@ import time
 
 import wx
 
+from ui.optional_button import OptionalButton
+
 from core import events as ev
 from ui.accessible import split_mnemonic
 from core.type_ahead_controls import TypeAheadChoice
@@ -157,7 +159,9 @@ class EventDetailsDialog(wx.Dialog):
         sizer.Add(row, 0, wx.LEFT, 4)
         if from_me and not self._event.get("isCanceled"):
             own = wx.BoxSizer(wx.HORIZONTAL)
-            edit = wx.Button(panel, label=t("event_menu_edit"))
+            edit = OptionalButton(
+                panel, main_window, "event", "event_menu_edit",
+                label=t("event_menu_edit"))
             edit.Bind(wx.EVT_BUTTON, lambda e: self._choose(("edit", None)))
             own.Add(edit, 0, wx.ALL, 4)
             cancel_event = wx.Button(panel, label=t("event_menu_cancel"))

@@ -48,6 +48,8 @@ def test_the_windows_are_found():
     assert DIALOG_CONTROLS in WINDOWS
     pages = [name for name in WINDOWS if name.startswith("page ")]
     assert len(pages) >= 10
+    assert {"visible_buttons_screen", "visible_buttons_list", "visible_buttons_restore"} <= set(
+        TOGETHER["window VisibleButtonsDialog"])
     for window in ("self._shortcuts_dialog", "self._transcription_advanced_dialog",
                    "self._transcription_cuda_dialog", "self._transcription_whisper_dialog",
                    "self._whatsapp_privacy_dialog", "AIProviderDialog"):

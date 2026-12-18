@@ -19,6 +19,8 @@ import logging
 
 import wx
 
+from ui.optional_button import OptionalButton
+
 from core import channels as ch
 from ui.dialogs.attach_contact_dialog import AttachContactDialog
 from ui.dialogs.background_work import BackgroundWork
@@ -67,7 +69,11 @@ class ChannelAdminsDialog(BackgroundWork, wx.Dialog):
         buttons = wx.WrapSizer(wx.HORIZONTAL)
 
         def button(key, handler, button_id=wx.ID_ANY):
-            control = wx.Button(self, button_id, label=i18n.t(key))
+            label = i18n.t(key)
+            if button_id == wx.ID_ANY:
+                control = OptionalButton(self, main_window, "channel_people", key, label=label)
+            else:
+                control = wx.Button(self, button_id, label=label)
             control.Bind(wx.EVT_BUTTON, handler)
             buttons.Add(control, 0, wx.ALL, 4)
             return control
