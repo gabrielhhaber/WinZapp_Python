@@ -147,7 +147,9 @@ def _sticker_forward(client, message, sub):
     for name in ("mimetype", "height", "width", "isAnimated", "accessibilityLabel",
                  "isAiSticker", "premium", "isLottie", "isAvatar", "firstFrameLength",
                  "emojis"):
-        if hasattr(sub, name):
+        # HasField, not hasattr: every proto field "exists", and copying an
+        # unset one would mark it present (premium=0, isLottie=false...)
+        if sub.HasField(name):
             setattr(sticker, name, getattr(sub, name))
     _uploaded(sticker, client.upload(data, MediaType.MediaImage))
     sound_msg = msgmap.sound_of_sticker(message)

@@ -83,6 +83,7 @@ import call_invites
 import channels_panel
 import channel_events
 import channel_media
+import forward_inflight
 import channel_updates
 import cleanup
 import msgmap
@@ -3419,6 +3420,8 @@ def create_app(folder, fixed=""):
             return web.json_response({"status": "error", "message": "not accepted"}, status=500)
         return ok(status="success", response={"edited": True})
 
+    forwards_in_flight = forward_inflight.InflightForwards()
+
     async def forward_messages(req):
         s = session(req)
         body = await req.json()
@@ -3430,40 +3433,51 @@ def create_app(folder, fixed=""):
         destination = destination_of(phone)
         ids = body["messageId"]
         ids = ids if isinstance(ids, list) else [ids]
+        keep_voice = bool(body.get("keepVoice"))
+        keep_preview = isinstance(body.get("linkPreview"), dict)
+        # The client retries after 20 s while a slow re-upload is still
+        # running: the retry shares this answer instead of sending again
+        # (forward_inflight.py, docs/traps/send-contract.md).
+        key = forward_inflight.forward_key(
+            key_of(req), phone, ids, keep_voice, keep_preview)
+        status, payload = await forwards_in_flight.run(key, lambda: _forward(
+            s, destination, ids, keep_voice, keep_preview, body))
+        return web.json_response(payload, status=status)
+
+    async def _forward(s, destination, ids, keep_voice, keep_preview, body):
+        """(HTTP status, JSON body) of one forward, sends included."""
         sent, new_ids = [], []
         # the client's text for a message the store does not hold (one id per call)
         fallback = body.get("fallback") if len(ids) == 1 else None
         for serial in ids:
             try:
+                # To a channel, plaintext channel media is resent as it is:
+                # channels take only their own unencrypted uploads, so the
+                # re-upload that a person's chat needs does not apply.
                 msg = await in_thread(
-                    s.message_to_forward, serial, bool(body.get("keepVoice")),
-                    isinstance(body.get("linkPreview"), dict), fallback,
-                    getattr(destination, "Server", "") == "newsletter")
-            except Exception as download_error:
+                    s.message_to_forward, serial, keep_voice, keep_preview, fallback,
+                    channel_media.is_channel(destination))
+            except Exception as error:
                 # plaintext media is downloaded and re-uploaded on the way
                 # out; a failure there is an answer, not "not forwardable"
                 log.exception("forward")
-                return web.json_response(
-                    {"status": "error", "message": str(download_error)},
-                    status=transfers.status_for_download_error(download_error))
+                return (transfers.status_for_download_error(error),
+                        {"status": "error", "message": str(error)})
             if msg is None:
-                return web.json_response(
-                    {"status": "error", "message": "message type not yet forwardable"},
-                    status=501)
+                return 501, {"status": "error", "message": "message type not yet forwardable"}
             try:
                 resp = await in_thread(s.client.send_message, destination, msg)
             except Exception as send_error:
                 log.exception("forward")
-                return web.json_response({"status": "error", "message": str(send_error)},
-                                         status=500)
+                return 500, {"status": "error", "message": str(send_error)}
             sent.append(store_sent(s, destination, resp))
             new_ids.append(resp.ID)
             # Announced like the real server does (received-message): the client
             # appends the copy to the destination chat from this event, and
             # without it the copy only showed up after a manual refresh.
             announce_copy(s, resp.ID)
-        return ok(status="success", response=[{"forwarded": len(sent),
-                                               "messageIds": new_ids}])
+        return 200, {"status": "success", "response": [{"forwarded": len(sent),
+                                                        "messageIds": new_ids}]}
 
     async def react_message(req):
         s = session(req)

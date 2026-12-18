@@ -1006,6 +1006,83 @@ async def test_forward_messages_reuploads_a_channel_sticker_with_its_sound(
 
 
 @pytest.mark.asyncio
+async def test_forward_messages_reuploads_a_channel_video(tmp_path, sessions, monkeypatch):
+    import media_probe
+    probed = []
+    monkeypatch.setattr(media_probe, "thumbnail_and_seconds",
+                        lambda file: probed.append(file) or (b"jpeg", 7))
+    bridge = await _open(tmp_path, sessions)
+    try:
+        video = Message()
+        video.videoMessage.directPath = "/v/t62/video"
+        video.videoMessage.mimetype = "video/mp4"
+        serial = _cache_channel_post(bridge, "VID", "video",
+                                     video.SerializeToString(), caption="trailer")
+        status, _ = await bridge.post("forward-messages", {
+            "phone": ["5522888880000@c.us"], "messageId": [serial]})
+        assert status == 200
+        assert bridge.fake.downloads == ["/v/t62/video"] and len(probed) == 1
+        sent = bridge.fake.sent[0][1].videoMessage
+        assert sent.directPath == "/v/upload/1" and sent.mediaKey == b"k" * 32
+        assert sent.caption == "trailer" and sent.JPEGThumbnail == b"jpeg"
+        assert sent.contextInfo.isForwarded and sent.contextInfo.forwardingScore == 1
+    finally:
+        await bridge.http.close()
+
+
+@pytest.mark.asyncio
+async def test_a_retry_overlapping_a_slow_reupload_does_not_send_twice(tmp_path, sessions):
+    """The client posts the forward again after 20 s; aiohttp keeps the first
+    request running, so a slow channel re-upload used to send two copies."""
+    import asyncio
+    import time
+    bridge = await _open(tmp_path, sessions)
+    try:
+        sticker = Message()
+        sticker.stickerMessage.directPath = "/v/t62/sticker"
+        sticker.stickerMessage.mimetype = "image/webp"
+        serial = _cache_channel_post(bridge, "SLOW", "sticker",
+                                     sticker.SerializeToString())
+        download = bridge.fake.download_any
+
+        def slow_download(message):
+            time.sleep(0.3)
+            return download(message)
+        bridge.fake.download_any = slow_download
+        body = {"phone": ["5522888880000@c.us"], "messageId": [serial]}
+        first, retry = await asyncio.gather(
+            bridge.post("forward-messages", body), bridge.post("forward-messages", body))
+        assert first == retry and first[0] == 200
+        assert len(bridge.fake.sent) == 1 and len(bridge.fake.downloads) == 1
+        # once answered, forwarding it again on purpose is a new send
+        status, _ = await bridge.post("forward-messages", body)
+        assert status == 200 and len(bridge.fake.sent) == 2
+    finally:
+        await bridge.http.close()
+
+
+@pytest.mark.asyncio
+async def test_a_forwarded_channel_sticker_carries_only_the_fields_it_had(
+        tmp_path, sessions):
+    bridge = await _open(tmp_path, sessions)
+    try:
+        sticker = Message()
+        sticker.stickerMessage.directPath = "/v/t62/sticker"
+        sticker.stickerMessage.mimetype = "image/webp"
+        serial = _cache_channel_post(bridge, "BARE", "sticker",
+                                     sticker.SerializeToString())
+        status, _ = await bridge.post("forward-messages", {
+            "phone": ["5522888880000@c.us"], "messageId": [serial]})
+        assert status == 200
+        sent = bridge.fake.sent[0][1].stickerMessage
+        for name in ("premium", "isLottie", "firstFrameLength", "emojis",
+                     "accessibilityLabel", "isAnimated"):
+            assert not sent.HasField(name), name
+    finally:
+        await bridge.http.close()
+
+
+@pytest.mark.asyncio
 async def test_forward_messages_reuploads_a_channel_document(tmp_path, sessions):
     bridge = await _open(tmp_path, sessions)
     try:
