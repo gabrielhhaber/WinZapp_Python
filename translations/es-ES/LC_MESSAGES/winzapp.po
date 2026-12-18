@@ -10383,7 +10383,7 @@ msgctxt "hide_tray_unread_count_label"
 msgid ""
 "&Hide the unread message count in the system tray (show only the app name)"
 msgstr ""
-"&Esconder el recuento de no leídos en la bandeja del sistema (mostrar solo "
+"E&sconder el recuento de no leídos en la bandeja del sistema (mostrar solo "
 "el nombre de la app)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po

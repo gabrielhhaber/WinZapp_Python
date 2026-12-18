@@ -190,6 +190,7 @@ def test_record_command_pauses_only_playing_voice_before_opening_mic(
     panel._audio_tempo_ctrl = None
     panel._audio_timer = Mock()
     panel._release_chain_held_repaints = Mock()
+    panel._show_audio_controls_if_focused = Mock()
     panel.toggle_current_audio_playback = ConversationsPanel.toggle_current_audio_playback.__get__(panel)
     observed = []
 

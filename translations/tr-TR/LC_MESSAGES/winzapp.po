@@ -10298,7 +10298,7 @@ msgctxt "hide_tray_unread_count_label"
 msgid ""
 "&Hide the unread message count in the system tray (show only the app name)"
 msgstr ""
-"&Okunmamış mesaj sayısını sistem tepsisinde gizle (yalnızca uygulama adını "
+"Okunmamış mesaj sayısını sistem tepsisinde gizle (yalnızca &uygulama adını "
 "göster)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
