@@ -462,12 +462,13 @@ def run_import(
                     added_chats += 1
                     inserted_chats.append(cjid)
             else:
-                conn.execute(
+                cur = conn.execute(
                     "UPDATE chats SET last_message_json = ?, t = ?, updated_at = ? "
                     "WHERE jid = ? AND t = 0 AND (last_message_json IS NULL OR last_message_json = '')",
                     (last_enc, last_ts, now_iso, cjid),
                 )
-                revived_chats.append(cjid)
+                if cur.rowcount > 0:
+                    revived_chats.append(cjid)
 
         conn.execute("COMMIT")
     except Exception as exc:

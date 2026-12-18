@@ -523,3 +523,23 @@ class TestImportIdempotenceAndUndo:
         conn = sqlite3.connect(own_dir / "messages.db")
         assert conn.execute("SELECT COUNT(*) FROM messages").fetchone()[0] == 0
         conn.close()
+
+    async def test_undo_keeps_preview_of_existing_chat_without_messages(self, tmp_dir, fernet_key):
+        own_dir = await self._seed(tmp_dir, fernet_key)
+        conn = sqlite3.connect(own_dir / "messages.db")
+        before = conn.execute(
+            "SELECT t, last_message_json FROM chats WHERE jid = '5511988887777@s.whatsapp.net'"
+        ).fetchone()
+        conn.close()
+        assert before[0] == 1710000000
+        req = ImportRequest(
+            source_kind=SOURCE_IOS_FOLDER, source_path=_make_ios_fixture(tmp_dir), include_media=False
+        )
+        result = run_import(str(own_dir), fernet_key, req)
+        undo_import_from_backup(str(own_dir), result.backup_filename)
+        conn = sqlite3.connect(own_dir / "messages.db")
+        after = conn.execute(
+            "SELECT t, last_message_json FROM chats WHERE jid = '5511988887777@s.whatsapp.net'"
+        ).fetchone()
+        conn.close()
+        assert after == before
