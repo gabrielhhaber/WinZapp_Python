@@ -10,6 +10,58 @@ import time
 import tempfile
 import zipfile
 import wx
+
+
+def _prefer_bundled_bass_dlls():
+    """Point sound_lib at the shipped lib/ folder before it loads BASS.
+
+    sound_lib loads bass.dll (and every pybass_* plugin) from its own
+    package folder, which in the frozen app is _internal/sound_lib/
+    lib/x64 — the 2.4.16 core from 2021. The updated bassopus 2.4.3.4
+    belongs to the BASS 2.4.18 generation: with the old core it loads
+    and registers *.opus, yet stream creation fails with error 41 and
+    voice notes fall back to ffmpeg->WAV, where the background noise
+    chops in pauses. The build copies client/lib (bass.dll 2.4.18,
+    bassopus 2.4.3.4) over the sound_lib DLLs in staging lib/, so
+    redirect sound_lib.external.paths there before any sound_lib
+    import loads a DLL. Importing sound_lib.external.paths normally
+    would run that package's __init__, which imports pybassopus and
+    loads the old DLLs first — load paths.py directly and register it
+    in sys.modules so the later package import reuses it.
+
+    Only the frozen app is redirected: staging lib/ holds the full
+    sound_lib DLL set, while a source checkout's client/lib does not
+    (no bass_fx.dll for Tempo), so dev runs keep the package DLLs.
+    """
+    if sys.platform != 'win32' or not getattr(sys, 'frozen', False):
+        return
+    lib_dir = os.path.join(os.path.dirname(sys.executable), 'lib')
+    if not (os.path.isfile(os.path.join(lib_dir, 'bass.dll'))
+            and os.path.isfile(os.path.join(lib_dir, 'bass_fx.dll'))):
+        return
+    try:
+        import importlib.util
+        spec = importlib.util.find_spec('sound_lib')
+        if spec is None or not spec.submodule_search_locations:
+            return
+        paths_file = os.path.join(
+            spec.submodule_search_locations[0], 'external', 'paths.py')
+        paths_spec = importlib.util.spec_from_file_location(
+            'sound_lib.external.paths', paths_file)
+        paths = importlib.util.module_from_spec(paths_spec)
+        paths_spec.loader.exec_module(paths)
+        paths.x64_path = lib_dir
+        paths.x86_path = lib_dir
+        sys.modules['sound_lib.external.paths'] = paths
+        logging.info(
+            "[sound_system] sound_lib DLLs redirected to %s", lib_dir)
+    except Exception as _e:
+        logging.warning(
+            "[sound_system] could not redirect sound_lib DLLs: %s", _e)
+
+
+_prefer_bundled_bass_dlls()
+
 import sound_lib, sound_lib.output
 from sound_lib import stream
 from sound_lib.main import bass_call
@@ -23,13 +75,15 @@ from core.alert_tones import (
 )
 
 
-# NOTE: never import sound_lib.external.pybassopus here. Importing it
+# NOTE: never import the pybassopus module here. Importing it
 # loads and registers sound_lib's own bundled bassopus.dll (2.4.2, 2021)
 # with BASS before start() runs, and BASS then keeps that old plugin for
 # .opus even after the updated client/lib/bassopus.dll is loaded — voice
 # notes were rejected with error 41 and fell back to ffmpeg->WAV, where
 # the background noise chops in pauses. The plugin is loaded explicitly
-# by full path in _load_bass_plugin() instead.
+# by full path in _load_bass_plugin() instead. (The redirect above
+# makes even the external package __init__ load the shipped plugin,
+# but keep this module free of that import regardless.)
 
 try:
     import sound_lib.external.pybass_aac as _pybass_aac
@@ -260,8 +314,34 @@ class SoundSystem:
 
         wx.CallAfter(_speak)
 
+    @staticmethod
+    def _log_bass_version() -> None:
+        """Log the loaded BASS core version.
+
+        Which bass.dll actually loaded decides whether the updated
+        bassopus plugin can open voice notes at all (error 41 with the
+        old 2.4.16 core), and without this line a log cannot tell the
+        two apart. Best-effort: any failure here must not break
+        playback.
+        """
+        try:
+            bass_dll = (getattr(_bass_main, "bass_module", None)
+                        or getattr(_bass_main, "bass", None))
+            if bass_dll is None:
+                return
+            bass_dll.BASS_GetVersion.restype = ctypes.c_ulong
+            version = bass_dll.BASS_GetVersion()
+            logging.info(
+                "[sound_system] BASS version=%d.%d.%d.%d",
+                (version >> 24) & 0xFF, (version >> 16) & 0xFF,
+                (version >> 8) & 0xFF, version & 0xFF,
+            )
+        except Exception as _e:
+            logging.debug("[sound_system] BASS version log failed: %s", _e)
+
     def start(self):
         self.enabled = True
+        self._log_bass_version()
         self.output, silent = self._create_output()
         if silent:
             self._announce_no_sound_fallback()
