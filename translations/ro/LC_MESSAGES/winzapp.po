@@ -9441,7 +9441,6 @@ msgid "Forward selected messages"
 msgstr "Redirecționați mesajele selectate"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "general_notifications_button"
 msgid "&Notifications"
 msgstr "&Notificări"
@@ -13250,7 +13249,7 @@ msgstr "Sunet, numele conversației sau al grupului și textul mesajului"
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "notification_content_label"
 msgid "&Background notification content"
-msgstr "&Conținutul notificărilor de fundal"
+msgstr "Con&ținutul notificărilor de fundal"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "notification_content_name"
@@ -20854,6 +20853,12 @@ msgstr "Generale"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
+msgctxt "tab_notifications"
+msgid "Notifications"
+msgstr "Notificări"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
 msgctxt "tab_profile_backup"
 msgid "&Profile backup"
 msgstr "Copie &de siguranță a profilului"
@@ -24206,8 +24211,8 @@ msgstr "Deschide"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "tray_show_icon"
-msgid "&Show icon and unread message count in the system tray"
-msgstr "&Afișează pictograma și numărul de mesaje necitite în bara de sistem"
+msgid "S&how icon and unread message count in the system tray"
+msgstr "Af&ișează pictograma și numărul de mesaje necitite în bara de sistem"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/main_window/api_start_behind_window.py

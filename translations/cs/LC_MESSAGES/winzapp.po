@@ -9350,7 +9350,6 @@ msgid "Forward selected messages"
 msgstr "Přeposlat vybrané zprávy"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "general_notifications_button"
 msgid "&Notifications"
 msgstr "Ozn&ámení"
@@ -10696,7 +10695,7 @@ msgstr "Odpověď nalezena."
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "keep_muted_chats_silent_when_open_label"
 msgid "&Keep muted chats silent even when open"
-msgstr "&Ztlumené chaty nechat tiché, i když jsou otevřené"
+msgstr "Ztl&umené chaty nechat tiché, i když jsou otevřené"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/core/remote_key_health.py
 msgctxt "key_store_health_warning"
@@ -13121,7 +13120,7 @@ msgstr "Zapnout oznámení &na pozadí pro nové zprávy"
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "notify_edited_messages_label"
 msgid "Notify messages e&dited by others while in the background"
-msgstr "Oznamovat zprávy u&pravené ostatními, když je okno na pozadí"
+msgstr "Ozna&movat zprávy upravené ostatními, když je okno na pozadí"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
@@ -20592,6 +20591,12 @@ msgstr "Obecné"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
+msgctxt "tab_notifications"
+msgid "Notifications"
+msgstr "Oznámení"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
 msgctxt "tab_profile_backup"
 msgid "&Profile backup"
 msgstr "Z&áloha profilu"
@@ -23857,7 +23862,7 @@ msgstr "Otevřít"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "tray_show_icon"
-msgid "&Show icon and unread message count in the system tray"
+msgid "S&how icon and unread message count in the system tray"
 msgstr "Zobrazovat ikonu &a počet nepřečtených zpráv v oznamovací oblasti"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po

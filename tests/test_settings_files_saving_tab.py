@@ -92,16 +92,16 @@ class TestTheTabIsWhereTheIndicesSayItIs:
     def test_files_and_saving_live_in_the_storage_page(self, make_dialog):
         dialog = make_dialog()
         assert dialog._files_page is dialog._storage_page
-        assert dialog._notebook.FindPage(dialog._storage_page) == 6
+        assert dialog._notebook.FindPage(dialog._storage_page) == 7
 
     def test_alert_tones_live_in_the_event_sounds_page(self, make_dialog):
         dialog = make_dialog()
         assert dialog._alert_page is dialog._sound_events_page
-        assert dialog._notebook.FindPage(dialog._sound_events_page) == 5
+        assert dialog._notebook.FindPage(dialog._sound_events_page) == 6
 
     def test_the_audio_page_holds_the_devices_and_silencing(self, make_dialog):
         dialog = make_dialog()
-        assert dialog._notebook.FindPage(dialog._audio_devices_page) == 4
+        assert dialog._notebook.FindPage(dialog._audio_devices_page) == 5
         assert dialog._silence_while_recording_check.GetParent() is dialog._audio_devices_page
 
     def test_spoken_content_is_on_the_accessibility_page_and_playback_is_not_a_page(
@@ -113,7 +113,7 @@ class TestTheTabIsWhereTheIndicesSayItIs:
 
     def test_the_calls_tab_follows_storage(self, make_dialog):
         dialog = make_dialog()
-        assert dialog._notebook.FindPage(dialog._calls_page) == 7
+        assert dialog._notebook.FindPage(dialog._calls_page) == 8
 
     def test_profile_backup_is_on_the_connection_page_and_shortcuts_a_button(self, make_dialog):
         dialog = make_dialog()
@@ -141,9 +141,9 @@ class TestTheTabIsWhereTheIndicesSayItIs:
         assert dialog._notebook.FindPage(dialog._chat_lock_page) == -1
         assert dialog._chat_lock_btn.GetParent() is dialog._chats_page
         assert dialog._chat_lock_btn.IsShown()
-        assert dialog._notebook.FindPage(dialog._ai_page) == 8
-        assert dialog._notebook.FindPage(dialog._transcription_page) == 9
-        assert dialog._notebook.GetPageCount() == 13
+        assert dialog._notebook.FindPage(dialog._ai_page) == 9
+        assert dialog._notebook.FindPage(dialog._transcription_page) == 10
+        assert dialog._notebook.GetPageCount() == 14
 
     def test_a_hidden_vault_leaves_the_locked_chats_button_out(self, make_dialog):
         """A vault the user chose to hide must not be advertised by Settings."""
@@ -152,7 +152,7 @@ class TestTheTabIsWhereTheIndicesSayItIs:
         vault.set_hide_navigation(True)
         dialog = make_dialog(vault=vault)
         assert not dialog._chat_lock_btn.IsShown()
-        assert dialog._notebook.GetPageCount() == 13
+        assert dialog._notebook.GetPageCount() == 14
 
     def test_connection_is_the_last_page_but_advanced(self, make_dialog):
         dialog = make_dialog()
@@ -160,7 +160,7 @@ class TestTheTabIsWhereTheIndicesSayItIs:
         advanced = dialog._notebook.GetPageCount() - 1
         assert dialog._notebook.FindPage(dialog._advanced_page) == advanced
         last = advanced - 1
-        assert last == 11
+        assert last == 12
         assert dialog._notebook.FindPage(dialog._conn_page) == last
         assert dialog._notebook.FindPage(dialog._whatsapp_page) == last - 1
         assert dialog._notebook.FindPage(dialog._transcription_page) == last - 2
@@ -196,7 +196,8 @@ class TestRegroupedSettings:
                        dialog._shortcuts_btn):
             assert button.GetParent() is dialog._ui_page
         assert dialog._messages_page_size_field.GetParent() is dialog._messages_page
-        assert dialog._notebook.FindPage(dialog._chats_holder) == 2
+        assert dialog._notebook.FindPage(dialog._chats_holder) == 3
+        assert dialog._notebook.FindPage(dialog._notifications_holder) == 2
         assert dialog._focus_message_field_rb.GetParent() is dialog._chats_page
         assert dialog._bulk_action_shortcuts_cb.GetParent() is dialog._selection_page
         assert dialog._forwarded_prefix_cb.GetParent() is dialog._messages_page
@@ -229,7 +230,7 @@ class TestRegroupedSettings:
         nb._rebuild_index()
         labels = {(e.category, e.label) for e in nb._index}
         assert any("tab_speech" not in c and e for c, e in labels)
-        assert any(c.startswith(nb.GetPageText(4) + ": ") for c, _ in labels)
+        assert any(c.startswith(nb.GetPageText(5) + ": ") for c, _ in labels)
 
 
 class TestLoadingTheCurrentSetting:
