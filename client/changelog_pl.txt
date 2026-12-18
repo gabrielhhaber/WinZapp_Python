@@ -4,6 +4,7 @@ W tej wersji dodano tłumaczenie wiadomości głosowych, dyktowanie, napisy na �
 
 NOWOŚCI
 
+- Ustawienia (issue 1203): Powiadomienia to teraz osobna kategoria na liście, zaraz po Interfejsie, zamiast okna otwieranego przyciskiem na stronie Ogólne. Opcje są te same.
 - Ustawienia (issue 1203): okno "Treść mówiona", otwierane przyciskiem na stronie Dostępność, staje się częścią samej strony, tuż pod rozszerzoną zgodnością z czytnikami ekranu, i jest nieaktywne, gdy ta jest wyłączona. Komunikaty to teraz dwie listy pól wyboru, "Ogłaszaj:" i "Czytaj wiadomości automatycznie:", zaznaczane Spacją. Komunikat o pisaniu pozostaje osobnym polem wyboru, a profil i kolejność czytania wiadomości są poniżej.
 - Interfejs > Widoczne przyciski. Wybierz ekran i odznacz elementy, które chcesz ukryć. Spacja zmienia stan zaznaczenia. Potwierdź przyciskiem OK, a następnie zapisz zmiany przyciskiem Zastosuj lub OK w ustawieniach. Aby ponownie pokazać element, zaznacz go na tej samej liście. Możesz też przywrócić ustawienia domyślne wybranego ekranu, na przykład przycisk napisów na żywo w oknie połączenia.
 - Ustawienia (issue 1203): opcje kopii zapasowej profilu WhatsApp (tylko silnik WPPConnect) przeniesiono z okna "Kopia zapasowa", otwieranego ze strony Przechowywanie, na koniec strony Połączenie. Listy pól wyboru w ustawieniach ustawiają teraz fokus na pierwszym elemencie po wejściu.

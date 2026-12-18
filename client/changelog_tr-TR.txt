@@ -4,6 +4,7 @@ Bu sürüm 3.0.0.0 üzerine düzeltmeler getirir.
 
 YENİLİKLER
 
+- Ayarlar (issue 1203): Bildirimler artık Genel sayfasındaki bir düğmeyle açılan pencere yerine, listede Arayüz'ün hemen ardından gelen ayrı bir kategoridir. Seçenekler aynıdır.
 - Ayarlar (issue 1203): Erişilebilirlik sayfasındaki bir düğmeyle açılan "Seslendirilen içerik" penceresi artık sayfanın kendisinin bir parçası; genişletilmiş ekran okuyucu uyumluluğunun hemen altında yer alır ve o kapalıyken kullanılamaz. Duyurular, Boşluk ile işaretlenen "Duyur:" ve "Mesajları otomatik oku:" adlı iki onay kutusu listesine dönüştü. Yazıyor duyurusu ayrı bir onay kutusu olarak kalır; mesaj okuma profili ve sırası altta gelir.
 - Arayüz > Görünen düğmeler. Ekranı seçin ve gizlemek istediğiniz kontrollerin işaretini kaldırın. İşareti değiştirmek için Boşluk tuşuna basın. Tamam'ı seçin, ardından Ayarlar'da Uygula veya Tamam ile kaydedin. Bir düğmeyi geri getirmek için aynı listede tekrar işaretleyin. Yalnızca seçili ekranın varsayılanlarını da geri yükleyebilirsiniz. Örneğin arama penceresinde Canlı altyazı işaretini kaldırınca düğme ekrandan ve Tab sırasından çıkar.
 - Ayarlar (issue 1203): WhatsApp profil yedeği seçenekleri (yalnızca WPPConnect altyapısında), Depolama sayfasından açılan "Profil yedekleme" penceresinden Bağlantı sayfasının sonuna taşındı. Ayarlardaki onay kutusu listeleri artık girildiğinde ilk öğeye odaklanıyor.

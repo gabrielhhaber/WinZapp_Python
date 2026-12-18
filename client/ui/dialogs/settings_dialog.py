@@ -397,7 +397,10 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         # read on the checkbox after the group and not on its radio buttons.
         self._ui_page = ScrolledPanel(self._notebook)
         self._notebook.AddPage(self._ui_page, i18n.t("tab_ui"))
-        # Chats has its own category; its page is built inside this panel.
+        # Notifications and Chats have their own category; each page is built
+        # inside its panel.
+        self._notifications_holder = wx.Panel(self._notebook)
+        self._notebook.AddPage(self._notifications_holder, i18n.t("tab_notifications"))
         self._chats_holder = wx.Panel(self._notebook)
         self._notebook.AddPage(self._chats_holder, i18n.t("tab_chats"))
         self._accessibility_page = ScrollingPage(self._notebook)  # holds the spoken content too
@@ -431,9 +434,6 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         self._notebook.AddPage(self._advanced_page, i18n.t("tab_advanced"))
 
         # The windows opened from a button on a page.
-        self._notifications_dialog = SubPageDialog(
-            self, i18n.t("general_notifications_button").replace("&", ""), i18n.t("ok"),
-            on_change=self._mark_dirty, build=lambda: self._ensure_unit("notifications"))
         self._audio_dialog = SubPageDialog(
             self, i18n.t("tab_audio_playback").replace("&", ""), i18n.t("ok"),
             on_change=self._mark_dirty, build=lambda: self._ensure_unit("audio_playback"))
@@ -466,8 +466,6 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         # Searched like the page's own options, once they are built.
         add = self._notebook.add_subpage
         index_of = self._notebook.FindPage
-        add(0, i18n.t("general_notifications_button").replace("&", ""), "_notifications_page",
-            lambda control=None: self._notifications_dialog.open(control))
         add(index_of(self._audio_devices_page),
             i18n.t("tab_audio_playback").replace("&", ""), "_audio_page",
             lambda control=None: self._audio_dialog.open(control))
@@ -542,11 +540,6 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         gen_sizer.Add(self._lang_combo, 0, wx.EXPAND | wx.ALL, 8)
 
 
-        self._notifications_btn = OptionalButton(
-            self._general_page, self.main_window, "settings", "general_notifications_button",
-            label=i18n.t("general_notifications_button"))
-        gen_sizer.Add(self._notifications_btn, 0, wx.ALL, 8)
-        self._notifications_btn.Bind(wx.EVT_BUTTON, lambda e: self._notifications_dialog.open())
 
         # Turns the checking itself off, not just its sound: set to off, the
         # message field never calls into the Windows spell-check COM service
@@ -724,9 +717,9 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         self._general_page.SetSizer(gen_sizer)
 
     def _build_notifications_controls(self):
-        """The window of the Notifications button."""
+        """The Notifications category."""
         i18n = self.main_window.i18n
-        self._notifications_page = wx.Panel(self._notifications_dialog)
+        self._notifications_page = ScrollingPage(self._notifications_holder)
         notif_sizer = wx.BoxSizer(wx.VERTICAL)
 
         self._notifications_check = wx.CheckBox(
@@ -837,7 +830,10 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         notif_sizer.Add(self._tray_icon_check, 0, wx.ALL, 8)
 
         self._notifications_page.SetSizer(notif_sizer)
-        self._notifications_dialog.set_body(self._notifications_page)
+        self._notifications_page.finish()
+        holder_sizer = wx.BoxSizer(wx.VERTICAL)
+        holder_sizer.Add(self._notifications_page, 1, wx.EXPAND)
+        self._notifications_holder.SetSizer(holder_sizer)
 
     def _build_interface_controls(self):
         """The Interface page: its buttons, each opening a window of options."""
@@ -5311,12 +5307,13 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._shortcuts_btn.SetLabel(i18n.t('tab_shortcuts'))
         self._notebook.SetPageText(0, i18n.t("tab_general"))
         self._notebook.SetPageText(1, i18n.t("tab_ui"))
-        self._notebook.SetPageText(2, i18n.t("tab_chats"))
-        self._notebook.SetPageText(3, i18n.t("tab_accessibility"))
-        self._notebook.SetPageText(4, i18n.t("tab_audio"))
-        self._notebook.SetPageText(5, i18n.t("tab_event_sounds"))
-        self._notebook.SetPageText(6, i18n.t("tab_storage"))
-        self._notebook.SetPageText(7, i18n.t("tab_calls"))
+        self._notebook.SetPageText(2, i18n.t("tab_notifications"))
+        self._notebook.SetPageText(3, i18n.t("tab_chats"))
+        self._notebook.SetPageText(4, i18n.t("tab_accessibility"))
+        self._notebook.SetPageText(5, i18n.t("tab_audio"))
+        self._notebook.SetPageText(6, i18n.t("tab_event_sounds"))
+        self._notebook.SetPageText(7, i18n.t("tab_storage"))
+        self._notebook.SetPageText(8, i18n.t("tab_calls"))
         if ready(self, "chats"):
             self._chat_lock_btn.SetLabel(i18n.t("chat_lock_settings_button"))
         self._chat_lock_dialog.SetTitle(i18n.t("locked_chats").replace("&", ""))
@@ -5327,10 +5324,6 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._whatsapp_profile_btn.SetLabel(i18n.t("wa_settings_tab_profile"))
         self._notebook.SetPageText(
             self._notebook.FindPage(self._conn_page), i18n.t("tab_connection"))
-        if ready(self, "general"):
-            self._notifications_btn.SetLabel(i18n.t("general_notifications_button"))
-        self._notifications_dialog.SetTitle(
-            i18n.t("general_notifications_button").replace("&", ""))
         if ready(self, "interface"):
             self._visible_buttons_btn.SetLabel(i18n.t("visible_buttons_open"))
             self._messages_btn.SetLabel(i18n.t("ui_messages_button"))
