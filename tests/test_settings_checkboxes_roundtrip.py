@@ -289,7 +289,7 @@ class TestTheUserInterfacePageScrolls:
     def test_the_reported_group_and_the_checkbox_before_it(self, make_dialog):
         from tests.test_settings_ui_page_scrolls import group_box_of
         dlg = make_dialog()
-        page = self._pages(dlg)[3]
+        page = self._pages(dlg)[2]
         boxes = [child for child in page.GetChildren() if isinstance(child, wx.StaticBox)]
         for radio in (dlg._selected_announce_start_rb, dlg._selected_announce_end_rb):
             assert group_box_of(radio, boxes) is dlg._selected_announce_box
