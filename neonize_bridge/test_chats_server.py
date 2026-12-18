@@ -1031,11 +1031,12 @@ async def test_forward_messages_reuploads_a_channel_video(tmp_path, sessions, mo
 
 
 @pytest.mark.asyncio
-async def test_a_retry_overlapping_a_slow_reupload_does_not_send_twice(tmp_path, sessions):
+async def test_a_retry_overlapping_a_slow_reupload_does_not_send_twice(
+        tmp_path, sessions, monkeypatch):
     """The client posts the forward again after 20 s; aiohttp keeps the first
     request running, so a slow channel re-upload used to send two copies."""
     import asyncio
-    import time
+    import threading
     bridge = await _open(tmp_path, sessions)
     try:
         sticker = Message()
@@ -1043,10 +1044,22 @@ async def test_a_retry_overlapping_a_slow_reupload_does_not_send_twice(tmp_path,
         sticker.stickerMessage.mimetype = "image/webp"
         serial = _cache_channel_post(bridge, "SLOW", "sticker",
                                      sticker.SerializeToString())
+        # The first download holds until the retry has reached the route
+        # (its connection check is the last step before the in-flight guard,
+        # with no await in between): the overlap never depends on timing.
+        retry_arrived, checks = threading.Event(), []
+        connection_check = server.responses.without_connection
+
+        def counting_check(s):
+            checks.append(s)
+            if len(checks) == 2:
+                retry_arrived.set()
+            return connection_check(s)
+        monkeypatch.setattr(server.responses, "without_connection", counting_check)
         download = bridge.fake.download_any
 
         def slow_download(message):
-            time.sleep(0.3)
+            assert retry_arrived.wait(10), "the retry never reached the route"
             return download(message)
         bridge.fake.download_any = slow_download
         body = {"phone": ["5522888880000@c.us"], "messageId": [serial]}
@@ -1055,6 +1068,7 @@ async def test_a_retry_overlapping_a_slow_reupload_does_not_send_twice(tmp_path,
         assert first == retry and first[0] == 200
         assert len(bridge.fake.sent) == 1 and len(bridge.fake.downloads) == 1
         # once answered, forwarding it again on purpose is a new send
+        bridge.fake.download_any = download
         status, _ = await bridge.post("forward-messages", body)
         assert status == 200 and len(bridge.fake.sent) == 2
     finally:
