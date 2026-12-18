@@ -10,6 +10,7 @@ from core.locale_format import get_datetime_format
 from core.local_history_import.models import (
     DiscoveredIosBackup,
     ImportPreview,
+    ImportRequest,
     SafetyBackupInfo,
     SOURCE_ANDROID_BACKUP,
     SOURCE_EXPORT_TXT,
@@ -254,3 +255,37 @@ def validate_dialog_inputs(
         return "local_import_err_unsupported_format"
 
     return None
+
+
+def build_import_request(
+    kind: str,
+    path: str,
+    secret: str,
+    media_dir: str,
+    chat_choice: tuple[str, str] | None,
+    include_media: bool,
+    checked_media_kinds,
+    own_sender_name: str,
+):
+    """Turn the dialog's field values into ``(ImportRequest | None, error_key | None)``.
+
+    *secret* is used only when the chosen source needs one (the caller decides);
+    *chat_choice* is the ``(jid, name)`` picked for an exported chat, if any.
+    """
+    path = (path or "").strip()
+    target_jid, target_name = chat_choice if (kind == SOURCE_EXPORT_TXT and chat_choice) else ("", "")
+    err = validate_dialog_inputs(kind, path, secret, target_jid)
+    if err:
+        return None, err
+    selected = tuple(checked_media_kinds) if include_media else ()
+    return ImportRequest(
+        source_kind=kind,
+        source_path=path,
+        include_media=include_media and bool(selected),
+        media_kinds=selected,
+        secret=secret,
+        media_dir=(media_dir or "").strip(),
+        target_chat_jid=target_jid,
+        target_chat_name=target_name,
+        own_sender_name=(own_sender_name or "").strip(),
+    ), None

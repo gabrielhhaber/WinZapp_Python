@@ -284,3 +284,59 @@ class TestPhoneLikeBidiHandling:
         text_unknown, pct_unknown = format_import_progress(300, 0, 10, True, t)
         assert pct_unknown == -1
         assert text_unknown == "count=300"
+
+
+class TestBuildImportRequest:
+    def test_export_needs_target_chat_and_trims_fields(self, tmp_path):
+        from core.local_history_import.models import SOURCE_EXPORT_TXT
+        from core.local_history_import.ui_helpers import build_import_request
+
+        chat = tmp_path / "chat.txt"
+        chat.write_text("x", encoding="utf-8")
+        req, err = build_import_request(
+            SOURCE_EXPORT_TXT, f" {chat} ", "", " m ", None, False, (), " Eu "
+        )
+        assert req is None and err == "local_import_err_target_chat_required"
+
+        req, err = build_import_request(
+            SOURCE_EXPORT_TXT, str(chat), "", " m ",
+            ("5511999990000@s.whatsapp.net", "Ana"), False, ("image",), " Eu ",
+        )
+        assert err is None
+        assert (req.target_chat_jid, req.target_chat_name) == ("5511999990000@s.whatsapp.net", "Ana")
+        assert req.media_dir == "m" and req.own_sender_name == "Eu"
+        assert req.include_media is False and req.media_kinds == ()
+
+    def test_media_kinds_kept_only_when_media_is_included(self, tmp_path):
+        from core.local_history_import.models import SOURCE_IOS_FOLDER
+        from core.local_history_import.ui_helpers import build_import_request
+
+        req, err = build_import_request(
+            SOURCE_IOS_FOLDER, str(tmp_path), "", "", ("ignored@s.whatsapp.net", "x"),
+            True, ("image", "audio"), "",
+        )
+        assert err is None
+        assert req.include_media is True and req.media_kinds == ("image", "audio")
+        assert req.target_chat_jid == ""  # only exported chats carry a target
+
+        req, _ = build_import_request(SOURCE_IOS_FOLDER, str(tmp_path), "", "", None, True, (), "")
+        assert req.include_media is False
+
+    def test_android_crypt15_requires_key(self, tmp_path):
+        from core.local_history_import.models import SOURCE_ANDROID_BACKUP
+        from core.local_history_import.ui_helpers import build_import_request
+
+        db = tmp_path / "msgstore.db.crypt15"
+        db.write_bytes(b"x")
+        req, err = build_import_request(SOURCE_ANDROID_BACKUP, str(db), "", "", None, False, (), "")
+        assert req is None and err == "local_import_err_key_required"
+
+
+class TestIsPhoneLikeEdges:
+    def test_empty_and_format_only_strings_are_not_phones(self):
+        from core.utils import is_phone_like
+
+        assert is_phone_like("") is False
+        assert is_phone_like("\u202a\u202c") is False
+        assert is_phone_like("0") is True
+        assert is_phone_like("Ana") is False
