@@ -389,7 +389,7 @@ def _calls(cls, name):
 
 def test_message_reading_profile_lives_on_the_spoken_content_page():
     """Issue #1124: how a message row is read is a speech option, so it is built
-    on the Spoken content page (the "speech" unit), not on Interface > Messages."""
+    in the Spoken content block of the Accessibility page, not on Interface > Messages."""
     cls = _class()
-    assert "_build_message_reading_options" in _calls(cls, "_build_speech_controls")
+    assert "_build_message_reading_options" in _calls(cls, "_build_spoken_content")
     assert "_build_message_reading_options" not in _calls(cls, "_build_messages_controls")

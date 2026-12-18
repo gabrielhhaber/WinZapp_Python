@@ -193,10 +193,13 @@ class TestBuildingAUnit:
         assert dialog.built == ["general", "sounds"]
         assert [unit for unit, _ in dialog.loaded] == ["general", "sounds"]
 
-    def test_the_typing_sound_needs_the_spoken_content_page(self):
-        """TypingFeedbackControls binds the typing announcement box."""
-        assert "speech" in settings_lazy.NEEDS["sounds"]
-        assert list(settings_lazy.UNITS).index("speech") < list(settings_lazy.UNITS).index("sounds")
+    def test_the_typing_sound_needs_the_accessibility_page(self):
+        """TypingFeedbackControls binds the typing announcement box, which sits
+        on the Accessibility page with the rest of the spoken content."""
+        assert "accessibility" in settings_lazy.NEEDS["sounds"]
+        assert "speech" not in settings_lazy.UNITS
+        assert (list(settings_lazy.UNITS).index("accessibility")
+                < list(settings_lazy.UNITS).index("sounds"))
 
     def test_nothing_it_sets_counts_as_a_change(self, units):
         dialog = _Dialog()

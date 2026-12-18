@@ -2639,7 +2639,6 @@ msgid "S&peak messages edited by others while the window is active"
 msgstr "&نطق الرسائل التي عدّلها آخرون والنافذة نشطة"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "announce_sync_events_label"
 msgid "Announce sync, &media downloads and automatic offline mode"
 msgstr "إعلان ال&مزامنة، وتنزيلات الوسائط، والوضع التلقائي دون اتصال"
@@ -17619,18 +17618,21 @@ msgstr "حزم الصوت (*.zip)|*.zip"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
+msgctxt "speech_announce_caption"
+msgid "&Announce:"
+msgstr "&الإعلان عن:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "speech_announce_conversations_update_label"
 msgid "Announce when chats &update is complete"
 msgstr "الإعلان عند اكتمال &تحديث الدردشات"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "speech_announce_conversations_update_start_label"
 msgid "Announce &when chats update starts"
 msgstr "الإعلان عند &بدء تحديث الدردشات"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "speech_announce_group_multiple_label"
 msgid ""
 "Consider activity from multiple &participants when announcing a group's "
@@ -17638,31 +17640,26 @@ msgid ""
 msgstr "مراعاة &نشاط عدة مشاركين عند الإعلان عن حالة المجموعة"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "speech_announce_link_previews_label"
 msgid "Announce link preview &loading and adding"
 msgstr "&الإعلان عن تحميل معاينات الروابط وإضافتها"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "speech_announce_media_progress_label"
 msgid "Announce media &download progress every few seconds"
 msgstr "الإعلان عن تقدم تنزيل الوسائط &كل بضع ثوانٍ"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "speech_announce_pinned_label"
 msgid "Announce &how many messages are pinned when a chat opens"
 msgstr "الإعلان عن عدد ال&رسائل المثبتة عند فتح دردشة"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "speech_announce_recording_label"
 msgid "Announce when a contact &is recording an audio message in a chat"
 msgstr "الإعلان &عندما يقوم جهة اتصال بتسجيل رسالة صوتية في دردشة"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "speech_announce_sync_progress_label"
 msgid "Announce &chat sync progress every few seconds"
 msgstr "ال&إعلان عن تقدم مزامنة الدردشة كل بضع ثوانٍ"
@@ -17678,7 +17675,7 @@ msgstr "الإعلان عندما &يكتب جهة اتصال في دردشة"
 #: client/ui/dialogs/message_reading_options.py
 msgctxt "speech_message_row_order_button"
 msgid "Message list &reading order..."
-msgstr "ترتيب &قراءة قائمة الرسائل..."
+msgstr "ت&رتيب قراءة قائمة الرسائل..."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
@@ -17689,13 +17686,17 @@ msgid ""
 msgstr "&كتم إعلانات المحتوى المنطوق وزر الإرسال أثناء تسجيل رسالة صوتية"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "speech_speak_active_conv_label"
 msgid "Automatically &speak messages in the active chat"
 msgstr "تحدث تلقائيًا بالرسائل في الدر&دشة النشطة"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
+msgctxt "speech_speak_caption"
+msgid "Read messages a&utomatically:"
+msgstr "قراءة الرسائل &تلقائيا:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "speech_speak_other_conv_label"
 msgid "&Automatically speak messages in other chats while the program is open"
 msgstr "تحدث تلقائيًا بالرسائل &في دردشات أخرى بينما البرنامج مفتوح"
@@ -20451,7 +20452,6 @@ msgid "&Keyboard shortcuts"
 msgstr "&اختصارات لوحة المفاتيح"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "tab_speech_content"
 msgid "S&poken content"
 msgstr "ال&محتوى المنطوق"
@@ -24170,7 +24170,7 @@ msgstr "الافتراضي: المرسل، ثم الرسالة، ثم الوقت
 #: client/ui/dialogs/message_reading_options.py
 msgctxt "ui_message_reading_profile_label"
 msgid "Customi&ze how each message row is read"
-msgstr "&شكل قراءة كل رسالة في القائمة"
+msgstr "ش&كل قراءة كل رسالة في القائمة"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
