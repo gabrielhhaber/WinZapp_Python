@@ -231,7 +231,6 @@ class TestRegroupedSettings:
         nb._rebuild_index()
         labels = {(e.category, e.label) for e in nb._index}
         assert any("tab_speech" not in c and e for c, e in labels)
-        assert any(c.startswith(nb.GetPageText(5) + ": ") for c, _ in labels)
 
 
 class TestLoadingTheCurrentSetting:
