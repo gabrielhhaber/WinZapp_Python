@@ -244,7 +244,7 @@ OPRAVY
 - Skupiny, které jste opustili: do skupiny, kterou jste opustili (z WinZappu, z telefonu nebo vyřazením), už nelze psát. Na místě pole zprávy se objeví text „Do této skupiny nemůžete posílat zprávy, protože už nejste jejím účastníkem.“, ke kterému se dostanete klávesou Tab nebo zkratkou pole zprávy, a odesílání, přikládání i nahrávání jsou vypnuté. Stejný text nahrazuje pole ve skupinách, kam smějí psát jen správci. Dříve šlo psát a odeslat a WhatsApp zprávu odmítl.
 - Kanály a samolepky: přeposílání fotky, videa, zvuku nebo samolepky z kanálu nyní funguje i tehdy, když soubor přišel bez uložených údajů ke stažení: WinZapp soubor stáhne a pošle ho znovu zašifrovaný, takže zpráva opravdu dorazí do cíle. Zvuk samolepky si ponechává ovládání rychlosti a průběhu u samolepky, i při pozastavení a pokračování; tlačítko rychlosti je v pořadí Tab před „Přečíst text v tomto počítači“ a hlášení „Stahování...“ se pro zvuk samolepky už neříká.
 - Nepřečtené a stavy: titulek okna, oznamovací oblast a archivované počítají jen chaty zobrazené v seznamu, takže přízračné „(1)“ z kanálů, stavů a skrytých chatů se už neobjevuje. Zvuk a hlas stavu hrají nyní i tehdy, když přehrávač soubor nemůže otevřít: WinZapp ho převede pomocí ffmpeg a přehraje kopii.
-- Hlasové zprávy: hluk pozadí v pauzách řeči je nyní souvislý, místo aby se trhal mezi tichem. Knihovna přehrávající zvuk Opus (bassopus) byla aktualizována na 2.4.3.
+- Hlasové zprávy: hluk pozadí v pauzách řeči je nyní souvislý, místo aby se trhal mezi tichem. Knihovna přehrávající zvuk Opus (bassopus) byla aktualizována na 2.4.3. WinZapp také obsahuje knihovnu BASS stejné generace (2.4.18) a předává hlasové zprávy přehrávači jako soubory .opus, aby je skutečně dekódovala aktualizovaná knihovna.
 
 V3.0.1.0
 
