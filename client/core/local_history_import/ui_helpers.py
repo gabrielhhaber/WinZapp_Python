@@ -6,6 +6,7 @@ import datetime
 import os
 
 from core.local_history_import.jid_normalize import normalize_jid
+from core.locale_format import get_datetime_format
 from core.local_history_import.models import (
     DiscoveredIosBackup,
     ImportPreview,
@@ -93,18 +94,27 @@ def format_size_human(size_bytes: int) -> str:
     return f"{mb:.1f} MB"
 
 
-def _format_local_date(ts: int) -> str:
+def _format_local_date(ts: int, t=None) -> str:
     if not ts:
         return ""
+    fallback = "%d/%m/%Y %H:%M"
+    if callable(t):
+        try:
+            cand = t("datetime_fmt")
+        except KeyError:
+            cand = None
+        if isinstance(cand, str) and "%" in cand:
+            fallback = cand
+    fmt = get_datetime_format(fallback)
     try:
-        return datetime.datetime.fromtimestamp(int(ts)).strftime("%Y-%m-%d %H:%M")
+        return datetime.datetime.fromtimestamp(int(ts)).strftime(fmt)
     except (OSError, OverflowError, ValueError):
         return ""
 
 
 def format_backup_label(info: SafetyBackupInfo, t) -> str:
     """Format a pre-import safety backup entry for the dropdown."""
-    date_str = _format_local_date(info.created_ts) or info.filename
+    date_str = _format_local_date(info.created_ts, t) or info.filename
     return t("local_import_backup_item").format(
         date=date_str,
         size=format_size_mb(info.size_bytes),
@@ -113,7 +123,7 @@ def format_backup_label(info: SafetyBackupInfo, t) -> str:
 
 def format_ios_backup_label(info: DiscoveredIosBackup, t) -> str:
     """Format a discovered Windows iPhone backup for the dropdown."""
-    date_str = _format_local_date(info.last_backup_ts)
+    date_str = _format_local_date(info.last_backup_ts, t)
     enc_label = t("local_import_ios_encrypted_tag") if info.encrypted else t("local_import_ios_open_tag")
     return t("local_import_ios_backup_item").format(
         device=info.device_name,
@@ -124,8 +134,8 @@ def format_ios_backup_label(info: DiscoveredIosBackup, t) -> str:
 
 def format_preview_summary(preview: ImportPreview, t) -> str:
     """Format a read-only ``ImportPreview`` into an accessible summary."""
-    earliest = _format_local_date(preview.earliest_ts) or "-"
-    latest = _format_local_date(preview.latest_ts) or "-"
+    earliest = _format_local_date(preview.earliest_ts, t) or "-"
+    latest = _format_local_date(preview.latest_ts, t) or "-"
     lines = [
         t("local_import_preview_text").format(
             chats=preview.chat_count,

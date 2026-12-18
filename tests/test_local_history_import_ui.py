@@ -133,6 +133,34 @@ class TestLocalHistoryImportUiHelpers:
         assert should_show_secret_field(SOURCE_EXPORT_TXT, str(tmp_dir / "c.txt"), backups) is False
         assert should_show_secret_field(SOURCE_ANDROID_BACKUP, str(tmp_dir / "m.crypt15"), backups) is True
 
+    def test_dates_follow_locale_format_not_iso(self, monkeypatch):
+        import datetime as dt
+
+        from core.local_history_import import ui_helpers
+
+        monkeypatch.setattr(ui_helpers, "get_datetime_format", lambda _fb: "%d/%m/%Y %H:%M")
+        ts = int(dt.datetime(2026, 12, 20, 14, 35).timestamp())
+        t = lambda key: {
+            "local_import_backup_item": "{date} ({size})",
+            "local_import_ios_backup_item": "{device} - {date} ({status})",
+            "local_import_ios_encrypted_tag": "encrypted",
+            "local_import_ios_open_tag": "open",
+            "local_import_preview_text": "{chats}/{messages}/{media}/{earliest}/{latest}",
+            "datetime_fmt": "%Y-%m-%d %H:%M",
+        }[key]
+
+        ios_label = format_ios_backup_label(
+            DiscoveredIosBackup("p", "iPhone", "iPhone15", ts, False), t
+        )
+        bkp_label = format_backup_label(SafetyBackupInfo("p", "f", ts, 1024 * 1024), t)
+        prev_text = format_preview_summary(
+            ImportPreview(SOURCE_IOS_BACKUP, 1, 2, 0, ts, ts), t
+        )
+
+        for rendered in (ios_label, bkp_label, prev_text):
+            assert "20/12/2026 14:35" in rendered
+            assert "2026-12-20" not in rendered
+
 
 class TestLocalHistoryImportStartupMixin:
     def test_startup_runs_undo_and_import_without_raising(self, monkeypatch, tmp_dir, fernet_key):
