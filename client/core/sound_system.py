@@ -15,6 +15,7 @@ from sound_lib import stream
 from sound_lib.main import bass_call
 import sound_lib.main as _bass_main
 
+from core.bass_plugins import retire_other_opus_plugins
 from core.audio_devices import find_output_device_index, find_default_output_device_index
 from core.alert_tones import (
     ALERT_TONE_COUNT, alert_tone_choice_keys, discover_alert_tone_choices,
@@ -145,6 +146,7 @@ class SoundSystem:
 
                 if handle:
                     logging.info("[sound_system] BASS_PluginLoad OK: %s (handle=%s)", path, handle)
+                    self._last_plugin_handle = handle
                     return True
                 else:
                     try:
@@ -224,6 +226,13 @@ class SoundSystem:
             self._announce_no_sound_fallback()
         # Load BASS plugins AFTER Output() so BASS device is initialised
         opus_loaded = self._load_bass_plugin('bassopus.dll') or self._load_bass_plugin('bass_opus.dll')
+        if opus_loaded:
+            # sound_lib registered its own older bassopus at import, and BASS
+            # asks plugins in registration order (core/bass_plugins.py).
+            try:
+                retire_other_opus_plugins(getattr(self, "_last_plugin_handle", 0))
+            except Exception:
+                logging.exception("[sound_system] retiring sound_lib's Opus plugin failed")
         if not opus_loaded and _pybassopus is not None:
             try:
                 if hasattr(_pybassopus, "BASS_OpusInit"):
