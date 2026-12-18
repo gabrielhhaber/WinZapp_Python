@@ -104,9 +104,11 @@ class TestTheTabIsWhereTheIndicesSayItIs:
         assert dialog._notebook.FindPage(dialog._audio_devices_page) == 4
         assert dialog._silence_while_recording_check.GetParent() is dialog._audio_devices_page
 
-    def test_spoken_content_and_playback_are_not_pages(self, make_dialog):
+    def test_spoken_content_is_on_the_accessibility_page_and_playback_is_not_a_page(
+            self, make_dialog):
         dialog = make_dialog()
-        assert dialog._notebook.FindPage(dialog._speech_page) == -1
+        assert dialog._announce_list.GetParent() is dialog._spoken_panel
+        assert dialog._spoken_panel.GetParent() is dialog._accessibility_page
         assert dialog._notebook.FindPage(dialog._audio_page) == -1
 
     def test_the_calls_tab_follows_storage(self, make_dialog):
@@ -202,10 +204,10 @@ class TestRegroupedSettings:
 
     def test_spoken_content_needs_extended_compatibility(self, make_dialog):
         dialog = make_dialog({"accessibility": {"extended_sr_compat_enabled": False}})
-        assert not dialog._spoken_content_btn.IsEnabled()
+        assert not dialog._spoken_panel.IsEnabled()
         dialog._extended_sr_compat_check.SetValue(True)
         dialog._on_extended_sr_compat_toggle(wx.CommandEvent(wx.EVT_CHECKBOX.typeId))
-        assert dialog._spoken_content_btn.IsEnabled()
+        assert dialog._spoken_panel.IsEnabled()
 
     def test_media_ai_options_hide_while_translation_and_key_reset_stay_available(self, make_dialog):
         dialog = make_dialog()

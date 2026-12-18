@@ -4,6 +4,7 @@ Toto vydání přináší opravy oproti verzi 3.0.0.0.
 
 NOVINKY
 
+- Nastavení (issue 1203): okno "Mluvený obsah", otevírané tlačítkem na stránce Přístupnost, je nyní součástí samotné stránky, hned pod rozšířenou kompatibilitou se čtečkami obrazovky, a je nedostupné, dokud je ta vypnutá. Oznámení jsou nyní dva seznamy zaškrtávacích polí, "Oznamovat:" a "Číst zprávy automaticky:", zaškrtávané mezerníkem. Oznámení psaní zůstává samostatným polem a profil a pořadí čtení zpráv následují níže.
 - Rozhraní > Viditelná tlačítka. Vyberte obrazovku a zrušte zaškrtnutí ovládacích prvků, které chcete skrýt. Stav změníte mezerníkem. Potvrďte tlačítkem OK a v nastavení uložte volbou Použít nebo OK. Chcete-li prvek znovu zobrazit, zaškrtněte jej v témže seznamu. Můžete také obnovit výchozí nastavení vybrané obrazovky, například tlačítko živých titulků v okně hovoru.
 - Nastavení (issue 1203): možnosti zálohy profilu WhatsApp (jen s enginem WPPConnect) se přesunuly z okna "Záloha profilu", otevíraného ze stránky Úložiště, na konec stránky Připojení. Seznamy zaškrtávacích polí v nastavení nyní po vstupu zaměří první položku.
 - Aktualizace (issue 1255): při instalaci aktualizace s enginem Neonize instalátor nově čeká také na most Neonize, který tento WinZapp spustil a který najde podle souboru bridge.pid, a pokud se včas neukončí, zastaví ho, i když je zapnuté vlastní API. Dříve běžící most držel soubory neonize_bridge otevřené, instalace selhala kvůli porušení sdílení, zůstala napůl hotová a WinZapp se znovu nespustil.

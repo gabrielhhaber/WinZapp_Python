@@ -89,7 +89,7 @@ from ui.dialogs.transcription_result_field import TranscriptionResultFieldMixin
 from ui.dialogs.transcription_precision import TranscriptionPrecisionMixin
 from ui.dialogs.shortcuts_tab import ShortcutsTabMixin
 from ui.dialogs.settings_lazy import LazyUnitsMixin, ready, wanted
-from ui.dialogs import confirmations_checklist
+from ui.dialogs import confirmations_checklist, spoken_content_checklists
 from ui.dialogs.settings_pages import (
     ScrollingPage, SettingsPages, SubPageDialog, is_search_shortcut)
 
@@ -400,7 +400,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         # Chats has its own category; its page is built inside this panel.
         self._chats_holder = wx.Panel(self._notebook)
         self._notebook.AddPage(self._chats_holder, i18n.t("tab_chats"))
-        self._accessibility_page = wx.Panel(self._notebook)
+        self._accessibility_page = ScrollingPage(self._notebook)  # holds the spoken content too
         self._notebook.AddPage(self._accessibility_page, i18n.t("tab_accessibility"))
         self._audio_devices_page = ScrollingPage(self._notebook)
         self._notebook.AddPage(self._audio_devices_page, i18n.t("tab_audio"))
@@ -434,9 +434,6 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         self._notifications_dialog = SubPageDialog(
             self, i18n.t("general_notifications_button").replace("&", ""), i18n.t("ok"),
             on_change=self._mark_dirty, build=lambda: self._ensure_unit("notifications"))
-        self._speech_dialog = SubPageDialog(
-            self, i18n.t("tab_speech_content").replace("&", ""), i18n.t("ok"),
-            on_change=self._mark_dirty, build=lambda: self._ensure_unit("speech"))
         self._audio_dialog = SubPageDialog(
             self, i18n.t("tab_audio_playback").replace("&", ""), i18n.t("ok"),
             on_change=self._mark_dirty, build=lambda: self._ensure_unit("audio_playback"))
@@ -471,8 +468,6 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         index_of = self._notebook.FindPage
         add(0, i18n.t("general_notifications_button").replace("&", ""), "_notifications_page",
             lambda control=None: self._notifications_dialog.open(control))
-        add(index_of(self._accessibility_page), i18n.t("tab_speech_content").replace("&", ""),
-            "_speech_page", lambda control=None: self._speech_dialog.open(control))
         add(index_of(self._audio_devices_page),
             i18n.t("tab_audio_playback").replace("&", ""), "_audio_page",
             lambda control=None: self._audio_dialog.open(control))
@@ -954,91 +949,42 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
 
         self._accessibility_page.SetSizer(accessibility_sizer)
 
-        self._spoken_content_btn = OptionalButton(
-            self._accessibility_page, self.main_window, "settings", "tab_speech_content",
-            label=i18n.t("tab_speech_content"))
-        # Right after the extended compatibility box it depends on, on screen
-        # and for Tab alike.
-        accessibility_sizer.Insert(1, self._spoken_content_btn, 0, wx.ALL, 8)
-        self._spoken_content_btn.MoveAfterInTabOrder(self._extended_sr_compat_check)
-        self._spoken_content_btn.Bind(
-            wx.EVT_BUTTON, lambda e: self._speech_dialog.open())
+        self._build_spoken_content(accessibility_sizer)
+        self._accessibility_page.finish()
         self._extended_sr_compat_check.Bind(
             wx.EVT_CHECKBOX, self._on_extended_sr_compat_toggle)
 
-    def _build_speech_controls(self):
-        """The window of the Spoken content button."""
+    def _build_spoken_content(self, accessibility_sizer):
+        """What is announced and read aloud, right after the extended
+        compatibility box it depends on: the panel is enabled only while that
+        box is on (`_sync_spoken_content_button`)."""
         i18n = self.main_window.i18n
-        self._speech_page = wx.Panel(self._speech_dialog)
-        speech_sizer = wx.BoxSizer(wx.VERTICAL)
+        self._spoken_panel = wx.Panel(self._accessibility_page)
+        sizer = wx.BoxSizer(wx.VERTICAL)
+        panel = self._spoken_panel
 
         self._announce_typing_check = wx.CheckBox(
-            self._speech_page, label=i18n.t("speech_announce_typing_label")
+            panel, label=i18n.t("speech_announce_typing_label")
         )
-        speech_sizer.Add(self._announce_typing_check, 0, wx.ALL, 8)
+        sizer.Add(self._announce_typing_check, 0, wx.ALL, 8)
 
-        self._announce_recording_check = wx.CheckBox(
-            self._speech_page, label=i18n.t("speech_announce_recording_label")
-        )
-        speech_sizer.Add(self._announce_recording_check, 0, wx.ALL, 8)
+        self._announce_caption = wx.StaticText(panel, label=i18n.t("speech_announce_caption"))
+        sizer.Add(self._announce_caption, 0, wx.LEFT | wx.TOP | wx.RIGHT, 8)
+        self._announce_list = spoken_content_checklists.build(
+            panel, sizer, i18n, spoken_content_checklists.ANNOUNCE, self._mark_dirty, 200)
 
-        # "Pinned messages in this chat: N" when a chat opens (issue #848).
-        self._announce_pinned_check = wx.CheckBox(
-            self._speech_page, label=i18n.t("speech_announce_pinned_label")
-        )
-        speech_sizer.Add(self._announce_pinned_check, 0, wx.ALL, 8)
-
-        self._announce_group_multiple_check = wx.CheckBox(
-            self._speech_page, label=i18n.t("speech_announce_group_multiple_label")
-        )
-        speech_sizer.Add(self._announce_group_multiple_check, 0, wx.ALL, 8)
-
-        self._announce_conversations_update_start_check = wx.CheckBox(
-            self._speech_page, label=i18n.t("speech_announce_conversations_update_start_label")
-        )
-        speech_sizer.Add(self._announce_conversations_update_start_check, 0, wx.ALL, 8)
-
-        self._announce_conversations_update_check = wx.CheckBox(
-            self._speech_page, label=i18n.t("speech_announce_conversations_update_label")
-        )
-        speech_sizer.Add(self._announce_conversations_update_check, 0, wx.ALL, 8)
-
-        self._announce_sync_progress_check = wx.CheckBox(
-            self._speech_page, label=i18n.t("speech_announce_sync_progress_label")
-        )
-        speech_sizer.Add(self._announce_sync_progress_check, 0, wx.ALL, 8)
-
-        self._announce_media_progress_check = wx.CheckBox(
-            self._speech_page, label=i18n.t("speech_announce_media_progress_label")
-        )
-        speech_sizer.Add(self._announce_media_progress_check, 0, wx.ALL, 8)
-
-        self._announce_link_previews_check = wx.CheckBox(
-            self._speech_page, label=i18n.t("speech_announce_link_previews_label")
-        )
-        speech_sizer.Add(self._announce_link_previews_check, 0, wx.ALL, 8)
-
-        self._announce_sync_check = wx.CheckBox(
-            self._speech_page, label=i18n.t("announce_sync_events_label")
-        )
-        speech_sizer.Add(self._announce_sync_check, 0, wx.ALL, 8)
-
-        self._speak_active_conv_check = wx.CheckBox(
-            self._speech_page, label=i18n.t("speech_speak_active_conv_label")
-        )
-        speech_sizer.Add(self._speak_active_conv_check, 0, wx.ALL, 8)
-
-        self._speak_other_conv_check = wx.CheckBox(
-            self._speech_page, label=i18n.t("speech_speak_other_conv_label")
-        )
-        speech_sizer.Add(self._speak_other_conv_check, 0, wx.ALL, 8)
+        self._speak_caption = wx.StaticText(panel, label=i18n.t("speech_speak_caption"))
+        sizer.Add(self._speak_caption, 0, wx.LEFT | wx.TOP | wx.RIGHT, 8)
+        self._speak_list = spoken_content_checklists.build(
+            panel, sizer, i18n, spoken_content_checklists.SPEAK, self._mark_dirty, 80)
 
         # How each message row is read: how a message is read is a speech
         # option (issue #1124), next to the other announcements.
-        self._build_message_reading_options(self._speech_page, speech_sizer)
+        self._build_message_reading_options(panel, sizer)
 
-        self._speech_page.SetSizer(speech_sizer)
-        self._speech_dialog.set_body(self._speech_page)
+        panel.SetSizer(sizer)
+        accessibility_sizer.Insert(1, panel, 0, wx.EXPAND)
+        panel.MoveAfterInTabOrder(self._extended_sr_compat_check)
 
     def _build_connection_controls(self):
         """The Connection page."""
@@ -2911,10 +2857,6 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
                 1 if title_counts_messages(self.main_window.settings) else 0)
             self._notification_burst_spin.SetValue(burst_limit(self.main_window.settings))
 
-        announce_sync = self.main_window.settings.get("general", {}).get("announce_sync_events", True)
-        if wanted(unit, "speech"):
-            self._announce_sync_check.SetValue(announce_sync)
-
         if wanted(unit, "general"):
             self._apply_spell_check_mode()
 
@@ -3265,24 +3207,13 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._sync_spoken_content_button()
 
         speech = self.main_window.settings.get("speech_content", {})
-        if wanted(unit, "speech"):
+        if wanted(unit, "accessibility"):
             self._announce_typing_check.SetValue(speech.get("announce_typing", True))
-            self._announce_recording_check.SetValue(speech.get("announce_recording", True))
-            self._announce_pinned_check.SetValue(speech.get("announce_pinned_messages", True))
-            self._announce_group_multiple_check.SetValue(
-                speech.get("announce_group_multiple_activity", True)
-            )
-            self._announce_conversations_update_start_check.SetValue(
-                speech.get("announce_conversations_update_start", True)
-            )
-            self._announce_conversations_update_check.SetValue(
-                speech.get("announce_conversations_update_complete", True)
-            )
-            self._announce_sync_progress_check.SetValue(speech.get("announce_sync_progress", True))
-            self._announce_media_progress_check.SetValue(speech.get("announce_media_progress", True))
-            self._announce_link_previews_check.SetValue(speech.get("announce_link_previews", True))
-            self._speak_active_conv_check.SetValue(speech.get("speak_active_conv_messages", True))
-            self._speak_other_conv_check.SetValue(speech.get("speak_other_conv_messages", True))
+            spoken_content_checklists.load(
+                self._announce_list, spoken_content_checklists.ANNOUNCE,
+                self.main_window.settings)
+            spoken_content_checklists.load(
+                self._speak_list, spoken_content_checklists.SPEAK, self.main_window.settings)
             self._load_message_reading_options()
         if wanted(unit, "audio"):
             self._silence_while_recording_check.SetValue(speech.get("silence_while_recording", False))
@@ -4946,41 +4877,16 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         if ready(self, "sounds"):
             self._sound_event_files.preview.stop()
             self._typing_feedback.apply(self.main_window.settings)
-        if ready(self, "speech"):
-            # Spoken content: typing/recording announcements
+        if ready(self, "accessibility"):
+            # Spoken content: typing announcement, the two checklists
             self.main_window.settings.setdefault("speech_content", {})[
                 "announce_typing"
             ] = self._announce_typing_check.GetValue()
-            self.main_window.settings.setdefault("speech_content", {})[
-                "announce_recording"
-            ] = self._announce_recording_check.GetValue()
-            self.main_window.settings.setdefault("speech_content", {})[
-                "announce_pinned_messages"
-            ] = self._announce_pinned_check.GetValue()
-            self.main_window.settings.setdefault("speech_content", {})[
-                "announce_group_multiple_activity"
-            ] = self._announce_group_multiple_check.GetValue()
-            self.main_window.settings.setdefault("speech_content", {})[
-                "announce_conversations_update_start"
-            ] = self._announce_conversations_update_start_check.GetValue()
-            self.main_window.settings.setdefault("speech_content", {})[
-                "announce_conversations_update_complete"
-            ] = self._announce_conversations_update_check.GetValue()
-            self.main_window.settings.setdefault("speech_content", {})[
-                "announce_sync_progress"
-            ] = self._announce_sync_progress_check.GetValue()
-            self.main_window.settings.setdefault("speech_content", {})[
-                "announce_media_progress"
-            ] = self._announce_media_progress_check.GetValue()
-            self.main_window.settings.setdefault("speech_content", {})[
-                "announce_link_previews"
-            ] = self._announce_link_previews_check.GetValue()
-            self.main_window.settings.setdefault("speech_content", {})[
-                "speak_active_conv_messages"
-            ] = self._speak_active_conv_check.GetValue()
-            self.main_window.settings.setdefault("speech_content", {})[
-                "speak_other_conv_messages"
-            ] = self._speak_other_conv_check.GetValue()
+            spoken_content_checklists.store(
+                self._announce_list, spoken_content_checklists.ANNOUNCE,
+                self.main_window.settings)
+            spoken_content_checklists.store(
+                self._speak_list, spoken_content_checklists.SPEAK, self.main_window.settings)
             # The open conversation's rows are written again, like for a
             # changed unnamed-sender setting.
             sender_numbers_changed = self._save_message_reading_options() or sender_numbers_changed
@@ -5100,12 +5006,6 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             sync_call_bar = getattr(self.main_window, "_sync_incoming_call_bar", None)
             if sync_call_bar is not None:
                 sync_call_bar()
-
-        if ready(self, "speech"):
-            # Sync/media/auto-offline announcements
-            self.main_window.settings.setdefault("general", {})["announce_sync_events"] = (
-                self._announce_sync_check.GetValue()
-            )
 
         if ready(self, "general"):
             # Spell checking in the message field. Read live on every keystroke by
@@ -5380,7 +5280,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
     def _sync_spoken_content_button(self):
         """The spoken-content options only apply with extended screen reader
         compatibility, so the button is available only while it is on."""
-        self._spoken_content_btn.Enable(self._extended_sr_compat_check.GetValue())
+        self._spoken_panel.Enable(self._extended_sr_compat_check.GetValue())
 
     def _on_extended_sr_compat_toggle(self, event):
         self._sync_spoken_content_button()
@@ -5442,9 +5342,6 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._selection_btn.SetLabel(i18n.t("ui_selection_button"))
         self._selection_dialog.SetTitle(i18n.t("ui_selection_button").replace("&", ""))
 
-        if ready(self, "accessibility"):
-            self._spoken_content_btn.SetLabel(i18n.t("tab_speech_content"))
-        self._speech_dialog.SetTitle(i18n.t("tab_speech_content").replace("&", ""))
         if ready(self, "audio"):
             self._audio_playback_btn.SetLabel(i18n.t("tab_audio_playback"))
         self._audio_dialog.SetTitle(i18n.t("tab_audio_playback").replace("&", ""))
@@ -5549,8 +5446,6 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
                 choice.SetItems([i18n.t(k) for k in keys])
                 choice.SetSelection(max(selection, 0))
             self._notification_burst_label.SetLabel(i18n.t("notification_burst_limit_label"))
-        if ready(self, "speech"):
-            self._announce_sync_check.SetLabel(i18n.t("announce_sync_events_label"))
         if ready(self, "general"):
             self._away_enabled_cb.SetLabel(i18n.t("ui_away_enabled"))
             self._away_minutes_label.SetLabel(i18n.t("ui_away_minutes_label"))
@@ -5756,25 +5651,15 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._unread_position_box.SetLabel(i18n.t("ui_unread_position_label"))
             self._unread_position_after_rb.SetLabel(i18n.t("ui_unread_position_after"))
             self._unread_position_before_rb.SetLabel(i18n.t("ui_unread_position_before"))
-        if ready(self, "speech"):
+        if ready(self, "accessibility"):
             self._relabel_message_reading_options()
             self._announce_typing_check.SetLabel(i18n.t("speech_announce_typing_label"))
-            self._announce_recording_check.SetLabel(i18n.t("speech_announce_recording_label"))
-            self._announce_pinned_check.SetLabel(i18n.t("speech_announce_pinned_label"))
-            self._announce_group_multiple_check.SetLabel(
-                i18n.t("speech_announce_group_multiple_label")
-            )
-            self._announce_conversations_update_start_check.SetLabel(
-                i18n.t("speech_announce_conversations_update_start_label")
-            )
-            self._announce_conversations_update_check.SetLabel(
-                i18n.t("speech_announce_conversations_update_label")
-            )
-            self._announce_sync_progress_check.SetLabel(i18n.t("speech_announce_sync_progress_label"))
-            self._announce_media_progress_check.SetLabel(i18n.t("speech_announce_media_progress_label"))
-            self._announce_link_previews_check.SetLabel(i18n.t("speech_announce_link_previews_label"))
-            self._speak_active_conv_check.SetLabel(i18n.t("speech_speak_active_conv_label"))
-            self._speak_other_conv_check.SetLabel(i18n.t("speech_speak_other_conv_label"))
+            self._announce_caption.SetLabel(i18n.t("speech_announce_caption"))
+            self._speak_caption.SetLabel(i18n.t("speech_speak_caption"))
+            spoken_content_checklists.relabel(
+                self._announce_list, spoken_content_checklists.ANNOUNCE, i18n)
+            spoken_content_checklists.relabel(
+                self._speak_list, spoken_content_checklists.SPEAK, i18n)
         if ready(self, "audio"):
             self._silence_while_recording_check.SetLabel(i18n.t("speech_silence_while_recording_label"))
         if ready(self, "general"):
