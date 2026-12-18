@@ -139,6 +139,7 @@ def _build_media_ref(
     duration: int,
     root_dir: str,
     media_loader_map: dict[str, Callable[[], bytes | None]] | None,
+    media_size_map: dict[str, Callable[[], int]] | None = None,
 ) -> ImportedMediaRef | None:
     if msg_type not in (1, 2, 3, 8, 11, 15):
         return None
@@ -156,6 +157,7 @@ def _build_media_ref(
 
     loader: Callable[[], bytes | None] | None = None
     disk_path = ""
+    size = max(0, int(file_size or 0))
     if media_loader_map is not None:
         for candidate_key in (
             rel,
@@ -164,6 +166,8 @@ def _build_media_ref(
         ):
             if candidate_key in media_loader_map:
                 loader = media_loader_map[candidate_key]
+                if size <= 0 and media_size_map and candidate_key in media_size_map:
+                    size = media_size_map[candidate_key]()
                 break
     elif root_dir:
         for candidate_root in (root_dir, os.path.join(root_dir, "Media")):
@@ -175,11 +179,16 @@ def _build_media_ref(
             disk_path = safe_subpath(root_dir, rel)
         if disk_path:
             loader = (lambda p=disk_path: _read_disk_bytes(p))
+            if size <= 0:
+                try:
+                    size = os.path.getsize(disk_path)
+                except OSError:
+                    size = 0
 
     return ImportedMediaRef(
         kind=kind,
         filename=title or os.path.basename(rel),
-        file_size=file_size,
+        file_size=size,
         duration=duration,
         is_ptt=(msg_type == 3),
         is_gif=(msg_type == 11),
@@ -201,6 +210,7 @@ def read_ios_storage(
     contacts_db_path: str = "",
     root_dir: str = "",
     media_loader_map: dict[str, Callable[[], bytes | None]] | None = None,
+    media_size_map: dict[str, Callable[[], int]] | None = None,
 ) -> tuple[list[ImportedChat], list[ImportedContact], dict[str, str], Iterable[ImportedMessage], list[str]]:
     """Parse ``ChatStorage.sqlite`` and return chats, contacts, LIDs, messages, warnings."""
     try:
@@ -210,209 +220,209 @@ def read_ios_storage(
         raise LocalImportError("corrupt_source") from exc
 
     warnings: list[str] = []
-    if not _table_exists(conn, "ZWAMESSAGE") or not _table_exists(conn, "ZWACHATSESSION"):
+    try:
+        if not _table_exists(conn, "ZWAMESSAGE") or not _table_exists(conn, "ZWACHATSESSION"):
+            raise LocalImportError("unsupported_format")
+
+        chat_cols = _table_columns(conn, "ZWACHATSESSION")
+        msg_cols = _table_columns(conn, "ZWAMESSAGE")
+        has_media = _table_exists(conn, "ZWAMEDIAITEM")
+        media_cols = _table_columns(conn, "ZWAMEDIAITEM") if has_media else set()
+        has_members = _table_exists(conn, "ZWAGROUPMEMBER")
+        member_cols = _table_columns(conn, "ZWAGROUPMEMBER") if has_members else set()
+
+        ab_names = _read_ios_contacts_db(contacts_db_path)
+
+        push_names: dict[str, str] = {}
+        if _table_exists(conn, "ZWAPROFILEPUSHNAME"):
+            pcols = _table_columns(conn, "ZWAPROFILEPUSHNAME")
+            if "ZJID" in pcols and "ZPUSHNAME" in pcols:
+                for row in conn.execute("SELECT ZJID, ZPUSHNAME FROM ZWAPROFILEPUSHNAME"):
+                    jid = normalize_jid(row["ZJID"] or "")
+                    if jid and row["ZPUSHNAME"]:
+                        push_names[jid] = str(row["ZPUSHNAME"]).strip()
+
+        group_members: dict[int, tuple[str, str]] = {}
+        if has_members and {"Z_PK", "ZMEMBERJID"}.issubset(member_cols):
+            name_sel = "ZCONTACTNAME" if "ZCONTACTNAME" in member_cols else "''"
+            for row in conn.execute(f"SELECT Z_PK, ZMEMBERJID, {name_sel} AS cname FROM ZWAGROUPMEMBER"):
+                jid = normalize_jid(row["ZMEMBERJID"] or "")
+                if jid:
+                    group_members[int(row["Z_PK"])] = (jid, str(row["cname"] or "").strip())
+
+        chats: list[ImportedChat] = []
+        contacts_by_jid: dict[str, ImportedContact] = {}
+        chat_by_pk: dict[int, ImportedChat] = {}
+        archived_col = "ZARCHIVED" if "ZARCHIVED" in chat_cols else "0"
+        partner_col = "ZPARTNERNAME" if "ZPARTNERNAME" in chat_cols else "''"
+
+        for row in conn.execute(
+            f"SELECT Z_PK, ZCONTACTJID, {partner_col} AS pname, {archived_col} AS archived "
+            "FROM ZWACHATSESSION"
+        ):
+            jid = normalize_jid(row["ZCONTACTJID"] or "")
+            if not jid:
+                continue
+            is_group = jid.endswith("@g.us")
+            partner = str(row["pname"] or "").strip()
+            resolved_name = ab_names.get(jid, "") or partner
+            chat = ImportedChat(
+                jid=jid,
+                name=resolved_name,
+                push_name=push_names.get(jid, partner if not is_group else ""),
+                is_group=is_group,
+                archived=bool(row["archived"]),
+            )
+            chat_by_pk[int(row["Z_PK"])] = chat
+            chats.append(chat)
+            if not is_group:
+                contacts_by_jid[jid] = ImportedContact(
+                    jid=jid,
+                    name=ab_names.get(jid, "") or partner,
+                    push_name=push_names.get(jid, ""),
+                )
+
+        for jid, full_name in ab_names.items():
+            if jid not in contacts_by_jid and not jid.endswith("@g.us"):
+                contacts_by_jid[jid] = ImportedContact(
+                    jid=jid,
+                    name=full_name,
+                    push_name=push_names.get(jid, ""),
+                )
+
+        def _select_col(cols: set[str], name: str, alias: str, default_sql: str = "NULL") -> str:
+            return f"m.{name} AS {alias}" if name in cols else f"{default_sql} AS {alias}"
+
+        media_join = ""
+        media_select = "NULL AS m_path, '' AS m_title, 0 AS m_size, 0 AS m_dur, NULL AS m_lat, NULL AS m_lng, '' AS m_vcard"
+        if has_media and "ZMEDIAITEM" in msg_cols:
+            media_join = "LEFT JOIN ZWAMEDIAITEM mi ON m.ZMEDIAITEM = mi.Z_PK"
+            m_path = "mi.ZMEDIALOCALPATH" if "ZMEDIALOCALPATH" in media_cols else "NULL"
+            m_title = "mi.ZTITLE" if "ZTITLE" in media_cols else "''"
+            m_size = "COALESCE(mi.ZFILESIZE, 0)" if "ZFILESIZE" in media_cols else "0"
+            m_dur = "COALESCE(mi.ZMOVIEDURATION, 0)" if "ZMOVIEDURATION" in media_cols else "0"
+            m_lat = "mi.ZLATITUDE" if "ZLATITUDE" in media_cols else "NULL"
+            m_lng = "mi.ZLONGITUDE" if "ZLONGITUDE" in media_cols else "NULL"
+            m_vc = "mi.ZVCARDSTRING" if "ZVCARDSTRING" in media_cols else "''"
+            media_select = f"{m_path} AS m_path, {m_title} AS m_title, {m_size} AS m_size, {m_dur} AS m_dur, {m_lat} AS m_lat, {m_lng} AS m_lng, {m_vc} AS m_vcard"
+
+        parent_join = ""
+        parent_select = "'' AS q_id, '' AS q_text"
+        if "ZPARENTMESSAGE" in msg_cols:
+            parent_join = "LEFT JOIN ZWAMESSAGE pm ON m.ZPARENTMESSAGE = pm.Z_PK"
+            q_id_col = "COALESCE(pm.ZSTANZAID, '')" if "ZSTANZAID" in msg_cols else "''"
+            q_text_col = "COALESCE(pm.ZTEXT, '')" if "ZTEXT" in msg_cols else "''"
+            parent_select = f"{q_id_col} AS q_id, {q_text_col} AS q_text"
+
+        query = f"""
+            SELECT
+                m.Z_PK AS pk,
+                m.ZCHATSESSION AS chat_pk,
+                {_select_col(msg_cols, 'ZSTANZAID', 'stanza_id', "''")},
+                {_select_col(msg_cols, 'ZISFROMME', 'from_me', '0')},
+                {_select_col(msg_cols, 'ZMESSAGETYPE', 'msg_type', '0')},
+                {_select_col(msg_cols, 'ZTEXT', 'text_body', "''")},
+                {_select_col(msg_cols, 'ZMESSAGEDATE', 'msg_date', '0')},
+                {_select_col(msg_cols, 'ZFROMJID', 'from_jid', "''")},
+                {_select_col(msg_cols, 'ZGROUPMEMBER', 'group_member', 'NULL')},
+                {_select_col(msg_cols, 'ZSTARRED', 'starred', '0')},
+                {_select_col(msg_cols, 'ZPUSHNAME', 'push_name', "''")},
+                {media_select},
+                {parent_select}
+            FROM ZWAMESSAGE m
+            {media_join}
+            {parent_join}
+            ORDER BY m.ZMESSAGEDATE ASC, m.Z_PK ASC
+        """
+
+        rows = conn.execute(query).fetchall()
+    finally:
         conn.close()
-        raise LocalImportError("unsupported_format")
-
-    chat_cols = _table_columns(conn, "ZWACHATSESSION")
-    msg_cols = _table_columns(conn, "ZWAMESSAGE")
-    has_media = _table_exists(conn, "ZWAMEDIAITEM")
-    media_cols = _table_columns(conn, "ZWAMEDIAITEM") if has_media else set()
-    has_members = _table_exists(conn, "ZWAGROUPMEMBER")
-    member_cols = _table_columns(conn, "ZWAGROUPMEMBER") if has_members else set()
-
-    ab_names = _read_ios_contacts_db(contacts_db_path)
-
-    push_names: dict[str, str] = {}
-    if _table_exists(conn, "ZWAPROFILEPUSHNAME"):
-        pcols = _table_columns(conn, "ZWAPROFILEPUSHNAME")
-        if "ZJID" in pcols and "ZPUSHNAME" in pcols:
-            for row in conn.execute("SELECT ZJID, ZPUSHNAME FROM ZWAPROFILEPUSHNAME"):
-                jid = normalize_jid(row["ZJID"] or "")
-                if jid and row["ZPUSHNAME"]:
-                    push_names[jid] = str(row["ZPUSHNAME"]).strip()
-
-    group_members: dict[int, tuple[str, str]] = {}
-    if has_members and {"Z_PK", "ZMEMBERJID"}.issubset(member_cols):
-        name_sel = "ZCONTACTNAME" if "ZCONTACTNAME" in member_cols else "''"
-        for row in conn.execute(f"SELECT Z_PK, ZMEMBERJID, {name_sel} AS cname FROM ZWAGROUPMEMBER"):
-            jid = normalize_jid(row["ZMEMBERJID"] or "")
-            if jid:
-                group_members[int(row["Z_PK"])] = (jid, str(row["cname"] or "").strip())
-
-    chats: list[ImportedChat] = []
-    contacts_by_jid: dict[str, ImportedContact] = {}
-    chat_by_pk: dict[int, ImportedChat] = {}
-    archived_col = "ZARCHIVED" if "ZARCHIVED" in chat_cols else "0"
-    partner_col = "ZPARTNERNAME" if "ZPARTNERNAME" in chat_cols else "''"
-
-    for row in conn.execute(
-        f"SELECT Z_PK, ZCONTACTJID, {partner_col} AS pname, {archived_col} AS archived "
-        "FROM ZWACHATSESSION"
-    ):
-        jid = normalize_jid(row["ZCONTACTJID"] or "")
-        if not jid:
-            continue
-        is_group = jid.endswith("@g.us")
-        partner = str(row["pname"] or "").strip()
-        resolved_name = ab_names.get(jid, "") or partner
-        chat = ImportedChat(
-            jid=jid,
-            name=resolved_name,
-            push_name=push_names.get(jid, partner if not is_group else ""),
-            is_group=is_group,
-            archived=bool(row["archived"]),
-        )
-        chat_by_pk[int(row["Z_PK"])] = chat
-        chats.append(chat)
-        if not is_group:
-            contacts_by_jid[jid] = ImportedContact(
-                jid=jid,
-                name=ab_names.get(jid, "") or partner,
-                push_name=push_names.get(jid, ""),
-            )
-
-    for jid, full_name in ab_names.items():
-        if jid not in contacts_by_jid and not jid.endswith("@g.us"):
-            contacts_by_jid[jid] = ImportedContact(
-                jid=jid,
-                name=full_name,
-                push_name=push_names.get(jid, ""),
-            )
-
-    def _select_col(cols: set[str], name: str, alias: str, default_sql: str = "NULL") -> str:
-        return f"m.{name} AS {alias}" if name in cols else f"{default_sql} AS {alias}"
-
-    media_join = ""
-    media_select = "NULL AS m_path, '' AS m_title, 0 AS m_size, 0 AS m_dur, NULL AS m_lat, NULL AS m_lng, '' AS m_vcard"
-    if has_media and "ZMEDIAITEM" in msg_cols:
-        media_join = "LEFT JOIN ZWAMEDIAITEM mi ON m.ZMEDIAITEM = mi.Z_PK"
-        m_path = "mi.ZMEDIALOCALPATH" if "ZMEDIALOCALPATH" in media_cols else "NULL"
-        m_title = "mi.ZTITLE" if "ZTITLE" in media_cols else "''"
-        m_size = "COALESCE(mi.ZFILESIZE, 0)" if "ZFILESIZE" in media_cols else "0"
-        m_dur = "COALESCE(mi.ZMOVIEDURATION, 0)" if "ZMOVIEDURATION" in media_cols else "0"
-        m_lat = "mi.ZLATITUDE" if "ZLATITUDE" in media_cols else "NULL"
-        m_lng = "mi.ZLONGITUDE" if "ZLONGITUDE" in media_cols else "NULL"
-        m_vc = "mi.ZVCARDSTRING" if "ZVCARDSTRING" in media_cols else "''"
-        media_select = f"{m_path} AS m_path, {m_title} AS m_title, {m_size} AS m_size, {m_dur} AS m_dur, {m_lat} AS m_lat, {m_lng} AS m_lng, {m_vc} AS m_vcard"
-
-    parent_join = ""
-    parent_select = "'' AS q_id, '' AS q_text"
-    if "ZPARENTMESSAGE" in msg_cols:
-        parent_join = "LEFT JOIN ZWAMESSAGE pm ON m.ZPARENTMESSAGE = pm.Z_PK"
-        q_id_col = "COALESCE(pm.ZSTANZAID, '')" if "ZSTANZAID" in msg_cols else "''"
-        q_text_col = "COALESCE(pm.ZTEXT, '')" if "ZTEXT" in msg_cols else "''"
-        parent_select = f"{q_id_col} AS q_id, {q_text_col} AS q_text"
-
-    query = f"""
-        SELECT
-            m.Z_PK AS pk,
-            m.ZCHATSESSION AS chat_pk,
-            {_select_col(msg_cols, 'ZSTANZAID', 'stanza_id', "''")},
-            {_select_col(msg_cols, 'ZISFROMME', 'from_me', '0')},
-            {_select_col(msg_cols, 'ZMESSAGETYPE', 'msg_type', '0')},
-            {_select_col(msg_cols, 'ZTEXT', 'text_body', "''")},
-            {_select_col(msg_cols, 'ZMESSAGEDATE', 'msg_date', '0')},
-            {_select_col(msg_cols, 'ZFROMJID', 'from_jid', "''")},
-            {_select_col(msg_cols, 'ZGROUPMEMBER', 'group_member', 'NULL')},
-            {_select_col(msg_cols, 'ZSTARRED', 'starred', '0')},
-            {_select_col(msg_cols, 'ZPUSHNAME', 'push_name', "''")},
-            {media_select},
-            {parent_select}
-        FROM ZWAMESSAGE m
-        {media_join}
-        {parent_join}
-        ORDER BY m.ZMESSAGEDATE ASC, m.Z_PK ASC
-    """
-
-    rows = conn.execute(query).fetchall()
 
     def _iter_messages() -> Iterable[ImportedMessage]:
-        try:
-            for row in rows:
-                chat_pk = row["chat_pk"]
-                chat = chat_by_pk.get(int(chat_pk)) if chat_pk is not None else None
-                if chat is None:
-                    continue
-                raw_type = int(row["msg_type"] or 0)
-                if raw_type not in (0, 1, 2, 3, 4, 5, 8, 11, 15):
-                    continue
-                from_me = bool(row["from_me"])
-                ts = _apple_ts(row["msg_date"])
-                text_body = str(row["text_body"] or "")
-                participant_jid = ""
-                participant_name = ""
-                if chat.is_group and not from_me:
-                    gm_pk = row["group_member"]
-                    if gm_pk is not None and int(gm_pk) in group_members:
-                        participant_jid, participant_name = group_members[int(gm_pk)]
-                    elif row["from_jid"]:
-                        participant_jid = normalize_jid(str(row["from_jid"]))
-                    if not participant_name and participant_jid:
-                        participant_name = (
-                            ab_names.get(participant_jid, "")
-                            or push_names.get(participant_jid, "")
-                            or str(row["push_name"] or "")
-                        )
-                elif not from_me:
-                    participant_jid = chat.jid
-                    participant_name = chat.name or chat.push_name or str(row["push_name"] or "")
-
-                msg_id = str(row["stanza_id"] or "").strip()
-                if not msg_id:
-                    msg_id = deterministic_message_id(
-                        chat.jid, ts, from_me, participant_jid,
-                        f"{raw_type}:{text_body[:80]}", seq=int(row["pk"]),
+        for row in rows:
+            chat_pk = row["chat_pk"]
+            chat = chat_by_pk.get(int(chat_pk)) if chat_pk is not None else None
+            if chat is None:
+                continue
+            raw_type = int(row["msg_type"] or 0)
+            if raw_type not in (0, 1, 2, 3, 4, 5, 8, 11, 15):
+                continue
+            from_me = bool(row["from_me"])
+            ts = _apple_ts(row["msg_date"])
+            text_body = str(row["text_body"] or "")
+            participant_jid = ""
+            participant_name = ""
+            if chat.is_group and not from_me:
+                gm_pk = row["group_member"]
+                if gm_pk is not None and int(gm_pk) in group_members:
+                    participant_jid, participant_name = group_members[int(gm_pk)]
+                elif row["from_jid"]:
+                    participant_jid = normalize_jid(str(row["from_jid"]))
+                if not participant_name and participant_jid:
+                    participant_name = (
+                        ab_names.get(participant_jid, "")
+                        or push_names.get(participant_jid, "")
+                        or str(row["push_name"] or "")
                     )
+            elif not from_me:
+                participant_jid = chat.jid
+                participant_name = chat.name or chat.push_name or str(row["push_name"] or "")
 
-                if raw_type == 0:
-                    mapped_type = "conversation"
-                    text = text_body
-                    caption = ""
-                else:
-                    mapped_type = _IOS_MEDIA_KINDS[raw_type][0]
-                    text = ""
-                    caption = text_body
-
-                media_ref = _build_media_ref(
-                    raw_type,
-                    str(row["m_path"] or ""),
-                    str(row["m_title"] or ""),
-                    int(row["m_size"] or 0),
-                    int(row["m_dur"] or 0),
-                    root_dir,
-                    media_loader_map,
+            msg_id = str(row["stanza_id"] or "").strip()
+            if not msg_id:
+                msg_id = deterministic_message_id(
+                    chat.jid, ts, from_me, participant_jid,
+                    f"{raw_type}:{text_body[:80]}", seq=int(row["pk"]),
                 )
 
-                lat = float(row["m_lat"]) if row["m_lat"] is not None else None
-                lng = float(row["m_lng"]) if row["m_lng"] is not None else None
-                vcard_text = str(row["m_vcard"] or "")
-                vcard_name = str(row["m_title"] or text_body or "")
+            if raw_type == 0:
+                mapped_type = "conversation"
+                text = text_body
+                caption = ""
+            else:
+                mapped_type = _IOS_MEDIA_KINDS[raw_type][0]
+                text = ""
+                caption = text_body
 
-                yield ImportedMessage(
-                    chat_jid=chat.jid,
-                    chat_name=chat.name,
-                    is_group=chat.is_group,
-                    msg_id=msg_id,
-                    from_me=from_me,
-                    participant_jid=participant_jid,
-                    participant_name=participant_name,
-                    timestamp=ts,
-                    message_type=mapped_type,
-                    text=text,
-                    caption=caption,
-                    starred=bool(row["starred"]),
-                    quoted_id=str(row["q_id"] or ""),
-                    quoted_text=str(row["q_text"] or ""),
-                    latitude=lat,
-                    longitude=lng,
-                    location_name=str(row["m_title"] or ""),
-                    vcard_name=vcard_name,
-                    vcard_text=vcard_text,
-                    media=media_ref,
-                )
-        finally:
-            conn.close()
+            media_ref = _build_media_ref(
+                raw_type,
+                str(row["m_path"] or ""),
+                str(row["m_title"] or ""),
+                int(row["m_size"] or 0),
+                int(row["m_dur"] or 0),
+                root_dir,
+                media_loader_map,
+                media_size_map=media_size_map,
+            )
+
+            lat = float(row["m_lat"]) if row["m_lat"] is not None else None
+            lng = float(row["m_lng"]) if row["m_lng"] is not None else None
+            vcard_text = str(row["m_vcard"] or "")
+            vcard_name = str(row["m_title"] or text_body or "")
+
+            yield ImportedMessage(
+                chat_jid=chat.jid,
+                chat_name=chat.name,
+                is_group=chat.is_group,
+                msg_id=msg_id,
+                from_me=from_me,
+                participant_jid=participant_jid,
+                participant_name=participant_name,
+                timestamp=ts,
+                message_type=mapped_type,
+                text=text,
+                caption=caption,
+                starred=bool(row["starred"]),
+                quoted_id=str(row["q_id"] or ""),
+                quoted_text=str(row["q_text"] or ""),
+                latitude=lat,
+                longitude=lng,
+                location_name=str(row["m_title"] or ""),
+                vcard_name=vcard_name,
+                vcard_text=vcard_text,
+                media=media_ref,
+            )
 
     return chats, list(contacts_by_jid.values()), {}, _iter_messages(), warnings
 
@@ -432,8 +442,16 @@ def open_ios_backup_source(backup_dir: str, password: str = ""):
             rel: (lambda fid=fid, blob=blob: extractor.read_file_bytes(fid, blob))
             for rel, (fid, blob) in media_entries.items()
         }
+        size_map: dict[str, Callable[[], int]] = {
+            rel: (lambda fid=fid: extractor.file_size_estimate(fid))
+            for rel, (fid, _blob) in media_entries.items()
+        }
         chats, contacts, lids, msgs_iter, warnings = read_ios_storage(
-            chat_db, contacts_db, root_dir="", media_loader_map=loader_map
+            chat_db,
+            contacts_db,
+            root_dir="",
+            media_loader_map=loader_map,
+            media_size_map=size_map,
         )
 
         def _wrapped_iter() -> Iterable[ImportedMessage]:

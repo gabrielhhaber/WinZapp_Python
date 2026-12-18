@@ -140,6 +140,8 @@ class ImportPreview:
     earliest_ts: int
     latest_ts: int
     warnings: tuple[str, ...] = ()
+    estimated_bytes: int = 0
+    available_bytes: int = -1
 
 
 @dataclass(frozen=True)

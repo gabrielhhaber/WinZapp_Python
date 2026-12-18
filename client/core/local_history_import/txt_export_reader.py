@@ -101,6 +101,7 @@ def _media_for_attachment(
     filename: str,
     zip_path: str,
     zip_names: dict[str, str],
+    zip_sizes: dict[str, int],
     folder_dir: str,
 ) -> tuple[str, ImportedMediaRef]:
     clean_name = os.path.basename(filename.strip())
@@ -110,18 +111,25 @@ def _media_for_attachment(
     is_gif = ext == ".gif"
 
     loader: Callable[[], bytes | None] | None = None
+    file_size = 0
     if zip_path and clean_name.lower() in zip_names:
         member = zip_names[clean_name.lower()]
+        file_size = zip_sizes.get(clean_name.lower(), 0)
         loader = (lambda zp=zip_path, mem=member: _read_zip_member(zp, mem))
     elif folder_dir:
         candidate = os.path.join(folder_dir, clean_name)
         if os.path.isfile(candidate):
+            try:
+                file_size = os.path.getsize(candidate)
+            except OSError:
+                file_size = 0
             loader = (lambda p=candidate: _read_disk(p))
 
     return mtype, ImportedMediaRef(
         kind=kind,
         mimetype=mime,
         filename=clean_name,
+        file_size=file_size,
         is_ptt=is_ptt,
         is_gif=is_gif,
         source_path=clean_name,
@@ -160,6 +168,7 @@ def open_txt_export_source(
 
     zip_path = ""
     zip_names: dict[str, str] = {}
+    zip_sizes: dict[str, int] = {}
     folder_dir = ""
     raw_text = ""
 
@@ -178,6 +187,7 @@ def open_txt_export_source(
                     base = os.path.basename(norm)
                     if base:
                         zip_names[base.lower()] = info.filename
+                        zip_sizes[base.lower()] = max(0, int(info.file_size or 0))
                     if base.lower() == "_chat.txt" or (not txt_member and base.lower().endswith(".txt")):
                         txt_member = info.filename
                 if not txt_member:
@@ -234,7 +244,9 @@ def open_txt_export_source(
         caption = ""
         if att_match:
             att_name = att_match.group(1) or att_match.group(2)
-            msg_type, media_ref = _media_for_attachment(att_name, zip_path, zip_names, folder_dir)
+            msg_type, media_ref = _media_for_attachment(
+                att_name, zip_path, zip_names, zip_sizes, folder_dir
+            )
             text = ""
             caption = _ATTACH_RE.sub("", clean_body).strip()
 

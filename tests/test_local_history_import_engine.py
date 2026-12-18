@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import errno
 import json
 import os
 import sqlite3
@@ -238,3 +239,116 @@ class TestImportEngine:
         request_pending_undo(str(own_dir), bfile.name)
         assert consume_pending_undo(str(own_dir)) == bfile.name
         assert consume_pending_undo(str(own_dir)) is None
+
+    async def test_no_space_during_media_write_rolls_back_and_cleans_tmp(
+        self, monkeypatch, tmp_dir, fernet_key
+    ):
+        own_dir = tmp_dir / "account"
+        own_dir.mkdir()
+        db_path = str(own_dir / "messages.db")
+        async with DatabaseManager(db_path, fernet_key):
+            pass
+
+        folder = tmp_dir / "ios_export_enospc"
+        media_dir = folder / "Media"
+        media_dir.mkdir(parents=True)
+        (media_dir / "voice1.opus").write_bytes(b"first-voice")
+        (media_dir / "voice2.opus").write_bytes(b"second-voice")
+
+        conn = sqlite3.connect(folder / "ChatStorage.sqlite")
+        conn.executescript("""
+            CREATE TABLE ZWACHATSESSION (Z_PK INTEGER PRIMARY KEY, ZCONTACTJID TEXT, ZPARTNERNAME TEXT, ZARCHIVED INTEGER);
+            CREATE TABLE ZWAMEDIAITEM (Z_PK INTEGER PRIMARY KEY, ZMEDIALOCALPATH TEXT, ZTITLE TEXT, ZFILESIZE INTEGER, ZMOVIEDURATION INTEGER);
+            CREATE TABLE ZWAMESSAGE (
+                Z_PK INTEGER PRIMARY KEY, ZCHATSESSION INTEGER, ZSTANZAID TEXT, ZISFROMME INTEGER,
+                ZMESSAGETYPE INTEGER, ZTEXT TEXT, ZMESSAGEDATE REAL, ZSTARRED INTEGER, ZMEDIAITEM INTEGER
+            );
+        """)
+        conn.execute("INSERT INTO ZWACHATSESSION VALUES (1, '5511988887777@s.whatsapp.net', 'Ana', 0)")
+        conn.execute("INSERT INTO ZWAMEDIAITEM VALUES (10, 'Media/voice1.opus', 'Audio 1', 11, 2)")
+        conn.execute("INSERT INTO ZWAMEDIAITEM VALUES (11, 'Media/voice2.opus', 'Audio 2', 12, 2)")
+        t1 = 1_650_000_000 - APPLE_CORE_DATA_EPOCH
+        conn.execute("INSERT INTO ZWAMESSAGE VALUES (1, 1, 'VOICE-1', 0, 3, '', ?, 0, 10)", (t1,))
+        conn.execute("INSERT INTO ZWAMESSAGE VALUES (2, 1, 'VOICE-2', 0, 3, '', ?, 0, 11)", (t1 + 10,))
+        conn.commit()
+        conn.close()
+
+        import core.local_history_import.importer as importer_mod
+
+        real_open = open
+        write_calls = [0]
+
+        def failing_open(file, mode="r", *args, **kwargs):
+            handle = real_open(file, mode, *args, **kwargs)
+            if str(file).endswith(".msv.tmp") and "w" in mode:
+                write_calls[0] += 1
+                if write_calls[0] >= 2:
+                    class _FullDiskStream:
+                        def __enter__(self):
+                            return self
+
+                        def __exit__(self, *_a):
+                            handle.close()
+
+                        def write(self, _data):
+                            raise OSError(errno.ENOSPC, "No space left on device")
+
+                    return _FullDiskStream()
+            return handle
+
+        monkeypatch.setattr("builtins.open", failing_open)
+        req = ImportRequest(source_kind=SOURCE_IOS_FOLDER, source_path=str(folder), include_media=True)
+        with pytest.raises(LocalImportError) as exc:
+            run_import(str(own_dir), fernet_key, req)
+        assert exc.value.code == "no_space"
+        assert list_safety_backups(str(own_dir)) == []
+        assert not (own_dir / "voice_messages" / "VOICE-1.msv").exists()
+        assert not any(own_dir.rglob("*.tmp"))
+
+    async def test_no_space_during_backup_maps_to_no_space_and_cleans_tmp(
+        self, monkeypatch, tmp_dir, fernet_key
+    ):
+        own_dir = tmp_dir / "account"
+        own_dir.mkdir()
+        db_path = str(own_dir / "messages.db")
+        async with DatabaseManager(db_path, fernet_key):
+            pass
+
+        ios_folder = _make_ios_fixture(tmp_dir)
+        req = ImportRequest(source_kind=SOURCE_IOS_FOLDER, source_path=ios_folder, include_media=False)
+
+        import core.local_history_import.importer as importer_mod
+
+        def _full_backup(_src: str, target: str) -> None:
+            tmp = target + ".tmp"
+            with open(tmp, "wb") as stream:
+                stream.write(b"partial")
+            try:
+                raise OSError(errno.ENOSPC, "No space left on device")
+            except Exception:
+                importer_mod._safe_unlink(tmp)
+                raise
+
+        monkeypatch.setattr(importer_mod, "_backup_sqlite_db", _full_backup)
+        with pytest.raises(LocalImportError) as exc:
+            run_import(str(own_dir), fernet_key, req)
+        assert exc.value.code == "no_space"
+        assert list_safety_backups(str(own_dir)) == []
+        assert not any(own_dir.rglob("*.tmp"))
+
+    async def test_preview_reports_space_and_low_disk_warning(self, monkeypatch, tmp_dir, fernet_key):
+        own_dir = tmp_dir / "account"
+        own_dir.mkdir()
+        async with DatabaseManager(str(own_dir / "messages.db"), fernet_key):
+            pass
+
+        ios_folder = _make_ios_fixture(tmp_dir)
+        req = ImportRequest(source_kind=SOURCE_IOS_FOLDER, source_path=ios_folder, include_media=True)
+
+        import core.local_history_import.importer as importer_mod
+
+        monkeypatch.setattr(importer_mod, "available_disk_bytes", lambda _p: 1024)
+        preview = preview_import(req, own_dir=str(own_dir))
+        assert preview.estimated_bytes > 1024
+        assert preview.available_bytes == 1024
+        assert "low_disk_space" in preview.warnings

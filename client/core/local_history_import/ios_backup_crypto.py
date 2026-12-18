@@ -242,28 +242,36 @@ def _decrypt_cbc_file(src_path: str, dest_path: str, key: bytes, exact_size: int
     decryptor = Cipher(algorithms.AES(key), modes.CBC(_ZERO_IV)).decryptor()
     total_written = 0
     tmp_path = dest_path + ".tmp"
-    with open(src_path, "rb") as src, open(tmp_path, "wb") as dst:
-        pending = b""
-        while True:
-            chunk = src.read(65536)
-            if not chunk:
-                break
-            dec = decryptor.update(chunk)
-            if pending:
-                dst.write(pending)
-                total_written += len(pending)
-            pending = dec
-        tail = pending + decryptor.finalize()
-        if exact_size >= 0:
-            remaining = max(0, exact_size - total_written)
-            dst.write(tail[:remaining])
-        else:
-            if tail:
-                pad = tail[-1]
-                if 1 <= pad <= 16 and tail.endswith(bytes([pad]) * pad):
-                    tail = tail[:-pad]
-            dst.write(tail)
-    os.replace(tmp_path, dest_path)
+    try:
+        with open(src_path, "rb") as src, open(tmp_path, "wb") as dst:
+            pending = b""
+            while True:
+                chunk = src.read(65536)
+                if not chunk:
+                    break
+                dec = decryptor.update(chunk)
+                if pending:
+                    dst.write(pending)
+                    total_written += len(pending)
+                pending = dec
+            tail = pending + decryptor.finalize()
+            if exact_size >= 0:
+                remaining = max(0, exact_size - total_written)
+                dst.write(tail[:remaining])
+            else:
+                if tail:
+                    pad = tail[-1]
+                    if 1 <= pad <= 16 and tail.endswith(bytes([pad]) * pad):
+                        tail = tail[:-pad]
+                dst.write(tail)
+        os.replace(tmp_path, dest_path)
+    except Exception:
+        try:
+            if os.path.isfile(tmp_path):
+                os.remove(tmp_path)
+        except OSError:
+            pass
+        raise
 
 
 class IosBackupExtractor:
@@ -336,6 +344,16 @@ class IosBackupExtractor:
         if os.path.isfile(flat):
             return flat
         return ""
+
+    def file_size_estimate(self, file_id: str) -> int:
+        """Return blob byte size on disk without reading or decrypting it."""
+        src = self._locate_blob_path(file_id)
+        if not src:
+            return 0
+        try:
+            return os.path.getsize(src)
+        except OSError:
+            return 0
 
     def read_file_bytes(self, file_id: str, file_blob: bytes | None) -> bytes | None:
         src = self._locate_blob_path(file_id)

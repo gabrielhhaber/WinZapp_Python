@@ -11121,6 +11121,17 @@ msgstr ""
 "inicializada."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_err_no_space"
+msgid ""
+"Not enough free disk space to complete the import. Free up space on the "
+"WinZapp drive or uncheck large media types such as videos and photos, then "
+"try again."
+msgstr ""
+"Espaço em disco insuficiente para concluir a importação. Liberte espaço na "
+"unidade onde o WinZapp está guardado ou desmarque multimédia pesada, como "
+"vídeos e fotografias, e tente novamente."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "local_import_err_password_required"
 msgid ""
 "This iPhone backup is encrypted. Enter the backup password set in iTunes or "
@@ -11308,6 +11319,25 @@ msgstr "Selecionar pasta Media do WhatsApp"
 msgctxt "local_import_preview_button"
 msgid "Pre&view summary"
 msgstr "&Pré-visualizar resumo"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_dialog.py
+msgctxt "local_import_preview_low_space"
+msgid ""
+"Warning: there may not be enough free disk space for the selected media. "
+"Free up space on the WinZapp drive or uncheck heavy media types such as "
+"videos or photos before importing."
+msgstr ""
+"Aviso: pode não haver espaço livre suficiente para a multimédia selecionada."
+" Liberte espaço na unidade do WinZapp ou desmarque tipos pesados, como "
+"vídeos ou fotografias, antes de importar."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "local_import_preview_space"
+msgid "Estimated disk space needed: {needed} (free on WinZapp drive: {free})"
+msgstr ""
+"Espaço estimado necessário: {needed} (livre na unidade do WinZapp: {free})"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import dataclasses
 import datetime
+import errno
 import json
 import logging
 import os
@@ -40,6 +41,47 @@ BACKUP_PREFIX = "messages.db.before-import-"
 PENDING_IMPORT_FILE = "pending_local_import.enc"
 PENDING_UNDO_FILE = "pending_local_import_undo.json"
 LAST_IMPORT_FILE = "last_local_import.json"
+FERNET_SIZE_FACTOR = 1.35
+ESTIMATED_DB_BYTES_PER_MSG = 1200
+MIN_SAFETY_MARGIN_BYTES = 50 * 1024 * 1024
+
+
+def _is_no_space_error(exc: BaseException) -> bool:
+    """Return True when *exc* represents an exhausted-disk condition."""
+    if isinstance(exc, OSError):
+        if exc.errno == errno.ENOSPC or getattr(exc, "winerror", None) == 112:
+            return True
+    if isinstance(exc, sqlite3.Error) and "disk is full" in str(exc).lower():
+        return True
+    return False
+
+
+def available_disk_bytes(own_dir: str) -> int:
+    """Return free disk bytes on the filesystem holding *own_dir*, or ``-1``."""
+    if not own_dir:
+        return -1
+    target = os.path.abspath(own_dir)
+    if not os.path.exists(target):
+        target = os.path.dirname(target) or target
+    try:
+        return int(shutil.disk_usage(target).free)
+    except OSError:
+        return -1
+
+
+def estimate_required_bytes(own_dir: str, message_count: int, media_raw_bytes: int) -> int:
+    """Estimate disk bytes needed for safety backup, DB growth, and Fernet media."""
+    db_size = 0
+    if own_dir:
+        own_db = os.path.join(own_dir, DB_NAME)
+        try:
+            if os.path.isfile(own_db):
+                db_size = os.path.getsize(own_db)
+        except OSError:
+            db_size = 0
+    media_bytes = int(max(0, media_raw_bytes) * FERNET_SIZE_FACTOR)
+    msg_bytes = max(0, message_count) * ESTIMATED_DB_BYTES_PER_MSG
+    return db_size + media_bytes + msg_bytes + MIN_SAFETY_MARGIN_BYTES
 
 
 def _utc_iso() -> str:
@@ -72,16 +114,20 @@ def _encrypt_json_str(fernet: Fernet, obj: dict) -> str:
 
 def _backup_sqlite_db(db_path: str, target_path: str) -> None:
     tmp_path = target_path + ".tmp"
-    src = sqlite3.connect(db_path, timeout=15)
     try:
-        dst = sqlite3.connect(tmp_path)
+        src = sqlite3.connect(db_path, timeout=15)
         try:
-            src.backup(dst)
+            dst = sqlite3.connect(tmp_path)
+            try:
+                src.backup(dst)
+            finally:
+                dst.close()
         finally:
-            dst.close()
-    finally:
-        src.close()
-    os.replace(tmp_path, target_path)
+            src.close()
+        os.replace(tmp_path, target_path)
+    except Exception:
+        _safe_unlink(tmp_path)
+        raise
 
 
 def _table_columns(conn: sqlite3.Connection, table: str) -> set[str]:
@@ -100,10 +146,16 @@ def preview_import(
     existing_chats: set[str] | None = None,
     lid_to_phone: dict[str, str] | None = None,
     cancel_check: Callable[[], bool] | None = None,
+    own_dir: str = "",
 ) -> ImportPreview:
     """Inspect *request* read-only and summarize chats, messages, and media counts."""
     allowed = allowed_media_kinds(request)
-    chats, _contacts, source_lids, messages_iter, warnings = _open_source(request)
+    try:
+        chats, _contacts, source_lids, messages_iter, warnings = _open_source(request)
+    except Exception as exc:
+        if _is_no_space_error(exc):
+            raise LocalImportError("no_space") from exc
+        raise
     known_chats = set(existing_chats or ())
     merged_lids = dict(lid_to_phone or {})
     merged_lids.update(source_lids)
@@ -116,6 +168,7 @@ def preview_import(
 
     msg_count = 0
     media_count = 0
+    media_raw_bytes = 0
     earliest = 0
     latest = 0
 
@@ -134,6 +187,7 @@ def preview_import(
                 and item.media.kind in allowed
             ):
                 media_count += 1
+                media_raw_bytes += max(0, int(item.media.file_size or 0))
             ts = normalize_timestamp(item.timestamp)
             if ts > 0:
                 earliest = ts if earliest == 0 else min(earliest, ts)
@@ -143,6 +197,12 @@ def preview_import(
         if callable(close_iter):
             close_iter()
 
+    estimated_bytes = estimate_required_bytes(own_dir, msg_count, media_raw_bytes)
+    available_bytes = available_disk_bytes(own_dir) if own_dir else -1
+    warning_list = list(warnings)
+    if available_bytes >= 0 and estimated_bytes > available_bytes and "low_disk_space" not in warning_list:
+        warning_list.append("low_disk_space")
+
     return ImportPreview(
         source_kind=request.source_kind,
         chat_count=len(chat_jids),
@@ -150,7 +210,9 @@ def preview_import(
         media_count=media_count,
         earliest_ts=earliest,
         latest_ts=latest,
-        warnings=tuple(warnings),
+        warnings=tuple(warning_list),
+        estimated_bytes=estimated_bytes,
+        available_bytes=available_bytes,
     )
 
 
@@ -175,14 +237,28 @@ def run_import(
     fernet = Fernet(key)
     allowed_media = allowed_media_kinds(request)
     cleaned_index = CleanedMediaIndex(lambda: os.path.join(own_dir, "media_cleaned.json"))
-    chats, contacts, source_lids, messages_iter, _warnings = _open_source(request)
+    try:
+        chats, contacts, source_lids, messages_iter, _warnings = _open_source(request)
+    except Exception as exc:
+        if _is_no_space_error(exc):
+            raise LocalImportError("no_space") from exc
+        raise
 
     backup_name = f"{BACKUP_PREFIX}{int(time.time())}"
     backup_path = os.path.join(own_dir, backup_name)
     while os.path.exists(backup_path):
         backup_name = f"{BACKUP_PREFIX}{int(time.time())}_{os.getpid()}"
         backup_path = os.path.join(own_dir, backup_name)
-    _backup_sqlite_db(own_db, backup_path)
+    try:
+        _backup_sqlite_db(own_db, backup_path)
+    except Exception as exc:
+        close_iter = getattr(messages_iter, "close", None)
+        if callable(close_iter):
+            close_iter()
+        _safe_unlink(backup_path)
+        if _is_no_space_error(exc):
+            raise LocalImportError("no_space") from exc
+        raise
 
     created_media: list[str] = []
     added_messages = 0
@@ -356,13 +432,15 @@ def run_import(
                 )
 
         conn.execute("COMMIT")
-    except Exception:
+    except Exception as exc:
         try:
             conn.execute("ROLLBACK")
         except sqlite3.Error:
             pass
         _cleanup_paths(created_media)
         _safe_unlink(backup_path)
+        if _is_no_space_error(exc):
+            raise LocalImportError("no_space") from exc
         raise
     finally:
         close_iter = getattr(messages_iter, "close", None)
@@ -423,9 +501,13 @@ def _store_imported_media(
     os.makedirs(target_dir, exist_ok=True)
     tmp = target + ".tmp"
     encrypted = fernet.encrypt(raw)
-    with open(tmp, "wb") as stream:
-        stream.write(encrypted)
-    os.replace(tmp, target)
+    try:
+        with open(tmp, "wb") as stream:
+            stream.write(encrypted)
+        os.replace(tmp, target)
+    except Exception:
+        _safe_unlink(tmp)
+        raise
     created_paths.append(target)
     return 1, 0
 

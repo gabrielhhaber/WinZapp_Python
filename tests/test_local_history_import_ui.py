@@ -24,6 +24,7 @@ from core.local_history_import.ui_helpers import (
     format_backup_label,
     format_ios_backup_label,
     format_preview_summary,
+    format_size_human,
     format_size_mb,
     secret_label_key,
     should_show_secret_field,
@@ -66,7 +67,10 @@ class TestLocalHistoryImportUiHelpers:
     def test_formatting_and_error_keys(self):
         assert source_hint_key(SOURCE_ANDROID_BACKUP) == "local_import_hint_android"
         assert error_message_key("e2ee_excluded") == "local_import_err_e2ee_excluded"
+        assert error_message_key("no_space") == "local_import_err_no_space"
         assert format_size_mb(2 * 1024 * 1024) == "2.0 MB"
+        assert format_size_human(500 * 1024 * 1024) == "500.0 MB"
+        assert format_size_human(2 * 1024 * 1024 * 1024) == "2.00 GB"
 
         t = lambda key: {
             "local_import_backup_item": "{date} ({size})",
@@ -74,12 +78,45 @@ class TestLocalHistoryImportUiHelpers:
             "local_import_ios_encrypted_tag": "encrypted",
             "local_import_ios_open_tag": "open",
             "local_import_preview_text": "{chats}/{messages}/{media}/{earliest}/{latest}",
+            "local_import_preview_space": "need:{needed}|free:{free}",
+            "local_import_preview_low_space": "LOW_SPACE",
         }[key]
         assert "2.0 MB" in format_backup_label(SafetyBackupInfo("p", "f", 1_700_000_000, 2 * 1024 * 1024), t)
         assert "encrypted" in format_ios_backup_label(
             DiscoveredIosBackup("p", "iPhone", "iPhone15", 1_700_000_000, True), t
         )
-        assert format_preview_summary(ImportPreview(SOURCE_IOS_BACKUP, 3, 25, 4, 1_700_000_000, 1_700_001_000), t).startswith("3/25/4/")
+        ok_summary = format_preview_summary(
+            ImportPreview(
+                SOURCE_IOS_BACKUP,
+                3,
+                25,
+                4,
+                1_700_000_000,
+                1_700_001_000,
+                estimated_bytes=200 * 1024 * 1024,
+                available_bytes=2 * 1024 * 1024 * 1024,
+            ),
+            t,
+        )
+        assert ok_summary.startswith("3/25/4/")
+        assert "need:200.0 MB|free:2.00 GB" in ok_summary
+        assert "LOW_SPACE" not in ok_summary
+
+        low_summary = format_preview_summary(
+            ImportPreview(
+                SOURCE_IOS_BACKUP,
+                3,
+                25,
+                4,
+                1_700_000_000,
+                1_700_001_000,
+                warnings=("low_disk_space",),
+                estimated_bytes=3 * 1024 * 1024 * 1024,
+                available_bytes=1024 * 1024 * 1024,
+            ),
+            t,
+        )
+        assert "LOW_SPACE" in low_summary
 
     def test_secret_field_label_and_visibility_by_source(self, tmp_dir):
         assert secret_label_key(SOURCE_IOS_BACKUP) == "local_import_ios_password_label"

@@ -38,6 +38,7 @@ _ERROR_KEYS = {
     "cancelled": "local_import_cancelled",
     "backup_not_found": "local_import_err_backup_not_found",
     "backup_corrupt": "local_import_err_backup_corrupt",
+    "no_space": "local_import_err_no_space",
 }
 
 
@@ -83,6 +84,15 @@ def format_size_mb(size_bytes: int) -> str:
     return f"{mb:.1f} MB"
 
 
+def format_size_human(size_bytes: int) -> str:
+    """Format *size_bytes* as MB below 1024 MB and GB at or above 1024 MB."""
+    mb = max(0.0, float(size_bytes) / (1024.0 * 1024.0))
+    if mb >= 1024.0:
+        gb = mb / 1024.0
+        return f"{gb:.2f} GB"
+    return f"{mb:.1f} MB"
+
+
 def _format_local_date(ts: int) -> str:
     if not ts:
         return ""
@@ -116,13 +126,25 @@ def format_preview_summary(preview: ImportPreview, t) -> str:
     """Format a read-only ``ImportPreview`` into an accessible summary."""
     earliest = _format_local_date(preview.earliest_ts) or "-"
     latest = _format_local_date(preview.latest_ts) or "-"
-    return t("local_import_preview_text").format(
-        chats=preview.chat_count,
-        messages=preview.message_count,
-        media=preview.media_count,
-        earliest=earliest,
-        latest=latest,
-    )
+    lines = [
+        t("local_import_preview_text").format(
+            chats=preview.chat_count,
+            messages=preview.message_count,
+            media=preview.media_count,
+            earliest=earliest,
+            latest=latest,
+        )
+    ]
+    if preview.estimated_bytes > 0 and preview.available_bytes >= 0:
+        lines.append(
+            t("local_import_preview_space").format(
+                needed=format_size_human(preview.estimated_bytes),
+                free=format_size_human(preview.available_bytes),
+            )
+        )
+        if preview.estimated_bytes > preview.available_bytes or "low_disk_space" in preview.warnings:
+            lines.append(t("local_import_preview_low_space"))
+    return "\n".join(lines)
 
 
 def chat_choices_from_window(main_window) -> list[tuple[str, str]]:

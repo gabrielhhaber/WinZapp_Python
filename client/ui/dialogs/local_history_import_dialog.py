@@ -75,6 +75,7 @@ class LocalHistoryImportDialog(wx.Dialog):
         self._safety_backups = []
         self._chat_choices = chat_choices_from_window(main_window)
         self._preview_busy = False
+        self._last_preview = None
 
         sizer = wx.BoxSizer(wx.VERTICAL)
 
@@ -288,6 +289,7 @@ class LocalHistoryImportDialog(wx.Dialog):
             self.Fit()
 
     def _sync_media_kinds_fields(self) -> None:
+        self._last_preview = None
         show_kinds = bool(self._include_media_check.GetValue())
         self._set_visible((self._media_kinds_label, self._media_kinds_list), show_kinds)
         self.Layout()
@@ -327,6 +329,7 @@ class LocalHistoryImportDialog(wx.Dialog):
         self.Fit()
 
     def _on_source_changed(self, event=None) -> None:
+        self._last_preview = None
         self._path_ctrl.SetValue("")
         self._secret_ctrl.SetValue("")
         if self._selected_source() == SOURCE_IOS_BACKUP and self._discovered_backups:
@@ -335,12 +338,14 @@ class LocalHistoryImportDialog(wx.Dialog):
         self._sync_source_fields()
 
     def _on_detected_selected(self, event=None) -> None:
+        self._last_preview = None
         idx = self._detected_choice.GetSelection()
         if 0 <= idx < len(self._discovered_backups):
             self._path_ctrl.SetValue(self._discovered_backups[idx].path)
             self._sync_secret_visibility()
 
     def _on_path_changed(self, event=None) -> None:
+        self._last_preview = None
         if self._selected_source() == SOURCE_IOS_BACKUP:
             self._sync_secret_visibility()
         if event is not None:
@@ -371,6 +376,7 @@ class LocalHistoryImportDialog(wx.Dialog):
             )
         try:
             if dlg.ShowModal() == wx.ID_OK:
+                self._last_preview = None
                 self._path_ctrl.SetValue(dlg.GetPath())
                 self._sync_secret_visibility()
         finally:
@@ -385,6 +391,7 @@ class LocalHistoryImportDialog(wx.Dialog):
         )
         try:
             if dlg.ShowModal() == wx.ID_OK:
+                self._last_preview = None
                 self._media_path_ctrl.SetValue(dlg.GetPath())
         finally:
             dlg.Destroy()
@@ -437,12 +444,16 @@ class LocalHistoryImportDialog(wx.Dialog):
 
         existing = set(getattr(self._mw, "chats", {}).keys())
         lids = dict(getattr(self._mw, "_lid_to_phone", {}))
+        try:
+            own = data_path()
+        except RuntimeError:
+            own = ""
 
         def work() -> None:
             try:
-                prev = preview_import(req, existing_chats=existing, lid_to_phone=lids)
+                prev = preview_import(req, existing_chats=existing, lid_to_phone=lids, own_dir=own)
                 text = format_preview_summary(prev, i18n.t)
-                wx.CallAfter(self._finish_preview, text, True)
+                wx.CallAfter(self._finish_preview, text, True, req=req, preview=prev)
             except LocalImportError as err:
                 wx.CallAfter(self._finish_preview, i18n.t(error_message_key(err.code)), False)
             except Exception:
@@ -451,8 +462,9 @@ class LocalHistoryImportDialog(wx.Dialog):
 
         threading.Thread(target=work, daemon=True, name="local-import-preview").start()
 
-    def _finish_preview(self, text: str, ok: bool) -> None:
+    def _finish_preview(self, text: str, ok: bool, req=None, preview=None) -> None:
         self._preview_busy = False
+        self._last_preview = (req, preview) if (ok and req is not None and preview is not None) else None
         try:
             self._preview_btn.Enable(True)
             self._summary_ctrl.SetValue(text)
@@ -530,8 +542,16 @@ class LocalHistoryImportDialog(wx.Dialog):
             wx.MessageBox(i18n.t(err_key), self._mw.app_name, wx.OK | wx.ICON_WARNING, self)
             return
         assert req is not None
+        confirm_msg = i18n.t("local_import_start_confirm")
+        if (
+            self._last_preview is not None
+            and self._last_preview[0] == req
+            and self._last_preview[1].available_bytes >= 0
+            and self._last_preview[1].estimated_bytes > self._last_preview[1].available_bytes
+        ):
+            confirm_msg = i18n.t("local_import_preview_low_space") + "\n\n" + confirm_msg
         answer = wx.MessageBox(
-            i18n.t("local_import_start_confirm"),
+            confirm_msg,
             self._mw.app_name,
             wx.YES_NO | wx.ICON_QUESTION,
             self,

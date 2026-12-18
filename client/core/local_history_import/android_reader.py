@@ -108,11 +108,17 @@ def _build_media_ref(
     loader: Callable[[], bytes | None] | None = (
         (lambda p=disk_path: _read_disk_bytes(p)) if disk_path else None
     )
+    size = max(0, int(file_size or 0))
+    if size <= 0 and disk_path:
+        try:
+            size = os.path.getsize(disk_path)
+        except OSError:
+            size = 0
     return ImportedMediaRef(
         kind=kind,
         mimetype=mime or "",
         filename=os.path.basename(rel_path) if rel_path else "",
-        file_size=file_size,
+        file_size=size,
         duration=duration,
         is_ptt=is_ptt,
         is_gif=(raw_type == 13),
