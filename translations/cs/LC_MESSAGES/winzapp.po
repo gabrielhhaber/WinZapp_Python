@@ -12294,6 +12294,12 @@ msgid "&Messages"
 msgstr "Zpráv&y"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
+msgctxt "messages_behavior_caption"
+msgid "Reading, sending and &deleting:"
+msgstr "Čtení, odesílání a &mazání:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/bulk_messages.py
 msgctxt "messages_copied_bulk"
 msgid "Messages copied to the clipboard as a single text."
@@ -12311,6 +12317,18 @@ msgstr "Zprávy zkopírovány."
 msgctxt "messages_copied_bulk_files_partial"
 msgid "Messages copied. {count} could not be copied."
 msgstr "Zprávy zkopírovány. Nešlo zkopírovat: {count}."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
+msgctxt "messages_display_caption"
+msgid "Show in the message &list:"
+msgstr "Zobrazovat v &seznamu zpráv:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
+msgctxt "messages_windows_caption"
+msgid "Open in their own &window:"
+msgstr "Ot&evírat ve vlastním okně:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/main_window/sending.py
 msgctxt "meta_ai_send_rejected_error"
@@ -21110,6 +21128,12 @@ msgstr "Obecné"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
+msgctxt "tab_messages"
+msgid "Messages"
+msgstr "Zprávy"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
 msgctxt "tab_notifications"
 msgid "Notifications"
 msgstr "Oznámení"
@@ -24591,7 +24615,6 @@ msgstr ""
 "Před novou synchronizací otevřeného chatu (Shift+F5) žádat o potvrz&ení"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_conversation_video_media_viewer_dialog_label"
 msgid "&Show chat videos in a separate player (opens a new dialog)"
 msgstr "Zo&brazovat videa z chatu v samostatném přehrávači (otevře nové okno)"
@@ -24609,7 +24632,6 @@ msgid "Cop&y format..."
 msgstr "&Formát kopírování..."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_delete_media_default_label"
 msgid ""
 "&When deleting a media message, start with \"Also delete the media from your"
@@ -24684,7 +24706,6 @@ msgid "Font si&ze:"
 msgstr "&Velikost písma:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_forward_keep_link_preview_label"
 msgid "Keep link pre&views by default when forwarding messages"
 msgstr "Při přepos&ílání zpráv ve výchozím stavu ponechat náhledy odkazů"
@@ -24700,7 +24721,6 @@ msgstr ""
 "označené jako přeposlané)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_forwarded_prefix_label"
 msgid "A&nnounce \"Forwarded\" at the start of the message, before the sender"
 msgstr "Ohl&ašovat „Přeposláno“ na začátku zprávy, před odesílatelem"
@@ -24826,22 +24846,22 @@ msgstr ""
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_message_field_wrap_columns_label"
 msgid ""
-"Characters per line in the message b&ox, when moving by line (requires a "
+"Characters per line in the message box, when mo&ving by line (requires a "
 "restart):"
 msgstr ""
-"P&očet znaků na řádek v poli zprávy při posunu po řádcích (po restartu):"
+"Po&čet znaků na řádek v poli zprávy při posunu po řádcích (po restartu):"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_message_list_mode_classic"
-msgid "Classic message &list (default, 512-character limit)"
-msgstr "Klasický &seznam zpráv (výchozí, limit 512 znaků)"
+msgid "Classic message list (default, &512-character limit)"
+msgstr "&Klasický seznam zpráv (výchozí, limit 512 znaků)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_message_list_mode_label"
-msgid "Display the messages list as:"
-msgstr "Zobrazit seznam zpráv jako:"
+msgid "Display the messa&ges list as:"
+msgstr "Zo&brazit seznam zpráv jako:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
@@ -24905,11 +24925,10 @@ msgstr "Přizpůsobit způsob čtení je&dnotlivých zpráv"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_message_viewer_wrap_columns_label"
-msgid "Characters per line in the message text window (Alt+C):"
-msgstr "Počet znaků na řádek v okně textu zprávy (Alt+C):"
+msgid "Characters per li&ne in the message text window (Alt+C):"
+msgstr "Počet znaků na &řádek v okně textu zprávy (Alt+C):"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_messages_button"
 msgid "&Messages"
 msgstr "Zpr&ávy"
@@ -24934,7 +24953,7 @@ msgstr ""
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_page_jump_size_label"
 msgid "Messages &to skip when pressing Page Up / Page Down:"
-msgstr "Počet zpráv k &přeskočení klávesami Page Up / Page Down:"
+msgstr "Počet zpráv k přeskočen&í klávesami Page Up / Page Down:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ui_page_step_box_label"
@@ -24958,7 +24977,6 @@ msgid "Keep unsent te&xt as encrypted drafts after restarting WinZapp"
 msgstr "&Uchovat neodeslaný text jako šifrované koncepty po restartu WinZappu"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_preserve_typed_text_as_caption"
 msgid "Preserve typed message &as caption when attaching"
 msgstr "Při připoj&ení přílohy ponechat napsanou zprávu jako popisek"
@@ -24970,7 +24988,6 @@ msgid "&Show received reactions as separate rows in the message list"
 msgstr "&Zobrazit přijaté reakce jako samostatné řádky v seznamu zpráv"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_read_on_arrival_when_focused"
 msgid ""
 "Stop new messages in the open chat from &joining the unread separator; mark "
@@ -25024,8 +25041,8 @@ msgstr "V&ýběr a koncepty"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_self_reference_custom_label"
-msgid "&Custom word"
-msgstr "V&lastní slovo"
+msgid "Custom wo&rd"
+msgstr "Vl&astní slovo"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/main_window/contacts.py
 msgctxt "ui_self_reference_eu"
@@ -25041,8 +25058,8 @@ msgstr "&Já"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_self_reference_label"
-msgid "How should I be referred to?"
-msgstr "Jak mě označovat?"
+msgid "How should &I be referred to?"
+msgstr "Jak m&ě označovat?"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
@@ -25074,7 +25091,6 @@ msgid "Show las&t message's delivery status in the chat list"
 msgstr "Zobrazovat v &seznamu chatů stav doručení poslední zprávy"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_show_link_previews_label"
 msgid "Show lin&k previews in the message list"
 msgstr "Zobrazovat ná&hledy odkazů v seznamu zpráv"
@@ -25090,7 +25106,6 @@ msgstr ""
 "zvoleném režimu seznamového pole)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_show_typing_row"
 msgid ""
 "Show who is typing or &recording audio as the last row of the messages list"
@@ -25098,7 +25113,6 @@ msgstr ""
 "Jako poslední &řádek seznamu zpráv zobrazovat, kdo píše nebo nahrává zvuk"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_show_yesterday_label"
 msgid "Show yesterday's messa&ges with the date omitted (yesterday)"
 msgstr "Zobrazovat včerejší &zprávy bez data (včera)"
@@ -25110,13 +25124,11 @@ msgid "&Use Space to select/deselect whenever a selection already exists"
 msgstr "&Mezerník vybírá/ruší výběr, když už nějaký výběr existuje"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_starred_prefix_label"
 msgid "Announce \"Starre&d\" at the start of the message, before the sender"
 msgstr "Ohla&šovat „S hvězdičkou“ na začátku zprávy, před odesílatelem"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_status_media_viewer_dialog_label"
 msgid "Show statuses &in a separate player (opens a new dialog)"
 msgstr "Zobrazovat status&y v samostatném přehrávači (otevře nové okno)"

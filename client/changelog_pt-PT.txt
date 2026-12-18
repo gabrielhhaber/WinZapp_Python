@@ -4,6 +4,7 @@ Esta versão traz correções sobre a 3.0.0.0.
 
 NOVIDADES
 
+- Definições (issue 1203): Mensagens passa a ser uma categoria própria da lista, logo a seguir a Conversas, em vez de uma janela aberta por um botão da página Interface. Onze caixas passam a três listas de caixas de seleção, "Mostrar na lista de mensagens:", "Leitura, envio e eliminação:" e "Abrir em janela própria:". As restantes opções mantêm-se.
 - Definições (issue 1203): a janela "Reprodução de áudio", aberta por um botão da página Áudio, passa a fazer parte da própria página. A velocidade predefinida fica numa lista pendente, e as restantes opções passam a duas listas de caixas de seleção, "Reprodução:" e "Ocultar enquanto reproduz:", com Espaço para marcar.
 - Definições (issue 1203): Notificações passa a ser uma categoria própria da lista, logo a seguir a Interface, em vez de uma janela aberta por um botão da página Geral. As opções são as mesmas.
 - Definições (issue 1203): a janela "Conteúdo falado", aberta por um botão da página Acessibilidade, passa a fazer parte da própria página, logo abaixo da compatibilidade alargada com leitores de ecrã, e fica desativada enquanto esta estiver desligada. Os avisos passam a duas listas de caixas de seleção, "Anunciar:" e "Ler mensagens automaticamente:", com Espaço para marcar. O aviso de escrita continua como caixa à parte, e o perfil e a ordem de leitura das mensagens ficam logo abaixo.

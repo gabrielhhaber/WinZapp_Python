@@ -92,16 +92,16 @@ class TestTheTabIsWhereTheIndicesSayItIs:
     def test_files_and_saving_live_in_the_storage_page(self, make_dialog):
         dialog = make_dialog()
         assert dialog._files_page is dialog._storage_page
-        assert dialog._notebook.FindPage(dialog._storage_page) == 7
+        assert dialog._notebook.FindPage(dialog._storage_page) == 8
 
     def test_alert_tones_live_in_the_event_sounds_page(self, make_dialog):
         dialog = make_dialog()
         assert dialog._alert_page is dialog._sound_events_page
-        assert dialog._notebook.FindPage(dialog._sound_events_page) == 6
+        assert dialog._notebook.FindPage(dialog._sound_events_page) == 7
 
     def test_the_audio_page_holds_the_devices_and_silencing(self, make_dialog):
         dialog = make_dialog()
-        assert dialog._notebook.FindPage(dialog._audio_devices_page) == 5
+        assert dialog._notebook.FindPage(dialog._audio_devices_page) == 6
         assert dialog._silence_while_recording_check.GetParent() is dialog._audio_devices_page
 
     def test_spoken_content_is_on_the_accessibility_page(
@@ -112,7 +112,7 @@ class TestTheTabIsWhereTheIndicesSayItIs:
 
     def test_the_calls_tab_follows_storage(self, make_dialog):
         dialog = make_dialog()
-        assert dialog._notebook.FindPage(dialog._calls_page) == 8
+        assert dialog._notebook.FindPage(dialog._calls_page) == 9
 
     def test_profile_backup_is_on_the_connection_page_and_shortcuts_a_button(self, make_dialog):
         dialog = make_dialog()
@@ -129,22 +129,22 @@ class TestTheTabIsWhereTheIndicesSayItIs:
         assert dialog._audio_hidden_list.GetParent() is dialog._audio_devices_page
         assert dialog._audio_speed_combo.GetParent() is dialog._audio_devices_page
 
-    def test_reactions_are_a_button_between_messages_and_chats(self, make_dialog):
+    def test_reactions_are_a_button_before_selection_and_drafts(self, make_dialog):
         dialog = make_dialog()
         assert dialog._notebook.FindPage(dialog._reactions_page) == -1
         assert dialog._reactions_btn.GetParent() is dialog._ui_page
         order = [c for c in dialog._ui_page.GetChildren()
-                 if c in (dialog._messages_btn, dialog._reactions_btn, dialog._selection_btn)]
-        assert order == [dialog._messages_btn, dialog._reactions_btn, dialog._selection_btn]
+                 if c in (dialog._reactions_btn, dialog._selection_btn)]
+        assert order == [dialog._reactions_btn, dialog._selection_btn]
 
     def test_locked_chats_are_a_button_in_the_conversations_window(self, make_dialog):
         dialog = make_dialog()
         assert dialog._notebook.FindPage(dialog._chat_lock_page) == -1
         assert dialog._chat_lock_btn.GetParent() is dialog._chats_page
         assert dialog._chat_lock_btn.IsShown()
-        assert dialog._notebook.FindPage(dialog._ai_page) == 9
-        assert dialog._notebook.FindPage(dialog._transcription_page) == 10
-        assert dialog._notebook.GetPageCount() == 14
+        assert dialog._notebook.FindPage(dialog._ai_page) == 10
+        assert dialog._notebook.FindPage(dialog._transcription_page) == 11
+        assert dialog._notebook.GetPageCount() == 15
 
     def test_a_hidden_vault_leaves_the_locked_chats_button_out(self, make_dialog):
         """A vault the user chose to hide must not be advertised by Settings."""
@@ -153,7 +153,7 @@ class TestTheTabIsWhereTheIndicesSayItIs:
         vault.set_hide_navigation(True)
         dialog = make_dialog(vault=vault)
         assert not dialog._chat_lock_btn.IsShown()
-        assert dialog._notebook.GetPageCount() == 14
+        assert dialog._notebook.GetPageCount() == 15
 
     def test_connection_is_the_last_page_but_advanced(self, make_dialog):
         dialog = make_dialog()
@@ -161,7 +161,7 @@ class TestTheTabIsWhereTheIndicesSayItIs:
         advanced = dialog._notebook.GetPageCount() - 1
         assert dialog._notebook.FindPage(dialog._advanced_page) == advanced
         last = advanced - 1
-        assert last == 12
+        assert last == 13
         assert dialog._notebook.FindPage(dialog._conn_page) == last
         assert dialog._notebook.FindPage(dialog._whatsapp_page) == last - 1
         assert dialog._notebook.FindPage(dialog._transcription_page) == last - 2
@@ -179,7 +179,7 @@ class TestTheTabIsWhereTheIndicesSayItIs:
         labelled with another tab's name, which nothing else would catch."""
         dialog = make_dialog()
         i18n = dialog.main_window.i18n
-        titles = ["tab_general", "tab_ui", "tab_notifications", "tab_chats", "tab_accessibility",
+        titles = ["tab_general", "tab_ui", "tab_notifications", "tab_chats", "tab_messages", "tab_accessibility",
                   "tab_audio", "tab_event_sounds", "tab_storage", "tab_calls",
                   "tab_ai_accessibility",
                   "tab_transcription", "wa_settings_dialog_title", "tab_connection"]
@@ -193,16 +193,17 @@ class TestTheTabIsWhereTheIndicesSayItIs:
 class TestRegroupedSettings:
     def test_the_interface_options_live_behind_buttons(self, make_dialog):
         dialog = make_dialog()
-        for button in (dialog._messages_btn, dialog._selection_btn,
-                       dialog._shortcuts_btn):
+        for button in (dialog._selection_btn, dialog._shortcuts_btn):
             assert button.GetParent() is dialog._ui_page
         assert dialog._messages_page_size_field.GetParent() is dialog._messages_page
         assert dialog._notebook.FindPage(dialog._chats_holder) == 3
+        assert dialog._notebook.FindPage(dialog._messages_holder) == 4
         assert dialog._notebook.FindPage(dialog._notifications_holder) == 2
         assert dialog._focus_message_field_rb.GetParent() is dialog._chats_page
         assert dialog._bulk_action_shortcuts_cb.GetParent() is dialog._selection_page
-        assert dialog._forwarded_prefix_cb.GetParent() is dialog._messages_page
-        assert dialog._starred_prefix_cb.GetParent() is dialog._messages_page
+        assert dialog._messages_display_list.GetParent() is dialog._messages_page
+        assert dialog._messages_behavior_list.GetParent() is dialog._messages_page
+        assert dialog._messages_windows_list.GetParent() is dialog._messages_page
 
     def test_spoken_content_needs_extended_compatibility(self, make_dialog):
         dialog = make_dialog({"accessibility": {"extended_sr_compat_enabled": False}})

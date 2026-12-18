@@ -4,6 +4,7 @@ Esta versión trae correcciones sobre la 3.0.0.0.
 
 NOVEDADES
 
+- Ajustes (issue 1203): Mensajes pasa a ser una categoría propia de la lista, justo después de Chats, en lugar de una ventana abierta desde un botón de la página Interfaz. Once casillas se convierten en tres listas de casillas, "Mostrar en la lista de mensajes:", "Lectura, envío y eliminación:" y "Abrir en ventana propia:". Las demás opciones siguen igual.
 - Ajustes (issue 1203): la ventana "Reproducción de audio", abierta desde un botón de la página Audio, pasa a formar parte de la propia página. La velocidad predeterminada sigue siendo una lista desplegable, y las demás opciones se convierten en dos listas de casillas, "Reproducción:" y "Ocultar mientras suena:", con Espacio para marcar.
 - Ajustes (issue 1203): Notificaciones pasa a ser una categoría propia de la lista, justo después de Interfaz, en lugar de una ventana abierta desde un botón de la página General. Las opciones son las mismas.
 - Ajustes (issue 1203): la ventana "Contenido hablado", abierta desde un botón de la página Accesibilidad, pasa a formar parte de la propia página, justo debajo de la compatibilidad ampliada con lectores de pantalla, y queda desactivada mientras esta esté apagada. Los avisos se convierten en dos listas de casillas, "Anunciar:" y "Leer mensajes automáticamente:", con Espacio para marcar. El aviso de escritura sigue siendo una casilla aparte, y el perfil y el orden de lectura de los mensajes quedan debajo.
