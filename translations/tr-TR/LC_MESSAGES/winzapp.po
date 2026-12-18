@@ -11260,11 +11260,33 @@ msgid "Reading backup..."
 msgstr "Yedek okunuyor..."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/main_window/local_history_import_ui.py
 #, python-brace-format
+#| msgid "Importing local history: {count} messages processed..."
 msgctxt "local_import_progress_count"
-msgid "Importing local history: {count} messages processed..."
-msgstr "Yerel geçmiş içe aktarılıyor: {count} mesaj işlendi..."
+msgid "Importing: {count} messages..."
+msgstr "İçe aktarılıyor: {count} mesaj..."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "local_import_progress_detail"
+msgid "Importing: {processed} of {total} messages ({percent}%)"
+msgstr "İçe aktarılıyor: {processed} / {total} mesaj (%{percent})"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "local_import_progress_detail_media"
+msgid ""
+"Importing: {processed} of {total} messages ({percent}%), {media} media files"
+" copied"
+msgstr ""
+"İçe aktarılıyor: {processed} / {total} mesaj (%{percent}), {media} medya "
+"dosyası kopyalandı"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/main_window/local_history_import_ui.py
+msgctxt "local_import_progress_gauge_name"
+msgid "Import progress (messages and media)"
+msgstr "İçe aktarma ilerlemesi (mesajlar ve medyalar)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/main_window/local_history_import_ui.py

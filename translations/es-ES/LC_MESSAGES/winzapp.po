@@ -11354,11 +11354,33 @@ msgid "Reading backup..."
 msgstr "Leyendo copia..."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/main_window/local_history_import_ui.py
 #, python-brace-format
+#| msgid "Importing local history: {count} messages processed..."
 msgctxt "local_import_progress_count"
-msgid "Importing local history: {count} messages processed..."
-msgstr "Importando historial local: {count} mensajes procesados..."
+msgid "Importing: {count} messages..."
+msgstr "Importando: {count} mensajes..."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "local_import_progress_detail"
+msgid "Importing: {processed} of {total} messages ({percent}%)"
+msgstr "Importando: {processed} de {total} mensajes ({percent}%)"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "local_import_progress_detail_media"
+msgid ""
+"Importing: {processed} of {total} messages ({percent}%), {media} media files"
+" copied"
+msgstr ""
+"Importando: {processed} de {total} mensajes ({percent}%), {media} archivos "
+"multimedia copiados"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/main_window/local_history_import_ui.py
+msgctxt "local_import_progress_gauge_name"
+msgid "Import progress (messages and media)"
+msgstr "Progreso de la importación (mensajes y archivos multimedia)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/main_window/local_history_import_ui.py

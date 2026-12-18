@@ -262,3 +262,25 @@ class TestPhoneLikeBidiHandling:
         assert shown == "+55 11 99999-9999"
         assert "\u202a" not in shown
         assert not shown.startswith("~")
+
+    def test_format_import_progress_reports_percent_and_media_count(self):
+        from core.local_history_import.ui_helpers import format_import_progress
+
+        t = lambda key: {
+            "local_import_progress_detail_media": "{processed}/{total} ({percent}%) media={media}",
+            "local_import_progress_detail": "{processed}/{total} ({percent}%)",
+            "local_import_progress_count": "count={count}",
+        }[key]
+
+        text_media, pct_media = format_import_progress(250, 1000, 42, True, t)
+        assert pct_media == 25
+        assert text_media == "250/1000 (25%) media=42"
+
+        text_only, pct_only = format_import_progress(500, 1000, 0, False, t)
+        assert pct_only == 50
+        assert text_only == "500/1000 (50%)"
+        assert "media=" not in text_only
+
+        text_unknown, pct_unknown = format_import_progress(300, 0, 10, True, t)
+        assert pct_unknown == -1
+        assert text_unknown == "count=300"

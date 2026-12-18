@@ -165,3 +165,32 @@ class SafetyBackupInfo:
     filename: str
     created_ts: int
     size_bytes: int
+
+
+class CountedIterable:
+    """Iterable carrying a known upfront count and idempotent close hook."""
+
+    def __init__(self, iterable, total: int = 0, on_close: Callable[[], None] | None = None):
+        self._iterable = iterable
+        self._total = max(0, int(total))
+        self._on_close = on_close
+        self._closed = False
+
+    def __len__(self) -> int:
+        return self._total
+
+    def __iter__(self):
+        try:
+            yield from self._iterable
+        finally:
+            self.close()
+
+    def close(self) -> None:
+        if self._closed:
+            return
+        self._closed = True
+        close_inner = getattr(self._iterable, "close", None)
+        if callable(close_inner):
+            close_inner()
+        if self._on_close is not None:
+            self._on_close()

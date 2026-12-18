@@ -19,6 +19,7 @@ from core.local_history_import.jid_normalize import (
     safe_subpath,
 )
 from core.local_history_import.models import (
+    CountedIterable,
     ImportedChat,
     ImportedContact,
     ImportedMediaRef,
@@ -433,7 +434,7 @@ def read_ios_storage(
                 media=media_ref,
             )
 
-    return chats, list(contacts_by_jid.values()), {}, _iter_messages(), warnings
+    return chats, list(contacts_by_jid.values()), {}, CountedIterable(_iter_messages(), total=len(rows)), warnings
 
 
 def open_ios_folder_source(path: str):
@@ -462,14 +463,13 @@ def open_ios_backup_source(backup_dir: str, password: str = ""):
             media_loader_map=loader_map,
             media_size_map=size_map,
         )
-
-        def _wrapped_iter() -> Iterable[ImportedMessage]:
-            try:
-                yield from msgs_iter
-            finally:
-                extractor.close()
-
-        return chats, contacts, lids, _wrapped_iter(), warnings
+        return (
+            chats,
+            contacts,
+            lids,
+            CountedIterable(msgs_iter, total=len(msgs_iter), on_close=extractor.close),
+            warnings,
+        )
     except Exception:
         extractor.close()
         raise

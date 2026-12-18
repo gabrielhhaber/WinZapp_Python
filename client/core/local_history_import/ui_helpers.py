@@ -94,6 +94,33 @@ def format_size_human(size_bytes: int) -> str:
     return f"{mb:.1f} MB"
 
 
+def format_import_progress(
+    processed: int,
+    total: int,
+    copied_media: int,
+    include_media: bool,
+    t,
+) -> tuple[str, int]:
+    """Return ``(status_text, percent_or_minus_one)`` for the startup import dialog."""
+    if total > 0:
+        percent = max(0, min(100, int(processed * 100 // total)))
+        if include_media:
+            text = t("local_import_progress_detail_media").format(
+                processed=processed,
+                total=total,
+                percent=percent,
+                media=copied_media,
+            )
+        else:
+            text = t("local_import_progress_detail").format(
+                processed=processed,
+                total=total,
+                percent=percent,
+            )
+        return text, percent
+    return t("local_import_progress_count").format(count=processed), -1
+
+
 def _format_local_date(ts: int, t=None) -> str:
     if not ts:
         return ""

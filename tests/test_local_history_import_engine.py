@@ -404,3 +404,24 @@ class TestImportEngine:
         rows = dict((r[0], (r[1], r[2])) for r in check.execute("SELECT jid, name, push_name FROM contacts").fetchall())
         check.close()
         assert rows == {"5511999999999@s.whatsapp.net": ("", "Carlos")}
+
+    async def test_run_import_reports_total_and_copied_media_progress(self, tmp_dir, fernet_key):
+        own_dir = tmp_dir / "account"
+        own_dir.mkdir()
+        async with DatabaseManager(str(own_dir / "messages.db"), fernet_key):
+            pass
+
+        ios_folder = _make_ios_fixture(tmp_dir)
+        events: list[tuple[int, int, int]] = []
+        req = ImportRequest(source_kind=SOURCE_IOS_FOLDER, source_path=ios_folder, include_media=True)
+        res = run_import(
+            str(own_dir),
+            fernet_key,
+            req,
+            progress_cb=lambda processed, total, media: events.append((processed, total, media)),
+        )
+        assert res.copied_media == 2
+        assert len(events) >= 2
+        assert events[0] == (0, 4, 0)
+        assert events[-1] == (4, 4, 2)
+        assert all(total == 4 for _p, total, _m in events)

@@ -224,7 +224,7 @@ def run_import(
     own_dir: str,
     key: bytes,
     request: ImportRequest,
-    progress_cb: Callable[[int, int], None] | None = None,
+    progress_cb: Callable[[int, int, int], None] | None = None,
     cancel_check: Callable[[], bool] | None = None,
 ) -> ImportResult:
     """Import messages, chats, contacts, and optional media into ``own_dir/messages.db``.
@@ -247,6 +247,7 @@ def run_import(
         if _is_no_space_error(exc):
             raise LocalImportError("no_space") from exc
         raise
+    total_messages = len(messages_iter) if hasattr(messages_iter, "__len__") else 0
 
     backup_name = f"{BACKUP_PREFIX}{int(time.time())}"
     backup_path = os.path.join(own_dir, backup_name)
@@ -343,6 +344,8 @@ def run_import(
 
         latest_msg_by_chat: dict[str, tuple[int, dict]] = {}
         processed = 0
+        if progress_cb is not None:
+            progress_cb(0, total_messages, 0)
 
         for item in messages_iter:
             if cancel_check is not None and cancel_check():
@@ -405,7 +408,7 @@ def run_import(
 
             processed += 1
             if progress_cb is not None and processed % 250 == 0:
-                progress_cb(processed, 0)
+                progress_cb(processed, total_messages, copied_media)
 
         # 3. Insert missing chat rows (and never touch unread_count or existing rows)
         for cjid, (last_ts, last_msg) in latest_msg_by_chat.items():
@@ -459,7 +462,8 @@ def run_import(
         conn.close()
 
     if progress_cb is not None:
-        progress_cb(added_messages + skipped_messages, added_messages + skipped_messages)
+        final_total = max(total_messages, added_messages + skipped_messages)
+        progress_cb(final_total, final_total, copied_media)
 
     result = ImportResult(
         added_messages=added_messages,

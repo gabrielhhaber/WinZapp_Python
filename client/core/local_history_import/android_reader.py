@@ -15,6 +15,7 @@ from core.local_history_import.jid_normalize import (
     safe_subpath,
 )
 from core.local_history_import.models import (
+    CountedIterable,
     ImportedChat,
     ImportedContact,
     ImportedMediaRef,
@@ -314,7 +315,7 @@ def _read_modern_android(conn: sqlite3.Connection, media_dir: str):
                 ),
             )
 
-    return chats, list(contacts.values()), lid_mappings, _iter(), []
+    return chats, list(contacts.values()), lid_mappings, CountedIterable(_iter(), total=len(rows)), []
 
 
 def _read_legacy_android(conn: sqlite3.Connection, media_dir: str):
@@ -400,7 +401,7 @@ def _read_legacy_android(conn: sqlite3.Connection, media_dir: str):
         ImportedContact(jid=c.jid, name=c.name)
         for c in chats_map.values() if not c.is_group and c.name
     ]
-    return list(chats_map.values()), contacts, {}, iter(messages), []
+    return list(chats_map.values()), contacts, {}, CountedIterable(iter(messages), total=len(messages)), []
 
 
 def open_android_source(source_path: str, hex_key: str = "", media_dir: str = ""):
@@ -444,12 +445,9 @@ def open_android_source(source_path: str, hex_key: str = "", media_dir: str = ""
             tempdir.cleanup()
         raise
 
-    def _wrapped_iter() -> Iterable[ImportedMessage]:
-        try:
-            yield from msgs_iter
-        finally:
-            conn.close()
-            if tempdir is not None:
-                tempdir.cleanup()
+    def _cleanup() -> None:
+        conn.close()
+        if tempdir is not None:
+            tempdir.cleanup()
 
-    return chats, contacts, lids, _wrapped_iter(), warnings
+    return chats, contacts, lids, CountedIterable(msgs_iter, total=len(msgs_iter), on_close=_cleanup), warnings

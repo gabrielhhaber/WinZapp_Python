@@ -20,7 +20,7 @@ from core.local_history_import import (
     run_import,
     undo_import_from_backup,
 )
-from core.local_history_import.ui_helpers import error_message_key
+from core.local_history_import.ui_helpers import error_message_key, format_import_progress
 
 
 class _LocalImportProgressDialog(wx.Dialog):
@@ -38,6 +38,7 @@ class _LocalImportProgressDialog(wx.Dialog):
         self._status = wx.StaticText(self, label=i18n.t("local_import_progress_starting"))
         sizer.Add(self._status, 0, wx.ALL | wx.EXPAND, 12)
         self._gauge = wx.Gauge(self, range=100, style=wx.GA_HORIZONTAL)
+        self._gauge.SetName(i18n.t("local_import_progress_gauge_name"))
         sizer.Add(self._gauge, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM | wx.EXPAND, 12)
         self._cancel_btn = wx.Button(self, wx.ID_CANCEL, i18n.t("cancel"))
         self._cancel_btn.Bind(wx.EVT_BUTTON, self._on_cancel)
@@ -51,9 +52,11 @@ class _LocalImportProgressDialog(wx.Dialog):
         self._cancel_event.set()
         self._cancel_btn.Enable(False)
 
-    def update_status(self, text: str, pulse: bool = True) -> None:
+    def update_status(self, text: str, percent: int = -1) -> None:
         self._status.SetLabel(text)
-        if pulse:
+        if 0 <= percent <= 100:
+            self._gauge.SetValue(percent)
+        else:
             self._gauge.Pulse()
 
 
@@ -114,12 +117,18 @@ class LocalHistoryImportMixin:
         cancel_event = threading.Event()
         outcome: dict = {}
         dlg = _LocalImportProgressDialog(self, self, cancel_event)
-        last_spoken_count = [-1]
+        has_media = bool(request.include_media and request.media_kinds)
+        last_spoken_pct = [-5]
+        last_spoken_count = [-5000]
 
-        def on_progress(processed: int, _total: int) -> None:
-            text = i18n.t("local_import_progress_count").format(count=processed)
-            wx.CallAfter(dlg.update_status, text, True)
-            if processed - last_spoken_count[0] >= 1000:
+        def on_progress(processed: int, total: int, copied_media: int = 0) -> None:
+            text, pct = format_import_progress(processed, total, copied_media, has_media, i18n.t)
+            wx.CallAfter(dlg.update_status, text, pct)
+            if pct >= 0:
+                if pct < 100 and pct - last_spoken_pct[0] >= 5:
+                    last_spoken_pct[0] = pct
+                    wx.CallAfter(self.speak_output.output, text)
+            elif processed - last_spoken_count[0] >= 5000:
                 last_spoken_count[0] = processed
                 wx.CallAfter(self.speak_output.output, text)
 

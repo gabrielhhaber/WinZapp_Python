@@ -14,6 +14,7 @@ from core.local_history_import.jid_normalize import (
     normalize_jid,
 )
 from core.local_history_import.models import (
+    CountedIterable,
     ImportedChat,
     ImportedMediaRef,
     ImportedMessage,
@@ -274,4 +275,4 @@ def open_txt_export_source(
         ))
 
     chat = ImportedChat(jid=chat_jid, name=clean_chat_name, is_group=is_group)
-    return [chat], [], {}, iter(messages), []
+    return [chat], [], {}, CountedIterable(iter(messages), total=len(messages)), []
