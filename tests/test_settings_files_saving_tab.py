@@ -178,7 +178,7 @@ class TestTheTabIsWhereTheIndicesSayItIs:
         labelled with another tab's name, which nothing else would catch."""
         dialog = make_dialog()
         i18n = dialog.main_window.i18n
-        titles = ["tab_general", "tab_ui", "tab_chats", "tab_accessibility",
+        titles = ["tab_general", "tab_ui", "tab_notifications", "tab_chats", "tab_accessibility",
                   "tab_audio", "tab_event_sounds", "tab_storage", "tab_calls",
                   "tab_ai_accessibility",
                   "tab_transcription", "wa_settings_dialog_title", "tab_connection"]
