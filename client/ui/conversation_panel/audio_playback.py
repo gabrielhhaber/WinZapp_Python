@@ -426,7 +426,12 @@ class AudioPlaybackMixin:
             elif b"ftyp" in content[:32]:
                 actual_ext = ".m4a"
             elif content.startswith(b"OggS"):
-                actual_ext = ".ogg"
+                # Ogg/Opus must keep the .opus extension: with .ogg, BASS
+                # routes the file to its built-in Vorbis decoder and rejects
+                # it with error 41, so playback fell back to ffmpeg->WAV and
+                # the background noise chopped in pauses. .opus is the
+                # extension the bassopus plugin registers.
+                actual_ext = ".opus" if b"OpusHead" in content[:64] else ".ogg"
             else:
                 actual_ext = audio_ext
             tmp = tempfile.NamedTemporaryFile(suffix=actual_ext, delete=False)

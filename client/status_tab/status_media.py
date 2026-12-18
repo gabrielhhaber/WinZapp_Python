@@ -79,7 +79,7 @@ class StatusMediaMixin:
         # Audio statuses arrive as Opus/OGG (same as voice messages), never
         # .mp4 — the suffix only matters for BASS's own format sniffing
         # fallback and for a sensible temp filename, not correctness.
-        suffix = ".mp4" if msg_type == "videoMessage" else ".ogg"
+        suffix = ".mp4" if msg_type == "videoMessage" else ".opus"
         try:
             content = _download_status_media(mw, status)
             if not bool(self):

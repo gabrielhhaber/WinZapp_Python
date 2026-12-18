@@ -520,7 +520,7 @@ class MyStatusDialog(MyStatusTranscriptionKeys, wx.Dialog):
         ).start()
 
     def _download_and_play_video(self, status, status_id: str, msg_type: str, generation: int):
-        suffix = ".mp4" if msg_type == "videoMessage" else ".ogg"
+        suffix = ".mp4" if msg_type == "videoMessage" else ".opus"
         try:
             content = _download_status_media(self._mw, status)
             if getattr(self, "_is_closed", False):
