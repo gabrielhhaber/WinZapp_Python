@@ -806,7 +806,7 @@ class MessageEventsMixin:
         # Statuses (stories) arrive as messages on status@broadcast; they are
         # stored in _status_updates for the Status tab, not in a conversation.
         # Newsletter (channels) are read-only and also ignored.
-        if remote_jid.endswith("@broadcast"):
+        if remote_jid == "status@broadcast":
             self._store_status_update(msg)
             return
         if remote_jid.endswith("@newsletter"):
@@ -1707,7 +1707,7 @@ class MessageEventsMixin:
         )
 
         # Statuses (stories) or channels ignored
-        if remote_jid.endswith("@broadcast") or remote_jid.endswith("@newsletter"):
+        if remote_jid == "status@broadcast" or remote_jid.endswith("@newsletter"):
             return
 
         self._extract_lid_mapping(msg, from_history=True)
