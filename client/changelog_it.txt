@@ -4,6 +4,7 @@ This release brings fixes on top of 3.0.0.0.
 
 WHAT'S NEW
 
+- Impostazioni (issue 1203): Notifiche diventa una categoria a sé dell'elenco, subito dopo Interfaccia, invece di una finestra aperta da un pulsante della pagina Generale. Le opzioni sono le stesse.
 - Impostazioni (issue 1203): la finestra "Contenuto parlato", aperta da un pulsante della pagina Accessibilità, diventa parte della pagina stessa, subito sotto la compatibilità estesa con gli screen reader, e resta disattivata finché questa è spenta. Gli annunci diventano due elenchi di caselle, "Annuncia:" e "Leggi i messaggi automaticamente:", con Spazio per selezionare. L'annuncio della digitazione resta una casella a parte, e il profilo e l'ordine di lettura dei messaggi seguono sotto.
 - Interfaccia > Pulsanti visibili. Scegli la schermata e deseleziona i comandi che vuoi nascondere. Premi Spazio per cambiare la selezione. Conferma con OK, poi salva con Applica o OK nelle impostazioni. Per mostrare di nuovo un comando, selezionalo nello stesso elenco. Puoi anche ripristinare le impostazioni predefinite della schermata selezionata, per esempio per ripristinare il pulsante dei sottotitoli in tempo reale nella finestra della chiamata.
 - Impostazioni (issue 1203): le opzioni del backup del profilo WhatsApp (solo con il motore WPPConnect) passano dalla finestra "Backup del profilo", aperta dalla pagina Archiviazione, alla fine della pagina Connessione. Gli elenchi di caselle delle impostazioni ora mettono il focus sul primo elemento quando ci si entra.

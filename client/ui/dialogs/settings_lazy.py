@@ -77,6 +77,7 @@ NEEDS = {
 PAGE_UNITS = (
     ("_general_page", "general"),
     ("_ui_page", "interface"),
+    ("_notifications_holder", "notifications"),
     ("_chats_holder", "chats"),
     ("_accessibility_page", "accessibility"),
     ("_audio_devices_page", "audio"),

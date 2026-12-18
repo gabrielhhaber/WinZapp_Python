@@ -4,6 +4,7 @@ Esta versión trae correcciones sobre la 3.0.0.0.
 
 NOVEDADES
 
+- Ajustes (issue 1203): Notificaciones pasa a ser una categoría propia de la lista, justo después de Interfaz, en lugar de una ventana abierta desde un botón de la página General. Las opciones son las mismas.
 - Ajustes (issue 1203): la ventana "Contenido hablado", abierta desde un botón de la página Accesibilidad, pasa a formar parte de la propia página, justo debajo de la compatibilidad ampliada con lectores de pantalla, y queda desactivada mientras esta esté apagada. Los avisos se convierten en dos listas de casillas, "Anunciar:" y "Leer mensajes automáticamente:", con Espacio para marcar. El aviso de escritura sigue siendo una casilla aparte, y el perfil y el orden de lectura de los mensajes quedan debajo.
 - Interfaz > Botones visibles. Elige la pantalla y desmarca los controles que quieras ocultar. Pulsa Espacio para marcar o desmarcar. Confirma y guarda con Aplicar o Aceptar en los ajustes. Para volver a mostrar un control, márcalo en la misma lista. También puedes restaurar los valores predeterminados de la pantalla seleccionada, por ejemplo, para recuperar el botón de subtítulos en directo en la ventana de llamada.
 - Ajustes (issue 1203): las opciones de copia de seguridad del perfil de WhatsApp (solo con el motor WPPConnect) pasan de la ventana "Copia de seguridad", abierta desde la página Almacenamiento, al final de la página Conexión. Las listas de casillas de los ajustes ahora ponen el foco en el primer elemento al entrar.

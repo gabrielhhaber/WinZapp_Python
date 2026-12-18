@@ -8592,7 +8592,7 @@ msgid ""
 "Do not count archived chats in the unread count of the tray icon and the "
 "window &title"
 msgstr ""
-"Descontar conversas &arquivadas da contagem de não lidas no ícone da bandeja"
+"De&scontar conversas arquivadas da contagem de não lidas no ícone da bandeja"
 " e no título da janela"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -9448,7 +9448,6 @@ msgid "Forward selected messages"
 msgstr "Encaminhar mensagens selecionadas"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "general_notifications_button"
 msgid "&Notifications"
 msgstr "&Notificações"
@@ -10816,7 +10815,7 @@ msgstr "Resposta encontrada."
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "keep_muted_chats_silent_when_open_label"
 msgid "&Keep muted chats silent even when open"
-msgstr "Manter &conversas silenciadas mesmo quando abertas"
+msgstr "Manter con&versas silenciadas mesmo quando abertas"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/core/remote_key_health.py
 msgctxt "key_store_health_warning"
@@ -21337,6 +21336,12 @@ msgstr "Geral"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
+msgctxt "tab_notifications"
+msgid "Notifications"
+msgstr "Notificações"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
 msgctxt "tab_profile_backup"
 msgid "&Profile backup"
 msgstr "Cópia &de segurança"
@@ -24687,7 +24692,7 @@ msgstr "Abrir"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "tray_show_icon"
-msgid "&Show icon and unread message count in the system tray"
+msgid "S&how icon and unread message count in the system tray"
 msgstr ""
 "&Mostrar ícone e contagem de mensagens não lidas na bandeja do sistema"
 
