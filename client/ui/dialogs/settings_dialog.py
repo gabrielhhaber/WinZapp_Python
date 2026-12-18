@@ -800,10 +800,6 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._notifications_page, label=i18n.t("discount_muted_from_unread_badge_label")
         )
         notif_sizer.Add(self._discount_muted_check, 0, wx.ALL, 8)
-        self._hide_tray_unread_check = wx.CheckBox(
-            self._notifications_page, label=i18n.t("hide_tray_unread_count_label")
-        )
-        notif_sizer.Add(self._hide_tray_unread_check, 0, wx.ALL, 8)
 
         # Window title: where the unread count goes and what it counts
         # (core/unread_badge.py, issue 919).
@@ -843,6 +839,14 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._notifications_page, label=i18n.t("tray_show_icon")
         )
         notif_sizer.Add(self._tray_icon_check, 0, wx.ALL, 8)
+        # Right after the icon it acts on, and greyed out while there is no
+        # icon: a screen reader then never meets "hide the count in the
+        # tray" far from "show the icon and the count in the tray".
+        self._hide_tray_unread_check = wx.CheckBox(
+            self._notifications_page, label=i18n.t("hide_tray_unread_count_label")
+        )
+        notif_sizer.Add(self._hide_tray_unread_check, 0, wx.ALL, 8)
+        self._tray_icon_check.Bind(wx.EVT_CHECKBOX, self._on_tray_icon_toggle)
 
         self._notifications_page.SetSizer(notif_sizer)
         self._notifications_dialog.set_body(self._notifications_page)
@@ -2509,6 +2513,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         if wanted(unit, "notifications"):
             show_tray = install_wide.get("general", {}).get("show_tray_icon", True)
             self._tray_icon_check.SetValue(show_tray)
+            self._update_tray_fields_state()
 
         if wanted(unit, "general"):
             updates = install_wide.get("general", {}).get("updates_enabled", True)
@@ -2898,6 +2903,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._title_unit_choice.SetSelection(
                 1 if title_counts_messages(self.main_window.settings) else 0)
             self._hide_tray_unread_check.SetValue(hide_tray_unread)
+            self._update_tray_fields_state()
             self._notification_burst_spin.SetValue(burst_limit(self.main_window.settings))
 
         announce_sync = self.main_window.settings.get("general", {}).get("announce_sync_events", True)
@@ -4079,6 +4085,14 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         opener = getattr(self.main_window, "open_live_translation_settings", None)
         if opener is not None:
             opener(parent=self)
+
+    def _on_tray_icon_toggle(self, event):
+        self._update_tray_fields_state()
+        event.Skip()
+
+    def _update_tray_fields_state(self):
+        """Hiding the tray's unread count means nothing without a tray icon."""
+        self._hide_tray_unread_check.Enable(self._tray_icon_check.GetValue())
 
     def _on_call_alerts_toggle(self, event):
         self._update_call_fields_state()
@@ -5923,11 +5937,11 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         normal command-event propagation, rather than wiring a per-control
         handler. A handful of controls already had their own dedicated
         handler (_on_self_reference_toggle, _on_custom_api_toggle,
-        _on_call_alerts_toggle, _on_alert_choice_changed,
+        _on_call_alerts_toggle, _on_tray_icon_toggle, _on_alert_choice_changed,
         _on_sound_pack_selected, _on_sound_event_path_changed) — an
         unhandled wx.CommandEvent propagates to the parent automatically,
         but one a lower-level handler actually processes does NOT unless
-        that handler calls event.Skip(), so those six now do just to let
+        that handler calls event.Skip(), so each of those does just to let
         this one still fire after them. A few settings changes never fire
         any of the bound event types at all (toggling a sound event
         enabled/disabled, "activate/deactivate all", importing a sound

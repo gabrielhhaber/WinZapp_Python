@@ -1,8 +1,8 @@
 """Exit must never depend on the optional update-on-exit implementation.
 
-The fork's legacy updater predates the upstream ``install_staged_on_exit()``
-hook. A checker without that method must therefore fall through to the normal
-quit path instead of raising AttributeError before WinZapp exits.
+Defensive coverage: today's UpdateChecker has the ``install_staged_on_exit()``
+hook (UpdateOnExitMixin), but a checker without it must fall through to the
+normal quit path instead of raising AttributeError before WinZapp exits.
 """
 
 from unittest.mock import Mock

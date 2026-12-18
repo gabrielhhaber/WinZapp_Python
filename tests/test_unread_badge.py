@@ -227,8 +227,9 @@ def test_restore_window_recalculates_the_title(monkeypatch):
 
     from main_window import window_lifecycle
 
+    order = []
     user32 = SimpleNamespace(
-        ShowWindow=lambda *a: None, SetForegroundWindow=lambda *a: None,
+        ShowWindow=lambda *a: order.append("show"), SetForegroundWindow=lambda *a: None,
         GetForegroundWindow=lambda: 0, BringWindowToTop=lambda *a: None,
         SetActiveWindow=lambda *a: None)
     monkeypatch.setattr(ctypes, "windll", SimpleNamespace(
@@ -242,9 +243,33 @@ def test_restore_window_recalculates_the_title(monkeypatch):
         GetHandle=lambda: 123, IsShown=lambda: True,
         _sync_tray_icon_with_setting=lambda: None,
         _sync_online_presence=Mock(), _focus_after_restore=Mock(),
-        _update_title=Mock(), _virtual_buffer_return_jid=None)
+        _update_title=Mock(side_effect=lambda: order.append("title")),
+        _virtual_buffer_return_jid=None)
     window_lifecycle.WindowLifecycleMixin.restore_window(stub)
     stub._update_title.assert_called_once_with()
+    # Before the window shows: NVDA reads the title on focus, so it must
+    # already be the fresh one, never the stale "(1)".
+    assert order == ["title", "show"]
+
+
+def test_listed_entries_survive_a_key_merged_away_mid_walk():
+    """A sync merging a @lid key into its phone key between the "in" check
+    and the read used to raise KeyError out of the title and the tray."""
+    from core.unread_badge import listed_chat_entries
+
+    class _MergingChats(dict):
+        def __contains__(self, key):
+            found = super().__contains__(key)
+            if key == "1@lid":
+                self.pop(key, None)  # the merge lands right after the check
+            return found
+
+    chats = _MergingChats({
+        "1@lid": {"remoteJid": "1@lid", "unreadCount": 1},
+        "55@s.whatsapp.net": {"remoteJid": "55@s.whatsapp.net", "unreadCount": 1},
+    })
+    entries = listed_chat_entries(chats, {}, lid_to_phone={"1@lid": "55@s.whatsapp.net"})
+    assert len(entries) == 1
 
 
 def test_window_title_options_default_and_choices():

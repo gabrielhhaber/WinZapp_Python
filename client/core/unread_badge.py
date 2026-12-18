@@ -78,15 +78,17 @@ def listed_chat_entries(chats, settings, *, deleted=(), lid_to_phone=None):
     in only when the user asked for them in the list. Archived, muted and
     locked are the callers' own rules on top of this.
     """
-    chats = chats or {}
+    # One snapshot for the whole walk: this runs from the title and the
+    # tray while a sync can merge a @lid key into its phone key on another
+    # thread, and a key that passed an "in" check must still be there when
+    # it is read (covered_by_lid indexes it).
+    chats = dict(chats or {})
     deleted = deleted or ()
     covered = covered_by_lid(chats, lid_to_phone)
     show_channels = channels_listed(settings)
     seen_render_jids = set()
     entries = []
-    # list() snapshot: a sync can move a chat to another address while a
-    # tally walks the dict (see TrayIcon._get_unread_info).
-    for jid, chat in list(chats.items()):
+    for jid, chat in chats.items():
         if jid in deleted or jid in covered:
             continue
         # Rows are identified by remoteJid, which is not always the key the

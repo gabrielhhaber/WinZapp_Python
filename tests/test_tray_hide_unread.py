@@ -146,3 +146,63 @@ def test_enabling_the_option_refreshes_the_icon_text():
 
     assert tray.icon_text == "WinZapp"
     assert tray.removed >= 1
+
+
+class _Check:
+    def __init__(self, value=False):
+        self.value = value
+        self.enabled = True
+
+    def GetValue(self):
+        return self.value
+
+    def Enable(self, enable=True):
+        self.enabled = enable
+
+
+class _Event:
+    def __init__(self):
+        self.skipped = False
+
+    def Skip(self):
+        self.skipped = True
+
+
+def _settings_stub(show_icon):
+    from ui.dialogs.settings_dialog import SettingsDialog
+
+    class _Dialog:
+        _update_tray_fields_state = SettingsDialog._update_tray_fields_state
+        _on_tray_icon_toggle = SettingsDialog._on_tray_icon_toggle
+
+    dialog = _Dialog()
+    dialog._tray_icon_check = _Check(show_icon)
+    dialog._hide_tray_unread_check = _Check(False)
+    return dialog
+
+
+def test_the_option_is_greyed_out_while_there_is_no_tray_icon():
+    dialog = _settings_stub(show_icon=False)
+    dialog._update_tray_fields_state()
+    assert dialog._hide_tray_unread_check.enabled is False
+
+    dialog._tray_icon_check.value = True
+    event = _Event()
+    dialog._on_tray_icon_toggle(event)
+    assert dialog._hide_tray_unread_check.enabled is True
+    # The dialog-level handler still sees the change (Apply button).
+    assert event.skipped
+
+
+def test_the_option_sits_right_after_the_tray_icon_checkbox():
+    """Tab order follows creation order: the screen reader meets "hide the
+    count in the tray" right after "show the icon and the count"."""
+    import inspect
+    from ui.dialogs.settings_dialog import SettingsDialog
+
+    source = inspect.getsource(SettingsDialog)
+    icon = source.index("self._tray_icon_check = wx.CheckBox(")
+    hide = source.index("self._hide_tray_unread_check = wx.CheckBox(")
+    assert icon < hide
+    after_icon = icon + len("self._tray_icon_check = wx.CheckBox(")
+    assert "wx.CheckBox(" not in source[after_icon:hide]
