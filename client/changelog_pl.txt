@@ -138,6 +138,7 @@ NOWOŚCI
 
 POPRAWKI
 
+- Listy transmisji (Neonize): rozmowy z listami transmisji pojawiają się teraz na liście rozmów, tak jak w WhatsApp na Windows. Wcześniej WinZapp ukrywał je razem ze statusami, a Neonize pomijał je także przy imporcie historii. Wcześniej pominięte listy wrócą przy następnej synchronizacji historii; nowe wiadomości już się pojawiają.
 - Statusy: obejrzenie statusu kontaktu w WinZapp oznacza go teraz jako obejrzany także na telefonie i na liście osób, które go widziały; wcześniej telefon nadal pokazywał status jako nieobejrzany, bo WinZapp zapamiętywał to tylko lokalnie. Informacja o obejrzeniu jest wysyłana raz, przy pierwszym otwarciu statusu.
 - Bufor wirtualny: szybki edytor (klawisze Wyślij wiadomość i Odpowiedz) podpowiada teraz @wzmianki w grupach, tak jak pole wiadomości. Wpisanie @ pokazuje listę uczestników i @wszyscy, strzałka w dół przechodzi do listy, Enter wstawia wybraną pozycję, a wiadomość wychodzi z prawdziwymi wzmiankami WhatsApp (issue 1130).
 - Dźwięki zdarzeń: gdy bufor wirtualny jest włączony, Ustawienia > Dźwięki zdarzeń aktualizują etykiety zdarzeń dźwiękowych przychodzących wiadomości i wyboru dźwięku na pierwszym planie, aby było jasne, że bufor wirtualny używa dźwięków otwartego czatu i innych czatów, o ile nie zmieniono ich w tym miejscu (issue 1128).
