@@ -384,6 +384,7 @@ class SyncMixin:
         # Another copy's messages are merged on the files, before the
         # database is opened (issue #984).
         self._merge_other_copy_at_startup()
+        self._run_local_history_import_at_startup()
 
         # Initialise DatabaseBridge (async→sync bridge)
         self.db = DatabaseBridge(data_path("messages.db"), self.key)

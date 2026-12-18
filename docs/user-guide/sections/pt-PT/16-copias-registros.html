@@ -14,3 +14,12 @@
 <p>Em Avançadas, o botão "Exportar os registos desta conta..." guarda, em segundo plano, um ficheiro .zip com os registos da conta atual e os da ponte Neonize, e avisa quando termina.</p>
 <p>Se o WhatsApp falhar muitas vezes seguidas ao desencriptar mensagens da conta no motor Neonize (erros de MAC, de sessão ou de chave), o WinZapp avisa por voz uma vez, no máximo a cada seis horas, e sugere exportar os registos em Avançadas para enviar ao programador. O aviso só informa; nada é apagado.</p>
 <p>Relate problemas e peça recursos nas Issues do repositório (<code>github.com/gabrielhhaber/WinZapp_Python/issues</code>). Ajuda &gt; Sobre o programa mostra a versão, que o formulário de bug pede.</p>
+<h3>Importação local de conversas</h3>
+<p>Em Definições &gt; Avançadas, "Importar conversas locais..." traz históricos antigos e multimédia diretamente neste computador sem alterar as mensagens que já existem na base do WinZapp. Escolha a origem da sua cópia:</p>
+<ul>
+  <li><strong>Cópia do iPhone neste PC (iTunes / Dispositivos Apple):</strong> o WinZapp lista as cópias locais encontradas no Windows e pede apenas a palavra-passe da cópia, se existir.</li>
+  <li><strong>Pasta extraída do iPhone (ChatStorage.sqlite):</strong> funciona com qualquer pasta que contenha <code>ChatStorage.sqlite</code> e <code>Media</code>, incluindo extrações manuais ou de outras aplicações.</li>
+  <li><strong>Cópia do Android (msgstore.db.crypt15 / msgstore.db):</strong> no Android, abra WhatsApp &gt; Definições &gt; Conversas &gt; Cópia de segurança &gt; Cópia de segurança encriptada ponto a ponto e use a chave de 64 dígitos para desencriptar localmente sem root.</li>
+  <li><strong>Conversa exportada do WhatsApp (.txt ou .zip):</strong> importa uma conversa exportada pelo WhatsApp para a conversa que escolher.</li>
+</ul>
+<p>Pode escolher se pretende importar multimédia e selecionar os tipos a incluir (fotos, vídeos, mensagens de voz e áudios, documentos ou autocolantes). Antes de importar, o WinZapp apresenta um resumo e guarda uma cópia de segurança da sua base. Na mesma janela pode restaurar essa cópia (anular a importação) ou eliminá-la para libertar espaço.</p>
