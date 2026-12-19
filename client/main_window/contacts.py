@@ -67,7 +67,10 @@ class ContactsMixin:
             return self.db.get_contacts()
         except Exception as e:
             self.error_sound.play()
-            wx.MessageBox(f"{self.i18n.t('contact_load_failed')} {format_exc()}", self.i18n.t("error").format(app_name=self.app_name), wx.OK | wx.ICON_ERROR)
+            # Reached from worker threads (sync, the contacts poll): a box
+            # opened there runs wx off its own thread. The text is built here,
+            # where format_exc() still sees the exception.
+            wx.CallAfter(wx.MessageBox, f"{self.i18n.t('contact_load_failed')} {format_exc()}", self.i18n.t("error").format(app_name=self.app_name), wx.OK | wx.ICON_ERROR)
             return {}
 
     def save_local_contact(self, jid: str, entry: dict) -> str:
@@ -388,7 +391,9 @@ class ContactsMixin:
         except Exception as e:
             self.error_sound.play()
             logging.exception("Exception in get_remote_contacts")
-            wx.MessageBox(f"{self.i18n.t('contact_retrieval_failed')} {format_exc()}", self.i18n.t("error").format(app_name=self.app_name), wx.OK | wx.ICON_ERROR, self)
+            # Runs on the sync and contacts-poll threads: the box goes to the
+            # UI thread, the text is built here while the exception is known.
+            wx.CallAfter(wx.MessageBox, f"{self.i18n.t('contact_retrieval_failed')} {format_exc()}", self.i18n.t("error").format(app_name=self.app_name), wx.OK | wx.ICON_ERROR, self)
 
     def _learn_address_book_lids(self, rows):
         """Register the @lid -> number pairs `all-contacts` gives (its rows'
