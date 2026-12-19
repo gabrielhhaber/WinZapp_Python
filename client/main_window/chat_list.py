@@ -9,6 +9,7 @@ import logging
 import threading
 import time
 import wx
+from app_paths import resource_path
 from core import (bind_census, channel_invites, gc_pauses, group_invites,
                   stall_diagnostics, ui_census, ui_latency)
 from core.chat_row_text import name_with_unread, unread_position
@@ -657,7 +658,8 @@ class ChatListMixin:
         bind_census.install(wx)
         ui_census.start_census(
             lambda: getattr(self, "_shutting_down", False),
-            wx.CallAfter, wx.GetTopLevelWindows, accessible_base=wx.Accessible)
+            wx.CallAfter, wx.GetTopLevelWindows, accessible_base=wx.Accessible,
+            engine_root=resource_path())
 
     # Longer than the 300 ms used for content refreshes: this one only ever
     # repaints *names* that background resolution has just filled in, and a

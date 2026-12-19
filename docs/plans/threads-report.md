@@ -113,6 +113,16 @@ handled or not. The original analysis is kept below.
 
 ### 5. WPPConnect Node at normal priority and a heap of up to 4 GB
 
+**Update (2026-12-19): measured first, priority unchanged.** Chrome inherits
+Node's priority, and calls run their audio and video in that Chrome
+(`api_patches/src/util/callMediaBridge.ts`), so a lower priority could break
+calls on a busy machine. Every census (10 min) now writes
+`[ui-census] engine processes: n=… working_set=…MB private=…MB cpu=… cores
+since the last line; system ram_free=…MB ram_load=…%` (`core/engine_census.py`):
+every process WinZapp started (Node and its Chrome, or the Neonize bridge)
+plus any running from WinZapp's folder. Decide on the priority and the heap
+cap from those lines on an affected machine.
+
 - **Where**: `wpp_server.py:1316` (`--max-old-space-size=4096`, without
   `background_creationflags`, which the other child processes use).
 - **Sequence**: on a machine with 4 GB of RAM or a 2-core CPU, Node +
