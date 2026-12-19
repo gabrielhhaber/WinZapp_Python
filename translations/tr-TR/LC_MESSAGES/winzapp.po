@@ -21399,10 +21399,10 @@ msgid "Transcribe the selected messages into their lines"
 msgstr "Seçili mesajları kendi satırlarına yazıya dök"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/transcription_windows.py
-msgctxt "transcription_advanced_button"
-msgid "A&dvanced options..."
-msgstr "Gelişmiş &seçenekler..."
+#: client/ui/dialogs/transcription_options.py
+msgctxt "transcription_advanced_caption"
+msgid "&Processing options:"
+msgstr "&İşleme seçenekleri:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_tab.py
@@ -21549,7 +21549,7 @@ msgstr "Silinen yerel dökümler: {count}."
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_cache.py
 msgctxt "transcription_cache_check"
-msgid "&Save transcriptions with the messages so they are not redone (cache)"
+msgid "Sav&e transcriptions with the messages so they are not redone (cache)"
 msgstr ""
 "&Yazıya dökümleri tekrar yapılmaması için mesajlarla birlikte kaydet "
 "(önbellek)"
@@ -21564,7 +21564,7 @@ msgstr "Genel ayarı izle"
 #: client/ui/dialogs/transcription_cache.py
 msgctxt "transcription_cache_model_label"
 msgid "Cache &for this model"
-msgstr "&Bu modelin önbelleği"
+msgstr "Bu &modelin önbelleği"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_cache.py
@@ -21581,8 +21581,8 @@ msgstr "Açık"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_cache.py
 msgctxt "transcription_clear_all_cache_btn"
-msgid "&Clear saved transcriptions of all models"
-msgstr "Tüm &modellerin kayıtlı dökümlerini sil"
+msgid "C&lear saved transcriptions of all models"
+msgstr "T&üm modellerin kayıtlı dökümlerini sil"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_cache.py
@@ -21603,7 +21603,7 @@ msgstr "Kayıtlı döküm bulunamadı."
 #: client/ui/dialogs/transcription_cache.py
 msgctxt "transcription_clear_cache_btn"
 msgid "Clear t&his model's saved transcriptions"
-msgstr "Bu mod&elin kayıtlı dökümlerini sil"
+msgstr "&Bu modelin kayıtlı dökümlerini sil"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_cache.py
@@ -22740,8 +22740,8 @@ msgstr "Yazıya döküm tamamlandı."
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_windows.py
 msgctxt "transcription_folders_button"
-msgid "Models &folder and models in other folders..."
-msgstr "Mod&eller klasörü ve diğer klasörlerdeki modeller..."
+msgid "&Models folder and models in other folders..."
+msgstr "M&odeller klasörü ve diğer klasörlerdeki modeller..."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "transcription_hidden_vault_closed"
@@ -22775,10 +22775,9 @@ msgid ""
 msgstr "Kilitli sohbetler kasası kapatıldı ve döküm mesaja eklenmedi."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/transcription_options.py
 msgctxt "transcription_keep_loaded_check"
-msgid "&Keep the model loaded in memory (faster-whisper and whisper.cpp)"
-msgstr "Model&i bellekte yüklü tut (faster-whisper ve whisper.cpp)"
+msgid "Keep the model loaded in memory (faster-whisper and whisper.cpp)"
+msgstr "Modeli bellekte yüklü tut (faster-whisper ve whisper.cpp)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "transcription_language_detect"
@@ -23146,13 +23145,12 @@ msgid "This message has no audio to transcribe."
 msgstr "Bu mesajda yazıya dökülecek ses yok."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/transcription_options.py
 msgctxt "transcription_no_dialog_check"
 msgid ""
-"&Transcribe without the progress window: stay on the messages or statuses "
+"Transcribe without the progress window: stay on the messages or statuses "
 "until the text is ready (the same shortcut cancels)"
 msgstr ""
-"İlerleme &penceresi olmadan döküm yap: metin hazır olana kadar mesajlarda "
+"İlerleme penceresi olmadan döküm yap: metin hazır olana kadar mesajlarda "
 "veya durumlarda kal (aynı kısayol iptal eder)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -23370,7 +23368,7 @@ msgstr "8 bit, hesaplamalar 32 bit (int8_float32)"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_precision.py
 msgctxt "transcription_precision_label"
-msgid "&Calculation precision (faster-whisper only)"
+msgid "Calc&ulation precision (faster-whisper only)"
 msgstr "&Hesaplama hassasiyeti (yalnızca faster-whisper)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -23746,12 +23744,6 @@ msgid "Text files (*.txt)|*.txt"
 msgstr "Metin dosyaları (*.txt)|*.txt"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/transcription_windows.py
-msgctxt "transcription_saved_button"
-msgid "Sa&ved transcriptions..."
-msgstr "Kay&dedilen yazıya dökümler..."
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
 msgctxt "transcription_saved_opened"
 msgid "Saved transcription, made on {when} with the {model} model."
@@ -23979,7 +23971,7 @@ msgid ""
 "&Vocabulary: names and terms to expect, one per line (stays on this "
 "computer):"
 msgstr ""
-"&Kelime listesi: beklenen adlar ve terimler, her satırda bir tane (bu "
+"K&elime listesi: beklenen adlar ve terimler, her satırda bir tane (bu "
 "bilgisayarda kalır):"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po

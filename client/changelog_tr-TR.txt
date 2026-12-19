@@ -4,6 +4,7 @@ Bu sürüm 3.0.0.0 üzerine düzeltmeler getirir.
 
 YENİLİKLER
 
+- Ayarlar (issue 1203): Dökümleme sayfasındaki "Kayıtlı dökümler" ve "Gelişmiş seçenekler" pencereleri Whisper sayfasının parçası olur. Kayıtlı dökümler kaydetme kutusunu, modeli ve silme düğmelerini korur; gelişmiş seçenekler hesaplama hassasiyetini ve modeli bellekte tutma ile ilerleme penceresi olmadan dökümleme içeren bir onay kutusu listesini, "İşleme seçenekleri:", korur.
 - Ayarlar (issue 1203): Yazıya dökme sayfasındaki "Durumlar" penceresi artık sayfanın bir parçası. Üç seçenek, "Durumlar:" adlı tek bir onay kutusu listesine dönüşür; ardından kayıtlı durum dökümlerini silen düğme gelir.
 - Ayarlar (issue 1203): Whisper artık listede Yazıya dökme kategorisinden hemen sonra gelen ayrı bir kategori. Gelişmiş seçenekler, model klasörleri, CUDA kitaplıkları ve whisper.cpp düğmeleri Yazıya dökme sayfasından oraya taşındı; Yazıya dökme sayfası modeli, aygıtı, dili, kayıtlı dökümleri ve durumlara ilişkin seçenekleri tutar.
 - Ayarlar (issue 1203): Çevrimiçi YZ sayfasının otomatik seçenekleri ("Otomatik yazıya dökme ve betimleme") artık sayfanın kendisinin bir parçası. İki otomatik anahtar, "Otomatik olarak, çevrimiçi sağlayıcılarla:" adlı tek bir onay kutusu listesine dönüşür; ardından sohbetler, ileti yaşı ve bugün kaç istek yapıldığını da söyleyen günlük sınır gelir. "Yeni yanıtları sesli oku" ve "Çevrimiçi YZ düğmesini gizle" seçenekleri "Yanıtlar ve açıklamalar:" listesine katılır.

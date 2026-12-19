@@ -18,6 +18,12 @@ from core.transcription import stored as stored_transcription
 from ui.dialogs.settings_pages import dialog_owner
 
 
+#: (row key, i18n key of its sentence) of the advanced options checklist.
+ADVANCED_ROWS = (
+    ("keep_loaded", "transcription_keep_loaded_check"),
+    ("no_dialog", "transcription_no_dialog_check"),
+)
+
 #: (row key, i18n key of its sentence) of the statuses checklist.
 STATUS_ROWS = (
     ("auto", "transcription_status_auto_check"),
@@ -36,17 +42,21 @@ class TranscriptionOptionsMixin:
     """`keep_model_loaded` and `auto_transcribe_received` for `SettingsDialog`."""
 
     def _build_transcription_advanced_options(self, page, sizer) -> None:
-        """Keep the model loaded and transcribe without the progress window:
-        in the tab's Advanced options window (transcription_windows.py)."""
+        """Keep the model loaded and transcribe without the progress window
+        (a checklist), and the vocabulary: on the Whisper page."""
         i18n = self.main_window.i18n
-        self._transcription_keep_loaded_check = wx.CheckBox(
-            page, label=i18n.t("transcription_keep_loaded_check")
-        )
-        sizer.Add(self._transcription_keep_loaded_check, 0, wx.ALL, 8)
-        self._transcription_no_dialog_check = wx.CheckBox(
-            page, label=i18n.t("transcription_no_dialog_check")
-        )
-        sizer.Add(self._transcription_no_dialog_check, 0, wx.ALL, 8)
+        self._transcription_advanced_caption = wx.StaticText(
+            page, label=i18n.t("transcription_advanced_caption"))
+        sizer.Add(self._transcription_advanced_caption, 0, wx.LEFT | wx.TOP | wx.RIGHT, 8)
+        self._transcription_advanced_list = ChecklistCtrl(
+            page, [(key, i18n.t(text).replace("&", "")) for key, text in ADVANCED_ROWS],
+            size=(-1, 70))
+        self._transcription_advanced_list.on_changed(self._mark_dirty)
+        sizer.Add(self._transcription_advanced_list, 0, wx.EXPAND | wx.ALL, 8)
+        self._transcription_keep_loaded_check = RowSwitch(
+            self._transcription_advanced_list, "keep_loaded")
+        self._transcription_no_dialog_check = RowSwitch(
+            self._transcription_advanced_list, "no_dialog")
         # The label right before its field, so it is the field's name. Names
         # and terms Whisper is told to expect (core/transcription/vocabulary.py);
         # kept in this account's settings only.
@@ -273,17 +283,14 @@ class TranscriptionOptionsMixin:
 
     def _refresh_transcription_options_labels(self) -> None:
         i18n = self.main_window.i18n
-        self._transcription_keep_loaded_check.SetLabel(
-            i18n.t("transcription_keep_loaded_check")
-        )
+        self._transcription_advanced_caption.SetLabel(i18n.t("transcription_advanced_caption"))
+        for index, (_key, text) in enumerate(ADVANCED_ROWS):
+            self._transcription_advanced_list.set_label(index, i18n.t(text).replace("&", ""))
         self._transcription_auto_check.SetLabel(
             i18n.t("transcription_auto_transcribe_check")
         )
         self._transcription_any_age_check.SetLabel(
             i18n.t("transcription_auto_any_age_check")
-        )
-        self._transcription_no_dialog_check.SetLabel(
-            i18n.t("transcription_no_dialog_check")
         )
         self._transcription_vocabulary_label.SetLabel(
             i18n.t("transcription_vocabulary_label")

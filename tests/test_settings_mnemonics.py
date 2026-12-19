@@ -50,7 +50,7 @@ def test_the_windows_are_found():
     assert len(pages) >= 10
     assert {"visible_buttons_screen", "visible_buttons_list", "visible_buttons_restore"} <= set(
         TOGETHER["window VisibleButtonsDialog"])
-    for window in ("self._shortcuts_dialog", "self._transcription_advanced_dialog",
+    for window in ("self._shortcuts_dialog", "self._transcription_folders_dialog",
                    "self._transcription_cuda_dialog", "self._transcription_whisper_dialog",
                    "self._whatsapp_privacy_dialog", "AIProviderDialog"):
         assert f"window {window}" in WINDOWS, window

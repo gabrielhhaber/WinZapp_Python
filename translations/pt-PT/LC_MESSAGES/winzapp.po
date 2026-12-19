@@ -21618,10 +21618,10 @@ msgid "Transcribe the selected messages into their lines"
 msgstr "Transcrever as mensagens selecionadas nas linhas delas"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/transcription_windows.py
-msgctxt "transcription_advanced_button"
-msgid "A&dvanced options..."
-msgstr "Opç&ões avançadas..."
+#: client/ui/dialogs/transcription_options.py
+msgctxt "transcription_advanced_caption"
+msgid "&Processing options:"
+msgstr "Op&ções de processamento:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_tab.py
@@ -21769,7 +21769,7 @@ msgstr "Transcrições locais eliminadas: {count}."
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_cache.py
 msgctxt "transcription_cache_check"
-msgid "&Save transcriptions with the messages so they are not redone (cache)"
+msgid "Sav&e transcriptions with the messages so they are not redone (cache)"
 msgstr "&Guardar as transcrições com as mensagens para não as refazer (cache)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -21782,7 +21782,7 @@ msgstr "Seguir a definição geral"
 #: client/ui/dialogs/transcription_cache.py
 msgctxt "transcription_cache_model_label"
 msgid "Cache &for this model"
-msgstr "&Cache deste modelo"
+msgstr "Cac&he deste modelo"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_cache.py
@@ -21799,8 +21799,8 @@ msgstr "Ativada"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_cache.py
 msgctxt "transcription_clear_all_cache_btn"
-msgid "&Clear saved transcriptions of all models"
-msgstr "&Apagar transcrições guardadas de todos os modelos"
+msgid "C&lear saved transcriptions of all models"
+msgstr "Apaga&r transcrições guardadas de todos os modelos"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_cache.py
@@ -22994,7 +22994,7 @@ msgstr "Transcrição concluída."
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_windows.py
 msgctxt "transcription_folders_button"
-msgid "Models &folder and models in other folders..."
+msgid "&Models folder and models in other folders..."
 msgstr "Pasta dos modelos e modelos &já existentes noutras pastas..."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -23031,10 +23031,9 @@ msgstr ""
 " na mensagem."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/transcription_options.py
 msgctxt "transcription_keep_loaded_check"
-msgid "&Keep the model loaded in memory (faster-whisper and whisper.cpp)"
-msgstr "Manter o modelo carregado na memória (&faster-whisper e whisper.cpp)"
+msgid "Keep the model loaded in memory (faster-whisper and whisper.cpp)"
+msgstr "Manter o modelo carregado na memória (faster-whisper e whisper.cpp)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "transcription_language_detect"
@@ -23407,13 +23406,12 @@ msgid "This message has no audio to transcribe."
 msgstr "Esta mensagem não tem áudio para transcrever."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/transcription_options.py
 msgctxt "transcription_no_dialog_check"
 msgid ""
-"&Transcribe without the progress window: stay on the messages or statuses "
+"Transcribe without the progress window: stay on the messages or statuses "
 "until the text is ready (the same shortcut cancels)"
 msgstr ""
-"&Transcrever sem a janela de progresso: continuar nas mensagens ou nos "
+"Transcrever sem a janela de progresso: continuar nas mensagens ou nos "
 "estados até o texto ficar pronto (o mesmo atalho cancela)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -23637,7 +23635,7 @@ msgstr "8 bits, cálculos em 32 bits (int8_float32)"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_precision.py
 msgctxt "transcription_precision_label"
-msgid "&Calculation precision (faster-whisper only)"
+msgid "Calc&ulation precision (faster-whisper only)"
 msgstr "Precisão de cálculo (e&xclusiva do faster-whisper)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -24019,12 +24017,6 @@ msgstr "Guardar transcrição"
 msgctxt "transcription_save_wildcard"
 msgid "Text files (*.txt)|*.txt"
 msgstr "Ficheiros de texto (*.txt)|*.txt"
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/transcription_windows.py
-msgctxt "transcription_saved_button"
-msgid "Sa&ved transcriptions..."
-msgstr "Transcrições &guardadas..."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format

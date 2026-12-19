@@ -896,14 +896,12 @@ class TestThePrecisionPicker:
         return device.HardwareProbe(total_ram_mb=16_384, available_ram_mb=12_288,
                                     cpu_compute_types=self._INTEL)
 
-    def test_it_opens_the_advanced_options_window(self, tab):
-        """Tab order is creation order: the precision first in Advanced
-        options (transcription_windows.py), then the other two options."""
-        children = list(tab._transcription_advanced_panel.GetChildren())
+    def test_the_precision_is_on_the_whisper_page(self, tab):
+        """The precision sits on the Whisper page, label then combo, and the
+        Transcription page does not hold it."""
+        children = list(tab._whisper_page.GetChildren())
         label = children.index(tab._transcription_precision_label)
-        assert label == 0
         assert children.index(tab._transcription_precision_combo) == label + 1
-        assert children.index(tab._transcription_keep_loaded_check) > label + 1
         assert tab._transcription_precision_combo not in tab._transcription_page.GetChildren()
 
     def test_automatic_by_default_and_everything_listed_before_the_probe(self, tab):
