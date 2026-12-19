@@ -1475,10 +1475,14 @@ msgid "videos"
 msgstr "videoclipuri"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
-msgctxt "ai_kinds_button"
-msgid "Types of me&dia handled..."
-msgstr "Tipuri de conținut &procesate..."
+msgctxt "ai_kinds_caption"
+msgid "Me&dia the AI handles:"
+msgstr "Con&ținut gestionat de IA:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "ai_kinds_options_caption"
+msgid "A&nswers and descriptions:"
+msgstr "&Răspunsuri și descrieri:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_local_cloud_model_notice"
@@ -1841,7 +1845,7 @@ msgstr "Ac&tivat (încercat automat)"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_provider_list_label"
 msgid "AI providers (order = tr&y order)"
-msgstr "Fu&rnizori AI (ordine = ordinea încercărilor)"
+msgstr "Furnizori AI (or&dine = ordinea încercărilor)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_provider_move_down_button"
@@ -1892,7 +1896,7 @@ msgstr "Se răspunde la întrebare…"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_read_answers"
-msgid "Read &new answers aloud using WinZapp speech settings"
+msgid "Read new answers a&loud using WinZapp speech settings"
 msgstr "Citește răspunsurile noi conform setărilor vocale &WinZapp"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/ui/ai_media_launch.py

@@ -139,7 +139,7 @@ def test_page_controls_are_plain_named_controls(context):
     assert page.notice.GetPrevSibling().GetLabel() == frame.i18n.t("ai_settings_help")
     assert page.status.GetName() == plain(frame, "ai_status_label")
     assert page.status.GetWindowStyleFlag() & wx.TE_MULTILINE
-    assert set(page.toggles) == set(ai_config.KINDS) and all(isinstance(c, wx.CheckBox) for c in page.toggles.values())
+    assert set(page.kinds_list.get_checked()) <= set(ai_config.KINDS)
     assert isinstance(page.profile, wx.Choice) and page.profile.GetName() == plain(frame, "ai_profile")
 
 

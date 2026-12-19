@@ -1482,10 +1482,14 @@ msgid "videos"
 msgstr "vídeos"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
-msgctxt "ai_kinds_button"
-msgid "Types of me&dia handled..."
-msgstr "Tipos de contenido &procesados..."
+msgctxt "ai_kinds_caption"
+msgid "Me&dia the AI handles:"
+msgstr "Co&ntenido que trata la IA:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "ai_kinds_options_caption"
+msgid "A&nswers and descriptions:"
+msgstr "&Respuestas y descripciones:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_local_cloud_model_notice"
@@ -1839,7 +1843,7 @@ msgstr "Configurar {provider}"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_provider_configure_button"
 msgid "S&et up selected provider"
-msgstr "Co&nfigurar proveedor seleccionado"
+msgstr "Configurar pro&veedor seleccionado"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_provider_enabled_checkbox"
@@ -1900,7 +1904,7 @@ msgstr "Respondiendo a tu pregunta…"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_read_answers"
-msgid "Read &new answers aloud using WinZapp speech settings"
+msgid "Read new answers a&loud using WinZapp speech settings"
 msgstr "Leer las nuevas respuestas con los ajustes de voz de &WinZapp"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/ui/ai_media_launch.py
@@ -2078,7 +2082,7 @@ msgstr "&Incluir u omitir"
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ai_routes_button"
 msgid "Pro&viders by task..."
-msgstr "Proveedores po&r tarea..."
+msgstr "&Proveedores por tarea..."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/ai_result_dialog.py
