@@ -11,7 +11,6 @@ import tempfile
 import threading
 import time
 import uuid
-from core.list_ctrl_type_ahead import bind_list_ctrl_type_ahead
 import wx
 
 from ui.optional_button import OptionalButton
