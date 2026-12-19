@@ -255,6 +255,7 @@ CORREÇÕES
 - Canais e figurinhas: encaminhar uma foto, vídeo, áudio ou figurinha de um canal agora funciona também quando a mídia veio sem os dados de download guardados: o WinZapp baixa o arquivo e o envia de novo criptografado, então a mensagem chega de verdade ao destino. O som de uma figurinha mantém os controles de velocidade e de progresso junto da figurinha, também ao pausar e continuar; o botão de velocidade vem antes de "Ler o texto neste computador" na ordem do Tab, e o aviso "Baixando..." não é mais falado para o som da figurinha.
 - Não lidas e status: o título da janela, a bandeja e as arquivadas contam só as conversas que aparecem na lista, então o "(1)" fantasma de canais, status e conversas escondidas não aparece mais. O áudio e a voz de um status agora tocam também quando o reprodutor não consegue abrir o arquivo: o WinZapp converte com o ffmpeg e toca a cópia.
 - Mensagens de voz: o ruído de fundo nas pausas da fala agora fica contínuo, em vez de picotar entre silêncios. A biblioteca que toca o áudio Opus (bassopus) foi atualizada para a 2.4.3. O WinZapp também traz a biblioteca BASS da mesma geração (2.4.18), e agora é a biblioteca atualizada que decodifica de verdade as mensagens de voz.
+- Chamadas: quando um microfone ou alto-falante abria mas se recusava a iniciar ("Error starting stream", PaErrorCode -9999, WdmSyncIoctl 0x48F), a chamada agora tenta o próximo dispositivo e modo de áudio em vez de falhar com "Não foi possível iniciar a ligação".
 
 V3.0.1.0
 
