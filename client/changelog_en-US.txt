@@ -4,6 +4,7 @@ This release brings fixes on top of 3.0.0.0.
 
 WHAT'S NEW
 
+- Settings (issue 1203): the "Statuses" window of the Transcription page is now part of the page. Its three options become one check list, "Statuses:", followed by the button that clears the saved status transcriptions.
 - Settings (issue 1203): Whisper is now a category of its own in the list, right after Transcription. The buttons for the advanced options, the models folders, the CUDA libraries and whisper.cpp moved there from the Transcription page, which keeps the model, the device, the language, the saved transcriptions and the options for statuses.
 - Settings (issue 1203): the automatic options of the Online AI page ("Automatic transcription and description") are now part of the page itself. The two automatic switches become one check list, "Automatically, with the online providers:", followed by the conversations, the message age and the daily limit, which now also says how many requests were made today. "Read new answers aloud" and "Hide the online AI button" join the "Answers and descriptions:" list.
 - Updates (issue 1282): when a file of the update is still in use, the installer now retries the copy for about a minute, not just once after 5 seconds, and records in update_install.log which processes still have bass.dll loaded. Before, a short lock on lib\bass.dll made the install fail and left it half done.

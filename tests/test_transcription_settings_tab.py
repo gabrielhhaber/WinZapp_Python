@@ -430,7 +430,7 @@ def tab(wx_app, tmp_path, no_hardware_probe):
     """A built local Transcription tab, on an off-screen parent, with an empty folder."""
     frame = hidden_frame()
     owner = _TabOwner(_MainWindow(app_settings=_AppSettings(str(tmp_path))))
-    owner._transcription_page = owner._build_transcription_page(frame)
+    owner._transcription_page = owner._build_transcription_page(frame, frame)
     # The dialog binds EVT_TEXT to _mark_dirty at dialog level and relies on
     # command-event propagation to catch every text control. Without the same
     # binding here, a field written with SetValue() — which fires EVT_TEXT even
@@ -992,7 +992,7 @@ class TestTheModelsFolder:
         frame = hidden_frame()
         try:
             owner = _TabOwner(_MainWindow(app_settings=_AppSettings("")))
-            owner._transcription_page = owner._build_transcription_page(frame)
+            owner._transcription_page = owner._build_transcription_page(frame, frame)
             assert owner._transcription_models_dir == ""
             assert owner._transcription_models_dir_field.GetValue() == (
                 model_store.default_models_dir()
@@ -1032,7 +1032,7 @@ class TestTheModelsFolder:
         frame = hidden_frame()
         try:
             owner = _TabOwner(_MainWindow(app_settings=None))
-            owner._transcription_page = owner._build_transcription_page(frame)
+            owner._transcription_page = owner._build_transcription_page(frame, frame)
             owner._load_transcription_values()
             owner._apply_transcription_values()
             assert owner._transcription_models_dir == ""
@@ -1267,7 +1267,7 @@ class TestOpeningTheDialogProbesNoHardware:
         frame = hidden_frame()
         try:
             owner = _TabOwner(_MainWindow(app_settings=_AppSettings(str(tmp_path))))
-            owner._transcription_page = owner._build_transcription_page(frame)
+            owner._transcription_page = owner._build_transcription_page(frame, frame)
             owner._load_transcription_values()
             assert probes == [] and started == []
 
@@ -3485,7 +3485,7 @@ def tab_with(wx_app, tmp_path, no_hardware_probe):
         owner = _TabOwner(_MainWindow(
             app_settings=_AppSettings(str(tmp_path), references)
         ))
-        owner._transcription_page = owner._build_transcription_page(frame)
+        owner._transcription_page = owner._build_transcription_page(frame, frame)
         frame.Bind(wx.EVT_TEXT, owner._mark_dirty)
         return owner
 
