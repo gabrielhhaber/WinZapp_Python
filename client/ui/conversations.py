@@ -28,6 +28,7 @@ except ImportError:
 import wave
 import sound_lib.stream as sl_stream
 from sound_lib.effects import Tempo
+from core.list_ctrl_type_ahead import bind_list_ctrl_type_ahead
 from core.audio_devices import (
     find_input_device_index, fallback_input_device_indices,
     recording_configs_for,
