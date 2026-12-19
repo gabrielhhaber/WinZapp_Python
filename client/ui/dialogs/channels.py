@@ -19,6 +19,8 @@ import logging
 
 import wx
 
+from ui.optional_button import OptionalButton
+
 from core import channels as ch
 from ui.conversation_panel.channel_conversation import (fetch_channel_updates,
                                                         remember_channel_roles)
@@ -226,7 +228,8 @@ class ChannelsPanel(TranslatedLabels, BackgroundWork, wx.Panel):
         self._labels.append((self._search, "name", "channels_search"))
         self._search.Bind(wx.EVT_TEXT_ENTER, self._on_search)
         row.Add(self._search, 1, wx.EXPAND)
-        self._search_btn = wx.Button(self, label=i18n.t("channels_search_button"))
+        self._search_btn = OptionalButton(
+            self, main_window, "channels", "channels_search_button", label=i18n.t("channels_search_button"))
         self._keep_label(self._search_btn, "channels_search_button")
         self._search_btn.Bind(wx.EVT_BUTTON, self._on_search)
         row.Add(self._search_btn, 0, wx.LEFT, 8)
@@ -268,7 +271,7 @@ class ChannelsPanel(TranslatedLabels, BackgroundWork, wx.Panel):
         buttons = wx.WrapSizer(wx.HORIZONTAL)
 
         def button(key, handler):
-            control = wx.Button(self, label=i18n.t(key))
+            control = OptionalButton(self, main_window, "channels", key, label=i18n.t(key))
             control.Bind(wx.EVT_BUTTON, handler)
             buttons.Add(control, 0, wx.ALL, 4)
             return self._keep_label(control, key)

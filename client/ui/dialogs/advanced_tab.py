@@ -81,6 +81,11 @@ class AdvancedTabMixin:
         self._export_logs_btn.Bind(wx.EVT_BUTTON, self._on_export_logs)
         sizer.Add(self._export_logs_btn, 0, wx.ALL, 8)
 
+        self._import_local_history_btn = wx.Button(
+            self._advanced_page, label=i18n.t("advanced_import_local_history_button"))
+        self._import_local_history_btn.Bind(wx.EVT_BUTTON, self._on_import_local_history)
+        sizer.Add(self._import_local_history_btn, 0, wx.ALL, 8)
+
         self._advanced_page.SetSizer(sizer)
 
     def _on_export_logs(self, event=None) -> None:
@@ -265,6 +270,16 @@ class AdvancedTabMixin:
             self._fixed_port_label.SetLabel(i18n.t("advanced_fixed_port_label_neonize"))
         self._wpp_all_updates_check.SetLabel(i18n.t("advanced_wpp_all_updates_check"))
         self._export_logs_btn.SetLabel(i18n.t("advanced_export_logs_button"))
+        self._import_local_history_btn.SetLabel(i18n.t("advanced_import_local_history_button"))
+
+    def _on_import_local_history(self, event=None) -> None:
+        from ui.dialogs.local_history_import_dialog import LocalHistoryImportDialog
+        from ui.dialogs.settings_pages import dialog_owner
+        dialog = LocalHistoryImportDialog(dialog_owner(self), self.main_window)
+        try:
+            dialog.ShowModal()
+        finally:
+            dialog.Destroy()
 
 
 def _bridge_run_folder():

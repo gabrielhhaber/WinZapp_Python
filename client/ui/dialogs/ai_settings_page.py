@@ -44,11 +44,12 @@ from .ai_local_settings import (
 )
 from .ai_provider_models import ModelSelectionMixin
 from .ai_auto_options import AIAutoOptionsPanel, window_title
-from .ai_kinds_options import AIKindsPanel
+from . import ai_kinds_checklists as kinds_checklists
 from .ai_usage_options import AIUsagePanel
 from .ai_routes_options import AIRoutesPanel
 from .settings_pages import SubPageDialog
 from ui.accessible import AccessibleReorderButton
+from ui.optional_button import OptionalButton
 from ui.reorder_keys import MOVE_DOWN, MOVE_UP, bind_reorder_keys
 from core.type_ahead_controls import TypeAheadChoice, TypeAheadListBox
 
@@ -198,7 +199,11 @@ class AIProviderDialog(ModelSelectionMixin, wx.Dialog):
         return control
 
     def _button(self, body, key, handler):
-        button = wx.Button(body, label=self._t(key))
+        label = self._t(key)
+        if key not in {"ai_show_key", "ai_delete_key"}:
+            button = OptionalButton(body, self.main_window, "ai_provider", key, label=label)
+        else:
+            button = wx.Button(body, label=label)
         button.Bind(wx.EVT_BUTTON, handler)
         self.sizer.Add(button, 0, wx.ALL, 8)
         return button
@@ -371,23 +376,18 @@ class AISettingsPage(AILocalSettingsMixin, ScrolledPanel):
         self.up_button.SetAccessible(AccessibleReorderButton(MOVE_UP, self._t("accessible_alt_up")))
         self.down_button.SetAccessible(AccessibleReorderButton(MOVE_DOWN, self._t("accessible_alt_down")))
         bind_reorder_keys(self.providers, self._move)
-        # The kinds of media, in a window of their own (ai_kinds_options.py):
-        # on the page they left no letter for the translation button.
-        self.kinds_button = self._button("ai_kinds_button", lambda event: self.open_kinds())
-        self.kinds_dialog = SubPageDialog(
-            self.GetTopLevelParent(), window_title(self._t("ai_kinds_button")), self._t("ok"),
-            on_change=lambda event: self._on_change())
-        self.kinds_panel = AIKindsPanel(self.kinds_dialog, self, config["kinds"],
-                                        config["video_frames"] == "several",
-                                        config["context_caption"], config["context_quote"],
-                                        config["ai_streaming"], config["summary_hierarchy"])
-        self.kinds_dialog.set_body(self.kinds_panel)
-        self.toggles = self.kinds_panel.toggles
-        self.several_frames = self.kinds_panel.several_frames
-        self.context_caption = self.kinds_panel.context_caption
-        self.context_quote = self.kinds_panel.context_quote
-        self.streaming = self.kinds_panel.streaming
-        self.hierarchy = self.kinds_panel.hierarchy
+        # Which media the AI handles, and how it answers: two checklists on
+        # the page (ai_kinds_checklists.py).
+        self._label("ai_kinds_caption")
+        self.kinds_list = kinds_checklists.build(
+            self, self.sizer, self.main_window.i18n, kinds_checklists.KIND_ROWS,
+            lambda: self._on_change(), 150)
+        self.kinds_list.set_checked(kinds_checklists.checked_kinds(config["kinds"]))
+        self._label("ai_kinds_options_caption")
+        self.kinds_options_list = kinds_checklists.build(
+            self, self.sizer, self.main_window.i18n, kinds_checklists.OPTION_ROWS,
+            lambda: self._on_change(), 150)
+        self.kinds_options_list.set_checked(kinds_checklists.checked_options(config))
         self.profile = self._choice("ai_profile", self._profile_labels())
         self.profile.SetSelection(PROFILES.index(config["profile"]))
         self.read_answers = self._check("ai_read_answers", config["read_answers"])
@@ -446,10 +446,6 @@ class AISettingsPage(AILocalSettingsMixin, ScrolledPanel):
         self.enabled.Bind(wx.EVT_CHECKBOX, self._on_enabled_toggle)
         self._show_options(self.enabled.GetValue())
 
-    def open_kinds(self, control=None):
-        """The window of the kinds of media, on *control* when given."""
-        self.kinds_dialog.open(control)
-
     def open_auto(self, control=None):
         """The window of the automatic options, on *control* when given."""
         self.auto_dialog.open(control)
@@ -470,7 +466,7 @@ class AISettingsPage(AILocalSettingsMixin, ScrolledPanel):
                 child.Show(shown)
         # The automatic options' window too: the settings search reads its
         # controls (add_subpage), and must not offer them with AI turned off.
-        for panel in (self.auto_panel, self.kinds_panel, self.usage_panel, self.routes_panel):
+        for panel in (self.auto_panel, self.usage_panel, self.routes_panel):
             for child in panel.GetChildren():
                 child.Show(shown)
             panel.Layout()
@@ -512,7 +508,11 @@ class AISettingsPage(AILocalSettingsMixin, ScrolledPanel):
         return control
 
     def _button(self, key, handler):
-        button = wx.Button(self, label=self._t(key))
+        label = self._t(key)
+        if key not in {"ai_provider_configure_button", "ai_reset_keys"}:
+            button = OptionalButton(self, self.main_window, "ai_settings", key, label=label)
+        else:
+            button = wx.Button(self, label=label)
         self._labels.append((button, key))
         button.Bind(wx.EVT_BUTTON, handler)
         self.sizer.Add(button, 0, wx.ALL, 8)
@@ -530,11 +530,12 @@ class AISettingsPage(AILocalSettingsMixin, ScrolledPanel):
         self.profile.SetItems(self._profile_labels())
         self.profile.SetSelection(selection)
         self.auto_panel.refresh_labels()
-        self.kinds_panel.refresh_labels()
+        kinds_checklists.relabel(self.kinds_list, kinds_checklists.KIND_ROWS, self.main_window.i18n)
+        kinds_checklists.relabel(self.kinds_options_list, kinds_checklists.OPTION_ROWS,
+                                 self.main_window.i18n)
         self.usage_panel.refresh_labels()
         self.routes_panel.refresh_labels()
         self.routes_dialog.SetTitle(window_title(self._t("ai_routes_button")))
-        self.kinds_dialog.SetTitle(window_title(self._t("ai_kinds_button")))
         self.auto_dialog.SetTitle(window_title(self._t("ai_auto_button")))
         self.usage_dialog.SetTitle(window_title(self._t("ai_usage_button")))
         self.notice.SetName(self._plain("ai_settings_help"))
@@ -758,13 +759,9 @@ class AISettingsPage(AILocalSettingsMixin, ScrolledPanel):
                 # automatic vision model, the default may move later.
                 transcribe_models={name: model for name, model in self._voice_models.items()
                                    if model != PROVIDERS[name].transcribe_model},
-                kinds={kind: check.GetValue() for kind, check in self.toggles.items()},
+                **kinds_checklists.chosen(self.kinds_list.get_checked(),
+                                          self.kinds_options_list.get_checked()),
                 profile=PROFILES[self.profile.GetSelection()],
-                video_frames="several" if self.several_frames.GetValue() else "one",
-                context_caption=self.context_caption.GetValue(),
-                context_quote=self.context_quote.GetValue(),
-                ai_streaming=self.streaming.GetValue(),
-                summary_hierarchy=self.hierarchy.GetValue(),
                 read_answers=self.read_answers.GetValue(),
                 hide_action_button=self.hide_action_button.GetValue(),
                 auto_transcribe=self.auto_transcribe.GetValue(),

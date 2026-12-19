@@ -1,0 +1,472 @@
+"""Discovery and pure-Python decryption for local iOS backups on Windows.
+
+Reads unencrypted and password-encrypted backups created by iTunes or the
+Apple Devices app using standard library plist/sqlite modules plus
+``cryptography`` (already required by WinZapp).
+"""
+
+from __future__ import annotations
+
+import hashlib
+import os
+import re
+import plistlib
+import shutil
+import sqlite3
+import struct
+import tempfile
+from datetime import datetime, timezone
+from typing import Sequence
+
+from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
+from cryptography.hazmat.primitives.keywrap import InvalidUnwrap, aes_key_unwrap
+
+from core.local_history_import.models import DiscoveredIosBackup, LocalImportError
+
+WHATSAPP_DOMAINS = (
+    "AppDomainGroup-group.net.whatsapp.WhatsApp.shared",
+    "AppDomainGroup-group.net.whatsapp.WhatsAppSMB.shared",
+    "AppDomain-net.whatsapp.WhatsApp",
+)
+
+_ZERO_IV = b"\x00" * 16
+
+
+def default_windows_backup_roots() -> list[str]:
+    """Return existing standard Windows iTunes / Apple Devices backup roots."""
+    candidates: list[str] = []
+    appdata = os.environ.get("APPDATA", "")
+    userprofile = os.environ.get("USERPROFILE", "")
+    if appdata:
+        candidates.append(os.path.join(appdata, "Apple Computer", "MobileSync", "Backup"))
+    if userprofile:
+        candidates.append(os.path.join(userprofile, "Apple", "MobileSync", "Backup"))
+    seen: set[str] = set()
+    existing: list[str] = []
+    for path in candidates:
+        norm = os.path.normcase(os.path.abspath(path))
+        if norm not in seen and os.path.isdir(path):
+            seen.add(norm)
+            existing.append(path)
+    return existing
+
+
+def _plist_timestamp(value) -> int:
+    if isinstance(value, datetime):
+        dt = value if value.tzinfo else value.replace(tzinfo=timezone.utc)
+        return int(dt.timestamp())
+    return 0
+
+
+def discover_ios_backups(roots: Sequence[str] | None = None) -> list[DiscoveredIosBackup]:
+    """Scan backup root folders for iPhone/iPad local backups, newest first."""
+    scan_roots = list(roots) if roots is not None else default_windows_backup_roots()
+    found: list[DiscoveredIosBackup] = []
+    for root in scan_roots:
+        if not root or not os.path.isdir(root):
+            continue
+        try:
+            entries = sorted(os.listdir(root))
+        except OSError:
+            continue
+        for name in entries:
+            bdir = os.path.join(root, name)
+            manifest_plist = os.path.join(bdir, "Manifest.plist")
+            if not os.path.isdir(bdir) or not os.path.isfile(manifest_plist):
+                continue
+            try:
+                with open(manifest_plist, "rb") as stream:
+                    mdata = plistlib.load(stream)
+            except Exception:
+                continue
+            device_name = ""
+            product_name = ""
+            last_ts = 0
+            info_plist = os.path.join(bdir, "Info.plist")
+            if os.path.isfile(info_plist):
+                try:
+                    with open(info_plist, "rb") as stream:
+                        idata = plistlib.load(stream)
+                    device_name = str(idata.get("Device Name") or idata.get("Display Name") or "")
+                    product_name = str(idata.get("Product Name") or idata.get("Product Type") or "")
+                    last_ts = _plist_timestamp(idata.get("Last Backup Date"))
+                except Exception:
+                    pass
+            if not last_ts:
+                try:
+                    last_ts = int(os.path.getmtime(manifest_plist))
+                except OSError:
+                    last_ts = 0
+            found.append(DiscoveredIosBackup(
+                path=bdir,
+                device_name=device_name or name,
+                product_name=product_name,
+                last_backup_ts=last_ts,
+                encrypted=bool(mdata.get("IsEncrypted")),
+            ))
+    found.sort(key=lambda item: item.last_backup_ts, reverse=True)
+    return found
+
+
+class BackupKeyBag:
+    """Parser and unwrapper for Apple's TLV-encoded ``BackupKeyBag`` blob."""
+
+    def __init__(self, blob: bytes):
+        self.attrs: dict[bytes, bytes] = {}
+        self.class_records: list[dict[bytes, bytes]] = []
+        self.class_keys: dict[int, bytes] = {}
+        self._parse(blob)
+
+    def _parse(self, blob: bytes) -> None:
+        offset = 0
+        current: dict[bytes, bytes] | None = None
+        # The first UUID identifies the keybag itself (VERS, TYPE, UUID, HMCK,
+        # WRAP, SALT, ITER, ... come before the class records); only later
+        # UUIDs start a protection-class record.
+        header_uuid_seen = False
+        length = len(blob)
+        while offset + 8 <= length:
+            tag, val_len = struct.unpack_from(">4sI", blob, offset)
+            offset += 8
+            if offset + val_len > length:
+                break
+            value = blob[offset:offset + val_len]
+            offset += val_len
+            if tag == b"UUID" and not header_uuid_seen:
+                header_uuid_seen = True
+                self.attrs[tag] = value
+            elif tag == b"UUID":
+                if current is not None:
+                    self.class_records.append(current)
+                current = {tag: value}
+            elif current is not None:
+                current[tag] = value
+            else:
+                self.attrs[tag] = value
+        if current is not None:
+            self.class_records.append(current)
+
+    @staticmethod
+    def _uint32(raw: bytes | None) -> int:
+        if not raw or len(raw) < 4:
+            return 0
+        return struct.unpack(">I", raw[:4])[0]
+
+    def unlock(self, password: str) -> None:
+        """Derive the KEK from *password* and unwrap all available class keys."""
+        if not password:
+            raise LocalImportError("password_required")
+        pwd = password.encode("utf-8")
+        dpsl = self.attrs.get(b"DPSL")
+        dpic = self._uint32(self.attrs.get(b"DPIC"))
+        if dpsl and dpic:
+            pwd = hashlib.pbkdf2_hmac("sha256", pwd, dpsl, dpic, dklen=32)
+        salt = self.attrs.get(b"SALT")
+        iterations = self._uint32(self.attrs.get(b"ITER"))
+        if not salt or not iterations:
+            raise LocalImportError("corrupt_source")
+        kek = hashlib.pbkdf2_hmac("sha1", pwd, salt, iterations, dklen=32)
+
+        unwrapped_any = False
+        for rec in self.class_records:
+            wrap = self._uint32(rec.get(b"WRAP"))
+            wpky = rec.get(b"WPKY")
+            pclass = self._uint32(rec.get(b"CLAS"))
+            if not wpky or not (wrap & 2):
+                continue
+            try:
+                self.class_keys[pclass] = aes_key_unwrap(kek, wpky)
+                unwrapped_any = True
+            except InvalidUnwrap:
+                continue
+        if not unwrapped_any:
+            raise LocalImportError("wrong_password")
+
+    def unwrap_key(self, protection_class: int, wrapped_key: bytes) -> bytes:
+        class_key = self.class_keys.get(protection_class)
+        if not class_key:
+            raise LocalImportError("wrong_password")
+        try:
+            return aes_key_unwrap(class_key, wrapped_key)
+        except InvalidUnwrap as exc:
+            raise LocalImportError("wrong_password") from exc
+
+
+def _resolve_archiver_obj(objects: list, value):
+    if isinstance(value, plistlib.UID):
+        idx = value.data
+        return objects[idx] if 0 <= idx < len(objects) else None
+    return value
+
+
+def _extract_file_crypto_info(file_blob: bytes) -> tuple[int, bytes, int]:
+    """Return ``(protection_class, encryption_key_blob, expected_size)``."""
+    plist = plistlib.loads(file_blob)
+    objects = plist.get("$objects")
+    if not isinstance(objects, list):
+        raise LocalImportError("corrupt_source")
+
+    target_dict: dict | None = None
+    top = plist.get("$top") or {}
+    if "root" in top:
+        root_obj = _resolve_archiver_obj(objects, top["root"])
+        if isinstance(root_obj, dict) and "ProtectionClass" in root_obj:
+            target_dict = root_obj
+    if target_dict is None:
+        for obj in objects:
+            if isinstance(obj, dict) and "ProtectionClass" in obj and "EncryptionKey" in obj:
+                target_dict = obj
+                break
+    if target_dict is None:
+        raise LocalImportError("corrupt_source")
+
+    pclass = int(target_dict["ProtectionClass"])
+    size = int(target_dict.get("Size", -1))
+    enc_entry = _resolve_archiver_obj(objects, target_dict.get("EncryptionKey"))
+    if isinstance(enc_entry, dict) and "NS.data" in enc_entry:
+        enc_blob = enc_entry["NS.data"]
+    elif isinstance(enc_entry, (bytes, bytearray)):
+        enc_blob = bytes(enc_entry)
+    else:
+        raise LocalImportError("corrupt_source")
+    if not isinstance(enc_blob, (bytes, bytearray)) or len(enc_blob) <= 4:
+        raise LocalImportError("corrupt_source")
+    return pclass, bytes(enc_blob), size
+
+
+def _decrypt_cbc_bytes(raw_ciphertext: bytes, key: bytes, exact_size: int = -1) -> bytes:
+    decryptor = Cipher(algorithms.AES(key), modes.CBC(_ZERO_IV)).decryptor()
+    plain = decryptor.update(raw_ciphertext) + decryptor.finalize()
+    if exact_size >= 0:
+        return plain[:exact_size]
+    if plain:
+        pad = plain[-1]
+        if 1 <= pad <= 16 and plain.endswith(bytes([pad]) * pad):
+            return plain[:-pad]
+    return plain
+
+
+def _decrypt_cbc_file(src_path: str, dest_path: str, key: bytes, exact_size: int = -1) -> None:
+    decryptor = Cipher(algorithms.AES(key), modes.CBC(_ZERO_IV)).decryptor()
+    total_written = 0
+    tmp_path = dest_path + ".tmp"
+    try:
+        with open(src_path, "rb") as src, open(tmp_path, "wb") as dst:
+            pending = b""
+            while True:
+                chunk = src.read(65536)
+                if not chunk:
+                    break
+                dec = decryptor.update(chunk)
+                if pending:
+                    dst.write(pending)
+                    total_written += len(pending)
+                pending = dec
+            tail = pending + decryptor.finalize()
+            if exact_size >= 0:
+                remaining = max(0, exact_size - total_written)
+                dst.write(tail[:remaining])
+            else:
+                if tail:
+                    pad = tail[-1]
+                    if 1 <= pad <= 16 and tail.endswith(bytes([pad]) * pad):
+                        tail = tail[:-pad]
+                dst.write(tail)
+        os.replace(tmp_path, dest_path)
+    except Exception:
+        try:
+            if os.path.isfile(tmp_path):
+                os.remove(tmp_path)
+        except OSError:
+            pass
+        raise
+
+
+class IosBackupExtractor:
+    """Read WhatsApp databases and media from a Windows iTunes/Apple Devices backup."""
+
+    def __init__(self, backup_dir: str, password: str = ""):
+        if not backup_dir or not os.path.isdir(backup_dir):
+            raise LocalImportError("source_not_found")
+        manifest_plist_path = os.path.join(backup_dir, "Manifest.plist")
+        manifest_db_path = os.path.join(backup_dir, "Manifest.db")
+        if not os.path.isfile(manifest_plist_path) or not os.path.isfile(manifest_db_path):
+            raise LocalImportError("source_not_found")
+
+        self.backup_dir = backup_dir
+        with open(manifest_plist_path, "rb") as stream:
+            self.manifest_plist = plistlib.load(stream)
+        self.encrypted = bool(self.manifest_plist.get("IsEncrypted"))
+        self.keybag: BackupKeyBag | None = None
+
+        if self.encrypted:
+            if not password:
+                raise LocalImportError("password_required")
+            keybag_blob = self.manifest_plist.get("BackupKeyBag")
+            if not isinstance(keybag_blob, (bytes, bytearray)):
+                raise LocalImportError("corrupt_source")
+            self.keybag = BackupKeyBag(bytes(keybag_blob))
+            self.keybag.unlock(password)
+
+        self._tempdir = tempfile.TemporaryDirectory(prefix="winzapp-ios-bkp-")
+        try:
+            self._manifest_db = self._prepare_manifest_db(manifest_db_path)
+        except Exception:
+            self.close()
+            raise
+
+    def close(self) -> None:
+        self._tempdir.cleanup()
+
+    def __enter__(self) -> IosBackupExtractor:
+        return self
+
+    def __exit__(self, exc_type, exc, tb) -> None:
+        self.close()
+
+    def _prepare_manifest_db(self, src_manifest_db: str) -> str:
+        if not self.encrypted:
+            return src_manifest_db
+        assert self.keybag is not None
+        manifest_key = self.manifest_plist.get("ManifestKey")
+        if not isinstance(manifest_key, (bytes, bytearray)) or len(manifest_key) <= 4:
+            raise LocalImportError("corrupt_source")
+        pclass = int.from_bytes(manifest_key[:4], "little")
+        raw_key = self.keybag.unwrap_key(pclass, bytes(manifest_key[4:]))
+        dest = os.path.join(self._tempdir.name, "Manifest.db")
+        _decrypt_cbc_file(src_manifest_db, dest, raw_key)
+        try:
+            with open(dest, "rb") as stream:
+                header = stream.read(16)
+        except OSError as exc:
+            raise LocalImportError("corrupt_source") from exc
+        if not header.startswith(b"SQLite format 3\x00"):
+            raise LocalImportError("wrong_password")
+        return dest
+
+    def _locate_blob_path(self, file_id: str) -> str:
+        # A forged Manifest.db must not point outside the backup folder.
+        if not re.fullmatch(r"[0-9A-Fa-f]{40}", file_id or ""):
+            return ""
+        nested = os.path.join(self.backup_dir, file_id[:2], file_id)
+        if os.path.isfile(nested):
+            return nested
+        flat = os.path.join(self.backup_dir, file_id)
+        if os.path.isfile(flat):
+            return flat
+        return ""
+
+    def file_size_estimate(self, file_id: str) -> int:
+        """Return blob byte size on disk without reading or decrypting it."""
+        src = self._locate_blob_path(file_id)
+        if not src:
+            return 0
+        try:
+            return os.path.getsize(src)
+        except OSError:
+            return 0
+
+    def read_file_bytes(self, file_id: str, file_blob: bytes | None) -> bytes | None:
+        src = self._locate_blob_path(file_id)
+        if not src:
+            return None
+        if not self.encrypted:
+            with open(src, "rb") as stream:
+                return stream.read()
+        if not file_blob or self.keybag is None:
+            return None
+        pclass, enc_key, size = _extract_file_crypto_info(file_blob)
+        wrapped_pclass = int.from_bytes(enc_key[:4], "little") or pclass
+        file_key = self.keybag.unwrap_key(wrapped_pclass, enc_key[4:])
+        with open(src, "rb") as stream:
+            ciphertext = stream.read()
+        return _decrypt_cbc_bytes(ciphertext, file_key, exact_size=size)
+
+    def extract_to(self, file_id: str, file_blob: bytes | None, dest_path: str) -> bool:
+        src = self._locate_blob_path(file_id)
+        if not src:
+            return False
+        os.makedirs(os.path.dirname(dest_path), exist_ok=True)
+        if not self.encrypted:
+            shutil.copy2(src, dest_path)
+            return True
+        if not file_blob or self.keybag is None:
+            return False
+        pclass, enc_key, size = _extract_file_crypto_info(file_blob)
+        wrapped_pclass = int.from_bytes(enc_key[:4], "little") or pclass
+        file_key = self.keybag.unwrap_key(wrapped_pclass, enc_key[4:])
+        _decrypt_cbc_file(src, dest_path, file_key, exact_size=size)
+        return True
+
+    def extract_whatsapp_databases(self) -> tuple[str, str, dict[str, tuple[str, bytes | None]]]:
+        """Extract ``ChatStorage.sqlite`` (+ optional ``ContactsV2.sqlite``) and
+        return ``(chat_storage_path, contacts_path, media_entries)``.
+
+        ``media_entries`` maps normalized relative paths (e.g. ``Media/...``) to
+        ``(fileID, file_blob)`` so media can be read on demand without copying the
+        entire iPhone backup's media directory upfront.
+        """
+        conn = sqlite3.connect(self._manifest_db)
+        try:
+            placeholders = ",".join("?" for _ in WHATSAPP_DOMAINS)
+            rows = conn.execute(
+                f"SELECT fileID, domain, relativePath, flags, file FROM Files "
+                f"WHERE domain IN ({placeholders})",
+                WHATSAPP_DOMAINS,
+            ).fetchall()
+        except sqlite3.Error as exc:
+            raise LocalImportError("corrupt_source") from exc
+        finally:
+            conn.close()
+
+        chat_candidates: list[tuple[str, str, bytes | None]] = []
+        wal_entries: dict[str, tuple[str, bytes | None]] = {}
+        contacts_entry: tuple[str, bytes | None] | None = None
+        e2ee_enc_seen = False
+        media_entries: dict[str, tuple[str, bytes | None]] = {}
+
+        for file_id, _domain, rel_path, flags, blob in rows:
+            if not rel_path or flags == 2:
+                continue
+            rel_norm = rel_path.replace("\\", "/").lstrip("/")
+            base = os.path.basename(rel_norm)
+            if base == "ChatStorage.sqlite":
+                chat_candidates.append((rel_norm, file_id, blob))
+            elif base in ("ChatStorage.sqlite-wal", "ChatStorage.sqlite-shm"):
+                wal_entries[base] = (file_id, blob)
+            elif base == "ChatStorage.sqlite.enc":
+                e2ee_enc_seen = True
+            elif base == "ContactsV2.sqlite" and contacts_entry is None:
+                contacts_entry = (file_id, blob)
+            elif "Media/" in rel_norm or rel_norm.startswith("Media/"):
+                idx = rel_norm.find("Media/")
+                rel_key = rel_norm[idx:] if idx >= 0 else rel_norm
+                media_entries[rel_key] = (file_id, blob)
+                media_entries.setdefault(rel_norm, (file_id, blob))
+
+        if not chat_candidates:
+            if e2ee_enc_seen:
+                raise LocalImportError("e2ee_excluded")
+            raise LocalImportError("source_not_found")
+
+        # Prefer root ChatStorage.sqlite over nested backups if more than one exists.
+        chat_candidates.sort(key=lambda item: (item[0].count("/"), len(item[0])))
+        _rel, chat_fid, chat_blob = chat_candidates[0]
+        chat_dest = os.path.join(self._tempdir.name, "ChatStorage.sqlite")
+        if not self.extract_to(chat_fid, chat_blob, chat_dest):
+            raise LocalImportError("source_not_found")
+        for suffix in ("ChatStorage.sqlite-wal", "ChatStorage.sqlite-shm"):
+            if suffix in wal_entries:
+                self.extract_to(
+                    wal_entries[suffix][0],
+                    wal_entries[suffix][1],
+                    os.path.join(self._tempdir.name, suffix),
+                )
+
+        contacts_dest = ""
+        if contacts_entry is not None:
+            candidate = os.path.join(self._tempdir.name, "ContactsV2.sqlite")
+            if self.extract_to(contacts_entry[0], contacts_entry[1], candidate):
+                contacts_dest = candidate
+
+        return chat_dest, contacts_dest, media_entries

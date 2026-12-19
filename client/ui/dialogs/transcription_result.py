@@ -49,6 +49,8 @@ import re
 import pyperclip
 import wx
 
+from ui.optional_button import OptionalButton
+
 from core.save_location import resolve_save_dialog_folder
 from core.transcription import errors, segment_list
 from ui.dialogs.transcription_segments import TranscriptionSegmentList
@@ -187,8 +189,10 @@ class TranscriptionResultDialog(wx.Dialog):
             sizer.Add(self._segment_list, 0, wx.EXPAND)
 
         buttons = wx.BoxSizer(wx.HORIZONTAL)
-        self._copy_btn = wx.Button(self, label=i18n.t("transcription_result_copy"))
-        self._save_btn = wx.Button(self, label=i18n.t("transcription_result_save"))
+        self._copy_btn = OptionalButton(
+            self, self._main_window, "transcription", "transcription_result_copy", label=i18n.t("transcription_result_copy"))
+        self._save_btn = OptionalButton(
+            self, self._main_window, "transcription", "transcription_result_save", label=i18n.t("transcription_result_save"))
         self._insert_btn = wx.Button(self, label=i18n.t("transcription_result_insert"))
         # wx.ID_CANCEL is what makes Escape close the dialog: wxDialog turns the
         # key into a click on the button carrying that id, and with no handler

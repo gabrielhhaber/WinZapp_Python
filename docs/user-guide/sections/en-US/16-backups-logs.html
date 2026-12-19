@@ -14,3 +14,12 @@
 <p>In Advanced, the "Export this account's logs..." button saves, in the background, a .zip file with the current account's logs and the Neonize bridge's, and announces when it finishes.</p>
 <p>If WhatsApp fails many times in a row to decrypt the account's messages in the Neonize engine (MAC, session or key errors), WinZapp says so once, at most every six hours, and suggests exporting the logs in Advanced to send to the developer. The notice only informs; nothing is deleted.</p>
 <p>Report problems and request features in the repository's Issues (<code>github.com/gabrielhhaber/WinZapp_Python/issues</code>). Help &gt; About the program shows the version, which the bug form asks for.</p>
+<h3>Local conversation import</h3>
+<p>In Settings &gt; Advanced, "Import local conversations..." brings older history and media directly on this computer without modifying existing messages in your WinZapp database. Choose the source that matches your backup:</p>
+<ul>
+  <li><strong>iPhone backup on this PC (iTunes / Apple Devices):</strong> WinZapp lists local backups found on Windows and asks only for the backup password if encrypted.</li>
+  <li><strong>Extracted iPhone folder (ChatStorage.sqlite):</strong> works with any folder that holds <code>ChatStorage.sqlite</code> and <code>Media</code>, including manual or third-party extractions.</li>
+  <li><strong>Android backup (msgstore.db.crypt15 / msgstore.db):</strong> open WhatsApp &gt; Settings &gt; Chats &gt; Chat backup &gt; End-to-end encrypted backup on Android and use the 64-digit encryption key to decrypt locally without root.</li>
+  <li><strong>Exported WhatsApp chat (.txt or .zip):</strong> imports an individual chat exported from WhatsApp into the conversation you pick.</li>
+</ul>
+<p>You can choose whether to import media and pick which types to include (photos, videos, voice messages and audio, documents, or stickers). Before importing, WinZapp previews the contents and saves a safety backup of your database. In the same window you can restore that backup (undo the import) or delete it to free disk space. The import itself runs the next time this account starts: after you confirm, WinZapp offers to close now so the import can begin when you open it again, and the request stays saved until then.</p>

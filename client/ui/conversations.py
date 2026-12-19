@@ -12,6 +12,8 @@ import threading
 import time
 import uuid
 import wx
+
+from ui.optional_button import OptionalButton
 import wx.adv
 from ui.list_column_fit import bind_single_column_fit
 import pyperclip
@@ -622,7 +624,8 @@ class ConversationsPanel(
         outer_sizer.Add(self.search_field, 0, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.TOP, 5)
 
         # ── Nova conversa button ────────────────────────────────────────────
-        self._new_conv_btn = wx.Button(self, label=i18n.t("new_conversation"))
+        self._new_conv_btn = OptionalButton(
+            self, self.main_window, "chat_list", "new_conversation", label=i18n.t("new_conversation"))
         self._new_conv_btn.SetAccessible(AccessibleNewConversationButton())
         self._new_conv_btn.Bind(wx.EVT_BUTTON, self._on_new_conversation)
         outer_sizer.Add(self._new_conv_btn, 0, wx.LEFT | wx.RIGHT | wx.TOP | wx.BOTTOM, 5)
@@ -687,16 +690,16 @@ class ConversationsPanel(
         conv_sizer.Add(self._group_call_unavailable_btn, 0, wx.LEFT | wx.TOP, 5)
         self._group_call_unavailable_btn.Hide()
 
-        self._video_call_btn = wx.Button(
-            self.conversation_panel, label=i18n.t("video_call_button")
+        self._video_call_btn = OptionalButton(
+            self.conversation_panel, self.main_window, "chat", "video_call_button", label=i18n.t("video_call_button")
         )
         self._video_call_btn.SetAccessible(AccessibleVideoCallButton())
         self._video_call_btn.Bind(wx.EVT_BUTTON, self._on_video_call)
         conv_sizer.Add(self._video_call_btn, 0, wx.LEFT | wx.TOP, 5)
         self._video_call_btn.Hide()
 
-        self._voice_call_btn = wx.Button(
-            self.conversation_panel, label=i18n.t("voice_call_button")
+        self._voice_call_btn = OptionalButton(
+            self.conversation_panel, self.main_window, "chat", "voice_call_button", label=i18n.t("voice_call_button")
         )
         self._voice_call_btn.SetAccessible(AccessibleVoiceCallButton())
         self._voice_call_btn.Bind(wx.EVT_BUTTON, self._on_voice_call)
@@ -708,8 +711,8 @@ class ConversationsPanel(
         self._init_pinned_messages_button(conv_sizer)
 
         # ── Search in conversation button ───────────────────────────────────
-        self._search_open_btn = wx.Button(
-            self.conversation_panel, label=i18n.t("search_in_conv")
+        self._search_open_btn = OptionalButton(
+            self.conversation_panel, self.main_window, "chat", "search_in_conv", label=i18n.t("search_in_conv")
         )
         self._search_open_btn.SetAccessible(AccessibleSearchInConversation())
         self._search_open_btn.Bind(wx.EVT_BUTTON, self._on_open_search)
@@ -731,12 +734,14 @@ class ConversationsPanel(
         self._search_field.Bind(wx.EVT_KEY_DOWN, self._on_search_key_down)
         search_sizer.Add(self._search_field, 1, wx.EXPAND | wx.RIGHT, 5)
 
-        self._search_prev_btn = wx.Button(self._search_panel, label=i18n.t("search_prev_result"))
+        self._search_prev_btn = OptionalButton(
+            self._search_panel, self.main_window, "chat", "search_prev_result", label=i18n.t("search_prev_result"))
         self._search_prev_btn.SetAccessible(AccessibleSearchPrevResult())
         self._search_prev_btn.Bind(wx.EVT_BUTTON, self._on_search_prev)
         search_sizer.Add(self._search_prev_btn, 0, wx.RIGHT, 5)
 
-        self._search_next_btn = wx.Button(self._search_panel, label=i18n.t("search_next_result"))
+        self._search_next_btn = OptionalButton(
+            self._search_panel, self.main_window, "chat", "search_next_result", label=i18n.t("search_next_result"))
         self._search_next_btn.SetAccessible(AccessibleSearchNextResult())
         self._search_next_btn.Bind(wx.EVT_BUTTON, self._on_search_next)
         search_sizer.Add(self._search_next_btn, 0)
@@ -773,8 +778,8 @@ class ConversationsPanel(
         # Created first after the list so it is the first Tab stop from a
         # focused missed call; _update_return_call_button() shows it only
         # while such a row is focused. Ctrl+Shift+R reaches the same action.
-        self._return_call_btn = wx.Button(
-            self.conversation_panel, label=i18n.t("return_call_button")
+        self._return_call_btn = OptionalButton(
+            self.conversation_panel, self.main_window, "message", "return_call_button", label=i18n.t("return_call_button")
         )
         self._return_call_btn.SetAccessible(AccessibleReturnCallButton())
         self._return_call_btn.Bind(wx.EVT_BUTTON, self._on_return_call)
@@ -864,15 +869,15 @@ class ConversationsPanel(
             gauge.Hide()
 
         # ── Action buttons (document / image / video) ───────────────────────
-        self._action_open_btn = wx.Button(
-            self._media_action_slot, label=i18n.t("open")
+        self._action_open_btn = OptionalButton(
+            self._media_action_slot, self.main_window, "message", "open", label=i18n.t("open")
         )
         self._action_open_btn.Bind(wx.EVT_BUTTON, self._on_action_open)
         self._media_action_sizer.Add(self._action_open_btn, 0, wx.TOP, 2)
         self._action_open_btn.Hide()
 
-        self._action_save_as_btn = wx.Button(
-            self._media_action_slot, label=i18n.t("save_as")
+        self._action_save_as_btn = OptionalButton(
+            self._media_action_slot, self.main_window, "message", "save_as", label=i18n.t("save_as")
         )
         self._action_save_as_btn.SetAccessible(AccessibleSaveAs())
         self._action_save_as_btn.Bind(wx.EVT_BUTTON, self._on_action_save_as)
@@ -881,8 +886,8 @@ class ConversationsPanel(
 
         # Describe / transcribe (Ctrl+Shift+I) sits right after Save as in the
         # Tab order; ai_actions.py decides when it is shown and what it says.
-        self._action_describe_btn = wx.Button(
-            self._media_action_slot, label=i18n.t("ai_describe_image_menu")
+        self._action_describe_btn = OptionalButton(
+            self._media_action_slot, self.main_window, "message", "ai_describe_image_menu", label=i18n.t("ai_describe_image_menu")
         )
         self._action_describe_btn.SetAccessible(AccessibleDescribeButton())
         self._action_describe_btn.Bind(wx.EVT_BUTTON, self._on_ai_describe_button)
@@ -892,16 +897,16 @@ class ConversationsPanel(
         # Summarize unread (Ctrl+Shift+U), right after Describe in the Tab
         # order; summary_actions.py shows it only when the chat has unread
         # messages and a text-capable provider holds a key.
-        self._summary_btn = wx.Button(
-            self._media_action_slot, label=i18n.t("ai_summary_button")
+        self._summary_btn = OptionalButton(
+            self._media_action_slot, self.main_window, "message", "ai_summary_button", label=i18n.t("ai_summary_button")
         )
         self._summary_btn.SetAccessible(AccessibleSummarizeUnread())
         self._summary_btn.Bind(wx.EVT_BUTTON, self._on_summary_action)
         self._media_action_sizer.Add(self._summary_btn, 0, wx.TOP, 2)
         self._summary_btn.Hide()
 
-        self._action_show_in_folder_btn = wx.Button(
-            self._media_action_slot, label=i18n.t("show_in_folder")
+        self._action_show_in_folder_btn = OptionalButton(
+            self._media_action_slot, self.main_window, "message", "show_in_folder", label=i18n.t("show_in_folder")
         )
         self._action_show_in_folder_btn.SetAccessible(AccessibleShowInFolder())
         self._action_show_in_folder_btn.Bind(
@@ -913,8 +918,8 @@ class ConversationsPanel(
         self._action_show_in_folder_btn.Hide()
 
         # ── Download button (shown when media is not yet cached locally) ───
-        self._action_download_btn = wx.Button(
-            self._media_action_slot, label=i18n.t("download")
+        self._action_download_btn = OptionalButton(
+            self._media_action_slot, self.main_window, "message", "download", label=i18n.t("download")
         )
         self._action_download_btn.Bind(wx.EVT_BUTTON, self._on_action_download)
         self._media_action_sizer.Add(self._action_download_btn, 0, wx.TOP, 2)
@@ -931,8 +936,8 @@ class ConversationsPanel(
         self._buttons_container.Hide()
 
         # ── Contact message — Converse / Save contact buttons ──────────────
-        self._contact_converse_btn = wx.Button(
-            self.conversation_panel, label=i18n.t("converse")
+        self._contact_converse_btn = OptionalButton(
+            self.conversation_panel, self.main_window, "message", "converse", label=i18n.t("converse")
         )
         self._contact_converse_btn.Bind(wx.EVT_BUTTON, self._on_contact_converse)
         conv_sizer.Add(self._contact_converse_btn, 0, wx.LEFT | wx.BOTTOM, 5)
@@ -942,8 +947,8 @@ class ConversationsPanel(
         # "Save as" button (_action_save_as_btn) — _on_action_save_as()
         # dispatches to _on_save_contact_message() for a contactMessage
         # instead of the file-save dialog.
-        self._contact_save_btn = wx.Button(
-            self.conversation_panel, label=i18n.t("save_contact")
+        self._contact_save_btn = OptionalButton(
+            self.conversation_panel, self.main_window, "message", "save_contact", label=i18n.t("save_contact")
         )
         self._contact_save_btn.SetAccessible(AccessibleSaveAs())
         self._contact_save_btn.Bind(wx.EVT_BUTTON, self._on_save_contact_message)
@@ -990,7 +995,8 @@ class ConversationsPanel(
         conv_sizer.Add(self._mention_panel, 0, wx.EXPAND | wx.LEFT | wx.RIGHT, 5)
 
         # ── Reactions list button (focused message only, when it has any) ───
-        self._reactions_btn = wx.Button(self.conversation_panel, label=i18n.t("reactions_label"))
+        self._reactions_btn = OptionalButton(
+            self.conversation_panel, self.main_window, "message", "reactions_label", label=i18n.t("reactions_label"))
         self._reactions_btn.Bind(wx.EVT_BUTTON, self._on_show_reactions)
         conv_sizer.Add(self._reactions_btn, 0, wx.LEFT | wx.BOTTOM, 5)
         self._reactions_btn.Hide()
@@ -1037,8 +1043,8 @@ class ConversationsPanel(
         conv_sizer.Add(self._remove_link_preview_btn, 0, wx.LEFT | wx.BOTTOM, 5)
         self._remove_link_preview_btn.Hide()
 
-        self._emoji_btn = wx.Button(
-            self.conversation_panel, label=i18n.t("emoji_button")
+        self._emoji_btn = OptionalButton(
+            self.conversation_panel, self.main_window, "composer", "emoji_button", label=i18n.t("emoji_button")
         )
         self._emoji_btn.SetAccessible(AccessibleEmojiButton())
         self._emoji_btn.Bind(wx.EVT_BUTTON, self._on_open_emoji_picker)
@@ -1073,15 +1079,15 @@ class ConversationsPanel(
         # ── Add attachment button (before Record voice — see issue #68: adding
         # attachments is more frequent, and Record voice reads last, matching
         # where most other messaging apps place it) ────────────────────────
-        self._add_attachment_btn = wx.Button(
-            self.conversation_panel, label=i18n.t("add_attachment")
+        self._add_attachment_btn = OptionalButton(
+            self.conversation_panel, self.main_window, "composer", "add_attachment", label=i18n.t("add_attachment")
         )
         self._add_attachment_btn.SetAccessible(AccessibleAddAttachmentButton())
         self._add_attachment_btn.Bind(wx.EVT_BUTTON, self.on_add_attachment)
         conv_sizer.Add(self._add_attachment_btn, 0, wx.LEFT | wx.BOTTOM, 5)
 
-        self.record_voice_message_btn = wx.Button(
-            self.conversation_panel, label=i18n.t("record_voice_message")
+        self.record_voice_message_btn = OptionalButton(
+            self.conversation_panel, self.main_window, "composer", "record_voice_message", label=i18n.t("record_voice_message")
         )
         self.record_voice_message_btn.SetAccessible(
             AccessibleRecordVoiceMessage("Ctrl+R")
@@ -1089,8 +1095,8 @@ class ConversationsPanel(
         self.record_voice_message_btn.Bind(wx.EVT_BUTTON, self.on_record_voice_message)
         conv_sizer.Add(self.record_voice_message_btn, 0, wx.LEFT | wx.BOTTOM, 5)
 
-        self._record_voice_system_btn = wx.Button(
-            self.conversation_panel, label=i18n.t("record_voice_message_system_audio")
+        self._record_voice_system_btn = OptionalButton(
+            self.conversation_panel, self.main_window, "composer", "record_voice_message_system_audio", label=i18n.t("record_voice_message_system_audio")
         )
         self._record_voice_system_btn.SetAccessible(
             AccessibleRecordVoiceMessage("Ctrl+Shift+H", ("messages.ID_CTRL_SHIFT_H",))
@@ -1108,8 +1114,8 @@ class ConversationsPanel(
         self._attachments_list_panel.SetSizer(self._attachments_list_sizer)
         attach_sizer.Add(self._attachments_list_panel, 0, wx.EXPAND | wx.LEFT | wx.TOP, 5)
 
-        self._add_more_btn = wx.Button(
-            self._attachment_panel, label=i18n.t("add_more_files")
+        self._add_more_btn = OptionalButton(
+            self._attachment_panel, self.main_window, "composer", "add_more_files", label=i18n.t("add_more_files")
         )
         self._add_more_btn.Bind(wx.EVT_BUTTON, self._on_add_more_files)
         attach_sizer.Add(self._add_more_btn, 0, wx.LEFT | wx.TOP | wx.BOTTOM, 5)

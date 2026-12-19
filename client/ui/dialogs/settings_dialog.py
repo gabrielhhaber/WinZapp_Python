@@ -2,6 +2,7 @@ import ctypes
 import os
 import sys
 import wx
+from ui.optional_button import OptionalButton
 from core.chat_row_text import AFTER as UNREAD_AFTER, BEFORE as UNREAD_BEFORE
 from core.link_preview_reading import (
     STYLE_LABEL_KEYS as LINK_PREVIEW_STYLE_LABEL_KEYS,
@@ -88,7 +89,9 @@ from ui.dialogs.transcription_result_field import TranscriptionResultFieldMixin
 from ui.dialogs.transcription_precision import TranscriptionPrecisionMixin
 from ui.dialogs.shortcuts_tab import ShortcutsTabMixin
 from ui.dialogs.settings_lazy import LazyUnitsMixin, ready, wanted
-from ui.dialogs import confirmations_checklist
+from ui.dialogs import (
+    audio_playback_checklists, confirmations_checklist, messages_checklists,
+    spoken_content_checklists)
 from ui.dialogs.settings_pages import (
     ScrollingPage, SettingsPages, SubPageDialog, is_search_shortcut)
 
@@ -396,10 +399,15 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         # read on the checkbox after the group and not on its radio buttons.
         self._ui_page = ScrolledPanel(self._notebook)
         self._notebook.AddPage(self._ui_page, i18n.t("tab_ui"))
-        # Chats has its own category; its page is built inside this panel.
+        # Notifications and Chats have their own category; each page is built
+        # inside its panel.
+        self._notifications_holder = wx.Panel(self._notebook)
+        self._notebook.AddPage(self._notifications_holder, i18n.t("tab_notifications"))
         self._chats_holder = wx.Panel(self._notebook)
         self._notebook.AddPage(self._chats_holder, i18n.t("tab_chats"))
-        self._accessibility_page = wx.Panel(self._notebook)
+        self._messages_holder = wx.Panel(self._notebook)
+        self._notebook.AddPage(self._messages_holder, i18n.t("tab_messages"))
+        self._accessibility_page = ScrollingPage(self._notebook)  # holds the spoken content too
         self._notebook.AddPage(self._accessibility_page, i18n.t("tab_accessibility"))
         self._audio_devices_page = ScrollingPage(self._notebook)
         self._notebook.AddPage(self._audio_devices_page, i18n.t("tab_audio"))
@@ -430,24 +438,12 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         self._notebook.AddPage(self._advanced_page, i18n.t("tab_advanced"))
 
         # The windows opened from a button on a page.
-        self._notifications_dialog = SubPageDialog(
-            self, i18n.t("general_notifications_button").replace("&", ""), i18n.t("ok"),
-            on_change=self._mark_dirty, build=lambda: self._ensure_unit("notifications"))
-        self._speech_dialog = SubPageDialog(
-            self, i18n.t("tab_speech_content").replace("&", ""), i18n.t("ok"),
-            on_change=self._mark_dirty, build=lambda: self._ensure_unit("speech"))
-        self._audio_dialog = SubPageDialog(
-            self, i18n.t("tab_audio_playback").replace("&", ""), i18n.t("ok"),
-            on_change=self._mark_dirty, build=lambda: self._ensure_unit("audio_playback"))
         self._reactions_dialog = SubPageDialog(
             self, i18n.t("tab_reactions").replace("&", ""), i18n.t("ok"),
             on_change=self._mark_dirty, build=lambda: self._ensure_unit("reactions"))
         self._chat_lock_dialog = SubPageDialog(
             self, i18n.t("locked_chats").replace("&", ""), i18n.t("ok"),
             on_change=self._mark_dirty, build=lambda: self._ensure_unit("chat_lock"))
-        self._messages_dialog = SubPageDialog(
-            self, i18n.t("ui_messages_button").replace("&", ""), i18n.t("ok"),
-            on_change=self._mark_dirty, build=lambda: self._ensure_unit("messages"))
         self._selection_dialog = SubPageDialog(
             self, i18n.t("ui_selection_button").replace("&", ""), i18n.t("ok"),
             on_change=self._mark_dirty, build=lambda: self._ensure_unit("chats"))
@@ -468,17 +464,8 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         # Searched like the page's own options, once they are built.
         add = self._notebook.add_subpage
         index_of = self._notebook.FindPage
-        add(0, i18n.t("general_notifications_button").replace("&", ""), "_notifications_page",
-            lambda control=None: self._notifications_dialog.open(control))
-        add(index_of(self._accessibility_page), i18n.t("tab_speech_content").replace("&", ""),
-            "_speech_page", lambda control=None: self._speech_dialog.open(control))
-        add(index_of(self._audio_devices_page),
-            i18n.t("tab_audio_playback").replace("&", ""), "_audio_page",
-            lambda control=None: self._audio_dialog.open(control))
         add(index_of(self._ai_holder), i18n.t("ai_auto_button").replace("&", "").rstrip(".… "),
             "_ai_page.auto_panel", lambda control=None: self._ai_page.open_auto(control))
-        add(index_of(self._ai_holder), i18n.t("ai_kinds_button").replace("&", "").rstrip(".… "),
-            "_ai_page.kinds_panel", lambda control=None: self._ai_page.open_kinds(control))
         add(index_of(self._ai_holder), i18n.t("ai_usage_button").replace("&", "").rstrip(".… "),
             "_ai_page.usage_panel", lambda control=None: self._ai_page.open_usage(control))
         add(index_of(self._ai_holder), i18n.t("ai_routes_button").replace("&", "").rstrip(".… "),
@@ -489,9 +476,6 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         add(index_of(self._whatsapp_page),
             i18n.t("wa_settings_tab_profile").replace("&", ""), "_whatsapp_profile_panel",
             lambda control=None: self._whatsapp_profile_dialog.open(control))
-        add(index_of(self._ui_page),
-            i18n.t("ui_messages_button").replace("&", ""), "_messages_page",
-            lambda control=None: self._messages_dialog.open(control))
         add(index_of(self._ui_page),
             i18n.t("tab_reactions").replace("&", ""), "_reactions_page",
             lambda control=None: self._reactions_dialog.open(control))
@@ -546,11 +530,6 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         gen_sizer.Add(self._lang_combo, 0, wx.EXPAND | wx.ALL, 8)
 
 
-        self._notifications_btn = wx.Button(
-            self._general_page, label=i18n.t("general_notifications_button")
-        )
-        gen_sizer.Add(self._notifications_btn, 0, wx.ALL, 8)
-        self._notifications_btn.Bind(wx.EVT_BUTTON, lambda e: self._notifications_dialog.open())
 
         # Turns the checking itself off, not just its sound: set to off, the
         # message field never calls into the Windows spell-check COM service
@@ -728,9 +707,9 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         self._general_page.SetSizer(gen_sizer)
 
     def _build_notifications_controls(self):
-        """The window of the Notifications button."""
+        """The Notifications category."""
         i18n = self.main_window.i18n
-        self._notifications_page = wx.Panel(self._notifications_dialog)
+        self._notifications_page = ScrollingPage(self._notifications_holder)
         notif_sizer = wx.BoxSizer(wx.VERTICAL)
 
         self._notifications_check = wx.CheckBox(
@@ -849,7 +828,10 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         self._tray_icon_check.Bind(wx.EVT_CHECKBOX, self._on_tray_icon_toggle)
 
         self._notifications_page.SetSizer(notif_sizer)
-        self._notifications_dialog.set_body(self._notifications_page)
+        self._notifications_page.finish()
+        holder_sizer = wx.BoxSizer(wx.VERTICAL)
+        holder_sizer.Add(self._notifications_page, 1, wx.EXPAND)
+        self._notifications_holder.SetSizer(holder_sizer)
 
     def _build_interface_controls(self):
         """The Interface page: its buttons, each opening a window of options."""
@@ -880,20 +862,26 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         self._ui_sizer.Add(self._start_hidden_check, 0, wx.ALL, 8)
         self._build_tray_restore_focus_options(self._ui_page, self._ui_sizer)
 
-        self._messages_btn = wx.Button(self._ui_page, label=i18n.t("ui_messages_button"))
-        self._ui_sizer.Add(self._messages_btn, 0, wx.ALL, 8)
-        self._messages_btn.Bind(wx.EVT_BUTTON, lambda e: self._messages_dialog.open())
+        from ui.dialogs.visible_buttons_dialog import edit_visible_buttons
+        self._visible_buttons_btn = wx.Button(
+            self._ui_page, label=i18n.t("visible_buttons_open"))
+        self._ui_sizer.Add(self._visible_buttons_btn, 0, wx.ALL, 8)
+        self._visible_buttons_btn.Bind(wx.EVT_BUTTON, lambda e: edit_visible_buttons(self))
 
         # Between Messages and Conversations: reacting is about messages, but
         # its twelve slots are a group of their own.
-        self._reactions_btn = wx.Button(self._ui_page, label=i18n.t("tab_reactions"))
+        self._reactions_btn = OptionalButton(
+            self._ui_page, self.main_window, "settings", "tab_reactions",
+            label=i18n.t("tab_reactions"))
         self._ui_sizer.Add(self._reactions_btn, 0, wx.ALL, 8)
         self._reactions_btn.Bind(wx.EVT_BUTTON, lambda e: self._reactions_dialog.open())
 
         # Which fields a copied message line holds, and in what order.
         self._build_copy_format_options(self._ui_page, self._ui_sizer)
 
-        self._selection_btn = wx.Button(self._ui_page, label=i18n.t("ui_selection_button"))
+        self._selection_btn = OptionalButton(
+            self._ui_page, self.main_window, "settings", "ui_selection_button",
+            label=i18n.t("ui_selection_button"))
         self._ui_sizer.Add(self._selection_btn, 0, wx.ALL, 8)
         self._selection_btn.Bind(wx.EVT_BUTTON, lambda e: self._selection_dialog.open())
 
@@ -903,7 +891,9 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._confirmations_caption, 0, wx.LEFT | wx.TOP | wx.RIGHT, 8)
         self._confirmations_list = confirmations_checklist.build(
             self._ui_page, self._ui_sizer, i18n, self._mark_dirty)
-        self._shortcuts_btn = wx.Button(self._ui_page, label=i18n.t('tab_shortcuts'))
+        self._shortcuts_btn = OptionalButton(
+            self._ui_page, self.main_window, "settings", "tab_shortcuts",
+            label=i18n.t('tab_shortcuts'))
         self._ui_sizer.Add(self._shortcuts_btn, 0, wx.ALL, 8)
         self._shortcuts_btn.Bind(wx.EVT_BUTTON, lambda e: self._shortcuts_dialog.open())
         # The two buttons were added after the page was set up for scrolling.
@@ -947,91 +937,42 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
 
         self._accessibility_page.SetSizer(accessibility_sizer)
 
-        self._spoken_content_btn = wx.Button(
-            self._accessibility_page, label=i18n.t("tab_speech_content")
-        )
-        # Right after the extended compatibility box it depends on, on screen
-        # and for Tab alike.
-        accessibility_sizer.Insert(1, self._spoken_content_btn, 0, wx.ALL, 8)
-        self._spoken_content_btn.MoveAfterInTabOrder(self._extended_sr_compat_check)
-        self._spoken_content_btn.Bind(
-            wx.EVT_BUTTON, lambda e: self._speech_dialog.open())
+        self._build_spoken_content(accessibility_sizer)
+        self._accessibility_page.finish()
         self._extended_sr_compat_check.Bind(
             wx.EVT_CHECKBOX, self._on_extended_sr_compat_toggle)
 
-    def _build_speech_controls(self):
-        """The window of the Spoken content button."""
+    def _build_spoken_content(self, accessibility_sizer):
+        """What is announced and read aloud, right after the extended
+        compatibility box it depends on: the panel is enabled only while that
+        box is on (`_sync_spoken_content_button`)."""
         i18n = self.main_window.i18n
-        self._speech_page = wx.Panel(self._speech_dialog)
-        speech_sizer = wx.BoxSizer(wx.VERTICAL)
+        self._spoken_panel = wx.Panel(self._accessibility_page)
+        sizer = wx.BoxSizer(wx.VERTICAL)
+        panel = self._spoken_panel
 
         self._announce_typing_check = wx.CheckBox(
-            self._speech_page, label=i18n.t("speech_announce_typing_label")
+            panel, label=i18n.t("speech_announce_typing_label")
         )
-        speech_sizer.Add(self._announce_typing_check, 0, wx.ALL, 8)
+        sizer.Add(self._announce_typing_check, 0, wx.ALL, 8)
 
-        self._announce_recording_check = wx.CheckBox(
-            self._speech_page, label=i18n.t("speech_announce_recording_label")
-        )
-        speech_sizer.Add(self._announce_recording_check, 0, wx.ALL, 8)
+        self._announce_caption = wx.StaticText(panel, label=i18n.t("speech_announce_caption"))
+        sizer.Add(self._announce_caption, 0, wx.LEFT | wx.TOP | wx.RIGHT, 8)
+        self._announce_list = spoken_content_checklists.build(
+            panel, sizer, i18n, spoken_content_checklists.ANNOUNCE, self._mark_dirty, 200)
 
-        # "Pinned messages in this chat: N" when a chat opens (issue #848).
-        self._announce_pinned_check = wx.CheckBox(
-            self._speech_page, label=i18n.t("speech_announce_pinned_label")
-        )
-        speech_sizer.Add(self._announce_pinned_check, 0, wx.ALL, 8)
-
-        self._announce_group_multiple_check = wx.CheckBox(
-            self._speech_page, label=i18n.t("speech_announce_group_multiple_label")
-        )
-        speech_sizer.Add(self._announce_group_multiple_check, 0, wx.ALL, 8)
-
-        self._announce_conversations_update_start_check = wx.CheckBox(
-            self._speech_page, label=i18n.t("speech_announce_conversations_update_start_label")
-        )
-        speech_sizer.Add(self._announce_conversations_update_start_check, 0, wx.ALL, 8)
-
-        self._announce_conversations_update_check = wx.CheckBox(
-            self._speech_page, label=i18n.t("speech_announce_conversations_update_label")
-        )
-        speech_sizer.Add(self._announce_conversations_update_check, 0, wx.ALL, 8)
-
-        self._announce_sync_progress_check = wx.CheckBox(
-            self._speech_page, label=i18n.t("speech_announce_sync_progress_label")
-        )
-        speech_sizer.Add(self._announce_sync_progress_check, 0, wx.ALL, 8)
-
-        self._announce_media_progress_check = wx.CheckBox(
-            self._speech_page, label=i18n.t("speech_announce_media_progress_label")
-        )
-        speech_sizer.Add(self._announce_media_progress_check, 0, wx.ALL, 8)
-
-        self._announce_link_previews_check = wx.CheckBox(
-            self._speech_page, label=i18n.t("speech_announce_link_previews_label")
-        )
-        speech_sizer.Add(self._announce_link_previews_check, 0, wx.ALL, 8)
-
-        self._announce_sync_check = wx.CheckBox(
-            self._speech_page, label=i18n.t("announce_sync_events_label")
-        )
-        speech_sizer.Add(self._announce_sync_check, 0, wx.ALL, 8)
-
-        self._speak_active_conv_check = wx.CheckBox(
-            self._speech_page, label=i18n.t("speech_speak_active_conv_label")
-        )
-        speech_sizer.Add(self._speak_active_conv_check, 0, wx.ALL, 8)
-
-        self._speak_other_conv_check = wx.CheckBox(
-            self._speech_page, label=i18n.t("speech_speak_other_conv_label")
-        )
-        speech_sizer.Add(self._speak_other_conv_check, 0, wx.ALL, 8)
+        self._speak_caption = wx.StaticText(panel, label=i18n.t("speech_speak_caption"))
+        sizer.Add(self._speak_caption, 0, wx.LEFT | wx.TOP | wx.RIGHT, 8)
+        self._speak_list = spoken_content_checklists.build(
+            panel, sizer, i18n, spoken_content_checklists.SPEAK, self._mark_dirty, 80)
 
         # How each message row is read: how a message is read is a speech
         # option (issue #1124), next to the other announcements.
-        self._build_message_reading_options(self._speech_page, speech_sizer)
+        self._build_message_reading_options(panel, sizer)
 
-        self._speech_page.SetSizer(speech_sizer)
-        self._speech_dialog.set_body(self._speech_page)
+        panel.SetSizer(sizer)
+        accessibility_sizer.Insert(1, panel, 0, wx.EXPAND)
+        panel.MoveAfterInTabOrder(self._extended_sr_compat_check)
 
     def _build_connection_controls(self):
         """The Connection page."""
@@ -1184,15 +1125,33 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         )
         adev_sizer.Add(self._silence_while_recording_check, 0, wx.ALL, 8)
 
-        # Playback options open from a button, in a window of their own.
-        self._audio_playback_btn = wx.Button(
-            self._audio_devices_page, label=i18n.t("tab_audio_playback")
+        # Playback: the speed, then what voice notes do and which controls
+        # stay out of the Tab order while media plays.
+        self._audio_speed_label = wx.StaticText(
+            self._audio_devices_page, label=i18n.t("audio_speed_label")
         )
-        adev_sizer.Add(self._audio_playback_btn, 0, wx.ALL, 8)
+        adev_sizer.Add(self._audio_speed_label, 0, wx.LEFT | wx.TOP | wx.RIGHT, 8)
+        self._audio_speed_combo = TypeAheadComboBox(
+            self._audio_devices_page,
+            style=wx.CB_READONLY,
+            choices=[self._format_speed(s) for s in self._AUDIO_SPEED_STEPS],
+        )
+        adev_sizer.Add(self._audio_speed_combo, 0, wx.EXPAND | wx.ALL, 8)
+        self._audio_playback_caption = wx.StaticText(
+            self._audio_devices_page, label=i18n.t("audio_playback_options_caption"))
+        adev_sizer.Add(self._audio_playback_caption, 0, wx.LEFT | wx.TOP | wx.RIGHT, 8)
+        self._audio_playback_list = audio_playback_checklists.build(
+            self._audio_devices_page, adev_sizer, i18n, audio_playback_checklists.PLAYBACK,
+            self._mark_dirty, 110)
+        self._audio_hidden_caption = wx.StaticText(
+            self._audio_devices_page, label=i18n.t("audio_hidden_controls_caption"))
+        adev_sizer.Add(self._audio_hidden_caption, 0, wx.LEFT | wx.TOP | wx.RIGHT, 8)
+        self._audio_hidden_list = audio_playback_checklists.build(
+            self._audio_devices_page, adev_sizer, i18n, audio_playback_checklists.HIDDEN,
+            self._mark_dirty, 70)
 
         self._audio_devices_page.SetSizer(adev_sizer)
         self._audio_devices_page.finish()
-        self._audio_playback_btn.Bind(wx.EVT_BUTTON, lambda e: self._audio_dialog.open())
 
     def _build_sound_events_controls(self):
         """The Sound events page, with the alert tones."""
@@ -1212,12 +1171,12 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         se_sizer.Add(self._sound_pack_combo, 0, wx.EXPAND | wx.ALL, 8)
 
         import_btn_sizer = wx.BoxSizer(wx.HORIZONTAL)
-        self._import_folder_btn = wx.Button(
-            self._sound_events_page, label=i18n.t("import_sound_pack_folder_button")
-        )
-        self._import_zip_btn = wx.Button(
-            self._sound_events_page, label=i18n.t("import_sound_pack_zip_button")
-        )
+        self._import_folder_btn = OptionalButton(
+            self._sound_events_page, self.main_window, "sound_events", "import_sound_pack_folder_button",
+            label=i18n.t("import_sound_pack_folder_button"))
+        self._import_zip_btn = OptionalButton(
+            self._sound_events_page, self.main_window, "sound_events", "import_sound_pack_zip_button",
+            label=i18n.t("import_sound_pack_zip_button"))
         import_btn_sizer.Add(self._import_folder_btn, 0, wx.RIGHT, 8)
         import_btn_sizer.Add(self._import_zip_btn, 0, 0, 0)
         se_sizer.Add(import_btn_sizer, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
@@ -1244,12 +1203,12 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         self._sound_event_files = SoundEventFiles(self, self._sound_events_page, se_sizer)
 
         se_btn_row = wx.BoxSizer(wx.HORIZONTAL)
-        self._activate_all_btn = wx.Button(
-            self._sound_events_page, label=i18n.t("activate_all_sounds")
-        )
-        self._deactivate_all_btn = wx.Button(
-            self._sound_events_page, label=i18n.t("deactivate_all_sounds")
-        )
+        self._activate_all_btn = OptionalButton(
+            self._sound_events_page, self.main_window, "sound_events", "activate_all_sounds",
+            label=i18n.t("activate_all_sounds"))
+        self._deactivate_all_btn = OptionalButton(
+            self._sound_events_page, self.main_window, "sound_events", "deactivate_all_sounds",
+            label=i18n.t("deactivate_all_sounds"))
         se_btn_row.Add(self._activate_all_btn, 0, wx.RIGHT, 6)
         se_btn_row.Add(self._deactivate_all_btn, 0)
         se_sizer.Add(se_btn_row, 0, wx.ALL, 8)
@@ -1463,12 +1422,14 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
 
         # Frees disk space by deleting downloaded media files of chosen
         # conversations; the messages stay (ui/dialogs/media_cleanup_dialog.py).
-        self._media_cleanup_btn = wx.Button(
-            self._storage_page, label=i18n.t("cleanup_open_button")
-        )
+        self._media_cleanup_btn = OptionalButton(
+            self._storage_page, self.main_window, "settings", "cleanup_open_button",
+            label=i18n.t("cleanup_open_button"))
         self._media_cleanup_btn.Bind(wx.EVT_BUTTON, self._on_media_cleanup)
         storage_sizer.Add(self._media_cleanup_btn, 0, wx.ALL, 8)
-        self._storage_manager_btn = wx.Button(self._storage_page, label=i18n.t("storage_manager_open"))
+        self._storage_manager_btn = OptionalButton(
+            self._storage_page, self.main_window, "settings", "storage_manager_open",
+            label=i18n.t("storage_manager_open"))
         self._storage_manager_btn.Bind(wx.EVT_BUTTON, self._on_storage_manager)
         storage_sizer.Add(self._storage_manager_btn, 0, wx.ALL, 8)
 
@@ -1523,63 +1484,6 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         self._storage_page.SetSizer(storage_sizer)
         self._storage_page.finish()
 
-    def _build_audio_playback_controls(self):
-        """The window of the Audio playback button."""
-        i18n = self.main_window.i18n
-        self._audio_page = wx.Panel(self._audio_dialog)
-        audio_sizer = wx.BoxSizer(wx.VERTICAL)
-
-        self._audio_speed_label = wx.StaticText(
-            self._audio_page, label=i18n.t("audio_speed_label")
-        )
-        audio_sizer.Add(self._audio_speed_label, 0, wx.LEFT | wx.TOP | wx.RIGHT, 8)
-
-        self._audio_speed_combo = TypeAheadComboBox(
-            self._audio_page,
-            style=wx.CB_READONLY,
-            choices=[self._format_speed(s) for s in self._AUDIO_SPEED_STEPS],
-        )
-        audio_sizer.Add(self._audio_speed_combo, 0, wx.EXPAND | wx.ALL, 8)
-
-        # On by default — the existing behaviour. Off means a received voice
-        # note is never flagged "played" in the message list when playback
-        # ends, which also removes the row rewrite that a screen reader
-        # announces as a change on a message the user has usually already
-        # moved off (the next voice note in a chain).
-        self._mark_audio_played_check = wx.CheckBox(
-            self._audio_page, label=i18n.t("audio_mark_played_in_list_label")
-        )
-        audio_sizer.Add(self._mark_audio_played_check, 0, wx.ALL, 8)
-
-        self._auto_play_voice_in_sequence_cb = wx.CheckBox(
-            self._audio_page, label=i18n.t("ui_auto_play_voice_in_sequence")
-        )
-        audio_sizer.Add(self._auto_play_voice_in_sequence_cb, 0, wx.ALL, 8)
-        self._pause_voice_on_record_cb = wx.CheckBox(
-            self._audio_page, label=i18n.t("ui_pause_voice_on_record")
-        )
-        audio_sizer.Add(self._pause_voice_on_record_cb, 0, wx.ALL, 8)
-
-        # Moving to the next voice note while several play in a row.
-        self._auto_focus_next_audio_cb = wx.CheckBox(
-            self._audio_page, label=i18n.t("ui_auto_focus_next_audio")
-        )
-        audio_sizer.Add(self._auto_focus_next_audio_cb, 0, wx.ALL, 8)
-
-        # The controls after the message list while media plays, each one Tab
-        # stop fewer when hidden (core/playback_controls.py).
-        self._hide_audio_speed_cb = wx.CheckBox(
-            self._audio_page, label=i18n.t("audio_hide_speed_button")
-        )
-        audio_sizer.Add(self._hide_audio_speed_cb, 0, wx.ALL, 8)
-        self._hide_audio_progress_cb = wx.CheckBox(
-            self._audio_page, label=i18n.t("audio_hide_progress_bar")
-        )
-        audio_sizer.Add(self._hide_audio_progress_cb, 0, wx.ALL, 8)
-
-        self._audio_page.SetSizer(audio_sizer)
-        self._audio_dialog.set_body(self._audio_page)
-
     def _build_calls_controls(self):
         """The Calls page."""
         i18n = self.main_window.i18n
@@ -1603,17 +1507,18 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._calls_page, label=i18n.t("calls_announce_left_label"))
         calls_sizer.Add(self._call_left_check, 0, wx.ALL, 8)
 
-        self._call_audio_settings_button = wx.Button(
-            self._calls_page, label=i18n.t("calls_audio_settings_button")
-        )
+        self._call_audio_settings_button = OptionalButton(
+            self._calls_page, self.main_window, "settings", "calls_audio_settings_button",
+            label=i18n.t("calls_audio_settings_button"))
         calls_sizer.Add(self._call_audio_settings_button, 0, wx.ALL, 8)
 
-        self._call_video_settings_button = wx.Button(
-            self._calls_page, label=i18n.t("calls_video_settings_button")
-        )
+        self._call_video_settings_button = OptionalButton(
+            self._calls_page, self.main_window, "settings", "calls_video_settings_button",
+            label=i18n.t("calls_video_settings_button"))
         calls_sizer.Add(self._call_video_settings_button, 0, wx.ALL, 8)
-        self._call_translation_settings_button = wx.Button(
-            self._calls_page, label=i18n.t("call_translation_options"))
+        self._call_translation_settings_button = OptionalButton(
+            self._calls_page, self.main_window, "settings", "call_translation_options",
+            label=i18n.t("call_translation_options"))
         calls_sizer.Add(self._call_translation_settings_button, 0, wx.ALL, 8)
         self._call_translation_settings_button.Bind(wx.EVT_BUTTON, self._on_call_translation_settings)
         # The optional NetEq download (Neonize calls), in a window of its own.
@@ -1816,9 +1721,9 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         self._chat_lock_dialog.set_body(self._chat_lock_page)
 
     def _build_messages_controls(self):
-        """The window of the Messages button."""
+        """The Messages category."""
         i18n = self.main_window.i18n
-        self._messages_page = ScrollingPage(self._messages_dialog)
+        self._messages_page = ScrollingPage(self._messages_holder)
         messages_sizer = wx.BoxSizer(wx.VERTICAL)
 
         # Both labels are kept on self: they name the edit fields below them
@@ -1874,21 +1779,24 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
 
         messages_sizer.Add(msg_list_mode_sizer, 0, wx.EXPAND | wx.ALL, 8)
 
-        # The temporary "X is typing..." last row of the messages list
-        # (ui/conversation_panel/typing_row.py). Read on every presence
-        # update; Apply refreshes the open conversation at once.
-        self._show_typing_row_cb = wx.CheckBox(
-            self._messages_page, label=i18n.t("ui_show_typing_row")
-        )
-        messages_sizer.Add(self._show_typing_row_cb, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
-
-        # Off (default): messages arriving in the open chat pile up in the
-        # unread separator. On: read on arrival, no separator
-        # (ui/conversation_panel/list_refresh.py _is_read_on_arrival).
-        self._read_on_arrival_cb = wx.CheckBox(
-            self._messages_page, label=i18n.t("ui_read_on_arrival_when_focused")
-        )
-        messages_sizer.Add(self._read_on_arrival_cb, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
+        self._messages_display_caption = wx.StaticText(
+            self._messages_page, label=i18n.t("messages_display_caption"))
+        messages_sizer.Add(self._messages_display_caption, 0, wx.LEFT | wx.TOP | wx.RIGHT, 8)
+        self._messages_display_list = audio_playback_checklists.build(
+            self._messages_page, messages_sizer, i18n, messages_checklists.DISPLAY,
+            self._mark_dirty, 130)
+        self._messages_behavior_caption = wx.StaticText(
+            self._messages_page, label=i18n.t("messages_behavior_caption"))
+        messages_sizer.Add(self._messages_behavior_caption, 0, wx.LEFT | wx.TOP | wx.RIGHT, 8)
+        self._messages_behavior_list = audio_playback_checklists.build(
+            self._messages_page, messages_sizer, i18n, messages_checklists.BEHAVIOR,
+            self._mark_dirty, 110)
+        self._messages_windows_caption = wx.StaticText(
+            self._messages_page, label=i18n.t("messages_windows_caption"))
+        messages_sizer.Add(self._messages_windows_caption, 0, wx.LEFT | wx.TOP | wx.RIGHT, 8)
+        self._messages_windows_list = audio_playback_checklists.build(
+            self._messages_page, messages_sizer, i18n, messages_checklists.WINDOWS,
+            self._mark_dirty, 70)
 
         # Off (default): Up/Down in the message field move by paragraph. On:
         # by visual line. Read when the panel is built (restart; issue 1083).
@@ -1971,27 +1879,6 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
 
         messages_sizer.Add(self_ref_sizer, 0, wx.EXPAND | wx.ALL, 8)
 
-        self._preserve_typed_caption_cb = wx.CheckBox(
-            self._messages_page, label=i18n.t("ui_preserve_typed_text_as_caption")
-        )
-        messages_sizer.Add(
-            self._preserve_typed_caption_cb, 0, wx.LEFT | wx.TOP | wx.RIGHT | wx.BOTTOM, 8
-        )
-
-        self._show_yesterday_label_cb = wx.CheckBox(
-            self._messages_page, label=i18n.t("ui_show_yesterday_label")
-        )
-        messages_sizer.Add(
-            self._show_yesterday_label_cb, 0, wx.LEFT | wx.TOP | wx.RIGHT | wx.BOTTOM, 8
-        )
-
-        self._show_link_previews_cb = wx.CheckBox(
-            self._messages_page, label=i18n.t("ui_show_link_previews_label")
-        )
-        messages_sizer.Add(
-            self._show_link_previews_cb, 0, wx.LEFT | wx.TOP | wx.RIGHT | wx.BOTTOM, 8
-        )
-
         # Where a link preview is read and how much of it (issue 1161;
         # core/link_preview_reading.py). One drop-down for both options: this
         # window has no Alt letters left for a second caption in every language.
@@ -2004,51 +1891,6 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         )
         self._link_preview_style_choice.SetSelection(0)
         messages_sizer.Add(self._link_preview_style_choice, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
-
-        self._forwarded_prefix_cb = wx.CheckBox(
-            self._messages_page, label=i18n.t("ui_forwarded_prefix_label")
-        )
-        messages_sizer.Add(
-            self._forwarded_prefix_cb, 0, wx.LEFT | wx.TOP | wx.RIGHT | wx.BOTTOM, 8
-        )
-
-        self._starred_prefix_cb = wx.CheckBox(
-            self._messages_page, label=i18n.t("ui_starred_prefix_label")
-        )
-        messages_sizer.Add(
-            self._starred_prefix_cb, 0, wx.LEFT | wx.TOP | wx.RIGHT | wx.BOTTOM, 8
-        )
-
-        # How the box of the delete confirmations starts; the confirmation
-        # itself still lets each delete decide.
-        self._delete_media_default_cb = wx.CheckBox(
-            self._messages_page, label=i18n.t("ui_delete_media_default_label")
-        )
-        messages_sizer.Add(
-            self._delete_media_default_cb, 0, wx.LEFT | wx.TOP | wx.RIGHT | wx.BOTTOM, 8
-        )
-
-        self._forward_keep_link_preview_cb = wx.CheckBox(
-            self._messages_page, label=i18n.t("ui_forward_keep_link_preview_label")
-        )
-        messages_sizer.Add(
-            self._forward_keep_link_preview_cb, 0, wx.LEFT | wx.TOP | wx.RIGHT | wx.BOTTOM, 8
-        )
-
-        self._conversation_video_media_viewer_dialog_cb = wx.CheckBox(
-            self._messages_page, label=i18n.t("ui_conversation_video_media_viewer_dialog_label")
-        )
-        messages_sizer.Add(
-            self._conversation_video_media_viewer_dialog_cb, 0,
-            wx.LEFT | wx.TOP | wx.RIGHT | wx.BOTTOM, 8
-        )
-
-        self._status_media_viewer_dialog_cb = wx.CheckBox(
-            self._messages_page, label=i18n.t("ui_status_media_viewer_dialog_label")
-        )
-        messages_sizer.Add(
-            self._status_media_viewer_dialog_cb, 0, wx.LEFT | wx.TOP | wx.RIGHT | wx.BOTTOM, 8
-        )
 
         self._group_media_types_label = wx.StaticText(
             self._messages_page, label=i18n.t("ui_group_media_default_types_label")
@@ -2099,7 +1941,9 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
 
         self._messages_page.SetSizer(messages_sizer)
         self._messages_page.finish()
-        self._messages_dialog.set_body(self._messages_page)
+        holder_sizer = wx.BoxSizer(wx.VERTICAL)
+        holder_sizer.Add(self._messages_page, 1, wx.EXPAND)
+        self._messages_holder.SetSizer(holder_sizer)
 
     def _build_chats_controls(self):
         """The Chats category and the window of the Selection and drafts button."""
@@ -2303,8 +2147,9 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         self._whatsapp_page.SetSizer(whatsapp_sizer)
         self._whatsapp_privacy_btn = wx.Button(
             self._whatsapp_page, label=i18n.t("wa_settings_tab_privacy"))
-        self._whatsapp_profile_btn = wx.Button(
-            self._whatsapp_page, label=i18n.t("wa_settings_tab_profile"))
+        self._whatsapp_profile_btn = OptionalButton(
+            self._whatsapp_page, self.main_window, "settings", "wa_settings_tab_profile",
+            label=i18n.t("wa_settings_tab_profile"))
         whatsapp_sizer.Add(self._whatsapp_privacy_btn, 0, wx.ALL, 8)
         whatsapp_sizer.Add(self._whatsapp_profile_btn, 0, wx.ALL, 8)
         self._whatsapp_privacy_btn.Bind(
@@ -2906,10 +2751,6 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._update_tray_fields_state()
             self._notification_burst_spin.SetValue(burst_limit(self.main_window.settings))
 
-        announce_sync = self.main_window.settings.get("general", {}).get("announce_sync_events", True)
-        if wanted(unit, "speech"):
-            self._announce_sync_check.SetValue(announce_sync)
-
         if wanted(unit, "general"):
             self._apply_spell_check_mode()
 
@@ -3007,17 +2848,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._show_listbox_count_cb.SetValue(bool(show_listbox_count))
             self._sync_listbox_count_visibility()
 
-        show_typing_row = self.main_window.settings.get("user_interface", {}).get(
-            "show_typing_row", False
-        )
         if wanted(unit, "messages"):
-            self._show_typing_row_cb.SetValue(bool(show_typing_row))
-
-        read_on_arrival = self.main_window.settings.get("user_interface", {}).get(
-            "read_on_arrival_when_focused", False
-        )
-        if wanted(unit, "messages"):
-            self._read_on_arrival_cb.SetValue(bool(read_on_arrival))
             self._message_field_wrap_cb.SetValue(bool(
                 self.main_window.settings.get("user_interface", {}).get(
                     "message_field_wrap", False)))
@@ -3051,12 +2882,6 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._persist_message_drafts_cb.SetValue(
                 self.main_window.settings.get("user_interface", {}).get(
                     message_drafts.PERSIST_SETTING, True) is not False)
-
-        preserve_typed_caption = self.main_window.settings.get("user_interface", {}).get(
-            "preserve_typed_text_as_attachment_caption", True
-        )
-        if wanted(unit, "messages"):
-            self._preserve_typed_caption_cb.SetValue(bool(preserve_typed_caption))
 
         bulk_action_shortcuts = self.main_window.settings.get("user_interface", {}).get(
             "bulk_action_shortcuts", True
@@ -3101,20 +2926,6 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         if wanted(unit, "chats"):
             self._keep_search_after_open_cb.SetValue(bool(keep_search_after_open))
 
-        auto_play_voice_in_sequence = self.main_window.settings.get("user_interface", {}).get(
-            "auto_play_voice_in_sequence", True
-        )
-        if wanted(unit, "audio_playback"):
-            self._auto_play_voice_in_sequence_cb.SetValue(bool(auto_play_voice_in_sequence))
-            self._pause_voice_on_record_cb.SetValue(self.main_window.settings.get(
-                "user_interface", {}).get("pause_voice_on_record", True))
-
-        auto_focus_next_audio = self.main_window.settings.get("user_interface", {}).get(
-            "auto_focus_next_audio", True
-        )
-        if wanted(unit, "audio_playback"):
-            self._auto_focus_next_audio_cb.SetValue(bool(auto_focus_next_audio))
-
         selected_announce_position = self.main_window.settings.get("user_interface", {}).get(
             "selected_announcement_position", "end"
         )
@@ -3129,45 +2940,11 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             else:
                 self._unread_position_after_rb.SetValue(True)
 
-        show_yesterday_label = self.main_window.settings.get("user_interface", {}).get(
-            "show_yesterday_label", True
-        )
         if wanted(unit, "messages"):
-            self._show_yesterday_label_cb.SetValue(bool(show_yesterday_label))
-
-        show_link_previews = self.main_window.settings.get("user_interface", {}).get(
-            "show_link_previews", True
-        )
-        if wanted(unit, "messages"):
-            self._show_link_previews_cb.SetValue(bool(show_link_previews))
             ui_settings = self.main_window.settings.get("user_interface", {})
             self._link_preview_style_choice.SetSelection(link_preview_style_index(
                 ui_settings.get("link_preview_position"),
                 ui_settings.get("link_preview_verbosity")))
-
-        forwarded_prefix_enabled = self.main_window.settings.get("user_interface", {}).get(
-            "forwarded_prefix_enabled", False
-        )
-        if wanted(unit, "messages"):
-            self._forwarded_prefix_cb.SetValue(bool(forwarded_prefix_enabled))
-
-        starred_prefix_enabled = self.main_window.settings.get("user_interface", {}).get(
-            "starred_prefix_enabled", False
-        )
-        if wanted(unit, "messages"):
-            self._starred_prefix_cb.SetValue(bool(starred_prefix_enabled))
-
-        delete_media_from_phone = self.main_window.settings.get("user_interface", {}).get(
-            "delete_media_from_phone", True
-        )
-        if wanted(unit, "messages"):
-            self._delete_media_default_cb.SetValue(bool(delete_media_from_phone))
-
-        forward_keep_link_preview = self.main_window.settings.get("user_interface", {}).get(
-            "forward_keep_link_preview", True
-        )
-        if wanted(unit, "messages"):
-            self._forward_keep_link_preview_cb.SetValue(bool(forward_keep_link_preview))
 
         forward_voice_as_voice = self.main_window.settings.get("user_interface", {}).get(
             "forward_voice_as_voice", False
@@ -3175,19 +2952,12 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         if wanted(unit, "audio"):
             self._forward_voice_as_voice_cb.SetValue(bool(forward_voice_as_voice))
 
-        conversation_video_media_viewer_dialog = self.main_window.settings.get(
-            "user_interface", {}
-        ).get("conversation_video_media_viewer_dialog", True)
         if wanted(unit, "messages"):
-            self._conversation_video_media_viewer_dialog_cb.SetValue(
-                bool(conversation_video_media_viewer_dialog)
-            )
-
-        status_media_viewer_dialog = self.main_window.settings.get("user_interface", {}).get(
-            "status_media_viewer_dialog", True
-        )
-        if wanted(unit, "messages"):
-            self._status_media_viewer_dialog_cb.SetValue(bool(status_media_viewer_dialog))
+            for checklist, rows in (
+                    (self._messages_display_list, messages_checklists.DISPLAY),
+                    (self._messages_behavior_list, messages_checklists.BEHAVIOR),
+                    (self._messages_windows_list, messages_checklists.WINDOWS)):
+                audio_playback_checklists.load(checklist, rows, self.main_window.settings)
 
         voice_message_mode = self.main_window.settings.get("user_interface", {}).get(
             "voice_message_mode", "voice_message"
@@ -3260,24 +3030,13 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._sync_spoken_content_button()
 
         speech = self.main_window.settings.get("speech_content", {})
-        if wanted(unit, "speech"):
+        if wanted(unit, "accessibility"):
             self._announce_typing_check.SetValue(speech.get("announce_typing", True))
-            self._announce_recording_check.SetValue(speech.get("announce_recording", True))
-            self._announce_pinned_check.SetValue(speech.get("announce_pinned_messages", True))
-            self._announce_group_multiple_check.SetValue(
-                speech.get("announce_group_multiple_activity", True)
-            )
-            self._announce_conversations_update_start_check.SetValue(
-                speech.get("announce_conversations_update_start", True)
-            )
-            self._announce_conversations_update_check.SetValue(
-                speech.get("announce_conversations_update_complete", True)
-            )
-            self._announce_sync_progress_check.SetValue(speech.get("announce_sync_progress", True))
-            self._announce_media_progress_check.SetValue(speech.get("announce_media_progress", True))
-            self._announce_link_previews_check.SetValue(speech.get("announce_link_previews", True))
-            self._speak_active_conv_check.SetValue(speech.get("speak_active_conv_messages", True))
-            self._speak_other_conv_check.SetValue(speech.get("speak_other_conv_messages", True))
+            spoken_content_checklists.load(
+                self._announce_list, spoken_content_checklists.ANNOUNCE,
+                self.main_window.settings)
+            spoken_content_checklists.load(
+                self._speak_list, spoken_content_checklists.SPEAK, self.main_window.settings)
             self._load_message_reading_options()
         if wanted(unit, "audio"):
             self._silence_while_recording_check.SetValue(speech.get("silence_while_recording", False))
@@ -3344,12 +3103,13 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._update_auto_download_types_state()
 
         audio_playback = self.main_window.settings.get("audio_playback", {})
-        if wanted(unit, "audio_playback"):
-            self._mark_audio_played_check.SetValue(
-                audio_playback.get("mark_audio_played_in_list", True)
-            )
-            self._hide_audio_speed_cb.SetValue(audio_playback.get("hide_speed_button", False))
-            self._hide_audio_progress_cb.SetValue(audio_playback.get("hide_progress_bar", False))
+        if wanted(unit, "audio"):
+            audio_playback_checklists.load(
+                self._audio_playback_list, audio_playback_checklists.PLAYBACK,
+                self.main_window.settings)
+            audio_playback_checklists.load(
+                self._audio_hidden_list, audio_playback_checklists.HIDDEN,
+                self.main_window.settings)
 
         # This load used to sit inside _on_custom_api_toggle() instead of here,
         # so opening Settings showed the Audio playback speed with nothing
@@ -3360,7 +3120,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             speed_idx = self._AUDIO_SPEED_STEPS.index(float(saved_speed))
         except (ValueError, TypeError):
             speed_idx = 0
-        if wanted(unit, "audio_playback"):
+        if wanted(unit, "audio"):
             self._audio_speed_combo.SetSelection(speed_idx)
         if wanted(unit, "chat_lock"):
             self._load_chat_lock_values()
@@ -4727,12 +4487,11 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             new_show_listbox_count = self._show_listbox_count_cb.GetValue()
             ui_settings["message_list_mode"] = new_message_list_mode
             ui_settings["show_listbox_item_count"] = new_show_listbox_count
-            self.main_window.settings.setdefault("user_interface", {})[
-                "show_typing_row"
-            ] = self._show_typing_row_cb.GetValue()
-            self.main_window.settings.setdefault("user_interface", {})[
-                "read_on_arrival_when_focused"
-            ] = self._read_on_arrival_cb.GetValue()
+            for checklist, rows in (
+                    (self._messages_display_list, messages_checklists.DISPLAY),
+                    (self._messages_behavior_list, messages_checklists.BEHAVIOR),
+                    (self._messages_windows_list, messages_checklists.WINDOWS)):
+                audio_playback_checklists.store(checklist, rows, self.main_window.settings)
             self._flag_restart_if_wrap_changed()
             self.main_window.settings["user_interface"][
                 "message_field_wrap_columns"
@@ -4767,10 +4526,6 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
                 "flush_message_drafts", None)
             if callable(flush_drafts):
                 flush_drafts()
-        if ready(self, "messages"):
-            self.main_window.settings.setdefault("user_interface", {})[
-                "preserve_typed_text_as_attachment_caption"
-            ] = self._preserve_typed_caption_cb.GetValue()
         if ready(self, "chats"):
             self.main_window.settings.setdefault("user_interface", {})[
                 "bulk_action_shortcuts"
@@ -4795,16 +4550,6 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self.main_window.settings.setdefault("user_interface", {})[
                 "keep_search_after_open"
             ] = self._keep_search_after_open_cb.GetValue()
-        if ready(self, "audio_playback"):
-            self.main_window.settings.setdefault("user_interface", {})[
-                "auto_play_voice_in_sequence"
-            ] = self._auto_play_voice_in_sequence_cb.GetValue()
-            self.main_window.settings.setdefault("user_interface", {})[
-                "pause_voice_on_record"
-            ] = self._pause_voice_on_record_cb.GetValue()
-            self.main_window.settings.setdefault("user_interface", {})[
-                "auto_focus_next_audio"
-            ] = self._auto_focus_next_audio_cb.GetValue()
         if ready(self, "chats"):
             self.main_window.settings.setdefault("user_interface", {})[
                 "selected_announcement_position"
@@ -4818,29 +4563,11 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
                 "unread_count_position"
             ] = new_unread_position
         if ready(self, "messages"):
-            self.main_window.settings.setdefault("user_interface", {})[
-                "show_yesterday_label"
-            ] = self._show_yesterday_label_cb.GetValue()
-            self.main_window.settings.setdefault("user_interface", {})[
-                "show_link_previews"
-            ] = self._show_link_previews_cb.GetValue()
             _position, _verbosity = link_preview_style_at(
                 self._link_preview_style_choice.GetSelection())
             _ui_settings = self.main_window.settings.setdefault("user_interface", {})
             _ui_settings["link_preview_position"] = _position
             _ui_settings["link_preview_verbosity"] = _verbosity
-            self.main_window.settings.setdefault("user_interface", {})[
-                "forwarded_prefix_enabled"
-            ] = self._forwarded_prefix_cb.GetValue()
-            self.main_window.settings.setdefault("user_interface", {})[
-                "starred_prefix_enabled"
-            ] = self._starred_prefix_cb.GetValue()
-            self.main_window.settings.setdefault("user_interface", {})[
-                "delete_media_from_phone"
-            ] = self._delete_media_default_cb.GetValue()
-            self.main_window.settings.setdefault("user_interface", {})[
-                "forward_keep_link_preview"
-            ] = self._forward_keep_link_preview_cb.GetValue()
         if ready(self, "audio"):
             self.main_window.settings.setdefault("user_interface", {})[
                 "forward_voice_as_voice"
@@ -4858,13 +4585,6 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self.main_window.settings.setdefault("reactions", {})[
                 "quick_reaction_slots"
             ] = list(self._quick_reaction_slots)
-        if ready(self, "messages"):
-            self.main_window.settings.setdefault("user_interface", {})[
-                "conversation_video_media_viewer_dialog"
-            ] = self._conversation_video_media_viewer_dialog_cb.GetValue()
-            self.main_window.settings.setdefault("user_interface", {})[
-                "status_media_viewer_dialog"
-            ] = self._status_media_viewer_dialog_cb.GetValue()
         if ready(self, "audio"):
             # UI: reading voice messages in chats and status
             voice_message_mode = "voice_message" if self._voice_msg_mode_voice_rb.GetValue() else "audio"
@@ -4949,41 +4669,16 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         if ready(self, "sounds"):
             self._sound_event_files.preview.stop()
             self._typing_feedback.apply(self.main_window.settings)
-        if ready(self, "speech"):
-            # Spoken content: typing/recording announcements
+        if ready(self, "accessibility"):
+            # Spoken content: typing announcement, the two checklists
             self.main_window.settings.setdefault("speech_content", {})[
                 "announce_typing"
             ] = self._announce_typing_check.GetValue()
-            self.main_window.settings.setdefault("speech_content", {})[
-                "announce_recording"
-            ] = self._announce_recording_check.GetValue()
-            self.main_window.settings.setdefault("speech_content", {})[
-                "announce_pinned_messages"
-            ] = self._announce_pinned_check.GetValue()
-            self.main_window.settings.setdefault("speech_content", {})[
-                "announce_group_multiple_activity"
-            ] = self._announce_group_multiple_check.GetValue()
-            self.main_window.settings.setdefault("speech_content", {})[
-                "announce_conversations_update_start"
-            ] = self._announce_conversations_update_start_check.GetValue()
-            self.main_window.settings.setdefault("speech_content", {})[
-                "announce_conversations_update_complete"
-            ] = self._announce_conversations_update_check.GetValue()
-            self.main_window.settings.setdefault("speech_content", {})[
-                "announce_sync_progress"
-            ] = self._announce_sync_progress_check.GetValue()
-            self.main_window.settings.setdefault("speech_content", {})[
-                "announce_media_progress"
-            ] = self._announce_media_progress_check.GetValue()
-            self.main_window.settings.setdefault("speech_content", {})[
-                "announce_link_previews"
-            ] = self._announce_link_previews_check.GetValue()
-            self.main_window.settings.setdefault("speech_content", {})[
-                "speak_active_conv_messages"
-            ] = self._speak_active_conv_check.GetValue()
-            self.main_window.settings.setdefault("speech_content", {})[
-                "speak_other_conv_messages"
-            ] = self._speak_other_conv_check.GetValue()
+            spoken_content_checklists.store(
+                self._announce_list, spoken_content_checklists.ANNOUNCE,
+                self.main_window.settings)
+            spoken_content_checklists.store(
+                self._speak_list, spoken_content_checklists.SPEAK, self.main_window.settings)
             # The open conversation's rows are written again, like for a
             # changed unnamed-sender setting.
             sender_numbers_changed = self._save_message_reading_options() or sender_numbers_changed
@@ -5107,12 +4802,6 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             if sync_call_bar is not None:
                 sync_call_bar()
 
-        if ready(self, "speech"):
-            # Sync/media/auto-offline announcements
-            self.main_window.settings.setdefault("general", {})["announce_sync_events"] = (
-                self._announce_sync_check.GetValue()
-            )
-
         if ready(self, "general"):
             # Spell checking in the message field. Read live on every keystroke by
             # ConversationsPanel, so this takes effect immediately — no restart,
@@ -5164,7 +4853,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
                 self.main_window._apply_whatsapp_link_association(enable=new_links)
                 self._whatsapp_links_check.SetValue(self._whatsapp_links_registered())
 
-        if ready(self, "audio_playback"):
+        if ready(self, "audio"):
             # Audio playback speed
             speed_sel = self._audio_speed_combo.GetSelection()
             if speed_sel != wx.NOT_FOUND:
@@ -5226,16 +4915,13 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
                 "auto_download_media_types": self._selected_auto_download_types(),
             })
 
-        if ready(self, "audio_playback"):
-            self.main_window.settings.setdefault("audio_playback", {})[
-                "mark_audio_played_in_list"
-            ] = self._mark_audio_played_check.GetValue()
-            self.main_window.settings.setdefault("audio_playback", {})[
-                "hide_speed_button"
-            ] = self._hide_audio_speed_cb.GetValue()
-            self.main_window.settings.setdefault("audio_playback", {})[
-                "hide_progress_bar"
-            ] = self._hide_audio_progress_cb.GetValue()
+        if ready(self, "audio"):
+            audio_playback_checklists.store(
+                self._audio_playback_list, audio_playback_checklists.PLAYBACK,
+                self.main_window.settings)
+            audio_playback_checklists.store(
+                self._audio_hidden_list, audio_playback_checklists.HIDDEN,
+                self.main_window.settings)
 
         if ready(self, "transcription"):
             # Transcription — the four per-account settings plus the install-wide
@@ -5251,7 +4937,16 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         if ready(self, "shortcuts"):
             # Persist and propagate
             self._apply_shortcut_values()
+        pending_buttons = getattr(self, "_pending_hidden_buttons", None)
+        if pending_buttons is not None:
+            from core.button_visibility import merge_hidden_buttons
+            ui = self.main_window.settings.setdefault("user_interface", {})
+            ui["hidden_buttons"] = merge_hidden_buttons(self.main_window.settings, pending_buttons)
+            self._pending_hidden_buttons = None
         self.main_window.save_settings()
+        if pending_buttons is not None:
+            from ui.optional_button import refresh_optional_buttons
+            refresh_optional_buttons(self.main_window)
         # The virtual buffer's keys follow both its check box and the
         # Keyboard shortcuts page. The dialog can sit on a plain frame.
         sync_buffer_keys = getattr(self.main_window, "_sync_virtual_buffer_hotkeys", None)
@@ -5358,6 +5053,12 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         self._notebook.SetSelection(self._notebook.FindPage(self._whatsapp_page))
         wx.CallAfter(self._notebook.category_list.SetFocus)
 
+    def show_shortcut_settings(self):
+        """Open on Interface with the keyboard shortcuts window in front
+        (File > Keyboard shortcut settings)."""
+        self._notebook.SetSelection(self._notebook.FindPage(self._ui_page))
+        wx.CallAfter(self._shortcuts_dialog.open)
+
     def _show_page(self, page, control=None):
         """Bring `page` into view, whether it is a category of its own or the
         window of a button on one; with `control`, put the focus on it."""
@@ -5377,7 +5078,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
     def _sync_spoken_content_button(self):
         """The spoken-content options only apply with extended screen reader
         compatibility, so the button is available only while it is on."""
-        self._spoken_content_btn.Enable(self._extended_sr_compat_check.GetValue())
+        self._spoken_panel.Enable(self._extended_sr_compat_check.GetValue())
 
     def _on_extended_sr_compat_toggle(self, event):
         self._sync_spoken_content_button()
@@ -5408,12 +5109,14 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._shortcuts_btn.SetLabel(i18n.t('tab_shortcuts'))
         self._notebook.SetPageText(0, i18n.t("tab_general"))
         self._notebook.SetPageText(1, i18n.t("tab_ui"))
-        self._notebook.SetPageText(2, i18n.t("tab_chats"))
-        self._notebook.SetPageText(3, i18n.t("tab_accessibility"))
-        self._notebook.SetPageText(4, i18n.t("tab_audio"))
-        self._notebook.SetPageText(5, i18n.t("tab_event_sounds"))
-        self._notebook.SetPageText(6, i18n.t("tab_storage"))
-        self._notebook.SetPageText(7, i18n.t("tab_calls"))
+        self._notebook.SetPageText(2, i18n.t("tab_notifications"))
+        self._notebook.SetPageText(3, i18n.t("tab_chats"))
+        self._notebook.SetPageText(4, i18n.t("tab_messages"))
+        self._notebook.SetPageText(5, i18n.t("tab_accessibility"))
+        self._notebook.SetPageText(6, i18n.t("tab_audio"))
+        self._notebook.SetPageText(7, i18n.t("tab_event_sounds"))
+        self._notebook.SetPageText(8, i18n.t("tab_storage"))
+        self._notebook.SetPageText(9, i18n.t("tab_calls"))
         if ready(self, "chats"):
             self._chat_lock_btn.SetLabel(i18n.t("chat_lock_settings_button"))
         self._chat_lock_dialog.SetTitle(i18n.t("locked_chats").replace("&", ""))
@@ -5424,13 +5127,8 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._whatsapp_profile_btn.SetLabel(i18n.t("wa_settings_tab_profile"))
         self._notebook.SetPageText(
             self._notebook.FindPage(self._conn_page), i18n.t("tab_connection"))
-        if ready(self, "general"):
-            self._notifications_btn.SetLabel(i18n.t("general_notifications_button"))
-        self._notifications_dialog.SetTitle(
-            i18n.t("general_notifications_button").replace("&", ""))
         if ready(self, "interface"):
-            self._messages_btn.SetLabel(i18n.t("ui_messages_button"))
-        self._messages_dialog.SetTitle(i18n.t("ui_messages_button").replace("&", ""))
+            self._visible_buttons_btn.SetLabel(i18n.t("visible_buttons_open"))
         if ready(self, "interface"):
             self._reactions_btn.SetLabel(i18n.t("tab_reactions"))
         self._reactions_dialog.SetTitle(i18n.t("tab_reactions").replace("&", ""))
@@ -5438,12 +5136,6 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._selection_btn.SetLabel(i18n.t("ui_selection_button"))
         self._selection_dialog.SetTitle(i18n.t("ui_selection_button").replace("&", ""))
 
-        if ready(self, "accessibility"):
-            self._spoken_content_btn.SetLabel(i18n.t("tab_speech_content"))
-        self._speech_dialog.SetTitle(i18n.t("tab_speech_content").replace("&", ""))
-        if ready(self, "audio"):
-            self._audio_playback_btn.SetLabel(i18n.t("tab_audio_playback"))
-        self._audio_dialog.SetTitle(i18n.t("tab_audio_playback").replace("&", ""))
         self._whatsapp_privacy_dialog.SetTitle(
             i18n.t("wa_settings_tab_privacy").replace("&", ""))
         self._whatsapp_profile_dialog.SetTitle(
@@ -5546,8 +5238,6 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
                 choice.SetSelection(max(selection, 0))
             self._hide_tray_unread_check.SetLabel(i18n.t("hide_tray_unread_count_label"))
             self._notification_burst_label.SetLabel(i18n.t("notification_burst_limit_label"))
-        if ready(self, "speech"):
-            self._announce_sync_check.SetLabel(i18n.t("announce_sync_events_label"))
         if ready(self, "general"):
             self._away_enabled_cb.SetLabel(i18n.t("ui_away_enabled"))
             self._away_minutes_label.SetLabel(i18n.t("ui_away_minutes_label"))
@@ -5644,8 +5334,14 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._msg_list_mode_classic_rb.SetLabel(i18n.t("ui_message_list_mode_classic"))
             self._msg_list_mode_listbox_rb.SetLabel(i18n.t("ui_message_list_mode_listbox"))
             self._show_listbox_count_cb.SetLabel(i18n.t("ui_show_listbox_item_count"))
-            self._show_typing_row_cb.SetLabel(i18n.t("ui_show_typing_row"))
-            self._read_on_arrival_cb.SetLabel(i18n.t("ui_read_on_arrival_when_focused"))
+            self._messages_display_caption.SetLabel(i18n.t("messages_display_caption"))
+            self._messages_behavior_caption.SetLabel(i18n.t("messages_behavior_caption"))
+            self._messages_windows_caption.SetLabel(i18n.t("messages_windows_caption"))
+            for checklist, rows in (
+                    (self._messages_display_list, messages_checklists.DISPLAY),
+                    (self._messages_behavior_list, messages_checklists.BEHAVIOR),
+                    (self._messages_windows_list, messages_checklists.WINDOWS)):
+                audio_playback_checklists.relabel(checklist, rows, i18n)
             self._message_field_wrap_cb.SetLabel(i18n.t("ui_message_field_wrap"))
             self._message_field_columns_label.SetLabel(
                 i18n.t("ui_message_field_wrap_columns_label"))
@@ -5676,24 +5372,13 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
                 self._message_draft_radio.SetItemLabel(_i, i18n.t(_key))
             self._persist_message_drafts_cb.SetLabel(i18n.t("ui_persist_message_drafts"))
         if ready(self, "messages"):
-            self._show_link_previews_cb.SetLabel(i18n.t("ui_show_link_previews_label"))
             self._link_preview_style_label.SetLabel(i18n.t("ui_link_preview_style_label"))
             _selection = self._link_preview_style_choice.GetSelection()
             self._link_preview_style_choice.SetItems(self._link_preview_style_items())
             self._link_preview_style_choice.SetSelection(max(_selection, 0))
-            self._show_yesterday_label_cb.SetLabel(i18n.t("ui_show_yesterday_label"))
-            self._forwarded_prefix_cb.SetLabel(i18n.t("ui_forwarded_prefix_label"))
-            self._starred_prefix_cb.SetLabel(i18n.t("ui_starred_prefix_label"))
-            self._delete_media_default_cb.SetLabel(i18n.t("ui_delete_media_default_label"))
-            self._forward_keep_link_preview_cb.SetLabel(
-                i18n.t("ui_forward_keep_link_preview_label"))
         if ready(self, "audio"):
             self._forward_voice_as_voice_cb.SetLabel(i18n.t("ui_forward_voice_as_voice"))
         if ready(self, "messages"):
-            self._conversation_video_media_viewer_dialog_cb.SetLabel(
-                i18n.t("ui_conversation_video_media_viewer_dialog_label")
-            )
-            self._status_media_viewer_dialog_cb.SetLabel(i18n.t("ui_status_media_viewer_dialog_label"))
             self._group_media_types_label.SetLabel(
                 i18n.t("ui_group_media_default_types_label")
             )
@@ -5704,10 +5389,13 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
                 self._group_media_types_list.SetItem(
                     _idx, 0, i18n.t(f"group_media_type_{_key}")
                 )
-        if ready(self, "audio_playback"):
-            self._mark_audio_played_check.SetLabel(
-                i18n.t("audio_mark_played_in_list_label")
-            )
+        if ready(self, "audio"):
+            self._audio_playback_caption.SetLabel(i18n.t("audio_playback_options_caption"))
+            self._audio_hidden_caption.SetLabel(i18n.t("audio_hidden_controls_caption"))
+            audio_playback_checklists.relabel(
+                self._audio_playback_list, audio_playback_checklists.PLAYBACK, i18n)
+            audio_playback_checklists.relabel(
+                self._audio_hidden_list, audio_playback_checklists.HIDDEN, i18n)
         if ready(self, "storage"):
             self._auto_download_types_label.SetLabel(
                 i18n.t("storage_auto_download_media_types_label")
@@ -5724,8 +5412,6 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._voice_msg_mode_audio_rb.SetLabel(i18n.t("ui_voice_message_mode_audio"))
             self._voice_msg_mode_voice_rb.SetLabel(i18n.t("ui_voice_message_mode_voice_message"))
             self._enter_transcribes_voice_cb.SetLabel(i18n.t("ui_enter_transcribes_voice"))
-        if ready(self, "messages"):
-            self._preserve_typed_caption_cb.SetLabel(i18n.t("ui_preserve_typed_text_as_caption"))
         if ready(self, "chats"):
             self._persist_message_drafts_cb.SetLabel(i18n.t("ui_persist_message_drafts"))
             self._bulk_action_shortcuts_cb.SetLabel(i18n.t("ui_bulk_action_shortcuts"))
@@ -5740,12 +5426,6 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._escape_clears_message_search_cb.SetLabel(
                 i18n.t("ui_escape_clears_message_search"))
             self._keep_search_after_open_cb.SetLabel(i18n.t("ui_keep_search_after_open"))
-        if ready(self, "audio_playback"):
-            self._auto_play_voice_in_sequence_cb.SetLabel(i18n.t("ui_auto_play_voice_in_sequence"))
-            self._pause_voice_on_record_cb.SetLabel(i18n.t("ui_pause_voice_on_record"))
-            self._auto_focus_next_audio_cb.SetLabel(i18n.t("ui_auto_focus_next_audio"))
-            self._hide_audio_speed_cb.SetLabel(i18n.t("audio_hide_speed_button"))
-            self._hide_audio_progress_cb.SetLabel(i18n.t("audio_hide_progress_bar"))
         if ready(self, "chats"):
             self._selected_announce_box.SetLabel(i18n.t("ui_selected_announce_position_label"))
             self._selected_announce_start_rb.SetLabel(i18n.t("ui_selected_announce_position_start"))
@@ -5753,25 +5433,15 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._unread_position_box.SetLabel(i18n.t("ui_unread_position_label"))
             self._unread_position_after_rb.SetLabel(i18n.t("ui_unread_position_after"))
             self._unread_position_before_rb.SetLabel(i18n.t("ui_unread_position_before"))
-        if ready(self, "speech"):
+        if ready(self, "accessibility"):
             self._relabel_message_reading_options()
             self._announce_typing_check.SetLabel(i18n.t("speech_announce_typing_label"))
-            self._announce_recording_check.SetLabel(i18n.t("speech_announce_recording_label"))
-            self._announce_pinned_check.SetLabel(i18n.t("speech_announce_pinned_label"))
-            self._announce_group_multiple_check.SetLabel(
-                i18n.t("speech_announce_group_multiple_label")
-            )
-            self._announce_conversations_update_start_check.SetLabel(
-                i18n.t("speech_announce_conversations_update_start_label")
-            )
-            self._announce_conversations_update_check.SetLabel(
-                i18n.t("speech_announce_conversations_update_label")
-            )
-            self._announce_sync_progress_check.SetLabel(i18n.t("speech_announce_sync_progress_label"))
-            self._announce_media_progress_check.SetLabel(i18n.t("speech_announce_media_progress_label"))
-            self._announce_link_previews_check.SetLabel(i18n.t("speech_announce_link_previews_label"))
-            self._speak_active_conv_check.SetLabel(i18n.t("speech_speak_active_conv_label"))
-            self._speak_other_conv_check.SetLabel(i18n.t("speech_speak_other_conv_label"))
+            self._announce_caption.SetLabel(i18n.t("speech_announce_caption"))
+            self._speak_caption.SetLabel(i18n.t("speech_speak_caption"))
+            spoken_content_checklists.relabel(
+                self._announce_list, spoken_content_checklists.ANNOUNCE, i18n)
+            spoken_content_checklists.relabel(
+                self._speak_list, spoken_content_checklists.SPEAK, i18n)
         if ready(self, "audio"):
             self._silence_while_recording_check.SetLabel(i18n.t("speech_silence_while_recording_label"))
         if ready(self, "general"):
@@ -5781,7 +5451,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         self._ok_btn.SetLabel(i18n.t("ok"))
         self._cancel_btn.SetLabel(i18n.t("cancel"))
         self._apply_btn.SetLabel(i18n.t("apply"))
-        if ready(self, "audio_playback"):
+        if ready(self, "audio"):
             self._audio_speed_label.SetLabel(i18n.t("audio_speed_label"))
         if ready(self, "connection"):
             self._custom_api_check.SetLabel(i18n.t("connection_custom_api_label"))
@@ -5843,7 +5513,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._alert_private_preview.refresh_label()
             self._alert_group_preview.refresh_label()
 
-        if ready(self, "audio_playback"):
+        if ready(self, "audio"):
             # Regenerate speed labels — decimal separator may have changed with language
             cur_sel = self._audio_speed_combo.GetSelection()
             self._audio_speed_combo.Clear()

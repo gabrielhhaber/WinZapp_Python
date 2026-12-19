@@ -14,3 +14,12 @@
 <p>En Avanzadas, el botón "Exportar los registros de esta cuenta..." guarda, en segundo plano, un archivo .zip con los registros de la cuenta actual y los del puente Neonize, y avisa al terminar.</p>
 <p>Si WhatsApp falla muchas veces seguidas al descifrar los mensajes de la cuenta en el motor Neonize (errores de MAC, de sesión o de clave), WinZapp lo avisa una vez, como máximo cada seis horas, y sugiere exportar los registros en Avanzadas para enviarlos al desarrollador. El aviso solo informa; no se borra nada.</p>
 <p>Informa de problemas y pide funciones en los Issues del repositorio (<code>github.com/gabrielhhaber/WinZapp_Python/issues</code>). Ayuda &gt; Acerca del programa muestra la versión, que el formulario de errores pide.</p>
+<h3>Importación local de chats</h3>
+<p>En Configuración &gt; Avanzadas, "Importar chats locales..." trae historiales antiguos y archivos multimedia directamente en este equipo sin modificar los mensajes existentes en tu base de WinZapp. Elige el origen de tu copia:</p>
+<ul>
+  <li><strong>Copia de iPhone en este PC (iTunes / Dispositivos Apple):</strong> WinZapp lista las copias locales encontradas en Windows y solo pide la contraseña de la copia si está cifrada.</li>
+  <li><strong>Carpeta extraída de iPhone (ChatStorage.sqlite):</strong> funciona con cualquier carpeta que contenga <code>ChatStorage.sqlite</code> y <code>Media</code>, incluidas extracciones manuales o de otras herramientas.</li>
+  <li><strong>Copia de Android (msgstore.db.crypt15 / msgstore.db):</strong> en Android, abre WhatsApp &gt; Ajustes &gt; Chats &gt; Copia de seguridad &gt; Copia de seguridad cifrada de extremo a extremo y usa la clave de 64 dígitos para descifrar localmente sin root.</li>
+  <li><strong>Chat exportado de WhatsApp (.txt o .zip):</strong> importa un chat exportado desde WhatsApp en el chat que elijas.</li>
+</ul>
+<p>Puedes elegir si quieres importar archivos multimedia y marcar qué tipos incluir (fotos, vídeos, mensajes de voz y audios, documentos o stickers). Antes de importar, WinZapp muestra un resumen y guarda una copia de seguridad de tu base. En la misma ventana puedes restaurar esa copia (deshacer la importación) o eliminarla para liberar espacio. La importación en sí se ejecuta la próxima vez que se inicie esta cuenta: tras confirmar, WinZapp ofrece cerrarse ahora para que la importación empiece cuando lo abras de nuevo, y la solicitud queda guardada hasta entonces.</p>

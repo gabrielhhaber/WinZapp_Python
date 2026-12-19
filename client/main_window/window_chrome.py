@@ -83,6 +83,7 @@ class WindowChromeMixin:
         self._ID_HISTORY_SEARCH = wx.NewIdRef()
         self._ID_SETTINGS      = wx.NewIdRef()
         self._ID_WA_SETTINGS   = wx.NewIdRef()
+        self._ID_SHORTCUT_SETTINGS = wx.NewIdRef()
         self._ID_EXPORT_SETTINGS = wx.NewIdRef()
         self._ID_MERGE_ACCOUNT_COPY = wx.NewIdRef()
         self._ID_IMPORT_SETTINGS = wx.NewIdRef()
@@ -127,6 +128,11 @@ class WindowChromeMixin:
         file_menu.Append(
             self._ID_WA_SETTINGS,
             f"{self.i18n.t('menu_settings_whatsapp')}\tCtrl+Shift+,",
+        )
+        # Settings opened on Interface > Keyboard shortcuts.
+        file_menu.Append(
+            self._ID_SHORTCUT_SETTINGS,
+            f"{self.i18n.t('menu_settings_shortcuts')}\tCtrl+Shift+.",
         )
         # Carrying settings to another install. Next to Configurações because
         # that is what they are about, and with no accelerator: they are rare,
@@ -284,6 +290,7 @@ class WindowChromeMixin:
         self.Bind(wx.EVT_MENU, self._on_menu_history_search, id=self._ID_HISTORY_SEARCH)
         self.Bind(wx.EVT_MENU, self.on_ctrl_comma,     id=self._ID_SETTINGS)
         self.Bind(wx.EVT_MENU, self.open_whatsapp_settings, id=self._ID_WA_SETTINGS)
+        self.Bind(wx.EVT_MENU, self.open_shortcut_settings, id=self._ID_SHORTCUT_SETTINGS)
         self.Bind(wx.EVT_MENU, self._on_export_settings, id=self._ID_EXPORT_SETTINGS)
         self.Bind(wx.EVT_MENU, self._on_merge_account_copy, id=self._ID_MERGE_ACCOUNT_COPY)
         self.Bind(wx.EVT_MENU, self._on_import_settings, id=self._ID_IMPORT_SETTINGS)
@@ -985,6 +992,9 @@ class WindowChromeMixin:
         )
         file_menu.FindItemById(self._ID_WA_SETTINGS).SetItemLabel(
             f"{self.i18n.t('menu_settings_whatsapp')}\tCtrl+Shift+,"
+        )
+        file_menu.FindItemById(self._ID_SHORTCUT_SETTINGS).SetItemLabel(
+            f"{self.i18n.t('menu_settings_shortcuts')}\tCtrl+Shift+."
         )
         file_menu.FindItemById(self._ID_EXPORT_SETTINGS).SetItemLabel(
             self.i18n.t("menu_export_settings")

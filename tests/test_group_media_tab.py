@@ -716,8 +716,8 @@ class TestTheActionButtons:
 
     def test_both_buttons_exist(self):
         src = self._build_src()
-        assert "self._media_open_btn = wx.Button" in src
-        assert "self._media_save_btn = wx.Button" in src
+        assert "self._media_open_btn = OptionalButton" in src
+        assert "self._media_save_btn = OptionalButton" in src
 
     def test_they_sit_between_the_list_and_the_type_checkboxes(self):
         src = self._build_src()

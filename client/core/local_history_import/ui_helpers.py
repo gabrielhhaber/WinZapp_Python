@@ -1,0 +1,291 @@
+"""Pure formatting, validation, and error-mapping helpers for local import UI."""
+
+from __future__ import annotations
+
+import datetime
+import os
+
+from core.local_history_import.jid_normalize import normalize_jid
+from core.locale_format import get_datetime_format
+from core.local_history_import.models import (
+    DiscoveredIosBackup,
+    ImportPreview,
+    ImportRequest,
+    SafetyBackupInfo,
+    SOURCE_ANDROID_BACKUP,
+    SOURCE_EXPORT_TXT,
+    SOURCE_IOS_BACKUP,
+    SOURCE_IOS_FOLDER,
+)
+
+_HINT_KEYS = {
+    SOURCE_IOS_BACKUP: "local_import_hint_ios_backup",
+    SOURCE_IOS_FOLDER: "local_import_hint_ios_folder",
+    SOURCE_ANDROID_BACKUP: "local_import_hint_android",
+    SOURCE_EXPORT_TXT: "local_import_hint_txt",
+}
+
+_ERROR_KEYS = {
+    "source_not_found": "local_import_err_source_not_found",
+    "password_required": "local_import_err_password_required",
+    "wrong_password": "local_import_err_wrong_password",
+    "key_required": "local_import_err_key_required",
+    "invalid_key": "local_import_err_invalid_key",
+    "e2ee_excluded": "local_import_err_e2ee_excluded",
+    "unsupported_format": "local_import_err_unsupported_format",
+    "corrupt_source": "local_import_err_corrupt_source",
+    "no_messages": "local_import_err_no_messages",
+    "no_own_database": "local_import_err_no_own_database",
+    "target_chat_required": "local_import_err_target_chat_required",
+    "cancelled": "local_import_cancelled",
+    "backup_not_found": "local_import_err_backup_not_found",
+    "backup_corrupt": "local_import_err_backup_corrupt",
+    "no_space": "local_import_err_no_space",
+}
+
+
+def source_hint_key(source_kind: str) -> str:
+    """Return the i18n key for the contextual guidance of *source_kind*."""
+    return _HINT_KEYS.get(source_kind, "local_import_hint_ios_backup")
+
+
+def secret_label_key(source_kind: str) -> str:
+    """Return the source-specific label key for the password/key field."""
+    if source_kind == SOURCE_ANDROID_BACKUP:
+        return "local_import_android_key_label"
+    return "local_import_ios_password_label"
+
+
+def should_show_secret_field(
+    source_kind: str,
+    source_path: str,
+    discovered_backups,
+) -> bool:
+    """Whether the password/key field applies to the current source & path."""
+    if source_kind == SOURCE_ANDROID_BACKUP:
+        return True
+    if source_kind != SOURCE_IOS_BACKUP:
+        return False
+    cleaned = (source_path or "").strip()
+    if cleaned and discovered_backups:
+        target = os.path.normcase(os.path.abspath(cleaned))
+        for item in discovered_backups:
+            if os.path.normcase(os.path.abspath(item.path)) == target:
+                return bool(item.encrypted)
+    return True
+
+
+def error_message_key(code: str) -> str:
+    """Map a ``LocalImportError.code`` to a user-facing i18n key."""
+    return _ERROR_KEYS.get(code, "local_import_err_generic")
+
+
+def format_size_mb(size_bytes: int) -> str:
+    """Format *size_bytes* as a human-readable megabyte string."""
+    mb = max(0.0, float(size_bytes) / (1024.0 * 1024.0))
+    return f"{mb:.1f} MB"
+
+
+def format_size_human(size_bytes: int) -> str:
+    """Format *size_bytes* as MB below 1024 MB and GB at or above 1024 MB."""
+    mb = max(0.0, float(size_bytes) / (1024.0 * 1024.0))
+    if mb >= 1024.0:
+        gb = mb / 1024.0
+        return f"{gb:.2f} GB"
+    return f"{mb:.1f} MB"
+
+
+def format_import_progress(
+    processed: int,
+    total: int,
+    copied_media: int,
+    include_media: bool,
+    t,
+) -> tuple[str, int]:
+    """Return ``(status_text, percent_or_minus_one)`` for the startup import dialog."""
+    if total > 0:
+        percent = max(0, min(100, int(processed * 100 // total)))
+        if include_media:
+            text = t("local_import_progress_detail_media").format(
+                processed=processed,
+                total=total,
+                percent=percent,
+                media=copied_media,
+            )
+        else:
+            text = t("local_import_progress_detail").format(
+                processed=processed,
+                total=total,
+                percent=percent,
+            )
+        return text, percent
+    return t("local_import_progress_count").format(count=processed), -1
+
+
+def _format_local_date(ts: int, t=None) -> str:
+    if not ts:
+        return ""
+    fallback = "%d/%m/%Y %H:%M"
+    if callable(t):
+        try:
+            cand = t("datetime_fmt")
+        except KeyError:
+            cand = None
+        if isinstance(cand, str) and "%" in cand:
+            fallback = cand
+    fmt = get_datetime_format(fallback)
+    try:
+        return datetime.datetime.fromtimestamp(int(ts)).strftime(fmt)
+    except (OSError, OverflowError, ValueError):
+        return ""
+
+
+def format_backup_label(info: SafetyBackupInfo, t) -> str:
+    """Format a pre-import safety backup entry for the dropdown."""
+    date_str = _format_local_date(info.created_ts, t) or info.filename
+    return t("local_import_backup_item").format(
+        date=date_str,
+        size=format_size_mb(info.size_bytes),
+    )
+
+
+def format_ios_backup_label(info: DiscoveredIosBackup, t) -> str:
+    """Format a discovered Windows iPhone backup for the dropdown."""
+    date_str = _format_local_date(info.last_backup_ts, t)
+    enc_label = t("local_import_ios_encrypted_tag") if info.encrypted else t("local_import_ios_open_tag")
+    return t("local_import_ios_backup_item").format(
+        device=info.device_name,
+        date=date_str or "-",
+        status=enc_label,
+    )
+
+
+def format_preview_summary(preview: ImportPreview, t) -> str:
+    """Format a read-only ``ImportPreview`` into an accessible summary."""
+    earliest = _format_local_date(preview.earliest_ts, t) or "-"
+    latest = _format_local_date(preview.latest_ts, t) or "-"
+    lines = [
+        t("local_import_preview_text").format(
+            chats=preview.chat_count,
+            messages=preview.message_count,
+            media=preview.media_count,
+            earliest=earliest,
+            latest=latest,
+        )
+    ]
+    if preview.estimated_bytes > 0 and preview.available_bytes >= 0:
+        lines.append(
+            t("local_import_preview_space").format(
+                needed=format_size_human(preview.estimated_bytes),
+                free=format_size_human(preview.available_bytes),
+            )
+        )
+        if preview.estimated_bytes > preview.available_bytes or "low_disk_space" in preview.warnings:
+            lines.append(t("local_import_preview_low_space"))
+    return "\n".join(lines)
+
+
+def chat_choices_from_window(main_window) -> list[tuple[str, str]]:
+    """Return ``[(jid, display_name)]`` sorted by name, never exposing raw JIDs."""
+    chats = getattr(main_window, "chats", None)
+    if not isinstance(chats, dict):
+        return []
+    contacts = getattr(main_window, "contacts", None)
+    if not isinstance(contacts, dict):
+        contacts = {}
+
+    resolver = getattr(main_window, "get_display_name", None)
+    items: list[tuple[str, str]] = []
+    for raw_jid, chat in chats.items():
+        jid = normalize_jid(str(raw_jid or ""))
+        if not jid or not isinstance(chat, dict):
+            continue
+        name = ""
+        if callable(resolver):
+            try:
+                name = str(resolver(jid) or "").strip()
+            except Exception:
+                name = ""
+        if not name:
+            contact = contacts.get(jid) if isinstance(contacts.get(jid), dict) else {}
+            name = str(
+                chat.get("name")
+                or chat.get("pushName")
+                or contact.get("name")
+                or contact.get("pushName")
+                or ""
+            ).strip()
+        if not name or "@" in name:
+            user = jid.split("@", 1)[0]
+            name = f"+{user}" if user.isdigit() else user
+        items.append((jid, name))
+
+    items.sort(key=lambda pair: pair[1].casefold())
+    return items
+
+
+def validate_dialog_inputs(
+    source_kind: str,
+    source_path: str,
+    secret: str,
+    target_chat_jid: str,
+) -> str | None:
+    """Validate user inputs before running a preview or queuing an import."""
+    path = (source_path or "").strip()
+    if not path:
+        return "local_import_err_source_not_found"
+
+    if source_kind == SOURCE_IOS_BACKUP:
+        if not os.path.isdir(path):
+            return "local_import_err_source_not_found"
+    elif source_kind == SOURCE_IOS_FOLDER:
+        if not os.path.exists(path):
+            return "local_import_err_source_not_found"
+    elif source_kind == SOURCE_ANDROID_BACKUP:
+        if not os.path.isfile(path):
+            return "local_import_err_source_not_found"
+        if path.lower().endswith(".crypt15") and not (secret or "").strip():
+            return "local_import_err_key_required"
+    elif source_kind == SOURCE_EXPORT_TXT:
+        if not os.path.isfile(path):
+            return "local_import_err_source_not_found"
+        if not normalize_jid(target_chat_jid or ""):
+            return "local_import_err_target_chat_required"
+    else:
+        return "local_import_err_unsupported_format"
+
+    return None
+
+
+def build_import_request(
+    kind: str,
+    path: str,
+    secret: str,
+    media_dir: str,
+    chat_choice: tuple[str, str] | None,
+    include_media: bool,
+    checked_media_kinds,
+    own_sender_name: str,
+):
+    """Turn the dialog's field values into ``(ImportRequest | None, error_key | None)``.
+
+    *secret* is used only when the chosen source needs one (the caller decides);
+    *chat_choice* is the ``(jid, name)`` picked for an exported chat, if any.
+    """
+    path = (path or "").strip()
+    target_jid, target_name = chat_choice if (kind == SOURCE_EXPORT_TXT and chat_choice) else ("", "")
+    err = validate_dialog_inputs(kind, path, secret, target_jid)
+    if err:
+        return None, err
+    selected = tuple(checked_media_kinds) if include_media else ()
+    return ImportRequest(
+        source_kind=kind,
+        source_path=path,
+        include_media=include_media and bool(selected),
+        media_kinds=selected,
+        secret=secret,
+        media_dir=(media_dir or "").strip(),
+        target_chat_jid=target_jid,
+        target_chat_name=target_name,
+        own_sender_name=(own_sender_name or "").strip(),
+    ), None

@@ -3,6 +3,8 @@
 import logging
 from datetime import datetime
 import wx
+
+from ui.optional_button import OptionalButton
 from core.group_membership_requests import NotAdmin, list_requests, settle
 from core.locale_format import get_datetime_format
 from core.participant_names import person_name
@@ -18,7 +20,8 @@ _METHODS = {"InviteLink": "group_requests_method_link",
 def add_membership_requests_button(owner, page, sizer):
     """The group data dialog's button. Hidden until the account is known to
     be an admin: nobody else can read the requests."""
-    button = wx.Button(page, label=owner._i18n.t("group_requests_button"))
+    button = OptionalButton(
+        page, owner._mw, "chat_info", "group_requests_button", label=owner._i18n.t("group_requests_button"))
     button.Hide()
 
     def open_dialog(event):

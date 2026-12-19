@@ -641,13 +641,13 @@ class TestStartupHooks:
         release = threading.Event()
 
         def slow(url, max_bytes, timeout=8):
-            release.wait(10)
+            release.wait(120)
             raise OSError("late")
         wr.start_in_background(tree.nm, tree.state, fetch=slow)
         started = time.monotonic()
         wr.wait_for_refresh(timeout=0.2)
-        # the fetch sleeps 10 s: under 8 s still proves the wait is bounded, and
-        # a loaded CI runner can stall a thread for seconds
+        # the fetch blocks until the test releases it (120 s safety net), so a
+        # loaded CI runner stalling the main thread cannot let it finish early
         assert time.monotonic() - started < 8
         assert wr._thread.is_alive() and wr._thread.daemon
         release.set()

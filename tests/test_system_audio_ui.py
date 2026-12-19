@@ -636,8 +636,8 @@ class TestFlushAndBarriers(CaptureHarness, unittest.TestCase):
 class TestUiWiring(unittest.TestCase):
     def test_button_is_created_and_added_immediately_after_record(self):
         src = CONVERSATIONS.read_text(encoding='utf-8')
-        self.assertIn('self._record_voice_system_btn = wx.Button(', src)
-        start = src.index('self.record_voice_message_btn = wx.Button(')
+        self.assertIn('self._record_voice_system_btn = OptionalButton(', src)
+        start = src.index('self.record_voice_message_btn = OptionalButton(')
         end = src.index('# ── Attachment staging panel', start)
         block = src[start:end]
         self.assertIn('label=i18n.t("record_voice_message_system_audio")', block)

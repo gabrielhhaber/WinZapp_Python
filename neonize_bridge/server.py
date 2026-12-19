@@ -1564,7 +1564,7 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
             omitted_chats = []
             for c in batch["conversations"]:
                 jid = getattr(c, "ID", "")
-                if not jid or jid.endswith("@broadcast") or jid.endswith("@newsletter"):
+                if not jid or jid == "status@broadcast" or jid.endswith("@newsletter"):
                     continue
                 if getattr(c, "isParentGroup", False):
                     community_ids.add(jid)
@@ -1595,7 +1595,7 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
         known = set()
         for c in data.conversations:
             jid = c.ID
-            if not jid or jid.endswith("@broadcast") or jid.endswith("@newsletter"):
+            if not jid or jid == "status@broadcast" or jid.endswith("@newsletter"):
                 continue
             if getattr(c, "isParentGroup", False):
                 community_ids.add(jid)

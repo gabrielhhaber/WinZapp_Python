@@ -69,8 +69,8 @@ def test_voice_and_video_call_accelerators_bind_to_the_right_handlers():
 
 
 def test_video_call_button_is_wired_before_voice_call_button_in_the_sizer():
-    video_btn_pos = _CONVERSATIONS_SRC.index("self._video_call_btn = wx.Button(")
-    voice_btn_pos = _CONVERSATIONS_SRC.index("self._voice_call_btn = wx.Button(")
+    video_btn_pos = _CONVERSATIONS_SRC.index("self._video_call_btn = OptionalButton(")
+    voice_btn_pos = _CONVERSATIONS_SRC.index("self._voice_call_btn = OptionalButton(")
     assert video_btn_pos < voice_btn_pos
 
     video_sizer_pos = _CONVERSATIONS_SRC.index(

@@ -6,6 +6,7 @@ box on each, Alt+Shift+Up / Alt+Shift+Down (or the buttons) to move the
 selected one, and a button that restores the default configuration. The rules (items, order, defaults) live in ``core/status_bar``.
 """
 import wx
+from ui.optional_button import OptionalButton
 
 from core import status_bar as sb
 from ui.reorder_keys import MOVE_DOWN, MOVE_UP, reorder_direction
@@ -124,7 +125,9 @@ class StatusBarOptionsMixin:
         self._status_bar_enabled = True
         self._status_bar_items = sb.default_items()
         self._status_bar_changed = False
-        self._status_bar_btn = wx.Button(parent, label=i18n.t("status_bar_button"))
+        self._status_bar_btn = OptionalButton(
+            parent, self.main_window, "settings", "status_bar_button",
+            label=i18n.t("status_bar_button"))
         sizer.Add(self._status_bar_btn, 0, wx.ALL, 8)
         self._status_bar_btn.Bind(wx.EVT_BUTTON, self._on_status_bar_button)
 
