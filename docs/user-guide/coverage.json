@@ -98,6 +98,7 @@
     "11ba20e140f8": "Janelas de IA (pedido na issue 1202): a janela de uma imagem, figurinha, vídeo, ",
     "7299afc64797": "Salvar como: o atalho de todos os botões \"Salvar como\" (mídia da mensagem, visua",
     "2dc804c791fc": "Mensagens favoritas (Alt+0 e a aba de mensagens favoritas dos dados da conversa ",
+    "309aeda14da7": "Bandeja do sistema: em Configurações > Notificações, a nova opção \"Ocultar a con",
     "9c0e2d72beba": "Listas de transmissão (Neonize): as conversas de lista de transmissão agora apar",
     "c10781c1c786": "Status: ver o status de um contato no WinZapp agora o marca como visto também no",
     "fbbfd1731708": "Buffer virtual: o compositor rápido (teclas Enviar mensagem e Responder) agora s",
@@ -179,6 +180,9 @@
     "bd1078179d00": "Conversas de empresas (como o Mercado Livre): o separador de mensagens não lidas",
     "334d53c88ce1": "Sincronização: a verificação de conversas paradas (a rede de segurança que busca",
     "80768a31edaa": "Configurações: uma escolha, configuração ou chave de IA que ainda espera por um ",
-    "4db51fa810a8": "Grupos dos quais você saiu: um grupo que você deixou (pelo WinZapp, pelo celular"
+    "4db51fa810a8": "Grupos dos quais você saiu: um grupo que você deixou (pelo WinZapp, pelo celular",
+    "e026a309e6d0": "Canais e figurinhas: encaminhar uma foto, vídeo, áudio ou figurinha de um canal ",
+    "8b68c74404ab": "Não lidas e status: o título da janela, a bandeja e as arquivadas contam só as c",
+    "f1e044b2fb84": "Mensagens de voz: o ruído de fundo nas pausas da fala agora fica contínuo, em ve"
   }
 }

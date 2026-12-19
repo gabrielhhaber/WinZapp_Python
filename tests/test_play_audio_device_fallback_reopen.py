@@ -104,6 +104,8 @@ class _Stub:
     def _focused_msg_id(self):
         return None
 
+    _show_audio_controls_if_focused = ConversationsPanel._show_audio_controls_if_focused
+
 
 def _voice_file(tmp_path, monkeypatch):
     # The stored file is encrypted; decryption is not what is under test.

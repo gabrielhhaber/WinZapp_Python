@@ -335,6 +335,9 @@ class ConversationsPanel(
         # ── Audio / video player state ──────────────────────────────────────
         self._sorted_messages = []
         self._current_audio_id = None
+        # The sticker the user activated owns the speed/progress controls
+        # until focus moves to another row (audio_playback.py).
+        self._audio_controls_anchor_id = None
         self._audio_stream = None
         self._audio_tempo_ctrl = None
         self._is_audio_playing = False

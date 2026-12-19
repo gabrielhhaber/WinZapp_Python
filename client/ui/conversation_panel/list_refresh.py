@@ -1426,7 +1426,8 @@ class ListRefreshMixin:
             # focus event of its own, so the controls that follow it
             # (Retornar ligação, Ler mais, the poll, Reações) are re-decided here.
             try:
-                self._update_focused_row_controls(self.messages_list.GetFocusedItem())
+                self._update_focused_row_controls(
+                    self.messages_list.GetFocusedItem(), rebuild_done=True)
             except Exception:
                 logging.exception("[populate_messages] failed to update the focused row's controls")
             _rebuild_ms = (time.monotonic() - _rebuild_started) * 1000.0

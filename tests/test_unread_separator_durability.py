@@ -379,6 +379,9 @@ class _FocusStub(_Stub):
     def _update_return_call_button(self, idx):
         pass
 
+    def _update_audio_controls_for_row(self, idx, *, rebuild_done=False):
+        pass
+
     def _update_business_buttons(self, idx):
         pass
 
