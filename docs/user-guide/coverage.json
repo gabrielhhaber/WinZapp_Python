@@ -5,6 +5,7 @@
   "data": "14/10/2026",
   "itens": {
     "6bbe56d0c34a": "Configurações (issue 1203): as opções automáticas da página IA online (\"Transcri",
+    "97a839f96bc4": "Atualizações (issue 1282): quando um arquivo da atualização ainda está em uso, o",
     "0308c2dcefe1": "Configurações (issue 1203): a janela \"Tipos de mídia tratados\" da página IA onli",
     "4a19b526cb40": "Atalhos: novo item Arquivo > Configurações de atalhos de teclado, com Ctrl+Shift",
     "18a550590094": "Configurações (issue 1203): Mensagens vira uma categoria própria da lista, logo ",
@@ -184,6 +185,7 @@
     "4db51fa810a8": "Grupos dos quais você saiu: um grupo que você deixou (pelo WinZapp, pelo celular",
     "e026a309e6d0": "Canais e figurinhas: encaminhar uma foto, vídeo, áudio ou figurinha de um canal ",
     "8b68c74404ab": "Não lidas e status: o título da janela, a bandeja e as arquivadas contam só as c",
-    "f1e044b2fb84": "Mensagens de voz: o ruído de fundo nas pausas da fala agora fica contínuo, em ve"
+    "f1e044b2fb84": "Mensagens de voz: o ruído de fundo nas pausas da fala agora fica contínuo, em ve",
+    "46d8d548530e": "Chamadas: quando um microfone ou alto-falante abria mas se recusava a iniciar (\""
   }
 }

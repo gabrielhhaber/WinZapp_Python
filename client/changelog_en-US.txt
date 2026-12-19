@@ -5,6 +5,7 @@ This release brings fixes on top of 3.0.0.0.
 WHAT'S NEW
 
 - Settings (issue 1203): the automatic options of the Online AI page ("Automatic transcription and description") are now part of the page itself. The two automatic switches become one check list, "Automatically, with the online providers:", followed by the conversations, the message age and the daily limit, which now also says how many requests were made today. "Read new answers aloud" and "Hide the online AI button" join the "Answers and descriptions:" list.
+- Updates (issue 1282): when a file of the update is still in use, the installer now retries the copy for about a minute, not just once after 5 seconds, and records in update_install.log which processes still have bass.dll loaded. Before, a short lock on lib\bass.dll made the install fail and left it half done.
 - Settings (issue 1203): the "Types of media handled" window of the Online AI page is now part of the page itself. The media the AI handles and the answer and description options become two check lists, "Media the AI handles:" and "Answers and descriptions:", with Space to check.
 - Shortcuts: new File > Keyboard shortcut settings item, on Ctrl+Shift+. (period), which opens Settings directly on the keyboard shortcuts window. The key can also be changed there and is listed in the shortcuts help. Ctrl+. alone is still the emoji picker.
 - Settings (issue 1203): Messages is now a category of its own in the list, right after Chats, instead of a window opened by a button on the Interface page. Eleven check boxes become three check lists, "Show in the message list:", "Reading, sending and deleting:" and "Open in their own window:". The other options stay as they were.
@@ -256,6 +257,7 @@ FIXES
 - Channels and stickers: forwarding a photo, video, audio or sticker from a channel now also works when the media arrived without its download details stored: WinZapp downloads the file and sends it again encrypted, so the message really reaches its destination. A sticker's sound keeps its speed and progress controls beside the sticker, also when pausing and resuming; the speed button comes before "Read text on this computer" in Tab order, and "Downloading..." is no longer spoken for a sticker's sound.
 - Unread and status: the window title, the tray and the archived count now count only the chats shown in the list, so the ghost "(1)" from channels, status and hidden chats no longer appears. Status audio and voice now also play when the player cannot open the file: WinZapp converts it with ffmpeg and plays the copy.
 - Voice messages: the background noise in the pauses of speech now stays continuous instead of chopping into bursts and silence. The library that plays Opus audio (bassopus) was updated to 2.4.3. WinZapp also ships the matching BASS library (2.4.18), and the updated library is now the one that actually decodes voice messages.
+- Calls: when a microphone or speaker could be opened but refused to start ("Error starting stream", PaErrorCode -9999, WdmSyncIoctl 0x48F), the call now tries the next device and audio mode instead of failing with "Could not start the call".
 
 V3.0.1.0
 
