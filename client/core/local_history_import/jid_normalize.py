@@ -80,7 +80,51 @@ def resolve_chat_jid(
     if variant and variant in existing_chats:
         return variant
 
+    if jid.endswith("@s.whatsapp.net"):
+        candidates = {jid}
+        if variant:
+            candidates.add(variant)
+        for lid, phone in lid_to_phone.items():
+            nlid = normalize_jid(lid)
+            nphone = normalize_jid(phone)
+            if nlid.endswith("@lid") and nphone in candidates and nlid in existing_chats:
+                return nlid
+
     return jid
+
+
+def resolve_storage_jid(
+    resolved_jid: str,
+    existing_chats: set[str],
+    existing_msg_jids: set[str],
+    lid_to_phone: dict[str, str],
+) -> str:
+    """Choose the ``messages.remote_jid`` WinZapp actually paginates for a chat.
+
+    WinZapp's history loader prefers a known ``@lid`` when loading older rows,
+    so imported messages must land under that ``@lid`` when the account already
+    stores messages (or only the chat row) under it.
+    """
+    base = normalize_jid(resolved_jid)
+    if not base or base.endswith("@lid") or base.endswith("@g.us"):
+        return base
+
+    candidates = {base}
+    variant = other_brazilian_mobile_jid(base)
+    if variant:
+        candidates.add(variant)
+
+    fallback_lid = ""
+    for lid, phone in lid_to_phone.items():
+        nlid = normalize_jid(lid)
+        nphone = normalize_jid(phone)
+        if not nlid.endswith("@lid") or nphone not in candidates:
+            continue
+        if nlid in existing_msg_jids:
+            return nlid
+        if not fallback_lid and nlid in existing_chats and base not in existing_chats:
+            fallback_lid = nlid
+    return fallback_lid or base
 
 
 def chat_aliases(

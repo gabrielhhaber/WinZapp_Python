@@ -52,6 +52,14 @@ _IOS_MEDIA_KINDS = {
     15: ("stickerMessage", "sticker"),
 }
 
+_MEDIA_KIND_TO_IOS_TYPES = {
+    "image": (1,),
+    "video": (2, 11),
+    "audio": (3,),
+    "document": (8,),
+    "sticker": (15,),
+}
+
 
 def resolve_ios_folder(path: str) -> tuple[str, str, str]:
     """Locate ``ChatStorage.sqlite``, optional ``ContactsV2.sqlite``, and root dir."""
@@ -274,6 +282,7 @@ def read_ios_storage(
     *,
     media_lookup: IosBackupMediaLookup | None = None,
     include_media: bool = True,
+    allowed_media_kinds: frozenset[str] | None = None,
     chat_scope: str = CHAT_SCOPE_ALL,
     selected_chat_jids=(),
     date_from_ts: int = 0,
@@ -370,30 +379,35 @@ def read_ios_storage(
                     push_name=push_names.get(jid, ""),
                 )
 
-        # Full-backup aggregate so empty-period errors always report real date bounds.
+        # Defer full-backup aggregate until needed (empty selection or unfiltered).
         type_clause = (
             "ZMESSAGETYPE IN (0, 1, 2, 3, 4, 5, 8, 11, 15)"
             if "ZMESSAGETYPE" in msg_cols
             else ""
         )
-        agg_where = f"WHERE {type_clause}" if type_clause else ""
-        if "ZMESSAGEDATE" in msg_cols:
-            agg_sql = (
-                "SELECT COUNT(*), "
-                "MIN(CASE WHEN ZMESSAGEDATE > 0 THEN ZMESSAGEDATE END), "
-                "MAX(CASE WHEN ZMESSAGEDATE > 0 THEN ZMESSAGEDATE END) "
-                f"FROM ZWAMESSAGE {agg_where}"
+
+        def _load_source_stats() -> tuple[int, int, int]:
+            agg_where = f"WHERE {type_clause}" if type_clause else ""
+            if "ZMESSAGEDATE" in msg_cols:
+                agg_sql = (
+                    "SELECT COUNT(*), "
+                    "MIN(CASE WHEN ZMESSAGEDATE > 0 THEN ZMESSAGEDATE END), "
+                    "MAX(CASE WHEN ZMESSAGEDATE > 0 THEN ZMESSAGEDATE END) "
+                    f"FROM ZWAMESSAGE {agg_where}"
+                )
+            else:
+                agg_sql = f"SELECT COUNT(*), NULL, NULL FROM ZWAMESSAGE {agg_where}"
+            agg_row = conn.execute(agg_sql).fetchone()
+            return (
+                int(agg_row[0] or 0) if agg_row else 0,
+                _apple_ts(agg_row[1]) if agg_row else 0,
+                _apple_ts(agg_row[2]) if agg_row else 0,
             )
-        else:
-            agg_sql = f"SELECT COUNT(*), NULL, NULL FROM ZWAMESSAGE {agg_where}"
-        agg_row = conn.execute(agg_sql).fetchone()
-        source_msg_count = int(agg_row[0] or 0) if agg_row else 0
-        source_earliest_ts = _apple_ts(agg_row[1]) if agg_row else 0
-        source_latest_ts = _apple_ts(agg_row[2]) if agg_row else 0
 
         date_clauses, date_params = _ios_date_sql_clauses(msg_cols, date_from_ts, date_to_ts)
         has_date_filter = bool(date_from_ts > 0 or date_to_ts > 0)
         has_scope_filter = bool(chat_scope and chat_scope != CHAT_SCOPE_ALL)
+        is_filtered = has_scope_filter or has_date_filter
 
         base_clauses: list[str] = []
         base_params: list = []
@@ -432,6 +446,7 @@ def read_ios_storage(
             ]
             if not matching_pks:
                 period_has = _check_period_has_matches()
+                source_msg_count, source_earliest_ts, source_latest_ts = _load_source_stats()
                 return (
                     chats,
                     list(contacts_by_jid.values()),
@@ -455,6 +470,10 @@ def read_ios_storage(
         period_has_matches: bool | None = None
         if total_rows == 0 and has_date_filter:
             period_has_matches = _check_period_has_matches()
+        if total_rows == 0 or not is_filtered:
+            source_msg_count, source_earliest_ts, source_latest_ts = _load_source_stats()
+        else:
+            source_msg_count, source_earliest_ts, source_latest_ts = 0, 0, 0
 
         if total_rows == 0:
             return (
@@ -474,14 +493,25 @@ def read_ios_storage(
 
         active_media_lookup = media_lookup
         if include_media and media_index_factory is not None:
-            is_filtered = has_scope_filter or has_date_filter
-            if (
-                is_filtered
+            mapped_ios_types: list[int] | None = None
+            if allowed_media_kinds is not None:
+                mapped_ios_types = sorted({
+                    t
+                    for kind in allowed_media_kinds
+                    for t in _MEDIA_KIND_TO_IOS_TYPES.get(kind, ())
+                })
+            if mapped_ios_types is not None and not mapped_ios_types:
+                active_media_lookup = None
+            elif (
+                (is_filtered or mapped_ios_types is not None)
                 and has_media
                 and "ZMEDIAITEM" in msg_cols
                 and "ZMEDIALOCALPATH" in media_cols
             ):
                 media_where_parts = list(where_clauses)
+                if mapped_ios_types is not None and "ZMESSAGETYPE" in msg_cols:
+                    type_literals = ",".join(str(int(t)) for t in mapped_ios_types)
+                    media_where_parts.append(f"m.ZMESSAGETYPE IN ({type_literals})")
                 media_where_parts.append("mi.ZMEDIALOCALPATH IS NOT NULL AND mi.ZMEDIALOCALPATH != ''")
                 media_sql = (
                     "SELECT DISTINCT mi.ZMEDIALOCALPATH "
@@ -489,9 +519,21 @@ def read_ios_storage(
                     "JOIN ZWAMEDIAITEM mi ON m.ZMEDIAITEM = mi.Z_PK "
                     f"WHERE {' AND '.join(media_where_parts)}"
                 )
-                needed_paths = {
-                    str(r[0]) for r in conn.execute(media_sql, params).fetchall() if r[0]
-                }
+                needed_paths: set[str] = set()
+                mcur = conn.execute(media_sql, params)
+                try:
+                    while True:
+                        if cancel_check is not None and cancel_check():
+                            raise LocalImportError("cancelled")
+                        mbatch = mcur.fetchmany(4000)
+                        if not mbatch:
+                            break
+                        for r in mbatch:
+                            if r[0]:
+                                needed_paths.add(str(r[0]))
+                        time.sleep(0.001)
+                finally:
+                    mcur.close()
                 active_media_lookup = media_index_factory(needed_paths)
             else:
                 active_media_lookup = media_index_factory(None)
@@ -657,7 +699,7 @@ def read_ios_storage(
                         vcard_text=vcard_text,
                         media=media_ref,
                     )
-                time.sleep(0)
+                time.sleep(0.001)
         finally:
             cur.close()
 
@@ -682,6 +724,7 @@ def open_ios_folder_source(
     path: str,
     *,
     include_media: bool = True,
+    allowed_media_kinds: frozenset[str] | None = None,
     chat_scope: str = CHAT_SCOPE_ALL,
     selected_chat_jids=(),
     date_from_ts: int = 0,
@@ -698,6 +741,7 @@ def open_ios_folder_source(
         contacts_db,
         root_dir=root_dir,
         include_media=include_media,
+        allowed_media_kinds=allowed_media_kinds,
         chat_scope=chat_scope,
         selected_chat_jids=selected_chat_jids,
         date_from_ts=date_from_ts,
@@ -715,6 +759,7 @@ def open_ios_backup_source(
     password: str = "",
     *,
     include_media: bool = True,
+    allowed_media_kinds: frozenset[str] | None = None,
     chat_scope: str = CHAT_SCOPE_ALL,
     selected_chat_jids=(),
     date_from_ts: int = 0,
@@ -737,6 +782,7 @@ def open_ios_backup_source(
                     extractor.load_media_index(
                         needed_rel_paths=needed,
                         cancel_check=cancel_check,
+                        include_blobs=(not for_preview),
                     ),
                 )
             )
@@ -748,6 +794,7 @@ def open_ios_backup_source(
             contacts_db,
             root_dir="",
             include_media=include_media,
+            allowed_media_kinds=allowed_media_kinds,
             chat_scope=chat_scope,
             selected_chat_jids=selected_chat_jids,
             date_from_ts=date_from_ts,

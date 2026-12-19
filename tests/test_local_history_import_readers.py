@@ -426,8 +426,13 @@ class TestStreamingPushdown:
         load_calls = []
         orig_load = ios_backup_crypto.IosBackupExtractor.load_media_index
 
-        def _spy_load(self, needed_rel_paths=None, cancel_check=None):
-            res = orig_load(self, needed_rel_paths=needed_rel_paths, cancel_check=cancel_check)
+        def _spy_load(self, needed_rel_paths=None, cancel_check=None, *, include_blobs=True):
+            res = orig_load(
+                self,
+                needed_rel_paths=needed_rel_paths,
+                cancel_check=cancel_check,
+                include_blobs=include_blobs,
+            )
             load_calls.append((needed_rel_paths, set(res.keys())))
             return res
 
@@ -443,9 +448,8 @@ class TestStreamingPushdown:
         msgs_nm = list(it_nomedia)
         assert [m.msg_id for m in msgs_nm] == ["A1"]
         assert load_calls == []
-        assert it_nomedia.source_message_count == 2
-        assert it_nomedia.source_earliest_ts == 1_700_000_000
-        assert it_nomedia.source_latest_ts == 1_710_000_000
+        # Non-empty filtered reads defer the full-table aggregate.
+        assert it_nomedia.source_message_count == 0
 
         # include_media=True loads only Ana's media path
         _c, _ct, _l, it_media, _w = open_ios_backup_source(
@@ -469,6 +473,7 @@ class TestStreamingPushdown:
             date_to_ts=1_600_001_000,
         )
         assert list(it_empty) == []
+        assert it_empty.source_message_count == 2
         assert it_empty.source_earliest_ts == 1_700_000_000
         assert it_empty.source_latest_ts == 1_710_000_000
         assert it_empty.period_has_matches is False
@@ -511,9 +516,17 @@ class TestStreamingPushdown:
             selected_chat_jids=("5511999990001@s.whatsapp.net",),
         )
         assert [m.msg_id for m in it_m] == ["M1"]
-        assert it_m.source_message_count == 2
-        assert it_m.source_earliest_ts == 1_700_000_000
-        assert it_m.source_latest_ts == 1_710_000_000
+        # Non-empty filtered reads defer the full-table aggregate.
+        assert it_m.source_message_count == 0
+
+        _c, _ct, _l, it_m_all, _w = open_android_source(
+            str(modern_db),
+            include_media=False,
+        )
+        assert len(list(it_m_all)) == 2
+        assert it_m_all.source_message_count == 2
+        assert it_m_all.source_earliest_ts == 1_700_000_000
+        assert it_m_all.source_latest_ts == 1_710_000_000
 
         _c, _ct, _l, it_cancel, _w = open_android_source(
             str(modern_db),
@@ -541,6 +554,120 @@ class TestStreamingPushdown:
             selected_chat_jids=("5511999990002@s.whatsapp.net",),
         )
         assert [m.msg_id for m in it_l] == ["L2"]
-        assert it_l.source_message_count == 2
-        assert it_l.source_earliest_ts == 1_700_000_000
-        assert it_l.source_latest_ts == 1_710_000_000
+        assert it_l.source_message_count == 0
+
+        _c, _ct, _l, it_l_empty, _w = open_android_source(
+            str(legacy_db),
+            include_media=False,
+            date_from_ts=1_900_000_000,
+        )
+        assert list(it_l_empty) == []
+        assert it_l_empty.source_message_count == 2
+        assert it_l_empty.source_earliest_ts == 1_700_000_000
+        assert it_l_empty.source_latest_ts == 1_710_000_000
+
+    def test_ios_backup_zero_copy_sha1_pk_lookup_and_allowed_media_kinds(self, tmp_dir):
+        import hashlib
+        import plistlib
+
+        from core.local_history_import.ios_backup_crypto import IosBackupExtractor, WHATSAPP_DOMAINS
+        from core.local_history_import.ios_reader import open_ios_backup_source
+        from core.local_history_import.models import CHAT_SCOPE_SELECTED
+
+        bkp = tmp_dir / "ios_zerocopy_bkp"
+        bkp.mkdir()
+        with open(bkp / "Manifest.plist", "wb") as stream:
+            plistlib.dump({"IsEncrypted": False}, stream)
+
+        domain = WHATSAPP_DOMAINS[0]
+        chat_fid = hashlib.sha1(f"{domain}-ChatStorage.sqlite".encode("utf-8")).hexdigest()
+        contacts_fid = hashlib.sha1(f"{domain}-ContactsV2.sqlite".encode("utf-8")).hexdigest()
+        audio_rel = "Message/Media/5511999990001@s.whatsapp.net/a.opus"
+        photo_rel = "Message/Media/5511999990001@s.whatsapp.net/p.jpg"
+        audio_fid = hashlib.sha1(f"{domain}-{audio_rel}".encode("utf-8")).hexdigest()
+        photo_fid = hashlib.sha1(f"{domain}-{photo_rel}".encode("utf-8")).hexdigest()
+        synth_rel = "Message/Media/5511999990001@s.whatsapp.net/synth.opus"
+        synth_fid = "c" * 40  # non-SHA1 synthetic ID to verify exact relativePath fallback
+
+        def _blob_path(fid: str):
+            p = bkp / fid[:2] / fid
+            p.parent.mkdir(parents=True, exist_ok=True)
+            return p
+
+        chat_blob_path = _blob_path(chat_fid)
+        cc = sqlite3.connect(chat_blob_path)
+        cc.executescript("""
+            CREATE TABLE ZWACHATSESSION (Z_PK INTEGER PRIMARY KEY, ZCONTACTJID TEXT, ZPARTNERNAME TEXT, ZARCHIVED INTEGER);
+            CREATE TABLE ZWAMEDIAITEM (Z_PK INTEGER PRIMARY KEY, ZMEDIALOCALPATH TEXT, ZTITLE TEXT, ZFILESIZE INTEGER, ZMOVIEDURATION INTEGER);
+            CREATE TABLE ZWAMESSAGE (
+                Z_PK INTEGER PRIMARY KEY, ZCHATSESSION INTEGER, ZSTANZAID TEXT, ZISFROMME INTEGER,
+                ZMESSAGETYPE INTEGER, ZTEXT TEXT, ZMESSAGEDATE REAL, ZSTARRED INTEGER, ZMEDIAITEM INTEGER
+            );
+        """)
+        cc.execute("INSERT INTO ZWACHATSESSION VALUES (1, '5511999990001@s.whatsapp.net', 'Ana', 0)")
+        cc.execute("INSERT INTO ZWACHATSESSION VALUES (2, '5511999990002@s.whatsapp.net', 'Bob', 0)")
+        cc.execute("INSERT INTO ZWAMEDIAITEM VALUES (10, 'Media/5511999990001@s.whatsapp.net/a.opus', 'Aud', 11, 2)")
+        cc.execute("INSERT INTO ZWAMEDIAITEM VALUES (11, 'Media/5511999990001@s.whatsapp.net/p.jpg', 'Pic', 22, 0)")
+        t1 = 1_720_000_000 - APPLE_CORE_DATA_EPOCH
+        cc.execute("INSERT INTO ZWAMESSAGE VALUES (1, 1, 'A1', 0, 3, '', ?, 0, 10)", (t1,))
+        cc.execute("INSERT INTO ZWAMESSAGE VALUES (2, 1, 'P1', 0, 1, '', ?, 0, 11)", (t1 + 5,))
+        cc.execute("INSERT INTO ZWAMESSAGE VALUES (3, 2, 'B1', 0, 0, 'Hi', ?, 0, NULL)", (t1 + 10,))
+        cc.commit()
+        cc.close()
+
+        contacts_blob_path = _blob_path(contacts_fid)
+        ct = sqlite3.connect(contacts_blob_path)
+        ct.execute("CREATE TABLE ZWAADDRESSBOOKCONTACT (ZWHATSAPPID TEXT, ZFULLNAME TEXT)")
+        ct.commit()
+        ct.close()
+
+        _blob_path(audio_fid).write_bytes(b"audio-bytes")
+        _blob_path(photo_fid).write_bytes(b"photo-bytes")
+        _blob_path(synth_fid).write_bytes(b"synth-bytes")
+
+        mc = sqlite3.connect(bkp / "Manifest.db")
+        mc.execute(
+            "CREATE TABLE Files (fileID TEXT PRIMARY KEY, domain TEXT, relativePath TEXT, flags INTEGER, file BLOB)"
+        )
+        mc.executemany(
+            "INSERT INTO Files VALUES (?, ?, ?, 1, ?)",
+            [
+                (chat_fid, domain, "ChatStorage.sqlite", b"dummy"),
+                (contacts_fid, domain, "ContactsV2.sqlite", b"dummy"),
+                (audio_fid, domain, audio_rel, b"blob-audio"),
+                (photo_fid, domain, photo_rel, b"blob-photo"),
+                (synth_fid, domain, synth_rel, b"blob-synth"),
+            ],
+        )
+        mc.commit()
+        mc.close()
+
+        with IosBackupExtractor(str(bkp)) as ext:
+            chat_dest, contacts_dest, _m = ext.extract_whatsapp_databases(include_media_index=False)
+            assert os.path.samefile(chat_dest, chat_blob_path)
+            assert os.path.samefile(contacts_dest, contacts_blob_path)
+
+            idx = ext.load_media_index(
+                {"Media/5511999990001@s.whatsapp.net/a.opus", "Media/5511999990001@s.whatsapp.net/synth.opus"},
+                include_blobs=False,
+            )
+            assert idx["Media/5511999990001@s.whatsapp.net/a.opus"] == (audio_fid, None)
+            assert idx["Media/5511999990001@s.whatsapp.net/synth.opus"] == (synth_fid, None)
+            assert "Media/5511999990001@s.whatsapp.net/p.jpg" not in idx
+
+        _c, _ct, _l, it_audio, _w = open_ios_backup_source(
+            str(bkp),
+            include_media=True,
+            allowed_media_kinds=frozenset({"audio"}),
+            chat_scope=CHAT_SCOPE_SELECTED,
+            selected_chat_jids=("5511999990001@s.whatsapp.net",),
+            for_preview=True,
+        )
+        rows = list(it_audio)
+        assert [r.msg_id for r in rows] == ["A1", "P1"]
+        # Photo media path must not have been loaded from Manifest.db when only audio is allowed.
+        by_id = {r.msg_id: r for r in rows}
+        assert by_id["A1"].media is not None and by_id["A1"].media.loader is not None
+        assert by_id["P1"].media is not None and by_id["P1"].media.loader is None
+        # Filtered non-empty reads defer the full-table aggregate.
+        assert it_audio.source_message_count == 0

@@ -967,3 +967,111 @@ class TestImportPeriodAndChatFilters:
             msgs = await db.get_messages("5511999991111@s.whatsapp.net", limit=10)
             assert [m["key"]["id"] for m in msgs] == ["LID-MSG"]
 
+    def test_preview_import_reports_only_selected_chat_period_and_media_kind(self, tmp_dir):
+        folder = self._make_rich_ios_fixture(tmp_dir)
+        # Add a photo in the same chat & period so we confirm only audio is counted.
+        media_dir = tmp_dir / "ios_rich_filters" / "Media"
+        (media_dir / "chat_pic.jpg").write_bytes(b"chat-pic")
+        c = sqlite3.connect(tmp_dir / "ios_rich_filters" / "ChatStorage.sqlite")
+        c.execute("INSERT INTO ZWAMEDIAITEM VALUES (13, 'Media/chat_pic.jpg', 'ChatPic', 8, 0)")
+        t_new = 1_750_000_000 - APPLE_CORE_DATA_EPOCH
+        c.execute("INSERT INTO ZWAMESSAGE VALUES (5, 1, 'NEW-PIC', 0, 1, '', ?, 0, 13)", (t_new + 5,))
+        c.commit()
+        c.close()
+
+        req = ImportRequest(
+            SOURCE_IOS_FOLDER,
+            folder,
+            include_media=True,
+            media_kinds=(MEDIA_KIND_AUDIO,),
+            date_from_ts=1_740_000_000,
+            chat_scope=CHAT_SCOPE_SELECTED,
+            selected_chat_jids=("5511988887777@s.whatsapp.net",),
+        )
+        prev = preview_import(req)
+        assert prev.chat_count == 1
+        assert prev.message_count == 2  # NEW-MSG (audio) + NEW-PIC (image msg)
+        assert prev.media_count == 1  # only NEW-MSG audio counted, not NEW-PIC or grp_pic
+        assert prev.earliest_ts == 1_750_000_000
+        assert prev.latest_ts == 1_750_000_005
+
+    def test_resolve_chat_jid_maps_phone_to_existing_lid_chat(self):
+        from core.local_history_import.jid_normalize import resolve_chat_jid, resolve_storage_jid
+
+        lids = {"123456@lid": "5511999998888@s.whatsapp.net"}
+        assert resolve_chat_jid(
+            "5511999998888@s.whatsapp.net", {"123456@lid"}, lids
+        ) == "123456@lid"
+        assert resolve_chat_jid(
+            "551199998888@s.whatsapp.net", {"123456@lid"}, lids
+        ) == "123456@lid"
+        assert resolve_storage_jid(
+            "5511999998888@s.whatsapp.net",
+            {"5511999998888@s.whatsapp.net"},
+            {"123456@lid"},
+            lids,
+        ) == "123456@lid"
+
+    async def test_run_import_stores_2021_phone_msgs_under_existing_lid_thread(self, tmp_dir, fernet_key):
+        ios_folder = tmp_dir / "ios_2021_lid_merge"
+        ios_folder.mkdir()
+        conn = sqlite3.connect(ios_folder / "ChatStorage.sqlite")
+        conn.executescript("""
+            CREATE TABLE ZWACHATSESSION (Z_PK INTEGER PRIMARY KEY, ZCONTACTJID TEXT, ZPARTNERNAME TEXT, ZARCHIVED INTEGER);
+            CREATE TABLE ZWAMESSAGE (
+                Z_PK INTEGER PRIMARY KEY, ZCHATSESSION INTEGER, ZSTANZAID TEXT, ZISFROMME INTEGER,
+                ZMESSAGETYPE INTEGER, ZTEXT TEXT, ZMESSAGEDATE REAL
+            );
+        """)
+        t_2021 = 1_620_000_000 - APPLE_CORE_DATA_EPOCH
+        conn.execute("INSERT INTO ZWACHATSESSION VALUES (1, '5511999998888@s.whatsapp.net', 'Amiga', 0)")
+        conn.execute("INSERT INTO ZWAMESSAGE VALUES (1, 1, 'OLD-2021', 0, 0, 'Oi 2021', ?)", (t_2021,))
+        conn.commit()
+        conn.close()
+
+        own = tmp_dir / "acc_lid_thread"
+        own.mkdir()
+        db_path = str(own / "messages.db")
+        async with DatabaseManager(db_path, fernet_key) as db:
+            await db.set_lid_mapping("123456@lid", "5511999998888@s.whatsapp.net")
+            await db.insert_message(
+                "123456@lid",
+                {
+                    "key": {"id": "NEW-2024", "remoteJid": "123456@lid", "fromMe": False},
+                    "messageTimestamp": 1_720_000_000,
+                    "messageType": "conversation",
+                    "message": {"conversation": "Oi 2024"},
+                },
+            )
+
+        # Ensure the account has a phone chat row too (simulating mixed existing state).
+        seed = sqlite3.connect(db_path)
+        seed.execute(
+            "INSERT OR IGNORE INTO chats (jid, remote_jid, unread_count, push_name, name, archived, chat_type, last_message_json, t, updated_at) "
+            "VALUES ('5511999998888@s.whatsapp.net', '5511999998888@s.whatsapp.net', 0, '', 'Amiga', 0, 'chat', '', 1720000000, '2024-07-01 00:00:00')"
+        )
+        seed.commit()
+        seed.close()
+
+        req = ImportRequest(
+            source_kind=SOURCE_IOS_FOLDER,
+            source_path=str(ios_folder),
+            include_media=False,
+            chat_scope=CHAT_SCOPE_SELECTED,
+            selected_chat_jids=("5511999998888@s.whatsapp.net",),
+        )
+        res = run_import(str(own), fernet_key, req)
+        assert res.added_messages == 1
+        assert res.added_chats == 0
+
+        check_conn = sqlite3.connect(db_path)
+        try:
+            chat_jids = [row[0] for row in check_conn.execute("SELECT jid FROM chats").fetchall()]
+        finally:
+            check_conn.close()
+        assert chat_jids == ["5511999998888@s.whatsapp.net"]
+
+        async with DatabaseManager(db_path, fernet_key) as db:
+            msgs = await db.get_messages("123456@lid", limit=10)
+            assert {m["key"]["id"] for m in msgs} == {"OLD-2021", "NEW-2024"}
+

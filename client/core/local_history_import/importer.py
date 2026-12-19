@@ -38,6 +38,7 @@ from core.local_history_import.jid_normalize import (
     normalize_jid,
     chat_aliases,
     resolve_chat_jid,
+    resolve_storage_jid,
 )
 from core.local_history_import.models import (
     ALL_CHAT_SCOPES,
@@ -147,7 +148,8 @@ def _open_source(
     cancel_check: Callable[[], bool] | None = None,
 ):
     kind = request.source_kind
-    include_media = bool(allowed_media_kinds(request))
+    allowed = allowed_media_kinds(request)
+    include_media = bool(allowed)
     filter_kwargs = dict(
         include_media=include_media,
         chat_scope=request.chat_scope,
@@ -161,10 +163,17 @@ def _open_source(
     )
     if kind == SOURCE_IOS_BACKUP:
         return open_ios_backup_source(
-            request.source_path, password=request.secret, **filter_kwargs
+            request.source_path,
+            password=request.secret,
+            allowed_media_kinds=allowed,
+            **filter_kwargs,
         )
     if kind == SOURCE_IOS_FOLDER:
-        return open_ios_folder_source(request.source_path, **filter_kwargs)
+        return open_ios_folder_source(
+            request.source_path,
+            allowed_media_kinds=allowed,
+            **filter_kwargs,
+        )
     if kind == SOURCE_ANDROID_BACKUP:
         return open_android_source(
             request.source_path,
@@ -656,7 +665,7 @@ def run_import(
     inserted_contacts: list[str] = []
     inserted_chats: list[str] = []
     revived_chats: list[str] = []
-    alias_cache: dict[str, tuple[str, ...]] = {}
+    alias_cache: dict[tuple[str, str], tuple[str, ...]] = {}
 
     conn = sqlite3.connect(own_db, timeout=15, isolation_level=None)
     try:
@@ -680,6 +689,15 @@ def run_import(
                 lid_to_phone.setdefault(nlid, nphone)
 
         conn.execute("BEGIN IMMEDIATE")
+
+        existing_msg_jids: set[str] = set()
+        mjid_cur = conn.execute("SELECT DISTINCT remote_jid FROM messages")
+        try:
+            for row in mjid_cur.fetchall():
+                if row[0]:
+                    existing_msg_jids.add(row[0])
+        finally:
+            mjid_cur.close()
 
         # 1. Insert LID mappings
         for lid, phone in lid_to_phone.items():
@@ -795,6 +813,9 @@ def run_import(
 
             matched_messages += 1
             matched_chats.add(resolved_chat)
+            storage_chat = resolve_storage_jid(
+                resolved_chat, existing_chats, existing_msg_jids, lid_to_phone
+            )
 
             resolved_part = ""
             if item.participant_jid:
@@ -807,12 +828,15 @@ def run_import(
                     "is_group": is_group_flag,
                     "archived": False,
                 }
+            chat_meta.setdefault(storage_chat, chat_meta[resolved_chat])
 
-            aliases = alias_cache.get(resolved_chat)
+            cache_key = (storage_chat, resolved_chat)
+            aliases = alias_cache.get(cache_key)
             if aliases is None:
-                aliases = alias_cache[resolved_chat] = tuple(
-                    chat_aliases(resolved_chat, lid_to_phone) or {resolved_chat}
-                )
+                merged_aliases = set(chat_aliases(storage_chat, lid_to_phone) or {storage_chat})
+                if resolved_chat != storage_chat:
+                    merged_aliases.update(chat_aliases(resolved_chat, lid_to_phone) or {resolved_chat})
+                aliases = alias_cache[cache_key] = tuple(merged_aliases)
             marks = ",".join("?" * len(aliases))
             existing_row = conn.execute(
                 f"SELECT message_id, message_type FROM messages WHERE message_id = ? AND remote_jid IN ({marks}) LIMIT 1",
@@ -827,7 +851,7 @@ def run_import(
                         media_mtype = "audioMessage"
                     else:
                         media_mtype = existing_type or build_canonical_message(
-                            item, resolved_chat, resolved_part
+                            item, storage_chat, resolved_part
                         )["messageType"]
                     copied, skipped = _store_imported_media(
                         own_dir, fernet, cleaned_index, stored_msg_id, media_mtype,
@@ -840,7 +864,7 @@ def run_import(
                     emit_progress(processed, total_messages, copied_media, matched_messages)
                 continue
 
-            canonical = build_canonical_message(item, resolved_chat, resolved_part)
+            canonical = build_canonical_message(item, storage_chat, resolved_part)
             ts = int(canonical["messageTimestamp"])
             msg_json = _encrypt_json_str(fernet, canonical)
             from_me = 1 if item.from_me else 0
@@ -853,22 +877,23 @@ def run_import(
                     "INSERT OR IGNORE INTO messages "
                     "(message_id, remote_jid, from_me, participant, message_type, message_json, timestamp, status, starred) "
                     "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                    (item.msg_id, resolved_chat, from_me, resolved_part, mtype, msg_json, ts, status, starred),
+                    (item.msg_id, storage_chat, from_me, resolved_part, mtype, msg_json, ts, status, starred),
                 )
             else:
                 cur = conn.execute(
                     "INSERT OR IGNORE INTO messages "
                     "(message_id, remote_jid, from_me, participant, message_type, message_json, timestamp, status) "
                     "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-                    (item.msg_id, resolved_chat, from_me, resolved_part, mtype, msg_json, ts, status),
+                    (item.msg_id, storage_chat, from_me, resolved_part, mtype, msg_json, ts, status),
                 )
 
             if cur.rowcount > 0:
                 added_messages += 1
-                inserted_messages.append([item.msg_id, resolved_chat])
-                prev = latest_msg_by_chat.get(resolved_chat)
+                existing_msg_jids.add(storage_chat)
+                inserted_messages.append([item.msg_id, storage_chat])
+                prev = latest_msg_by_chat.get(storage_chat)
                 if prev is None or ts >= prev[0]:
-                    latest_msg_by_chat[resolved_chat] = (ts, canonical)
+                    latest_msg_by_chat[storage_chat] = (ts, canonical)
 
                 if item.media is not None and item.media.kind in allowed_media:
                     copied, skipped = _store_imported_media(
@@ -903,7 +928,12 @@ def run_import(
             is_group = bool(meta.get("is_group", cjid.endswith("@g.us")))
             chat_type = "group" if is_group else "chat"
             last_enc = _encrypt_json_str(fernet, last_msg)
-            if cjid not in existing_chats:
+            existing_alias = (
+                cjid
+                if cjid in existing_chats
+                else next((a for a in chat_aliases(cjid, lid_to_phone) if a in existing_chats), "")
+            )
+            if not existing_alias:
                 clean_name = clean_imported_name(meta.get("name", ""), is_group=is_group)
                 clean_push = "" if is_group else clean_imported_name(meta.get("push_name", ""))
                 cur = conn.execute(
@@ -929,10 +959,10 @@ def run_import(
                 cur = conn.execute(
                     "UPDATE chats SET last_message_json = ?, t = ?, updated_at = ? "
                     "WHERE jid = ? AND t = 0 AND (last_message_json IS NULL OR last_message_json = '')",
-                    (last_enc, last_ts, now_iso, cjid),
+                    (last_enc, last_ts, now_iso, existing_alias),
                 )
                 if cur.rowcount > 0:
-                    revived_chats.append(cjid)
+                    revived_chats.append(existing_alias)
 
         conn.execute("COMMIT")
     except Exception as exc:

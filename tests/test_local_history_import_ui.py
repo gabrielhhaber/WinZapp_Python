@@ -838,5 +838,57 @@ class TestLocalImportDialogBehavior:
         assert len(ui_updates) <= 5
         assert ui_updates[-1][1] == 100
 
+    def test_import_dialog_clears_stale_summary_on_filter_and_media_changes(self):
+        from pathlib import Path
+
+        from ui.dialogs.local_history_import_dialog import LocalHistoryImportDialog
+
+        dlg_path = Path(__file__).resolve().parents[1] / "client" / "ui" / "dialogs" / "local_history_import_dialog.py"
+        src = dlg_path.read_text(encoding="utf-8")
+        assert "self._media_kinds_list.on_changed(self._invalidate_preview)" in src
+
+        summary_val = ["old unfiltered summary"]
+        events = []
+        stub = types.SimpleNamespace(
+            _last_preview=("old_req", "old_prev"),
+            _preview_busy=False,
+            _summary_ctrl=types.SimpleNamespace(SetValue=lambda val: summary_val.__setitem__(0, val)),
+            _include_media_check=types.SimpleNamespace(GetValue=lambda: False),
+            _media_kinds_label=types.SimpleNamespace(),
+            _media_kinds_list=types.SimpleNamespace(),
+            _set_visible=lambda ctrls, vis, enable=None: events.append(("visible", vis)),
+            _sync_filter_fields=lambda: events.append("sync_filter"),
+            Layout=lambda: events.append("layout"),
+            Fit=lambda: events.append("fit"),
+        )
+        stub._clear_stale_summary = lambda: LocalHistoryImportDialog._clear_stale_summary(stub)
+
+        # While idle, _invalidate_preview clears both _last_preview and visible summary text.
+        LocalHistoryImportDialog._invalidate_preview(stub, None)
+        assert stub._last_preview is None
+        assert summary_val[0] == ""
+
+        # While busy, _clear_stale_summary clears cached preview but leaves "working..." text intact.
+        stub._last_preview = ("req2", "prev2")
+        stub._preview_busy = True
+        summary_val[0] = "Working..."
+        LocalHistoryImportDialog._clear_stale_summary(stub)
+        assert stub._last_preview is None
+        assert summary_val[0] == "Working..."
+
+        # Changing period/scope or toggling include_media clears stale summary when idle.
+        stub._preview_busy = False
+        stub._last_preview = ("req3", "prev3")
+        summary_val[0] = "Stale 1"
+        LocalHistoryImportDialog._on_filter_changed(stub, None)
+        assert stub._last_preview is None
+        assert summary_val[0] == ""
+
+        stub._last_preview = ("req4", "prev4")
+        summary_val[0] = "Stale 2"
+        LocalHistoryImportDialog._sync_media_kinds_fields(stub)
+        assert stub._last_preview is None
+        assert summary_val[0] == ""
+
 
 

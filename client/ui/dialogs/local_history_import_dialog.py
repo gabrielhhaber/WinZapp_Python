@@ -196,6 +196,7 @@ class LocalHistoryImportDialog(wx.Dialog):
             size=(-1, 125),
         )
         self._media_kinds_list.set_checked(ALL_MEDIA_KINDS)
+        self._media_kinds_list.on_changed(self._invalidate_preview)
         sizer.Add(self._media_kinds_list, 0, wx.EXPAND | wx.ALL, 8)
 
         # Unified period filter (applies to both messages and media)
@@ -409,8 +410,13 @@ class LocalHistoryImportDialog(wx.Dialog):
             self.Layout()
             self.Fit()
 
-    def _sync_media_kinds_fields(self) -> None:
+    def _clear_stale_summary(self) -> None:
         self._last_preview = None
+        if not self._preview_busy:
+            self._summary_ctrl.SetValue("")
+
+    def _sync_media_kinds_fields(self) -> None:
+        self._clear_stale_summary()
         show_kinds = bool(self._include_media_check.GetValue())
         self._set_visible((self._media_kinds_label, self._media_kinds_list), show_kinds)
         self.Layout()
@@ -487,7 +493,7 @@ class LocalHistoryImportDialog(wx.Dialog):
             self.Fit()
 
     def _invalidate_preview(self, event=None) -> None:
-        self._last_preview = None
+        self._clear_stale_summary()
         if event is not None:
             event.Skip()
 
@@ -498,7 +504,7 @@ class LocalHistoryImportDialog(wx.Dialog):
         self._update_pick_chats_button()
 
     def _on_filter_changed(self, event=None) -> None:
-        self._last_preview = None
+        self._clear_stale_summary()
         self._sync_filter_fields()
 
     def _focus_validation_error(self, err_key: str) -> None:
@@ -571,7 +577,7 @@ class LocalHistoryImportDialog(wx.Dialog):
             if dlg.ShowModal() == wx.ID_OK:
                 self._selected_chat_jids = set(dlg.get_selected_jids())
                 self._selected_chat_aliases = dlg.get_selected_alias_map()
-                self._last_preview = None
+                self._clear_stale_summary()
                 self._update_pick_chats_button()
                 self._mw.speak_output.output(self._pick_chats_btn.GetLabel().replace("&", ""))
             loaded = dlg.get_loaded_chats()
@@ -593,7 +599,7 @@ class LocalHistoryImportDialog(wx.Dialog):
         self._sync_source_fields()
 
     def _on_detected_selected(self, event=None) -> None:
-        self._last_preview = None
+        self._clear_stale_summary()
         self._clear_chat_selection()
         idx = self._detected_choice.GetSelection()
         if 0 <= idx < len(self._discovered_backups):
@@ -601,7 +607,7 @@ class LocalHistoryImportDialog(wx.Dialog):
             self._sync_secret_visibility()
 
     def _on_path_changed(self, event=None) -> None:
-        self._last_preview = None
+        self._clear_stale_summary()
         self._clear_chat_selection()
         if self._selected_source() == SOURCE_IOS_BACKUP:
             self._sync_secret_visibility()
@@ -633,7 +639,7 @@ class LocalHistoryImportDialog(wx.Dialog):
             )
         try:
             if dlg.ShowModal() == wx.ID_OK:
-                self._last_preview = None
+                self._clear_stale_summary()
                 self._clear_chat_selection()
                 self._path_ctrl.SetValue(dlg.GetPath())
                 self._sync_secret_visibility()
@@ -649,7 +655,7 @@ class LocalHistoryImportDialog(wx.Dialog):
         )
         try:
             if dlg.ShowModal() == wx.ID_OK:
-                self._last_preview = None
+                self._clear_stale_summary()
                 self._media_path_ctrl.SetValue(dlg.GetPath())
         finally:
             dlg.Destroy()

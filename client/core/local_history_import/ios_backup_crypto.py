@@ -275,6 +275,7 @@ def _decrypt_cbc_bytes(raw_ciphertext: bytes, key: bytes, exact_size: int = -1) 
 def _decrypt_cbc_file(src_path: str, dest_path: str, key: bytes, exact_size: int = -1) -> None:
     decryptor = Cipher(algorithms.AES(key), modes.CBC(_ZERO_IV)).decryptor()
     total_written = 0
+    chunks_read = 0
     tmp_path = dest_path + ".tmp"
     try:
         with open(src_path, "rb") as src, open(tmp_path, "wb") as dst:
@@ -283,11 +284,14 @@ def _decrypt_cbc_file(src_path: str, dest_path: str, key: bytes, exact_size: int
                 chunk = src.read(65536)
                 if not chunk:
                     break
+                chunks_read += 1
                 dec = decryptor.update(chunk)
                 if pending:
                     dst.write(pending)
                     total_written += len(pending)
                 pending = dec
+                if chunks_read % 64 == 0:
+                    time.sleep(0.001)
             tail = pending + decryptor.finalize()
             if exact_size >= 0:
                 remaining = max(0, exact_size - total_written)
@@ -414,7 +418,27 @@ class IosBackupExtractor:
             return False
         os.makedirs(os.path.dirname(dest_path), exist_ok=True)
         if not self.encrypted:
-            shutil.copy2(src, dest_path)
+            tmp_path = dest_path + ".tmp"
+            chunks_copied = 0
+            try:
+                with open(src, "rb") as src_stream, open(tmp_path, "wb") as dst_stream:
+                    while True:
+                        chunk = src_stream.read(262144)
+                        if not chunk:
+                            break
+                        dst_stream.write(chunk)
+                        chunks_copied += 1
+                        if chunks_copied % 16 == 0:
+                            time.sleep(0.001)
+                shutil.copystat(src, tmp_path)
+                os.replace(tmp_path, dest_path)
+            except Exception:
+                try:
+                    if os.path.isfile(tmp_path):
+                        os.remove(tmp_path)
+                except OSError:
+                    pass
+                raise
             return True
         if not file_blob or self.keybag is None:
             return False
@@ -435,7 +459,7 @@ class IosBackupExtractor:
         ``Manifest.db`` so listing conversations avoids loading hundreds of thousands
         of media entries.
         """
-        conn = sqlite3.connect(self._manifest_db)
+        conn = _open_sqlite_readonly(self._manifest_db)
         try:
             placeholders = ",".join("?" for _ in WHATSAPP_DOMAINS)
             if include_media_index:
@@ -450,7 +474,11 @@ class IosBackupExtractor:
                     f"AND (relativePath LIKE '%ChatStorage.sqlite%' "
                     f"OR relativePath LIKE '%ContactsV2.sqlite%')"
                 )
-            rows = conn.execute(sql, WHATSAPP_DOMAINS).fetchall()
+            cur = conn.execute(sql, WHATSAPP_DOMAINS)
+            try:
+                rows = cur.fetchall()
+            finally:
+                cur.close()
         except sqlite3.Error as exc:
             raise LocalImportError("corrupt_source") from exc
         finally:
@@ -459,6 +487,7 @@ class IosBackupExtractor:
         chat_candidates: list[tuple[str, str, bytes | None]] = []
         wal_entries: dict[str, tuple[str, bytes | None]] = {}
         contacts_entry: tuple[str, bytes | None] | None = None
+        contacts_wal_seen = False
         e2ee_enc_seen = False
         media_entries: dict[str, tuple[str, bytes | None]] = {}
 
@@ -475,6 +504,8 @@ class IosBackupExtractor:
                 e2ee_enc_seen = True
             elif base == "ContactsV2.sqlite" and contacts_entry is None:
                 contacts_entry = (file_id, blob)
+            elif base in ("ContactsV2.sqlite-wal", "ContactsV2.sqlite-shm"):
+                contacts_wal_seen = True
             elif "Media/" in rel_norm or rel_norm.startswith("Media/"):
                 idx = rel_norm.find("Media/")
                 rel_key = rel_norm[idx:] if idx >= 0 else rel_norm
@@ -489,31 +520,71 @@ class IosBackupExtractor:
         # Prefer root ChatStorage.sqlite over nested backups if more than one exists.
         chat_candidates.sort(key=lambda item: (item[0].count("/"), len(item[0])))
         _rel, chat_fid, chat_blob = chat_candidates[0]
-        chat_dest = os.path.join(self._tempdir.name, "ChatStorage.sqlite")
-        if not self.extract_to(chat_fid, chat_blob, chat_dest):
-            raise LocalImportError("source_not_found")
-        for suffix in ("ChatStorage.sqlite-wal", "ChatStorage.sqlite-shm"):
-            if suffix in wal_entries:
-                self.extract_to(
-                    wal_entries[suffix][0],
-                    wal_entries[suffix][1],
-                    os.path.join(self._tempdir.name, suffix),
-                )
+        if not self.encrypted and not wal_entries:
+            chat_dest = self._locate_blob_path(chat_fid)
+            if not chat_dest:
+                raise LocalImportError("source_not_found")
+        else:
+            chat_dest = os.path.join(self._tempdir.name, "ChatStorage.sqlite")
+            if not self.extract_to(chat_fid, chat_blob, chat_dest):
+                raise LocalImportError("source_not_found")
+            for suffix in ("ChatStorage.sqlite-wal", "ChatStorage.sqlite-shm"):
+                if suffix in wal_entries:
+                    self.extract_to(
+                        wal_entries[suffix][0],
+                        wal_entries[suffix][1],
+                        os.path.join(self._tempdir.name, suffix),
+                    )
 
         contacts_dest = ""
         if contacts_entry is not None:
-            candidate = os.path.join(self._tempdir.name, "ContactsV2.sqlite")
-            if self.extract_to(contacts_entry[0], contacts_entry[1], candidate):
-                contacts_dest = candidate
+            if not self.encrypted and not contacts_wal_seen:
+                contacts_dest = self._locate_blob_path(contacts_entry[0])
+            else:
+                candidate = os.path.join(self._tempdir.name, "ContactsV2.sqlite")
+                if self.extract_to(contacts_entry[0], contacts_entry[1], candidate):
+                    contacts_dest = candidate
 
         return chat_dest, contacts_dest, media_entries
+
+    @staticmethod
+    def _record_manifest_media_row(
+        media_entries: dict[str, tuple[str, bytes | None]],
+        file_id: str,
+        rel_path: str | None,
+        flags: int | None,
+        blob: bytes | None,
+        wanted: set[str] | None = None,
+    ) -> None:
+        if not rel_path or flags == 2:
+            return
+        rel_norm = rel_path.replace("\\", "/").lstrip("/")
+        idx = rel_norm.find("Media/")
+        rel_key = rel_norm[idx:] if idx >= 0 else rel_norm
+        if wanted is not None:
+            if (
+                rel_key not in wanted
+                and rel_norm not in wanted
+                and not (rel_key.startswith("Media/") and rel_key[6:] in wanted)
+            ):
+                return
+        media_entries[rel_key] = (file_id, blob)
+        if rel_norm != rel_key:
+            media_entries.setdefault(rel_norm, (file_id, blob))
 
     def load_media_index(
         self,
         needed_rel_paths: set[str] | None = None,
         cancel_check: Callable[[], bool] | None = None,
+        *,
+        include_blobs: bool = True,
     ) -> dict[str, tuple[str, bytes | None]]:
-        """Stream ``Manifest.db`` media entries, optionally filtered to *needed_rel_paths*."""
+        """Stream ``Manifest.db`` media entries, optionally filtered to *needed_rel_paths*.
+
+        For bounded filtered requests, uses Apple's deterministic SHA-1 ``fileID``
+        primary-key lookup first, falling back to exact ``relativePath`` queries
+        only for any unresolved entries (e.g. synthetic fixtures).
+        """
         if needed_rel_paths is not None and not needed_rel_paths:
             return {}
         wanted: set[str] | None = None
@@ -524,12 +595,99 @@ class IosBackupExtractor:
             if not wanted:
                 return {}
 
+        read_blobs = bool(self.encrypted and include_blobs)
+        blob_col = "file" if read_blobs else "NULL"
+
         media_entries: dict[str, tuple[str, bytes | None]] = {}
         conn = _open_sqlite_readonly(self._manifest_db)
         try:
             placeholders = ",".join("?" for _ in WHATSAPP_DOMAINS)
+
+            if needed_rel_paths is not None and 0 < len(needed_rel_paths) <= 5000:
+                per_rel_cands: list[tuple[str, tuple[str, ...], list[str]]] = []
+                all_fids: list[str] = []
+                seen_fids: set[str] = set()
+                for rel in needed_rel_paths:
+                    rel_clean = (rel or "").replace("\\", "/").lstrip("/")
+                    if not rel_clean:
+                        continue
+                    cands: list[str] = []
+                    for cand in (
+                        rel_clean,
+                        f"Message/{rel_clean}",
+                        f"Media/{rel_clean}",
+                        f"Message/Media/{rel_clean}",
+                    ):
+                        if cand not in cands:
+                            cands.append(cand)
+                    if rel_clean.startswith("Media/"):
+                        stripped = rel_clean[6:]
+                        if stripped:
+                            for cand in (stripped, f"Message/{stripped}"):
+                                if cand not in cands:
+                                    cands.append(cand)
+                    norm_keys = _normalize_media_rel_keys(rel_clean)
+                    per_rel_cands.append((rel_clean, norm_keys, cands))
+                    for domain in WHATSAPP_DOMAINS:
+                        for cand in cands:
+                            fid = hashlib.sha1(f"{domain}-{cand}".encode("utf-8")).hexdigest()
+                            if fid not in seen_fids:
+                                seen_fids.add(fid)
+                                all_fids.append(fid)
+
+                for i in range(0, len(all_fids), 400):
+                    if cancel_check is not None and cancel_check():
+                        raise LocalImportError("cancelled")
+                    chunk = all_fids[i:i + 400]
+                    fid_marks = ",".join("?" for _ in chunk)
+                    cur = conn.execute(
+                        f"SELECT fileID, relativePath, flags, {blob_col} FROM Files "
+                        f"WHERE fileID IN ({fid_marks})",
+                        chunk,
+                    )
+                    try:
+                        for file_id, rel_path, flags, blob in cur.fetchall():
+                            self._record_manifest_media_row(
+                                media_entries, file_id, rel_path, flags, blob, wanted
+                            )
+                    finally:
+                        cur.close()
+                    if i + 400 < len(all_fids):
+                        time.sleep(0.001)
+
+                unmatched_cands: list[str] = []
+                seen_unmatched: set[str] = set()
+                for _rel_clean, norm_keys, cands in per_rel_cands:
+                    if any(k in media_entries for k in norm_keys):
+                        continue
+                    for cand in cands:
+                        if cand not in seen_unmatched:
+                            seen_unmatched.add(cand)
+                            unmatched_cands.append(cand)
+
+                for i in range(0, len(unmatched_cands), 400):
+                    if cancel_check is not None and cancel_check():
+                        raise LocalImportError("cancelled")
+                    chunk = unmatched_cands[i:i + 400]
+                    cand_marks = ",".join("?" for _ in chunk)
+                    cur = conn.execute(
+                        f"SELECT fileID, relativePath, flags, {blob_col} FROM Files "
+                        f"WHERE domain IN ({placeholders}) AND relativePath IN ({cand_marks})",
+                        (*WHATSAPP_DOMAINS, *chunk),
+                    )
+                    try:
+                        for file_id, rel_path, flags, blob in cur.fetchall():
+                            self._record_manifest_media_row(
+                                media_entries, file_id, rel_path, flags, blob, wanted
+                            )
+                    finally:
+                        cur.close()
+                    if i + 400 < len(unmatched_cands):
+                        time.sleep(0.001)
+                return media_entries
+
             sql = (
-                f"SELECT fileID, relativePath, flags, file FROM Files "
+                f"SELECT fileID, relativePath, flags, {blob_col} FROM Files "
                 f"WHERE domain IN ({placeholders}) "
                 f"AND relativePath LIKE '%Media/%'"
             )
@@ -542,22 +700,10 @@ class IosBackupExtractor:
                     if not batch:
                         break
                     for file_id, rel_path, flags, blob in batch:
-                        if not rel_path or flags == 2:
-                            continue
-                        rel_norm = rel_path.replace("\\", "/").lstrip("/")
-                        idx = rel_norm.find("Media/")
-                        rel_key = rel_norm[idx:] if idx >= 0 else rel_norm
-                        if wanted is not None:
-                            if (
-                                rel_key not in wanted
-                                and rel_norm not in wanted
-                                and not (rel_key.startswith("Media/") and rel_key[6:] in wanted)
-                            ):
-                                continue
-                        media_entries[rel_key] = (file_id, blob)
-                        if rel_norm != rel_key:
-                            media_entries.setdefault(rel_norm, (file_id, blob))
-                    time.sleep(0)
+                        self._record_manifest_media_row(
+                            media_entries, file_id, rel_path, flags, blob, wanted
+                        )
+                    time.sleep(0.001)
             finally:
                 cur.close()
         except sqlite3.Error as exc:

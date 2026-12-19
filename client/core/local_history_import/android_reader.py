@@ -258,26 +258,31 @@ def _read_modern_android(
         if "message_type" in msg_cols
         else ""
     )
-    agg_where = f"WHERE {type_clause}" if type_clause else ""
-    if "timestamp" in msg_cols:
-        agg_sql = (
-            "SELECT COUNT(*), "
-            "MIN(CASE WHEN timestamp > 0 THEN timestamp END), "
-            "MAX(CASE WHEN timestamp > 0 THEN timestamp END) "
-            f"FROM message {agg_where}"
+
+    def _load_source_stats() -> tuple[int, int, int]:
+        agg_where = f"WHERE {type_clause}" if type_clause else ""
+        if "timestamp" in msg_cols:
+            agg_sql = (
+                "SELECT COUNT(*), "
+                "MIN(CASE WHEN timestamp > 0 THEN timestamp END), "
+                "MAX(CASE WHEN timestamp > 0 THEN timestamp END) "
+                f"FROM message {agg_where}"
+            )
+        else:
+            agg_sql = f"SELECT COUNT(*), NULL, NULL FROM message {agg_where}"
+        agg_row = conn.execute(agg_sql).fetchone()
+        return (
+            int(agg_row[0] or 0) if agg_row else 0,
+            _android_ts(agg_row[1]) if agg_row else 0,
+            _android_ts(agg_row[2]) if agg_row else 0,
         )
-    else:
-        agg_sql = f"SELECT COUNT(*), NULL, NULL FROM message {agg_where}"
-    agg_row = conn.execute(agg_sql).fetchone()
-    source_msg_count = int(agg_row[0] or 0) if agg_row else 0
-    source_earliest_ts = _android_ts(agg_row[1]) if agg_row else 0
-    source_latest_ts = _android_ts(agg_row[2]) if agg_row else 0
 
     date_clauses, date_params = _android_date_sql_clauses(
         msg_cols, "m.timestamp", date_from_ts, date_to_ts
     )
     has_date_filter = bool(date_from_ts > 0 or date_to_ts > 0)
     has_scope_filter = bool(chat_scope and chat_scope != CHAT_SCOPE_ALL)
+    is_filtered = has_scope_filter or has_date_filter
 
     base_clauses: list[str] = []
     base_params: list = []
@@ -316,6 +321,7 @@ def _read_modern_android(
             )
         ]
         if not matching_ids:
+            source_msg_count, source_earliest_ts, source_latest_ts = _load_source_stats()
             return (
                 chats,
                 list(contacts.values()),
@@ -339,6 +345,10 @@ def _read_modern_android(
     period_has_matches: bool | None = None
     if total_rows == 0 and has_date_filter:
         period_has_matches = _check_period_has_matches()
+    if total_rows == 0 or not is_filtered:
+        source_msg_count, source_earliest_ts, source_latest_ts = _load_source_stats()
+    else:
+        source_msg_count, source_earliest_ts, source_latest_ts = 0, 0, 0
     if total_rows == 0:
         return (
             chats,
@@ -504,7 +514,7 @@ def _read_modern_android(
                             else None
                         ),
                     )
-                time.sleep(0)
+                time.sleep(0.001)
         finally:
             cur.close()
 
@@ -561,26 +571,31 @@ def _read_legacy_android(
         if "media_wa_type" in cols
         else ""
     )
-    agg_where = f"WHERE {type_clause}" if type_clause else ""
-    if "timestamp" in cols:
-        agg_sql = (
-            "SELECT COUNT(*), "
-            "MIN(CASE WHEN timestamp > 0 THEN timestamp END), "
-            "MAX(CASE WHEN timestamp > 0 THEN timestamp END) "
-            f"FROM messages {agg_where}"
+
+    def _load_source_stats() -> tuple[int, int, int]:
+        agg_where = f"WHERE {type_clause}" if type_clause else ""
+        if "timestamp" in cols:
+            agg_sql = (
+                "SELECT COUNT(*), "
+                "MIN(CASE WHEN timestamp > 0 THEN timestamp END), "
+                "MAX(CASE WHEN timestamp > 0 THEN timestamp END) "
+                f"FROM messages {agg_where}"
+            )
+        else:
+            agg_sql = f"SELECT COUNT(*), NULL, NULL FROM messages {agg_where}"
+        agg_row = conn.execute(agg_sql).fetchone()
+        return (
+            int(agg_row[0] or 0) if agg_row else 0,
+            _android_ts(agg_row[1]) if agg_row else 0,
+            _android_ts(agg_row[2]) if agg_row else 0,
         )
-    else:
-        agg_sql = f"SELECT COUNT(*), NULL, NULL FROM messages {agg_where}"
-    agg_row = conn.execute(agg_sql).fetchone()
-    source_msg_count = int(agg_row[0] or 0) if agg_row else 0
-    source_earliest_ts = _android_ts(agg_row[1]) if agg_row else 0
-    source_latest_ts = _android_ts(agg_row[2]) if agg_row else 0
 
     date_clauses, date_params = _android_date_sql_clauses(
         cols, "timestamp", date_from_ts, date_to_ts
     )
     has_date_filter = bool(date_from_ts > 0 or date_to_ts > 0)
     has_scope_filter = bool(chat_scope and chat_scope != CHAT_SCOPE_ALL)
+    is_filtered = has_scope_filter or has_date_filter
 
     base_clauses: list[str] = []
     base_params: list = []
@@ -628,6 +643,7 @@ def _read_legacy_android(
                 ImportedContact(jid=c.jid, name=c.name)
                 for c in chats_map.values() if not c.is_group and c.name
             ]
+            source_msg_count, source_earliest_ts, source_latest_ts = _load_source_stats()
             return (
                 list(chats_map.values()),
                 contacts,
@@ -652,6 +668,10 @@ def _read_legacy_android(
     period_has_matches: bool | None = None
     if total_rows == 0 and has_date_filter:
         period_has_matches = _check_period_has_matches()
+    if total_rows == 0 or not is_filtered:
+        source_msg_count, source_earliest_ts, source_latest_ts = _load_source_stats()
+    else:
+        source_msg_count, source_earliest_ts, source_latest_ts = 0, 0, 0
 
     if total_rows == 0:
         contacts = [
@@ -748,7 +768,7 @@ def _read_legacy_android(
                             else None
                         ),
                     )
-                time.sleep(0)
+                time.sleep(0.001)
         finally:
             cur.close()
 
