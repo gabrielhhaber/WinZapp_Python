@@ -11382,7 +11382,7 @@ msgstr ""
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/main_window/window_chrome.py
 msgctxt "menu_settings_shortcuts"
-msgid "Keyboard &shortcut settings"
+msgid "&Keyboard shortcut settings"
 msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po

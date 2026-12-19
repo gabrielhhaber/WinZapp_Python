@@ -11961,8 +11961,8 @@ msgstr "&الإعدادات"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/main_window/window_chrome.py
 msgctxt "menu_settings_shortcuts"
-msgid "Keyboard &shortcut settings"
-msgstr "إعدادات &اختصارات لوحة المفاتيح"
+msgid "&Keyboard shortcut settings"
+msgstr "إعدادات اختصارات لوحة ال&مفاتيح"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/main_window/window_chrome.py

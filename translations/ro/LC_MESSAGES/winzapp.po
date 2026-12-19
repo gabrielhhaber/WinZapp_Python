@@ -12199,7 +12199,7 @@ msgstr "&Setări"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/main_window/window_chrome.py
 msgctxt "menu_settings_shortcuts"
-msgid "Keyboard &shortcut settings"
+msgid "&Keyboard shortcut settings"
 msgstr "Setările scurtăturilor de &tastatură"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
