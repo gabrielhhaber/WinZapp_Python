@@ -50,6 +50,9 @@ from core.sync_contracts import observe_payload
 from core.transcription import stored as stored_transcription
 from main_window.chat_list import ChatListMixin
 
+#: Guards the background fallback save's running / run-again flags.
+_FALLBACK_SAVE_LOCK = threading.Lock()
+
 
 
 def lids_kept_on_clear(lid_to_phone, wipe_metadata) -> dict:
@@ -1893,6 +1896,40 @@ class ChatsStoreMixin:
                         self.i18n.t("error").format(app_name=self.app_name),
                         wx.OK | wx.ICON_ERROR,
                     )
+
+    def _save_data_in_background(self):
+        """``save_data()`` on a worker: the fallback when an incremental
+        write failed.
+
+        The incremental writes fail mostly because the database is slow (a
+        20 s ``DatabaseBridgeTimeout`` behind a sync's writes). Running the
+        full save right there put it on the UI thread when the caller was a
+        message handler: another wait for ``_data_save_lock``, then up to
+        120 s of writing into the same slow queue, with the window frozen.
+        Failures that arrive while a save runs ask for one more pass, not
+        one each, so a burst never stacks up full saves.
+        """
+        with _FALLBACK_SAVE_LOCK:
+            if getattr(self, "_fallback_save_running", False):
+                self._fallback_save_again = True
+                return
+            self._fallback_save_running = True
+            self._fallback_save_again = False
+
+        def _run():
+            while True:
+                try:
+                    self.save_data(self.chats, self.contacts)
+                except Exception:
+                    logging.exception("[save_data] Background fallback save failed")
+                with _FALLBACK_SAVE_LOCK:
+                    if not self._fallback_save_again:
+                        self._fallback_save_running = False
+                        return
+                    self._fallback_save_again = False
+
+        threading.Thread(target=_run, daemon=True,
+                         name="chats_store-fallback_full_save").start()
 
     def _do_save(self):
         """Timer callback: incrementally persist dirty chats and contacts.

@@ -357,7 +357,9 @@ class IdentityMixin:
                     self.db.upsert_contacts_batch(contacts_to_update)
             except Exception as e:
                 logging.error(f"[LID Mapping] Incremental save in _extract_lid_mapping failed: {e}")
-                self.save_data(self.chats, self.contacts)
+                # Never inline: this runs in message handlers, and a full save
+                # into the database that just timed out froze the window.
+                self._save_data_in_background()
 
             wx.CallAfter(self._schedule_set_chats)
 
@@ -444,7 +446,7 @@ class IdentityMixin:
                         self.db.upsert_contacts_batch(updated_contacts)
                     except Exception as e:
                         logging.error(f"[Contact Resolution] Error saving contacts incrementally: {e}")
-                        self.save_data(self.chats, self.contacts)
+                        self._save_data_in_background()
                     wx.CallAfter(self._schedule_set_chats)
                     # Only the contacts this batch actually named can change a
                     # rendered row — every other row already reads the same.
@@ -668,7 +670,7 @@ class IdentityMixin:
                          self.db.upsert_contacts_batch(updated_contacts)
                      except Exception as e:
                          logging.error(f"[Mentions Scan] Error saving contacts incrementally: {e}")
-                         self.save_data(self.chats, self.contacts)
+                         self._save_data_in_background()
             # Outside `if phones_to_resolve:` — it was written inside it, which
             # made it unreachable in precisely the case `mapped` exists for.
             # The two are fed by unrelated passes: `mapped` counts @lid <-> phone
@@ -1272,8 +1274,9 @@ class IdentityMixin:
                         self.db.upsert_contacts_batch({lid_jid: self.contacts[lid_jid]})
                 except Exception as exc:
                     logging.warning("[LID Mapping] Failed to save mapping incrementally: %s", exc)
-                    # Fallback to save_data if incremental save fails
-                    self.save_data(self.chats, self.contacts)
+                    # Fall back to a full save, on a worker: this runs on the
+                    # UI thread when a new message brings a new mapping.
+                    self._save_data_in_background()
             if not defer_ui:
                 wx.CallAfter(self._schedule_set_chats)
                 # The open conversation needs the same treatment as the chat
@@ -1639,7 +1642,7 @@ class IdentityMixin:
                 self.db.upsert_contacts_batch(updated_contacts)
             except Exception as e:
                 logging.error(f"[LID Resolution] Error saving contacts incrementally: {e}")
-                self.save_data(self.chats, self.contacts)
+                self._save_data_in_background()
         wx.CallAfter(self._schedule_set_chats)
         # Every LID this batch was asked about (its name and/or its phone
         # bridge may have just been filled in) plus the phone JIDs the answers
@@ -1697,7 +1700,7 @@ class IdentityMixin:
                             self.db.set_lid_mapping(original_jid, canonical_jid)
                         except Exception:
                             logging.warning("[get_contact_profile] mapping persistence failed")
-                            self.save_data(self.chats, self.contacts)
+                            self._save_data_in_background()
                 # The contact endpoint's top-level "status" is the API result
                 # ("success"), NOT the contact's About text. Fetch the real
                 # About/bio from the dedicated profile-status endpoint and expose
