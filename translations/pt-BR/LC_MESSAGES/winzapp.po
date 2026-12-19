@@ -12197,6 +12197,12 @@ msgstr "&Configurações"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/main_window/window_chrome.py
+msgctxt "menu_settings_shortcuts"
+msgid "Keyboard &shortcut settings"
+msgstr "Configurações de a&talhos de teclado"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/main_window/window_chrome.py
 msgctxt "menu_settings_whatsapp"
 msgid "&WhatsApp settings"
 msgstr "Configurações do &WhatsApp"
@@ -17304,6 +17310,12 @@ msgid ""
 msgstr ""
 "Ctrl+Shift+P: pausar/retomar gravação (ou fixar/desafixar a mensagem "
 "selecionada, se não estiver gravando)"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/shortcuts_dialog.py
+msgctxt "shortcut_ctrl_shift_period_label"
+msgid "Ctrl+Shift+.: keyboard shortcut settings"
+msgstr "Ctrl+Shift+.: configurações de atalhos de teclado"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py

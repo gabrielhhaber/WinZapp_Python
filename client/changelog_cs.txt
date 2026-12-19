@@ -4,6 +4,7 @@ Toto vydání přináší opravy oproti verzi 3.0.0.0.
 
 NOVINKY
 
+- Zkratky: nová položka Soubor > Nastavení klávesových zkratek se zkratkou Ctrl+Shift+. (tečka), která otevře Nastavení rovnou v okně klávesových zkratek. Zkratku lze tam změnit a je uvedena v nápovědě zkratek. Samotné Ctrl+. zůstává výběrem emoji.
 - Nastavení (issue 1203): Zprávy jsou nyní samostatná kategorie v seznamu, hned za Chaty, místo okna otevíraného tlačítkem na stránce Rozhraní. Jedenáct zaškrtávacích polí se změnilo na tři seznamy: "Zobrazovat v seznamu zpráv:", "Čtení, odesílání a mazání:" a "Otevírat ve vlastním okně:". Ostatní možnosti zůstávají.
 - Nastavení (issue 1203): okno "Přehrávání zvuku", otevírané tlačítkem na stránce Zvuk, je nyní součástí samotné stránky. Výchozí rychlost zůstává rozbalovacím seznamem a ostatní možnosti jsou dva seznamy zaškrtávacích polí, "Přehrávání:" a "Skrýt při přehrávání:", zaškrtávané mezerníkem.
 - Nastavení (issue 1203): Oznámení jsou nyní samostatná kategorie v seznamu, hned za Rozhraním, místo okna otevíraného tlačítkem na stránce Obecné. Možnosti zůstávají stejné.

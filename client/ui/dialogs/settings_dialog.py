@@ -5030,6 +5030,12 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         self._notebook.SetSelection(self._notebook.FindPage(self._whatsapp_page))
         wx.CallAfter(self._notebook.category_list.SetFocus)
 
+    def show_shortcut_settings(self):
+        """Open on Interface with the keyboard shortcuts window in front
+        (File > Keyboard shortcut settings)."""
+        self._notebook.SetSelection(self._notebook.FindPage(self._ui_page))
+        wx.CallAfter(self._shortcuts_dialog.open)
+
     def _show_page(self, page, control=None):
         """Bring `page` into view, whether it is a category of its own or the
         window of a button on one; with `control`, put the focus on it."""

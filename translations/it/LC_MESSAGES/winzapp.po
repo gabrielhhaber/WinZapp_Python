@@ -12259,6 +12259,12 @@ msgstr "Impo&stazioni"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/main_window/window_chrome.py
+msgctxt "menu_settings_shortcuts"
+msgid "Keyboard &shortcut settings"
+msgstr "Impostazioni delle scorciatoie da &tastiera"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/main_window/window_chrome.py
 msgctxt "menu_settings_whatsapp"
 msgid "&WhatsApp settings"
 msgstr "&Impostazioni di WhatsApp"
@@ -17408,6 +17414,12 @@ msgid ""
 msgstr ""
 "Ctrl+Shift+P: metti in pausa/riprendi la registrazione (o blocca/sblocca il "
 "messaggio selezionato, quando non stai registrando)"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/shortcuts_dialog.py
+msgctxt "shortcut_ctrl_shift_period_label"
+msgid "Ctrl+Shift+.: keyboard shortcut settings"
+msgstr "Ctrl+Shift+.: impostazioni delle scorciatoie da tastiera"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py

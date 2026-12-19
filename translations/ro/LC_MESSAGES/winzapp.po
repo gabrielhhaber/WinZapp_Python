@@ -12198,6 +12198,12 @@ msgstr "&Setări"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/main_window/window_chrome.py
+msgctxt "menu_settings_shortcuts"
+msgid "Keyboard &shortcut settings"
+msgstr "Setările scurtăturilor de &tastatură"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/main_window/window_chrome.py
 msgctxt "menu_settings_whatsapp"
 msgid "&WhatsApp settings"
 msgstr "Setări &WhatsApp"
@@ -17324,6 +17330,12 @@ msgid ""
 msgstr ""
 "Ctrl+Shift+P: întrerupeți/reluați înregistrarea (sau fixați/dezactivați "
 "fixarea mesajului selectat, atunci când nu se înregistrează)"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/shortcuts_dialog.py
+msgctxt "shortcut_ctrl_shift_period_label"
+msgid "Ctrl+Shift+.: keyboard shortcut settings"
+msgstr "Ctrl+Shift+.: setările scurtăturilor de tastatură"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
