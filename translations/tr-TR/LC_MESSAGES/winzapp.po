@@ -12105,6 +12105,12 @@ msgstr "&Ayarlar"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/main_window/window_chrome.py
+msgctxt "menu_settings_shortcuts"
+msgid "&Keyboard shortcut settings"
+msgstr "Klavye kısa&yolu ayarları"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/main_window/window_chrome.py
 msgctxt "menu_settings_whatsapp"
 msgid "&WhatsApp settings"
 msgstr "&WhatsApp ayarları"
@@ -17184,6 +17190,12 @@ msgid ""
 msgstr ""
 "Ctrl+Shift+P: kaydı duraklat/sürdür (kayıt yapılmıyorken seçili mesajı "
 "sabitle/sabitlemeyi kaldır)"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/shortcuts_dialog.py
+msgctxt "shortcut_ctrl_shift_period_label"
+msgid "Ctrl+Shift+.: keyboard shortcut settings"
+msgstr "Ctrl+Shift+.: klavye kısayolu ayarları"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py

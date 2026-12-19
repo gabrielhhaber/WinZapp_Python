@@ -11960,6 +11960,12 @@ msgstr "&الإعدادات"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/main_window/window_chrome.py
+msgctxt "menu_settings_shortcuts"
+msgid "&Keyboard shortcut settings"
+msgstr "إعدادات اختصارات لوحة ال&مفاتيح"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/main_window/window_chrome.py
 msgctxt "menu_settings_whatsapp"
 msgid "&WhatsApp settings"
 msgstr "&إعدادات واتساب"
@@ -16983,6 +16989,12 @@ msgid ""
 msgstr ""
 "Ctrl+Shift+P: إيقاف/استئناف التسجيل (أو تثبيت/إلغاء تثبيت الرسالة المختارة، "
 "عندما لا يتم التسجيل)"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/shortcuts_dialog.py
+msgctxt "shortcut_ctrl_shift_period_label"
+msgid "Ctrl+Shift+.: keyboard shortcut settings"
+msgstr "Ctrl+Shift+.: إعدادات اختصارات لوحة المفاتيح"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py

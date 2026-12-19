@@ -12057,6 +12057,12 @@ msgstr "Nas&tavení"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/main_window/window_chrome.py
+msgctxt "menu_settings_shortcuts"
+msgid "&Keyboard shortcut settings"
+msgstr "Nastavení klávesových &zkratek"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/main_window/window_chrome.py
 msgctxt "menu_settings_whatsapp"
 msgid "&WhatsApp settings"
 msgstr "Nastavení &WhatsAppu"
@@ -17119,6 +17125,12 @@ msgid ""
 msgstr ""
 "Ctrl+Shift+P: pozastavit/obnovit nahrávání (nebo připnout/odepnout vybranou "
 "zprávu, když se nenahrává)"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/shortcuts_dialog.py
+msgctxt "shortcut_ctrl_shift_period_label"
+msgid "Ctrl+Shift+.: keyboard shortcut settings"
+msgstr "Ctrl+Shift+.: nastavení klávesových zkratek"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py

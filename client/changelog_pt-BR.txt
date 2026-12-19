@@ -4,6 +4,7 @@ Esta versão traz correções sobre a 3.0.0.0.
 
 NOVIDADES
 
+- Atalhos: novo item Arquivo > Configurações de atalhos de teclado, com Ctrl+Shift+. (ponto final), que abre as Configurações direto na janela de atalhos de teclado. O atalho também pode ser trocado ali e aparece na ajuda de atalhos. Ctrl+. sozinho continua sendo o seletor de emojis.
 - Configurações (issue 1203): Mensagens vira uma categoria própria da lista, logo depois de Conversas, em vez de uma janela aberta por um botão da página Interface. Onze caixas viram três listas de caixas de seleção, "Mostrar na lista de mensagens:", "Leitura, envio e exclusão:" e "Abrir em janela própria:". As demais opções continuam como estavam.
 - Configurações (issue 1203): a janela "Reprodução de áudio", aberta por um botão da página Áudio, vira parte da própria página. A velocidade padrão fica como lista suspensa, e as demais opções viram duas listas de caixas de seleção, "Reprodução:" e "Ocultar enquanto toca:", com Espaço para marcar.
 - Configurações (issue 1203): Notificações vira uma categoria própria da lista, logo depois de Interface, em vez de uma janela aberta por um botão da página Geral. As opções são as mesmas.
