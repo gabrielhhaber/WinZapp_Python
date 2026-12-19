@@ -4690,6 +4690,7 @@ msgstr "Nastavení &videa hovoru"
 #: client/ui/dialogs/community_create.py
 #: client/ui/dialogs/copy_format_dialog.py client/ui/dialogs/emoji_picker.py
 #: client/ui/dialogs/link_chooser.py client/ui/dialogs/live_translation.py
+#: client/ui/dialogs/local_history_import_chats_dialog.py
 #: client/ui/dialogs/message_row_order_dialog.py
 #: client/ui/dialogs/meta_ai_terms.py client/ui/dialogs/new_contact.py
 #: client/ui/dialogs/new_group.py client/ui/dialogs/new_poll_dialog.py
@@ -10860,8 +10861,9 @@ msgstr "Načítání..."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/local_history_import_dialog.py
+#| msgid "64-digit encryption &key (for .crypt15):"
 msgctxt "local_import_android_key_label"
-msgid "64-digit encryption &key (for .crypt15):"
+msgid "64-di&git encryption key (for .crypt15):"
 msgstr "64místný šifrovací &klíč (pro .crypt15):"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -10878,15 +10880,16 @@ msgstr "&Bezpečnostní zálohy:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/local_history_import_dialog.py
+#| msgid "B&rowse..."
 msgctxt "local_import_browse_button"
-msgid "B&rowse..."
-msgstr "P&rocházet..."
+msgid "Bro&wse..."
+msgstr "&Procházet..."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/local_history_import_dialog.py
 msgctxt "local_import_browse_media_button"
 msgid "Browse m&edia..."
-msgstr "Procházet složku &médií..."
+msgstr "Procházet slož&ku médií..."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "local_import_cancelled"
@@ -10894,10 +10897,147 @@ msgid "Local import was cancelled. No messages were added."
 msgstr "Místní import byl zrušen. Žádné zprávy nebyly přidány."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_chat_scope_all"
+msgid "All conversations"
+msgstr "Všechny chaty"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_chat_scope_groups"
+msgid "Groups only"
+msgstr "Pouze skupiny"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_dialog.py
+msgctxt "local_import_chat_scope_label"
+msgid "Con&versations:"
+msgstr "&Chaty:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_chat_scope_private"
+msgid "Private chats only"
+msgstr "Pouze soukromé chaty"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_chat_scope_selected"
+msgid "Specific conversations"
+msgstr "Konkrétní chaty"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_chats_dialog.py
+msgctxt "local_import_chats_check_visible"
+msgid "Check &visible"
+msgstr "Oz&načit viditelné"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_chats_dialog.py
+msgctxt "local_import_chats_clear"
+msgid "C&lear selection"
+msgstr "&Vymazat výběr"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_chats_group_tag"
+msgid "group"
+msgstr "skupina"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "local_import_chats_item"
+msgid "{name} ({count} messages, last {date})"
+msgstr "{name} ({count} zpráv, poslední {date})"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "local_import_chats_item_group"
+msgid "{name} [{group}] ({count} messages, last {date})"
+msgstr "{name} [{group}] ({count} zpráv, poslední {date})"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_chats_dialog.py
+#| msgid "&Conversations:"
+msgctxt "local_import_chats_list_label"
+msgid "Co&nversations:"
+msgstr "&Chaty:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_chats_dialog.py
+#, python-brace-format
+msgctxt "local_import_chats_loaded"
+msgid "{count} conversations found."
+msgstr "Nalezeno chatů: {count}."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_chats_dialog.py
+msgctxt "local_import_chats_loading"
+msgid "Reading conversations from backup..."
+msgstr "Načítání chatů ze zálohy..."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_chats_dialog.py
+msgctxt "local_import_chats_search_label"
+msgid "&Search conversation:"
+msgstr "&Hledat chat:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_chats_dialog.py
+#, python-brace-format
+msgctxt "local_import_chats_selected_count"
+msgid "{selected} of {total} conversations selected."
+msgstr "Vybráno {selected} z {total} chatů."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_chats_dialog.py
+#| msgid "S&ort by:"
+msgctxt "local_import_chats_sort_label"
+msgid "So&rt by:"
+msgstr "&Seřadit podle:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_chats_sort_messages"
+msgid "Most messages"
+msgstr "Nejvíce zpráv"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_chats_sort_name"
+msgid "Alphabetical"
+msgstr "Abecedně"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_chats_sort_recent"
+msgid "Most recent"
+msgstr "Nejnovější"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_chats_dialog.py
+msgctxt "local_import_chats_title"
+msgid "Select conversations to import"
+msgstr "Vybrat chaty k importu"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_chats_dialog.py
+msgctxt "local_import_chats_uncheck_visible"
+msgid "&Uncheck visible"
+msgstr "Z&rušit označení viditelných"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_dialog.py
+#, python-brace-format
+msgctxt "local_import_date_from_label"
+msgid "Start &date ({example}):"
+msgstr "&Datum od ({example}):"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_dialog.py
+#, python-brace-format
+#| msgid "&End date ({example}):"
+msgctxt "local_import_date_to_label"
+msgid "E&nd date ({example}):"
+msgstr "Da&tum do ({example}):"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/local_history_import_dialog.py
 msgctxt "local_import_delete_backup_button"
 msgid "De&lete safety backup..."
-msgstr "Smazat bezpečnostní zá&lohu..."
+msgstr "&Smazat bezpečnostní zálohu..."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/local_history_import_dialog.py
@@ -10919,9 +11059,10 @@ msgstr "Bezpečnostní záloha smazána (uvolněno {size})."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/local_history_import_dialog.py
+#| msgid "&Detected iPhone backups:"
 msgctxt "local_import_detected_backups_label"
-msgid "&Detected iPhone backups:"
-msgstr "&Nalezené zálohy iPhonu:"
+msgid "Detected iP&hone backups:"
+msgstr "Nalezené záloh&y iPhonu:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/main_window/local_history_import_ui.py
@@ -10950,6 +11091,16 @@ msgid "The selected backup file is damaged or unreadable."
 msgstr "Vybraný záložní soubor je poškozený nebo nečitelný."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_err_custom_dates_required"
+msgid "Enter a start date, an end date, or both for a custom period."
+msgstr "Zadejte počáteční datum, koncové datum nebo obojí pro vlastní období."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_err_date_range_inverted"
+msgid "The start date cannot be later than the end date."
+msgstr "Počáteční datum nemůže být pozdější než koncové datum."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "local_import_err_e2ee_excluded"
 msgid ""
 "This iPhone backup only has an end-to-end encrypted WhatsApp file "
@@ -10962,10 +11113,17 @@ msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/main_window/local_history_import_ui.py
+#: client/ui/dialogs/local_history_import_chats_dialog.py
 #: client/ui/dialogs/local_history_import_dialog.py
 msgctxt "local_import_err_generic"
 msgid "Local import failed. Check the logs for details."
 msgstr "Místní import se nezdařil. Podrobnosti najdete v protokolech."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "local_import_err_invalid_date"
+msgid "Enter a valid date (for example, {example})."
+msgstr "Zadejte platné datum (například {example})."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "local_import_err_invalid_key"
@@ -10979,9 +11137,49 @@ msgstr ""
 "Zadejte 64místný šifrovací klíč z aplikace WhatsApp v telefonu Android."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_err_no_chats_selected"
+msgid ""
+"You chose Specific conversations, but none are selected yet. Use Pick "
+"conversations... to select at least one, or change Conversations to All "
+"conversations."
+msgstr ""
+"Zvolili jste Konkrétní chaty, ale žádný zatím není vybrán. Použijte Vybrat "
+"chaty... a vyberte alespoň jeden, nebo změňte Chaty na Všechny chaty."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "local_import_err_no_messages"
 msgid "No messages were found in the selected source."
 msgstr "Ve vybraném zdroji nebyly nalezeny žádné zprávy."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_err_no_messages_for_filters"
+msgid "No messages match the selected period and conversation filters."
+msgstr "Žádné zprávy neodpovídají vybraným filtrům období a chatů."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "local_import_err_no_messages_for_filters_range"
+msgid ""
+"No messages match the selected period and conversation filters. This backup "
+"contains messages from {earliest} to {latest}."
+msgstr ""
+"Žádné zprávy neodpovídají vybraným filtrům období a chatů. Tato záloha "
+"obsahuje zprávy od {earliest} do {latest}."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_err_no_messages_in_period"
+msgid "No messages were found in the selected period."
+msgstr "Ve vybraném období nebyly nalezeny žádné zprávy."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "local_import_err_no_messages_in_period_range"
+msgid ""
+"No messages were found in the selected period. This backup contains messages"
+" from {earliest} to {latest}."
+msgstr ""
+"Ve vybraném období nebyly nalezeny žádné zprávy. Tato záloha obsahuje zprávy"
+" od {earliest} do {latest}."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "local_import_err_no_own_database"
@@ -11077,7 +11275,7 @@ msgstr ""
 #: client/ui/dialogs/local_history_import_dialog.py
 msgctxt "local_import_include_media_check"
 msgid "&Import photos, voice messages, videos, and files"
-msgstr "&Importovat fotky, hlasové zprávy, videa a soubory"
+msgstr "Importovat &fotky, hlasové zprávy, videa a soubory"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
@@ -11128,15 +11326,16 @@ msgstr "Videa"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/local_history_import_dialog.py
+#| msgid "Media types to imp&ort:"
 msgctxt "local_import_media_kinds_label"
-msgid "Media types to imp&ort:"
+msgid "Media types t&o import:"
 msgstr "Typy médií, kt&eré importovat:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/local_history_import_dialog.py
 msgctxt "local_import_media_path_label"
 msgid "&Media folder (optional, Android):"
-msgstr "Složk&a s médii (volitelné, Android):"
+msgstr "Sl&ožka s médii (volitelné, Android):"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/local_history_import_dialog.py
@@ -11152,15 +11351,60 @@ msgstr "Nebyly nalezeny žádné zálohy před importem"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/local_history_import_dialog.py
+#| msgid "&Your name in the export (optional):"
 msgctxt "local_import_own_name_label"
-msgid "&Your name in the export (optional):"
-msgstr "&Vaše jméno v exportu (volitelné):"
+msgid "Your name in the e&xport (optional):"
+msgstr "V&aše jméno v exportu (volitelné):"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/local_history_import_dialog.py
 msgctxt "local_import_path_label"
 msgid "&Backup file or folder:"
-msgstr "&Soubor nebo složka zálohy:"
+msgstr "Soubo&r nebo složka zálohy:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_period_all"
+msgid "All dates"
+msgstr "Celé období"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_period_custom"
+msgid "Custom range"
+msgstr "Vlastní rozsah"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_dialog.py
+#| msgid "P&eriod:"
+msgctxt "local_import_period_label"
+msgid "Pe&riod:"
+msgstr "Obdob&í:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_period_last_6_months"
+msgid "Last 6 months"
+msgstr "Posledních 6 měsíců"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_period_last_month"
+msgid "Last month"
+msgstr "Poslední měsíc"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_period_last_year"
+msgid "Last year"
+msgstr "Poslední rok"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "local_import_pick_chats_button_count"
+msgid "Pic&k conversations... ({count} selected)"
+msgstr "&Vybrat chaty... (vybráno: {count})"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_dialog.py
+msgctxt "local_import_pick_chats_button_none"
+msgid "Pic&k conversations... (none selected)"
+msgstr "&Vybrat chaty... (žádný nevybrán)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/local_history_import_dialog.py
@@ -11182,9 +11426,10 @@ msgstr "Vybrat složku Media aplikace WhatsApp"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/local_history_import_dialog.py
+#| msgid "Pre&view summary"
 msgctxt "local_import_preview_button"
-msgid "Pre&view summary"
-msgstr "&Ukázat souhrn"
+msgid "Preview summar&y"
+msgstr "Ukázat souhr&n"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/local_history_import_dialog.py
@@ -11296,7 +11541,7 @@ msgstr "Extrahovaná složka iPhonu (ChatStorage.sqlite)"
 #: client/ui/dialogs/local_history_import_dialog.py
 msgctxt "local_import_source_label"
 msgid "&Source:"
-msgstr "Z&droj:"
+msgstr "Zdro&j:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "local_import_source_txt"
@@ -11307,7 +11552,7 @@ msgstr "Exportovaný chat WhatsApp (.txt nebo .zip)"
 #: client/ui/dialogs/local_history_import_dialog.py
 msgctxt "local_import_start_button"
 msgid "St&art import..."
-msgstr "S&pustit import..."
+msgstr "Spust&it import..."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/local_history_import_dialog.py
@@ -11325,13 +11570,14 @@ msgstr ""
 #: client/ui/dialogs/local_history_import_dialog.py
 msgctxt "local_import_summary_label"
 msgid "S&ummary:"
-msgstr "S&ouhrn:"
+msgstr "So&uhrn:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/local_history_import_dialog.py
+#| msgid "&Target conversation (for .txt or .zip):"
 msgctxt "local_import_target_chat_label"
-msgid "&Target conversation (for .txt or .zip):"
-msgstr "&Cílový chat (pro .txt nebo .zip):"
+msgid "Target conversation (for .txt or .&zip):"
+msgstr "Cí&lový chat (pro .txt nebo .zip):"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/local_history_import_dialog.py
@@ -11341,9 +11587,10 @@ msgstr "Importovat místní chaty"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/local_history_import_dialog.py
+#| msgid "U&ndo import (restore backup)..."
 msgctxt "local_import_undo_button"
-msgid "U&ndo import (restore backup)..."
-msgstr "Vrá&tit import (obnovit zálohu)..."
+msgid "Undo impor&t (restore backup)..."
+msgstr "Vrátit i&mport (obnovit zálohu)..."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/local_history_import_dialog.py
@@ -13716,6 +13963,7 @@ msgstr "Režim offline zapnut. Některé funkce nemusí být dostupné."
 #: client/main_window/calls.py client/main_window/settings.py
 #: client/ui/dialogs/copy_format_dialog.py
 #: client/ui/dialogs/live_translation.py
+#: client/ui/dialogs/local_history_import_chats_dialog.py
 #: client/ui/dialogs/message_row_order_dialog.py
 #: client/ui/dialogs/settings_dialog.py client/ui/dialogs/shortcut_capture.py
 #: client/ui/dialogs/status_audience_dialog.py

@@ -20,7 +20,11 @@ from core.local_history_import import (
     run_import,
     undo_import_from_backup,
 )
-from core.local_history_import.ui_helpers import error_message_key, format_import_progress
+from core.local_history_import.ui_helpers import (
+    error_message_key,
+    format_import_error,
+    format_import_progress,
+)
 
 
 class _LocalImportProgressDialog(wx.Dialog):
@@ -142,6 +146,7 @@ class LocalHistoryImportMixin:
                     cancel_check=cancel_event.is_set,
                 )
             except LocalImportError as err:
+                outcome["error"] = err
                 outcome["error_code"] = err.code
             except Exception:
                 logging.exception("[local-import] import worker failed")
@@ -170,8 +175,9 @@ class LocalHistoryImportMixin:
             wx.MessageBox(summary, self.app_name, wx.OK | wx.ICON_INFORMATION, self)
             return
 
+        err_obj = outcome.get("error")
         code = outcome.get("error_code", "generic")
-        msg = i18n.t(error_message_key(code))
+        msg = format_import_error(err_obj, i18n.t) if err_obj is not None else i18n.t(error_message_key(code))
         icon = wx.ICON_INFORMATION if code == "cancelled" else wx.ICON_WARNING
         self.speak_output.output(msg)
         wx.MessageBox(msg, self.app_name, wx.OK | icon, self)

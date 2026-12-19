@@ -4719,6 +4719,7 @@ msgstr "&Görüntülü arama ayarları"
 #: client/ui/dialogs/community_create.py
 #: client/ui/dialogs/copy_format_dialog.py client/ui/dialogs/emoji_picker.py
 #: client/ui/dialogs/link_chooser.py client/ui/dialogs/live_translation.py
+#: client/ui/dialogs/local_history_import_chats_dialog.py
 #: client/ui/dialogs/message_row_order_dialog.py
 #: client/ui/dialogs/meta_ai_terms.py client/ui/dialogs/new_contact.py
 #: client/ui/dialogs/new_group.py client/ui/dialogs/new_poll_dialog.py
@@ -10903,8 +10904,9 @@ msgstr "Yükleniyor..."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/local_history_import_dialog.py
+#| msgid "64-digit encryption &key (for .crypt15):"
 msgctxt "local_import_android_key_label"
-msgid "64-digit encryption &key (for .crypt15):"
+msgid "64-di&git encryption key (for .crypt15):"
 msgstr "64 haneli şifreleme anah&tarı (.crypt15 için):"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -10921,15 +10923,16 @@ msgstr "Gü&venlik yedekleri:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/local_history_import_dialog.py
+#| msgid "B&rowse..."
 msgctxt "local_import_browse_button"
-msgid "B&rowse..."
-msgstr "&Gözat..."
+msgid "Bro&wse..."
+msgstr "Gö&zat..."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/local_history_import_dialog.py
 msgctxt "local_import_browse_media_button"
 msgid "Browse m&edia..."
-msgstr "Medya k&lasörüne gözat..."
+msgstr "Medya klasör&üne gözat..."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "local_import_cancelled"
@@ -10937,10 +10940,147 @@ msgid "Local import was cancelled. No messages were added."
 msgstr "Yerel içe aktarma iptal edildi. Hiçbir mesaj eklenmedi."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_chat_scope_all"
+msgid "All conversations"
+msgstr "Tüm sohbetler"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_chat_scope_groups"
+msgid "Groups only"
+msgstr "Yalnızca gruplar"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_dialog.py
+msgctxt "local_import_chat_scope_label"
+msgid "Con&versations:"
+msgstr "&Sohbetler:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_chat_scope_private"
+msgid "Private chats only"
+msgstr "Yalnızca bireysel sohbetler"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_chat_scope_selected"
+msgid "Specific conversations"
+msgstr "Belirli sohbetler"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_chats_dialog.py
+msgctxt "local_import_chats_check_visible"
+msgid "Check &visible"
+msgstr "&Görünürleri işaretle"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_chats_dialog.py
+msgctxt "local_import_chats_clear"
+msgid "C&lear selection"
+msgstr "&Seçimi temizle"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_chats_group_tag"
+msgid "group"
+msgstr "grup"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "local_import_chats_item"
+msgid "{name} ({count} messages, last {date})"
+msgstr "{name} ({count} mesaj, son: {date})"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "local_import_chats_item_group"
+msgid "{name} [{group}] ({count} messages, last {date})"
+msgstr "{name} [{group}] ({count} mesaj, son: {date})"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_chats_dialog.py
+#| msgid "&Conversations:"
+msgctxt "local_import_chats_list_label"
+msgid "Co&nversations:"
+msgstr "So&hbetler:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_chats_dialog.py
+#, python-brace-format
+msgctxt "local_import_chats_loaded"
+msgid "{count} conversations found."
+msgstr "{count} sohbet bulundu."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_chats_dialog.py
+msgctxt "local_import_chats_loading"
+msgid "Reading conversations from backup..."
+msgstr "Yedekteki sohbetler okunuyor..."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_chats_dialog.py
+msgctxt "local_import_chats_search_label"
+msgid "&Search conversation:"
+msgstr "Sohbet &ara:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_chats_dialog.py
+#, python-brace-format
+msgctxt "local_import_chats_selected_count"
+msgid "{selected} of {total} conversations selected."
+msgstr "{total} sohbetten {selected} tanesi seçildi."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_chats_dialog.py
+#| msgid "S&ort by:"
+msgctxt "local_import_chats_sort_label"
+msgid "So&rt by:"
+msgstr "Sı&ralama:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_chats_sort_messages"
+msgid "Most messages"
+msgstr "En çok mesaj"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_chats_sort_name"
+msgid "Alphabetical"
+msgstr "Alfabetik"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_chats_sort_recent"
+msgid "Most recent"
+msgstr "En yeniler"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_chats_dialog.py
+msgctxt "local_import_chats_title"
+msgid "Select conversations to import"
+msgstr "İçe aktarılacak sohbetleri seç"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_chats_dialog.py
+msgctxt "local_import_chats_uncheck_visible"
+msgid "&Uncheck visible"
+msgstr "G&örünürlerin işaretini kaldır"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_dialog.py
+#, python-brace-format
+msgctxt "local_import_date_from_label"
+msgid "Start &date ({example}):"
+msgstr "B&aşlangıç tarihi ({example}):"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_dialog.py
+#, python-brace-format
+#| msgid "&End date ({example}):"
+msgctxt "local_import_date_to_label"
+msgid "E&nd date ({example}):"
+msgstr "Bitiş ta&rihi ({example}):"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/local_history_import_dialog.py
 msgctxt "local_import_delete_backup_button"
 msgid "De&lete safety backup..."
-msgstr "Güvenlik yedeğini &sil..."
+msgstr "&Güvenlik yedeğini sil..."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/local_history_import_dialog.py
@@ -10962,8 +11102,9 @@ msgstr "Güvenlik yedeği silindi ({size} boşaltıldı)."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/local_history_import_dialog.py
+#| msgid "&Detected iPhone backups:"
 msgctxt "local_import_detected_backups_label"
-msgid "&Detected iPhone backups:"
+msgid "Detected iP&hone backups:"
 msgstr "B&ulunan iPhone yedekleri:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -10993,6 +11134,17 @@ msgid "The selected backup file is damaged or unreadable."
 msgstr "Seçilen yedek dosyası bozuk veya okunamıyor."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_err_custom_dates_required"
+msgid "Enter a start date, an end date, or both for a custom period."
+msgstr ""
+"Özel aralık için bir başlangıç tarihi, bitiş tarihi veya her ikisini girin."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_err_date_range_inverted"
+msgid "The start date cannot be later than the end date."
+msgstr "Başlangıç tarihi bitiş tarihinden sonra olamaz."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "local_import_err_e2ee_excluded"
 msgid ""
 "This iPhone backup only has an end-to-end encrypted WhatsApp file "
@@ -11005,11 +11157,18 @@ msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/main_window/local_history_import_ui.py
+#: client/ui/dialogs/local_history_import_chats_dialog.py
 #: client/ui/dialogs/local_history_import_dialog.py
 msgctxt "local_import_err_generic"
 msgid "Local import failed. Check the logs for details."
 msgstr ""
 "Yerel içe aktarma başarısız oldu. Ayrıntılar için günlükleri kontrol edin."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "local_import_err_invalid_date"
+msgid "Enter a valid date (for example, {example})."
+msgstr "Geçerli bir tarih girin (örneğin {example})."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "local_import_err_invalid_key"
@@ -11024,9 +11183,50 @@ msgstr ""
 "anahtarını girin."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_err_no_chats_selected"
+msgid ""
+"You chose Specific conversations, but none are selected yet. Use Pick "
+"conversations... to select at least one, or change Conversations to All "
+"conversations."
+msgstr ""
+"Belirli sohbetler seçili, ancak henüz sohbet işaretlenmedi. En az bir tane "
+"seçmek için Sohbet seç... düğmesini kullanın veya Sohbetler ayarını Tüm "
+"sohbetler olarak değiştirin."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "local_import_err_no_messages"
 msgid "No messages were found in the selected source."
 msgstr "Seçilen kaynakta hiç mesaj bulunamadı."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_err_no_messages_for_filters"
+msgid "No messages match the selected period and conversation filters."
+msgstr "Seçilen dönem ve sohbet filtreleriyle eşleşen mesaj yok."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "local_import_err_no_messages_for_filters_range"
+msgid ""
+"No messages match the selected period and conversation filters. This backup "
+"contains messages from {earliest} to {latest}."
+msgstr ""
+"Seçilen dönem ve sohbet filtreleriyle eşleşen mesaj yok. Bu yedek {earliest}"
+" ile {latest} arasındaki mesajları içeriyor."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_err_no_messages_in_period"
+msgid "No messages were found in the selected period."
+msgstr "Seçilen dönemde mesaj bulunamadı."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "local_import_err_no_messages_in_period_range"
+msgid ""
+"No messages were found in the selected period. This backup contains messages"
+" from {earliest} to {latest}."
+msgstr ""
+"Seçilen dönemde mesaj bulunamadı. Bu yedek {earliest} ile {latest} "
+"arasındaki mesajları içeriyor."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "local_import_err_no_own_database"
@@ -11123,7 +11323,7 @@ msgstr ""
 #: client/ui/dialogs/local_history_import_dialog.py
 msgctxt "local_import_include_media_check"
 msgid "&Import photos, voice messages, videos, and files"
-msgstr "Fotoğrafları, sesli mesajları, videoları ve dosyaları &içe aktar"
+msgstr "&Fotoğrafları, sesli mesajları, videoları ve dosyaları içe aktar"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
@@ -11174,15 +11374,16 @@ msgstr "Videolar"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/local_history_import_dialog.py
+#| msgid "Media types to imp&ort:"
 msgctxt "local_import_media_kinds_label"
-msgid "Media types to imp&ort:"
-msgstr "İçe aktarılacak med&ya türleri:"
+msgid "Media types t&o import:"
+msgstr "İç&e aktarılacak medya türleri:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/local_history_import_dialog.py
 msgctxt "local_import_media_path_label"
 msgid "&Media folder (optional, Android):"
-msgstr "&Medya klasörü (isteğe bağlı, Android):"
+msgstr "Medya k&lasörü (isteğe bağlı, Android):"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/local_history_import_dialog.py
@@ -11198,15 +11399,60 @@ msgstr "İçe aktarma öncesi güvenlik yedeği bulunamadı"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/local_history_import_dialog.py
+#| msgid "&Your name in the export (optional):"
 msgctxt "local_import_own_name_label"
-msgid "&Your name in the export (optional):"
+msgid "Your name in the e&xport (optional):"
 msgstr "Dışa aktarmadaki adı&nız (isteğe bağlı):"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/local_history_import_dialog.py
 msgctxt "local_import_path_label"
 msgid "&Backup file or folder:"
-msgstr "Yedek &dosyası veya klasörü:"
+msgstr "Yedek d&osyası veya klasörü:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_period_all"
+msgid "All dates"
+msgstr "Tüm tarihler"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_period_custom"
+msgid "Custom range"
+msgstr "Özel aralık"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_dialog.py
+#| msgid "P&eriod:"
+msgctxt "local_import_period_label"
+msgid "Pe&riod:"
+msgstr "&Dönem:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_period_last_6_months"
+msgid "Last 6 months"
+msgstr "Son 6 ay"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_period_last_month"
+msgid "Last month"
+msgstr "Son bir ay"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_period_last_year"
+msgid "Last year"
+msgstr "Son bir yıl"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "local_import_pick_chats_button_count"
+msgid "Pic&k conversations... ({count} selected)"
+msgstr "Sohbet seç... ({count} seç&ili)"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_dialog.py
+msgctxt "local_import_pick_chats_button_none"
+msgid "Pic&k conversations... (none selected)"
+msgstr "Sohbet seç... (seç&im yok)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/local_history_import_dialog.py
@@ -11228,9 +11474,10 @@ msgstr "WhatsApp Media klasörünü seç"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/local_history_import_dialog.py
+#| msgid "Pre&view summary"
 msgctxt "local_import_preview_button"
-msgid "Pre&view summary"
-msgstr "Ö&zeti önizle"
+msgid "Preview summar&y"
+msgstr "Öze&ti önizle"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/local_history_import_dialog.py
@@ -11341,7 +11588,7 @@ msgstr "Çıkarılmış iPhone klasörü (ChatStorage.sqlite)"
 #: client/ui/dialogs/local_history_import_dialog.py
 msgctxt "local_import_source_label"
 msgid "&Source:"
-msgstr "K&aynak:"
+msgstr "Ka&ynak:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "local_import_source_txt"
@@ -11370,12 +11617,13 @@ msgstr ""
 #: client/ui/dialogs/local_history_import_dialog.py
 msgctxt "local_import_summary_label"
 msgid "S&ummary:"
-msgstr "Öz&et:"
+msgstr "&Özet:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/local_history_import_dialog.py
+#| msgid "&Target conversation (for .txt or .zip):"
 msgctxt "local_import_target_chat_label"
-msgid "&Target conversation (for .txt or .zip):"
+msgid "Target conversation (for .txt or .&zip):"
 msgstr "&Hedef sohbet (.txt veya .zip için):"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -11386,9 +11634,10 @@ msgstr "Yerel sohbetleri içe aktar"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/local_history_import_dialog.py
+#| msgid "U&ndo import (restore backup)..."
 msgctxt "local_import_undo_button"
-msgid "U&ndo import (restore backup)..."
-msgstr "İçe aktarmayı ge&ri al (yedeği geri yükle)..."
+msgid "Undo impor&t (restore backup)..."
+msgstr "İçe aktar&mayı geri al (yedeği geri yükle)..."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/local_history_import_dialog.py
@@ -13767,6 +14016,7 @@ msgstr "Çevrimdışı mod etkinleştirildi. Bazı özellikler kullanılamayabil
 #: client/main_window/calls.py client/main_window/settings.py
 #: client/ui/dialogs/copy_format_dialog.py
 #: client/ui/dialogs/live_translation.py
+#: client/ui/dialogs/local_history_import_chats_dialog.py
 #: client/ui/dialogs/message_row_order_dialog.py
 #: client/ui/dialogs/settings_dialog.py client/ui/dialogs/shortcut_capture.py
 #: client/ui/dialogs/status_audience_dialog.py

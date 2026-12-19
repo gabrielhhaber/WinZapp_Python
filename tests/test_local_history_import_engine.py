@@ -13,6 +13,9 @@ from cryptography.fernet import Fernet
 from core.database import DatabaseManager
 from core.local_history_import import (
     BACKUP_PREFIX,
+    CHAT_SCOPE_GROUPS,
+    CHAT_SCOPE_PRIVATE,
+    CHAT_SCOPE_SELECTED,
     ImportRequest,
     LocalImportError,
     MEDIA_KIND_AUDIO,
@@ -23,6 +26,7 @@ from core.local_history_import import (
     delete_safety_backup,
     has_pending_import,
     list_safety_backups,
+    list_source_chats,
     preview_import,
     request_pending_import,
     request_pending_undo,
@@ -543,3 +547,216 @@ class TestImportIdempotenceAndUndo:
         ).fetchone()
         conn.close()
         assert after == before
+
+
+class TestImportPeriodAndChatFilters:
+    def _make_rich_ios_fixture(self, root) -> str:
+        folder = root / "ios_rich_filters"
+        media_dir = folder / "Media"
+        media_dir.mkdir(parents=True)
+        (media_dir / "old_audio.opus").write_bytes(b"old-audio")
+        (media_dir / "new_audio.opus").write_bytes(b"new-audio")
+        (media_dir / "grp_pic.jpg").write_bytes(b"grp-pic")
+
+        conn = sqlite3.connect(folder / "ChatStorage.sqlite")
+        conn.executescript("""
+            CREATE TABLE ZWACHATSESSION (Z_PK INTEGER PRIMARY KEY, ZCONTACTJID TEXT, ZPARTNERNAME TEXT, ZARCHIVED INTEGER);
+            CREATE TABLE ZWAMEDIAITEM (Z_PK INTEGER PRIMARY KEY, ZMEDIALOCALPATH TEXT, ZTITLE TEXT, ZFILESIZE INTEGER, ZMOVIEDURATION INTEGER);
+            CREATE TABLE ZWAMESSAGE (
+                Z_PK INTEGER PRIMARY KEY, ZCHATSESSION INTEGER, ZSTANZAID TEXT, ZISFROMME INTEGER,
+                ZMESSAGETYPE INTEGER, ZTEXT TEXT, ZMESSAGEDATE REAL, ZSTARRED INTEGER, ZMEDIAITEM INTEGER
+            );
+        """)
+        bidi_phone = "\u202a+55\u00a011\u00a098888\u20117777\u202c"
+        conn.execute("INSERT INTO ZWACHATSESSION VALUES (1, '5511988887777@s.whatsapp.net', ?, 0)", (bidi_phone,))
+        conn.execute("INSERT INTO ZWACHATSESSION VALUES (2, '120363000123@g.us', 'Familia', 0)")
+        conn.execute("INSERT INTO ZWACHATSESSION VALUES (3, '12345@lid', 'Carlos LID', 0)")
+        conn.execute("INSERT INTO ZWAMEDIAITEM VALUES (10, 'Media/old_audio.opus', 'Old', 9, 2)")
+        conn.execute("INSERT INTO ZWAMEDIAITEM VALUES (11, 'Media/new_audio.opus', 'New', 9, 2)")
+        conn.execute("INSERT INTO ZWAMEDIAITEM VALUES (12, 'Media/grp_pic.jpg', 'Pic', 7, 0)")
+
+        t_old = 1_650_000_000 - APPLE_CORE_DATA_EPOCH
+        t_new = 1_750_000_000 - APPLE_CORE_DATA_EPOCH
+        conn.execute("INSERT INTO ZWAMESSAGE VALUES (1, 1, 'OLD-MSG', 0, 3, '', ?, 0, 10)", (t_old,))
+        conn.execute("INSERT INTO ZWAMESSAGE VALUES (2, 1, 'NEW-MSG', 0, 3, '', ?, 0, 11)", (t_new,))
+        conn.execute("INSERT INTO ZWAMESSAGE VALUES (3, 2, 'GRP-MSG', 0, 1, 'Hi group', ?, 0, 12)", (t_new + 10,))
+        conn.execute("INSERT INTO ZWAMESSAGE VALUES (4, 3, 'LID-MSG', 0, 0, 'Hi lid', ?, 0, NULL)", (t_new + 20,))
+        conn.commit()
+        conn.close()
+        return str(folder)
+
+    def test_list_source_chats_sanitizes_bidi_phone_and_counts(self, tmp_dir):
+        folder = self._make_rich_ios_fixture(tmp_dir)
+        req = ImportRequest(SOURCE_IOS_FOLDER, folder, include_media=False)
+        chats = list_source_chats(
+            req,
+            lid_to_phone={"12345@lid": "5511999998888@s.whatsapp.net"},
+        )
+        by_jid = {c.jid: c for c in chats}
+        assert len(chats) == 3
+        assert by_jid["5511988887777@s.whatsapp.net"].display_name == "+5511988887777"
+        assert by_jid["5511988887777@s.whatsapp.net"].message_count == 2
+        assert by_jid["120363000123@g.us"].is_group is True
+        assert by_jid["120363000123@g.us"].display_name == "Familia"
+        assert by_jid["5511999998888@s.whatsapp.net"].display_name == "Carlos LID"
+        assert all("@" not in c.display_name for c in chats)
+
+    def test_preview_raises_specific_error_for_empty_period_or_filters(self, tmp_dir):
+        folder = self._make_rich_ios_fixture(tmp_dir)
+        req_empty_period = ImportRequest(
+            SOURCE_IOS_FOLDER,
+            folder,
+            date_from_ts=1_800_000_000,
+            date_to_ts=1_810_000_000,
+        )
+        with pytest.raises(LocalImportError) as exc:
+            preview_import(req_empty_period)
+        assert exc.value.code == "no_messages_in_period"
+        assert exc.value.earliest_ts == 1_650_000_000
+        assert exc.value.latest_ts == 1_750_000_020
+
+        req_empty_chat = ImportRequest(
+            SOURCE_IOS_FOLDER,
+            folder,
+            chat_scope=CHAT_SCOPE_SELECTED,
+            selected_chat_jids=("99999999999@s.whatsapp.net",),
+        )
+        with pytest.raises(LocalImportError) as exc2:
+            preview_import(req_empty_chat)
+        assert exc2.value.code == "no_messages_for_filters"
+        assert exc2.value.earliest_ts == 1_650_000_000
+
+    async def test_run_import_filters_by_period_groups_and_lid_alias(self, tmp_dir, fernet_key):
+        own_dir = tmp_dir / "account"
+        own_dir.mkdir()
+        db_path = str(own_dir / "messages.db")
+        async with DatabaseManager(db_path, fernet_key):
+            pass
+        seed = sqlite3.connect(db_path)
+        seed.execute(
+            "INSERT INTO lid_mappings (lid_jid, phone_jid) VALUES (?, ?)",
+            ("12345@lid", "5511999998888@s.whatsapp.net"),
+        )
+        seed.commit()
+        seed.close()
+
+        folder = self._make_rich_ios_fixture(tmp_dir)
+        req_grp = ImportRequest(
+            SOURCE_IOS_FOLDER,
+            folder,
+            include_media=True,
+            chat_scope=CHAT_SCOPE_GROUPS,
+        )
+        res_grp = run_import(str(own_dir), fernet_key, req_grp)
+        assert res_grp.added_messages == 1
+        assert res_grp.added_chats == 1
+        assert res_grp.copied_media == 1
+        assert (own_dir / "media" / "GRP-MSG.wzmedia").is_file()
+        assert not (own_dir / "voice_messages" / "NEW-MSG.msv").exists()
+
+        # Import using the Brazilian 8-digit alias for Carlos (mapped from 12345@lid)
+        req_sel = ImportRequest(
+            SOURCE_IOS_FOLDER,
+            folder,
+            include_media=False,
+            chat_scope=CHAT_SCOPE_SELECTED,
+            selected_chat_jids=("551199998888@s.whatsapp.net",),
+        )
+        res_sel = run_import(str(own_dir), fernet_key, req_sel)
+        assert res_sel.added_messages == 1
+        assert res_sel.added_chats == 1
+
+        # Empty period raises and rolls back safety backup cleanly
+        req_empty = ImportRequest(
+            SOURCE_IOS_FOLDER,
+            folder,
+            date_from_ts=1_900_000_000,
+        )
+        backups_before = len(list_safety_backups(str(own_dir)))
+        with pytest.raises(LocalImportError) as exc:
+            run_import(str(own_dir), fernet_key, req_empty)
+        assert exc.value.code == "no_messages_in_period"
+        assert len(list_safety_backups(str(own_dir))) == backups_before
+
+    async def test_second_pass_backfills_missing_media_without_duplicating_text_or_breaking_undo(
+        self, tmp_dir, fernet_key
+    ):
+        own_dir = tmp_dir / "account"
+        own_dir.mkdir()
+        db_path = str(own_dir / "messages.db")
+        async with DatabaseManager(db_path, fernet_key):
+            pass
+
+        folder = self._make_rich_ios_fixture(tmp_dir)
+        # Pass 1: all text, no media
+        pass1 = run_import(
+            str(own_dir),
+            fernet_key,
+            ImportRequest(SOURCE_IOS_FOLDER, folder, include_media=False),
+        )
+        assert pass1.added_messages == 4
+        assert pass1.copied_media == 0
+        assert not (own_dir / "voice_messages" / "NEW-MSG.msv").exists()
+
+        # Pass 2: only recent audio messages (backfills NEW-MSG.msv, skips OLD-MSG.msv)
+        pass2 = run_import(
+            str(own_dir),
+            fernet_key,
+            ImportRequest(
+                SOURCE_IOS_FOLDER,
+                folder,
+                include_media=True,
+                media_kinds=(MEDIA_KIND_AUDIO,),
+                date_from_ts=1_740_000_000,
+                chat_scope=CHAT_SCOPE_PRIVATE,
+            ),
+        )
+        assert pass2.added_messages == 0
+        assert pass2.skipped_messages == 2
+        assert pass2.copied_media == 1
+        assert (own_dir / "voice_messages" / "NEW-MSG.msv").is_file()
+        assert not (own_dir / "voice_messages" / "OLD-MSG.msv").exists()
+        assert not (own_dir / "media" / "GRP-MSG.wzmedia").exists()
+
+        # Undo pass 2 preserves all 4 messages from pass 1
+        undo_import_from_backup(str(own_dir), pass2.backup_filename)
+        conn = sqlite3.connect(db_path)
+        count = conn.execute("SELECT COUNT(*) FROM messages").fetchone()[0]
+        conn.close()
+        assert count == 4
+
+    def test_pending_import_round_trips_filters_and_accepts_legacy_payload(self, tmp_dir, fernet_key):
+        own_dir = tmp_dir / "account"
+        own_dir.mkdir()
+        req = ImportRequest(
+            SOURCE_IOS_FOLDER,
+            "C:/dummy",
+            date_from_ts=1_700_000_000,
+            date_to_ts=1_750_000_000,
+            chat_scope=CHAT_SCOPE_SELECTED,
+            selected_chat_jids=("5511999991111@s.whatsapp.net",),
+        )
+        request_pending_import(str(own_dir), fernet_key, req)
+        loaded = consume_pending_import(str(own_dir), fernet_key)
+        assert loaded == req
+
+        # Legacy payload without filter keys still loads cleanly
+        legacy = {
+            "source_kind": SOURCE_IOS_FOLDER,
+            "source_path": "C:/old",
+            "include_media": True,
+            "media_kinds": ["audio"],
+            "secret": "",
+            "media_dir": "",
+            "target_chat_jid": "",
+            "target_chat_name": "",
+            "own_sender_name": "",
+        }
+        token = Fernet(fernet_key).encrypt(json.dumps(legacy).encode("utf-8"))
+        (own_dir / "pending_local_import.enc").write_bytes(token)
+        legacy_loaded = consume_pending_import(str(own_dir), fernet_key)
+        assert legacy_loaded is not None
+        assert legacy_loaded.chat_scope == "all"
+        assert legacy_loaded.date_from_ts == 0
+        assert legacy_loaded.selected_chat_jids == ()
+

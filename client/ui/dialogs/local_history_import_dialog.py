@@ -10,8 +10,12 @@ import wx
 from app_paths import data_path
 from core.checklist_control import ChecklistCtrl
 from core.local_history_import import (
+    ALL_CHAT_SCOPES,
     ALL_MEDIA_KINDS,
+    ALL_PERIOD_PRESETS,
     ALL_SOURCES,
+    CHAT_SCOPE_ALL,
+    CHAT_SCOPE_SELECTED,
     ImportRequest,
     LocalImportError,
     MEDIA_KIND_AUDIO,
@@ -19,6 +23,8 @@ from core.local_history_import import (
     MEDIA_KIND_IMAGE,
     MEDIA_KIND_STICKER,
     MEDIA_KIND_VIDEO,
+    PERIOD_ALL,
+    PERIOD_CUSTOM,
     SOURCE_ANDROID_BACKUP,
     SOURCE_EXPORT_TXT,
     SOURCE_IOS_BACKUP,
@@ -30,19 +36,25 @@ from core.local_history_import import (
     request_pending_import,
     request_pending_undo,
 )
+from core.local_history_import.filters import date_format_example
 from core.local_history_import.ui_helpers import (
     build_import_request,
     chat_choices_from_window,
     error_message_key,
     format_backup_label,
+    format_import_error,
     format_ios_backup_label,
+    format_pick_chats_button_label,
     format_preview_summary,
     format_size_mb,
+    format_validation_error,
     secret_label_key,
     should_show_secret_field,
     source_hint_key,
+    validate_source_for_chat_list,
 )
 from core.type_ahead_controls import TypeAheadChoice
+from ui.dialogs.local_history_import_chats_dialog import LocalImportChatsDialog
 
 _SOURCE_LABEL_KEYS = (
     "local_import_source_ios_backup",
@@ -57,6 +69,21 @@ _MEDIA_KIND_ROWS = (
     (MEDIA_KIND_AUDIO, "local_import_media_kind_audio"),
     (MEDIA_KIND_DOCUMENT, "local_import_media_kind_document"),
     (MEDIA_KIND_STICKER, "local_import_media_kind_sticker"),
+)
+
+_PERIOD_LABEL_KEYS = (
+    "local_import_period_all",
+    "local_import_period_last_month",
+    "local_import_period_last_6_months",
+    "local_import_period_last_year",
+    "local_import_period_custom",
+)
+
+_CHAT_SCOPE_LABEL_KEYS = (
+    "local_import_chat_scope_all",
+    "local_import_chat_scope_private",
+    "local_import_chat_scope_groups",
+    "local_import_chat_scope_selected",
 )
 
 
@@ -74,6 +101,8 @@ class LocalHistoryImportDialog(wx.Dialog):
         self._discovered_backups = []
         self._safety_backups = []
         self._chat_choices = chat_choices_from_window(main_window)
+        self._selected_chat_jids: set[str] = set()
+        self._cached_source_chats = None
         self._preview_busy = False
         self._last_preview = None
 
@@ -167,6 +196,58 @@ class LocalHistoryImportDialog(wx.Dialog):
         self._media_kinds_list.set_checked(ALL_MEDIA_KINDS)
         sizer.Add(self._media_kinds_list, 0, wx.EXPAND | wx.ALL, 8)
 
+        # Unified period filter (applies to both messages and media)
+        self._period_label = wx.StaticText(
+            self, label=i18n.t("local_import_period_label")
+        )
+        sizer.Add(self._period_label, 0, wx.LEFT | wx.RIGHT, 8)
+        self._period_choice = TypeAheadChoice(
+            self, choices=[i18n.t(key) for key in _PERIOD_LABEL_KEYS]
+        )
+        self._period_choice.SetSelection(0)
+        self._period_choice.Bind(wx.EVT_CHOICE, self._on_filter_changed)
+        sizer.Add(self._period_choice, 0, wx.EXPAND | wx.ALL, 8)
+
+        date_example = date_format_example(i18n.t)
+        dates_row = wx.BoxSizer(wx.HORIZONTAL)
+        from_col = wx.BoxSizer(wx.VERTICAL)
+        self._date_from_label = wx.StaticText(
+            self, label=i18n.t("local_import_date_from_label").format(example=date_example)
+        )
+        self._date_from_ctrl = wx.TextCtrl(self, style=wx.TE_DONTWRAP)
+        self._date_from_ctrl.Bind(wx.EVT_TEXT, self._invalidate_preview)
+        from_col.Add(self._date_from_label, 0, wx.BOTTOM, 4)
+        from_col.Add(self._date_from_ctrl, 0, wx.EXPAND)
+        to_col = wx.BoxSizer(wx.VERTICAL)
+        self._date_to_label = wx.StaticText(
+            self, label=i18n.t("local_import_date_to_label").format(example=date_example)
+        )
+        self._date_to_ctrl = wx.TextCtrl(self, style=wx.TE_DONTWRAP)
+        self._date_to_ctrl.Bind(wx.EVT_TEXT, self._invalidate_preview)
+        to_col.Add(self._date_to_label, 0, wx.BOTTOM, 4)
+        to_col.Add(self._date_to_ctrl, 0, wx.EXPAND)
+        dates_row.Add(from_col, 1, wx.EXPAND | wx.RIGHT, 8)
+        dates_row.Add(to_col, 1, wx.EXPAND)
+        sizer.Add(dates_row, 0, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
+
+        # Unified conversation filter (hidden for single-chat TXT/ZIP exports)
+        self._chat_scope_label = wx.StaticText(
+            self, label=i18n.t("local_import_chat_scope_label")
+        )
+        sizer.Add(self._chat_scope_label, 0, wx.LEFT | wx.RIGHT, 8)
+        self._chat_scope_choice = TypeAheadChoice(
+            self, choices=[i18n.t(key) for key in _CHAT_SCOPE_LABEL_KEYS]
+        )
+        self._chat_scope_choice.SetSelection(0)
+        self._chat_scope_choice.Bind(wx.EVT_CHOICE, self._on_filter_changed)
+        sizer.Add(self._chat_scope_choice, 0, wx.EXPAND | wx.ALL, 8)
+
+        self._pick_chats_btn = wx.Button(
+            self, label=i18n.t("local_import_pick_chats_button_none")
+        )
+        self._pick_chats_btn.Bind(wx.EVT_BUTTON, self._on_pick_chats)
+        sizer.Add(self._pick_chats_btn, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
+
         self._preview_btn = wx.Button(self, label=i18n.t("local_import_preview_button"))
         self._preview_btn.Bind(wx.EVT_BUTTON, self._on_preview)
         sizer.Add(self._preview_btn, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
@@ -213,6 +294,9 @@ class LocalHistoryImportDialog(wx.Dialog):
         self._start_scan()
         self._sync_source_fields()
         self._sync_media_kinds_fields()
+        self._sync_filter_fields(relayout=False)
+        self.Layout()
+        self.Fit()
         self.CentreOnParent()
         self._source_radio.SetFocus()
 
@@ -354,11 +438,142 @@ class LocalHistoryImportDialog(wx.Dialog):
         )
         self._set_visible((self._own_name_label, self._own_name_ctrl), is_txt)
         self._sync_secret_visibility(relayout=False)
+        self._sync_filter_fields(relayout=False)
         self.Layout()
         self.Fit()
 
+    def _selected_period(self) -> str:
+        idx = self._period_choice.GetSelection()
+        if 0 <= idx < len(ALL_PERIOD_PRESETS):
+            return ALL_PERIOD_PRESETS[idx]
+        return PERIOD_ALL
+
+    def _selected_chat_scope(self) -> str:
+        idx = self._chat_scope_choice.GetSelection()
+        if 0 <= idx < len(ALL_CHAT_SCOPES):
+            return ALL_CHAT_SCOPES[idx]
+        return CHAT_SCOPE_ALL
+
+    def _update_pick_chats_button(self) -> None:
+        label = format_pick_chats_button_label(len(self._selected_chat_jids), self._mw.i18n.t)
+        self._pick_chats_btn.SetLabel(label)
+
+    def _sync_filter_fields(self, relayout: bool = True) -> None:
+        is_custom = self._selected_period() == PERIOD_CUSTOM
+        self._set_visible(
+            (
+                self._date_from_label,
+                self._date_from_ctrl,
+                self._date_to_label,
+                self._date_to_ctrl,
+            ),
+            is_custom,
+        )
+        is_txt = self._selected_source() == SOURCE_EXPORT_TXT
+        self._set_visible((self._chat_scope_label, self._chat_scope_choice), not is_txt)
+        show_pick = (not is_txt) and self._selected_chat_scope() == CHAT_SCOPE_SELECTED
+        self._update_pick_chats_button()
+        self._set_visible((self._pick_chats_btn,), show_pick)
+        if relayout:
+            self.Layout()
+            self.Fit()
+
+    def _invalidate_preview(self, event=None) -> None:
+        self._last_preview = None
+        if event is not None:
+            event.Skip()
+
+    def _clear_chat_selection(self) -> None:
+        self._selected_chat_jids.clear()
+        self._cached_source_chats = None
+        self._update_pick_chats_button()
+
+    def _on_filter_changed(self, event=None) -> None:
+        self._last_preview = None
+        self._sync_filter_fields()
+
+    def _focus_validation_error(self, err_key: str) -> None:
+        target = None
+        if err_key == "local_import_err_no_chats_selected":
+            target = self._pick_chats_btn
+        elif err_key in ("local_import_err_custom_dates_required", "local_import_err_date_range_inverted"):
+            target = self._date_from_ctrl
+        elif err_key == "local_import_err_invalid_date":
+            from core.local_history_import.filters import parse_local_date
+
+            start_txt = self._date_from_ctrl.GetValue().strip()
+            if start_txt and parse_local_date(start_txt, t=self._mw.i18n.t) is None:
+                target = self._date_from_ctrl
+            else:
+                target = self._date_to_ctrl
+        elif err_key in ("local_import_err_key_required", "local_import_err_password_required"):
+            target = self._secret_ctrl
+        elif err_key == "local_import_err_source_not_found":
+            target = self._path_ctrl
+        elif err_key == "local_import_err_target_chat_required":
+            target = self._target_chat_choice
+        if target is not None and target.IsShown() and target.IsEnabled():
+            target.SetFocus()
+
+    def _on_pick_chats(self, event=None) -> None:
+        i18n = self._mw.i18n
+        kind = self._selected_source()
+        path = self._path_ctrl.GetValue().strip()
+        secret = (
+            self._secret_ctrl.GetValue().strip()
+            if should_show_secret_field(kind, path, self._discovered_backups)
+            else ""
+        )
+        err_key = validate_source_for_chat_list(kind, path, secret)
+        if err_key:
+            wx.MessageBox(
+                format_validation_error(err_key, i18n.t),
+                self._mw.app_name,
+                wx.OK | wx.ICON_WARNING,
+                self,
+            )
+            self._focus_validation_error(err_key)
+            return
+
+        cache_key = (kind, path, secret)
+        cached = (
+            self._cached_source_chats[1]
+            if self._cached_source_chats is not None and self._cached_source_chats[0] == cache_key
+            else None
+        )
+        source_req = ImportRequest(
+            source_kind=kind,
+            source_path=path,
+            include_media=False,
+            media_kinds=(),
+            secret=secret,
+            media_dir=self._media_path_ctrl.GetValue().strip(),
+        )
+        dlg = LocalImportChatsDialog(
+            self,
+            self._mw,
+            source_req,
+            selected_jids=self._selected_chat_jids,
+            cached_chats=cached,
+        )
+        try:
+            loaded = None
+            if dlg.ShowModal() == wx.ID_OK:
+                self._selected_chat_jids = set(dlg.get_selected_jids())
+                self._last_preview = None
+                self._update_pick_chats_button()
+                self._mw.speak_output.output(self._pick_chats_btn.GetLabel().replace("&", ""))
+            loaded = dlg.get_loaded_chats()
+            if loaded is not None:
+                self._cached_source_chats = (cache_key, loaded)
+        finally:
+            dlg.Destroy()
+        if self._pick_chats_btn.IsShown():
+            self._pick_chats_btn.SetFocus()
+
     def _on_source_changed(self, event=None) -> None:
         self._last_preview = None
+        self._clear_chat_selection()
         self._path_ctrl.SetValue("")
         self._secret_ctrl.SetValue("")
         if self._selected_source() == SOURCE_IOS_BACKUP and self._discovered_backups:
@@ -368,6 +583,7 @@ class LocalHistoryImportDialog(wx.Dialog):
 
     def _on_detected_selected(self, event=None) -> None:
         self._last_preview = None
+        self._clear_chat_selection()
         idx = self._detected_choice.GetSelection()
         if 0 <= idx < len(self._discovered_backups):
             self._path_ctrl.SetValue(self._discovered_backups[idx].path)
@@ -375,6 +591,7 @@ class LocalHistoryImportDialog(wx.Dialog):
 
     def _on_path_changed(self, event=None) -> None:
         self._last_preview = None
+        self._clear_chat_selection()
         if self._selected_source() == SOURCE_IOS_BACKUP:
             self._sync_secret_visibility()
         if event is not None:
@@ -406,6 +623,7 @@ class LocalHistoryImportDialog(wx.Dialog):
         try:
             if dlg.ShowModal() == wx.ID_OK:
                 self._last_preview = None
+                self._clear_chat_selection()
                 self._path_ctrl.SetValue(dlg.GetPath())
                 self._sync_secret_visibility()
         finally:
@@ -439,6 +657,7 @@ class LocalHistoryImportDialog(wx.Dialog):
             if 0 <= idx < len(self._chat_choices):
                 chat_choice = tuple(self._chat_choices[idx])
         include_media = bool(self._include_media_check.GetValue())
+        period_preset = self._selected_period()
         return build_import_request(
             kind,
             path,
@@ -448,6 +667,12 @@ class LocalHistoryImportDialog(wx.Dialog):
             include_media,
             self._media_kinds_list.get_checked() if include_media else (),
             self._own_name_ctrl.GetValue(),
+            period_preset=period_preset,
+            date_from_text=self._date_from_ctrl.GetValue() if period_preset == PERIOD_CUSTOM else "",
+            date_to_text=self._date_to_ctrl.GetValue() if period_preset == PERIOD_CUSTOM else "",
+            chat_scope=self._selected_chat_scope(),
+            selected_chat_jids=tuple(sorted(self._selected_chat_jids)),
+            t=self._mw.i18n.t,
         )
 
     def _on_preview(self, event=None) -> None:
@@ -456,7 +681,13 @@ class LocalHistoryImportDialog(wx.Dialog):
         i18n = self._mw.i18n
         req, err_key = self._build_request()
         if err_key:
-            wx.MessageBox(i18n.t(err_key), self._mw.app_name, wx.OK | wx.ICON_WARNING, self)
+            wx.MessageBox(
+                format_validation_error(err_key, i18n.t),
+                self._mw.app_name,
+                wx.OK | wx.ICON_WARNING,
+                self,
+            )
+            self._focus_validation_error(err_key)
             return
         assert req is not None
         self._preview_busy = True
@@ -477,7 +708,7 @@ class LocalHistoryImportDialog(wx.Dialog):
                 text = format_preview_summary(prev, i18n.t)
                 wx.CallAfter(self._finish_preview, text, True, req=req, preview=prev)
             except LocalImportError as err:
-                wx.CallAfter(self._finish_preview, i18n.t(error_message_key(err.code)), False)
+                wx.CallAfter(self._finish_preview, format_import_error(err, i18n.t), False)
             except Exception:
                 logging.exception("[local-import] preview failed")
                 wx.CallAfter(self._finish_preview, i18n.t("local_import_err_generic"), False)
@@ -561,7 +792,13 @@ class LocalHistoryImportDialog(wx.Dialog):
         i18n = self._mw.i18n
         req, err_key = self._build_request()
         if err_key:
-            wx.MessageBox(i18n.t(err_key), self._mw.app_name, wx.OK | wx.ICON_WARNING, self)
+            wx.MessageBox(
+                format_validation_error(err_key, i18n.t),
+                self._mw.app_name,
+                wx.OK | wx.ICON_WARNING,
+                self,
+            )
+            self._focus_validation_error(err_key)
             return
         assert req is not None
         confirm_msg = i18n.t("local_import_start_confirm")

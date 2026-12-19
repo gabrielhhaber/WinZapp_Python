@@ -17,6 +17,12 @@ from cryptography.fernet import Fernet, InvalidToken
 
 from core.local_history_import.android_reader import open_android_source
 from core.local_history_import.canonical import build_canonical_message, normalize_timestamp
+from core.local_history_import.filters import (
+    chat_matches_scope,
+    expand_selected_chat_jids,
+    has_active_filters,
+    message_matches_period,
+)
 from core.local_history_import.ios_reader import open_ios_backup_source, open_ios_folder_source
 from core.local_history_import.jid_normalize import (
     clean_imported_name,
@@ -25,17 +31,21 @@ from core.local_history_import.jid_normalize import (
     resolve_chat_jid,
 )
 from core.local_history_import.models import (
+    ALL_CHAT_SCOPES,
     ALL_MEDIA_KINDS,
     ALL_SOURCES,
+    CHAT_SCOPE_ALL,
     ImportPreview,
     ImportRequest,
     ImportResult,
     LocalImportError,
+    MEDIA_KIND_AUDIO,
     SafetyBackupInfo,
     SOURCE_ANDROID_BACKUP,
     SOURCE_EXPORT_TXT,
     SOURCE_IOS_BACKUP,
     SOURCE_IOS_FOLDER,
+    SourceChatSummary,
 )
 from core.local_history_import.txt_export_reader import open_txt_export_source
 from core.media_cleaned import CleanedMediaIndex
@@ -147,6 +157,131 @@ def allowed_media_kinds(request: ImportRequest) -> frozenset[str]:
     return frozenset(k for k in request.media_kinds if k in ALL_MEDIA_KINDS)
 
 
+def _safe_display_fallback(jid: str) -> str:
+    user = (jid or "").split("@", 1)[0]
+    if not user:
+        return ""
+    return f"+{user}" if user.isdigit() and not jid.endswith("@g.us") else user
+
+
+def list_source_chats(
+    request: ImportRequest,
+    existing_chats: set[str] | None = None,
+    lid_to_phone: dict[str, str] | None = None,
+    existing_chat_names: dict[str, str] | None = None,
+    cancel_check: Callable[[], bool] | None = None,
+) -> list[SourceChatSummary]:
+    """Scan *request* read-only and return clean chat summaries with message counts."""
+    try:
+        chats, contacts, source_lids, messages_iter, _warnings = _open_source(request)
+    except Exception as exc:
+        if _is_no_space_error(exc):
+            raise LocalImportError("no_space") from exc
+        raise
+
+    known_chats = set(existing_chats or ())
+    merged_lids = dict(lid_to_phone or {})
+    merged_lids.update(source_lids)
+
+    names: dict[str, str] = {}
+    group_flags: dict[str, bool] = {}
+
+    if isinstance(existing_chat_names, dict):
+        for raw_jid, raw_name in existing_chat_names.items():
+            resolved = resolve_chat_jid(str(raw_jid or ""), known_chats, merged_lids)
+            if not resolved:
+                continue
+            is_grp = resolved.endswith("@g.us")
+            cleaned = clean_imported_name(raw_name, is_group=is_grp)
+            if cleaned and "@" not in cleaned:
+                names.setdefault(resolved, cleaned)
+
+    for contact in contacts:
+        resolved = resolve_chat_jid(contact.jid, known_chats, merged_lids)
+        if not resolved or resolved.endswith("@g.us"):
+            continue
+        cleaned = clean_imported_name(contact.name) or clean_imported_name(contact.push_name)
+        if cleaned and "@" not in cleaned:
+            names.setdefault(resolved, cleaned)
+
+    for chat in chats:
+        resolved = resolve_chat_jid(chat.jid, known_chats, merged_lids)
+        if not resolved:
+            continue
+        is_grp = bool(chat.is_group or resolved.endswith("@g.us"))
+        group_flags[resolved] = is_grp
+        cleaned = clean_imported_name(chat.name, is_group=is_grp) or clean_imported_name(
+            chat.push_name, is_group=is_grp
+        )
+        if cleaned and "@" not in cleaned:
+            names[resolved] = cleaned
+
+    counts: dict[str, int] = {}
+    last_ts_map: dict[str, int] = {}
+
+    try:
+        for item in messages_iter:
+            if cancel_check is not None and cancel_check():
+                raise LocalImportError("cancelled")
+            resolved_chat = resolve_chat_jid(item.chat_jid, known_chats, merged_lids)
+            if not resolved_chat or not item.msg_id:
+                continue
+            is_grp = bool(item.is_group or resolved_chat.endswith("@g.us"))
+            group_flags[resolved_chat] = group_flags.get(resolved_chat, False) or is_grp
+            if resolved_chat not in names:
+                cleaned = clean_imported_name(item.chat_name, is_group=is_grp)
+                if cleaned and "@" not in cleaned:
+                    names[resolved_chat] = cleaned
+            counts[resolved_chat] = counts.get(resolved_chat, 0) + 1
+            ts = normalize_timestamp(item.timestamp)
+            if ts > last_ts_map.get(resolved_chat, 0):
+                last_ts_map[resolved_chat] = ts
+    finally:
+        close_iter = getattr(messages_iter, "close", None)
+        if callable(close_iter):
+            close_iter()
+
+    if not counts:
+        raise LocalImportError("no_messages")
+
+    summaries = [
+        SourceChatSummary(
+            jid=cjid,
+            display_name=names.get(cjid) or _safe_display_fallback(cjid),
+            is_group=bool(group_flags.get(cjid, cjid.endswith("@g.us"))),
+            message_count=cnt,
+            last_ts=last_ts_map.get(cjid, 0),
+        )
+        for cjid, cnt in counts.items()
+        if cnt > 0
+    ]
+    summaries.sort(key=lambda s: (-s.last_ts, -s.message_count, s.display_name.casefold()))
+    return summaries
+
+
+def _raise_empty_selection_error(
+    request: ImportRequest,
+    source_msg_count: int,
+    period_matched_count: int,
+    source_earliest: int,
+    source_latest: int,
+) -> None:
+    if source_msg_count == 0:
+        raise LocalImportError("no_messages")
+    has_period = request.date_from_ts > 0 or request.date_to_ts > 0
+    if has_period and period_matched_count == 0:
+        raise LocalImportError(
+            "no_messages_in_period",
+            earliest_ts=source_earliest,
+            latest_ts=source_latest,
+        )
+    raise LocalImportError(
+        "no_messages_for_filters",
+        earliest_ts=source_earliest,
+        latest_ts=source_latest,
+    )
+
+
 def preview_import(
     request: ImportRequest,
     existing_chats: set[str] | None = None,
@@ -165,13 +300,24 @@ def preview_import(
     known_chats = set(existing_chats or ())
     merged_lids = dict(lid_to_phone or {})
     merged_lids.update(source_lids)
+    expanded_selected = expand_selected_chat_jids(
+        request.selected_chat_jids, known_chats, merged_lids
+    )
+    filters_active = has_active_filters(request)
 
+    chat_group_flags: dict[str, bool] = {}
     chat_jids: set[str] = set()
     for c in chats:
         resolved = resolve_chat_jid(c.jid, known_chats, merged_lids)
         if resolved:
-            chat_jids.add(resolved)
+            chat_group_flags[resolved] = bool(c.is_group or resolved.endswith("@g.us"))
+            if not filters_active:
+                chat_jids.add(resolved)
 
+    source_msg_count = 0
+    source_earliest = 0
+    source_latest = 0
+    period_matched_count = 0
     msg_count = 0
     media_count = 0
     media_raw_bytes = 0
@@ -185,6 +331,26 @@ def preview_import(
             resolved_chat = resolve_chat_jid(item.chat_jid, known_chats, merged_lids)
             if not resolved_chat or not item.msg_id:
                 continue
+            ts = normalize_timestamp(item.timestamp)
+            source_msg_count += 1
+            if ts > 0:
+                source_earliest = ts if source_earliest == 0 else min(source_earliest, ts)
+                source_latest = max(source_latest, ts)
+
+            if not message_matches_period(ts, request.date_from_ts, request.date_to_ts):
+                continue
+            period_matched_count += 1
+
+            is_group = bool(
+                item.is_group
+                or chat_group_flags.get(resolved_chat, False)
+                or resolved_chat.endswith("@g.us")
+            )
+            if not chat_matches_scope(
+                resolved_chat, is_group, request.chat_scope, expanded_selected, request.source_kind
+            ):
+                continue
+
             chat_jids.add(resolved_chat)
             msg_count += 1
             if (
@@ -194,7 +360,6 @@ def preview_import(
             ):
                 media_count += 1
                 media_raw_bytes += max(0, int(item.media.file_size or 0))
-            ts = normalize_timestamp(item.timestamp)
             if ts > 0:
                 earliest = ts if earliest == 0 else min(earliest, ts)
                 latest = max(latest, ts)
@@ -202,6 +367,11 @@ def preview_import(
         close_iter = getattr(messages_iter, "close", None)
         if callable(close_iter):
             close_iter()
+
+    if msg_count == 0 and filters_active:
+        _raise_empty_selection_error(
+            request, source_msg_count, period_matched_count, source_earliest, source_latest
+        )
 
     estimated_bytes = estimate_required_bytes(own_dir, msg_count, media_raw_bytes)
     available_bytes = available_disk_bytes(own_dir) if own_dir else -1
@@ -219,6 +389,9 @@ def preview_import(
         warnings=tuple(warning_list),
         estimated_bytes=estimated_bytes,
         available_bytes=available_bytes,
+        source_earliest_ts=source_earliest,
+        source_latest_ts=source_latest,
+        source_message_count=source_msg_count,
     )
 
 
@@ -310,33 +483,49 @@ def run_import(
                 (lid, phone),
             )
 
-        # 2. Insert contacts that do not exist yet
+        # 2. Insert contacts (defer when conversation scope restricts chats)
+        scope_contacts = (
+            request.source_kind != SOURCE_EXPORT_TXT
+            and request.chat_scope != CHAT_SCOPE_ALL
+        )
+        filters_active = has_active_filters(request)
+        expanded_selected = expand_selected_chat_jids(
+            request.selected_chat_jids, existing_chats, lid_to_phone
+        )
         now_iso = _utc_iso()
-        for contact in contacts:
-            cjid = resolve_chat_jid(contact.jid, existing_chats, lid_to_phone)
-            if not cjid or cjid.endswith("@g.us"):
-                continue
-            cname = clean_imported_name(contact.name)
-            cpush = clean_imported_name(contact.push_name)
-            if not cname and not cpush:
-                continue
-            if has_synced_to_phone:
-                cur = conn.execute(
-                    "INSERT OR IGNORE INTO contacts "
-                    "(jid, remote_jid, name, push_name, profile_pic_url, is_saved, synced_to_phone, updated_at) "
-                    "VALUES (?, ?, ?, ?, '', 0, 0, ?)",
-                    (cjid, cjid, cname, cpush, now_iso),
-                )
-            else:
-                cur = conn.execute(
-                    "INSERT OR IGNORE INTO contacts "
-                    "(jid, remote_jid, name, push_name, profile_pic_url, is_saved, updated_at) "
-                    "VALUES (?, ?, ?, ?, '', 0, ?)",
-                    (cjid, cjid, cname, cpush, now_iso),
-                )
-            if cur.rowcount > 0:
-                added_contacts += 1
-                inserted_contacts.append(cjid)
+
+        def _insert_contacts(allowed_jids: set[str] | None) -> None:
+            nonlocal added_contacts
+            for contact in contacts:
+                cjid = resolve_chat_jid(contact.jid, existing_chats, lid_to_phone)
+                if not cjid or cjid.endswith("@g.us"):
+                    continue
+                if allowed_jids is not None and cjid not in allowed_jids:
+                    continue
+                cname = clean_imported_name(contact.name)
+                cpush = clean_imported_name(contact.push_name)
+                if not cname and not cpush:
+                    continue
+                if has_synced_to_phone:
+                    cur = conn.execute(
+                        "INSERT OR IGNORE INTO contacts "
+                        "(jid, remote_jid, name, push_name, profile_pic_url, is_saved, synced_to_phone, updated_at) "
+                        "VALUES (?, ?, ?, ?, '', 0, 0, ?)",
+                        (cjid, cjid, cname, cpush, now_iso),
+                    )
+                else:
+                    cur = conn.execute(
+                        "INSERT OR IGNORE INTO contacts "
+                        "(jid, remote_jid, name, push_name, profile_pic_url, is_saved, updated_at) "
+                        "VALUES (?, ?, ?, ?, '', 0, ?)",
+                        (cjid, cjid, cname, cpush, now_iso),
+                    )
+                if cur.rowcount > 0:
+                    added_contacts += 1
+                    inserted_contacts.append(cjid)
+
+        if not scope_contacts:
+            _insert_contacts(None)
 
         # Track metadata per chat for creating missing chat rows
         chat_meta: dict[str, dict] = {}
@@ -351,6 +540,12 @@ def run_import(
                 }
 
         latest_msg_by_chat: dict[str, tuple[int, dict]] = {}
+        matched_chats: set[str] = set()
+        source_msg_count = 0
+        source_earliest = 0
+        source_latest = 0
+        period_matched_count = 0
+        matched_messages = 0
         processed = 0
         if progress_cb is not None:
             progress_cb(0, total_messages, 0)
@@ -361,7 +556,37 @@ def run_import(
 
             resolved_chat = resolve_chat_jid(item.chat_jid, existing_chats, lid_to_phone)
             if not resolved_chat or not item.msg_id:
+                processed += 1
                 continue
+
+            ts_raw = normalize_timestamp(item.timestamp)
+            source_msg_count += 1
+            if ts_raw > 0:
+                source_earliest = ts_raw if source_earliest == 0 else min(source_earliest, ts_raw)
+                source_latest = max(source_latest, ts_raw)
+
+            if not message_matches_period(ts_raw, request.date_from_ts, request.date_to_ts):
+                processed += 1
+                if progress_cb is not None and processed % 250 == 0:
+                    progress_cb(processed, total_messages, copied_media)
+                continue
+            period_matched_count += 1
+
+            is_group_flag = bool(
+                item.is_group
+                or chat_meta.get(resolved_chat, {}).get("is_group", False)
+                or resolved_chat.endswith("@g.us")
+            )
+            if not chat_matches_scope(
+                resolved_chat, is_group_flag, request.chat_scope, expanded_selected, request.source_kind
+            ):
+                processed += 1
+                if progress_cb is not None and processed % 250 == 0:
+                    progress_cb(processed, total_messages, copied_media)
+                continue
+
+            matched_messages += 1
+            matched_chats.add(resolved_chat)
 
             resolved_part = ""
             if item.participant_jid:
@@ -371,7 +596,7 @@ def run_import(
                 chat_meta[resolved_chat] = {
                     "name": item.chat_name,
                     "push_name": "",
-                    "is_group": item.is_group or resolved_chat.endswith("@g.us"),
+                    "is_group": is_group_flag,
                     "archived": False,
                 }
 
@@ -381,12 +606,30 @@ def run_import(
                     chat_aliases(resolved_chat, lid_to_phone) or {resolved_chat}
                 )
             marks = ",".join("?" * len(aliases))
-            if conn.execute(
-                f"SELECT 1 FROM messages WHERE message_id = ? AND remote_jid IN ({marks}) LIMIT 1",
+            existing_row = conn.execute(
+                f"SELECT message_id, message_type FROM messages WHERE message_id = ? AND remote_jid IN ({marks}) LIMIT 1",
                 (item.msg_id, *aliases),
-            ).fetchone():
+            ).fetchone()
+            if existing_row:
                 skipped_messages += 1
+                if item.media is not None and item.media.kind in allowed_media:
+                    stored_msg_id = str(existing_row[0] or item.msg_id)
+                    existing_type = str(existing_row[1] or "")
+                    if item.media.kind == MEDIA_KIND_AUDIO or existing_type in ("audioMessage", "ptt", "audio"):
+                        media_mtype = "audioMessage"
+                    else:
+                        media_mtype = existing_type or build_canonical_message(
+                            item, resolved_chat, resolved_part
+                        )["messageType"]
+                    copied, skipped = _store_imported_media(
+                        own_dir, fernet, cleaned_index, stored_msg_id, media_mtype,
+                        item.media.loader, created_media,
+                    )
+                    copied_media += copied
+                    skipped_media += skipped
                 processed += 1
+                if progress_cb is not None and processed % 250 == 0:
+                    progress_cb(processed, total_messages, copied_media)
                 continue
 
             canonical = build_canonical_message(item, resolved_chat, resolved_part)
@@ -432,6 +675,14 @@ def run_import(
             processed += 1
             if progress_cb is not None and processed % 250 == 0:
                 progress_cb(processed, total_messages, copied_media)
+
+        if matched_messages == 0 and filters_active:
+            _raise_empty_selection_error(
+                request, source_msg_count, period_matched_count, source_earliest, source_latest
+            )
+
+        if scope_contacts:
+            _insert_contacts(matched_chats)
 
         # 3. Insert missing chat rows (and never touch unread_count or existing rows)
         for cjid, (last_ts, last_msg) in latest_msg_by_chat.items():
@@ -689,9 +940,26 @@ def consume_pending_import(own_dir: str, key: bytes) -> ImportRequest | None:
 
     try:
         data = json.loads(Fernet(key).decrypt(token).decode("utf-8"))
-        if isinstance(data, dict) and "media_kinds" in data:
+        if not isinstance(data, dict):
+            return None
+        known_fields = {f.name for f in dataclasses.fields(ImportRequest)}
+        data = {k: v for k, v in data.items() if k in known_fields}
+        if "media_kinds" in data:
             raw_kinds = data["media_kinds"]
             data["media_kinds"] = tuple(raw_kinds) if isinstance(raw_kinds, list) else ALL_MEDIA_KINDS
+        if "selected_chat_jids" in data:
+            raw_jids = data["selected_chat_jids"]
+            data["selected_chat_jids"] = (
+                tuple(str(j) for j in raw_jids if j) if isinstance(raw_jids, (list, tuple)) else ()
+            )
+        if data.get("chat_scope") not in ALL_CHAT_SCOPES:
+            data["chat_scope"] = CHAT_SCOPE_ALL
+        for ts_field in ("date_from_ts", "date_to_ts"):
+            if ts_field in data:
+                try:
+                    data[ts_field] = max(0, int(data[ts_field] or 0))
+                except (TypeError, ValueError):
+                    data[ts_field] = 0
         return ImportRequest(**data)
     except (InvalidToken, ValueError, TypeError):
         logging.warning("[local-import] Could not read pending import request")

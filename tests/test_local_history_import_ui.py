@@ -340,3 +340,164 @@ class TestIsPhoneLikeEdges:
         assert is_phone_like("\u202a\u202c") is False
         assert is_phone_like("0") is True
         assert is_phone_like("Ana") is False
+
+
+class TestFilterUiHelpers:
+    def test_build_import_request_period_and_chat_filters(self, tmp_path):
+        import datetime as dt
+
+        from core.local_history_import.models import (
+            CHAT_SCOPE_ALL,
+            CHAT_SCOPE_SELECTED,
+            PERIOD_CUSTOM,
+            PERIOD_LAST_6_MONTHS,
+            SOURCE_EXPORT_TXT,
+            SOURCE_IOS_FOLDER,
+        )
+        from core.local_history_import.ui_helpers import build_import_request
+
+        req, err = build_import_request(
+            SOURCE_IOS_FOLDER, str(tmp_path), "", "", None, False, (), "",
+            period_preset=PERIOD_CUSTOM, date_from_text="", date_to_text="", date_fmt="%d/%m/%Y",
+        )
+        assert req is None and err == "local_import_err_custom_dates_required"
+
+        req, err = build_import_request(
+            SOURCE_IOS_FOLDER, str(tmp_path), "", "", None, False, (), "",
+            period_preset=PERIOD_CUSTOM, date_from_text="20/12/2026", date_to_text="10/12/2026",
+            date_fmt="%d/%m/%Y",
+        )
+        assert req is None and err == "local_import_err_date_range_inverted"
+
+        req, err = build_import_request(
+            SOURCE_IOS_FOLDER, str(tmp_path), "", "", None, False, (), "",
+            chat_scope=CHAT_SCOPE_SELECTED, selected_chat_jids=(),
+        )
+        assert req is None and err == "local_import_err_no_chats_selected"
+
+        req, err = build_import_request(
+            SOURCE_IOS_FOLDER, str(tmp_path), "", "", None, True, ("audio",), "",
+            period_preset=PERIOD_LAST_6_MONTHS,
+            chat_scope=CHAT_SCOPE_SELECTED,
+            selected_chat_jids=("5511999990001@s.whatsapp.net", "5511999990001@s.whatsapp.net"),
+            now=dt.datetime(2026, 12, 19, 10, 0),
+        )
+        assert err is None
+        assert req.date_from_ts > 0
+        assert req.selected_chat_jids == ("5511999990001@s.whatsapp.net",)
+
+        txt = tmp_path / "chat.txt"
+        txt.write_text("hi", encoding="utf-8")
+        req_txt, err_txt = build_import_request(
+            SOURCE_EXPORT_TXT, str(txt), "", "", ("5511999990000@s.whatsapp.net", "Ana"), False, (), "",
+            chat_scope=CHAT_SCOPE_SELECTED, selected_chat_jids=(),
+        )
+        assert err_txt is None
+        assert req_txt.chat_scope == CHAT_SCOPE_ALL
+        assert req_txt.selected_chat_jids == ()
+
+    def test_error_and_label_formatters_use_regional_dates(self):
+        import datetime as dt
+
+        from core.local_history_import.models import SourceChatSummary
+        from core.local_history_import.ui_helpers import (
+            format_import_error,
+            format_pick_chats_button_label,
+            format_source_chat_label,
+            format_validation_error,
+            validate_source_for_chat_list,
+        )
+
+        t = lambda k: {
+            "local_import_err_no_messages_in_period": "EMPTY",
+            "local_import_err_no_messages_in_period_range": "EMPTY:{earliest}..{latest}",
+            "local_import_err_no_messages_for_filters_range": "FILTERS:{earliest}..{latest}",
+            "local_import_err_invalid_date": "BAD:{example}",
+            "local_import_pick_chats_button_none": "PICK:0",
+            "local_import_pick_chats_button_count": "PICK:{count}",
+            "local_import_chats_group_tag": "grp",
+            "local_import_chats_item": "{name}|{count}|{date}",
+            "local_import_chats_item_group": "{name}|{group}|{count}|{date}",
+        }[k]
+
+        t1 = int(dt.datetime(2024, 3, 14, 12, 0).timestamp())
+        t2 = int(dt.datetime(2026, 12, 18, 12, 0).timestamp())
+        assert format_import_error(
+            LocalImportError("no_messages_in_period", earliest_ts=t1, latest_ts=t2),
+            t,
+            date_fmt="%d/%m/%Y",
+        ) == "EMPTY:14/03/2024..18/12/2026"
+        assert format_import_error(LocalImportError("no_messages_in_period"), t) == "EMPTY"
+        assert format_validation_error("local_import_err_invalid_date", t, date_fmt="%d/%m/%Y") == "BAD:31/12/2026"
+        assert format_pick_chats_button_label(0, t) == "PICK:0"
+        assert format_pick_chats_button_label(3, t) == "PICK:3"
+        assert format_source_chat_label(
+            SourceChatSummary("120363@g.us", "Team", True, 42, t2), t, date_fmt="%d/%m/%Y"
+        ) == "Team|grp|42|18/12/2026"
+        assert validate_source_for_chat_list(SOURCE_IOS_BACKUP, "", "") == "local_import_err_source_not_found"
+
+    def test_startup_mixin_formats_empty_period_with_backup_range(self, monkeypatch, tmp_dir, fernet_key):
+        boxes = []
+        spoken = []
+
+        class _FakeDlg:
+            def __init__(self, *_a, **_kw):
+                pass
+
+            def update_status(self, *_a, **_kw):
+                pass
+
+            def ShowModal(self):
+                import time
+
+                deadline = time.time() + 2.0
+                while not boxes and time.time() < deadline:
+                    time.sleep(0.01)
+                return 0
+
+            def EndModal(self, *_a):
+                pass
+
+            def Destroy(self):
+                pass
+
+        class _Stub:
+            app_name = "WinZapp"
+            key = fernet_key
+            i18n = types.SimpleNamespace(
+                t=lambda k: {
+                    "local_import_progress_starting": "start",
+                    "local_import_err_no_messages_in_period_range": "RANGE:{earliest}..{latest}",
+                    "date_fmt": "%d/%m/%Y",
+                }.get(k, k)
+            )
+            speak_output = types.SimpleNamespace(output=spoken.append)
+            _execute_startup_local_import = MainWindow._execute_startup_local_import
+
+        import datetime as dt
+
+        t1 = int(dt.datetime(2024, 3, 14, 12, 0).timestamp())
+        t2 = int(dt.datetime(2026, 12, 18, 12, 0).timestamp())
+
+        def _empty_run(*_a, **_kw):
+            raise LocalImportError("no_messages_in_period", earliest_ts=t1, latest_ts=t2)
+
+        monkeypatch.setattr(local_history_import_ui, "_LocalImportProgressDialog", _FakeDlg)
+        monkeypatch.setattr(local_history_import_ui, "run_import", _empty_run)
+        monkeypatch.setattr(local_history_import_ui.wx, "CallAfter", lambda fn, *a, **kw: fn(*a, **kw))
+        monkeypatch.setattr(
+            local_history_import_ui.wx,
+            "MessageBox",
+            lambda msg, *_a, **_kw: boxes.append(msg) or 0,
+        )
+
+        # Avoid hanging ShowModal waiting on boxes (run_import appends after ShowModal returns).
+        _FakeDlg.ShowModal = lambda self: 0
+
+        _Stub()._execute_startup_local_import(
+            str(tmp_dir), ImportRequest(SOURCE_IOS_FOLDER, str(tmp_dir)), _Stub.i18n
+        )
+        assert boxes and boxes[0].startswith("RANGE:")
+        assert boxes[0] == spoken[-1]
+
+

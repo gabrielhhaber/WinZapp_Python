@@ -5,17 +5,28 @@ from __future__ import annotations
 import datetime
 import os
 
+from core.local_history_import.filters import (
+    date_format_example,
+    format_local_date_only,
+    resolve_period_bounds,
+)
 from core.local_history_import.jid_normalize import normalize_jid
 from core.locale_format import get_datetime_format
 from core.local_history_import.models import (
+    ALL_CHAT_SCOPES,
+    CHAT_SCOPE_ALL,
+    CHAT_SCOPE_SELECTED,
     DiscoveredIosBackup,
     ImportPreview,
     ImportRequest,
+    LocalImportError,
+    PERIOD_ALL,
     SafetyBackupInfo,
     SOURCE_ANDROID_BACKUP,
     SOURCE_EXPORT_TXT,
     SOURCE_IOS_BACKUP,
     SOURCE_IOS_FOLDER,
+    SourceChatSummary,
 )
 
 _HINT_KEYS = {
@@ -35,6 +46,12 @@ _ERROR_KEYS = {
     "unsupported_format": "local_import_err_unsupported_format",
     "corrupt_source": "local_import_err_corrupt_source",
     "no_messages": "local_import_err_no_messages",
+    "no_messages_in_period": "local_import_err_no_messages_in_period",
+    "no_messages_for_filters": "local_import_err_no_messages_for_filters",
+    "custom_dates_required": "local_import_err_custom_dates_required",
+    "invalid_date": "local_import_err_invalid_date",
+    "date_range_inverted": "local_import_err_date_range_inverted",
+    "no_chats_selected": "local_import_err_no_chats_selected",
     "no_own_database": "local_import_err_no_own_database",
     "target_chat_required": "local_import_err_target_chat_required",
     "cancelled": "local_import_cancelled",
@@ -78,6 +95,54 @@ def should_show_secret_field(
 def error_message_key(code: str) -> str:
     """Map a ``LocalImportError.code`` to a user-facing i18n key."""
     return _ERROR_KEYS.get(code, "local_import_err_generic")
+
+
+def format_import_error(err: LocalImportError, t, date_fmt: str | None = None) -> str:
+    """Format *err* including the source date range when available."""
+    if err.code in ("no_messages_in_period", "no_messages_for_filters"):
+        if err.earliest_ts > 0 and err.latest_ts > 0:
+            earliest = format_local_date_only(err.earliest_ts, t=t, date_fmt=date_fmt)
+            latest = format_local_date_only(err.latest_ts, t=t, date_fmt=date_fmt)
+            if earliest and latest:
+                key = (
+                    "local_import_err_no_messages_in_period_range"
+                    if err.code == "no_messages_in_period"
+                    else "local_import_err_no_messages_for_filters_range"
+                )
+                return t(key).format(earliest=earliest, latest=latest)
+    return t(error_message_key(err.code))
+
+
+def format_validation_error(err_key: str, t, date_fmt: str | None = None) -> str:
+    """Format a validation error key, filling ``{example}`` for invalid dates."""
+    if err_key == "local_import_err_invalid_date":
+        return t(err_key).format(example=date_format_example(t=t, date_fmt=date_fmt))
+    return t(err_key)
+
+
+def format_pick_chats_button_label(selected_count: int, t) -> str:
+    """Return the accessible button label including the active selection count."""
+    count = max(0, int(selected_count or 0))
+    if count == 0:
+        return t("local_import_pick_chats_button_none")
+    return t("local_import_pick_chats_button_count").format(count=count)
+
+
+def format_source_chat_label(chat: SourceChatSummary, t, date_fmt: str | None = None) -> str:
+    """Format one backup conversation row for the accessible picker list."""
+    date_str = format_local_date_only(chat.last_ts, t=t, date_fmt=date_fmt) or "-"
+    if chat.is_group:
+        return t("local_import_chats_item_group").format(
+            name=chat.display_name,
+            group=t("local_import_chats_group_tag"),
+            count=chat.message_count,
+            date=date_str,
+        )
+    return t("local_import_chats_item").format(
+        name=chat.display_name,
+        count=chat.message_count,
+        date=date_str,
+    )
 
 
 def format_size_mb(size_bytes: int) -> str:
@@ -257,6 +322,31 @@ def validate_dialog_inputs(
     return None
 
 
+def validate_source_for_chat_list(
+    source_kind: str,
+    source_path: str,
+    secret: str,
+) -> str | None:
+    """Validate source path and required key before scanning chats from a backup."""
+    path = (source_path or "").strip()
+    if not path:
+        return "local_import_err_source_not_found"
+    if source_kind == SOURCE_IOS_BACKUP:
+        if not os.path.isdir(path):
+            return "local_import_err_source_not_found"
+    elif source_kind == SOURCE_IOS_FOLDER:
+        if not os.path.exists(path):
+            return "local_import_err_source_not_found"
+    elif source_kind == SOURCE_ANDROID_BACKUP:
+        if not os.path.isfile(path):
+            return "local_import_err_source_not_found"
+        if path.lower().endswith(".crypt15") and not (secret or "").strip():
+            return "local_import_err_key_required"
+    else:
+        return "local_import_err_unsupported_format"
+    return None
+
+
 def build_import_request(
     kind: str,
     path: str,
@@ -266,6 +356,15 @@ def build_import_request(
     include_media: bool,
     checked_media_kinds,
     own_sender_name: str,
+    period_preset: str = PERIOD_ALL,
+    date_from_text: str = "",
+    date_to_text: str = "",
+    chat_scope: str = CHAT_SCOPE_ALL,
+    selected_chat_jids=(),
+    *,
+    now: datetime.datetime | None = None,
+    date_fmt: str | None = None,
+    t=None,
 ):
     """Turn the dialog's field values into ``(ImportRequest | None, error_key | None)``.
 
@@ -277,6 +376,30 @@ def build_import_request(
     err = validate_dialog_inputs(kind, path, secret, target_jid)
     if err:
         return None, err
+
+    from_ts, to_ts, period_err = resolve_period_bounds(
+        period_preset,
+        date_from_text,
+        date_to_text,
+        now=now,
+        date_fmt=date_fmt,
+        t=t,
+    )
+    if period_err:
+        return None, period_err
+
+    effective_scope = CHAT_SCOPE_ALL if kind == SOURCE_EXPORT_TXT else (chat_scope or CHAT_SCOPE_ALL)
+    if effective_scope not in ALL_CHAT_SCOPES:
+        effective_scope = CHAT_SCOPE_ALL
+
+    cleaned_jids: tuple[str, ...] = ()
+    if effective_scope == CHAT_SCOPE_SELECTED:
+        cleaned_jids = tuple(
+            dict.fromkeys(str(j).strip() for j in (selected_chat_jids or ()) if str(j).strip())
+        )
+        if not cleaned_jids:
+            return None, "local_import_err_no_chats_selected"
+
     selected = tuple(checked_media_kinds) if include_media else ()
     return ImportRequest(
         source_kind=kind,
@@ -288,4 +411,8 @@ def build_import_request(
         target_chat_jid=target_jid,
         target_chat_name=target_name,
         own_sender_name=(own_sender_name or "").strip(),
+        date_from_ts=from_ts,
+        date_to_ts=to_ts,
+        chat_scope=effective_scope,
+        selected_chat_jids=cleaned_jids,
     ), None
