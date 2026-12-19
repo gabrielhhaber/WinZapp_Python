@@ -760,3 +760,137 @@ class TestImportPeriodAndChatFilters:
         assert legacy_loaded.date_from_ts == 0
         assert legacy_loaded.selected_chat_jids == ()
 
+    def test_list_source_chats_fast_merges_lid_and_phone_and_supports_cancel(self, tmp_dir):
+        folder = tmp_dir / "ios_merge_lid"
+        folder.mkdir()
+        conn = sqlite3.connect(folder / "ChatStorage.sqlite")
+        conn.executescript("""
+            CREATE TABLE ZWACHATSESSION (Z_PK INTEGER PRIMARY KEY, ZCONTACTJID TEXT, ZPARTNERNAME TEXT, ZARCHIVED INTEGER);
+            CREATE TABLE ZWAMESSAGE (
+                Z_PK INTEGER PRIMARY KEY, ZCHATSESSION INTEGER, ZSTANZAID TEXT, ZISFROMME INTEGER,
+                ZMESSAGETYPE INTEGER, ZTEXT TEXT, ZMESSAGEDATE REAL
+            );
+        """)
+        conn.execute("INSERT INTO ZWACHATSESSION VALUES (1, '5511999998888@s.whatsapp.net', 'Carlos', 0)")
+        conn.execute("INSERT INTO ZWACHATSESSION VALUES (2, '12345@lid', 'Carlos LID', 0)")
+        t1 = 1_700_000_000 - APPLE_CORE_DATA_EPOCH
+        t2 = 1_750_000_000 - APPLE_CORE_DATA_EPOCH
+        conn.execute("INSERT INTO ZWAMESSAGE VALUES (1, 1, 'M1', 0, 0, 'Hi', ?)", (t1,))
+        conn.execute("INSERT INTO ZWAMESSAGE VALUES (2, 2, 'M2', 0, 0, 'Hey', ?)", (t2,))
+        conn.commit()
+        conn.close()
+
+        req = ImportRequest(SOURCE_IOS_FOLDER, str(folder), include_media=False)
+        chats = list_source_chats(req, lid_to_phone={"12345@lid": "5511999998888@s.whatsapp.net"})
+        assert len(chats) == 1
+        assert chats[0].jid == "5511999998888@s.whatsapp.net"
+        assert chats[0].message_count == 2
+        assert chats[0].last_ts == 1_750_000_000
+
+        with pytest.raises(LocalImportError) as exc:
+            list_source_chats(req, cancel_check=lambda: True)
+        assert exc.value.code == "cancelled"
+
+    def test_ios_backup_fast_summary_skips_media_rows(self, tmp_dir):
+        import plistlib
+        from core.local_history_import.models import SOURCE_IOS_BACKUP
+
+        bkp = tmp_dir / "ios_bkp"
+        bkp.mkdir()
+        with open(bkp / "Manifest.plist", "wb") as stream:
+            plistlib.dump({"IsEncrypted": False}, stream)
+
+        chat_fid = "a" * 40
+        media_fid = "b" * 40
+        chat_sub = bkp / chat_fid[:2]
+        chat_sub.mkdir()
+        chat_path = chat_sub / chat_fid
+        c = sqlite3.connect(chat_path)
+        c.executescript("""
+            CREATE TABLE ZWACHATSESSION (Z_PK INTEGER PRIMARY KEY, ZCONTACTJID TEXT, ZPARTNERNAME TEXT, ZARCHIVED INTEGER);
+            CREATE TABLE ZWAMESSAGE (
+                Z_PK INTEGER PRIMARY KEY, ZCHATSESSION INTEGER, ZSTANZAID TEXT, ZISFROMME INTEGER,
+                ZMESSAGETYPE INTEGER, ZTEXT TEXT, ZMESSAGEDATE REAL
+            );
+        """)
+        c.execute("INSERT INTO ZWACHATSESSION VALUES (1, '5511988887777@s.whatsapp.net', 'Ana', 0)")
+        t1 = 1_720_000_000 - APPLE_CORE_DATA_EPOCH
+        c.execute("INSERT INTO ZWAMESSAGE VALUES (1, 1, 'A1', 0, 0, 'Oi', ?)", (t1,))
+        c.execute("INSERT INTO ZWAMESSAGE VALUES (2, 1, 'A2', 1, 3, '', ?)", (t1 + 5,))
+        c.commit()
+        c.close()
+
+        m = sqlite3.connect(bkp / "Manifest.db")
+        m.execute("CREATE TABLE Files (fileID TEXT, domain TEXT, relativePath TEXT, flags INTEGER, file BLOB)")
+        m.execute(
+            "INSERT INTO Files VALUES (?, 'AppDomainGroup-group.net.whatsapp.WhatsApp.shared', 'ChatStorage.sqlite', 1, NULL)",
+            (chat_fid,),
+        )
+        m.execute(
+            "INSERT INTO Files VALUES (?, 'AppDomainGroup-group.net.whatsapp.WhatsApp.shared', 'Message/Media/1/photo.jpg', 1, NULL)",
+            (media_fid,),
+        )
+        m.commit()
+        m.close()
+
+        from core.local_history_import.ios_backup_crypto import IosBackupExtractor
+
+        with IosBackupExtractor(str(bkp)) as ext:
+            _cdb, _contacts, media_idx = ext.extract_whatsapp_databases(include_media_index=False)
+            assert media_idx == {}
+
+        chats = list_source_chats(ImportRequest(SOURCE_IOS_BACKUP, str(bkp), include_media=False))
+        assert len(chats) == 1
+        assert chats[0].display_name == "Ana"
+        assert chats[0].message_count == 2
+        assert chats[0].last_ts == 1_720_000_005
+
+    def test_android_fast_summary_modern_and_legacy(self, tmp_dir):
+        from core.local_history_import.models import SOURCE_ANDROID_BACKUP
+
+        modern_db = tmp_dir / "modern_msgstore.db"
+        cm = sqlite3.connect(modern_db)
+        cm.executescript("""
+            CREATE TABLE jid (_id INTEGER PRIMARY KEY, raw_string TEXT);
+            CREATE TABLE jid_map (lid_row_id INTEGER, jid_row_id INTEGER);
+            CREATE TABLE chat (_id INTEGER PRIMARY KEY, jid_row_id INTEGER, subject TEXT, archived INTEGER);
+            CREATE TABLE message (_id INTEGER PRIMARY KEY, chat_row_id INTEGER, message_type INTEGER, timestamp INTEGER);
+        """)
+        cm.execute("INSERT INTO jid VALUES (1, '5511999991111@s.whatsapp.net')")
+        cm.execute("INSERT INTO jid VALUES (2, '12345@lid')")
+        cm.execute("INSERT INTO jid VALUES (3, '120363000555@g.us')")
+        cm.execute("INSERT INTO jid_map VALUES (2, 1)")
+        cm.execute("INSERT INTO chat VALUES (1, 1, 'Bruno', 0)")
+        cm.execute("INSERT INTO chat VALUES (2, 2, '', 0)")
+        cm.execute("INSERT INTO chat VALUES (3, 3, 'Grupo Dev', 1)")
+        cm.execute("INSERT INTO message VALUES (1, 1, 0, 1700000000000)")
+        cm.execute("INSERT INTO message VALUES (2, 2, 2, 1710000000000)")
+        cm.execute("INSERT INTO message VALUES (3, 3, 1, 1720000000000)")
+        cm.commit()
+        cm.close()
+
+        modern_chats = list_source_chats(ImportRequest(SOURCE_ANDROID_BACKUP, str(modern_db)))
+        by_jid = {c.jid: c for c in modern_chats}
+        assert len(modern_chats) == 2
+        assert by_jid["5511999991111@s.whatsapp.net"].message_count == 2
+        assert by_jid["5511999991111@s.whatsapp.net"].last_ts == 1_710_000_000
+        assert by_jid["120363000555@g.us"].is_group is True
+        assert by_jid["120363000555@g.us"].display_name == "Grupo Dev"
+
+        legacy_db = tmp_dir / "legacy_msgstore.db"
+        cl = sqlite3.connect(legacy_db)
+        cl.executescript("""
+            CREATE TABLE chat_list (key_remote_jid TEXT, subject TEXT, archived INTEGER);
+            CREATE TABLE messages (_id INTEGER PRIMARY KEY, key_remote_jid TEXT, media_wa_type INTEGER, timestamp INTEGER);
+        """)
+        cl.execute("INSERT INTO chat_list VALUES ('5511888882222@s.whatsapp.net', 'Duda', 0)")
+        cl.execute("INSERT INTO messages VALUES (1, '5511888882222@s.whatsapp.net', 0, 1690000000000)")
+        cl.commit()
+        cl.close()
+
+        legacy_chats = list_source_chats(ImportRequest(SOURCE_ANDROID_BACKUP, str(legacy_db)))
+        assert len(legacy_chats) == 1
+        assert legacy_chats[0].display_name == "Duda"
+        assert legacy_chats[0].message_count == 1
+        assert legacy_chats[0].last_ts == 1_690_000_000
+

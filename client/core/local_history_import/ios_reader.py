@@ -473,3 +473,115 @@ def open_ios_backup_source(backup_dir: str, password: str = ""):
     except Exception:
         extractor.close()
         raise
+
+
+def summarize_ios_storage_chats(
+    chat_storage_path: str,
+    contacts_db_path: str = "",
+) -> tuple[list[tuple[ImportedChat, int, int]], list[ImportedContact], dict[str, str]]:
+    """Fast SQLite GROUP BY summary of chats in ``ChatStorage.sqlite`` without loading rows."""
+    try:
+        conn = sqlite3.connect(chat_storage_path)
+        conn.row_factory = sqlite3.Row
+    except sqlite3.Error as exc:
+        raise LocalImportError("corrupt_source") from exc
+
+    try:
+        if not _table_exists(conn, "ZWAMESSAGE") or not _table_exists(conn, "ZWACHATSESSION"):
+            raise LocalImportError("unsupported_format")
+
+        chat_cols = _table_columns(conn, "ZWACHATSESSION")
+        msg_cols = _table_columns(conn, "ZWAMESSAGE")
+        ab_names = _read_ios_contacts_db(contacts_db_path)
+
+        push_names: dict[str, str] = {}
+        if _table_exists(conn, "ZWAPROFILEPUSHNAME"):
+            pcols = _table_columns(conn, "ZWAPROFILEPUSHNAME")
+            if "ZJID" in pcols and "ZPUSHNAME" in pcols:
+                for row in conn.execute("SELECT ZJID, ZPUSHNAME FROM ZWAPROFILEPUSHNAME"):
+                    jid = normalize_jid(row["ZJID"] or "")
+                    cleaned = clean_imported_name(str(row["ZPUSHNAME"])) if row["ZPUSHNAME"] else ""
+                    if jid and cleaned:
+                        push_names[jid] = cleaned
+
+        chat_by_pk: dict[int, ImportedChat] = {}
+        contacts_by_jid: dict[str, ImportedContact] = {}
+        archived_col = "ZARCHIVED" if "ZARCHIVED" in chat_cols else "0"
+        partner_col = "ZPARTNERNAME" if "ZPARTNERNAME" in chat_cols else "''"
+
+        for row in conn.execute(
+            f"SELECT Z_PK, ZCONTACTJID, {partner_col} AS pname, {archived_col} AS archived "
+            "FROM ZWACHATSESSION"
+        ):
+            jid = normalize_jid(row["ZCONTACTJID"] or "")
+            if not jid:
+                continue
+            is_group = jid.endswith("@g.us")
+            partner = clean_imported_name(str(row["pname"] or ""), is_group=is_group)
+            ab_name = ab_names.get(jid, "")
+            resolved_name = ab_name or partner
+            push_name = "" if is_group else push_names.get(jid, "")
+            chat = ImportedChat(
+                jid=jid,
+                name=resolved_name,
+                push_name=push_name,
+                is_group=is_group,
+                archived=bool(row["archived"]),
+            )
+            chat_by_pk[int(row["Z_PK"])] = chat
+            if not is_group and (resolved_name or push_name):
+                contacts_by_jid[jid] = ImportedContact(
+                    jid=jid,
+                    name=resolved_name,
+                    push_name=push_name,
+                )
+
+        for jid, full_name in ab_names.items():
+            if jid not in contacts_by_jid and not jid.endswith("@g.us"):
+                contacts_by_jid[jid] = ImportedContact(
+                    jid=jid,
+                    name=full_name,
+                    push_name=push_names.get(jid, ""),
+                )
+
+        if "ZMESSAGETYPE" in msg_cols:
+            agg_sql = (
+                "SELECT ZCHATSESSION, COUNT(*), MAX(ZMESSAGEDATE) "
+                "FROM ZWAMESSAGE "
+                "WHERE ZMESSAGETYPE IN (0, 1, 2, 3, 4, 5, 8, 11, 15) "
+                "GROUP BY ZCHATSESSION"
+            )
+        else:
+            agg_sql = (
+                "SELECT ZCHATSESSION, COUNT(*), MAX(ZMESSAGEDATE) "
+                "FROM ZWAMESSAGE "
+                "GROUP BY ZCHATSESSION"
+            )
+
+        chat_stats: list[tuple[ImportedChat, int, int]] = []
+        for chat_pk, count, max_date in conn.execute(agg_sql):
+            if chat_pk is None or not count:
+                continue
+            chat = chat_by_pk.get(int(chat_pk))
+            if chat is None:
+                continue
+            chat_stats.append((chat, int(count), _apple_ts(max_date)))
+    finally:
+        conn.close()
+
+    return chat_stats, list(contacts_by_jid.values()), {}
+
+
+def summarize_ios_folder_chats(path: str):
+    """Fast chat summary for an extracted iOS WhatsApp folder."""
+    chat_db, contacts_db, _root_dir = resolve_ios_folder(path)
+    return summarize_ios_storage_chats(chat_db, contacts_db)
+
+
+def summarize_ios_backup_chats(backup_dir: str, password: str = ""):
+    """Fast chat summary for a Windows iTunes/Apple Devices backup without indexing media."""
+    with IosBackupExtractor(backup_dir, password=password) as extractor:
+        chat_db, contacts_db, _media_entries = extractor.extract_whatsapp_databases(
+            include_media_index=False
+        )
+        return summarize_ios_storage_chats(chat_db, contacts_db)

@@ -501,3 +501,76 @@ class TestFilterUiHelpers:
         assert boxes[0] == spoken[-1]
 
 
+class TestChatPickerPerformanceGuards:
+    def test_checklist_set_rows_batches_in_single_freeze_and_skips_redundant_checks(self):
+        from core.checklist_control import ChecklistCtrl
+
+        events = []
+
+        class _StubList:
+            def __init__(self):
+                self._keys = []
+                self._labels = []
+                self._checked = {}
+                self._loading = False
+
+            def Freeze(self):
+                events.append("freeze")
+
+            def Thaw(self):
+                events.append("thaw")
+
+            def DeleteAllItems(self):
+                self._checked.clear()
+
+            def InsertItem(self, idx, label):
+                events.append(("insert", idx, label))
+
+            def CheckItem(self, idx, state):
+                events.append(("check", idx, state))
+                self._checked[idx] = bool(state)
+
+            def IsItemChecked(self, idx):
+                return bool(self._checked.get(idx, False))
+
+            def GetClientSize(self):
+                return types.SimpleNamespace(width=600)
+
+            def SetColumnWidth(self, col, width):
+                events.append(("colwidth", col, width))
+
+        stub = _StubList()
+        ChecklistCtrl.set_rows(
+            stub,
+            [("k1", "Row 1", False), ("k2", "Row 2", True), ("k3", "Row 3", False)],
+            autosize=False,
+        )
+        assert events[0] == "freeze"
+        assert events[-1] == "thaw"
+        assert stub._loading is False
+        # Only checked=True row invokes CheckItem during batch load
+        assert [e for e in events if isinstance(e, tuple) and e[0] == "check"] == [
+            ("check", 1, True)
+        ]
+        # Single O(1) column width call at the end (no LIST_AUTOSIZE loop)
+        assert [e for e in events if isinstance(e, tuple) and e[0] == "colwidth"] == [
+            ("colwidth", 0, 576)
+        ]
+
+        # set_checked skips items already in desired state
+        events.clear()
+        ChecklistCtrl.set_checked(stub, {"k2", "k3"})
+        assert events == [("check", 2, True)]
+
+    def test_chats_dialog_uses_batched_rows_and_debounced_search(self):
+        from pathlib import Path
+
+        dlg_path = Path(__file__).resolve().parents[1] / "client" / "ui" / "dialogs" / "local_history_import_chats_dialog.py"
+        source = dlg_path.read_text(encoding="utf-8")
+        assert ".set_rows(" in source
+        assert "self._search_timer" in source
+        assert ".StartOnce(" in source
+        assert "resolve_date_format(" in source
+
+
+

@@ -398,22 +398,33 @@ class IosBackupExtractor:
         _decrypt_cbc_file(src, dest_path, file_key, exact_size=size)
         return True
 
-    def extract_whatsapp_databases(self) -> tuple[str, str, dict[str, tuple[str, bytes | None]]]:
+    def extract_whatsapp_databases(
+        self,
+        include_media_index: bool = True,
+    ) -> tuple[str, str, dict[str, tuple[str, bytes | None]]]:
         """Extract ``ChatStorage.sqlite`` (+ optional ``ContactsV2.sqlite``) and
         return ``(chat_storage_path, contacts_path, media_entries)``.
 
-        ``media_entries`` maps normalized relative paths (e.g. ``Media/...``) to
-        ``(fileID, file_blob)`` so media can be read on demand without copying the
-        entire iPhone backup's media directory upfront.
+        When ``include_media_index`` is ``False``, only database rows are read from
+        ``Manifest.db`` so listing conversations avoids loading hundreds of thousands
+        of media entries.
         """
         conn = sqlite3.connect(self._manifest_db)
         try:
             placeholders = ",".join("?" for _ in WHATSAPP_DOMAINS)
-            rows = conn.execute(
-                f"SELECT fileID, domain, relativePath, flags, file FROM Files "
-                f"WHERE domain IN ({placeholders})",
-                WHATSAPP_DOMAINS,
-            ).fetchall()
+            if include_media_index:
+                sql = (
+                    f"SELECT fileID, domain, relativePath, flags, file FROM Files "
+                    f"WHERE domain IN ({placeholders})"
+                )
+            else:
+                sql = (
+                    f"SELECT fileID, domain, relativePath, flags, file FROM Files "
+                    f"WHERE domain IN ({placeholders}) "
+                    f"AND (relativePath LIKE '%ChatStorage.sqlite%' "
+                    f"OR relativePath LIKE '%ContactsV2.sqlite')"
+                )
+            rows = conn.execute(sql, WHATSAPP_DOMAINS).fetchall()
         except sqlite3.Error as exc:
             raise LocalImportError("corrupt_source") from exc
         finally:

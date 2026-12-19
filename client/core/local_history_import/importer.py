@@ -15,7 +15,10 @@ from typing import Callable
 
 from cryptography.fernet import Fernet, InvalidToken
 
-from core.local_history_import.android_reader import open_android_source
+from core.local_history_import.android_reader import (
+    open_android_source,
+    summarize_android_chats,
+)
 from core.local_history_import.canonical import build_canonical_message, normalize_timestamp
 from core.local_history_import.filters import (
     chat_matches_scope,
@@ -23,7 +26,12 @@ from core.local_history_import.filters import (
     has_active_filters,
     message_matches_period,
 )
-from core.local_history_import.ios_reader import open_ios_backup_source, open_ios_folder_source
+from core.local_history_import.ios_reader import (
+    open_ios_backup_source,
+    open_ios_folder_source,
+    summarize_ios_backup_chats,
+    summarize_ios_folder_chats,
+)
 from core.local_history_import.jid_normalize import (
     clean_imported_name,
     normalize_jid,
@@ -164,6 +172,17 @@ def _safe_display_fallback(jid: str) -> str:
     return f"+{user}" if user.isdigit() and not jid.endswith("@g.us") else user
 
 
+def _summarize_source_chats_fast(request: ImportRequest):
+    kind = request.source_kind
+    if kind == SOURCE_IOS_BACKUP:
+        return summarize_ios_backup_chats(request.source_path, password=request.secret)
+    if kind == SOURCE_IOS_FOLDER:
+        return summarize_ios_folder_chats(request.source_path)
+    if kind == SOURCE_ANDROID_BACKUP:
+        return summarize_android_chats(request.source_path, hex_key=request.secret)
+    return None
+
+
 def list_source_chats(
     request: ImportRequest,
     existing_chats: set[str] | None = None,
@@ -172,74 +191,128 @@ def list_source_chats(
     cancel_check: Callable[[], bool] | None = None,
 ) -> list[SourceChatSummary]:
     """Scan *request* read-only and return clean chat summaries with message counts."""
+    if cancel_check is not None and cancel_check():
+        raise LocalImportError("cancelled")
+
+    known_chats = set(existing_chats or ())
+    merged_lids = dict(lid_to_phone or {})
+    names: dict[str, str] = {}
+    group_flags: dict[str, bool] = {}
+    counts: dict[str, int] = {}
+    last_ts_map: dict[str, int] = {}
+
     try:
-        chats, contacts, source_lids, messages_iter, _warnings = _open_source(request)
+        fast = _summarize_source_chats_fast(request)
     except Exception as exc:
         if _is_no_space_error(exc):
             raise LocalImportError("no_space") from exc
         raise
 
-    known_chats = set(existing_chats or ())
-    merged_lids = dict(lid_to_phone or {})
-    merged_lids.update(source_lids)
+    if cancel_check is not None and cancel_check():
+        raise LocalImportError("cancelled")
 
-    names: dict[str, str] = {}
-    group_flags: dict[str, bool] = {}
+    if fast is not None:
+        chat_stats, contacts, source_lids = fast
+        merged_lids.update(source_lids)
 
-    if isinstance(existing_chat_names, dict):
-        for raw_jid, raw_name in existing_chat_names.items():
-            resolved = resolve_chat_jid(str(raw_jid or ""), known_chats, merged_lids)
-            if not resolved:
+        if isinstance(existing_chat_names, dict):
+            for raw_jid, raw_name in existing_chat_names.items():
+                resolved = resolve_chat_jid(str(raw_jid or ""), known_chats, merged_lids)
+                if not resolved:
+                    continue
+                is_grp = resolved.endswith("@g.us")
+                cleaned = clean_imported_name(raw_name, is_group=is_grp)
+                if cleaned and "@" not in cleaned:
+                    names.setdefault(resolved, cleaned)
+
+        for contact in contacts:
+            resolved = resolve_chat_jid(contact.jid, known_chats, merged_lids)
+            if not resolved or resolved.endswith("@g.us"):
                 continue
-            is_grp = resolved.endswith("@g.us")
-            cleaned = clean_imported_name(raw_name, is_group=is_grp)
+            cleaned = clean_imported_name(contact.name) or clean_imported_name(contact.push_name)
             if cleaned and "@" not in cleaned:
                 names.setdefault(resolved, cleaned)
 
-    for contact in contacts:
-        resolved = resolve_chat_jid(contact.jid, known_chats, merged_lids)
-        if not resolved or resolved.endswith("@g.us"):
-            continue
-        cleaned = clean_imported_name(contact.name) or clean_imported_name(contact.push_name)
-        if cleaned and "@" not in cleaned:
-            names.setdefault(resolved, cleaned)
-
-    for chat in chats:
-        resolved = resolve_chat_jid(chat.jid, known_chats, merged_lids)
-        if not resolved:
-            continue
-        is_grp = bool(chat.is_group or resolved.endswith("@g.us"))
-        group_flags[resolved] = is_grp
-        cleaned = clean_imported_name(chat.name, is_group=is_grp) or clean_imported_name(
-            chat.push_name, is_group=is_grp
-        )
-        if cleaned and "@" not in cleaned:
-            names[resolved] = cleaned
-
-    counts: dict[str, int] = {}
-    last_ts_map: dict[str, int] = {}
-
-    try:
-        for item in messages_iter:
+        for chat, cnt, max_ts in chat_stats:
             if cancel_check is not None and cancel_check():
                 raise LocalImportError("cancelled")
-            resolved_chat = resolve_chat_jid(item.chat_jid, known_chats, merged_lids)
-            if not resolved_chat or not item.msg_id:
+            if cnt <= 0:
                 continue
-            is_grp = bool(item.is_group or resolved_chat.endswith("@g.us"))
-            group_flags[resolved_chat] = group_flags.get(resolved_chat, False) or is_grp
-            if resolved_chat not in names:
-                cleaned = clean_imported_name(item.chat_name, is_group=is_grp)
+            resolved = resolve_chat_jid(chat.jid, known_chats, merged_lids)
+            if not resolved:
+                continue
+            is_grp = bool(chat.is_group or resolved.endswith("@g.us"))
+            group_flags[resolved] = group_flags.get(resolved, False) or is_grp
+            cleaned = clean_imported_name(chat.name, is_group=is_grp) or clean_imported_name(
+                chat.push_name, is_group=is_grp
+            )
+            if cleaned and "@" not in cleaned:
+                names[resolved] = cleaned
+            counts[resolved] = counts.get(resolved, 0) + int(cnt)
+            ts = normalize_timestamp(max_ts)
+            if ts > last_ts_map.get(resolved, 0):
+                last_ts_map[resolved] = ts
+    else:
+        try:
+            chats, contacts, source_lids, messages_iter, _warnings = _open_source(request)
+        except Exception as exc:
+            if _is_no_space_error(exc):
+                raise LocalImportError("no_space") from exc
+            raise
+
+        merged_lids.update(source_lids)
+
+        if isinstance(existing_chat_names, dict):
+            for raw_jid, raw_name in existing_chat_names.items():
+                resolved = resolve_chat_jid(str(raw_jid or ""), known_chats, merged_lids)
+                if not resolved:
+                    continue
+                is_grp = resolved.endswith("@g.us")
+                cleaned = clean_imported_name(raw_name, is_group=is_grp)
                 if cleaned and "@" not in cleaned:
-                    names[resolved_chat] = cleaned
-            counts[resolved_chat] = counts.get(resolved_chat, 0) + 1
-            ts = normalize_timestamp(item.timestamp)
-            if ts > last_ts_map.get(resolved_chat, 0):
-                last_ts_map[resolved_chat] = ts
-    finally:
-        close_iter = getattr(messages_iter, "close", None)
-        if callable(close_iter):
-            close_iter()
+                    names.setdefault(resolved, cleaned)
+
+        for contact in contacts:
+            resolved = resolve_chat_jid(contact.jid, known_chats, merged_lids)
+            if not resolved or resolved.endswith("@g.us"):
+                continue
+            cleaned = clean_imported_name(contact.name) or clean_imported_name(contact.push_name)
+            if cleaned and "@" not in cleaned:
+                names.setdefault(resolved, cleaned)
+
+        for chat in chats:
+            resolved = resolve_chat_jid(chat.jid, known_chats, merged_lids)
+            if not resolved:
+                continue
+            is_grp = bool(chat.is_group or resolved.endswith("@g.us"))
+            group_flags[resolved] = is_grp
+            cleaned = clean_imported_name(chat.name, is_group=is_grp) or clean_imported_name(
+                chat.push_name, is_group=is_grp
+            )
+            if cleaned and "@" not in cleaned:
+                names[resolved] = cleaned
+
+        try:
+            for item in messages_iter:
+                if cancel_check is not None and cancel_check():
+                    raise LocalImportError("cancelled")
+                resolved_chat = resolve_chat_jid(item.chat_jid, known_chats, merged_lids)
+                if not resolved_chat or not item.msg_id:
+                    continue
+                is_grp = bool(item.is_group or resolved_chat.endswith("@g.us"))
+                group_flags[resolved_chat] = group_flags.get(resolved_chat, False) or is_grp
+                if resolved_chat not in names:
+                    cleaned = clean_imported_name(item.chat_name, is_group=is_grp)
+                    if cleaned and "@" not in cleaned:
+                        names[resolved_chat] = cleaned
+                counts[resolved_chat] = counts.get(resolved_chat, 0) + 1
+                ts = normalize_timestamp(item.timestamp)
+                if ts > last_ts_map.get(resolved_chat, 0):
+                    last_ts_map[resolved_chat] = ts
+        finally:
+            close_iter = getattr(messages_iter, "close", None)
+            if callable(close_iter):
+                close_iter()
 
     if not counts:
         raise LocalImportError("no_messages")

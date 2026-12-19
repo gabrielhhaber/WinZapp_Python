@@ -555,6 +555,7 @@ class LocalHistoryImportDialog(wx.Dialog):
             source_req,
             selected_jids=self._selected_chat_jids,
             cached_chats=cached,
+            existing_chat_names=dict(self._chat_choices),
         )
         try:
             loaded = None

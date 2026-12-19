@@ -451,3 +451,161 @@ def open_android_source(source_path: str, hex_key: str = "", media_dir: str = ""
             tempdir.cleanup()
 
     return chats, contacts, lids, CountedIterable(msgs_iter, total=len(msgs_iter), on_close=_cleanup), warnings
+
+
+def summarize_android_chats(
+    source_path: str,
+    hex_key: str = "",
+) -> tuple[list[tuple[ImportedChat, int, int]], list[ImportedContact], dict[str, str]]:
+    """Fast SQLite GROUP BY summary of chats in an Android ``msgstore.db`` or ``.crypt15``."""
+    if not source_path or not os.path.isfile(source_path):
+        raise LocalImportError("source_not_found")
+
+    tempdir: tempfile.TemporaryDirectory | None = None
+    db_path = source_path
+
+    if source_path.lower().endswith(".crypt15") or not _is_sqlite_file(source_path):
+        if not hex_key or not hex_key.strip():
+            raise LocalImportError("key_required")
+        tempdir = tempfile.TemporaryDirectory(prefix="winzapp-android-db-")
+        db_path = os.path.join(tempdir.name, "msgstore.db")
+        try:
+            decrypt_crypt15(source_path, db_path, hex_key)
+        except Exception:
+            tempdir.cleanup()
+            raise
+
+    try:
+        conn = sqlite3.connect(db_path)
+        conn.row_factory = sqlite3.Row
+    except sqlite3.Error as exc:
+        if tempdir is not None:
+            tempdir.cleanup()
+        raise LocalImportError("corrupt_source") from exc
+
+    try:
+        if _table_exists(conn, "message") and _table_exists(conn, "chat") and _table_exists(conn, "jid"):
+            chat_cols = _table_columns(conn, "chat")
+            msg_cols = _table_columns(conn, "message")
+            jid_cols = _table_columns(conn, "jid")
+
+            lid_mappings: dict[str, str] = {}
+            if _table_exists(conn, "jid_map"):
+                jm_cols = _table_columns(conn, "jid_map")
+                if {"lid_row_id", "jid_row_id"}.issubset(jm_cols):
+                    for l_raw, p_raw in conn.execute(
+                        "SELECT lj.raw_string, pj.raw_string FROM jid_map jm "
+                        "JOIN jid lj ON jm.lid_row_id = lj._id "
+                        "JOIN jid pj ON jm.jid_row_id = pj._id"
+                    ):
+                        lid = normalize_jid(l_raw or "")
+                        phone = normalize_jid(p_raw or "")
+                        if lid.endswith("@lid") and phone.endswith("@s.whatsapp.net"):
+                            lid_mappings[lid] = phone
+
+            chat_by_id: dict[int, ImportedChat] = {}
+            contacts: dict[str, ImportedContact] = {}
+            raw_sel = "j.raw_string" if "raw_string" in jid_cols else "''"
+            subj_sel = "c.subject" if "subject" in chat_cols else "''"
+            arch_sel = "COALESCE(c.archived, 0)" if "archived" in chat_cols else "0"
+            for row in conn.execute(
+                f"SELECT c._id AS cid, {raw_sel} AS raw_jid, {subj_sel} AS subj, {arch_sel} AS arch "
+                "FROM chat c LEFT JOIN jid j ON c.jid_row_id = j._id"
+            ):
+                jid = normalize_jid(str(row["raw_jid"] or ""))
+                if not jid:
+                    continue
+                is_group = jid.endswith("@g.us")
+                name = clean_imported_name(str(row["subj"] or ""), is_group=is_group)
+                chat = ImportedChat(
+                    jid=jid,
+                    name=name,
+                    push_name="",
+                    is_group=is_group,
+                    archived=bool(row["arch"]),
+                )
+                chat_by_id[int(row["cid"])] = chat
+                if not is_group and name:
+                    contacts[jid] = ImportedContact(jid=jid, name=name)
+
+            if "message_type" in msg_cols:
+                agg_sql = (
+                    "SELECT chat_row_id, COUNT(*), MAX(timestamp) "
+                    "FROM message "
+                    "WHERE message_type IN (0, 1, 2, 3, 4, 5, 9, 13, 16, 20) "
+                    "GROUP BY chat_row_id"
+                )
+            else:
+                agg_sql = (
+                    "SELECT chat_row_id, COUNT(*), MAX(timestamp) "
+                    "FROM message "
+                    "GROUP BY chat_row_id"
+                )
+            chat_stats: list[tuple[ImportedChat, int, int]] = []
+            for cid, count, max_ts in conn.execute(agg_sql):
+                if cid is None or not count:
+                    continue
+                chat = chat_by_id.get(int(cid))
+                if chat is None:
+                    continue
+                ts_raw = int(max_ts or 0)
+                ts = ts_raw // 1000 if ts_raw > 1_000_000_000_000 else max(0, ts_raw)
+                chat_stats.append((chat, int(count), ts))
+            return chat_stats, list(contacts.values()), lid_mappings
+
+        if _table_exists(conn, "messages"):
+            chats_map: dict[str, ImportedChat] = {}
+            if _table_exists(conn, "chat_list"):
+                cl_cols = _table_columns(conn, "chat_list")
+                subj_sel = "subject" if "subject" in cl_cols else "''"
+                arch_sel = "COALESCE(archived, 0)" if "archived" in cl_cols else "0"
+                for row in conn.execute(
+                    f"SELECT key_remote_jid AS jid, {subj_sel} AS subj, {arch_sel} AS arch FROM chat_list"
+                ):
+                    jid = normalize_jid(str(row["jid"] or ""))
+                    if not jid:
+                        continue
+                    is_group = jid.endswith("@g.us")
+                    chats_map[jid] = ImportedChat(
+                        jid=jid,
+                        name=clean_imported_name(str(row["subj"] or ""), is_group=is_group),
+                        is_group=is_group,
+                        archived=bool(row["arch"]),
+                    )
+
+            m_cols = _table_columns(conn, "messages")
+            if "media_wa_type" in m_cols:
+                agg_sql = (
+                    "SELECT key_remote_jid, COUNT(*), MAX(timestamp) "
+                    "FROM messages "
+                    "WHERE media_wa_type IN (0, 1, 2, 3, 4, 5, 9, 13, 16, 20) "
+                    "GROUP BY key_remote_jid"
+                )
+            else:
+                agg_sql = (
+                    "SELECT key_remote_jid, COUNT(*), MAX(timestamp) "
+                    "FROM messages "
+                    "GROUP BY key_remote_jid"
+                )
+            chat_stats = []
+            for raw_jid, count, max_ts in conn.execute(agg_sql):
+                if not count:
+                    continue
+                jid = normalize_jid(str(raw_jid or ""))
+                if not jid:
+                    continue
+                chat = chats_map.get(jid) or ImportedChat(jid=jid, is_group=jid.endswith("@g.us"))
+                ts_raw = int(max_ts or 0)
+                ts = ts_raw // 1000 if ts_raw > 1_000_000_000_000 else max(0, ts_raw)
+                chat_stats.append((chat, int(count), ts))
+            contacts_list = [
+                ImportedContact(jid=c.jid, name=c.name)
+                for c in chats_map.values() if not c.is_group and c.name
+            ]
+            return chat_stats, contacts_list, {}
+
+        raise LocalImportError("unsupported_format")
+    finally:
+        conn.close()
+        if tempdir is not None:
+            tempdir.cleanup()
