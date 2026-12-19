@@ -165,6 +165,23 @@ class TestChatScopeAndSearch:
         assert [c.display_name for c in filter_and_sort_source_chats(chats, query="familia")] == ["Família"]
         assert [c.display_name for c in filter_and_sort_source_chats(chats, query="999990001")] == ["José"]
 
+    def test_filter_matches_digits_in_chat_aliases(self):
+        chats = [
+            SourceChatSummary(
+                "5511999990001@s.whatsapp.net",
+                "Maria",
+                False,
+                message_count=3,
+                last_ts=100,
+                aliases=("551199990001@s.whatsapp.net", "5511999990001@s.whatsapp.net", "777888999@lid"),
+            ),
+        ]
+        # 8-digit Brazilian variant in aliases
+        assert [c.display_name for c in filter_and_sort_source_chats(chats, query="99990001")] == ["Maria"]
+        # @lid digits in aliases
+        assert [c.display_name for c in filter_and_sort_source_chats(chats, query="777888999")] == ["Maria"]
+        assert filter_and_sort_source_chats(chats, query="11112222") == []
+
 
 class TestForwardStylePickerHelpers:
     def test_apply_range_selection_adds_missing_only(self):

@@ -274,8 +274,8 @@ def filter_and_sort_source_chats(
             items.append(chat)
             continue
         if digits_query and len(digits_query) >= 4:
-            user = chat.jid.split("@", 1)[0]
-            if digits_query in user:
+            candidates = chat.aliases or (chat.jid,)
+            if any(digits_query in j.split("@", 1)[0] for j in candidates):
                 items.append(chat)
 
     if sort_by == CHAT_SORT_MESSAGES:

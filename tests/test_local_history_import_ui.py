@@ -501,66 +501,75 @@ class TestFilterUiHelpers:
         assert boxes[0] == spoken[-1]
 
 
-class TestChatPickerPerformanceGuards:
-    def test_checklist_set_rows_batches_in_single_freeze_and_skips_redundant_checks(self):
-        from core.checklist_control import ChecklistCtrl
+class TestLocalImportDialogBehavior:
+    @staticmethod
+    def _make_chats_stub(chats, *, selected=(), query="", loaded=True):
+        import threading
+
+        import wx
+
+        from ui.dialogs.local_history_import_chats_dialog import LocalImportChatsDialog
 
         events = []
+        spoken = []
+        status_text = [""]
+        focus_idx = [0 if chats else -1]
 
-        class _StubList:
-            def __init__(self):
-                self._keys = []
-                self._labels = []
-                self._checked = {}
-                self._loading = False
+        t_map = {
+            "selected": "selected",
+            "unselected": "unselected",
+            "all_selected": "all_selected",
+            "all_unselected": "all_unselected",
+            "selection_mode_on": "mode_on",
+            "selection_mode_off": "mode_off",
+            "local_import_chats_selected_count": "{selected}/{total}",
+            "local_import_chats_no_match": "NO_MATCH:{selected}/{total}",
+        }
 
-            def Freeze(self):
-                events.append("freeze")
-
-            def Thaw(self):
-                events.append("thaw")
-
-            def DeleteAllItems(self):
-                self._checked.clear()
-
-            def InsertItem(self, idx, label):
-                events.append(("insert", idx, label))
-
-            def CheckItem(self, idx, state):
-                events.append(("check", idx, state))
-                self._checked[idx] = bool(state)
-
-            def IsItemChecked(self, idx):
-                return bool(self._checked.get(idx, False))
-
-            def GetClientSize(self):
-                return types.SimpleNamespace(width=600)
-
-            def SetColumnWidth(self, col, width):
-                events.append(("colwidth", col, width))
-
-        stub = _StubList()
-        ChecklistCtrl.set_rows(
-            stub,
-            [("k1", "Row 1", False), ("k2", "Row 2", True), ("k3", "Row 3", False)],
-            autosize=False,
+        stub = types.SimpleNamespace(
+            _mw=types.SimpleNamespace(i18n=types.SimpleNamespace(t=lambda k: t_map[k])),
+            _conv_panel=None,
+            _all_chats=list(chats),
+            _visible_chats=list(chats),
+            _selected_jids=set(selected),
+            _confirmed_jids=None,
+            _explicitly_cleared=False,
+            _loaded_from_source=loaded,
+            _cancel_event=threading.Event(),
+            _search_ctrl=types.SimpleNamespace(GetValue=lambda: query),
+            _sort_choice=types.SimpleNamespace(GetSelection=lambda: 0),
+            _status_label=types.SimpleNamespace(
+                SetLabel=lambda txt: status_text.__setitem__(0, txt),
+                GetLabel=lambda: status_text[0],
+            ),
+            _search_debouncer=types.SimpleNamespace(
+                cancel=lambda: events.append("debounce_cancel"),
+                flush=lambda: events.append("debounce_flush"),
+            ),
+            _chats_list=types.SimpleNamespace(
+                GetCount=lambda: len(stub._visible_chats),
+                GetSelection=lambda: focus_idx[0],
+                SetSelection=lambda idx: (focus_idx.__setitem__(0, idx), events.append(("select", idx))),
+                SetFocus=lambda: events.append("list_focus"),
+                Freeze=lambda: events.append("freeze"),
+                Thaw=lambda: events.append("thaw"),
+            ),
+            EndModal=lambda code: events.append(("end_modal", code)),
+            _play_selection_sound=lambda: events.append("sound"),
+            _refresh_row=lambda idx: events.append(("refresh", idx)),
+            _speak=lambda text, interrupt=True: spoken.append((text, interrupt)),
+            _selection_mode_enabled=lambda: True,
+            _selection_mode_announcement=lambda base, was, now: base,
         )
-        assert events[0] == "freeze"
-        assert events[-1] == "thaw"
-        assert stub._loading is False
-        # Only checked=True row invokes CheckItem during batch load
-        assert [e for e in events if isinstance(e, tuple) and e[0] == "check"] == [
-            ("check", 1, True)
-        ]
-        # Single O(1) column width call at the end (no LIST_AUTOSIZE loop)
-        assert [e for e in events if isinstance(e, tuple) and e[0] == "colwidth"] == [
-            ("colwidth", 0, 576)
-        ]
-
-        # set_checked skips items already in desired state
-        events.clear()
-        ChecklistCtrl.set_checked(stub, {"k2", "k3"})
-        assert events == [("check", 2, True)]
+        stub._jid_at = lambda idx: LocalImportChatsDialog._jid_at(stub, idx)
+        stub._selection_visible = lambda: LocalImportChatsDialog._selection_visible(stub)
+        stub._selected_sort = lambda: LocalImportChatsDialog._selected_sort(stub)
+        stub._update_status_label = lambda: LocalImportChatsDialog._update_status_label(stub)
+        stub._render_chats = lambda: None
+        stub._on_ok = lambda event=None: LocalImportChatsDialog._on_ok(stub, event)
+        stub.get_selected_jids = lambda: LocalImportChatsDialog.get_selected_jids(stub)
+        stub._wx = wx
+        return stub, events, spoken, status_text
 
     def test_chats_dialog_follows_forward_picker_pattern(self):
         from pathlib import Path
@@ -569,32 +578,169 @@ class TestChatPickerPerformanceGuards:
         source = dlg_path.read_text(encoding="utf-8")
         assert "TypeAheadListBox(" in source
         assert "ChecklistCtrl" not in source
-        assert "bind_debounced_search(" in source
-        assert "focus_first_result(" in source
-        assert "append_selected_marker(" in source
-        assert "toggle_jid_selection(" in source
-        assert "visible_jid_selected(" in source
         assert "FORWARD_MAX_TARGETS" not in source
-
-    def test_chats_dialog_cancel_enter_empty_search_and_unselect_guards(self):
-        from pathlib import Path
-
-        dlg_path = Path(__file__).resolve().parents[1] / "client" / "ui" / "dialogs" / "local_history_import_chats_dialog.py"
-        source = dlg_path.read_text(encoding="utf-8")
         assert "self._cancel_btn.Bind(wx.EVT_BUTTON, self._on_close)" in source
-        assert "local_import_chats_no_match" in source
-        assert "def get_selected_alias_map(" in source
-        assert "elif not self._selected_jids:\n            self._explicitly_cleared = True" in source
-        assert "elif not self._selected_jids:\n                    self._explicitly_cleared = True" in source
 
-        enter_block = source.split("def _on_search_enter(", 1)[1].split("\n    def ", 1)[0]
-        assert "self._chats_list.SetFocus()" in enter_block
-        assert "self._on_ok()" not in enter_block
+    def test_chats_dialog_on_close_cancels_debouncer_and_worker(self):
+        import wx
 
-        parent_path = Path(__file__).resolve().parents[1] / "client" / "ui" / "dialogs" / "local_history_import_dialog.py"
-        parent_source = parent_path.read_text(encoding="utf-8")
-        assert "self._selected_chat_aliases = dlg.get_selected_alias_map()" in parent_source
-        assert "self._selected_chat_aliases.clear()" in parent_source
+        from ui.dialogs.local_history_import_chats_dialog import LocalImportChatsDialog
+
+        stub, events, _spoken, _status = self._make_chats_stub([])
+        LocalImportChatsDialog._on_close(stub, None)
+        assert stub._cancel_event.is_set() is True
+        assert "debounce_cancel" in events
+        assert ("end_modal", wx.ID_CANCEL) in events
+
+    def test_chats_dialog_search_enter_focuses_list_or_speaks_no_match(self):
+        from core.local_history_import.models import SourceChatSummary
+        from ui.dialogs.local_history_import_chats_dialog import LocalImportChatsDialog
+
+        chats = [SourceChatSummary("5511999990001@s.whatsapp.net", "Ana", False)]
+        stub, events, spoken, _status = self._make_chats_stub(chats)
+        LocalImportChatsDialog._on_search_enter(stub)
+        assert "debounce_flush" in events
+        assert ("select", 0) in events
+        assert "list_focus" in events
+        assert not any(isinstance(e, tuple) and e[0] == "end_modal" for e in events)
+        assert spoken == []
+
+        empty_stub, empty_events, empty_spoken, status_text = self._make_chats_stub(
+            chats, query="zzz"
+        )
+        empty_stub._visible_chats = []
+        LocalImportChatsDialog._update_status_label(empty_stub)
+        assert status_text[0] == "NO_MATCH:0/1"
+        LocalImportChatsDialog._on_search_enter(empty_stub)
+        assert "debounce_flush" in empty_events
+        assert empty_spoken == [("NO_MATCH:0/1", True)]
+        assert not any(isinstance(e, tuple) and e[0] == "end_modal" for e in empty_events)
+
+    def test_chats_dialog_search_debounced_speaks_empty_state(self):
+        from core.local_history_import.models import SourceChatSummary
+        from ui.dialogs.local_history_import_chats_dialog import LocalImportChatsDialog
+
+        chats = [SourceChatSummary("5511999990001@s.whatsapp.net", "Ana", False)]
+        stub, _events, spoken, status_text = self._make_chats_stub(chats, query="nope")
+        stub._visible_chats = []
+        LocalImportChatsDialog._on_search_debounced(stub)
+        assert status_text[0] == "NO_MATCH:0/1"
+        assert spoken == [("NO_MATCH:0/1", True)]
+
+    def test_unselecting_last_item_does_not_reselect_on_ok(self):
+        from core.local_history_import.models import SourceChatSummary
+        from ui.dialogs.local_history_import_chats_dialog import LocalImportChatsDialog
+
+        chats = [
+            SourceChatSummary("5511999990001@s.whatsapp.net", "Ana", False),
+            SourceChatSummary("5511999990002@s.whatsapp.net", "Bob", False),
+        ]
+        # Via _toggle_at (Ctrl+Space / Space)
+        stub, _events, _spoken, _status = self._make_chats_stub(
+            chats, selected={"5511999990001@s.whatsapp.net"}
+        )
+        assert LocalImportChatsDialog._toggle_at(stub, 0) is True
+        assert stub._selected_jids == set()
+        assert stub._explicitly_cleared is True
+        LocalImportChatsDialog._on_ok(stub)
+        assert stub._confirmed_jids == []
+
+        # Via Ctrl+Shift+Space (toggle all visible on -> off)
+        import wx
+
+        stub2, _events2, _spoken2, _status2 = self._make_chats_stub(chats)
+        key_ev = types.SimpleNamespace(
+            GetKeyCode=lambda: wx.WXK_SPACE,
+            ControlDown=lambda: True,
+            ShiftDown=lambda: True,
+            Skip=lambda: None,
+        )
+        LocalImportChatsDialog._on_list_key_down(stub2, key_ev)
+        assert len(stub2._selected_jids) == 2
+        assert stub2._explicitly_cleared is False
+        LocalImportChatsDialog._on_list_key_down(stub2, key_ev)
+        assert stub2._selected_jids == set()
+        assert stub2._explicitly_cleared is True
+        LocalImportChatsDialog._on_ok(stub2)
+        assert stub2._confirmed_jids == []
+
+    def test_alias_map_expands_request_without_inflating_canonical_selection(self, tmp_path):
+        from core.local_history_import.models import CHAT_SCOPE_SELECTED, PERIOD_ALL, SourceChatSummary
+        from ui.dialogs.local_history_import_chats_dialog import LocalImportChatsDialog
+        from ui.dialogs.local_history_import_dialog import LocalHistoryImportDialog
+
+        chat = SourceChatSummary(
+            "5511999990001@s.whatsapp.net",
+            "Ana",
+            False,
+            aliases=("123456@lid", "5511999990001@s.whatsapp.net"),
+        )
+        chats_stub, _events, _spoken, _status = self._make_chats_stub(
+            [chat], selected={"5511999990001@s.whatsapp.net"}
+        )
+        LocalImportChatsDialog._on_ok(chats_stub)
+        alias_map = LocalImportChatsDialog.get_selected_alias_map(chats_stub)
+        assert alias_map == {"5511999990001@s.whatsapp.net": ("123456@lid", "5511999990001@s.whatsapp.net")}
+
+        parent_stub = types.SimpleNamespace(
+            _mw=types.SimpleNamespace(i18n=types.SimpleNamespace(t=lambda k: k)),
+            _selected_source=lambda: SOURCE_IOS_FOLDER,
+            _path_ctrl=types.SimpleNamespace(GetValue=lambda: str(tmp_path)),
+            _secret_ctrl=types.SimpleNamespace(GetValue=lambda: ""),
+            _discovered_backups=[],
+            _target_chat_choice=types.SimpleNamespace(GetSelection=lambda: -1),
+            _chat_choices=[],
+            _include_media_check=types.SimpleNamespace(GetValue=lambda: False),
+            _media_path_ctrl=types.SimpleNamespace(GetValue=lambda: ""),
+            _media_kinds_list=types.SimpleNamespace(get_checked=lambda: ()),
+            _own_name_ctrl=types.SimpleNamespace(GetValue=lambda: ""),
+            _selected_period=lambda: PERIOD_ALL,
+            _date_from_ctrl=types.SimpleNamespace(GetValue=lambda: ""),
+            _date_to_ctrl=types.SimpleNamespace(GetValue=lambda: ""),
+            _selected_chat_scope=lambda: CHAT_SCOPE_SELECTED,
+            _selected_chat_jids={"5511999990001@s.whatsapp.net"},
+            _selected_chat_aliases=alias_map,
+        )
+        req, err = LocalHistoryImportDialog._build_request(parent_stub)
+        assert err is None and req is not None
+        assert len(parent_stub._selected_chat_jids) == 1
+        assert set(req.selected_chat_jids) == {"5511999990001@s.whatsapp.net", "123456@lid"}
+
+    def test_import_dialog_close_cancels_preview_and_ignores_late_callback(self, monkeypatch):
+        import threading
+
+        import wx
+
+        from ui.dialogs import local_history_import_dialog as mod
+        from ui.dialogs.local_history_import_dialog import LocalHistoryImportDialog
+
+        events = []
+        spoken = []
+        boxes = []
+        monkeypatch.setattr(mod.wx, "MessageBox", lambda msg, *_a, **_kw: boxes.append(msg) or 0)
+
+        stub = types.SimpleNamespace(
+            _mw=types.SimpleNamespace(
+                app_name="WinZapp",
+                speak_output=types.SimpleNamespace(output=spoken.append),
+            ),
+            _preview_busy=True,
+            _preview_cancel_event=threading.Event(),
+            _last_preview=None,
+            _preview_btn=types.SimpleNamespace(Enable=lambda val: events.append(("enable", val))),
+            _summary_ctrl=types.SimpleNamespace(SetValue=lambda val: events.append(("summary", val))),
+            EndModal=lambda code: events.append(("end_modal", code)),
+        )
+        LocalHistoryImportDialog._on_close(stub, None)
+        assert stub._preview_cancel_event.is_set() is True
+        assert ("end_modal", wx.ID_CANCEL) in events
+
+        events.clear()
+        LocalHistoryImportDialog._finish_preview(stub, "Late error", False)
+        assert stub._preview_busy is False
+        assert events == []
+        assert spoken == []
+        assert boxes == []
 
     def test_format_import_progress_filtered_mode(self):
         from core.local_history_import.ui_helpers import format_import_progress

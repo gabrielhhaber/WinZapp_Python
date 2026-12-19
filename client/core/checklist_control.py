@@ -63,50 +63,18 @@ class ChecklistCtrl(wx.ListCtrl):
     def add_row(self, key, label, checked=False):
         index = self.GetItemCount()
         self.InsertItem(index, label)
-        if checked:
-            self.set_row_checked(index, True)
+        self.set_row_checked(index, checked)
         self._keys.append(key)
         self._labels.append(label)
         self.SetColumnWidth(0, wx.LIST_AUTOSIZE)
 
-    def set_rows(self, rows, *, autosize: bool = False):
-        """Replace all rows in one frozen batch without per-row GDI autosize."""
-        self._loading = True
-        self.Freeze()
-        try:
-            self.DeleteAllItems()
-            self._keys = []
-            self._labels = []
-            for key, label, checked in rows:
-                index = len(self._keys)
-                self.InsertItem(index, label)
-                if checked:
-                    self.CheckItem(index, True)
-                self._keys.append(key)
-                self._labels.append(label)
-            if autosize:
-                self.SetColumnWidth(0, wx.LIST_AUTOSIZE)
-            else:
-                width = max(self.GetClientSize().width - 24, 480)
-                self.SetColumnWidth(0, width)
-        finally:
-            self.Thaw()
-            self._loading = False
-
     def set_checked(self, keys):
         wanted = set(keys)
-        freeze = len(self._keys) > 20
         self._loading = True    # a load is not a change the person made
-        if freeze:
-            self.Freeze()
         try:
             for i, key in enumerate(self._keys):
-                desired = key in wanted
-                if bool(self.IsItemChecked(i)) != desired:
-                    self.CheckItem(i, desired)
+                self.CheckItem(i, key in wanted)
         finally:
-            if freeze:
-                self.Thaw()
             self._loading = False
 
     def clear(self):

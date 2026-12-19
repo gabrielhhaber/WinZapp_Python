@@ -105,6 +105,7 @@ class LocalHistoryImportDialog(wx.Dialog):
         self._selected_chat_aliases: dict[str, tuple[str, ...]] = {}
         self._cached_source_chats = None
         self._preview_busy = False
+        self._preview_cancel_event = threading.Event()
         self._last_preview = None
 
         sizer = wx.BoxSizer(wx.VERTICAL)
@@ -281,11 +282,13 @@ class LocalHistoryImportDialog(wx.Dialog):
         self._start_btn.SetDefault()
         self._start_btn.Bind(wx.EVT_BUTTON, self._on_start_import)
         self._close_btn = wx.Button(self, wx.ID_CANCEL, i18n.t("close"))
+        self._close_btn.Bind(wx.EVT_BUTTON, self._on_close)
         actions.Add(self._start_btn, 0, wx.RIGHT, 8)
         actions.Add(self._close_btn, 0)
         sizer.Add(actions, 0, wx.ALL | wx.ALIGN_RIGHT, 8)
 
         self.Bind(wx.EVT_CHAR_HOOK, self._on_char_hook)
+        self.Bind(wx.EVT_CLOSE, self._on_close)
         self.SetSizer(sizer)
         self.SetMinSize((580, -1))
 
@@ -301,9 +304,13 @@ class LocalHistoryImportDialog(wx.Dialog):
         self.CentreOnParent()
         self._source_radio.SetFocus()
 
+    def _on_close(self, event=None) -> None:
+        self._preview_cancel_event.set()
+        self.EndModal(wx.ID_CANCEL)
+
     def _on_char_hook(self, event) -> None:
         if event.GetKeyCode() == wx.WXK_ESCAPE:
-            self.EndModal(wx.ID_CANCEL)
+            self._on_close()
             return
         event.Skip()
 
@@ -699,6 +706,7 @@ class LocalHistoryImportDialog(wx.Dialog):
             return
         assert req is not None
         self._preview_busy = True
+        self._preview_cancel_event.clear()
         self._preview_btn.Enable(False)
         self._summary_ctrl.SetValue(i18n.t("local_import_preview_working"))
         self._mw.speak_output.output(i18n.t("local_import_preview_working"))
@@ -710,9 +718,17 @@ class LocalHistoryImportDialog(wx.Dialog):
         except RuntimeError:
             own = ""
 
+        cancel_event = self._preview_cancel_event
+
         def work() -> None:
             try:
-                prev = preview_import(req, existing_chats=existing, lid_to_phone=lids, own_dir=own)
+                prev = preview_import(
+                    req,
+                    existing_chats=existing,
+                    lid_to_phone=lids,
+                    cancel_check=cancel_event.is_set,
+                    own_dir=own,
+                )
                 text = format_preview_summary(prev, i18n.t)
                 wx.CallAfter(self._finish_preview, text, True, req=req, preview=prev)
             except LocalImportError as err:
@@ -725,6 +741,8 @@ class LocalHistoryImportDialog(wx.Dialog):
 
     def _finish_preview(self, text: str, ok: bool, req=None, preview=None) -> None:
         self._preview_busy = False
+        if self._preview_cancel_event.is_set():
+            return
         self._last_preview = (req, preview) if (ok and req is not None and preview is not None) else None
         try:
             self._preview_btn.Enable(True)
