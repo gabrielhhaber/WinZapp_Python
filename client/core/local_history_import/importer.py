@@ -67,6 +67,7 @@ MANIFEST_SUFFIX = ".imported.json"
 PENDING_IMPORT_FILE = "pending_local_import.enc"
 PENDING_UNDO_FILE = "pending_local_import_undo.json"
 LAST_IMPORT_FILE = "last_local_import.json"
+MAX_SAFETY_BACKUPS = 3
 FERNET_SIZE_FACTOR = 1.35
 ESTIMATED_DB_BYTES_PER_MSG = 1200
 MIN_SAFETY_MARGIN_BYTES = 50 * 1024 * 1024
@@ -638,10 +639,13 @@ def run_import(
         else (max(1, total_messages // 40) if total_messages > 0 else 250)
     )
 
-    backup_name = f"{BACKUP_PREFIX}{int(time.time())}"
+    base_ts = int(time.time())
+    backup_name = f"{BACKUP_PREFIX}{base_ts}"
     backup_path = os.path.join(own_dir, backup_name)
+    suffix_n = 0
     while os.path.exists(backup_path):
-        backup_name = f"{BACKUP_PREFIX}{int(time.time())}_{os.getpid()}"
+        suffix_n += 1
+        backup_name = f"{BACKUP_PREFIX}{base_ts}_{os.getpid()}_{suffix_n}"
         backup_path = os.path.join(own_dir, backup_name)
     try:
         _backup_sqlite_db(own_db, backup_path)
@@ -984,6 +988,7 @@ def run_import(
     _write_import_manifest(
         backup_path, inserted_messages, inserted_contacts, inserted_chats, revived_chats
     )
+    prune_old_safety_backups(own_dir, MAX_SAFETY_BACKUPS, keep_filename=backup_name)
 
     if emit_progress is not None:
         final_total = max(total_messages, added_messages + skipped_messages)
@@ -1225,7 +1230,7 @@ def list_safety_backups(own_dir: str) -> list[SafetyBackupInfo]:
     """Return pre-import database backups in *own_dir*, newest first."""
     if not own_dir or not os.path.isdir(own_dir):
         return []
-    items: list[SafetyBackupInfo] = []
+    entries: list[tuple[SafetyBackupInfo, int]] = []
     try:
         names = os.listdir(own_dir)
     except OSError:
@@ -1245,14 +1250,38 @@ def list_safety_backups(own_dir: str) -> list[SafetyBackupInfo]:
             created_ts = int(suffix)
         except ValueError:
             created_ts = int(st.st_mtime)
-        items.append(SafetyBackupInfo(
-            path=full,
-            filename=name,
-            created_ts=created_ts,
-            size_bytes=int(st.st_size),
+        entries.append((
+            SafetyBackupInfo(
+                path=full,
+                filename=name,
+                created_ts=created_ts,
+                size_bytes=int(st.st_size),
+            ),
+            int(st.st_mtime_ns),
         ))
-    items.sort(key=lambda b: b.created_ts, reverse=True)
-    return items
+    entries.sort(key=lambda pair: (pair[0].created_ts, pair[1], pair[0].filename), reverse=True)
+    return [pair[0] for pair in entries]
+
+
+def prune_old_safety_backups(
+    own_dir: str,
+    keep: int = MAX_SAFETY_BACKUPS,
+    *,
+    keep_filename: str = "",
+) -> int:
+    """Remove oldest safety backups beyond *keep*, always preserving *keep_filename*."""
+    if keep < 0:
+        keep = 0
+    backups = list_safety_backups(own_dir)
+    if keep_filename:
+        backups.sort(key=lambda b: 0 if b.filename == keep_filename else 1)
+    removed = 0
+    for item in backups[keep:]:
+        _safe_unlink(item.path)
+        _safe_unlink(_manifest_path(item.path))
+        removed += 1
+        logging.info("[local-import] pruned old safety backup %s", item.filename)
+    return removed
 
 
 def delete_safety_backup(own_dir: str, filename: str) -> int:

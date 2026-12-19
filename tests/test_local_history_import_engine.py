@@ -1075,3 +1075,37 @@ class TestImportPeriodAndChatFilters:
             msgs = await db.get_messages("123456@lid", limit=10)
             assert {m["key"]["id"] for m in msgs} == {"OLD-2021", "NEW-2024"}
 
+    async def test_run_import_prunes_safety_backups_to_max_limit_after_commit(
+        self, tmp_dir, fernet_key
+    ):
+        from core.local_history_import.importer import MAX_SAFETY_BACKUPS, MANIFEST_SUFFIX
+
+        assert MAX_SAFETY_BACKUPS == 3
+        own = tmp_dir / "acc_prune"
+        own.mkdir()
+        async with DatabaseManager(str(own / "messages.db"), fernet_key):
+            pass
+
+        folder = self._make_rich_ios_fixture(tmp_dir)
+        req = ImportRequest(SOURCE_IOS_FOLDER, folder, include_media=False)
+
+        # Run 4 consecutive imports (including same-second collisions) and check pruning.
+        results = [run_import(str(own), fernet_key, req) for _ in range(4)]
+        backups = list_safety_backups(str(own))
+        assert len(backups) == MAX_SAFETY_BACKUPS
+        kept_names = {b.filename for b in backups}
+        assert results[0].backup_filename not in kept_names
+        assert not (own / results[0].backup_filename).exists()
+        assert not (own / (results[0].backup_filename + MANIFEST_SUFFIX)).exists()
+        for res in results[1:]:
+            assert res.backup_filename in kept_names
+            assert (own / (res.backup_filename + MANIFEST_SUFFIX)).is_file()
+
+        # A failing import (empty period) must not prune or alter existing safety backups.
+        req_empty = ImportRequest(SOURCE_IOS_FOLDER, folder, date_from_ts=1_900_000_000)
+        with pytest.raises(LocalImportError) as exc:
+            run_import(str(own), fernet_key, req_empty)
+        assert exc.value.code == "no_messages_in_period"
+        after_fail = {b.filename for b in list_safety_backups(str(own))}
+        assert after_fail == kept_names
+
