@@ -562,15 +562,19 @@ class TestChatPickerPerformanceGuards:
         ChecklistCtrl.set_checked(stub, {"k2", "k3"})
         assert events == [("check", 2, True)]
 
-    def test_chats_dialog_uses_batched_rows_and_debounced_search(self):
+    def test_chats_dialog_follows_forward_picker_pattern(self):
         from pathlib import Path
 
         dlg_path = Path(__file__).resolve().parents[1] / "client" / "ui" / "dialogs" / "local_history_import_chats_dialog.py"
         source = dlg_path.read_text(encoding="utf-8")
-        assert ".set_rows(" in source
-        assert "self._search_timer" in source
-        assert ".StartOnce(" in source
-        assert "resolve_date_format(" in source
+        assert "TypeAheadListBox(" in source
+        assert "ChecklistCtrl" not in source
+        assert "bind_debounced_search(" in source
+        assert "focus_first_result(" in source
+        assert "append_selected_marker(" in source
+        assert "toggle_jid_selection(" in source
+        assert "visible_jid_selected(" in source
+        assert "FORWARD_MAX_TARGETS" not in source
 
 
 

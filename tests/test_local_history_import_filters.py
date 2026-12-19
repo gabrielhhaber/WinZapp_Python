@@ -164,3 +164,45 @@ class TestChatScopeAndSearch:
         ]
         assert [c.display_name for c in filter_and_sort_source_chats(chats, query="familia")] == ["Família"]
         assert [c.display_name for c in filter_and_sort_source_chats(chats, query="999990001")] == ["José"]
+
+
+class TestForwardStylePickerHelpers:
+    def test_apply_range_selection_adds_missing_only(self):
+        from core.local_history_import.filters import apply_range_selection
+
+        selected = {"b"}
+        newly = apply_range_selection(selected, ["a", "b", "c", "d"], 2, 0)
+        assert newly == [0, 2]
+        assert selected == {"a", "b", "c"}
+        assert apply_range_selection(selected, [], 0, 0) == []
+
+    def test_toggle_all_visible_selection(self):
+        from core.local_history_import.filters import toggle_all_visible_selection
+
+        selected = {"hidden", "a"}
+        all_now, changed = toggle_all_visible_selection(selected, ["a", "b", "c"])
+        assert all_now is True
+        assert changed == [1, 2]
+        assert selected == {"hidden", "a", "b", "c"}
+
+        all_now2, changed2 = toggle_all_visible_selection(selected, ["a", "b", "c"])
+        assert all_now2 is False
+        assert changed2 == [0, 1, 2]
+        assert selected == {"hidden"}
+
+    def test_resolve_confirmed_chat_jids_matches_forward_rule(self):
+        from core.local_history_import.filters import resolve_confirmed_chat_jids
+
+        all_chats = [
+            SourceChatSummary("j1", "One", False),
+            SourceChatSummary("j2", "Two", False),
+            SourceChatSummary("j3", "Three", False),
+        ]
+        # Explicit selections win in stable order
+        assert resolve_confirmed_chat_jids(all_chats, {"j3", "j1"}, all_chats, 1, False) == ["j1", "j3"]
+        # Nothing explicitly selected -> falls back to focused row
+        assert resolve_confirmed_chat_jids(all_chats, set(), all_chats[1:], 0, False) == ["j2"]
+        # Explicitly cleared -> returns empty even if list row is focused
+        assert resolve_confirmed_chat_jids(all_chats, set(), all_chats, 0, True) == []
+        # Out-of-range focus -> empty
+        assert resolve_confirmed_chat_jids(all_chats, set(), all_chats, -1, False) == []

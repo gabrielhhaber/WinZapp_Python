@@ -285,3 +285,75 @@ def filter_and_sort_source_chats(
     else:
         items.sort(key=lambda c: (-c.last_ts, -c.message_count, fold_search_text(c.display_name)))
     return items
+
+
+def apply_range_selection(
+    selected_jids: set[str],
+    visible_jids,
+    start_idx: int,
+    end_idx: int,
+) -> list[int]:
+    """Select every JID between *start_idx* and *end_idx* inclusive; return new indices."""
+    jids = list(visible_jids)
+    if not jids:
+        return []
+    lo = max(0, min(int(start_idx), int(end_idx)))
+    hi = min(len(jids) - 1, max(int(start_idx), int(end_idx)))
+    newly_added: list[int] = []
+    for idx in range(lo, hi + 1):
+        jid = jids[idx]
+        if jid and jid not in selected_jids:
+            selected_jids.add(jid)
+            newly_added.append(idx)
+    return newly_added
+
+
+def toggle_all_visible_selection(
+    selected_jids: set[str],
+    visible_jids,
+) -> tuple[bool, list[int]]:
+    """Select all visible JIDs, or unselect all if every visible JID is already selected.
+
+    Returns ``(now_all_selected, changed_indices)``.
+    """
+    jids = list(visible_jids)
+    real_indices = [i for i, j in enumerate(jids) if j]
+    if not real_indices:
+        return False, []
+    all_selected = all(jids[i] in selected_jids for i in real_indices)
+    changed: list[int] = []
+    if all_selected:
+        for i in real_indices:
+            selected_jids.discard(jids[i])
+            changed.append(i)
+        return False, changed
+    for i in real_indices:
+        if jids[i] not in selected_jids:
+            selected_jids.add(jids[i])
+            changed.append(i)
+    return True, changed
+
+
+def resolve_confirmed_chat_jids(
+    all_chats,
+    selected_jids: set[str],
+    visible_chats,
+    focused_idx: int,
+    explicitly_cleared: bool,
+) -> list[str]:
+    """Return the final confirmed chat JIDs following Forward's confirmation rule.
+
+    If explicit selections exist, return them in stable order. Otherwise, unless
+    the user explicitly cleared the selection, fall back to the focused row.
+    """
+    if selected_jids:
+        ordered = [c.jid for c in all_chats if c.jid in selected_jids]
+        seen = set(ordered)
+        for jid in sorted(selected_jids):
+            if jid not in seen:
+                ordered.append(jid)
+        return ordered
+    if not explicitly_cleared and 0 <= focused_idx < len(visible_chats):
+        jid = visible_chats[focused_idx].jid
+        return [jid] if jid else []
+    return []
