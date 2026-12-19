@@ -4,6 +4,7 @@ Bu sürüm 3.0.0.0 üzerine düzeltmeler getirir.
 
 YENİLİKLER
 
+- Güncellemeler (issue 1282): güncellemenin bir dosyası hâlâ kullanımdayken yükleyici artık kopyalamayı yalnızca 5 saniye sonra bir kez değil, yaklaşık bir dakika boyunca yeniden dener ve bass.dll'i hâlâ yüklü olan işlemleri update_install.log dosyasına kaydeder. Önceden lib\bass.dll üzerindeki kısa bir kilit kurulumun başarısız olmasına ve yarım kalmasına yol açıyordu.
 - Ayarlar (issue 1203): Çevrimiçi YZ sayfasındaki ortam türleri penceresi artık sayfanın kendisinin bir parçası. YZ'nin işlediği ortam ile yanıt ve açıklama seçenekleri, Boşluk ile işaretlenen iki onay kutusu listesine dönüşür: "Yapay zekânın işlediği ortam:" ve "Yanıtlar ve açıklamalar:".
 - Kısayollar: Ctrl+Shift+. (nokta) ile yeni Dosya > Klavye kısayolu ayarları öğesi, Ayarlar'ı doğrudan klavye kısayolları penceresinde açar. Tuş orada değiştirilebilir ve kısayol yardımında listelenir. Tek başına Ctrl+. hâlâ emoji seçicidir.
 - Ayarlar (issue 1203): Mesajlar artık Arayüz sayfasındaki bir düğmeyle açılan pencere yerine, listede Sohbetler'in hemen ardından gelen ayrı bir kategoridir. On bir onay kutusu üç listeye dönüştü: "Mesaj listesinde göster:", "Okuma, gönderme ve silme:" ve "Kendi penceresinde aç:". Diğer seçenekler aynı kaldı.
