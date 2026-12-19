@@ -78,6 +78,7 @@ PAGE_UNITS = (
     ("_ui_page", "interface"),
     ("_notifications_holder", "notifications"),
     ("_chats_holder", "chats"),
+    ("_messages_holder", "messages"),
     ("_accessibility_page", "accessibility"),
     ("_audio_devices_page", "audio"),
     ("_sound_events_page", "sounds"),

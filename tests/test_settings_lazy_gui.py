@@ -86,8 +86,8 @@ def test_every_category_opens_and_nothing_fails(make_dialog):
 def test_a_page_leaves_the_windows_of_its_buttons_unbuilt(make_dialog):
     dialog = make_dialog()
     dialog._notebook.SetSelection(dialog._notebook.FindPage(dialog._ui_page))
-    assert "messages" not in dialog._built_units
-    assert dialog._messages_btn.GetParent() is dialog._ui_page
+    assert "reactions" not in dialog._built_units
+    assert dialog._reactions_btn.GetParent() is dialog._ui_page
 
 
 def test_a_window_is_built_when_its_button_opens_it(make_dialog, monkeypatch):

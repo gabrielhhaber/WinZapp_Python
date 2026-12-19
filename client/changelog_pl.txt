@@ -4,6 +4,7 @@ W tej wersji dodano tłumaczenie wiadomości głosowych, dyktowanie, napisy na �
 
 NOWOŚCI
 
+- Ustawienia (issue 1203): Wiadomości to teraz osobna kategoria na liście, zaraz po Czatach, zamiast okna otwieranego przyciskiem na stronie Interfejs. Jedenaście pól wyboru stało się trzema listami pól wyboru: "Pokazuj na liście wiadomości:", "Czytanie, wysyłanie i usuwanie:" oraz "Otwieraj w osobnym oknie:". Pozostałe opcje bez zmian.
 - Ustawienia (issue 1203): okno "Odtwarzanie audio", otwierane przyciskiem na stronie Dźwięk, staje się częścią samej strony. Domyślna prędkość pozostaje listą rozwijaną, a pozostałe opcje to dwie listy pól wyboru, "Odtwarzanie:" i "Ukryj podczas odtwarzania:", zaznaczane Spacją.
 - Ustawienia (issue 1203): Powiadomienia to teraz osobna kategoria na liście, zaraz po Interfejsie, zamiast okna otwieranego przyciskiem na stronie Ogólne. Opcje są te same.
 - Ustawienia (issue 1203): okno "Treść mówiona", otwierane przyciskiem na stronie Dostępność, staje się częścią samej strony, tuż pod rozszerzoną zgodnością z czytnikami ekranu, i jest nieaktywne, gdy ta jest wyłączona. Komunikaty to teraz dwie listy pól wyboru, "Ogłaszaj:" i "Czytaj wiadomości automatycznie:", zaznaczane Spacją. Komunikat o pisaniu pozostaje osobnym polem wyboru, a profil i kolejność czytania wiadomości są poniżej.

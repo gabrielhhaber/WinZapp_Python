@@ -12434,6 +12434,12 @@ msgid "&Messages"
 msgstr "&Mensagens"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
+msgctxt "messages_behavior_caption"
+msgid "Reading, sending and &deleting:"
+msgstr "Leitura, envio e e&xclusão:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/bulk_messages.py
 msgctxt "messages_copied_bulk"
 msgid "Messages copied to the clipboard as a single text."
@@ -12451,6 +12457,18 @@ msgstr "Mensagens copiadas."
 msgctxt "messages_copied_bulk_files_partial"
 msgid "Messages copied. {count} could not be copied."
 msgstr "Mensagens copiadas. {count} não puderam ser copiadas."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
+msgctxt "messages_display_caption"
+msgid "Show in the message &list:"
+msgstr "Mostrar na &lista de mensagens:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
+msgctxt "messages_windows_caption"
+msgid "Open in their own &window:"
+msgstr "Abrir em &janela própria:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/main_window/sending.py
 msgctxt "meta_ai_send_rejected_error"
@@ -21344,6 +21362,12 @@ msgstr "Geral"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
+msgctxt "tab_messages"
+msgid "Messages"
+msgstr "Mensagens"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
 msgctxt "tab_notifications"
 msgid "Notifications"
 msgstr "Notificações"
@@ -24912,7 +24936,6 @@ msgid "&Ask for confirmation before resyncing the open chat (Shift+F5)"
 msgstr "Pedir &confirmação ao ressincronizar a conversa aberta (Shift+F5)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_conversation_video_media_viewer_dialog_label"
 msgid "&Show chat videos in a separate player (opens a new dialog)"
 msgstr "Mostrar vídeos nas conversas em pla&yer separado (abre novo diálogo)"
@@ -24930,7 +24953,6 @@ msgid "Cop&y format..."
 msgstr "Formato da c&ópia..."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_delete_media_default_label"
 msgid ""
 "&When deleting a media message, start with \"Also delete the media from your"
@@ -25005,7 +25027,6 @@ msgid "Font si&ze:"
 msgstr "Tamanho da fon&te:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_forward_keep_link_preview_label"
 msgid "Keep link pre&views by default when forwarding messages"
 msgstr "Preservar prévias de lin&ks por padrão ao encaminhar mensagens"
@@ -25021,7 +25042,6 @@ msgstr ""
 "(continuam marcadas como encaminhadas)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_forwarded_prefix_label"
 msgid "A&nnounce \"Forwarded\" at the start of the message, before the sender"
 msgstr "&Anunciar \"Encaminhada\" no início da mensagem, antes do remetente"
@@ -25148,7 +25168,7 @@ msgstr ""
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_message_field_wrap_columns_label"
 msgid ""
-"Characters per line in the message b&ox, when moving by line (requires a "
+"Characters per line in the message box, when mo&ving by line (requires a "
 "restart):"
 msgstr ""
 "Caracteres por linha no campo de mensagem, ao andar por linha (vale ap&ós "
@@ -25157,14 +25177,14 @@ msgstr ""
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_message_list_mode_classic"
-msgid "Classic message &list (default, 512-character limit)"
+msgid "Classic message list (default, &512-character limit)"
 msgstr "L&ista de mensagens clássica (padrão, limite de 512 caracteres)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_message_list_mode_label"
-msgid "Display the messages list as:"
-msgstr "Exibir lista de mensagens como:"
+msgid "Display the messa&ges list as:"
+msgstr "Exibir lista de &mensagens como:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
@@ -25173,7 +25193,7 @@ msgid ""
 "List box (&full messages, screen reader does not announce position or item "
 "count)"
 msgstr ""
-"Caixa de &lista (mensagens completas, leitor de tela não anuncia posição nem"
+"Caixa &de lista (mensagens completas, leitor de tela não anuncia posição nem"
 " quantidade de itens)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -25228,11 +25248,10 @@ msgstr "Personali&zar como cada mensagem é lida"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_message_viewer_wrap_columns_label"
-msgid "Characters per line in the message text window (Alt+C):"
-msgstr "Caracteres por linha na janela de texto da mensagem (Alt+C):"
+msgid "Characters per li&ne in the message text window (Alt+C):"
+msgstr "Caracteres por lin&ha na janela de texto da mensagem (Alt+C):"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_messages_button"
 msgid "&Messages"
 msgstr "&Mensagens"
@@ -25281,7 +25300,6 @@ msgid "Keep unsent te&xt as encrypted drafts after restarting WinZapp"
 msgstr "Manter os rascunhos criptografados ao fechar o &WinZapp"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_preserve_typed_text_as_caption"
 msgid "Preserve typed message &as caption when attaching"
 msgstr "Preservar mensagem digitada &como legenda ao anexar"
@@ -25294,7 +25312,6 @@ msgstr ""
 "&Mostrar as reações recebidas como linhas separadas na lista de mensagens"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_read_on_arrival_when_focused"
 msgid ""
 "Stop new messages in the open chat from &joining the unread separator; mark "
@@ -25350,7 +25367,7 @@ msgstr "S&eleção e rascunhos"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_self_reference_custom_label"
-msgid "&Custom word"
+msgid "Custom wo&rd"
 msgstr "&Palavra personalizada"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/main_window/contacts.py
@@ -25367,8 +25384,8 @@ msgstr "&Eu"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_self_reference_label"
-msgid "How should I be referred to?"
-msgstr "Como se referir a mim?"
+msgid "How should &I be referred to?"
+msgstr "Como &se referir a mim?"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
@@ -25400,7 +25417,6 @@ msgid "Show las&t message's delivery status in the chat list"
 msgstr "&Exibir status de entrega da última mensagem na lista de conversas"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_show_link_previews_label"
 msgid "Show lin&k previews in the message list"
 msgstr "Mostrar prévias &de links na lista de mensagens"
@@ -25412,11 +25428,10 @@ msgid ""
 "Display item position and count when using List bo&x mode (Only applies when"
 " List box mode is selected)"
 msgstr ""
-"E&xibir posição e quantidade de itens ao usar o modo Caixa de lista (Válido "
+"Exibir posi&ção e quantidade de itens ao usar o modo Caixa de lista (Válido "
 "apenas no modo Caixa de lista)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_show_typing_row"
 msgid ""
 "Show who is typing or &recording audio as the last row of the messages list"
@@ -25425,7 +25440,6 @@ msgstr ""
 " mensagens"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_show_yesterday_label"
 msgid "Show yesterday's messa&ges with the date omitted (yesterday)"
 msgstr "&Mostrar mensagens do dia anterior com data omitida (ontem)"
@@ -25437,13 +25451,11 @@ msgid "&Use Space to select/deselect whenever a selection already exists"
 msgstr "Usar Espaço para marcar/desmarcar enquanto &houver algo marcado"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_starred_prefix_label"
 msgid "Announce \"Starre&d\" at the start of the message, before the sender"
 msgstr "Anunciar \"&Favoritada\" no início da mensagem, antes do remetente"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_status_media_viewer_dialog_label"
 msgid "Show statuses &in a separate player (opens a new dialog)"
 msgstr "Mostrar os &status em player separado (abre novo diálogo)"

@@ -12196,6 +12196,12 @@ msgid "&Messages"
 msgstr "ال&رسائل"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
+msgctxt "messages_behavior_caption"
+msgid "Reading, sending and &deleting:"
+msgstr "القراءة والإرسال وال&حذف:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/bulk_messages.py
 msgctxt "messages_copied_bulk"
 msgid "Messages copied to the clipboard as a single text."
@@ -12213,6 +12219,18 @@ msgstr "تم نسخ الرسائل."
 msgctxt "messages_copied_bulk_files_partial"
 msgid "Messages copied. {count} could not be copied."
 msgstr "تم نسخ الرسائل. تعذّر نسخ {count}."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
+msgctxt "messages_display_caption"
+msgid "Show in the message &list:"
+msgstr "ال&عرض في قائمة الرسائل:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
+msgctxt "messages_windows_caption"
+msgid "Open in their own &window:"
+msgstr "&الفتح في نافذة مستقلة:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/main_window/sending.py
 msgctxt "meta_ai_send_rejected_error"
@@ -20950,6 +20968,12 @@ msgstr "عام"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
+msgctxt "tab_messages"
+msgid "Messages"
+msgstr "الرسائل"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
 msgctxt "tab_notifications"
 msgid "Notifications"
 msgstr "الإشعارات"
@@ -24383,7 +24407,6 @@ msgid "&Ask for confirmation before resyncing the open chat (Shift+F5)"
 msgstr "&طلب التأكيد قبل إعادة مزامنة الدردشة المفتوحة (Shift+F5)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_conversation_video_media_viewer_dialog_label"
 msgid "&Show chat videos in a separate player (opens a new dialog)"
 msgstr "إظهار &فيديوهات الدردشة في مشغل منفصل (يفتح نافذة جديدة)"
@@ -24401,7 +24424,6 @@ msgid "Cop&y format..."
 msgstr "&تنسيق النسخ..."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_delete_media_default_label"
 msgid ""
 "&When deleting a media message, start with \"Also delete the media from your"
@@ -24473,7 +24495,6 @@ msgid "Font si&ze:"
 msgstr "حجم ال&خط:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_forward_keep_link_preview_label"
 msgid "Keep link pre&views by default when forwarding messages"
 msgstr "&الإبقاء على معاينات الروابط افتراضيًا عند إعادة توجيه الرسائل"
@@ -24489,7 +24510,6 @@ msgstr ""
 "توجيهها)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_forwarded_prefix_label"
 msgid "A&nnounce \"Forwarded\" at the start of the message, before the sender"
 msgstr "إعلان \"&معاد توجيهه\" في بداية الرسالة، قبل المرسل"
@@ -24616,23 +24636,23 @@ msgstr ""
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_message_field_wrap_columns_label"
 msgid ""
-"Characters per line in the message b&ox, when moving by line (requires a "
+"Characters per line in the message box, when mo&ving by line (requires a "
 "restart):"
 msgstr ""
-"عدد الأحرف في كل س&طر في مربع الرسالة عند التنقل بسطر بسطر (بعد إعادة "
+"عدد الأح&رف في كل سطر في مربع الرسالة عند التنقل بسطر بسطر (بعد إعادة "
 "التشغيل):"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_message_list_mode_classic"
-msgid "Classic message &list (default, 512-character limit)"
+msgid "Classic message list (default, &512-character limit)"
 msgstr "قائمة الرسائل الكلاسيكية (افتراضي، ح&د 512 حرف)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_message_list_mode_label"
-msgid "Display the messages list as:"
-msgstr "عرض قائمة الرسائل كـ:"
+msgid "Display the messa&ges list as:"
+msgstr "عر&ض قائمة الرسائل كـ:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
@@ -24694,11 +24714,10 @@ msgstr "ش&كل قراءة كل رسالة في القائمة"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_message_viewer_wrap_columns_label"
-msgid "Characters per line in the message text window (Alt+C):"
-msgstr "عدد الأحرف في كل سطر في نافذة نص الرسالة (Alt+C):"
+msgid "Characters per li&ne in the message text window (Alt+C):"
+msgstr "عدد الأحر&ف في كل سطر في نافذة نص الرسالة (Alt+C):"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_messages_button"
 msgid "&Messages"
 msgstr "الرسا&ئل"
@@ -24721,7 +24740,7 @@ msgstr "فتح المجتمعات من قائمة المحادثات في لوح
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_page_jump_size_label"
 msgid "Messages &to skip when pressing Page Up / Page Down:"
-msgstr "رسائل &لتخطيها عند الضغط على Page Up / Page Down:"
+msgstr "رسا&ئل لتخطيها عند الضغط على Page Up / Page Down:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ui_page_step_box_label"
@@ -24745,7 +24764,6 @@ msgid "Keep unsent te&xt as encrypted drafts after restarting WinZapp"
 msgstr "الاحتفاظ بالمسودات المشفرة بعد إ&غلاق WinZapp"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_preserve_typed_text_as_caption"
 msgid "Preserve typed message &as caption when attaching"
 msgstr "الإبقاء &على النص المكتوب كتوضيح عند الإرفاق"
@@ -24757,7 +24775,6 @@ msgid "&Show received reactions as separate rows in the message list"
 msgstr "عرض ردود ا&لفعل المستلمة كصفوف منفصلة في قائمة الرسائل"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_read_on_arrival_when_focused"
 msgid ""
 "Stop new messages in the open chat from &joining the unread separator; mark "
@@ -24811,7 +24828,7 @@ msgstr "الت&حديد والمسودات"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_self_reference_custom_label"
-msgid "&Custom word"
+msgid "Custom wo&rd"
 msgstr "&كلمة مخصصة"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/main_window/contacts.py
@@ -24828,8 +24845,8 @@ msgstr "أ&نا"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_self_reference_label"
-msgid "How should I be referred to?"
-msgstr "كيف يجب أن أُشار إليّ؟"
+msgid "How should &I be referred to?"
+msgstr "ك&يف يجب أن أُشار إليّ؟"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
@@ -24861,7 +24878,6 @@ msgid "Show las&t message's delivery status in the chat list"
 msgstr "&إظهار حالة تسليم آخر رسالة في قائمة الدردشات"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_show_link_previews_label"
 msgid "Show lin&k previews in the message list"
 msgstr "إظهار معاينات ال&روابط في قائمة الرسائل"
@@ -24877,14 +24893,12 @@ msgstr ""
 "عندما يكون وضع صندوق القائمة محددًا)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_show_typing_row"
 msgid ""
 "Show who is typing or &recording audio as the last row of the messages list"
 msgstr "إظهار من &يكتب أو يسجل صوتًا كآخر صف في قائمة الرسائل"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_show_yesterday_label"
 msgid "Show yesterday's messa&ges with the date omitted (yesterday)"
 msgstr "إظهار رسائل أمس مع حذف ال&تاريخ (أمس)"
@@ -24896,13 +24910,11 @@ msgid "&Use Space to select/deselect whenever a selection already exists"
 msgstr "استخدام Space &لتحديد/إلغاء تحديد كلما كان هناك تحديد موجود"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_starred_prefix_label"
 msgid "Announce \"Starre&d\" at the start of the message, before the sender"
 msgstr "إعلان \"تم التمييز بن&جمة\" في بداية الرسالة، قبل المرسل"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_status_media_viewer_dialog_label"
 msgid "Show statuses &in a separate player (opens a new dialog)"
 msgstr "إظهار ال&حالات في مشغل منفصل (يفتح نافذة جديدة)"
