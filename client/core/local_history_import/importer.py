@@ -19,6 +19,7 @@ from cryptography.fernet import Fernet, InvalidToken
 from core.local_history_import.android_reader import (
     open_android_source,
     summarize_android_chats,
+    summarize_android_preview,
 )
 from core.local_history_import.canonical import build_canonical_message, normalize_timestamp
 from core.local_history_import.filters import (
@@ -31,7 +32,9 @@ from core.local_history_import.ios_reader import (
     open_ios_backup_source,
     open_ios_folder_source,
     summarize_ios_backup_chats,
+    summarize_ios_backup_preview,
     summarize_ios_folder_chats,
+    summarize_ios_folder_preview,
 )
 from core.local_history_import.jid_normalize import (
     clean_imported_name,
@@ -461,6 +464,43 @@ def _raise_empty_selection_error(
     )
 
 
+def _summarize_source_preview_fast(
+    request: ImportRequest,
+    *,
+    allowed: frozenset[str],
+    existing_chats: set[str] | None,
+    lid_to_phone: dict[str, str] | None,
+    filters_active: bool,
+    cancel_check: Callable[[], bool] | None,
+):
+    common = dict(
+        allowed_media_kinds=allowed,
+        chat_scope=request.chat_scope,
+        selected_chat_jids=request.selected_chat_jids,
+        date_from_ts=request.date_from_ts,
+        date_to_ts=request.date_to_ts,
+        existing_chats=existing_chats,
+        lid_to_phone=lid_to_phone,
+        filters_active=filters_active,
+        cancel_check=cancel_check,
+    )
+    kind = request.source_kind
+    if kind == SOURCE_IOS_BACKUP:
+        return summarize_ios_backup_preview(
+            request.source_path, password=request.secret, **common
+        )
+    if kind == SOURCE_IOS_FOLDER:
+        return summarize_ios_folder_preview(request.source_path, **common)
+    if kind == SOURCE_ANDROID_BACKUP:
+        return summarize_android_preview(
+            request.source_path,
+            hex_key=request.secret,
+            media_dir=request.media_dir,
+            **common,
+        )
+    return None
+
+
 def preview_import(
     request: ImportRequest,
     existing_chats: set[str] | None = None,
@@ -470,6 +510,67 @@ def preview_import(
 ) -> ImportPreview:
     """Inspect *request* read-only and summarize chats, messages, and media counts."""
     allowed = allowed_media_kinds(request)
+    filters_active = has_active_filters(request)
+    try:
+        fast_preview = _summarize_source_preview_fast(
+            request,
+            allowed=allowed,
+            existing_chats=existing_chats,
+            lid_to_phone=lid_to_phone,
+            filters_active=filters_active,
+            cancel_check=cancel_check,
+        )
+    except Exception as exc:
+        if _is_no_space_error(exc):
+            raise LocalImportError("no_space") from exc
+        raise
+
+    if fast_preview is not None:
+        (
+            chat_total,
+            msg_count,
+            media_count,
+            media_raw_bytes,
+            earliest,
+            latest,
+            source_msg_count,
+            source_earliest,
+            source_latest,
+            period_matched_count,
+            warnings,
+        ) = fast_preview
+        if msg_count == 0 and filters_active:
+            _raise_empty_selection_error(
+                request,
+                source_msg_count,
+                period_matched_count,
+                source_earliest,
+                source_latest,
+            )
+        estimated_bytes = estimate_required_bytes(own_dir, msg_count, media_raw_bytes)
+        available_bytes = available_disk_bytes(own_dir) if own_dir else -1
+        warning_list = list(warnings)
+        if (
+            available_bytes >= 0
+            and estimated_bytes > available_bytes
+            and "low_disk_space" not in warning_list
+        ):
+            warning_list.append("low_disk_space")
+        return ImportPreview(
+            source_kind=request.source_kind,
+            chat_count=chat_total,
+            message_count=msg_count,
+            media_count=media_count,
+            earliest_ts=earliest,
+            latest_ts=latest,
+            warnings=tuple(warning_list),
+            estimated_bytes=estimated_bytes,
+            available_bytes=available_bytes,
+            source_earliest_ts=source_earliest,
+            source_latest_ts=source_latest,
+            source_message_count=source_msg_count,
+        )
+
     try:
         chats, _contacts, source_lids, messages_iter, warnings = _open_source(
             request,
@@ -488,7 +589,6 @@ def preview_import(
     expanded_selected = expand_selected_chat_jids(
         request.selected_chat_jids, known_chats, merged_lids
     )
-    filters_active = has_active_filters(request)
 
     chat_group_flags: dict[str, bool] = {}
     chat_jids: set[str] = set()

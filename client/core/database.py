@@ -865,12 +865,22 @@ class DatabaseManager:
         ``(remote_jid, msg)``: the starred messages window (star_storage)."""
         return await starred_messages(self, limit, remote_jids)
 
-    async def get_message_rows_page(self, before_rowid, limit: int, remote_jid: str = "") -> list:
+    async def get_message_rows_page(self, before_rowid, limit: int, remote_jid: str | list | tuple | set = "") -> list:
         """A page of still-encrypted rows for the history search
         (core/history_search_store.py); *remote_jid* keeps it to one chat."""
         from core.history_search_store import message_rows_page
-        jids = self._jid_variants(remote_jid) if remote_jid else None
-        return await message_rows_page(self, before_rowid, limit, jids)
+        if isinstance(remote_jid, (list, tuple, set)):
+            jids: list[str] = []
+            for item in remote_jid:
+                if not item:
+                    continue
+                for variant in self._jid_variants(str(item)):
+                    if variant and variant not in jids:
+                        jids.append(variant)
+            resolved_jids = jids or None
+        else:
+            resolved_jids = self._jid_variants(remote_jid) if remote_jid else None
+        return await message_rows_page(self, before_rowid, limit, resolved_jids)
 
     async def get_message_count(self, remote_jid: str) -> int:
         """Return total message count for a chat."""

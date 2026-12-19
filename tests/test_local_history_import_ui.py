@@ -890,5 +890,50 @@ class TestLocalImportDialogBehavior:
         assert stub._last_preview is None
         assert summary_val[0] == ""
 
+    def test_on_preview_moves_focus_before_disabling_button_and_close_clears_cache(self, monkeypatch):
+        import threading
+
+        from ui.dialogs import local_history_import_dialog as mod
+        from ui.dialogs.local_history_import_dialog import LocalHistoryImportDialog
+
+        order = []
+        cache_cleared = []
+        preview_btn = types.SimpleNamespace(
+            Enable=lambda val: order.append(("btn_enable", val))
+        )
+        summary_ctrl = types.SimpleNamespace(
+            SetValue=lambda val: order.append(("summary_val", val)),
+            SetFocus=lambda: order.append("summary_focus"),
+        )
+        monkeypatch.setattr(mod.wx.Window, "FindFocus", staticmethod(lambda: preview_btn))
+        monkeypatch.setattr(mod, "clear_ios_extracted_db_cache", lambda: cache_cleared.append(1))
+        monkeypatch.setattr(
+            mod.threading,
+            "Thread",
+            lambda target, **kw: types.SimpleNamespace(start=lambda: order.append("thread_start")),
+        )
+
+        stub = types.SimpleNamespace(
+            _preview_busy=False,
+            _preview_cancel_event=threading.Event(),
+            _preview_btn=preview_btn,
+            _summary_ctrl=summary_ctrl,
+            _build_request=lambda: (ImportRequest(SOURCE_IOS_FOLDER, "C:/dummy"), None),
+            _mw=types.SimpleNamespace(
+                app_name="WinZapp",
+                i18n=types.SimpleNamespace(t=lambda k: k),
+                speak_output=types.SimpleNamespace(output=lambda txt: order.append(("speak", txt))),
+                chats={},
+                _lid_to_phone={},
+            ),
+            EndModal=lambda code: order.append(("end_modal", code)),
+        )
+
+        LocalHistoryImportDialog._on_preview(stub, None)
+        assert order.index("summary_focus") < order.index(("btn_enable", False))
+
+        LocalHistoryImportDialog._on_close(stub, None)
+        assert cache_cleared == [1]
+
 
 

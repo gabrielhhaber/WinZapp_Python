@@ -99,18 +99,25 @@ def resolve_storage_jid(
     existing_msg_jids: set[str],
     lid_to_phone: dict[str, str],
 ) -> str:
-    """Choose the ``messages.remote_jid`` WinZapp actually paginates for a chat.
+    """Choose the ``messages.remote_jid`` for an imported chat.
 
-    WinZapp's history loader prefers a known ``@lid`` when loading older rows,
-    so imported messages must land under that ``@lid`` when the account already
-    stores messages (or only the chat row) under it.
+    WinZapp normalizes one-to-one chats and ``messages`` rows to the canonical
+    ``@s.whatsapp.net`` JID whenever known (``_merge_lid_into_phone``). Only
+    fall back to ``@lid`` when neither phone variant exists in ``chats`` or
+    ``messages`` yet while the mapped ``@lid`` already does.
     """
     base = normalize_jid(resolved_jid)
     if not base or base.endswith("@lid") or base.endswith("@g.us"):
         return base
 
-    candidates = {base}
+    if base in existing_chats or base in existing_msg_jids:
+        return base
+
     variant = other_brazilian_mobile_jid(base)
+    if variant and (variant in existing_chats or variant in existing_msg_jids):
+        return variant
+
+    candidates = {base}
     if variant:
         candidates.add(variant)
 
@@ -122,7 +129,7 @@ def resolve_storage_jid(
             continue
         if nlid in existing_msg_jids:
             return nlid
-        if not fallback_lid and nlid in existing_chats and base not in existing_chats:
+        if not fallback_lid and nlid in existing_chats:
             fallback_lid = nlid
     return fallback_lid or base
 

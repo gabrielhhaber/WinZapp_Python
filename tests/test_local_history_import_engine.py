@@ -1005,9 +1005,17 @@ class TestImportPeriodAndChatFilters:
         assert resolve_chat_jid(
             "551199998888@s.whatsapp.net", {"123456@lid"}, lids
         ) == "123456@lid"
+        # Canonical phone JID wins when already present in chats or messages.
         assert resolve_storage_jid(
             "5511999998888@s.whatsapp.net",
             {"5511999998888@s.whatsapp.net"},
+            {"123456@lid"},
+            lids,
+        ) == "5511999998888@s.whatsapp.net"
+        # When neither phone variant exists in chats/messages yet, existing @lid is used.
+        assert resolve_storage_jid(
+            "5511999998888@s.whatsapp.net",
+            set(),
             {"123456@lid"},
             lids,
         ) == "123456@lid"
@@ -1034,6 +1042,10 @@ class TestImportPeriodAndChatFilters:
         db_path = str(own / "messages.db")
         async with DatabaseManager(db_path, fernet_key) as db:
             await db.set_lid_mapping("123456@lid", "5511999998888@s.whatsapp.net")
+            await db.upsert_chat(
+                "123456@lid",
+                {"remoteJid": "123456@lid", "name": "Amiga", "t": 1_720_000_000},
+            )
             await db.insert_message(
                 "123456@lid",
                 {
@@ -1043,15 +1055,6 @@ class TestImportPeriodAndChatFilters:
                     "message": {"conversation": "Oi 2024"},
                 },
             )
-
-        # Ensure the account has a phone chat row too (simulating mixed existing state).
-        seed = sqlite3.connect(db_path)
-        seed.execute(
-            "INSERT OR IGNORE INTO chats (jid, remote_jid, unread_count, push_name, name, archived, chat_type, last_message_json, t, updated_at) "
-            "VALUES ('5511999998888@s.whatsapp.net', '5511999998888@s.whatsapp.net', 0, '', 'Amiga', 0, 'chat', '', 1720000000, '2024-07-01 00:00:00')"
-        )
-        seed.commit()
-        seed.close()
 
         req = ImportRequest(
             source_kind=SOURCE_IOS_FOLDER,
@@ -1069,11 +1072,56 @@ class TestImportPeriodAndChatFilters:
             chat_jids = [row[0] for row in check_conn.execute("SELECT jid FROM chats").fetchall()]
         finally:
             check_conn.close()
-        assert chat_jids == ["5511999998888@s.whatsapp.net"]
+        assert chat_jids == ["123456@lid"]
 
         async with DatabaseManager(db_path, fernet_key) as db:
             msgs = await db.get_messages("123456@lid", limit=10)
             assert {m["key"]["id"] for m in msgs} == {"OLD-2021", "NEW-2024"}
+
+    def test_fast_sql_preview_android_modern_filters_and_media(self, tmp_dir):
+        from core.local_history_import.models import SOURCE_ANDROID_BACKUP
+
+        media_dir = tmp_dir / "Media"
+        media_dir.mkdir()
+        (media_dir / "voice1.opus").write_bytes(b"1234567890")
+        (media_dir / "pic1.jpg").write_bytes(b"123456")
+
+        db_p = tmp_dir / "modern_prev.db"
+        cm = sqlite3.connect(db_p)
+        cm.executescript("""
+            CREATE TABLE jid (_id INTEGER PRIMARY KEY, raw_string TEXT);
+            CREATE TABLE chat (_id INTEGER PRIMARY KEY, jid_row_id INTEGER, subject TEXT, archived INTEGER);
+            CREATE TABLE message (_id INTEGER PRIMARY KEY, chat_row_id INTEGER, message_type INTEGER, timestamp INTEGER);
+            CREATE TABLE message_media (message_row_id INTEGER, file_path TEXT, file_size INTEGER);
+        """)
+        cm.execute("INSERT INTO jid VALUES (1, '5511999990001@s.whatsapp.net')")
+        cm.execute("INSERT INTO jid VALUES (2, '5511999990002@s.whatsapp.net')")
+        cm.execute("INSERT INTO chat VALUES (1, 1, 'Ana', 0)")
+        cm.execute("INSERT INTO chat VALUES (2, 2, 'Bob', 0)")
+        cm.execute("INSERT INTO message VALUES (1, 1, 2, 1700000000000)")
+        cm.execute("INSERT INTO message VALUES (2, 1, 1, 1700000005000)")
+        cm.execute("INSERT INTO message VALUES (3, 2, 0, 1710000000000)")
+        cm.execute("INSERT INTO message_media VALUES (1, 'Media/voice1.opus', 10)")
+        cm.execute("INSERT INTO message_media VALUES (2, 'Media/pic1.jpg', 6)")
+        cm.commit()
+        cm.close()
+
+        prev = preview_import(
+            ImportRequest(
+                SOURCE_ANDROID_BACKUP,
+                str(db_p),
+                include_media=True,
+                media_kinds=(MEDIA_KIND_AUDIO,),
+                media_dir=str(media_dir),
+                chat_scope=CHAT_SCOPE_SELECTED,
+                selected_chat_jids=("5511999990001@s.whatsapp.net",),
+            )
+        )
+        assert prev.chat_count == 1
+        assert prev.message_count == 2
+        assert prev.media_count == 1
+        assert prev.earliest_ts == 1_700_000_000
+        assert prev.latest_ts == 1_700_000_005
 
     async def test_run_import_prunes_safety_backups_to_max_limit_after_commit(
         self, tmp_dir, fernet_key

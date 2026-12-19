@@ -37,6 +37,7 @@ from core.local_history_import import (
     request_pending_undo,
 )
 from core.local_history_import.filters import date_format_example
+from core.local_history_import.ios_backup_crypto import clear_ios_extracted_db_cache
 from core.local_history_import.ui_helpers import (
     build_import_request,
     chat_choices_from_window,
@@ -307,6 +308,7 @@ class LocalHistoryImportDialog(wx.Dialog):
 
     def _on_close(self, event=None) -> None:
         self._preview_cancel_event.set()
+        clear_ios_extracted_db_cache()
         self.EndModal(wx.ID_CANCEL)
 
     def _on_char_hook(self, event) -> None:
@@ -713,8 +715,11 @@ class LocalHistoryImportDialog(wx.Dialog):
         assert req is not None
         self._preview_busy = True
         self._preview_cancel_event.clear()
-        self._preview_btn.Enable(False)
         self._summary_ctrl.SetValue(i18n.t("local_import_preview_working"))
+        focused = wx.Window.FindFocus()
+        if focused is None or focused is self._preview_btn:
+            self._summary_ctrl.SetFocus()
+        self._preview_btn.Enable(False)
         self._mw.speak_output.output(i18n.t("local_import_preview_working"))
 
         existing = set(getattr(self._mw, "chats", {}).keys())

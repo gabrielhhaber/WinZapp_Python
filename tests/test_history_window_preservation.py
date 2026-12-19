@@ -179,6 +179,7 @@ class _Stub(ReadingPositionMixin):
     _load_more_messages = ConversationsPanel._load_more_messages
     _deduplicate_messages = ConversationsPanel._deduplicate_messages
     _history_storage_jid = ConversationsPanel._history_storage_jid
+    _history_storage_jids = ConversationsPanel._history_storage_jids
     _is_separator = ConversationsPanel._is_separator
 
     # Collaborators the methods call through self, stubbed to the bare minimum.
@@ -747,3 +748,78 @@ class TestAnnounceRowFocus:
         assert not announce_row_focus(self._Lst(0), 3, notify=lambda *a: sent.append(a))
         assert not announce_row_focus(self._Lst(), -1, notify=lambda *a: sent.append(a))
         assert sent == []
+
+
+class TestLocalHistoryAliasFallback:
+    """When _phone_to_lid knows a @lid for a contact, deduplicate_chats() and
+    local history imports still store rows under the canonical @s.whatsapp.net
+    JID. Ctrl+Home must paginate across both."""
+
+    class _KeyedDB:
+        def __init__(self, by_jid):
+            # by_jid: {jid: [msgs_newest_first]}
+            self.by_jid = {k: list(v) for k, v in by_jid.items()}
+            self.calls = []
+
+        def get_message_count(self, jid):
+            return len(self.by_jid.get(jid, ()))
+
+        def get_messages(self, jid, limit=200, offset=0):
+            self.calls.append((jid, limit, offset))
+            rows = self.by_jid.get(jid, ())
+            return list(rows[offset:offset + limit])
+
+    def test_falls_back_to_canonical_phone_jid_when_mapped_lid_has_zero_rows(self):
+        phone = "5511999990001@s.whatsapp.net"
+        lid = "123456@lid"
+        # DB has all rows (2024 + imported 2021) under phone, 0 under lid.
+        m_2024_b = _msg("m-2024-b", 1_720_000_200, jid=phone)
+        m_2024_a = _msg("m-2024-a", 1_720_000_100, jid=phone)
+        m_2021_b = _msg("m-2021-b", 1_635_000_200, jid=phone)
+        m_2021_a = _msg("m-2021-a", 1_635_000_100, jid=phone)
+        db = self._KeyedDB({
+            lid: [],
+            phone: [m_2024_b, m_2024_a, m_2021_b, m_2021_a],
+        })
+        mw = _FakeMainWindow(db=db, page_size=2, lid_map={phone: lid})
+        resident = [m_2024_a, m_2024_b]
+        stub = _Stub(
+            conversation=_chat(jid=phone, records=list(resident)),
+            main_window=mw,
+            sorted_messages=resident,
+        )
+
+        stub._load_older_messages()
+
+        assert stub.server_fetch_calls == 0
+        assert (lid, 2, 2) in db.calls
+        assert (phone, 2, 2) in db.calls
+        assert [m["key"]["id"] for m in stub._sorted_messages] == [
+            "m-2021-a", "m-2021-b", "m-2024-a", "m-2024-b",
+        ]
+        assert [r["key"]["id"] for r in stub.conversation["messages"]["messages"]["records"]] == [
+            "m-2021-a", "m-2021-b", "m-2024-a", "m-2024-b",
+        ]
+
+    def test_paginates_cleanly_across_split_lid_and_phone_rows(self):
+        phone = "5511999990001@s.whatsapp.net"
+        lid = "123456@lid"
+        m4 = _msg("m4", 400, jid=lid)
+        m3 = _msg("m3", 300, jid=lid)
+        m2 = _msg("m2", 200, jid=phone)
+        m1 = _msg("m1", 100, jid=phone)
+        db = self._KeyedDB({lid: [m4, m3], phone: [m2, m1]})
+        mw = _FakeMainWindow(db=db, page_size=2, lid_map={phone: lid})
+        resident = [m3, m4]
+        stub = _Stub(
+            conversation=_chat(jid=phone, records=list(resident)),
+            main_window=mw,
+            sorted_messages=resident,
+        )
+
+        stub._load_older_messages()
+
+        assert stub.server_fetch_calls == 0
+        # 2 rows were under lid, so phone offset starts at 2 - 2 = 0 (no skipped seam row).
+        assert (phone, 2, 0) in db.calls
+        assert [m["key"]["id"] for m in stub._sorted_messages] == ["m1", "m2", "m3", "m4"]

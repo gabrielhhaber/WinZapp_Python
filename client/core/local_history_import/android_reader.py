@@ -44,16 +44,37 @@ _ANDROID_TYPES = {
     20: ("stickerMessage", "sticker"),
 }
 
+_MEDIA_KIND_TO_ANDROID_TYPES = {
+    "image": (1,),
+    "audio": (2,),
+    "video": (3, 13),
+    "document": (9,),
+    "sticker": (20,),
+}
+
 
 def _open_sqlite_readonly(path: str) -> sqlite3.Connection:
     abs_path = os.path.abspath(path).replace("\\", "/")
     encoded = urllib.parse.quote(abs_path, safe="/:")
+    conn: sqlite3.Connection | None = None
     for params in ("mode=ro", "mode=ro&immutable=1"):
         try:
-            return sqlite3.connect(f"file:{encoded}?{params}", uri=True)
+            conn = sqlite3.connect(f"file:{encoded}?{params}", uri=True)
+            break
         except sqlite3.Error:
             continue
-    return sqlite3.connect(path)
+    if conn is None:
+        conn = sqlite3.connect(path)
+    for pragma in (
+        "PRAGMA temp_store = MEMORY",
+        "PRAGMA cache_size = -65536",
+        "PRAGMA mmap_size = 268435456",
+    ):
+        try:
+            conn.execute(pragma)
+        except sqlite3.Error:
+            pass
+    return conn
 
 
 def _is_sqlite_file(path: str) -> bool:
@@ -177,12 +198,12 @@ def _android_date_sql_clauses(
         )
         params.extend((int(date_from_ts) * 1000, int(date_from_ts)))
     if date_to_ts > 0:
-        to_sec = int(date_to_ts) + 1
+        to_sec_excl = int(date_to_ts) + 1
         clauses.append(
-            f"(({col_expr} > 1000000000000 AND {col_expr} <= ?) "
+            f"(({col_expr} > 1000000000000 AND {col_expr} < ?) "
             f"OR ({col_expr} <= 1000000000000 AND {col_expr} <= ?))"
         )
-        params.extend((to_sec * 1000, to_sec))
+        params.extend((to_sec_excl * 1000, int(date_to_ts)))
     return clauses, params
 
 
@@ -514,7 +535,7 @@ def _read_modern_android(
                             else None
                         ),
                     )
-                time.sleep(0.001)
+                time.sleep(0)
         finally:
             cur.close()
 
@@ -768,7 +789,7 @@ def _read_legacy_android(
                             else None
                         ),
                     )
-                time.sleep(0.001)
+                time.sleep(0)
         finally:
             cur.close()
 
@@ -968,13 +989,13 @@ def summarize_android_chats(
                     f"SELECT chat_row_id, COUNT(*), {ts_expr} "
                     "FROM message "
                     "WHERE message_type IN (0, 1, 2, 3, 4, 5, 9, 13, 16, 20) "
-                    "GROUP BY chat_row_id"
+                    "GROUP BY +chat_row_id"
                 )
             else:
                 agg_sql = (
                     f"SELECT chat_row_id, COUNT(*), {ts_expr} "
                     "FROM message "
-                    "GROUP BY chat_row_id"
+                    "GROUP BY +chat_row_id"
                 )
             chat_stats: list[tuple[ImportedChat, int, int]] = []
             for cid, count, max_ts in conn.execute(agg_sql):
@@ -1041,6 +1062,285 @@ def summarize_android_chats(
                 for c in chats_map.values() if not c.is_group and c.name
             ]
             return chat_stats, contacts_list, {}
+
+        raise LocalImportError("unsupported_format")
+    finally:
+        conn.close()
+        if tempdir is not None:
+            tempdir.cleanup()
+
+
+def summarize_android_preview(
+    source_path: str,
+    hex_key: str = "",
+    media_dir: str = "",
+    *,
+    allowed_media_kinds: frozenset[str] = frozenset(),
+    chat_scope: str = CHAT_SCOPE_ALL,
+    selected_chat_jids=(),
+    date_from_ts: int = 0,
+    date_to_ts: int = 0,
+    existing_chats: set[str] | None = None,
+    lid_to_phone: dict[str, str] | None = None,
+    filters_active: bool = False,
+    cancel_check: Callable[[], bool] | None = None,
+):
+    """Fast SQLite GROUP BY preview summary for Android ``msgstore.db`` / ``.crypt15``."""
+    if cancel_check is not None and cancel_check():
+        raise LocalImportError("cancelled")
+    if not source_path or not os.path.isfile(source_path):
+        raise LocalImportError("source_not_found")
+
+    resolved_media_dir = _resolve_android_media_dir(source_path, media_dir)
+    tempdir: tempfile.TemporaryDirectory | None = None
+    db_path = source_path
+
+    if source_path.lower().endswith(".crypt15") or not _is_sqlite_file(source_path):
+        if not hex_key or not hex_key.strip():
+            raise LocalImportError("key_required")
+        tempdir = tempfile.TemporaryDirectory(prefix="winzapp-android-db-")
+        db_path = os.path.join(tempdir.name, "msgstore.db")
+        try:
+            decrypt_crypt15(source_path, db_path, hex_key)
+        except Exception:
+            tempdir.cleanup()
+            raise
+
+    try:
+        conn = _open_sqlite_readonly(db_path)
+        conn.row_factory = sqlite3.Row
+    except sqlite3.Error as exc:
+        if tempdir is not None:
+            tempdir.cleanup()
+        raise LocalImportError("corrupt_source") from exc
+
+    try:
+        has_date_filter = bool(date_from_ts > 0 or date_to_ts > 0)
+        has_scope_filter = bool(chat_scope and chat_scope != CHAT_SCOPE_ALL)
+        mapped_types = sorted({
+            t for kind in allowed_media_kinds for t in _MEDIA_KIND_TO_ANDROID_TYPES.get(kind, ())
+        })
+
+        if _table_exists(conn, "message") and _table_exists(conn, "chat") and _table_exists(conn, "jid"):
+            msg_cols = _table_columns(conn, "message")
+            jid_cols = _table_columns(conn, "jid")
+            if "chat_row_id" not in msg_cols:
+                return None
+
+            lid_mappings: dict[str, str] = {}
+            if _table_exists(conn, "jid_map"):
+                jm_cols = _table_columns(conn, "jid_map")
+                if {"lid_row_id", "jid_row_id"}.issubset(jm_cols):
+                    jcur = conn.execute(
+                        "SELECT lj.raw_string, pj.raw_string FROM jid_map jm "
+                        "JOIN jid lj ON jm.lid_row_id = lj._id "
+                        "JOIN jid pj ON jm.jid_row_id = pj._id"
+                    )
+                    try:
+                        for l_raw, p_raw in jcur.fetchall():
+                            lid = normalize_jid(l_raw or "")
+                            phone = normalize_jid(p_raw or "")
+                            if lid.endswith("@lid") and phone.endswith("@s.whatsapp.net"):
+                                lid_mappings[lid] = phone
+                    finally:
+                        jcur.close()
+
+            known_chats = set(existing_chats or ())
+            merged_lids = dict(lid_to_phone or {})
+            merged_lids.update(lid_mappings)
+            expanded_selected = (
+                expand_selected_chat_jids(selected_chat_jids, known_chats, merged_lids)
+                if chat_scope == CHAT_SCOPE_SELECTED
+                else frozenset()
+            )
+
+            chat_by_id: dict[int, tuple[str, bool]] = {}
+            all_session_jids: set[str] = set()
+            raw_sel = "j.raw_string" if "raw_string" in jid_cols else "''"
+            ccur = conn.execute(
+                f"SELECT c._id AS cid, {raw_sel} AS raw_jid "
+                "FROM chat c LEFT JOIN jid j ON c.jid_row_id = j._id"
+            )
+            try:
+                for row in ccur.fetchall():
+                    jid = normalize_jid(str(row["raw_jid"] or ""))
+                    if not jid:
+                        continue
+                    resolved = resolve_chat_jid(jid, known_chats, merged_lids)
+                    if not resolved:
+                        continue
+                    is_grp = bool(jid.endswith("@g.us") or resolved.endswith("@g.us"))
+                    chat_by_id[int(row["cid"])] = (resolved, is_grp)
+                    all_session_jids.add(resolved)
+            finally:
+                ccur.close()
+
+            type_clause = (
+                "message_type IN (0, 1, 2, 3, 4, 5, 9, 13, 16, 20)"
+                if "message_type" in msg_cols
+                else ""
+            )
+
+            def _load_modern_source_stats() -> tuple[int, int, int]:
+                agg_where = f"WHERE {type_clause}" if type_clause else ""
+                if "timestamp" in msg_cols:
+                    agg_sql = (
+                        "SELECT COUNT(*), "
+                        "MIN(CASE WHEN timestamp > 0 THEN timestamp END), "
+                        "MAX(CASE WHEN timestamp > 0 THEN timestamp END) "
+                        f"FROM message {agg_where}"
+                    )
+                else:
+                    agg_sql = f"SELECT COUNT(*), NULL, NULL FROM message {agg_where}"
+                agg_row = conn.execute(agg_sql).fetchone()
+                return (
+                    int(agg_row[0] or 0) if agg_row else 0,
+                    _android_ts(agg_row[1]) if agg_row else 0,
+                    _android_ts(agg_row[2]) if agg_row else 0,
+                )
+
+            date_clauses, date_params = _android_date_sql_clauses(
+                msg_cols, "m.timestamp", date_from_ts, date_to_ts
+            )
+            base_clauses: list[str] = []
+            base_params: list = []
+            if "message_type" in msg_cols:
+                base_clauses.append("m.message_type IN (0, 1, 2, 3, 4, 5, 9, 13, 16, 20)")
+            base_clauses.extend(date_clauses)
+            base_params.extend(date_params)
+
+            def _check_modern_period() -> int:
+                if not has_date_filter:
+                    return 0
+                p_where = f"WHERE {' AND '.join(base_clauses)}" if base_clauses else ""
+                hit = conn.execute(f"SELECT 1 FROM message m {p_where} LIMIT 1", base_params).fetchone()
+                return 1 if hit is not None else 0
+
+            where_clauses = list(base_clauses)
+            params = list(base_params)
+            if has_scope_filter:
+                matching_ids = [
+                    int(cid)
+                    for cid, (res_jid, is_grp) in chat_by_id.items()
+                    if chat_matches_scope(res_jid, is_grp, chat_scope, expanded_selected, SOURCE_ANDROID_BACKUP)
+                ]
+                if not matching_ids:
+                    sc, smin, smax = _load_modern_source_stats()
+                    return (0, 0, 0, 0, 0, 0, sc, smin, smax, _check_modern_period(), [])
+                id_lits = ",".join(str(int(cid)) for cid in matching_ids)
+                where_clauses.append(f"m.chat_row_id IN ({id_lits})")
+
+            where_sql = f"WHERE {' AND '.join(where_clauses)}" if where_clauses else ""
+            min_max_sql = (
+                "MIN(CASE WHEN m.timestamp > 0 THEN m.timestamp END), "
+                "MAX(CASE WHEN m.timestamp > 0 THEN m.timestamp END)"
+                if "timestamp" in msg_cols
+                else "NULL, NULL"
+            )
+            matched_chats: set[str] = set()
+            msg_count = 0
+            earliest = 0
+            latest = 0
+            group_col = "m.chat_row_id" if has_scope_filter else "+m.chat_row_id"
+            gcur = conn.execute(
+                f"SELECT m.chat_row_id, COUNT(*), {min_max_sql} "
+                f"FROM message m {where_sql} GROUP BY {group_col}",
+                params,
+            )
+            try:
+                for cid, cnt, min_t, max_t in gcur.fetchall():
+                    if cancel_check is not None and cancel_check():
+                        raise LocalImportError("cancelled")
+                    if cid is None or not cnt:
+                        continue
+                    ent = chat_by_id.get(int(cid))
+                    if ent is None:
+                        continue
+                    res_jid, is_grp = ent
+                    if not chat_matches_scope(res_jid, is_grp, chat_scope, expanded_selected, SOURCE_ANDROID_BACKUP):
+                        continue
+                    matched_chats.add(res_jid)
+                    msg_count += int(cnt)
+                    t_min = _android_ts(min_t)
+                    t_max = _android_ts(max_t)
+                    if t_min > 0:
+                        earliest = t_min if earliest == 0 else min(earliest, t_min)
+                    if t_max > 0:
+                        latest = max(latest, t_max)
+            finally:
+                gcur.close()
+
+            if msg_count == 0:
+                sc, smin, smax = _load_modern_source_stats()
+                return (
+                    len(all_session_jids) if not filters_active else 0,
+                    0, 0, 0, 0, 0, sc, smin, smax, _check_modern_period(), [],
+                )
+
+            media_count = 0
+            media_raw_bytes = 0
+            has_media = _table_exists(conn, "message_media")
+            media_cols = _table_columns(conn, "message_media") if has_media else set()
+            if (
+                mapped_types
+                and resolved_media_dir
+                and has_media
+                and "message_row_id" in media_cols
+                and "file_path" in media_cols
+                and "message_type" in msg_cols
+            ):
+                fs_col = (
+                    "COALESCE(mm.file_size, 0)"
+                    if "file_size" in media_cols
+                    else ("COALESCE(mm.file_length, 0)" if "file_length" in media_cols else "0")
+                )
+                m_where = list(where_clauses)
+                t_lits = ",".join(str(int(t)) for t in mapped_types)
+                m_where.append(f"m.message_type IN ({t_lits})")
+                m_where.append("mm.file_path IS NOT NULL AND mm.file_path != ''")
+                m_sql = (
+                    f"SELECT m.chat_row_id, mm.file_path, COUNT(*), "
+                    f"SUM(CASE WHEN {fs_col} > 0 THEN {fs_col} ELSE 0 END), "
+                    f"SUM(CASE WHEN {fs_col} <= 0 THEN 1 ELSE 0 END) "
+                    "FROM message m "
+                    "JOIN message_media mm ON m._id = mm.message_row_id "
+                    f"WHERE {' AND '.join(m_where)} "
+                    "GROUP BY m.chat_row_id, mm.file_path"
+                )
+                mcur = conn.execute(m_sql, params)
+                try:
+                    while True:
+                        if cancel_check is not None and cancel_check():
+                            raise LocalImportError("cancelled")
+                        batch = mcur.fetchmany(4000)
+                        if not batch:
+                            break
+                        for cid, fpath, cnt, known_b, unk_cnt in batch:
+                            if cid is None or int(cid) not in chat_by_id or not fpath:
+                                continue
+                            disk_p = _resolve_media_file(resolved_media_dir, str(fpath))
+                            if not disk_p:
+                                continue
+                            media_count += int(cnt or 0)
+                            extra_b = 0
+                            if int(unk_cnt or 0) > 0:
+                                try:
+                                    extra_b = int(unk_cnt) * os.path.getsize(disk_p)
+                                except OSError:
+                                    extra_b = 0
+                            media_raw_bytes += max(0, int(known_b or 0)) + extra_b
+                        time.sleep(0)
+                finally:
+                    mcur.close()
+
+            chat_total = len(all_session_jids | matched_chats) if not filters_active else len(matched_chats)
+            return (
+                chat_total, msg_count, media_count, media_raw_bytes,
+                earliest, latest, msg_count, earliest, latest, 1, [],
+            )
+
+        if _table_exists(conn, "messages"):
+            return None
 
         raise LocalImportError("unsupported_format")
     finally:

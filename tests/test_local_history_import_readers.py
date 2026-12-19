@@ -644,16 +644,65 @@ class TestStreamingPushdown:
 
         with IosBackupExtractor(str(bkp)) as ext:
             chat_dest, contacts_dest, _m = ext.extract_whatsapp_databases(include_media_index=False)
+            assert ext._uses_apple_sha1_ids is True
             assert os.path.samefile(chat_dest, chat_blob_path)
             assert os.path.samefile(contacts_dest, contacts_blob_path)
 
             idx = ext.load_media_index(
-                {"Media/5511999990001@s.whatsapp.net/a.opus", "Media/5511999990001@s.whatsapp.net/synth.opus"},
+                {
+                    "Media/5511999990001@s.whatsapp.net/a.opus",
+                    "Media/5511999990001@s.whatsapp.net/deleted_missing.opus",
+                },
                 include_blobs=False,
             )
             assert idx["Media/5511999990001@s.whatsapp.net/a.opus"] == (audio_fid, None)
-            assert idx["Media/5511999990001@s.whatsapp.net/synth.opus"] == (synth_fid, None)
+            # Non-SHA1 synthetic entry is NOT scanned via unindexed fallback on real Apple SHA-1 backups.
+            assert "Media/5511999990001@s.whatsapp.net/synth.opus" not in idx
             assert "Media/5511999990001@s.whatsapp.net/p.jpg" not in idx
+
+        # Non-empty WAL (>32 bytes) extracts once and reuses session cache across openings.
+        from core.local_history_import.ios_backup_crypto import clear_ios_extracted_db_cache
+
+        bkp_wal = tmp_dir / "ios_wal_cached_bkp"
+        bkp_wal.mkdir()
+        with open(bkp_wal / "Manifest.plist", "wb") as stream:
+            plistlib.dump({"IsEncrypted": False}, stream)
+        wal_fid = hashlib.sha1(f"{domain}-ChatStorage.sqlite-wal".encode("utf-8")).hexdigest()
+        for fid, src_p in ((chat_fid, chat_blob_path),):
+            dst_p = bkp_wal / fid[:2] / fid
+            dst_p.parent.mkdir(parents=True, exist_ok=True)
+            dst_p.write_bytes(src_p.read_bytes())
+        wal_p = bkp_wal / wal_fid[:2] / wal_fid
+        wal_p.parent.mkdir(parents=True, exist_ok=True)
+        wal_p.write_bytes(b"\x00" * 64)  # >32B non-empty WAL placeholder (valid 0-frame header prefix)
+        mw = sqlite3.connect(bkp_wal / "Manifest.db")
+        mw.execute("CREATE TABLE Files (fileID TEXT PRIMARY KEY, domain TEXT, relativePath TEXT, flags INTEGER, file BLOB)")
+        mw.executemany(
+            "INSERT INTO Files VALUES (?, ?, ?, 1, NULL)",
+            [
+                (chat_fid, domain, "ChatStorage.sqlite"),
+                (wal_fid, domain, "ChatStorage.sqlite-wal"),
+            ],
+        )
+        mw.commit()
+        mw.close()
+
+        clear_ios_extracted_db_cache()
+        try:
+            with IosBackupExtractor(str(bkp_wal)) as ext1:
+                c1, ct1, _ = ext1.extract_whatsapp_databases(
+                    include_media_index=False, include_contacts=False
+                )
+                assert ct1 == ""
+                assert not os.path.samefile(c1, bkp_wal / chat_fid[:2] / chat_fid)
+            with IosBackupExtractor(str(bkp_wal)) as ext2:
+                c2, _ct2, _ = ext2.extract_whatsapp_databases(
+                    include_media_index=False, include_contacts=False
+                )
+                assert c2 == c1 and os.path.isfile(c2)
+        finally:
+            clear_ios_extracted_db_cache()
+        assert not os.path.exists(c1)
 
         _c, _ct, _l, it_audio, _w = open_ios_backup_source(
             str(bkp),
