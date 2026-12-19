@@ -149,7 +149,8 @@ class TranscriptionWindowsMixin:
                       "transcription_cuda_button", "transcription_whisper_cpp_button"}
         for dialog, panel, _sizer, button, key in self._transcription_windows():
             self._notebook.add_subpage(
-                whisper_index if key in on_whisper else index, window_title(self.main_window.i18n.t(key)), panel,
+                whisper_index if key in on_whisper else index,
+                window_title(self.main_window.i18n.t(key)), panel,
                 lambda control=None, opened=dialog: opened.open(control))
 
     def _refresh_transcription_window_labels(self) -> None:

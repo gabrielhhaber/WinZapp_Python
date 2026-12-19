@@ -3811,7 +3811,8 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         if requested == "backups":
             self._notebook.SetSelection(self._notebook.FindPage(self._conn_page))
         elif requested == "models":
-            self._notebook.SetSelection(self._notebook.FindPage(self._transcription_holder))
+            # The models folders button lives on the Whisper page.
+            self._notebook.SetSelection(self._notebook.FindPage(self._whisper_holder))
 
     def _on_media_cleanup(self, event):
         """Open the media cleanup window over Settings."""
