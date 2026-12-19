@@ -9,8 +9,8 @@ import logging
 import threading
 import time
 import wx
-from core import (bind_census, channel_invites, group_invites, stall_diagnostics,
-                  ui_census, ui_latency)
+from core import (bind_census, channel_invites, gc_pauses, group_invites,
+                  stall_diagnostics, ui_census, ui_latency)
 from core.chat_row_text import name_with_unread, unread_position
 from core.conversation_view import ARCHIVED
 from core.listed_chats import channels_listed, is_listed_chat
@@ -643,8 +643,12 @@ class ChatListMixin:
                     elapsed_ping = time.monotonic() - t0
                     ui_latency.ping_stats.add(elapsed_ping)
                     ui_latency.ping_reporter.record(elapsed_ping)
+                # Slow collections are queued by the gc callback, which must
+                # not log itself; this thread holds no lock, so it writes them.
+                gc_pauses.report_pending()
                 time.sleep(self._UI_WATCHDOG_INTERVAL)
 
+        gc_pauses.install()
         threading.Thread(target=_loop, daemon=True, name="ui-watchdog").start()
         logging.info("[ui-watchdog] started (ping every %.0fs, stall threshold %.0fs).",
                      self._UI_WATCHDOG_INTERVAL, self._UI_WATCHDOG_STALL_SECONDS)
