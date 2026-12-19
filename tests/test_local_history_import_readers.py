@@ -289,3 +289,78 @@ class TestImportedNameSanitization:
         assert chats_by_jid["15551234567@s.whatsapp.net"].push_name == ""
         assert "15551234567@s.whatsapp.net" not in contacts_by_jid
         assert msgs_by_id["MSG-2"].participant_name == ""
+
+
+class TestSummarizeColumnGuards:
+    def test_ios_summary_guards_missing_date_and_session_columns(self, tmp_dir):
+        from core.local_history_import.ios_reader import summarize_ios_storage_chats
+
+        no_date_db = tmp_dir / "ios_no_date.sqlite"
+        conn = sqlite3.connect(no_date_db)
+        conn.executescript("""
+            CREATE TABLE ZWACHATSESSION (Z_PK INTEGER PRIMARY KEY, ZCONTACTJID TEXT, ZPARTNERNAME TEXT);
+            CREATE TABLE ZWAMESSAGE (Z_PK INTEGER PRIMARY KEY, ZCHATSESSION INTEGER, ZMESSAGETYPE INTEGER);
+        """)
+        conn.execute("INSERT INTO ZWACHATSESSION VALUES (1, '5511999991111@s.whatsapp.net', 'Ana')")
+        conn.execute("INSERT INTO ZWAMESSAGE VALUES (1, 1, 0)")
+        conn.commit()
+        conn.close()
+
+        stats, _contacts, _lids = summarize_ios_storage_chats(str(no_date_db))
+        assert len(stats) == 1
+        assert stats[0][1] == 1
+        assert stats[0][2] == 0
+
+        no_session_db = tmp_dir / "ios_no_session.sqlite"
+        conn = sqlite3.connect(no_session_db)
+        conn.executescript("""
+            CREATE TABLE ZWACHATSESSION (Z_PK INTEGER PRIMARY KEY, ZCONTACTJID TEXT);
+            CREATE TABLE ZWAMESSAGE (Z_PK INTEGER PRIMARY KEY, ZTEXT TEXT);
+        """)
+        conn.commit()
+        conn.close()
+
+        with pytest.raises(LocalImportError) as exc:
+            summarize_ios_storage_chats(str(no_session_db))
+        assert exc.value.code == "unsupported_format"
+
+    def test_android_summary_guards_missing_timestamp_and_chat_columns(self, tmp_dir):
+        from core.local_history_import.android_reader import summarize_android_chats
+
+        modern_no_ts = tmp_dir / "android_modern_no_ts.db"
+        conn = sqlite3.connect(modern_no_ts)
+        conn.executescript("""
+            CREATE TABLE jid (_id INTEGER PRIMARY KEY, raw_string TEXT);
+            CREATE TABLE chat (_id INTEGER PRIMARY KEY, jid_row_id INTEGER, subject TEXT);
+            CREATE TABLE message (_id INTEGER PRIMARY KEY, chat_row_id INTEGER, message_type INTEGER);
+        """)
+        conn.execute("INSERT INTO jid VALUES (1, '5511999991111@s.whatsapp.net')")
+        conn.execute("INSERT INTO chat VALUES (1, 1, 'Bruno')")
+        conn.execute("INSERT INTO message VALUES (1, 1, 0)")
+        conn.commit()
+        conn.close()
+
+        stats, _contacts, _lids = summarize_android_chats(str(modern_no_ts))
+        assert len(stats) == 1 and stats[0][1] == 1 and stats[0][2] == 0
+
+        legacy_no_ts = tmp_dir / "android_legacy_no_ts.db"
+        conn = sqlite3.connect(legacy_no_ts)
+        conn.executescript("""
+            CREATE TABLE messages (_id INTEGER PRIMARY KEY, key_remote_jid TEXT, media_wa_type INTEGER);
+        """)
+        conn.execute("INSERT INTO messages VALUES (1, '5511888882222@s.whatsapp.net', 0)")
+        conn.commit()
+        conn.close()
+
+        stats_leg, _contacts, _lids = summarize_android_chats(str(legacy_no_ts))
+        assert len(stats_leg) == 1 and stats_leg[0][1] == 1 and stats_leg[0][2] == 0
+
+        legacy_bad = tmp_dir / "android_legacy_bad.db"
+        conn = sqlite3.connect(legacy_bad)
+        conn.executescript("CREATE TABLE messages (_id INTEGER PRIMARY KEY, data TEXT);")
+        conn.commit()
+        conn.close()
+
+        with pytest.raises(LocalImportError) as exc:
+            summarize_android_chats(str(legacy_bad))
+        assert exc.value.code == "unsupported_format"

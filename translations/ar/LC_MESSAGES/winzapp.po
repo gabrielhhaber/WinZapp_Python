@@ -2600,6 +2600,7 @@ msgstr "جميع الملفات"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/chat_list_selection.py
 #: client/ui/conversation_panel/message_list.py
+#: client/ui/dialogs/local_history_import_chats_dialog.py
 msgctxt "all_selected"
 msgid "All selected"
 msgstr "جميعها محددة"
@@ -2608,6 +2609,7 @@ msgstr "جميعها محددة"
 #: client/ui/conversation_panel/chat_list_selection.py
 #: client/ui/conversation_panel/conversation_navigation.py
 #: client/ui/conversation_panel/message_list.py
+#: client/ui/dialogs/local_history_import_chats_dialog.py
 msgctxt "all_unselected"
 msgid "All deselected"
 msgstr "جميعها تم إلغاء تحديدها"
@@ -10882,6 +10884,13 @@ msgstr "جارٍ قراءة الدردشات من النسخة الاحتياط�
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/local_history_import_chats_dialog.py
+#, python-brace-format
+msgctxt "local_import_chats_no_match"
+msgid "No conversations match your search. ({selected} of {total} selected)"
+msgstr "لا توجد دردشات تطابق بحثك. ({selected} من {total} محددة)"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_chats_dialog.py
 msgctxt "local_import_chats_search_label"
 msgid "&Search conversation:"
 msgstr "&بحث عن دردشة:"
@@ -11401,6 +11410,24 @@ msgid ""
 msgstr ""
 "جارٍ الاستيراد: {processed} من {total} رسالة ({percent}%)، تم نسخ {media} "
 "ملف وسائط"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "local_import_progress_filtered"
+msgid "Scanning backup for matching messages: {percent}% ({matched} matched)"
+msgstr ""
+"جارٍ فحص النسخة الاحتياطية بحثًا عن الرسائل المطابقة: {percent}% (تم العثور "
+"على {matched})"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "local_import_progress_filtered_media"
+msgid ""
+"Scanning backup for matching messages: {percent}% ({matched} matched, "
+"{media} media files copied)"
+msgstr ""
+"جارٍ فحص النسخة الاحتياطية بحثًا عن الرسائل المطابقة: {percent}% (تم العثور "
+"على {matched}، تم نسخ {media} من ملفات الوسائط)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/main_window/local_history_import_ui.py
@@ -15786,6 +15813,7 @@ msgstr "إغلاق البحث"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/forwarding.py client/ui/conversations.py
+#: client/ui/dialogs/local_history_import_chats_dialog.py
 msgctxt "search_conversations"
 msgid "Search chats"
 msgstr "البحث في الدردشات"
@@ -15909,6 +15937,7 @@ msgstr "اختر ملف حزمة صوت .zip"
 #: client/ui/conversation_panel/chat_list_selection.py
 #: client/ui/conversation_panel/forwarding.py
 #: client/ui/conversation_panel/message_list.py
+#: client/ui/dialogs/local_history_import_chats_dialog.py
 msgctxt "selected"
 msgid "Selected"
 msgstr "محدد"
@@ -15918,6 +15947,7 @@ msgstr "محدد"
 #: client/ui/conversation_panel/forwarding.py
 #: client/ui/conversation_panel/message_rendering.py
 #: client/ui/dialogs/call_invite_marks.py
+#: client/ui/dialogs/local_history_import_chats_dialog.py
 #: client/ui/dialogs/transcription_model_marks.py
 msgctxt "selected_suffix"
 msgid "selected"
@@ -15926,6 +15956,7 @@ msgstr "محدد"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/chat_list_selection.py
 #: client/ui/dialogs/call_invite_marks.py
+#: client/ui/dialogs/local_history_import_chats_dialog.py
 #: client/ui/dialogs/transcription_model_marks.py
 msgctxt "selection_mode_off"
 msgid "Selection mode disabled"
@@ -15934,6 +15965,7 @@ msgstr "تم تعطيل وضع التحديد"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/chat_list_selection.py
 #: client/ui/dialogs/call_invite_marks.py
+#: client/ui/dialogs/local_history_import_chats_dialog.py
 #: client/ui/dialogs/transcription_model_marks.py
 msgctxt "selection_mode_on"
 msgid "Selection mode enabled"

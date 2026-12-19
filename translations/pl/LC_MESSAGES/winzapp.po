@@ -2701,6 +2701,7 @@ msgstr "Wszystkie pliki"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/chat_list_selection.py
 #: client/ui/conversation_panel/message_list.py
+#: client/ui/dialogs/local_history_import_chats_dialog.py
 msgctxt "all_selected"
 msgid "All selected"
 msgstr "Wszystko zaznaczone"
@@ -2709,6 +2710,7 @@ msgstr "Wszystko zaznaczone"
 #: client/ui/conversation_panel/chat_list_selection.py
 #: client/ui/conversation_panel/conversation_navigation.py
 #: client/ui/conversation_panel/message_list.py
+#: client/ui/dialogs/local_history_import_chats_dialog.py
 msgctxt "all_unselected"
 msgid "All deselected"
 msgstr "Wszystko odznaczone"
@@ -11134,6 +11136,14 @@ msgstr "Wczytywanie czatów z kopii zapasowej..."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/local_history_import_chats_dialog.py
+#, python-brace-format
+msgctxt "local_import_chats_no_match"
+msgid "No conversations match your search. ({selected} of {total} selected)"
+msgstr ""
+"Żaden czat nie pasuje do wyszukiwania. (Zaznaczono: {selected} z {total})"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_chats_dialog.py
 msgctxt "local_import_chats_search_label"
 msgid "&Search conversation:"
 msgstr "&Szukaj czatu:"
@@ -11661,6 +11671,24 @@ msgid ""
 msgstr ""
 "Importowanie: {processed} z {total} wiadomości ({percent}%), skopiowano "
 "{media} plików multimedialnych"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "local_import_progress_filtered"
+msgid "Scanning backup for matching messages: {percent}% ({matched} matched)"
+msgstr ""
+"Przeszukiwanie kopii w poszukiwaniu pasujących wiadomości: {percent}% "
+"(znaleziono: {matched})"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "local_import_progress_filtered_media"
+msgid ""
+"Scanning backup for matching messages: {percent}% ({matched} matched, "
+"{media} media files copied)"
+msgstr ""
+"Przeszukiwanie kopii w poszukiwaniu pasujących wiadomości: {percent}% "
+"(znaleziono: {matched}, skopiowano multimediów: {media})"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/main_window/local_history_import_ui.py
@@ -16164,6 +16192,7 @@ msgstr "Zamknij wyszukiwanie"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/forwarding.py client/ui/conversations.py
+#: client/ui/dialogs/local_history_import_chats_dialog.py
 msgctxt "search_conversations"
 msgid "Search chats"
 msgstr "Szukaj czatów"
@@ -16288,6 +16317,7 @@ msgstr "Wybierz plik .zip pakietu dźwięków"
 #: client/ui/conversation_panel/chat_list_selection.py
 #: client/ui/conversation_panel/forwarding.py
 #: client/ui/conversation_panel/message_list.py
+#: client/ui/dialogs/local_history_import_chats_dialog.py
 msgctxt "selected"
 msgid "Selected"
 msgstr "Zaznaczony"
@@ -16297,6 +16327,7 @@ msgstr "Zaznaczony"
 #: client/ui/conversation_panel/forwarding.py
 #: client/ui/conversation_panel/message_rendering.py
 #: client/ui/dialogs/call_invite_marks.py
+#: client/ui/dialogs/local_history_import_chats_dialog.py
 #: client/ui/dialogs/transcription_model_marks.py
 msgctxt "selected_suffix"
 msgid "selected"
@@ -16305,6 +16336,7 @@ msgstr "zaznaczony"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/chat_list_selection.py
 #: client/ui/dialogs/call_invite_marks.py
+#: client/ui/dialogs/local_history_import_chats_dialog.py
 #: client/ui/dialogs/transcription_model_marks.py
 msgctxt "selection_mode_off"
 msgid "Selection mode disabled"
@@ -16313,6 +16345,7 @@ msgstr "Tryb zaznaczania wyłączony"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/chat_list_selection.py
 #: client/ui/dialogs/call_invite_marks.py
+#: client/ui/dialogs/local_history_import_chats_dialog.py
 #: client/ui/dialogs/transcription_model_marks.py
 msgctxt "selection_mode_on"
 msgid "Selection mode enabled"

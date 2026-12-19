@@ -102,6 +102,7 @@ class LocalHistoryImportDialog(wx.Dialog):
         self._safety_backups = []
         self._chat_choices = chat_choices_from_window(main_window)
         self._selected_chat_jids: set[str] = set()
+        self._selected_chat_aliases: dict[str, tuple[str, ...]] = {}
         self._cached_source_chats = None
         self._preview_busy = False
         self._last_preview = None
@@ -485,6 +486,7 @@ class LocalHistoryImportDialog(wx.Dialog):
 
     def _clear_chat_selection(self) -> None:
         self._selected_chat_jids.clear()
+        self._selected_chat_aliases.clear()
         self._cached_source_chats = None
         self._update_pick_chats_button()
 
@@ -561,6 +563,7 @@ class LocalHistoryImportDialog(wx.Dialog):
             loaded = None
             if dlg.ShowModal() == wx.ID_OK:
                 self._selected_chat_jids = set(dlg.get_selected_jids())
+                self._selected_chat_aliases = dlg.get_selected_alias_map()
                 self._last_preview = None
                 self._update_pick_chats_button()
                 self._mw.speak_output.output(self._pick_chats_btn.GetLabel().replace("&", ""))
@@ -659,6 +662,10 @@ class LocalHistoryImportDialog(wx.Dialog):
                 chat_choice = tuple(self._chat_choices[idx])
         include_media = bool(self._include_media_check.GetValue())
         period_preset = self._selected_period()
+        expanded_selected_jids: list[str] = []
+        for jid in sorted(self._selected_chat_jids):
+            expanded_selected_jids.append(jid)
+            expanded_selected_jids.extend(self._selected_chat_aliases.get(jid, ()))
         return build_import_request(
             kind,
             path,
@@ -672,7 +679,7 @@ class LocalHistoryImportDialog(wx.Dialog):
             date_from_text=self._date_from_ctrl.GetValue() if period_preset == PERIOD_CUSTOM else "",
             date_to_text=self._date_to_ctrl.GetValue() if period_preset == PERIOD_CUSTOM else "",
             chat_scope=self._selected_chat_scope(),
-            selected_chat_jids=tuple(sorted(self._selected_chat_jids)),
+            selected_chat_jids=tuple(dict.fromkeys(a for a in expanded_selected_jids if a)),
             t=self._mw.i18n.t,
         )
 

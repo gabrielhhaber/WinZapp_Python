@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 import sqlite3
 import tempfile
+import urllib.parse
 from typing import Callable, Iterable
 
 from core.local_history_import.android_crypt15 import SQLITE_MAGIC, decrypt_crypt15
@@ -36,6 +37,17 @@ _ANDROID_TYPES = {
     16: ("liveLocationMessage", ""),
     20: ("stickerMessage", "sticker"),
 }
+
+
+def _open_sqlite_readonly(path: str) -> sqlite3.Connection:
+    abs_path = os.path.abspath(path).replace("\\", "/")
+    encoded = urllib.parse.quote(abs_path, safe="/:")
+    for params in ("mode=ro", "mode=ro&immutable=1"):
+        try:
+            return sqlite3.connect(f"file:{encoded}?{params}", uri=True)
+        except sqlite3.Error:
+            continue
+    return sqlite3.connect(path)
 
 
 def _is_sqlite_file(path: str) -> bool:
@@ -476,7 +488,7 @@ def summarize_android_chats(
             raise
 
     try:
-        conn = sqlite3.connect(db_path)
+        conn = _open_sqlite_readonly(db_path)
         conn.row_factory = sqlite3.Row
     except sqlite3.Error as exc:
         if tempdir is not None:
@@ -488,6 +500,8 @@ def summarize_android_chats(
             chat_cols = _table_columns(conn, "chat")
             msg_cols = _table_columns(conn, "message")
             jid_cols = _table_columns(conn, "jid")
+            if "chat_row_id" not in msg_cols:
+                raise LocalImportError("unsupported_format")
 
             lid_mappings: dict[str, str] = {}
             if _table_exists(conn, "jid_map"):
@@ -528,16 +542,17 @@ def summarize_android_chats(
                 if not is_group and name:
                     contacts[jid] = ImportedContact(jid=jid, name=name)
 
+            ts_expr = "MAX(timestamp)" if "timestamp" in msg_cols else "0"
             if "message_type" in msg_cols:
                 agg_sql = (
-                    "SELECT chat_row_id, COUNT(*), MAX(timestamp) "
+                    f"SELECT chat_row_id, COUNT(*), {ts_expr} "
                     "FROM message "
                     "WHERE message_type IN (0, 1, 2, 3, 4, 5, 9, 13, 16, 20) "
                     "GROUP BY chat_row_id"
                 )
             else:
                 agg_sql = (
-                    "SELECT chat_row_id, COUNT(*), MAX(timestamp) "
+                    f"SELECT chat_row_id, COUNT(*), {ts_expr} "
                     "FROM message "
                     "GROUP BY chat_row_id"
                 )
@@ -574,16 +589,19 @@ def summarize_android_chats(
                     )
 
             m_cols = _table_columns(conn, "messages")
+            if "key_remote_jid" not in m_cols:
+                raise LocalImportError("unsupported_format")
+            ts_expr = "MAX(timestamp)" if "timestamp" in m_cols else "0"
             if "media_wa_type" in m_cols:
                 agg_sql = (
-                    "SELECT key_remote_jid, COUNT(*), MAX(timestamp) "
+                    f"SELECT key_remote_jid, COUNT(*), {ts_expr} "
                     "FROM messages "
                     "WHERE media_wa_type IN (0, 1, 2, 3, 4, 5, 9, 13, 16, 20) "
                     "GROUP BY key_remote_jid"
                 )
             else:
                 agg_sql = (
-                    "SELECT key_remote_jid, COUNT(*), MAX(timestamp) "
+                    f"SELECT key_remote_jid, COUNT(*), {ts_expr} "
                     "FROM messages "
                     "GROUP BY key_remote_jid"
                 )

@@ -576,5 +576,41 @@ class TestChatPickerPerformanceGuards:
         assert "visible_jid_selected(" in source
         assert "FORWARD_MAX_TARGETS" not in source
 
+    def test_chats_dialog_cancel_enter_empty_search_and_unselect_guards(self):
+        from pathlib import Path
+
+        dlg_path = Path(__file__).resolve().parents[1] / "client" / "ui" / "dialogs" / "local_history_import_chats_dialog.py"
+        source = dlg_path.read_text(encoding="utf-8")
+        assert "self._cancel_btn.Bind(wx.EVT_BUTTON, self._on_close)" in source
+        assert "local_import_chats_no_match" in source
+        assert "def get_selected_alias_map(" in source
+        assert "elif not self._selected_jids:\n            self._explicitly_cleared = True" in source
+        assert "elif not self._selected_jids:\n                    self._explicitly_cleared = True" in source
+
+        enter_block = source.split("def _on_search_enter(", 1)[1].split("\n    def ", 1)[0]
+        assert "self._chats_list.SetFocus()" in enter_block
+        assert "self._on_ok()" not in enter_block
+
+        parent_path = Path(__file__).resolve().parents[1] / "client" / "ui" / "dialogs" / "local_history_import_dialog.py"
+        parent_source = parent_path.read_text(encoding="utf-8")
+        assert "self._selected_chat_aliases = dlg.get_selected_alias_map()" in parent_source
+        assert "self._selected_chat_aliases.clear()" in parent_source
+
+    def test_format_import_progress_filtered_mode(self):
+        from core.local_history_import.ui_helpers import format_import_progress
+
+        t = lambda key: {
+            "local_import_progress_filtered": "scan {percent}% match={matched}",
+            "local_import_progress_filtered_media": "scan {percent}% match={matched} media={media}",
+        }[key]
+
+        text_no_media, pct1 = format_import_progress(500, 1000, 0, False, t, filtered=True, matched=12)
+        assert pct1 == 50
+        assert text_no_media == "scan 50% match=12"
+
+        text_media, pct2 = format_import_progress(750, 1000, 4, True, t, filtered=True, matched=20)
+        assert pct2 == 75
+        assert text_media == "scan 75% match=20 media=4"
+
 
 

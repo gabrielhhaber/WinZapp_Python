@@ -148,6 +148,7 @@ class LocalImportChatsDialog(wx.Dialog):
         self._ok_btn.SetDefault()
         self._ok_btn.Bind(wx.EVT_BUTTON, self._on_ok)
         self._cancel_btn = wx.Button(self, wx.ID_CANCEL, i18n.t("cancel"))
+        self._cancel_btn.Bind(wx.EVT_BUTTON, self._on_close)
         actions.Add(self._ok_btn, 0, wx.RIGHT, 8)
         actions.Add(self._cancel_btn, 0)
         sizer.Add(actions, 0, wx.ALL | wx.ALIGN_RIGHT, 8)
@@ -185,6 +186,14 @@ class LocalImportChatsDialog(wx.Dialog):
         return resolve_confirmed_chat_jids(
             self._all_chats, self._selected_jids, self._visible_chats, -1, True
         )
+
+    def get_selected_alias_map(self) -> dict[str, tuple[str, ...]]:
+        confirmed = set(self.get_selected_jids())
+        return {
+            chat.jid: (chat.aliases if chat.aliases else (chat.jid,))
+            for chat in self._all_chats
+            if chat.jid in confirmed
+        }
 
     def _speak(self, text: str, interrupt: bool = True) -> None:
         if not text:
@@ -369,10 +378,20 @@ class LocalImportChatsDialog(wx.Dialog):
             self._chats_list.Thaw()
 
     def _update_status_label(self) -> None:
-        msg = self._mw.i18n.t("local_import_chats_selected_count").format(
-            selected=len(self._selected_jids),
-            total=len(self._all_chats),
-        )
+        if (
+            self._loaded_from_source
+            and self._search_ctrl.GetValue().strip()
+            and not self._visible_chats
+        ):
+            msg = self._mw.i18n.t("local_import_chats_no_match").format(
+                selected=len(self._selected_jids),
+                total=len(self._all_chats),
+            )
+        else:
+            msg = self._mw.i18n.t("local_import_chats_selected_count").format(
+                selected=len(self._selected_jids),
+                total=len(self._all_chats),
+            )
         self._status_label.SetLabel(msg)
 
     def _on_search_debounced(self) -> None:
@@ -380,6 +399,8 @@ class LocalImportChatsDialog(wx.Dialog):
             return
         self._render_chats()
         self._update_status_label()
+        if self._search_ctrl.GetValue().strip() and not self._visible_chats:
+            self._speak(self._status_label.GetLabel(), interrupt=True)
 
     def _on_search_key(self, event) -> None:
         if event.GetKeyCode() == wx.WXK_DOWN:
@@ -390,7 +411,12 @@ class LocalImportChatsDialog(wx.Dialog):
 
     def _on_search_enter(self, event=None) -> None:
         self._search_debouncer.flush()
-        self._on_ok()
+        if self._visible_chats:
+            if self._chats_list.GetCount() > 0:
+                self._chats_list.SetSelection(0)
+            self._chats_list.SetFocus()
+            return
+        self._speak(self._status_label.GetLabel(), interrupt=True)
 
     def _on_sort_changed(self, event=None) -> None:
         if not self._loaded_from_source:
@@ -414,6 +440,8 @@ class LocalImportChatsDialog(wx.Dialog):
         if now_selected:
             self._explicitly_cleared = False
             self._play_selection_sound()
+        elif not self._selected_jids:
+            self._explicitly_cleared = True
         self._refresh_row(row)
         self._update_status_label()
         self._speak(
@@ -504,6 +532,8 @@ class LocalImportChatsDialog(wx.Dialog):
                 if all_now:
                     self._explicitly_cleared = False
                     self._play_selection_sound()
+                elif not self._selected_jids:
+                    self._explicitly_cleared = True
                 self._chats_list.Freeze()
                 try:
                     for i in changed:

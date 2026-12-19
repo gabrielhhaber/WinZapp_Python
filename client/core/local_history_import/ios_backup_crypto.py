@@ -422,7 +422,7 @@ class IosBackupExtractor:
                     f"SELECT fileID, domain, relativePath, flags, file FROM Files "
                     f"WHERE domain IN ({placeholders}) "
                     f"AND (relativePath LIKE '%ChatStorage.sqlite%' "
-                    f"OR relativePath LIKE '%ContactsV2.sqlite')"
+                    f"OR relativePath LIKE '%ContactsV2.sqlite%')"
                 )
             rows = conn.execute(sql, WHATSAPP_DOMAINS).fetchall()
         except sqlite3.Error as exc:

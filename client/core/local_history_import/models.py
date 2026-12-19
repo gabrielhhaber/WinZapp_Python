@@ -157,6 +157,7 @@ class SourceChatSummary:
     is_group: bool
     message_count: int = 0
     last_ts: int = 0
+    aliases: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)

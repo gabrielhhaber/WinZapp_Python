@@ -874,6 +874,8 @@ class TestImportPeriodAndChatFilters:
         assert len(modern_chats) == 2
         assert by_jid["5511999991111@s.whatsapp.net"].message_count == 2
         assert by_jid["5511999991111@s.whatsapp.net"].last_ts == 1_710_000_000
+        assert "12345@lid" in by_jid["5511999991111@s.whatsapp.net"].aliases
+        assert "5511999991111@s.whatsapp.net" in by_jid["5511999991111@s.whatsapp.net"].aliases
         assert by_jid["120363000555@g.us"].is_group is True
         assert by_jid["120363000555@g.us"].display_name == "Grupo Dev"
 
@@ -893,4 +895,35 @@ class TestImportPeriodAndChatFilters:
         assert legacy_chats[0].display_name == "Duda"
         assert legacy_chats[0].message_count == 1
         assert legacy_chats[0].last_ts == 1_690_000_000
+
+    async def test_run_import_supports_3arg_and_4arg_progress_callbacks(self, tmp_dir, fernet_key):
+        ios_folder = _make_ios_fixture(tmp_dir)
+        req = ImportRequest(
+            source_kind=SOURCE_IOS_FOLDER,
+            source_path=ios_folder,
+            include_media=False,
+            chat_scope=CHAT_SCOPE_SELECTED,
+            selected_chat_jids=("551177776666@s.whatsapp.net",),
+        )
+
+        own_3 = tmp_dir / "acc3"
+        own_3.mkdir()
+        async with DatabaseManager(str(own_3 / "messages.db"), fernet_key):
+            pass
+        calls_3: list[tuple[int, int, int]] = []
+        run_import(str(own_3), fernet_key, req, progress_cb=lambda p, t, m: calls_3.append((p, t, m)))
+        assert calls_3 and calls_3[-1][0] == calls_3[-1][1]
+
+        own_4 = tmp_dir / "acc4"
+        own_4.mkdir()
+        async with DatabaseManager(str(own_4 / "messages.db"), fernet_key):
+            pass
+        calls_4: list[tuple[int, int, int, int]] = []
+        run_import(
+            str(own_4),
+            fernet_key,
+            req,
+            progress_cb=lambda p, t, m, matched: calls_4.append((p, t, m, matched)),
+        )
+        assert calls_4 and calls_4[-1][3] == 1
 

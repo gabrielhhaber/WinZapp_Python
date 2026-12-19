@@ -20,6 +20,7 @@ from core.local_history_import import (
     run_import,
     undo_import_from_backup,
 )
+from core.local_history_import.filters import has_active_filters
 from core.local_history_import.ui_helpers import (
     error_message_key,
     format_import_error,
@@ -122,11 +123,20 @@ class LocalHistoryImportMixin:
         outcome: dict = {}
         dlg = _LocalImportProgressDialog(self, self, cancel_event)
         has_media = bool(request.include_media and request.media_kinds)
+        is_filtered = has_active_filters(request)
         last_spoken_pct = [-5]
         last_spoken_count = [-5000]
 
-        def on_progress(processed: int, total: int, copied_media: int = 0) -> None:
-            text, pct = format_import_progress(processed, total, copied_media, has_media, i18n.t)
+        def on_progress(processed: int, total: int, copied_media: int = 0, matched: int = 0) -> None:
+            text, pct = format_import_progress(
+                processed,
+                total,
+                copied_media,
+                has_media,
+                i18n.t,
+                filtered=is_filtered,
+                matched=matched,
+            )
             wx.CallAfter(dlg.update_status, text, pct)
             if pct >= 0:
                 if pct < 100 and pct - last_spoken_pct[0] >= 5:

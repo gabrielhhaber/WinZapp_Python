@@ -5,6 +5,7 @@ from __future__ import annotations
 import dataclasses
 import datetime
 import errno
+import inspect
 import json
 import logging
 import os
@@ -183,6 +184,36 @@ def _summarize_source_chats_fast(request: ImportRequest):
     return None
 
 
+def _make_progress_emitter(progress_cb):
+    if progress_cb is None:
+        return None
+    accepts_matched = False
+    try:
+        sig = inspect.signature(progress_cb)
+        params = list(sig.parameters.values())
+        if any(p.kind is inspect.Parameter.VAR_POSITIONAL for p in params):
+            accepts_matched = True
+        else:
+            positional = [
+                p for p in params
+                if p.kind in (
+                    inspect.Parameter.POSITIONAL_ONLY,
+                    inspect.Parameter.POSITIONAL_OR_KEYWORD,
+                )
+            ]
+            accepts_matched = len(positional) >= 4
+    except (TypeError, ValueError):
+        accepts_matched = False
+
+    def _emit(processed: int, total: int, copied_media: int, matched: int) -> None:
+        if accepts_matched:
+            progress_cb(processed, total, copied_media, matched)
+        else:
+            progress_cb(processed, total, copied_media)
+
+    return _emit
+
+
 def list_source_chats(
     request: ImportRequest,
     existing_chats: set[str] | None = None,
@@ -200,6 +231,13 @@ def list_source_chats(
     group_flags: dict[str, bool] = {}
     counts: dict[str, int] = {}
     last_ts_map: dict[str, int] = {}
+    aliases_by_chat: dict[str, set[str]] = {}
+
+    def _record_alias(resolved_jid: str, raw_jid: str) -> None:
+        bucket = aliases_by_chat.setdefault(resolved_jid, {resolved_jid})
+        norm_raw = normalize_jid(raw_jid or "")
+        if norm_raw:
+            bucket.add(norm_raw)
 
     try:
         fast = _summarize_source_chats_fast(request)
@@ -241,6 +279,7 @@ def list_source_chats(
             resolved = resolve_chat_jid(chat.jid, known_chats, merged_lids)
             if not resolved:
                 continue
+            _record_alias(resolved, chat.jid)
             is_grp = bool(chat.is_group or resolved.endswith("@g.us"))
             group_flags[resolved] = group_flags.get(resolved, False) or is_grp
             cleaned = clean_imported_name(chat.name, is_group=is_grp) or clean_imported_name(
@@ -284,6 +323,7 @@ def list_source_chats(
             resolved = resolve_chat_jid(chat.jid, known_chats, merged_lids)
             if not resolved:
                 continue
+            _record_alias(resolved, chat.jid)
             is_grp = bool(chat.is_group or resolved.endswith("@g.us"))
             group_flags[resolved] = is_grp
             cleaned = clean_imported_name(chat.name, is_group=is_grp) or clean_imported_name(
@@ -299,6 +339,7 @@ def list_source_chats(
                 resolved_chat = resolve_chat_jid(item.chat_jid, known_chats, merged_lids)
                 if not resolved_chat or not item.msg_id:
                     continue
+                _record_alias(resolved_chat, item.chat_jid)
                 is_grp = bool(item.is_group or resolved_chat.endswith("@g.us"))
                 group_flags[resolved_chat] = group_flags.get(resolved_chat, False) or is_grp
                 if resolved_chat not in names:
@@ -317,17 +358,23 @@ def list_source_chats(
     if not counts:
         raise LocalImportError("no_messages")
 
-    summaries = [
-        SourceChatSummary(
-            jid=cjid,
-            display_name=names.get(cjid) or _safe_display_fallback(cjid),
-            is_group=bool(group_flags.get(cjid, cjid.endswith("@g.us"))),
-            message_count=cnt,
-            last_ts=last_ts_map.get(cjid, 0),
+    summaries = []
+    for cjid, cnt in counts.items():
+        if cnt <= 0:
+            continue
+        summary_aliases = set(aliases_by_chat.get(cjid, ()))
+        summary_aliases.update(chat_aliases(cjid, merged_lids) or ())
+        summary_aliases.add(cjid)
+        summaries.append(
+            SourceChatSummary(
+                jid=cjid,
+                display_name=names.get(cjid) or _safe_display_fallback(cjid),
+                is_group=bool(group_flags.get(cjid, cjid.endswith("@g.us"))),
+                message_count=cnt,
+                last_ts=last_ts_map.get(cjid, 0),
+                aliases=tuple(sorted(summary_aliases)),
+            )
         )
-        for cjid, cnt in counts.items()
-        if cnt > 0
-    ]
     summaries.sort(key=lambda s: (-s.last_ts, -s.message_count, s.display_name.casefold()))
     return summaries
 
@@ -472,7 +519,7 @@ def run_import(
     own_dir: str,
     key: bytes,
     request: ImportRequest,
-    progress_cb: Callable[[int, int, int], None] | None = None,
+    progress_cb: Callable[..., None] | None = None,
     cancel_check: Callable[[], bool] | None = None,
 ) -> ImportResult:
     """Import messages, chats, contacts, and optional media into ``own_dir/messages.db``.
@@ -620,8 +667,9 @@ def run_import(
         period_matched_count = 0
         matched_messages = 0
         processed = 0
-        if progress_cb is not None:
-            progress_cb(0, total_messages, 0)
+        emit_progress = _make_progress_emitter(progress_cb)
+        if emit_progress is not None:
+            emit_progress(0, total_messages, 0, 0)
 
         for item in messages_iter:
             if cancel_check is not None and cancel_check():
@@ -640,8 +688,8 @@ def run_import(
 
             if not message_matches_period(ts_raw, request.date_from_ts, request.date_to_ts):
                 processed += 1
-                if progress_cb is not None and processed % 250 == 0:
-                    progress_cb(processed, total_messages, copied_media)
+                if emit_progress is not None and processed % 250 == 0:
+                    emit_progress(processed, total_messages, copied_media, matched_messages)
                 continue
             period_matched_count += 1
 
@@ -654,8 +702,8 @@ def run_import(
                 resolved_chat, is_group_flag, request.chat_scope, expanded_selected, request.source_kind
             ):
                 processed += 1
-                if progress_cb is not None and processed % 250 == 0:
-                    progress_cb(processed, total_messages, copied_media)
+                if emit_progress is not None and processed % 250 == 0:
+                    emit_progress(processed, total_messages, copied_media, matched_messages)
                 continue
 
             matched_messages += 1
@@ -701,8 +749,8 @@ def run_import(
                     copied_media += copied
                     skipped_media += skipped
                 processed += 1
-                if progress_cb is not None and processed % 250 == 0:
-                    progress_cb(processed, total_messages, copied_media)
+                if emit_progress is not None and processed % 250 == 0:
+                    emit_progress(processed, total_messages, copied_media, matched_messages)
                 continue
 
             canonical = build_canonical_message(item, resolved_chat, resolved_part)
@@ -746,8 +794,8 @@ def run_import(
                 skipped_messages += 1
 
             processed += 1
-            if progress_cb is not None and processed % 250 == 0:
-                progress_cb(processed, total_messages, copied_media)
+            if emit_progress is not None and processed % 250 == 0:
+                emit_progress(processed, total_messages, copied_media, matched_messages)
 
         if matched_messages == 0 and filters_active:
             _raise_empty_selection_error(
@@ -815,9 +863,9 @@ def run_import(
         backup_path, inserted_messages, inserted_contacts, inserted_chats, revived_chats
     )
 
-    if progress_cb is not None:
+    if emit_progress is not None:
         final_total = max(total_messages, added_messages + skipped_messages)
-        progress_cb(final_total, final_total, copied_media)
+        emit_progress(final_total, final_total, copied_media, matched_messages)
 
     result = ImportResult(
         added_messages=added_messages,

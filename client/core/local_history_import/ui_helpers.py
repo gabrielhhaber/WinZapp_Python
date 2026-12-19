@@ -166,11 +166,26 @@ def format_import_progress(
     copied_media: int,
     include_media: bool,
     t,
+    *,
+    filtered: bool = False,
+    matched: int = 0,
 ) -> tuple[str, int]:
     """Return ``(status_text, percent_or_minus_one)`` for the startup import dialog."""
     if total > 0:
         percent = max(0, min(100, int(processed * 100 // total)))
-        if include_media:
+        if filtered:
+            if include_media:
+                text = t("local_import_progress_filtered_media").format(
+                    percent=percent,
+                    matched=matched,
+                    media=copied_media,
+                )
+            else:
+                text = t("local_import_progress_filtered").format(
+                    percent=percent,
+                    matched=matched,
+                )
+        elif include_media:
             text = t("local_import_progress_detail_media").format(
                 processed=processed,
                 total=total,

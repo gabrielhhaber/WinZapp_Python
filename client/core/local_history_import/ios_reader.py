@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import os
 import sqlite3
+import urllib.parse
 from typing import Callable, Iterable
 
 from core.local_history_import.ios_backup_crypto import IosBackupExtractor
@@ -79,6 +80,17 @@ def resolve_ios_folder(path: str) -> tuple[str, str, str]:
             raise LocalImportError("e2ee_excluded")
 
     raise LocalImportError("source_not_found")
+
+
+def _open_sqlite_readonly(path: str) -> sqlite3.Connection:
+    abs_path = os.path.abspath(path).replace("\\", "/")
+    encoded = urllib.parse.quote(abs_path, safe="/:")
+    for params in ("mode=ro", "mode=ro&immutable=1"):
+        try:
+            return sqlite3.connect(f"file:{encoded}?{params}", uri=True)
+        except sqlite3.Error:
+            continue
+    return sqlite3.connect(path)
 
 
 def _table_columns(conn: sqlite3.Connection, table: str) -> set[str]:
@@ -481,7 +493,7 @@ def summarize_ios_storage_chats(
 ) -> tuple[list[tuple[ImportedChat, int, int]], list[ImportedContact], dict[str, str]]:
     """Fast SQLite GROUP BY summary of chats in ``ChatStorage.sqlite`` without loading rows."""
     try:
-        conn = sqlite3.connect(chat_storage_path)
+        conn = _open_sqlite_readonly(chat_storage_path)
         conn.row_factory = sqlite3.Row
     except sqlite3.Error as exc:
         raise LocalImportError("corrupt_source") from exc
@@ -492,6 +504,8 @@ def summarize_ios_storage_chats(
 
         chat_cols = _table_columns(conn, "ZWACHATSESSION")
         msg_cols = _table_columns(conn, "ZWAMESSAGE")
+        if "ZCHATSESSION" not in msg_cols:
+            raise LocalImportError("unsupported_format")
         ab_names = _read_ios_contacts_db(contacts_db_path)
 
         push_names: dict[str, str] = {}
@@ -544,16 +558,17 @@ def summarize_ios_storage_chats(
                     push_name=push_names.get(jid, ""),
                 )
 
+        max_date_expr = "MAX(ZMESSAGEDATE)" if "ZMESSAGEDATE" in msg_cols else "0"
         if "ZMESSAGETYPE" in msg_cols:
             agg_sql = (
-                "SELECT ZCHATSESSION, COUNT(*), MAX(ZMESSAGEDATE) "
+                f"SELECT ZCHATSESSION, COUNT(*), {max_date_expr} "
                 "FROM ZWAMESSAGE "
                 "WHERE ZMESSAGETYPE IN (0, 1, 2, 3, 4, 5, 8, 11, 15) "
                 "GROUP BY ZCHATSESSION"
             )
         else:
             agg_sql = (
-                "SELECT ZCHATSESSION, COUNT(*), MAX(ZMESSAGEDATE) "
+                f"SELECT ZCHATSESSION, COUNT(*), {max_date_expr} "
                 "FROM ZWAMESSAGE "
                 "GROUP BY ZCHATSESSION"
             )
