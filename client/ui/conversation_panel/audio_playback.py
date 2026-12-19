@@ -251,7 +251,7 @@ class AudioPlaybackMixin:
                 finally:
                     self._downloading_audio_ids.discard(msg_id)
 
-            threading.Thread(target=_download_and_play, daemon=True).start()
+            threading.Thread(target=_download_and_play, daemon=True, name="audio_playback-download_and_play").start()
 
     def _open_audio_stream_from_temp_file(self):
         """Open a fresh BASS stream on the already-decrypted

@@ -3649,7 +3649,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             except Exception as exc:  # never leave the dialog waiting
                 outcome["error"] = dl.DownloadError(dl.NETWORK, str(exc))
 
-        worker = threading.Thread(target=work, daemon=True)
+        worker = threading.Thread(target=work, daemon=True, name="settings_dialog-on_classic_sounds_toggle")
         progress = wx.ProgressDialog(
             i18n.t("sound_classic_2016_download_title"),
             i18n.t("sound_classic_2016_downloading"), parent=self,

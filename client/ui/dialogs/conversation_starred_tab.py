@@ -101,7 +101,7 @@ class ConversationStarredTabMixin:
                 rows = None
             if not closed.is_set():
                 wx.CallAfter(self._finish_starred_load, rows)
-        threading.Thread(target=run, daemon=True).start()
+        threading.Thread(target=run, daemon=True, name="conversation_starred_tab-load_starred").start()
 
     def _finish_starred_load(self, rows):
         """Main thread; dropped when the dialog was closed meanwhile."""

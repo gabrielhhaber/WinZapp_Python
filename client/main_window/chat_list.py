@@ -545,7 +545,7 @@ class ChatListMixin:
                 wx.CallAfter(self._apply_chat_lists_if_current, generation, *result)
             except Exception:
                 logging.exception("[set_chats] Unhandled error during bg set_chats")
-        threading.Thread(target=_bg, daemon=True).start()
+        threading.Thread(target=_bg, daemon=True, name="chat_list-set_chats").start()
 
     # How often the watchdog pings the wx main loop, and how long a ping may
     # go unanswered before the UI counts as stalled. One second between pings
@@ -869,7 +869,7 @@ class ChatListMixin:
                 wx.CallAfter(self._apply_chat_lists_if_current, generation, *result)
             except Exception:
                 logging.exception("[_do_scheduled_set_chats] Unhandled error during scheduled set_chats")
-        threading.Thread(target=_bg, daemon=True).start()
+        threading.Thread(target=_bg, daemon=True, name="chat_list-do_scheduled_set_chats").start()
 
     def _preview_sender_from_jid(self, jid: str) -> str:
         """

@@ -256,7 +256,7 @@ class NewGroupDialog(wx.Dialog):
             ok, result = self._mw.create_group(name, unique_numbers)
             wx.CallAfter(self._on_create_done, ok, result)
 
-        threading.Thread(target=_run, daemon=True).start()
+        threading.Thread(target=_run, daemon=True, name="new_group-on_create").start()
 
     def _on_create_done(self, ok: bool, result):
         i18n = self._mw.i18n

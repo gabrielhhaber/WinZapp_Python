@@ -1210,7 +1210,7 @@ class WindowChromeMixin:
                     )
                 except Exception:
                     pass
-            threading.Thread(target=_close, daemon=True).start()
+            threading.Thread(target=_close, daemon=True, name="window_chrome-close").start()
         try:
             if self.ws and self.ws.sio.connected:
                 self.ws.sio.disconnect()

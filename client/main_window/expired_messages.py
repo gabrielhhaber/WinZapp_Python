@@ -35,7 +35,7 @@ class ExpiredMessagesMixin:
         if getattr(self, "_expired_sweep_started", False):
             return
         self._expired_sweep_started = True
-        threading.Thread(target=self._expired_sweep_loop, daemon=True).start()
+        threading.Thread(target=self._expired_sweep_loop, daemon=True, name="expired_messages-expired_sweep_loop").start()
 
     def _expired_sweep_loop(self):
         delay = _FIRST_SWEEP_SECONDS

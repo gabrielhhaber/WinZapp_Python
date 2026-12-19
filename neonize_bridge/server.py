@@ -801,16 +801,16 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
         log.info("connected")
         if not (phone_number and self.simulate_code):   # the simulation notifies after the code
             self.emit("session-logged", {"session": self.name, "status": True})
-        threading.Thread(target=self._load_names, daemon=True).start()
-        threading.Thread(target=self._check_state, daemon=True).start()
+        threading.Thread(target=self._load_names, daemon=True, name="server-load_names").start()
+        threading.Thread(target=self._check_state, daemon=True, name="server-check_state").start()
         media = getattr(self, "call_media", None)
         if media is not None:
             client = c
             media.start_pump(lambda: self.client is client and self.lifecycle.current(generation))
-        threading.Thread(target=self._check_always, daemon=True).start()
-        threading.Thread(target=self._copy_always, daemon=True).start()
-        threading.Thread(target=history_resume.watch, args=(self,), daemon=True).start()
-        threading.Thread(target=recent_conversations.watch, args=(self,), daemon=True).start()
+        threading.Thread(target=self._check_always, daemon=True, name="server-check_always").start()
+        threading.Thread(target=self._copy_always, daemon=True, name="server-copy_always").start()
+        threading.Thread(target=history_resume.watch, args=(self,), daemon=True, name="server-watch").start()
+        threading.Thread(target=recent_conversations.watch, args=(self,), daemon=True, name="server-watch").start()
         self.flush_pending_reads()      # read notices kept while disconnected
 
     def _on_unlinked(self, generation, c):
@@ -1377,7 +1377,7 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
                             break           # the quota is the number's: repeating keeps it alive
                         time.sleep(3)
                 self.emit("phoneCodeError", {"session": self.name, **error_info})
-            threading.Thread(target=_phone_code, daemon=True).start()
+            threading.Thread(target=_phone_code, daemon=True, name="server-phone_code").start()
 
         try:
             connect_until_stopped(cli)      # blocks until stop()
@@ -2472,7 +2472,7 @@ def create_app(folder, fixed=""):
 
     async def list_chats(req):
         s = session(req)
-        threading.Thread(target=s.fetch_changes, daemon=True).start()
+        threading.Thread(target=s.fetch_changes, daemon=True, name="server-fetch_changes").start()
 
         def listing():
             # All of it off the event loop: the store's reads wait on its lock

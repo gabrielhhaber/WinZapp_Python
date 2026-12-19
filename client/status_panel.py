@@ -495,7 +495,7 @@ class StatusPanel(
 
     def on_show(self):
         """Called when the panel becomes visible — refresh the status list."""
-        threading.Thread(target=self._load_statuses, daemon=True).start()
+        threading.Thread(target=self._load_statuses, daemon=True, name="status_panel-load_statuses").start()
 
     def _on_panel_show(self, event):
         """Stop any playing video the moment this panel is hidden (Alt+1/

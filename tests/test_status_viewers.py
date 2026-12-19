@@ -118,7 +118,7 @@ class _Dialog:
 @pytest.fixture
 def run_inline(monkeypatch):
     class _Thread:
-        def __init__(self, target, daemon=True):
+        def __init__(self, target, daemon=True, name=None):
             self._target = target
 
         def start(self):

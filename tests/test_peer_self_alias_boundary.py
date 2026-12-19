@@ -230,7 +230,7 @@ def test_real_merge_keeps_brazilian_phone_variants_and_valid_lids(source, destin
     s.db = SimpleNamespace(merge_or_rename_chat=lambda old, new: moved.append((old, new)))
     # Execute the production closure synchronously against a plain DB stub.
     merge.__globals__["threading"] = SimpleNamespace(
-        Thread=lambda *, target, daemon: SimpleNamespace(start=target))
+        Thread=lambda *, target, daemon, name=None: SimpleNamespace(start=target))
     merge(s, source, destination)
     assert s.chats == {destination: original}
     assert original["remoteJid"] == destination

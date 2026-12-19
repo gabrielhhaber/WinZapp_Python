@@ -88,7 +88,7 @@ class _HotkeyManager:
         self._retry_seconds = retry_seconds or self._RETRY_INTERVAL_SECONDS
         self._stop     = threading.Event()
         self._thread_id = 0  # Win32 id of the loop's thread, for stop() to wake it
-        self._thread   = threading.Thread(target=self._run, daemon=True)
+        self._thread   = threading.Thread(target=self._run, daemon=True, name="win32_helpers-init")
         self._thread.start()
 
     def _register(self) -> bool:

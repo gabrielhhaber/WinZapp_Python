@@ -46,7 +46,7 @@ class PollVotersDialog(wx.Dialog):
         self.Fit()
         self.CentreOnParent()
         self._list.SetFocus()
-        threading.Thread(target=self._load, daemon=True).start()
+        threading.Thread(target=self._load, daemon=True, name="poll_voters_dialog-init").start()
 
     def _load(self):
         try:

@@ -141,7 +141,7 @@ class IdentityMixin:
                 logging.info("[merge_lid] moved %s -> %s in the database", lid_jid, phone_jid)
             except Exception as e:
                 logging.error(f"[merge_lid] Failed to merge LID chat {lid_jid} into {phone_jid}: {e}")
-        threading.Thread(target=_bg_merge_chat, daemon=True).start()
+        threading.Thread(target=_bg_merge_chat, daemon=True, name="identity-bg_merge_chat").start()
 
 
         # Redirect active conversation if it was the merged LID chat, or refresh if it is the destination phone chat
@@ -450,7 +450,7 @@ class IdentityMixin:
                     # rendered row — every other row already reads the same.
                     wx.CallAfter(self._schedule_refresh_active_messages,
                                  set(updated_contacts))
-            threading.Thread(target=resolve_phones_in_bg, daemon=True).start()
+            threading.Thread(target=resolve_phones_in_bg, daemon=True, name="identity-resolve_phones_in_bg").start()
 
     def _queue_lid_resolutions(self, jids) -> None:
         """Deduplicate LID lookups and drain them through one background worker.
@@ -1018,7 +1018,7 @@ class IdentityMixin:
                 threading.Thread(
                     target=self.resolve_lid_jids_via_api,
                     args=([jid_norm],),
-                    daemon=True,
+                    daemon=True, name="identity-resolve_lid_jids_via_api",
                 ).start()
             # `local` here is just the raw @lid digits, meaningless to a user
             # ("Fulano está digitando" showing a bare numeric ID instead of a
@@ -1175,7 +1175,7 @@ class IdentityMixin:
             except Exception as e:
                 logging.error(f"[Self LID Resolution] Error resolving self LID: {e}")
 
-        threading.Thread(target=_resolve, daemon=True).start()
+        threading.Thread(target=_resolve, daemon=True, name="identity-resolve").start()
 
     def register_jid_mapping(self, lid_jid, phone_jid, save=True, defer_ui=False):
         """Register a bidirectional mapping between @lid and @s.whatsapp.net, and persist it.
@@ -1911,7 +1911,7 @@ class IdentityMixin:
         try:
             if job is not None:
                 job.arm(expired)
-            threading.Thread(target=_api, daemon=True).start()
+            threading.Thread(target=_api, daemon=True, name="identity-subscribe_presence").start()
         except Exception:
             # No worker started to clear this attempt's tentative subscriptions.
             cleanup()

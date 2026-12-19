@@ -896,4 +896,4 @@ class WindowLifecycleMixin:
             import os
             os._exit(0)
 
-        threading.Thread(target=_finish_exit, daemon=True).start()
+        threading.Thread(target=_finish_exit, daemon=True, name="window_lifecycle-finish_exit").start()

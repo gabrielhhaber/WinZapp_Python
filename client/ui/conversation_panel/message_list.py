@@ -532,7 +532,7 @@ class MessageListMixin:
                             threading.Thread(
                                 target=self.main_window.mark_conversation_as_read,
                                 args=(jid,),
-                                daemon=True,
+                                daemon=True, name="message_list-mark_conversation_as_read",
                             ).start()
                 # Focus has now genuinely stepped PAST the separator, into the
                 # unread messages themselves, so it anchors an already-read

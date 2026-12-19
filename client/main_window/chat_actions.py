@@ -337,7 +337,7 @@ class ChatActionsMixin:
             except Exception as exc:
                 logging.warning("[mute_chat] request failed for %s: %s", jid, exc)
                 wx.CallAfter(self._on_mute_sync_rejected, jid, duration_secs != 0, rollback_expiry)
-        threading.Thread(target=_do, daemon=True).start()
+        threading.Thread(target=_do, daemon=True, name="chat_actions-sync_mute_to_server").start()
 
     def _on_mute_sync_rejected(self, jid: str, attempted_mute: bool, rollback_expiry=None):
         """Revert an optimistic mute/unmute that WhatsApp did not actually
@@ -730,7 +730,7 @@ class ChatActionsMixin:
                     logging.warning("[delete_chat] API error %s for %s: %s", r.status_code, jid, r.text[:200])
             except Exception as exc:
                 logging.warning("[delete_chat] Request failed for %s: %s", jid, exc)
-        threading.Thread(target=_api, daemon=True).start()
+        threading.Thread(target=_api, daemon=True, name="chat_actions-delete_chat").start()
 
     def clear_chat(self, jid: str, keep_starred: bool = True):
         """Clear chat messages locally and sync to WPPConnect API."""
@@ -780,7 +780,7 @@ class ChatActionsMixin:
                         wx.CallAfter(self._announce_starred_clear_unsupported)
             except Exception as exc:
                 logging.warning("[clear_chat] Request failed for %s: %s", jid, exc)
-        threading.Thread(target=_api, daemon=True).start()
+        threading.Thread(target=_api, daemon=True, name="chat_actions-clear_chat").start()
 
     def _resolve_jid_for_chat_state(self, jid: str) -> str:
         """Resolve to the active JID for chat state, preferring @lid if mapped."""
@@ -815,7 +815,7 @@ class ChatActionsMixin:
                     logging.warning("[send_%s_status] API error %s: %s", kind, r.status_code, r.text)
             except Exception as exc:
                 logging.warning("[send_%s_status] Request failed: %s", kind, exc)
-        threading.Thread(target=_api, daemon=True).start()
+        threading.Thread(target=_api, daemon=True, name="chat_actions-post_chat_state").start()
 
     def _chat_state_keepalive(self):
         keepalive = getattr(self, "_chatstate_keepalive", None)
@@ -972,7 +972,7 @@ class ChatActionsMixin:
                     wx.CallAfter(self._on_pin_sync_rejected, jid, pinned, previous_order)
             except Exception as exc:
                 logging.warning("[pin_chat] request failed for %s: %s", jid, exc)
-        threading.Thread(target=_do, daemon=True).start()
+        threading.Thread(target=_do, daemon=True, name="chat_actions-sync_pin_to_server").start()
 
     def _on_pin_sync_rejected(self, jid: str, attempted_pinned: bool, previous_order=None):
         """Revert an optimistic pin/unpin that WhatsApp did not actually

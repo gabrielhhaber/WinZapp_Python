@@ -214,7 +214,7 @@ class StatusComposerMixin:
         threading.Thread(
             target=self._send_text_status_bg,
             args=(content,),
-            daemon=True,
+            daemon=True, name="status_composer-send_text_status_bg",
         ).start()
 
     def _send_text_status_bg(self, text: str):
@@ -284,7 +284,7 @@ class StatusComposerMixin:
     def _on_status_sent(self):
         self._leave_status_composer()
         self.main_window.output(self.main_window.i18n.t("status_posted"))
-        threading.Thread(target=self._load_statuses, daemon=True).start()
+        threading.Thread(target=self._load_statuses, daemon=True, name="status_composer-load_statuses").start()
 
     # ── Send media status ────────────────────────────────────────────────────
 
@@ -352,7 +352,7 @@ class StatusComposerMixin:
         threading.Thread(
             target=self._send_all_media_statuses_bg,
             args=(paths, caption),
-            daemon=True,
+            daemon=True, name="status_composer-send_all_media_statuses_bg",
         ).start()
 
     def _send_all_media_statuses_bg(self, paths: list, caption: str):

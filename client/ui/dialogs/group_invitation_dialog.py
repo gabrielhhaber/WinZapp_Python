@@ -107,7 +107,7 @@ class GroupInvitationDialog(wx.Dialog):
                 result = None
             if not self._closed.is_set():
                 wx.CallAfter(self._finish, result, reset)
-        threading.Thread(target=run, daemon=True).start()
+        threading.Thread(target=run, daemon=True, name="group_invitation_dialog-GroupInvitationDialog").start()
 
     def _finish(self, result, reset):
         if self._closed.is_set():

@@ -238,7 +238,7 @@ class AddMemberDialog(wx.Dialog):
         self._ok_btn.Disable()
         self._add_number_btn.Disable()
         threading.Thread(
-            target=self._do_add, args=(jids,), daemon=True
+            target=self._do_add, args=(jids,), daemon=True, name="add_member_dialog-do_add"
         ).start()
 
     def _do_add(self, jids: list):
@@ -357,7 +357,7 @@ class SelectGroupDialog(wx.Dialog):
         group_jid = self._group_jids[idx]
         self._ok_btn.Disable()
         threading.Thread(
-            target=self._do_add, args=(group_jid,), daemon=True
+            target=self._do_add, args=(group_jid,), daemon=True, name="add_member_dialog-do_add"
         ).start()
 
     def _do_add(self, group_jid: str):

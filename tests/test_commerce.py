@@ -458,7 +458,7 @@ def test_catalog_and_cart_rows():
 
 class _Now:
     """threading.Thread, run on the spot."""
-    def __init__(self, target, daemon=None):
+    def __init__(self, target, daemon=None, name=None):
         self.target = target
 
     def start(self):

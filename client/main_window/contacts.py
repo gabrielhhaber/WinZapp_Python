@@ -552,7 +552,7 @@ class ContactsMixin:
                 except Exception as e:
                     logging.warning(f"[periodic_contacts_sync] profile backup check failed: {e}")
 
-        threading.Thread(target=_loop, daemon=True).start()
+        threading.Thread(target=_loop, daemon=True, name="contacts-start_periodic_contacts_sync").start()
 
     @staticmethod
     def _phone_digits_equivalent(a: str, b: str) -> bool:

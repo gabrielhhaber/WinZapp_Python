@@ -125,7 +125,7 @@ class SyncMixin:
             return
 
         self.output(self.i18n.t("resyncing_all_announcement"), interrupt=True)
-        threading.Thread(target=self._resync_all_worker, daemon=True).start()
+        threading.Thread(target=self._resync_all_worker, daemon=True, name="sync-resync_all_worker").start()
 
     def _confirm_resync(self, setting_key: str, message_key: str, title_key: str) -> bool:
         """Ask before F5 / Shift+F5, unless the user turned that off.
@@ -589,7 +589,7 @@ class SyncMixin:
             # no-op on most launches anyway.
             time.sleep(120)
             self._maybe_vacuum_database()
-        threading.Thread(target=_db_maintenance, daemon=True).start()
+        threading.Thread(target=_db_maintenance, daemon=True, name="sync-db_maintenance").start()
         self._start_expired_messages_sweep()  # temporary group messages (expired_messages.py)
 
         # Build cache first so deduplicate_chats() can use it as a fallback
@@ -685,7 +685,7 @@ class SyncMixin:
             existing = getattr(self, "sync_thread", None)
             if existing is not None and existing.is_alive():
                 return True
-            self.sync_thread = threading.Thread(target=self.start_sync, daemon=True)
+            self.sync_thread = threading.Thread(target=self.start_sync, daemon=True, name="sync-start_sync")
             self.sync_thread.start()
             return True
 
@@ -2275,7 +2275,7 @@ class SyncMixin:
             # so the program never stays stuck on "preparando para sincronizar".
             self.messages_set_completed = True
             self._try_start_sync_thread()
-        threading.Thread(target=_fallback, daemon=True).start()
+        threading.Thread(target=_fallback, daemon=True, name="sync-fallback").start()
 
     _INCREMENTAL_MESSAGE_WINDOW = 50
 

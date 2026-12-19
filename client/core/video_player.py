@@ -218,7 +218,7 @@ class VideoPlayer:
         # progress timer must not mistake that startup window for EOF.
         self._start_audio(video_path, self._speed)
         self.is_playing = True
-        threading.Thread(target=self._start_video_pipe, daemon=True).start()
+        threading.Thread(target=self._start_video_pipe, daemon=True, name="video_player-start_video_pipe").start()
 
     def toggle_pause(self):
         if not self.is_playing:
@@ -444,7 +444,7 @@ class VideoPlayer:
 
         self.is_playing = True
         self._frame_thread = threading.Thread(
-            target=self._read_frames, args=(generation, proc), daemon=True
+            target=self._read_frames, args=(generation, proc), daemon=True, name="video_player-read_frames"
         )
         self._frame_thread.start()
         if not self.is_paused:
@@ -486,7 +486,7 @@ class VideoPlayer:
                 self._drain_frames()
             self._start_video_pipe(max(0.0, seconds))
 
-        threading.Thread(target=_finish_restart, daemon=True).start()
+        threading.Thread(target=_finish_restart, daemon=True, name="video_player-finish_restart").start()
 
     def _read_frames(self, generation: int, proc):
         if proc is None or proc.stdout is None:

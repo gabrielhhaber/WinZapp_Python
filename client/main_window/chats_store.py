@@ -91,7 +91,7 @@ class ChatsStoreMixin:
                 self.db.upsert_status_update(participant, msg)
             except Exception as exc:
                 logging.warning("[_store_status_update] DB write failed: %s", exc)
-        threading.Thread(target=_save_status, daemon=True).start()
+        threading.Thread(target=_save_status, daemon=True, name="chats_store-save_status").start()
         # Transcribed on arrival when the setting asks for it (off by default).
         self._maybe_auto_transcribe_status(msg)
         # Refresh the Status tab if it is currently visible
@@ -99,7 +99,7 @@ class ChatsStoreMixin:
             if hasattr(self, "navigation_panel"):
                 sp = getattr(self.navigation_panel, "status_panel", None)
                 if sp and sp.IsShown():
-                    wx.CallAfter(lambda: threading.Thread(target=sp._load_statuses, daemon=True).start())
+                    wx.CallAfter(lambda: threading.Thread(target=sp._load_statuses, daemon=True, name="chats_store-load_statuses").start())
         except Exception:
             pass
 
@@ -124,7 +124,7 @@ class ChatsStoreMixin:
         if removed and refresh:
             sp = getattr(getattr(self, "navigation_panel", None), "status_panel", None)
             if sp:
-                threading.Thread(target=sp._load_statuses, daemon=True).start()
+                threading.Thread(target=sp._load_statuses, daemon=True, name="chats_store-load_statuses").start()
 
     # How many individual "could not delete this file" lines the media sweep
     # below may write per folder before it falls back to the count alone.
@@ -2004,7 +2004,7 @@ class ChatsStoreMixin:
             if pruned_memory and hasattr(self, "navigation_panel"):
                 sp = getattr(self.navigation_panel, "status_panel", None)
                 if sp and sp.IsShown():
-                    wx.CallAfter(lambda: threading.Thread(target=sp._load_statuses, daemon=True).start())
+                    wx.CallAfter(lambda: threading.Thread(target=sp._load_statuses, daemon=True, name="chats_store-load_statuses").start())
         except Exception as exc:
             logging.warning("[status_updates] failed to prune expired stories: %s", exc)
 

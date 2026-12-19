@@ -462,7 +462,7 @@ class MediaMixin:
             if secs is not None and secs >= 0:
                 wx.CallAfter(self._apply_probed_video_duration, msg, secs)
 
-        threading.Thread(target=_bg, daemon=True).start()
+        threading.Thread(target=_bg, daemon=True, name="media-maybe_probe_video_duration").start()
 
     def _apply_probed_video_duration(self, msg: dict, seconds: int):
         """Store a probed video length on the record and show it (UI thread)."""

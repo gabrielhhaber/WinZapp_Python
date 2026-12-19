@@ -510,7 +510,7 @@ class ConversationNavigationMixin:
             threading.Thread(
                 target=self._fetch_and_update_profile,
                 args=(conversation, self._contact_presence_visit),
-                daemon=True,
+                daemon=True, name="conversation_navigation-fetch_and_update_profile",
             ).start()
         # Subscribe to presence events for this contact so last-seen and typing
         # indicators arrive via onpresencechanged Socket.IO events.
@@ -523,7 +523,7 @@ class ConversationNavigationMixin:
             threading.Thread(
                 target=self._fetch_group_participants,
                 args=(jid,),
-                daemon=True,
+                daemon=True, name="conversation_navigation-fetch_group_participants",
             ).start()
         self._clear_chat_search_on_open()
         try:
@@ -591,7 +591,7 @@ class ConversationNavigationMixin:
             threading.Thread(
                 target=self.main_window.mark_conversation_as_read,
                 args=(jid,),
-                daemon=True,
+                daemon=True, name="conversation_navigation-mark_conversation_as_read",
             ).start()
         wx.CallAfter(_start_mark_as_read)
         wx.CallAfter(self._update_summary_button)

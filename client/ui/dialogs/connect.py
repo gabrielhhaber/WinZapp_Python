@@ -283,7 +283,7 @@ class Connect:
                 except Exception:
                     pass
 
-            threading.Thread(target=_clean_single, args=(full_token, sess_name), daemon=True).start()
+            threading.Thread(target=_clean_single, args=(full_token, sess_name), daemon=True, name="connect-clean_single").start()
 
 
 
@@ -405,7 +405,7 @@ class Connect:
                                 logging.info("[check_connection_status] Closed orphaned session: %s", s)
                             except Exception:
                                 pass
-                        threading.Thread(target=_close, daemon=True).start()
+                        threading.Thread(target=_close, daemon=True, name="connect-close").start()
                     return False
 
             # Fallback/Safety Check: also check general status-session
@@ -501,7 +501,7 @@ class Connect:
                             )
                         except Exception:
                             pass
-                    threading.Thread(target=_close, daemon=True).start()
+                    threading.Thread(target=_close, daemon=True, name="connect-close").start()
                 return False
         except Exception as exc:
             # Connection-level failures (timeout, refused, DNS) almost always
@@ -854,7 +854,7 @@ class Connect:
             if sync:
                 _close_api_session()
             else:
-                threading.Thread(target=_close_api_session, daemon=True).start()
+                threading.Thread(target=_close_api_session, daemon=True, name="connect-close_api_session").start()
 
     def on_switch_to_phone(self, event):
         # _close_active_session() below clears WA_token — capture it first so
@@ -1064,7 +1064,7 @@ class Connect:
                         logging.info("[start_qrcode_connection] Closed previous QR session: %s", _prev_session)
                     except Exception:
                         pass
-                threading.Thread(target=_close_prev, daemon=True).start()
+                threading.Thread(target=_close_prev, daemon=True, name="connect-close_prev").start()
             self._last_started_qr_token = self.main_window.token
 
             # Always (re)start the session so WPPConnect launches Chrome and
@@ -1573,7 +1573,7 @@ class Connect:
                     finally:
                         close_done.set()
 
-                threading.Thread(target=_close_and_signal, daemon=True).start()
+                threading.Thread(target=_close_and_signal, daemon=True, name="connect-close_and_signal").start()
 
                 close_done.wait(timeout=45)
 
@@ -1634,7 +1634,7 @@ class Connect:
                         # Signal the event so the main thread doesn't wait forever.
                         ws_ref._phone_code_event.set()
 
-                threading.Thread(target=_call_start_session, daemon=True).start()
+                threading.Thread(target=_call_start_session, daemon=True, name="connect-call_start_session").start()
 
                 # Connect the WebSocket
                 try:
@@ -1690,7 +1690,7 @@ class Connect:
                 self.main_window.save_settings()
                 wx.CallAfter(self._on_pairing_code_exception, str(exc))
 
-        threading.Thread(target=_bg_pairing_flow, daemon=True).start()
+        threading.Thread(target=_bg_pairing_flow, daemon=True, name="connect-bg_pairing_flow").start()
 
     def _on_pairing_code_success(self, pairing_code):
         if not self or not isinstance(self, wx.Window) or RuntimeError:
@@ -2106,7 +2106,7 @@ class Connect:
                     # the exception message carries the token-bearing URL.
                     logging.error("[cleanup_pairing_session] Error sending close-session request: %s",
                                   redact_api_error(e))
-            threading.Thread(target=_close_api_session, daemon=True).start()
+            threading.Thread(target=_close_api_session, daemon=True, name="connect-close_api_session").start()
 
     # Bounded grace given to a JUST-STARTED pairing attempt before honoring
     # a Quit/close that lands while Chrome is still opening WhatsApp Web for
