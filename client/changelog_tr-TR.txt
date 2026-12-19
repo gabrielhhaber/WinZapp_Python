@@ -255,6 +255,7 @@ DÜZELTMELER
 - Kanallar ve çıkartmalar: bir kanaldan fotoğraf, video, ses veya çıkartma iletmek, dosya indirme bilgileri kaydedilmeden geldiğinde de artık çalışıyor: WinZapp dosyayı indirip şifreli olarak yeniden gönderir, böylece mesaj gerçekten hedefine ulaşır. Bir çıkartmanın sesi, duraklatma ve sürdürmede de hız ve ilerleme denetimlerini çıkartmanın yanında tutar; hız düğmesi Sekme sırasında "Metni bu bilgisayarda oku" öğesinden önce gelir ve çıkartma sesi için "İndiriliyor..." artık söylenmez.
 - Okunmamışlar ve durumlar: pencere başlığı, tepsi ve arşivlenenler yalnızca listede gösterilen sohbetleri sayar, böylece kanallardan, durumlardan ve gizli sohbetlerden gelen hayalet "(1)" artık görünmez. Durum sesi ve sesli durum, oynatıcı dosyayı açamadığında da artık çalar: WinZapp dosyayı ffmpeg ile dönüştürür ve kopyayı çalar.
 - Sesli mesajlar: konuşma duraklamalarındaki arka plan gürültüsü artık sessizlikler arasında kesilmek yerine sürekli kalır. Opus sesini çalan kitaplık (bassopus) 2.4.3. WinZapp ayrıca aynı nesilden BASS kitaplığını (2.4.18) içerir ve sesli mesajları artık gerçekten güncellenmiş kitaplık çözer.
+- Aramalar: bir mikrofon veya hoparlör açılıyor ama başlamayı reddediyorsa ("Error starting stream", PaErrorCode -9999, WdmSyncIoctl 0x48F), arama artık "Arama başlatılamadı" hatasıyla bitmek yerine sıradaki cihazı ve ses modunu dener.
 
 V3.0.1.0
 

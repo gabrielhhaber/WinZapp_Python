@@ -180,8 +180,10 @@ def test_initial_start_failure_retires_its_callback():
     with pytest.raises(RuntimeError, match="fake initial start"):
         session.start_output_only()
     prime(session)
-    assert not np.any(device.output_streams[0][1].render())
-    assert session._output_buffer.buffered_samples == session._output_rate // 5
+    # Every candidate was tried (see test_a_start_failure_moves_to_the_next_candidate)
+    # and every one of them was retired.
+    assert device.output_streams
+    assert all(not np.any(stream.render()) for _, stream in device.output_streams)
 
 
 def test_failed_candidate_callback_cannot_consume_successful_fallback():
@@ -228,3 +230,27 @@ def test_stop_retires_replacement_opened_during_input_close():
     before = session._output_buffer.buffered_samples
     assert not np.any(replacement.render())
     assert session._output_buffer.buffered_samples == before
+
+
+def test_a_start_failure_moves_to_the_next_candidate():
+    """PortAudio builds a stream fine and refuses it at start(): "Error
+    starting stream ... WdmSyncIoctl ... GLE = 0x0000048F" (device not
+    connected). That used to end the call; the next candidate must be tried."""
+    device = _SoundDevice()
+    factory = device.OutputStream
+    def create(**kwargs):
+        stream = factory(**kwargs)
+        if len(device.output_streams) == 1:
+            def refuse():
+                raise RuntimeError("Error starting stream: Unanticipated host error [PaErrorCode -9999]")
+            stream.start = refuse
+        return stream
+    device.OutputStream = create
+    session = CallAudioSession(_Socket(), CallAudioConfig(session="test"), sounddevice_module=device)
+    session.start_output_only()
+    try:
+        assert len(device.output_streams) >= 2
+        assert session._output_stream is device.output_streams[-1][1]
+        assert session.output_running
+    finally:
+        session.stop(notify_bridge=False)
