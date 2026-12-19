@@ -148,12 +148,12 @@ CONSENT_WINDOW = ("ai_remember_consent", "ai_send_media")
 SUMMARY_CONSENT_WINDOW = ("ai_summary_remember_consent", "ai_summary_send")
 SETTINGS_PAGE = (
     "ai_accessibility_enabled_label", "ai_provider_list_label", "ai_provider_configure_button",
-    "ai_provider_move_up_button", "ai_provider_move_down_button", "ai_kinds_button",
+    "ai_provider_move_up_button", "ai_provider_move_down_button", "ai_kinds_caption", "ai_kinds_options_caption",
     "ai_profile", "ai_read_answers", "ai_hide_action_button", "ai_auto_button", "ai_settings_help",
     "ai_technical_info", "translation_settings", "ai_reset_keys", "ai_status_label",
     "ai_usage_button", "ai_routes_button",
 )
-#: The window of the kinds of media, opened from the page (ai_kinds_options.py).
+#: The rows of the kinds of media checklists on the page (ai_kinds_checklists.py).
 KINDS_WINDOW = (
     "ai_describe_images_label", "ai_describe_stickers_label", "ai_describe_videos_label",
     "ai_transcribe_audio_label", "ai_pdf_accessible_label", "ai_video_several_frames_label",

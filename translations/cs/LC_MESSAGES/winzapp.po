@@ -1459,10 +1459,14 @@ msgid "videos"
 msgstr "videa"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
-msgctxt "ai_kinds_button"
-msgid "Types of me&dia handled..."
-msgstr "Zpracovávané &typy médií..."
+msgctxt "ai_kinds_caption"
+msgid "Me&dia the AI handles:"
+msgstr "M&édia zpracovaná AI:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "ai_kinds_options_caption"
+msgid "A&nswers and descriptions:"
+msgstr "Odpov&ědi a popisy:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_local_cloud_model_notice"
@@ -1873,7 +1877,7 @@ msgstr "Odpovídám na vaši otázku…"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_read_answers"
-msgid "Read &new answers aloud using WinZapp speech settings"
+msgid "Read new answers a&loud using WinZapp speech settings"
 msgstr "&Číst nové odpovědi nahlas podle nastavení řeči WinZappu"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/ui/ai_media_launch.py

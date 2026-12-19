@@ -1494,10 +1494,14 @@ msgid "videos"
 msgstr "video"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
-msgctxt "ai_kinds_button"
-msgid "Types of me&dia handled..."
-msgstr "Tipi di contenuto elabo&rati..."
+msgctxt "ai_kinds_caption"
+msgid "Me&dia the AI handles:"
+msgstr "Contenuti c&he l'IA gestisce:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "ai_kinds_options_caption"
+msgid "A&nswers and descriptions:"
+msgstr "&Risposte e descrizioni:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_local_cloud_model_notice"
@@ -1915,7 +1919,7 @@ msgstr "Risposta alla tua domanda…"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_read_answers"
-msgid "Read &new answers aloud using WinZapp speech settings"
+msgid "Read new answers a&loud using WinZapp speech settings"
 msgstr ""
 "Leggi le nuove risposte ad alta voce utilizzando le impostazioni vocali di "
 "&WinZapp"

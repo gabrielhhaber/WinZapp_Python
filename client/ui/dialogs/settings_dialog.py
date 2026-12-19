@@ -466,8 +466,6 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         index_of = self._notebook.FindPage
         add(index_of(self._ai_holder), i18n.t("ai_auto_button").replace("&", "").rstrip(".… "),
             "_ai_page.auto_panel", lambda control=None: self._ai_page.open_auto(control))
-        add(index_of(self._ai_holder), i18n.t("ai_kinds_button").replace("&", "").rstrip(".… "),
-            "_ai_page.kinds_panel", lambda control=None: self._ai_page.open_kinds(control))
         add(index_of(self._ai_holder), i18n.t("ai_usage_button").replace("&", "").rstrip(".… "),
             "_ai_page.usage_panel", lambda control=None: self._ai_page.open_usage(control))
         add(index_of(self._ai_holder), i18n.t("ai_routes_button").replace("&", "").rstrip(".… "),
