@@ -89,7 +89,17 @@ Certainty: **proven** (measured or reproduced), **confirmed in the code**
   medium. Risk: medium (speech order and interruption are part of
   accessibility).
 
-### 4. Modal dialogs opened inside handlers (`0x8001010d`)
+### 4. Modal dialogs opened inside handlers (`0x8001010d`) — not a freeze cause
+
+**Update (2026-12-19): ruled out, no code change.** A fourth entry appeared
+on 2026-12-18 23:59 (pid 45244, `add_member_dialog.py` `_finish` showing a
+`wx.MessageBox`). That process kept running for 16 hours afterwards with no
+watchdog stall. Two of the four entries were already inside a
+`wx.CallAfter` callback, so opening the dialogs with `CallAfter` would not
+change anything. `0x8001010d` is a first-chance COM exception that Windows
+raises and handles while a screen reader reads a native message box;
+Python's `faulthandler` writes every exception code with the high bit set,
+handled or not. The original analysis is kept below.
 
 - **Where**: 391 dialogs; the three in `fatal.log` are in `settings.py`
   (`_check_quick_tip`), `group_invitation_links.py:216-226`,
