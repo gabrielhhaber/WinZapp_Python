@@ -30,9 +30,11 @@ from __future__ import annotations
 import asyncio
 import logging
 import threading
+import time
 from pathlib import Path
 from typing import Any
 
+from core import ui_latency
 from core.database import DatabaseManager
 from core.latest_metadata import LatestMetadataWrite
 from core.event_writes import EventWritesMixin
@@ -206,6 +208,15 @@ class DatabaseBridge(EventWritesMixin):
         ``_closing``/``_inflight`` bookkeeping) already happened in the
         caller; this only runs it and translates a timeout.
         """
+        # A UI-thread call waits behind every write queued before it on the
+        # one connection, so on a slow disk this is where the window freezes.
+        # Timed only there; a worker waiting freezes nothing.
+        on_ui = ui_latency.on_main_thread()
+        name = getattr(coro, "__qualname__", "?") if on_ui else ""
+        started = time.monotonic() if on_ui else 0.0
+        # _inflight already counts this call: the rest were there first, and
+        # the single connection serves them before this one.
+        ahead = max(0, self._inflight - 1) if on_ui else 0
         future = asyncio.run_coroutine_threadsafe(coro, self._loop)
         try:
             return future.result(timeout=timeout)
@@ -221,6 +232,11 @@ class DatabaseBridge(EventWritesMixin):
             raise DatabaseBridgeTimeout(
                 f"Database call timed out after {timeout:.0f}s"
             ) from exc
+        finally:
+            if on_ui:
+                ui_latency.ui_database_reporter.record(
+                    time.monotonic() - started, name,
+                    f"{ahead} other calls in flight when it started")
 
     async def _create_db(self) -> DatabaseManager:
         """Factory: connect a new DatabaseManager on the event loop."""

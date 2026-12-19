@@ -1760,6 +1760,12 @@ class MainWindow(
             logging.error("[init_UI] _post_ui_init_fn is MISSING — connection/sync will NOT start! This is a bug.")
 
         self.start_ui_watchdog()
+        # One line naming the machine (RAM, disk, screen reader), so a freeze
+        # report needs no questions about which computer it came from.
+        from core import environment_report
+        environment_report.log_in_background(
+            os.path.dirname(data_path("messages.db")),
+            engine=getattr(self, "wpp_engine", None), app_version=__version__)
         from main_window.storage_runtime import start as start_storage_runtime
         start_storage_runtime(self)
         logging.info("[init_UI] Entering app.MainLoop() — main thread will block here until app exits")

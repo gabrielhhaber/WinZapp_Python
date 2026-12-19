@@ -9,7 +9,8 @@ import logging
 import threading
 import time
 import wx
-from core import bind_census, channel_invites, group_invites, ui_census, ui_latency
+from core import (bind_census, channel_invites, group_invites, stall_diagnostics,
+                  ui_census, ui_latency)
 from core.chat_row_text import name_with_unread, unread_position
 from core.conversation_view import ARCHIVED
 from core.listed_chats import channels_listed, is_listed_chat
@@ -593,6 +594,7 @@ class ChatListMixin:
                 last_stack = None
                 next_report = 0.0
                 report_gap = self._UI_WATCHDOG_STALL_SECONDS
+                all_dumps = 0
                 while not pong.wait(self._UI_WATCHDOG_STALL_SECONDS):
                     if getattr(self, "_shutting_down", False):
                         return
@@ -619,6 +621,18 @@ class ChatListMixin:
                         next_report = elapsed + report_gap
                         report_gap = min(report_gap * 2,
                                          self._UI_WATCHDOG_MAX_REPORT_GAP)
+                    # The main stack names what the UI waits on; the other
+                    # threads name who holds it (a sync worker inside the
+                    # database, a speech call, a lock). Written at the start
+                    # of the stall and once more ten seconds in, never for a
+                    # modal dialog, which answers no ping either.
+                    if stall_diagnostics.should_dump_all(all_dumps, elapsed, stack):
+                        all_dumps += 1
+                        count, others = stall_diagnostics.all_thread_stacks(
+                            skip_ids=(main_id, threading.get_ident()))
+                        logging.warning(
+                            "[ui-watchdog] other threads at %.1fs into the stall "
+                            "(%d threads):\n%s", elapsed, count, others)
                 if stalled:
                     logging.warning(
                         "[ui-watchdog] UI thread responsive again after %.1fs.",
