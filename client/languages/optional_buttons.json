@@ -177,10 +177,8 @@
     "transcription_segments_listen"
   ],
   "transcription_settings": [
-    "transcription_advanced_button",
     "transcription_cuda_button",
     "transcription_folders_button",
-    "transcription_saved_button",
     "transcription_whisper_cpp_button"
   ],
   "whatsapp_profile": [

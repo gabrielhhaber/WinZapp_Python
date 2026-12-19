@@ -21332,10 +21332,10 @@ msgid "Transcribe the selected messages into their lines"
 msgstr "Přepsat vybrané zprávy do jejich řádků"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/transcription_windows.py
-msgctxt "transcription_advanced_button"
-msgid "A&dvanced options..."
-msgstr "Pokro&čilé volby..."
+#: client/ui/dialogs/transcription_options.py
+msgctxt "transcription_advanced_caption"
+msgid "&Processing options:"
+msgstr "&Možnosti zpracování:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_tab.py
@@ -21480,7 +21480,7 @@ msgstr "Smazané místní přepisy: {count}."
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_cache.py
 msgctxt "transcription_cache_check"
-msgid "&Save transcriptions with the messages so they are not redone (cache)"
+msgid "Sav&e transcriptions with the messages so they are not redone (cache)"
 msgstr "&Ukládat přepisy se zprávami, aby se nedělaly znovu (mezipaměť)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -21493,7 +21493,7 @@ msgstr "Podle obecného nastavení"
 #: client/ui/dialogs/transcription_cache.py
 msgctxt "transcription_cache_model_label"
 msgid "Cache &for this model"
-msgstr "Mezipaměť &pro tento model"
+msgstr "M&ezipaměť pro tento model"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_cache.py
@@ -21510,7 +21510,7 @@ msgstr "Zapnuto"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_cache.py
 msgctxt "transcription_clear_all_cache_btn"
-msgid "&Clear saved transcriptions of all models"
+msgid "C&lear saved transcriptions of all models"
 msgstr "&Vymazat uložené přepisy všech modelů"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -21532,7 +21532,7 @@ msgstr "Nebyl nalezen žádný uložený přepis."
 #: client/ui/dialogs/transcription_cache.py
 msgctxt "transcription_clear_cache_btn"
 msgid "Clear t&his model's saved transcriptions"
-msgstr "Vymazat uložené přepisy &tohoto modelu"
+msgstr "Vymaza&t uložené přepisy tohoto modelu"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_cache.py
@@ -22657,7 +22657,7 @@ msgstr "Přepis dokončen."
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_windows.py
 msgctxt "transcription_folders_button"
-msgid "Models &folder and models in other folders..."
+msgid "&Models folder and models in other folders..."
 msgstr "Složk&a modelů a modely v jiných složkách..."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -22692,10 +22692,9 @@ msgid ""
 msgstr "Trezor zamčených chatů byl zavřen a přepis se do zprávy nevložil."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/transcription_options.py
 msgctxt "transcription_keep_loaded_check"
-msgid "&Keep the model loaded in memory (faster-whisper and whisper.cpp)"
-msgstr "&Ponechat model načtený v paměti (faster-whisper a whisper.cpp)"
+msgid "Keep the model loaded in memory (faster-whisper and whisper.cpp)"
+msgstr "Ponechat model načtený v paměti (faster-whisper a whisper.cpp)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "transcription_language_detect"
@@ -23062,14 +23061,13 @@ msgid "This message has no audio to transcribe."
 msgstr "Tato zpráva nemá žádný zvuk k přepisu."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/transcription_options.py
 msgctxt "transcription_no_dialog_check"
 msgid ""
-"&Transcribe without the progress window: stay on the messages or statuses "
+"Transcribe without the progress window: stay on the messages or statuses "
 "until the text is ready (the same shortcut cancels)"
 msgstr ""
-"Přepisovat &bez okna průběhu: zůstat na zprávách nebo statusech, dokud "
-"nebude text hotový (stejná zkratka ruší)"
+"Přepisovat bez okna průběhu: zůstat na zprávách nebo statusech, dokud nebude"
+" text hotový (stejná zkratka ruší)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/status_tab/my_status_transcription.py
@@ -23285,8 +23283,8 @@ msgstr "8 bitů, výpočty v 32 bitech (int8_float32)"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_precision.py
 msgctxt "transcription_precision_label"
-msgid "&Calculation precision (faster-whisper only)"
-msgstr "Přesnost &výpočtu (jen faster-whisper)"
+msgid "Calc&ulation precision (faster-whisper only)"
+msgstr "P&řesnost výpočtu (jen faster-whisper)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_background.py
@@ -23655,12 +23653,6 @@ msgstr "Uložit přepis"
 msgctxt "transcription_save_wildcard"
 msgid "Text files (*.txt)|*.txt"
 msgstr "Textové soubory (*.txt)|*.txt"
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/transcription_windows.py
-msgctxt "transcription_saved_button"
-msgid "Sa&ved transcriptions..."
-msgstr "Ulo&žené přepisy..."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format

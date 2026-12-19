@@ -550,9 +550,8 @@ class TranscriptionTabMixin:
             page, sizer, _TRANSCRIPTION_MODEL_ACTION_BUTTONS,
             _TRANSCRIPTION_MODEL_ACTIONS_GROUP,
         )
-        self._build_transcription_cache(self._transcription_saved_panel,
-                                        self._transcription_saved_sizer)
-        self._add_transcription_saved_button(page, sizer)
+        # What is kept per model, on the Whisper page.
+        self._build_transcription_cache(whisper_tab, whisper_tab_sizer)
 
         self._transcription_device_radio = wx.RadioBox(
             page,
@@ -574,8 +573,7 @@ class TranscriptionTabMixin:
         )
         # faster-whisper's precision (TranscriptionPrecisionMixin), with the
         # other advanced options in their own window.
-        self._build_transcription_precision(self._transcription_advanced_panel,
-                                            self._transcription_advanced_sizer)
+        self._build_transcription_precision(whisper_tab, whisper_tab_sizer)
 
         # A checkbox that enables the list, rather than a "detect
         # automatically" entry at the top of the list itself: they are two
@@ -605,9 +603,7 @@ class TranscriptionTabMixin:
         # The on/off options (TranscriptionOptionsMixin); those for statuses
         # in their own window.
         self._build_transcription_options(page, sizer)
-        self._build_transcription_advanced_options(self._transcription_advanced_panel,
-                                                   self._transcription_advanced_sizer)
-        self._add_transcription_advanced_button(whisper_tab, whisper_tab_sizer)
+        self._build_transcription_advanced_options(whisper_tab, whisper_tab_sizer)
         self._build_transcription_status_options(page, sizer)
 
 

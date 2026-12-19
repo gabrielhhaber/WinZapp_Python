@@ -21691,10 +21691,10 @@ msgid "Transcribe the selected messages into their lines"
 msgstr "Transkrybuj zaznaczone wiadomości i wyświetl tekst w ich wierszach"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/transcription_windows.py
-msgctxt "transcription_advanced_button"
-msgid "A&dvanced options..."
-msgstr "Opc&je zaawansowane..."
+#: client/ui/dialogs/transcription_options.py
+msgctxt "transcription_advanced_caption"
+msgid "&Processing options:"
+msgstr "Op&cje przetwarzania:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_tab.py
@@ -21843,9 +21843,9 @@ msgstr "Usunięte lokalne transkrypcje: {count}."
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_cache.py
 msgctxt "transcription_cache_check"
-msgid "&Save transcriptions with the messages so they are not redone (cache)"
+msgid "Sav&e transcriptions with the messages so they are not redone (cache)"
 msgstr ""
-"&Zapisuj transkrypcje przy wiadomościach, aby nie wykonywać ich ponownie "
+"Za&pisuj transkrypcje przy wiadomościach, aby nie wykonywać ich ponownie "
 "(pamięć podręczna)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -21858,7 +21858,7 @@ msgstr "Zgodnie z ustawieniem ogólnym"
 #: client/ui/dialogs/transcription_cache.py
 msgctxt "transcription_cache_model_label"
 msgid "Cache &for this model"
-msgstr "&Pamięć podręczna tego modelu"
+msgstr "Pa&mięć podręczna tego modelu"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_cache.py
@@ -21875,7 +21875,7 @@ msgstr "Włączona"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_cache.py
 msgctxt "transcription_clear_all_cache_btn"
-msgid "&Clear saved transcriptions of all models"
+msgid "C&lear saved transcriptions of all models"
 msgstr "&Wyczyść zapisane transkrypcje wszystkich modeli"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -22142,7 +22142,7 @@ msgstr "Biblioteki CUDA"
 #: client/ui/dialogs/transcription_windows.py
 msgctxt "transcription_cuda_button"
 msgid "CUDA li&braries..."
-msgstr "Biblioteki &CUDA..."
+msgstr "&Biblioteki CUDA..."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "transcription_cuda_install_btn"
@@ -23112,7 +23112,7 @@ msgstr "Transkrypcja zakończona."
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_windows.py
 msgctxt "transcription_folders_button"
-msgid "Models &folder and models in other folders..."
+msgid "&Models folder and models in other folders..."
 msgstr "&Folder modeli i modele w innych folderach..."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -23149,10 +23149,9 @@ msgstr ""
 "wstawiona do wiadomości."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/transcription_options.py
 msgctxt "transcription_keep_loaded_check"
-msgid "&Keep the model loaded in memory (faster-whisper and whisper.cpp)"
-msgstr "&Utrzymuj model w pamięci (faster-whisper i whisper.cpp)"
+msgid "Keep the model loaded in memory (faster-whisper and whisper.cpp)"
+msgstr "Utrzymuj model w pamięci (faster-whisper i whisper.cpp)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "transcription_language_detect"
@@ -23545,13 +23544,12 @@ msgid "This message has no audio to transcribe."
 msgstr "Ta wiadomość nie zawiera dźwięku do transkrypcji."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/transcription_options.py
 msgctxt "transcription_no_dialog_check"
 msgid ""
-"&Transcribe without the progress window: stay on the messages or statuses "
+"Transcribe without the progress window: stay on the messages or statuses "
 "until the text is ready (the same shortcut cancels)"
 msgstr ""
-"&Transkrybuj bez okna postępu: pozostań na wiadomościach lub statusach, aż "
+"Transkrybuj bez okna postępu: pozostań na wiadomościach lub statusach, aż "
 "tekst będzie gotowy (ten sam skrót anuluje)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -23787,8 +23785,8 @@ msgstr "8 bitów, obliczenia w 32 bitach (int8_float32)"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_precision.py
 msgctxt "transcription_precision_label"
-msgid "&Calculation precision (faster-whisper only)"
-msgstr "Pre&cyzja obliczeń (tylko faster-whisper)"
+msgid "Calc&ulation precision (faster-whisper only)"
+msgstr "P&recyzja obliczeń (tylko faster-whisper)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_background.py
@@ -24202,12 +24200,6 @@ msgid "Text files (*.txt)|*.txt"
 msgstr "Pliki tekstowe (*.txt)|*.txt"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/transcription_windows.py
-msgctxt "transcription_saved_button"
-msgid "Sa&ved transcriptions..."
-msgstr "Zapisane &transkrypcje..."
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
 msgctxt "transcription_saved_opened"
 msgid "Saved transcription, made on {when} with the {model} model."
@@ -24449,7 +24441,7 @@ msgid ""
 "&Vocabulary: names and terms to expect, one per line (stays on this "
 "computer):"
 msgstr ""
-"&Słownik: nazwy i terminy, po jednym wpisie w wierszu (lista jest zapisywana"
+"S&łownik: nazwy i terminy, po jednym wpisie w wierszu (lista jest zapisywana"
 " na tym komputerze):"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -24471,7 +24463,7 @@ msgstr "Wersja dla kart graficznych NVIDIA (CUDA)"
 #: client/ui/dialogs/transcription_windows.py
 msgctxt "transcription_whisper_cpp_button"
 msgid "&whisper.cpp program..."
-msgstr "P&rogram whisper.cpp..."
+msgstr "Pro&gram whisper.cpp..."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format

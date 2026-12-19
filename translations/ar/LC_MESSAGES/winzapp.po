@@ -21169,10 +21169,10 @@ msgid "Transcribe the selected messages into their lines"
 msgstr "تفريغ الرسائل المختارة نصيًا في أسطرها"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/transcription_windows.py
-msgctxt "transcription_advanced_button"
-msgid "A&dvanced options..."
-msgstr "&خيارات متقدمة…"
+#: client/ui/dialogs/transcription_options.py
+msgctxt "transcription_advanced_caption"
+msgid "&Processing options:"
+msgstr "&خيارات المعالجة:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_tab.py
@@ -21314,7 +21314,7 @@ msgstr "تم حذف التفريغات النصية المحلية: {count}."
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_cache.py
 msgctxt "transcription_cache_check"
-msgid "&Save transcriptions with the messages so they are not redone (cache)"
+msgid "Sav&e transcriptions with the messages so they are not redone (cache)"
 msgstr "حفظ التفريغات النصية مع الرسا&ئل حتى لا تُعاد (ذاكرة مؤقتة)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -21327,7 +21327,7 @@ msgstr "اتبع الإعداد العام"
 #: client/ui/dialogs/transcription_cache.py
 msgctxt "transcription_cache_model_label"
 msgid "Cache &for this model"
-msgstr "الذاكرة ال&مؤقتة لهذا النموذج"
+msgstr "&الذاكرة المؤقتة لهذا النموذج"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_cache.py
@@ -21344,7 +21344,7 @@ msgstr "تشغيل"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_cache.py
 msgctxt "transcription_clear_all_cache_btn"
-msgid "&Clear saved transcriptions of all models"
+msgid "C&lear saved transcriptions of all models"
 msgstr "مسح التفريغات النصية المحفوظة ل&جميع النماذج"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -21366,7 +21366,7 @@ msgstr "لم يتم العثور على أي تفريغ نصي محفوظ."
 #: client/ui/dialogs/transcription_cache.py
 msgctxt "transcription_clear_cache_btn"
 msgid "Clear t&his model's saved transcriptions"
-msgstr "مسح التفريغات النصية المحفوظة لهذا ال&نموذج"
+msgstr "مسح التفريغات ال&نصية المحفوظة لهذا النموذج"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_cache.py
@@ -21600,7 +21600,7 @@ msgstr "مكتبات CUDA"
 #: client/ui/dialogs/transcription_windows.py
 msgctxt "transcription_cuda_button"
 msgid "CUDA li&braries..."
-msgstr "&مكتبات CUDA"
+msgstr "م&كتبات CUDA"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "transcription_cuda_install_btn"
@@ -22462,7 +22462,7 @@ msgstr "انتهى التفريغ النصي."
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_windows.py
 msgctxt "transcription_folders_button"
-msgid "Models &folder and models in other folders..."
+msgid "&Models folder and models in other folders..."
 msgstr "مجل&د النماذج والنماذج في مجلدات أخرى…"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -22497,10 +22497,9 @@ msgid ""
 msgstr "أُغلقت خزنة الدردشات المقفلة، ولم يتم إدراج التفريغ النصي في الرسالة."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/transcription_options.py
 msgctxt "transcription_keep_loaded_check"
-msgid "&Keep the model loaded in memory (faster-whisper and whisper.cpp)"
-msgstr "ال&إبقاء على النموذج محملاً في الذاكرة (faster-whisper و whisper.cpp)"
+msgid "Keep the model loaded in memory (faster-whisper and whisper.cpp)"
+msgstr "الإبقاء على النموذج محملاً في الذاكرة (faster-whisper و whisper.cpp)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "transcription_language_detect"
@@ -22862,14 +22861,13 @@ msgid "This message has no audio to transcribe."
 msgstr "هذه الرسالة ليس لديها صوت لتفريغه نصيًا."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/transcription_options.py
 msgctxt "transcription_no_dialog_check"
 msgid ""
-"&Transcribe without the progress window: stay on the messages or statuses "
+"Transcribe without the progress window: stay on the messages or statuses "
 "until the text is ready (the same shortcut cancels)"
 msgstr ""
-"&تفريغ نصي بدون نافذة التقدم: ابق على الرسائل أو الحالات حتى يكون النص "
-"جاهزًا (نفس الاختصار يلغي)"
+"تفريغ نصي بدون نافذة التقدم: ابق على الرسائل أو الحالات حتى يكون النص جاهزًا"
+" (نفس الاختصار يلغي)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/status_tab/my_status_transcription.py
@@ -23082,8 +23080,8 @@ msgstr "8 بت، الحسابات في 32 بت (int8_float32)"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_precision.py
 msgctxt "transcription_precision_label"
-msgid "&Calculation precision (faster-whisper only)"
-msgstr "&دقة الحساب (faster-whisper فقط)"
+msgid "Calc&ulation precision (faster-whisper only)"
+msgstr "د&قة الحساب (faster-whisper فقط)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_background.py
@@ -23458,12 +23456,6 @@ msgid "Text files (*.txt)|*.txt"
 msgstr "ملفات نصية (*.txt)|*.txt"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/transcription_windows.py
-msgctxt "transcription_saved_button"
-msgid "Sa&ved transcriptions..."
-msgstr "التفريغات النصية المحفو&ظة…"
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
 msgctxt "transcription_saved_opened"
 msgid "Saved transcription, made on {when} with the {model} model."
@@ -23706,7 +23698,7 @@ msgstr "نسخة بطاقة الرسومات NVIDIA (CUDA)"
 #: client/ui/dialogs/transcription_windows.py
 msgctxt "transcription_whisper_cpp_button"
 msgid "&whisper.cpp program..."
-msgstr "برنام&ج whisper.cpp…"
+msgstr "ب&رنامج whisper.cpp…"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format

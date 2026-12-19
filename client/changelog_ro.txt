@@ -4,6 +4,7 @@ Această versiune aduce corectări față de 3.0.0.0.
 
 NOUTĂȚI
 
+- Setări (issue 1203): ferestrele "Transcrieri salvate" și "Opțiuni avansate" din pagina Transcriere devin parte din pagina Whisper. Transcrierile salvate păstrează caseta de salvare, modelul și butoanele de ștergere; opțiunile avansate păstrează precizia calculului și o listă de casete, "Opțiuni de procesare:", cu păstrarea modelului în memorie și transcrierea fără fereastra de progres.
 - Setări (issue 1203): fereastra „Statusuri” din pagina Transcriere devine parte din pagina însăși. Cele trei opțiuni devin o listă cu casete, „Statusuri:”, urmată de butonul care șterge transcrierile salvate ale statusurilor.
 - Setări (issue 1203): Whisper este acum o categorie proprie în listă, imediat după Transcriere. Butoanele pentru opțiunile avansate, folderele de modele, bibliotecile CUDA și whisper.cpp s-au mutat acolo din pagina Transcriere, care păstrează modelul, dispozitivul, limba, transcrierile salvate și opțiunile pentru statusuri.
 - Setări (issue 1203): opțiunile automate ale paginii IA online („Transcriere și descriere automate”) devin parte din pagina însăși. Cele două comutatoare automate devin o listă cu casete, „Automat, cu furnizorii online:”, urmată de conversații, vârsta mesajelor și limita zilnică, care spune acum și câte cereri s-au făcut astăzi. „Citește cu voce tare răspunsurile noi” și „Ascunde butonul IA online” intră în lista „Răspunsuri și descrieri:”.
