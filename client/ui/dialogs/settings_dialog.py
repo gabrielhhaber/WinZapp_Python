@@ -428,6 +428,8 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         self._notebook.AddPage(self._ai_holder, i18n.t("tab_ai_accessibility"))
         self._transcription_holder = wx.Panel(self._notebook)
         self._notebook.AddPage(self._transcription_holder, i18n.t("tab_transcription"))
+        self._whisper_holder = wx.Panel(self._notebook)
+        self._notebook.AddPage(self._whisper_holder, i18n.t("tab_whisper"))
         self._whatsapp_page = wx.Panel(self._notebook)
         self._notebook.AddPage(self._whatsapp_page, i18n.t("wa_settings_dialog_title"))
         self._conn_page = ScrollingPage(self._notebook)  # holds the profile backup too
@@ -2133,9 +2135,13 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
     def _build_transcription_controls(self):
         """The Transcription page, with its windows."""
         sizer = wx.BoxSizer(wx.VERTICAL)
-        self._transcription_page = self._build_transcription_page(self._transcription_holder)
+        self._transcription_page = self._build_transcription_page(
+            self._transcription_holder, self._whisper_holder)
         sizer.Add(self._transcription_page, 1, wx.EXPAND)
         self._transcription_holder.SetSizer(sizer)
+        whisper_sizer = wx.BoxSizer(wx.VERTICAL)
+        whisper_sizer.Add(self._whisper_page, 1, wx.EXPAND)
+        self._whisper_holder.SetSizer(whisper_sizer)
         self._register_transcription_windows()
 
     def _build_whatsapp_controls(self):
@@ -2570,7 +2576,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         index = event.GetSelection()
         if index == wx.NOT_FOUND or index >= self._notebook.GetPageCount():
             return
-        if self._notebook.GetPage(index) is self._transcription_holder:
+        if self._notebook.GetPage(index) in (self._transcription_holder, self._whisper_holder):
             self._enter_transcription_page()
 
     # ── Helpers ──────────────────────────────────────────────────────────────
@@ -5149,6 +5155,8 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._notebook.FindPage(self._transcription_holder),
             i18n.t("tab_transcription"),
         )
+        self._notebook.SetPageText(
+            self._notebook.FindPage(self._whisper_holder), i18n.t("tab_whisper"))
         if ready(self, "chat_lock"):
             self._chat_lock_intro.SetLabel(i18n.t("chat_lock_settings_intro"))
             self._chat_lock_unlock_btn.SetLabel(

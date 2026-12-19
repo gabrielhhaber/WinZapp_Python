@@ -4,6 +4,7 @@ Bu sürüm 3.0.0.0 üzerine düzeltmeler getirir.
 
 YENİLİKLER
 
+- Ayarlar (issue 1203): Whisper artık listede Yazıya dökme kategorisinden hemen sonra gelen ayrı bir kategori. Gelişmiş seçenekler, model klasörleri, CUDA kitaplıkları ve whisper.cpp düğmeleri Yazıya dökme sayfasından oraya taşındı; Yazıya dökme sayfası modeli, aygıtı, dili, kayıtlı dökümleri ve durumlara ilişkin seçenekleri tutar.
 - Ayarlar (issue 1203): Çevrimiçi YZ sayfasının otomatik seçenekleri ("Otomatik yazıya dökme ve betimleme") artık sayfanın kendisinin bir parçası. İki otomatik anahtar, "Otomatik olarak, çevrimiçi sağlayıcılarla:" adlı tek bir onay kutusu listesine dönüşür; ardından sohbetler, ileti yaşı ve bugün kaç istek yapıldığını da söyleyen günlük sınır gelir. "Yeni yanıtları sesli oku" ve "Çevrimiçi YZ düğmesini gizle" seçenekleri "Yanıtlar ve açıklamalar:" listesine katılır.
 - Güncellemeler (issue 1282): güncellemenin bir dosyası hâlâ kullanımdayken yükleyici artık kopyalamayı yalnızca 5 saniye sonra bir kez değil, yaklaşık bir dakika boyunca yeniden dener ve bass.dll'i hâlâ yüklü olan işlemleri update_install.log dosyasına kaydeder. Önceden lib\bass.dll üzerindeki kısa bir kilit kurulumun başarısız olmasına ve yarım kalmasına yol açıyordu.
 - Ayarlar (issue 1203): Çevrimiçi YZ sayfasındaki ortam türleri penceresi artık sayfanın kendisinin bir parçası. YZ'nin işlediği ortam ile yanıt ve açıklama seçenekleri, Boşluk ile işaretlenen iki onay kutusu listesine dönüşür: "Yapay zekânın işlediği ortam:" ve "Yanıtlar ve açıklamalar:".

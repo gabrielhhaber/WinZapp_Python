@@ -71,6 +71,7 @@ class _Windows:
             setattr(self, f"_transcription_{name}_sizer", Mock())
             setattr(self, f"_transcription_{name}_btn", Mock())
         self._transcription_page = object()
+        self._whisper_holder = object()
         self._notebook = Mock()
         self._notebook.FindPage.return_value = 7
 
@@ -82,6 +83,7 @@ def test_every_window_is_offered_to_the_settings_search_and_opens_on_the_option(
     assert len(calls) == 6
     index, caption, panel, opener = calls[0].args
     assert (index, caption, panel) == (7, "Advanced options", windows._transcription_advanced_panel)
+    assert len(calls) == 6
     control = object()
     opener(control)
     windows._transcription_advanced_dialog.open.assert_called_once_with(control)

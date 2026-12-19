@@ -86,6 +86,7 @@ PAGE_UNITS = (
     ("_calls_page", "calls"),
     ("_ai_holder", "ai"),
     ("_transcription_holder", "transcription"),
+    ("_whisper_holder", "transcription"),
     ("_whatsapp_page", "whatsapp"),
     ("_conn_page", "connection"),
     ("_advanced_page", "advanced"),
