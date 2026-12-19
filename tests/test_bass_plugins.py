@@ -7,11 +7,11 @@ plugin loaded too. Fake plugin tables here; no BASS is loaded.
 """
 
 import ctypes
-import inspect
 
 from core import bass_plugins
 from core.bass_plugins import (
-    BASS_CTYPE_STREAM_OPUS, handles_declaring, retire_other_opus_plugins)
+    BASS_CTYPE_STREAM_OPUS, BASS_ERROR_ALREADY, handles_declaring,
+    loaded_plugin_handle, retire_other_opus_plugins)
 
 
 class _Form(ctypes.Structure):
@@ -67,12 +67,53 @@ def test_a_handle_above_the_default_scan_is_still_searched():
     assert freed == [90]
 
 
-def test_sound_system_retires_it_right_after_loading_ours():
+def test_sound_system_retires_it_right_after_loading_ours(monkeypatch):
     from core import sound_system
-    start = inspect.getsource(sound_system.SoundSystem.start)
-    load = start.index("opus_loaded = self._load_bass_plugin('bassopus.dll')")
-    retire = start.index("retire_other_opus_plugins(")
-    assert load < retire < start.index("bass_aac.dll")
-    loader = inspect.getsource(sound_system.SoundSystem._load_bass_plugin)
-    assert "self._last_plugin_handle = handle" in loader
+    calls = []
+
+    class _Stub:
+        def _create_output(self):
+            return object(), False
+
+        def _load_bass_plugin(self, name, ctype=None):
+            calls.append((name, ctype))
+            if name == "bassopus.dll":
+                self._last_plugin_handle = 7
+                return True
+            return name == "bass_aac.dll"
+
+    _Stub._log_bass_version = staticmethod(lambda: None)
+    monkeypatch.setattr(sound_system, "retire_other_opus_plugins",
+                        lambda keep: calls.append(("retire", keep)))
+    sound_system.SoundSystem.start(_Stub())
+    assert calls == [("bassopus.dll", BASS_CTYPE_STREAM_OPUS), ("retire", 7),
+                     ("bass_aac.dll", bass_plugins.BASS_CTYPE_STREAM_AAC)]
     assert bass_plugins.MIN_HANDLES_SCANNED >= 16
+
+
+# --- loaded_plugin_handle: reading a BASS_PluginLoad answer -----------------
+
+def test_a_new_handle_is_ours():
+    assert loaded_plugin_handle(5, 0, BASS_CTYPE_STREAM_OPUS, _registry(SOUND_LIB)) == (True, 5)
+
+
+def test_already_registered_is_loaded_and_its_handle_found_by_format():
+    # The installer app: sound_lib registered lib/bassopus.dll itself, so
+    # loading the same file answers BASS_ERROR_ALREADY. It is not a failure.
+    plugins = {1: [0x10301], 4: [BASS_CTYPE_STREAM_OPUS]}
+    assert loaded_plugin_handle(0, BASS_ERROR_ALREADY, BASS_CTYPE_STREAM_OPUS,
+                                _registry(plugins)) == (True, 4)
+
+
+def test_already_registered_with_several_candidates_keeps_the_handle_unknown():
+    assert loaded_plugin_handle(0, BASS_ERROR_ALREADY, BASS_CTYPE_STREAM_OPUS,
+                                _registry(SOUND_LIB)) == (True, 0)
+
+
+def test_already_registered_without_a_format_to_look_for():
+    assert loaded_plugin_handle(0, BASS_ERROR_ALREADY, None, _registry(SOUND_LIB)) == (True, 0)
+
+
+def test_any_other_error_is_not_loaded():
+    assert loaded_plugin_handle(0, 2, BASS_CTYPE_STREAM_OPUS, _registry(SOUND_LIB)) == (False, 0)
+    assert loaded_plugin_handle(0, "?", BASS_CTYPE_STREAM_OPUS, _registry(SOUND_LIB)) == (False, 0)

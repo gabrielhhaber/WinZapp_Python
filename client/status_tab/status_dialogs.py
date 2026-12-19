@@ -13,6 +13,7 @@ from ui.accessible import (
     AccessibleStatusNext,
     AccessibleStatusPrev,
 )
+from core.audio_sniff import status_media_suffix
 from core.video_player import VideoPlayer, fit_frame_size
 from core.group_invitation import connection_identity
 from core.status_delete import NOT_FOUND, delete_own_status
@@ -520,7 +521,7 @@ class MyStatusDialog(MyStatusTranscriptionKeys, wx.Dialog):
         ).start()
 
     def _download_and_play_video(self, status, status_id: str, msg_type: str, generation: int):
-        suffix = ".mp4" if msg_type == "videoMessage" else ".opus"
+        suffix = status_media_suffix(msg_type)
         try:
             content = _download_status_media(self._mw, status)
             if getattr(self, "_is_closed", False):

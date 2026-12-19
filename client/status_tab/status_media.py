@@ -14,6 +14,7 @@ from status_tab.status_rules import (
     _download_status_media,
     _status_media_save_info,
 )
+from core.audio_sniff import status_media_suffix
 from core.save_location import resolve_save_dialog_folder
 from core.save_dialog_selection import schedule_deselect_extension
 
@@ -79,7 +80,7 @@ class StatusMediaMixin:
         # Audio statuses arrive as Opus/OGG (same as voice messages), never
         # .mp4 — the suffix only matters for BASS's own format sniffing
         # fallback and for a sensible temp filename, not correctness.
-        suffix = ".mp4" if msg_type == "videoMessage" else ".opus"
+        suffix = status_media_suffix(msg_type)
         try:
             content = _download_status_media(mw, status)
             if not bool(self):

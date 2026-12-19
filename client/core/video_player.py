@@ -434,7 +434,7 @@ class VideoPlayer:
 
         # Still unopenable: the content itself is what BASS rejects (error
         # 41 "unsupported file format" — e.g. an OGG whose codec is not
-        # Opus, or MP3/M4A music-status audio saved under a forced .ogg
+        # Opus, or MP3/M4A music-status audio saved under a forced .opus
         # name). Conversation playback survives this by re-encoding through
         # ffmpeg to PCM WAV and retrying from there
         # (ConversationsPanel._play_audio_file()); status playback through

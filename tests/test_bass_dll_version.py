@@ -1,14 +1,12 @@
 """The bundled BASS core must stay on the 2.4.18 line or newer.
 
-sound_lib 0.83 ships bass.dll 2.4.16 (2021). The updated bassopus.dll
-2.4.3.4 belongs to the BASS 2.4.18 generation: with the old core the
-plugin loads and registers *.opus, yet stream creation still fails
-with error 41, voice notes fall back to ffmpeg->WAV and the
-background noise chops in pauses. client/lib/bass.dll is the official
-Un4seen x64 build; the build copies client/lib over the sound_lib
-DLLs in staging lib/, and sound_system points sound_lib at that
-folder before importing it. Guard the binary so an old copy cannot
-creep back in.
+sound_lib 0.83 ships bass.dll 2.4.16 (2021); the updated bassopus.dll
+2.4.3 belongs to the BASS 2.4.18 generation. client/lib/bass.dll is the
+official Un4seen x64 build (Authenticode signer Un4seen Developments
+Ltd). build.py stages it over sound_lib's copy in the installer's lib/
+folder, and sound_system points sound_lib at that folder before
+importing it. Guard the binary so an old copy cannot creep back in,
+and the build step so the binary actually ships.
 """
 
 import pathlib
@@ -43,3 +41,55 @@ def test_bass_dll_is_x64_and_not_empty():
 def test_bass_dll_is_2_4_18_or_newer():
     version = _file_version(DLL.read_bytes())
     assert version >= (2, 4, 18), f"bass.dll is {version}, need >= (2, 4, 18)"
+
+
+# --- build.py ships it --------------------------------------------------------
+# build.py is read by AST: importing it downloads native assets.
+
+import ast
+import os
+import shutil
+
+BUILD = ROOT / "build.py"
+
+
+def _build_tree():
+    return ast.parse(BUILD.read_text(encoding="utf-8"))
+
+
+def _stage_function():
+    tree = _build_tree()
+    node = next(n for n in tree.body
+                if isinstance(n, ast.FunctionDef) and n.name == "stage_bundled_bass_core")
+    namespace = {"os": os, "shutil": shutil}
+    exec(compile(ast.Module(body=[node], type_ignores=[]), "build.py", "exec"), namespace)
+    return namespace["stage_bundled_bass_core"]
+
+
+def test_staging_puts_client_lib_bass_over_sound_libs(tmp_path):
+    client = tmp_path / "client"
+    (client / "lib").mkdir(parents=True)
+    (client / "lib" / "bass.dll").write_bytes(b"2.4.18")
+    lib = tmp_path / "staging_lib"
+    lib.mkdir()
+    (lib / "bass.dll").write_bytes(b"2.4.16")
+    assert _stage_function()(str(client), str(lib)) is True
+    assert (lib / "bass.dll").read_bytes() == b"2.4.18"
+
+
+def test_staging_without_client_lib_bass_keeps_sound_libs(tmp_path):
+    lib = tmp_path / "staging_lib"
+    lib.mkdir()
+    (lib / "bass.dll").write_bytes(b"2.4.16")
+    assert _stage_function()(str(tmp_path / "client"), str(lib)) is False
+    assert (lib / "bass.dll").read_bytes() == b"2.4.16"
+
+
+def test_assemble_staging_stages_it_after_sound_libs_dlls():
+    tree = _build_tree()
+    assemble = next(n for n in tree.body
+                    if isinstance(n, ast.FunctionDef) and n.name == "assemble_staging")
+    source = ast.get_source_segment(BUILD.read_text(encoding="utf-8"), assemble)
+    stage = source.index("stage_bundled_bass_core(CLIENT_DIR, lib_dir)")
+    assert source.index("os.listdir(SOUND_LIB_X64)") < stage
+    assert source.index("os.listdir(AO2_LIB)") < stage

@@ -20,6 +20,7 @@ from core.utils import (
     is_voice_message,
 )
 from core.audio_transcode import transcode_audio_to_wav
+from core.audio_sniff import audio_temp_extension
 from core import playback_controls
 from core.spoken_duration import spoken_progress
 
@@ -419,21 +420,7 @@ class AudioPlaybackMixin:
                 f"Header hex: {content[:16].hex()} "
                 f"(OGG magic = 4f676753, Opus head = 4f707573)"
             )
-            if content.startswith(b"RIFF"):
-                actual_ext = ".wav"
-            elif content.startswith(b"ID3") or (len(content) > 2 and content[:2] in (b"\xff\xfb", b"\xff\xf3", b"\xff\xf2")):
-                actual_ext = ".mp3"
-            elif b"ftyp" in content[:32]:
-                actual_ext = ".m4a"
-            elif content.startswith(b"OggS"):
-                # Ogg/Opus must keep the .opus extension: with .ogg, BASS
-                # routes the file to its built-in Vorbis decoder and rejects
-                # it with error 41, so playback fell back to ffmpeg->WAV and
-                # the background noise chopped in pauses. .opus is the
-                # extension the bassopus plugin registers.
-                actual_ext = ".opus" if b"OpusHead" in content[:64] else ".ogg"
-            else:
-                actual_ext = audio_ext
+            actual_ext = audio_temp_extension(content, audio_ext)
             tmp = tempfile.NamedTemporaryFile(suffix=actual_ext, delete=False)
             tmp.write(content)
             tmp.close()

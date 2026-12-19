@@ -15,10 +15,31 @@ looked up by the format they declare.
 import logging
 
 BASS_CTYPE_STREAM_OPUS = 0x11200
+BASS_CTYPE_STREAM_AAC = 0x10b00
+BASS_ERROR_ALREADY = 14
 
 # Plugin handles are small sequential numbers (sound_lib registers about six
 # before ours). A handle that is not a plugin is answered with NULL.
 MIN_HANDLES_SCANNED = 64
+
+
+def loaded_plugin_handle(handle, error, ctype, get_info, up_to=MIN_HANDLES_SCANNED):
+    """What a BASS_PluginLoad answer means, as (loaded, handle).
+
+    A non-zero `handle` is the plugin BASS just registered. BASS_ERROR_ALREADY
+    means the same file is registered already: in the installed app sound_lib
+    is pointed at the shipped lib/ folder and its own import loads the plugin
+    from there. BASS does not hand that handle back, so it is the one plugin
+    declaring `ctype`; with none or several, the plugin is loaded but its
+    handle unknown (0). Any other error means it did not load."""
+    if handle:
+        return True, int(handle)
+    if error != BASS_ERROR_ALREADY:
+        return False, 0
+    if ctype is None:
+        return True, 0
+    found = handles_declaring(ctype, get_info, up_to)
+    return True, (found[0] if len(found) == 1 else 0)
 
 
 def handles_declaring(ctype, get_info, up_to):

@@ -1,31 +1,35 @@
-"""Voice-note temp files must use .opus so bassopus decodes them.
+"""Downloaded audio is saved under the extension its header shows.
 
-With a .ogg suffix BASS routes Ogg/Opus to its built-in Vorbis decoder,
-rejects it with error 41, and playback falls back to ffmpeg->WAV, where
-the background noise chops in pauses instead of staying continuous.
+Ogg/Opus voice notes and audio statuses go to a .opus temp file, the extension
+the bassopus plugin declares; the other containers keep theirs, because the
+conversation player's m4a branch and the ffmpeg fallbacks key on it.
 """
 
-from pathlib import Path
+import pytest
 
-ROOT = Path(__file__).resolve().parents[1]
+from core.audio_sniff import audio_temp_extension, status_media_suffix
 
-
-def test_conversation_voice_temp_uses_opus_extension():
-    source = (ROOT / "client/ui/conversation_panel/audio_playback.py").read_text(
-        encoding="utf-8"
-    )
-    assert 'actual_ext = ".opus" if b"OpusHead" in content[:64] else ".ogg"' in source
+OPUS = b"OggS" + b"\x00" * 24 + b"OpusHead" + b"\x01\x02"
+VORBIS = b"OggS" + b"\x00" * 24 + b"\x01vorbis"
 
 
-def test_status_audio_temp_uses_opus_extension():
-    for rel in ("client/status_tab/status_media.py",
-                "client/status_tab/status_dialogs.py"):
-        source = (ROOT / rel).read_text(encoding="utf-8")
-        assert 'else ".opus"' in source, rel
-        assert 'else ".ogg"' not in source, rel
+@pytest.mark.parametrize("content, expected", [
+    (OPUS, ".opus"),
+    (VORBIS, ".ogg"),
+    (b"RIFF....WAVEfmt ", ".wav"),
+    (b"ID3\x04\x00", ".mp3"),
+    (b"\xff\xfb\x90\x00", ".mp3"),
+    (b"\x00\x00\x00\x20ftypM4A ", ".m4a"),
+])
+def test_the_header_decides(content, expected):
+    assert audio_temp_extension(content, ".bin") == expected
 
 
-def test_plugin_formats_are_logged_on_load():
-    source = (ROOT / "client/core/sound_system.py").read_text(encoding="utf-8")
-    assert "_log_plugin_formats(bass_dll, handle, dll_name)" in source
-    assert "BASS_PluginGetInfo" in source
+def test_an_unknown_header_keeps_the_announced_extension():
+    assert audio_temp_extension(b"\x00\x01\x02\x03", ".aac") == ".aac"
+    assert audio_temp_extension(b"", ".ogg") == ".ogg"
+
+
+def test_a_status_is_a_video_or_opus_audio():
+    assert status_media_suffix("videoMessage") == ".mp4"
+    assert status_media_suffix("audioMessage") == ".opus"
