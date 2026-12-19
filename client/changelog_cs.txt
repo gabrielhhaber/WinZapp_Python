@@ -255,6 +255,7 @@ OPRAVY
 - Kanály a samolepky: přeposílání fotky, videa, zvuku nebo samolepky z kanálu nyní funguje i tehdy, když soubor přišel bez uložených údajů ke stažení: WinZapp soubor stáhne a pošle ho znovu zašifrovaný, takže zpráva opravdu dorazí do cíle. Zvuk samolepky si ponechává ovládání rychlosti a průběhu u samolepky, i při pozastavení a pokračování; tlačítko rychlosti je v pořadí Tab před „Přečíst text v tomto počítači“ a hlášení „Stahování...“ se pro zvuk samolepky už neříká.
 - Nepřečtené a stavy: titulek okna, oznamovací oblast a archivované počítají jen chaty zobrazené v seznamu, takže přízračné „(1)“ z kanálů, stavů a skrytých chatů se už neobjevuje. Zvuk a hlas stavu hrají nyní i tehdy, když přehrávač soubor nemůže otevřít: WinZapp ho převede pomocí ffmpeg a přehraje kopii.
 - Hlasové zprávy: hluk pozadí v pauzách řeči je nyní souvislý, místo aby se trhal mezi tichem. Knihovna přehrávající zvuk Opus (bassopus) byla aktualizována na 2.4.3. WinZapp také obsahuje knihovnu BASS stejné generace (2.4.18) a hlasové zprávy nyní skutečně dekóduje aktualizovaná knihovna.
+- Hovory: když se mikrofon nebo reproduktor dal otevřít, ale odmítl se spustit ("Error starting stream", PaErrorCode -9999, WdmSyncIoctl 0x48F), hovor nyní zkusí další zařízení a režim zvuku místo selhání s chybou „Hovor se nepodařilo zahájit“.
 
 V3.0.1.0
 
