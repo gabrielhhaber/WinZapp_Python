@@ -31,8 +31,6 @@ def test_each_group_is_in_its_window_and_off_the_tab():
                                                 "transcription_no_dialog_check"},
         "self._transcription_saved_dialog": {"transcription_cache_check",
                                              "transcription_clear_all_cache_btn"},
-        "self._transcription_statuses_dialog": {"transcription_status_auto_check",
-                                                "transcription_status_clear_btn"},
         "self._transcription_folders_dialog": {"transcription_models_dir_label",
                                                "transcription_external_add_btn"},
         "self._transcription_cuda_dialog": {"transcription_cuda_runtime_label",
@@ -65,7 +63,7 @@ class _Windows:
     def __init__(self):
         strings = {"transcription_advanced_button": "&Advanced options..."}
         self.main_window = SimpleNamespace(i18n=SimpleNamespace(t=lambda k: strings.get(k, f"&{k}...")))
-        for name in ("advanced", "saved", "statuses", "folders", "cuda", "whisper"):
+        for name in ("advanced", "saved", "folders", "cuda", "whisper"):
             setattr(self, f"_transcription_{name}_dialog", Mock(name=name))
             setattr(self, f"_transcription_{name}_panel", Mock())
             setattr(self, f"_transcription_{name}_sizer", Mock())
@@ -80,11 +78,11 @@ def test_every_window_is_offered_to_the_settings_search_and_opens_on_the_option(
     windows = _Windows()
     windows._register_transcription_windows()
     calls = windows._notebook.add_subpage.call_args_list
-    assert len(calls) == 6
+    assert len(calls) == 5
     index, caption, panel, opener = calls[0].args
     # The advanced options are on the Whisper page; the saved ones on Transcription.
     assert (index, caption, panel) == (9, "Advanced options", windows._transcription_advanced_panel)
-    assert [call.args[0] for call in calls] == [9, 7, 7, 9, 9, 9]
+    assert [call.args[0] for call in calls] == [9, 7, 9, 9, 9]
     control = object()
     opener(control)
     windows._transcription_advanced_dialog.open.assert_called_once_with(control)

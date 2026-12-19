@@ -137,3 +137,20 @@ class ChecklistCtrl(wx.ListCtrl):
         self._labels[index] = label
         self.SetItemText(index, label)
         self.SetColumnWidth(0, wx.LIST_AUTOSIZE)
+
+
+class RowSwitch:
+    """One row of a ChecklistCtrl, read and written like a check box, for code
+    that still talks to a single switch (``GetValue``/``SetValue``)."""
+
+    def __init__(self, checklist, key):
+        self._checklist = checklist
+        self._key = key
+
+    def GetValue(self) -> bool:
+        return self._key in self._checklist.get_checked()
+
+    def SetValue(self, value) -> None:
+        checked = set(self._checklist.get_checked())
+        checked.add(self._key) if value else checked.discard(self._key)
+        self._checklist.set_checked(checked)

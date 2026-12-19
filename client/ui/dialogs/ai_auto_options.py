@@ -5,10 +5,12 @@ which conversations that reaches, how old a message may be, and the daily
 ceiling, whose label also says what was spent today. They were six controls in
 a window behind a button; the settings are the same, now on the page itself.
 
-``RowSwitch`` keeps the old ``page.auto_transcribe`` / ``page.auto_describe``
+``RowSwitch`` (core/checklist_control.py) keeps the old ``page.auto_transcribe`` / ``page.auto_describe``
 face (``GetValue``/``SetValue``) over one row of the checklist, which the
 Transcription page and the tests still use.
 """
+
+from core.checklist_control import RowSwitch  # noqa: F401  (the page imports it from here)
 
 #: (row key, i18n key of its sentence), in listed order.
 ROWS = (
@@ -29,19 +31,3 @@ def checked_rows(config) -> list:
 def newly_checked(before, after) -> list:
     """The rows `after` turned on, in listed order."""
     return [key for key, _text in ROWS if key in after and key not in before]
-
-
-class RowSwitch:
-    """One row of a ChecklistCtrl, read and written like a check box."""
-
-    def __init__(self, checklist, key):
-        self._checklist = checklist
-        self._key = key
-
-    def GetValue(self) -> bool:
-        return self._key in self._checklist.get_checked()
-
-    def SetValue(self, value) -> None:
-        checked = set(self._checklist.get_checked())
-        checked.add(self._key) if value else checked.discard(self._key)
-        self._checklist.set_checked(checked)

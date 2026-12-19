@@ -21632,7 +21632,7 @@ msgstr ""
 #: client/ui/dialogs/transcription_options.py
 msgctxt "transcription_auto_transcribe_check"
 msgid ""
-"Automatically transcribe received voice &messages and videos and put the "
+"Auto&matically transcribe received voice messages and videos and put the "
 "text in the message line"
 msgstr ""
 "Transcrever automaticamente as mensagens de vo&z e os vídeos recebidos e "
@@ -21646,8 +21646,8 @@ msgstr "faster-whisper"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_tab.py
 msgctxt "transcription_backend_label"
-msgid "Transcription com&ponent"
-msgstr "Compo&nente de transcrição"
+msgid "Transcri&ption component"
+msgstr "Componente de transcri&ção"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "transcription_backend_whisper_cpp"
@@ -22156,7 +22156,7 @@ msgstr ""
 #: client/ui/dialogs/transcription_tab.py
 msgctxt "transcription_device_label"
 msgid "W&here to run the transcription"
-msgstr "Onde exec&utar a transcrição"
+msgstr "Onde executar a transcriç&ão"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "transcription_device_no_cuda_found"
@@ -22944,7 +22944,7 @@ msgstr "Transcrição concluída."
 #: client/ui/dialogs/transcription_windows.py
 msgctxt "transcription_folders_button"
 msgid "Models &folder and models in other folders..."
-msgstr "&Pasta dos modelos e modelos em outras pastas..."
+msgstr "Pasta dos modelos e modelos em o&utras pastas..."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "transcription_hidden_vault_closed"
@@ -22988,7 +22988,7 @@ msgstr "Manter o modelo carregado na memória (&faster-whisper e whisper.cpp)"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "transcription_language_detect"
 msgid "Detect a&utomatically"
-msgstr "Detec&tar automaticamente"
+msgstr "De&tectar automaticamente"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "transcription_language_interface"
@@ -22999,7 +22999,7 @@ msgstr "O idioma do WinZapp"
 #: client/ui/dialogs/transcription_tab.py
 msgctxt "transcription_language_label"
 msgid "Transcription lan&guage"
-msgstr "&Idioma da transcrição"
+msgstr "I&dioma da transcrição"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "transcription_manage_cancelled"
@@ -23225,7 +23225,7 @@ msgstr "{name}: {size_class}, {size} no disco, instalado"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "transcription_model_download_btn"
-msgid "Down&load"
+msgid "&Download"
 msgstr "Bai&xar"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -23299,7 +23299,7 @@ msgstr ""
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "transcription_model_verify_btn"
 msgid "Verif&y"
-msgstr "Veri&ficar"
+msgstr "&Verificar"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_tab.py
@@ -23972,7 +23972,7 @@ msgstr "Arquivos de texto (*.txt)|*.txt"
 #: client/ui/dialogs/transcription_windows.py
 msgctxt "transcription_saved_button"
 msgid "Sa&ved transcriptions..."
-msgstr "Transcrições &salvas..."
+msgstr "Tra&nscrições salvas..."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
@@ -24059,30 +24059,34 @@ msgid "Starting the transcription..."
 msgstr "Iniciando a transcrição..."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/transcription_options.py
 msgctxt "transcription_status_auto_check"
 msgid ""
-"&Automatically transcribe received audio and video statuses locally and put "
+"Automatically transcribe received audio and video statuses locally and put "
 "the text in the status line"
 msgstr ""
-"&Transcrever localmente e automaticamente os status de áudio e de vídeo "
+"Transcrever localmente e automaticamente os status de áudio e de vídeo "
 "recebidos e colocar o texto na linha do status"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/transcription_options.py
 msgctxt "transcription_status_cache_check"
 msgid ""
-"&Save local transcriptions of statuses with them so they are not redone "
+"Save local transcriptions of statuses with them so they are not redone "
 "(cache; deleted together with the status)"
 msgstr ""
-"&Salvar as transcrições locais dos status junto com eles para não refazê-las"
-" (cache; são apagadas junto com o status)"
+"Salvar as transcrições locais dos status junto com eles para não refazê-las "
+"(cache; são apagadas junto com o status)"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/transcription_options.py
+msgctxt "transcription_status_caption"
+msgid "S&tatuses:"
+msgstr "&Status:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_options.py
 msgctxt "transcription_status_clear_btn"
-msgid "&Clear saved local transcriptions of statuses"
-msgstr "&Apagar transcrições locais salvas dos status"
+msgid "C&lear saved local transcriptions of statuses"
+msgstr "A&pagar transcrições locais salvas dos status"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_options.py
@@ -24104,20 +24108,13 @@ msgstr ""
 "alterado."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/transcription_options.py
 msgctxt "transcription_status_enter_check"
 msgid ""
-"&Enter and Space transcribe audio and video statuses locally into the status"
-" line (Alt+Shift+N then opens or plays them)"
+"Enter and Space transcribe audio and video statuses locally into the status "
+"line (Alt+Shift+N then opens or plays them)"
 msgstr ""
-"&Enter e Espaço transcrevem localmente os status de áudio e de vídeo na "
-"linha do status (o Alt+Shift+N passa a abri-los ou reproduzi-los)"
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/transcription_windows.py
-msgctxt "transcription_statuses_button"
-msgid "&Transcription of statuses..."
-msgstr "Transcrição &de status..."
+"Enter e Espaço transcrevem localmente os status de áudio e de vídeo na linha"
+" do status (o Alt+Shift+N passa a abri-los ou reproduzi-los)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/main_window/transcription_store.py
@@ -24156,7 +24153,7 @@ msgstr ""
 #: client/ui/dialogs/transcription_tab.py
 msgctxt "transcription_substituted_label"
 msgid "Wa&rning"
-msgstr "A&viso"
+msgstr "Av&iso"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "transcription_substituted_language"

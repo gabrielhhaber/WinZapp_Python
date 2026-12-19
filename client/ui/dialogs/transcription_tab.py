@@ -341,7 +341,7 @@ def _transcription_cuda_status_text(i18n, state) -> str:
 class TranscriptionTabMixin:
     """The Local Transcription tab's methods for `SettingsDialog`."""
 
-    def _build_transcription_page(self, parent, whisper_parent=None):
+    def _build_transcription_page(self, parent, whisper_parent):
         """The Transcrição tab, built inside `parent` and returned.
 
         A method rather than one more block inside _build_ui(), and the reason
@@ -366,8 +366,6 @@ class TranscriptionTabMixin:
         #: options, models folders, CUDA libraries, whisper.cpp), each a
         #: button that opens its window. Built with this page and shown as a
         #: category of its own; *whisper_parent* is its holder.
-        if whisper_parent is None:
-            whisper_parent = parent
         whisper_tab = wx.Panel(whisper_parent)
         whisper_tab_sizer = wx.BoxSizer(wx.VERTICAL)
         self._whisper_page = whisper_tab
@@ -610,9 +608,7 @@ class TranscriptionTabMixin:
         self._build_transcription_advanced_options(self._transcription_advanced_panel,
                                                    self._transcription_advanced_sizer)
         self._add_transcription_advanced_button(whisper_tab, whisper_tab_sizer)
-        self._build_transcription_status_options(self._transcription_statuses_panel,
-                                                 self._transcription_statuses_sizer)
-        self._add_transcription_statuses_button(page, sizer)
+        self._build_transcription_status_options(page, sizer)
 
 
         self._transcription_models_dir_label = wx.StaticText(

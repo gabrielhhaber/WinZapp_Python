@@ -21190,7 +21190,7 @@ msgid ""
 "(for e&xample, all those received at once when the computer comes back on or"
 " online)"
 msgstr ""
-"تفريغ ما يصل متأخرً&ا أيضًا مهما كان وقت إرساله (مثل كل ما يصل دفعة واحدة "
+"تفريغ م&ا يصل متأخرًا أيضًا مهما كان وقت إرساله (مثل كل ما يصل دفعة واحدة "
 "عند تشغيل الحاسوب مجددًا أو عودة الاتصال بالإنترنت)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -21226,10 +21226,10 @@ msgstr ""
 #: client/ui/dialogs/transcription_options.py
 msgctxt "transcription_auto_transcribe_check"
 msgid ""
-"Automatically transcribe received voice &messages and videos and put the "
+"Auto&matically transcribe received voice messages and videos and put the "
 "text in the message line"
 msgstr ""
-"تفريغ ال&رسائل الصوتية ومقاطع الفيديو المستلمة تلقائيًا ووضع النص في سطر "
+"تف&ريغ الرسائل الصوتية ومقاطع الفيديو المستلمة تلقائيًا ووضع النص في سطر "
 "الرسالة"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -21240,7 +21240,7 @@ msgstr "faster-whisper"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_tab.py
 msgctxt "transcription_backend_label"
-msgid "Transcription com&ponent"
+msgid "Transcri&ption component"
 msgstr "م&كون التفريغ النصي"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -22516,7 +22516,7 @@ msgstr "لغة WinZapp الخاصة"
 #: client/ui/dialogs/transcription_tab.py
 msgctxt "transcription_language_label"
 msgid "Transcription lan&guage"
-msgstr "ل&غة التفريغ النصي"
+msgstr "لغ&ة التفريغ النصي"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "transcription_manage_cancelled"
@@ -22735,14 +22735,14 @@ msgstr "{name}: {size_class}, {size} على القرص، مثبت"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "transcription_model_download_btn"
-msgid "Down&load"
+msgid "&Download"
 msgstr "ت&نزيل"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_tab.py
 msgctxt "transcription_model_label"
 msgid "Tra&nscription model"
-msgstr "نموذج التفريغ النص&ي"
+msgstr "نموذج التفر&يغ النصي"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
@@ -22808,7 +22808,7 @@ msgstr ""
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "transcription_model_verify_btn"
 msgid "Verif&y"
-msgstr "ت&حقق"
+msgstr "&تحقق"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_tab.py
@@ -23547,30 +23547,34 @@ msgid "Starting the transcription..."
 msgstr "بدء التفريغ النصي…"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/transcription_options.py
 msgctxt "transcription_status_auto_check"
 msgid ""
-"&Automatically transcribe received audio and video statuses locally and put "
+"Automatically transcribe received audio and video statuses locally and put "
 "the text in the status line"
 msgstr ""
-"&تفريغ الحالات الصوتية ومقاطع الفيديو المستلمة نصيًا تلقائيًا محليًا ووضع "
+"تفريغ الحالات الصوتية ومقاطع الفيديو المستلمة نصيًا تلقائيًا محليًا ووضع "
 "النص في سطر الحالة"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/transcription_options.py
 msgctxt "transcription_status_cache_check"
 msgid ""
-"&Save local transcriptions of statuses with them so they are not redone "
+"Save local transcriptions of statuses with them so they are not redone "
 "(cache; deleted together with the status)"
 msgstr ""
-"&حفظ التفريغات النصية المحلية للحالات معها حتى لا تُعاد (ذاكرة مؤقتة؛ تُحذف "
+"حفظ التفريغات النصية المحلية للحالات معها حتى لا تُعاد (ذاكرة مؤقتة؛ تُحذف "
 "مع الحالة)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_options.py
+msgctxt "transcription_status_caption"
+msgid "S&tatuses:"
+msgstr "ال&حالات:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/transcription_options.py
 msgctxt "transcription_status_clear_btn"
-msgid "&Clear saved local transcriptions of statuses"
-msgstr "&مسح التفريغات النصية المحلية المحفوظة للحالات"
+msgid "C&lear saved local transcriptions of statuses"
+msgstr "م&سح التفريغات النصية المحلية المحفوظة للحالات"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_options.py
@@ -23589,20 +23593,13 @@ msgid ""
 msgstr "حذف التفريغ النصي المحلي المحفوظ لهذه الحالة؟ الحالة نفسها لا تتغير."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/transcription_options.py
 msgctxt "transcription_status_enter_check"
 msgid ""
-"&Enter and Space transcribe audio and video statuses locally into the status"
-" line (Alt+Shift+N then opens or plays them)"
+"Enter and Space transcribe audio and video statuses locally into the status "
+"line (Alt+Shift+N then opens or plays them)"
 msgstr ""
-"Enter و Space تُفرّغ ال&صوت والفيديو للحالات نصيًا محليًا في سطر الحالة "
+"Enter و Space تُفرّغ الصوت والفيديو للحالات نصيًا محليًا في سطر الحالة "
 "(Alt+Shift+N ثم تفتحها أو تشغّلها)"
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/transcription_windows.py
-msgctxt "transcription_statuses_button"
-msgid "&Transcription of statuses..."
-msgstr "&تفريغ الحالات نصيًا…"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/main_window/transcription_store.py

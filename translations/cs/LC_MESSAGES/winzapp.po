@@ -21355,8 +21355,8 @@ msgid ""
 "(for e&xample, all those received at once when the computer comes back on or"
 " online)"
 msgstr ""
-"Přepisovat i ty, které dorazí pozdě, ať byly odeslány kdykoli (například "
-"všechny přijaté najednou, když se počítač znovu zapne nebo připojí &k síti)"
+"Přepisovat i ty, &které dorazí pozdě, ať byly odeslány kdykoli (například "
+"všechny přijaté najednou, když se počítač znovu zapne nebo připojí k síti)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_options.py
@@ -21391,7 +21391,7 @@ msgstr ""
 #: client/ui/dialogs/transcription_options.py
 msgctxt "transcription_auto_transcribe_check"
 msgid ""
-"Automatically transcribe received voice &messages and videos and put the "
+"Auto&matically transcribe received voice messages and videos and put the "
 "text in the message line"
 msgstr ""
 "Automati&cky přepisovat přijaté hlasové zprávy a videa a vložit text do "
@@ -21405,7 +21405,7 @@ msgstr "faster-whisper"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_tab.py
 msgctxt "transcription_backend_label"
-msgid "Transcription com&ponent"
+msgid "Transcri&ption component"
 msgstr "&Součást pro přepis"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -21426,7 +21426,7 @@ msgstr ""
 #: client/ui/dialogs/transcription_tab.py
 msgctxt "transcription_background_cancel_btn"
 msgid "Cancel download in the bac&kground"
-msgstr "Zrušit stahování &na pozadí"
+msgstr "Zrušit stahová&ní na pozadí"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/ui/transcription_flow.py
 msgctxt "transcription_background_cancelling"
@@ -22658,7 +22658,7 @@ msgstr "Přepis dokončen."
 #: client/ui/dialogs/transcription_windows.py
 msgctxt "transcription_folders_button"
 msgid "Models &folder and models in other folders..."
-msgstr "Složka modelů &a modely v jiných složkách..."
+msgstr "Složk&a modelů a modely v jiných složkách..."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "transcription_hidden_vault_closed"
@@ -22935,8 +22935,8 @@ msgstr "{name}: {size_class}, na disku {size}, nainstalováno"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "transcription_model_download_btn"
-msgid "Down&load"
-msgstr "S&táhnout"
+msgid "&Download"
+msgstr "St&áhnout"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_tab.py
@@ -23008,7 +23008,7 @@ msgstr ""
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "transcription_model_verify_btn"
 msgid "Verif&y"
-msgstr "O&věřit"
+msgstr "Ov&ěřit"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_tab.py
@@ -23746,29 +23746,33 @@ msgid "Starting the transcription..."
 msgstr "Spouštím přepis..."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/transcription_options.py
 msgctxt "transcription_status_auto_check"
 msgid ""
-"&Automatically transcribe received audio and video statuses locally and put "
+"Automatically transcribe received audio and video statuses locally and put "
 "the text in the status line"
 msgstr ""
-"&Automaticky místně přepisovat přijaté zvukové a video statusy a vložit text"
-" do řádku statusu"
+"Automaticky místně přepisovat přijaté zvukové a video statusy a vložit text "
+"do řádku statusu"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/transcription_options.py
 msgctxt "transcription_status_cache_check"
 msgid ""
-"&Save local transcriptions of statuses with them so they are not redone "
+"Save local transcriptions of statuses with them so they are not redone "
 "(cache; deleted together with the status)"
 msgstr ""
-"&Ukládat místní přepisy statusů s nimi, aby se nedělaly znovu (mezipaměť; "
+"Ukládat místní přepisy statusů s nimi, aby se nedělaly znovu (mezipaměť; "
 "smaže se spolu se statusem)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_options.py
+msgctxt "transcription_status_caption"
+msgid "S&tatuses:"
+msgstr "S&tavy:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/transcription_options.py
 msgctxt "transcription_status_clear_btn"
-msgid "&Clear saved local transcriptions of statuses"
+msgid "C&lear saved local transcriptions of statuses"
 msgstr "&Vymazat uložené místní přepisy statusů"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -23788,20 +23792,13 @@ msgstr ""
 "Smazat uložený místní přepis tohoto statusu? Samotný status se nezmění."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/transcription_options.py
 msgctxt "transcription_status_enter_check"
 msgid ""
-"&Enter and Space transcribe audio and video statuses locally into the status"
-" line (Alt+Shift+N then opens or plays them)"
+"Enter and Space transcribe audio and video statuses locally into the status "
+"line (Alt+Shift+N then opens or plays them)"
 msgstr ""
-"&Enter a mezerník místně přepisují zvukové a video statusy do řádku statusu "
+"Enter a mezerník místně přepisují zvukové a video statusy do řádku statusu "
 "(Alt+Shift+N je pak otevře nebo přehraje)"
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/transcription_windows.py
-msgctxt "transcription_statuses_button"
-msgid "&Transcription of statuses..."
-msgstr "P&řepis statusů..."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/main_window/transcription_store.py

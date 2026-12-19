@@ -21781,10 +21781,10 @@ msgstr ""
 #: client/ui/dialogs/transcription_options.py
 msgctxt "transcription_auto_transcribe_check"
 msgid ""
-"Automatically transcribe received voice &messages and videos and put the "
+"Auto&matically transcribe received voice messages and videos and put the "
 "text in the message line"
 msgstr ""
-"Trascrivi automaticamente i &messaggi vocali e i video ricevuti e inserisci "
+"Trascrivi auto&maticamente i messaggi vocali e i video ricevuti e inserisci "
 "il testo nella riga del messaggio"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -21795,8 +21795,8 @@ msgstr "faster-whisper"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_tab.py
 msgctxt "transcription_backend_label"
-msgid "Transcription com&ponent"
-msgstr "&Componente di trascrizione"
+msgid "Transcri&ption component"
+msgstr "Compo&nente di trascrizione"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "transcription_backend_whisper_cpp"
@@ -23401,8 +23401,8 @@ msgstr "{name}: {size_class}, {size} su disco, installato"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "transcription_model_download_btn"
-msgid "Down&load"
-msgstr "&Scarica"
+msgid "&Download"
+msgstr "Do&wnload"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_tab.py
@@ -23461,7 +23461,7 @@ msgstr "&Rimuovi"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "transcription_model_repair_btn"
 msgid "Repa&ir"
-msgstr "Riparazio&ne"
+msgstr "Ripara&zione"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "transcription_model_unavailable_auto"
@@ -24248,30 +24248,34 @@ msgid "Starting the transcription..."
 msgstr "Avvio della trascrizione…"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/transcription_options.py
 msgctxt "transcription_status_auto_check"
 msgid ""
-"&Automatically transcribe received audio and video statuses locally and put "
+"Automatically transcribe received audio and video statuses locally and put "
 "the text in the status line"
 msgstr ""
-"Trascrivi &automaticamente gli stati audio e video ricevuti in locale e "
+"Trascrivi automaticamente gli stati audio e video ricevuti in locale e "
 "inserisci il testo nella riga di stato"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/transcription_options.py
 msgctxt "transcription_status_cache_check"
 msgid ""
-"&Save local transcriptions of statuses with them so they are not redone "
+"Save local transcriptions of statuses with them so they are not redone "
 "(cache; deleted together with the status)"
 msgstr ""
-"&Salva le trascrizioni locali degli stati insieme a questi ultimi in modo "
-"che non vengano rifatte (cache; vengono eliminate insieme allo stato)"
+"Salva le trascrizioni locali degli stati insieme a questi ultimi in modo che"
+" non vengano rifatte (cache; vengono eliminate insieme allo stato)"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/transcription_options.py
+msgctxt "transcription_status_caption"
+msgid "S&tatuses:"
+msgstr "A&ggiornamenti di stato:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_options.py
 msgctxt "transcription_status_clear_btn"
-msgid "&Clear saved local transcriptions of statuses"
-msgstr "&Pulisci le trascrizioni locali degli stati salvate"
+msgid "C&lear saved local transcriptions of statuses"
+msgstr "Puli&sci le trascrizioni locali degli stati salvate"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_options.py
@@ -24293,20 +24297,13 @@ msgstr ""
 "sé non viene modificato."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/transcription_options.py
 msgctxt "transcription_status_enter_check"
 msgid ""
-"&Enter and Space transcribe audio and video statuses locally into the status"
-" line (Alt+Shift+N then opens or plays them)"
+"Enter and Space transcribe audio and video statuses locally into the status "
+"line (Alt+Shift+N then opens or plays them)"
 msgstr ""
-"Invio &e Spazio trascrivono gli stati audio e video localmente nella riga di"
-" stato (Alt+Shift+N li apre o li riproduce)"
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/transcription_windows.py
-msgctxt "transcription_statuses_button"
-msgid "&Transcription of statuses..."
-msgstr "Trascrizioni de&gli stati."
+"Invio e Spazio trascrivono gli stati audio e video localmente nella riga di "
+"stato (Alt+Shift+N li apre o li riproduce)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/main_window/transcription_store.py

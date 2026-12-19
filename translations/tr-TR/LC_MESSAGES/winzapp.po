@@ -21460,10 +21460,10 @@ msgstr ""
 #: client/ui/dialogs/transcription_options.py
 msgctxt "transcription_auto_transcribe_check"
 msgid ""
-"Automatically transcribe received voice &messages and videos and put the "
+"Auto&matically transcribe received voice messages and videos and put the "
 "text in the message line"
 msgstr ""
-"Alınan sesli mesajları ve videoları otomatik olarak yazıya dök &ve metni "
+"Alınan sesli mesajları &ve videoları otomatik olarak yazıya dök ve metni "
 "mesaj satırına ekle"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -21474,7 +21474,7 @@ msgstr "faster-whisper"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_tab.py
 msgctxt "transcription_backend_label"
-msgid "Transcription com&ponent"
+msgid "Transcri&ption component"
 msgstr "Yazıya döküm &bileşeni"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -21495,7 +21495,7 @@ msgstr ""
 #: client/ui/dialogs/transcription_tab.py
 msgctxt "transcription_background_cancel_btn"
 msgid "Cancel download in the bac&kground"
-msgstr "Arka plan indirmesini iptal &et"
+msgstr "Arka &plan indirmesini iptal et"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/ui/transcription_flow.py
 msgctxt "transcription_background_cancelling"
@@ -21977,7 +21977,7 @@ msgstr "CUDA kullanılamıyor. Yazıya döküm işlemcide yapılacak."
 #: client/ui/dialogs/transcription_tab.py
 msgctxt "transcription_device_label"
 msgid "W&here to run the transcription"
-msgstr "Yazıya dökümün ya&pılacağı yer"
+msgstr "Yazıya dök&ümün yapılacağı yer"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "transcription_device_no_cuda_found"
@@ -22741,7 +22741,7 @@ msgstr "Yazıya döküm tamamlandı."
 #: client/ui/dialogs/transcription_windows.py
 msgctxt "transcription_folders_button"
 msgid "Models &folder and models in other folders..."
-msgstr "&Modeller klasörü ve diğer klasörlerdeki modeller..."
+msgstr "Mod&eller klasörü ve diğer klasörlerdeki modeller..."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "transcription_hidden_vault_closed"
@@ -23018,7 +23018,7 @@ msgstr "{name}: {size_class}, diskte {size}, yüklü"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "transcription_model_download_btn"
-msgid "Down&load"
+msgid "&Download"
 msgstr "İnd&ir"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -23072,12 +23072,12 @@ msgstr ""
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "transcription_model_remove_btn"
 msgid "R&emove"
-msgstr "Kal&dır"
+msgstr "Kald&ır"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "transcription_model_repair_btn"
 msgid "Repa&ir"
-msgstr "O&nar"
+msgstr "&Onar"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "transcription_model_unavailable_auto"
@@ -23091,7 +23091,7 @@ msgstr ""
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "transcription_model_verify_btn"
 msgid "Verif&y"
-msgstr "D&oğrula"
+msgstr "Do&ğrula"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_tab.py
@@ -23749,7 +23749,7 @@ msgstr "Metin dosyaları (*.txt)|*.txt"
 #: client/ui/dialogs/transcription_windows.py
 msgctxt "transcription_saved_button"
 msgid "Sa&ved transcriptions..."
-msgstr "&Kaydedilen yazıya dökümler..."
+msgstr "Kay&dedilen yazıya dökümler..."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
@@ -23836,30 +23836,34 @@ msgid "Starting the transcription..."
 msgstr "Yazıya döküm başlatılıyor..."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/transcription_options.py
 msgctxt "transcription_status_auto_check"
 msgid ""
-"&Automatically transcribe received audio and video statuses locally and put "
+"Automatically transcribe received audio and video statuses locally and put "
 "the text in the status line"
 msgstr ""
-"&Alınan sesli ve videolu durumları yerel olarak otomatik yazıya dök ve metni"
-" durumun satırına koy"
+"Alınan sesli ve videolu durumları yerel olarak otomatik yazıya dök ve metni "
+"durumun satırına koy"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "transcription_status_cache_check"
+msgid ""
+"Save local transcriptions of statuses with them so they are not redone "
+"(cache; deleted together with the status)"
+msgstr ""
+"Durumların yerel dökümlerini yeniden yapılmamaları için durumlarla birlikte "
+"kaydet (önbellek; durumla birlikte silinir)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_options.py
-msgctxt "transcription_status_cache_check"
-msgid ""
-"&Save local transcriptions of statuses with them so they are not redone "
-"(cache; deleted together with the status)"
-msgstr ""
-"Durumların &yerel dökümlerini yeniden yapılmamaları için durumlarla birlikte"
-" kaydet (önbellek; durumla birlikte silinir)"
+msgctxt "transcription_status_caption"
+msgid "S&tatuses:"
+msgstr "Duru&mlar:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_options.py
 msgctxt "transcription_status_clear_btn"
-msgid "&Clear saved local transcriptions of statuses"
-msgstr "&Durumların kaydedilmiş yerel dökümlerini temizle"
+msgid "C&lear saved local transcriptions of statuses"
+msgstr "Durumları&n kaydedilmiş yerel dökümlerini temizle"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_options.py
@@ -23880,20 +23884,13 @@ msgstr ""
 "Bu durumun kaydedilmiş yerel dökümü silinsin mi? Durumun kendisi değişmez."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/transcription_options.py
 msgctxt "transcription_status_enter_check"
 msgid ""
-"&Enter and Space transcribe audio and video statuses locally into the status"
-" line (Alt+Shift+N then opens or plays them)"
+"Enter and Space transcribe audio and video statuses locally into the status "
+"line (Alt+Shift+N then opens or plays them)"
 msgstr ""
-"&Enter ve Boşluk, sesli ve videolu durumları yerel olarak durumun satırına "
+"Enter ve Boşluk, sesli ve videolu durumları yerel olarak durumun satırına "
 "yazıya döksün (Alt+Shift+N o zaman onları açar ya da oynatır)"
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/transcription_windows.py
-msgctxt "transcription_statuses_button"
-msgid "&Transcription of statuses..."
-msgstr "Du&rumların yazıya dökümü..."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/main_window/transcription_store.py
@@ -23932,7 +23929,7 @@ msgstr ""
 #: client/ui/dialogs/transcription_tab.py
 msgctxt "transcription_substituted_label"
 msgid "Wa&rning"
-msgstr "Uyar&ı"
+msgstr "Uya&rı"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "transcription_substituted_language"

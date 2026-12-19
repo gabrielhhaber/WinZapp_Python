@@ -4,6 +4,7 @@ Esta versão traz correções sobre a 3.0.0.0.
 
 NOVIDADES
 
+- Configurações (issue 1203): a janela "Status" da página Transcrição vira parte da própria página. As três opções viram uma lista de caixas, "Status:", seguida do botão que apaga as transcrições salvas dos status.
 - Configurações (issue 1203): Whisper agora é uma categoria própria da lista, logo depois de Transcrição. Os botões das opções avançadas, das pastas de modelos, das bibliotecas CUDA e do whisper.cpp saíram da página Transcrição e foram para lá; a Transcrição mantém o modelo, o dispositivo, o idioma, as transcrições salvas e as opções para status.
 - Configurações (issue 1203): as opções automáticas da página IA online ("Transcrição e descrição automáticas") viram parte da própria página. Os dois interruptores automáticos viram uma lista de caixas, "Automaticamente, com os provedores online:", seguida das conversas, da idade das mensagens e do limite diário, que agora também diz quantas chamadas foram feitas hoje. "Ler respostas novas em voz alta" e "Ocultar o botão de IA online" entram na lista "Respostas e descrições:".
 - Atualizações (issue 1282): quando um arquivo da atualização ainda está em uso, o instalador agora tenta a cópia novamente por cerca de um minuto, e não apenas uma vez após 5 segundos, e registra no update_install.log quais processos ainda têm a bass.dll carregada. Antes, um bloqueio curto em lib\bass.dll fazia a instalação falhar e ficar pela metade.

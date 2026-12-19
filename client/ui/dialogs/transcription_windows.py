@@ -3,14 +3,13 @@ button on the tab, as on the Audio and Interface pages.
 
 The tab had grown to more controls than there are letters, so its controls
 could not each have an Alt+letter of their own (the code said so in two
-places). Six groups now live in windows of their own, each with its own
+places). Five groups now live in windows of their own, each with its own
 letters:
 
 * the advanced options: the calculation precision (TranscriptionPrecisionMixin),
   keeping the model loaded and transcribing without the progress window
   (TranscriptionOptionsMixin);
 * the saved transcriptions (TranscriptionCacheMixin);
-* the options for statuses (TranscriptionOptionsMixin);
 * the models folder and the models in other folders (ExternalModelsMixin);
 * the CUDA libraries, and the folder to reuse them from;
 * the whisper.cpp program (WhisperCppMixin), and the folder to reuse it from
@@ -37,7 +36,7 @@ def window_title(label: str) -> str:
 
 
 class TranscriptionWindowsMixin:
-    """The Transcription tab's six windows, for `SettingsDialog`."""
+    """The Transcription tab's five windows, for `SettingsDialog`."""
 
     def _build_transcription_windows(self, page) -> None:
         """The windows and their panels; the builders fill the panels. *page*
@@ -53,10 +52,6 @@ class TranscriptionWindowsMixin:
             self, window_title(i18n.t("transcription_saved_button")), ok, on_change=self._mark_dirty)
         self._transcription_saved_panel = wx.Panel(self._transcription_saved_dialog)
         self._transcription_saved_sizer = wx.BoxSizer(wx.VERTICAL)
-        self._transcription_statuses_dialog = SubPageDialog(
-            self, window_title(i18n.t("transcription_statuses_button")), ok, on_change=self._mark_dirty)
-        self._transcription_statuses_panel = wx.Panel(self._transcription_statuses_dialog)
-        self._transcription_statuses_sizer = wx.BoxSizer(wx.VERTICAL)
         self._transcription_folders_dialog = SubPageDialog(
             self, window_title(i18n.t("transcription_folders_button")), ok, on_change=self._mark_dirty)
         self._transcription_folders_panel = wx.Panel(self._transcription_folders_dialog)
@@ -79,9 +74,6 @@ class TranscriptionWindowsMixin:
             (self._transcription_saved_dialog, self._transcription_saved_panel,
              self._transcription_saved_sizer, self._transcription_saved_btn,
              "transcription_saved_button"),
-            (self._transcription_statuses_dialog, self._transcription_statuses_panel,
-             self._transcription_statuses_sizer, self._transcription_statuses_btn,
-             "transcription_statuses_button"),
             (self._transcription_folders_dialog, self._transcription_folders_panel,
              self._transcription_folders_sizer, self._transcription_folders_btn,
              "transcription_folders_button"),
@@ -106,13 +98,6 @@ class TranscriptionWindowsMixin:
             label=self.main_window.i18n.t("transcription_saved_button"))
         self._transcription_saved_btn.Bind(wx.EVT_BUTTON, lambda e: self._transcription_saved_dialog.open())
         sizer.Add(self._transcription_saved_btn, 0, wx.ALL, 8)
-
-    def _add_transcription_statuses_button(self, page, sizer) -> None:
-        self._transcription_statuses_btn = OptionalButton(
-            page, self.main_window, "transcription_settings", "transcription_statuses_button",
-            label=self.main_window.i18n.t("transcription_statuses_button"))
-        self._transcription_statuses_btn.Bind(wx.EVT_BUTTON, lambda e: self._transcription_statuses_dialog.open())
-        sizer.Add(self._transcription_statuses_btn, 0, wx.ALL, 8)
 
     def _add_transcription_folders_button(self, page, sizer) -> None:
         self._transcription_folders_btn = OptionalButton(
