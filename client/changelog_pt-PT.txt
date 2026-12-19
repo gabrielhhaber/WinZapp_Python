@@ -4,6 +4,7 @@ Esta versão traz correções sobre a 3.0.0.0.
 
 NOVIDADES
 
+- Definições (issue 1203): as opções automáticas da página IA online ("Transcrição e descrição automáticas") passam a fazer parte da própria página. Os dois interruptores automáticos passam a uma lista de caixas, "Automaticamente, com os fornecedores online:", seguida das conversas, da idade das mensagens e do limite diário, que agora também diz quantos pedidos foram feitos hoje. "Ler respostas novas em voz alta" e "Ocultar o botão de IA online" entram na lista "Respostas e descrições:".
 - Atualizações (issue 1282): quando um ficheiro da atualização ainda está em uso, o instalador tenta agora a cópia de novo durante cerca de um minuto, e não apenas uma vez após 5 segundos, e regista no update_install.log que processos ainda têm a bass.dll carregada. Antes, um bloqueio curto em lib\bass.dll fazia a instalação falhar e ficar a meio.
 - Definições (issue 1203): a janela "Tipos de multimédia tratados" da página IA online passa a fazer parte da própria página. A multimédia tratada pela IA e as opções de respostas e descrições passam a duas listas de caixas de seleção, "Multimédia tratada pela IA:" e "Respostas e descrições:", com Espaço para marcar.
 - Atalhos: novo item Ficheiro > Definições de atalhos de teclado, com Ctrl+Shift+. (ponto final), que abre as Definições diretamente na janela de atalhos de teclado. O atalho também pode ser alterado ali e aparece na ajuda de atalhos. Ctrl+. sozinho continua a ser o seletor de emojis.

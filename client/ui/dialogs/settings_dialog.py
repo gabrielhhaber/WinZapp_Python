@@ -464,8 +464,6 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         # Searched like the page's own options, once they are built.
         add = self._notebook.add_subpage
         index_of = self._notebook.FindPage
-        add(index_of(self._ai_holder), i18n.t("ai_auto_button").replace("&", "").rstrip(".… "),
-            "_ai_page.auto_panel", lambda control=None: self._ai_page.open_auto(control))
         add(index_of(self._ai_holder), i18n.t("ai_usage_button").replace("&", "").rstrip(".… "),
             "_ai_page.usage_panel", lambda control=None: self._ai_page.open_usage(control))
         add(index_of(self._ai_holder), i18n.t("ai_routes_button").replace("&", "").rstrip(".… "),

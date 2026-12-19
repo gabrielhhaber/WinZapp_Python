@@ -681,8 +681,8 @@ msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_accessibility_enabled_label"
-msgid "Ena&ble AI features (transcription and description)"
-msgstr "Ativar funcionalidades de &IA (transcrição e descrição)"
+msgid "Enab&le AI features (transcription and description)"
+msgstr "Ativar fu&ncionalidades de IA (transcrição e descrição)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/ai_result_dialog.py
@@ -722,10 +722,9 @@ msgid "{minutes} minutes ago"
 msgstr "{minutes} minutos atrás"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
-msgctxt "ai_auto_button"
-msgid "Automatic transcri&ption and description..."
-msgstr "Tran&scrição e descrição automáticas..."
+msgctxt "ai_auto_caption"
+msgid "Automat&ically, with the online providers:"
+msgstr "Au&tomaticamente, com os fornecedores online:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
@@ -744,22 +743,26 @@ msgid "Send media automatically?"
 msgstr "Enviar multimédia automaticamente?"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-msgctxt "ai_auto_daily_limit"
-msgid "Daily &limit of automatic requests (0 for no limit):"
-msgstr "&Limite diário de pedidos automáticos (0 para sem limite):"
+#, python-brace-format
+msgctxt "ai_auto_daily_limit_used"
+msgid ""
+"Daily limit of automatic re&quests (0 for no limit; {used} made today):"
+msgstr ""
+"&Limite diário de pedidos automáticos (0 para sem limite; {used} feitos "
+"hoje):"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_auto_describe"
 msgid ""
-"Describe received pictures, stickers and videos automatically, &with the "
+"Describe received pictures, stickers and videos automatically, with the "
 "online providers"
 msgstr ""
-"Descrever automaticamente as &imagens, autocolantes e vídeos recebidos, com "
+"Descrever automaticamente as imagens, autocolantes e vídeos recebidos, com "
 "os fornecedores online"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_auto_max_age"
-msgid "&Process automatically the messages received up to:"
+msgid "P&rocess automatically the messages received up to:"
 msgstr "Proce&ssar automaticamente as mensagens recebidas até:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -780,15 +783,10 @@ msgstr "Apenas as conversas que eu ativar"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_auto_transcribe"
 msgid ""
-"Transcribe received &voice messages automatically, with the online providers"
+"Transcribe received voice messages automatically, with the online providers"
 msgstr ""
-"Transcrever automaticamente as mensagens de voz &recebidas, com os "
+"Transcrever automaticamente as mensagens de voz recebidas, com os "
 "fornecedores online"
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
-msgctxt "ai_auto_used_today"
-msgid "Automatic &requests made today:"
-msgstr "Pedidos automáticos feitos &hoje:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_balanced"
@@ -867,8 +865,8 @@ msgstr "Enviar conteúdo a um fornecedor de IA?"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_context_caption_label"
-msgid "Include the &caption when describing media"
-msgstr "Incluir a le&genda ao descrever conteúdos"
+msgid "Include the caption when describing media"
+msgstr "Incluir a legenda ao descrever conteúdos"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/ai_media_modes.py
@@ -890,8 +888,8 @@ msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_context_quote_label"
-msgid "Include the &quoted message when describing media"
-msgstr "Incluir a mensagem &citada ao descrever conteúdos"
+msgid "Include the quoted message when describing media"
+msgstr "Incluir a mensagem citada ao descrever conteúdos"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_copy_answer"
@@ -957,8 +955,8 @@ msgstr "Descrever"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_describe_images_label"
-msgid "Describe received ima&ges"
-msgstr "Descrever imagens &recebidas"
+msgid "Describe received images"
+msgstr "Descrever imagens recebidas"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_describe_sticker_menu"
@@ -967,8 +965,8 @@ msgstr "Descrever figurinha"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_describe_stickers_label"
-msgid "&Describe received stickers"
-msgstr "Descrever &figurinhas recebidas"
+msgid "Describe received stickers"
+msgstr "Descrever figurinhas recebidas"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_describe_video_menu"
@@ -977,8 +975,8 @@ msgstr "Descrever"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_describe_videos_label"
-msgid "Describe &received videos"
-msgstr "&Descrever vídeos recebidos"
+msgid "Describe received videos"
+msgstr "Descrever vídeos recebidos"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_detailed"
@@ -1406,10 +1404,10 @@ msgstr "O&bter modelos"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_hide_action_button"
 msgid ""
-"&Hide the online AI button after the message list (the message menu still "
+"Hide the online AI button after the message list (the message menu still "
 "offers it)"
 msgstr ""
-"Ocultar o botão de IA online &que fica depois da lista de mensagens (o menu "
+"Ocultar o botão de IA online que fica depois da lista de mensagens (o menu "
 "da mensagem continua a oferecê-lo)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -1484,7 +1482,7 @@ msgstr "vídeos"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_kinds_caption"
-msgid "Me&dia the AI handles:"
+msgid "M&edia the AI handles:"
 msgstr "&Multimédia tratada pela IA:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -1760,8 +1758,8 @@ msgstr "Texto lido neste computador. Nada foi enviado."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_pdf_accessible_label"
-msgid "Convert received PDFs to accessib&le text"
-msgstr "Converter PDFs recebidos em texto acessíve&l"
+msgid "Convert received PDFs to accessible text"
+msgstr "Converter PDFs recebidos em texto acessível"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_pdf_accessible_menu"
@@ -1832,8 +1830,8 @@ msgstr "A processar com IA, aguarde..."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_profile"
-msgid "Descr&iption detail"
-msgstr "Detal&he da descrição"
+msgid "&Description detail"
+msgstr "Detalhe da descriç&ão"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
@@ -1843,7 +1841,7 @@ msgstr "Configurar {provider}"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_provider_configure_button"
-msgid "S&et up selected provider"
+msgid "Set u&p selected provider"
 msgstr "Confi&gurar provedor selecionado"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -1853,8 +1851,8 @@ msgstr "Ativado (&tentado automaticamente)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_provider_list_label"
-msgid "AI providers (order = tr&y order)"
-msgstr "Provedores de IA (ordem = ordem de te&ntativa)"
+msgid "AI pro&viders (order = try order)"
+msgstr "Prove&dores de IA (ordem = ordem de tentativa)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_provider_move_down_button"
@@ -1905,8 +1903,8 @@ msgstr "A responder à sua pergunta…"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_read_answers"
-msgid "Read new answers a&loud using WinZapp speech settings"
-msgstr "Ler novas respostas conforme as definições de voz do &WinZapp"
+msgid "Read new answers aloud using WinZapp speech settings"
+msgstr "Ler novas respostas conforme as definições de voz do WinZapp"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/ui/ai_media_launch.py
 #: client/ui/conversation_panel/ai_actions.py
@@ -2082,7 +2080,7 @@ msgstr "&Incluir ou deixar de fora"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ai_routes_button"
-msgid "Pro&viders by task..."
+msgid "Providers &by task..."
 msgstr "A&juste dos fornecedores por tarefa..."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -2141,8 +2139,8 @@ msgstr "A resposta está a chegar."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_streaming_label"
-msgid "&Show answers as they arrive"
-msgstr "&Mostrar as respostas à medida que chegam"
+msgid "Show answers as they arrive"
+msgstr "Mostrar as respostas à medida que chegam"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/summary_actions.py client/ui/conversations.py
@@ -2186,8 +2184,8 @@ msgstr "Resumir com IA daqui até ao fim"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_summary_hierarchy_label"
-msgid "Su&mmarize older messages too (several requests)"
-msgstr "Resumir também as mensagens mais &antigas (vários pedidos)"
+msgid "Summarize older messages too (several requests)"
+msgstr "Resumir também as mensagens mais antigas (vários pedidos)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
@@ -2483,7 +2481,7 @@ msgstr ""
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_technical_info"
 msgid "Technical in&formation"
-msgstr "Informações &técnicas"
+msgstr "&Informações técnicas"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_technical_notice"
@@ -2503,8 +2501,8 @@ msgstr "Testar ligação &sem enviar conteúdo"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_transcribe_audio_label"
-msgid "Transcribe &voice messages"
-msgstr "Transcrever mensagens de áudio/&voz"
+msgid "Transcribe voice messages"
+msgstr "Transcrever mensagens de áudio/voz"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_transcribe_audio_menu"
@@ -2528,8 +2526,8 @@ msgstr ""
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ai_usage_button"
-msgid "Usa&ge summary..."
-msgstr "Uso e fa&lhas da IA..."
+msgid "Usage summar&y..."
+msgstr "Uso e fal&has da IA..."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_usage_cleared"
@@ -2583,8 +2581,8 @@ msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_video_several_frames_label"
-msgid "Describe videos from several &frames"
-msgstr "Descrever vídeos com vários &quadros"
+msgid "Describe videos from several frames"
+msgstr "Descrever vídeos com vários quadros"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_voice_model"
@@ -24734,8 +24732,8 @@ msgstr "A traduzir com {provider}…"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "translation_settings"
-msgid "Message t&ranslation"
-msgstr "Tra&dução de mensagens"
+msgid "Messa&ge translation"
+msgstr "Tradu&ção de mensagens"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "translation_source_auto"

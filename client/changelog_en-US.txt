@@ -4,6 +4,7 @@ This release brings fixes on top of 3.0.0.0.
 
 WHAT'S NEW
 
+- Settings (issue 1203): the automatic options of the Online AI page ("Automatic transcription and description") are now part of the page itself. The two automatic switches become one check list, "Automatically, with the online providers:", followed by the conversations, the message age and the daily limit, which now also says how many requests were made today. "Read new answers aloud" and "Hide the online AI button" join the "Answers and descriptions:" list.
 - Updates (issue 1282): when a file of the update is still in use, the installer now retries the copy for about a minute, not just once after 5 seconds, and records in update_install.log which processes still have bass.dll loaded. Before, a short lock on lib\bass.dll made the install fail and left it half done.
 - Settings (issue 1203): the "Types of media handled" window of the Online AI page is now part of the page itself. The media the AI handles and the answer and description options become two check lists, "Media the AI handles:" and "Answers and descriptions:", with Space to check.
 - Shortcuts: new File > Keyboard shortcut settings item, on Ctrl+Shift+. (period), which opens Settings directly on the keyboard shortcuts window. The key can also be changed there and is listed in the shortcuts help. Ctrl+. alone is still the emoji picker.

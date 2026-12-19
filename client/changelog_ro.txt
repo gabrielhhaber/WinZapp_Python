@@ -4,6 +4,7 @@ Această versiune aduce corectări față de 3.0.0.0.
 
 NOUTĂȚI
 
+- Setări (issue 1203): opțiunile automate ale paginii IA online („Transcriere și descriere automate”) devin parte din pagina însăși. Cele două comutatoare automate devin o listă cu casete, „Automat, cu furnizorii online:”, urmată de conversații, vârsta mesajelor și limita zilnică, care spune acum și câte cereri s-au făcut astăzi. „Citește cu voce tare răspunsurile noi” și „Ascunde butonul IA online” intră în lista „Răspunsuri și descrieri:”.
 - Actualizări (issue 1282): când un fișier al actualizării este încă folosit, programul de instalare reîncearcă acum copierea timp de aproximativ un minut, nu doar o dată după 5 secunde, și înregistrează în update_install.log ce procese au încă bass.dll încărcată. Înainte, o blocare scurtă a lib\bass.dll făcea instalarea să eșueze și o lăsa la jumătate.
 - Setări (issue 1203): fereastra tipurilor de conținut din pagina IA online devine parte din pagina însăși. Conținutul gestionat de IA și opțiunile de răspunsuri și descrieri devin două liste cu casete, „Conținut gestionat de IA:” și „Răspunsuri și descrieri:”, bifate cu Spațiu.
 - Scurtături: element nou Fișier > Setările scurtăturilor de tastatură, cu Ctrl+Shift+. (punct), care deschide Setările direct în fereastra scurtăturilor de tastatură. Tasta poate fi schimbată acolo și apare în ajutorul scurtăturilor. Ctrl+. singur rămâne selectorul de emoji.

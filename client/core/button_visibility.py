@@ -155,7 +155,7 @@ SCREENS = {
     )),
     "ai_settings": ("tab_ai_accessibility", _buttons(
         "ai_usage_button", "ai_routes_button", "ai_technical_info",
-        "ai_auto_button", "translation_settings", "ai_provider_move_up_button",
+        "translation_settings", "ai_provider_move_up_button",
         "ai_provider_move_down_button",
     )),
     "ai_provider": ("visible_buttons_ai_provider", _buttons(
