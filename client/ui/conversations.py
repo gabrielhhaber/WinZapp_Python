@@ -11,6 +11,7 @@ import tempfile
 import threading
 import time
 import uuid
+from core.list_ctrl_type_ahead import bind_list_ctrl_type_ahead
 import wx
 
 from ui.optional_button import OptionalButton
@@ -662,6 +663,7 @@ class ConversationsPanel(
         self.conversations_list.Bind(wx.EVT_LIST_ITEM_FOCUSED, self._on_conversation_focused)
         self.conversations_list.Bind(wx.EVT_CONTEXT_MENU, self.on_conversations_context_menu)
         self.conversations_list.Bind(wx.EVT_KEY_DOWN, self._on_conv_list_key_down)
+        bind_list_ctrl_type_ahead(self.conversations_list)
         outer_sizer.Add(self.conversations_list, 1, wx.EXPAND | wx.ALL, 5)
 
         # ── Conversation panel ──────────────────────────────────────────────
