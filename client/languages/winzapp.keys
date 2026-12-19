@@ -3327,6 +3327,7 @@
   "tab_storage": "Storage",
   "tab_transcription": "Local Transcription",
   "tab_ui": "Interface",
+  "tab_whisper": "Whisper",
   "temp_bookmark_already_there": "Already at list position {position} (temporary bookmark {digit})",
   "temp_bookmark_jumped": "Moved to list position {position} (temporary bookmark {digit})",
   "temp_bookmark_not_found": "No temporary bookmark found for number {digit}",

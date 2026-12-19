@@ -341,7 +341,7 @@ def _transcription_cuda_status_text(i18n, state) -> str:
 class TranscriptionTabMixin:
     """The Local Transcription tab's methods for `SettingsDialog`."""
 
-    def _build_transcription_page(self, parent):
+    def _build_transcription_page(self, parent, whisper_parent=None):
         """The Transcrição tab, built inside `parent` and returned.
 
         A method rather than one more block inside _build_ui(), and the reason
@@ -362,6 +362,15 @@ class TranscriptionTabMixin:
         i18n = self.main_window.i18n
         page = wx.Panel(parent)
         sizer = wx.BoxSizer(wx.VERTICAL)
+        #: The Whisper category: the engine's technical groups (advanced
+        #: options, models folders, CUDA libraries, whisper.cpp), each a
+        #: button that opens its window. Built with this page and shown as a
+        #: category of its own; *whisper_parent* is its holder.
+        if whisper_parent is None:
+            whisper_parent = parent
+        whisper_tab = wx.Panel(whisper_parent)
+        whisper_tab_sizer = wx.BoxSizer(wx.VERTICAL)
+        self._whisper_page = whisper_tab
 
         #: The models folder as it is stored install-wide: "" for the default
         #: folder, an absolute path otherwise. Read once, before anything below
@@ -600,7 +609,7 @@ class TranscriptionTabMixin:
         self._build_transcription_options(page, sizer)
         self._build_transcription_advanced_options(self._transcription_advanced_panel,
                                                    self._transcription_advanced_sizer)
-        self._add_transcription_advanced_button(page, sizer)
+        self._add_transcription_advanced_button(whisper_tab, whisper_tab_sizer)
         self._build_transcription_status_options(self._transcription_statuses_panel,
                                                  self._transcription_statuses_sizer)
         self._add_transcription_statuses_button(page, sizer)
@@ -652,15 +661,16 @@ class TranscriptionTabMixin:
         # other download that is not a model, and the folder to reuse it from.
         self._build_whisper_cpp_section(whisper, whisper_sizer)
         self._build_transcription_reuse_whisper_cpp(whisper, whisper_sizer)
-        self._add_transcription_folders_button(page, sizer)
-        self._add_transcription_cuda_button(page, sizer)
-        self._add_transcription_whisper_cpp_button(page, sizer)
+        self._add_transcription_folders_button(whisper_tab, whisper_tab_sizer)
+        self._add_transcription_cuda_button(whisper_tab, whisper_tab_sizer)
+        self._add_transcription_whisper_cpp_button(whisper_tab, whisper_tab_sizer)
         self._finish_transcription_windows()
         self._sync_transcription_action_buttons()
         # A download the window is running in the background is this tab's too.
         self._watch_transcription_background()
 
         page.SetSizer(sizer)
+        whisper_tab.SetSizer(whisper_tab_sizer)
         return page
 
     def _build_transcription_action_row(self, page, sizer, buttons, title_key):

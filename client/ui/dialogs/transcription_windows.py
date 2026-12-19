@@ -144,9 +144,13 @@ class TranscriptionWindowsMixin:
     def _register_transcription_windows(self) -> None:
         """For the settings' search, once the tab is in the category list."""
         index = self._notebook.FindPage(self._transcription_page)
+        whisper_index = self._notebook.FindPage(self._whisper_holder)
+        on_whisper = {"transcription_advanced_button", "transcription_folders_button",
+                      "transcription_cuda_button", "transcription_whisper_cpp_button"}
         for dialog, panel, _sizer, button, key in self._transcription_windows():
             self._notebook.add_subpage(
-                index, window_title(self.main_window.i18n.t(key)), panel,
+                whisper_index if key in on_whisper else index,
+                window_title(self.main_window.i18n.t(key)), panel,
                 lambda control=None, opened=dialog: opened.open(control))
 
     def _refresh_transcription_window_labels(self) -> None:
