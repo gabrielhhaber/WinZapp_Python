@@ -30,6 +30,14 @@ Certainty: **proven** (measured or reproduced), **confirmed in the code**
 
 ### 1. The UI waits for the database behind sync writes
 
+**Update (2026-12-19): partly fixed.** The LID mapping writes that
+`register_jid_mapping` and `_extract_lid_mapping` make on the UI thread (a
+new message bringing a new mapping) now run on an ordered worker,
+`identity-db-writes` (`core/ordered_writer.py`), created with the database
+and drained before it closes at shutdown. Still open: the read when opening
+a chat, the other handler writes, and `synchronous=NORMAL`. The
+`database call on the UI thread` log line names what is left.
+
 - **Where**: `core/database_bridge.py` (one `aiosqlite` connection,
   synchronous calls of up to 20 s); UI calls in `identity.py:1254-1272`,
   `identity.py:351-357`, `conversation_navigation.py:287-300`,
@@ -55,6 +63,11 @@ Certainty: **proven** (measured or reproduced), **confirmed in the code**
   sync tests).
 
 ### 2. Fallback to a full save on the UI thread
+
+**Update (2026-12-19): fixed.** Every fallback runs on one worker
+(`ChatsStoreMixin._save_data_in_background`), and failures during a save
+ask for one more pass, not one each. It saves the LID mappings too, which
+`_schedule_save` would not have.
 
 - **Where**: `identity.py:1273-1276` and `identity.py:358-360` call
   `save_data()` when the incremental write fails; `save_data`
@@ -136,6 +149,10 @@ cap from those lines on an affected machine.
 
 ### 6. F5/Shift+F5 do up to ~31 s of HTTP on the UI thread
 
+**Update (2026-12-19): fixed.** The check runs on
+`sync-resync_connection_check` and each shortcut continues with
+`wx.CallAfter`, checking again for a sync or Shift+F5 that started meanwhile.
+
 - **Where**: `sync.py:99`/`_on_menu_resync_conversation` →
   `check_wa_connection_http` (`connection.py:1960`), with timeouts of 10, 6, 5
   and 10 s, and `_unlink_decision_lock` held by another path during HTTP.
@@ -171,14 +188,14 @@ cap from those lines on an affected machine.
 ### 10. Minor
 
 - `contacts.py:391`: `wx.MessageBox` opened from the contacts loop thread in
-  the exception path. Replace with `wx.CallAfter`.
+  the exception path. Replace with `wx.CallAfter`. **Fixed 2026-12-19**, with `get_contacts`.
 - The 30 ms audio timer updates the slider 33 times per second (events for the
   screen reader) and keeps running when `_audio_stream is None`.
 - `_perform_shutdown` touches a `wx.Timer` and the tray icon from the
   `winzapp-shutdown` thread (limited by the 150 s deadline).
 - Two lock cycles in the WhatsApp Web catalog updater and four reentries in
   `_hold_*` (phase 4): check whether they are file locks with a timeout.
-- 194 of 340 threads have no name.
+- 194 of 340 threads have no name. **Fixed 2026-12-19**; a test keeps it so.
 - Native crash of 2026-12-02 in the `aiosqlite` thread: no identifiable cause
   with what exists.
 
