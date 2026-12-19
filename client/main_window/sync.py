@@ -109,7 +109,45 @@ class SyncMixin:
             self.output(self.i18n.t("resync_conversation_busy"), interrupt=True)
             return
         # Ensure we are connected before wiping local data
-        self.check_wa_connection_http()
+        self._after_connection_check(self._resync_all_when_checked)
+
+    def _after_connection_check(self, then, *args):
+        """Run ``check_wa_connection_http()`` on a worker, then ``then(*args)``
+        on the UI thread.
+
+        The check is up to four HTTP calls (10, 6, 5 and 10 s timeouts) and
+        can wait for _unlink_decision_lock; run from the F5 / Shift+F5
+        handlers it froze the window for as long as a slow Node or a filtered
+        network took to answer. A second press while one check runs is
+        refused out loud, like a second resync.
+        """
+        if getattr(self, "_resync_connection_check_running", False):
+            self.output(self.i18n.t("resync_conversation_busy"), interrupt=True)
+            return
+        self._resync_connection_check_running = True
+
+        def _done():
+            self._resync_connection_check_running = False
+            then(*args)
+
+        def _check():
+            try:
+                self.check_wa_connection_http()
+            except Exception:
+                logging.exception("[resync] connection check failed")
+            finally:
+                wx.CallAfter(_done)
+
+        threading.Thread(target=_check, daemon=True, name="sync-resync_connection_check").start()
+
+    def _resync_all_when_checked(self):
+        """F5, once the connection check has answered (UI thread)."""
+        # The check took time: a sync or a Shift+F5 may have started meanwhile.
+        if getattr(self, "_initial_sync_running", False):
+            return
+        if getattr(self, "_resyncing_conversations", None):
+            self.output(self.i18n.t("resync_conversation_busy"), interrupt=True)
+            return
         if not getattr(self, "_wa_connected", False):
             self.error_sound.play()
             wx.MessageBox(
@@ -174,7 +212,17 @@ class SyncMixin:
         if getattr(self, "_initial_sync_running", False) or remote_jid in resyncing:
             self.output(self.i18n.t("resync_conversation_busy"), interrupt=True)
             return
-        self.check_wa_connection_http()
+        self._after_connection_check(self._resync_conversation_when_checked, remote_jid)
+
+    def _resync_conversation_when_checked(self, remote_jid: str):
+        """Shift+F5, once the connection check has answered (UI thread)."""
+        resyncing = getattr(self, "_resyncing_conversations", None)
+        if resyncing is None:
+            resyncing = self._resyncing_conversations = set()
+        # The check took time: a sync may have started meanwhile.
+        if getattr(self, "_initial_sync_running", False) or remote_jid in resyncing:
+            self.output(self.i18n.t("resync_conversation_busy"), interrupt=True)
+            return
         if not getattr(self, "_wa_connected", False):
             self.error_sound.play()
             wx.MessageBox(
