@@ -381,10 +381,19 @@ def run_import(
                     chat_aliases(resolved_chat, lid_to_phone) or {resolved_chat}
                 )
             marks = ",".join("?" * len(aliases))
-            if conn.execute(
-                f"SELECT 1 FROM messages WHERE message_id = ? AND remote_jid IN ({marks}) LIMIT 1",
+            existing = conn.execute(
+                f"SELECT message_type FROM messages WHERE message_id = ? AND remote_jid IN ({marks}) LIMIT 1",
                 (item.msg_id, *aliases),
-            ).fetchone():
+            ).fetchone()
+            if existing:
+                # The message stays as it is; only a missing attachment is restored.
+                if item.media is not None and item.media.kind in allowed_media:
+                    copied, skipped = _store_imported_media(
+                        own_dir, fernet, cleaned_index, item.msg_id, str(existing[0] or ""),
+                        item.media.loader, created_media,
+                    )
+                    copied_media += copied
+                    skipped_media += skipped
                 skipped_messages += 1
                 processed += 1
                 continue
