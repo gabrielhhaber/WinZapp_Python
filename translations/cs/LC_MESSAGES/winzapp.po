@@ -10272,7 +10272,7 @@ msgstr "Návod k použití nešlo otevřít."
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "hide_tray_unread_count_label"
 msgid ""
-"&Hide the unread message count in the system tray (show only the app name)"
+"Hide the unread &message count in the system tray (show only the app name)"
 msgstr ""
 "Skrýt počet nepřečtených zpráv v oznamovací oblasti (zobrazit &jen název "
 "aplikace)"

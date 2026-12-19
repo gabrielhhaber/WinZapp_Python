@@ -10183,7 +10183,7 @@ msgstr "لم يمكن فتح دليل الاستخدام."
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "hide_tray_unread_count_label"
 msgid ""
-"&Hide the unread message count in the system tray (show only the app name)"
+"Hide the unread &message count in the system tray (show only the app name)"
 msgstr ""
 "إ&خفاء عدد الرسائل غير المقروءة من منطقة الإشعارات (عرض اسم التطبيق فقط)"
 

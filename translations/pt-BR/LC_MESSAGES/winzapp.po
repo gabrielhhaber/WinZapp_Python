@@ -10379,10 +10379,10 @@ msgstr "Não foi possível abrir o guia de uso."
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "hide_tray_unread_count_label"
 msgid ""
-"&Hide the unread message count in the system tray (show only the app name)"
+"Hide the unread &message count in the system tray (show only the app name)"
 msgstr ""
-"Ocultar a contagem de mensagens não lidas na &bandeja do sistema (mostrar "
-"apenas o nome do programa)"
+"Ocultar a contagem de mensagens não lidas na bandeja do sistema (mostrar "
+"&unicamente o nome do programa)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/history_search.py

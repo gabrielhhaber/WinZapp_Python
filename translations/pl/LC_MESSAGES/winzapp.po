@@ -10425,7 +10425,7 @@ msgstr "Nie udało się otworzyć przewodnika użytkownika."
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "hide_tray_unread_count_label"
 msgid ""
-"&Hide the unread message count in the system tray (show only the app name)"
+"Hide the unread &message count in the system tray (show only the app name)"
 msgstr ""
 "&Ukryj licznik nieprzeczytanych w zasobniku systemowym (pokazuj tylko nazwę "
 "aplikacji)"

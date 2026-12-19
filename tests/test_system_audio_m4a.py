@@ -579,8 +579,10 @@ class TestMixedComposer(unittest.TestCase):
         p._open_audio_stream_from_temp_file = Mock(return_value=(stream, None))
         # _play_audio opens its stream through the device-recovering wrapper now
         p._open_stream_recovering_device = Mock(return_value=(stream, None))
+        from core.audio_sniff import audio_temp_extension
         bind(p, ['_play_audio', '_show_audio_controls_if_focused'], dict(
              os=os, tempfile=tempfile, logging=logging,
+             audio_temp_extension=audio_temp_extension,
              audio_in_open_chat=lambda panel: True,  # one chat here
              decrypt_bytes=lambda data, key: self.decrypt(data), transcode_audio_to_wav=decode))
         p._play_audio(pm.local_id, 1, str(cache))
