@@ -9,23 +9,33 @@ from __future__ import annotations
 
 import os
 import sqlite3
+import time
 import urllib.parse
 from typing import Callable, Iterable
 
-from core.local_history_import.ios_backup_crypto import IosBackupExtractor
+from core.local_history_import.filters import chat_matches_scope, expand_selected_chat_jids
+from core.local_history_import.ios_backup_crypto import (
+    IosBackupExtractor,
+    IosBackupMediaLookup,
+)
 from core.local_history_import.jid_normalize import (
     clean_imported_name,
     deterministic_message_id,
     normalize_jid,
+    resolve_chat_jid,
     safe_subpath,
 )
 from core.local_history_import.models import (
+    CHAT_SCOPE_ALL,
+    CHAT_SCOPE_SELECTED,
     CountedIterable,
     ImportedChat,
     ImportedContact,
     ImportedMediaRef,
     ImportedMessage,
     LocalImportError,
+    SOURCE_IOS_BACKUP,
+    SOURCE_IOS_FOLDER,
 )
 
 APPLE_CORE_DATA_EPOCH = 978307200
@@ -155,6 +165,7 @@ def _build_media_ref(
     root_dir: str,
     media_loader_map: dict[str, Callable[[], bytes | None]] | None,
     media_size_map: dict[str, Callable[[], int]] | None = None,
+    media_lookup: IosBackupMediaLookup | None = None,
 ) -> ImportedMediaRef | None:
     if msg_type not in (1, 2, 3, 8, 11, 15):
         return None
@@ -173,7 +184,11 @@ def _build_media_ref(
     loader: Callable[[], bytes | None] | None = None
     disk_path = ""
     size = max(0, int(file_size or 0))
-    if media_loader_map is not None:
+    if media_lookup is not None:
+        loader, est_size = media_lookup.resolve(rel)
+        if size <= 0 and est_size > 0:
+            size = est_size
+    elif media_loader_map is not None:
         for candidate_key in (
             rel,
             f"Media/{rel}" if not rel.startswith("Media/") else rel,
@@ -220,21 +235,65 @@ def _read_disk_bytes(path: str) -> bytes | None:
         return None
 
 
+def _ios_date_sql_clauses(
+    msg_cols: set[str],
+    date_from_ts: int,
+    date_to_ts: int,
+) -> tuple[list[str], list]:
+    """Return SQL clauses on ``m.ZMESSAGEDATE`` matching CoreData and Unix seconds."""
+    if "ZMESSAGEDATE" not in msg_cols or (date_from_ts <= 0 and date_to_ts <= 0):
+        return [], []
+    clauses: list[str] = ["m.ZMESSAGEDATE > 0"]
+    params: list[float] = []
+    if date_from_ts > 0:
+        cd_from = float(date_from_ts - APPLE_CORE_DATA_EPOCH)
+        clauses.append(
+            "((m.ZMESSAGEDATE <= 1400000000 AND m.ZMESSAGEDATE >= ?) "
+            "OR (m.ZMESSAGEDATE > 1400000000 AND m.ZMESSAGEDATE >= ?))"
+        )
+        params.extend((cd_from, float(date_from_ts)))
+    if date_to_ts > 0:
+        # +1s ceiling margin keeps fractional CoreData timestamps on the boundary;
+        # exact inclusive filtering runs in Python via message_matches_period().
+        cd_to = float(date_to_ts - APPLE_CORE_DATA_EPOCH + 1)
+        unix_to = float(date_to_ts + 1)
+        clauses.append(
+            "((m.ZMESSAGEDATE <= 1400000000 AND m.ZMESSAGEDATE <= ?) "
+            "OR (m.ZMESSAGEDATE > 1400000000 AND m.ZMESSAGEDATE <= ?))"
+        )
+        params.extend((cd_to, unix_to))
+    return clauses, params
+
+
 def read_ios_storage(
     chat_storage_path: str,
     contacts_db_path: str = "",
     root_dir: str = "",
     media_loader_map: dict[str, Callable[[], bytes | None]] | None = None,
     media_size_map: dict[str, Callable[[], int]] | None = None,
+    *,
+    media_lookup: IosBackupMediaLookup | None = None,
+    include_media: bool = True,
+    chat_scope: str = CHAT_SCOPE_ALL,
+    selected_chat_jids=(),
+    date_from_ts: int = 0,
+    date_to_ts: int = 0,
+    existing_chats: set[str] | None = None,
+    lid_to_phone: dict[str, str] | None = None,
+    source_kind: str = SOURCE_IOS_FOLDER,
+    for_preview: bool = False,
+    cancel_check: Callable[[], bool] | None = None,
+    media_index_factory: Callable[[set[str] | None], IosBackupMediaLookup] | None = None,
 ) -> tuple[list[ImportedChat], list[ImportedContact], dict[str, str], Iterable[ImportedMessage], list[str]]:
-    """Parse ``ChatStorage.sqlite`` and return chats, contacts, LIDs, messages, warnings."""
+    """Parse ``ChatStorage.sqlite`` with SQLite pushdown and batched streaming."""
     try:
-        conn = sqlite3.connect(chat_storage_path)
+        conn = _open_sqlite_readonly(chat_storage_path)
         conn.row_factory = sqlite3.Row
     except sqlite3.Error as exc:
         raise LocalImportError("corrupt_source") from exc
 
     warnings: list[str] = []
+    conn_handed_off = False
     try:
         if not _table_exists(conn, "ZWAMESSAGE") or not _table_exists(conn, "ZWACHATSESSION"):
             raise LocalImportError("unsupported_format")
@@ -246,10 +305,10 @@ def read_ios_storage(
         has_members = _table_exists(conn, "ZWAGROUPMEMBER")
         member_cols = _table_columns(conn, "ZWAGROUPMEMBER") if has_members else set()
 
-        ab_names = _read_ios_contacts_db(contacts_db_path)
+        ab_names = {} if for_preview else _read_ios_contacts_db(contacts_db_path)
 
         push_names: dict[str, str] = {}
-        if _table_exists(conn, "ZWAPROFILEPUSHNAME"):
+        if not for_preview and _table_exists(conn, "ZWAPROFILEPUSHNAME"):
             pcols = _table_columns(conn, "ZWAPROFILEPUSHNAME")
             if "ZJID" in pcols and "ZPUSHNAME" in pcols:
                 for row in conn.execute("SELECT ZJID, ZPUSHNAME FROM ZWAPROFILEPUSHNAME"):
@@ -259,7 +318,7 @@ def read_ios_storage(
                         push_names[jid] = cleaned
 
         group_members: dict[int, tuple[str, str]] = {}
-        if has_members and {"Z_PK", "ZMEMBERJID"}.issubset(member_cols):
+        if not for_preview and has_members and {"Z_PK", "ZMEMBERJID"}.issubset(member_cols):
             name_sel = "ZCONTACTNAME" if "ZCONTACTNAME" in member_cols else "''"
             for row in conn.execute(f"SELECT Z_PK, ZMEMBERJID, {name_sel} AS cname FROM ZWAGROUPMEMBER"):
                 jid = normalize_jid(row["ZMEMBERJID"] or "")
@@ -311,12 +370,138 @@ def read_ios_storage(
                     push_name=push_names.get(jid, ""),
                 )
 
+        # Full-backup aggregate so empty-period errors always report real date bounds.
+        type_clause = (
+            "ZMESSAGETYPE IN (0, 1, 2, 3, 4, 5, 8, 11, 15)"
+            if "ZMESSAGETYPE" in msg_cols
+            else ""
+        )
+        agg_where = f"WHERE {type_clause}" if type_clause else ""
+        if "ZMESSAGEDATE" in msg_cols:
+            agg_sql = (
+                "SELECT COUNT(*), "
+                "MIN(CASE WHEN ZMESSAGEDATE > 0 THEN ZMESSAGEDATE END), "
+                "MAX(CASE WHEN ZMESSAGEDATE > 0 THEN ZMESSAGEDATE END) "
+                f"FROM ZWAMESSAGE {agg_where}"
+            )
+        else:
+            agg_sql = f"SELECT COUNT(*), NULL, NULL FROM ZWAMESSAGE {agg_where}"
+        agg_row = conn.execute(agg_sql).fetchone()
+        source_msg_count = int(agg_row[0] or 0) if agg_row else 0
+        source_earliest_ts = _apple_ts(agg_row[1]) if agg_row else 0
+        source_latest_ts = _apple_ts(agg_row[2]) if agg_row else 0
+
+        date_clauses, date_params = _ios_date_sql_clauses(msg_cols, date_from_ts, date_to_ts)
+        has_date_filter = bool(date_from_ts > 0 or date_to_ts > 0)
+        has_scope_filter = bool(chat_scope and chat_scope != CHAT_SCOPE_ALL)
+
+        base_clauses: list[str] = []
+        base_params: list = []
+        if "ZMESSAGETYPE" in msg_cols:
+            base_clauses.append("m.ZMESSAGETYPE IN (0, 1, 2, 3, 4, 5, 8, 11, 15)")
+        base_clauses.extend(date_clauses)
+        base_params.extend(date_params)
+
+        def _check_period_has_matches() -> bool | None:
+            if not has_date_filter:
+                return None
+            p_where = f"WHERE {' AND '.join(base_clauses)}" if base_clauses else ""
+            hit = conn.execute(f"SELECT 1 FROM ZWAMESSAGE m {p_where} LIMIT 1", base_params).fetchone()
+            return hit is not None
+
+        where_clauses = list(base_clauses)
+        params = list(base_params)
+        if has_scope_filter and "ZCHATSESSION" in msg_cols:
+            known_chats = set(existing_chats or ())
+            lids = dict(lid_to_phone or {})
+            expanded_selected = (
+                expand_selected_chat_jids(selected_chat_jids, known_chats, lids)
+                if chat_scope == CHAT_SCOPE_SELECTED
+                else frozenset()
+            )
+            matching_pks = [
+                int(pk)
+                for pk, chat in chat_by_pk.items()
+                if chat_matches_scope(
+                    resolve_chat_jid(chat.jid, known_chats, lids),
+                    bool(chat.is_group or chat.jid.endswith("@g.us")),
+                    chat_scope,
+                    expanded_selected,
+                    source_kind,
+                )
+            ]
+            if not matching_pks:
+                period_has = _check_period_has_matches()
+                return (
+                    chats,
+                    list(contacts_by_jid.values()),
+                    {},
+                    CountedIterable(
+                        iter(()),
+                        total=0,
+                        source_message_count=source_msg_count,
+                        source_earliest_ts=source_earliest_ts,
+                        source_latest_ts=source_latest_ts,
+                        period_has_matches=period_has,
+                    ),
+                    warnings,
+                )
+            pk_literals = ",".join(str(int(pk)) for pk in matching_pks)
+            where_clauses.append(f"m.ZCHATSESSION IN ({pk_literals})")
+
+        where_sql = f"WHERE {' AND '.join(where_clauses)}" if where_clauses else ""
+        count_row = conn.execute(f"SELECT COUNT(*) FROM ZWAMESSAGE m {where_sql}", params).fetchone()
+        total_rows = int(count_row[0] or 0) if count_row else 0
+        period_has_matches: bool | None = None
+        if total_rows == 0 and has_date_filter:
+            period_has_matches = _check_period_has_matches()
+
+        if total_rows == 0:
+            return (
+                chats,
+                list(contacts_by_jid.values()),
+                {},
+                CountedIterable(
+                    iter(()),
+                    total=0,
+                    source_message_count=source_msg_count,
+                    source_earliest_ts=source_earliest_ts,
+                    source_latest_ts=source_latest_ts,
+                    period_has_matches=period_has_matches,
+                ),
+                warnings,
+            )
+
+        active_media_lookup = media_lookup
+        if include_media and media_index_factory is not None:
+            is_filtered = has_scope_filter or has_date_filter
+            if (
+                is_filtered
+                and has_media
+                and "ZMEDIAITEM" in msg_cols
+                and "ZMEDIALOCALPATH" in media_cols
+            ):
+                media_where_parts = list(where_clauses)
+                media_where_parts.append("mi.ZMEDIALOCALPATH IS NOT NULL AND mi.ZMEDIALOCALPATH != ''")
+                media_sql = (
+                    "SELECT DISTINCT mi.ZMEDIALOCALPATH "
+                    "FROM ZWAMESSAGE m "
+                    "JOIN ZWAMEDIAITEM mi ON m.ZMEDIAITEM = mi.Z_PK "
+                    f"WHERE {' AND '.join(media_where_parts)}"
+                )
+                needed_paths = {
+                    str(r[0]) for r in conn.execute(media_sql, params).fetchall() if r[0]
+                }
+                active_media_lookup = media_index_factory(needed_paths)
+            else:
+                active_media_lookup = media_index_factory(None)
+
         def _select_col(cols: set[str], name: str, alias: str, default_sql: str = "NULL") -> str:
             return f"m.{name} AS {alias}" if name in cols else f"{default_sql} AS {alias}"
 
         media_join = ""
         media_select = "NULL AS m_path, '' AS m_title, 0 AS m_size, 0 AS m_dur, NULL AS m_lat, NULL AS m_lng, '' AS m_vcard"
-        if has_media and "ZMEDIAITEM" in msg_cols:
+        if include_media and has_media and "ZMEDIAITEM" in msg_cols:
             media_join = "LEFT JOIN ZWAMEDIAITEM mi ON m.ZMEDIAITEM = mi.Z_PK"
             m_path = "mi.ZMEDIALOCALPATH" if "ZMEDIALOCALPATH" in media_cols else "NULL"
             m_title = "mi.ZTITLE" if "ZTITLE" in media_cols else "''"
@@ -329,12 +514,17 @@ def read_ios_storage(
 
         parent_join = ""
         parent_select = "'' AS q_id, '' AS q_text"
-        if "ZPARENTMESSAGE" in msg_cols:
+        if not for_preview and "ZPARENTMESSAGE" in msg_cols:
             parent_join = "LEFT JOIN ZWAMESSAGE pm ON m.ZPARENTMESSAGE = pm.Z_PK"
             q_id_col = "COALESCE(pm.ZSTANZAID, '')" if "ZSTANZAID" in msg_cols else "''"
             q_text_col = "COALESCE(pm.ZTEXT, '')" if "ZTEXT" in msg_cols else "''"
             parent_select = f"{q_id_col} AS q_id, {q_text_col} AS q_text"
 
+        order_sql = (
+            "ORDER BY m.ZMESSAGEDATE ASC, m.Z_PK ASC"
+            if "ZMESSAGEDATE" in msg_cols
+            else "ORDER BY m.Z_PK ASC"
+        )
         query = f"""
             SELECT
                 m.Z_PK AS pk,
@@ -353,133 +543,244 @@ def read_ios_storage(
             FROM ZWAMESSAGE m
             {media_join}
             {parent_join}
-            ORDER BY m.ZMESSAGEDATE ASC, m.Z_PK ASC
+            {where_sql}
+            {order_sql}
         """
 
-        rows = conn.execute(query).fetchall()
+        cur = conn.execute(query, params)
+        conn_handed_off = True
     finally:
+        if not conn_handed_off:
+            conn.close()
+
+    def _close_conn() -> None:
+        try:
+            cur.close()
+        except sqlite3.Error:
+            pass
         conn.close()
 
     def _iter_messages() -> Iterable[ImportedMessage]:
-        for row in rows:
-            chat_pk = row["chat_pk"]
-            chat = chat_by_pk.get(int(chat_pk)) if chat_pk is not None else None
-            if chat is None:
-                continue
-            raw_type = int(row["msg_type"] or 0)
-            if raw_type not in (0, 1, 2, 3, 4, 5, 8, 11, 15):
-                continue
-            from_me = bool(row["from_me"])
-            ts = _apple_ts(row["msg_date"])
-            text_body = str(row["text_body"] or "")
-            participant_jid = ""
-            participant_name = ""
-            row_push = clean_imported_name(str(row["push_name"] or ""))
-            if chat.is_group and not from_me:
-                gm_pk = row["group_member"]
-                if gm_pk is not None and int(gm_pk) in group_members:
-                    participant_jid, participant_name = group_members[int(gm_pk)]
-                elif row["from_jid"]:
-                    participant_jid = normalize_jid(str(row["from_jid"]))
-                if not participant_name and participant_jid:
-                    participant_name = clean_imported_name(
-                        ab_names.get(participant_jid, "")
-                        or push_names.get(participant_jid, "")
-                        or row_push
+        try:
+            while True:
+                if cancel_check is not None and cancel_check():
+                    raise LocalImportError("cancelled")
+                batch = cur.fetchmany(2000)
+                if not batch:
+                    break
+                for row in batch:
+                    chat_pk = row["chat_pk"]
+                    chat = chat_by_pk.get(int(chat_pk)) if chat_pk is not None else None
+                    if chat is None:
+                        continue
+                    raw_type = int(row["msg_type"] or 0)
+                    if raw_type not in (0, 1, 2, 3, 4, 5, 8, 11, 15):
+                        continue
+                    from_me = bool(row["from_me"])
+                    ts = _apple_ts(row["msg_date"])
+                    text_body = str(row["text_body"] or "")
+                    participant_jid = ""
+                    participant_name = ""
+                    row_push = clean_imported_name(str(row["push_name"] or ""))
+                    if chat.is_group and not from_me:
+                        gm_pk = row["group_member"]
+                        if gm_pk is not None and int(gm_pk) in group_members:
+                            participant_jid, participant_name = group_members[int(gm_pk)]
+                        elif row["from_jid"]:
+                            participant_jid = normalize_jid(str(row["from_jid"]))
+                        if not participant_name and participant_jid:
+                            participant_name = clean_imported_name(
+                                ab_names.get(participant_jid, "")
+                                or push_names.get(participant_jid, "")
+                                or row_push
+                            )
+                    elif not from_me:
+                        participant_jid = chat.jid
+                        participant_name = chat.name or chat.push_name or row_push
+
+                    msg_id = str(row["stanza_id"] or "").strip()
+                    if not msg_id:
+                        msg_id = deterministic_message_id(
+                            chat.jid, ts, from_me, participant_jid,
+                            f"{raw_type}:{text_body[:80]}", seq=int(row["pk"]),
+                        )
+
+                    if raw_type == 0:
+                        mapped_type = "conversation"
+                        text = text_body
+                        caption = ""
+                    else:
+                        mapped_type = _IOS_MEDIA_KINDS[raw_type][0]
+                        text = ""
+                        caption = text_body
+
+                    media_ref = (
+                        _build_media_ref(
+                            raw_type,
+                            str(row["m_path"] or ""),
+                            str(row["m_title"] or ""),
+                            int(row["m_size"] or 0),
+                            int(row["m_dur"] or 0),
+                            root_dir,
+                            media_loader_map,
+                            media_size_map=media_size_map,
+                            media_lookup=active_media_lookup,
+                        )
+                        if include_media
+                        else None
                     )
-            elif not from_me:
-                participant_jid = chat.jid
-                participant_name = chat.name or chat.push_name or row_push
 
-            msg_id = str(row["stanza_id"] or "").strip()
-            if not msg_id:
-                msg_id = deterministic_message_id(
-                    chat.jid, ts, from_me, participant_jid,
-                    f"{raw_type}:{text_body[:80]}", seq=int(row["pk"]),
-                )
+                    lat = float(row["m_lat"]) if row["m_lat"] is not None else None
+                    lng = float(row["m_lng"]) if row["m_lng"] is not None else None
+                    vcard_text = str(row["m_vcard"] or "")
+                    vcard_name = str(row["m_title"] or text_body or "")
 
-            if raw_type == 0:
-                mapped_type = "conversation"
-                text = text_body
-                caption = ""
-            else:
-                mapped_type = _IOS_MEDIA_KINDS[raw_type][0]
-                text = ""
-                caption = text_body
+                    yield ImportedMessage(
+                        chat_jid=chat.jid,
+                        chat_name=chat.name,
+                        is_group=chat.is_group,
+                        msg_id=msg_id,
+                        from_me=from_me,
+                        participant_jid=participant_jid,
+                        participant_name=participant_name,
+                        timestamp=ts,
+                        message_type=mapped_type,
+                        text=text,
+                        caption=caption,
+                        starred=bool(row["starred"]),
+                        quoted_id=str(row["q_id"] or ""),
+                        quoted_text=str(row["q_text"] or ""),
+                        latitude=lat,
+                        longitude=lng,
+                        location_name=str(row["m_title"] or ""),
+                        vcard_name=vcard_name,
+                        vcard_text=vcard_text,
+                        media=media_ref,
+                    )
+                time.sleep(0)
+        finally:
+            cur.close()
 
-            media_ref = _build_media_ref(
-                raw_type,
-                str(row["m_path"] or ""),
-                str(row["m_title"] or ""),
-                int(row["m_size"] or 0),
-                int(row["m_dur"] or 0),
-                root_dir,
-                media_loader_map,
-                media_size_map=media_size_map,
-            )
-
-            lat = float(row["m_lat"]) if row["m_lat"] is not None else None
-            lng = float(row["m_lng"]) if row["m_lng"] is not None else None
-            vcard_text = str(row["m_vcard"] or "")
-            vcard_name = str(row["m_title"] or text_body or "")
-
-            yield ImportedMessage(
-                chat_jid=chat.jid,
-                chat_name=chat.name,
-                is_group=chat.is_group,
-                msg_id=msg_id,
-                from_me=from_me,
-                participant_jid=participant_jid,
-                participant_name=participant_name,
-                timestamp=ts,
-                message_type=mapped_type,
-                text=text,
-                caption=caption,
-                starred=bool(row["starred"]),
-                quoted_id=str(row["q_id"] or ""),
-                quoted_text=str(row["q_text"] or ""),
-                latitude=lat,
-                longitude=lng,
-                location_name=str(row["m_title"] or ""),
-                vcard_name=vcard_name,
-                vcard_text=vcard_text,
-                media=media_ref,
-            )
-
-    return chats, list(contacts_by_jid.values()), {}, CountedIterable(_iter_messages(), total=len(rows)), warnings
+    return (
+        chats,
+        list(contacts_by_jid.values()),
+        {},
+        CountedIterable(
+            _iter_messages(),
+            total=total_rows,
+            on_close=_close_conn,
+            source_message_count=source_msg_count,
+            source_earliest_ts=source_earliest_ts,
+            source_latest_ts=source_latest_ts,
+            period_has_matches=period_has_matches,
+        ),
+        warnings,
+    )
 
 
-def open_ios_folder_source(path: str):
+def open_ios_folder_source(
+    path: str,
+    *,
+    include_media: bool = True,
+    chat_scope: str = CHAT_SCOPE_ALL,
+    selected_chat_jids=(),
+    date_from_ts: int = 0,
+    date_to_ts: int = 0,
+    existing_chats: set[str] | None = None,
+    lid_to_phone: dict[str, str] | None = None,
+    for_preview: bool = False,
+    cancel_check: Callable[[], bool] | None = None,
+):
     """Open an extracted iOS WhatsApp folder (WQFiles / iMazing / manual)."""
     chat_db, contacts_db, root_dir = resolve_ios_folder(path)
-    return read_ios_storage(chat_db, contacts_db, root_dir=root_dir)
+    return read_ios_storage(
+        chat_db,
+        contacts_db,
+        root_dir=root_dir,
+        include_media=include_media,
+        chat_scope=chat_scope,
+        selected_chat_jids=selected_chat_jids,
+        date_from_ts=date_from_ts,
+        date_to_ts=date_to_ts,
+        existing_chats=existing_chats,
+        lid_to_phone=lid_to_phone,
+        source_kind=SOURCE_IOS_FOLDER,
+        for_preview=for_preview,
+        cancel_check=cancel_check,
+    )
 
 
-def open_ios_backup_source(backup_dir: str, password: str = ""):
+def open_ios_backup_source(
+    backup_dir: str,
+    password: str = "",
+    *,
+    include_media: bool = True,
+    chat_scope: str = CHAT_SCOPE_ALL,
+    selected_chat_jids=(),
+    date_from_ts: int = 0,
+    date_to_ts: int = 0,
+    existing_chats: set[str] | None = None,
+    lid_to_phone: dict[str, str] | None = None,
+    for_preview: bool = False,
+    cancel_check: Callable[[], bool] | None = None,
+):
     """Open a Windows iTunes/Apple Devices backup and stream it safely."""
     extractor = IosBackupExtractor(backup_dir, password=password)
     try:
-        chat_db, contacts_db, media_entries = extractor.extract_whatsapp_databases()
-        loader_map: dict[str, Callable[[], bytes | None]] = {
-            rel: (lambda fid=fid, blob=blob: extractor.read_file_bytes(fid, blob))
-            for rel, (fid, blob) in media_entries.items()
-        }
-        size_map: dict[str, Callable[[], int]] = {
-            rel: (lambda fid=fid: extractor.file_size_estimate(fid))
-            for rel, (fid, _blob) in media_entries.items()
-        }
+        chat_db, contacts_db, _media_entries = extractor.extract_whatsapp_databases(
+            include_media_index=False
+        )
+        media_factory = (
+            (
+                lambda needed: IosBackupMediaLookup(
+                    extractor,
+                    extractor.load_media_index(
+                        needed_rel_paths=needed,
+                        cancel_check=cancel_check,
+                    ),
+                )
+            )
+            if include_media
+            else None
+        )
         chats, contacts, lids, msgs_iter, warnings = read_ios_storage(
             chat_db,
             contacts_db,
             root_dir="",
-            media_loader_map=loader_map,
-            media_size_map=size_map,
+            include_media=include_media,
+            chat_scope=chat_scope,
+            selected_chat_jids=selected_chat_jids,
+            date_from_ts=date_from_ts,
+            date_to_ts=date_to_ts,
+            existing_chats=existing_chats,
+            lid_to_phone=lid_to_phone,
+            source_kind=SOURCE_IOS_BACKUP,
+            for_preview=for_preview,
+            cancel_check=cancel_check,
+            media_index_factory=media_factory,
         )
+
+        def _close_all() -> None:
+            try:
+                close_inner = getattr(msgs_iter, "close", None)
+                if callable(close_inner):
+                    close_inner()
+            finally:
+                extractor.close()
+
         return (
             chats,
             contacts,
             lids,
-            CountedIterable(msgs_iter, total=len(msgs_iter), on_close=extractor.close),
+            CountedIterable(
+                msgs_iter,
+                total=len(msgs_iter),
+                on_close=_close_all,
+                source_message_count=getattr(msgs_iter, "source_message_count", 0),
+                source_earliest_ts=getattr(msgs_iter, "source_earliest_ts", 0),
+                source_latest_ts=getattr(msgs_iter, "source_latest_ts", 0),
+                period_has_matches=getattr(msgs_iter, "period_has_matches", None),
+            ),
             warnings,
         )
     except Exception:

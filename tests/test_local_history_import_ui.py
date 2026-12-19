@@ -758,5 +758,85 @@ class TestLocalImportDialogBehavior:
         assert pct2 == 75
         assert text_media == "scan 75% match=20 media=4"
 
+    def test_progress_dialog_deduplicates_updates_and_ignores_closing_state(self):
+        from main_window.local_history_import_ui import _LocalImportProgressDialog
+
+        labels = []
+        values = []
+        pulses = []
+        stub = types.SimpleNamespace(
+            _closing=False,
+            _last_text="",
+            _last_percent=-2,
+            _status=types.SimpleNamespace(SetLabel=labels.append),
+            _gauge=types.SimpleNamespace(SetValue=values.append, Pulse=lambda: pulses.append(1)),
+        )
+        _LocalImportProgressDialog.update_status(stub, "Step 1", 10)
+        _LocalImportProgressDialog.update_status(stub, "Step 1", 10)
+        _LocalImportProgressDialog.update_status(stub, "Step 2", 10)
+        _LocalImportProgressDialog.update_status(stub, "Step 2", -1)
+        stub._closing = True
+        _LocalImportProgressDialog.update_status(stub, "Step 3", 50)
+
+        assert labels == ["Step 1", "Step 2"]
+        assert values == [10]
+        assert len(pulses) == 1
+
+    def test_execute_startup_import_throttles_progress_and_skips_show_modal_when_done(
+        self, monkeypatch, tmp_dir, fernet_key
+    ):
+        ui_updates = []
+        modal_shown = [0]
+
+        class _FakeDlg:
+            def __init__(self, *_a, **_kw):
+                self._closing = False
+
+            def update_status(self, text, pct=-1):
+                ui_updates.append((text, pct))
+
+            def ShowModal(self):
+                modal_shown[0] += 1
+                return 0
+
+            def IsModal(self):
+                return modal_shown[0] > 0
+
+            def EndModal(self, *_a):
+                pass
+
+            def Destroy(self):
+                pass
+
+        def _rapid_import(_own, _key, _req, progress_cb=None, cancel_check=None):
+            for i in range(1000):
+                progress_cb(i, 1000, 0, i)
+            progress_cb(1000, 1000, 0, 1000)
+            return ImportResult(1000, 0, 1, 0, 0, 0, "bkp")
+
+        class _Stub:
+            app_name = "WinZapp"
+            key = fernet_key
+            i18n = types.SimpleNamespace(
+                t=lambda k: {
+                    "local_import_progress_starting": "start",
+                    "local_import_progress_detail": "{processed}/{total} ({percent}%)",
+                    "local_import_done": "{messages}/{chats}/{media}",
+                }.get(k, k)
+            )
+            speak_output = types.SimpleNamespace(output=lambda _m: None)
+            _execute_startup_local_import = MainWindow._execute_startup_local_import
+
+        monkeypatch.setattr(local_history_import_ui, "_LocalImportProgressDialog", _FakeDlg)
+        monkeypatch.setattr(local_history_import_ui, "run_import", _rapid_import)
+        monkeypatch.setattr(local_history_import_ui.wx, "CallAfter", lambda fn, *a, **kw: fn(*a, **kw))
+        monkeypatch.setattr(local_history_import_ui.wx, "MessageBox", lambda *_a, **_kw: 0)
+
+        _Stub()._execute_startup_local_import(
+            str(tmp_dir), ImportRequest(SOURCE_IOS_FOLDER, str(tmp_dir), include_media=False), _Stub.i18n
+        )
+        assert len(ui_updates) <= 5
+        assert ui_updates[-1][1] == 100
+
 
 

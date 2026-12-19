@@ -223,11 +223,25 @@ class SafetyBackupInfo:
 class CountedIterable:
     """Iterable carrying a known upfront count and idempotent close hook."""
 
-    def __init__(self, iterable, total: int = 0, on_close: Callable[[], None] | None = None):
+    def __init__(
+        self,
+        iterable,
+        total: int = 0,
+        on_close: Callable[[], None] | None = None,
+        *,
+        source_message_count: int = 0,
+        source_earliest_ts: int = 0,
+        source_latest_ts: int = 0,
+        period_has_matches: bool | None = None,
+    ):
         self._iterable = iterable
         self._total = max(0, int(total))
         self._on_close = on_close
         self._closed = False
+        self.source_message_count = max(0, int(source_message_count or 0))
+        self.source_earliest_ts = max(0, int(source_earliest_ts or 0))
+        self.source_latest_ts = max(0, int(source_latest_ts or 0))
+        self.period_has_matches = period_has_matches
 
     def __len__(self) -> int:
         return self._total

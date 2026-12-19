@@ -364,3 +364,183 @@ class TestSummarizeColumnGuards:
         with pytest.raises(LocalImportError) as exc:
             summarize_android_chats(str(legacy_bad))
         assert exc.value.code == "unsupported_format"
+
+
+class TestStreamingPushdown:
+    def test_ios_backup_pushdown_filters_media_index_and_preserves_ranges(self, tmp_dir, monkeypatch):
+        import plistlib
+
+        from core.local_history_import import ios_backup_crypto
+        from core.local_history_import.ios_reader import open_ios_backup_source
+        from core.local_history_import.models import CHAT_SCOPE_SELECTED
+
+        bkp = tmp_dir / "ios_pushdown_bkp"
+        bkp.mkdir()
+        with open(bkp / "Manifest.plist", "wb") as stream:
+            plistlib.dump({"IsEncrypted": False}, stream)
+
+        chat_fid = "c" * 40
+        pic1_fid = "d" * 40
+        pic2_fid = "e" * 40
+        for fid, data in ((pic1_fid, b"pic-ana"), (pic2_fid, b"pic-bob")):
+            sub = bkp / fid[:2]
+            sub.mkdir(exist_ok=True)
+            (sub / fid).write_bytes(data)
+
+        sub = bkp / chat_fid[:2]
+        sub.mkdir(exist_ok=True)
+        conn = sqlite3.connect(sub / chat_fid)
+        conn.executescript("""
+            CREATE TABLE ZWACHATSESSION (Z_PK INTEGER PRIMARY KEY, ZCONTACTJID TEXT, ZPARTNERNAME TEXT, ZARCHIVED INTEGER);
+            CREATE TABLE ZWAMEDIAITEM (Z_PK INTEGER PRIMARY KEY, ZMEDIALOCALPATH TEXT, ZTITLE TEXT, ZFILESIZE INTEGER, ZMOVIEDURATION INTEGER);
+            CREATE TABLE ZWAMESSAGE (
+                Z_PK INTEGER PRIMARY KEY, ZCHATSESSION INTEGER, ZSTANZAID TEXT, ZISFROMME INTEGER,
+                ZMESSAGETYPE INTEGER, ZTEXT TEXT, ZMESSAGEDATE REAL, ZMEDIAITEM INTEGER
+            );
+        """)
+        conn.execute("INSERT INTO ZWACHATSESSION VALUES (1, '5511999990001@s.whatsapp.net', 'Ana', 0)")
+        conn.execute("INSERT INTO ZWACHATSESSION VALUES (2, '5511999990002@s.whatsapp.net', 'Bob', 0)")
+        conn.execute("INSERT INTO ZWAMEDIAITEM VALUES (10, 'Media/ana/pic1.jpg', 'AnaPic', 7, 0)")
+        conn.execute("INSERT INTO ZWAMEDIAITEM VALUES (20, 'Media/bob/pic2.jpg', 'BobPic', 7, 0)")
+        t1 = 1_700_000_000 - APPLE_CORE_DATA_EPOCH
+        t2 = 1_710_000_000 - APPLE_CORE_DATA_EPOCH
+        conn.execute("INSERT INTO ZWAMESSAGE VALUES (1, 1, 'A1', 0, 1, 'Ana', ?, 10)", (t1,))
+        conn.execute("INSERT INTO ZWAMESSAGE VALUES (2, 2, 'B1', 0, 1, 'Bob', ?, 20)", (t2,))
+        conn.commit()
+        conn.close()
+
+        m = sqlite3.connect(bkp / "Manifest.db")
+        m.execute("CREATE TABLE Files (fileID TEXT, domain TEXT, relativePath TEXT, flags INTEGER, file BLOB)")
+        domain = "AppDomainGroup-group.net.whatsapp.WhatsApp.shared"
+        m.executemany(
+            "INSERT INTO Files VALUES (?, ?, ?, 1, NULL)",
+            [
+                (chat_fid, domain, "ChatStorage.sqlite"),
+                (pic1_fid, domain, "Message/Media/ana/pic1.jpg"),
+                (pic2_fid, domain, "Message/Media/bob/pic2.jpg"),
+            ],
+        )
+        m.commit()
+        m.close()
+
+        load_calls = []
+        orig_load = ios_backup_crypto.IosBackupExtractor.load_media_index
+
+        def _spy_load(self, needed_rel_paths=None, cancel_check=None):
+            res = orig_load(self, needed_rel_paths=needed_rel_paths, cancel_check=cancel_check)
+            load_calls.append((needed_rel_paths, set(res.keys())))
+            return res
+
+        monkeypatch.setattr(ios_backup_crypto.IosBackupExtractor, "load_media_index", _spy_load)
+
+        # include_media=False must never scan Manifest.db for media
+        _c, _ct, _l, it_nomedia, _w = open_ios_backup_source(
+            str(bkp),
+            include_media=False,
+            chat_scope=CHAT_SCOPE_SELECTED,
+            selected_chat_jids=("5511999990001@s.whatsapp.net",),
+        )
+        msgs_nm = list(it_nomedia)
+        assert [m.msg_id for m in msgs_nm] == ["A1"]
+        assert load_calls == []
+        assert it_nomedia.source_message_count == 2
+        assert it_nomedia.source_earliest_ts == 1_700_000_000
+        assert it_nomedia.source_latest_ts == 1_710_000_000
+
+        # include_media=True loads only Ana's media path
+        _c, _ct, _l, it_media, _w = open_ios_backup_source(
+            str(bkp),
+            include_media=True,
+            chat_scope=CHAT_SCOPE_SELECTED,
+            selected_chat_jids=("5511999990001@s.whatsapp.net",),
+        )
+        msgs_m = list(it_media)
+        assert [m.msg_id for m in msgs_m] == ["A1"]
+        assert msgs_m[0].media is not None and msgs_m[0].media.loader() == b"pic-ana"
+        assert len(load_calls) == 1
+        assert load_calls[0][0] == {"Media/ana/pic1.jpg"}
+        assert "Media/bob/pic2.jpg" not in load_calls[0][1]
+
+        # Empty period reports source bounds and period_has_matches=False
+        _c, _ct, _l, it_empty, _w = open_ios_backup_source(
+            str(bkp),
+            include_media=False,
+            date_from_ts=1_600_000_000,
+            date_to_ts=1_600_001_000,
+        )
+        assert list(it_empty) == []
+        assert it_empty.source_earliest_ts == 1_700_000_000
+        assert it_empty.source_latest_ts == 1_710_000_000
+        assert it_empty.period_has_matches is False
+
+        # Matching period but empty selected chat sets period_has_matches=True
+        _c, _ct, _l, it_filter_empty, _w = open_ios_backup_source(
+            str(bkp),
+            include_media=False,
+            chat_scope=CHAT_SCOPE_SELECTED,
+            selected_chat_jids=("5511999990002@s.whatsapp.net",),
+            date_from_ts=1_699_999_000,
+            date_to_ts=1_700_001_000,
+        )
+        assert list(it_filter_empty) == []
+        assert it_filter_empty.period_has_matches is True
+
+    def test_android_modern_and_legacy_pushdown_and_cancel(self, tmp_dir):
+        from core.local_history_import.models import CHAT_SCOPE_SELECTED
+
+        modern_db = tmp_dir / "android_push_modern.db"
+        cm = sqlite3.connect(modern_db)
+        cm.executescript("""
+            CREATE TABLE jid (_id INTEGER PRIMARY KEY, raw_string TEXT);
+            CREATE TABLE chat (_id INTEGER PRIMARY KEY, jid_row_id INTEGER, subject TEXT, archived INTEGER);
+            CREATE TABLE message (_id INTEGER PRIMARY KEY, chat_row_id INTEGER, from_me INTEGER, key_id TEXT, message_type INTEGER, text_data TEXT, timestamp INTEGER);
+        """)
+        cm.execute("INSERT INTO jid VALUES (1, '5511999990001@s.whatsapp.net')")
+        cm.execute("INSERT INTO jid VALUES (2, '5511999990002@s.whatsapp.net')")
+        cm.execute("INSERT INTO chat VALUES (1, 1, 'Ana', 0)")
+        cm.execute("INSERT INTO chat VALUES (2, 2, 'Bob', 0)")
+        cm.execute("INSERT INTO message VALUES (1, 1, 0, 'M1', 0, 'Oi', 1700000000000)")
+        cm.execute("INSERT INTO message VALUES (2, 2, 0, 'M2', 0, 'Hi', 1710000000000)")
+        cm.commit()
+        cm.close()
+
+        _c, _ct, _l, it_m, _w = open_android_source(
+            str(modern_db),
+            include_media=False,
+            chat_scope=CHAT_SCOPE_SELECTED,
+            selected_chat_jids=("5511999990001@s.whatsapp.net",),
+        )
+        assert [m.msg_id for m in it_m] == ["M1"]
+        assert it_m.source_message_count == 2
+        assert it_m.source_earliest_ts == 1_700_000_000
+        assert it_m.source_latest_ts == 1_710_000_000
+
+        _c, _ct, _l, it_cancel, _w = open_android_source(
+            str(modern_db),
+            include_media=False,
+            cancel_check=lambda: True,
+        )
+        with pytest.raises(LocalImportError) as exc:
+            list(it_cancel)
+        assert exc.value.code == "cancelled"
+
+        legacy_db = tmp_dir / "android_push_legacy.db"
+        cl = sqlite3.connect(legacy_db)
+        cl.executescript("""
+            CREATE TABLE messages (_id INTEGER PRIMARY KEY, key_remote_jid TEXT, key_from_me INTEGER, key_id TEXT, data TEXT, timestamp INTEGER, media_wa_type INTEGER);
+        """)
+        cl.execute("INSERT INTO messages VALUES (1, '5511999990001@s.whatsapp.net', 0, 'L1', 'Oi', 1700000000000, 0)")
+        cl.execute("INSERT INTO messages VALUES (2, '5511999990002@s.whatsapp.net', 0, 'L2', 'Hi', 1710000000000, 0)")
+        cl.commit()
+        cl.close()
+
+        _c, _ct, _l, it_l, _w = open_android_source(
+            str(legacy_db),
+            include_media=False,
+            chat_scope=CHAT_SCOPE_SELECTED,
+            selected_chat_jids=("5511999990002@s.whatsapp.net",),
+        )
+        assert [m.msg_id for m in it_l] == ["L2"]
+        assert it_l.source_message_count == 2
+        assert it_l.source_earliest_ts == 1_700_000_000
+        assert it_l.source_latest_ts == 1_710_000_000

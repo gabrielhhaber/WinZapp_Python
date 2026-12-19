@@ -15,8 +15,10 @@ import shutil
 import sqlite3
 import struct
 import tempfile
+import time
+import urllib.parse
 from datetime import datetime, timezone
-from typing import Sequence
+from typing import Callable, Sequence
 
 from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
 from cryptography.hazmat.primitives.keywrap import InvalidUnwrap, aes_key_unwrap
@@ -30,6 +32,30 @@ WHATSAPP_DOMAINS = (
 )
 
 _ZERO_IV = b"\x00" * 16
+
+
+def _open_sqlite_readonly(path: str) -> sqlite3.Connection:
+    abs_path = os.path.abspath(path).replace("\\", "/")
+    encoded = urllib.parse.quote(abs_path, safe="/:")
+    for params in ("mode=ro", "mode=ro&immutable=1"):
+        try:
+            return sqlite3.connect(f"file:{encoded}?{params}", uri=True)
+        except sqlite3.Error:
+            continue
+    return sqlite3.connect(path)
+
+
+def _normalize_media_rel_keys(rel_path: str) -> tuple[str, ...]:
+    rel = (rel_path or "").replace("\\", "/").lstrip("/")
+    if not rel:
+        return ()
+    if rel.startswith("Media/"):
+        return (rel, rel[6:])
+    idx = rel.find("Media/")
+    if idx >= 0:
+        trimmed = rel[idx:]
+        return (trimmed, rel, trimmed[6:])
+    return (rel, f"Media/{rel}")
 
 
 def default_windows_backup_roots() -> list[str]:
@@ -481,3 +507,80 @@ class IosBackupExtractor:
                 contacts_dest = candidate
 
         return chat_dest, contacts_dest, media_entries
+
+    def load_media_index(
+        self,
+        needed_rel_paths: set[str] | None = None,
+        cancel_check: Callable[[], bool] | None = None,
+    ) -> dict[str, tuple[str, bytes | None]]:
+        """Stream ``Manifest.db`` media entries, optionally filtered to *needed_rel_paths*."""
+        if needed_rel_paths is not None and not needed_rel_paths:
+            return {}
+        wanted: set[str] | None = None
+        if needed_rel_paths is not None:
+            wanted = set()
+            for rel in needed_rel_paths:
+                wanted.update(_normalize_media_rel_keys(rel))
+            if not wanted:
+                return {}
+
+        media_entries: dict[str, tuple[str, bytes | None]] = {}
+        conn = _open_sqlite_readonly(self._manifest_db)
+        try:
+            placeholders = ",".join("?" for _ in WHATSAPP_DOMAINS)
+            sql = (
+                f"SELECT fileID, relativePath, flags, file FROM Files "
+                f"WHERE domain IN ({placeholders}) "
+                f"AND relativePath LIKE '%Media/%'"
+            )
+            cur = conn.execute(sql, WHATSAPP_DOMAINS)
+            try:
+                while True:
+                    if cancel_check is not None and cancel_check():
+                        raise LocalImportError("cancelled")
+                    batch = cur.fetchmany(4000)
+                    if not batch:
+                        break
+                    for file_id, rel_path, flags, blob in batch:
+                        if not rel_path or flags == 2:
+                            continue
+                        rel_norm = rel_path.replace("\\", "/").lstrip("/")
+                        idx = rel_norm.find("Media/")
+                        rel_key = rel_norm[idx:] if idx >= 0 else rel_norm
+                        if wanted is not None:
+                            if (
+                                rel_key not in wanted
+                                and rel_norm not in wanted
+                                and not (rel_key.startswith("Media/") and rel_key[6:] in wanted)
+                            ):
+                                continue
+                        media_entries[rel_key] = (file_id, blob)
+                        if rel_norm != rel_key:
+                            media_entries.setdefault(rel_norm, (file_id, blob))
+                    time.sleep(0)
+            finally:
+                cur.close()
+        except sqlite3.Error as exc:
+            raise LocalImportError("corrupt_source") from exc
+        finally:
+            conn.close()
+        return media_entries
+
+
+class IosBackupMediaLookup:
+    """On-demand resolver backed by Manifest.db entries (no upfront closure explosion)."""
+
+    def __init__(self, extractor: IosBackupExtractor, entries: dict[str, tuple[str, bytes | None]]):
+        self._extractor = extractor
+        self._entries = entries
+
+    def resolve(self, rel: str) -> tuple[Callable[[], bytes | None] | None, int]:
+        for candidate_key in _normalize_media_rel_keys(rel):
+            entry = self._entries.get(candidate_key)
+            if entry is not None:
+                fid, blob = entry
+                return (
+                    (lambda f=fid, b=blob: self._extractor.read_file_bytes(f, b)),
+                    self._extractor.file_size_estimate(fid),
+                )
+        return None, 0

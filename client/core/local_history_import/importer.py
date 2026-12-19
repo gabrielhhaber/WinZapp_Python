@@ -113,15 +113,64 @@ def _utc_iso() -> str:
     return datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
 
 
-def _open_source(request: ImportRequest):
+def _peek_own_db_identities(own_db: str) -> tuple[set[str], dict[str, str]]:
+    """Read existing chat JIDs and LID mappings before opening a filtered source."""
+    existing_chats: set[str] = set()
+    lid_to_phone: dict[str, str] = {}
+    conn = sqlite3.connect(own_db, timeout=15)
+    try:
+        try:
+            existing_chats = {
+                row[0] for row in conn.execute("SELECT jid FROM chats").fetchall() if row[0]
+            }
+        except sqlite3.Error:
+            pass
+        try:
+            lid_to_phone = {
+                row[0]: row[1]
+                for row in conn.execute("SELECT lid_jid, phone_jid FROM lid_mappings").fetchall()
+                if row[0] and row[1]
+            }
+        except sqlite3.Error:
+            pass
+    finally:
+        conn.close()
+    return existing_chats, lid_to_phone
+
+
+def _open_source(
+    request: ImportRequest,
+    *,
+    existing_chats: set[str] | None = None,
+    lid_to_phone: dict[str, str] | None = None,
+    for_preview: bool = False,
+    cancel_check: Callable[[], bool] | None = None,
+):
     kind = request.source_kind
+    include_media = bool(allowed_media_kinds(request))
+    filter_kwargs = dict(
+        include_media=include_media,
+        chat_scope=request.chat_scope,
+        selected_chat_jids=request.selected_chat_jids,
+        date_from_ts=request.date_from_ts,
+        date_to_ts=request.date_to_ts,
+        existing_chats=existing_chats,
+        lid_to_phone=lid_to_phone,
+        for_preview=for_preview,
+        cancel_check=cancel_check,
+    )
     if kind == SOURCE_IOS_BACKUP:
-        return open_ios_backup_source(request.source_path, password=request.secret)
+        return open_ios_backup_source(
+            request.source_path, password=request.secret, **filter_kwargs
+        )
     if kind == SOURCE_IOS_FOLDER:
-        return open_ios_folder_source(request.source_path)
+        return open_ios_folder_source(request.source_path, **filter_kwargs)
     if kind == SOURCE_ANDROID_BACKUP:
         return open_android_source(
-            request.source_path, hex_key=request.secret, media_dir=request.media_dir
+            request.source_path,
+            hex_key=request.secret,
+            media_dir=request.media_dir,
+            **filter_kwargs,
         )
     if kind == SOURCE_EXPORT_TXT:
         return open_txt_export_source(
@@ -412,7 +461,13 @@ def preview_import(
     """Inspect *request* read-only and summarize chats, messages, and media counts."""
     allowed = allowed_media_kinds(request)
     try:
-        chats, _contacts, source_lids, messages_iter, warnings = _open_source(request)
+        chats, _contacts, source_lids, messages_iter, warnings = _open_source(
+            request,
+            existing_chats=existing_chats,
+            lid_to_phone=lid_to_phone,
+            for_preview=True,
+            cancel_check=cancel_check,
+        )
     except Exception as exc:
         if _is_no_space_error(exc):
             raise LocalImportError("no_space") from exc
@@ -434,18 +489,27 @@ def preview_import(
             if not filters_active:
                 chat_jids.add(resolved)
 
+    iter_source_count = int(getattr(messages_iter, "source_message_count", 0) or 0)
+    iter_source_earliest = int(getattr(messages_iter, "source_earliest_ts", 0) or 0)
+    iter_source_latest = int(getattr(messages_iter, "source_latest_ts", 0) or 0)
+    iter_period_has_matches = getattr(messages_iter, "period_has_matches", None)
+
     source_msg_count = 0
-    source_earliest = 0
-    source_latest = 0
+    source_earliest = iter_source_earliest
+    source_latest = iter_source_latest
     period_matched_count = 0
     msg_count = 0
     media_count = 0
     media_raw_bytes = 0
     earliest = 0
     latest = 0
+    seen_rows = 0
 
     try:
         for item in messages_iter:
+            seen_rows += 1
+            if seen_rows % 2000 == 0:
+                time.sleep(0)
             if cancel_check is not None and cancel_check():
                 raise LocalImportError("cancelled")
             resolved_chat = resolve_chat_jid(item.chat_jid, known_chats, merged_lids)
@@ -487,6 +551,11 @@ def preview_import(
         close_iter = getattr(messages_iter, "close", None)
         if callable(close_iter):
             close_iter()
+
+    if iter_source_count > source_msg_count:
+        source_msg_count = iter_source_count
+    if period_matched_count == 0 and iter_period_has_matches is True:
+        period_matched_count = 1
 
     if msg_count == 0 and filters_active:
         _raise_empty_selection_error(
@@ -536,13 +605,29 @@ def run_import(
     fernet = Fernet(key)
     allowed_media = allowed_media_kinds(request)
     cleaned_index = CleanedMediaIndex(lambda: os.path.join(own_dir, "media_cleaned.json"))
+    peek_chats, peek_lids = _peek_own_db_identities(own_db)
     try:
-        chats, contacts, source_lids, messages_iter, _warnings = _open_source(request)
+        chats, contacts, source_lids, messages_iter, _warnings = _open_source(
+            request,
+            existing_chats=peek_chats,
+            lid_to_phone=peek_lids,
+            for_preview=False,
+            cancel_check=cancel_check,
+        )
     except Exception as exc:
         if _is_no_space_error(exc):
             raise LocalImportError("no_space") from exc
         raise
     total_messages = len(messages_iter) if hasattr(messages_iter, "__len__") else 0
+    iter_source_count = int(getattr(messages_iter, "source_message_count", 0) or 0)
+    iter_source_earliest = int(getattr(messages_iter, "source_earliest_ts", 0) or 0)
+    iter_source_latest = int(getattr(messages_iter, "source_latest_ts", 0) or 0)
+    iter_period_has_matches = getattr(messages_iter, "period_has_matches", None)
+    progress_step = (
+        250
+        if total_messages > 2500
+        else (max(1, total_messages // 40) if total_messages > 0 else 250)
+    )
 
     backup_name = f"{BACKUP_PREFIX}{int(time.time())}"
     backup_path = os.path.join(own_dir, backup_name)
@@ -662,8 +747,8 @@ def run_import(
         latest_msg_by_chat: dict[str, tuple[int, dict]] = {}
         matched_chats: set[str] = set()
         source_msg_count = 0
-        source_earliest = 0
-        source_latest = 0
+        source_earliest = iter_source_earliest
+        source_latest = iter_source_latest
         period_matched_count = 0
         matched_messages = 0
         processed = 0
@@ -672,6 +757,8 @@ def run_import(
             emit_progress(0, total_messages, 0, 0)
 
         for item in messages_iter:
+            if processed > 0 and processed % 2000 == 0:
+                time.sleep(0)
             if cancel_check is not None and cancel_check():
                 raise LocalImportError("cancelled")
 
@@ -688,7 +775,7 @@ def run_import(
 
             if not message_matches_period(ts_raw, request.date_from_ts, request.date_to_ts):
                 processed += 1
-                if emit_progress is not None and processed % 250 == 0:
+                if emit_progress is not None and processed % progress_step == 0:
                     emit_progress(processed, total_messages, copied_media, matched_messages)
                 continue
             period_matched_count += 1
@@ -702,7 +789,7 @@ def run_import(
                 resolved_chat, is_group_flag, request.chat_scope, expanded_selected, request.source_kind
             ):
                 processed += 1
-                if emit_progress is not None and processed % 250 == 0:
+                if emit_progress is not None and processed % progress_step == 0:
                     emit_progress(processed, total_messages, copied_media, matched_messages)
                 continue
 
@@ -749,7 +836,7 @@ def run_import(
                     copied_media += copied
                     skipped_media += skipped
                 processed += 1
-                if emit_progress is not None and processed % 250 == 0:
+                if emit_progress is not None and processed % progress_step == 0:
                     emit_progress(processed, total_messages, copied_media, matched_messages)
                 continue
 
@@ -794,8 +881,13 @@ def run_import(
                 skipped_messages += 1
 
             processed += 1
-            if emit_progress is not None and processed % 250 == 0:
+            if emit_progress is not None and processed % progress_step == 0:
                 emit_progress(processed, total_messages, copied_media, matched_messages)
+
+        if iter_source_count > source_msg_count:
+            source_msg_count = iter_source_count
+        if period_matched_count == 0 and iter_period_has_matches is True:
+            period_matched_count = 1
 
         if matched_messages == 0 and filters_active:
             _raise_empty_selection_error(

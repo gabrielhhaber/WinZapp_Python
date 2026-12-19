@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import logging
 import threading
+import time
 
 import wx
 
@@ -39,6 +40,9 @@ class _LocalImportProgressDialog(wx.Dialog):
             style=wx.DEFAULT_DIALOG_STYLE,
         )
         self._cancel_event = cancel_event
+        self._closing = False
+        self._last_text = ""
+        self._last_percent = -2
         sizer = wx.BoxSizer(wx.VERTICAL)
         self._status = wx.StaticText(self, label=i18n.t("local_import_progress_starting"))
         sizer.Add(self._status, 0, wx.ALL | wx.EXPAND, 12)
@@ -58,11 +62,21 @@ class _LocalImportProgressDialog(wx.Dialog):
         self._cancel_btn.Enable(False)
 
     def update_status(self, text: str, percent: int = -1) -> None:
-        self._status.SetLabel(text)
-        if 0 <= percent <= 100:
-            self._gauge.SetValue(percent)
-        else:
-            self._gauge.Pulse()
+        if self._closing:
+            return
+        try:
+            if text != self._last_text:
+                self._last_text = text
+                self._status.SetLabel(text)
+            if 0 <= percent <= 100:
+                if percent != self._last_percent:
+                    self._last_percent = percent
+                    self._gauge.SetValue(percent)
+            else:
+                self._last_percent = -1
+                self._gauge.Pulse()
+        except RuntimeError:
+            return
 
 
 class LocalHistoryImportMixin:
@@ -126,6 +140,19 @@ class LocalHistoryImportMixin:
         is_filtered = has_active_filters(request)
         last_spoken_pct = [-5]
         last_spoken_count = [-5000]
+        last_ui_ts = [0.0]
+        last_ui_state = [("", -2)]
+        worker_done = threading.Event()
+
+        def _close_modal() -> None:
+            if hasattr(dlg, "_closing"):
+                dlg._closing = True
+            try:
+                is_modal = dlg.IsModal() if hasattr(dlg, "IsModal") else True
+                if is_modal:
+                    dlg.EndModal(wx.ID_OK)
+            except RuntimeError:
+                return
 
         def on_progress(processed: int, total: int, copied_media: int = 0, matched: int = 0) -> None:
             text, pct = format_import_progress(
@@ -137,7 +164,13 @@ class LocalHistoryImportMixin:
                 filtered=is_filtered,
                 matched=matched,
             )
-            wx.CallAfter(dlg.update_status, text, pct)
+            now = time.monotonic()
+            state = (text, pct)
+            force_ui = (last_ui_ts[0] == 0.0) or (pct == 100)
+            if state != last_ui_state[0] and (force_ui or (now - last_ui_ts[0]) >= 0.20):
+                last_ui_ts[0] = now
+                last_ui_state[0] = state
+                wx.CallAfter(dlg.update_status, text, pct)
             if pct >= 0:
                 if pct < 100 and pct - last_spoken_pct[0] >= 5:
                     last_spoken_pct[0] = pct
@@ -162,14 +195,18 @@ class LocalHistoryImportMixin:
                 logging.exception("[local-import] import worker failed")
                 outcome["error_code"] = "generic"
             finally:
-                wx.CallAfter(dlg.EndModal, wx.ID_OK)
+                worker_done.set()
+                wx.CallAfter(_close_modal)
 
         self.speak_output.output(i18n.t("local_import_progress_starting"))
         thread = threading.Thread(target=worker, daemon=True, name="local-history-import")
         thread.start()
         try:
-            dlg.ShowModal()
+            if not worker_done.is_set():
+                dlg.ShowModal()
         finally:
+            if hasattr(dlg, "_closing"):
+                dlg._closing = True
             cancel_event.set()
             thread.join(timeout=5.0)
             dlg.Destroy()

@@ -927,3 +927,43 @@ class TestImportPeriodAndChatFilters:
         )
         assert calls_4 and calls_4[-1][3] == 1
 
+    async def test_run_import_pushes_own_db_lid_aliases_into_source_filter(self, tmp_dir, fernet_key):
+        ios_folder = tmp_dir / "ios_lid_push"
+        ios_folder.mkdir()
+        conn = sqlite3.connect(ios_folder / "ChatStorage.sqlite")
+        conn.executescript("""
+            CREATE TABLE ZWACHATSESSION (Z_PK INTEGER PRIMARY KEY, ZCONTACTJID TEXT, ZPARTNERNAME TEXT, ZARCHIVED INTEGER);
+            CREATE TABLE ZWAMESSAGE (
+                Z_PK INTEGER PRIMARY KEY, ZCHATSESSION INTEGER, ZSTANZAID TEXT, ZISFROMME INTEGER,
+                ZMESSAGETYPE INTEGER, ZTEXT TEXT, ZMESSAGEDATE REAL
+            );
+        """)
+        t1 = 1_700_000_000 - APPLE_CORE_DATA_EPOCH
+        conn.execute("INSERT INTO ZWACHATSESSION VALUES (1, '777666555@lid', 'Ana', 0)")
+        conn.execute("INSERT INTO ZWACHATSESSION VALUES (2, '5511888882222@s.whatsapp.net', 'Other', 0)")
+        conn.execute("INSERT INTO ZWAMESSAGE VALUES (1, 1, 'LID-MSG', 0, 0, 'Via LID', ?)", (t1,))
+        conn.execute("INSERT INTO ZWAMESSAGE VALUES (2, 2, 'OTH-MSG', 0, 0, 'Other', ?)", (t1 + 10,))
+        conn.commit()
+        conn.close()
+
+        own = tmp_dir / "acc_lid_push"
+        own.mkdir()
+        db_path = str(own / "messages.db")
+        async with DatabaseManager(db_path, fernet_key) as db:
+            await db.set_lid_mapping("777666555@lid", "5511999991111@s.whatsapp.net")
+
+        req = ImportRequest(
+            source_kind=SOURCE_IOS_FOLDER,
+            source_path=str(ios_folder),
+            include_media=False,
+            chat_scope=CHAT_SCOPE_SELECTED,
+            selected_chat_jids=("5511999991111@s.whatsapp.net",),
+        )
+        res = run_import(str(own), fernet_key, req)
+        assert res.added_messages == 1
+        assert res.skipped_messages == 0
+
+        async with DatabaseManager(db_path, fernet_key) as db:
+            msgs = await db.get_messages("5511999991111@s.whatsapp.net", limit=10)
+            assert [m["key"]["id"] for m in msgs] == ["LID-MSG"]
+
