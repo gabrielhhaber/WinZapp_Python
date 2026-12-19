@@ -452,6 +452,31 @@ class TestImportIdempotenceAndUndo:
         assert second.added_messages == 0
         assert second.skipped_messages == 4
 
+    async def test_second_import_restores_missing_media_of_existing_messages(self, tmp_dir, fernet_key):
+        own_dir = await self._seed(tmp_dir, fernet_key)
+        folder = _make_ios_fixture(tmp_dir)
+        (own_dir / "media_cleaned.json").write_text(
+            json.dumps({"ids": ["BLOCKED-PIC"]}), encoding="utf-8"
+        )
+        without = ImportRequest(source_kind=SOURCE_IOS_FOLDER, source_path=folder, include_media=False)
+        with_media = ImportRequest(source_kind=SOURCE_IOS_FOLDER, source_path=folder, include_media=True)
+        run_import(str(own_dir), fernet_key, without)
+        assert not (own_dir / "voice_messages" / "NEW-VOICE.msv").exists()
+
+        second = run_import(str(own_dir), fernet_key, with_media)
+        assert second.added_messages == 0
+        assert second.copied_media == 1
+        voice = own_dir / "voice_messages" / "NEW-VOICE.msv"
+        assert Fernet(fernet_key).decrypt(voice.read_bytes()) == b"voice-bytes"
+        # Intentionally cleaned media stays deleted.
+        assert not (own_dir / "media" / "BLOCKED-PIC.wzmedia").exists()
+
+        # Media already on disk is never overwritten.
+        voice.write_bytes(Fernet(fernet_key).encrypt(b"kept"))
+        third = run_import(str(own_dir), fernet_key, with_media)
+        assert third.copied_media == 0
+        assert Fernet(fernet_key).decrypt(voice.read_bytes()) == b"kept"
+
     async def test_message_known_under_other_chat_form_is_not_duplicated(self, tmp_dir, fernet_key):
         own_dir = await self._seed(tmp_dir, fernet_key)
         conn = sqlite3.connect(own_dir / "messages.db")
