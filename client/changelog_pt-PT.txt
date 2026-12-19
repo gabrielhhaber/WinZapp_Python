@@ -4,6 +4,7 @@ Esta versão traz correções sobre a 3.0.0.0.
 
 NOVIDADES
 
+- Atualizações (issue 1282): quando um ficheiro da atualização ainda está em uso, o instalador tenta agora a cópia de novo durante cerca de um minuto, e não apenas uma vez após 5 segundos, e regista no update_install.log que processos ainda têm a bass.dll carregada. Antes, um bloqueio curto em lib\bass.dll fazia a instalação falhar e ficar a meio.
 - Definições (issue 1203): a janela "Tipos de multimédia tratados" da página IA online passa a fazer parte da própria página. A multimédia tratada pela IA e as opções de respostas e descrições passam a duas listas de caixas de seleção, "Multimédia tratada pela IA:" e "Respostas e descrições:", com Espaço para marcar.
 - Atalhos: novo item Ficheiro > Definições de atalhos de teclado, com Ctrl+Shift+. (ponto final), que abre as Definições diretamente na janela de atalhos de teclado. O atalho também pode ser alterado ali e aparece na ajuda de atalhos. Ctrl+. sozinho continua a ser o seletor de emojis.
 - Definições (issue 1203): Mensagens passa a ser uma categoria própria da lista, logo a seguir a Conversas, em vez de uma janela aberta por um botão da página Interface. Onze caixas passam a três listas de caixas de seleção, "Mostrar na lista de mensagens:", "Leitura, envio e eliminação:" e "Abrir em janela própria:". As restantes opções mantêm-se.
@@ -256,6 +257,7 @@ CORREÇÕES
 - Canais e autocolantes: reencaminhar uma foto, vídeo, áudio ou autocolante de um canal agora funciona também quando o ficheiro chegou sem os dados de transferência guardados: o WinZapp transfere o ficheiro e envia-o de novo encriptado, para a mensagem chegar mesmo ao destino. O som de um autocolante mantém os controlos de velocidade e de progresso junto do autocolante, também ao pausar e continuar; o botão de velocidade vem antes de "Ler o texto neste computador" na ordem do Tab, e o aviso "A transferir..." deixa de ser falado para o som do autocolante.
 - Não lidas e estados: o título da janela, o tabuleiro e as arquivadas contam só as conversas que aparecem na lista, por isso o "(1)" fantasma de canais, estados e conversas escondidas deixa de aparecer. O áudio e a voz de um estado agora tocam também quando o leitor não consegue abrir o ficheiro: o WinZapp converte com o ffmpeg e toca a cópia.
 - Mensagens de voz: o ruído de fundo nas pausas da fala fica agora contínuo, em vez de cortar entre silêncios. A biblioteca que toca o áudio Opus (bassopus) foi atualizada para a 2.4.3. O WinZapp também traz a biblioteca BASS da mesma geração (2.4.18), e agora é a biblioteca atualizada que descodifica de facto as mensagens de voz.
+- Chamadas: quando um microfone ou altifalante abria mas se recusava a iniciar ("Error starting stream", PaErrorCode -9999, WdmSyncIoctl 0x48F), a chamada passa a tentar o dispositivo e o modo de áudio seguintes em vez de falhar com "Não foi possível iniciar a chamada".
 
 V3.0.1.0
 
