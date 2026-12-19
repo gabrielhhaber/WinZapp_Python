@@ -1982,7 +1982,10 @@ def setup_logging():
         # Safe because __main__ only calls setup_logging() after the
         # single-instance mutex is acquired — otherwise a second launch would
         # wipe the log of the instance that is actually running.
-        handler = logging.FileHandler(
+        # Times its own writes: a slow disk or an antivirus can make one log
+        # line freeze whichever thread writes it, the UI included.
+        from core.log_timing import TimedFileHandler
+        handler = TimedFileHandler(
             log_file,
             mode="w",
             encoding="utf-8",
