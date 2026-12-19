@@ -435,6 +435,11 @@ class SyncMixin:
 
         # Initialise DatabaseBridge (async→sync bridge)
         self.db = DatabaseBridge(data_path("messages.db"), self.key)
+        # LID mapping writes a message handler makes on the UI thread run
+        # here, in order (core/ordered_writer.py); shutdown drains it.
+        if getattr(self, "_identity_writer", None) is None:
+            from core.ordered_writer import OrderedWriter
+            self._identity_writer = OrderedWriter("identity-db-writes")
         logging.info("[prepare_sync] DatabaseBridge open — loading metadata")
         self._load_chat_lock_vault()
         # Load persistent metadata from database with fallback/bootstrap from settings.json

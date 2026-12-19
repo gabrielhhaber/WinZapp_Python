@@ -17,7 +17,7 @@ from core.phone_variants import other_brazilian_mobile_jid
 from main_window.chat_aliases import link_alias
 from main_window.presence_work import presence_work, wake_waiting_presence
 from main_window.profile_presence import profile_last_seen
-from core import phone_contacts
+from core import phone_contacts, ui_latency
 from core.chat_contact_names import has_address_book_name
 from core.api_client import (
     api_get,
@@ -29,6 +29,21 @@ from core.utils import (
     is_phone_like,
 )
 from core.transcription import stored as stored_transcription
+
+
+
+def write_off_ui_thread(owner, persist):
+    """Run *persist* (database writes) now, or, on the UI thread of the real
+    window, on its ordered writer (``owner._identity_writer``, made with the
+    database), so the window never waits for the database behind a sync's
+    writes. Writes keep their order; shutdown drains them before the
+    database closes. Without a writer (tests, early startup) it runs inline.
+    """
+    writer = getattr(owner, "_identity_writer", None)
+    if writer is not None and ui_latency.on_main_thread():
+        writer.submit(persist)
+    else:
+        persist()
 
 
 class IdentityMixin:
@@ -350,16 +365,19 @@ class IdentityMixin:
 
         if updated:
             # Save only the mapping(s) this call actually changed.
-            try:
-                for lid, phone in updated_pairs:
-                    self.db.set_lid_mapping(lid, phone)
-                if contacts_to_update:
-                    self.db.upsert_contacts_batch(contacts_to_update)
-            except Exception as e:
-                logging.error(f"[LID Mapping] Incremental save in _extract_lid_mapping failed: {e}")
-                # Never inline: this runs in message handlers, and a full save
-                # into the database that just timed out froze the window.
-                self._save_data_in_background()
+            def _persist():
+                try:
+                    for lid, phone in updated_pairs:
+                        self.db.set_lid_mapping(lid, phone)
+                    if contacts_to_update:
+                        self.db.upsert_contacts_batch(contacts_to_update)
+                except Exception as e:
+                    logging.error(f"[LID Mapping] Incremental save in _extract_lid_mapping failed: {e}")
+                    # Never inline: this runs in message handlers, and a full
+                    # save into the database that just timed out froze the window.
+                    self._save_data_in_background()
+
+            write_off_ui_thread(self, _persist)
 
             wx.CallAfter(self._schedule_set_chats)
 
@@ -1251,16 +1269,17 @@ class IdentityMixin:
                         self.contacts[lid_jid]["id"] = lid_jid
                         self.contacts[lid_jid]["remoteJid"] = lid_jid
 
-        if followed is not None:
-            # Whatever `save` says: the batch callers pass save=False and
-            # persist only what they themselves changed, which is not this.
-            try:
-                self.db.upsert_contacts_batch({phone_jid: followed})
-            except Exception as exc:
-                logging.warning("[LID Mapping] Failed to persist the saved contact "
-                                "under its phone JID: %s", exc)
-
-        if changed:
+        def _persist():
+            if followed is not None:
+                # Whatever `save` says: the batch callers pass save=False and
+                # persist only what they themselves changed, which is not this.
+                try:
+                    self.db.upsert_contacts_batch({phone_jid: followed})
+                except Exception as exc:
+                    logging.warning("[LID Mapping] Failed to persist the saved contact "
+                                    "under its phone JID: %s", exc)
+            if not changed:
+                return
             if was_unresolvable:
                 try:
                     self.db.delete_unresolvable_lid(lid_jid)
@@ -1274,9 +1293,15 @@ class IdentityMixin:
                         self.db.upsert_contacts_batch({lid_jid: self.contacts[lid_jid]})
                 except Exception as exc:
                     logging.warning("[LID Mapping] Failed to save mapping incrementally: %s", exc)
-                    # Fall back to a full save, on a worker: this runs on the
-                    # UI thread when a new message brings a new mapping.
+                    # Fall back to a full save, on a worker as well.
                     self._save_data_in_background()
+
+        if followed is not None or changed:
+            # A new message bringing a new mapping runs this on the UI thread;
+            # the writes would wait there behind a sync's (core/ordered_writer.py).
+            write_off_ui_thread(self, _persist)
+
+        if changed:
             if not defer_ui:
                 wx.CallAfter(self._schedule_set_chats)
                 # The open conversation needs the same treatment as the chat
