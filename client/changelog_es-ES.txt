@@ -4,6 +4,7 @@ Esta versión trae correcciones sobre la 3.0.0.0.
 
 NOVEDADES
 
+- Ajustes (issue 1203): las opciones automáticas de la página IA en línea ("Transcripción y descripción automáticas") pasan a ser parte de la propia página. Los dos interruptores automáticos pasan a una lista de casillas, "Automáticamente, con los proveedores en línea:", seguida de los chats, la antigüedad de los mensajes y el límite diario, que ahora también dice cuántas solicitudes se hicieron hoy. "Leer en voz alta las respuestas nuevas" y "Ocultar el botón de IA en línea" se unen a la lista "Respuestas y descripciones:".
 - Ajustes (issue 1203): la ventana "Tipos de contenido tratados" de la página IA en línea pasa a ser parte de la propia página. El contenido que trata la IA y las opciones de respuestas y descripciones pasan a dos listas de casillas, "Contenido que trata la IA:" y "Respuestas y descripciones:", con Espacio para marcar.
 - Atajos: nuevo elemento Archivo > Ajustes de atajos de teclado, con Ctrl+Shift+. (punto), que abre los Ajustes directamente en la ventana de atajos de teclado. El atajo también se puede cambiar ahí y aparece en la ayuda de atajos. Ctrl+. solo sigue siendo el selector de emojis.
 - Ajustes (issue 1203): Mensajes pasa a ser una categoría propia de la lista, justo después de Chats, en lugar de una ventana abierta desde un botón de la página Interfaz. Once casillas se convierten en tres listas de casillas, "Mostrar en la lista de mensajes:", "Lectura, envío y eliminación:" y "Abrir en ventana propia:". Las demás opciones siguen igual.

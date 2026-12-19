@@ -8,7 +8,7 @@ from ui.dialogs import ai_kinds_checklists as kc
 def test_the_rows_cover_every_kind_and_every_option_once():
     assert [kind for kind, _ in kc.KIND_ROWS] == list(KINDS)
     keys = [key for key, _ in kc.OPTION_ROWS]
-    assert len(keys) == len(set(keys)) == 5
+    assert len(keys) == len(set(keys)) == 7
 
 
 def test_checked_kinds_follow_the_configuration():
@@ -24,7 +24,7 @@ def test_checked_options_read_the_flat_keys():
 def test_chosen_is_the_inverse_of_the_loaders():
     config = {"kinds": {kind: kind != "pdf" for kind in KINDS}, "video_frames": "one",
               "context_caption": False, "context_quote": True, "ai_streaming": False,
-              "summary_hierarchy": True}
+              "summary_hierarchy": True, "read_answers": True, "hide_action_button": False}
     out = kc.chosen(kc.checked_kinds(config["kinds"]), kc.checked_options(config))
     assert out == config
 

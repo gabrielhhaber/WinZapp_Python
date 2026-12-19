@@ -4,6 +4,7 @@ Esta versão traz correções sobre a 3.0.0.0.
 
 NOVIDADES
 
+- Definições (issue 1203): as opções automáticas da página IA online ("Transcrição e descrição automáticas") passam a fazer parte da própria página. Os dois interruptores automáticos passam a uma lista de caixas, "Automaticamente, com os fornecedores online:", seguida das conversas, da idade das mensagens e do limite diário, que agora também diz quantos pedidos foram feitos hoje. "Ler respostas novas em voz alta" e "Ocultar o botão de IA online" entram na lista "Respostas e descrições:".
 - Definições (issue 1203): a janela "Tipos de multimédia tratados" da página IA online passa a fazer parte da própria página. A multimédia tratada pela IA e as opções de respostas e descrições passam a duas listas de caixas de seleção, "Multimédia tratada pela IA:" e "Respostas e descrições:", com Espaço para marcar.
 - Atalhos: novo item Ficheiro > Definições de atalhos de teclado, com Ctrl+Shift+. (ponto final), que abre as Definições diretamente na janela de atalhos de teclado. O atalho também pode ser alterado ali e aparece na ajuda de atalhos. Ctrl+. sozinho continua a ser o seletor de emojis.
 - Definições (issue 1203): Mensagens passa a ser uma categoria própria da lista, logo a seguir a Conversas, em vez de uma janela aberta por um botão da página Interface. Onze caixas passam a três listas de caixas de seleção, "Mostrar na lista de mensagens:", "Leitura, envio e eliminação:" e "Abrir em janela própria:". As restantes opções mantêm-se.

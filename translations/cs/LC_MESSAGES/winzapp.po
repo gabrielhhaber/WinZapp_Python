@@ -672,8 +672,8 @@ msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_accessibility_enabled_label"
-msgid "Ena&ble AI features (transcription and description)"
-msgstr "Zapno&ut funkce AI (přepis a popis)"
+msgid "Enab&le AI features (transcription and description)"
+msgstr "Zapnou&t funkce AI (přepis a popis)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/ai_result_dialog.py
@@ -713,10 +713,9 @@ msgid "{minutes} minutes ago"
 msgstr "před {minutes} min"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
-msgctxt "ai_auto_button"
-msgid "Automatic transcri&ption and description..."
-msgstr "Auto&matický přepis a popis..."
+msgctxt "ai_auto_caption"
+msgid "Automat&ically, with the online providers:"
+msgstr "A&utomaticky, s online poskytovateli:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
@@ -735,23 +734,26 @@ msgid "Send media automatically?"
 msgstr "Odesílat média automaticky?"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-msgctxt "ai_auto_daily_limit"
-msgid "Daily &limit of automatic requests (0 for no limit):"
-msgstr "Denní &limit automatických požadavků (0 bez omezení):"
+#, python-brace-format
+msgctxt "ai_auto_daily_limit_used"
+msgid ""
+"Daily limit of automatic re&quests (0 for no limit; {used} made today):"
+msgstr ""
+"Denn&í limit automatických požadavků (0 bez omezení; dnes provedeno {used}):"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_auto_describe"
 msgid ""
-"Describe received pictures, stickers and videos automatically, &with the "
+"Describe received pictures, stickers and videos automatically, with the "
 "online providers"
 msgstr ""
-"Automaticky popisovat přijaté obrázky, samolepky a videa &pomocí online "
+"Automaticky popisovat přijaté obrázky, samolepky a videa pomocí online "
 "poskytovatelů"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_auto_max_age"
-msgid "&Process automatically the messages received up to:"
-msgstr "Automaticky &zpracovávat zprávy přijaté nejvýš:"
+msgid "P&rocess automatically the messages received up to:"
+msgstr "&Automaticky zpracovávat zprávy přijaté nejvýš:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_auto_scope"
@@ -771,14 +773,9 @@ msgstr "Jen chaty, které zapnu"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_auto_transcribe"
 msgid ""
-"Transcribe received &voice messages automatically, with the online providers"
+"Transcribe received voice messages automatically, with the online providers"
 msgstr ""
-"Automaticky přepisovat přijaté &hlasové zprávy pomocí online poskytovatelů"
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
-msgctxt "ai_auto_used_today"
-msgid "Automatic &requests made today:"
-msgstr "&Dnes provedené automatické požadavky:"
+"Automaticky přepisovat přijaté hlasové zprávy pomocí online poskytovatelů"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_balanced"
@@ -857,8 +854,8 @@ msgstr "Odeslat médium poskytovateli AI?"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_context_caption_label"
-msgid "Include the &caption when describing media"
-msgstr "&Zahrnout popisek při popisu médií"
+msgid "Include the caption when describing media"
+msgstr "Zahrnout popisek při popisu médií"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/ai_media_modes.py
@@ -879,8 +876,8 @@ msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_context_quote_label"
-msgid "Include the &quoted message when describing media"
-msgstr "Zahrnout &citovanou zprávu při popisu médií"
+msgid "Include the quoted message when describing media"
+msgstr "Zahrnout citovanou zprávu při popisu médií"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_copy_answer"
@@ -943,8 +940,8 @@ msgstr "Popsat"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_describe_images_label"
-msgid "Describe received ima&ges"
-msgstr "&Popisovat přijaté obrázky"
+msgid "Describe received images"
+msgstr "Popisovat přijaté obrázky"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_describe_sticker_menu"
@@ -953,8 +950,8 @@ msgstr "Popsat samolepku"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_describe_stickers_label"
-msgid "&Describe received stickers"
-msgstr "Popisovat přijaté &samolepky"
+msgid "Describe received stickers"
+msgstr "Popisovat přijaté samolepky"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_describe_video_menu"
@@ -963,8 +960,8 @@ msgstr "Popsat"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_describe_videos_label"
-msgid "Describe &received videos"
-msgstr "Popisovat přijatá &videa"
+msgid "Describe received videos"
+msgstr "Popisovat přijatá videa"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_detailed"
@@ -1383,10 +1380,10 @@ msgstr "&Načíst modely"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_hide_action_button"
 msgid ""
-"&Hide the online AI button after the message list (the message menu still "
+"Hide the online AI button after the message list (the message menu still "
 "offers it)"
 msgstr ""
-"Skr&ýt tlačítko online AI za seznamem zpráv (nabídka zprávy ho dál nabízí)"
+"Skrýt tlačítko online AI za seznamem zpráv (nabídka zprávy ho dál nabízí)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/ai_local_actions.py client/ui/dialogs/ai_result_dialog.py
@@ -1460,7 +1457,7 @@ msgstr "videa"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_kinds_caption"
-msgid "Me&dia the AI handles:"
+msgid "M&edia the AI handles:"
 msgstr "M&édia zpracovaná AI:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -1732,8 +1729,8 @@ msgstr "Text přečten v tomto počítači. Nic nebylo odesláno."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_pdf_accessible_label"
-msgid "Convert received PDFs to accessib&le text"
-msgstr "Převádět přijatá PDF na přístupný &text"
+msgid "Convert received PDFs to accessible text"
+msgstr "Převádět přijatá PDF na přístupný text"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_pdf_accessible_menu"
@@ -1804,8 +1801,8 @@ msgstr "Zpracovávám pomocí AI, čekejte prosím..."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_profile"
-msgid "Descr&iption detail"
-msgstr "Pod&robnost popisu"
+msgid "&Description detail"
+msgstr "Podro&bnost popisu"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
@@ -1815,8 +1812,8 @@ msgstr "Nastavit {provider}"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_provider_configure_button"
-msgid "S&et up selected provider"
-msgstr "Nastavit &vybraného poskytovatele"
+msgid "Set u&p selected provider"
+msgstr "Nasta&vit vybraného poskytovatele"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_provider_enabled_checkbox"
@@ -1825,8 +1822,8 @@ msgstr "Zapnuto (zkou&ší se automaticky)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_provider_list_label"
-msgid "AI providers (order = tr&y order)"
-msgstr "Poskytovatelé &AI (pořadí = pořadí zkoušení)"
+msgid "AI pro&viders (order = try order)"
+msgstr "Pos&kytovatelé AI (pořadí = pořadí zkoušení)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_provider_move_down_button"
@@ -1877,8 +1874,8 @@ msgstr "Odpovídám na vaši otázku…"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_read_answers"
-msgid "Read new answers a&loud using WinZapp speech settings"
-msgstr "&Číst nové odpovědi nahlas podle nastavení řeči WinZappu"
+msgid "Read new answers aloud using WinZapp speech settings"
+msgstr "Číst nové odpovědi nahlas podle nastavení řeči WinZappu"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/ui/ai_media_launch.py
 #: client/ui/conversation_panel/ai_actions.py
@@ -1915,7 +1912,7 @@ msgstr ""
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_reset_keys"
 msgid "Reset all saved AI &keys"
-msgstr "Resetovat všechny uložené &klíče AI"
+msgstr "&Resetovat všechny uložené klíče AI"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/ai_result_dialog.py
@@ -2053,7 +2050,7 @@ msgstr "&Zahrnout nebo vynechat"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ai_routes_button"
-msgid "Pro&viders by task..."
+msgid "Providers &by task..."
 msgstr "Poskytovatelé pro &jednotlivé úkoly..."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -2112,8 +2109,8 @@ msgstr "Odpověď přichází."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_streaming_label"
-msgid "&Show answers as they arrive"
-msgstr "Zobrazovat odpovědi postupně, &jak přicházejí"
+msgid "Show answers as they arrive"
+msgstr "Zobrazovat odpovědi postupně, jak přicházejí"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/summary_actions.py client/ui/conversations.py
@@ -2157,8 +2154,8 @@ msgstr "Shrnout pomocí AI odsud do konce"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_summary_hierarchy_label"
-msgid "Su&mmarize older messages too (several requests)"
-msgstr "Shrnout také st&arší zprávy (více požadavků)"
+msgid "Summarize older messages too (several requests)"
+msgstr "Shrnout také starší zprávy (více požadavků)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
@@ -2471,8 +2468,8 @@ msgstr "Otestovat připojení &bez odeslání médií"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_transcribe_audio_label"
-msgid "Transcribe &voice messages"
-msgstr "Přepisovat &hlasové zprávy"
+msgid "Transcribe voice messages"
+msgstr "Přepisovat hlasové zprávy"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_transcribe_audio_menu"
@@ -2496,7 +2493,7 @@ msgstr ""
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ai_usage_button"
-msgid "Usa&ge summary..."
+msgid "Usage summar&y..."
 msgstr "Př&ehled využití..."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -2551,8 +2548,8 @@ msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_video_several_frames_label"
-msgid "Describe videos from several &frames"
-msgstr "Popisovat videa z více sním&ků"
+msgid "Describe videos from several frames"
+msgstr "Popisovat videa z více snímků"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_voice_model"
@@ -24362,7 +24359,7 @@ msgstr "Překládám pomocí {provider}…"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "translation_settings"
-msgid "Message t&ranslation"
+msgid "Messa&ge translation"
 msgstr "P&řeklad zpráv"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
