@@ -4,6 +4,7 @@ Toto vydání přináší opravy oproti verzi 3.0.0.0.
 
 NOVINKY
 
+- Aktualizace (issue 1282): když je soubor aktualizace stále používán, instalátor nyní opakuje kopírování asi minutu, a ne jen jednou po 5 sekundách, a do update_install.log zapíše, které procesy mají stále načtenou bass.dll. Dříve krátký zámek na lib\bass.dll způsobil selhání instalace a nechal ji rozpracovanou.
 - Nastavení (issue 1203): okno typů médií na stránce Online AI se stává součástí samotné stránky. Média zpracovaná AI a možnosti odpovědí a popisů se mění na dva seznamy políček, „Média zpracovaná AI:“ a „Odpovědi a popisy:“, zaškrtávané mezerníkem.
 - Zkratky: nová položka Soubor > Nastavení klávesových zkratek se zkratkou Ctrl+Shift+. (tečka), která otevře Nastavení rovnou v okně klávesových zkratek. Zkratku lze tam změnit a je uvedena v nápovědě zkratek. Samotné Ctrl+. zůstává výběrem emoji.
 - Nastavení (issue 1203): Zprávy jsou nyní samostatná kategorie v seznamu, hned za Chaty, místo okna otevíraného tlačítkem na stránce Rozhraní. Jedenáct zaškrtávacích polí se změnilo na tři seznamy: "Zobrazovat v seznamu zpráv:", "Čtení, odesílání a mazání:" a "Otevírat ve vlastním okně:". Ostatní možnosti zůstávají.

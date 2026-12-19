@@ -798,15 +798,18 @@ def _build_installer_script(source_dir: str, install_dir: str, exe_path: str,
         ")\n"
         "set WZ_COPY_STARTED=1\n"
         f'xcopy /E /Y /I /H "{source_dir}\\*" "{install_dir}\\" >> "{log_path}" 2>&1\n'
-        # Retain the existing single retry for copy errors. A sharing
-        # violation does not identify the lock holder or prove it will
-        # release the file within five seconds.
-        # Safe to repeat: xcopy /E /Y /I /H is idempotent — every file it
-        # already wrote is overwritten with the same bytes — so the second
-        # pass either finishes the copy or fails the same way, and only
-        # then is the update declared failed.
-        "if errorlevel 4 (\n"
-        f'    >> "{log_path}" echo xcopy failed - retrying once in 5s\n'
+        # A sharing violation (exit 4) usually means something still holds a
+        # file for a moment: an antivirus scan of the DLL just written, a
+        # helper process still exiting (issue #1282). A single 5 s retry gave
+        # up too soon, so retry for about a minute, logging each time which
+        # processes still have bass.dll loaded, so the holder can be found.
+        # Safe to repeat: xcopy /E /Y /I /H is idempotent, every file it
+        # already wrote is overwritten with the same bytes, so a later pass
+        # either finishes the copy or fails the same way, and only then is
+        # the update declared failed.
+        "for /L %%R in (1,1,12) do if errorlevel 4 (\n"
+        f'    >> "{log_path}" echo xcopy failed - retry %%R of 12 in 5s, processes with bass.dll loaded:\n'
+        f'    tasklist /M bass.dll >> "{log_path}" 2>&1\n'
         "    timeout /t 5 /nobreak >NUL\n"
         f'    xcopy /E /Y /I /H "{source_dir}\\*" "{install_dir}\\" >> "{log_path}" 2>&1\n'
         ")\n"

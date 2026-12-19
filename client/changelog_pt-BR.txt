@@ -4,6 +4,7 @@ Esta versão traz correções sobre a 3.0.0.0.
 
 NOVIDADES
 
+- Atualizações (issue 1282): quando um arquivo da atualização ainda está em uso, o instalador agora tenta a cópia novamente por cerca de um minuto, e não apenas uma vez após 5 segundos, e registra no update_install.log quais processos ainda têm a bass.dll carregada. Antes, um bloqueio curto em lib\bass.dll fazia a instalação falhar e ficar pela metade.
 - Configurações (issue 1203): a janela "Tipos de mídia tratados" da página IA online vira parte da própria página. As mídias tratadas pela IA e as opções de respostas e descrições viram duas listas de caixas de seleção, "Mídias tratadas pela IA:" e "Respostas e descrições:", com Espaço para marcar.
 - Atalhos: novo item Arquivo > Configurações de atalhos de teclado, com Ctrl+Shift+. (ponto final), que abre as Configurações direto na janela de atalhos de teclado. O atalho também pode ser trocado ali e aparece na ajuda de atalhos. Ctrl+. sozinho continua sendo o seletor de emojis.
 - Configurações (issue 1203): Mensagens vira uma categoria própria da lista, logo depois de Conversas, em vez de uma janela aberta por um botão da página Interface. Onze caixas viram três listas de caixas de seleção, "Mostrar na lista de mensagens:", "Leitura, envio e exclusão:" e "Abrir em janela própria:". As demais opções continuam como estavam.
