@@ -19,7 +19,6 @@ from core.sync_lifecycle import capture_sync_context, sync_context_is_current
 from core.conversation_view import conversation_in_view
 from core.chat_contact_names import learn_chat_names
 from core.channel_chats import add_followed_channels
-from core.channel_chats import add_followed_channels
 from core.listed_chats import channels_listed, is_listed_chat
 from core.unsaved_contact_marker import mark_unsaved_name
 from core.pinned_chat_order import keep_pinned_order, reset_pinned_order, sync_pinned_order

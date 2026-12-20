@@ -32,3 +32,9 @@ def test_the_listing_gets_the_rows_and_a_failed_read_changes_nothing(monkeypatch
         raise ValueError("channels_unavailable")
     monkeypatch.setattr(ch, "list_channels", boom)
     assert cc.add_followed_channels(("h", 1, "t"), data) == 0 and len(data) == 3
+
+
+def test_non_dict_rows_are_tolerated(monkeypatch):
+    monkeypatch.setattr(ch, "list_channels", lambda c: [channel("2@newsletter")])
+    data = [None, "x", {"id": None}]
+    assert cc.add_followed_channels(("h", 1, "t"), data) == 1
