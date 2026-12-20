@@ -760,3 +760,42 @@ class TestStreamingPushdown:
         assert by_id["M1"].media.is_ptt is False
         assert by_id["V1"].media.mimetype == "audio/ogg; codecs=opus"
         assert by_id["V1"].media.is_ptt is True
+
+    def test_android_crypt15_session_cache_reuses_decrypted_db_and_clears(self, tmp_path, monkeypatch):
+        from core.local_history_import import android_reader as ar
+
+        ar.clear_android_decrypted_db_cache()
+        fake_crypt = tmp_path / "msgstore.db.crypt15"
+        fake_crypt.write_bytes(b"not-sqlite-crypt15-payload")
+
+        decrypt_calls = []
+
+        def _fake_decrypt(src, dst, _key):
+            decrypt_calls.append((src, dst))
+            conn = sqlite3.connect(dst)
+            conn.executescript("""
+                CREATE TABLE jid (_id INTEGER PRIMARY KEY, raw_string TEXT);
+                CREATE TABLE chat (_id INTEGER PRIMARY KEY, jid_row_id INTEGER, subject TEXT, archived INTEGER);
+                CREATE TABLE message (_id INTEGER PRIMARY KEY, chat_row_id INTEGER, from_me INTEGER, key_id TEXT, timestamp INTEGER, message_type INTEGER, text_data TEXT);
+                CREATE TABLE message_media (message_row_id INTEGER, file_path TEXT, file_size INTEGER);
+            """)
+            conn.execute("INSERT INTO jid VALUES (1, '5511999990001@s.whatsapp.net')")
+            conn.execute("INSERT INTO chat VALUES (1, 1, 'Ana', 0)")
+            conn.execute("INSERT INTO message VALUES (1, 1, 0, 'M1', 1700000000000, 0, 'oi')")
+            conn.commit()
+            conn.close()
+
+        monkeypatch.setattr(ar, "decrypt_crypt15", _fake_decrypt)
+        key = "0" * 64
+        chats, _contacts, _lids = ar.summarize_android_chats(str(fake_crypt), hex_key=key)
+        assert len(chats) == 1
+        preview = ar.summarize_android_preview(str(fake_crypt), hex_key=key)
+        assert preview is not None and preview[1] == 1
+        # Decrypted only once across both calls!
+        assert len(decrypt_calls) == 1
+
+        # Clearing cache forces a fresh decryption on the next call.
+        ar.clear_android_decrypted_db_cache()
+        ar.summarize_android_chats(str(fake_crypt), hex_key=key)
+        assert len(decrypt_calls) == 2
+        ar.clear_android_decrypted_db_cache()

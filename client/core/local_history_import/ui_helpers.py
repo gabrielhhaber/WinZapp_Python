@@ -56,6 +56,7 @@ _ERROR_KEYS = {
     "no_chats_selected": "local_import_err_no_chats_selected",
     "no_own_database": "local_import_err_no_own_database",
     "target_chat_required": "local_import_err_target_chat_required",
+    "own_name_required_for_direction": "local_import_err_own_name_required_for_direction",
     "cancelled": "local_import_cancelled",
     "backup_not_found": "local_import_err_backup_not_found",
     "backup_corrupt": "local_import_err_backup_corrupt",
@@ -424,6 +425,15 @@ def build_import_request(
         if (include_media and selected and media_direction in ALL_MEDIA_DIRECTIONS)
         else MEDIA_DIRECTION_ALL
     )
+    cleaned_own_name = (own_sender_name or "").strip()
+    if (
+        kind == SOURCE_EXPORT_TXT
+        and include_media
+        and bool(selected)
+        and effective_direction != MEDIA_DIRECTION_ALL
+        and not cleaned_own_name
+    ):
+        return None, "local_import_err_own_name_required_for_direction"
     return ImportRequest(
         source_kind=kind,
         source_path=path,
@@ -434,7 +444,7 @@ def build_import_request(
         media_dir=(media_dir or "").strip(),
         target_chat_jid=target_jid,
         target_chat_name=target_name,
-        own_sender_name=(own_sender_name or "").strip(),
+        own_sender_name=cleaned_own_name,
         date_from_ts=from_ts,
         date_to_ts=to_ts,
         chat_scope=effective_scope,

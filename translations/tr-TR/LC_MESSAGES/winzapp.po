@@ -11153,6 +11153,17 @@ msgstr ""
 "({media} medya dosyası kopyalandı)."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/main_window/local_history_import_ui.py
+#, python-brace-format
+msgctxt "local_import_done_media_only"
+msgid ""
+"Import complete: {media} missing media files restored (all messages were "
+"already in WinZapp)."
+msgstr ""
+"İçe aktarma tamamlandı: {media} eksik medya dosyası geri yüklendi (tüm "
+"mesajlar zaten WinZapp'taydı)."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "local_import_err_backup_corrupt"
 msgid "This safety backup is damaged and cannot be restored."
 msgstr "Bu güvenlik yedeği bozuk ve geri yüklenemiyor."
@@ -11190,7 +11201,6 @@ msgstr ""
 "uçtan uca şifreli iCloud yedeğini kapatın veya daha eski bir yedek kullanın."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/main_window/local_history_import_ui.py
 #: client/ui/dialogs/local_history_import_chats_dialog.py
 #: client/ui/dialogs/local_history_import_dialog.py
 msgctxt "local_import_err_generic"
@@ -11277,6 +11287,15 @@ msgstr ""
 "İçe aktarmayı tamamlamak için diskte yeterli boş alan yok. WinZapp "
 "sürücüsünde yer açın veya video ve fotoğraf gibi büyük medya türlerinin "
 "işaretini kaldırıp yeniden deneyin."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_err_own_name_required_for_direction"
+msgid ""
+"Type your own name as it appears in the exported file to filter media by "
+"sent or received."
+msgstr ""
+"Medyaları gönderilen veya alınan olarak filtrelemek için dışa aktarılan "
+"dosyada göründüğü gibi kendi adınızı yazın."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "local_import_err_password_required"
@@ -11734,6 +11753,31 @@ msgstr ""
 msgctxt "local_import_undo_done"
 msgid "Your WinZapp message database was restored from the safety backup."
 msgstr "WinZapp mesaj veritabanı güvenlik yedeğinden geri yüklendi."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/main_window/local_history_import_ui.py
+msgctxt "local_import_undo_gauge_name"
+msgid "Undo import progress"
+msgstr "İçe aktarmayı geri alma ilerlemesi"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/main_window/local_history_import_ui.py
+#, python-brace-format
+msgctxt "local_import_undo_progress_detail"
+msgid "Undoing local import: {percent}%"
+msgstr "Yerel içe aktarma geri alınıyor: %{percent}"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/main_window/local_history_import_ui.py
+msgctxt "local_import_undo_progress_starting"
+msgid "Undoing local import and removing added data..."
+msgstr "Yerel içe aktarma geri alınıyor ve eklenen veriler kaldırılıyor..."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/main_window/local_history_import_ui.py
+msgctxt "local_import_undo_progress_title"
+msgid "Undoing local import"
+msgstr "Yerel içe aktarma geri alınıyor"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/archived_panel.py

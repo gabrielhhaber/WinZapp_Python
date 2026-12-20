@@ -11110,6 +11110,17 @@ msgstr ""
 "(zkopírováno {media} souborů médií)."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/main_window/local_history_import_ui.py
+#, python-brace-format
+msgctxt "local_import_done_media_only"
+msgid ""
+"Import complete: {media} missing media files restored (all messages were "
+"already in WinZapp)."
+msgstr ""
+"Import dokončen: obnoveno {media} chybějících souborů médií (všechny zprávy "
+"už ve WinZappu byly)."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "local_import_err_backup_corrupt"
 msgid "This safety backup is damaged and cannot be restored."
 msgstr "Tato bezpečnostní záloha je poškozená a nelze ji obnovit."
@@ -11146,7 +11157,6 @@ msgstr ""
 "vypněte na iPhonu šifrovanou zálohu iCloud, nebo použijte starší zálohu."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/main_window/local_history_import_ui.py
 #: client/ui/dialogs/local_history_import_chats_dialog.py
 #: client/ui/dialogs/local_history_import_dialog.py
 msgctxt "local_import_err_generic"
@@ -11230,6 +11240,15 @@ msgstr ""
 "Na disku není dostatek volného místa k dokončení importu. Uvolněte místo na "
 "jednotce s WinZapp nebo zrušte výběr velkých typů médií, například videí a "
 "fotek, a zkuste to znovu."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_err_own_name_required_for_direction"
+msgid ""
+"Type your own name as it appears in the exported file to filter media by "
+"sent or received."
+msgstr ""
+"Zadejte své vlastní jméno tak, jak se zobrazuje v exportovaném souboru, "
+"abyste mohli filtrovat média podle odeslaných nebo přijatých."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "local_import_err_password_required"
@@ -11688,6 +11707,31 @@ msgstr ""
 msgctxt "local_import_undo_done"
 msgid "Your WinZapp message database was restored from the safety backup."
 msgstr "Databáze zpráv WinZapp byla obnovena z bezpečnostní zálohy."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/main_window/local_history_import_ui.py
+msgctxt "local_import_undo_gauge_name"
+msgid "Undo import progress"
+msgstr "Průběh vrácení importu"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/main_window/local_history_import_ui.py
+#, python-brace-format
+msgctxt "local_import_undo_progress_detail"
+msgid "Undoing local import: {percent}%"
+msgstr "Vrácení místního importu: {percent} %"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/main_window/local_history_import_ui.py
+msgctxt "local_import_undo_progress_starting"
+msgid "Undoing local import and removing added data..."
+msgstr "Vrací se místní import a odstraňují se přidaná data..."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/main_window/local_history_import_ui.py
+msgctxt "local_import_undo_progress_title"
+msgid "Undoing local import"
+msgstr "Vrácení místního importu"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/archived_panel.py

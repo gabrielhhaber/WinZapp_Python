@@ -11272,6 +11272,17 @@ msgstr ""
 "(skopiowano {media} plików multimedialnych)."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/main_window/local_history_import_ui.py
+#, python-brace-format
+msgctxt "local_import_done_media_only"
+msgid ""
+"Import complete: {media} missing media files restored (all messages were "
+"already in WinZapp)."
+msgstr ""
+"Import zakończony: przywrócono {media} brakujących plików mediów (wszystkie "
+"wiadomości były już w WinZapp)."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "local_import_err_backup_corrupt"
 msgid "This safety backup is damaged and cannot be restored."
 msgstr "Ta kopia zapasowa jest uszkodzona i nie można jej przywrócić."
@@ -11310,7 +11321,6 @@ msgstr ""
 "przed wykonaniem lokalnej kopii w systemie Windows albo użyj starszej kopii."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/main_window/local_history_import_ui.py
 #: client/ui/dialogs/local_history_import_chats_dialog.py
 #: client/ui/dialogs/local_history_import_dialog.py
 msgctxt "local_import_err_generic"
@@ -11397,6 +11407,15 @@ msgstr ""
 "Za mało wolnego miejsca na dysku, aby ukończyć import. Zwolnij miejsce na "
 "dysku z WinZapp lub odznacz duże typy multimediów, takie jak filmy i "
 "zdjęcia, a następnie spróbuj ponownie."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_err_own_name_required_for_direction"
+msgid ""
+"Type your own name as it appears in the exported file to filter media by "
+"sent or received."
+msgstr ""
+"Wpisz swoją nazwę tak, jak pojawia się w wyeksportowanym pliku, aby "
+"filtrować media według wysłanych lub odebranych."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "local_import_err_password_required"
@@ -11857,6 +11876,31 @@ msgstr ""
 msgctxt "local_import_undo_done"
 msgid "Your WinZapp message database was restored from the safety backup."
 msgstr "Przywrócono bazę wiadomości WinZapp z kopii zapasowej."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/main_window/local_history_import_ui.py
+msgctxt "local_import_undo_gauge_name"
+msgid "Undo import progress"
+msgstr "Postęp cofania importu"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/main_window/local_history_import_ui.py
+#, python-brace-format
+msgctxt "local_import_undo_progress_detail"
+msgid "Undoing local import: {percent}%"
+msgstr "Cofanie lokalnego importu: {percent}%"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/main_window/local_history_import_ui.py
+msgctxt "local_import_undo_progress_starting"
+msgid "Undoing local import and removing added data..."
+msgstr "Cofanie lokalnego importu i usuwanie dodanych danych..."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/main_window/local_history_import_ui.py
+msgctxt "local_import_undo_progress_title"
+msgid "Undoing local import"
+msgstr "Cofanie lokalnego importu"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/archived_panel.py

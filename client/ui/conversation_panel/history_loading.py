@@ -329,12 +329,23 @@ class HistoryLoadingMixin:
                 try:
                     _old_rows = list(self._sorted_messages)
                     old_count = len(self._sorted_messages)
+                    prev_focus = (
+                        self.messages_list.GetFocusedItem()
+                        if hasattr(self.messages_list, "GetFocusedItem")
+                        else -1
+                    )
+                    prev_focus_id = (
+                        (_old_rows[prev_focus].get("key") or {}).get("id")
+                        if 0 <= prev_focus < old_count and isinstance(_old_rows[prev_focus], dict)
+                        else None
+                    )
                     merged_all = self._deduplicate_messages(displayable + self._all_sorted_messages)
                     merged_vis = self._deduplicate_messages(displayable + self._sorted_messages)
                     n_new = len(merged_vis) - old_count
                     logging.info(f"[_load_older_messages] Prepend finished. Added {n_new} new unique messages. Rebuilding UI list.")
 
                     if n_new > 0:
+                        reordered = False
                         if (
                             from_alt_jid
                             and old_count > 0
@@ -353,6 +364,7 @@ class HistoryLoadingMixin:
                                         merged_vis,
                                         key=lambda m: 0 if self._is_separator(m) else (self._extract_timestamp(m) or 0),
                                     )
+                                    reordered = True
                             except Exception:
                                 pass
                         self._all_sorted_messages = merged_all
@@ -365,6 +377,11 @@ class HistoryLoadingMixin:
                         self._sync_message_rows(_old_rows, self._sorted_messages)
 
                         focus_idx = n_new if old_count > 0 else max(0, len(self._sorted_messages) - 1)
+                        if reordered and prev_focus_id:
+                            for idx, row in enumerate(self._sorted_messages):
+                                if isinstance(row, dict) and (row.get("key") or {}).get("id") == prev_focus_id:
+                                    focus_idx = idx
+                                    break
                         self.messages_list.Focus(focus_idx)
                         self.messages_list.Select(focus_idx, True)
                         self.messages_list.EnsureVisible(focus_idx)

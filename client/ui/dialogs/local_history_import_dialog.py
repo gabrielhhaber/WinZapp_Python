@@ -39,6 +39,7 @@ from core.local_history_import import (
     preview_import,
     request_pending_import,
 )
+from core.local_history_import.android_reader import clear_android_decrypted_db_cache
 from core.local_history_import.filters import date_format_example
 from core.local_history_import.ios_backup_crypto import clear_ios_extracted_db_cache
 from core.local_history_import.ui_helpers import (
@@ -343,6 +344,7 @@ class LocalHistoryImportDialog(wx.Dialog):
             preview_ev.set()
         self._preview_busy = False
         clear_ios_extracted_db_cache()
+        clear_android_decrypted_db_cache()
         self.EndModal(code)
 
     def _on_close(self, event=None) -> None:
@@ -608,6 +610,8 @@ class LocalHistoryImportDialog(wx.Dialog):
             target = self._path_ctrl
         elif err_key == "local_import_err_target_chat_required":
             target = self._target_chat_choice
+        elif err_key == "local_import_err_own_name_required_for_direction":
+            target = self._own_name_ctrl
         if target is not None and target.IsShown() and target.IsEnabled():
             target.SetFocus()
 

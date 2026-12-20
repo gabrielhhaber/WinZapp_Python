@@ -11235,6 +11235,17 @@ msgstr ""
 "({media} fișiere media copiate)."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/main_window/local_history_import_ui.py
+#, python-brace-format
+msgctxt "local_import_done_media_only"
+msgid ""
+"Import complete: {media} missing media files restored (all messages were "
+"already in WinZapp)."
+msgstr ""
+"Import finalizat: {media} fișiere media lipsă restaurate (toate mesajele "
+"erau deja în WinZapp)."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "local_import_err_backup_corrupt"
 msgid "This safety backup is damaged and cannot be restored."
 msgstr ""
@@ -11275,7 +11286,6 @@ msgstr ""
 "vechi."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/main_window/local_history_import_ui.py
 #: client/ui/dialogs/local_history_import_chats_dialog.py
 #: client/ui/dialogs/local_history_import_dialog.py
 msgctxt "local_import_err_generic"
@@ -11363,6 +11373,15 @@ msgstr ""
 "Nu există suficient spațiu liber pe disc pentru a finaliza importul. "
 "Eliberați spațiu pe unitatea WinZapp sau debifați tipurile mari de fișiere "
 "media, cum ar fi videoclipurile și fotografiile, apoi încercați din nou."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_err_own_name_required_for_direction"
+msgid ""
+"Type your own name as it appears in the exported file to filter media by "
+"sent or received."
+msgstr ""
+"Introdu propriul tău nume așa cum apare în fișierul exportat pentru a filtra"
+" fișierele media trimise sau primite."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "local_import_err_password_required"
@@ -11822,6 +11841,31 @@ msgstr ""
 msgctxt "local_import_undo_done"
 msgid "Your WinZapp message database was restored from the safety backup."
 msgstr "Baza de mesaje WinZapp a fost restaurată din copia de siguranță."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/main_window/local_history_import_ui.py
+msgctxt "local_import_undo_gauge_name"
+msgid "Undo import progress"
+msgstr "Progres anulare import"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/main_window/local_history_import_ui.py
+#, python-brace-format
+msgctxt "local_import_undo_progress_detail"
+msgid "Undoing local import: {percent}%"
+msgstr "Anulare import local: {percent}%"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/main_window/local_history_import_ui.py
+msgctxt "local_import_undo_progress_starting"
+msgid "Undoing local import and removing added data..."
+msgstr "Se anulează importul local și se elimină datele adăugate..."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/main_window/local_history_import_ui.py
+msgctxt "local_import_undo_progress_title"
+msgid "Undoing local import"
+msgstr "Anulare import local"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/archived_panel.py

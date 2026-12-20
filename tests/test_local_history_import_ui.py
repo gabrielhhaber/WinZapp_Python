@@ -178,9 +178,30 @@ class TestLocalHistoryImportStartupMixin:
             def _execute_startup_local_import(self, own, request, i18n):
                 boxes.append(("import", own, request.source_path))
 
+        class _FakeUndoDlg:
+            def __init__(self, *_a, **_kw):
+                self._closing = False
+
+            def IsModal(self):
+                return False
+
+            def EndModal(self, _c):
+                pass
+
+            def ShowModal(self):
+                return 0
+
+            def Destroy(self):
+                pass
+
+            def update_status(self, _t, _p):
+                pass
+
         monkeypatch.setattr(local_history_import_ui, "data_path", lambda: str(tmp_dir))
+        monkeypatch.setattr(local_history_import_ui, "_LocalImportProgressDialog", _FakeUndoDlg)
+        monkeypatch.setattr(local_history_import_ui.wx, "CallAfter", lambda fn, *a, **kw: fn(*a, **kw))
         monkeypatch.setattr(local_history_import_ui, "consume_pending_undo", lambda _own: "messages.db.before-import-1")
-        monkeypatch.setattr(local_history_import_ui, "undo_import_from_backup", lambda _own, _f: None)
+        monkeypatch.setattr(local_history_import_ui, "undo_import_from_backup", lambda _own, _f, progress_cb=None: None)
         monkeypatch.setattr(
             local_history_import_ui,
             "consume_pending_import",
@@ -209,10 +230,31 @@ class TestLocalHistoryImportStartupMixin:
             _apply_local_import_undo = MainWindow._apply_local_import_undo
             _execute_startup_local_import = lambda *a: None
 
+        class _FakeUndoDlg:
+            def __init__(self, *_a, **_kw):
+                self._closing = False
+
+            def IsModal(self):
+                return False
+
+            def EndModal(self, _c):
+                pass
+
+            def ShowModal(self):
+                return 0
+
+            def Destroy(self):
+                pass
+
+            def update_status(self, _t, _p):
+                pass
+
         monkeypatch.setattr(local_history_import_ui, "data_path", lambda: str(tmp_dir))
+        monkeypatch.setattr(local_history_import_ui, "_LocalImportProgressDialog", _FakeUndoDlg)
+        monkeypatch.setattr(local_history_import_ui.wx, "CallAfter", lambda fn, *a, **kw: fn(*a, **kw))
         monkeypatch.setattr(local_history_import_ui, "consume_pending_undo", lambda _own: "bad")
 
-        def _boom(_own, _f):
+        def _boom(_own, _f, progress_cb=None):
             raise LocalImportError("backup_corrupt")
 
         monkeypatch.setattr(local_history_import_ui, "undo_import_from_backup", _boom)
@@ -571,15 +613,161 @@ class TestLocalImportDialogBehavior:
         stub._wx = wx
         return stub, events, spoken, status_text
 
-    def test_chats_dialog_follows_forward_picker_pattern(self):
-        from pathlib import Path
+    def test_chats_dialog_follows_forward_picker_pattern(self, monkeypatch):
+        from ui.dialogs import local_history_import_chats_dialog as mod
+        from ui.dialogs.local_history_import_chats_dialog import LocalImportChatsDialog
 
-        dlg_path = Path(__file__).resolve().parents[1] / "client" / "ui" / "dialogs" / "local_history_import_chats_dialog.py"
-        source = dlg_path.read_text(encoding="utf-8")
-        assert "TypeAheadListBox(" in source
-        assert "ChecklistCtrl" not in source
-        assert "FORWARD_MAX_TARGETS" not in source
-        assert "self._cancel_btn.Bind(wx.EVT_BUTTON, self._on_close)" in source
+        created = []
+        bound = []
+
+        class _Widget:
+            def __init__(self, *args, **kwargs):
+                self.args = args
+                self.kwargs = kwargs
+                self.name = ""
+                self.shown = True
+                self.enabled = True
+                created.append((type(self).__name__, self))
+
+            def SetName(self, n):
+                self.name = n
+
+            def SetHint(self, _h):
+                pass
+
+            def SetSelection(self, _i):
+                pass
+
+            def SetLabel(self, _l):
+                pass
+
+            def SetValue(self, _v):
+                pass
+
+            def SetDefault(self):
+                pass
+
+            def Show(self, v=True):
+                self.shown = bool(v)
+
+            def Hide(self):
+                self.shown = False
+
+            def Enable(self, v=True):
+                self.enabled = bool(v)
+
+            def SetFocus(self):
+                pass
+
+            def GetValue(self):
+                return ""
+
+            def GetSelection(self):
+                return 0
+
+            def Freeze(self):
+                pass
+
+            def Thaw(self):
+                pass
+
+            def Set(self, _items):
+                pass
+
+            def Bind(self, ev, fn):
+                bound.append((self, ev, fn))
+
+        class _FakeListBox(_Widget):
+            pass
+
+        class _FakeChoice(_Widget):
+            pass
+
+        class _FakeSizer:
+            def Add(self, *a, **kw):
+                pass
+
+        class _FakeDialogBase:
+            def __init__(self, *a, **kw):
+                pass
+
+            def Bind(self, *a, **kw):
+                pass
+
+            def SetSizer(self, _s):
+                pass
+
+            def SetMinSize(self, _sz):
+                pass
+
+            def Fit(self):
+                pass
+
+            def Layout(self):
+                pass
+
+            def CentreOnParent(self):
+                pass
+
+        fake_wx = types.SimpleNamespace(
+            Dialog=_FakeDialogBase,
+            BoxSizer=lambda *_a, **_kw: _FakeSizer(),
+            StaticText=_Widget,
+            TextCtrl=_Widget,
+            Gauge=_Widget,
+            Button=_Widget,
+            DEFAULT_DIALOG_STYLE=1,
+            RESIZE_BORDER=2,
+            VERTICAL=4,
+            HORIZONTAL=8,
+            LEFT=16,
+            RIGHT=32,
+            TOP=64,
+            BOTTOM=128,
+            ALL=256,
+            EXPAND=512,
+            ALIGN_RIGHT=1024,
+            TE_PROCESS_ENTER=2048,
+            TE_DONTWRAP=4096,
+            LB_SINGLE=8192,
+            GA_HORIZONTAL=16384,
+            GA_SMOOTH=32768,
+            ID_OK=5100,
+            ID_CANCEL=5101,
+            EVT_KEY_DOWN="EVT_KEY_DOWN",
+            EVT_TEXT_ENTER="EVT_TEXT_ENTER",
+            EVT_CHOICE="EVT_CHOICE",
+            EVT_LISTBOX="EVT_LISTBOX",
+            EVT_BUTTON="EVT_BUTTON",
+            EVT_CHAR_HOOK="EVT_CHAR_HOOK",
+            EVT_CLOSE="EVT_CLOSE",
+        )
+        monkeypatch.setattr(mod, "wx", fake_wx)
+        monkeypatch.setattr(mod, "TypeAheadListBox", _FakeListBox)
+        monkeypatch.setattr(mod, "TypeAheadChoice", _FakeChoice)
+        monkeypatch.setattr(mod, "bind_debounced_search", lambda _c, _cb: types.SimpleNamespace(cancel=lambda: None))
+
+        _PureChats = type(
+            "_PureChats",
+            (_FakeDialogBase,),
+            {k: v for k, v in LocalImportChatsDialog.__dict__.items() if k not in ("__dict__", "__weakref__")},
+        )
+        monkeypatch.setattr(mod, "LocalImportChatsDialog", _PureChats)
+        monkeypatch.setattr(mod, "super", lambda *_a: _FakeDialogBase(), raising=False)
+        mw = types.SimpleNamespace(i18n=types.SimpleNamespace(t=lambda k: k), settings={})
+        req = ImportRequest(SOURCE_IOS_FOLDER, "C:/dummy")
+        dlg = _PureChats(None, mw, req, cached_chats=[])
+
+        assert isinstance(dlg._chats_list, _FakeListBox)
+        assert dlg._load_gauge.name == "local_import_chats_gauge_name"
+        assert any(obj is dlg._cancel_btn and fn == dlg._on_close for obj, _ev, fn in bound)
+        # No 5-target forwarding limit: selecting 8 chats keeps all 8.
+        from core.local_history_import.models import SourceChatSummary
+
+        many = [SourceChatSummary(f"55119999000{i}@s.whatsapp.net", f"Chat {i}", False) for i in range(8)]
+        stub, _events, _spoken, _status = self._make_chats_stub(many)
+        LocalImportChatsDialog._on_check_visible(stub)
+        assert len(stub._selected_jids) == 8
 
     def test_chats_dialog_on_close_cancels_debouncer_and_worker(self):
         import wx
@@ -839,13 +1027,7 @@ class TestLocalImportDialogBehavior:
         assert ui_updates[-1][1] == 100
 
     def test_import_dialog_clears_stale_summary_on_filter_and_media_changes(self):
-        from pathlib import Path
-
         from ui.dialogs.local_history_import_dialog import LocalHistoryImportDialog
-
-        dlg_path = Path(__file__).resolve().parents[1] / "client" / "ui" / "dialogs" / "local_history_import_dialog.py"
-        src = dlg_path.read_text(encoding="utf-8")
-        assert "self._media_kinds_list.on_changed(self._on_media_kinds_changed)" in src
 
         summary_val = ["old unfiltered summary"]
         events = []
@@ -858,6 +1040,7 @@ class TestLocalImportDialogBehavior:
             _media_kinds_list=types.SimpleNamespace(),
             _set_visible=lambda ctrls, vis, enable=None: events.append(("visible", vis)),
             _sync_filter_fields=lambda: events.append("sync_filter"),
+            _sync_media_direction_enabled=lambda: events.append("sync_media_dir"),
             Layout=lambda: events.append("layout"),
             Fit=lambda: events.append("fit"),
         )
@@ -867,6 +1050,14 @@ class TestLocalImportDialogBehavior:
         LocalHistoryImportDialog._invalidate_preview(stub, None)
         assert stub._last_preview is None
         assert summary_val[0] == ""
+
+        # Toggling media kinds calls both stale-summary clearing and direction syncing.
+        stub._last_preview = ("old_req", "old_prev")
+        summary_val[0] = "stale"
+        LocalHistoryImportDialog._on_media_kinds_changed(stub, None)
+        assert stub._last_preview is None
+        assert summary_val[0] == ""
+        assert "sync_media_dir" in events
 
         # While busy, _clear_stale_summary cancels in-flight preview, hides gauge, and bumps seq.
         import threading
@@ -969,14 +1160,9 @@ class TestLocalImportDialogBehavior:
 
     def test_preview_progress_gauge_updates_deduplicates_and_hides_on_finish(self, monkeypatch):
         import threading
-        from pathlib import Path
 
         from ui.dialogs import local_history_import_dialog as mod
         from ui.dialogs.local_history_import_dialog import LocalHistoryImportDialog
-
-        dlg_path = Path(__file__).resolve().parents[1] / "client" / "ui" / "dialogs" / "local_history_import_dialog.py"
-        src = dlg_path.read_text(encoding="utf-8")
-        assert 'self._preview_gauge.SetName(i18n.t("local_import_preview_gauge_name"))' in src
 
         events = []
         preview_gauge = types.SimpleNamespace(
@@ -1105,14 +1291,8 @@ class TestLocalImportDialogBehavior:
 
     def test_chats_dialog_load_gauge_monotonic_and_hides_on_finish(self, monkeypatch):
         import threading
-        from pathlib import Path
 
-        from ui.dialogs import local_history_import_chats_dialog as mod
         from ui.dialogs.local_history_import_chats_dialog import LocalImportChatsDialog
-
-        dlg_path = Path(__file__).resolve().parents[1] / "client" / "ui" / "dialogs" / "local_history_import_chats_dialog.py"
-        src = dlg_path.read_text(encoding="utf-8")
-        assert 'self._load_gauge.SetName(i18n.t("local_import_chats_gauge_name"))' in src
 
         events = []
         gauge = types.SimpleNamespace(
@@ -1177,20 +1357,172 @@ class TestLocalImportDialogBehavior:
 
     def test_conversations_block_precedes_media_and_backups_subdialog_manages_focus(self, monkeypatch):
         import threading
-        from pathlib import Path
+        import wx
 
         from ui.dialogs import local_history_import_backups_dialog as bmod
         from ui.dialogs.local_history_import_backups_dialog import LocalImportSafetyBackupsDialog
         from ui.dialogs import local_history_import_dialog as dmod
         from ui.dialogs.local_history_import_dialog import LocalHistoryImportDialog
 
-        dlg_path = Path(__file__).resolve().parents[1] / "client" / "ui" / "dialogs" / "local_history_import_dialog.py"
-        src = dlg_path.read_text(encoding="utf-8")
-        assert src.index("self._chat_scope_choice") < src.index("self._include_media_check")
-        assert 'i18n.t("local_import_backups_button")' in src
-        assert "self._backups_choice" not in src
-        assert "wx.TE_MULTILINE | wx.TE_READONLY | wx.TE_DONTWRAP" in src
-        assert "wx.TE_BESTWRAP" not in src
+        # Exercise LocalHistoryImportDialog.__init__ against fake widgets (no real wx windows)
+        # to verify layout order, gauge accessible name, TE_DONTWRAP summary box, and media-change hook.
+        created_order = []
+
+        class _FakeCtrl:
+            def __init__(self, *args, **kwargs):
+                self.label = kwargs.get("label", args[2] if len(args) > 2 else "")
+                self.style = kwargs.get("style", 0)
+                self.name = ""
+                self.value = ""
+                self.selection = 0
+                self.checked = ()
+                self.change_cb = None
+                self.shown = True
+                self.enabled = True
+                created_order.append(self)
+
+            def SetName(self, n):
+                self.name = n
+
+            def SetLabel(self, l):
+                self.label = l
+
+            def SetValue(self, v):
+                self.value = v
+
+            def GetValue(self):
+                return self.value
+
+            def SetSelection(self, i):
+                self.selection = i
+
+            def GetSelection(self):
+                return self.selection
+
+            def SetDefault(self):
+                pass
+
+            def Clear(self):
+                pass
+
+            def Append(self, _s):
+                pass
+
+            def Wrap(self, _w):
+                pass
+
+            def Show(self, v=True):
+                self.shown = bool(v)
+
+            def Hide(self):
+                self.shown = False
+
+            def Enable(self, v=True):
+                self.enabled = bool(v)
+
+            def SetFocus(self):
+                pass
+
+            def Bind(self, *_a, **_kw):
+                pass
+
+            def set_checked(self, vals):
+                self.checked = tuple(vals)
+
+            def get_checked(self):
+                return self.checked
+
+            def on_changed(self, cb):
+                self.change_cb = cb
+
+        class _FakeSizer:
+            def Add(self, *a, **kw):
+                pass
+
+        class _FakeBase:
+            def __init__(self, *a, **kw):
+                pass
+
+            def Bind(self, *a, **kw):
+                pass
+
+            def SetSizer(self, _s):
+                pass
+
+            def SetMinSize(self, _sz):
+                pass
+
+            def Layout(self):
+                pass
+
+            def Fit(self):
+                pass
+
+            def CentreOnParent(self):
+                pass
+
+        fake_wx = types.SimpleNamespace(
+            Dialog=_FakeBase,
+            BoxSizer=lambda *_a, **_kw: _FakeSizer(),
+            RadioBox=_FakeCtrl,
+            StaticText=_FakeCtrl,
+            TextCtrl=_FakeCtrl,
+            Button=_FakeCtrl,
+            CheckBox=_FakeCtrl,
+            Gauge=_FakeCtrl,
+            Window=types.SimpleNamespace(FindFocus=staticmethod(lambda: None)),
+            DEFAULT_DIALOG_STYLE=wx.DEFAULT_DIALOG_STYLE,
+            RESIZE_BORDER=wx.RESIZE_BORDER,
+            VERTICAL=wx.VERTICAL,
+            HORIZONTAL=wx.HORIZONTAL,
+            RA_SPECIFY_COLS=wx.RA_SPECIFY_COLS,
+            EXPAND=wx.EXPAND,
+            ALL=wx.ALL,
+            LEFT=wx.LEFT,
+            RIGHT=wx.RIGHT,
+            TOP=wx.TOP,
+            BOTTOM=wx.BOTTOM,
+            ALIGN_RIGHT=wx.ALIGN_RIGHT,
+            TE_DONTWRAP=wx.TE_DONTWRAP,
+            TE_PASSWORD=wx.TE_PASSWORD,
+            TE_MULTILINE=wx.TE_MULTILINE,
+            TE_READONLY=wx.TE_READONLY,
+            TE_BESTWRAP=wx.TE_BESTWRAP,
+            GA_HORIZONTAL=wx.GA_HORIZONTAL,
+            GA_SMOOTH=wx.GA_SMOOTH,
+            ID_CANCEL=wx.ID_CANCEL,
+            EVT_RADIOBOX="EVT_RADIOBOX",
+            EVT_CHOICE="EVT_CHOICE",
+            EVT_TEXT="EVT_TEXT",
+            EVT_BUTTON="EVT_BUTTON",
+            EVT_CHECKBOX="EVT_CHECKBOX",
+            EVT_CHAR_HOOK="EVT_CHAR_HOOK",
+            EVT_CLOSE="EVT_CLOSE",
+        )
+        with monkeypatch.context() as mp:
+            mp.setattr(dmod, "wx", fake_wx)
+            mp.setattr(dmod, "TypeAheadChoice", _FakeCtrl)
+            mp.setattr(dmod, "ChecklistCtrl", _FakeCtrl)
+            _PureImport = type(
+                "_PureImport",
+                (_FakeBase,),
+                {
+                    **{k: v for k, v in LocalHistoryImportDialog.__dict__.items() if k not in ("__dict__", "__weakref__")},
+                    "_start_scan": lambda self: None,
+                },
+            )
+            mp.setattr(dmod, "LocalHistoryImportDialog", _PureImport)
+            mp.setattr(dmod, "super", lambda *_a: _FakeBase(), raising=False)
+            mw = types.SimpleNamespace(i18n=types.SimpleNamespace(t=lambda k: k), chats={}, contacts={})
+            dlg = _PureImport(None, mw)
+
+        assert created_order.index(dlg._chat_scope_choice) < created_order.index(dlg._include_media_check)
+        assert dlg._backups_btn.label == "local_import_backups_button"
+        assert not hasattr(dlg, "_backups_choice")
+        assert dlg._preview_gauge.name == "local_import_preview_gauge_name"
+        assert dlg._media_kinds_list.change_cb == dlg._on_media_kinds_changed
+        assert dlg._summary_ctrl.style & wx.TE_DONTWRAP
+        assert not (dlg._summary_ctrl.style & wx.TE_BESTWRAP)
 
         # Emptying safety backups moves focus off disabled controls before disabling them.
         order = []
@@ -1347,6 +1679,144 @@ class TestLocalImportDialogBehavior:
         tab_stub = types.SimpleNamespace(main_window=object())
         amod.AdvancedTabMixin._on_import_local_history(tab_stub, None)
         assert unwind_order == ["child_show", "child_destroy", ("owner_end_modal", wx.ID_CANCEL)]
+
+    def test_startup_undo_uses_progress_dialog_and_early_hook_runs_only_when_queued(self, monkeypatch):
+        from core.local_history_import.models import ImportResult
+        from main_window import local_history_import_ui as umod
+        from main_window.local_history_import_ui import LocalHistoryImportMixin
+
+        # 1) Early hook is a no-op when nothing is pending.
+        ran = []
+        monkeypatch.setattr(umod, "data_path", lambda *a: "C:/own")
+        monkeypatch.setattr(umod, "has_pending_undo", lambda _p: False)
+        monkeypatch.setattr(umod, "has_pending_import", lambda _p: False)
+        mw_stub = types.SimpleNamespace(
+            app_name="WinZapp",
+            key=None,
+            i18n=types.SimpleNamespace(t=lambda k: k),
+            speak_output=types.SimpleNamespace(output=lambda txt: ran.append(("speak", txt))),
+            generate_secret_key=lambda: ran.append("gen_key"),
+            retrieve_secret_key=lambda: b"k",
+            _run_local_history_import_at_startup=lambda: ran.append("run_startup"),
+        )
+        LocalHistoryImportMixin._run_pending_local_import_early(mw_stub)
+        assert ran == []
+
+        # 2) Early hook initializes key and runs startup flow when undo is pending.
+        monkeypatch.setattr(umod, "has_pending_undo", lambda _p: True)
+        monkeypatch.setattr(umod.os, "makedirs", lambda *_a, **_kw: None)
+        LocalHistoryImportMixin._run_pending_local_import_early(mw_stub)
+        assert "gen_key" in ran and "run_startup" in ran
+
+        # 3) _apply_local_import_undo drives the non-cancellable progress dialog and speaks completion.
+        undo_events = []
+
+        class _FakeProgressDlg:
+            def __init__(self, parent, mw, cancel_event=None, **kw):
+                self._closing = False
+                undo_events.append(("dlg_init", kw.get("cancellable"), kw.get("gauge_name")))
+
+            def IsModal(self):
+                return True
+
+            def EndModal(self, code):
+                undo_events.append(("end_modal", code))
+
+            def ShowModal(self):
+                undo_events.append("show_modal")
+                return 0
+
+            def Destroy(self):
+                undo_events.append("destroy")
+
+            def update_status(self, text, pct):
+                undo_events.append(("status", pct))
+
+        def _fake_undo(_own, _fname, progress_cb=None):
+            if progress_cb:
+                progress_cb(0)
+                progress_cb(50)
+                progress_cb(100)
+
+        monkeypatch.setattr(umod, "_LocalImportProgressDialog", _FakeProgressDlg)
+        monkeypatch.setattr(umod, "undo_import_from_backup", _fake_undo)
+        monkeypatch.setattr(umod.wx, "CallAfter", lambda fn, *a, **kw: fn(*a, **kw))
+        monkeypatch.setattr(umod.wx, "MessageBox", lambda msg, *_a, **_kw: undo_events.append(("msgbox", msg)))
+        LocalHistoryImportMixin._apply_local_import_undo(mw_stub, "C:/own", "messages.db.before-import-1", mw_stub.i18n)
+        assert ("dlg_init", False, "local_import_undo_gauge_name") in undo_events
+        assert ("status", 0) in undo_events and ("status", 100) in undo_events
+        assert ("msgbox", "local_import_undo_done") in undo_events
+        assert "destroy" in undo_events
+
+        # 4) Media-only completion uses local_import_done_media_only instead of "0 messages added".
+        msgboxes = []
+        monkeypatch.setattr(umod.wx, "MessageBox", lambda msg, *_a, **_kw: msgboxes.append(msg))
+        monkeypatch.setattr(
+            umod,
+            "run_import",
+            lambda *_a, **_kw: ImportResult(
+                added_messages=0,
+                skipped_messages=10,
+                added_chats=0,
+                added_contacts=0,
+                copied_media=4,
+                skipped_media=0,
+                backup_filename="messages.db.before-import-1",
+            ),
+        )
+        req = ImportRequest(SOURCE_IOS_FOLDER, "C:/dummy")
+        i18n = types.SimpleNamespace(
+            t=lambda k: "media_only:{media}" if k == "local_import_done_media_only" else k
+        )
+        LocalHistoryImportMixin._execute_startup_local_import(mw_stub, "C:/own", req, i18n)
+        assert msgboxes == ["media_only:4"]
+
+    def test_txt_media_direction_requires_own_sender_name_and_focuses_field(self, tmp_path):
+        from core.local_history_import.models import MEDIA_DIRECTION_SENT, SOURCE_EXPORT_TXT
+        from core.local_history_import.ui_helpers import build_import_request
+        from ui.dialogs.local_history_import_dialog import LocalHistoryImportDialog
+
+        txt = tmp_path / "chat.txt"
+        txt.write_text("[01/01/2025, 10:00] Ana: oi\n", encoding="utf-8")
+
+        req, err = build_import_request(
+            SOURCE_EXPORT_TXT,
+            str(txt),
+            "",
+            "",
+            ("5511999990001@s.whatsapp.net", "Ana"),
+            True,
+            ("image",),
+            "",
+            media_direction=MEDIA_DIRECTION_SENT,
+        )
+        assert req is None
+        assert err == "local_import_err_own_name_required_for_direction"
+
+        # Supplying own_sender_name succeeds cleanly.
+        req2, err2 = build_import_request(
+            SOURCE_EXPORT_TXT,
+            str(txt),
+            "",
+            "",
+            ("5511999990001@s.whatsapp.net", "Ana"),
+            True,
+            ("image",),
+            "Gustavo",
+            media_direction=MEDIA_DIRECTION_SENT,
+        )
+        assert err2 is None and req2 is not None and req2.own_sender_name == "Gustavo"
+
+        # Validation error focuses _own_name_ctrl.
+        focused = []
+        ctrl = types.SimpleNamespace(
+            IsShown=lambda: True,
+            IsEnabled=lambda: True,
+            SetFocus=lambda: focused.append("own_name"),
+        )
+        stub = types.SimpleNamespace(_own_name_ctrl=ctrl)
+        LocalHistoryImportDialog._focus_validation_error(stub, "local_import_err_own_name_required_for_direction")
+        assert focused == ["own_name"]
 
 
 

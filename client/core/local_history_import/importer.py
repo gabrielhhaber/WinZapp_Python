@@ -1304,14 +1304,22 @@ def _write_import_manifest(
         _safe_unlink(path + ".tmp")
 
 
-def _cleanup_manifest_media(own_dir: str, media_rels: list[str]) -> None:
+def _cleanup_manifest_media(
+    own_dir: str,
+    media_rels: list[str],
+    progress_cb: Callable[[int], None] | None = None,
+) -> None:
     if not own_dir or not media_rels:
+        if progress_cb is not None:
+            progress_cb(98)
         return
     allowed_roots = (
         os.path.realpath(os.path.join(own_dir, "media")),
         os.path.realpath(os.path.join(own_dir, "voice_messages")),
     )
-    for rel in media_rels:
+    total = len(media_rels)
+    step = max(1, min(250, total // 40))
+    for idx, rel in enumerate(media_rels, 1):
         cleaned = str(rel or "").replace("\\", "/").lstrip("/")
         if not cleaned or ".." in cleaned.split("/"):
             continue
@@ -1326,9 +1334,17 @@ def _cleanup_manifest_media(own_dir: str, media_rels: list[str]) -> None:
                 continue
         if in_allowed:
             _safe_unlink(candidate)
+        if idx % 500 == 0:
+            time.sleep(0)
+        if progress_cb is not None and (idx % step == 0 or idx == total):
+            progress_cb(50 + int(idx * 48 / total))
 
 
-def _undo_from_manifest(own_db: str, manifest_path: str) -> bool:
+def _undo_from_manifest(
+    own_db: str,
+    manifest_path: str,
+    progress_cb: Callable[[int], None] | None = None,
+) -> bool:
     """Delete only the rows and media the import added; False if unusable."""
     try:
         with open(manifest_path, encoding="utf-8") as stream:
@@ -1340,10 +1356,25 @@ def _undo_from_manifest(own_db: str, manifest_path: str) -> bool:
         media_rels = [str(p) for p in data.get("media", []) if isinstance(p, str)]
     except (OSError, ValueError, KeyError, TypeError, IndexError):
         return False
+    if progress_cb is not None:
+        progress_cb(18)
     conn = sqlite3.connect(own_db, timeout=15, isolation_level=None)
     try:
         conn.execute("BEGIN IMMEDIATE")
-        conn.executemany("DELETE FROM messages WHERE message_id = ? AND remote_jid = ?", messages)
+        total_msgs = len(messages)
+        if total_msgs:
+            chunk_size = 5000
+            for start in range(0, total_msgs, chunk_size):
+                batch = messages[start:start + chunk_size]
+                conn.executemany(
+                    "DELETE FROM messages WHERE message_id = ? AND remote_jid = ?",
+                    batch,
+                )
+                if start + chunk_size < total_msgs:
+                    time.sleep(0)
+                if progress_cb is not None:
+                    done = min(total_msgs, start + len(batch))
+                    progress_cb(18 + int(done * 26 / total_msgs))
         conn.executemany("DELETE FROM contacts WHERE jid = ?", [(c,) for c in contacts])
         for chat in chats:
             conn.execute(
@@ -1367,7 +1398,9 @@ def _undo_from_manifest(own_db: str, manifest_path: str) -> bool:
         return False
     finally:
         conn.close()
-    _cleanup_manifest_media(os.path.dirname(own_db), media_rels)
+    if progress_cb is not None:
+        progress_cb(50)
+    _cleanup_manifest_media(os.path.dirname(own_db), media_rels, progress_cb=progress_cb)
     return True
 
 
@@ -1564,6 +1597,10 @@ def request_pending_undo(own_dir: str, backup_filename: str) -> None:
         raise
 
 
+def has_pending_undo(own_dir: str) -> bool:
+    return os.path.isfile(os.path.join(own_dir, PENDING_UNDO_FILE))
+
+
 def consume_pending_undo(own_dir: str) -> str | None:
     path = os.path.join(own_dir, PENDING_UNDO_FILE)
     if not os.path.isfile(path):
@@ -1579,8 +1616,14 @@ def consume_pending_undo(own_dir: str) -> str | None:
     return str(name) if isinstance(name, str) and name else None
 
 
-def undo_import_from_backup(own_dir: str, backup_filename: str) -> None:
+def undo_import_from_backup(
+    own_dir: str,
+    backup_filename: str,
+    progress_cb: Callable[[int], None] | None = None,
+) -> None:
     """Restore ``messages.db`` from *backup_filename* after verifying integrity."""
+    if progress_cb is not None:
+        progress_cb(0)
     backup_path = _validate_backup_filename(own_dir, backup_filename)
     check_conn = sqlite3.connect(backup_path)
     try:
@@ -1591,19 +1634,31 @@ def undo_import_from_backup(own_dir: str, backup_filename: str) -> None:
         raise LocalImportError("backup_corrupt") from exc
     finally:
         check_conn.close()
+    if progress_cb is not None:
+        progress_cb(10)
 
     own_db = os.path.join(own_dir, DB_NAME)
     manifest = _manifest_path(backup_path)
     # Prefer removing only what the import added, so messages received since
     # then survive; fall back to the full restore for older backups.
-    if os.path.isfile(manifest) and os.path.isfile(own_db) and _undo_from_manifest(own_db, manifest):
+    if (
+        os.path.isfile(manifest)
+        and os.path.isfile(own_db)
+        and _undo_from_manifest(own_db, manifest, progress_cb=progress_cb)
+    ):
         _safe_unlink(manifest)
         _safe_unlink(backup_path)
+        if progress_cb is not None:
+            progress_cb(100)
         logging.info("[local-import] removed imported rows (%s)", backup_filename)
         return
+    if progress_cb is not None:
+        progress_cb(20)
     tmp_db = own_db + ".restore.tmp"
     try:
         _backup_sqlite_db(backup_path, tmp_db)
+        if progress_cb is not None:
+            progress_cb(85)
         for suffix in ("-wal", "-shm"):
             _safe_unlink(own_db + suffix)
         os.replace(tmp_db, own_db)
@@ -1611,4 +1666,6 @@ def undo_import_from_backup(own_dir: str, backup_filename: str) -> None:
         _safe_unlink(tmp_db)
         raise
     _safe_unlink(backup_path)
+    if progress_cb is not None:
+        progress_cb(100)
     logging.info("[local-import] restored database from %s", backup_filename)

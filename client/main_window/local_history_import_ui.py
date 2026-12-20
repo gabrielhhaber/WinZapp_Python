@@ -8,6 +8,7 @@ open database connection or live WebSocket events.
 from __future__ import annotations
 
 import logging
+import os
 import threading
 import time
 
@@ -18,6 +19,8 @@ from core.local_history_import import (
     LocalImportError,
     consume_pending_import,
     consume_pending_undo,
+    has_pending_import,
+    has_pending_undo,
     run_import,
     undo_import_from_backup,
 )
@@ -30,38 +33,58 @@ from core.local_history_import.ui_helpers import (
 
 
 class _LocalImportProgressDialog(wx.Dialog):
-    """Accessible modal progress dialog for startup local history import."""
+    """Accessible modal progress dialog for startup local history import and undo."""
 
-    def __init__(self, parent, main_window, cancel_event: threading.Event):
+    def __init__(
+        self,
+        parent,
+        main_window,
+        cancel_event: threading.Event | None = None,
+        *,
+        title: str | None = None,
+        starting_text: str | None = None,
+        gauge_name: str | None = None,
+        cancellable: bool = True,
+    ):
         i18n = main_window.i18n
         super().__init__(
             parent,
-            title=i18n.t("local_import_progress_title"),
+            title=title or i18n.t("local_import_progress_title"),
             style=wx.DEFAULT_DIALOG_STYLE,
         )
-        self._cancel_event = cancel_event
+        self._cancel_event = cancel_event or threading.Event()
+        self._cancellable = bool(cancellable)
         self._closing = False
         self._last_text = ""
         self._last_percent = -2
         sizer = wx.BoxSizer(wx.VERTICAL)
-        self._status = wx.StaticText(self, label=i18n.t("local_import_progress_starting"))
+        self._status = wx.StaticText(
+            self, label=starting_text or i18n.t("local_import_progress_starting")
+        )
         sizer.Add(self._status, 0, wx.ALL | wx.EXPAND, 12)
         self._gauge = wx.Gauge(self, range=100, style=wx.GA_HORIZONTAL)
-        self._gauge.SetName(i18n.t("local_import_progress_gauge_name"))
+        self._gauge.SetName(gauge_name or i18n.t("local_import_progress_gauge_name"))
         sizer.Add(self._gauge, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM | wx.EXPAND, 12)
-        self._cancel_btn = wx.Button(self, wx.ID_CANCEL, i18n.t("cancel"))
-        self._cancel_btn.Bind(wx.EVT_BUTTON, self._on_cancel)
-        sizer.Add(self._cancel_btn, 0, wx.ALL | wx.ALIGN_RIGHT, 12)
+        self._cancel_btn = None
+        if self._cancellable:
+            self._cancel_btn = wx.Button(self, wx.ID_CANCEL, i18n.t("cancel"))
+            self._cancel_btn.Bind(wx.EVT_BUTTON, self._on_cancel)
+            sizer.Add(self._cancel_btn, 0, wx.ALL | wx.ALIGN_RIGHT, 12)
         self.Bind(wx.EVT_CLOSE, self._on_cancel)
         self.SetSizerAndFit(sizer)
         self.SetMinSize((420, -1))
         self.CentreOnScreen()
 
     def _on_cancel(self, event=None) -> None:
+        if not getattr(self, "_cancellable", True):
+            if event is not None and hasattr(event, "Veto"):
+                event.Veto()
+            return
         self._cancel_event.set()
-        if wx.Window.FindFocus() is self._cancel_btn:
-            self.SetFocus()
-        self._cancel_btn.Enable(False)
+        if self._cancel_btn is not None:
+            if wx.Window.FindFocus() is self._cancel_btn:
+                self.SetFocus()
+            self._cancel_btn.Enable(False)
 
     def update_status(self, text: str, percent: int = -1) -> None:
         if self._closing:
@@ -84,6 +107,23 @@ class _LocalImportProgressDialog(wx.Dialog):
 class LocalHistoryImportMixin:
     """MainWindow mixin handling queued local imports and safety-backup undos."""
 
+    def _run_pending_local_import_early(self) -> None:
+        """Run queued local import/undo before API/bridge startup so progress shows immediately.
+
+        No-op (two ``os.path.isfile`` checks) when nothing is queued.
+        """
+        try:
+            own = data_path()
+            if not (has_pending_undo(own) or has_pending_import(own)):
+                return
+            os.makedirs(own, exist_ok=True)
+            if not getattr(self, "key", None):
+                self.generate_secret_key()
+                self.key = self.retrieve_secret_key()
+            self._run_local_history_import_at_startup()
+        except Exception:
+            logging.exception("[local-import] early startup local import check failed")
+
     def _run_local_history_import_at_startup(self) -> None:
         """Execute any queued undo or local import before ``DatabaseBridge`` opens.
 
@@ -105,32 +145,86 @@ class LocalHistoryImportMixin:
             logging.exception("[local-import] startup local import failed")
 
     def _apply_local_import_undo(self, own: str, backup_filename: str, i18n) -> None:
+        outcome: dict = {}
+        start_text = i18n.t("local_import_undo_progress_starting")
+        dlg = _LocalImportProgressDialog(
+            self,
+            self,
+            title=i18n.t("local_import_undo_progress_title"),
+            starting_text=start_text,
+            gauge_name=i18n.t("local_import_undo_gauge_name"),
+            cancellable=False,
+        )
+        worker_done = threading.Event()
+        last_ui_ts = [0.0]
+        last_pct = [-1]
+        last_spoken_pct = [-10]
+
+        def _close_modal() -> None:
+            if hasattr(dlg, "_closing"):
+                dlg._closing = True
+            try:
+                is_modal = dlg.IsModal() if hasattr(dlg, "IsModal") else True
+                if is_modal:
+                    dlg.EndModal(wx.ID_OK)
+            except RuntimeError:
+                return
+
+        def on_undo_progress(percent: int) -> None:
+            pct = max(0, min(100, int(percent)))
+            now = time.monotonic()
+            force_ui = (last_ui_ts[0] == 0.0) or (pct == 100)
+            if pct > last_pct[0] and (force_ui or (now - last_ui_ts[0]) >= 0.20):
+                last_pct[0] = pct
+                last_ui_ts[0] = now
+                label = i18n.t("local_import_undo_progress_detail").format(percent=pct)
+                wx.CallAfter(dlg.update_status, label, pct)
+                if pct < 100 and pct - last_spoken_pct[0] >= 10:
+                    last_spoken_pct[0] = pct
+                    wx.CallAfter(self.speak_output.output, label)
+
+        def worker() -> None:
+            try:
+                undo_import_from_backup(own, backup_filename, progress_cb=on_undo_progress)
+                outcome["ok"] = True
+            except LocalImportError as err:
+                logging.warning("[local-import] undo refused: %s", err.code)
+                outcome["error_code"] = err.code
+            except Exception:
+                logging.exception("[local-import] undo failed")
+                outcome["error_code"] = "generic"
+            finally:
+                worker_done.set()
+                wx.CallAfter(_close_modal)
+
+        self.speak_output.output(start_text)
+        thread = threading.Thread(target=worker, daemon=True, name="local-history-undo")
+        thread.start()
         try:
-            undo_import_from_backup(own, backup_filename)
-        except LocalImportError as err:
-            logging.warning("[local-import] undo refused: %s", err.code)
+            if not worker_done.is_set():
+                dlg.ShowModal()
+        finally:
+            if hasattr(dlg, "_closing"):
+                dlg._closing = True
+            thread.join(timeout=5.0)
+            dlg.Destroy()
+
+        if outcome.get("ok"):
+            self.speak_output.output(i18n.t("local_import_undo_done"))
             wx.MessageBox(
-                i18n.t(error_message_key(err.code)),
+                i18n.t("local_import_undo_done"),
                 self.app_name,
-                wx.OK | wx.ICON_ERROR,
-                self,
-            )
-            return
-        except Exception:
-            logging.exception("[local-import] undo failed")
-            wx.MessageBox(
-                i18n.t("local_import_err_generic"),
-                self.app_name,
-                wx.OK | wx.ICON_ERROR,
+                wx.OK | wx.ICON_INFORMATION,
                 self,
             )
             return
 
-        self.speak_output.output(i18n.t("local_import_undo_done"))
+        code = outcome.get("error_code", "generic")
+        err_key = error_message_key(code) if code != "generic" else "local_import_err_generic"
         wx.MessageBox(
-            i18n.t("local_import_undo_done"),
+            i18n.t(err_key),
             self.app_name,
-            wx.OK | wx.ICON_INFORMATION,
+            wx.OK | wx.ICON_ERROR,
             self,
         )
 
@@ -215,11 +309,16 @@ class LocalHistoryImportMixin:
 
         if "result" in outcome:
             res = outcome["result"]
-            summary = i18n.t("local_import_done").format(
-                messages=res.added_messages,
-                chats=res.added_chats,
-                media=res.copied_media,
-            )
+            if res.added_messages == 0 and res.copied_media > 0:
+                summary = i18n.t("local_import_done_media_only").format(
+                    media=res.copied_media,
+                )
+            else:
+                summary = i18n.t("local_import_done").format(
+                    messages=res.added_messages,
+                    chats=res.added_chats,
+                    media=res.copied_media,
+                )
             self.speak_output.output(summary)
             wx.MessageBox(summary, self.app_name, wx.OK | wx.ICON_INFORMATION, self)
             return

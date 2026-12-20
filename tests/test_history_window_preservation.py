@@ -823,3 +823,30 @@ class TestLocalHistoryAliasFallback:
         # 2 rows were under lid, so phone offset starts at 2 - 2 = 0 (no skipped seam row).
         assert (phone, 2, 0) in db.calls
         assert [m["key"]["id"] for m in stub._sorted_messages] == ["m1", "m2", "m3", "m4"]
+
+    def test_interleaved_alt_jid_reorder_preserves_exact_focused_message(self):
+        phone = "5511999990001@s.whatsapp.net"
+        lid = "123456@lid"
+        # Resident has ts=200 and ts=400; alt JID supplies ts=100 and ts=300 (interleaved!).
+        m4 = _msg("m4", 400, jid=lid)
+        m2 = _msg("m2", 200, jid=lid)
+        m3 = _msg("m3", 300, jid=phone)
+        m1 = _msg("m1", 100, jid=phone)
+        db = self._KeyedDB({lid: [m4, m2], phone: [m3, m1]})
+        mw = _FakeMainWindow(db=db, page_size=2, lid_map={phone: lid})
+        resident = [m2, m4]
+        stub = _Stub(
+            conversation=_chat(jid=phone, records=list(resident)),
+            main_window=mw,
+            sorted_messages=resident,
+        )
+        # User is currently focused on row 0 (m2, ts=200) before pressing Ctrl+Home.
+        focused_calls = []
+        stub.messages_list.GetFocusedItem = lambda: 0
+        stub.messages_list.Focus = focused_calls.append
+
+        stub._load_older_messages()
+
+        assert [m["key"]["id"] for m in stub._sorted_messages] == ["m1", "m2", "m3", "m4"]
+        # m2 moved from index 0 to index 1 (NOT index 2 = n_new!); focus must stay on m2!
+        assert focused_calls[-1] == 1

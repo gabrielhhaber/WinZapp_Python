@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+import atexit
+import hashlib
 import os
 import sqlite3
 import tempfile
+import threading
 import time
 import urllib.parse
 from typing import Callable, Iterable
@@ -90,6 +93,60 @@ def _is_sqlite_file(path: str) -> bool:
             return stream.read(16) == SQLITE_MAGIC
     except OSError:
         return False
+
+
+_ANDROID_CACHE_LOCK = threading.Lock()
+_ANDROID_DECRYPT_CACHE: tuple[tuple[str, int, int, str], tempfile.TemporaryDirectory, str] | None = None
+
+
+def clear_android_decrypted_db_cache() -> None:
+    """Delete any session-cached decrypted Android msgstore.db temp directory."""
+    global _ANDROID_DECRYPT_CACHE
+    with _ANDROID_CACHE_LOCK:
+        entry = _ANDROID_DECRYPT_CACHE
+        _ANDROID_DECRYPT_CACHE = None
+    if entry is not None:
+        try:
+            entry[1].cleanup()
+        except OSError:
+            pass
+
+
+atexit.register(clear_android_decrypted_db_cache)
+
+
+def _get_or_decrypt_android_db(source_path: str, hex_key: str) -> str:
+    """Return a session-cached decrypted ``msgstore.db`` path for ``.crypt15``."""
+    global _ANDROID_DECRYPT_CACHE
+    if not hex_key or not hex_key.strip():
+        raise LocalImportError("key_required")
+    st = os.stat(source_path)
+    key_digest = hashlib.sha256(hex_key.strip().encode("utf-8")).hexdigest()
+    cache_key = (os.path.normcase(os.path.abspath(source_path)), int(st.st_mtime_ns), int(st.st_size), key_digest)
+    with _ANDROID_CACHE_LOCK:
+        if _ANDROID_DECRYPT_CACHE is not None:
+            old_key, _old_td, old_db = _ANDROID_DECRYPT_CACHE
+            if old_key == cache_key and os.path.isfile(old_db):
+                return old_db
+
+    td = tempfile.TemporaryDirectory(prefix="winzapp-android-db-")
+    db_path = os.path.join(td.name, "msgstore.db")
+    try:
+        decrypt_crypt15(source_path, db_path, hex_key)
+    except Exception:
+        td.cleanup()
+        raise
+
+    old_entry = None
+    with _ANDROID_CACHE_LOCK:
+        old_entry = _ANDROID_DECRYPT_CACHE
+        _ANDROID_DECRYPT_CACHE = (cache_key, td, db_path)
+    if old_entry is not None:
+        try:
+            old_entry[1].cleanup()
+        except OSError:
+            pass
+    return db_path
 
 
 def _table_exists(conn: sqlite3.Connection, table: str) -> bool:
@@ -966,22 +1023,11 @@ def summarize_android_chats(
     if not source_path or not os.path.isfile(source_path):
         raise LocalImportError("source_not_found")
 
-    tempdir: tempfile.TemporaryDirectory | None = None
     db_path = source_path
 
     if source_path.lower().endswith(".crypt15") or not _is_sqlite_file(source_path):
-        if not hex_key or not hex_key.strip():
-            raise LocalImportError("key_required")
-        tempdir = tempfile.TemporaryDirectory(prefix="winzapp-android-db-")
-        db_path = os.path.join(tempdir.name, "msgstore.db")
-        try:
-            decrypt_crypt15(source_path, db_path, hex_key)
-        except Exception:
-            tempdir.cleanup()
-            raise
+        db_path = _get_or_decrypt_android_db(source_path, hex_key)
     if cancel_check is not None and cancel_check():
-        if tempdir is not None:
-            tempdir.cleanup()
         raise LocalImportError("cancelled")
     if progress_cb is not None:
         progress_cb(40)
@@ -990,8 +1036,6 @@ def summarize_android_chats(
         conn = _open_sqlite_readonly(db_path)
         conn.row_factory = sqlite3.Row
     except sqlite3.Error as exc:
-        if tempdir is not None:
-            tempdir.cleanup()
         raise LocalImportError("corrupt_source") from exc
 
     try:
@@ -1136,8 +1180,6 @@ def summarize_android_chats(
         raise LocalImportError("unsupported_format")
     finally:
         conn.close()
-        if tempdir is not None:
-            tempdir.cleanup()
 
 
 def summarize_android_preview(
@@ -1166,19 +1208,10 @@ def summarize_android_preview(
         raise LocalImportError("source_not_found")
 
     resolved_media_dir = _resolve_android_media_dir(source_path, media_dir)
-    tempdir: tempfile.TemporaryDirectory | None = None
     db_path = source_path
 
     if source_path.lower().endswith(".crypt15") or not _is_sqlite_file(source_path):
-        if not hex_key or not hex_key.strip():
-            raise LocalImportError("key_required")
-        tempdir = tempfile.TemporaryDirectory(prefix="winzapp-android-db-")
-        db_path = os.path.join(tempdir.name, "msgstore.db")
-        try:
-            decrypt_crypt15(source_path, db_path, hex_key)
-        except Exception:
-            tempdir.cleanup()
-            raise
+        db_path = _get_or_decrypt_android_db(source_path, hex_key)
     if progress_cb is not None:
         progress_cb(35)
 
@@ -1186,8 +1219,6 @@ def summarize_android_preview(
         conn = _open_sqlite_readonly(db_path)
         conn.row_factory = sqlite3.Row
     except sqlite3.Error as exc:
-        if tempdir is not None:
-            tempdir.cleanup()
         raise LocalImportError("corrupt_source") from exc
 
     try:
@@ -1385,14 +1416,12 @@ def summarize_android_preview(
                         m_where.append("COALESCE(m.from_me, 0) != 0")
                 m_where.append("mm.file_path IS NOT NULL AND mm.file_path != ''")
                 m_sql = (
-                    f"SELECT m.chat_row_id, mm.file_path, COUNT(*), "
-                    f"SUM(CASE WHEN {fs_col} > 0 THEN {fs_col} ELSE 0 END), "
-                    f"SUM(CASE WHEN {fs_col} <= 0 THEN 1 ELSE 0 END) "
+                    f"SELECT m.chat_row_id, mm.file_path, {fs_col} "
                     "FROM message m "
                     "JOIN message_media mm ON m._id = mm.message_row_id "
-                    f"WHERE {' AND '.join(m_where)} "
-                    "GROUP BY m.chat_row_id, mm.file_path"
+                    f"WHERE {' AND '.join(m_where)}"
                 )
+                by_path: dict[str, list[int]] = {}
                 mcur = conn.execute(m_sql, params)
                 try:
                     while True:
@@ -1401,23 +1430,38 @@ def summarize_android_preview(
                         batch = mcur.fetchmany(4000)
                         if not batch:
                             break
-                        for cid, fpath, cnt, known_b, unk_cnt in batch:
+                        for cid, fpath, fsize in batch:
                             if cid is None or int(cid) not in chat_by_id or not fpath:
                                 continue
-                            disk_p = _resolve_media_file(resolved_media_dir, str(fpath))
-                            if not disk_p:
-                                continue
-                            media_count += int(cnt or 0)
-                            extra_b = 0
-                            if int(unk_cnt or 0) > 0:
-                                try:
-                                    extra_b = int(unk_cnt) * os.path.getsize(disk_p)
-                                except OSError:
-                                    extra_b = 0
-                            media_raw_bytes += max(0, int(known_b or 0)) + extra_b
+                            key = str(fpath)
+                            bucket = by_path.get(key)
+                            if bucket is None:
+                                bucket = [0, 0, 0]
+                                by_path[key] = bucket
+                            bucket[0] += 1
+                            sz = int(fsize or 0)
+                            if sz > 0:
+                                bucket[1] += sz
+                            else:
+                                bucket[2] += 1
                         time.sleep(0)
                 finally:
                     mcur.close()
+
+                for fpath, (cnt, known_b, unk_cnt) in by_path.items():
+                    if cancel_check is not None and cancel_check():
+                        raise LocalImportError("cancelled")
+                    disk_p = _resolve_media_file(resolved_media_dir, fpath)
+                    if not disk_p:
+                        continue
+                    media_count += cnt
+                    extra_b = 0
+                    if unk_cnt > 0:
+                        try:
+                            extra_b = unk_cnt * os.path.getsize(disk_p)
+                        except OSError:
+                            extra_b = 0
+                    media_raw_bytes += known_b + extra_b
 
             chat_total = len(all_session_jids | matched_chats) if not filters_active else len(matched_chats)
             is_filtered = has_date_filter or has_scope_filter
@@ -1435,5 +1479,3 @@ def summarize_android_preview(
         raise LocalImportError("unsupported_format")
     finally:
         conn.close()
-        if tempdir is not None:
-            tempdir.cleanup()

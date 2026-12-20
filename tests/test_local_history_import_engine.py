@@ -1269,9 +1269,12 @@ class TestImportPeriodAndChatFilters:
         pre_existing = own / "media" / "PREEXISTING.wzmedia"
         pre_existing.parent.mkdir(parents=True, exist_ok=True)
         pre_existing.write_bytes(b"keep-me")
-        undo_import_from_backup(str(own), res.backup_filename)
+        undo_pcts: list[int] = []
+        undo_import_from_backup(str(own), res.backup_filename, progress_cb=undo_pcts.append)
         assert not (own / "voice_messages" / "RECV-AUDIO.msv").exists()
         assert pre_existing.is_file()
+        assert undo_pcts[0] == 0 and undo_pcts[-1] == 100
+        assert undo_pcts == sorted(undo_pcts)
 
     def test_list_source_chats_reports_determinate_progress_and_skips_excluded_media_refs(self, tmp_dir):
         from core.local_history_import import MEDIA_DIRECTION_RECEIVED

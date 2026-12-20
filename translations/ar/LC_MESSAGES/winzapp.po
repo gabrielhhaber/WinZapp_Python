@@ -11017,6 +11017,17 @@ msgstr ""
 "{media} ملف وسائط)."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/main_window/local_history_import_ui.py
+#, python-brace-format
+msgctxt "local_import_done_media_only"
+msgid ""
+"Import complete: {media} missing media files restored (all messages were "
+"already in WinZapp)."
+msgstr ""
+"اكتمل الاستيراد: ملفات الوسائط الناقصة المستعادة: {media} (كانت جميع الرسائل"
+" موجودة بالفعل في WinZapp)."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "local_import_err_backup_corrupt"
 msgid "This safety backup is damaged and cannot be restored."
 msgstr "هذه النسخة الاحتياطية الآمنة تالفة ولا يمكن استعادتها."
@@ -11053,7 +11064,6 @@ msgstr ""
 "قبل إنشاء نسخة محلية على ويندوز، أو استخدم نسخة أقدم."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/main_window/local_history_import_ui.py
 #: client/ui/dialogs/local_history_import_chats_dialog.py
 #: client/ui/dialogs/local_history_import_dialog.py
 msgctxt "local_import_err_generic"
@@ -11136,6 +11146,14 @@ msgstr ""
 "لا توجد مساحة حرة كافية على القرص لإكمال الاستيراد. حرّر مساحة على محرك "
 "الأقراص الخاص بتطبيق WinZapp أو ألغِ تحديد أنواع الوسائط الكبيرة مثل "
 "الفيديوهات والصور، ثم أعد المحاولة."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_err_own_name_required_for_direction"
+msgid ""
+"Type your own name as it appears in the exported file to filter media by "
+"sent or received."
+msgstr ""
+"اكتب اسمك كما يظهر في الملف المصدّر لتصفية الوسائط حسب المرسلة أو المستلمة."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "local_import_err_password_required"
@@ -11594,6 +11612,31 @@ msgstr ""
 msgctxt "local_import_undo_done"
 msgid "Your WinZapp message database was restored from the safety backup."
 msgstr "تمت استعادة قاعدة بيانات رسائل WinZapp من النسخة الاحتياطية الآمنة."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/main_window/local_history_import_ui.py
+msgctxt "local_import_undo_gauge_name"
+msgid "Undo import progress"
+msgstr "تقدم التراجع عن الاستيراد"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/main_window/local_history_import_ui.py
+#, python-brace-format
+msgctxt "local_import_undo_progress_detail"
+msgid "Undoing local import: {percent}%"
+msgstr "التراجع عن الاستيراد المحلي: {percent}%"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/main_window/local_history_import_ui.py
+msgctxt "local_import_undo_progress_starting"
+msgid "Undoing local import and removing added data..."
+msgstr "جارٍ التراجع عن الاستيراد المحلي وإزالة البيانات المضافة..."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/main_window/local_history_import_ui.py
+msgctxt "local_import_undo_progress_title"
+msgid "Undoing local import"
+msgstr "جارٍ التراجع عن الاستيراد المحلي"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/archived_panel.py
