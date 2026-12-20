@@ -106,7 +106,7 @@ class ConnectionMixin:
             event.Skip()
             return
         self._reset_connection_state_for_resume()
-        threading.Thread(target=self._recover_from_suspend, daemon=True).start()
+        threading.Thread(target=self._recover_from_suspend, daemon=True, name="connection-recover_from_suspend").start()
         event.Skip()
 
     def _recover_from_suspend(self):
@@ -1087,7 +1087,7 @@ class ConnectionMixin:
                 # sit for the better part of a minute with the live message
                 # channel still down. Nudge it explicitly instead of waiting.
                 if self.ws is not None and not getattr(self.ws.sio, "connected", False):
-                    threading.Thread(target=self._reconnect_websocket_now, daemon=True).start()
+                    threading.Thread(target=self._reconnect_websocket_now, daemon=True, name="connection-reconnect_websocket_now").start()
             self.trigger_sync_if_needed()
             return
 
@@ -2110,7 +2110,7 @@ class ConnectionMixin:
                                 def restart_if_owned():
                                     if connection_context_is_owned(self, context):
                                         self._restart_wpp_session()
-                                threading.Thread(target=restart_if_owned, daemon=True).start()
+                                threading.Thread(target=restart_if_owned, daemon=True, name="connection-restart_if_owned").start()
                         self._set_wa_connected(False, "status-session CONNECTED but isConnected() false")
                         return
                     self._dead_browser_strikes = 0

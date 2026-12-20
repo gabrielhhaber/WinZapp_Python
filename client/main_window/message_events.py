@@ -8,7 +8,7 @@ available here.
 import logging
 import time
 import wx
-from core import deleted_chats
+from core import deleted_chats, ui_latency
 from core.away_mode import away_enabled, away_minutes, should_mark_open_chat_read, stay_online_enabled
 from core.system_idle import system_idle_seconds
 from main_window.typing_feedback import dismiss_typing_message
@@ -670,6 +670,7 @@ class MessageEventsMixin:
                 self._merge_lid_into_phone(lid_jid, remote_jid)
         return remote_jid
 
+    @ui_latency.timed_event_handler("new message")
     def on_new_message(self, msg: dict):
         """
         Called on the main thread (via wx.CallAfter) when a new message
@@ -1669,6 +1670,7 @@ class MessageEventsMixin:
                 changed = True
         return changed
 
+    @ui_latency.timed_event_handler("history message")
     def on_historical_message(self, msg: dict):
         """
         Processes historical/sync messages (isMdHistoryMsg=True) received via WebSocket.

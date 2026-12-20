@@ -553,7 +553,7 @@ def test_old_bookmark_reads_from_db_and_only_focuses_the_still_current_mark(monk
     panel.main_window.db = SimpleNamespace(get_message_by_id=lambda jid, mid: target)
     panel._resident_message_index = Mock(return_value=1)
     monkeypatch.setattr(bookmarks, "threading", SimpleNamespace(
-        Thread=lambda target, daemon: SimpleNamespace(start=lambda: jobs.append(target))))
+        Thread=lambda target, daemon, name=None: SimpleNamespace(start=lambda: jobs.append(target))))
     monkeypatch.setattr(bookmarks.wx, "CallAfter", lambda fn, *args: callbacks.append((fn, args)))
     panel._on_bookmark_set_or_jump(0)
     jobs.pop()()

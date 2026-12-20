@@ -220,7 +220,7 @@ class TextSendingMixin:
         threading.Thread(
             target=self._send_message_edit,
             args=(remote_jid, msg_id, api_text, edit_mentions, snapshot, applied_message),
-            daemon=True,
+            daemon=True, name="text_sending-send_message_edit",
         ).start()
 
         self._on_cancel_edit()
@@ -577,6 +577,7 @@ class TextSendingMixin:
                             target=self.main_window.sync_if_media,
                             args=(msg,),
                             daemon=True,
+                            name="text_sending-sync_if_media",
                         ).start()
                 self.messages_list.SetItemText(i, self._render_message_line(msg))
                 # Play sent sound — fires only when the originating conversation
@@ -742,7 +743,7 @@ class TextSendingMixin:
             wx.CallAfter(
                 self._finish_cancelled_message_delivery, lid, rid, bool(ok), ql
             )
-        threading.Thread(target=_revoke, daemon=True).start()
+        threading.Thread(target=_revoke, daemon=True, name="text_sending-revoke").start()
 
     def _finish_cancelled_message_delivery(self, local_id: str, real_id: str,
                                            revoked: bool, quote_lost: bool = False):

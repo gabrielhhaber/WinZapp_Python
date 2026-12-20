@@ -499,7 +499,7 @@ class MediaViewerDialog(wx.Dialog):
                     return
                 wx.CallAfter(self._on_load_failed, generation)
 
-        threading.Thread(target=_load, daemon=True).start()
+        threading.Thread(target=_load, daemon=True, name="media_viewer-show_item").start()
 
     def _on_loaded(self, generation: int, index: int, item: dict, path: str, owned: bool):
         if getattr(self, "_cleaned_up", False) or not bool(self):

@@ -99,7 +99,7 @@ def show_profile_picture(parent, main_window, jid: str, name: str, button=None) 
         if parent and parent.IsShown() and button and button.IsShown():
             button.SetFocus()
 
-    threading.Thread(target=_work, daemon=True).start()
+    threading.Thread(target=_work, daemon=True, name="profile_picture_dialog-show_profile_picture").start()
 
 
 class ProfilePictureDialog(wx.Dialog):

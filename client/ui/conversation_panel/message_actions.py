@@ -78,7 +78,7 @@ class MessageActionsMixin:
                     db.insert_message(j, record)
                 except Exception as exc:
                     logging.warning("[_persist_message_local_flag] failed for %s: %s", j, exc)
-        threading.Thread(target=_do, daemon=True).start()
+        threading.Thread(target=_do, daemon=True, name="message_actions-persist_message_local_flags").start()
 
     def _on_menu_star(self, msg: dict):
         if self._reject_system_event_action(msg):
@@ -126,7 +126,7 @@ class MessageActionsMixin:
                 wx.CallAfter(self._on_pin_message_failed, m, p, j)
             wx.CallAfter(self._finish_pinned_message_write, job)
 
-        threading.Thread(target=_do, daemon=True).start()
+        threading.Thread(target=_do, daemon=True, name="message_actions-on_menu_pin_message").start()
 
     def _on_pin_message_failed(self, msg: dict, attempted_pin: bool, jid=None):
         """Roll back an optimistic pin/unpin the server rejected (main thread)."""
@@ -612,7 +612,7 @@ class MessageActionsMixin:
                     wx.OK | wx.ICON_WARNING,
                 )
 
-        threading.Thread(target=_revoke, daemon=True).start()
+        threading.Thread(target=_revoke, daemon=True, name="message_actions-revoke").start()
 
     def _delete_message_for_me_only(self, msg: dict, msg_id: str, index: int,
                                     delete_media: bool = True):
@@ -627,7 +627,7 @@ class MessageActionsMixin:
 
         def _delete_for_me(k=dict(msg_key), j=jid):
             self.main_window.delete_message_for_me(j, k, delete_media=delete_media)
-        threading.Thread(target=_delete_for_me, daemon=True).start()
+        threading.Thread(target=_delete_for_me, daemon=True, name="message_actions-delete_for_me").start()
 
         if msg_id:
             self.remove_messages_by_id({msg_id}, focus_previous=True)

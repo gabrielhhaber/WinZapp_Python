@@ -324,7 +324,7 @@ class ComposerMixin:
                     reason=reason, status=status))
             wx.CallAfter(self._on_link_preview_fetched, token, url, preview, failure)
 
-        threading.Thread(target=_bg_fetch, daemon=True).start()
+        threading.Thread(target=_bg_fetch, daemon=True, name="composer-bg_fetch").start()
 
     def _announce_link_preview(self, kind, failure=None):
         """Say what is happening to the link preview (loading, added or why it

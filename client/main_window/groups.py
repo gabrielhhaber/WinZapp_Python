@@ -165,7 +165,7 @@ class GroupsMixin:
             chat["name"] = name
             self._schedule_save(dirty_jid=jid)
             wx.CallAfter(self._schedule_set_chats)
-        threading.Thread(target=_worker, daemon=True).start()
+        threading.Thread(target=_worker, daemon=True, name="groups-resolve_group_name_async").start()
 
     def _apply_group_subject_change(self, remote_jid: str, chat: dict, msg: dict,
                                     live: bool = False) -> None:
@@ -247,7 +247,7 @@ class GroupsMixin:
         threading.Thread(
             target=cp._fetch_group_participants,
             args=(remote_jid,),
-            daemon=True,
+            daemon=True, name="groups-fetch_group_participants",
         ).start()
 
     _GROUP_ANNOUNCE_NOTIF_SUBTYPES = frozenset({"announce", "announcement", "restrict_messages"})
@@ -398,7 +398,7 @@ class GroupsMixin:
             panel = getattr(self, "conversations_panel", None)
             if panel is not None and (panel.conversation or {}).get("remoteJid") == jid:
                 wx.CallAfter(panel.populate_messages, True)
-        threading.Thread(target=_worker, daemon=True).start()
+        threading.Thread(target=_worker, daemon=True, name="groups-resolve_subject_change_async").start()
 
     def _store_group_subject(self, jid: str, chat: dict, new_name: str) -> None:
         """Apply a resolved group name to the chat, the name cache and the

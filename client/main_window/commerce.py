@@ -49,7 +49,7 @@ class CommerceMixin:
             elif account is None:
                 # Ask again soon rather than in five minutes.
                 self._commerce_started = 0.0
-        threading.Thread(target=run, daemon=True).start()
+        threading.Thread(target=run, daemon=True, name="commerce-refresh_commerce_account").start()
 
     def commerce_account(self):
         """The last reading, or None; asks for a fresh one when it is old."""
@@ -94,7 +94,7 @@ class CommerceMixin:
             if state != "done":
                 logging.warning("[commerce] cart_setting_%s", state)
             wx.CallAfter(self._finish_cart_toggle, connection, wanted, now)
-        threading.Thread(target=run, daemon=True).start()
+        threading.Thread(target=run, daemon=True, name="commerce-toggle_cart_enabled").start()
 
     def _finish_cart_toggle(self, connection, wanted, account):
         if connection_identity(self) != connection:

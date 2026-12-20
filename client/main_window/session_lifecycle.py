@@ -246,7 +246,7 @@ class SessionLifecycleMixin:
                 logging.warning("[qr-flood] close-session failed: %s: %s",
                                 type(e).__name__, redact_credentials(str(e)))
 
-        threading.Thread(target=_close, daemon=True).start()
+        threading.Thread(target=_close, daemon=True, name="session_lifecycle-close").start()
 
     def _wait_for_session_flushed(self, token: str, timeout: float = None) -> bool:
         """Poll status-session until WPPConnect reports the session closed, or
@@ -1033,7 +1033,7 @@ class SessionLifecycleMixin:
         self._profile_restore_in_flight = True
         self._profile_restore_started_at = time.monotonic()
         try:
-            threading.Thread(target=_restore, daemon=True).start()
+            threading.Thread(target=_restore, daemon=True, name="session_lifecycle-restore").start()
         except Exception:
             # A flag nobody clears blocks every future auto-start for the life
             # of the process — worse than the race it guards against.
@@ -1509,7 +1509,7 @@ class SessionLifecycleMixin:
         self._start_live_snapshot_worker()
 
     def _start_live_snapshot_worker(self):
-        threading.Thread(target=self._refresh_profile_snapshot_live, daemon=True).start()
+        threading.Thread(target=self._refresh_profile_snapshot_live, daemon=True, name="session_lifecycle-refresh_profile_snapshot_live").start()
 
     def _refresh_profile_snapshot_live(self):
         """Worker thread: close the session, copy the released profile, start it.

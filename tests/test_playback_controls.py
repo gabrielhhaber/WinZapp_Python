@@ -237,7 +237,7 @@ def _download_panel(monkeypatch, tmp_path, *, downloads=True):
     panel.main_window.handle_audio_message = handle
 
     class _Thread:
-        def __init__(self, target=None, daemon=None):
+        def __init__(self, target=None, daemon=None, name=None):
             self._target = target
 
         def start(self):

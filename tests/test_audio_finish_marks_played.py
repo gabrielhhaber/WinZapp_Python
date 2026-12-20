@@ -399,7 +399,7 @@ class TestTheMarkPlayedSettingGatesTheLocalHalf:
         started = []
 
         class _Inline:
-            def __init__(self, target=None, args=(), daemon=None):
+            def __init__(self, target=None, args=(), daemon=None, name=None):
                 self._t, self._a = target, args
 
             def start(self):

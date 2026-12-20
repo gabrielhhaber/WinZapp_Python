@@ -479,7 +479,7 @@ class _FakeThread:
     its result, is under test here."""
     instances = []
 
-    def __init__(self, target=None, args=(), daemon=None):
+    def __init__(self, target=None, args=(), daemon=None, name=None):
         self.target = target
         self.args = args
         _FakeThread.instances.append(self)

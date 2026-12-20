@@ -172,7 +172,7 @@ class VirtualBufferComposeMixin:
         panel = self.conversations_panel
         if not getattr(panel, "_group_participants_cache", None):
             threading.Thread(target=panel._fetch_group_participants,
-                             args=(jid,), daemon=True).start()
+                             args=(jid,), daemon=True, name="virtual_buffer_compose-fetch_group_participants").start()
         return MentionSource(
             lambda: getattr(panel, "_group_participants_cache", None) or [],
             self._normalize_jid, self._virtual_buffer_speak)

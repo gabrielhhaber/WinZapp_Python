@@ -150,7 +150,7 @@ class IpcListener:
 
     # ── lifecycle ────────────────────────────────────────────────────────
     def start(self) -> None:
-        self._thread = threading.Thread(target=self._serve, daemon=True)
+        self._thread = threading.Thread(target=self._serve, daemon=True, name="ipc-serve")
         self._thread.start()
 
     def wait_ready(self, timeout: float = 5.0) -> bool:
@@ -232,7 +232,7 @@ class IpcListener:
             # handling it inline would stall accept() from picking up any
             # other request (e.g. a concurrent "activate") for that whole
             # window.
-            threading.Thread(target=self._handle_conn, args=(conn,), daemon=True).start()
+            threading.Thread(target=self._handle_conn, args=(conn,), daemon=True, name="ipc-handle_conn").start()
         try:
             srv.close()
             os.unlink(path)
@@ -349,7 +349,7 @@ class IpcListener:
             # "activate" from another account switching in) simply time out
             # on the caller's side, since nothing was accepting it.
             threading.Thread(
-                target=self._handle_pipe_connection, args=(handle,), daemon=True
+                target=self._handle_pipe_connection, args=(handle,), daemon=True, name="ipc-handle_pipe_connection"
             ).start()
 
     def _read_pipe_message(self, handle, timeout: float = 5.0) -> Optional[bytes]:

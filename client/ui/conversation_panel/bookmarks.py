@@ -57,7 +57,7 @@ class BookmarksMixin:
                 else:
                     wx.CallAfter(finish, message, False)
 
-            threading.Thread(target=read, daemon=True).start()
+            threading.Thread(target=read, daemon=True, name="bookmarks-read").start()
             return
         if idx < 0 and loaded and not loaded.get("isDeleted"):
             idx = self._resident_message_index(loaded)

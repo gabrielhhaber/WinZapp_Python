@@ -26,7 +26,7 @@ def posts(monkeypatch):
     monkeypatch.setattr(chat_actions, "api_post", lambda url, **kw: sent.append((url, kw["json"])) or N(ok=True))
 
     class Now:  # runs the request in the calling thread
-        def __init__(self, target, daemon=None):
+        def __init__(self, target, daemon=None, name=None):
             self.target = target
 
         def start(self):

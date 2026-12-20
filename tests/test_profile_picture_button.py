@@ -59,7 +59,7 @@ class _Thread:
     """Queues the target; `_drain()` runs it, as the worker thread would."""
     pending = []
 
-    def __init__(self, target, daemon=None):
+    def __init__(self, target, daemon=None, name=None):
         self._target = target
 
     def start(self):

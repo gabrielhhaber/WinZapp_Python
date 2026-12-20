@@ -190,7 +190,7 @@ class StatusViewerMixin:
                 )
                 wx.CallAfter(done, False)
 
-        threading.Thread(target=_send_like, daemon=True).start()
+        threading.Thread(target=_send_like, daemon=True, name="status_viewer-send_like").start()
 
     def _viewer_reply_status(self, item: dict, text: str, done):
         status = item.get("status") or {}
@@ -210,7 +210,7 @@ class StatusViewerMixin:
                 ok = False
             wx.CallAfter(done, ok)
 
-        threading.Thread(target=_send, daemon=True).start()
+        threading.Thread(target=_send, daemon=True, name="status_viewer-viewer_reply_status").start()
 
     # ── Status viewer ────────────────────────────────────────────────────────
 

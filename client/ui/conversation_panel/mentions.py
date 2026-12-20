@@ -376,7 +376,7 @@ class MentionsMixin:
             threading.Thread(
                 target=self._fetch_group_participants,
                 args=(jid,),
-                daemon=True,
+                daemon=True, name="mentions-fetch_group_participants",
             ).start()
 
         self._mention_active = True

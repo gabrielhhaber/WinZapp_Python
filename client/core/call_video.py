@@ -127,7 +127,7 @@ class CameraCapture:
             stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
             creationflags=subprocess.CREATE_NO_WINDOW,
         )
-        self.thread = threading.Thread(target=self._run, daemon=True)
+        self.thread = threading.Thread(target=self._run, daemon=True, name="call_video-CameraCapture")
         self.thread.start()
         # Poll instead of one flat ready.wait(8): when the camera is already
         # held by another app, ffmpeg exits within milliseconds, and waiting

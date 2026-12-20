@@ -475,7 +475,7 @@ class WebSocketClient:
         # reconnect) — so a brief network blip could pause sending forever
         # even though WhatsApp itself never actually disconnected. Re-check
         # via HTTP and flush the queue so it self-heals like a manual resync.
-        threading.Thread(target=self._recheck_connection_after_connect, daemon=True).start()
+        threading.Thread(target=self._recheck_connection_after_connect, daemon=True, name="websocket_client-recheck_connection_after_connect").start()
 
     def _recheck_connection_after_connect(self):
         try:
@@ -787,7 +787,7 @@ class WebSocketClient:
                     )
                 except Exception:
                     pass
-            threading.Thread(target=_close, daemon=True).start()
+            threading.Thread(target=_close, daemon=True, name="websocket_client-close").start()
 
         # Disconnect the socket (may already be disconnecting).
         try:
@@ -2059,8 +2059,8 @@ class WebSocketClient:
             if status:
                 # Fetch host-device JID and raise WA file limits on a background
                 # thread so we don't block the Socket.IO event loop.
-                threading.Thread(target=self._fetch_host_device_jid, daemon=True).start()
-                threading.Thread(target=self._set_wpp_limits, daemon=True).start()
+                threading.Thread(target=self._fetch_host_device_jid, daemon=True, name="websocket_client-fetch_host_device_jid").start()
+                threading.Thread(target=self._set_wpp_limits, daemon=True, name="websocket_client-set_wpp_limits").start()
                 # WPPConnect does not emit messages.set; trigger sync here instead,
                 # using the same guards as on_messages_set to prevent double-sync.
                 self.on_messages_set({})
