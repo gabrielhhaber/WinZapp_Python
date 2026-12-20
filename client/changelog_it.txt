@@ -263,6 +263,7 @@ FIXES
 - Non letti e stati: il titolo della finestra, l'area di notifica e le archiviate contano solo le chat mostrate nell'elenco, così l'"(1)" fantasma di canali, stati e chat nascoste non compare più. L'audio e la voce di uno stato ora suonano anche quando il lettore non riesce ad aprire il file: WinZapp lo converte con ffmpeg e riproduce la copia.
 - Messaggi vocali: il rumore di fondo nelle pause del parlato ora resta continuo, invece di tagliarsi tra i silenzi. La libreria che riproduce l'audio Opus (bassopus) è stata aggiornata alla 2.4.3. WinZapp include anche la libreria BASS della stessa generazione (2.4.18), e ora è la libreria aggiornata a decodificare davvero i messaggi vocali.
 - Chiamate: quando un microfono o un altoparlante si apriva ma rifiutava di avviarsi ("Error starting stream", PaErrorCode -9999, WdmSyncIoctl 0x48F), la chiamata ora prova il dispositivo e la modalità audio successivi invece di fallire con «Impossibile avviare la chiamata».
+- Blocchi (PR 1290, issue 1294): WinZapp ora dà un nome a tutti i suoi thread e registra, senza nomi, numeri né testi, che cosa era in esecuzione quando la finestra si blocca, le chiamate lente al database, alla voce e al registro, e una riga per avvio con il computer e lo screen reader in uso. F5 e Maiusc+F5 controllano la connessione in secondo piano, invece di tenere ferma la finestra fino a 30 secondi. Le scritture nel database che potevano bloccare la finestra ora avvengono in secondo piano, e il controllo dei gruppi archiviati male non si ripete a ogni avvio.
 
 V3.0.1.0
 
