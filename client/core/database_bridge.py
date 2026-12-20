@@ -362,6 +362,11 @@ class DatabaseBridge(EventWritesMixin):
     ) -> list[dict]:
         return self._call(self._db.get_messages(remote_jid, limit, offset))
 
+    def get_messages_page(self, remote_jid: str, limit: int = 200) -> tuple:
+        """``(newest messages, newest-first; total count)``: one wait in the
+        queue instead of two, for the UI thread opening a conversation."""
+        return self._call(self._db.get_messages_page(remote_jid, limit))
+
     def get_messages_asc(
         self, remote_jid: str, limit: int = 200, offset: int = 0
     ) -> list[dict]:
