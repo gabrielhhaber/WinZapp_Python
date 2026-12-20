@@ -141,3 +141,51 @@ def test_a_nested_def_does_not_inherit_the_locks_around_it(tmp_path):
     """)
     report = ti.lock_report(inv, depth=2)
     assert report["blocking"] == {}
+
+
+FILE_LOCKS = """
+    from core.wa_version_refresh import exclusive_lock
+    from core.wa_version_lifecycle import tree_lock
+
+    def check(state, api):
+        with exclusive_lock(state + "/fetch.lock"):
+            with tree_lock(api):
+                pass
+
+    def apply(state, api):
+        with tree_lock(api):
+            with exclusive_lock(state + "/apply.lock"):
+                pass
+
+    def inverted(state, api):
+        with tree_lock(api):
+            with exclusive_lock(state + "/fetch.lock"):
+                pass
+"""
+
+
+def test_two_lock_files_are_two_locks(tmp_path):
+    """check() and apply() take different lock files: no cycle between them.
+    inverted() takes the same file as check() in the other order: a cycle."""
+    rep = ti.lock_report(_scan(tmp_path, locks=FILE_LOCKS))
+    pairs = {frozenset((a.split(":")[-1], b.split(":")[-1])) for a, b in rep["cycles"]}
+    assert pairs == {frozenset(("core.wa_version_lifecycle.tree_lock",
+                                "core.wa_version_refresh.exclusive_lock(state + '/fetch.lock')"))}
+
+
+REENTRANT = """
+    from core.wa_version_lifecycle import tree_lock
+
+    def outer(api):
+        with tree_lock(api):
+            inner(api)
+
+    def inner(api):
+        with tree_lock(api):
+            pass
+"""
+
+
+def test_a_documented_reentrant_helper_is_not_a_reentry(tmp_path):
+    rep = ti.lock_report(_scan(tmp_path, reentrant=REENTRANT))
+    assert rep["reentry"] == []

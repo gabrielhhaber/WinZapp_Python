@@ -284,7 +284,9 @@ class ConversationNavigationMixin:
         # Far enough back to still hold the message "continue where you left
         # off" returns to (reading_position.py).
         limit = self._reading_resume_fetch_limit(limit, unread_count)
-        db_msgs = self.main_window.db.get_messages(_conv_jid, limit=limit)
+        # One database call, not two: each waits behind a sync's writes on
+        # the single connection, on the UI thread.
+        db_msgs, total = self.main_window.db.get_messages_page(_conv_jid, limit=limit)
         db_msgs.reverse()
         # The stored copy can be a moment behind a transcription just
         # saved or deleted — MainWindow.store_message_transcription()
@@ -297,7 +299,7 @@ class ConversationNavigationMixin:
         if "messages" not in conversation:
             conversation["messages"] = {}
         conversation["messages"]["messages"] = {
-            "total": self.main_window.db.get_message_count(_conv_jid),
+            "total": total,
             "pages": 1,
             "currentPage": 1,
             "records": db_msgs

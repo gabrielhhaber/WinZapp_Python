@@ -241,6 +241,10 @@ class _Db:
     def get_message_count(self, jid):
         return len(self.rows)
 
+    def get_messages_page(self, jid, limit):
+        # The window asks for both at once (one wait for the database).
+        return self.get_messages(jid, limit=limit), self.get_message_count(jid)
+
 
 class _OpeningStub(_Stub):
     _load_conversation_page_from_db = ConversationsPanel._load_conversation_page_from_db

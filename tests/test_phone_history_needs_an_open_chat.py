@@ -39,6 +39,8 @@ class _Stub:
         self._phone_to_lid = {}
         self.db = types.SimpleNamespace(
             set_metadata_json=lambda k, v: self.persisted.update({k: v}),
+            # Opening a conversation writes through the coalesced queue.
+            queue_metadata=lambda k, v: self.persisted.update({k: v}),
             get_metadata_json=lambda k, d=None: self.persisted.get(k, d),
         )
         self.persisted = {}
@@ -94,7 +96,7 @@ class TestItSurvivesARestart:
         stub = _Stub()
         stub._note_conversation_opened(PHONE)
         writes = []
-        stub.db.set_metadata_json = lambda k, v: writes.append(k)
+        stub.db.queue_metadata = lambda k, v: writes.append(k)
         stub._note_conversation_opened(PHONE)
         assert writes == []
 
@@ -106,7 +108,7 @@ class TestItSurvivesARestart:
         def _boom(_k, _v):
             raise OSError("disk full")
 
-        stub.db.set_metadata_json = _boom
+        stub.db.queue_metadata = _boom
         stub._note_conversation_opened(PHONE)
         assert stub._user_has_opened(PHONE) is True
 

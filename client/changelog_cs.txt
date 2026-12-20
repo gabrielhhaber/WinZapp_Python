@@ -264,6 +264,7 @@ OPRAVY
 - Hlasové zprávy: hluk pozadí v pauzách řeči je nyní souvislý, místo aby se trhal mezi tichem. Knihovna přehrávající zvuk Opus (bassopus) byla aktualizována na 2.4.3. WinZapp také obsahuje knihovnu BASS stejné generace (2.4.18) a hlasové zprávy nyní skutečně dekóduje aktualizovaná knihovna.
 - Hovory: když se mikrofon nebo reproduktor dal otevřít, ale odmítl se spustit ("Error starting stream", PaErrorCode -9999, WdmSyncIoctl 0x48F), hovor nyní zkusí další zařízení a režim zvuku místo selhání s chybou „Hovor se nepodařilo zahájit“.
 - Zamrzání (PR 1290, issue 1294): WinZapp nyní pojmenovává všechna svá vlákna a do protokolu zapisuje, bez jmen, čísel a textů, co běželo ve chvíli zamrznutí okna, pomalá volání databáze, hlasového výstupu a protokolu a jeden řádek při každém spuštění o počítači a používaném čtečce obrazovky. F5 a Shift+F5 kontrolují připojení na pozadí, místo aby okno blokovaly až 30 sekund. Zápisy do databáze, které mohly okno zastavit, se nyní dějí na pozadí a kontrola špatně zařazených skupin se už neopakuje při každém spuštění.
+- Zamrzání (PR 1290, issue 1294): otevření konverzace nyní provede jeden dotaz do databáze místo dvou, další dva zápisy opouštějí vlákno okna, synchronizace už každou minutu znovu nestahuje prázdnou konverzaci bez novinek, časovač přehrávání zvuku posune posuvník jen tehdy, když se změní, a ukončení WinZapp nyní zavře rozhraní ve správném vlákně s časovým limitem.
 
 V3.0.1.0
 

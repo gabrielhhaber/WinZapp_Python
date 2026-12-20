@@ -31,6 +31,7 @@ class _Control:
         self.shown = None
         self.label = None
         self.tab_calls = []
+        self.value = 0
 
     def MoveBeforeInTabOrder(self, other):
         self.tab_calls.append(("before", other.name))
@@ -50,8 +51,11 @@ class _Control:
     def SetLabel(self, label):
         self.label = label
 
-    def SetValue(self, _value):
-        pass
+    def GetValue(self):
+        return self.value
+
+    def SetValue(self, value):
+        self.value = value
 
     def Refresh(self):
         pass
@@ -119,6 +123,7 @@ def _loaded_panel(focused_id, playing):
     panel.hidden = []
     panel._hide_audio_controls = lambda: panel.hidden.append(True)
     for name in ("_show_audio_controls", "_show_audio_controls_if_focused",
+                 "_set_audio_slider",
                  "_update_audio_controls_for_row", "_format_speed",
                  "_order_audio_controls_in_tab"):
         setattr(panel, name, MethodType(getattr(AudioPlaybackMixin, name), panel))

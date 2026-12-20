@@ -259,6 +259,21 @@ def messages_overlap(fetched: list, local_records: list) -> bool:
     return any(message_id(message) in local_ids for message in (fetched or []))
 
 
+def activity_already_fetched(chat: dict, verified_activity: int) -> bool:
+    """A get-messages already answered for *chat*'s current activity.
+
+    A chat the server lists with activity but whose messages never arrive
+    (a group whose history this device cannot read, an event that is never
+    stored) has no local page, so it was "missing-local-history" and fetched
+    in full on every round, every minute, always answering nothing. Once a
+    fetch has answered for this exact activity, asking again can only bring
+    something when the activity moves. *verified_activity* is per session,
+    so every launch still asks once.
+    """
+    activity = _seconds((chat or {}).get("t", 0))
+    return activity > 0 and _seconds(verified_activity) >= activity
+
+
 def classify_chat_sync(
     chat: dict,
     baseline: dict,
@@ -275,7 +290,8 @@ def classify_chat_sync(
         return "full", "new-chat"
     if repair_needed:
         return "full", "history-repair"
-    if int(baseline.get("record_count", 0) or 0) == 0 and server_claims_content:
+    if (int(baseline.get("record_count", 0) or 0) == 0 and server_claims_content
+            and not activity_already_fetched(chat, verified_activity)):
         return "full", "missing-local-history"
     reason = chat_sync_change_reason(chat, baseline, verified_activity)
     if reason:

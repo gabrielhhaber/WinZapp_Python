@@ -47,6 +47,13 @@ LOCK_NAME = re.compile(r"lock|guard|_cond$|mutex", re.I)
 #: Files whose classes are MainWindow mixins: ``self`` is the window.
 MAIN_WINDOW_PATHS = ("client/main_window/", "client/main.py")
 LOCK_TYPES = {"Lock", "RLock", "Condition", "Semaphore", "BoundedSemaphore"}
+#: Lock helpers that are re-entrant for the thread holding them, so taking
+#: one again is not a self-deadlock. Each says so where it is defined:
+#: core/wa_version_lifecycle.tree_lock (a per-thread "owned" set) and
+#: coord_locks.NamedLock behind models_lock() and the transcription
+#: _hold_* helpers (an RLock with a recursion count per name).
+REENTRANT_LOCK_HELPERS = {"tree_lock", "models_lock", "_hold_models_lock",
+                          "hold_directory_lock", "_hold_runtime_lock"}
 WAIT_METHODS = {"wait", "join", "result", "acquire"}
 HTTP_HELPERS = {"api_get", "api_post", "api_request", "_api_request", "_api_post", "_get_json"}
 HTTP_VERBS = {"get", "post", "put", "head", "delete", "patch", "request"}
@@ -242,11 +249,25 @@ class _Scanner(ast.NodeVisitor):
         return ""
 
     def lock_id(self, expr, require_name=True) -> str:
-        """A stable name for the lock a ``with`` takes, or '' when it is not one."""
+        """A stable name for the lock a ``with`` takes, or '' when it is not one.
+
+        A lock taken by calling a helper with an argument (a file lock keyed
+        on a path, ``exclusive_lock(os.path.join(d, _FETCH_LOCK_FILE))``) is
+        named with that argument too: two lock files are two locks, and
+        naming both after the helper reported a lock-order cycle that cannot
+        exist.
+        """
         target = expr.func if isinstance(expr, ast.Call) else expr
         name = dotted(target)
         if not name or (require_name and not LOCK_NAME.search(name.split(".")[-1])):
             return ""
+        lid = self._lock_id_for_name(name)
+        if (isinstance(expr, ast.Call) and expr.args
+                and name.split(".")[-1] not in REENTRANT_LOCK_HELPERS):
+            lid += f"({ast.unparse(expr.args[0])})"
+        return lid
+
+    def _lock_id_for_name(self, name) -> str:
         parts = name.split(".")
         owner = parts[0]
         if owner == "self":
@@ -541,6 +562,12 @@ def _short(step: str) -> str:
     return f"{rest.split(' (from')[0]}@{where.rsplit('/', 1)[-1]}"
 
 
+def _lock_helper_name(lock_id: str) -> str:
+    """``tree_lock`` for ``core.wa_version_lifecycle.tree_lock`` or
+    ``client/x.py:_hold_models_lock``: the last name, before any argument."""
+    return lock_id.split("(", 1)[0].replace(":", ".").split(".")[-1]
+
+
 def lock_report(inv: Inventory, depth: int = 2) -> dict:
     """Edges "holding A, takes B", blocking calls made under a lock, and
     locks taken again by a path that already holds them.
@@ -589,7 +616,8 @@ def lock_report(inv: Inventory, depth: int = 2) -> dict:
                 seen.add(m)
                 todo.append(m)
     reentry = [(a, inv.lock_types.get(a, "?"), p) for (a, b), p in edges.items()
-               if a == b and inv.lock_types.get(a) != "RLock"]
+               if a == b and inv.lock_types.get(a) != "RLock"
+               and _lock_helper_name(a) not in REENTRANT_LOCK_HELPERS]
     return {"edges": edges, "cycles": cycles, "reentry": reentry, "blocking": blocking}
 
 

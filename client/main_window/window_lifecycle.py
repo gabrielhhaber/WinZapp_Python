@@ -70,6 +70,45 @@ def _arm_hard_exit(seconds: float, reason: str, audit=None) -> threading.Timer:
     return timer
 
 
+#: How long the teardown waits for the UI thread to run a wx step.
+TEARDOWN_UI_STEP_SECONDS = 5.0
+
+
+def run_teardown_step_on_ui_thread(step, timeout=None):
+    """Run *step* (wx timers, dialogs, the tray icon) on the UI thread.
+
+    _perform_shutdown() runs on the winzapp-shutdown thread (and the IPC quit
+    thread), and those steps called wx from there: wx objects belong to the
+    thread that runs the main loop. The loop still pumps during the teardown
+    (that is why it runs on a thread), so the step is handed to it and waited
+    for, at most TEARDOWN_UI_STEP_SECONDS: a loop that no longer answers must
+    not hold the exit. Called on the UI thread (WM_ENDSESSION), it runs at once.
+    """
+    if wx.IsMainThread():
+        step()
+        return
+    done = threading.Event()
+
+    def _run():
+        try:
+            step()
+        except Exception:
+            logging.exception("[shutdown] UI step failed")
+        finally:
+            done.set()
+
+    try:
+        wx.CallAfter(_run)
+    except Exception:
+        # No main loop left to hand it to: as before, from this thread.
+        _run()
+        return
+    limit = TEARDOWN_UI_STEP_SECONDS if timeout is None else timeout
+    if not done.wait(limit):
+        logging.warning("[shutdown] the UI thread did not run a teardown step "
+                        "within %.0f s; going on without it", limit)
+
+
 class WindowLifecycleMixin:
     """Window activation, presence heartbeat, tray, close/hide/restore, focus and
     the shutdown path.
@@ -724,16 +763,21 @@ class WindowLifecycleMixin:
             wx.CallAfter(cp.close_ai_media)
         try:
             getattr(self, "_stop_away", lambda: None)()
-            # Stop the presence keep-alive timer before tearing down
-            if hasattr(self, "_presence_timer") and self._presence_timer.IsRunning():
-                self._presence_timer.Stop()
+
+            # Stop the presence keep-alive timer before tearing down. Also
+            # cancel a pending debounced activate/deactivate — otherwise it
+            # can fire mid-shutdown and spawn a presence POST + restart the
+            # timer just stopped. wx.Timer belongs to the UI thread.
+            def _stop_presence_timers():
+                if hasattr(self, "_presence_timer") and self._presence_timer.IsRunning():
+                    self._presence_timer.Stop()
+                if (getattr(self, "_presence_debounce_timer", None) is not None
+                        and self._presence_debounce_timer.IsRunning()):
+                    self._presence_debounce_timer.Stop()
+
+            run_teardown_step_on_ui_thread(_stop_presence_timers)
             if hasattr(self, "_online_presence_sender"):
                 self._online_presence_sender.submit(None)
-            # Also cancel a pending debounced activate/deactivate — otherwise it
-            # can fire mid-shutdown and spawn a presence POST + restart the timer
-            # just stopped above.
-            if getattr(self, "_presence_debounce_timer", None) is not None and self._presence_debounce_timer.IsRunning():
-                self._presence_debounce_timer.Stop()
             # The global call keys first: pressed while the session is being
             # stopped, answer would open call audio into a closing server.
             release_call_keys = getattr(self, "_release_call_hotkeys", None)
@@ -745,18 +789,24 @@ class WindowLifecycleMixin:
             self._stop_default_output_follow()
             for identity in list(getattr(self, "_incoming_call_watchdogs", {})):
                 self._cancel_incoming_call_watchdog(identity)
-            for identity in list(getattr(self, "_incoming_call_dialogs", {})):
-                self._close_incoming_call_dialog(identity)
+            def _close_call_dialogs():
+                for identity in list(getattr(self, "_incoming_call_dialogs", {})):
+                    self._close_incoming_call_dialog(identity)
+
+            run_teardown_step_on_ui_thread(_close_call_dialogs)
             if hasattr(self, "call_incoming_sound"):
                 self.call_incoming_sound.stop()
             self._stop_voice_call_audio()
-            if getattr(self, "tray_icon", None) is not None:
-                try:
-                    self.tray_icon.RemoveIcon()
-                    self.tray_icon.Destroy()
-                except Exception:
-                    pass
-                self.tray_icon = None
+            def _remove_tray_icon():
+                if getattr(self, "tray_icon", None) is not None:
+                    try:
+                        self.tray_icon.RemoveIcon()
+                        self.tray_icon.Destroy()
+                    except Exception:
+                        pass
+                    self.tray_icon = None
+
+            run_teardown_step_on_ui_thread(_remove_tray_icon)
             if hasattr(self, "message_queue"):
                 self.message_queue.stop()
             if getattr(self, "_update_checker", None) is not None:

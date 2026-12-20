@@ -198,6 +198,7 @@ class _ControlsStub:
     _is_separator         = ConversationsPanel._is_separator
     _format_speed         = ConversationsPanel._format_speed
     on_audio_timer        = ConversationsPanel.on_audio_timer
+    _set_audio_slider     = ConversationsPanel._set_audio_slider
     on_audio_slider       = ConversationsPanel.on_audio_slider
     _notify_audio_progress_changed = ConversationsPanel._notify_audio_progress_changed
     _apply_audio_speed    = ConversationsPanel._apply_audio_speed
@@ -241,6 +242,9 @@ class _FakeTimer:
 
     def Start(self, interval):
         self.running = True
+
+    def Stop(self):
+        self.running = False
 
 
 class _FakeSlider(_FakeWidget):
@@ -324,8 +328,26 @@ class TestOnAudioTimerVideoBranch:
         """No _current_audio_id/_audio_stream in this stub — must return
         early rather than raising on the audio branch it doesn't set up."""
         stub = _ControlsStub([], current_video_msg_id=None)
+        stub._audio_timer.running = True
 
         stub.on_audio_timer(None)  # must not raise
+
+        # Nothing plays: the 30 ms timer stops instead of ticking for nothing.
+        assert stub._audio_timer.running is False
+
+    def test_an_unchanged_position_does_not_touch_the_slider(self):
+        """Each SetValue raises a value-changed event for the screen reader;
+        the timer fires 33 times a second."""
+        stub = _ControlsStub([], current_video_msg_id="v1", video_playing=True)
+        stub._video_player.get_position = lambda: 250
+        stub._video_player.get_length = lambda: 1000
+        stub.on_audio_timer(None)
+        sets = []
+        stub.audio_slider.SetValue = lambda value: sets.append(value)
+
+        stub.on_audio_timer(None)
+
+        assert sets == []
 
 
 class TestOnAudioSliderVideoBranch:

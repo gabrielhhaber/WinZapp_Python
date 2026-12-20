@@ -249,3 +249,37 @@ class TestAdaptiveWindow:
 
     def test_disjoint_ids_do_not_overlap(self):
         assert messages_overlap([_message("NEW", 40)], [_message("OLD", 30)]) is False
+
+
+class TestAnEmptyAnswerIsNotAskedAgainForTheSameActivity:
+    """A chat listed with activity whose messages never arrive (a group whose
+    history this device cannot read) has no local page: it was fetched in full
+    on every round, every minute, always answering nothing. A fetch that
+    answered for the current `t` is enough until `t` moves."""
+
+    def _missing(self, t=30):
+        return _chat(t=t), chat_sync_marker(_chat(t=t, records=[]))
+
+    def test_after_a_fetch_for_this_activity_it_is_skipped(self):
+        chat, baseline = self._missing()
+        assert classify_chat_sync(
+            chat, baseline, server_claims_content=True, verified_activity=30
+        ) == ("skip", "unchanged")
+
+    def test_new_activity_asks_again(self):
+        chat, baseline = self._missing(t=31)
+        assert classify_chat_sync(
+            chat, baseline, server_claims_content=True, verified_activity=30
+        ) == ("full", "missing-local-history")
+
+    def test_a_millisecond_verified_value_compares_in_seconds(self):
+        chat, baseline = self._missing(t=1_700_000_000)
+        assert classify_chat_sync(
+            chat, baseline, server_claims_content=True,
+            verified_activity=1_700_000_000_000,
+        ) == ("skip", "unchanged")
+
+    def test_no_activity_never_counts_as_fetched(self):
+        from core.incremental_sync import activity_already_fetched
+        assert activity_already_fetched({"t": 0}, 5) is False
+        assert activity_already_fetched({}, 0) is False
