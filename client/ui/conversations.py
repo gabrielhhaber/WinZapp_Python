@@ -28,6 +28,7 @@ except ImportError:
 import wave
 import sound_lib.stream as sl_stream
 from sound_lib.effects import Tempo
+from core.list_ctrl_type_ahead import bind_list_ctrl_type_ahead
 from core.audio_devices import (
     find_input_device_index, fallback_input_device_indices,
     recording_configs_for,
@@ -335,6 +336,9 @@ class ConversationsPanel(
         # ── Audio / video player state ──────────────────────────────────────
         self._sorted_messages = []
         self._current_audio_id = None
+        # The sticker the user activated owns the speed/progress controls
+        # until focus moves to another row (audio_playback.py).
+        self._audio_controls_anchor_id = None
         self._audio_stream = None
         self._audio_tempo_ctrl = None
         self._is_audio_playing = False
@@ -659,6 +663,7 @@ class ConversationsPanel(
         self.conversations_list.Bind(wx.EVT_LIST_ITEM_FOCUSED, self._on_conversation_focused)
         self.conversations_list.Bind(wx.EVT_CONTEXT_MENU, self.on_conversations_context_menu)
         self.conversations_list.Bind(wx.EVT_KEY_DOWN, self._on_conv_list_key_down)
+        bind_list_ctrl_type_ahead(self.conversations_list)
         outer_sizer.Add(self.conversations_list, 1, wx.EXPAND | wx.ALL, 5)
 
         # ── Conversation panel ──────────────────────────────────────────────

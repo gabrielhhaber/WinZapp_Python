@@ -23,13 +23,16 @@ KIND_ROWS = (
 assert [kind for kind, _key in KIND_ROWS] == list(KINDS)
 
 #: (row key, i18n key of its sentence): how a video is sent, what a request
-#: carries, how an answer reaches the result window, long chat summaries.
+#: carries, how an answer reaches the result window, long chat summaries, whether
+#: new answers are read aloud, the online AI button after the message list.
 OPTION_ROWS = (
     ("several_frames", "ai_video_several_frames_label"),
     ("context_caption", "ai_context_caption_label"),
     ("context_quote", "ai_context_quote_label"),
     ("streaming", "ai_streaming_label"),
     ("hierarchy", "ai_summary_hierarchy_label"),
+    ("read_answers", "ai_read_answers"),
+    ("hide_action_button", "ai_hide_action_button"),
 )
 
 
@@ -51,6 +54,8 @@ def checked_options(config):
         "context_quote": bool(config.get("context_quote")),
         "streaming": bool(config.get("ai_streaming")),
         "hierarchy": bool(config.get("summary_hierarchy")),
+        "read_answers": bool(config.get("read_answers")),
+        "hide_action_button": bool(config.get("hide_action_button")),
     }
     return [key for key, _text in OPTION_ROWS if on[key]]
 
@@ -65,6 +70,8 @@ def chosen(kinds_checked, options_checked):
         context_quote="context_quote" in options_checked,
         ai_streaming="streaming" in options_checked,
         summary_hierarchy="hierarchy" in options_checked,
+        read_answers="read_answers" in options_checked,
+        hide_action_button="hide_action_button" in options_checked,
     )
 
 

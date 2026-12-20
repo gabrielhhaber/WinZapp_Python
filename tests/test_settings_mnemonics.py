@@ -50,7 +50,7 @@ def test_the_windows_are_found():
     assert len(pages) >= 10
     assert {"visible_buttons_screen", "visible_buttons_list", "visible_buttons_restore"} <= set(
         TOGETHER["window VisibleButtonsDialog"])
-    for window in ("self._shortcuts_dialog", "self._transcription_advanced_dialog",
+    for window in ("self._shortcuts_dialog", "self._transcription_folders_dialog",
                    "self._transcription_cuda_dialog", "self._transcription_whisper_dialog",
                    "self._whatsapp_privacy_dialog", "AIProviderDialog"):
         assert f"window {window}" in WINDOWS, window
@@ -91,16 +91,13 @@ def test_a_mnemonic_never_lands_inside_a_placeholder(strings):
 
 
 def test_the_online_ai_windows_and_their_buttons_are_checked():
-    """The automatic options (ai_auto_options.py) live in a window of their own; a label the collector
+    """The routes, usage and the page's own buttons; a label the collector
     cannot read (a bare ``t(key)`` alias did that) leaves its letter unchecked."""
-    automatic = {key for key, _ctor, _where in WINDOWS["window AISettingsPage:self.auto_dialog"]}
-    assert {"ai_auto_transcribe", "ai_auto_describe", "ai_auto_scope", "ai_auto_max_age",
-            "ai_auto_daily_limit", "ok"} <= automatic
     routes = {key for key, _ctor, _where in WINDOWS["window AISettingsPage:self.routes_dialog"]}
     assert {"ai_route_task_label", "ai_route_general_check", "ai_route_list_label",
             "ai_route_toggle_button", "ai_provider_move_up_button", "ok"} <= routes
     page = {key for key, _ctor, _where in WINDOWS["page self._ai_holder"]}
-    assert {"ai_auto_button", "ai_routes_button", "translation_settings",
-            "ai_kinds_caption", "ai_kinds_options_caption"} <= page
-    assert "ai_kinds_button" not in page
+    assert {"ai_routes_button", "translation_settings", "ai_kinds_caption",
+            "ai_kinds_options_caption", "ai_auto_caption", "ai_auto_scope", "ai_auto_max_age"} <= page
+    assert not {"ai_kinds_button", "ai_auto_button"} & page
     assert not {"ai_describe_images_label", "ai_pdf_accessible_label"} & page

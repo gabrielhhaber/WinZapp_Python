@@ -142,7 +142,6 @@ SCREENS = {
     )),
     "whatsapp_profile": ("wa_settings_tab_profile", _buttons("profile_choose_photo_button")),
     "transcription_settings": ("tab_transcription", _buttons(
-        "transcription_advanced_button", "transcription_saved_button", "transcription_statuses_button",
         "transcription_folders_button", "transcription_cuda_button", "transcription_whisper_cpp_button",
     )),
     "media_answer": ("ai_result_description_title", _buttons(
@@ -155,7 +154,7 @@ SCREENS = {
     )),
     "ai_settings": ("tab_ai_accessibility", _buttons(
         "ai_usage_button", "ai_routes_button", "ai_technical_info",
-        "ai_auto_button", "translation_settings", "ai_provider_move_up_button",
+        "translation_settings", "ai_provider_move_up_button",
         "ai_provider_move_down_button",
     )),
     "ai_provider": ("visible_buttons_ai_provider", _buttons(

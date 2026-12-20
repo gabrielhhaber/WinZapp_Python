@@ -25,7 +25,8 @@ from window_title import format_window_title
 from main_window.backlog_flood import held_status
 from core.profile_recovery import profile_is_local
 from core.unread_badge import (
-    counts_toward_badge, title_unread_first, title_unread_total)
+    counts_toward_badge, listed_chat_entries, title_unread_first,
+    title_unread_total)
 
 
 class WindowChromeMixin:
@@ -932,7 +933,8 @@ class WindowChromeMixin:
         # An update downloaded for "install when I exit" goes in now, and the
         # app is not started again (update_on_exit.py).
         checker = getattr(self, "_update_checker", None)
-        if checker is not None and checker.install_staged_on_exit():
+        install_on_exit = getattr(checker, "install_staged_on_exit", None)
+        if callable(install_on_exit) and install_on_exit():
             return
 
         gd = getattr(self, "global_dir", None)
@@ -1345,24 +1347,45 @@ class WindowChromeMixin:
         unread_chats = 0
         if not getattr(self, "_initial_sync_running", False):
             deleted = self._deleted_chats
-            # Archived and muted conversations are left out by default (each
-            # one has its own option, core/unread_badge.py). Archived ones
-            # get their own unread indicator on the "Conversas arquivadas"
-            # nav item (see NavigationPanel) instead of inflating the count
-            # the user sees in the window title, which used to make the
-            # title claim unread conversations that were not visible
-            # anywhere in the main conversations list.
-            unread_chats = title_unread_total(self.settings, [
-                effective_unread_count(chat)
-                for jid, chat in list(self.chats.items())
-                if jid not in deleted
-                and counts_toward_badge(
+            # Only conversations the list itself renders can count
+            # (listed_chat_entries): a channel/status entry or the hidden
+            # copy of a @lid/phone pair with a stuck unread count used to
+            # leave a "(1)" in the title with no unread conversation
+            # visible anywhere. Archived and muted conversations are left
+            # out by default (each one has its own option,
+            # core/unread_badge.py). Archived ones get their own unread
+            # indicator on the "Conversas arquivadas" nav item (see
+            # NavigationPanel) instead of inflating the count the user
+            # sees in the window title.
+            counted = [
+                (jid, effective_unread_count(chat))
+                for jid, chat in listed_chat_entries(
+                    self.chats, self.settings, deleted=deleted,
+                    lid_to_phone=getattr(self, "_lid_to_phone", None))
+                if counts_toward_badge(
                     self.settings,
                     archived=self.is_chat_archived(jid),
                     muted=self.is_chat_muted(jid),
                 )
                 and not self.is_chat_locked(jid)
-            ])
+            ]
+            unread_chats = title_unread_total(
+                self.settings, [count for _jid, count in counted])
+            # Diagnostic for the next ghost count: which JID suffixes make
+            # up the tally when it changes — suffix and number only, never
+            # the JID itself (docs/traps/log-pii.md).
+            previous = getattr(self, "_title_unread_count", None)
+            if previous != unread_chats:
+                self._title_unread_count = unread_chats
+                by_suffix = {}
+                for jid, count in counted:
+                    if count > 0:
+                        suffix = "@" + jid.rpartition("@")[2] if "@" in jid else "@?"
+                        by_suffix[suffix] = by_suffix.get(suffix, 0) + 1
+                logging.info(
+                    "[unread-title] count %s -> %s (%s)", previous, unread_chats,
+                    ", ".join(f"{suffix}={n}" for suffix, n in sorted(by_suffix.items()))
+                    or "none")
         # Base title carries the account name (multi-account) + unread count,
         # so the user/screen reader can always tell which account this window
         # is — _format_title is the single source of that logic (previously

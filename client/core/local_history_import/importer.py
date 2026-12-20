@@ -1037,6 +1037,7 @@ def run_import(
                             existing_row = hit
                             break
             if existing_row:
+                # The message stays as it is; only a missing attachment is restored.
                 skipped_messages += 1
                 if (
                     item.media is not None

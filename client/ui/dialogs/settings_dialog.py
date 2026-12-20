@@ -428,6 +428,8 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         self._notebook.AddPage(self._ai_holder, i18n.t("tab_ai_accessibility"))
         self._transcription_holder = wx.Panel(self._notebook)
         self._notebook.AddPage(self._transcription_holder, i18n.t("tab_transcription"))
+        self._whisper_holder = wx.Panel(self._notebook)
+        self._notebook.AddPage(self._whisper_holder, i18n.t("tab_whisper"))
         self._whatsapp_page = wx.Panel(self._notebook)
         self._notebook.AddPage(self._whatsapp_page, i18n.t("wa_settings_dialog_title"))
         self._conn_page = ScrollingPage(self._notebook)  # holds the profile backup too
@@ -464,8 +466,6 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         # Searched like the page's own options, once they are built.
         add = self._notebook.add_subpage
         index_of = self._notebook.FindPage
-        add(index_of(self._ai_holder), i18n.t("ai_auto_button").replace("&", "").rstrip(".… "),
-            "_ai_page.auto_panel", lambda control=None: self._ai_page.open_auto(control))
         add(index_of(self._ai_holder), i18n.t("ai_usage_button").replace("&", "").rstrip(".… "),
             "_ai_page.usage_panel", lambda control=None: self._ai_page.open_usage(control))
         add(index_of(self._ai_holder), i18n.t("ai_routes_button").replace("&", "").rstrip(".… "),
@@ -818,6 +818,14 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._notifications_page, label=i18n.t("tray_show_icon")
         )
         notif_sizer.Add(self._tray_icon_check, 0, wx.ALL, 8)
+        # Right after the icon it acts on, and greyed out while there is no
+        # icon: a screen reader then never meets "hide the count in the
+        # tray" far from "show the icon and the count in the tray".
+        self._hide_tray_unread_check = wx.CheckBox(
+            self._notifications_page, label=i18n.t("hide_tray_unread_count_label")
+        )
+        notif_sizer.Add(self._hide_tray_unread_check, 0, wx.ALL, 8)
+        self._tray_icon_check.Bind(wx.EVT_CHECKBOX, self._on_tray_icon_toggle)
 
         self._notifications_page.SetSizer(notif_sizer)
         self._notifications_page.finish()
@@ -2127,9 +2135,13 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
     def _build_transcription_controls(self):
         """The Transcription page, with its windows."""
         sizer = wx.BoxSizer(wx.VERTICAL)
-        self._transcription_page = self._build_transcription_page(self._transcription_holder)
+        self._transcription_page = self._build_transcription_page(
+            self._transcription_holder, self._whisper_holder)
         sizer.Add(self._transcription_page, 1, wx.EXPAND)
         self._transcription_holder.SetSizer(sizer)
+        whisper_sizer = wx.BoxSizer(wx.VERTICAL)
+        whisper_sizer.Add(self._whisper_page, 1, wx.EXPAND)
+        self._whisper_holder.SetSizer(whisper_sizer)
         self._register_transcription_windows()
 
     def _build_whatsapp_controls(self):
@@ -2350,6 +2362,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         if wanted(unit, "notifications"):
             show_tray = install_wide.get("general", {}).get("show_tray_icon", True)
             self._tray_icon_check.SetValue(show_tray)
+            self._update_tray_fields_state()
 
         if wanted(unit, "general"):
             updates = install_wide.get("general", {}).get("updates_enabled", True)
@@ -2563,7 +2576,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         index = event.GetSelection()
         if index == wx.NOT_FOUND or index >= self._notebook.GetPageCount():
             return
-        if self._notebook.GetPage(index) is self._transcription_holder:
+        if self._notebook.GetPage(index) in (self._transcription_holder, self._whisper_holder):
             self._enter_transcription_page()
 
     # ── Helpers ──────────────────────────────────────────────────────────────
@@ -2724,6 +2737,9 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         notify_reactions = self.main_window.settings.get("general", {}).get(
             "notify_reactions", True
         )
+        hide_tray_unread = self.main_window.settings.get("general", {}).get(
+            "hide_tray_unread_count", False
+        )
         if wanted(unit, "notifications"):
             self._keep_muted_silent_check.SetValue(keep_muted_silent)
             self._announce_edits_check.SetValue(announce_edits is True)
@@ -2735,6 +2751,8 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
                 1 if title_unread_first(self.main_window.settings) else 0)
             self._title_unit_choice.SetSelection(
                 1 if title_counts_messages(self.main_window.settings) else 0)
+            self._hide_tray_unread_check.SetValue(hide_tray_unread)
+            self._update_tray_fields_state()
             self._notification_burst_spin.SetValue(burst_limit(self.main_window.settings))
 
         if wanted(unit, "general"):
@@ -3793,7 +3811,8 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         if requested == "backups":
             self._notebook.SetSelection(self._notebook.FindPage(self._conn_page))
         elif requested == "models":
-            self._notebook.SetSelection(self._notebook.FindPage(self._transcription_holder))
+            # The models folders button lives on the Whisper page.
+            self._notebook.SetSelection(self._notebook.FindPage(self._whisper_holder))
 
     def _on_media_cleanup(self, event):
         """Open the media cleanup window over Settings."""
@@ -3831,6 +3850,14 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         opener = getattr(self.main_window, "open_live_translation_settings", None)
         if opener is not None:
             opener(parent=self)
+
+    def _on_tray_icon_toggle(self, event):
+        self._update_tray_fields_state()
+        event.Skip()
+
+    def _update_tray_fields_state(self):
+        """Hiding the tray's unread count means nothing without a tray icon."""
+        self._hide_tray_unread_check.Enable(self._tray_icon_check.GetValue())
 
     def _on_call_alerts_toggle(self, event):
         self._update_call_fields_state()
@@ -4742,10 +4769,13 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self.main_window.settings.setdefault("general", {})[TITLE_UNIT_KEY] = (
                 TITLE_UNITS[max(self._title_unit_choice.GetSelection(), 0)]
             )
+            self.main_window.settings.setdefault("general", {})["hide_tray_unread_count"] = (
+                self._hide_tray_unread_check.GetValue()
+            )
             self.main_window.settings.setdefault("general", {})["notification_burst_limit"] = (
                 self._notification_burst_spin.GetValue()
             )
-            # The title and the tray icon follow the two options right away.
+            # The title and the tray icon follow the options right away.
             refresh_title = getattr(self.main_window, "_update_title", None)
             if refresh_title is not None:
                 refresh_title()
@@ -5126,6 +5156,8 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._notebook.FindPage(self._transcription_holder),
             i18n.t("tab_transcription"),
         )
+        self._notebook.SetPageText(
+            self._notebook.FindPage(self._whisper_holder), i18n.t("tab_whisper"))
         if ready(self, "chat_lock"):
             self._chat_lock_intro.SetLabel(i18n.t("chat_lock_settings_intro"))
             self._chat_lock_unlock_btn.SetLabel(
@@ -5211,6 +5243,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
                 selection = choice.GetSelection()
                 choice.SetItems([i18n.t(k) for k in keys])
                 choice.SetSelection(max(selection, 0))
+            self._hide_tray_unread_check.SetLabel(i18n.t("hide_tray_unread_count_label"))
             self._notification_burst_label.SetLabel(i18n.t("notification_burst_limit_label"))
         if ready(self, "general"):
             self._away_enabled_cb.SetLabel(i18n.t("ui_away_enabled"))
@@ -5581,11 +5614,11 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         normal command-event propagation, rather than wiring a per-control
         handler. A handful of controls already had their own dedicated
         handler (_on_self_reference_toggle, _on_custom_api_toggle,
-        _on_call_alerts_toggle, _on_alert_choice_changed,
+        _on_call_alerts_toggle, _on_tray_icon_toggle, _on_alert_choice_changed,
         _on_sound_pack_selected, _on_sound_event_path_changed) — an
         unhandled wx.CommandEvent propagates to the parent automatically,
         but one a lower-level handler actually processes does NOT unless
-        that handler calls event.Skip(), so those six now do just to let
+        that handler calls event.Skip(), so each of those does just to let
         this one still fire after them. A few settings changes never fire
         any of the bound event types at all (toggling a sound event
         enabled/disabled, "activate/deactivate all", importing a sound
