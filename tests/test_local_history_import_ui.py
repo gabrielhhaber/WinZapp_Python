@@ -1175,5 +1175,78 @@ class TestLocalImportDialogBehavior:
         LocalHistoryImportDialog._sync_media_direction_enabled(stub)
         assert enabled_calls == [("lbl", True), ("choice", True)]
 
+    def test_conversations_block_precedes_media_and_backups_subdialog_manages_focus(self, monkeypatch):
+        import threading
+        from pathlib import Path
+
+        from ui.dialogs import local_history_import_backups_dialog as bmod
+        from ui.dialogs.local_history_import_backups_dialog import LocalImportSafetyBackupsDialog
+        from ui.dialogs import local_history_import_dialog as dmod
+        from ui.dialogs.local_history_import_dialog import LocalHistoryImportDialog
+
+        dlg_path = Path(__file__).resolve().parents[1] / "client" / "ui" / "dialogs" / "local_history_import_dialog.py"
+        src = dlg_path.read_text(encoding="utf-8")
+        assert src.index("self._chat_scope_choice") < src.index("self._include_media_check")
+        assert 'i18n.t("local_import_backups_button")' in src
+        assert "self._backups_choice" not in src
+
+        # Emptying safety backups moves focus off disabled controls before disabling them.
+        order = []
+        close_btn = types.SimpleNamespace(SetFocus=lambda: order.append("close_focus"))
+        delete_btn = types.SimpleNamespace(Enable=lambda v: order.append(("del_enable", v)))
+        undo_btn = types.SimpleNamespace(Enable=lambda v: order.append(("undo_enable", v)))
+        choice = types.SimpleNamespace(
+            Clear=lambda: None,
+            Append=lambda _s: None,
+            SetSelection=lambda _i: None,
+            Enable=lambda v: order.append(("choice_enable", v)),
+        )
+        monkeypatch.setattr(bmod.wx.Window, "FindFocus", staticmethod(lambda: delete_btn))
+        b_stub = types.SimpleNamespace(
+            _mw=types.SimpleNamespace(i18n=types.SimpleNamespace(t=lambda k: k)),
+            _safety_backups=[],
+            _backups_choice=choice,
+            _undo_btn=undo_btn,
+            _delete_backup_btn=delete_btn,
+            _close_btn=close_btn,
+        )
+        LocalImportSafetyBackupsDialog._apply_safety_backups(b_stub, [])
+        assert order.index("close_focus") < order.index(("del_enable", False))
+        assert ("undo_enable", False) in order
+        assert ("choice_enable", False) in order
+
+        # _on_manage_backups propagates undo_queued + restart_requested cleanly.
+        main_events = []
+
+        class _FakeBackupsDlg:
+            def __init__(self, parent, mw, backups):
+                self.undo_queued = True
+                self.restart_requested = True
+
+            def ShowModal(self):
+                return 0
+
+            def get_safety_backups(self):
+                return []
+
+            def Destroy(self):
+                main_events.append("destroy")
+
+        monkeypatch.setattr(dmod, "LocalImportSafetyBackupsDialog", _FakeBackupsDlg)
+        monkeypatch.setattr(dmod, "clear_ios_extracted_db_cache", lambda: main_events.append("cache_clear"))
+        m_stub = types.SimpleNamespace(
+            _mw=types.SimpleNamespace(real_exit=lambda: main_events.append("real_exit")),
+            _safety_backups=[],
+            _scan_cancel_event=threading.Event(),
+            _preview_cancel_event=threading.Event(),
+            _preview_busy=False,
+            _backups_btn=types.SimpleNamespace(IsShown=lambda: True, SetFocus=lambda: main_events.append("btn_focus")),
+            EndModal=lambda code: main_events.append(("end_modal", code)),
+        )
+        LocalHistoryImportDialog._on_manage_backups(m_stub, None)
+        assert "destroy" in main_events
+        assert "cache_clear" in main_events
+        assert "real_exit" in main_events
+
 
 

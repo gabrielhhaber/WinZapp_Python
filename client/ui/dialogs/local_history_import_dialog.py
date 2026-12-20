@@ -32,25 +32,20 @@ from core.local_history_import import (
     SOURCE_EXPORT_TXT,
     SOURCE_IOS_BACKUP,
     SOURCE_IOS_FOLDER,
-    delete_safety_backup,
     discover_ios_backups,
     list_safety_backups,
     preview_import,
     request_pending_import,
-    request_pending_undo,
 )
 from core.local_history_import.filters import date_format_example
 from core.local_history_import.ios_backup_crypto import clear_ios_extracted_db_cache
 from core.local_history_import.ui_helpers import (
     build_import_request,
     chat_choices_from_window,
-    error_message_key,
-    format_backup_label,
     format_import_error,
     format_ios_backup_label,
     format_pick_chats_button_label,
     format_preview_summary,
-    format_size_mb,
     format_validation_error,
     secret_label_key,
     should_show_secret_field,
@@ -58,6 +53,7 @@ from core.local_history_import.ui_helpers import (
     validate_source_for_chat_list,
 )
 from core.type_ahead_controls import TypeAheadChoice
+from ui.dialogs.local_history_import_backups_dialog import LocalImportSafetyBackupsDialog
 from ui.dialogs.local_history_import_chats_dialog import LocalImportChatsDialog
 
 _SOURCE_LABEL_KEYS = (
@@ -192,6 +188,24 @@ class LocalHistoryImportDialog(wx.Dialog):
         self._own_name_ctrl = wx.TextCtrl(self, style=wx.TE_DONTWRAP)
         sizer.Add(self._own_name_ctrl, 0, wx.EXPAND | wx.ALL, 8)
 
+        # Unified conversation filter (placed before media; hidden for single-chat TXT/ZIP)
+        self._chat_scope_label = wx.StaticText(
+            self, label=i18n.t("local_import_chat_scope_label")
+        )
+        sizer.Add(self._chat_scope_label, 0, wx.LEFT | wx.RIGHT, 8)
+        self._chat_scope_choice = TypeAheadChoice(
+            self, choices=[i18n.t(key) for key in _CHAT_SCOPE_LABEL_KEYS]
+        )
+        self._chat_scope_choice.SetSelection(0)
+        self._chat_scope_choice.Bind(wx.EVT_CHOICE, self._on_filter_changed)
+        sizer.Add(self._chat_scope_choice, 0, wx.EXPAND | wx.ALL, 8)
+
+        self._pick_chats_btn = wx.Button(
+            self, label=i18n.t("local_import_pick_chats_button_none")
+        )
+        self._pick_chats_btn.Bind(wx.EVT_BUTTON, self._on_pick_chats)
+        sizer.Add(self._pick_chats_btn, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
+
         self._include_media_check = wx.CheckBox(
             self, label=i18n.t("local_import_include_media_check")
         )
@@ -257,24 +271,6 @@ class LocalHistoryImportDialog(wx.Dialog):
         dates_row.Add(to_col, 1, wx.EXPAND)
         sizer.Add(dates_row, 0, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
 
-        # Unified conversation filter (hidden for single-chat TXT/ZIP exports)
-        self._chat_scope_label = wx.StaticText(
-            self, label=i18n.t("local_import_chat_scope_label")
-        )
-        sizer.Add(self._chat_scope_label, 0, wx.LEFT | wx.RIGHT, 8)
-        self._chat_scope_choice = TypeAheadChoice(
-            self, choices=[i18n.t(key) for key in _CHAT_SCOPE_LABEL_KEYS]
-        )
-        self._chat_scope_choice.SetSelection(0)
-        self._chat_scope_choice.Bind(wx.EVT_CHOICE, self._on_filter_changed)
-        sizer.Add(self._chat_scope_choice, 0, wx.EXPAND | wx.ALL, 8)
-
-        self._pick_chats_btn = wx.Button(
-            self, label=i18n.t("local_import_pick_chats_button_none")
-        )
-        self._pick_chats_btn.Bind(wx.EVT_BUTTON, self._on_pick_chats)
-        sizer.Add(self._pick_chats_btn, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
-
         self._preview_btn = wx.Button(self, label=i18n.t("local_import_preview_button"))
         self._preview_btn.Bind(wx.EVT_BUTTON, self._on_preview)
         sizer.Add(self._preview_btn, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
@@ -293,28 +289,15 @@ class LocalHistoryImportDialog(wx.Dialog):
         )
         sizer.Add(self._summary_ctrl, 0, wx.EXPAND | wx.ALL, 8)
 
-        self._backups_label = wx.StaticText(self, label=i18n.t("local_import_backups_label"))
-        sizer.Add(self._backups_label, 0, wx.LEFT | wx.RIGHT, 8)
-        self._backups_choice = TypeAheadChoice(self, choices=[])
-        sizer.Add(self._backups_choice, 0, wx.EXPAND | wx.ALL, 8)
-
-        backup_btns = wx.BoxSizer(wx.HORIZONTAL)
-        self._undo_btn = wx.Button(self, label=i18n.t("local_import_undo_button"))
-        self._delete_backup_btn = wx.Button(
-            self, label=i18n.t("local_import_delete_backup_button")
-        )
-        self._undo_btn.Bind(wx.EVT_BUTTON, self._on_undo_import)
-        self._delete_backup_btn.Bind(wx.EVT_BUTTON, self._on_delete_backup)
-        backup_btns.Add(self._undo_btn, 0, wx.RIGHT, 8)
-        backup_btns.Add(self._delete_backup_btn, 0)
-        sizer.Add(backup_btns, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
-
         actions = wx.BoxSizer(wx.HORIZONTAL)
+        self._backups_btn = wx.Button(self, label=i18n.t("local_import_backups_button"))
+        self._backups_btn.Bind(wx.EVT_BUTTON, self._on_manage_backups)
         self._start_btn = wx.Button(self, label=i18n.t("local_import_start_button"))
         self._start_btn.SetDefault()
         self._start_btn.Bind(wx.EVT_BUTTON, self._on_start_import)
         self._close_btn = wx.Button(self, wx.ID_CANCEL, i18n.t("close"))
         self._close_btn.Bind(wx.EVT_BUTTON, self._on_close)
+        actions.Add(self._backups_btn, 0, wx.RIGHT, 8)
         actions.Add(self._start_btn, 0, wx.RIGHT, 8)
         actions.Add(self._close_btn, 0)
         sizer.Add(actions, 0, wx.ALL | wx.ALIGN_RIGHT, 8)
@@ -411,22 +394,7 @@ class LocalHistoryImportDialog(wx.Dialog):
             self._path_ctrl.SetValue(self._discovered_backups[0].path)
 
     def _apply_safety_backups(self, backups) -> None:
-        i18n = self._mw.i18n
-        self._safety_backups = backups
-        self._backups_choice.Clear()
-        if not self._safety_backups:
-            self._backups_choice.Append(i18n.t("local_import_no_safety_backups"))
-            self._backups_choice.SetSelection(0)
-            self._backups_choice.Enable(False)
-            self._undo_btn.Enable(False)
-            self._delete_backup_btn.Enable(False)
-            return
-        for item in self._safety_backups:
-            self._backups_choice.Append(format_backup_label(item, i18n.t))
-        self._backups_choice.SetSelection(0)
-        self._backups_choice.Enable(True)
-        self._undo_btn.Enable(True)
-        self._delete_backup_btn.Enable(True)
+        self._safety_backups = list(backups or ())
 
     @staticmethod
     def _set_visible(controls, visible: bool, enable: bool | None = None) -> None:
@@ -911,66 +879,22 @@ class LocalHistoryImportDialog(wx.Dialog):
         if not ok:
             wx.MessageBox(text, self._mw.app_name, wx.OK | wx.ICON_WARNING, self)
 
-    def _selected_safety_backup(self):
-        idx = self._backups_choice.GetSelection()
-        if 0 <= idx < len(self._safety_backups):
-            return self._safety_backups[idx]
-        return None
-
-    def _on_delete_backup(self, event=None) -> None:
-        i18n = self._mw.i18n
-        item = self._selected_safety_backup()
-        if item is None:
-            return
-        answer = wx.MessageBox(
-            i18n.t("local_import_delete_backup_confirm").format(size=format_size_mb(item.size_bytes)),
-            self._mw.app_name,
-            wx.YES_NO | wx.ICON_QUESTION,
-            self,
-        )
-        if answer != wx.YES:
-            return
+    def _on_manage_backups(self, event=None) -> None:
+        dlg = LocalImportSafetyBackupsDialog(self, self._mw, self._safety_backups)
         try:
-            freed = delete_safety_backup(data_path(), item.filename)
-        except LocalImportError as err:
-            wx.MessageBox(
-                i18n.t(error_message_key(err.code)), self._mw.app_name, wx.OK | wx.ICON_ERROR, self
-            )
+            dlg.ShowModal()
+            self._safety_backups = dlg.get_safety_backups()
+            undo_queued = bool(dlg.undo_queued)
+            restart_requested = bool(dlg.restart_requested)
+        finally:
+            dlg.Destroy()
+        if undo_queued:
+            LocalHistoryImportDialog._cleanup_and_end_modal(self, wx.ID_OK)
+            if restart_requested:
+                self._mw.real_exit()
             return
-        msg = i18n.t("local_import_delete_backup_done").format(size=format_size_mb(freed))
-        self._start_scan(detected=False)
-        self._mw.speak_output.output(msg)
-        wx.MessageBox(msg, self._mw.app_name, wx.OK | wx.ICON_INFORMATION, self)
-
-    def _on_undo_import(self, event=None) -> None:
-        i18n = self._mw.i18n
-        item = self._selected_safety_backup()
-        if item is None:
-            return
-        answer = wx.MessageBox(
-            i18n.t("local_import_undo_confirm"),
-            self._mw.app_name,
-            wx.YES_NO | wx.ICON_QUESTION,
-            self,
-        )
-        if answer != wx.YES:
-            return
-        try:
-            request_pending_undo(data_path(), item.filename)
-        except LocalImportError as err:
-            wx.MessageBox(
-                i18n.t(error_message_key(err.code)), self._mw.app_name, wx.OK | wx.ICON_ERROR, self
-            )
-            return
-        restart = wx.MessageBox(
-            i18n.t("local_import_restart_now"),
-            self._mw.app_name,
-            wx.YES_NO | wx.ICON_QUESTION,
-            self,
-        )
-        self._cleanup_and_end_modal(wx.ID_OK)
-        if restart == wx.YES:
-            self._mw.real_exit()
+        if self._backups_btn.IsShown():
+            self._backups_btn.SetFocus()
 
     def _on_start_import(self, event=None) -> None:
         i18n = self._mw.i18n

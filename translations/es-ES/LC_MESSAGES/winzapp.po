@@ -6396,6 +6396,7 @@ msgstr "Vaciar chats seleccionados"
 #: client/ui/dialogs/channel_insights_dialog.py
 #: client/ui/dialogs/community_comments.py client/ui/dialogs/error_details.py
 #: client/ui/dialogs/history_search.py
+#: client/ui/dialogs/local_history_import_backups_dialog.py
 #: client/ui/dialogs/local_history_import_dialog.py
 #: client/ui/dialogs/media_cleanup_dialog.py
 #: client/ui/dialogs/neteq_component_dialog.py
@@ -11009,9 +11010,21 @@ msgstr "{date} ({size})"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/local_history_import_dialog.py
+msgctxt "local_import_backups_button"
+msgid "Sa&fety backups..."
+msgstr "Copias de &seguridad..."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_backups_dialog.py
 msgctxt "local_import_backups_label"
 msgid "Sa&fety backups:"
 msgstr "Copias de &seguridad:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_backups_dialog.py
+msgctxt "local_import_backups_title"
+msgid "Safety backups"
+msgstr "Copias de seguridad"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/local_history_import_dialog.py
@@ -11183,13 +11196,13 @@ msgid "E&nd date ({example}):"
 msgstr "F&echa final ({example}):"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/local_history_import_dialog.py
+#: client/ui/dialogs/local_history_import_backups_dialog.py
 msgctxt "local_import_delete_backup_button"
 msgid "De&lete safety backup..."
 msgstr "Elimi&nar copia de seguridad..."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/local_history_import_dialog.py
+#: client/ui/dialogs/local_history_import_backups_dialog.py
 #, python-brace-format
 msgctxt "local_import_delete_backup_confirm"
 msgid ""
@@ -11200,7 +11213,7 @@ msgstr ""
 "Después de eliminarla, ya no podrás deshacer esa importación."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/local_history_import_dialog.py
+#: client/ui/dialogs/local_history_import_backups_dialog.py
 #, python-brace-format
 msgctxt "local_import_delete_backup_done"
 msgid "Safety backup deleted ({size} freed)."
@@ -11524,7 +11537,7 @@ msgid "No local iPhone backups found on this PC"
 msgstr "No se encontraron copias locales de iPhone en este PC"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/local_history_import_dialog.py
+#: client/ui/dialogs/local_history_import_backups_dialog.py
 msgctxt "local_import_no_safety_backups"
 msgid "No pre-import safety backups found"
 msgstr "No hay copias de seguridad previas a la importación"
@@ -11716,6 +11729,7 @@ msgid "Importing local conversations"
 msgstr "Importando chats locales"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_backups_dialog.py
 #: client/ui/dialogs/local_history_import_dialog.py
 msgctxt "local_import_restart_now"
 msgid ""
@@ -11789,14 +11803,14 @@ msgid "Import local conversations"
 msgstr "Importar chats locales"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/local_history_import_dialog.py
+#: client/ui/dialogs/local_history_import_backups_dialog.py
 #| msgid "U&ndo import (restore backup)..."
 msgctxt "local_import_undo_button"
 msgid "Undo impor&t (restore backup)..."
 msgstr "Des&hacer importación (restaurar copia)..."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/local_history_import_dialog.py
+#: client/ui/dialogs/local_history_import_backups_dialog.py
 msgctxt "local_import_undo_confirm"
 msgid ""
 "Restore your message database from this safety backup at the next start? "

@@ -59,6 +59,7 @@ FILES = (
     "neteq_component_dialog.py", "vb_chat_announcement_dialog.py",
     "visible_buttons_dialog.py", "local_history_import_dialog.py",
     "local_history_import_chats_dialog.py",
+    "local_history_import_backups_dialog.py",
 )
 
 LABELLED = {"Button", "CheckBox", "RadioButton", "ToggleButton", "RadioBox", "StaticText",
