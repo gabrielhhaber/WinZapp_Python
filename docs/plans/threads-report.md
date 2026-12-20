@@ -194,7 +194,12 @@ cap from those lines on an affected machine.
 - `_perform_shutdown` touches a `wx.Timer` and the tray icon from the
   `winzapp-shutdown` thread (limited by the 150 s deadline).
 - Two lock cycles in the WhatsApp Web catalog updater and four reentries in
-  `_hold_*` (phase 4): check whether they are file locks with a timeout.
+  `_hold_*` (phase 4). **Checked 2026-12-19: none is real.** The cycle
+  joined two different lock files (`_FETCH_LOCK_FILE`, `_APPLY_LOCK_FILE`)
+  under one name, and both are non-blocking anyway. `tree_lock` and the
+  `NamedLock` behind the `_hold_*` helpers are re-entrant for their thread.
+  `thread_inventory.py` now names a lock taken by a call with its argument
+  and knows those helpers; it reports 0 cycles and 0 re-entries.
 - 194 of 340 threads have no name. **Fixed 2026-12-19**; a test keeps it so.
 - Native crash of 2026-12-02 in the `aiosqlite` thread: no identifiable cause
   with what exists.
