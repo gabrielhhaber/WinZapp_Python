@@ -10945,7 +10945,6 @@ msgid "Importing local conversations"
 msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/local_history_import_backups_dialog.py
 #: client/ui/dialogs/local_history_import_dialog.py
 msgctxt "local_import_restart_now"
 msgid ""
@@ -10990,8 +10989,8 @@ msgstr ""
 msgctxt "local_import_start_confirm"
 msgid ""
 "A safety backup of your current WinZapp database will be created before "
-"importing, and existing messages will not be modified. Queue this import for"
-" the next start?"
+"importing, and existing messages will not be modified. WinZapp will restart "
+"now to run the import safely. Continue?"
 msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -11022,9 +11021,9 @@ msgstr ""
 #: client/ui/dialogs/local_history_import_backups_dialog.py
 msgctxt "local_import_undo_confirm"
 msgid ""
-"Restore your message database from this safety backup at the next start? "
-"Messages received or sent after that import will be replaced by the backup "
-"state."
+"WinZapp will restart now to undo this import using the selected safety "
+"backup (removing what the import added; older backups without a manifest "
+"restore the full backup state). Continue?"
 msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po

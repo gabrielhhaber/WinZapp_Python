@@ -11494,7 +11494,6 @@ msgid "Importing local conversations"
 msgstr "استيراد الدردشات المحلية"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/local_history_import_backups_dialog.py
 #: client/ui/dialogs/local_history_import_dialog.py
 msgctxt "local_import_restart_now"
 msgid ""
@@ -11541,11 +11540,12 @@ msgstr "&بدء الاستيراد..."
 msgctxt "local_import_start_confirm"
 msgid ""
 "A safety backup of your current WinZapp database will be created before "
-"importing, and existing messages will not be modified. Queue this import for"
-" the next start?"
+"importing, and existing messages will not be modified. WinZapp will restart "
+"now to run the import safely. Continue?"
 msgstr ""
-"سيتم إنشاء نسخة احتياطية آمنة لقاعدة بيانات WinZapp الحالية قبل البدء، ولن "
-"يتم تعديل الرسائل الموجودة. جدولة هذا الاستيراد للتشغيل التالي؟"
+"سيتم إنشاء نسخة أمان من قاعدة بيانات WinZapp الحالية قبل الاستيراد، ولن يتم "
+"تعديل الرسائل الموجودة. سيُعاد تشغيل WinZapp الآن لتنفيذ الاستيراد بأمان. هل"
+" تريد المتابعة؟"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/local_history_import_dialog.py
@@ -11577,12 +11577,13 @@ msgstr "الترا&جع عن الاستيراد (استعادة النسخة)...
 #: client/ui/dialogs/local_history_import_backups_dialog.py
 msgctxt "local_import_undo_confirm"
 msgid ""
-"Restore your message database from this safety backup at the next start? "
-"Messages received or sent after that import will be replaced by the backup "
-"state."
+"WinZapp will restart now to undo this import using the selected safety "
+"backup (removing what the import added; older backups without a manifest "
+"restore the full backup state). Continue?"
 msgstr ""
-"هل تريد استعادة قاعدة الرسائل من هذه النسخة الاحتياطية عند التشغيل التالي؟ "
-"سيتم استبدال الرسائل المرسلة أو المستلمة بعد ذلك الاستيراد بحالة النسخة."
+"سيُعاد تشغيل WinZapp الآن للتراجع عن هذا الاستيراد باستخدام نسخة الأمان "
+"المحددة (إزالة ما أضافه الاستيراد؛ أما النسخ الأقدم دون بيان فتستعيد حالة "
+"النسخة الكاملة). هل تريد المتابعة؟"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/main_window/local_history_import_ui.py

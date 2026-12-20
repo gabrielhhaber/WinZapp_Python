@@ -1215,13 +1215,12 @@ class TestLocalImportDialogBehavior:
         assert ("undo_enable", False) in order
         assert ("choice_enable", False) in order
 
-        # _on_manage_backups propagates undo_queued + restart_requested cleanly.
+        # _on_manage_backups triggers single-step automatic restart when undo is queued.
         main_events = []
 
         class _FakeBackupsDlg:
             def __init__(self, parent, mw, backups):
                 self.undo_queued = True
-                self.restart_requested = True
 
             def ShowModal(self):
                 return 0
@@ -1234,8 +1233,13 @@ class TestLocalImportDialogBehavior:
 
         monkeypatch.setattr(dmod, "LocalImportSafetyBackupsDialog", _FakeBackupsDlg)
         monkeypatch.setattr(dmod, "clear_ios_extracted_db_cache", lambda: main_events.append("cache_clear"))
+        monkeypatch.setattr(dmod, "arrange_local_import_restart", lambda: main_events.append("auto_restart") or True)
         m_stub = types.SimpleNamespace(
-            _mw=types.SimpleNamespace(real_exit=lambda: main_events.append("real_exit")),
+            _mw=types.SimpleNamespace(
+                app_name="WinZapp",
+                i18n=types.SimpleNamespace(t=lambda k: k),
+                real_exit=lambda: main_events.append("real_exit"),
+            ),
             _safety_backups=[],
             _scan_cancel_event=threading.Event(),
             _preview_cancel_event=threading.Event(),
@@ -1245,8 +1249,58 @@ class TestLocalImportDialogBehavior:
         )
         LocalHistoryImportDialog._on_manage_backups(m_stub, None)
         assert "destroy" in main_events
+        assert "auto_restart" in main_events
         assert "cache_clear" in main_events
         assert "real_exit" in main_events
+
+    def test_start_import_uses_single_confirmation_and_auto_restart(self, monkeypatch):
+        import threading
+        import wx
+
+        from ui.dialogs import local_history_import_dialog as dmod
+        from ui.dialogs.local_history_import_dialog import LocalHistoryImportDialog
+
+        boxes = []
+        events = []
+        req = ImportRequest(SOURCE_IOS_FOLDER, "C:/dummy")
+
+        monkeypatch.setattr(dmod.wx, "MessageBox", lambda msg, *_a, **_kw: boxes.append(msg) or wx.YES)
+        monkeypatch.setattr(dmod, "data_path", lambda *a: "C:/own")
+        monkeypatch.setattr(dmod, "request_pending_import", lambda own, key, r: events.append(("queued", r)))
+        monkeypatch.setattr(dmod, "arrange_local_import_restart", lambda: events.append("auto_restart") or True)
+        monkeypatch.setattr(dmod, "clear_ios_extracted_db_cache", lambda: events.append("cache_clear"))
+
+        parent_dialog = types.SimpleNamespace(Hide=lambda: events.append("parent_hide"))
+        stub = types.SimpleNamespace(
+            _mw=types.SimpleNamespace(
+                app_name="WinZapp",
+                key=b"k",
+                i18n=types.SimpleNamespace(t=lambda k: k),
+                real_exit=lambda: events.append("real_exit"),
+            ),
+            _last_preview=None,
+            _scan_cancel_event=threading.Event(),
+            _preview_cancel_event=threading.Event(),
+            _preview_busy=False,
+            _build_request=lambda: (req, None),
+            GetParent=lambda: parent_dialog,
+            EndModal=lambda code: events.append(("end_modal", code)),
+        )
+        LocalHistoryImportDialog._on_start_import(stub, None)
+        assert boxes == ["local_import_start_confirm"]
+        assert ("queued", req) in events
+        assert "auto_restart" in events
+        assert "parent_hide" in events
+        assert "real_exit" in events
+        assert events.index("parent_hide") < events.index("real_exit")
+
+        # Fallback when auto-restart is unavailable asks local_import_restart_now.
+        boxes.clear()
+        events.clear()
+        monkeypatch.setattr(dmod, "arrange_local_import_restart", lambda: False)
+        LocalHistoryImportDialog._finish_and_restart_for_pending(stub)
+        assert boxes == ["local_import_restart_now"]
+        assert "real_exit" in events
 
 
 

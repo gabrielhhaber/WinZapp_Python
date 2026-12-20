@@ -11631,7 +11631,6 @@ msgid "Importing local conversations"
 msgstr "Yerel sohbetler içe aktarılıyor"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/local_history_import_backups_dialog.py
 #: client/ui/dialogs/local_history_import_dialog.py
 msgctxt "local_import_restart_now"
 msgid ""
@@ -11678,12 +11677,12 @@ msgstr "İçe aktarmayı &başlat..."
 msgctxt "local_import_start_confirm"
 msgid ""
 "A safety backup of your current WinZapp database will be created before "
-"importing, and existing messages will not be modified. Queue this import for"
-" the next start?"
+"importing, and existing messages will not be modified. WinZapp will restart "
+"now to run the import safely. Continue?"
 msgstr ""
 "İçe aktarmadan önce mevcut WinZapp veritabanınızın güvenlik yedeği "
-"oluşturulacak ve var olan mesajlar değiştirilmeyecektir. Bu içe aktarma "
-"sonraki başlangıç için sıraya alınsın mı?"
+"oluşturulacak ve mevcut mesajlar değiştirilmeyecektir. İçe aktarmayı güvenle"
+" başlatmak için WinZapp şimdi yeniden başlatılacak. Devam edilsin mi?"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/local_history_import_dialog.py
@@ -11715,13 +11714,14 @@ msgstr "İçe aktar&mayı geri al (yedeği geri yükle)..."
 #: client/ui/dialogs/local_history_import_backups_dialog.py
 msgctxt "local_import_undo_confirm"
 msgid ""
-"Restore your message database from this safety backup at the next start? "
-"Messages received or sent after that import will be replaced by the backup "
-"state."
+"WinZapp will restart now to undo this import using the selected safety "
+"backup (removing what the import added; older backups without a manifest "
+"restore the full backup state). Continue?"
 msgstr ""
-"Sonraki başlangıçta mesaj veritabanınız bu güvenlik yedeğinden geri "
-"yüklensin mi? O içe aktarmadan sonra gelen veya gönderilen mesajların yerini"
-" yedekteki durum alacaktır."
+"WinZapp, seçilen güvenlik yedeğini kullanarak bu içe aktarmayı geri almak "
+"için şimdi yeniden başlatılacak (yalnızca içe aktarmanın ekledikleri "
+"kaldırılır; manifestosu olmayan eski yedekler yedeğin tüm durumunu geri "
+"yükler). Devam edilsin mi?"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/main_window/local_history_import_ui.py

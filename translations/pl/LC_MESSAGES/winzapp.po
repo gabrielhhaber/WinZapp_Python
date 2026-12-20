@@ -11755,7 +11755,6 @@ msgid "Importing local conversations"
 msgstr "Importowanie lokalnych czatów"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/local_history_import_backups_dialog.py
 #: client/ui/dialogs/local_history_import_dialog.py
 msgctxt "local_import_restart_now"
 msgid ""
@@ -11802,12 +11801,12 @@ msgstr "Rozpocznij impo&rt..."
 msgctxt "local_import_start_confirm"
 msgid ""
 "A safety backup of your current WinZapp database will be created before "
-"importing, and existing messages will not be modified. Queue this import for"
-" the next start?"
+"importing, and existing messages will not be modified. WinZapp will restart "
+"now to run the import safely. Continue?"
 msgstr ""
 "Przed importem zostanie utworzona kopia zapasowa obecnej bazy danych "
-"WinZapp, a istniejące wiadomości nie zostaną zmienione. Zaplanować ten "
-"import na następne uruchomienie?"
+"WinZapp, a istniejące wiadomości nie zostaną zmienione. WinZapp uruchomi się"
+" teraz ponownie, aby bezpiecznie przeprowadzić import. Kontynuować?"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/local_history_import_dialog.py
@@ -11839,13 +11838,13 @@ msgstr "&Cofnij import (przywróć kopię)..."
 #: client/ui/dialogs/local_history_import_backups_dialog.py
 msgctxt "local_import_undo_confirm"
 msgid ""
-"Restore your message database from this safety backup at the next start? "
-"Messages received or sent after that import will be replaced by the backup "
-"state."
+"WinZapp will restart now to undo this import using the selected safety "
+"backup (removing what the import added; older backups without a manifest "
+"restore the full backup state). Continue?"
 msgstr ""
-"Przywrócić bazę wiadomości z tej kopii zapasowej przy następnym "
-"uruchomieniu? Wiadomości wysłane lub odebrane po tym imporcie zostaną "
-"zastąpione stanem z kopii."
+"WinZapp uruchomi się teraz ponownie, aby cofnąć ten import przy użyciu "
+"wybranej kopii zapasowej (usuwając elementy dodane przez import; starsze "
+"kopie bez manifestu przywracają cały stan kopii). Kontynuować?"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/main_window/local_history_import_ui.py

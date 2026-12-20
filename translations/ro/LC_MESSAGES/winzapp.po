@@ -11719,7 +11719,6 @@ msgid "Importing local conversations"
 msgstr "Importare conversații locale"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/local_history_import_backups_dialog.py
 #: client/ui/dialogs/local_history_import_dialog.py
 msgctxt "local_import_restart_now"
 msgid ""
@@ -11766,12 +11765,12 @@ msgstr "Porn&ește importul..."
 msgctxt "local_import_start_confirm"
 msgid ""
 "A safety backup of your current WinZapp database will be created before "
-"importing, and existing messages will not be modified. Queue this import for"
-" the next start?"
+"importing, and existing messages will not be modified. WinZapp will restart "
+"now to run the import safely. Continue?"
 msgstr ""
-"Se va crea o copie de siguranță a bazei WinZapp curente înainte de import, "
-"iar mesajele existente nu vor fi modificate. Programezi acest import pentru "
-"următoarea pornire?"
+"Înainte de import va fi creată o copie de siguranță a bazei de date WinZapp "
+"curente, iar mesajele existente nu vor fi modificate. WinZapp va reporni "
+"acum pentru a rula importul în siguranță. Continuați?"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/local_history_import_dialog.py
@@ -11803,13 +11802,13 @@ msgstr "A&nulează importul (restaurează copia)..."
 #: client/ui/dialogs/local_history_import_backups_dialog.py
 msgctxt "local_import_undo_confirm"
 msgid ""
-"Restore your message database from this safety backup at the next start? "
-"Messages received or sent after that import will be replaced by the backup "
-"state."
+"WinZapp will restart now to undo this import using the selected safety "
+"backup (removing what the import added; older backups without a manifest "
+"restore the full backup state). Continue?"
 msgstr ""
-"Restaurezi baza de mesaje din această copie de siguranță la următoarea "
-"pornire? Mesajele primite sau trimise după acel import vor fi înlocuite cu "
-"starea din copie."
+"WinZapp va reporni acum pentru a anula acest import folosind copia de "
+"siguranță selectată (eliminând doar ceea ce a adăugat importul; copiile mai "
+"vechi fără manifest restaurează întreaga stare a copiei). Continuați?"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/main_window/local_history_import_ui.py

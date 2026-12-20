@@ -11711,7 +11711,6 @@ msgid "Importing local conversations"
 msgstr "Importando conversas locais"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/local_history_import_backups_dialog.py
 #: client/ui/dialogs/local_history_import_dialog.py
 msgctxt "local_import_restart_now"
 msgid ""
@@ -11758,12 +11757,12 @@ msgstr "Iniciar importa&ção..."
 msgctxt "local_import_start_confirm"
 msgid ""
 "A safety backup of your current WinZapp database will be created before "
-"importing, and existing messages will not be modified. Queue this import for"
-" the next start?"
+"importing, and existing messages will not be modified. WinZapp will restart "
+"now to run the import safely. Continue?"
 msgstr ""
-"Uma cópia de segurança do banco atual do WinZapp será criada antes de "
-"começar, e as mensagens já existentes não serão alteradas. Agendar esta "
-"importação para a próxima abertura?"
+"Antes de importar, será criada uma cópia de segurança do banco de dados "
+"atual do WinZapp sem alterar mensagens existentes. O WinZapp será reiniciado"
+" agora para executar a importação com segurança. Continuar?"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/local_history_import_dialog.py
@@ -11795,13 +11794,13 @@ msgstr "Desfa&zer importação (restaurar cópia)..."
 #: client/ui/dialogs/local_history_import_backups_dialog.py
 msgctxt "local_import_undo_confirm"
 msgid ""
-"Restore your message database from this safety backup at the next start? "
-"Messages received or sent after that import will be replaced by the backup "
-"state."
+"WinZapp will restart now to undo this import using the selected safety "
+"backup (removing what the import added; older backups without a manifest "
+"restore the full backup state). Continue?"
 msgstr ""
-"Restaurar o banco de mensagens a partir desta cópia de segurança na próxima "
-"abertura? Mensagens recebidas ou enviadas após essa importação serão "
-"substituídas pelo estado da cópia."
+"O WinZapp será reiniciado agora para desfazer esta importação usando a cópia"
+" de segurança selecionada (removendo apenas o que a importação adicionou; "
+"cópias antigas sem manifesto restauram todo o estado da cópia). Continuar?"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/main_window/local_history_import_ui.py

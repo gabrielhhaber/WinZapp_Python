@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 import logging
+import sys
 import threading
 import time
 
 import wx
 
-from app_paths import data_path
+from app_paths import data_path, log_path
+from core import app_restart
 from core.checklist_control import ChecklistCtrl
 from core.local_history_import import (
     ALL_CHAT_SCOPES,
@@ -91,6 +93,18 @@ _CHAT_SCOPE_LABEL_KEYS = (
     "local_import_chat_scope_groups",
     "local_import_chat_scope_selected",
 )
+
+
+def arrange_local_import_restart(restart_fn=None) -> bool:
+    """Schedule automatic WinZapp relaunch after graceful exit on Windows."""
+    if sys.platform != "win32" and restart_fn is None:
+        return False
+    fn = restart_fn or app_restart.restart_this_program
+    try:
+        return bool(fn(data_path("winzapp_restart.bat"), log_path("restart.log")))
+    except Exception:
+        logging.exception("[local-import] could not schedule automatic restart")
+        return False
 
 
 class LocalHistoryImportDialog(wx.Dialog):
@@ -879,19 +893,46 @@ class LocalHistoryImportDialog(wx.Dialog):
         if not ok:
             wx.MessageBox(text, self._mw.app_name, wx.OK | wx.ICON_WARNING, self)
 
+    def _hide_owner_before_exit(self) -> None:
+        """Hide an enclosing modal (e.g. SettingsDialog) so shutdown feels instant."""
+        get_parent = getattr(self, "GetParent", None)
+        if not callable(get_parent):
+            return
+        try:
+            parent = get_parent()
+            if parent is not None and parent is not self._mw and hasattr(parent, "Hide"):
+                parent.Hide()
+        except Exception:
+            logging.exception("[local-import] could not hide owner dialog before exit")
+
+    def _finish_and_restart_for_pending(self) -> None:
+        i18n = self._mw.i18n
+        if arrange_local_import_restart():
+            LocalHistoryImportDialog._cleanup_and_end_modal(self, wx.ID_OK)
+            LocalHistoryImportDialog._hide_owner_before_exit(self)
+            self._mw.real_exit()
+            return
+        close_now = wx.MessageBox(
+            i18n.t("local_import_restart_now"),
+            self._mw.app_name,
+            wx.YES_NO | wx.ICON_QUESTION,
+            self,
+        )
+        LocalHistoryImportDialog._cleanup_and_end_modal(self, wx.ID_OK)
+        if close_now == wx.YES:
+            LocalHistoryImportDialog._hide_owner_before_exit(self)
+            self._mw.real_exit()
+
     def _on_manage_backups(self, event=None) -> None:
         dlg = LocalImportSafetyBackupsDialog(self, self._mw, self._safety_backups)
         try:
             dlg.ShowModal()
             self._safety_backups = dlg.get_safety_backups()
             undo_queued = bool(dlg.undo_queued)
-            restart_requested = bool(dlg.restart_requested)
         finally:
             dlg.Destroy()
         if undo_queued:
-            LocalHistoryImportDialog._cleanup_and_end_modal(self, wx.ID_OK)
-            if restart_requested:
-                self._mw.real_exit()
+            LocalHistoryImportDialog._finish_and_restart_for_pending(self)
             return
         if self._backups_btn.IsShown():
             self._backups_btn.SetFocus()
@@ -926,12 +967,4 @@ class LocalHistoryImportDialog(wx.Dialog):
         if answer != wx.YES:
             return
         request_pending_import(data_path(), self._mw.key, req)
-        restart = wx.MessageBox(
-            i18n.t("local_import_restart_now"),
-            self._mw.app_name,
-            wx.YES_NO | wx.ICON_QUESTION,
-            self,
-        )
-        self._cleanup_and_end_modal(wx.ID_OK)
-        if restart == wx.YES:
-            self._mw.real_exit()
+        LocalHistoryImportDialog._finish_and_restart_for_pending(self)

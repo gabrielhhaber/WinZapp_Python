@@ -11586,7 +11586,6 @@ msgid "Importing local conversations"
 msgstr "Import místních chatů"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/local_history_import_backups_dialog.py
 #: client/ui/dialogs/local_history_import_dialog.py
 msgctxt "local_import_restart_now"
 msgid ""
@@ -11633,12 +11632,12 @@ msgstr "Spust&it import..."
 msgctxt "local_import_start_confirm"
 msgid ""
 "A safety backup of your current WinZapp database will be created before "
-"importing, and existing messages will not be modified. Queue this import for"
-" the next start?"
+"importing, and existing messages will not be modified. WinZapp will restart "
+"now to run the import safely. Continue?"
 msgstr ""
-"Před importem bude vytvořena bezpečnostní záloha vaší stávající databáze "
-"WinZapp a existující zprávy nebudou změněny. Naplánovat tento import na "
-"příští spuštění?"
+"Před importem bude vytvořena bezpečnostní záloha vaší aktuální databáze "
+"WinZapp a stávající zprávy nebudou změněny. WinZapp se nyní restartuje, aby "
+"import proběhl bezpečně. Pokračovat?"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/local_history_import_dialog.py
@@ -11670,13 +11669,13 @@ msgstr "Vrátit i&mport (obnovit zálohu)..."
 #: client/ui/dialogs/local_history_import_backups_dialog.py
 msgctxt "local_import_undo_confirm"
 msgid ""
-"Restore your message database from this safety backup at the next start? "
-"Messages received or sent after that import will be replaced by the backup "
-"state."
+"WinZapp will restart now to undo this import using the selected safety "
+"backup (removing what the import added; older backups without a manifest "
+"restore the full backup state). Continue?"
 msgstr ""
-"Obnovit databázi zpráv z této bezpečnostní zálohy při příštím spuštění? "
-"Zprávy přijaté nebo odeslané po tomto importu budou nahrazeny stavem ze "
-"zálohy."
+"WinZapp se nyní restartuje, aby vrátil tento import pomocí vybrané "
+"bezpečnostní zálohy (odstraní pouze to, co import přidal; starší zálohy bez "
+"manifestu obnoví celý stav zálohy). Pokračovat?"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/main_window/local_history_import_ui.py

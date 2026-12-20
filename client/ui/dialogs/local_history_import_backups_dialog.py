@@ -30,7 +30,6 @@ class LocalImportSafetyBackupsDialog(wx.Dialog):
         self._safety_backups = list(safety_backups or ())
         self._scan_cancel_event = threading.Event()
         self.undo_queued = False
-        self.restart_requested = False
         i18n = main_window.i18n
 
         super().__init__(
@@ -210,13 +209,6 @@ class LocalImportSafetyBackupsDialog(wx.Dialog):
                 self,
             )
             return
-        restart = wx.MessageBox(
-            i18n.t("local_import_restart_now"),
-            self._mw.app_name,
-            wx.YES_NO | wx.ICON_QUESTION,
-            self,
-        )
         self.undo_queued = True
-        self.restart_requested = restart == wx.YES
         self._scan_cancel_event.set()
         self.EndModal(wx.ID_OK)
