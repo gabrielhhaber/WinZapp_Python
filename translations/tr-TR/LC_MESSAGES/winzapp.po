@@ -11623,19 +11623,22 @@ msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
+#| msgid ""
+#| "Scanning backup for matching messages: {percent}% ({matched} matched)"
 msgctxt "local_import_progress_filtered"
-msgid "Scanning backup for matching messages: {percent}% ({matched} matched)"
-msgstr "Eşleşen mesajlar için yedek taranıyor: %{percent} ({matched} eşleşti)"
+msgid "Importing: {percent}% ({matched} messages)"
+msgstr "İçe aktarılıyor: %{percent} ({matched} mesaj)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
+#| msgid ""
+#| "Scanning backup for matching messages: {percent}% ({matched} matched, "
+#| "{media} media files copied)"
 msgctxt "local_import_progress_filtered_media"
-msgid ""
-"Scanning backup for matching messages: {percent}% ({matched} matched, "
-"{media} media files copied)"
+msgid "Importing: {percent}% ({matched} messages, {media} media files copied)"
 msgstr ""
-"Eşleşen mesajlar için yedek taranıyor: %{percent} ({matched} eşleşti, "
-"{media} medya dosyası kopyalandı)"
+"İçe aktarılıyor: %{percent} ({matched} mesaj, {media} medya dosyası "
+"kopyalandı)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/main_window/local_history_import_ui.py

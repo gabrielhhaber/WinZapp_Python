@@ -11728,21 +11728,22 @@ msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
+#| msgid ""
+#| "Scanning backup for matching messages: {percent}% ({matched} matched)"
 msgctxt "local_import_progress_filtered"
-msgid "Scanning backup for matching messages: {percent}% ({matched} matched)"
-msgstr ""
-"A procurar mensagens correspondentes na cópia: {percent}% ({matched} "
-"encontradas)"
+msgid "Importing: {percent}% ({matched} messages)"
+msgstr "A importar: {percent}% ({matched} mensagens)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
+#| msgid ""
+#| "Scanning backup for matching messages: {percent}% ({matched} matched, "
+#| "{media} media files copied)"
 msgctxt "local_import_progress_filtered_media"
-msgid ""
-"Scanning backup for matching messages: {percent}% ({matched} matched, "
-"{media} media files copied)"
+msgid "Importing: {percent}% ({matched} messages, {media} media files copied)"
 msgstr ""
-"A procurar mensagens correspondentes na cópia: {percent}% ({matched} "
-"encontradas, {media} ficheiros multimédia copiados)"
+"A importar: {percent}% ({matched} mensagens, {media} ficheiros multimédia "
+"copiados)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/main_window/local_history_import_ui.py

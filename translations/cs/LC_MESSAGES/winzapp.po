@@ -11576,21 +11576,22 @@ msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
+#| msgid ""
+#| "Scanning backup for matching messages: {percent}% ({matched} matched)"
 msgctxt "local_import_progress_filtered"
-msgid "Scanning backup for matching messages: {percent}% ({matched} matched)"
-msgstr ""
-"Prohledávání zálohy pro odpovídající zprávy: {percent}% (nalezeno: "
-"{matched})"
+msgid "Importing: {percent}% ({matched} messages)"
+msgstr "Importování: {percent} % ({matched} zpráv)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
+#| msgid ""
+#| "Scanning backup for matching messages: {percent}% ({matched} matched, "
+#| "{media} media files copied)"
 msgctxt "local_import_progress_filtered_media"
-msgid ""
-"Scanning backup for matching messages: {percent}% ({matched} matched, "
-"{media} media files copied)"
+msgid "Importing: {percent}% ({matched} messages, {media} media files copied)"
 msgstr ""
-"Prohledávání zálohy pro odpovídající zprávy: {percent}% (nalezeno: "
-"{matched}, zkopírováno médií: {media})"
+"Importování: {percent} % ({matched} zpráv, zkopírováno {media} souborů "
+"médií)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/main_window/local_history_import_ui.py
