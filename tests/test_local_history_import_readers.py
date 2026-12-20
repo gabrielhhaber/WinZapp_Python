@@ -720,3 +720,43 @@ class TestStreamingPushdown:
         assert by_id["P1"].media is not None and by_id["P1"].media.loader is None
         # Filtered non-empty reads defer the full-table aggregate.
         assert it_audio.source_message_count == 0
+
+    def test_ios_media_metadata_preserves_mimetype_extension_and_non_ptt_audio(self, tmp_path):
+        from core.local_history_import.ios_reader import open_ios_folder_source
+
+        folder = tmp_path / "ios_mime"
+        media = folder / "Media"
+        media.mkdir(parents=True)
+        (media / "doc1.pdf").write_bytes(b"%PDF-1.4")
+        (media / "song.mp3").write_bytes(b"ID3mp3")
+        (media / "voice.opus").write_bytes(b"OggS")
+
+        conn = sqlite3.connect(folder / "ChatStorage.sqlite")
+        conn.executescript("""
+            CREATE TABLE ZWACHATSESSION (Z_PK INTEGER PRIMARY KEY, ZCONTACTJID TEXT, ZPARTNERNAME TEXT, ZARCHIVED INTEGER);
+            CREATE TABLE ZWAMEDIAITEM (Z_PK INTEGER PRIMARY KEY, ZMEDIALOCALPATH TEXT, ZTITLE TEXT, ZFILESIZE INTEGER, ZMOVIEDURATION INTEGER, ZVCARDSTRING TEXT);
+            CREATE TABLE ZWAMESSAGE (
+                Z_PK INTEGER PRIMARY KEY, ZCHATSESSION INTEGER, ZSTANZAID TEXT, ZISFROMME INTEGER,
+                ZMESSAGETYPE INTEGER, ZTEXT TEXT, ZMESSAGEDATE REAL, ZSTARRED INTEGER, ZMEDIAITEM INTEGER
+            );
+        """)
+        conn.execute("INSERT INTO ZWACHATSESSION VALUES (1, '5511999990001@s.whatsapp.net', 'Ana', 0)")
+        conn.execute("INSERT INTO ZWAMEDIAITEM VALUES (10, 'Media/doc1.pdf', 'Boleto', 8, 0, 'application/pdf')")
+        conn.execute("INSERT INTO ZWAMEDIAITEM VALUES (11, 'Media/song.mp3', 'Musica', 6, 120, 'audio/mpeg')")
+        conn.execute("INSERT INTO ZWAMEDIAITEM VALUES (12, 'Media/voice.opus', '', 4, 5, '')")
+        t1 = 1_700_000_000 - APPLE_CORE_DATA_EPOCH
+        conn.execute("INSERT INTO ZWAMESSAGE VALUES (1, 1, 'D1', 0, 8, '', ?, 0, 10)", (t1,))
+        conn.execute("INSERT INTO ZWAMESSAGE VALUES (2, 1, 'M1', 0, 3, '', ?, 0, 11)", (t1 + 10,))
+        conn.execute("INSERT INTO ZWAMESSAGE VALUES (3, 1, 'V1', 0, 3, '', ?, 0, 12)", (t1 + 20,))
+        conn.commit()
+        conn.close()
+
+        _c, _ct, _l, it, _w = open_ios_folder_source(str(folder), include_media=True)
+        by_id = {m.msg_id: m for m in it}
+        assert by_id["D1"].media.filename == "Boleto.pdf"
+        assert by_id["D1"].media.mimetype == "application/pdf"
+        assert by_id["M1"].media.filename == "Musica.mp3"
+        assert by_id["M1"].media.mimetype == "audio/mpeg"
+        assert by_id["M1"].media.is_ptt is False
+        assert by_id["V1"].media.mimetype == "audio/ogg; codecs=opus"
+        assert by_id["V1"].media.is_ptt is True

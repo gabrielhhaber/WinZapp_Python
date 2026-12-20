@@ -1275,3 +1275,62 @@ class TestImportPeriodAndChatFilters:
                 assert m.media.kind == MEDIA_KIND_AUDIO
                 assert m.from_me is False
 
+    async def test_serialized_wpp_existing_message_is_not_duplicated_and_backfills_media(
+        self, tmp_dir, fernet_key
+    ):
+        own = tmp_dir / "acc_serial"
+        own.mkdir()
+        db_path = str(own / "messages.db")
+        jid = "5511988887777@s.whatsapp.net"
+        serialized_id = "false_5511988887777@c.us_NEW-VOICE"
+
+        async with DatabaseManager(db_path, fernet_key) as db:
+            await db.upsert_chat(jid, {"remoteJid": jid, "name": "Ana", "unreadCount": 0, "t": 1700000000})
+            await db.insert_message(jid, {
+                "key": {"remoteJid": jid, "id": serialized_id, "fromMe": False},
+                "message": {"audioMessage": {"ptt": True, "url": "", "mediaKey": ""}},
+                "messageType": "audioMessage",
+                "messageTimestamp": 1650000060,
+            })
+
+        folder = _make_ios_fixture(tmp_dir)
+        req = ImportRequest(SOURCE_IOS_FOLDER, folder, include_media=True, media_kinds=(MEDIA_KIND_AUDIO,))
+        res = run_import(str(own), fernet_key, req)
+        assert res.copied_media == 1
+        assert (own / "voice_messages" / "NEW-VOICE.msv").is_file()
+
+        # Verify serialized NEW-VOICE was matched, not duplicated with bare NEW-VOICE.
+        conn = sqlite3.connect(db_path)
+        try:
+            ids = [r[0] for r in conn.execute("SELECT message_id FROM messages WHERE remote_jid = ?", (jid,)).fetchall()]
+        finally:
+            conn.close()
+        assert serialized_id in ids
+        assert "NEW-VOICE" not in ids
+
+    def test_media_sync_skips_locally_imported_messages(self):
+        import time
+        import types
+        from main_window.media import MediaMixin
+
+        stub = types.SimpleNamespace(
+            settings={"storage": {"auto_download_media": True, "media_max_days": 30, "media_max_mb": 100}},
+            _MEDIA_MAX_AGE_SECONDS=14 * 24 * 3600,
+            _media_failed_ids={},
+            _media_max_download_days=lambda: 30,
+            _media_max_download_bytes=lambda: 100 * 1024 * 1024,
+            is_media_cleaned=lambda _mid: False,
+        )
+        now = int(time.time())
+        imported_msg = {
+            "key": {"remoteJid": "5511999990001@s.whatsapp.net", "id": "IMP123", "fromMe": False},
+            "messageType": "imageMessage",
+            "messageTimestamp": now,
+            "message": {"imageMessage": {"url": "", "mediaKey": ""}},
+            "_imported_local": True,
+        }
+        live_msg = dict(imported_msg)
+        live_msg.pop("_imported_local")
+        assert MediaMixin._media_sync_candidate(stub, imported_msg) is None
+        assert MediaMixin._media_sync_candidate(stub, live_msg) == "imageMessage"
+

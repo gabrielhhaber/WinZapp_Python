@@ -851,6 +851,20 @@ def run_import(
         finally:
             mjid_cur.close()
 
+        serialized_msg_jids: set[str] = set()
+        smjid_cur = conn.execute(
+            "SELECT DISTINCT remote_jid FROM messages "
+            "WHERE message_id LIKE 'true\\_%\\_%' ESCAPE '\\' "
+            "OR message_id LIKE 'false\\_%\\_%' ESCAPE '\\'"
+        )
+        try:
+            for row in smjid_cur.fetchall():
+                if row[0]:
+                    serialized_msg_jids.add(row[0])
+        finally:
+            smjid_cur.close()
+        serialized_id_cache: dict[str, dict[str, tuple[str, str]]] = {}
+
         # 1. Insert LID mappings
         for lid, phone in lid_to_phone.items():
             conn.execute(
@@ -994,6 +1008,34 @@ def run_import(
                 f"SELECT message_id, message_type FROM messages WHERE message_id = ? AND remote_jid IN ({marks}) LIMIT 1",
                 (item.msg_id, *aliases),
             ).fetchone()
+            if not existing_row and serialized_msg_jids:
+                norm_id = stored_id(item.msg_id)
+                if norm_id:
+                    for alias in aliases:
+                        if alias not in serialized_msg_jids:
+                            continue
+                        chat_map = serialized_id_cache.get(alias)
+                        if chat_map is None:
+                            chat_map = {}
+                            scur = conn.execute(
+                                "SELECT message_id, message_type FROM messages "
+                                "WHERE remote_jid = ? "
+                                "AND (message_id LIKE 'true\\_%\\_%' ESCAPE '\\' "
+                                "OR message_id LIKE 'false\\_%\\_%' ESCAPE '\\')",
+                                (alias,),
+                            )
+                            try:
+                                for mid, mtype_row in scur.fetchall():
+                                    sid = stored_id(mid)
+                                    if sid and sid not in chat_map:
+                                        chat_map[sid] = (str(mid), str(mtype_row or ""))
+                            finally:
+                                scur.close()
+                            serialized_id_cache[alias] = chat_map
+                        hit = chat_map.get(norm_id)
+                        if hit is not None:
+                            existing_row = hit
+                            break
             if existing_row:
                 skipped_messages += 1
                 if (

@@ -845,7 +845,7 @@ class TestLocalImportDialogBehavior:
 
         dlg_path = Path(__file__).resolve().parents[1] / "client" / "ui" / "dialogs" / "local_history_import_dialog.py"
         src = dlg_path.read_text(encoding="utf-8")
-        assert "self._media_kinds_list.on_changed(self._invalidate_preview)" in src
+        assert "self._media_kinds_list.on_changed(self._on_media_kinds_changed)" in src
 
         summary_val = ["old unfiltered summary"]
         events = []
@@ -1147,6 +1147,33 @@ class TestLocalImportDialogBehavior:
         LocalImportChatsDialog._finish_load(stub, [], None)
         assert ("gauge_val", 100) in events
         assert ("gauge_show", False) in events
+
+    def test_media_direction_disabled_when_no_media_kinds_checked(self, monkeypatch):
+        from ui.dialogs import local_history_import_dialog as mod
+        from ui.dialogs.local_history_import_dialog import LocalHistoryImportDialog
+
+        enabled_calls = []
+        dir_lbl = types.SimpleNamespace(Enable=lambda v: enabled_calls.append(("lbl", v)))
+        dir_choice = types.SimpleNamespace(Enable=lambda v: enabled_calls.append(("choice", v)))
+        checked = [()]
+        stub = types.SimpleNamespace(
+            _include_media_check=types.SimpleNamespace(GetValue=lambda: True),
+            _media_kinds_list=types.SimpleNamespace(
+                get_checked=lambda: checked[0],
+                SetFocus=lambda: None,
+            ),
+            _media_direction_label=dir_lbl,
+            _media_direction_choice=dir_choice,
+        )
+        monkeypatch.setattr(mod.wx.Window, "FindFocus", staticmethod(lambda: None))
+
+        LocalHistoryImportDialog._sync_media_direction_enabled(stub)
+        assert enabled_calls == [("lbl", False), ("choice", False)]
+
+        enabled_calls.clear()
+        checked[0] = ("audio",)
+        LocalHistoryImportDialog._sync_media_direction_enabled(stub)
+        assert enabled_calls == [("lbl", True), ("choice", True)]
 
 
 

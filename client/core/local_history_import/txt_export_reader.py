@@ -104,6 +104,7 @@ def _parse_timestamp(date_str: str, time_str: str, dmy: bool) -> int:
 
 def _media_for_attachment(
     filename: str,
+    zip_handle: zipfile.ZipFile | None,
     zip_path: str,
     zip_names: dict[str, str],
     zip_sizes: dict[str, int],
@@ -117,10 +118,10 @@ def _media_for_attachment(
 
     loader: Callable[[], bytes | None] | None = None
     file_size = 0
-    if zip_path and clean_name.lower() in zip_names:
+    if zip_handle is not None and clean_name.lower() in zip_names:
         member = zip_names[clean_name.lower()]
         file_size = zip_sizes.get(clean_name.lower(), 0)
-        loader = (lambda zp=zip_path, mem=member: _read_zip_member(zp, mem))
+        loader = (lambda zf=zip_handle, zp=zip_path, mem=member: _read_open_zip_member(zf, zp, mem))
     elif folder_dir:
         candidate = os.path.join(folder_dir, clean_name)
         if os.path.isfile(candidate):
@@ -142,10 +143,17 @@ def _media_for_attachment(
     )
 
 
-def _read_zip_member(zip_path: str, member: str) -> bytes | None:
+def _read_open_zip_member(
+    zf: zipfile.ZipFile, zip_path: str, member: str
+) -> bytes | None:
     try:
-        with zipfile.ZipFile(zip_path, "r") as zf:
+        if zf.fp is not None:
             return zf.read(member)
+    except (OSError, zipfile.BadZipFile, KeyError, RuntimeError, ValueError):
+        pass
+    try:
+        with zipfile.ZipFile(zip_path, "r") as reopened:
+            return reopened.read(member)
     except (OSError, zipfile.BadZipFile, KeyError):
         return None
 
@@ -171,18 +179,25 @@ def open_txt_export_source(
     if not chat_jid:
         raise LocalImportError("target_chat_required")
 
-    zip_path = ""
+    zip_handle: zipfile.ZipFile | None = None
     zip_names: dict[str, str] = {}
     zip_sizes: dict[str, int] = {}
     folder_dir = ""
     raw_text = ""
 
-    if source_path.lower().endswith(".zip"):
-        zip_path = source_path
-        try:
-            with zipfile.ZipFile(source_path, "r") as zf:
+    def _close_zip() -> None:
+        if zip_handle is not None:
+            try:
+                zip_handle.close()
+            except OSError:
+                pass
+
+    try:
+        if source_path.lower().endswith(".zip"):
+            try:
+                zip_handle = zipfile.ZipFile(source_path, "r")
                 txt_member = ""
-                for info in zf.infolist():
+                for info in zip_handle.infolist():
                     if info.is_dir():
                         continue
                     # Guard against zip traversal paths in member names.
@@ -197,82 +212,85 @@ def open_txt_export_source(
                         txt_member = info.filename
                 if not txt_member:
                     raise LocalImportError("unsupported_format")
-                raw_text = zf.read(txt_member).decode("utf-8-sig", errors="replace")
-        except zipfile.BadZipFile as exc:
-            raise LocalImportError("corrupt_source") from exc
-    else:
-        folder_dir = os.path.dirname(source_path)
-        try:
-            with open(source_path, "r", encoding="utf-8-sig", errors="replace") as stream:
-                raw_text = stream.read()
-        except OSError as exc:
-            raise LocalImportError("source_not_found") from exc
+                raw_text = zip_handle.read(txt_member).decode("utf-8-sig", errors="replace")
+            except zipfile.BadZipFile as exc:
+                raise LocalImportError("corrupt_source") from exc
+        else:
+            folder_dir = os.path.dirname(source_path)
+            try:
+                with open(source_path, "r", encoding="utf-8-sig", errors="replace") as stream:
+                    raw_text = stream.read()
+            except OSError as exc:
+                raise LocalImportError("source_not_found") from exc
 
-    lines = raw_text.splitlines()
-    date_samples: list[str] = []
-    for line in lines:
-        m = _IOS_LINE_RE.match(line) or _ANDROID_LINE_RE.match(line)
-        if m:
-            date_samples.append(m.group(1))
-    if not date_samples:
-        raise LocalImportError("unsupported_format")
+        lines = raw_text.splitlines()
+        date_samples: list[str] = []
+        for line in lines:
+            m = _IOS_LINE_RE.match(line) or _ANDROID_LINE_RE.match(line)
+            if m:
+                date_samples.append(m.group(1))
+        if not date_samples:
+            raise LocalImportError("unsupported_format")
 
-    dmy = _detect_dmy(date_samples)
-    own_folded = own_sender_name.strip().casefold()
-    is_group = chat_jid.endswith("@g.us")
-    clean_chat_name = clean_imported_name(target_chat_name, is_group=is_group)
+        dmy = _detect_dmy(date_samples)
+        own_folded = own_sender_name.strip().casefold()
+        is_group = chat_jid.endswith("@g.us")
+        clean_chat_name = clean_imported_name(target_chat_name, is_group=is_group)
 
-    entries: list[tuple[int, str, str]] = []
-    for line in lines:
-        m = _IOS_LINE_RE.match(line) or _ANDROID_LINE_RE.match(line)
-        if m:
-            ts = _parse_timestamp(m.group(1), m.group(2), dmy)
-            sender = m.group(3).strip()
-            body = m.group(4)
-            entries.append((ts, sender, body))
-        elif entries and not _SYSTEM_LINE_RE.match(line):
-            prev_ts, prev_sender, prev_body = entries[-1]
-            entries[-1] = (prev_ts, prev_sender, prev_body + "\n" + line)
+        entries: list[tuple[int, str, str]] = []
+        for line in lines:
+            m = _IOS_LINE_RE.match(line) or _ANDROID_LINE_RE.match(line)
+            if m:
+                ts = _parse_timestamp(m.group(1), m.group(2), dmy)
+                sender = m.group(3).strip()
+                body = m.group(4)
+                entries.append((ts, sender, body))
+            elif entries and not _SYSTEM_LINE_RE.match(line):
+                prev_ts, prev_sender, prev_body = entries[-1]
+                entries[-1] = (prev_ts, prev_sender, prev_body + "\n" + line)
 
-    seq_per_ts: dict[int, int] = {}
-    messages: list[ImportedMessage] = []
-    for ts, sender, body in entries:
-        seq = seq_per_ts.get(ts, 0)
-        seq_per_ts[ts] = seq + 1
-        from_me = bool(own_folded and sender.casefold() == own_folded)
-        participant = "" if from_me else ("" if is_group else chat_jid)
+        seq_per_ts: dict[int, int] = {}
+        messages: list[ImportedMessage] = []
+        for ts, sender, body in entries:
+            seq = seq_per_ts.get(ts, 0)
+            seq_per_ts[ts] = seq + 1
+            from_me = bool(own_folded and sender.casefold() == own_folded)
+            participant = "" if from_me else ("" if is_group else chat_jid)
 
-        clean_body = body.strip("\u200e\u200f ")
-        att_match = _ATTACH_RE.search(clean_body)
-        media_ref: ImportedMediaRef | None = None
-        msg_type = "conversation"
-        text = clean_body
-        caption = ""
-        if att_match:
-            att_name = att_match.group(1) or att_match.group(2)
-            msg_type, media_ref = _media_for_attachment(
-                att_name, zip_path, zip_names, zip_sizes, folder_dir
+            clean_body = body.strip("\u200e\u200f ")
+            att_match = _ATTACH_RE.search(clean_body)
+            media_ref: ImportedMediaRef | None = None
+            msg_type = "conversation"
+            text = clean_body
+            caption = ""
+            if att_match:
+                att_name = att_match.group(1) or att_match.group(2)
+                msg_type, media_ref = _media_for_attachment(
+                    att_name, zip_handle, source_path, zip_names, zip_sizes, folder_dir
+                )
+                text = ""
+                caption = _ATTACH_RE.sub("", clean_body).strip()
+
+            msg_id = deterministic_message_id(
+                chat_jid, ts, from_me, sender, (text or caption or (media_ref.filename if media_ref else ""))[:80], seq=seq,
             )
-            text = ""
-            caption = _ATTACH_RE.sub("", clean_body).strip()
+            messages.append(ImportedMessage(
+                chat_jid=chat_jid,
+                chat_name=clean_chat_name,
+                is_group=is_group,
+                msg_id=msg_id,
+                from_me=from_me,
+                participant_jid=participant,
+                participant_name="" if from_me else clean_imported_name(sender),
+                timestamp=ts,
+                message_type=msg_type,
+                text=text,
+                caption=caption,
+                media=media_ref,
+            ))
 
-        msg_id = deterministic_message_id(
-            chat_jid, ts, from_me, sender, (text or caption or (media_ref.filename if media_ref else ""))[:80], seq=seq,
-        )
-        messages.append(ImportedMessage(
-            chat_jid=chat_jid,
-            chat_name=clean_chat_name,
-            is_group=is_group,
-            msg_id=msg_id,
-            from_me=from_me,
-            participant_jid=participant,
-            participant_name="" if from_me else clean_imported_name(sender),
-            timestamp=ts,
-            message_type=msg_type,
-            text=text,
-            caption=caption,
-            media=media_ref,
-        ))
-
-    chat = ImportedChat(jid=chat_jid, name=clean_chat_name, is_group=is_group)
-    return [chat], [], {}, CountedIterable(iter(messages), total=len(messages)), []
+        chat = ImportedChat(jid=chat_jid, name=clean_chat_name, is_group=is_group)
+        return [chat], [], {}, CountedIterable(iter(messages), total=len(messages), on_close=_close_zip), []
+    except Exception:
+        _close_zip()
+        raise

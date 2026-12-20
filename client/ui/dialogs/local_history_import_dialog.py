@@ -209,7 +209,7 @@ class LocalHistoryImportDialog(wx.Dialog):
             size=(-1, 125),
         )
         self._media_kinds_list.set_checked(ALL_MEDIA_KINDS)
-        self._media_kinds_list.on_changed(self._invalidate_preview)
+        self._media_kinds_list.on_changed(self._on_media_kinds_changed)
         sizer.Add(self._media_kinds_list, 0, wx.EXPAND | wx.ALL, 8)
 
         self._media_direction_label = wx.StaticText(
@@ -479,6 +479,24 @@ class LocalHistoryImportDialog(wx.Dialog):
             return
         self._summary_ctrl.SetValue("")
 
+    def _sync_media_direction_enabled(self) -> None:
+        show_kinds = bool(self._include_media_check.GetValue())
+        has_kinds = show_kinds and bool(
+            self._media_kinds_list.get_checked()
+            if hasattr(self._media_kinds_list, "get_checked")
+            else True
+        )
+        for attr in ("_media_direction_label", "_media_direction_choice"):
+            ctrl = getattr(self, attr, None)
+            if ctrl is not None:
+                if not has_kinds and wx.Window.FindFocus() is ctrl:
+                    self._media_kinds_list.SetFocus()
+                ctrl.Enable(has_kinds)
+
+    def _on_media_kinds_changed(self, event=None) -> None:
+        self._clear_stale_summary()
+        self._sync_media_direction_enabled()
+
     def _sync_media_kinds_fields(self) -> None:
         self._clear_stale_summary()
         show_kinds = bool(self._include_media_check.GetValue())
@@ -488,6 +506,8 @@ class LocalHistoryImportDialog(wx.Dialog):
             if ctrl is not None:
                 ctrls.append(ctrl)
         self._set_visible(tuple(ctrls), show_kinds)
+        if show_kinds:
+            LocalHistoryImportDialog._sync_media_direction_enabled(self)
         self.Layout()
         self.Fit()
 

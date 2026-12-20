@@ -7,6 +7,7 @@ Works identically for:
 
 from __future__ import annotations
 
+import mimetypes
 import os
 import sqlite3
 import time
@@ -185,6 +186,84 @@ def _read_ios_contacts_db(contacts_db: str) -> dict[str, str]:
     return names
 
 
+_IOS_EXT_MIME_FALLBACK = {
+    ".opus": "audio/ogg; codecs=opus",
+    ".ogg": "audio/ogg; codecs=opus",
+    ".m4a": "audio/mp4",
+    ".mp3": "audio/mpeg",
+    ".wav": "audio/wav",
+    ".aac": "audio/aac",
+    ".flac": "audio/flac",
+    ".webp": "image/webp",
+    ".heic": "image/heic",
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".png": "image/png",
+    ".mp4": "video/mp4",
+    ".mov": "video/quicktime",
+    ".pdf": "application/pdf",
+}
+
+_NON_PTT_AUDIO_EXTS = frozenset({".mp3", ".m4a", ".wav", ".aac", ".flac", ".wma"})
+_NON_PTT_AUDIO_MIMES = frozenset({
+    "audio/mpeg",
+    "audio/mp4",
+    "audio/m4a",
+    "audio/x-m4a",
+    "audio/wav",
+    "audio/x-wav",
+    "audio/aac",
+    "audio/flac",
+    "audio/x-flac",
+})
+
+
+def _resolve_ios_media_metadata(
+    msg_type: int,
+    rel: str,
+    title: str,
+    vcard_str: str,
+) -> tuple[str, str, bool]:
+    """Return ``(filename, mimetype, is_ptt)`` from iOS ``ZWAMEDIAITEM`` fields."""
+    rel_base = os.path.basename(rel) if rel else ""
+    clean_title = (title or "").strip()
+    if clean_title:
+        if not os.path.splitext(clean_title)[1] and rel_base:
+            rel_ext = os.path.splitext(rel_base)[1]
+            filename = f"{clean_title}{rel_ext}" if rel_ext else clean_title
+        else:
+            filename = clean_title
+    else:
+        filename = rel_base
+
+    raw_vc = (vcard_str or "").strip()
+    mimetype = ""
+    if (
+        msg_type != 4
+        and "/" in raw_vc
+        and "\n" not in raw_vc
+        and "\r" not in raw_vc
+        and not raw_vc.upper().startswith("BEGIN:VCARD")
+    ):
+        mimetype = raw_vc
+    if not mimetype:
+        ext = (os.path.splitext(rel_base)[1] or os.path.splitext(filename)[1]).lower()
+        if ext in _IOS_EXT_MIME_FALLBACK:
+            mimetype = _IOS_EXT_MIME_FALLBACK[ext]
+        elif filename:
+            guessed, _enc = mimetypes.guess_type(filename)
+            if guessed:
+                mimetype = guessed
+
+    is_ptt = False
+    if msg_type == 3:
+        ext = (os.path.splitext(rel_base)[1] or os.path.splitext(filename)[1]).lower()
+        clean_mime = mimetype.split(";", 1)[0].strip().lower() if mimetype else ""
+        is_ptt = (ext not in _NON_PTT_AUDIO_EXTS) and (clean_mime not in _NON_PTT_AUDIO_MIMES)
+
+    return filename, mimetype, is_ptt
+
+
 def _build_media_ref(
     msg_type: int,
     local_path: str,
@@ -196,19 +275,24 @@ def _build_media_ref(
     media_size_map: dict[str, Callable[[], int]] | None = None,
     media_lookup: IosBackupMediaLookup | None = None,
     *,
+    vcard_str: str = "",
     resolve_loader: bool = True,
 ) -> ImportedMediaRef | None:
     if msg_type not in (1, 2, 3, 8, 11, 15):
         return None
     _mtype, kind = _IOS_MEDIA_KINDS[msg_type]
     rel = (local_path or "").replace("\\", "/").lstrip("/")
+    filename, mimetype, is_ptt = _resolve_ios_media_metadata(
+        msg_type, rel, title, vcard_str
+    )
     if not rel or not resolve_loader:
         return ImportedMediaRef(
             kind=kind,
-            filename=title or (os.path.basename(rel) if rel else ""),
+            mimetype=mimetype,
+            filename=filename,
             file_size=max(0, int(file_size or 0)),
             duration=duration,
-            is_ptt=(msg_type == 3),
+            is_ptt=is_ptt,
             is_gif=(msg_type == 11),
             source_path=rel,
         )
@@ -249,10 +333,11 @@ def _build_media_ref(
 
     return ImportedMediaRef(
         kind=kind,
-        filename=title or os.path.basename(rel),
+        mimetype=mimetype,
+        filename=filename,
         file_size=size,
         duration=duration,
-        is_ptt=(msg_type == 3),
+        is_ptt=is_ptt,
         is_gif=(msg_type == 11),
         source_path=disk_path or rel,
         loader=loader,
@@ -716,6 +801,7 @@ def read_ios_storage(
                             media_loader_map,
                             media_size_map=media_size_map,
                             media_lookup=active_media_lookup,
+                            vcard_str=str(row["m_vcard"] or ""),
                             resolve_loader=want_loader,
                         )
                         if include_media

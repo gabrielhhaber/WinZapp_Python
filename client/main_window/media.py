@@ -285,7 +285,7 @@ class MediaMixin:
             return None
 
         msg_id = msg.get("key", {}).get("id", "")
-        if not msg_id or "-" in msg_id or msg.get("_local_pending"):
+        if not msg_id or "-" in msg_id or msg.get("_local_pending") or msg.get("_imported_local"):
             return None
 
         # Removed by the media cleanup: never fetched again by itself.
