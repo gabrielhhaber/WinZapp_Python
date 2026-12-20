@@ -94,9 +94,17 @@ class LocalImportSafetyBackupsDialog(wx.Dialog):
     def _apply_safety_backups(self, backups) -> None:
         i18n = self._mw.i18n
         self._safety_backups = list(backups or ())
-        self._backups_choice.Clear()
+        self._backups_choice.Freeze()
+        try:
+            self._backups_choice.Clear()
+            if self._safety_backups:
+                for item in self._safety_backups:
+                    self._backups_choice.Append(format_backup_label(item, i18n.t))
+            else:
+                self._backups_choice.Append(i18n.t("local_import_no_safety_backups"))
+        finally:
+            self._backups_choice.Thaw()
         if not self._safety_backups:
-            self._backups_choice.Append(i18n.t("local_import_no_safety_backups"))
             self._backups_choice.SetSelection(0)
             focused = wx.Window.FindFocus()
             if focused in (
@@ -109,8 +117,6 @@ class LocalImportSafetyBackupsDialog(wx.Dialog):
             self._undo_btn.Enable(False)
             self._delete_backup_btn.Enable(False)
             return
-        for item in self._safety_backups:
-            self._backups_choice.Append(format_backup_label(item, i18n.t))
         self._backups_choice.SetSelection(0)
         self._backups_choice.Enable(True)
         self._undo_btn.Enable(True)

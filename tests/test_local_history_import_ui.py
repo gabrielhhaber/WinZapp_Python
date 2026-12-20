@@ -1530,6 +1530,8 @@ class TestLocalImportDialogBehavior:
         delete_btn = types.SimpleNamespace(Enable=lambda v: order.append(("del_enable", v)))
         undo_btn = types.SimpleNamespace(Enable=lambda v: order.append(("undo_enable", v)))
         choice = types.SimpleNamespace(
+            Freeze=lambda: order.append("freeze"),
+            Thaw=lambda: order.append("thaw"),
             Clear=lambda: None,
             Append=lambda _s: None,
             SetSelection=lambda _i: None,
@@ -1546,6 +1548,7 @@ class TestLocalImportDialogBehavior:
         )
         LocalImportSafetyBackupsDialog._apply_safety_backups(b_stub, [])
         assert order.index("close_focus") < order.index(("del_enable", False))
+        assert order.index("freeze") < order.index("thaw") < order.index("close_focus")
         assert ("undo_enable", False) in order
         assert ("choice_enable", False) in order
 
