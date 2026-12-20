@@ -1084,10 +1084,13 @@ def summarize_android_preview(
     lid_to_phone: dict[str, str] | None = None,
     filters_active: bool = False,
     cancel_check: Callable[[], bool] | None = None,
+    progress_cb: Callable[[int], None] | None = None,
 ):
     """Fast SQLite GROUP BY preview summary for Android ``msgstore.db`` / ``.crypt15``."""
     if cancel_check is not None and cancel_check():
         raise LocalImportError("cancelled")
+    if progress_cb is not None:
+        progress_cb(5)
     if not source_path or not os.path.isfile(source_path):
         raise LocalImportError("source_not_found")
 
@@ -1105,6 +1108,8 @@ def summarize_android_preview(
         except Exception:
             tempdir.cleanup()
             raise
+    if progress_cb is not None:
+        progress_cb(35)
 
     try:
         conn = _open_sqlite_readonly(db_path)
@@ -1272,10 +1277,15 @@ def summarize_android_preview(
 
             if msg_count == 0:
                 sc, smin, smax = _load_modern_source_stats()
+                if progress_cb is not None:
+                    progress_cb(100)
                 return (
                     len(all_session_jids) if not filters_active else 0,
                     0, 0, 0, 0, 0, sc, smin, smax, _check_modern_period(), [],
                 )
+
+            if progress_cb is not None:
+                progress_cb(75)
 
             media_count = 0
             media_raw_bytes = 0
@@ -1334,6 +1344,8 @@ def summarize_android_preview(
                     mcur.close()
 
             chat_total = len(all_session_jids | matched_chats) if not filters_active else len(matched_chats)
+            if progress_cb is not None:
+                progress_cb(100)
             return (
                 chat_total, msg_count, media_count, media_raw_bytes,
                 earliest, latest, msg_count, earliest, latest, 1, [],

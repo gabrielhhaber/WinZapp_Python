@@ -905,6 +905,10 @@ class TestLocalImportDialogBehavior:
             SetValue=lambda val: order.append(("summary_val", val)),
             SetFocus=lambda: order.append("summary_focus"),
         )
+        preview_gauge = types.SimpleNamespace(
+            SetValue=lambda val: order.append(("gauge_val", val)),
+            Show=lambda val: order.append(("gauge_show", val)),
+        )
         monkeypatch.setattr(mod.wx.Window, "FindFocus", staticmethod(lambda: preview_btn))
         monkeypatch.setattr(mod, "clear_ios_extracted_db_cache", lambda: cache_cleared.append(1))
         monkeypatch.setattr(
@@ -916,6 +920,8 @@ class TestLocalImportDialogBehavior:
         stub = types.SimpleNamespace(
             _preview_busy=False,
             _preview_cancel_event=threading.Event(),
+            _last_preview_pct=-1,
+            _preview_gauge=preview_gauge,
             _preview_btn=preview_btn,
             _summary_ctrl=summary_ctrl,
             _build_request=lambda: (ImportRequest(SOURCE_IOS_FOLDER, "C:/dummy"), None),
@@ -926,14 +932,79 @@ class TestLocalImportDialogBehavior:
                 chats={},
                 _lid_to_phone={},
             ),
+            Layout=lambda: order.append("layout"),
+            Fit=lambda: order.append("fit"),
             EndModal=lambda code: order.append(("end_modal", code)),
         )
 
         LocalHistoryImportDialog._on_preview(stub, None)
+        assert ("gauge_val", 0) in order
+        assert ("gauge_show", True) in order
+        assert order.index(("gauge_show", True)) < order.index("thread_start")
         assert order.index("summary_focus") < order.index(("btn_enable", False))
 
         LocalHistoryImportDialog._on_close(stub, None)
         assert cache_cleared == [1]
+
+    def test_preview_progress_gauge_updates_deduplicates_and_hides_on_finish(self, monkeypatch):
+        import threading
+        from pathlib import Path
+
+        from ui.dialogs import local_history_import_dialog as mod
+        from ui.dialogs.local_history_import_dialog import LocalHistoryImportDialog
+
+        dlg_path = Path(__file__).resolve().parents[1] / "client" / "ui" / "dialogs" / "local_history_import_dialog.py"
+        src = dlg_path.read_text(encoding="utf-8")
+        assert 'self._preview_gauge.SetName(i18n.t("local_import_preview_gauge_name"))' in src
+
+        events = []
+        preview_gauge = types.SimpleNamespace(
+            SetValue=lambda val: events.append(("gauge_val", val)),
+            Show=lambda val: events.append(("gauge_show", val)),
+        )
+        preview_btn = types.SimpleNamespace(Enable=lambda val: events.append(("btn_enable", val)))
+        summary_ctrl = types.SimpleNamespace(SetValue=lambda val: events.append(("summary_val", val)))
+        monkeypatch.setattr(mod.wx, "MessageBox", lambda *_a, **_kw: 0)
+
+        stub = types.SimpleNamespace(
+            _preview_busy=True,
+            _preview_cancel_event=threading.Event(),
+            _last_preview_pct=0,
+            _last_preview=None,
+            _preview_gauge=preview_gauge,
+            _preview_btn=preview_btn,
+            _summary_ctrl=summary_ctrl,
+            _mw=types.SimpleNamespace(
+                app_name="WinZapp",
+                i18n=types.SimpleNamespace(t=lambda k: k),
+                speak_output=types.SimpleNamespace(output=lambda txt: events.append(("speak", txt))),
+            ),
+            Layout=lambda: events.append("layout"),
+            Fit=lambda: events.append("fit"),
+        )
+
+        # Clamping and deduplication
+        LocalHistoryImportDialog._update_preview_progress(stub, 0)
+        LocalHistoryImportDialog._update_preview_progress(stub, 42)
+        LocalHistoryImportDialog._update_preview_progress(stub, 42)
+        LocalHistoryImportDialog._update_preview_progress(stub, 150)
+        assert [e for e in events if e[0] == "gauge_val"] == [("gauge_val", 42), ("gauge_val", 100)]
+
+        # Cancelled or idle updates are ignored
+        stub._preview_cancel_event.set()
+        LocalHistoryImportDialog._update_preview_progress(stub, 55)
+        assert [e for e in events if e[0] == "gauge_val"] == [("gauge_val", 42), ("gauge_val", 100)]
+
+        # Finishing on success sets 100, hides gauge, and re-enables button
+        stub._preview_cancel_event.clear()
+        events.clear()
+        LocalHistoryImportDialog._finish_preview(stub, "Summary ready", True, req="r", preview="p")
+        assert ("gauge_val", 100) in events
+        assert ("gauge_show", False) in events
+        assert ("btn_enable", True) in events
+        assert ("summary_val", "Summary ready") in events
+        assert stub._preview_busy is False
+        assert stub._last_preview == ("r", "p")
 
 
 

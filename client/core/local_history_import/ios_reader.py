@@ -993,10 +993,13 @@ def summarize_ios_storage_preview(
     source_kind: str = SOURCE_IOS_FOLDER,
     filters_active: bool = False,
     cancel_check: Callable[[], bool] | None = None,
+    progress_cb: Callable[[int], None] | None = None,
 ):
     """Fast SQLite GROUP BY preview summary without materializing message rows."""
     if cancel_check is not None and cancel_check():
         raise LocalImportError("cancelled")
+    if progress_cb is not None:
+        progress_cb(45)
     try:
         conn = _open_sqlite_readonly(chat_storage_path)
         conn.row_factory = sqlite3.Row
@@ -1146,11 +1149,16 @@ def summarize_ios_storage_preview(
 
         if msg_count == 0:
             src_cnt, src_min, src_max = _load_source_stats()
+            if progress_cb is not None:
+                progress_cb(100)
             return (
                 len(all_session_jids) if not filters_active else 0,
                 0, 0, 0, 0, 0,
                 src_cnt, src_min, src_max, _check_period_matched(), [],
             )
+
+        if progress_cb is not None:
+            progress_cb(65)
 
         if not is_filtered:
             src_cnt, src_min, src_max = msg_count, earliest, latest
@@ -1214,13 +1222,21 @@ def summarize_ios_storage_preview(
             ]
 
             if media_groups:
+                if progress_cb is not None:
+                    progress_cb(75)
                 if extractor is not None:
                     distinct_rels = {rel for rel, *_ in media_groups}
                     needed = distinct_rels if (is_filtered or len(distinct_rels) <= 5000) else None
+                    idx_cb = (
+                        (lambda p: progress_cb(75 + int(max(0, min(100, p)) * 0.20)))
+                        if progress_cb is not None
+                        else None
+                    )
                     entries = extractor.load_media_index(
                         needed_rel_paths=needed,
                         cancel_check=cancel_check,
                         include_blobs=False,
+                        progress_cb=idx_cb,
                     )
                     for rel, cnt, known_b, unk_cnt in media_groups:
                         fid = ""
@@ -1253,6 +1269,8 @@ def summarize_ios_storage_preview(
                         media_raw_bytes += known_b + extra_b
 
         chat_total = len(all_session_jids | matched_chats) if not filters_active else len(matched_chats)
+        if progress_cb is not None:
+            progress_cb(100)
         return (
             chat_total,
             msg_count,
@@ -1271,6 +1289,9 @@ def summarize_ios_storage_preview(
 
 
 def summarize_ios_folder_preview(path: str, **kwargs):
+    progress_cb = kwargs.get("progress_cb")
+    if progress_cb is not None:
+        progress_cb(10)
     chat_db, _contacts_db, root_dir = resolve_ios_folder(path)
     return summarize_ios_storage_preview(
         chat_db, root_dir=root_dir, source_kind=SOURCE_IOS_FOLDER, **kwargs
@@ -1278,10 +1299,19 @@ def summarize_ios_folder_preview(path: str, **kwargs):
 
 
 def summarize_ios_backup_preview(backup_dir: str, password: str = "", **kwargs):
+    progress_cb = kwargs.get("progress_cb")
+    if progress_cb is not None:
+        progress_cb(5)
     with IosBackupExtractor(backup_dir, password=password) as extractor:
+        extract_cb = (
+            (lambda p: progress_cb(5 + int(max(0, min(100, p)) * 0.40)))
+            if progress_cb is not None
+            else None
+        )
         chat_db, _contacts_db, _m = extractor.extract_whatsapp_databases(
             include_media_index=False,
             include_contacts=False,
+            progress_cb=extract_cb,
         )
         return summarize_ios_storage_preview(
             chat_db,

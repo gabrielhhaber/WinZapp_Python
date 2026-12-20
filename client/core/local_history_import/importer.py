@@ -472,6 +472,7 @@ def _summarize_source_preview_fast(
     lid_to_phone: dict[str, str] | None,
     filters_active: bool,
     cancel_check: Callable[[], bool] | None,
+    progress_cb: Callable[[int], None] | None = None,
 ):
     common = dict(
         allowed_media_kinds=allowed,
@@ -483,6 +484,7 @@ def _summarize_source_preview_fast(
         lid_to_phone=lid_to_phone,
         filters_active=filters_active,
         cancel_check=cancel_check,
+        progress_cb=progress_cb,
     )
     kind = request.source_kind
     if kind == SOURCE_IOS_BACKUP:
@@ -507,10 +509,13 @@ def preview_import(
     lid_to_phone: dict[str, str] | None = None,
     cancel_check: Callable[[], bool] | None = None,
     own_dir: str = "",
+    progress_cb: Callable[[int], None] | None = None,
 ) -> ImportPreview:
     """Inspect *request* read-only and summarize chats, messages, and media counts."""
     allowed = allowed_media_kinds(request)
     filters_active = has_active_filters(request)
+    if progress_cb is not None:
+        progress_cb(0)
     try:
         fast_preview = _summarize_source_preview_fast(
             request,
@@ -519,6 +524,7 @@ def preview_import(
             lid_to_phone=lid_to_phone,
             filters_active=filters_active,
             cancel_check=cancel_check,
+            progress_cb=progress_cb,
         )
     except Exception as exc:
         if _is_no_space_error(exc):
@@ -614,11 +620,16 @@ def preview_import(
     earliest = 0
     latest = 0
     seen_rows = 0
+    iter_total = len(messages_iter) if hasattr(messages_iter, "__len__") else 0
+    if progress_cb is not None:
+        progress_cb(15)
 
     try:
         for item in messages_iter:
             seen_rows += 1
             if seen_rows % 2000 == 0:
+                if progress_cb is not None and iter_total > 0:
+                    progress_cb(15 + min(80, int(seen_rows * 80 / iter_total)))
                 time.sleep(0)
             if cancel_check is not None and cancel_check():
                 raise LocalImportError("cancelled")
@@ -661,6 +672,8 @@ def preview_import(
         close_iter = getattr(messages_iter, "close", None)
         if callable(close_iter):
             close_iter()
+    if progress_cb is not None:
+        progress_cb(100)
 
     if iter_source_count > source_msg_count:
         source_msg_count = iter_source_count

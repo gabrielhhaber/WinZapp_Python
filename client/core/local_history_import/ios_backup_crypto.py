@@ -360,10 +360,22 @@ def _decrypt_cbc_bytes(raw_ciphertext: bytes, key: bytes, exact_size: int = -1) 
     return plain
 
 
-def _decrypt_cbc_file(src_path: str, dest_path: str, key: bytes, exact_size: int = -1) -> None:
+def _decrypt_cbc_file(
+    src_path: str,
+    dest_path: str,
+    key: bytes,
+    exact_size: int = -1,
+    progress_cb: Callable[[int], None] | None = None,
+) -> None:
     decryptor = Cipher(algorithms.AES(key), modes.CBC(_ZERO_IV)).decryptor()
     total_written = 0
     chunks_read = 0
+    total_size = 0
+    if progress_cb is not None:
+        try:
+            total_size = os.path.getsize(src_path)
+        except OSError:
+            total_size = 0
     tmp_path = dest_path + ".tmp"
     try:
         with open(src_path, "rb") as src, open(tmp_path, "wb") as dst:
@@ -379,6 +391,8 @@ def _decrypt_cbc_file(src_path: str, dest_path: str, key: bytes, exact_size: int
                     total_written += len(pending)
                 pending = dec
                 if chunks_read % 16 == 0:
+                    if progress_cb is not None and total_size > 0:
+                        progress_cb(min(99, int(total_written * 100 / total_size)))
                     time.sleep(0)
             tail = pending + decryptor.finalize()
             if exact_size >= 0:
@@ -391,6 +405,8 @@ def _decrypt_cbc_file(src_path: str, dest_path: str, key: bytes, exact_size: int
                         tail = tail[:-pad]
                 dst.write(tail)
         os.replace(tmp_path, dest_path)
+        if progress_cb is not None:
+            progress_cb(100)
     except Exception:
         try:
             if os.path.isfile(tmp_path):
@@ -528,7 +544,13 @@ class IosBackupExtractor:
             ciphertext = stream.read()
         return _decrypt_cbc_bytes(ciphertext, file_key, exact_size=size)
 
-    def extract_to(self, file_id: str, file_blob: bytes | None, dest_path: str) -> bool:
+    def extract_to(
+        self,
+        file_id: str,
+        file_blob: bytes | None,
+        dest_path: str,
+        progress_cb: Callable[[int], None] | None = None,
+    ) -> bool:
         src = self._locate_blob_path(file_id)
         if not src:
             return False
@@ -536,6 +558,13 @@ class IosBackupExtractor:
         if not self.encrypted:
             tmp_path = dest_path + ".tmp"
             chunks_copied = 0
+            total_size = 0
+            copied_bytes = 0
+            if progress_cb is not None:
+                try:
+                    total_size = os.path.getsize(src)
+                except OSError:
+                    total_size = 0
             try:
                 with open(src, "rb") as src_stream, open(tmp_path, "wb") as dst_stream:
                     while True:
@@ -543,11 +572,16 @@ class IosBackupExtractor:
                         if not chunk:
                             break
                         dst_stream.write(chunk)
+                        copied_bytes += len(chunk)
                         chunks_copied += 1
                         if chunks_copied % 4 == 0:
+                            if progress_cb is not None and total_size > 0:
+                                progress_cb(min(99, int(copied_bytes * 100 / total_size)))
                             time.sleep(0)
                 shutil.copystat(src, tmp_path)
                 os.replace(tmp_path, dest_path)
+                if progress_cb is not None:
+                    progress_cb(100)
             except Exception:
                 try:
                     if os.path.isfile(tmp_path):
@@ -561,7 +595,7 @@ class IosBackupExtractor:
         pclass, enc_key, size = _extract_file_crypto_info(file_blob)
         wrapped_pclass = int.from_bytes(enc_key[:4], "little") or pclass
         file_key = self.keybag.unwrap_key(wrapped_pclass, enc_key[4:])
-        _decrypt_cbc_file(src, dest_path, file_key, exact_size=size)
+        _decrypt_cbc_file(src, dest_path, file_key, exact_size=size, progress_cb=progress_cb)
         return True
 
     def extract_whatsapp_databases(
@@ -569,6 +603,7 @@ class IosBackupExtractor:
         include_media_index: bool = True,
         *,
         include_contacts: bool = True,
+        progress_cb: Callable[[int], None] | None = None,
     ) -> tuple[str, str, dict[str, tuple[str, bytes | None]]]:
         """Extract ``ChatStorage.sqlite`` (+ optional ``ContactsV2.sqlite``) and
         return ``(chat_storage_path, contacts_path, media_entries)``.
@@ -681,15 +716,26 @@ class IosBackupExtractor:
 
         with self._cached_ws.lock:
             self._cached_ws.uses_apple_sha1_ids = self._uses_apple_sha1_ids
+            if progress_cb is not None:
+                progress_cb(10)
             if not self.encrypted and not non_empty_chat_wal:
                 chat_dest = self._locate_blob_path(chat_fid)
                 if not chat_dest:
                     raise LocalImportError("source_not_found")
+                if progress_cb is not None:
+                    progress_cb(100)
             elif self._cached_ws.chat_db and os.path.isfile(self._cached_ws.chat_db):
                 chat_dest = self._cached_ws.chat_db
+                if progress_cb is not None:
+                    progress_cb(100)
             else:
                 chat_dest = os.path.join(self._cached_ws.tempdir.name, "ChatStorage.sqlite")
-                if not self.extract_to(chat_fid, chat_blob, chat_dest):
+                chat_cb = (
+                    (lambda p: progress_cb(10 + int(max(0, min(100, p)) * 0.85)))
+                    if progress_cb is not None
+                    else None
+                )
+                if not self.extract_to(chat_fid, chat_blob, chat_dest, progress_cb=chat_cb):
                     raise LocalImportError("source_not_found")
                 for suffix in ("ChatStorage.sqlite-wal", "ChatStorage.sqlite-shm"):
                     if suffix in wal_entries:
@@ -699,6 +745,8 @@ class IosBackupExtractor:
                             os.path.join(self._cached_ws.tempdir.name, suffix),
                         )
                 self._cached_ws.chat_db = chat_dest
+                if progress_cb is not None:
+                    progress_cb(100)
 
             contacts_dest = ""
             if include_contacts and contacts_entry is not None:
@@ -759,6 +807,7 @@ class IosBackupExtractor:
         cancel_check: Callable[[], bool] | None = None,
         *,
         include_blobs: bool = True,
+        progress_cb: Callable[[int], None] | None = None,
     ) -> dict[str, tuple[str, bytes | None]]:
         """Stream ``Manifest.db`` media entries, optionally filtered to *needed_rel_paths*.
 
@@ -836,6 +885,8 @@ class IosBackupExtractor:
                             )
                     finally:
                         cur.close()
+                    if progress_cb is not None and all_fids:
+                        progress_cb(min(99, int((i + len(chunk)) * 100 / len(all_fids))))
                     if i + 400 < len(all_fids):
                         time.sleep(0)
 
@@ -882,6 +933,7 @@ class IosBackupExtractor:
                 f"AND relativePath LIKE '%Media/%'"
             )
             cur = conn.execute(sql, WHATSAPP_DOMAINS)
+            seen_manifest_rows = 0
             try:
                 while True:
                     if cancel_check is not None and cancel_check():
@@ -889,13 +941,18 @@ class IosBackupExtractor:
                     batch = cur.fetchmany(4000)
                     if not batch:
                         break
+                    seen_manifest_rows += len(batch)
                     for file_id, rel_path, flags, blob in batch:
                         self._record_manifest_media_row(
                             media_entries, file_id, rel_path, flags, blob, wanted
                         )
+                    if progress_cb is not None:
+                        progress_cb(min(95, int(seen_manifest_rows * 100 / (seen_manifest_rows + 40000))))
                     time.sleep(0)
             finally:
                 cur.close()
+            if progress_cb is not None:
+                progress_cb(100)
         except sqlite3.Error as exc:
             raise LocalImportError("corrupt_source") from exc
         finally:

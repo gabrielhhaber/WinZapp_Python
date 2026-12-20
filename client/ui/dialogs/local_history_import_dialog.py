@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import threading
+import time
 
 import wx
 
@@ -108,6 +109,7 @@ class LocalHistoryImportDialog(wx.Dialog):
         self._preview_busy = False
         self._preview_cancel_event = threading.Event()
         self._last_preview = None
+        self._last_preview_pct = -1
 
         sizer = wx.BoxSizer(wx.VERTICAL)
 
@@ -255,6 +257,13 @@ class LocalHistoryImportDialog(wx.Dialog):
         self._preview_btn = wx.Button(self, label=i18n.t("local_import_preview_button"))
         self._preview_btn.Bind(wx.EVT_BUTTON, self._on_preview)
         sizer.Add(self._preview_btn, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
+
+        self._preview_gauge = wx.Gauge(
+            self, range=100, style=wx.GA_HORIZONTAL | wx.GA_SMOOTH
+        )
+        self._preview_gauge.SetName(i18n.t("local_import_preview_gauge_name"))
+        self._preview_gauge.Hide()
+        sizer.Add(self._preview_gauge, 0, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
 
         self._summary_label = wx.StaticText(self, label=i18n.t("local_import_summary_label"))
         sizer.Add(self._summary_label, 0, wx.LEFT | wx.RIGHT, 8)
@@ -715,11 +724,16 @@ class LocalHistoryImportDialog(wx.Dialog):
         assert req is not None
         self._preview_busy = True
         self._preview_cancel_event.clear()
+        self._last_preview_pct = 0
+        self._preview_gauge.SetValue(0)
+        self._preview_gauge.Show(True)
         self._summary_ctrl.SetValue(i18n.t("local_import_preview_working"))
         focused = wx.Window.FindFocus()
         if focused is None or focused is self._preview_btn:
             self._summary_ctrl.SetFocus()
         self._preview_btn.Enable(False)
+        self.Layout()
+        self.Fit()
         self._mw.speak_output.output(i18n.t("local_import_preview_working"))
 
         existing = set(getattr(self._mw, "chats", {}).keys())
@@ -730,6 +744,21 @@ class LocalHistoryImportDialog(wx.Dialog):
             own = ""
 
         cancel_event = self._preview_cancel_event
+        last_ui_ts = [0.0]
+        last_sent_pct = [-1]
+
+        def on_preview_progress(percent: int) -> None:
+            if cancel_event.is_set():
+                return
+            pct = max(0, min(100, int(percent)))
+            now = time.monotonic()
+            if pct == last_sent_pct[0]:
+                return
+            if last_sent_pct[0] >= 0 and pct < 100 and (now - last_ui_ts[0]) < 0.20:
+                return
+            last_sent_pct[0] = pct
+            last_ui_ts[0] = now
+            wx.CallAfter(self._update_preview_progress, pct)
 
         def work() -> None:
             try:
@@ -739,6 +768,7 @@ class LocalHistoryImportDialog(wx.Dialog):
                     lid_to_phone=lids,
                     cancel_check=cancel_event.is_set,
                     own_dir=own,
+                    progress_cb=on_preview_progress,
                 )
                 text = format_preview_summary(prev, i18n.t)
                 wx.CallAfter(self._finish_preview, text, True, req=req, preview=prev)
@@ -750,14 +780,35 @@ class LocalHistoryImportDialog(wx.Dialog):
 
         threading.Thread(target=work, daemon=True, name="local-import-preview").start()
 
+    def _update_preview_progress(self, percent: int) -> None:
+        if not self._preview_busy or self._preview_cancel_event.is_set():
+            return
+        pct = max(0, min(100, int(percent)))
+        if pct == getattr(self, "_last_preview_pct", -1):
+            return
+        self._last_preview_pct = pct
+        try:
+            self._preview_gauge.SetValue(pct)
+        except RuntimeError:
+            return
+
     def _finish_preview(self, text: str, ok: bool, req=None, preview=None) -> None:
         self._preview_busy = False
         if self._preview_cancel_event.is_set():
             return
         self._last_preview = (req, preview) if (ok and req is not None and preview is not None) else None
         try:
+            gauge = getattr(self, "_preview_gauge", None)
+            if gauge is not None:
+                if ok:
+                    gauge.SetValue(100)
+                gauge.Show(False)
             self._preview_btn.Enable(True)
             self._summary_ctrl.SetValue(text)
+            if hasattr(self, "Layout"):
+                self.Layout()
+            if hasattr(self, "Fit"):
+                self.Fit()
         except RuntimeError:
             return
         self._mw.speak_output.output(text)

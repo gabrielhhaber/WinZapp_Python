@@ -1808,6 +1808,7 @@
   "local_import_pick_folder": "Select backup folder",
   "local_import_pick_media_folder": "Select WhatsApp Media folder",
   "local_import_preview_button": "Preview summar&y",
+  "local_import_preview_gauge_name": "Backup analysis progress",
   "local_import_preview_low_space": "Warning: there may not be enough free disk space for the selected media. Free up space on the WinZapp drive or uncheck heavy media types such as videos or photos before importing.",
   "local_import_preview_space": "Estimated disk space needed: {needed} (free on WinZapp drive: {free})",
   "local_import_preview_text": "Conversations: {chats}\nMessages: {messages}\nMedia items available: {media}\nDate range: {earliest} to {latest}",

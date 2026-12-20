@@ -1157,3 +1157,16 @@ class TestImportPeriodAndChatFilters:
         after_fail = {b.filename for b in list_safety_backups(str(own))}
         assert after_fail == kept_names
 
+    def test_preview_import_reports_determinate_progress(self, tmp_dir):
+        folder = self._make_rich_ios_fixture(tmp_dir)
+        req = ImportRequest(SOURCE_IOS_FOLDER, folder, include_media=True)
+        seen: list[int] = []
+
+        prev = preview_import(req, progress_cb=seen.append)
+        assert prev.message_count > 0
+        assert seen, "Expected at least one progress callback during preview"
+        assert seen[0] == 0
+        assert seen[-1] == 100
+        assert all(0 <= p <= 100 for p in seen)
+        assert seen == sorted(seen)
+

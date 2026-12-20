@@ -11586,6 +11586,12 @@ msgstr "&Vista previa del resumen"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/local_history_import_dialog.py
+msgctxt "local_import_preview_gauge_name"
+msgid "Backup analysis progress"
+msgstr "Progreso del análisis de la copia de seguridad"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_dialog.py
 msgctxt "local_import_preview_low_space"
 msgid ""
 "Warning: there may not be enough free disk space for the selected media. "
