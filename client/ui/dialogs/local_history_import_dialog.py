@@ -130,6 +130,7 @@ class LocalHistoryImportDialog(wx.Dialog):
         self._scan_cancel_event = threading.Event()
         self._last_preview = None
         self._last_preview_pct = -1
+        self.exit_requested = False
 
         sizer = wx.BoxSizer(wx.VERTICAL)
 
@@ -893,24 +894,12 @@ class LocalHistoryImportDialog(wx.Dialog):
         if not ok:
             wx.MessageBox(text, self._mw.app_name, wx.OK | wx.ICON_WARNING, self)
 
-    def _hide_owner_before_exit(self) -> None:
-        """Hide an enclosing modal (e.g. SettingsDialog) so shutdown feels instant."""
-        get_parent = getattr(self, "GetParent", None)
-        if not callable(get_parent):
-            return
-        try:
-            parent = get_parent()
-            if parent is not None and parent is not self._mw and hasattr(parent, "Hide"):
-                parent.Hide()
-        except Exception:
-            logging.exception("[local-import] could not hide owner dialog before exit")
-
     def _finish_and_restart_for_pending(self) -> None:
         i18n = self._mw.i18n
         if arrange_local_import_restart():
+            self.exit_requested = True
             LocalHistoryImportDialog._cleanup_and_end_modal(self, wx.ID_OK)
-            LocalHistoryImportDialog._hide_owner_before_exit(self)
-            self._mw.real_exit()
+            wx.CallAfter(self._mw.real_exit)
             return
         close_now = wx.MessageBox(
             i18n.t("local_import_restart_now"),
@@ -918,10 +907,10 @@ class LocalHistoryImportDialog(wx.Dialog):
             wx.YES_NO | wx.ICON_QUESTION,
             self,
         )
+        self.exit_requested = close_now == wx.YES
         LocalHistoryImportDialog._cleanup_and_end_modal(self, wx.ID_OK)
-        if close_now == wx.YES:
-            LocalHistoryImportDialog._hide_owner_before_exit(self)
-            self._mw.real_exit()
+        if self.exit_requested:
+            wx.CallAfter(self._mw.real_exit)
 
     def _on_manage_backups(self, event=None) -> None:
         dlg = LocalImportSafetyBackupsDialog(self, self._mw, self._safety_backups)

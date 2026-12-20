@@ -1236,6 +1236,7 @@ class TestLocalImportDialogBehavior:
         monkeypatch.setattr(dmod, "LocalImportSafetyBackupsDialog", _FakeBackupsDlg)
         monkeypatch.setattr(dmod, "clear_ios_extracted_db_cache", lambda: main_events.append("cache_clear"))
         monkeypatch.setattr(dmod, "arrange_local_import_restart", lambda: main_events.append("auto_restart") or True)
+        monkeypatch.setattr(dmod.wx, "CallAfter", lambda fn, *a, **kw: main_events.append("call_after") or fn(*a, **kw))
         m_stub = types.SimpleNamespace(
             _mw=types.SimpleNamespace(
                 app_name="WinZapp",
@@ -1246,6 +1247,7 @@ class TestLocalImportDialogBehavior:
             _scan_cancel_event=threading.Event(),
             _preview_cancel_event=threading.Event(),
             _preview_busy=False,
+            exit_requested=False,
             _backups_btn=types.SimpleNamespace(IsShown=lambda: True, SetFocus=lambda: main_events.append("btn_focus")),
             EndModal=lambda code: main_events.append(("end_modal", code)),
         )
@@ -1253,13 +1255,17 @@ class TestLocalImportDialogBehavior:
         assert "destroy" in main_events
         assert "auto_restart" in main_events
         assert "cache_clear" in main_events
+        assert "call_after" in main_events
         assert "real_exit" in main_events
+        assert m_stub.exit_requested is True
 
     def test_start_import_uses_single_confirmation_and_auto_restart(self, monkeypatch):
         import threading
         import wx
 
+        from ui.dialogs import advanced_tab as amod
         from ui.dialogs import local_history_import_dialog as dmod
+        from ui.dialogs import settings_pages as smod
         from ui.dialogs.local_history_import_dialog import LocalHistoryImportDialog
 
         boxes = []
@@ -1267,6 +1273,7 @@ class TestLocalImportDialogBehavior:
         req = ImportRequest(SOURCE_IOS_FOLDER, "C:/dummy")
 
         monkeypatch.setattr(dmod.wx, "MessageBox", lambda msg, *_a, **_kw: boxes.append(msg) or wx.YES)
+        monkeypatch.setattr(dmod.wx, "CallAfter", lambda fn, *a, **kw: events.append("call_after") or fn(*a, **kw))
         monkeypatch.setattr(dmod, "data_path", lambda *a: "C:/own")
         monkeypatch.setattr(dmod, "request_pending_import", lambda own, key, r: events.append(("queued", r)))
         monkeypatch.setattr(dmod, "arrange_local_import_restart", lambda: events.append("auto_restart") or True)
@@ -1284,6 +1291,7 @@ class TestLocalImportDialogBehavior:
             _scan_cancel_event=threading.Event(),
             _preview_cancel_event=threading.Event(),
             _preview_busy=False,
+            exit_requested=False,
             _build_request=lambda: (req, None),
             GetParent=lambda: parent_dialog,
             EndModal=lambda code: events.append(("end_modal", code)),
@@ -1292,17 +1300,53 @@ class TestLocalImportDialogBehavior:
         assert boxes == ["local_import_start_confirm"]
         assert ("queued", req) in events
         assert "auto_restart" in events
-        assert "parent_hide" in events
+        assert "parent_hide" not in events
+        assert "call_after" in events
         assert "real_exit" in events
-        assert events.index("parent_hide") < events.index("real_exit")
+        assert stub.exit_requested is True
 
         # Fallback when auto-restart is unavailable asks local_import_restart_now.
         boxes.clear()
         events.clear()
+        stub.exit_requested = False
         monkeypatch.setattr(dmod, "arrange_local_import_restart", lambda: False)
         LocalHistoryImportDialog._finish_and_restart_for_pending(stub)
         assert boxes == ["local_import_restart_now"]
+        assert "call_after" in events
         assert "real_exit" in events
+        assert stub.exit_requested is True
+
+        # Enclosing modal SettingsDialog unwinds cleanly after child Destroy().
+        unwind_order = []
+
+        class _FakeOwner(wx.Dialog):
+            def __init__(self):
+                pass
+
+            def IsModal(self):
+                return True
+
+            def EndModal(self, code):
+                unwind_order.append(("owner_end_modal", code))
+
+        class _FakeImportDlg:
+            def __init__(self, owner, mw):
+                self.exit_requested = False
+
+            def ShowModal(self):
+                unwind_order.append("child_show")
+                self.exit_requested = True
+                return wx.ID_OK
+
+            def Destroy(self):
+                unwind_order.append("child_destroy")
+
+        owner = _FakeOwner()
+        monkeypatch.setattr(smod, "dialog_owner", lambda _page: owner)
+        monkeypatch.setattr(dmod, "LocalHistoryImportDialog", _FakeImportDlg)
+        tab_stub = types.SimpleNamespace(main_window=object())
+        amod.AdvancedTabMixin._on_import_local_history(tab_stub, None)
+        assert unwind_order == ["child_show", "child_destroy", ("owner_end_modal", wx.ID_CANCEL)]
 
 
 
