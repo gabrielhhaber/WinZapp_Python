@@ -1189,6 +1189,8 @@ class TestLocalImportDialogBehavior:
         assert src.index("self._chat_scope_choice") < src.index("self._include_media_check")
         assert 'i18n.t("local_import_backups_button")' in src
         assert "self._backups_choice" not in src
+        assert "wx.TE_MULTILINE | wx.TE_READONLY | wx.TE_DONTWRAP" in src
+        assert "wx.TE_BESTWRAP" not in src
 
         # Emptying safety backups moves focus off disabled controls before disabling them.
         order = []

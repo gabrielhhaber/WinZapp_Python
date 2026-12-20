@@ -299,7 +299,7 @@ class LocalHistoryImportDialog(wx.Dialog):
         self._summary_label = wx.StaticText(self, label=i18n.t("local_import_summary_label"))
         sizer.Add(self._summary_label, 0, wx.LEFT | wx.RIGHT, 8)
         self._summary_ctrl = wx.TextCtrl(
-            self, style=wx.TE_MULTILINE | wx.TE_READONLY | wx.TE_BESTWRAP, size=(-1, 78)
+            self, style=wx.TE_MULTILINE | wx.TE_READONLY | wx.TE_DONTWRAP, size=(540, 90)
         )
         sizer.Add(self._summary_ctrl, 0, wx.EXPAND | wx.ALL, 8)
 
