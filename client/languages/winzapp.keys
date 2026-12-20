@@ -1757,6 +1757,7 @@
   "local_import_detected_backups_label": "Detected iP&hone backups:",
   "local_import_done": "Import finished: {messages} messages added across {chats} new chats ({media} media files copied).",
   "local_import_done_media_only": "Import complete: {media} missing media files restored (all messages were already in WinZapp).",
+  "local_import_done_nothing_new": "Nothing new to import: all {skipped} selected messages and their media were already in WinZapp.",
   "local_import_err_backup_corrupt": "This safety backup is damaged and cannot be restored.",
   "local_import_err_backup_not_found": "The selected safety backup could not be found.",
   "local_import_err_corrupt_source": "The selected backup file is damaged or unreadable.",

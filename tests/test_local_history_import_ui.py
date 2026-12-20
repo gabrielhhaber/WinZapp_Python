@@ -1771,6 +1771,27 @@ class TestLocalImportDialogBehavior:
         LocalHistoryImportMixin._execute_startup_local_import(mw_stub, "C:/own", req, i18n)
         assert msgboxes == ["media_only:4"]
 
+        # 5) Nothing-new completion explains how many messages were already in WinZapp.
+        msgboxes.clear()
+        monkeypatch.setattr(
+            umod,
+            "run_import",
+            lambda *_a, **_kw: ImportResult(
+                added_messages=0,
+                skipped_messages=741,
+                added_chats=0,
+                added_contacts=0,
+                copied_media=0,
+                skipped_media=0,
+                backup_filename="messages.db.before-import-2",
+            ),
+        )
+        i18n_none = types.SimpleNamespace(
+            t=lambda k: "nothing_new:{skipped}" if k == "local_import_done_nothing_new" else k
+        )
+        LocalHistoryImportMixin._execute_startup_local_import(mw_stub, "C:/own", req, i18n_none)
+        assert msgboxes == ["nothing_new:741"]
+
     def test_txt_media_direction_requires_own_sender_name_and_focuses_field(self, tmp_path):
         from core.local_history_import.models import MEDIA_DIRECTION_SENT, SOURCE_EXPORT_TXT
         from core.local_history_import.ui_helpers import build_import_request

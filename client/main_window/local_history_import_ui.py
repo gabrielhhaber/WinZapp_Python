@@ -313,6 +313,10 @@ class LocalHistoryImportMixin:
                 summary = i18n.t("local_import_done_media_only").format(
                     media=res.copied_media,
                 )
+            elif res.added_messages == 0 and res.copied_media == 0 and res.skipped_messages > 0:
+                summary = i18n.t("local_import_done_nothing_new").format(
+                    skipped=res.skipped_messages,
+                )
             else:
                 summary = i18n.t("local_import_done").format(
                     messages=res.added_messages,
