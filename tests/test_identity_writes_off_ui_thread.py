@@ -114,3 +114,13 @@ class TestTheWiring:
 
     def test_identity_imports_the_thread_check(self):
         assert identity.ui_latency.on_main_thread is not None
+
+
+def test_a_learned_sender_name_clears_its_mark_through_the_writer():
+    """on_new_message() -> _learn_sender_name() ran delete_unresolvable_name()
+    on the UI thread for every name it learned."""
+    from main_window.message_events import MessageEventsMixin
+    src = inspect.getsource(MessageEventsMixin._learn_sender_name)
+    assert "write_off_ui_thread(self, _persist)" in src
+    body = src.split("def _persist():", 1)[0]
+    assert "self.db.delete_unresolvable_name(" not in body

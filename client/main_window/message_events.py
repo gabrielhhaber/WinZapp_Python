@@ -9,6 +9,7 @@ import logging
 import time
 import wx
 from core import deleted_chats, ui_latency
+from main_window.identity import write_off_ui_thread
 from core.away_mode import away_enabled, away_minutes, should_mark_open_chat_read, stay_online_enabled
 from core.system_idle import system_idle_seconds
 from main_window.typing_feedback import dismiss_typing_message
@@ -1614,15 +1615,25 @@ class MessageEventsMixin:
             if repaint is not None:
                 repaint(targets)
             unresolvable = getattr(self, "_unresolvable_names", None)
+            cleared = []
             for target in targets:
                 if not unresolvable or target not in unresolvable:
                     continue
                 unresolvable.discard(target)
-                try:
-                    self.db.delete_unresolvable_name(target)
-                except Exception as exc:
-                    logging.warning("[_learn_sender_name] Failed to clear unresolvable name %s: %s",
-                                    target, exc)
+                cleared.append(target)
+            if cleared:
+                # on_new_message() runs this on the UI thread: the deletes go
+                # to the ordered writer instead of waiting behind a sync's
+                # writes (main_window/identity.py, write_off_ui_thread).
+                def _persist():
+                    for target in cleared:
+                        try:
+                            self.db.delete_unresolvable_name(target)
+                        except Exception as exc:
+                            logging.warning("[_learn_sender_name] Failed to clear "
+                                            "unresolvable name %s: %s", target, exc)
+
+                write_off_ui_thread(self, _persist)
         return changed
 
     def _repaint_rows_for_name_change(self, jids) -> None:
