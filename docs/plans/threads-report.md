@@ -34,9 +34,15 @@ Certainty: **proven** (measured or reproduced), **confirmed in the code**
 `register_jid_mapping` and `_extract_lid_mapping` make on the UI thread (a
 new message bringing a new mapping) now run on an ordered worker,
 `identity-db-writes` (`core/ordered_writer.py`), created with the database
-and drained before it closes at shutdown. Still open: the read when opening
-a chat, the other handler writes, and `synchronous=NORMAL`. The
-`database call on the UI thread` log line names what is left.
+and drained before it closes at shutdown. Also fixed: the startup
+misfiled-group repair remembers when it is done (about 1 s on every launch);
+startup contact writes, `_learn_sender_name` and the opened-conversations
+list no longer wait for the database; opening a chat makes one database
+call instead of two. Still open: moving the open-chat read off the UI thread
+(it changes the focus announcement order; needs a screen-reader check) and
+`synchronous=NORMAL`, which `docs/traps/sync-completion.md` rules out
+("never ... dropping SQLite's durability guarantees"): a maintainer
+decision. The `database call on the UI thread` log line names what is left.
 
 - **Where**: `core/database_bridge.py` (one `aiosqlite` connection,
   synchronous calls of up to 20 s); UI calls in `identity.py:1254-1272`,
@@ -173,6 +179,11 @@ cap from those lines on an affected machine.
 
 ### 8. Continuous background load while the program is idle
 
+**Update (2026-12-19): fixed.** `missing-local-history` now honours
+`_verified_activity` like the other planner rules
+(`incremental_sync.activity_already_fetched`): a chat is asked again only
+when its activity moves, and once per launch.
+
 - 12 `missing-local-history` chats fetched again every minute, always empty;
   plus polling every 10 and 30 s (phase 1, 1.2). Small here, larger on large
   accounts and weak CPUs. A defect of the sync gate
@@ -190,9 +201,11 @@ cap from those lines on an affected machine.
 - `contacts.py:391`: `wx.MessageBox` opened from the contacts loop thread in
   the exception path. Replace with `wx.CallAfter`. **Fixed 2026-12-19**, with `get_contacts`.
 - The 30 ms audio timer updates the slider 33 times per second (events for the
-  screen reader) and keeps running when `_audio_stream is None`.
+  screen reader) and keeps running when `_audio_stream is None`. **Fixed
+  2026-12-19**: the slider is set only when it moves; an idle timer stops.
 - `_perform_shutdown` touches a `wx.Timer` and the tray icon from the
-  `winzapp-shutdown` thread (limited by the 150 s deadline).
+  `winzapp-shutdown` thread (limited by the 150 s deadline). **Fixed
+  2026-12-19**: those steps run on the UI thread, at most 5 s each.
 - Two lock cycles in the WhatsApp Web catalog updater and four reentries in
   `_hold_*` (phase 4). **Checked 2026-12-19: none is real.** The cycle
   joined two different lock files (`_FETCH_LOCK_FILE`, `_APPLY_LOCK_FILE`)
