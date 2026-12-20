@@ -31,6 +31,7 @@ class _Control:
         self.shown = None
         self.label = None
         self.tab_calls = []
+        self.value = 0
 
     def MoveBeforeInTabOrder(self, other):
         self.tab_calls.append(("before", other.name))
@@ -50,8 +51,11 @@ class _Control:
     def SetLabel(self, label):
         self.label = label
 
-    def SetValue(self, _value):
-        pass
+    def GetValue(self):
+        return self.value
+
+    def SetValue(self, value):
+        self.value = value
 
     def Refresh(self):
         pass
