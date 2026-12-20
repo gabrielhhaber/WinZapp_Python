@@ -35,6 +35,9 @@ from core.local_history_import.models import (
     ImportedMediaRef,
     ImportedMessage,
     LocalImportError,
+    MEDIA_DIRECTION_ALL,
+    MEDIA_DIRECTION_RECEIVED,
+    MEDIA_DIRECTION_SENT,
     SOURCE_IOS_BACKUP,
     SOURCE_IOS_FOLDER,
 )
@@ -309,6 +312,7 @@ def read_ios_storage(
     media_lookup: IosBackupMediaLookup | None = None,
     include_media: bool = True,
     allowed_media_kinds: frozenset[str] | None = None,
+    media_direction: str = MEDIA_DIRECTION_ALL,
     chat_scope: str = CHAT_SCOPE_ALL,
     selected_chat_jids=(),
     date_from_ts: int = 0,
@@ -529,7 +533,7 @@ def read_ios_storage(
             if mapped_ios_types is not None and not mapped_ios_types:
                 active_media_lookup = None
             elif (
-                (is_filtered or mapped_ios_types is not None)
+                (is_filtered or mapped_ios_types is not None or media_direction != MEDIA_DIRECTION_ALL)
                 and has_media
                 and "ZMEDIAITEM" in msg_cols
                 and "ZMEDIALOCALPATH" in media_cols
@@ -538,6 +542,11 @@ def read_ios_storage(
                 if mapped_ios_types is not None and "ZMESSAGETYPE" in msg_cols:
                     type_literals = ",".join(str(int(t)) for t in mapped_ios_types)
                     media_where_parts.append(f"m.ZMESSAGETYPE IN ({type_literals})")
+                if "ZISFROMME" in msg_cols:
+                    if media_direction == MEDIA_DIRECTION_RECEIVED:
+                        media_where_parts.append("COALESCE(m.ZISFROMME, 0) = 0")
+                    elif media_direction == MEDIA_DIRECTION_SENT:
+                        media_where_parts.append("COALESCE(m.ZISFROMME, 0) != 0")
                 media_where_parts.append("mi.ZMEDIALOCALPATH IS NOT NULL AND mi.ZMEDIALOCALPATH != ''")
                 media_sql = (
                     "SELECT DISTINCT mi.ZMEDIALOCALPATH "
@@ -751,6 +760,7 @@ def open_ios_folder_source(
     *,
     include_media: bool = True,
     allowed_media_kinds: frozenset[str] | None = None,
+    media_direction: str = MEDIA_DIRECTION_ALL,
     chat_scope: str = CHAT_SCOPE_ALL,
     selected_chat_jids=(),
     date_from_ts: int = 0,
@@ -768,6 +778,7 @@ def open_ios_folder_source(
         root_dir=root_dir,
         include_media=include_media,
         allowed_media_kinds=allowed_media_kinds,
+        media_direction=media_direction,
         chat_scope=chat_scope,
         selected_chat_jids=selected_chat_jids,
         date_from_ts=date_from_ts,
@@ -786,6 +797,7 @@ def open_ios_backup_source(
     *,
     include_media: bool = True,
     allowed_media_kinds: frozenset[str] | None = None,
+    media_direction: str = MEDIA_DIRECTION_ALL,
     chat_scope: str = CHAT_SCOPE_ALL,
     selected_chat_jids=(),
     date_from_ts: int = 0,
@@ -822,6 +834,7 @@ def open_ios_backup_source(
             root_dir="",
             include_media=include_media,
             allowed_media_kinds=allowed_media_kinds,
+            media_direction=media_direction,
             chat_scope=chat_scope,
             selected_chat_jids=selected_chat_jids,
             date_from_ts=date_from_ts,
@@ -984,6 +997,7 @@ def summarize_ios_storage_preview(
     root_dir: str = "",
     extractor: IosBackupExtractor | None = None,
     allowed_media_kinds: frozenset[str] = frozenset(),
+    media_direction: str = MEDIA_DIRECTION_ALL,
     chat_scope: str = CHAT_SCOPE_ALL,
     selected_chat_jids=(),
     date_from_ts: int = 0,
@@ -1180,6 +1194,11 @@ def summarize_ios_storage_preview(
             m_where = list(where_clauses)
             t_lits = ",".join(str(int(t)) for t in mapped_types)
             m_where.append(f"m.ZMESSAGETYPE IN ({t_lits})")
+            if "ZISFROMME" in msg_cols:
+                if media_direction == MEDIA_DIRECTION_RECEIVED:
+                    m_where.append("COALESCE(m.ZISFROMME, 0) = 0")
+                elif media_direction == MEDIA_DIRECTION_SENT:
+                    m_where.append("COALESCE(m.ZISFROMME, 0) != 0")
             m_where.append("mi.ZMEDIALOCALPATH IS NOT NULL AND mi.ZMEDIALOCALPATH != ''")
             size_col = "COALESCE(mi.ZFILESIZE, 0)" if "ZFILESIZE" in media_cols else "0"
             m_sql = (

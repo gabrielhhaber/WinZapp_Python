@@ -1170,3 +1170,73 @@ class TestImportPeriodAndChatFilters:
         assert all(0 <= p <= 100 for p in seen)
         assert seen == sorted(seen)
 
+    async def test_media_direction_filters_only_media_files_not_messages(
+        self, tmp_dir, fernet_key
+    ):
+        from core.local_history_import import (
+            MEDIA_DIRECTION_RECEIVED,
+            MEDIA_DIRECTION_SENT,
+        )
+
+        folder = tmp_dir / "ios_dir"
+        media_dir = folder / "Media"
+        media_dir.mkdir(parents=True)
+        (media_dir / "recv.opus").write_bytes(b"received-audio")
+        (media_dir / "sent.jpg").write_bytes(b"sent-photo")
+
+        conn = sqlite3.connect(folder / "ChatStorage.sqlite")
+        conn.executescript("""
+            CREATE TABLE ZWACHATSESSION (Z_PK INTEGER PRIMARY KEY, ZCONTACTJID TEXT, ZPARTNERNAME TEXT, ZARCHIVED INTEGER);
+            CREATE TABLE ZWAMEDIAITEM (Z_PK INTEGER PRIMARY KEY, ZMEDIALOCALPATH TEXT, ZTITLE TEXT, ZFILESIZE INTEGER, ZMOVIEDURATION INTEGER);
+            CREATE TABLE ZWAMESSAGE (
+                Z_PK INTEGER PRIMARY KEY, ZCHATSESSION INTEGER, ZSTANZAID TEXT, ZISFROMME INTEGER,
+                ZMESSAGETYPE INTEGER, ZTEXT TEXT, ZMESSAGEDATE REAL, ZSTARRED INTEGER, ZMEDIAITEM INTEGER
+            );
+        """)
+        conn.execute("INSERT INTO ZWACHATSESSION VALUES (1, '5511988887777@s.whatsapp.net', 'Ana', 0)")
+        conn.execute("INSERT INTO ZWAMEDIAITEM VALUES (10, 'Media/recv.opus', 'Audio', 14, 3)")
+        conn.execute("INSERT INTO ZWAMEDIAITEM VALUES (11, 'Media/sent.jpg', 'Photo', 10, 0)")
+        t1 = 1_700_000_000 - APPLE_CORE_DATA_EPOCH
+        conn.execute("INSERT INTO ZWAMESSAGE VALUES (1, 1, 'RECV-AUDIO', 0, 3, '', ?, 0, 10)", (t1,))
+        conn.execute("INSERT INTO ZWAMESSAGE VALUES (2, 1, 'SENT-PHOTO', 1, 1, 'Look', ?, 0, 11)", (t1 + 60,))
+        conn.execute("INSERT INTO ZWAMESSAGE VALUES (3, 1, 'SENT-TEXT', 1, 0, 'Hi', ?, 0, NULL)", (t1 + 120,))
+        conn.commit()
+        conn.close()
+
+        req_recv = ImportRequest(
+            SOURCE_IOS_FOLDER,
+            str(folder),
+            include_media=True,
+            media_direction=MEDIA_DIRECTION_RECEIVED,
+        )
+        req_sent = ImportRequest(
+            SOURCE_IOS_FOLDER,
+            str(folder),
+            include_media=True,
+            media_direction=MEDIA_DIRECTION_SENT,
+        )
+
+        # Preview counts all 3 messages in both modes, but only 1 matching media file.
+        prev_recv = preview_import(req_recv)
+        assert prev_recv.message_count == 3
+        assert prev_recv.media_count == 1
+        prev_sent = preview_import(req_sent)
+        assert prev_sent.message_count == 3
+        assert prev_sent.media_count == 1
+
+        # Pending queue preserves media_direction cleanly.
+        own = tmp_dir / "acc_dir"
+        own.mkdir()
+        async with DatabaseManager(str(own / "messages.db"), fernet_key):
+            pass
+        request_pending_import(str(own), fernet_key, req_recv)
+        loaded = consume_pending_import(str(own), fernet_key)
+        assert loaded is not None and loaded.media_direction == MEDIA_DIRECTION_RECEIVED
+
+        # Actual import keeps all 3 messages, copies only received audio (not sent photo).
+        res = run_import(str(own), fernet_key, req_recv)
+        assert res.added_messages == 3
+        assert res.copied_media == 1
+        assert (own / "voice_messages" / "RECV-AUDIO.msv").is_file()
+        assert not (own / "media" / "SENT-PHOTO.wzmedia").exists()
+

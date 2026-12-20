@@ -11435,6 +11435,27 @@ msgid "Backup &password (if encrypted):"
 msgstr "Sen&ha do backup (se criptografado):"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_media_direction_all"
+msgid "Sent and received"
+msgstr "Enviadas e recebidas"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_dialog.py
+msgctxt "local_import_media_direction_label"
+msgid "Media ori&gin (sent/received):"
+msgstr "M&ídias enviadas/recebidas:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_media_direction_received"
+msgid "Received only"
+msgstr "Somente recebidas"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_media_direction_sent"
+msgid "Sent by me only"
+msgstr "Somente enviadas por mim"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "local_import_media_kind_audio"
 msgid "Voice messages and audio"
 msgstr "Mensagens de voz e áudios"

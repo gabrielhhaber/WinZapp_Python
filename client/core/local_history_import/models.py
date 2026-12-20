@@ -31,6 +31,16 @@ ALL_MEDIA_KINDS = (
     MEDIA_KIND_STICKER,
 )
 
+MEDIA_DIRECTION_ALL = "all"
+MEDIA_DIRECTION_RECEIVED = "received"
+MEDIA_DIRECTION_SENT = "sent"
+
+ALL_MEDIA_DIRECTIONS = (
+    MEDIA_DIRECTION_ALL,
+    MEDIA_DIRECTION_RECEIVED,
+    MEDIA_DIRECTION_SENT,
+)
+
 PERIOD_ALL = "all"
 PERIOD_LAST_MONTH = "last_month"
 PERIOD_LAST_6_MONTHS = "last_6_months"
@@ -168,6 +178,7 @@ class ImportRequest:
     source_path: str
     include_media: bool = True
     media_kinds: tuple[str, ...] = ALL_MEDIA_KINDS
+    media_direction: str = MEDIA_DIRECTION_ALL
     secret: str = ""
     media_dir: str = ""
     target_chat_jid: str = ""

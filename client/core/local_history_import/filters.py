@@ -14,6 +14,9 @@ from core.local_history_import.models import (
     CHAT_SCOPE_PRIVATE,
     CHAT_SCOPE_SELECTED,
     ImportRequest,
+    MEDIA_DIRECTION_ALL,
+    MEDIA_DIRECTION_RECEIVED,
+    MEDIA_DIRECTION_SENT,
     PERIOD_ALL,
     PERIOD_CUSTOM,
     PERIOD_LAST_6_MONTHS,
@@ -249,6 +252,15 @@ def has_active_filters(request: ImportRequest) -> bool:
     if request.source_kind != SOURCE_EXPORT_TXT and request.chat_scope != CHAT_SCOPE_ALL:
         return True
     return False
+
+
+def media_matches_direction(from_me: bool, media_direction: str) -> bool:
+    """Return True when a media attachment satisfies *media_direction*."""
+    if media_direction == MEDIA_DIRECTION_RECEIVED:
+        return not bool(from_me)
+    if media_direction == MEDIA_DIRECTION_SENT:
+        return bool(from_me)
+    return True
 
 
 def fold_search_text(text: str) -> str:

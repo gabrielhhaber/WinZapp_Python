@@ -12,6 +12,7 @@ from app_paths import data_path
 from core.checklist_control import ChecklistCtrl
 from core.local_history_import import (
     ALL_CHAT_SCOPES,
+    ALL_MEDIA_DIRECTIONS,
     ALL_MEDIA_KINDS,
     ALL_PERIOD_PRESETS,
     ALL_SOURCES,
@@ -19,6 +20,7 @@ from core.local_history_import import (
     CHAT_SCOPE_SELECTED,
     ImportRequest,
     LocalImportError,
+    MEDIA_DIRECTION_ALL,
     MEDIA_KIND_AUDIO,
     MEDIA_KIND_DOCUMENT,
     MEDIA_KIND_IMAGE,
@@ -71,6 +73,12 @@ _MEDIA_KIND_ROWS = (
     (MEDIA_KIND_AUDIO, "local_import_media_kind_audio"),
     (MEDIA_KIND_DOCUMENT, "local_import_media_kind_document"),
     (MEDIA_KIND_STICKER, "local_import_media_kind_sticker"),
+)
+
+_MEDIA_DIRECTION_LABEL_KEYS = (
+    "local_import_media_direction_all",
+    "local_import_media_direction_received",
+    "local_import_media_direction_sent",
 )
 
 _PERIOD_LABEL_KEYS = (
@@ -201,6 +209,17 @@ class LocalHistoryImportDialog(wx.Dialog):
         self._media_kinds_list.set_checked(ALL_MEDIA_KINDS)
         self._media_kinds_list.on_changed(self._invalidate_preview)
         sizer.Add(self._media_kinds_list, 0, wx.EXPAND | wx.ALL, 8)
+
+        self._media_direction_label = wx.StaticText(
+            self, label=i18n.t("local_import_media_direction_label")
+        )
+        sizer.Add(self._media_direction_label, 0, wx.LEFT | wx.RIGHT, 8)
+        self._media_direction_choice = TypeAheadChoice(
+            self, choices=[i18n.t(key) for key in _MEDIA_DIRECTION_LABEL_KEYS]
+        )
+        self._media_direction_choice.SetSelection(0)
+        self._media_direction_choice.Bind(wx.EVT_CHOICE, self._invalidate_preview)
+        sizer.Add(self._media_direction_choice, 0, wx.EXPAND | wx.ALL, 8)
 
         # Unified period filter (applies to both messages and media)
         self._period_label = wx.StaticText(
@@ -429,7 +448,12 @@ class LocalHistoryImportDialog(wx.Dialog):
     def _sync_media_kinds_fields(self) -> None:
         self._clear_stale_summary()
         show_kinds = bool(self._include_media_check.GetValue())
-        self._set_visible((self._media_kinds_label, self._media_kinds_list), show_kinds)
+        ctrls = [self._media_kinds_label, self._media_kinds_list]
+        for attr in ("_media_direction_label", "_media_direction_choice"):
+            ctrl = getattr(self, attr, None)
+            if ctrl is not None:
+                ctrls.append(ctrl)
+        self._set_visible(tuple(ctrls), show_kinds)
         self.Layout()
         self.Fit()
 
@@ -478,6 +502,15 @@ class LocalHistoryImportDialog(wx.Dialog):
         if 0 <= idx < len(ALL_CHAT_SCOPES):
             return ALL_CHAT_SCOPES[idx]
         return CHAT_SCOPE_ALL
+
+    def _selected_media_direction(self) -> str:
+        choice = getattr(self, "_media_direction_choice", None)
+        if choice is None:
+            return MEDIA_DIRECTION_ALL
+        idx = choice.GetSelection()
+        if 0 <= idx < len(ALL_MEDIA_DIRECTIONS):
+            return ALL_MEDIA_DIRECTIONS[idx]
+        return MEDIA_DIRECTION_ALL
 
     def _update_pick_chats_button(self) -> None:
         label = format_pick_chats_button_label(len(self._selected_chat_jids), self._mw.i18n.t)
@@ -704,6 +737,9 @@ class LocalHistoryImportDialog(wx.Dialog):
             date_to_text=self._date_to_ctrl.GetValue() if period_preset == PERIOD_CUSTOM else "",
             chat_scope=self._selected_chat_scope(),
             selected_chat_jids=tuple(dict.fromkeys(a for a in expanded_selected_jids if a)),
+            media_direction=(
+                self._selected_media_direction() if include_media else MEDIA_DIRECTION_ALL
+            ),
             t=self._mw.i18n.t,
         )
 

@@ -26,6 +26,7 @@ from core.local_history_import.filters import (
     chat_matches_scope,
     expand_selected_chat_jids,
     has_active_filters,
+    media_matches_direction,
     message_matches_period,
 )
 from core.local_history_import.ios_reader import (
@@ -45,6 +46,7 @@ from core.local_history_import.jid_normalize import (
 )
 from core.local_history_import.models import (
     ALL_CHAT_SCOPES,
+    ALL_MEDIA_DIRECTIONS,
     ALL_MEDIA_KINDS,
     ALL_SOURCES,
     CHAT_SCOPE_ALL,
@@ -52,6 +54,7 @@ from core.local_history_import.models import (
     ImportRequest,
     ImportResult,
     LocalImportError,
+    MEDIA_DIRECTION_ALL,
     MEDIA_KIND_AUDIO,
     SafetyBackupInfo,
     SOURCE_ANDROID_BACKUP,
@@ -170,12 +173,14 @@ def _open_source(
             request.source_path,
             password=request.secret,
             allowed_media_kinds=allowed,
+            media_direction=request.media_direction,
             **filter_kwargs,
         )
     if kind == SOURCE_IOS_FOLDER:
         return open_ios_folder_source(
             request.source_path,
             allowed_media_kinds=allowed,
+            media_direction=request.media_direction,
             **filter_kwargs,
         )
     if kind == SOURCE_ANDROID_BACKUP:
@@ -476,6 +481,7 @@ def _summarize_source_preview_fast(
 ):
     common = dict(
         allowed_media_kinds=allowed,
+        media_direction=request.media_direction,
         chat_scope=request.chat_scope,
         selected_chat_jids=request.selected_chat_jids,
         date_from_ts=request.date_from_ts,
@@ -662,6 +668,7 @@ def preview_import(
                 item.media is not None
                 and item.media.loader is not None
                 and item.media.kind in allowed
+                and media_matches_direction(item.from_me, request.media_direction)
             ):
                 media_count += 1
                 media_raw_bytes += max(0, int(item.media.file_size or 0))
@@ -961,7 +968,11 @@ def run_import(
             ).fetchone()
             if existing_row:
                 skipped_messages += 1
-                if item.media is not None and item.media.kind in allowed_media:
+                if (
+                    item.media is not None
+                    and item.media.kind in allowed_media
+                    and media_matches_direction(item.from_me, request.media_direction)
+                ):
                     stored_msg_id = str(existing_row[0] or item.msg_id)
                     existing_type = str(existing_row[1] or "")
                     if item.media.kind == MEDIA_KIND_AUDIO or existing_type in ("audioMessage", "ptt", "audio"):
@@ -1012,7 +1023,11 @@ def run_import(
                 if prev is None or ts >= prev[0]:
                     latest_msg_by_chat[storage_chat] = (ts, canonical)
 
-                if item.media is not None and item.media.kind in allowed_media:
+                if (
+                    item.media is not None
+                    and item.media.kind in allowed_media
+                    and media_matches_direction(item.from_me, request.media_direction)
+                ):
                     copied, skipped = _store_imported_media(
                         own_dir, fernet, cleaned_index, item.msg_id, mtype,
                         item.media.loader, created_media,
@@ -1315,6 +1330,8 @@ def consume_pending_import(own_dir: str, key: bytes) -> ImportRequest | None:
             )
         if data.get("chat_scope") not in ALL_CHAT_SCOPES:
             data["chat_scope"] = CHAT_SCOPE_ALL
+        if data.get("media_direction") not in ALL_MEDIA_DIRECTIONS:
+            data["media_direction"] = MEDIA_DIRECTION_ALL
         for ts_field in ("date_from_ts", "date_to_ts"):
             if ts_field in data:
                 try:

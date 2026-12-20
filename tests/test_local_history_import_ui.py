@@ -1006,5 +1006,64 @@ class TestLocalImportDialogBehavior:
         assert stub._preview_busy is False
         assert stub._last_preview == ("r", "p")
 
+    def test_media_direction_request_and_visibility_sync(self, tmp_path):
+        from core.local_history_import.models import (
+            MEDIA_DIRECTION_ALL,
+            MEDIA_DIRECTION_RECEIVED,
+            SOURCE_IOS_FOLDER,
+        )
+        from core.local_history_import.ui_helpers import build_import_request
+        from ui.dialogs.local_history_import_dialog import LocalHistoryImportDialog
+
+        req, err = build_import_request(
+            SOURCE_IOS_FOLDER,
+            str(tmp_path),
+            "",
+            "",
+            None,
+            True,
+            ("audio",),
+            "",
+            media_direction=MEDIA_DIRECTION_RECEIVED,
+        )
+        assert err is None
+        assert req.media_direction == MEDIA_DIRECTION_RECEIVED
+
+        req_off, err = build_import_request(
+            SOURCE_IOS_FOLDER,
+            str(tmp_path),
+            "",
+            "",
+            None,
+            False,
+            ("audio",),
+            "",
+            media_direction=MEDIA_DIRECTION_RECEIVED,
+        )
+        assert err is None
+        assert req_off.media_direction == MEDIA_DIRECTION_ALL
+
+        vis_calls = []
+        dir_lbl = object()
+        dir_choice = object()
+        kinds_lbl = object()
+        kinds_list = object()
+        stub = types.SimpleNamespace(
+            _last_preview=None,
+            _preview_busy=False,
+            _summary_ctrl=types.SimpleNamespace(SetValue=lambda _v: None),
+            _include_media_check=types.SimpleNamespace(GetValue=lambda: False),
+            _media_kinds_label=kinds_lbl,
+            _media_kinds_list=kinds_list,
+            _media_direction_label=dir_lbl,
+            _media_direction_choice=dir_choice,
+            _set_visible=lambda ctrls, vis, enable=None: vis_calls.append((ctrls, vis)),
+            Layout=lambda: None,
+            Fit=lambda: None,
+        )
+        stub._clear_stale_summary = lambda: LocalHistoryImportDialog._clear_stale_summary(stub)
+        LocalHistoryImportDialog._sync_media_kinds_fields(stub)
+        assert vis_calls == [((kinds_lbl, kinds_list, dir_lbl, dir_choice), False)]
+
 
 

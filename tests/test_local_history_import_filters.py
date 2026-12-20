@@ -223,3 +223,20 @@ class TestForwardStylePickerHelpers:
         assert resolve_confirmed_chat_jids(all_chats, set(), all_chats, 0, True) == []
         # Out-of-range focus -> empty
         assert resolve_confirmed_chat_jids(all_chats, set(), all_chats, -1, False) == []
+
+
+def test_media_matches_direction():
+    from core.local_history_import.filters import media_matches_direction
+    from core.local_history_import.models import (
+        MEDIA_DIRECTION_ALL,
+        MEDIA_DIRECTION_RECEIVED,
+        MEDIA_DIRECTION_SENT,
+    )
+
+    assert media_matches_direction(False, MEDIA_DIRECTION_ALL) is True
+    assert media_matches_direction(True, MEDIA_DIRECTION_ALL) is True
+    assert media_matches_direction(False, MEDIA_DIRECTION_RECEIVED) is True
+    assert media_matches_direction(True, MEDIA_DIRECTION_RECEIVED) is False
+    assert media_matches_direction(False, MEDIA_DIRECTION_SENT) is False
+    assert media_matches_direction(True, MEDIA_DIRECTION_SENT) is True
+    assert media_matches_direction(False, "unknown") is True

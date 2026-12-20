@@ -25,6 +25,7 @@ from core.local_history_import.ios_backup_crypto import (
 )
 from core.local_history_import.models import (
     ALL_CHAT_SCOPES,
+    ALL_MEDIA_DIRECTIONS,
     ALL_MEDIA_KINDS,
     ALL_PERIOD_PRESETS,
     ALL_SOURCES,
@@ -37,6 +38,9 @@ from core.local_history_import.models import (
     ImportRequest,
     ImportResult,
     LocalImportError,
+    MEDIA_DIRECTION_ALL,
+    MEDIA_DIRECTION_RECEIVED,
+    MEDIA_DIRECTION_SENT,
     MEDIA_KIND_AUDIO,
     MEDIA_KIND_DOCUMENT,
     MEDIA_KIND_IMAGE,
@@ -57,6 +61,7 @@ from core.local_history_import.models import (
 
 __all__ = [
     "ALL_CHAT_SCOPES",
+    "ALL_MEDIA_DIRECTIONS",
     "ALL_MEDIA_KINDS",
     "ALL_PERIOD_PRESETS",
     "ALL_SOURCES",
@@ -71,6 +76,9 @@ __all__ = [
     "ImportResult",
     "LAST_IMPORT_FILE",
     "LocalImportError",
+    "MEDIA_DIRECTION_ALL",
+    "MEDIA_DIRECTION_RECEIVED",
+    "MEDIA_DIRECTION_SENT",
     "MEDIA_KIND_AUDIO",
     "MEDIA_KIND_DOCUMENT",
     "MEDIA_KIND_IMAGE",

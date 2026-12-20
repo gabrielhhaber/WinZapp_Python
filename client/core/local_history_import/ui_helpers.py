@@ -14,12 +14,14 @@ from core.local_history_import.jid_normalize import normalize_jid
 from core.locale_format import get_datetime_format
 from core.local_history_import.models import (
     ALL_CHAT_SCOPES,
+    ALL_MEDIA_DIRECTIONS,
     CHAT_SCOPE_ALL,
     CHAT_SCOPE_SELECTED,
     DiscoveredIosBackup,
     ImportPreview,
     ImportRequest,
     LocalImportError,
+    MEDIA_DIRECTION_ALL,
     PERIOD_ALL,
     SafetyBackupInfo,
     SOURCE_ANDROID_BACKUP,
@@ -376,6 +378,7 @@ def build_import_request(
     date_to_text: str = "",
     chat_scope: str = CHAT_SCOPE_ALL,
     selected_chat_jids=(),
+    media_direction: str = MEDIA_DIRECTION_ALL,
     *,
     now: datetime.datetime | None = None,
     date_fmt: str | None = None,
@@ -416,11 +419,17 @@ def build_import_request(
             return None, "local_import_err_no_chats_selected"
 
     selected = tuple(checked_media_kinds) if include_media else ()
+    effective_direction = (
+        media_direction
+        if (include_media and selected and media_direction in ALL_MEDIA_DIRECTIONS)
+        else MEDIA_DIRECTION_ALL
+    )
     return ImportRequest(
         source_kind=kind,
         source_path=path,
         include_media=include_media and bool(selected),
         media_kinds=selected,
+        media_direction=effective_direction,
         secret=secret,
         media_dir=(media_dir or "").strip(),
         target_chat_jid=target_jid,

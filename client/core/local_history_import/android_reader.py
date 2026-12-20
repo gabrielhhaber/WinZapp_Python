@@ -27,6 +27,9 @@ from core.local_history_import.models import (
     ImportedMediaRef,
     ImportedMessage,
     LocalImportError,
+    MEDIA_DIRECTION_ALL,
+    MEDIA_DIRECTION_RECEIVED,
+    MEDIA_DIRECTION_SENT,
     SOURCE_ANDROID_BACKUP,
 )
 
@@ -1076,6 +1079,7 @@ def summarize_android_preview(
     media_dir: str = "",
     *,
     allowed_media_kinds: frozenset[str] = frozenset(),
+    media_direction: str = MEDIA_DIRECTION_ALL,
     chat_scope: str = CHAT_SCOPE_ALL,
     selected_chat_jids=(),
     date_from_ts: int = 0,
@@ -1307,6 +1311,11 @@ def summarize_android_preview(
                 m_where = list(where_clauses)
                 t_lits = ",".join(str(int(t)) for t in mapped_types)
                 m_where.append(f"m.message_type IN ({t_lits})")
+                if "from_me" in msg_cols:
+                    if media_direction == MEDIA_DIRECTION_RECEIVED:
+                        m_where.append("COALESCE(m.from_me, 0) = 0")
+                    elif media_direction == MEDIA_DIRECTION_SENT:
+                        m_where.append("COALESCE(m.from_me, 0) != 0")
                 m_where.append("mm.file_path IS NOT NULL AND mm.file_path != ''")
                 m_sql = (
                     f"SELECT m.chat_row_id, mm.file_path, COUNT(*), "
