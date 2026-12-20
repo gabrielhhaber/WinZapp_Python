@@ -123,6 +123,7 @@ def _loaded_panel(focused_id, playing):
     panel.hidden = []
     panel._hide_audio_controls = lambda: panel.hidden.append(True)
     for name in ("_show_audio_controls", "_show_audio_controls_if_focused",
+                 "_set_audio_slider",
                  "_update_audio_controls_for_row", "_format_speed",
                  "_order_audio_controls_in_tab"):
         setattr(panel, name, MethodType(getattr(AudioPlaybackMixin, name), panel))
