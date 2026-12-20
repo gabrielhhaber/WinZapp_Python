@@ -263,6 +263,7 @@ CORREÇÕES
 - Não lidas e status: o título da janela, a bandeja e as arquivadas contam só as conversas que aparecem na lista, então o "(1)" fantasma de canais, status e conversas escondidas não aparece mais. O áudio e a voz de um status agora tocam também quando o reprodutor não consegue abrir o arquivo: o WinZapp converte com o ffmpeg e toca a cópia.
 - Mensagens de voz: o ruído de fundo nas pausas da fala agora fica contínuo, em vez de picotar entre silêncios. A biblioteca que toca o áudio Opus (bassopus) foi atualizada para a 2.4.3. O WinZapp também traz a biblioteca BASS da mesma geração (2.4.18), e agora é a biblioteca atualizada que decodifica de verdade as mensagens de voz.
 - Chamadas: quando um microfone ou alto-falante abria mas se recusava a iniciar ("Error starting stream", PaErrorCode -9999, WdmSyncIoctl 0x48F), a chamada agora tenta o próximo dispositivo e modo de áudio em vez de falhar com "Não foi possível iniciar a ligação".
+- Travamentos (PR 1290, issue 1294): o WinZapp agora nomeia todas as suas threads e registra no log, sem nomes, números nem textos, o que estava rodando quando a janela trava, as chamadas lentas ao banco de dados, à fala e ao log, e uma linha por abertura com o computador e o leitor de tela em uso. F5 e Shift+F5 verificam a conexão em segundo plano, em vez de segurar a janela por até 30 segundos. Gravações no banco que podiam parar a janela agora acontecem em segundo plano, e a verificação de grupos mal arquivados não repete a cada abertura.
 
 V3.0.1.0
 
