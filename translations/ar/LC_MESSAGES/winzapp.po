@@ -10846,6 +10846,12 @@ msgid "C&lear selection"
 msgstr "&مسح التحديد"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_chats_dialog.py
+msgctxt "local_import_chats_gauge_name"
+msgid "Conversation loading progress"
+msgstr "تقدّم تحميل الدردشات"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "local_import_chats_group_tag"
 msgid "group"
 msgstr "مجموعة"

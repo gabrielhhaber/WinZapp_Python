@@ -13,7 +13,11 @@ import time
 import urllib.parse
 from typing import Callable, Iterable
 
-from core.local_history_import.filters import chat_matches_scope, expand_selected_chat_jids
+from core.local_history_import.filters import (
+    chat_matches_scope,
+    expand_selected_chat_jids,
+    media_matches_direction,
+)
 from core.local_history_import.ios_backup_crypto import (
     IosBackupExtractor,
     IosBackupMediaLookup,
@@ -191,19 +195,22 @@ def _build_media_ref(
     media_loader_map: dict[str, Callable[[], bytes | None]] | None,
     media_size_map: dict[str, Callable[[], int]] | None = None,
     media_lookup: IosBackupMediaLookup | None = None,
+    *,
+    resolve_loader: bool = True,
 ) -> ImportedMediaRef | None:
     if msg_type not in (1, 2, 3, 8, 11, 15):
         return None
     _mtype, kind = _IOS_MEDIA_KINDS[msg_type]
     rel = (local_path or "").replace("\\", "/").lstrip("/")
-    if not rel:
+    if not rel or not resolve_loader:
         return ImportedMediaRef(
             kind=kind,
-            filename=title or "",
-            file_size=file_size,
+            filename=title or (os.path.basename(rel) if rel else ""),
+            file_size=max(0, int(file_size or 0)),
             duration=duration,
             is_ptt=(msg_type == 3),
             is_gif=(msg_type == 11),
+            source_path=rel,
         )
 
     loader: Callable[[], bytes | None] | None = None
@@ -691,6 +698,13 @@ def read_ios_storage(
                         text = ""
                         caption = text_body
 
+                    media_kind = _IOS_MEDIA_KINDS.get(raw_type, ("", ""))[1]
+                    want_loader = (
+                        include_media
+                        and bool(media_kind)
+                        and (allowed_media_kinds is None or media_kind in allowed_media_kinds)
+                        and media_matches_direction(from_me, media_direction)
+                    )
                     media_ref = (
                         _build_media_ref(
                             raw_type,
@@ -702,6 +716,7 @@ def read_ios_storage(
                             media_loader_map,
                             media_size_map=media_size_map,
                             media_lookup=active_media_lookup,
+                            resolve_loader=want_loader,
                         )
                         if include_media
                         else None
@@ -878,8 +893,15 @@ def open_ios_backup_source(
 def summarize_ios_storage_chats(
     chat_storage_path: str,
     contacts_db_path: str = "",
+    *,
+    cancel_check: Callable[[], bool] | None = None,
+    progress_cb: Callable[[int], None] | None = None,
 ) -> tuple[list[tuple[ImportedChat, int, int]], list[ImportedContact], dict[str, str]]:
     """Fast SQLite GROUP BY summary of chats in ``ChatStorage.sqlite`` without loading rows."""
+    if cancel_check is not None and cancel_check():
+        raise LocalImportError("cancelled")
+    if progress_cb is not None:
+        progress_cb(50)
     try:
         conn = _open_sqlite_readonly(chat_storage_path)
         conn.row_factory = sqlite3.Row
@@ -900,43 +922,51 @@ def summarize_ios_storage_chats(
         if _table_exists(conn, "ZWAPROFILEPUSHNAME"):
             pcols = _table_columns(conn, "ZWAPROFILEPUSHNAME")
             if "ZJID" in pcols and "ZPUSHNAME" in pcols:
-                for row in conn.execute("SELECT ZJID, ZPUSHNAME FROM ZWAPROFILEPUSHNAME"):
-                    jid = normalize_jid(row["ZJID"] or "")
-                    cleaned = clean_imported_name(str(row["ZPUSHNAME"])) if row["ZPUSHNAME"] else ""
-                    if jid and cleaned:
-                        push_names[jid] = cleaned
+                pcur = conn.execute("SELECT ZJID, ZPUSHNAME FROM ZWAPROFILEPUSHNAME")
+                try:
+                    for row in pcur:
+                        jid = normalize_jid(row["ZJID"] or "")
+                        cleaned = clean_imported_name(str(row["ZPUSHNAME"])) if row["ZPUSHNAME"] else ""
+                        if jid and cleaned:
+                            push_names[jid] = cleaned
+                finally:
+                    pcur.close()
 
         chat_by_pk: dict[int, ImportedChat] = {}
         contacts_by_jid: dict[str, ImportedContact] = {}
         archived_col = "ZARCHIVED" if "ZARCHIVED" in chat_cols else "0"
         partner_col = "ZPARTNERNAME" if "ZPARTNERNAME" in chat_cols else "''"
 
-        for row in conn.execute(
+        ccur = conn.execute(
             f"SELECT Z_PK, ZCONTACTJID, {partner_col} AS pname, {archived_col} AS archived "
             "FROM ZWACHATSESSION"
-        ):
-            jid = normalize_jid(row["ZCONTACTJID"] or "")
-            if not jid:
-                continue
-            is_group = jid.endswith("@g.us")
-            partner = clean_imported_name(str(row["pname"] or ""), is_group=is_group)
-            ab_name = ab_names.get(jid, "")
-            resolved_name = ab_name or partner
-            push_name = "" if is_group else push_names.get(jid, "")
-            chat = ImportedChat(
-                jid=jid,
-                name=resolved_name,
-                push_name=push_name,
-                is_group=is_group,
-                archived=bool(row["archived"]),
-            )
-            chat_by_pk[int(row["Z_PK"])] = chat
-            if not is_group and (resolved_name or push_name):
-                contacts_by_jid[jid] = ImportedContact(
+        )
+        try:
+            for row in ccur:
+                jid = normalize_jid(row["ZCONTACTJID"] or "")
+                if not jid:
+                    continue
+                is_group = jid.endswith("@g.us")
+                partner = clean_imported_name(str(row["pname"] or ""), is_group=is_group)
+                ab_name = ab_names.get(jid, "")
+                resolved_name = ab_name or partner
+                push_name = "" if is_group else push_names.get(jid, "")
+                chat = ImportedChat(
                     jid=jid,
                     name=resolved_name,
                     push_name=push_name,
+                    is_group=is_group,
+                    archived=bool(row["archived"]),
                 )
+                chat_by_pk[int(row["Z_PK"])] = chat
+                if not is_group and (resolved_name or push_name):
+                    contacts_by_jid[jid] = ImportedContact(
+                        jid=jid,
+                        name=resolved_name,
+                        push_name=push_name,
+                    )
+        finally:
+            ccur.close()
 
         for jid, full_name in ab_names.items():
             if jid not in contacts_by_jid and not jid.endswith("@g.us"):
@@ -945,6 +975,11 @@ def summarize_ios_storage_chats(
                     name=full_name,
                     push_name=push_names.get(jid, ""),
                 )
+
+        if cancel_check is not None and cancel_check():
+            raise LocalImportError("cancelled")
+        if progress_cb is not None:
+            progress_cb(70)
 
         max_date_expr = "MAX(ZMESSAGEDATE)" if "ZMESSAGEDATE" in msg_cols else "0"
         if "ZMESSAGETYPE" in msg_cols:
@@ -962,33 +997,68 @@ def summarize_ios_storage_chats(
             )
 
         chat_stats: list[tuple[ImportedChat, int, int]] = []
-        for chat_pk, count, max_date in conn.execute(agg_sql):
-            if chat_pk is None or not count:
-                continue
-            chat = chat_by_pk.get(int(chat_pk))
-            if chat is None:
-                continue
-            chat_stats.append((chat, int(count), _apple_ts(max_date)))
+        acur = conn.execute(agg_sql)
+        try:
+            for chat_pk, count, max_date in acur:
+                if cancel_check is not None and cancel_check():
+                    raise LocalImportError("cancelled")
+                if chat_pk is None or not count:
+                    continue
+                chat = chat_by_pk.get(int(chat_pk))
+                if chat is None:
+                    continue
+                chat_stats.append((chat, int(count), _apple_ts(max_date)))
+        finally:
+            acur.close()
+        if progress_cb is not None:
+            progress_cb(95)
     finally:
         conn.close()
 
     return chat_stats, list(contacts_by_jid.values()), {}
 
 
-def summarize_ios_folder_chats(path: str):
+def summarize_ios_folder_chats(
+    path: str,
+    *,
+    cancel_check: Callable[[], bool] | None = None,
+    progress_cb: Callable[[int], None] | None = None,
+):
     """Fast chat summary for an extracted iOS WhatsApp folder."""
+    if progress_cb is not None:
+        progress_cb(10)
     chat_db, contacts_db, _root_dir = resolve_ios_folder(path)
-    return summarize_ios_storage_chats(chat_db, contacts_db)
+    return summarize_ios_storage_chats(
+        chat_db, contacts_db, cancel_check=cancel_check, progress_cb=progress_cb
+    )
 
 
-def summarize_ios_backup_chats(backup_dir: str, password: str = ""):
+def summarize_ios_backup_chats(
+    backup_dir: str,
+    password: str = "",
+    *,
+    cancel_check: Callable[[], bool] | None = None,
+    progress_cb: Callable[[int], None] | None = None,
+):
     """Fast chat summary for a Windows iTunes/Apple Devices backup without indexing media."""
+    if cancel_check is not None and cancel_check():
+        raise LocalImportError("cancelled")
+    if progress_cb is not None:
+        progress_cb(5)
     with IosBackupExtractor(backup_dir, password=password) as extractor:
+        extract_cb = (
+            (lambda p: progress_cb(5 + int(max(0, min(100, p)) * 0.40)))
+            if progress_cb is not None
+            else None
+        )
         chat_db, contacts_db, _media_entries = extractor.extract_whatsapp_databases(
             include_media_index=False,
             include_contacts=True,
+            progress_cb=extract_cb,
         )
-        return summarize_ios_storage_chats(chat_db, contacts_db)
+        return summarize_ios_storage_chats(
+            chat_db, contacts_db, cancel_check=cancel_check, progress_cb=progress_cb
+        )
 
 
 def summarize_ios_storage_preview(
@@ -1177,7 +1247,7 @@ def summarize_ios_storage_preview(
         if not is_filtered:
             src_cnt, src_min, src_max = msg_count, earliest, latest
         else:
-            src_cnt, src_min, src_max = msg_count, earliest, latest
+            src_cnt, src_min, src_max = 0, 0, 0
 
         media_count = 0
         media_raw_bytes = 0

@@ -59,6 +59,8 @@ class _LocalImportProgressDialog(wx.Dialog):
 
     def _on_cancel(self, event=None) -> None:
         self._cancel_event.set()
+        if wx.Window.FindFocus() is self._cancel_btn:
+            self.SetFocus()
         self._cancel_btn.Enable(False)
 
     def update_status(self, text: str, percent: int = -1) -> None:

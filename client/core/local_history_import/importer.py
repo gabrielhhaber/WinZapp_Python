@@ -188,6 +188,8 @@ def _open_source(
             request.source_path,
             hex_key=request.secret,
             media_dir=request.media_dir,
+            allowed_media_kinds=allowed,
+            media_direction=request.media_direction,
             **filter_kwargs,
         )
     if kind == SOURCE_EXPORT_TXT:
@@ -240,14 +242,33 @@ def _safe_display_fallback(jid: str) -> str:
     return f"+{user}" if user.isdigit() and not jid.endswith("@g.us") else user
 
 
-def _summarize_source_chats_fast(request: ImportRequest):
+def _summarize_source_chats_fast(
+    request: ImportRequest,
+    *,
+    cancel_check: Callable[[], bool] | None = None,
+    progress_cb: Callable[[int], None] | None = None,
+):
     kind = request.source_kind
     if kind == SOURCE_IOS_BACKUP:
-        return summarize_ios_backup_chats(request.source_path, password=request.secret)
+        return summarize_ios_backup_chats(
+            request.source_path,
+            password=request.secret,
+            cancel_check=cancel_check,
+            progress_cb=progress_cb,
+        )
     if kind == SOURCE_IOS_FOLDER:
-        return summarize_ios_folder_chats(request.source_path)
+        return summarize_ios_folder_chats(
+            request.source_path,
+            cancel_check=cancel_check,
+            progress_cb=progress_cb,
+        )
     if kind == SOURCE_ANDROID_BACKUP:
-        return summarize_android_chats(request.source_path, hex_key=request.secret)
+        return summarize_android_chats(
+            request.source_path,
+            hex_key=request.secret,
+            cancel_check=cancel_check,
+            progress_cb=progress_cb,
+        )
     return None
 
 
@@ -287,10 +308,13 @@ def list_source_chats(
     lid_to_phone: dict[str, str] | None = None,
     existing_chat_names: dict[str, str] | None = None,
     cancel_check: Callable[[], bool] | None = None,
+    progress_cb: Callable[[int], None] | None = None,
 ) -> list[SourceChatSummary]:
     """Scan *request* read-only and return clean chat summaries with message counts."""
     if cancel_check is not None and cancel_check():
         raise LocalImportError("cancelled")
+    if progress_cb is not None:
+        progress_cb(0)
 
     known_chats = set(existing_chats or ())
     merged_lids = dict(lid_to_phone or {})
@@ -307,7 +331,9 @@ def list_source_chats(
             bucket.add(norm_raw)
 
     try:
-        fast = _summarize_source_chats_fast(request)
+        fast = _summarize_source_chats_fast(
+            request, cancel_check=cancel_check, progress_cb=progress_cb
+        )
     except Exception as exc:
         if _is_no_space_error(exc):
             raise LocalImportError("no_space") from exc
@@ -443,6 +469,8 @@ def list_source_chats(
             )
         )
     summaries.sort(key=lambda s: (-s.last_ts, -s.message_count, s.display_name.casefold()))
+    if progress_cb is not None:
+        progress_cb(100)
     return summaries
 
 
@@ -1114,7 +1142,13 @@ def run_import(
         conn.close()
 
     _write_import_manifest(
-        backup_path, inserted_messages, inserted_contacts, inserted_chats, revived_chats
+        backup_path,
+        inserted_messages,
+        inserted_contacts,
+        inserted_chats,
+        revived_chats,
+        own_dir=own_dir,
+        created_media=created_media,
     )
     prune_old_safety_backups(own_dir, MAX_SAFETY_BACKUPS, keep_filename=backup_name)
 
@@ -1193,13 +1227,32 @@ def _write_import_manifest(
     contacts: list[str],
     chats: list[str],
     revived: list[str],
+    *,
+    own_dir: str = "",
+    created_media: list[str] | None = None,
 ) -> None:
     """Record what an import added so undo can remove only that."""
     path = _manifest_path(backup_path)
+    media_rels: list[str] = []
+    if own_dir and created_media:
+        own_real = os.path.realpath(own_dir)
+        for item_path in created_media:
+            try:
+                rel = os.path.relpath(os.path.realpath(item_path), own_real).replace("\\", "/")
+            except ValueError:
+                continue
+            if rel.startswith(("media/", "voice_messages/")) and ".." not in rel.split("/"):
+                media_rels.append(rel)
     try:
         with open(path + ".tmp", "w", encoding="utf-8") as stream:
             json.dump(
-                {"messages": messages, "contacts": contacts, "chats": chats, "revived": revived},
+                {
+                    "messages": messages,
+                    "contacts": contacts,
+                    "chats": chats,
+                    "revived": revived,
+                    "media": media_rels,
+                },
                 stream,
             )
         os.replace(path + ".tmp", path)
@@ -1208,8 +1261,32 @@ def _write_import_manifest(
         _safe_unlink(path + ".tmp")
 
 
+def _cleanup_manifest_media(own_dir: str, media_rels: list[str]) -> None:
+    if not own_dir or not media_rels:
+        return
+    allowed_roots = (
+        os.path.realpath(os.path.join(own_dir, "media")),
+        os.path.realpath(os.path.join(own_dir, "voice_messages")),
+    )
+    for rel in media_rels:
+        cleaned = str(rel or "").replace("\\", "/").lstrip("/")
+        if not cleaned or ".." in cleaned.split("/"):
+            continue
+        candidate = os.path.realpath(os.path.join(own_dir, cleaned))
+        in_allowed = False
+        for root in allowed_roots:
+            try:
+                if os.path.commonpath([root, candidate]) == root and candidate != root:
+                    in_allowed = True
+                    break
+            except ValueError:
+                continue
+        if in_allowed:
+            _safe_unlink(candidate)
+
+
 def _undo_from_manifest(own_db: str, manifest_path: str) -> bool:
-    """Delete only the rows the import added; False if the manifest is unusable."""
+    """Delete only the rows and media the import added; False if unusable."""
     try:
         with open(manifest_path, encoding="utf-8") as stream:
             data = json.load(stream)
@@ -1217,6 +1294,7 @@ def _undo_from_manifest(own_db: str, manifest_path: str) -> bool:
         contacts = [str(c) for c in data["contacts"]]
         chats = [str(c) for c in data["chats"]]
         revived = [str(c) for c in data.get("revived", [])]
+        media_rels = [str(p) for p in data.get("media", []) if isinstance(p, str)]
     except (OSError, ValueError, KeyError, TypeError, IndexError):
         return False
     conn = sqlite3.connect(own_db, timeout=15, isolation_level=None)
@@ -1246,6 +1324,7 @@ def _undo_from_manifest(own_db: str, manifest_path: str) -> bool:
         return False
     finally:
         conn.close()
+    _cleanup_manifest_media(os.path.dirname(own_db), media_rels)
     return True
 
 
@@ -1292,9 +1371,13 @@ def request_pending_import(own_dir: str, key: bytes, request: ImportRequest) -> 
     path = os.path.join(own_dir, PENDING_IMPORT_FILE)
     tmp = path + ".tmp"
     token = Fernet(key).encrypt(json.dumps(dataclasses.asdict(request)).encode("utf-8"))
-    with open(tmp, "wb") as stream:
-        stream.write(token)
-    os.replace(tmp, path)
+    try:
+        with open(tmp, "wb") as stream:
+            stream.write(token)
+        os.replace(tmp, path)
+    except Exception:
+        _safe_unlink(tmp)
+        raise
 
 
 def has_pending_import(own_dir: str) -> bool:
@@ -1429,9 +1512,13 @@ def request_pending_undo(own_dir: str, backup_filename: str) -> None:
     _validate_backup_filename(own_dir, backup_filename)
     path = os.path.join(own_dir, PENDING_UNDO_FILE)
     tmp = path + ".tmp"
-    with open(tmp, "w", encoding="utf-8") as stream:
-        json.dump({"backup_filename": backup_filename}, stream)
-    os.replace(tmp, path)
+    try:
+        with open(tmp, "w", encoding="utf-8") as stream:
+            json.dump({"backup_filename": backup_filename}, stream)
+        os.replace(tmp, path)
+    except Exception:
+        _safe_unlink(tmp)
+        raise
 
 
 def consume_pending_undo(own_dir: str) -> str | None:
@@ -1472,10 +1559,13 @@ def undo_import_from_backup(own_dir: str, backup_filename: str) -> None:
         logging.info("[local-import] removed imported rows (%s)", backup_filename)
         return
     tmp_db = own_db + ".restore.tmp"
-    _backup_sqlite_db(backup_path, tmp_db)
-
-    for suffix in ("-wal", "-shm"):
-        _safe_unlink(own_db + suffix)
-    os.replace(tmp_db, own_db)
+    try:
+        _backup_sqlite_db(backup_path, tmp_db)
+        for suffix in ("-wal", "-shm"):
+            _safe_unlink(own_db + suffix)
+        os.replace(tmp_db, own_db)
+    except Exception:
+        _safe_unlink(tmp_db)
+        raise
     _safe_unlink(backup_path)
     logging.info("[local-import] restored database from %s", backup_filename)

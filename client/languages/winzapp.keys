@@ -1731,6 +1731,7 @@
   "local_import_chat_scope_selected": "Specific conversations",
   "local_import_chats_check_visible": "Check &visible",
   "local_import_chats_clear": "C&lear selection",
+  "local_import_chats_gauge_name": "Conversation loading progress",
   "local_import_chats_group_tag": "group",
   "local_import_chats_item": "{name} ({count} messages, last {date})",
   "local_import_chats_item_group": "{name} [{group}] ({count} messages, last {date})",

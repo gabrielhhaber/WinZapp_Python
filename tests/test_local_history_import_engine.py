@@ -1240,3 +1240,38 @@ class TestImportPeriodAndChatFilters:
         assert (own / "voice_messages" / "RECV-AUDIO.msv").is_file()
         assert not (own / "media" / "SENT-PHOTO.wzmedia").exists()
 
+        # Pre-existing media file must survive undo, while newly imported media is removed.
+        pre_existing = own / "media" / "PREEXISTING.wzmedia"
+        pre_existing.parent.mkdir(parents=True, exist_ok=True)
+        pre_existing.write_bytes(b"keep-me")
+        undo_import_from_backup(str(own), res.backup_filename)
+        assert not (own / "voice_messages" / "RECV-AUDIO.msv").exists()
+        assert pre_existing.is_file()
+
+    def test_list_source_chats_reports_determinate_progress_and_skips_excluded_media_refs(self, tmp_dir):
+        from core.local_history_import import MEDIA_DIRECTION_RECEIVED
+        from core.local_history_import.ios_reader import open_ios_folder_source
+
+        folder = self._make_rich_ios_fixture(tmp_dir)
+        req = ImportRequest(SOURCE_IOS_FOLDER, folder, include_media=False)
+        seen: list[int] = []
+        chats = list_source_chats(req, progress_cb=seen.append)
+        assert chats
+        assert seen[0] == 0 and seen[-1] == 100
+        assert seen == sorted(seen)
+
+        # Open folder source with only audio + received: excluded media keeps metadata
+        # but skips disk loader resolution (loader is None).
+        _chats, _contacts, _lids, msgs_iter, _w = open_ios_folder_source(
+            folder,
+            include_media=True,
+            allowed_media_kinds=frozenset({MEDIA_KIND_AUDIO}),
+            media_direction=MEDIA_DIRECTION_RECEIVED,
+        )
+        msgs = list(msgs_iter)
+        assert msgs
+        for m in msgs:
+            if m.media is not None and m.media.loader is not None:
+                assert m.media.kind == MEDIA_KIND_AUDIO
+                assert m.from_me is False
+

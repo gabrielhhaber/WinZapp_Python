@@ -200,6 +200,14 @@ def decrypt_crypt15(src_path: str, dest_path: str, hex_key: str) -> None:
     sqlite_bytes = _decompress_sqlite(decrypted)
     tmp_path = dest_path + ".tmp"
     os.makedirs(os.path.dirname(dest_path), exist_ok=True)
-    with open(tmp_path, "wb") as stream:
-        stream.write(sqlite_bytes)
-    os.replace(tmp_path, dest_path)
+    try:
+        with open(tmp_path, "wb") as stream:
+            stream.write(sqlite_bytes)
+        os.replace(tmp_path, dest_path)
+    except Exception:
+        try:
+            if os.path.isfile(tmp_path):
+                os.remove(tmp_path)
+        except OSError:
+            pass
+        raise

@@ -868,13 +868,29 @@ class TestLocalImportDialogBehavior:
         assert stub._last_preview is None
         assert summary_val[0] == ""
 
-        # While busy, _clear_stale_summary clears cached preview but leaves "working..." text intact.
+        # While busy, _clear_stale_summary cancels in-flight preview, hides gauge, and bumps seq.
+        import threading
         stub._last_preview = ("req2", "prev2")
         stub._preview_busy = True
+        stub._preview_seq = 1
+        cancel_ev = threading.Event()
+        stub._preview_cancel_event = cancel_ev
+        stub._preview_gauge = types.SimpleNamespace(Show=lambda vis: events.append(("gauge_show", vis)))
+        stub._preview_btn = types.SimpleNamespace(Enable=lambda en: events.append(("btn_enable", en)))
         summary_val[0] = "Working..."
         LocalHistoryImportDialog._clear_stale_summary(stub)
         assert stub._last_preview is None
-        assert summary_val[0] == "Working..."
+        assert stub._preview_busy is False
+        assert stub._preview_seq == 2
+        assert cancel_ev.is_set()
+        assert summary_val[0] == ""
+        assert ("gauge_show", False) in events
+        assert ("btn_enable", True) in events
+
+        # Delayed callback from the superseded seq=1 must be ignored.
+        LocalHistoryImportDialog._finish_preview(stub, "Stale result", True, req="r", preview="p", seq=1)
+        assert summary_val[0] == ""
+        assert stub._last_preview is None
 
         # Changing period/scope or toggling include_media clears stale summary when idle.
         stub._preview_busy = False
@@ -919,7 +935,9 @@ class TestLocalImportDialogBehavior:
 
         stub = types.SimpleNamespace(
             _preview_busy=False,
+            _preview_seq=0,
             _preview_cancel_event=threading.Event(),
+            _scan_cancel_event=threading.Event(),
             _last_preview_pct=-1,
             _preview_gauge=preview_gauge,
             _preview_btn=preview_btn,
@@ -936,6 +954,7 @@ class TestLocalImportDialogBehavior:
             Fit=lambda: order.append("fit"),
             EndModal=lambda code: order.append(("end_modal", code)),
         )
+        stub._cleanup_and_end_modal = lambda code: LocalHistoryImportDialog._cleanup_and_end_modal(stub, code)
 
         LocalHistoryImportDialog._on_preview(stub, None)
         assert ("gauge_val", 0) in order
@@ -945,6 +964,8 @@ class TestLocalImportDialogBehavior:
 
         LocalHistoryImportDialog._on_close(stub, None)
         assert cache_cleared == [1]
+        assert stub._scan_cancel_event.is_set()
+        assert stub._preview_cancel_event.is_set()
 
     def test_preview_progress_gauge_updates_deduplicates_and_hides_on_finish(self, monkeypatch):
         import threading
@@ -1064,6 +1085,68 @@ class TestLocalImportDialogBehavior:
         stub._clear_stale_summary = lambda: LocalHistoryImportDialog._clear_stale_summary(stub)
         LocalHistoryImportDialog._sync_media_kinds_fields(stub)
         assert vis_calls == [((kinds_lbl, kinds_list, dir_lbl, dir_choice), False)]
+
+    def test_startup_progress_cancel_moves_focus_before_disabling_button(self, monkeypatch):
+        import threading
+
+        from main_window import local_history_import_ui as mod
+
+        order = []
+        cancel_btn = types.SimpleNamespace(Enable=lambda val: order.append(("btn_enable", val)))
+        monkeypatch.setattr(mod.wx.Window, "FindFocus", staticmethod(lambda: cancel_btn))
+        stub = types.SimpleNamespace(
+            _cancel_event=threading.Event(),
+            _cancel_btn=cancel_btn,
+            SetFocus=lambda: order.append("dlg_focus"),
+        )
+        mod._LocalImportProgressDialog._on_cancel(stub, None)
+        assert stub._cancel_event.is_set()
+        assert order == ["dlg_focus", ("btn_enable", False)]
+
+    def test_chats_dialog_load_gauge_monotonic_and_hides_on_finish(self, monkeypatch):
+        import threading
+        from pathlib import Path
+
+        from ui.dialogs import local_history_import_chats_dialog as mod
+        from ui.dialogs.local_history_import_chats_dialog import LocalImportChatsDialog
+
+        dlg_path = Path(__file__).resolve().parents[1] / "client" / "ui" / "dialogs" / "local_history_import_chats_dialog.py"
+        src = dlg_path.read_text(encoding="utf-8")
+        assert 'self._load_gauge.SetName(i18n.t("local_import_chats_gauge_name"))' in src
+
+        events = []
+        gauge = types.SimpleNamespace(
+            SetValue=lambda val: events.append(("gauge_val", val)),
+            Show=lambda val: events.append(("gauge_show", val)),
+        )
+        stub = types.SimpleNamespace(
+            _loading=True,
+            _cancel_event=threading.Event(),
+            _last_load_pct=0,
+            _load_gauge=gauge,
+            _all_chats=[],
+            _selected_jids=set(),
+            _loaded_from_source=False,
+            _build_row_labels=lambda: None,
+            _set_controls_enabled=lambda _v: None,
+            _render_chats=lambda: None,
+            _update_status_label=lambda: None,
+            _speak=lambda _m, interrupt=False: None,
+            _search_ctrl=types.SimpleNamespace(SetFocus=lambda: None),
+            _mw=types.SimpleNamespace(i18n=types.SimpleNamespace(t=lambda k: "{count}" if k == "local_import_chats_loaded" else k)),
+            Layout=lambda: events.append("layout"),
+        )
+
+        # Clamping, dedup, and monotonic (30 after 50 ignored)
+        LocalImportChatsDialog._update_load_progress(stub, 50)
+        LocalImportChatsDialog._update_load_progress(stub, 30)
+        LocalImportChatsDialog._update_load_progress(stub, 120)
+        assert [e for e in events if e[0] == "gauge_val"] == [("gauge_val", 50), ("gauge_val", 100)]
+
+        events.clear()
+        LocalImportChatsDialog._finish_load(stub, [], None)
+        assert ("gauge_val", 100) in events
+        assert ("gauge_show", False) in events
 
 
 

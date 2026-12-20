@@ -10,7 +10,11 @@ import urllib.parse
 from typing import Callable, Iterable
 
 from core.local_history_import.android_crypt15 import SQLITE_MAGIC, decrypt_crypt15
-from core.local_history_import.filters import chat_matches_scope, expand_selected_chat_jids
+from core.local_history_import.filters import (
+    chat_matches_scope,
+    expand_selected_chat_jids,
+    media_matches_direction,
+)
 from core.local_history_import.jid_normalize import (
     clean_imported_name,
     deterministic_message_id,
@@ -144,15 +148,29 @@ def _build_media_ref(
     duration: int,
     is_ptt: bool,
     media_dir: str,
+    *,
+    resolve_loader: bool = True,
 ) -> ImportedMediaRef | None:
     if raw_type not in (1, 2, 3, 9, 13, 20):
         return None
     _mtype, kind = _ANDROID_TYPES[raw_type]
+    size = max(0, int(file_size or 0))
+    if not resolve_loader:
+        return ImportedMediaRef(
+            kind=kind,
+            mimetype=mime or "",
+            filename=os.path.basename(rel_path) if rel_path else "",
+            file_size=size,
+            duration=duration,
+            is_ptt=is_ptt,
+            is_gif=(raw_type == 13),
+            source_path=rel_path,
+            loader=None,
+        )
     disk_path = _resolve_media_file(media_dir, rel_path)
     loader: Callable[[], bytes | None] | None = (
         (lambda p=disk_path: _read_disk_bytes(p)) if disk_path else None
     )
-    size = max(0, int(file_size or 0))
     if size <= 0 and disk_path:
         try:
             size = os.path.getsize(disk_path)
@@ -215,6 +233,8 @@ def _read_modern_android(
     media_dir: str,
     *,
     include_media: bool = True,
+    allowed_media_kinds: frozenset[str] | None = None,
+    media_direction: str = MEDIA_DIRECTION_ALL,
     chat_scope: str = CHAT_SCOPE_ALL,
     selected_chat_jids=(),
     date_from_ts: int = 0,
@@ -533,6 +553,14 @@ def _read_modern_android(
                                 dur_sec,
                                 is_ptt,
                                 media_dir,
+                                resolve_loader=(
+                                    bool(_ANDROID_TYPES[raw_type][1])
+                                    and (
+                                        allowed_media_kinds is None
+                                        or _ANDROID_TYPES[raw_type][1] in allowed_media_kinds
+                                    )
+                                    and media_matches_direction(from_me, media_direction)
+                                ),
                             )
                             if include_media
                             else None
@@ -564,6 +592,8 @@ def _read_legacy_android(
     media_dir: str,
     *,
     include_media: bool = True,
+    allowed_media_kinds: frozenset[str] | None = None,
+    media_direction: str = MEDIA_DIRECTION_ALL,
     chat_scope: str = CHAT_SCOPE_ALL,
     selected_chat_jids=(),
     date_from_ts: int = 0,
@@ -787,6 +817,14 @@ def _read_legacy_android(
                                 int(row["dur"] or 0),
                                 is_ptt=(raw_type == 2),
                                 media_dir=media_dir,
+                                resolve_loader=(
+                                    bool(_ANDROID_TYPES[raw_type][1])
+                                    and (
+                                        allowed_media_kinds is None
+                                        or _ANDROID_TYPES[raw_type][1] in allowed_media_kinds
+                                    )
+                                    and media_matches_direction(from_me, media_direction)
+                                ),
                             )
                             if include_media
                             else None
@@ -823,6 +861,8 @@ def open_android_source(
     media_dir: str = "",
     *,
     include_media: bool = True,
+    allowed_media_kinds: frozenset[str] | None = None,
+    media_direction: str = MEDIA_DIRECTION_ALL,
     chat_scope: str = CHAT_SCOPE_ALL,
     selected_chat_jids=(),
     date_from_ts: int = 0,
@@ -861,6 +901,8 @@ def open_android_source(
 
     filter_kwargs = dict(
         include_media=include_media,
+        allowed_media_kinds=allowed_media_kinds,
+        media_direction=media_direction,
         chat_scope=chat_scope,
         selected_chat_jids=selected_chat_jids,
         date_from_ts=date_from_ts,
@@ -912,8 +954,15 @@ def open_android_source(
 def summarize_android_chats(
     source_path: str,
     hex_key: str = "",
+    *,
+    cancel_check: Callable[[], bool] | None = None,
+    progress_cb: Callable[[int], None] | None = None,
 ) -> tuple[list[tuple[ImportedChat, int, int]], list[ImportedContact], dict[str, str]]:
     """Fast SQLite GROUP BY summary of chats in an Android ``msgstore.db`` or ``.crypt15``."""
+    if cancel_check is not None and cancel_check():
+        raise LocalImportError("cancelled")
+    if progress_cb is not None:
+        progress_cb(5)
     if not source_path or not os.path.isfile(source_path):
         raise LocalImportError("source_not_found")
 
@@ -930,6 +979,12 @@ def summarize_android_chats(
         except Exception:
             tempdir.cleanup()
             raise
+    if cancel_check is not None and cancel_check():
+        if tempdir is not None:
+            tempdir.cleanup()
+        raise LocalImportError("cancelled")
+    if progress_cb is not None:
+        progress_cb(40)
 
     try:
         conn = _open_sqlite_readonly(db_path)
@@ -1000,16 +1055,28 @@ def summarize_android_chats(
                     "FROM message "
                     "GROUP BY +chat_row_id"
                 )
+            if cancel_check is not None and cancel_check():
+                raise LocalImportError("cancelled")
+            if progress_cb is not None:
+                progress_cb(70)
             chat_stats: list[tuple[ImportedChat, int, int]] = []
-            for cid, count, max_ts in conn.execute(agg_sql):
-                if cid is None or not count:
-                    continue
-                chat = chat_by_id.get(int(cid))
-                if chat is None:
-                    continue
-                ts_raw = int(max_ts or 0)
-                ts = ts_raw // 1000 if ts_raw > 1_000_000_000_000 else max(0, ts_raw)
-                chat_stats.append((chat, int(count), ts))
+            acur = conn.execute(agg_sql)
+            try:
+                for cid, count, max_ts in acur:
+                    if cancel_check is not None and cancel_check():
+                        raise LocalImportError("cancelled")
+                    if cid is None or not count:
+                        continue
+                    chat = chat_by_id.get(int(cid))
+                    if chat is None:
+                        continue
+                    ts_raw = int(max_ts or 0)
+                    ts = ts_raw // 1000 if ts_raw > 1_000_000_000_000 else max(0, ts_raw)
+                    chat_stats.append((chat, int(count), ts))
+            finally:
+                acur.close()
+            if progress_cb is not None:
+                progress_cb(95)
             return chat_stats, list(contacts.values()), lid_mappings
 
         if _table_exists(conn, "messages"):
@@ -1353,11 +1420,13 @@ def summarize_android_preview(
                     mcur.close()
 
             chat_total = len(all_session_jids | matched_chats) if not filters_active else len(matched_chats)
+            is_filtered = has_date_filter or has_scope_filter
+            src_cnt, src_min, src_max = (0, 0, 0) if is_filtered else (msg_count, earliest, latest)
             if progress_cb is not None:
                 progress_cb(100)
             return (
                 chat_total, msg_count, media_count, media_raw_bytes,
-                earliest, latest, msg_count, earliest, latest, 1, [],
+                earliest, latest, src_cnt, src_min, src_max, 1, [],
             )
 
         if _table_exists(conn, "messages"):

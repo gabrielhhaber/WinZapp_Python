@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import logging
 import threading
+import time
 
 import wx
 
@@ -79,6 +80,7 @@ class LocalImportChatsDialog(wx.Dialog):
         self._loaded_from_source = cached_chats is not None
         self._cancel_event = threading.Event()
         self._loading = False
+        self._last_load_pct = -1
         i18n = main_window.i18n
 
         super().__init__(
@@ -126,6 +128,12 @@ class LocalImportChatsDialog(wx.Dialog):
         # Status line placed before buttons (not before a captioned input).
         self._status_label = wx.StaticText(self, label="")
         sizer.Add(self._status_label, 0, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
+        self._load_gauge = wx.Gauge(
+            self, range=100, style=wx.GA_HORIZONTAL | wx.GA_SMOOTH
+        )
+        self._load_gauge.SetName(i18n.t("local_import_chats_gauge_name"))
+        self._load_gauge.Hide()
+        sizer.Add(self._load_gauge, 0, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
 
         bulk_btns = wx.BoxSizer(wx.HORIZONTAL)
         self._check_visible_btn = wx.Button(
@@ -172,7 +180,12 @@ class LocalImportChatsDialog(wx.Dialog):
             self._search_ctrl.SetFocus()
         else:
             self._set_controls_enabled(False)
+            self._last_load_pct = 0
+            self._load_gauge.SetValue(0)
+            self._load_gauge.Show(True)
             self._status_label.SetLabel(i18n.t("local_import_chats_loading"))
+            self.Layout()
+            self.Fit()
             self._speak(i18n.t("local_import_chats_loading"), interrupt=False)
             self._cancel_btn.SetFocus()
             self._start_load()
@@ -306,6 +319,22 @@ class LocalImportChatsDialog(wx.Dialog):
         lids = dict(getattr(self._mw, "_lid_to_phone", {}))
         existing_names = self._existing_chat_names
         req = self._source_request
+        cancel_event = self._cancel_event
+        last_ui_ts = [0.0]
+        last_sent_pct = [0]
+
+        def on_load_progress(percent: int) -> None:
+            if cancel_event.is_set():
+                return
+            pct = max(0, min(100, int(percent)))
+            if pct <= last_sent_pct[0]:
+                return
+            now = time.monotonic()
+            if last_ui_ts[0] > 0.0 and pct < 100 and (now - last_ui_ts[0]) < 0.20:
+                return
+            last_sent_pct[0] = pct
+            last_ui_ts[0] = now
+            wx.CallAfter(self._update_load_progress, pct)
 
         def work() -> None:
             try:
@@ -314,7 +343,8 @@ class LocalImportChatsDialog(wx.Dialog):
                     existing_chats=existing,
                     lid_to_phone=lids,
                     existing_chat_names=existing_names,
-                    cancel_check=self._cancel_event.is_set,
+                    cancel_check=cancel_event.is_set,
+                    progress_cb=on_load_progress,
                 )
                 wx.CallAfter(self._finish_load, chats, None)
             except LocalImportError as err:
@@ -330,6 +360,21 @@ class LocalImportChatsDialog(wx.Dialog):
             target=work, daemon=True, name="local-import-chats-load"
         ).start()
 
+    def _update_load_progress(self, percent: int) -> None:
+        if not self._loading or self._cancel_event.is_set():
+            return
+        pct = max(0, min(100, int(percent)))
+        if pct <= getattr(self, "_last_load_pct", -1):
+            return
+        self._last_load_pct = pct
+        gauge = getattr(self, "_load_gauge", None)
+        if gauge is None:
+            return
+        try:
+            gauge.SetValue(pct)
+        except RuntimeError:
+            return
+
     def _finish_load(
         self, chats: list[SourceChatSummary] | None, err_text: str | None
     ) -> None:
@@ -338,7 +383,12 @@ class LocalImportChatsDialog(wx.Dialog):
             return
         i18n = self._mw.i18n
         try:
+            gauge = getattr(self, "_load_gauge", None)
             if err_text is not None or chats is None:
+                if gauge is not None:
+                    gauge.Show(False)
+                    if hasattr(self, "Layout"):
+                        self.Layout()
                 msg = err_text or i18n.t("local_import_err_generic")
                 self._status_label.SetLabel(msg)
                 self._speak(msg, interrupt=True)
@@ -346,6 +396,11 @@ class LocalImportChatsDialog(wx.Dialog):
                 self.EndModal(wx.ID_CANCEL)
                 return
 
+            if gauge is not None:
+                gauge.SetValue(100)
+                gauge.Show(False)
+                if hasattr(self, "Layout"):
+                    self.Layout()
             self._all_chats = list(chats)
             self._build_row_labels()
             self._loaded_from_source = True

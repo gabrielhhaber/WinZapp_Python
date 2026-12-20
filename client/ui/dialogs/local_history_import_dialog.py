@@ -115,7 +115,9 @@ class LocalHistoryImportDialog(wx.Dialog):
         self._selected_chat_aliases: dict[str, tuple[str, ...]] = {}
         self._cached_source_chats = None
         self._preview_busy = False
+        self._preview_seq = 0
         self._preview_cancel_event = threading.Event()
+        self._scan_cancel_event = threading.Event()
         self._last_preview = None
         self._last_preview_pct = -1
 
@@ -334,10 +336,19 @@ class LocalHistoryImportDialog(wx.Dialog):
         self.CentreOnParent()
         self._source_radio.SetFocus()
 
-    def _on_close(self, event=None) -> None:
-        self._preview_cancel_event.set()
+    def _cleanup_and_end_modal(self, code: int) -> None:
+        scan_ev = getattr(self, "_scan_cancel_event", None)
+        if scan_ev is not None:
+            scan_ev.set()
+        preview_ev = getattr(self, "_preview_cancel_event", None)
+        if preview_ev is not None:
+            preview_ev.set()
+        self._preview_busy = False
         clear_ios_extracted_db_cache()
-        self.EndModal(wx.ID_CANCEL)
+        self.EndModal(code)
+
+    def _on_close(self, event=None) -> None:
+        LocalHistoryImportDialog._cleanup_and_end_modal(self, wx.ID_CANCEL)
 
     def _on_char_hook(self, event) -> None:
         if event.GetKeyCode() == wx.WXK_ESCAPE:
@@ -374,6 +385,9 @@ class LocalHistoryImportDialog(wx.Dialog):
         threading.Thread(target=work, daemon=True, name="local-import-scan").start()
 
     def _finish_scan(self, found, safety) -> None:
+        scan_ev = getattr(self, "_scan_cancel_event", None)
+        if scan_ev is not None and scan_ev.is_set():
+            return
         try:
             if found is not None:
                 self._apply_detected_backups(found)
@@ -442,8 +456,28 @@ class LocalHistoryImportDialog(wx.Dialog):
 
     def _clear_stale_summary(self) -> None:
         self._last_preview = None
-        if not self._preview_busy:
-            self._summary_ctrl.SetValue("")
+        self._preview_seq = getattr(self, "_preview_seq", 0) + 1
+        if self._preview_busy:
+            self._preview_busy = False
+            cancel_ev = getattr(self, "_preview_cancel_event", None)
+            if cancel_ev is not None:
+                cancel_ev.set()
+            try:
+                gauge = getattr(self, "_preview_gauge", None)
+                if gauge is not None:
+                    gauge.Show(False)
+                btn = getattr(self, "_preview_btn", None)
+                if btn is not None:
+                    btn.Enable(True)
+                self._summary_ctrl.SetValue("")
+                if hasattr(self, "Layout"):
+                    self.Layout()
+                if hasattr(self, "Fit"):
+                    self.Fit()
+            except RuntimeError:
+                return
+            return
+        self._summary_ctrl.SetValue("")
 
     def _sync_media_kinds_fields(self) -> None:
         self._clear_stale_summary()
@@ -759,7 +793,10 @@ class LocalHistoryImportDialog(wx.Dialog):
             return
         assert req is not None
         self._preview_busy = True
-        self._preview_cancel_event.clear()
+        self._preview_seq = getattr(self, "_preview_seq", 0) + 1
+        seq = self._preview_seq
+        cancel_event = threading.Event()
+        self._preview_cancel_event = cancel_event
         self._last_preview_pct = 0
         self._preview_gauge.SetValue(0)
         self._preview_gauge.Show(True)
@@ -779,22 +816,21 @@ class LocalHistoryImportDialog(wx.Dialog):
         except RuntimeError:
             own = ""
 
-        cancel_event = self._preview_cancel_event
         last_ui_ts = [0.0]
-        last_sent_pct = [-1]
+        last_sent_pct = [0]
 
         def on_preview_progress(percent: int) -> None:
             if cancel_event.is_set():
                 return
             pct = max(0, min(100, int(percent)))
-            now = time.monotonic()
-            if pct == last_sent_pct[0]:
+            if pct <= last_sent_pct[0]:
                 return
-            if last_sent_pct[0] >= 0 and pct < 100 and (now - last_ui_ts[0]) < 0.20:
+            now = time.monotonic()
+            if last_ui_ts[0] > 0.0 and pct < 100 and (now - last_ui_ts[0]) < 0.20:
                 return
             last_sent_pct[0] = pct
             last_ui_ts[0] = now
-            wx.CallAfter(self._update_preview_progress, pct)
+            wx.CallAfter(self._update_preview_progress, pct, seq)
 
         def work() -> None:
             try:
@@ -807,20 +843,22 @@ class LocalHistoryImportDialog(wx.Dialog):
                     progress_cb=on_preview_progress,
                 )
                 text = format_preview_summary(prev, i18n.t)
-                wx.CallAfter(self._finish_preview, text, True, req=req, preview=prev)
+                wx.CallAfter(self._finish_preview, text, True, req=req, preview=prev, seq=seq)
             except LocalImportError as err:
-                wx.CallAfter(self._finish_preview, format_import_error(err, i18n.t), False)
+                wx.CallAfter(self._finish_preview, format_import_error(err, i18n.t), False, seq=seq)
             except Exception:
                 logging.exception("[local-import] preview failed")
-                wx.CallAfter(self._finish_preview, i18n.t("local_import_err_generic"), False)
+                wx.CallAfter(self._finish_preview, i18n.t("local_import_err_generic"), False, seq=seq)
 
         threading.Thread(target=work, daemon=True, name="local-import-preview").start()
 
-    def _update_preview_progress(self, percent: int) -> None:
+    def _update_preview_progress(self, percent: int, seq: int | None = None) -> None:
+        if seq is not None and seq != getattr(self, "_preview_seq", seq):
+            return
         if not self._preview_busy or self._preview_cancel_event.is_set():
             return
         pct = max(0, min(100, int(percent)))
-        if pct == getattr(self, "_last_preview_pct", -1):
+        if pct <= getattr(self, "_last_preview_pct", -1):
             return
         self._last_preview_pct = pct
         try:
@@ -828,7 +866,9 @@ class LocalHistoryImportDialog(wx.Dialog):
         except RuntimeError:
             return
 
-    def _finish_preview(self, text: str, ok: bool, req=None, preview=None) -> None:
+    def _finish_preview(self, text: str, ok: bool, req=None, preview=None, seq: int | None = None) -> None:
+        if seq is not None and seq != getattr(self, "_preview_seq", seq):
+            return
         self._preview_busy = False
         if self._preview_cancel_event.is_set():
             return
@@ -908,7 +948,7 @@ class LocalHistoryImportDialog(wx.Dialog):
             wx.YES_NO | wx.ICON_QUESTION,
             self,
         )
-        self.EndModal(wx.ID_OK)
+        self._cleanup_and_end_modal(wx.ID_OK)
         if restart == wx.YES:
             self._mw.real_exit()
 
@@ -948,6 +988,6 @@ class LocalHistoryImportDialog(wx.Dialog):
             wx.YES_NO | wx.ICON_QUESTION,
             self,
         )
-        self.EndModal(wx.ID_OK)
+        self._cleanup_and_end_modal(wx.ID_OK)
         if restart == wx.YES:
             self._mw.real_exit()
