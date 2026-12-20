@@ -408,6 +408,9 @@ class ConversationNavigationMixin:
             except Exception:
                 pass
         self._hide_audio_controls()
+        # Leaving the chat: its activated sticker no longer owns the
+        # controls, or the timer would show them beside the next chat's rows.
+        self._audio_controls_anchor_id = None
         self._hide_inline_poll()
         self._hide_all_media_controls()
         self._hide_media_transfer_gauge()

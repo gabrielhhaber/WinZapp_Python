@@ -1,5 +1,6 @@
 """Which chats count toward the unread tally of the tray icon and window title."""
 from types import SimpleNamespace
+from unittest.mock import Mock
 
 import pytest
 
@@ -10,16 +11,20 @@ from core.unread_badge import (
     badge_discount_flags,
     counts_toward_badge,
 )
+from main_window.chat_actions import ChatActionsMixin
 from main_window.window_chrome import WindowChromeMixin
 
 
-def _settings(archived=None, muted=None):
+def _settings(archived=None, muted=None, channels=None):
     general = {}
     if archived is not None:
         general[DISCOUNT_ARCHIVED_KEY] = archived
     if muted is not None:
         general[DISCOUNT_MUTED_KEY] = muted
-    return {"general": general}
+    settings = {"general": general}
+    if channels is not None:
+        settings["user_interface"] = {"show_channels_in_chat_list": channels}
+    return settings
 
 
 def test_both_discounts_default_to_on():
@@ -47,13 +52,14 @@ def test_counts_toward_badge(archived_opt, muted_opt, archived, muted, expected)
 
 
 class _Window:
-    def __init__(self, settings, chats, archived=(), muted=()):
+    def __init__(self, settings, chats, archived=(), muted=(), lid_to_phone=None):
         self.settings = settings
         self.chats = chats
         self._sync_completed = True
         self._deleted_chats = set()
         self._archived = set(archived)
         self._muted = set(muted)
+        self._lid_to_phone = lid_to_phone or {}
 
     def is_chat_archived(self, jid):
         return jid in self._archived
@@ -133,6 +139,137 @@ def test_window_title_follows_the_same_rule():
     frame = Frame(_settings(False, False), _chats(), archived={"b@s.whatsapp.net"})
     WindowChromeMixin._update_title(frame)
     assert titles[-1] == 3
+
+
+def _title_count(window):
+    titles = []
+
+    class Frame(_Window):
+        _initial_sync_running = False
+        offline_mode = False
+        _tray_status = ""
+        tray_icon = None
+
+        def _format_title(self, unread=0):
+            titles.append(unread)
+            return "t"
+
+        def GetTitle(self):
+            return "t"
+
+    frame = Frame(window.settings, window.chats,
+                  archived=window._archived, muted=window._muted,
+                  lid_to_phone=window._lid_to_phone)
+    WindowChromeMixin._update_title(frame)
+    return titles[-1]
+
+
+def _ghost_chats():
+    """A visible chat plus the entries the list never renders."""
+    return {
+        "a@s.whatsapp.net": {"name": "A", "unreadCount": 1, "messages": _msgs(1)},
+        "123@newsletter": {"name": "Canal", "unreadCount": 9, "messages": _msgs(9)},
+        "status@broadcast": {"name": "Status", "unreadCount": 3, "messages": _msgs(3)},
+    }
+
+
+def test_channel_and_status_unread_never_count_toward_title_or_tray():
+    # The ghost "(1)": only the listed conversation may count.
+    window = _Window({}, _ghost_chats())
+    assert _title_count(window) == 1
+    assert _tally(window) == (1, ["A"])
+
+
+def test_channel_counts_when_channels_are_shown_in_the_list():
+    window = _Window(_settings(channels=True), _ghost_chats())
+    assert _title_count(window) == 2
+    total, names = _tally(window)
+    assert total == 10
+    assert sorted(names) == ["A", "Canal"]
+
+
+def test_lid_phone_pair_counts_once():
+    chats = {
+        "111@lid": {"name": "A", "unreadCount": 1, "messages": _msgs(2)},
+        "222@s.whatsapp.net": {"name": "A", "unreadCount": 5, "messages": _msgs(1)},
+    }
+    window = _Window({}, chats, lid_to_phone={"111@lid": "222@s.whatsapp.net"})
+    assert _title_count(window) == 1
+    # The copy with more messages renders (the @lid here), so its count is
+    # the one that tallies — not both, and not the hidden copy's.
+    assert _tally(window) == (1, ["A"])
+
+
+def test_same_remote_jid_under_two_keys_counts_once():
+    chats = {
+        "a@s.whatsapp.net": {"name": "A", "remoteJid": "a@s.whatsapp.net",
+                             "unreadCount": 2, "messages": _msgs(2)},
+        "a@c.us": {"name": "A", "remoteJid": "a@s.whatsapp.net",
+                   "unreadCount": 2, "messages": _msgs(2)},
+    }
+    window = _Window({}, chats)
+    assert _title_count(window) == 1
+    assert _tally(window) == (2, ["A"])
+
+
+def test_archived_count_uses_the_same_listed_filter():
+    chats = _ghost_chats()
+    window = _Window(
+        {}, chats,
+        archived={"a@s.whatsapp.net", "123@newsletter", "status@broadcast"})
+    assert ChatActionsMixin.get_archived_unread_count(window) == 1
+    window.settings = _settings(channels=True)
+    assert ChatActionsMixin.get_archived_unread_count(window) == 2
+
+
+def test_restore_window_recalculates_the_title(monkeypatch):
+    import ctypes
+
+    from main_window import window_lifecycle
+
+    order = []
+    user32 = SimpleNamespace(
+        ShowWindow=lambda *a: order.append("show"), SetForegroundWindow=lambda *a: None,
+        GetForegroundWindow=lambda: 0, BringWindowToTop=lambda *a: None,
+        SetActiveWindow=lambda *a: None)
+    monkeypatch.setattr(ctypes, "windll", SimpleNamespace(
+        user32=user32, kernel32=SimpleNamespace(GetCurrentThreadId=lambda: 1)),
+        raising=False)
+    monkeypatch.setattr(window_lifecycle.wx, "CallAfter",
+                        lambda fn, *a, **k: None)
+    monkeypatch.setattr(window_lifecycle.wx, "GetTopLevelWindows", lambda: [],
+                        raising=False)
+    stub = SimpleNamespace(
+        GetHandle=lambda: 123, IsShown=lambda: True,
+        _sync_tray_icon_with_setting=lambda: None,
+        _sync_online_presence=Mock(), _focus_after_restore=Mock(),
+        _update_title=Mock(side_effect=lambda: order.append("title")),
+        _virtual_buffer_return_jid=None)
+    window_lifecycle.WindowLifecycleMixin.restore_window(stub)
+    stub._update_title.assert_called_once_with()
+    # Before the window shows: NVDA reads the title on focus, so it must
+    # already be the fresh one, never the stale "(1)".
+    assert order == ["title", "show"]
+
+
+def test_listed_entries_survive_a_key_merged_away_mid_walk():
+    """A sync merging a @lid key into its phone key between the "in" check
+    and the read used to raise KeyError out of the title and the tray."""
+    from core.unread_badge import listed_chat_entries
+
+    class _MergingChats(dict):
+        def __contains__(self, key):
+            found = super().__contains__(key)
+            if key == "1@lid":
+                self.pop(key, None)  # the merge lands right after the check
+            return found
+
+    chats = _MergingChats({
+        "1@lid": {"remoteJid": "1@lid", "unreadCount": 1},
+        "55@s.whatsapp.net": {"remoteJid": "55@s.whatsapp.net", "unreadCount": 1},
+    })
+    entries = listed_chat_entries(chats, {}, lid_to_phone={"1@lid": "55@s.whatsapp.net"})
+    assert len(entries) == 1
 
 
 def test_window_title_options_default_and_choices():

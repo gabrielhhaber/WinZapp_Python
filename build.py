@@ -965,6 +965,21 @@ def freeze_neonize_bridge():
 
 # -- Step 3: Assemble staging dir (onedir only) -----------------------------
 
+def stage_bundled_bass_core(client_dir, lib_dir):
+    """Put client/lib/bass.dll (BASS 2.4.18) over sound_lib's 2.4.16 in lib/.
+
+    Run after sound_lib's DLL set is copied into lib/. The installed app points
+    sound_lib at lib/ (core/sound_system.py, _prefer_bundled_bass_dlls), so this
+    copy is the core every stream plays on. Returns whether it was staged."""
+    src = os.path.join(client_dir, "lib", "bass.dll")
+    if not os.path.isfile(src):
+        print("  [WARN] bass.dll not found in client/lib — sound_lib's own BASS core ships")
+        return False
+    shutil.copy2(src, os.path.join(lib_dir, "bass.dll"))
+    print("  -> lib/bass.dll (from client/lib)")
+    return True
+
+
 def assemble_staging():
     from pathlib import Path
     from winzapp_tools.translation_build import prepare_runtime
@@ -1002,6 +1017,7 @@ def assemble_staging():
                 shutil.copy2(os.path.join(AO2_LIB, fname),
                              os.path.join(lib_dir, fname))
                 dll_count += 1
+    stage_bundled_bass_core(CLIENT_DIR, lib_dir)
     # libopus for OGG Opus encoding (client/core/ogg_opus.py)
     if OPUS_DLL:
         shutil.copy2(OPUS_DLL, os.path.join(lib_dir, "libopus-0.dll"))

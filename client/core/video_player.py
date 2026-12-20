@@ -44,6 +44,8 @@ import wx
 import sound_lib.stream as sl_stream
 from sound_lib.effects import Tempo
 
+from core.audio_transcode import transcode_audio_to_wav
+
 _CREATE_NO_WINDOW = 0x08000000
 
 # Mirrors ConversationsPanel._audio_tempo_map / StatusPanel's own copy — the
@@ -155,6 +157,10 @@ class VideoPlayer:
 
         self._audio_stream = None
         self._tempo_ctrl   = None
+        # The ffmpeg-converted WAV _start_audio() fell back to when BASS
+        # could not open the source file at all (error 41) — owned by this
+        # player and deleted in stop(), never the caller's original file.
+        self._audio_temp_wav = None
         self._ffmpeg_proc  = None
         self._frame_thread = None
         self._frame_queue: "queue.Queue[bytes]" = queue.Queue(maxsize=_FRAME_MAX_QUEUE)
@@ -203,8 +209,13 @@ class VideoPlayer:
 
     # ── Public API ───────────────────────────────────────────────────────
 
-    def load_and_play(self, video_path: str, speed: float = 1.0):
-        """Start playback from the beginning, replacing any active media."""
+    def load_and_play(self, video_path: str, speed: float = 1.0, *, audio_only=False):
+        """Start playback from the beginning, replacing any active media.
+
+        audio_only: the file is a voice or audio status, so audio BASS
+        cannot open is worth converting to WAV through ffmpeg. Never for a
+        video: a GIF or a silent video has no audio track to convert, and
+        the conversion runs on the caller's (UI) thread."""
         self.stop()
         self._stop_event.clear()
         self._eof_reached = False
@@ -212,10 +223,14 @@ class VideoPlayer:
         self._generation += 1
         self._video_path = video_path
         self._speed = speed if speed in _TEMPO_MAP else 1.0
+        self._audio_only = bool(audio_only)
 
         # Audio is cheap enough to open on the caller thread. Mark the player
         # active immediately: ffmpeg may take a moment to spawn, and a viewer
-        # progress timer must not mistake that startup window for EOF.
+        # progress timer must not mistake that startup window for EOF -- a
+        # GIF or a silent video has no audio at all and must still show its
+        # controls from the first tick. A player with neither audio nor
+        # picture is stopped by the end-of-file check (_on_timer).
         self._start_audio(video_path, self._speed)
         self.is_playing = True
         threading.Thread(target=self._start_video_pipe, daemon=True, name="video_player-start_video_pipe").start()
@@ -335,6 +350,9 @@ class VideoPlayer:
             except Exception:
                 pass
             self._audio_stream = None
+        # Only after the streams above stopped: BASS may hold the WAV open
+        # (Windows refuses to delete an open file).
+        self._discard_temp_wav()
         self._kill_ffmpeg()
         # Drain anything left in the queue so a stale frame can't render
         # after a subsequent load_and_play() starts a new video.
@@ -347,7 +365,19 @@ class VideoPlayer:
     def _audio_ctrl(self):
         return self._tempo_ctrl if self._tempo_ctrl is not None else self._audio_stream
 
-    def _start_audio(self, video_path: str, speed: float = 1.0):
+    def _discard_temp_wav(self):
+        """Delete the WAV this player generated as its audio fallback, if
+        any. Only ever the tracked conversion output — never the caller's
+        original file, which _start_audio() refuses to track."""
+        wav_path, self._audio_temp_wav = self._audio_temp_wav, None
+        if wav_path:
+            try:
+                os.unlink(wav_path)
+            except OSError:
+                pass
+
+    def _start_audio(self, video_path: str, speed: float = 1.0) -> bool:
+        """Open and play the file's audio track; True when it is playing."""
         # Always open a decoded stream wrapped in Tempo FX, exactly like
         # ConversationsPanel._open_audio_stream_from_temp_file() — a plain
         # (decode=False) stream has no way to change tempo after opening, so
@@ -355,39 +385,83 @@ class VideoPlayer:
         # video started at the default speed (the common case). The fallback
         # to a plain stream below only fires if Tempo FX itself is
         # unavailable or the format can't be opened decoded.
-        def _open():
+        def _open(path):
             try:
-                s = sl_stream.FileStream(file=video_path, decode=True)
+                s = sl_stream.FileStream(file=path, decode=True)
                 tempo = Tempo(s)
                 tempo.tempo = _TEMPO_MAP.get(speed, 0)
                 return s, tempo
             except Exception:
-                return sl_stream.FileStream(file=video_path, decode=False), None
+                return sl_stream.FileStream(file=path, decode=False), None
 
-        try:
-            self._audio_stream, self._tempo_ctrl = _open()
+        def _play(path):
+            self._audio_stream, self._tempo_ctrl = _open(path)
             ctrl = self._audio_ctrl()
             ctrl.volume = self._volume
             ctrl.play()
+
+        def _clear():
+            for ctrl in (self._tempo_ctrl, self._audio_stream):
+                if ctrl is not None:
+                    try:
+                        ctrl.stop()
+                    except Exception:
+                        pass
+            self._audio_stream = None
+            self._tempo_ctrl = None
+
+        try:
+            _play(video_path)
+            return True
         except Exception:
-            # Same device-switch recovery pattern used throughout the app
-            # (see ConversationsPanel/StatusPanel's own audio playback) — a
-            # stream created just after a BASS device switch can be
-            # invalid; reopening after handle_playback_failure() usually
-            # recovers it.
+            _clear()
+
+        # Same device-switch recovery pattern used throughout the app
+        # (see ConversationsPanel/StatusPanel's own audio playback) — a
+        # stream created just after a BASS device switch can be
+        # invalid; reopening after handle_playback_failure() usually
+        # recovers it.
+        try:
+            recovered = self.main_window.sound_system.handle_playback_failure()
+        except Exception:
+            recovered = False
+        if recovered:
             try:
-                if self.main_window.sound_system.handle_playback_failure():
-                    self._audio_stream, self._tempo_ctrl = _open()
-                    ctrl = self._audio_ctrl()
-                    ctrl.volume = self._volume
-                    ctrl.play()
-                else:
-                    self._audio_stream = None
-                    self._tempo_ctrl = None
-            except Exception as exc:
-                logging.warning("[video_player] audio playback failed: %s", exc)
-                self._audio_stream = None
-                self._tempo_ctrl = None
+                _play(video_path)
+                return True
+            except Exception:
+                _clear()
+
+        # Still unopenable: the content itself is what BASS rejects (error
+        # 41 "unsupported file format" — e.g. an OGG whose codec is not
+        # Opus, or MP3/M4A music-status audio saved under a forced .opus
+        # name). Conversation playback survives this by re-encoding through
+        # ffmpeg to PCM WAV and retrying from there
+        # (ConversationsPanel._play_audio_file()); status playback through
+        # this player had no such fallback, so those statuses played as
+        # silence. Same fallback here: the picture pipe keeps reading the
+        # original file, and position/length/seek come from the WAV stream,
+        # whose timeline is the same audio. Only for an audio status: a
+        # video without an audio track (a GIF) lands here too, and has
+        # nothing to convert.
+        if not getattr(self, "_audio_only", False):
+            return False
+        wav_path = transcode_audio_to_wav(self._ffmpeg_bin(), video_path)
+        if wav_path and wav_path != video_path:
+            self._audio_temp_wav = wav_path
+            try:
+                _play(wav_path)
+                logging.info(
+                    "[video_player] BASS could not open the source audio; "
+                    "playing the ffmpeg WAV conversion instead")
+                return True
+            except Exception:
+                _clear()
+                self._discard_temp_wav()
+        logging.warning(
+            "[video_player] audio playback failed: BASS cannot open the "
+            "source and the ffmpeg WAV fallback did not help")
+        return False
 
     # ── Internals: video (ffmpeg frame pipe, background thread) ─────────
 
@@ -405,7 +479,9 @@ class VideoPlayer:
         ffmpeg = self._ffmpeg_bin()
         if not ffmpeg or not os.path.isfile(ffmpeg):
             logging.warning("[video_player] ffmpeg not found — playing audio only, no picture.")
-            self.is_playing = True
+            # Only claim playback when the audio actually opened — with no
+            # picture pipe and no audio there is nothing playing at all.
+            self.is_playing = self._audio_ctrl() is not None
             return
         if self._stop_event.is_set() or not self._video_path:
             return
@@ -429,7 +505,8 @@ class VideoPlayer:
             )
         except Exception as exc:
             logging.warning("[video_player] failed to start ffmpeg frame pipe: %s", exc)
-            self.is_playing = True  # audio can still play without a picture
+            # Audio can still play without a picture — when it opened.
+            self.is_playing = self._audio_ctrl() is not None
             return
 
         with self._pipe_lock:

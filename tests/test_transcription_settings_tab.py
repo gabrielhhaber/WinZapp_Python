@@ -430,7 +430,7 @@ def tab(wx_app, tmp_path, no_hardware_probe):
     """A built local Transcription tab, on an off-screen parent, with an empty folder."""
     frame = hidden_frame()
     owner = _TabOwner(_MainWindow(app_settings=_AppSettings(str(tmp_path))))
-    owner._transcription_page = owner._build_transcription_page(frame)
+    owner._transcription_page = owner._build_transcription_page(frame, frame)
     # The dialog binds EVT_TEXT to _mark_dirty at dialog level and relies on
     # command-event propagation to catch every text control. Without the same
     # binding here, a field written with SetValue() — which fires EVT_TEXT even
@@ -500,7 +500,7 @@ class TestTheTabIsAppendedAtTheEnd:
 
     def test_transcription_is_the_last_page_added_before_shortcuts_mixin(self):
         pages = self._add_pages()
-        assert pages[-4:] == ["tab_transcription", "wa_settings_dialog_title",
+        assert pages[-5:] == ["tab_transcription", "tab_whisper", "wa_settings_dialog_title",
                               "tab_connection", "tab_advanced"]
 
     def test_the_retranslation_enumerates_every_page_at_its_own_index(self):
@@ -515,10 +515,10 @@ class TestTheTabIsAppendedAtTheEnd:
         separately by ShortcutsTabMixin; the real notebook order is checked
         in tests/test_settings_files_saving_tab.py."""
         added = self._add_pages()
-        assert added[-5:] == ["tab_ai_accessibility", "tab_transcription",
+        assert added[-6:] == ["tab_ai_accessibility", "tab_transcription", "tab_whisper",
                               "wa_settings_dialog_title", "tab_connection", "tab_advanced"]
-        assert [key for _index, key in self._page_texts()] == added[:-5]
-        assert [index for index, _key in self._page_texts()] == list(range(len(added) - 5))
+        assert [key for _index, key in self._page_texts()] == added[:-6]
+        assert [index for index, _key in self._page_texts()] == list(range(len(added) - 6))
         assert re.search(
             r"SetPageText\(\s*self\._notebook\.FindPage\(self\._transcription_holder\),"
             r"\s*i18n\.t\(\"tab_transcription\"\),?\s*\)",
@@ -896,14 +896,12 @@ class TestThePrecisionPicker:
         return device.HardwareProbe(total_ram_mb=16_384, available_ram_mb=12_288,
                                     cpu_compute_types=self._INTEL)
 
-    def test_it_opens_the_advanced_options_window(self, tab):
-        """Tab order is creation order: the precision first in Advanced
-        options (transcription_windows.py), then the other two options."""
-        children = list(tab._transcription_advanced_panel.GetChildren())
+    def test_the_precision_is_on_the_whisper_page(self, tab):
+        """The precision sits on the Whisper page, label then combo, and the
+        Transcription page does not hold it."""
+        children = list(tab._whisper_page.GetChildren())
         label = children.index(tab._transcription_precision_label)
-        assert label == 0
         assert children.index(tab._transcription_precision_combo) == label + 1
-        assert children.index(tab._transcription_keep_loaded_check) > label + 1
         assert tab._transcription_precision_combo not in tab._transcription_page.GetChildren()
 
     def test_automatic_by_default_and_everything_listed_before_the_probe(self, tab):
@@ -992,7 +990,7 @@ class TestTheModelsFolder:
         frame = hidden_frame()
         try:
             owner = _TabOwner(_MainWindow(app_settings=_AppSettings("")))
-            owner._transcription_page = owner._build_transcription_page(frame)
+            owner._transcription_page = owner._build_transcription_page(frame, frame)
             assert owner._transcription_models_dir == ""
             assert owner._transcription_models_dir_field.GetValue() == (
                 model_store.default_models_dir()
@@ -1032,7 +1030,7 @@ class TestTheModelsFolder:
         frame = hidden_frame()
         try:
             owner = _TabOwner(_MainWindow(app_settings=None))
-            owner._transcription_page = owner._build_transcription_page(frame)
+            owner._transcription_page = owner._build_transcription_page(frame, frame)
             owner._load_transcription_values()
             owner._apply_transcription_values()
             assert owner._transcription_models_dir == ""
@@ -1267,7 +1265,7 @@ class TestOpeningTheDialogProbesNoHardware:
         frame = hidden_frame()
         try:
             owner = _TabOwner(_MainWindow(app_settings=_AppSettings(str(tmp_path))))
-            owner._transcription_page = owner._build_transcription_page(frame)
+            owner._transcription_page = owner._build_transcription_page(frame, frame)
             owner._load_transcription_values()
             assert probes == [] and started == []
 
@@ -3485,7 +3483,7 @@ def tab_with(wx_app, tmp_path, no_hardware_probe):
         owner = _TabOwner(_MainWindow(
             app_settings=_AppSettings(str(tmp_path), references)
         ))
-        owner._transcription_page = owner._build_transcription_page(frame)
+        owner._transcription_page = owner._build_transcription_page(frame, frame)
         frame.Bind(wx.EVT_TEXT, owner._mark_dirty)
         return owner
 

@@ -78,6 +78,8 @@ def used_keys():
     keys.discard("ai_processing")
     keys.discard("ai_streaming")  # the preference of the streamed answer
     keys.discard("ai_media")  # the settings block and package name, not a string shown to anyone
+    keys.discard("ai_provider")  # OptionalButton screen ID, not a translation key
+    keys.discard("ai_settings")  # OptionalButton screen ID, not a translation key
     return keys
 
 
@@ -146,22 +148,11 @@ CONSENT_WINDOW = ("ai_remember_consent", "ai_send_media")
 SUMMARY_CONSENT_WINDOW = ("ai_summary_remember_consent", "ai_summary_send")
 SETTINGS_PAGE = (
     "ai_accessibility_enabled_label", "ai_provider_list_label", "ai_provider_configure_button",
-    "ai_provider_move_up_button", "ai_provider_move_down_button", "ai_kinds_button",
-    "ai_profile", "ai_read_answers", "ai_hide_action_button", "ai_auto_button", "ai_settings_help",
+    "ai_provider_move_up_button", "ai_provider_move_down_button", "ai_kinds_caption", "ai_kinds_options_caption",
+    "ai_profile", "ai_auto_caption", "ai_auto_scope", "ai_auto_max_age",
+    "ai_auto_daily_limit_used", "ai_settings_help",
     "ai_technical_info", "translation_settings", "ai_reset_keys", "ai_status_label",
     "ai_usage_button", "ai_routes_button",
-)
-#: The window of the kinds of media, opened from the page (ai_kinds_options.py).
-KINDS_WINDOW = (
-    "ai_describe_images_label", "ai_describe_stickers_label", "ai_describe_videos_label",
-    "ai_transcribe_audio_label", "ai_pdf_accessible_label", "ai_video_several_frames_label",
-    "ai_context_caption_label", "ai_context_quote_label", "ai_streaming_label",
-    "ai_summary_hierarchy_label",
-)
-#: The window of the automatic options, opened from the page (ai_auto_options.py).
-AUTO_WINDOW = (
-    "ai_auto_transcribe", "ai_auto_describe", "ai_auto_scope", "ai_auto_max_age",
-    "ai_auto_daily_limit", "ai_auto_used_today",
 )
 #: The window of the usage counters, opened from the page (ai_usage_options.py).
 USAGE_WINDOW = ("ai_usage_label", "ai_usage_reset")
@@ -196,7 +187,7 @@ def test_only_the_keyboard_reachable_windows_carry_mnemonics_and_never_a_shortcu
     the consent window, the settings page, its automatic options and kinds of
     media windows and the provider window only; the
     result window and the menus stay free of them."""
-    allowed = {*CONSENT_WINDOW, *SUMMARY_CONSENT_WINDOW, *SETTINGS_PAGE, *PROVIDER_WINDOW, *AUTO_WINDOW, *KINDS_WINDOW, *USAGE_WINDOW,
+    allowed = {*CONSENT_WINDOW, *SUMMARY_CONSENT_WINDOW, *SETTINGS_PAGE, *PROVIDER_WINDOW, *USAGE_WINDOW,
                *ROUTES_WINDOW, *LOCAL_WINDOW}
     for key, value in locale(name).items():
         if OWNED.match(key) and key != "ai_demo_notice":
@@ -210,8 +201,6 @@ def test_only_the_keyboard_reachable_windows_carry_mnemonics_and_never_a_shortcu
     (CONSENT_WINDOW, ("cancel",)),
     (SUMMARY_CONSENT_WINDOW, ("cancel",)),
     (SETTINGS_PAGE, ("ok", "apply", "cancel", "settings_search_label")),
-    (AUTO_WINDOW, ("ok",)),
-    (KINDS_WINDOW, ("ok",)),
     (USAGE_WINDOW, ("ok",)),
     (ROUTES_WINDOW, ("ok",)),
     (PROVIDER_WINDOW, ("ok", "cancel")),

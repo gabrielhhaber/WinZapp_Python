@@ -161,6 +161,8 @@ import update_temp_sweep
 from app_paths import resource_path, data_path, accounts_root, global_dir as _global_dir
 from core.message_queue import MessageQueue, PendingMessage, MessageCancelled
 import wx
+
+from ui.optional_button import OptionalButton
 import wx.adv
 if sys.platform == "win32":
     from core.tray_manager import TrayIcon
@@ -316,6 +318,7 @@ from main_window.shortcuts import ShortcutsMixin
 from main_window.settings import SettingsMixin
 from main_window.global_settings_writer import GlobalSettingsWriterMixin
 from main_window.account_merge_ui import AccountMergeMixin
+from main_window.local_history_import_ui import LocalHistoryImportMixin
 from main_window.shortcut_sharing import ShortcutSharingMixin
 from main_window.session_tokens import SessionTokensMixin
 from main_window.chat_lock import ChatLockMixin
@@ -410,6 +413,7 @@ class MainWindow(
     SettingsMixin,
     GlobalSettingsWriterMixin,
     AccountMergeMixin,
+    LocalHistoryImportMixin,
     ShortcutSharingMixin,
     SessionTokensMixin,
     ChatLockMixin,
@@ -1444,15 +1448,16 @@ class MainWindow(
         controls = wx.BoxSizer(wx.HORIZONTAL)
         self.voice_call_window_label = wx.StaticText(call_panel, label="")
         self.voice_call_window_end_button = wx.Button(call_panel, label=self.i18n.t("voice_call_end_button"))
-        self.voice_call_window_settings_button = wx.Button(call_panel, label=self.i18n.t("voice_call_settings_button"))
+        self.voice_call_window_settings_button = OptionalButton(
+            call_panel, self, "active_call", "voice_call_settings_button", label=self.i18n.t("voice_call_settings_button"))
         self.voice_call_window_mute_button = wx.Button(call_panel, label=self.i18n.t("voice_call_mute_button"))
         # Only while the call is voice: it turns this call into a video call
         # without hanging up (WhatsApp's own "switch to video").
         self.voice_call_window_promote_button = wx.Button(
             call_panel, label=self.i18n.t("voice_call_promote_video_button"))
         self.voice_call_window_video_button = wx.Button(call_panel, label=self.i18n.t("voice_call_video_off_button"))
-        self.voice_call_window_participants_button = wx.Button(
-            call_panel, label=self.i18n.t("call_participants_button"))
+        self.voice_call_window_participants_button = OptionalButton(
+            call_panel, self, "active_call", "call_participants_button", label=self.i18n.t("call_participants_button"))
         self.voice_call_window_participants_button.Bind(wx.EVT_BUTTON, self._show_active_call_participants)
         self.voice_call_window_video_button.Hide()
         self.voice_call_window_end_button.SetAccessible(AccessibleCallEndButton())

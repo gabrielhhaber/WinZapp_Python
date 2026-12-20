@@ -24,6 +24,7 @@ from core.api_client import (
     api_get,
     api_post,
 )
+from core.unread_badge import listed_chat_entries
 
 
 def sends_chat_delete(jid: str, uses_neonize: bool) -> bool:
@@ -363,10 +364,14 @@ class ChatActionsMixin:
         once archived chats stopped counting toward the window title.
         """
         deleted = self._deleted_chats
+        # Same listed-only filter as the title and tray: an archived
+        # channel/status entry or hidden @lid/phone copy is not a
+        # conversation the archived list would show either.
         return sum(
-            1 for jid, chat in list(self.chats.items())
-            if jid not in deleted
-            and self.is_chat_archived(jid)
+            1 for jid, chat in listed_chat_entries(
+                self.chats, getattr(self, "settings", None), deleted=deleted,
+                lid_to_phone=getattr(self, "_lid_to_phone", None))
+            if self.is_chat_archived(jid)
             and not getattr(self, "is_chat_locked", lambda _jid: False)(jid)
             and effective_unread_count(chat) > 0
         )

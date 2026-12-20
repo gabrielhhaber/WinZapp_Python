@@ -80,7 +80,7 @@ class AIMediaModesMixin:
         """A kind without presets (voice message, summary): one button for its
         main action, so the window opens without sending anything."""
         key = modes.choice_label_key(modes.DESCRIBE, self.kind)
-        self.primary = self._button(row, key, lambda event=None: self._regenerate())
+        self.primary = self._button(row, key, lambda event=None: self._regenerate(), primary=True)
 
     def _consent_context(self, providers):
         """Consent to send the caption and/or the quoted message of this

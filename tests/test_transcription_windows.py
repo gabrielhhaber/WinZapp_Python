@@ -26,13 +26,6 @@ def test_a_title_is_the_button_without_its_alt_key_or_ellipsis():
 def test_each_group_is_in_its_window_and_off_the_tab():
     tab = _keys("page self._transcription_holder")
     groups = {
-        "self._transcription_advanced_dialog": {"transcription_precision_label",
-                                                "transcription_keep_loaded_check",
-                                                "transcription_no_dialog_check"},
-        "self._transcription_saved_dialog": {"transcription_cache_check",
-                                             "transcription_clear_all_cache_btn"},
-        "self._transcription_statuses_dialog": {"transcription_status_auto_check",
-                                                "transcription_status_clear_btn"},
         "self._transcription_folders_dialog": {"transcription_models_dir_label",
                                                "transcription_external_add_btn"},
         "self._transcription_cuda_dialog": {"transcription_cuda_runtime_label",
@@ -63,35 +56,38 @@ class _Windows:
     del _name
 
     def __init__(self):
-        strings = {"transcription_advanced_button": "&Advanced options..."}
+        strings = {"transcription_folders_button": "&Folders..."}
         self.main_window = SimpleNamespace(i18n=SimpleNamespace(t=lambda k: strings.get(k, f"&{k}...")))
-        for name in ("advanced", "saved", "statuses", "folders", "cuda", "whisper"):
+        for name in ("folders", "cuda", "whisper"):
             setattr(self, f"_transcription_{name}_dialog", Mock(name=name))
             setattr(self, f"_transcription_{name}_panel", Mock())
             setattr(self, f"_transcription_{name}_sizer", Mock())
             setattr(self, f"_transcription_{name}_btn", Mock())
         self._transcription_page = object()
+        self._whisper_holder = object()
         self._notebook = Mock()
-        self._notebook.FindPage.return_value = 7
+        self._notebook.FindPage.side_effect = lambda page: 9 if page is self._whisper_holder else 7
 
 
 def test_every_window_is_offered_to_the_settings_search_and_opens_on_the_option():
     windows = _Windows()
     windows._register_transcription_windows()
     calls = windows._notebook.add_subpage.call_args_list
-    assert len(calls) == 6
+    assert len(calls) == 3
     index, caption, panel, opener = calls[0].args
-    assert (index, caption, panel) == (7, "Advanced options", windows._transcription_advanced_panel)
+    # All three windows are on the Whisper page.
+    assert (index, caption, panel) == (9, "Folders", windows._transcription_folders_panel)
+    assert [call.args[0] for call in calls] == [9, 9, 9]
     control = object()
     opener(control)
-    windows._transcription_advanced_dialog.open.assert_called_once_with(control)
+    windows._transcription_folders_dialog.open.assert_called_once_with(control)
 
 
 def test_the_buttons_and_titles_follow_the_language():
     windows = _Windows()
     windows._refresh_transcription_window_labels()
-    windows._transcription_advanced_btn.SetLabel.assert_called_once_with("&Advanced options...")
-    windows._transcription_advanced_dialog.SetTitle.assert_called_once_with("Advanced options")
+    windows._transcription_folders_btn.SetLabel.assert_called_once_with("&Folders...")
+    windows._transcription_folders_dialog.SetTitle.assert_called_once_with("Folders")
 
 
 def test_each_panel_gets_its_sizer_and_becomes_its_windows_body():

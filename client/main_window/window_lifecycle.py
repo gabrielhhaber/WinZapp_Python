@@ -413,6 +413,16 @@ class WindowLifecycleMixin:
         window was hidden.
         """
         import ctypes
+        # The unread tally can have changed while hidden (read on the phone,
+        # synced in the background) through a path that never refreshed the
+        # title; recompute it before the window shows, so the screen reader
+        # announces the right title on focus and never a stale "(1)".
+        update_title = getattr(self, "_update_title", None)
+        if callable(update_title):
+            try:
+                update_title()
+            except Exception:
+                logging.exception("[title] refreshing on restore failed")
         hwnd = self.GetHandle()
         SW_SHOWMAXIMIZED = 3
         user32 = ctypes.windll.user32

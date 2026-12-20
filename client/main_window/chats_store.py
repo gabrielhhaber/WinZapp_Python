@@ -41,6 +41,7 @@ from main_window.message_rules import (
 from core.utils import (
     parse_bool_flag as _parse_bool_flag,
     carry_over_video_durations,
+    is_phone_like,
     looks_like_binary_blob,
 )
 from core.api_client import api_post
@@ -534,11 +535,16 @@ class ChatsStoreMixin:
             chat = self.get_chat(jid) or {"remoteJid": jid}
         jid = chat.get("remoteJid", "")
         is_group = jid.endswith("@g.us")
+        is_bad = getattr(self, "_is_bad_contact_name", is_phone_like)
+        raw_name = chat.get("name", "")
+        raw_push = "" if is_group else chat.get("pushName", "")
+        safe_chat_name = raw_name if (is_group or not is_bad(raw_name)) else ""
+        safe_chat_push = raw_push if (raw_push and not is_bad(raw_push)) else ""
         name = (
             self._resolve_contact_name(chat)
             or self.find_name_through_messages(chat)
-            or chat.get("name", "")
-            or ("" if is_group else chat.get("pushName", ""))
+            or safe_chat_name
+            or safe_chat_push
             or self.find_jid_through_messages(chat)
             or self._format_jid_for_display(jid)
             or (self.i18n.t("unknown_group") if is_group else self.i18n.t("unknown_contact"))

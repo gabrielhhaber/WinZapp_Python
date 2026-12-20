@@ -14,6 +14,8 @@ import threading
 
 import wx
 
+from ui.optional_button import OptionalButton
+
 from app_paths import data_path
 from core import profile_picture, tls_trust
 from core.api_client import api_get
@@ -89,12 +91,12 @@ def show_profile_picture(parent, main_window, jid: str, name: str, button=None) 
                 parent,
             )
             return
-        dlg = ProfilePictureDialog(parent, i18n, name, path)
+        dlg = ProfilePictureDialog(parent, i18n, name, path, main_window=main_window)
         try:
             dlg.ShowModal()
         finally:
             dlg.Destroy()
-        if button:
+        if parent and parent.IsShown() and button and button.IsShown():
             button.SetFocus()
 
     threading.Thread(target=_work, daemon=True, name="profile_picture_dialog-show_profile_picture").start()
@@ -103,7 +105,7 @@ def show_profile_picture(parent, main_window, jid: str, name: str, button=None) 
 class ProfilePictureDialog(wx.Dialog):
     """Shows one saved profile picture, with a button to open it elsewhere."""
 
-    def __init__(self, parent, i18n, name: str, path: str):
+    def __init__(self, parent, i18n, name: str, path: str, *, main_window=None):
         self._i18n = i18n
         self._path = path
         super().__init__(
@@ -128,7 +130,12 @@ class ProfilePictureDialog(wx.Dialog):
             sizer.Add(picture, 0, wx.ALL | wx.ALIGN_CENTER_HORIZONTAL, 8)
 
         buttons = wx.BoxSizer(wx.HORIZONTAL)
-        self._open_btn = wx.Button(panel, label=i18n.t("profile_picture_open_external"))
+        label = i18n.t("profile_picture_open_external")
+        if main_window is not None:
+            self._open_btn = OptionalButton(
+                panel, main_window, "picture", "profile_picture_open_external", label=label)
+        else:
+            self._open_btn = wx.Button(panel, label=label)
         self._open_btn.Bind(wx.EVT_BUTTON, self._on_open_external)
         buttons.Add(self._open_btn, 0, wx.RIGHT, 8)
         close_btn = wx.Button(panel, wx.ID_CANCEL, label=i18n.t("close"))
@@ -140,7 +147,7 @@ class ProfilePictureDialog(wx.Dialog):
         outer.Add(panel, 1, wx.EXPAND)
         self.SetSizerAndFit(outer)
         self.CentreOnParent()
-        self._open_btn.SetFocus()
+        (self._open_btn if self._open_btn.IsShown() else close_btn).SetFocus()
 
     def _on_open_external(self, event):
         try:

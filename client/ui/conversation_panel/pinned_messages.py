@@ -2,6 +2,8 @@
 
 import logging
 import wx
+
+from ui.optional_button import OptionalButton
 from core.conversation_view import conversation_in_view
 
 
@@ -20,8 +22,8 @@ class PinnedMessagesMixin:
         self._pinned_writes = set()
         self._pinned_deferred_read = {}
         self._pinned_window = None
-        self._pinned_messages_btn = wx.Button(
-            self.conversation_panel,
+        self._pinned_messages_btn = OptionalButton(
+            self.conversation_panel, self.main_window, "chat", "pinned_messages_title",
             label=self.main_window.i18n.t("pinned_messages_title"),
         )
         self._pinned_messages_btn.Bind(wx.EVT_BUTTON, self._on_show_pinned_messages)

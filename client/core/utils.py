@@ -1081,6 +1081,9 @@ DEFAULT_SETTINGS = {
         # the name; unread chats or unread messages (core/unread_badge.py, #919).
         "window_title_unread_position": "after",
         "window_title_unread_unit": "chats",
+        # Settings > Notifications: never show the unread count in the
+        # tray tooltip, so the tray shows only the app name.
+        "hide_tray_unread_count": False,
         # Message notifications let through per second when many arrive at
         # once (core.notification_burst).
         "notification_burst_limit": 3,
@@ -1226,6 +1229,7 @@ DEFAULT_SETTINGS = {
         "items": [],
     },
     "user_interface": {
+        "hidden_buttons": [],
         "messages_page_size": 200,
         "page_jump_size": 15,
         "font_scale_percent": 100,
@@ -1645,21 +1649,37 @@ def is_masked_number(name: str) -> bool:
     return rest.isdigit()
 
 
+_BIDI_AND_FORMAT_CHARS = frozenset(
+    "\u200e\u200f\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069\ufeff"
+)
+_PHONE_PUNCT_AND_SPACE = frozenset(
+    " \t\u00a0\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200a\u202f"
+    "+-\u2010\u2011\u2012\u2013\u2014\u2015\u2212()."
+)
+
+
 def is_phone_like(name: str) -> bool:
     """Return True if name looks like a phone number rather than a display name.
 
     Also rejects purely-numeric strings of any length (e.g. "0") — those are
     WPPConnect API fallbacks from contact.id.split('@')[0] when no real name is
-    available, not actual display names.
+    available, not actual display names — and iOS/WhatsApp formatted numbers
+    wrapped in bidi control characters with NBSP/non-breaking hyphens.
     """
     if not name:
         return False
-    stripped = name.strip()
+    stripped = "".join(ch for ch in name if ch not in _BIDI_AND_FORMAT_CHARS).strip()
+    if not stripped:
+        return False
     if stripped.isdigit():
         return True  # "0", "123", "5511999999999" — never a real name
     if is_masked_number(stripped):
         return True
     digit_count = sum(1 for c in stripped if c.isdigit())
+    if digit_count >= 7 and all(c.isdigit() or c in _PHONE_PUNCT_AND_SPACE for c in stripped):
+        return True
+    if "/" in stripped and not stripped.startswith("+"):
+        return False
     return digit_count >= 7 and digit_count >= len(stripped) * 0.7
 
 def has_binary_signature(value) -> bool:

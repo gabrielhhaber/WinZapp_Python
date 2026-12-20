@@ -4,6 +4,8 @@ import threading
 
 import wx
 
+from ui.optional_button import OptionalButton
+
 from core.call_desktop_audio import (
     DEFAULT_VOLUME, desktop_audio_supported, share_button_visible,
     should_auto_retry_desktop_audio,
@@ -26,7 +28,8 @@ def call_desktop_share_settings(window):
 
 class DesktopCallAudioMixin:
     def _make_call_desktop_audio_button(self, panel):
-        button = wx.Button(panel, label=self.i18n.t("call_desktop_share"))
+        button = OptionalButton(
+            panel, self, "active_call", "call_desktop_share", required=lambda: getattr(getattr(self, "_call_audio_session", None), "desktop_audio", None) is not None, label=self.i18n.t("call_desktop_share"))
         button.Bind(wx.EVT_BUTTON, self._toggle_call_desktop_audio)
         button.Hide()
         return button

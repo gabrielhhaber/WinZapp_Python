@@ -9,10 +9,13 @@ import os
 import tempfile
 import threading
 import wx
+
+from ui.optional_button import OptionalButton
 from ui.accessible import (
     AccessibleStatusNext,
     AccessibleStatusPrev,
 )
+from core.audio_sniff import status_media_suffix
 from core.video_player import VideoPlayer, fit_frame_size
 from core.group_invitation import connection_identity
 from core.status_delete import NOT_FOUND, delete_own_status
@@ -202,14 +205,18 @@ class MyStatusDialog(MyStatusTranscriptionKeys, wx.Dialog):
             self._next_btn.Bind(wx.EVT_BUTTON, self._on_next)
             nav_sizer.Add(self._next_btn, 0, wx.RIGHT, 5)
 
-            self._view_reactions_btn = wx.Button(panel, label=i18n.t("status_view_reactions"))
+            self._view_reactions_btn = OptionalButton(
+                panel, self._mw, "own_status", "status_view_reactions",
+                label=i18n.t("status_view_reactions"))
             self._view_reactions_btn.Bind(wx.EVT_BUTTON, self._on_view_reactions)
             nav_sizer.Add(self._view_reactions_btn, 0, wx.RIGHT, 5)
 
             # Only ever opened for one of the user's OWN statuses — every
             # status shown by this dialog is one — since neither engine has
             # a viewer list for someone else's (status_tab/status_viewers.py).
-            self._view_viewers_btn = wx.Button(panel, label=i18n.t("status_view_viewers"))
+            self._view_viewers_btn = OptionalButton(
+                panel, self._mw, "own_status", "status_view_viewers",
+                label=i18n.t("status_view_viewers"))
             self._view_viewers_btn.Bind(wx.EVT_BUTTON, self._on_view_viewers)
             nav_sizer.Add(self._view_viewers_btn, 0, wx.RIGHT, 5)
 
@@ -508,7 +515,8 @@ class MyStatusDialog(MyStatusTranscriptionKeys, wx.Dialog):
             if msg_type == "videoMessage":
                 self._video_bitmap.Show()
                 self._refit_dialog()
-            self._video_player.load_and_play(self._video_local_path)
+            self._video_player.load_and_play(
+                self._video_local_path, audio_only=msg_type == "audioMessage")
             return
         self._download_generation += 1
         generation = self._download_generation
@@ -519,7 +527,7 @@ class MyStatusDialog(MyStatusTranscriptionKeys, wx.Dialog):
         ).start()
 
     def _download_and_play_video(self, status, status_id: str, msg_type: str, generation: int):
-        suffix = ".mp4" if msg_type == "videoMessage" else ".ogg"
+        suffix = status_media_suffix(msg_type)
         try:
             content = _download_status_media(self._mw, status)
             if getattr(self, "_is_closed", False):
@@ -577,7 +585,7 @@ class MyStatusDialog(MyStatusTranscriptionKeys, wx.Dialog):
             if msg_type == "videoMessage":
                 self._video_bitmap.Show()
                 self._refit_dialog()
-            self._video_player.load_and_play(path)
+            self._video_player.load_and_play(path, audio_only=msg_type == "audioMessage")
         except (RuntimeError, wx.wxAssertionError, Exception) as exc:
             logging.warning("[MyStatusDialog] _start_downloaded_video error: %s", exc)
 

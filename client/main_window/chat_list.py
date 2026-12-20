@@ -15,6 +15,7 @@ from core import (bind_census, channel_invites, gc_pauses, group_invites,
 from core.chat_row_text import name_with_unread, unread_position
 from core.conversation_view import ARCHIVED
 from core.listed_chats import channels_listed, is_listed_chat
+from core.unread_badge import covered_by_lid
 from core.unsaved_contact_marker import marked_chat_name
 from core.pinned_chat_order import canonical_pin_jid, keep_pinned_order, pinned_chat_ranks
 from core.view_once import VIEW_ONCE_UNAVAILABLE_TYPE
@@ -213,25 +214,11 @@ class ChatListMixin:
 
         # Dedup: if both a @lid JID and its corresponding phone JID exist as
         # separate keys in self.chats, only render the one with more content
-        # (prefer @lid since that's the active WPPConnect chat). Build a set of
-        # phone JIDs that are already covered by a @lid entry so we can skip them.
-        # Snapshot, not the live dict: this method runs on a background
-        # thread while _extract_lid_mapping() can be adding pairs on the
-        # Socket.IO one, and iterating the live dict raises "dictionary
-        # changed size during iteration". dict() copies in C under the GIL,
-        # so no lock is needed for a plain copy.
-        lid_to_phone = dict(getattr(self, "_lid_to_phone", {}))
-        phone_to_lid = getattr(self, "_phone_to_lid", {})
-        _covered_by_lid: set[str] = set()
-        for lid_jid, phone_jid in lid_to_phone.items():
-            if lid_jid in self.chats and phone_jid in self.chats:
-                # Both exist — keep the one with more messages (usually lid).
-                lid_msgs = len(self.chats[lid_jid].get("messages", {}).get("messages", {}).get("records", []))
-                phone_msgs = len(self.chats[phone_jid].get("messages", {}).get("messages", {}).get("records", []))
-                if lid_msgs >= phone_msgs:
-                    _covered_by_lid.add(phone_jid)
-                else:
-                    _covered_by_lid.add(lid_jid)
+        # (prefer @lid since that's the active WPPConnect chat) — the same
+        # covered_by_lid() the unread tallies use, so title, tray and list
+        # can never disagree about which copy exists.
+        _covered_by_lid = covered_by_lid(
+            self.chats, getattr(self, "_lid_to_phone", {}))
 
         main_chats, main_names = [], []
         arch_chats, arch_names = [], []
