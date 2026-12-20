@@ -32,6 +32,14 @@ from core.transcription import stored as stored_transcription
 
 
 
+def current_contacts(owner, jids):
+    """The contacts *jids* as memory holds them now. A write that runs later
+    on the ordered writer reads them then, so a newer record a sync put in
+    memory meanwhile is what reaches the database, never an older one."""
+    contacts = getattr(owner, "contacts", None) or {}
+    return {jid: contacts[jid] for jid in jids if jid in contacts}
+
+
 def write_off_ui_thread(owner, persist):
     """Run *persist* (database writes) now, or, on the UI thread of the real
     window, on its ordered writer (``owner._identity_writer``, made with the
@@ -370,7 +378,7 @@ class IdentityMixin:
                     for lid, phone in updated_pairs:
                         self.db.set_lid_mapping(lid, phone)
                     if contacts_to_update:
-                        self.db.upsert_contacts_batch(contacts_to_update)
+                        self.db.upsert_contacts_batch(current_contacts(self, contacts_to_update))
                 except Exception as e:
                     logging.error(f"[LID Mapping] Incremental save in _extract_lid_mapping failed: {e}")
                     # Never inline: this runs in message handlers, and a full
@@ -1274,7 +1282,7 @@ class IdentityMixin:
                 # Whatever `save` says: the batch callers pass save=False and
                 # persist only what they themselves changed, which is not this.
                 try:
-                    self.db.upsert_contacts_batch({phone_jid: followed})
+                    self.db.upsert_contacts_batch(current_contacts(self, [phone_jid]))
                 except Exception as exc:
                     logging.warning("[LID Mapping] Failed to persist the saved contact "
                                     "under its phone JID: %s", exc)
@@ -1344,12 +1352,17 @@ class IdentityMixin:
                     followed[phone_jid] = record
         if not followed:
             return
-        # The DB write blocks until the coroutine returns: never under the lock.
-        try:
-            self.db.upsert_contacts_batch(followed)
-        except Exception as exc:
-            logging.warning("[LID Mapping] Failed to persist %d saved contact(s) "
-                            "under their phone JID: %s", len(followed), exc)
+
+        # The DB write blocks until the coroutine returns: never under the
+        # lock, and never on the UI thread (startup, a live message).
+        def _persist():
+            try:
+                self.db.upsert_contacts_batch(current_contacts(self, followed))
+            except Exception as exc:
+                logging.warning("[LID Mapping] Failed to persist %d saved contact(s) "
+                                "under their phone JID: %s", len(followed), exc)
+
+        write_off_ui_thread(self, _persist)
 
     #: Metadata key: the leftovers of deleted local contacts were cleared.
     _ORPHANED_LID_COPIES_CLEARED = "orphaned_lid_contact_copies_cleared"

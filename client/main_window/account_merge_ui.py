@@ -58,6 +58,9 @@ class AccountMergeMixin:
             return
         logging.info("[account-merge] added %d messages, %d chats, %d files",
                      counts["messages"], counts["chats"], counts["files"])
+        # The copy may predate #1039: the startup repair of misfiled group
+        # messages runs again this launch (core/misfiled_group_repair.py).
+        self._account_merged_this_start = True
         wx.MessageBox(t("account_merge_done").format(**counts), "WinZapp",
                       wx.OK | wx.ICON_INFORMATION)
 
