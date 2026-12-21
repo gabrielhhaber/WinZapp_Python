@@ -4,6 +4,7 @@
   "commit": "4b8a5c6a",
   "data": "14/10/2026",
   "itens": {
+    "b9d430e1bdea": "Configurações (issue 1203): Privacidade e Perfil do WhatsApp deixam de ser janel",
     "9526a9431fd5": "Registros (issue 1294): o WinZapp agora guarda o registro da execução anterior c",
     "cf90a97305b1": "Abrir uma conversa durante uma sincronização espera menos: o WinZapp conta as me",
     "b10cfd6dd94f": "Estabilidade: limpar uma conversa ou apagar uma mensagem pelo celular, mudar a f",

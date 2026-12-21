@@ -14928,7 +14928,7 @@ msgstr ""
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/whatsapp_profile_panel.py
 msgctxt "profile_choose_photo_button"
-msgid "&Choose photo…"
+msgid "C&hoose photo…"
 msgstr "&Fotoğraf seç…"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -15043,8 +15043,8 @@ msgstr ""
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/whatsapp_profile_panel.py
 msgctxt "profile_save_button"
-msgid "&Save"
-msgstr "&Kaydet"
+msgid "Sa&ve"
+msgstr "Ka&ydet"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/whatsapp_profile_panel.py
@@ -15067,7 +15067,7 @@ msgstr "Kaydediliyor…"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/whatsapp_profile_panel.py
 msgctxt "profile_status_label"
-msgid "&About:"
+msgid "A&bout:"
 msgstr "&Hakkımda:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -21649,6 +21649,18 @@ msgstr "Arayüz"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
+msgctxt "tab_whatsapp_privacy"
+msgid "WhatsApp privacy"
+msgstr "WhatsApp gizliliği"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
+msgctxt "tab_whatsapp_profile"
+msgid "WhatsApp profile"
+msgstr "WhatsApp profili"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
 msgctxt "tab_whisper"
 msgid "Whisper"
 msgstr "Whisper"
@@ -27141,7 +27153,7 @@ msgstr ""
 #: client/ui/dialogs/whatsapp_privacy_panel.py
 msgctxt "wa_keep_archived_label"
 msgid "&Keep chats archived"
-msgstr "Sohbetleri &arşivde tut"
+msgstr "&Sohbetleri arşivde tut"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/whatsapp_privacy_panel.py
@@ -27357,14 +27369,14 @@ msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "wa_privacy_about_label"
-msgid "&About"
+msgid "A&bout"
 msgstr "&Hakkımda"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/whatsapp_privacy_panel.py
 msgctxt "wa_privacy_apply_button"
 msgid "Apply &to WhatsApp"
-msgstr "WhatsApp'ta &uygula"
+msgstr "&WhatsApp'ta uygula"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/whatsapp_privacy_panel.py
@@ -27427,8 +27439,8 @@ msgstr "Hiçbir şey değiştirilmedi."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "wa_privacy_online_label"
-msgid "Who &can see when I'm online"
-msgstr "Çevrimiçi olduğumu &kimler görebilir"
+msgid "Who ca&n see when I'm online"
+msgstr "&Çevrimiçi olduğumu kimler görebilir"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "wa_privacy_opt_all"
@@ -27479,8 +27491,8 @@ msgstr "WhatsApp hesabınızın gizliliği"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/whatsapp_privacy_panel.py
 msgctxt "wa_privacy_status_choose_button"
-msgid "C&hoose contacts..."
-msgstr "Kişileri &seç..."
+msgid "Choos&e contacts..."
+msgstr "K&işileri seç..."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/status_audience_dialog.py
@@ -27493,7 +27505,7 @@ msgstr "Seçilen kişiler: {count}."
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/whatsapp_privacy_panel.py
 msgctxt "wa_privacy_status_label"
-msgid "Who can &see my status"
+msgid "W&ho can see my status"
 msgstr "&Durumumu kimler görebilir"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -27579,19 +27591,16 @@ msgstr ""
 "bırakılıyor: {settings}."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "wa_settings_dialog_title"
 msgid "WhatsApp settings"
 msgstr "WhatsApp ayarları"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "wa_settings_tab_privacy"
 msgid "P&rivacy"
 msgstr "&Gizlilik"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "wa_settings_tab_profile"
 msgid "&Profile"
 msgstr "&Profil"

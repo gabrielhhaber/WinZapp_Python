@@ -14757,7 +14757,7 @@ msgstr ""
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/whatsapp_profile_panel.py
 msgctxt "profile_choose_photo_button"
-msgid "&Choose photo…"
+msgid "C&hoose photo…"
 msgstr "&اختر صورة…"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -14869,8 +14869,8 @@ msgstr ""
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/whatsapp_profile_panel.py
 msgctxt "profile_save_button"
-msgid "&Save"
-msgstr "&حفظ"
+msgid "Sa&ve"
+msgstr "ح&فظ"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/whatsapp_profile_panel.py
@@ -14893,8 +14893,8 @@ msgstr "جاري الحفظ…"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/whatsapp_profile_panel.py
 msgctxt "profile_status_label"
-msgid "&About:"
-msgstr "حو&ل:"
+msgid "A&bout:"
+msgstr "&حول:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/conversation_data_dialog.py
@@ -21424,6 +21424,18 @@ msgstr "واجهة المستخدم"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
+msgctxt "tab_whatsapp_privacy"
+msgid "WhatsApp privacy"
+msgstr "خصوصية واتساب"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
+msgctxt "tab_whatsapp_profile"
+msgid "WhatsApp profile"
+msgstr "ملف واتساب"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
 msgctxt "tab_whisper"
 msgid "Whisper"
 msgstr "Whisper"
@@ -26801,7 +26813,7 @@ msgstr ""
 #: client/ui/dialogs/whatsapp_privacy_panel.py
 msgctxt "wa_keep_archived_label"
 msgid "&Keep chats archived"
-msgstr "إ&بقاء الدردشات مؤرشفة"
+msgstr "&إبقاء الدردشات مؤرشفة"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/whatsapp_privacy_panel.py
@@ -27010,7 +27022,7 @@ msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "wa_privacy_about_label"
-msgid "&About"
+msgid "A&bout"
 msgstr "&حول"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -27080,7 +27092,7 @@ msgstr "لم يتم تغيير أي شيء."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "wa_privacy_online_label"
-msgid "Who &can see when I'm online"
+msgid "Who ca&n see when I'm online"
 msgstr "من يمكنه رؤيتي عن&دما أكون متاحًا"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -27132,8 +27144,8 @@ msgstr "خصوصية حسابك في واتساب"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/whatsapp_privacy_panel.py
 msgctxt "wa_privacy_status_choose_button"
-msgid "C&hoose contacts..."
-msgstr "اختر جها&ت اتصال…"
+msgid "Choos&e contacts..."
+msgstr "اخ&تر جهات اتصال…"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/status_audience_dialog.py
@@ -27146,7 +27158,7 @@ msgstr "جهات اتصال مختارة: {count}."
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/whatsapp_privacy_panel.py
 msgctxt "wa_privacy_status_label"
-msgid "Who can &see my status"
+msgid "W&ho can see my status"
 msgstr "&من يمكنه رؤية حالتي"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -27231,19 +27243,16 @@ msgstr ""
 "{settings}."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "wa_settings_dialog_title"
 msgid "WhatsApp settings"
 msgstr "إعدادات واتساب"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "wa_settings_tab_privacy"
 msgid "P&rivacy"
 msgstr "&خصوصية"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "wa_settings_tab_profile"
 msgid "&Profile"
 msgstr "ال&ملف الشخصي"

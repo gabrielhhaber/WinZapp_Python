@@ -4,6 +4,7 @@ This release brings fixes on top of 3.0.0.0.
 
 WHAT'S NEW
 
+- Settings (issue 1203): WhatsApp Privacy and Profile are no longer windows opened by buttons; they become two categories of the list, "WhatsApp privacy" and "WhatsApp profile", just before Connection. Each reads your WhatsApp data when you open it and sends the changes with its own button, as before. File > WhatsApp settings opens on WhatsApp privacy.
 - Logs (issue 1294): WinZapp now keeps the previous run's log as log.log.1 instead of erasing it at every start, and the update's install log (update_install.log) marks each stage with the time (waiting for WinZapp to exit, copy, relaunch and cleanup). Before, a freeze that ended in a restart erased the session that failed, and an update that froze the computer left no trace of its stage.
 - Opening a chat during a sync waits less: WinZapp counts the messages and reads the chat's page in two database queries instead of three, so the chat opens faster while the sync's writes are queued.
 - Stability: clearing a chat or deleting a message on the phone, changing a profile picture and pinning or unpinning a chat no longer write to the database on the window thread. The changes go through one ordered writer with an encrypted journal that is replayed at the next start, so closing WinZapp neither waits for the database nor loses a change.

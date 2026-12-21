@@ -53,6 +53,7 @@ class WhatsAppProfilePanel(wx.Panel):
         super().__init__(parent)
         self.main_window = main_window
         self._i18n = i18n = main_window.i18n
+        self._load_started = False  # load() runs once, whenever the page is entered
         self._photo_path = ""
         # What WhatsApp held when the page opened (then, after each Save, what
         # that Save left): a field still equal to it is not sent again. None
@@ -99,11 +100,19 @@ class WhatsAppProfilePanel(wx.Panel):
         sizer.Add(self._save_button, 0, wx.ALL, 8)
 
         self.SetSizer(sizer)
+        for event in (wx.EVT_TEXT, wx.EVT_CHOICE, wx.EVT_CHECKBOX, wx.EVT_COMBOBOX):
+            self.Bind(event, self._keep_event_here)
         register_panel(self)
 
     def load(self):
         """Read the current profile from WhatsApp (once, when first shown)."""
+        if self._load_started:
+            return
+        self._load_started = True
         self._load_current()
+
+    def _keep_event_here(self, event):
+        """Swallow the change events of this panel's controls (no Skip): the panel sits on a Settings page, and its own button sends to WhatsApp."""
 
     def _say(self, text):
         self.main_window.speak_output.output(text)
