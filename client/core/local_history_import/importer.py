@@ -40,6 +40,7 @@ from core.local_history_import.ios_reader import (
     summarize_ios_folder_preview,
 )
 from core.local_history_import.jid_normalize import (
+    LidIndex,
     clean_imported_name,
     normalize_jid,
     chat_aliases,
@@ -363,10 +364,11 @@ def list_source_chats(
     if fast is not None:
         chat_stats, contacts, source_lids = fast
         merged_lids.update(source_lids)
+        lid_index = LidIndex(merged_lids)
 
         if isinstance(existing_chat_names, dict):
             for raw_jid, raw_name in existing_chat_names.items():
-                resolved = resolve_chat_jid(str(raw_jid or ""), known_chats, merged_lids)
+                resolved = resolve_chat_jid(str(raw_jid or ""), known_chats, merged_lids, lid_index)
                 if not resolved:
                     continue
                 is_grp = resolved.endswith("@g.us")
@@ -375,7 +377,7 @@ def list_source_chats(
                     names.setdefault(resolved, cleaned)
 
         for contact in contacts:
-            resolved = resolve_chat_jid(contact.jid, known_chats, merged_lids)
+            resolved = resolve_chat_jid(contact.jid, known_chats, merged_lids, lid_index)
             if not resolved or resolved.endswith("@g.us"):
                 continue
             cleaned = clean_imported_name(contact.name) or clean_imported_name(contact.push_name)
@@ -387,7 +389,7 @@ def list_source_chats(
                 raise LocalImportError("cancelled")
             if cnt <= 0:
                 continue
-            resolved = resolve_chat_jid(chat.jid, known_chats, merged_lids)
+            resolved = resolve_chat_jid(chat.jid, known_chats, merged_lids, lid_index)
             if not resolved:
                 continue
             _record_alias(resolved, chat.jid)
@@ -411,10 +413,11 @@ def list_source_chats(
             raise
 
         merged_lids.update(source_lids)
+        lid_index = LidIndex(merged_lids)
 
         if isinstance(existing_chat_names, dict):
             for raw_jid, raw_name in existing_chat_names.items():
-                resolved = resolve_chat_jid(str(raw_jid or ""), known_chats, merged_lids)
+                resolved = resolve_chat_jid(str(raw_jid or ""), known_chats, merged_lids, lid_index)
                 if not resolved:
                     continue
                 is_grp = resolved.endswith("@g.us")
@@ -423,7 +426,7 @@ def list_source_chats(
                     names.setdefault(resolved, cleaned)
 
         for contact in contacts:
-            resolved = resolve_chat_jid(contact.jid, known_chats, merged_lids)
+            resolved = resolve_chat_jid(contact.jid, known_chats, merged_lids, lid_index)
             if not resolved or resolved.endswith("@g.us"):
                 continue
             cleaned = clean_imported_name(contact.name) or clean_imported_name(contact.push_name)
@@ -431,7 +434,7 @@ def list_source_chats(
                 names.setdefault(resolved, cleaned)
 
         for chat in chats:
-            resolved = resolve_chat_jid(chat.jid, known_chats, merged_lids)
+            resolved = resolve_chat_jid(chat.jid, known_chats, merged_lids, lid_index)
             if not resolved:
                 continue
             _record_alias(resolved, chat.jid)
@@ -447,7 +450,7 @@ def list_source_chats(
             for item in messages_iter:
                 if cancel_check is not None and cancel_check():
                     raise LocalImportError("cancelled")
-                resolved_chat = resolve_chat_jid(item.chat_jid, known_chats, merged_lids)
+                resolved_chat = resolve_chat_jid(item.chat_jid, known_chats, merged_lids, lid_index)
                 if not resolved_chat or not item.msg_id:
                     continue
                 _record_alias(resolved_chat, item.chat_jid)
@@ -474,7 +477,7 @@ def list_source_chats(
         if cnt <= 0:
             continue
         summary_aliases = set(aliases_by_chat.get(cjid, ()))
-        summary_aliases.update(chat_aliases(cjid, merged_lids) or ())
+        summary_aliases.update(chat_aliases(cjid, merged_lids, lid_index) or ())
         summary_aliases.add(cjid)
         summaries.append(
             SourceChatSummary(
@@ -644,6 +647,7 @@ def preview_import(
     known_chats = set(existing_chats or ())
     merged_lids = dict(lid_to_phone or {})
     merged_lids.update(source_lids)
+    lid_index = LidIndex(merged_lids)
     expanded_selected = expand_selected_chat_jids(
         request.selected_chat_jids, known_chats, merged_lids
     )
@@ -651,7 +655,7 @@ def preview_import(
     chat_group_flags: dict[str, bool] = {}
     chat_jids: set[str] = set()
     for c in chats:
-        resolved = resolve_chat_jid(c.jid, known_chats, merged_lids)
+        resolved = resolve_chat_jid(c.jid, known_chats, merged_lids, lid_index)
         if resolved:
             chat_group_flags[resolved] = bool(c.is_group or resolved.endswith("@g.us"))
             if not filters_active:
@@ -685,7 +689,7 @@ def preview_import(
                 time.sleep(0)
             if cancel_check is not None and cancel_check():
                 raise LocalImportError("cancelled")
-            resolved_chat = resolve_chat_jid(item.chat_jid, known_chats, merged_lids)
+            resolved_chat = resolve_chat_jid(item.chat_jid, known_chats, merged_lids, lid_index)
             if not resolved_chat or not item.msg_id:
                 continue
             ts = normalize_timestamp(item.timestamp)
@@ -857,6 +861,7 @@ def run_import(
             nphone = normalize_jid(phone)
             if nlid.endswith("@lid") and nphone.endswith("@s.whatsapp.net"):
                 lid_to_phone.setdefault(nlid, nphone)
+        lid_index = LidIndex(lid_to_phone)
 
         conn.execute("BEGIN IMMEDIATE")
 
@@ -904,7 +909,7 @@ def run_import(
         def _insert_contacts(allowed_jids: set[str] | None) -> None:
             nonlocal added_contacts
             for contact in contacts:
-                cjid = resolve_chat_jid(contact.jid, existing_chats, lid_to_phone)
+                cjid = resolve_chat_jid(contact.jid, existing_chats, lid_to_phone, lid_index)
                 if not cjid or cjid.endswith("@g.us"):
                     continue
                 if allowed_jids is not None and cjid not in allowed_jids:
@@ -937,7 +942,7 @@ def run_import(
         # Track metadata per chat for creating missing chat rows
         chat_meta: dict[str, dict] = {}
         for chat in chats:
-            cjid = resolve_chat_jid(chat.jid, existing_chats, lid_to_phone)
+            cjid = resolve_chat_jid(chat.jid, existing_chats, lid_to_phone, lid_index)
             if cjid:
                 chat_meta[cjid] = {
                     "name": chat.name,
@@ -964,7 +969,7 @@ def run_import(
             if cancel_check is not None and cancel_check():
                 raise LocalImportError("cancelled")
 
-            resolved_chat = resolve_chat_jid(item.chat_jid, existing_chats, lid_to_phone)
+            resolved_chat = resolve_chat_jid(item.chat_jid, existing_chats, lid_to_phone, lid_index)
             if not resolved_chat or not item.msg_id:
                 processed += 1
                 continue
@@ -998,12 +1003,12 @@ def run_import(
             matched_messages += 1
             matched_chats.add(resolved_chat)
             storage_chat = resolve_storage_jid(
-                resolved_chat, existing_chats, existing_msg_jids, lid_to_phone
+                resolved_chat, existing_chats, existing_msg_jids, lid_to_phone, lid_index
             )
 
             resolved_part = ""
             if item.participant_jid:
-                resolved_part = resolve_chat_jid(item.participant_jid, existing_chats, lid_to_phone)
+                resolved_part = resolve_chat_jid(item.participant_jid, existing_chats, lid_to_phone, lid_index)
 
             if resolved_chat not in chat_meta:
                 chat_meta[resolved_chat] = {
@@ -1017,9 +1022,9 @@ def run_import(
             cache_key = (storage_chat, resolved_chat)
             aliases = alias_cache.get(cache_key)
             if aliases is None:
-                merged_aliases = set(chat_aliases(storage_chat, lid_to_phone) or {storage_chat})
+                merged_aliases = set(chat_aliases(storage_chat, lid_to_phone, lid_index) or {storage_chat})
                 if resolved_chat != storage_chat:
-                    merged_aliases.update(chat_aliases(resolved_chat, lid_to_phone) or {resolved_chat})
+                    merged_aliases.update(chat_aliases(resolved_chat, lid_to_phone, lid_index) or {resolved_chat})
                 aliases = alias_cache[cache_key] = tuple(merged_aliases)
             marks = ",".join("?" * len(aliases))
             existing_row = conn.execute(
@@ -1152,7 +1157,7 @@ def run_import(
             existing_alias = (
                 cjid
                 if cjid in existing_chats
-                else next((a for a in chat_aliases(cjid, lid_to_phone) if a in existing_chats), "")
+                else next((a for a in chat_aliases(cjid, lid_to_phone, lid_index) if a in existing_chats), "")
             )
             if not existing_alias:
                 clean_name = clean_imported_name(meta.get("name", ""), is_group=is_group)
