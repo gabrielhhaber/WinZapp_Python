@@ -205,14 +205,43 @@ def normalize_for_search(text: str, mode="off") -> str:
     did not type".
     """
     text = (text or "").lower()
-    mode = search_normalization_mode(mode)
-    if mode == "off":
+    if mode not in SEARCH_NORMALIZATION_MODES:  # the usual case skips the cleanup
+        mode = search_normalization_mode(mode)
+    if mode == "off" or text.isascii():
+        # ASCII has no mark to fold and is its own NFD/NFKD form; the search
+        # runs this on every message of the history, so plain text must not
+        # pay for the folding below.
         return text
-    form = "NFD" if mode == "nfd" else "NFKD"
-    return "".join(
-        ch for ch in unicodedata.normalize(form, text)
-        if not unicodedata.combining(ch)
-    )
+    return text.translate(_FOLD_TABLES[mode])
+
+
+class _FoldTable(dict):
+    """``str.translate`` table: code point -> what the folding leaves of it.
+
+    Decomposition (NFD/NFKD) is defined per code point, with no context, and
+    the combining marks it produces are all dropped, so folding a character
+    on its own gives what folding it inside a text gives. Filling the table
+    lazily with the exact original expression keeps the result identical to
+    the character-by-character scan and runs the loop in C: about twice as
+    fast on text with accents, Cyrillic or emoji. It holds only characters
+    seen, never text, and stops growing past ``_FOLD_TABLE_LIMIT`` entries.
+    """
+
+    def __init__(self, form):
+        super().__init__()
+        self._form = form
+
+    def __missing__(self, code):
+        folded = "".join(
+            ch for ch in unicodedata.normalize(self._form, chr(code))
+            if not unicodedata.combining(ch))
+        if len(self) < _FOLD_TABLE_LIMIT:
+            self[code] = folded
+        return folded
+
+
+_FOLD_TABLE_LIMIT = 20000
+_FOLD_TABLES = {"nfd": _FoldTable("NFD"), "nfkd": _FoldTable("NFKD")}
 
 
 _UNICODE_LINE_SEPARATORS = {

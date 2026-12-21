@@ -49,8 +49,12 @@ def matching(entries, query):
     words = normalize_for_search(query or "", "nfd").split()
     if not words:
         return list(entries)
-    return [e for e in entries
-            if all(w in normalize_for_search(e.text, "nfd") for w in words)]
+    found = []
+    for e in entries:
+        folded = normalize_for_search(e.text, "nfd")      # once per entry, not per word
+        if all(w in folded for w in words):
+            found.append(e)
+    return found
 
 
 def without(entries, entry):
