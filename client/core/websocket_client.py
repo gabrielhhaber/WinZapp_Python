@@ -6,6 +6,7 @@ import threading
 import time
 import socketio
 from core.sticker_sound import sticker_audio_from_wpp
+from core.stickers import sticker_details_from_wpp, sticker_pack_from_wpp
 from core.media_tab_order import MEDIA_SIZE_KEY, wpp_media_size
 from core.poll_events import on_poll_response
 from core.remote_message_star import on_star_changed
@@ -3228,6 +3229,12 @@ class WebSocketClient:
             sticker_sound = sticker_audio_from_wpp(wpp_msg)
             if sticker_sound:
                 message_content["stickerMessage"]["stickerAudio"] = sticker_sound
+            # Animated, emojis, the author's label, a reaction (core/stickers.py)
+            message_content["stickerMessage"].update(sticker_details_from_wpp(wpp_msg))
+        elif msg_type == "sticker-pack":
+            # A sticker pack shared in the chat. Unmapped, its body (the
+            # pack's thumbnail) fell through to the text fallback below.
+            message_content = {"stickerPackMessage": sticker_pack_from_wpp(wpp_msg)}
         elif msg_type in ("location", "liveLocation"):
             # main.py/conversations.py both already handle locationMessage /
             # liveLocationMessage (rendered as a static "📍 Localização" bubble
@@ -3402,6 +3409,7 @@ class WebSocketClient:
             "video": "videoMessage",
             "document": "documentMessage",
             "sticker": "stickerMessage",
+            "sticker-pack": "stickerPackMessage",
             "vcard": "contactMessage",
             "multi_vcard": "contactMessage",
             "pollCreation": "pollCreationMessage",

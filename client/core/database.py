@@ -226,6 +226,7 @@ _TYPES_WITHOUT_LOCAL_FIELDS = (
     "conversation", "extendedTextMessage", "imageMessage", "stickerMessage",
     "contactMessage", "pollCreationMessage", "eventMessage", "buttonsMessage", "listMessage",
     "templateMessage", "protocolMessage", "chat", "image", "sticker",
+    "stickerPackMessage", "sticker-pack",
     "orderMessage", "orderUpdateMessage", "productMessage",
 )
 

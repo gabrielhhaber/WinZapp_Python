@@ -18935,6 +18935,69 @@ msgid "sticker"
 msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "sticker_animated"
+msgid "animated sticker"
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "sticker_animated_with_sound"
+msgid "animated sticker with sound"
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/stickers.py
+#, python-brace-format
+msgctxt "sticker_numbered"
+msgid "sticker {number}"
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/stickers.py
+msgctxt "sticker_pack"
+msgid "sticker pack"
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/stickers.py
+#, python-brace-format
+msgctxt "sticker_pack_by"
+msgid "by {publisher}"
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/stickers.py
+#, python-brace-format
+msgctxt "sticker_pack_count"
+msgid "stickers: {count}"
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/stickers.py
+msgctxt "sticker_part_ai"
+msgid "made with AI"
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/stickers.py
+msgctxt "sticker_part_animated"
+msgid "animated"
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/stickers.py
+msgctxt "sticker_part_avatar"
+msgid "avatar"
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/stickers.py
+msgctxt "sticker_part_premium"
+msgid "premium"
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/stickers.py
+msgctxt "sticker_part_reaction"
+msgid "as a reaction to a message"
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/stickers.py
+msgctxt "sticker_part_sound"
+msgid "with sound"
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "sticker_with_sound"
 msgid "sticker with sound"
 msgstr ""

@@ -23,8 +23,9 @@ def sticker_audio_from_wpp(wpp_msg) -> dict:
 
 
 def label_key(sticker_message) -> str:
-    """The i18n key naming that sticker."""
-    return "sticker_with_sound" if has_sound(sticker_message) else "sticker"
+    """The i18n key naming that sticker: plain, animated, with sound."""
+    from core.stickers import kind_key
+    return kind_key(sticker_message)
 
 
 def has_sound(sticker_message) -> bool:

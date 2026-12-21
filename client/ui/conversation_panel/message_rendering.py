@@ -13,7 +13,7 @@ from core.chat_notices import conversation_start_text, empty_conversation_key
 from core.community_comments import comment_count
 from core.message_labels import message_label
 from core.view_once import VIEW_ONCE_UNAVAILABLE_TYPE
-from core.sticker_sound import label_key
+from core.stickers import sticker_line, sticker_pack_line
 from core.polls import POLL_MESSAGE_TYPES, poll_content, poll_row_text
 from core import channel_invites, group_invites
 from core import events
@@ -298,8 +298,12 @@ class MessageRenderingMixin:
 
         # ── Sticker ──────────────────────────────────────────────────────────
         if msg_type == "stickerMessage":
-            label = i18n.t(label_key(msg_obj.get("stickerMessage")))
+            label = sticker_line(msg_obj.get("stickerMessage"), i18n)
             return _with_inline_text(self.main_window, msg, label, i18n)
+
+        # ── Sticker pack shared in the chat ──────────────────────────────────
+        if msg_type == "stickerPackMessage":
+            return sticker_pack_line(msg_obj.get("stickerPackMessage"), i18n)
 
         # ── Video / GIF ──────────────────────────────────────────────────────
         if msg_type == "videoMessage":
@@ -548,6 +552,7 @@ class MessageRenderingMixin:
             "audioMessage",
             "documentMessage",
             "stickerMessage",
+            "stickerPackMessage",
             "contactMessage",
             "locationMessage",
             "liveLocationMessage",
@@ -974,6 +979,7 @@ class MessageRenderingMixin:
                 "video": "video",
                 "document": "document",
                 "sticker": "sticker",
+                "sticker-pack": "sticker_pack",
                 "contact": "contact_label",
             }
             if msg_type_raw in _wpp_type_map:
@@ -999,6 +1005,7 @@ class MessageRenderingMixin:
             ("videoMessage",    "video"),
             ("documentMessage", "document"),
             ("stickerMessage",  "sticker"),
+            ("stickerPackMessage", "sticker_pack"),
             ("contactMessage",  "contact_label"),
         ]
         for key, i18n_key in _type_map:

@@ -290,6 +290,11 @@ def format_notification_body(msg: dict, main_window, i18n) -> str:
     if msg_type == "stickerMessage":
         return i18n.t(label_key(msg_obj.get("stickerMessage")))
 
+    # ── Sticker pack shared in the chat ───────────────────────────────────────
+    if msg_type == "stickerPackMessage":
+        from core.stickers import sticker_pack_line
+        return sticker_pack_line(msg_obj.get("stickerPackMessage"), i18n)
+
     # ── View once (only on the phone — core/view_once.py) ─────────────────────
     if msg_type == VIEW_ONCE_UNAVAILABLE_TYPE:
         return i18n.t("view_once_message")

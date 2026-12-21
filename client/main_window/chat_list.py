@@ -20,6 +20,7 @@ from core.unsaved_contact_marker import marked_chat_name
 from core.pinned_chat_order import canonical_pin_jid, keep_pinned_order, pinned_chat_ranks
 from core.view_once import VIEW_ONCE_UNAVAILABLE_TYPE
 from core.sticker_sound import label_key
+from core.stickers import sticker_pack_line
 from core.commerce import (
     ORDER_MESSAGE_TYPE, ORDER_UPDATE_MESSAGE_TYPE, PRODUCT_MESSAGE_TYPE,
     message_label as commerce_message_label,
@@ -915,7 +916,7 @@ class ChatListMixin:
     _PREVIEW_MESSAGE_TYPES = frozenset({
         "conversation", "extendedTextMessage", "imageMessage", "videoMessage",
         "audioMessage", "documentMessage", "stickerMessage", "contactMessage",
-        "locationMessage", "liveLocationMessage",
+        "stickerPackMessage", "locationMessage", "liveLocationMessage",
         "pollCreationMessage", "pollCreationMessageV2", "pollCreationMessageV3",
         "eventMessage",
         "pollUpdateMessage",
@@ -1268,6 +1269,8 @@ class ChatListMixin:
             content = ", ".join(parts)
         elif msg_type == "stickerMessage":
             content = i18n.t(label_key(msg_obj.get("stickerMessage")))
+        elif msg_type == "stickerPackMessage":
+            content = sticker_pack_line(msg_obj.get("stickerPackMessage"), i18n)
         elif msg_type == VIEW_ONCE_UNAVAILABLE_TYPE:
             content = i18n.t("view_once_message")
         elif msg_type == "contactMessage":
