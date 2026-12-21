@@ -16,6 +16,12 @@ import time
 import wx
 from core import media_failure
 from core.audio_transcode import export_audio_as_mp3
+from core.media_save import (
+    drive_label,
+    is_disk_full,
+    is_usable_cache_file,
+    write_file_atomically,
+)
 from core.utils import (
     MEASURED_SECONDS_KEY,
     decrypt_bytes,
@@ -34,6 +40,21 @@ from datetime import datetime
 from core.save_location import resolve_save_dialog_folder
 from core.save_dialog_selection import schedule_deselect_extension
 from core.coalesced_callback import CoalescedCallback
+
+
+def _read_cached_media(media_path: str, key, msg_id: str):
+    """The decrypted bytes of a cached media file, or None when there is no
+    usable copy (then Save As downloads it)."""
+    if not is_usable_cache_file(media_path):
+        return None
+    try:
+        with open(media_path, "rb") as fh:
+            return decrypt_bytes(fh.read(), key)
+    except Exception as exc:
+        # A cache file that cannot be read is no reason to fail the save: the
+        # server can still supply the file.
+        logging.warning("[Save As] cached copy of %s unreadable (%s)", msg_id, type(exc).__name__)
+        return None
 
 
 class MediaFilesMixin:
@@ -276,7 +297,7 @@ class MediaFilesMixin:
         fail, it was never attempted, and "wait for the connection" is
         actionable where "the link may have expired" would be a lie.
         """
-        if os.path.isfile(media_path):
+        if is_usable_cache_file(media_path):
             return True
 
         i18n = self.main_window.i18n
@@ -875,66 +896,85 @@ class MediaFilesMixin:
 
     def _save_message_media(self, msg, save_path, as_mp3=False):
         """
-        Background-thread worker: download the media (if not already cached),
-        decrypt it, and write it to save_path. Shared by the single "Save as"
-        flow and the bulk-save flow (_on_mass_save_messages) so both save
-        through the exact same download/decrypt/write path.
+        Background-thread worker: get the media's bytes and write them to
+        save_path. Shared by the single "Save as" flow and the bulk-save flow
+        (_on_mass_save_messages) so both save through the same path.
+
+        A file already in WinZapp's cache is decrypted from there. One that is
+        not is downloaded straight to save_path and **never cached**: the
+        user asked for the file in one place, and going through the cache
+        first put a full encrypted copy on C: too. That is how a 424 MB
+        document saved to D:\\ was lost — C: was full, the cache write failed
+        and nothing was said.
         """
         msg_type = msg.get("messageType", "")
         msg_id   = msg.get("key", {}).get("id", "")
-        media_path = cached_media_path(msg_type, msg_id)
-
-        if not os.path.isfile(media_path):
-            if not getattr(self.main_window, "_wa_connected", False):
-                wx.CallAfter(
-                    self.main_window.output,
-                    self.main_window.i18n.t("media_download_offline"),
-                )
+        content = _read_cached_media(
+            cached_media_path(msg_type, msg_id), self.main_window.key, msg_id
+        )
+        if content is None:
+            content = self._download_media_for_save(msg)
+            if content is None:
                 return
-            wx.CallAfter(
-                self.main_window.output, self.main_window.i18n.t("downloading")
-            )
-            try:
-                if msg_type == "audioMessage":
-                    self.main_window.handle_audio_message(msg)
-                else:
-                    self.main_window.handle_media_message(msg)
-            except Exception:
-                return
-        if not os.path.isfile(media_path):
-            # Download silently failed — nothing to save.
-            wx.CallAfter(
-                wx.MessageBox,
-                self.main_window.i18n.t(media_failure.failure_key(msg)),
-                self.main_window.i18n.t("error").format(
-                    app_name=self.main_window.app_name
-                ),
-                wx.OK | wx.ICON_ERROR,
-            )
-            return
         try:
-            with open(media_path, "rb") as fh:
-                content = decrypt_bytes(fh.read(), self.main_window.key)
             if as_mp3:
                 export_audio_as_mp3(self.main_window._find_api_ffmpeg(), content, save_path)
             else:
-                with open(save_path, "wb") as fh:
-                    fh.write(content)
+                write_file_atomically(save_path, content)
             # Show in folder follows the copy the user explicitly chose, not
             # the encrypted .wzmedia/.msv cache that supplied its contents.
             msg["_saved_media_path"] = os.path.abspath(save_path)
             wx.CallAfter(self._on_media_saved_as, msg)
         except Exception as exc:
-            if as_mp3:
-                logging.warning("[Save As] MP3 export failed (%s)", type(exc).__name__)
+            logging.warning("[Save As] %s not written (%s)", msg_id, type(exc).__name__)
             wx.CallAfter(
                 wx.MessageBox,
-                self.main_window.i18n.t("save_mp3_failed") if as_mp3 else str(exc),
+                self._save_failure_text(exc, save_path, as_mp3),
                 self.main_window.i18n.t("error").format(
                     app_name=self.main_window.app_name
                 ),
                 wx.OK | wx.ICON_ERROR,
             )
+
+    def _download_media_for_save(self, msg):
+        """Download a message's file for Save As, without caching it.
+        None means the user has already been told why there is nothing."""
+        main_window = self.main_window
+        i18n = main_window.i18n
+        if not getattr(main_window, "_wa_connected", False):
+            wx.CallAfter(main_window.output, i18n.t("media_download_offline"))
+            return None
+        wx.CallAfter(main_window.output, i18n.t("downloading"))
+        try:
+            content = main_window.download_media_bytes(msg)
+        except Exception as exc:
+            # Used to be a bare `return`: the user heard "baixando..." and
+            # then nothing, ever.
+            logging.info(
+                "[Save As] download raised for %s (%s)",
+                (msg.get("key") or {}).get("id", ""), type(exc).__name__,
+            )
+            content = b""
+        if content:
+            return content
+        wx.CallAfter(
+            wx.MessageBox,
+            i18n.t(media_failure.failure_key(msg)),
+            i18n.t("error").format(app_name=main_window.app_name),
+            wx.OK | wx.ICON_ERROR,
+        )
+        return None
+
+    def _save_failure_text(self, exc, save_path: str, as_mp3: bool) -> str:
+        """A sentence for a Save As write that failed — never str(exc), which
+        is a raw Python error naming a path."""
+        i18n = self.main_window.i18n
+        if is_disk_full(exc):
+            return i18n.t("save_as_disk_full").format(drive=drive_label(save_path))
+        if as_mp3:
+            return i18n.t("save_mp3_failed")
+        folder = os.path.dirname(os.path.abspath(save_path))
+        return i18n.t("save_as_write_failed").format(folder=folder)
 
     def _on_media_saved_as(self, msg: dict) -> None:
         """Expose Show in folder immediately when Save As finishes."""
