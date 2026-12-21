@@ -270,6 +270,7 @@ CORECTĂRI
 - Blocări (PR 1290, issue 1294): deschiderea unei conversații face acum o singură interogare a bazei de date în loc de două, încă două scrieri ies din firul ferestrei, sincronizarea nu mai cere în fiecare minut o conversație goală fără noutăți, temporizatorul redării audio mișcă cursorul doar când acesta se schimbă, iar închiderea WinZapp închide acum interfața pe firul potrivit, cu termen limită.
 - Conversații: cu "Afișează canalele în lista de conversații" bifat, lista arată acum toate canalele pe care le urmărești, nu doar pe cele urmărite recent. Înainte, cu motorul Neonize, canalele mai vechi nu apăreau.
 - Căutare: căutarea în conversații, contacte și mesaje este acum mai rapidă în listele mari, deoarece textul fără diacritice este comparat direct, iar filtrul mesajelor cu stea normalizează fiecare mesaj o singură dată (PR 1305). Rezultatele sunt aceleași ca înainte.
+- Mesaje trimise (PR 1303): când WinZapp trimite multe mesaje în aceeași sesiune, la recunoașterea ecoului propriilor mesaje uită acum mai întâi id-ul celui mai vechi, nu unul oarecare; aceeași limită se aplică editărilor ignorate, care înainte creșteau fără limită.
 
 V3.0.1.0
 

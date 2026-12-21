@@ -270,6 +270,7 @@ OPRAVY
 - Zamrzání (PR 1290, issue 1294): otevření konverzace nyní provede jeden dotaz do databáze místo dvou, další dva zápisy opouštějí vlákno okna, synchronizace už každou minutu znovu nestahuje prázdnou konverzaci bez novinek, časovač přehrávání zvuku posune posuvník jen tehdy, když se změní, a ukončení WinZapp nyní zavře rozhraní ve správném vlákně s časovým limitem.
 - Chaty: se zapnutou volbou "Zobrazovat kanály v seznamu chatů" seznam nyní ukazuje všechny kanály, které sledujete, ne jen nedávno sledované. Dříve se se strojem Neonize starší kanály nezobrazovaly.
 - Hledání: hledání v chatech, kontaktech a zprávách je nyní u velkých seznamů rychlejší, protože text bez diakritiky se porovnává přímo a filtr zpráv s hvězdičkou normalizuje každou zprávu jen jednou (PR 1305). Výsledky jsou stejné jako dříve.
+- Odeslané zprávy (PR 1303): když WinZapp odešle v jedné relaci mnoho zpráv, při rozpoznávání ozvěny vlastních zpráv nyní zapomíná nejdříve id nejstarší, a ne libovolné; stejný limit platí pro zahozené úpravy, které dříve rostly bez omezení.
 
 V3.0.1.0
 

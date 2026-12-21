@@ -270,6 +270,7 @@ POPRAWKI
 - Zawieszenia (PR 1290, issue 1294): otwarcie rozmowy wykonuje teraz jedno zapytanie do bazy danych zamiast dwóch, jeszcze dwa zapisy opuszczają wątek okna, synchronizacja nie pobiera już co minutę pustej rozmowy bez nowości, zegar odtwarzania dźwięku porusza suwakiem tylko wtedy, gdy się zmienia, a zamykanie WinZapp zamyka interfejs we właściwym wątku, z limitem czasu.
 - Czaty: po zaznaczeniu "Pokaż kanały na liście czatów" lista pokazuje teraz wszystkie obserwowane kanały, a nie tylko te obserwowane niedawno. Wcześniej, z silnikiem Neonize, starsze kanały się nie pojawiały.
 - Wyszukiwanie: wyszukiwanie czatów, kontaktów i wiadomości jest teraz szybsze przy dużych listach, ponieważ tekst bez znaków diakrytycznych jest porównywany bezpośrednio, a filtr wiadomości oznaczonych gwiazdką normalizuje każdą wiadomość tylko raz (PR 1305). Wyniki są takie same jak wcześniej.
+- Wysłane wiadomości (PR 1303): gdy WinZapp wysyła wiele wiadomości w jednej sesji, przy rozpoznawaniu echa własnych wiadomości zapomina teraz najpierw identyfikator najstarszej, a nie dowolny; ten sam limit dotyczy odrzuconych edycji, które wcześniej rosły bez ograniczeń.
 
 V3.0.1.0
 

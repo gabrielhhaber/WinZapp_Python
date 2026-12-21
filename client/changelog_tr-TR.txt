@@ -270,6 +270,7 @@ DÜZELTMELER
 - Donmalar (PR 1290, issue 1294): bir sohbeti açmak artık iki yerine tek veritabanı sorgusu yapıyor, iki yazma işlemi daha pencere iş parçacığından çıkıyor, eşitleme yenilik olmayan boş bir sohbeti artık her dakika yeniden istemiyor, ses oynatma zamanlayıcısı kaydırıcıyı yalnızca değiştiğinde oynatıyor ve WinZapp'ın kapanışı arayüzü artık doğru iş parçacığında, süre sınırıyla kapatıyor.
 - Sohbetler: "Kanalları sohbet listesinde göster" işaretliyken liste artık takip ettiğiniz tüm kanalları gösteriyor, yalnızca yakında takip ettiklerinizi değil. Önceden Neonize motorunda eski kanallar görünmüyordu.
 - Arama: sohbetlerde, kişilerde ve mesajlarda arama artık büyük listelerde daha hızlı; çünkü aksansız metin doğrudan karşılaştırılıyor ve yıldızlı mesajlar süzgeci her mesajı yalnızca bir kez normalleştiriyor (PR 1305). Sonuçlar eskisiyle aynı.
+- Gönderilen mesajlar (PR 1303): WinZapp aynı oturumda çok sayıda mesaj gönderdiğinde, kendi mesajlarının yankısını tanırken artık rastgele bir kimliği değil, en eski kimliği önce unutur; aynı sınır, daha önce sınırsız büyüyen yok sayılan düzenlemeler için de geçerlidir.
 
 V3.0.1.0
 
