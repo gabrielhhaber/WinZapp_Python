@@ -287,27 +287,7 @@ class MessageActionsMixin:
 
         if not can_delete_for_all and not is_system and self.conversation:
             if conv_jid.endswith("@g.us"):
-                group_meta = self.conversation.get("groupMetadata", {})
-                participants = group_meta.get("participants") or self.conversation.get("participants") or []
-
-                def _phone_part(j: str) -> str:
-                    return j.rsplit("@", 1)[0].split(":")[0] if isinstance(j, str) else ""
-
-                my_phone = _phone_part(getattr(self.main_window, "my_jid", ""))
-                my_lid   = _phone_part(getattr(self.main_window, "my_lid", ""))
-
-                for p in participants:
-                    if isinstance(p, dict):
-                        p_id = p.get("id", "")
-                        if isinstance(p_id, dict):
-                            p_id = p_id.get("_serialized", "")
-                        p_digits = _phone_part(p_id)
-                        if p_digits:
-                            is_me = (my_phone and self.main_window._phone_digits_equivalent(p_digits, my_phone)) or (my_lid and p_digits == my_lid)
-                            if is_me:
-                                if p.get("admin") or p.get("isAdmin"):
-                                    can_delete_for_all = True
-                                break
+                can_delete_for_all = self.main_window._am_group_admin(self.conversation)
 
         # ── Ask the user: delete for me only, or for everyone ─────────────────
         # With only "for me" possible and the confirmation off, there is

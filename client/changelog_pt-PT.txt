@@ -156,6 +156,7 @@ NOVIDADES
 
 CORREÇÕES
 
+- Grupos (Neonize): quem é administrador de um grupo passa a ver "Apagar para todos" também nas mensagens dos outros membros, mesmo depois de reabrir o WinZapp. Antes, só aparecia "Apagar para mim" porque a lista de participantes não vinha com a conversa.
 - Mensagens: depois de uma sincronização da conversa, uma mensagem já mostrada como lida (ou reproduzida) já não volta a entregue quando o aviso do WhatsApp Web demora a chegar. A sincronização mantém a fase de entrega mais avançada, no ecrã e no disco (PR 1302, de tareh7z).
 - Listas de difusão (Neonize): as conversas de listas de difusão passam a aparecer na lista de conversas, como no WhatsApp para Windows. Antes o WinZapp escondia-as juntamente com os estados, e o Neonize também as descartava ao importar o histórico. As listas já descartadas voltam na próxima sincronização do histórico; as mensagens novas já aparecem.
 - Estados: ver o estado de um contacto no WinZapp passa a marcá-lo como visto também no telemóvel e na lista de visualizadores dele; antes o telemóvel continuava a mostrar o estado como não visto, porque o WinZapp só o guardava localmente. O aviso de visto é enviado uma vez, na primeira vez que abre o estado.

@@ -84,6 +84,9 @@ class _FakeList:
 
 
 class _FakeMainWindow:
+    def _am_group_admin(self, chat):
+        return False
+
     def __init__(self):
         self.i18n = _FakeI18n()
         self.settings = {"user_interface": {}}

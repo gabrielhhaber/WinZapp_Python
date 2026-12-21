@@ -156,6 +156,7 @@ NOUTĂȚI
 
 CORECTĂRI
 
+- Grupuri (Neonize): administratorul unui grup vede acum „Șterge pentru toți” și la mesajele altor membri, chiar și după redeschiderea WinZapp. Înainte apărea doar „Șterge pentru mine”, pentru că lista participanților nu venea împreună cu conversația.
 - Mesaje: după o sincronizare a conversației, un mesaj deja afișat ca citit (sau redat) nu mai revine la livrat când confirmarea de la WhatsApp Web întârzie. Sincronizarea păstrează cea mai avansată etapă de livrare, pe ecran și pe disc (PR 1302, de la tareh7z).
 - Liste de difuzare (Neonize): conversațiile din listele de difuzare apar acum în lista de conversații, ca în WhatsApp pentru Windows. Înainte WinZapp le ascundea împreună cu stările, iar Neonize le omitea și la importul istoricului. Listele omise mai devreme revin la următoarea sincronizare a istoricului; mesajele noi apar deja.
 - Statusuri: vizualizarea statusului unui contact în WinZapp îl marchează acum ca văzut și pe telefon și în lista celor care l-au văzut; înainte telefonul îl arăta în continuare ca nevăzut, deoarece WinZapp reținea asta doar local. Notificarea de vizualizare se trimite o dată, la prima deschidere a statusului.
