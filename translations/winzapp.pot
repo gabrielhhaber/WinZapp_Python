@@ -15533,12 +15533,6 @@ msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
-msgctxt "settings_search_loading"
-msgid "Still searching the other categories..."
-msgstr ""
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "settings_search_none"
 msgid "No setting found."
 msgstr ""

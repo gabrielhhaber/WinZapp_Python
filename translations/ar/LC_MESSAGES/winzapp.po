@@ -16345,12 +16345,6 @@ msgstr "ال&بحث في الإعدادات"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
-msgctxt "settings_search_loading"
-msgid "Still searching the other categories..."
-msgstr "جاري البحث في الفئات الأخرى…"
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "settings_search_none"
 msgid "No setting found."
 msgstr "لم يتم العثور على إعداد."
@@ -27743,6 +27737,10 @@ msgstr "&نعم"
 msgctxt "yesterday_at"
 msgid "Yesterday at {time}"
 msgstr "أمس في {time}"
+
+#~ msgctxt "settings_search_loading"
+#~ msgid "Still searching the other categories..."
+#~ msgstr "جاري البحث في الفئات الأخرى…"
 
 #~ msgctxt "local_import_secret_label"
 #~ msgid "&Password or 64-digit key:"

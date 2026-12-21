@@ -106,3 +106,13 @@ def test_a_checklist_is_searched_by_caption_and_rows():
     entries = _collect(_Static("Ask before:"), lst)
     assert [e.label for e in entries] == ["Ask before", "Clearing chats", "Deleting chats"]
     assert all(e.control is lst for e in entries)
+
+
+class _Radios(_Node, wx.RadioBox):
+    pass
+
+
+def test_a_radio_box_is_found_by_its_own_label():
+    """As the names of a page not built yet list it (settings_search_names)."""
+    radios = _Radios("Spell checking")
+    assert [(e.label, e.control) for e in _collect(radios)] == [("Spell checking", radios)]

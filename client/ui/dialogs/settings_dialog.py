@@ -88,7 +88,9 @@ from ui.dialogs.vb_chat_announcement_dialog import VbChatAnnouncementOptionsMixi
 from ui.dialogs.transcription_result_field import TranscriptionResultFieldMixin
 from ui.dialogs.transcription_precision import TranscriptionPrecisionMixin
 from ui.dialogs.shortcuts_tab import ShortcutsTabMixin
+from core.device_list_prefetch import DeviceListPrefetch
 from ui.dialogs.settings_lazy import LazyUnitsMixin, ready, wanted
+from ui.dialogs import settings_search_names as search_names
 from ui.dialogs import (
     audio_playback_checklists, confirmations_checklist, messages_checklists,
     spoken_content_checklists)
@@ -326,6 +328,12 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         self._building_units = set()
         self._failed_units = set()
         self._fitted_pages = set()
+        # Set before anything reads it: a missing attribute goes through
+        # LazyUnitsMixin.__getattr__, whose first lookup maps every unit.
+        self._loaded_global_values = None
+        # The microphones, listed in a thread while the window opens: the
+        # Audio page would otherwise start PortAudio on the UI thread.
+        self._input_devices_ahead = DeviceListPrefetch(enumerate_input_devices)
         self._build_ui()
         self._apply_btn.Hide()
         # Catches every checkbox/radio/combo/choice/text change anywhere in the
@@ -383,9 +391,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         """
         i18n = self.main_window.i18n
 
-        self._notebook = SettingsPages(
-            self, before_show=self._ensure_page_of_index,
-            before_search=self._load_units_for_search)
+        self._notebook = SettingsPages(self, before_show=self._ensure_page_of_index)
 
         self._general_page = wx.Panel(self._notebook)
         self._notebook.AddPage(self._general_page, i18n.t("tab_general"))
@@ -439,28 +445,9 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         self._advanced_page = wx.Panel(self._notebook)
         self._notebook.AddPage(self._advanced_page, i18n.t("tab_advanced"))
 
-        # The windows opened from a button on a page.
-        self._reactions_dialog = SubPageDialog(
-            self, i18n.t("tab_reactions").replace("&", ""), i18n.t("ok"),
-            on_change=self._mark_dirty, build=lambda: self._ensure_unit("reactions"))
-        self._chat_lock_dialog = SubPageDialog(
-            self, i18n.t("locked_chats").replace("&", ""), i18n.t("ok"),
-            on_change=self._mark_dirty, build=lambda: self._ensure_unit("chat_lock"))
-        self._selection_dialog = SubPageDialog(
-            self, i18n.t("ui_selection_button").replace("&", ""), i18n.t("ok"),
-            on_change=self._mark_dirty, build=lambda: self._ensure_unit("chats"))
-        self._shortcuts_dialog = SubPageDialog(
-            self, i18n.t('tab_shortcuts').replace('&', ''), i18n.t('ok'),
-            on_change=self._mark_dirty, build=lambda: self._ensure_unit("shortcuts"))
-        self._shortcuts_dialog.SetMinSize((640, 460))
-        self._whatsapp_privacy_dialog = SubPageDialog(
-            self, i18n.t("wa_settings_tab_privacy").replace("&", ""), i18n.t("ok"),
-            first_open=lambda: self._whatsapp_privacy_panel.load(),
-            build=lambda: self._ensure_unit("whatsapp_privacy"))
-        self._whatsapp_profile_dialog = SubPageDialog(
-            self, i18n.t("wa_settings_tab_profile").replace("&", ""), i18n.t("ok"),
-            first_open=lambda: self._whatsapp_profile_panel.load(),
-            build=lambda: self._ensure_unit("whatsapp_profile"))
+        # The windows opened from a button on a page are made the first time
+        # they are asked for (_make_window), not with the dialog: each one is
+        # a top-level window of its own.
         self._chat_lock_tab_shown = chat_lock_tab_visible(self.main_window)
 
         # Searched like the page's own options, once they are built.
@@ -512,6 +499,40 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         self._ok_btn.Bind(wx.EVT_BUTTON, self._on_ok)
         self._cancel_btn.Bind(wx.EVT_BUTTON, self._on_cancel)
         self._apply_btn.Bind(wx.EVT_BUTTON, self._on_apply)
+
+    def _make_window(self, attribute):
+        """Make the window of a button, `attribute` one of settings_lazy.WINDOWS.
+        Called by LazyUnitsMixin.__getattr__ the first time it is asked for.
+        Each spelled out: tests/settings_controls.py reads which controls
+        share a window from these assignments."""
+        i18n = self.main_window.i18n
+        if attribute == "_reactions_dialog":
+            self._reactions_dialog = SubPageDialog(
+                self, i18n.t("tab_reactions").replace("&", ""), i18n.t("ok"),
+                on_change=self._mark_dirty, build=lambda: self._ensure_unit("reactions"))
+        elif attribute == "_chat_lock_dialog":
+            self._chat_lock_dialog = SubPageDialog(
+                self, i18n.t("locked_chats").replace("&", ""), i18n.t("ok"),
+                on_change=self._mark_dirty, build=lambda: self._ensure_unit("chat_lock"))
+        elif attribute == "_selection_dialog":
+            self._selection_dialog = SubPageDialog(
+                self, i18n.t("ui_selection_button").replace("&", ""), i18n.t("ok"),
+                on_change=self._mark_dirty, build=lambda: self._ensure_unit("chats"))
+        elif attribute == "_shortcuts_dialog":
+            self._shortcuts_dialog = SubPageDialog(
+                self, i18n.t('tab_shortcuts').replace('&', ''), i18n.t('ok'),
+                on_change=self._mark_dirty, build=lambda: self._ensure_unit("shortcuts"))
+            self._shortcuts_dialog.SetMinSize((640, 460))
+        elif attribute == "_whatsapp_privacy_dialog":
+            self._whatsapp_privacy_dialog = SubPageDialog(
+                self, i18n.t("wa_settings_tab_privacy").replace("&", ""), i18n.t("ok"),
+                first_open=lambda: self._whatsapp_privacy_panel.load(),
+                build=lambda: self._ensure_unit("whatsapp_privacy"))
+        elif attribute == "_whatsapp_profile_dialog":
+            self._whatsapp_profile_dialog = SubPageDialog(
+                self, i18n.t("wa_settings_tab_profile").replace("&", ""), i18n.t("ok"),
+                first_open=lambda: self._whatsapp_profile_panel.load(),
+                build=lambda: self._ensure_unit("whatsapp_profile"))
 
     def _build_general_controls(self):
         """The General page, the one that opens first."""
@@ -3286,7 +3307,12 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         prev_input = prefer_input if prefer_input is not None else self._current_combo_device_name(
             self._audio_input_combo, getattr(self, "_audio_input_device_names", [])
         )
-        self._audio_input_device_names = [name for _idx, name in enumerate_input_devices()]
+        # Listed ahead when the window opened, the first time (DeviceListPrefetch).
+        prefetch = self.__dict__.pop("_input_devices_ahead", None)
+        devices = prefetch.take() if prefetch is not None else None
+        if devices is None:
+            devices = enumerate_input_devices()
+        self._audio_input_device_names = [name for _idx, name in devices]
         if prev_input and prev_input not in self._audio_input_device_names:
             self._audio_input_device_names.append(prev_input)
         self._audio_input_combo.Set(
@@ -5095,8 +5121,11 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         label = i18n.t("settings_search_label")
         self._notebook.set_search_texts(
             label, label.replace("&", ""), i18n.t("settings_search_results_list"),
-            i18n.t("settings_search_none"), i18n.t("settings_search_results"),
-            i18n.t("settings_search_loading"))
+            i18n.t("settings_search_none"), i18n.t("settings_search_results"))
+        # What the search finds on a page not built yet, by name: typing
+        # builds nothing (settings_name_search.py).
+        self._notebook.set_option_names(
+            search_names.NAMES, i18n.t, self._page_index_built)
 
     def _refresh_dialog_labels(self):
         """Update this dialog's own title and notebook tab captions after a language change."""
@@ -5107,9 +5136,17 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         i18n = self.main_window.i18n
         self.SetTitle(i18n.t("settings_title"))
         self._refresh_search_texts()
-        # The category and the window exist whether or not they were opened.
+        # The category exists whether or not it was opened.
         self._notebook.SetPageText(self._notebook.FindPage(self._advanced_page), i18n.t("tab_advanced"))
-        self._shortcuts_dialog.SetTitle(i18n.t('tab_shortcuts').replace('&', ''))
+        # A window not made yet reads the language when it is.
+        for attribute, title_key in (
+                ("_shortcuts_dialog", "tab_shortcuts"), ("_chat_lock_dialog", "locked_chats"),
+                ("_reactions_dialog", "tab_reactions"), ("_selection_dialog", "ui_selection_button"),
+                ("_whatsapp_privacy_dialog", "wa_settings_tab_privacy"),
+                ("_whatsapp_profile_dialog", "wa_settings_tab_profile")):
+            window = self.__dict__.get(attribute)
+            if window is not None:
+                window.SetTitle(i18n.t(title_key).replace("&", ""))
         if ready(self, "interface"):
             self._shortcuts_btn.SetLabel(i18n.t('tab_shortcuts'))
         self._notebook.SetPageText(0, i18n.t("tab_general"))
@@ -5124,7 +5161,6 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         self._notebook.SetPageText(9, i18n.t("tab_calls"))
         if ready(self, "chats"):
             self._chat_lock_btn.SetLabel(i18n.t("chat_lock_settings_button"))
-        self._chat_lock_dialog.SetTitle(i18n.t("locked_chats").replace("&", ""))
         self._notebook.SetPageText(
             self._notebook.FindPage(self._whatsapp_page), i18n.t("wa_settings_dialog_title"))
         if ready(self, "whatsapp"):
@@ -5136,15 +5172,9 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._visible_buttons_btn.SetLabel(i18n.t("visible_buttons_open"))
         if ready(self, "interface"):
             self._reactions_btn.SetLabel(i18n.t("tab_reactions"))
-        self._reactions_dialog.SetTitle(i18n.t("tab_reactions").replace("&", ""))
         if ready(self, "interface"):
             self._selection_btn.SetLabel(i18n.t("ui_selection_button"))
-        self._selection_dialog.SetTitle(i18n.t("ui_selection_button").replace("&", ""))
 
-        self._whatsapp_privacy_dialog.SetTitle(
-            i18n.t("wa_settings_tab_privacy").replace("&", ""))
-        self._whatsapp_profile_dialog.SetTitle(
-            i18n.t("wa_settings_tab_profile").replace("&", ""))
         if ready(self, "ai"):
             self._ai_page.refresh_labels()
         self._notebook.SetPageText(self._notebook.FindPage(self._ai_holder), i18n.t("tab_ai_accessibility"))
@@ -5559,22 +5589,17 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             pending.Stop()
 
     def _on_ok(self, event):
-        self._stop_unit_loading()
         applied = self._apply_values()
         if applied:
             self._stop_alert_previews()
             self._maybe_warn_restart_required()
             self.EndModal(wx.ID_OK)
-        else:
-            self._resume_unit_loading()
 
     def _on_cancel(self, event):
-        self._stop_unit_loading()
         self._stop_alert_previews()
         self.EndModal(wx.ID_CANCEL)
 
     def _on_apply(self, event):
-        self._stop_unit_loading()
         applied = self._apply_values()
         if applied:
             # An invalid interval revealed its field even with the option
@@ -5597,7 +5622,6 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             for _page in range(self._notebook.GetPageCount()):
                 self._notebook.GetPage(_page).Layout()
             self.Layout()
-        self._resume_unit_loading()
 
     def _on_away_enabled_toggle(self, event=None):
         """The minutes only matter while away mode is on."""

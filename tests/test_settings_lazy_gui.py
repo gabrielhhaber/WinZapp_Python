@@ -98,41 +98,52 @@ def test_a_window_is_built_when_its_button_opens_it(make_dialog, monkeypatch):
     assert dialog._reactions_page.GetChildren()
 
 
-def test_the_search_builds_everything_and_finds_an_option_in_a_window(make_dialog):
-    dialog = make_dialog()
-    label = dialog._notifications_check.GetLabelText()
-    built = set(dialog._built_units)
-    dialog._notebook.search_field.SetValue(label)
-    dialog._notebook._search_debouncer.flush()
-    assert dialog._built_units == built, "typing built nothing by itself"
-    while dialog._notebook.search_loading:
-        dialog._build_next_unit()
-    assert set(UNITS) <= dialog._built_units
-    assert dialog._notebook._found
-    dialog._notebook.search_field.SetValue("")
-
-
-def test_results_keep_their_place_as_pages_arrive(make_dialog):
+def test_the_search_builds_nothing_and_finds_options_by_name(make_dialog):
     dialog = make_dialog()
     book = dialog._notebook
-    book.search_field.SetValue("a")
+    built = set(dialog._built_units)
+    label = dialog.main_window.i18n.t("calls_alerts_enabled_label").replace("&", "")
+    book.search_field.SetValue(label)
     book._search_debouncer.flush()
-    first = book._results.GetString(0)
-    book._results.SetSelection(0)
-    while book.search_loading:
-        dialog._build_next_unit()
-    assert book._results.GetSelection() == 0
-    assert book._results.GetString(0) == first
-    assert book._results.GetCount() == len(book._found)
+    assert dialog._built_units == built, "searching built nothing"
+    assert any(e.label == label and e.control is None for e in book._found)
     book.search_field.SetValue("")
 
 
-def test_closing_during_a_search_stops_the_building(make_dialog):
+def test_choosing_a_result_found_by_name_builds_its_page_and_finds_the_control(make_dialog):
     dialog = make_dialog()
-    dialog._notebook.search_field.SetValue("a")
-    dialog._notebook._search_debouncer.flush()
-    dialog._stop_unit_loading()
-    assert not dialog._unit_timer.IsRunning()
+    book = dialog._notebook
+    label = dialog.main_window.i18n.t("calls_alerts_enabled_label").replace("&", "")
+    book.search_field.SetValue(label)
+    book._search_debouncer.flush()
+    entry = next(e for e in book._found if e.label == label)
+    book.SetSelection(entry.page_index)
+    assert "calls" in dialog._built_units
+    assert book._locate(entry) is dialog._call_alerts_check
+    book.search_field.SetValue("")
+
+
+def test_an_option_in_a_window_is_found_and_its_window_built_on_choosing(make_dialog):
+    dialog = make_dialog()
+    book = dialog._notebook
+    label = dialog.main_window.i18n.t("reactions_reset_button").replace("&", "")
+    book.search_field.SetValue(label)
+    book._search_debouncer.flush()
+    entry = next(e for e in book._found if e.label == label)
+    assert "reactions" not in dialog._built_units
+    assert book._locate(entry) is dialog._reset_quick_reactions_btn
+    assert "reactions" in dialog._built_units
+    book.search_field.SetValue("")
+
+
+def test_a_built_page_is_searched_through_its_controls(make_dialog):
+    dialog = make_dialog()
+    book = dialog._notebook
+    label = dialog._updates_check.GetLabelText()
+    book.search_field.SetValue(label)
+    book._search_debouncer.flush()
+    assert any(e.control is dialog._updates_check for e in book._found)
+    book.search_field.SetValue("")
 
 
 def test_opening_every_unit_changes_no_setting(make_dialog):

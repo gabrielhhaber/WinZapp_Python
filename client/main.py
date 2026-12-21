@@ -690,6 +690,9 @@ class MainWindow(
         # live API session, so it must never fire while pairing/the
         # initial sync is still settling in.
         wx.CallLater(90000, self._start_wpp_update_checker)
+        # Ctrl+, opens sooner the first time (ui/dialogs/settings_lazy.py).
+        from ui.dialogs.settings_lazy import schedule_warm_up
+        schedule_warm_up()
         if not self.background_mode:
             if getattr(self, "_previous_update_failed", False):
                 # Same delay as the checker: past the startup sound and the

@@ -25,7 +25,7 @@ from ui.dialogs.settings_dialog import SettingsDialog
 from ui.dialogs.settings_lazy import (
     LazyUnitsMixin, PAGE_UNITS, UNITS, attributes_created, ready, unit_of_attribute, wanted,
 )
-from ui.dialogs.settings_pages import SettingsPages, SubPageDialog, new_entries
+from ui.dialogs.settings_pages import SettingsPages, SubPageDialog
 
 SOURCE = (pathlib.Path(__file__).resolve().parents[1] / "client" / "ui" / "dialogs"
           / "settings_dialog.py").read_text(encoding="utf-8")
@@ -240,399 +240,119 @@ class TestBuildingAUnit:
         assert dialog._loading_values is False
 
 
-class _Book:
-    """What the loading asks of the page book."""
+class TestTheWindowsOfTheButtons:
+    """The windows opened from a button are made when first asked for, not
+    with the dialog: each is a top-level window of its own."""
 
-    search_loading = False
+    def _dialog(self, made):
+        dialog = _Dialog()
 
-    def __init__(self):
-        self.refreshed = 0
+        def make(name):
+            made.append(name)
+            setattr(dialog, name, "window")
+        dialog._make_window = make
+        return dialog
 
-    def refresh_search(self):
-        self.refreshed += 1
+    def test_it_is_made_the_first_time_it_is_asked_for(self, units):
+        made = []
+        dialog = self._dialog(made)
+        assert made == []
+        assert dialog._reactions_dialog == "window"
+        assert dialog._reactions_dialog == "window"
+        assert made == ["_reactions_dialog"]
 
-    def set_search_loading(self, loading):
-        self.search_loading = loading
-
-
-class _Timer:
-    def __init__(self, delay, callback):
-        self.delays = [delay]
-        self.callback = callback
-        self.stopped = False
-
-    def Start(self, delay):
-        self.delays.append(delay)
-
-    def Stop(self):
-        self.stopped = True
-
-
-@pytest.fixture
-def searching(units, monkeypatch):
-    timers = []
-
-    def later(delay, callback):
-        timers.append(_Timer(delay, callback))
-        return timers[-1]
-
-    monkeypatch.setattr(settings_lazy.wx, "CallLater", later)
-    monkeypatch.setattr(_Dialog, "_build_notifications_controls", lambda self: self.built.append("n"))
-    dialog = _Dialog()
-    dialog._notebook = _Book()
-    return dialog, timers
-
-
-class TestLoadingAroundTheTyping:
-    """Controls can only be made on the main thread, so what keeps the window
-    answering is going back to the event loop between units."""
-
-    def test_a_key_starts_no_build_at_all(self, searching):
-        dialog, timers = searching
-        dialog._load_units_for_search()
-        assert dialog.built == []
-        assert timers[0].delays == [settings_lazy.TYPING_PAUSE_MS]
-
-    def test_the_results_say_the_search_is_not_over(self, searching):
-        dialog, _timers = searching
-        dialog._load_units_for_search()
-        assert dialog._notebook.search_loading is True
-
-    def test_each_key_pushes_the_next_unit_back(self, searching):
-        dialog, timers = searching
-        dialog._load_units_for_search()
-        dialog._load_units_for_search()
-        assert len(timers) == 1
-        assert timers[0].delays == [settings_lazy.TYPING_PAUSE_MS] * 2
-
-    def test_one_unit_per_turn_of_the_event_loop(self, searching):
-        dialog, timers = searching
-        dialog._load_units_for_search()
-        dialog._build_next_unit()
-        assert dialog.built == ["general"]
-        assert timers[0].delays[-1] == settings_lazy.BETWEEN_UNITS_MS
-
-    def test_each_unit_reaches_the_results(self, searching):
-        dialog, _timers = searching
-        dialog._load_units_for_search()
-        dialog._build_next_unit()
-        assert dialog._notebook.refreshed == 1
-
-    def test_the_last_unit_ends_the_loading(self, searching):
-        dialog, timers = searching
-        dialog._load_units_for_search()
-        dialog._build_next_unit()
-        dialog._build_next_unit()
-        assert dialog.built == ["general", "n"]
-        assert dialog._notebook.search_loading is False
-        assert timers[0].delays.count(settings_lazy.BETWEEN_UNITS_MS) == 1
-
-    def test_with_everything_built_a_key_starts_nothing(self, searching):
-        dialog, timers = searching
-        dialog._ensure_all_units()
-        dialog._load_units_for_search()
-        assert timers == []
-        assert dialog._notebook.search_loading is False
-
-    def test_a_page_opened_meanwhile_is_not_built_twice(self, searching):
-        dialog, _timers = searching
-        dialog._load_units_for_search()
-        dialog._ensure_unit("notifications")
-        dialog._build_next_unit()
-        dialog._build_next_unit()
-        assert dialog.built == ["n", "general"]
-
-    def test_closing_stops_the_loading(self, searching):
-        dialog, timers = searching
-        dialog._load_units_for_search()
-        dialog._stop_unit_loading()
-        assert timers[0].stopped is True
-
-    def test_stopping_before_any_search_is_nothing(self, searching):
-        searching[0]._stop_unit_loading()
-
-    def test_saving_resumes_a_search_still_loading(self, searching):
-        dialog, timers = searching
-        dialog._load_units_for_search()
-        dialog._stop_unit_loading()
-        dialog._resume_unit_loading()
-        assert timers[0].delays[-1] == settings_lazy.BETWEEN_UNITS_MS
-
-    def test_saving_with_no_search_resumes_nothing(self, searching):
-        dialog, timers = searching
-        dialog._resume_unit_loading()
-        assert timers == []
-
-    def test_a_timer_outliving_the_window_does_nothing(self, searching, monkeypatch):
-        dialog, _timers = searching
-        monkeypatch.setattr(_Dialog, "__bool__", lambda self: False, raising=False)
-        dialog._build_next_unit()
+    def test_asking_for_it_builds_no_unit(self, units):
+        dialog = self._dialog([])
+        dialog._reactions_dialog
         assert dialog.built == []
 
-    def test_a_page_the_search_built_is_still_fitted_when_shown(self, searching):
-        dialog, _timers = searching
+    def test_every_window_has_its_maker(self):
+        made = {t.attr for node in ast.walk(METHODS["_make_window"]) if isinstance(node, ast.Assign)
+                for t in node.targets if isinstance(t, ast.Attribute)}
+        assert made == settings_lazy.WINDOWS
+
+    def test_none_is_made_when_the_dialog_is(self):
+        """_build_ui keeps factories, never the windows themselves."""
+        made = {t.attr for node in ast.walk(METHODS["_build_ui"]) if isinstance(node, ast.Assign)
+                for t in node.targets if isinstance(t, ast.Attribute)}
+        assert not {name for name in made if name.endswith("_dialog")}
+
+    def test_relabelling_makes_no_window(self):
+        """A window made later reads the language then."""
+        assert not re.search(r"self\._\w+_dialog\.SetTitle", ast.unparse(METHODS["_refresh_dialog_labels"]))
+
+
+class TestWhichPageIsBuilt:
+    def _dialog(self, built):
+        dialog = _Dialog()
+        dialog._built_units = set(built)
+        dialog._calls_page = calls = object()
+        dialog._extra = extra = object()
+        pages = [calls, extra]
+        dialog._notebook = types.SimpleNamespace(GetPage=lambda index: pages[index])
+        return dialog
+
+    def test_a_page_is_built_with_its_unit(self):
+        assert self._dialog({"calls"})._page_index_built(0) is True
+        assert self._dialog(set())._page_index_built(0) is False
+
+    def test_a_page_of_no_unit_counts_as_built(self):
+        assert self._dialog(set())._page_index_built(1) is True
+
+    def test_a_page_the_search_found_is_still_fitted_when_shown(self, units):
+        dialog = _Dialog()
         fitted = []
         page = object()
         dialog._fit_page = fitted.append
         dialog._fitted_pages = set()
         dialog._built_units = {"general"}
         dialog._general_page = page
-        dialog._notebook.GetPage = lambda index: page
+        dialog._notebook = types.SimpleNamespace(GetPage=lambda index: page)
         dialog._ensure_page_of_index(0)
         dialog._ensure_page_of_index(0)
         assert fitted == [page]
 
-    @pytest.mark.parametrize("method", ["_on_ok", "_on_apply", "_on_cancel"])
-    def test_nothing_is_built_while_saving_or_closing(self, method):
-        first = METHODS[method].body[0]
-        assert first.value.func.attr == "_stop_unit_loading"
 
-    def test_cancel_stops_the_loading_before_anything_else(self):
-        calls = []
-        stub = types.SimpleNamespace(
-            _stop_unit_loading=lambda: calls.append("stop loading"),
-            _stop_alert_previews=lambda: calls.append("stop previews"),
-            EndModal=lambda code: calls.append("end"))
-        SettingsDialog._on_cancel(stub, None)
-        assert calls == ["stop loading", "stop previews", "end"]
+class TestWarmingUp:
+    def test_the_map_of_the_units_is_made_off_the_main_thread(self, monkeypatch):
+        threads = []
 
+        class _Thread:
+            def __init__(self, target, args, **kwargs):
+                threads.append((target, args))
 
-def _entry(category, label):
-    return types.SimpleNamespace(category=category, label=label)
+            def start(self):
+                pass
 
+        monkeypatch.setattr("threading.Thread", _Thread)
+        settings_lazy.warm_up()
+        assert threads == [(settings_lazy._map_units, (SettingsDialog,))]
 
-class TestTheResultsArriving:
-    def test_what_was_found_is_not_found_again(self):
-        assert new_entries([_entry("Audio", "Noise")], [_entry("Audio", "Noise")]) == []
+    def test_the_map_is_kept_for_the_dialog(self):
+        settings_lazy._owners_of_class.pop(SettingsDialog, None)
+        settings_lazy._map_units(SettingsDialog)
+        assert SettingsDialog in settings_lazy._owners_of_class
 
-    def test_a_new_match_is_added(self):
-        new = _entry("Calls", "Noise")
-        assert new_entries([_entry("Audio", "Noise")], [_entry("Audio", "Noise"), new]) == [new]
+    def test_a_failure_is_only_logged(self, monkeypatch):
+        def fail(cls, name):
+            raise RuntimeError("bytecode")
+        monkeypatch.setattr(settings_lazy, "unit_of_attribute", fail)
+        settings_lazy._map_units(SettingsDialog)
 
-    def test_the_same_label_on_another_page_is_another_result(self):
-        assert len(new_entries([_entry("Audio", "Device")], [_entry("Calls", "Device")])) == 1
-
-    def _book(self, loading, found=()):
-        return types.SimpleNamespace(
-            _found=list(found), _loading=loading, _loading_text="still", _no_results="none")
-
-    def test_nothing_found_is_only_said_at_the_end(self):
-        assert SettingsPages._result_rows(self._book(True)) == ["still"]
-        assert SettingsPages._result_rows(self._book(False)) == ["none"]
-
-    def test_results_show_while_it_loads(self):
-        book = self._book(True, [_entry("Audio", "Noise")])
-        assert SettingsPages._result_rows(book) == ["Audio: Noise"]
+    def test_the_main_window_schedules_it(self):
+        main = (pathlib.Path(__file__).resolve().parents[1] / "client" / "main.py").read_text(
+            encoding="utf-8")
+        assert "schedule_warm_up()" in main
 
 
-class _Rows:
-    """The category list, or the results list: what was done to it."""
-
-    def __init__(self, focused=False):
-        self.focused = focused
-        self.calls = []
-
-    def HasFocus(self):
-        return self.focused
-
-    def GetItemCount(self):
-        return 1 + sum(call[0] == "insert" for call in self.calls)
-
-    def InsertItem(self, row, text):
-        self.calls.append(("insert", row, text))
-
-    def SetItemText(self, row, text):
-        self.calls.append(("rewrite", row, text))
-
-    def Set(self, rows):
-        self.calls.append(("set", rows))
-
-    def Append(self, text):
-        self.calls.append(("append", text))
-
-    def SetSelection(self, row):
-        self.calls.append(("select", row))
-
-    def Freeze(self):
-        pass
-
-    def Thaw(self):
-        pass
-
-
-class _RunningTimer:
-    def __init__(self, running):
-        self.running = running
-        self.started = []
-
-    def IsRunning(self):
-        return self.running
-
-    def Start(self, delay):
-        self.started.append(delay)
-
-
-class _SearchBook:
-    """SettingsPages with its lists replaced, nothing else."""
-
-    refresh_search = SettingsPages.refresh_search
-    _refresh_results_row = SettingsPages._refresh_results_row
-    _on_list_focus_lost = SettingsPages._on_list_focus_lost
-    _results_row_settled = SettingsPages._results_row_settled
-    _result_rows = SettingsPages._result_rows
-    _results_title = SettingsPages._results_title
-    _results_template = "Results: {count}"
-    _no_results = "none"
-    _loading_text = "still"
-    _results_row_stale = False
-    _results_row_timer = None
-    _rows_shown = None
-    _guard = False
-    _searching = True
-    _loading = True
-
-    def __init__(self, list_focus=False, results_focus=False, found=()):
-        self._list = _Rows(list_focus)
-        self._results = _Rows(results_focus)
-        self._found = list(found)
-        self._shown = sorted({e.page_index for e in found})
-        self._titles = ["Audio", "Calls"]
-        self._search = types.SimpleNamespace(GetValue=lambda: "x")
-        self.pending = []
-
-    def _matches(self, query):
-        return self._found + self.pending
-
-    def add(self, entry):
-        self.pending = [entry]
-        self.refresh_search()
-        self.pending = []
-
-
-def _hit(page, label):
-    return types.SimpleNamespace(page_index=page, category=f"page {page}", label=label)
-
-
-class TestTheScreenReaderDuringASearch:
-    """The pages arrive on a timer, wherever the focus is. NVDA reads a row whose
-    name changes under the focus, so the lists may grow but not be rewritten."""
-
-    def test_a_category_is_added_under_the_focus(self):
-        book = _SearchBook(list_focus=True)
-        book.add(_hit(1, "Ringtone"))
-        assert ("insert", 1, "Calls") in book._list.calls
-
-    def test_the_row_with_the_count_is_not_rewritten_under_the_focus(self):
-        book = _SearchBook(list_focus=True)
-        for label in ("One", "Two", "Three"):
-            book.add(_hit(1, label))
-        assert not [call for call in book._list.calls if call[0] == "rewrite"]
-        assert book._results_row_stale is True
-
-    def test_with_the_focus_elsewhere_it_follows_the_count(self):
-        book = _SearchBook()
-        book.add(_hit(1, "One"))
-        assert ("rewrite", 0, "Results: 1") in book._list.calls
-
-    def test_it_waits_a_moment_after_the_focus_leaves(self):
-        """NVDA finds out late: rewritten now, it would still be read."""
-        book = _SearchBook(list_focus=True)
-        book.add(_hit(1, "One"))
-        book._list.focused = False
-        book._results_row_timer = _RunningTimer(True)
-        book.add(_hit(1, "Two"))
-        assert not [call for call in book._list.calls if call[0] == "rewrite"]
-
-    def test_leaving_the_list_starts_the_wait(self, monkeypatch):
-        book = _SearchBook(list_focus=True)
-        book.add(_hit(1, "One"))
-        book._list.focused = False
-        timers = []
-        monkeypatch.setattr(settings_pages.wx, "CallLater", lambda delay, fn: timers.append(delay) or "t")
-        book._on_list_focus_lost(types.SimpleNamespace(Skip=lambda: None))
-        assert timers == [settings_pages.RESULTS_ROW_HOLD_MS]
-
-    def test_leaving_again_starts_the_wait_over(self):
-        book = _SearchBook()
-        book._results_row_stale = True
-        book._results_row_timer = _RunningTimer(True)
-        book._on_list_focus_lost(types.SimpleNamespace(Skip=lambda: None))
-        assert book._results_row_timer.started == [settings_pages.RESULTS_ROW_HOLD_MS]
-
-    def test_leaving_with_nothing_waiting_still_starts_the_wait(self, monkeypatch):
-        """A page arriving just after the focus left is as early for NVDA as
-        one that arrived before it."""
-        book = _SearchBook()
-        timers = []
-        monkeypatch.setattr(settings_pages.wx, "CallLater", lambda delay, fn: timers.append(delay) or "t")
-        book._on_list_focus_lost(types.SimpleNamespace(Skip=lambda: None))
-        assert timers == [settings_pages.RESULTS_ROW_HOLD_MS]
-
-    def test_after_a_search_leaving_starts_no_wait(self):
-        book = _SearchBook()
-        book._searching = False
-        book._on_list_focus_lost(types.SimpleNamespace(Skip=lambda: None))
-        assert book._results_row_timer is None
-
-    def test_a_page_that_brings_nothing_leaves_the_placeholder_alone(self):
-        """Set again, "still searching" would be read for every page."""
-        book = _SearchBook(results_focus=True)
-        book.refresh_search()
-        book.refresh_search()
-        assert book._results.calls == [("set", ["still"]), ("select", 0)]
-
-    def test_after_the_wait_the_count_is_right(self):
-        book = _SearchBook(list_focus=True)
-        book.add(_hit(1, "One"))
-        book._list.focused = False
-        book._results_row_timer = _RunningTimer(False)
-        book._results_row_settled()
-        assert ("rewrite", 0, "Results: 1") in book._list.calls
-        assert book._results_row_stale is False
-
-    def test_back_on_the_list_before_the_wait_ends_it_keeps_waiting(self):
-        book = _SearchBook(list_focus=True)
-        book.add(_hit(1, "One"))
-        book._results_row_timer = _RunningTimer(False)
-        book._results_row_settled()
-        assert not [call for call in book._list.calls if call[0] == "rewrite"]
-        assert book._results_row_stale is True
-
-    def test_a_search_that_ended_rewrites_nothing(self):
-        book = _SearchBook()
-        book._results_row_stale = True
-        book._searching = False
-        book._results_row_settled()
-        assert book._list.calls == []
-
-    def test_a_window_gone_rewrites_nothing(self, monkeypatch):
-        book = _SearchBook()
-        book._results_row_stale = True
-        monkeypatch.setattr(_SearchBook, "__bool__", lambda self: False, raising=False)
-        book._results_row_settled()
-        assert book._list.calls == []
-
-    def test_a_result_on_the_way_adds_to_the_list_and_keeps_its_rows(self):
-        found = _hit(0, "First")
-        book = _SearchBook(results_focus=True, found=[found])
-        book.add(_hit(0, "Second"))
-        assert book._results.calls == [("append", "page 0: Second")]
-
-    def test_the_first_result_replaces_the_row_under_the_focus_and_is_chosen(self):
-        book = _SearchBook(results_focus=True)
-        book.add(_hit(0, "First"))
-        assert book._results.calls == [("set", ["page 0: First"]), ("select", 0)]
-
-    def test_with_the_focus_elsewhere_nothing_is_chosen(self):
-        book = _SearchBook()
-        book.add(_hit(0, "First"))
-        assert book._results.calls == [("set", ["page 0: First"])]
-
-    def test_the_end_of_a_search_with_no_match_reaches_the_focus(self):
-        book = _SearchBook(results_focus=True)
-        book._loading = False
-        book.refresh_search()
-        assert book._results.calls == [("set", ["none"]), ("select", 0)]
+def test_saving_and_closing_build_nothing():
+    """OK, Apply and Cancel touch only what is built (ready())."""
+    calls = []
+    stub = types.SimpleNamespace(
+        _stop_alert_previews=lambda: calls.append("stop previews"),
+        EndModal=lambda code: calls.append("end"))
+    SettingsDialog._on_cancel(stub, None)
+    assert calls == ["stop previews", "end"]
 
 
 class TestTheInstallWideBaseline:
@@ -782,3 +502,21 @@ class TestWhatTheReviewFound:
     def test_errors_point_at_their_page_not_at_a_number(self):
         assert not re.search(r"_notebook\.SetSelection\(\d+\)", SOURCE)
 
+
+
+class TestWhereABuildWentInTheLog:
+    def test_without_debug_it_only_runs(self, caplog):
+        caplog.set_level("INFO")
+        assert settings_lazy.call_profiled(lambda: 7, "calls") == 7
+        assert "where building" not in caplog.text
+
+    def test_with_debug_it_says_where_the_time_went(self, caplog):
+        caplog.set_level("DEBUG")
+        assert settings_lazy.call_profiled(lambda: 7, "calls") == 7
+        assert "where building calls went" in caplog.text
+
+    def test_a_build_inside_another_is_not_profiled_twice(self, caplog):
+        caplog.set_level("DEBUG")
+        inner = lambda: settings_lazy.call_profiled(lambda: 1, "inner")
+        assert settings_lazy.call_profiled(inner, "outer") == 1
+        assert "where building outer went" in caplog.text

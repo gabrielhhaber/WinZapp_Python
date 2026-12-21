@@ -16674,12 +16674,6 @@ msgstr "&Caută în setări"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
-msgctxt "settings_search_loading"
-msgid "Still searching the other categories..."
-msgstr "Se caută în continuare în celelalte categorii..."
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "settings_search_none"
 msgid "No setting found."
 msgstr "Nu a fost găsită nicio setare."
@@ -28417,6 +28411,10 @@ msgstr "&Da"
 msgctxt "yesterday_at"
 msgid "Yesterday at {time}"
 msgstr "Ieri la {time}"
+
+#~ msgctxt "settings_search_loading"
+#~ msgid "Still searching the other categories..."
+#~ msgstr "Se caută în continuare în celelalte categorii..."
 
 #~ msgctxt "local_import_secret_label"
 #~ msgid "&Password or 64-digit key:"

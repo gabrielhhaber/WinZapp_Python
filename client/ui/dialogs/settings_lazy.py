@@ -5,10 +5,9 @@ behind a button was created, filled and given its device lists before the
 window showed. Now only the General page is. Each of the others is a *unit*,
 built the first time it is shown (a category chosen, a button pressed).
 
-The search walks every control, so it needs what is left, and the person is
-typing: controls can only be made on the main thread, so the units go one at a
-time on a timer, with the event loop in between, and each key pushes the next one
-back. Results arrive as the pages do (SettingsPages.refresh_search()).
+The search builds nothing: on a page not built yet it finds the options by
+their names (settings_name_search.py), and the page is built when a result on
+it is chosen.
 
 What a unit that was never built means, everywhere:
 
@@ -37,12 +36,7 @@ import types
 
 import wx
 
-#: How long after the last key the next unit may start: typing goes first.
-TYPING_PAUSE_MS = 150
-#: Between two units with nobody typing: a timer, so waiting input comes first.
-BETWEEN_UNITS_MS = 15
-
-#: unit -> the method that builds it. The order is the one the search builds in.
+#: unit -> the method that builds it.
 UNITS = {
     "general": "_build_general_controls",
     "notifications": "_build_notifications_controls",
@@ -71,6 +65,13 @@ UNITS = {
 NEEDS = {
     "sounds": ("accessibility",),
 }
+
+#: The windows opened from a button, made when first asked for
+#: (SettingsDialog._make_window), not with the dialog.
+WINDOWS = frozenset((
+    "_reactions_dialog", "_chat_lock_dialog", "_selection_dialog", "_shortcuts_dialog",
+    "_whatsapp_privacy_dialog", "_whatsapp_profile_dialog",
+))
 
 #: The unit of each category of the list, by the attribute of its page.
 PAGE_UNITS = (
@@ -144,6 +145,40 @@ def attributes_created(cls, method) -> set:
 
 _owners_of_class = {}
 
+#: How long after the start the settings window is made ready to open.
+WARM_UP_DELAY_MS = 20000
+
+
+def schedule_warm_up():
+    """Ctrl+, sooner, the first time: what only has to be done once per run,
+    done while nobody waits for it. Call on the main thread, once the main
+    window exists."""
+    wx.CallLater(WARM_UP_DELAY_MS, warm_up)
+
+
+def warm_up():
+    """The settings modules imported (on the main thread: they define wx
+    classes), then the map of what each unit creates, which costs some 150 ms
+    the first time a missing attribute is asked for, in a thread: it is only
+    reading bytecode."""
+    import threading
+    try:
+        from ui.dialogs.settings_dialog import SettingsDialog
+    except Exception:
+        logging.exception("[settings] warm-up import failed")
+        return
+    threading.Thread(target=_map_units, args=(SettingsDialog,), daemon=True,
+                     name="settings_warm_up").start()
+
+
+def _map_units(cls):
+    try:
+        started = time.perf_counter()
+        unit_of_attribute(cls, "")
+        logging.info("[settings] ready to open (%.0f ms).", (time.perf_counter() - started) * 1000)
+    except Exception:
+        logging.exception("[settings] warm-up failed")
+
 
 def unit_of_attribute(cls, name):
     """The unit whose builder creates attribute `name`; None for any other name."""
@@ -159,6 +194,28 @@ def unit_of_attribute(cls, name):
     return owners.get(name)
 
 
+def call_profiled(function, unit):
+    """`function()`; with the log at DEBUG (Settings > Advanced), also where
+    its time went, so a slow page can be told apart from a slow machine."""
+    if not logging.getLogger().isEnabledFor(logging.DEBUG):
+        return function()
+    import cProfile
+    import io
+    import pstats
+    profile = cProfile.Profile()
+    try:
+        profile.enable()
+    except ValueError:      # a unit built inside another's build: that one counts it
+        return function()
+    try:
+        return function()
+    finally:
+        profile.disable()
+        out = io.StringIO()
+        pstats.Stats(profile, stream=out).sort_stats("cumulative").print_stats(20)
+        logging.debug("[settings] where building %s went:\n%s", unit, out.getvalue())
+
+
 class LazyUnitsMixin:
     """`SettingsDialog`'s units: which are built, and building them."""
 
@@ -166,6 +223,10 @@ class LazyUnitsMixin:
         # Only for names Python did not find, so a built control never gets
         # here. `__dict__` directly: asking `self` would land here again.
         built = self.__dict__.get("_built_units")
+        if name in WINDOWS and built is not None:
+            # A window opened from a button: made the first time it is needed.
+            self._make_window(name)
+            return self.__dict__[name]
         unit = unit_of_attribute(type(self), name) if built is not None else None
         if unit is None or unit in built or unit in self.__dict__["_building_units"]:
             raise AttributeError(name)
@@ -187,7 +248,7 @@ class LazyUnitsMixin:
         loading = self._loading_values
         self._loading_values = True
         try:
-            getattr(self, UNITS[unit])()
+            call_profiled(getattr(self, UNITS[unit]), unit)
             self._built_units.add(unit)
             self._load_values(unit)
             if unit == "shortcuts":
@@ -245,39 +306,10 @@ class LazyUnitsMixin:
         for unit in self._missing_units():
             self._ensure_unit(unit)
 
-    def _load_units_for_search(self):
-        """A key in the search field: build what is left, around the typing."""
-        if self._missing_units():
-            self._notebook.set_search_loading(True)
-            self._schedule_next_unit(TYPING_PAUSE_MS)
-
-    def _schedule_next_unit(self, delay):
-        timer = self.__dict__.get("_unit_timer")
-        if timer is None:
-            self._unit_timer = wx.CallLater(delay, self._build_next_unit)
-        else:
-            timer.Start(delay)
-
-    def _build_next_unit(self):
-        """One unit, then back to the event loop."""
-        if not self:        # the window is gone: wx says so through its truth value
-            return
-        missing = self._missing_units()
-        if missing:
-            self._ensure_unit(missing[0])
-            self._notebook.refresh_search()
-        if len(missing) > 1:
-            self._schedule_next_unit(BETWEEN_UNITS_MS)
-        else:
-            self._notebook.set_search_loading(False)
-
-    def _stop_unit_loading(self):
-        """While saving, and for good on closing: a box shown while saving runs
-        an event loop, and a page must not be built halfway through."""
-        timer = self.__dict__.get("_unit_timer")
-        if timer is not None:
-            timer.Stop()
-
-    def _resume_unit_loading(self):
-        if self._notebook.search_loading:
-            self._schedule_next_unit(BETWEEN_UNITS_MS)
+    def _page_index_built(self, index):
+        """Whether category `index` has its controls (failed counts as not)."""
+        page = self._notebook.GetPage(index)
+        for attribute, unit in PAGE_UNITS:
+            if self.__dict__.get(attribute) is page:
+                return unit in self._built_units
+        return True

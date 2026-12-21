@@ -10,10 +10,12 @@ were. What changes is how the pages are reached: a one-column list on the
 left (arrow keys change the page, as in NVDA's settings) instead of tabs,
 and a search field above it.
 
-The search walks the controls of every page and matches what a screen reader
-would say for each one: its own label, or the text just before it for a
-field, a choice or a list. A match is shown as "Category: option"; activating
-it opens the page and puts the focus on that control.
+The search matches what a screen reader would say for each option: its own
+label, or the text just before it for a field, a choice or a list. A page
+already built is searched through its controls; one not built yet through the
+names of its options (settings_name_search.py), so typing builds nothing. A
+match is shown as "Category: option"; activating it builds the page if it has
+to, opens it and puts the focus on that control.
 """
 
 import unicodedata
@@ -24,6 +26,10 @@ from wx.lib.scrolledpanel import ScrolledPanel
 from core.checklist_control import ChecklistCtrl
 from core.debounce import SEARCH_DEBOUNCE_MS, Debouncer
 from core.type_ahead_controls import TypeAheadListBox
+
+from .settings_name_search import CAPTION_TRAILING, clean_caption, option_labels, same_label
+
+__all__ = ("CAPTION_TRAILING", "clean_caption")
 
 
 def owner_window(active, fallback):
@@ -141,7 +147,8 @@ def _fold(text: str) -> str:
 
 # Controls that carry their own text; a StaticText is a caption for the next
 # control that does not.
-_SELF_LABELLED = (wx.CheckBox, wx.RadioButton, wx.Button, wx.ToggleButton)
+# A RadioBox too: its own label names the group (settings_search_names lists it).
+_SELF_LABELLED = (wx.CheckBox, wx.RadioButton, wx.Button, wx.ToggleButton, wx.RadioBox)
 _CAPTIONED = (wx.Choice, wx.ComboBox, wx.SpinCtrl, wx.SpinCtrlDouble, wx.TextCtrl,
               wx.ListBox, wx.ListCtrl, wx.Slider, wx.CheckListBox, wx.TreeCtrl)
 # Names wx gives a control when nobody named it — worthless to search or read.
@@ -154,14 +161,15 @@ _DEFAULT_NAMES = frozenset((
 class SearchEntry:
     """One searchable control: where it is and what it is called."""
 
-    __slots__ = ("page_index", "category", "label", "control", "folded", "opener")
+    __slots__ = ("page_index", "category", "label", "control", "folded", "opener", "place")
 
-    def __init__(self, page_index, category, label, control, opener=None):
+    def __init__(self, page_index, category, label, control, opener=None, place=None):
         self.opener = opener
         self.page_index = page_index
         self.category = category
         self.label = label
-        self.control = control
+        self.control = control      # None: found by name, on a page not built yet
+        self.place = place          # then where it is: a subpage's path, or None for the page
         self.folded = _fold(f"{category} {label}")
 
 
@@ -182,32 +190,9 @@ def _name_of(control) -> str:
     return "" if name in _DEFAULT_NAMES else name.strip()
 
 
-#: How long the row of the results stays as it is after the focus leaves the
-#: list. NVDA reads a row whose name changes while it believes the row has the
-#: focus (docs/traps/screen-reader-speech.md), and it finds out late.
-RESULTS_ROW_HOLD_MS = 1000
-
-
-def new_entries(found, matches):
-    """The `matches` not in `found` yet, in their order. A pass over the pages
-    makes new SearchEntry objects, so an entry is known by what it shows."""
-    known = {(e.category, e.label) for e in found}
-    return [e for e in matches if (e.category, e.label) not in known]
-
-
 def is_search_shortcut(key_code, ctrl, alt, shift):
     """Ctrl+F alone: jumps to the settings search from any page."""
     return key_code in (ord("F"), ord("f")) and ctrl and not alt and not shift
-
-
-#: Characters a caption ends with that are not part of its name.
-CAPTION_TRAILING = " :\u00a0\uff1a"
-
-
-def clean_caption(text):
-    """A caption as the search shows it: no trailing colon or space, so a
-    result reads "Language", not "Language:"."""
-    return text.strip().rstrip(CAPTION_TRAILING)
 
 
 def collect_entries(page, page_index, category, opener=None):
@@ -254,14 +239,45 @@ def collect_entries(page, page_index, category, opener=None):
     return entries
 
 
+def find_control(window, label):
+    """The control under `window` the search calls `label`: one of its
+    entries, or else any control with that text of its own (a radio box,
+    which the walk does not enter)."""
+    for entry in collect_entries(window, 0, ""):
+        if same_label(entry.label, label, _fold):
+            return entry.control
+
+    def walk(parent):
+        try:
+            children = list(parent.GetChildren())
+        except RuntimeError:
+            return None
+        for child in children:
+            if isinstance(child, wx.StaticText) or not child.IsShown():
+                continue
+            try:
+                text = child.GetLabelText()
+            except (RuntimeError, AttributeError):
+                text = ""
+            if text and same_label(text, label, _fold):
+                return child
+            found = walk(child)
+            if found is not None:
+                return found
+        return None
+
+    return walk(window)
+
+
 class SettingsPages(wx.Simplebook):
     """Notebook-shaped book whose pages are chosen from a list."""
 
-    def __init__(self, parent, before_show=None, before_search=None):
+    def __init__(self, parent, before_show=None):
         super().__init__(parent)
         self._before_show = before_show         # called with a page's index
-        self._before_search = before_search     # the search needs every control
-        self._loading = False                   # pages are still being built for it
+        self._option_names = {}                 # place -> i18n keys (set_option_names)
+        self._translate = str
+        self._page_built = lambda index: True
         self._titles = []
         self._list = None
         self._search = None
@@ -308,6 +324,10 @@ class SettingsPages(wx.Simplebook):
             if self._subpage_window(sub) is window:
                 return page_index, opener
         return wx.NOT_FOUND, None
+
+    def _own_page_index(self, page):
+        """The index of `page` itself, never of the page holding it."""
+        return super().FindPage(page)
 
     def FindPage(self, page):
         """The index of `page`, or of the panel holding its place."""
@@ -377,7 +397,6 @@ class SettingsPages(wx.Simplebook):
         for title in self._titles:
             self._list.InsertItem(self._list.GetItemCount(), title)
         self._list.Bind(wx.EVT_LIST_ITEM_SELECTED, self._on_list_selected)
-        self._list.Bind(wx.EVT_KILL_FOCUS, self._on_list_focus_lost)
         body.Add(self._list, 0, wx.EXPAND | wx.ALL, 8)
 
         right = wx.BoxSizer(wx.VERTICAL)
@@ -406,14 +425,13 @@ class SettingsPages(wx.Simplebook):
             self._select_in_list(self._selection)
         return outer
 
-    def set_search_texts(self, label, name, results_name, no_results, results_title, loading):
+    def set_search_texts(self, label, name, results_name, no_results, results_title):
         """Translated texts; also used again when the language changes."""
         self._search_label.SetLabel(label)
         self._search.SetName(name)
         self._results.SetName(results_name)
         self._no_results = no_results
         self._results_template = results_title
-        self._loading_text = loading
         try:
             self._search.SetHint(name)
         except Exception:
@@ -442,10 +460,6 @@ class SettingsPages(wx.Simplebook):
     _guard = False
     _no_results = ""
     _results_template = "{count}"
-    _loading_text = ""
-    _results_row_stale = False      # the first row waits for the focus to go
-    _results_row_timer = None       # running: the focus has only just gone
-    _rows_shown = None              # the results list as last set
 
     def _on_list_selected(self, event):
         if self._guard:
@@ -474,15 +488,53 @@ class SettingsPages(wx.Simplebook):
 
     # ── Search ───────────────────────────────────────────────────────────────
 
+    def set_option_names(self, names, translate, page_built):
+        """What the search finds on a page not built yet: `names` is
+        {place: i18n keys} (settings_search_names.NAMES), `translate` gives a
+        key's text and `page_built(index)` whether page `index` has its
+        controls. A place is the attribute of a page on the dialog, or a
+        subpage's path (add_subpage)."""
+        self._option_names = names
+        self._translate = translate
+        self._page_built = page_built
+
     def _rebuild_index(self):
-        self._index = []
+        """Every option: the controls of what is built, the names of the rest.
+        Nothing is built here."""
+        index = []
         for i in range(self.GetPageCount()):
-            self._index += collect_entries(self.GetPage(i), i, self._titles[i])
+            index += collect_entries(self.GetPage(i), i, self._titles[i])
         for i, caption, window, opener in self._subpages:
             window = self._subpage_window(window)
             if window is not None:
-                self._index += collect_entries(
+                index += collect_entries(
                     window, i, f"{self._titles[i]}: {caption}", opener)
+        index += self._unbuilt_entries()
+        # Stable: a page's results stay together, in the order of the list.
+        index.sort(key=lambda entry: entry.page_index)
+        self._index = index
+
+    def _unbuilt_entries(self):
+        """The options of the pages and subpages not built yet, by name."""
+        entries = []
+        dialog = vars(self.GetParent())
+        subpages = {window: (i, caption, opener) for i, caption, window, opener in self._subpages
+                    if isinstance(window, str)}
+        for place, keys in self._option_names.items():
+            if place in subpages:
+                i, caption, opener = subpages[place]
+                if self._subpage_window(place) is not None:
+                    continue
+                category = f"{self._titles[i]}: {caption}"
+            else:
+                page = dialog.get(place)
+                i = self._own_page_index(page) if page is not None else wx.NOT_FOUND
+                if i == wx.NOT_FOUND or self._page_built(i):
+                    continue
+                category, opener, place = self._titles[i], None, None
+            for label in option_labels(keys, self._translate):
+                entries.append(SearchEntry(i, category, label, None, opener, place))
+        return entries
 
     def _on_search_text(self, event):
         # Walking every page's controls on each keystroke froze the screen
@@ -501,10 +553,7 @@ class SettingsPages(wx.Simplebook):
         if not query:
             self._end_search()
             return
-        if self._before_search is not None:
-            self._before_search()
         self._found = self._matches(query)
-        self._results_row_stale = False
         self._searching = True
         self._shown = []
         for e in self._found:
@@ -520,8 +569,7 @@ class SettingsPages(wx.Simplebook):
             self._list.Focus(0)
         finally:
             self._guard = False
-        self._rows_shown = self._result_rows()
-        self._results.Set(self._rows_shown)
+        self._results.Set(self._result_rows())
         self._show_results(True)
 
     def _matches(self, query):
@@ -529,94 +577,10 @@ class SettingsPages(wx.Simplebook):
         return [e for e in self._index if all(w in e.folded for w in query)]
 
     def _result_rows(self):
-        """The rows of the results list. "Nothing found" only once nothing is
-        left to search: said while pages are being built, it could be false."""
+        """The rows of the results list."""
         if self._found:
             return [f"{e.category}: {e.label}" for e in self._found]
-        return [self._loading_text if self._loading else self._no_results]
-
-    @property
-    def search_loading(self):
-        return self._loading
-
-    def set_search_loading(self, loading):
-        # Only a change says something new: a new search sets it before its
-        # own results are known, and lays out its lists itself.
-        if loading == self._loading:
-            return
-        self._loading = loading
-        self.refresh_search()
-
-    def refresh_search(self):
-        """A page was built during a search: add what it matches at the end, so
-        a result already chosen stays chosen and where it was."""
-        if not self._searching:
-            return
-        added = new_entries(self._found, self._matches(_fold(self._search.GetValue()).split()))
-        first_results = added and not self._found
-        self._found += added
-        self._guard = True
-        self._list.Freeze()
-        try:
-            # A row added at the end changes no row's name, so it is safe under
-            # the focus: the screen reader says nothing and the arrows reach it.
-            for e in added:
-                if e.page_index not in self._shown:
-                    self._shown.append(e.page_index)
-                    self._list.InsertItem(self._list.GetItemCount(), self._titles[e.page_index])
-        finally:
-            self._list.Thaw()
-            self._guard = False
-        self._refresh_results_row()
-        if first_results or not self._found:
-            rows = self._result_rows()
-            if rows == self._rows_shown:
-                # The same placeholder: set again, it would be read again.
-                return
-            self._rows_shown = rows
-            on_the_placeholder = self._results.HasFocus()
-            self._results.Set(rows)
-            if on_the_placeholder:
-                # The only row under the focus is gone; choosing its successor
-                # is what tells the screen reader, once.
-                self._results.SetSelection(0)
-        elif added:
-            self._results.Freeze()
-            try:
-                for e in added:
-                    self._results.Append(f"{e.category}: {e.label}")
-            finally:
-                self._results.Thaw()
-
-    def _refresh_results_row(self):
-        """The count on the first row. The one row rewritten, so it waits while
-        the focus is on the list and a moment after: rewritten under the focus,
-        it would be read again for every page that arrives."""
-        timer = self._results_row_timer
-        if self._list.HasFocus() or (timer is not None and timer.IsRunning()):
-            self._results_row_stale = True
-            return
-        self._results_row_stale = False
-        self._guard = True
-        try:
-            self._list.SetItemText(0, self._results_title())
-        finally:
-            self._guard = False
-
-    def _on_list_focus_lost(self, event):
-        # Every time during a search: a page that arrives just after the focus
-        # left is as early for the screen reader as one that arrived before.
-        event.Skip()
-        if not self._searching:
-            return
-        if self._results_row_timer is None:
-            self._results_row_timer = wx.CallLater(RESULTS_ROW_HOLD_MS, self._results_row_settled)
-        else:
-            self._results_row_timer.Start(RESULTS_ROW_HOLD_MS)
-
-    def _results_row_settled(self):
-        if self and self._searching and self._results_row_stale:
-            self._refresh_results_row()
+        return [self._no_results]
 
     def _results_title(self):
         return self._results_template.format(count=len(self._found))
@@ -625,8 +589,6 @@ class SettingsPages(wx.Simplebook):
         if not self._searching:
             return
         self._searching = False
-        self._results_row_stale = False
-        self._rows_shown = None
         self._found = []
         self._guard = True
         try:
@@ -679,11 +641,33 @@ class SettingsPages(wx.Simplebook):
         # Leaving the search puts the whole list back, with the page chosen.
         self._search.ChangeValue("")
         self._end_search()
+        # Builds the page, when the result was found by name.
         self.SetSelection(entry.page_index)
+        control = entry.control if entry.control is not None else self._locate(entry)
         if entry.opener is not None:
-            wx.CallAfter(entry.opener, entry.control)
+            wx.CallAfter(entry.opener, control)
         else:
-            wx.CallAfter(self._focus_control, entry.control)
+            wx.CallAfter(self._focus_control, control or self.GetPage(entry.page_index))
+
+    def _locate(self, entry):
+        """The control of a result found by name, now that its page is built;
+        None when it is not there (hidden now, or labelled at run time)."""
+        if entry.place is None:
+            window = self.GetPage(entry.page_index)
+        else:
+            window = self._build_subpage(entry.place)
+        return find_control(window, entry.label) if window is not None else None
+
+    def _build_subpage(self, path):
+        """The window at `path` from the dialog, built if it is not yet (the
+        dialog builds a unit when one of its controls is asked for)."""
+        found = self.GetParent()
+        try:
+            for part in path.split("."):
+                found = getattr(found, part)
+        except (AttributeError, RuntimeError):
+            return None
+        return found
 
     @staticmethod
     def _focus_control(control):

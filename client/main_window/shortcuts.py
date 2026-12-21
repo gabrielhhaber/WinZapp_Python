@@ -6,6 +6,9 @@ available here.
 """
 
 from ui.shortcut_bindings import make_shortcut_table
+import logging
+import time
+
 import wx
 from core.conversation_view import ARCHIVED, MAIN
 from main_window.content_panels import hide_side_panels
@@ -195,6 +198,7 @@ class ShortcutsMixin:
         self.open_settings(shortcuts=True)
 
     def open_settings(self, whatsapp=False, shortcuts=False):
+        started = time.perf_counter()
         # A hidden vault can only expose its Settings tab while its secret-code
         # session is still unlocked. Preserve that existing session; only start
         # Settings from a locked state when the vault was not already open.
@@ -208,10 +212,15 @@ class ShortcutsMixin:
             # Apply would drop the vault edits without a word. Pause it here.
             self._cancel_chat_lock_timeout()
         dlg = SettingsDialog(self)
+        built = time.perf_counter()
         if whatsapp:
             dlg.show_whatsapp_settings()
         elif shortcuts:
             dlg.show_shortcut_settings()
+        # Runs once the window is up: how long Ctrl+, took, for a report.
+        wx.CallAfter(lambda: logging.info(
+            "[settings] opened in %.0f ms (window built in %.0f ms).",
+            (time.perf_counter() - started) * 1000, (built - started) * 1000))
         dlg.ShowModal()
         dlg.Destroy()
         # If Settings itself authenticated a previously locked vault, close
