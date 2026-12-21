@@ -9,18 +9,16 @@ import functools
 import logging
 import os
 import sound_lib.stream as sl_stream
-import tempfile
 import threading
 import wx
 from core import media_failure
 from sound_lib.effects import Tempo
 from app_paths import data_path
 from core.utils import (
-    decrypt_bytes,
     is_voice_message,
 )
-from core.audio_transcode import transcode_audio_to_wav
-from core.audio_sniff import audio_temp_extension
+from core.audio_prepare import (
+    Cancelled, audio_executor, convert_after_failed_open, discard_prepared, prepare_audio)
 from core import playback_controls
 from core.spoken_duration import spoken_progress
 
@@ -202,6 +200,9 @@ class AudioPlaybackMixin:
             # row for as long as its sound is loaded, sticker or voice.
             self._show_audio_controls_if_focused(msg_id)
             return
+
+        if msg_id == getattr(self, "_audio_preparing_id", None):
+            return      # this one is already on its way: never start it twice
 
         # Save position of the outgoing audio before the stream is destroyed so
         # the user can resume it later if they come back to that message.
@@ -411,87 +412,147 @@ class AudioPlaybackMixin:
         if self._audio_stream is not None and self._current_audio_id != msg_id:
             self._stop_audio()
 
-        # ── Decrypt and write to a temp file ────────────────────────────────
-        try:
-            with open(file_path, "rb") as fh:
-                content = decrypt_bytes(fh.read(), self.main_window.key)
-            logging.info(
-                f"[UI Audio Playback] Decrypted {len(content)} bytes. "
-                f"Header hex: {content[:16].hex()} "
-                f"(OGG magic = 4f676753, Opus head = 4f707573)"
-            )
-            actual_ext = audio_temp_extension(content, audio_ext)
-            tmp = tempfile.NamedTemporaryFile(suffix=actual_ext, delete=False)
-            tmp.write(content)
-            tmp.close()
-            self._audio_temp_file = tmp.name
-            if actual_ext == ".m4a":
-                wav_path = transcode_audio_to_wav(
-                    self.main_window._find_api_ffmpeg(),
-                    self._audio_temp_file,
-                )
-                if wav_path:
-                    os.unlink(self._audio_temp_file)
-                    self._audio_temp_file = wav_path
-                    logging.info(
-                        "[UI Audio Playback] Converted MP4/M4A audio to WAV: %s",
-                        wav_path,
-                    )
+        # The slow part (read, decrypt, temp file, FFmpeg for M4A) runs on a
+        # worker; _on_audio_prepared() continues on the window's thread.
+        job = self._begin_audio_prepare(msg_id, duration_seconds, audio_ext, voice_epoch)
+        mw = self.main_window
+        key, find_ffmpeg = mw.key, mw._find_api_ffmpeg
+
+        def work():
+            try:
+                prepared = prepare_audio(file_path, audio_ext, key, find_ffmpeg,
+                                         wanted=lambda: self._audio_job_is_current(job))
+                outcome = prepared
+            except Cancelled:
+                return
+            except Exception as exc:
+                logging.exception("[UI Audio Playback] Error decrypting or creating temp audio file: %s", exc)
+                outcome = exc
+            self._deliver_audio_job(self._on_audio_prepared, job, outcome)
+
+        audio_executor().submit(work)
+
+    # ── preparing off the window's thread ──────────────────────────────────
+
+    def _begin_audio_prepare(self, msg_id, duration_seconds, audio_ext, voice_epoch):
+        """Register what is being prepared; any earlier job stops being current."""
+        self._audio_prepare_token = getattr(self, "_audio_prepare_token", 0) + 1
+        self._audio_preparing_id = msg_id
+        # The chat is the one the request was made in, not the one open when the
+        # file is ready: audio keeps playing across conversation switches.
+        # A buffer key's flag is down again by the time the file is ready.
+        return {"token": self._audio_prepare_token, "msg_id": msg_id,
+                "buffer": getattr(self.main_window, "_virtual_buffer_answering", False),
+                "duration": duration_seconds, "ext": audio_ext, "voice_epoch": voice_epoch,
+                "conv_jid": self.conversation.get("remoteJid", "") if self.conversation else ""}
+
+    def _audio_job_is_current(self, job) -> bool:
+        return (job["token"] == getattr(self, "_audio_prepare_token", None)
+                and not getattr(self.main_window, "_shutting_down", False))
+
+    def _deliver_audio_job(self, handler, job, outcome):
+        """From the worker: continue on the window's thread, unless the panel
+        is gone. A result nobody wants is cleaned up here, not leaked."""
+        def deliver():
+            try:
+                if job.get("buffer"):
+                    answer_as_buffer_key(self.main_window, handler, job, outcome)
                 else:
-                    logging.warning(
-                        "[UI Audio Playback] MP4/M4A audio could not be converted; "
-                        "BASS playback may be unavailable"
-                    )
-        except Exception as e:
-            logging.exception(f"[UI Audio Playback] Error decrypting or creating temp audio file: {e}")
+                    handler(job, outcome)
+            except Exception as exc:
+                # The panel was destroyed with a job pending, or the handler
+                # itself failed: log the type, free the preparing marker so the
+                # message can be started again, and never delete a file that is open.
+                logging.warning("[UI Audio Playback] delivering a prepared file failed: %s",
+                                type(exc).__name__)
+                if getattr(self, "_audio_preparing_id", None) == job.get("msg_id"):
+                    self._audio_preparing_id = None
+                if getattr(outcome, "path", outcome) != getattr(self, "_audio_temp_file", None):
+                    discard_prepared(outcome)
+        try:
+            wx.CallAfter(deliver)
+        except Exception:
+            discard_prepared(outcome)
+
+    def _on_audio_prepared(self, job, outcome):
+        """Window thread: the file is ready (or preparing failed)."""
+        if not self._audio_job_is_current(job):
+            discard_prepared(outcome)
+            return
+        self._audio_preparing_id = None
+        if isinstance(outcome, Exception):
             self._stop_audio()
             self._announce_audio_failure()
             return
-
+        if job["voice_epoch"] is not None and job["voice_epoch"] != getattr(self, "_voice_playback_epoch", 0):
+            discard_prepared(outcome)
+            return
+        self._audio_temp_file = outcome.path
         try:
             self._audio_stream, self._audio_tempo_ctrl = self._open_stream_recovering_device()
         except Exception as e:
-            # Both the decode+Tempo stream and the plain direct stream failed
-            # (_open_audio_stream_from_temp_file()'s own fallback) — e.g. an
-            # OGG whose codec isn't Opus, or whose bassopus.dll plugin failed
-            # to register, which BASS rejects for both attempts with error 41
-            # "unsupported file format". Re-encode through ffmpeg to PCM WAV,
-            # which sidesteps BASS's codec support entirely, and retry once
-            # from that file rather than giving up on the message.
+            # Both the decode+Tempo stream and the plain direct stream failed,
+            # e.g. an OGG whose codec isn't Opus: BASS rejects it with error
+            # 41. Re-encode through ffmpeg to PCM WAV (off the window's
+            # thread) and retry once from that file.
             logging.info(
                 "[UI Audio Playback] Direct stream also failed (%s); "
-                "trying ffmpeg WAV fallback for %s", e, self._audio_temp_file,
-            )
-            wav_path = transcode_audio_to_wav(
-                self.main_window._find_api_ffmpeg(),
-                self._audio_temp_file,
-            )
-            if wav_path is None:
-                logging.exception(f"[UI Audio Playback] Error creating stream: {e}")
-                self._stop_audio()
-                self._announce_audio_failure()
-                return
-            os.unlink(self._audio_temp_file)
-            self._audio_temp_file = wav_path
-            try:
-                self._audio_stream, self._audio_tempo_ctrl = self._open_audio_stream_from_temp_file()
-            except Exception as e2:
-                logging.exception(
-                    f"[UI Audio Playback] Error creating stream from converted WAV: {e2}"
-                )
-                self._stop_audio()
-                self._announce_audio_failure()
-                return
+                "trying ffmpeg WAV fallback", e)
+            self._audio_preparing_id = job["msg_id"]
+            path, find_ffmpeg = self._audio_temp_file, self.main_window._find_api_ffmpeg
 
+            def work():
+                try:
+                    result = convert_after_failed_open(
+                        find_ffmpeg, path, wanted=lambda: self._audio_job_is_current(job))
+                except Cancelled:
+                    return
+                except Exception as exc:
+                    result = exc
+                self._deliver_audio_job(self._on_audio_fallback_ready, job, result)
+
+            audio_executor().submit(work)
+            return
+        self._start_prepared_audio(job)
+
+    def _on_audio_fallback_ready(self, job, outcome):
+        """Window thread: the FFmpeg WAV fallback finished."""
+        if not self._audio_job_is_current(job):
+            discard_prepared(outcome)
+            return
+        self._audio_preparing_id = None
+        if job["voice_epoch"] is not None and job["voice_epoch"] != getattr(self, "_voice_playback_epoch", 0):
+            # A recording started while FFmpeg ran. The source file is still
+            # there when the conversion failed.
+            discard_prepared(outcome)
+            discard_prepared(self._audio_temp_file)
+            self._audio_temp_file = None
+            return
+        if isinstance(outcome, Exception) or outcome is None:
+            logging.error("[UI Audio Playback] Error creating stream: no usable conversion")
+            self._stop_audio()
+            self._announce_audio_failure()
+            return
+        self._audio_temp_file = outcome
+        try:
+            self._audio_stream, self._audio_tempo_ctrl = self._open_audio_stream_from_temp_file()
+        except Exception as e2:
+            logging.exception(
+                f"[UI Audio Playback] Error creating stream from converted WAV: {e2}")
+            self._stop_audio()
+            self._announce_audio_failure()
+            return
+        self._start_prepared_audio(job)
+
+    def _start_prepared_audio(self, job):
+        msg_id, duration_seconds, voice_epoch = job["msg_id"], job["duration"], job["voice_epoch"]
         # ── Start playback ───────────────────────────────────────────────────
         # When Tempo FX is active the decode stream has no audio output of its
         # own; playback must be started on the Tempo wrapper instead.
         self._audio_stream_duration = int(duration_seconds)
         self._current_audio_id = msg_id
         self._current_audio_is_voice = voice_epoch is not None
-        self._audio_conv_jid   = (
-            self.conversation.get("remoteJid", "") if self.conversation else ""
-        )
+        self._audio_conv_jid = job["conv_jid"]
         playback_ctrl = self._audio_tempo_ctrl if self._audio_tempo_ctrl is not None else self._audio_stream
         # Restore saved position (e.g. when another audio preempted this one)
         saved_pos = self._audio_positions.pop(msg_id, None)
@@ -540,6 +601,9 @@ class AudioPlaybackMixin:
         self._show_audio_controls_if_focused(msg_id)
 
     def _stop_audio(self):
+        # A job still preparing is no longer wanted: its result is discarded.
+        self._audio_prepare_token = getattr(self, "_audio_prepare_token", 0) + 1
+        self._audio_preparing_id = None
         # A manual stop (or a different audio taking over) invalidates any
         # still-pending auto-chain timers — never let them start a stale audio.
         self._cancel_pending_chain_timers()
@@ -594,6 +658,8 @@ class AudioPlaybackMixin:
         if self._current_audio_id in msg_ids and self._audio_stream is not None:
             self._stop_audio()
             self._hide_audio_controls()
+        elif getattr(self, "_audio_preparing_id", None) in msg_ids:
+            self._stop_audio()      # still being prepared: it must not start
         if self._current_video_msg_id in msg_ids:
             self._hide_all_media_controls()
 
