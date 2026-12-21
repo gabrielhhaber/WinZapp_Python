@@ -208,3 +208,76 @@ class TestConversationSearchHonoursTheSetting:
         panel = _Stub([_msg("T1", "a reunião é amanhã")], mode="nfkd")
 
         assert panel.search("orçamento") == []
+
+
+# -- the table-driven fold must equal the character scan it replaced ----------
+
+def _reference(text, mode):
+    """The implementation before the lookup table: the specification."""
+    import unicodedata
+    text = (text or "").lower()
+    mode = search_normalization_mode(mode)
+    if mode == "off":
+        return text
+    form = "NFD" if mode == "nfd" else "NFKD"
+    return "".join(ch for ch in unicodedata.normalize(form, text)
+                   if not unicodedata.combining(ch))
+
+
+@pytest.mark.parametrize("mode", ["off", "nfd", "nfkd"])
+def test_every_single_code_point_folds_as_before(mode):
+    # Planes 0-3 hold every assigned character that decomposes; surrogates are
+    # included on purpose (a lone one can reach a message body).
+    for code in range(0x40000):
+        ch = chr(code)
+        assert normalize_for_search(ch, mode) == _reference(ch, mode), hex(code)
+
+
+EXAMPLES = [
+    "čevapi", "ćevapi", "cevapi", "Šećer", "šećer", "secer", "Đorđe", "đorđe",
+    "Djordje", "dorde", "Hadžirović", "hadzirovic", "Željezničar", "zeljeznicar",
+    "SARAJEVO", "São Paulo", "Sao Paulo", "Straße", "Strasse", "Привет", "привет",
+    "łódka", "İstanbul", "ıı", "ﬁ ½ ① Ａ", "e\u0301 é", "a\u0323\u0301",
+    "😀 👨‍👩‍👧 ❤️ 🇧🇦 👍🏽", "tab\tnew\nline  double\u00a0nbsp\u2003em", "\x00\x1f\x7f",
+    "한글 漢字 かな ｶﾅ", "",
+]
+
+
+@pytest.mark.parametrize("mode", ["off", "nfd", "nfkd"])
+def test_the_documented_examples_fold_as_before(mode):
+    for text in EXAMPLES:
+        assert normalize_for_search(text, mode) == _reference(text, mode), text
+
+
+@pytest.mark.parametrize("mode", ["nfd", "nfkd"])
+def test_random_texts_fold_as_before(mode):
+    import random
+    rng = random.Random(20260101)
+    pools = [
+        "abcdefgh ABCDEFGH 0123 .,!?",
+        "čćšžđČĆŠŽĐ áéíóúãõçñüöäß łøæœİı",
+        "абвгдеёжзийклмнопрстуфхцчшщъыьэюя АБВГД",
+        "😀👍🏽❤️\u200d\u200f\ufe0f\u0301\u0323",
+        "ﬁ½①Ａｶ한漢",
+    ]
+    alphabet = "".join(pools)
+    for _ in range(3000):
+        pool = rng.choice(pools + [alphabet])
+        text = "".join(rng.choice(pool) for _ in range(rng.randint(0, 60)))
+        assert normalize_for_search(text, mode) == _reference(text, mode), repr(text)
+        # mostly ASCII with the odd accent: the case the lookup is for
+        mixed = "".join(rng.choice("abc def ") if rng.random() < 0.9 else rng.choice(alphabet)
+                        for _ in range(rng.randint(0, 80)))
+        assert normalize_for_search(mixed, mode) == _reference(mixed, mode), repr(mixed)
+
+
+def test_the_fold_table_does_not_grow_without_bound():
+    from core import utils
+    table = utils._FOLD_TABLES["nfd"]
+    before = len(table)
+    for code in range(0x100, 0x100 + utils._FOLD_TABLE_LIMIT + 500):
+        chr_text = chr(code)
+        if not (0xD800 <= code <= 0xDFFF):
+            normalize_for_search(chr_text, "nfd")
+    assert len(table) <= utils._FOLD_TABLE_LIMIT
+    assert before <= len(table)
