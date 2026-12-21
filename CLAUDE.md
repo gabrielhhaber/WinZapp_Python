@@ -158,7 +158,7 @@ uv run translations-check               # release-ready catalog validation
   `build_neonize.py` applies them and builds into the git-ignored
   `neonize_bridge/neonize_build/`.
 - **The big classes are split into mixins.**
-  `client/main.py` (~1,900 lines) keeps `MainWindow.__init__`, `init_UI` and
+  `client/main.py` (~2,300 lines) keeps `MainWindow.__init__`, `init_UI` and
   startup; its methods live under `client/main_window/`.
   `client/ui/conversations.py` (~1,200 lines, `ConversationsPanel`) is split
   into `client/ui/conversation_panel/`, and `client/status_panel.py` into
