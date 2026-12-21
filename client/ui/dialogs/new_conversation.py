@@ -167,7 +167,6 @@ class NewConversationDialog(wx.Dialog):
         self._results_list.DeleteAllItems()
 
         mw       = self._mw
-        i18n     = mw.i18n
         qlow     = query.lower()
         seen     = set()
 

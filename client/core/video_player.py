@@ -129,6 +129,21 @@ def extract_jpeg_frames(buf: bytes) -> tuple:
         pos = end + 2
 
 
+def remove_owned_files(paths) -> list:
+    """Delete the temporary copies in *paths*; the ones that could not be
+    deleted yet (still open: Windows refuses) are returned, to try again at the
+    next stop. A file already gone is done."""
+    left = []
+    for path in paths:
+        try:
+            os.unlink(path)
+        except FileNotFoundError:
+            pass
+        except OSError:
+            left.append(path)
+    return left
+
+
 class VideoPlayer:
     """Plays one video file's audio (via BASS, directly on the file) and
     video (via a decoded MJPEG frame sequence rendered into a
@@ -174,6 +189,9 @@ class VideoPlayer:
         bitmap_ctrl.Bind(wx.EVT_TIMER, self._on_timer, self._timer)
 
         self._video_path = None
+        # Files this player was handed to delete once it lets go of them (a
+        # decrypted copy made only to play); see remove_owned_files().
+        self._owned_paths = []
         self._is_active  = False
         self.is_paused   = False
         # Set by _read_frames() once ffmpeg's output ends; consumed by
@@ -209,14 +227,20 @@ class VideoPlayer:
 
     # ── Public API ───────────────────────────────────────────────────────
 
-    def load_and_play(self, video_path: str, speed: float = 1.0, *, audio_only=False):
+    def load_and_play(self, video_path: str, speed: float = 1.0, owned: bool = False, *,
+                      audio_only=False):
         """Start playback from the beginning, replacing any active media.
+
+        With *owned*, the file is a temporary copy made only for this playback:
+        it is deleted when the player stops or is given another video.
 
         audio_only: the file is a voice or audio status, so audio BASS
         cannot open is worth converting to WAV through ffmpeg. Never for a
         video: a GIF or a silent video has no audio track to convert, and
         the conversion runs on the caller's (UI) thread."""
         self.stop()
+        if owned:
+            self._owned_paths.append(video_path)
         self._stop_event.clear()
         self._eof_reached = False
         self._box_sized = False
@@ -323,9 +347,6 @@ class VideoPlayer:
             except Exception:
                 pass
 
-    def get_volume(self) -> float:
-        return self._volume
-
     def stop(self):
         """Stop playback and release everything. Always safe to call even
         if nothing is playing."""
@@ -359,6 +380,7 @@ class VideoPlayer:
         self._drain_frames()
         self.is_playing = False
         self.is_paused  = False
+        self._owned_paths = remove_owned_files(self._owned_paths)
 
     # ── Internals: audio (BASS, directly on the video file) ─────────────
 
@@ -599,6 +621,9 @@ class VideoPlayer:
             self._timer.Stop()
         except Exception:
             pass
+        # Played to the end: let go of the streams and delete an owned copy now,
+        # not at the next stop (the plaintext would wait in %TEMP%).
+        self.stop()
 
     def _audio_still_active(self) -> bool:
         """True if the BASS channel reports anything other than fully

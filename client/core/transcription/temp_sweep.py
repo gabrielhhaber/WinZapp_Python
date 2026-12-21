@@ -25,7 +25,9 @@ PREFIXES = ("winzapp-audio-", "winzapp-transcribe-", "winzapp-whisper-",
             # The folder an external-viewer open stages a file in (core.external_open).
             "winzapp-open-",
             # The WAV of a dictation (dictation_run.TEMP_PREFIX).
-            "winzapp-dictation-")
+            "winzapp-dictation-",
+            # A decrypted video message made to be played (media_files.VIDEO_TEMP_PREFIX).
+            "winzapp-video-")
 
 MAX_AGE_SECONDS = 24 * 3600
 

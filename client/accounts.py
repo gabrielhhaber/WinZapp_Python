@@ -332,22 +332,6 @@ class AccountRegistry:
 
         self._txn(_fn)
 
-    def set_order(self, account_id: str, order: int) -> None:
-        if not isinstance(order, int) or isinstance(order, bool):
-            raise ValueError("order must be an int")
-        def _fn(data):
-            # Reject a duplicate order up-front (GPT r2-code #3) so we never
-            # persist a model that the next read would reject as corrupt.
-            if any(a["order"] == order and a["id"] != account_id for a in data["accounts"]):
-                raise ValueError(f"order {order} already in use")
-            for a in data["accounts"]:
-                if a["id"] == account_id:
-                    a["order"] = int(order)
-                    return None, True
-            return None, False
-
-        self._txn(_fn)
-
     def set_last_foreground(self, account_id: Optional[str]) -> None:
         # GPT r1-code #6: never store an arbitrary/nonexistent id. None is
         # allowed (clears the field); any other value must reference a real
@@ -357,16 +341,6 @@ class AccountRegistry:
                 raise ValueError(f"last_foreground references unknown account {account_id!r}")
             data["last_foreground"] = account_id
             return None, True
-
-        self._txn(_fn)
-
-    def touch_last_used(self, account_id: str) -> None:
-        def _fn(data):
-            for a in data["accounts"]:
-                if a["id"] == account_id:
-                    a["last_used_at"] = int(time.time())
-                    return None, True
-            return None, False
 
         self._txn(_fn)
 

@@ -23,6 +23,7 @@ class _FakeVideoPlayer:
         self.toggle_pause_calls = 0
         self.stop_calls = 0
         self.load_and_play_calls = []
+        self.owned_calls = []
 
     def toggle_pause(self):
         self.toggle_pause_calls += 1
@@ -31,8 +32,9 @@ class _FakeVideoPlayer:
         self.stop_calls += 1
         self.is_playing = False
 
-    def load_and_play(self, path, speed=1.0):
+    def load_and_play(self, path, speed=1.0, owned=False):
         self.load_and_play_calls.append((path, speed))
+        self.owned_calls.append(owned)
         self.is_playing = True
 
 
@@ -269,6 +271,8 @@ class TestStartVideoPlaybackShowsSharedControls:
         stub._start_video_playback("/tmp/v1.mp4", 1.5, "v1")
 
         assert stub._video_player.load_and_play_calls == [("/tmp/v1.mp4", 1.5)]
+        # The decrypted copy belongs to the player, which deletes it.
+        assert stub._video_player.owned_calls == [True]
         assert stub.show_audio_controls_calls == 1
         assert stub.audio_speed_btn.label == "1.5×"
 

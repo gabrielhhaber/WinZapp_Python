@@ -57,9 +57,6 @@ GROUP_EVENT_SHORT = Tone(400, 0, ((150, 50), (250, 50)), loop=False)
 INCOMING_PENDING_CALL = Tone(600, 0, ((150, 50), (150, 3000)), loop=False, repeats=3)
 VIDEO_UPGRADE_REQUEST = Tone(600, 0, ((150, 50), (150, 3000)), loop=False)
 
-DEFAULT_RINGBACK_CODE = "1"
-
-
 def _ringback_tone(row) -> Tone:
     _code, freq1, freq2, cadence, modulated = row
     return Tone(freq1, freq2, tuple(cadence), modulated)

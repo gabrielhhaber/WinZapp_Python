@@ -809,7 +809,6 @@ class MessageActionsMixin:
                 content = content[content.index("\n") + 1:]
 
         self._editing_message_id    = msg.get("key", {}).get("id", "")
-        self._editing_message_index = index
         # Captured now, from the message the user chose: by the time the edit
         # is saved a sync may have paginated the row out, and the caption rule
         # (no mentions — see _apply_message_edit) must hold regardless.
@@ -994,7 +993,6 @@ class MessageActionsMixin:
     def _on_cancel_edit(self, event=None):
         """Leave edit mode without saving."""
         self._editing_message_id    = None
-        self._editing_message_index = -1
         self._editing_is_caption    = False
         # Edit mode seeds these from the message being edited (see
         # _on_menu_edit_message) — drop them again, or the next ordinary message

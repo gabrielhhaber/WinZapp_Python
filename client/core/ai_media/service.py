@@ -11,7 +11,7 @@ from core.ai_credentials import CredentialError
 from core.bounded_http import BodyTooLarge, HTTPError, TimeoutError, read_bounded
 
 from .config import MAX_RESPONSE_BYTES, PROVIDERS, is_local, valid_model
-from .errors import DescriptionError, ErrorKey, response_error, status_error
+from .errors import DescriptionError, ErrorKey, response_error
 from .providers import build_request, parse_answer
 from .streaming import read_stream, streaming_request, supports_streaming
 from .diagnostics import record
