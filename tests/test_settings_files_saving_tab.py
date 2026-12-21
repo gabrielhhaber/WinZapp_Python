@@ -144,7 +144,7 @@ class TestTheTabIsWhereTheIndicesSayItIs:
         assert dialog._chat_lock_btn.IsShown()
         assert dialog._notebook.FindPage(dialog._ai_page) == 10
         assert dialog._notebook.FindPage(dialog._transcription_holder) == 11
-        assert dialog._notebook.GetPageCount() == 16
+        assert dialog._notebook.GetPageCount() == 17
 
     def test_a_hidden_vault_leaves_the_locked_chats_button_out(self, make_dialog):
         """A vault the user chose to hide must not be advertised by Settings."""
@@ -153,7 +153,7 @@ class TestTheTabIsWhereTheIndicesSayItIs:
         vault.set_hide_navigation(True)
         dialog = make_dialog(vault=vault)
         assert not dialog._chat_lock_btn.IsShown()
-        assert dialog._notebook.GetPageCount() == 16
+        assert dialog._notebook.GetPageCount() == 17
 
     def test_connection_is_the_last_page_but_advanced(self, make_dialog):
         dialog = make_dialog()
@@ -161,19 +161,19 @@ class TestTheTabIsWhereTheIndicesSayItIs:
         advanced = dialog._notebook.GetPageCount() - 1
         assert dialog._notebook.FindPage(dialog._advanced_page) == advanced
         last = advanced - 1
-        assert last == 14
+        assert last == 15
         assert dialog._notebook.FindPage(dialog._conn_page) == last
-        assert dialog._notebook.FindPage(dialog._whatsapp_page) == last - 1
-        assert dialog._notebook.FindPage(dialog._whisper_holder) == last - 2
-        assert dialog._notebook.FindPage(dialog._transcription_holder) == last - 3
+        assert dialog._notebook.FindPage(dialog._whatsapp_profile_holder) == last - 1
+        assert dialog._notebook.FindPage(dialog._whatsapp_page) == last - 2
+        assert dialog._notebook.FindPage(dialog._whisper_holder) == last - 3
 
-    def test_whatsapp_settings_are_two_buttons_in_one_category(self, make_dialog):
+    def test_whatsapp_privacy_and_profile_are_pages_of_their_own(self, make_dialog):
         dialog = make_dialog()
-        assert dialog._whatsapp_privacy_btn.GetParent() is dialog._whatsapp_page
-        assert dialog._whatsapp_profile_btn.GetParent() is dialog._whatsapp_page
-        # nothing is read from WhatsApp until a window is opened
-        assert dialog._whatsapp_privacy_dialog._first_open is not None
-        assert dialog._whatsapp_profile_dialog._first_open is not None
+        assert dialog._whatsapp_privacy_panel.GetParent() is dialog._whatsapp_page
+        assert dialog._whatsapp_profile_panel.GetParent() is dialog._whatsapp_profile_holder
+        # nothing is read from WhatsApp until the page is entered
+        assert dialog._whatsapp_privacy_panel._load_started is False
+        assert dialog._whatsapp_profile_panel._load_started is False
 
     def test_every_page_has_a_translated_title(self, make_dialog):
         """SetPageText() is driven by index; an off-by-one shows up as a tab

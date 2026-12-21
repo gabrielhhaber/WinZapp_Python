@@ -4,6 +4,7 @@ Esta versão traz correções sobre a 3.0.0.0.
 
 NOVIDADES
 
+- Configurações (issue 1203): Privacidade e Perfil do WhatsApp deixam de ser janelas abertas por botões e viram duas categorias da lista, "Privacidade do WhatsApp" e "Perfil do WhatsApp", logo antes de Conexão. Cada uma lê os dados do WhatsApp ao ser aberta e envia as mudanças pelo seu próprio botão, como antes. O item Arquivo > Configurações do WhatsApp abre em Privacidade do WhatsApp.
 - Abrir uma conversa durante uma sincronização espera menos: o WinZapp conta as mensagens e lê a página da conversa em duas consultas ao banco de dados, e não mais em três, então a conversa abre mais rápido enquanto as gravações da sincronização estão na fila.
 - Estabilidade: limpar uma conversa ou apagar uma mensagem pelo celular, mudar a foto de perfil e fixar ou desafixar uma conversa não gravam mais no banco de dados na thread da janela. As alterações passam por um único gravador ordenado, com um diário criptografado que é reaplicado na próxima abertura, então fechar o WinZapp não espera o banco nem perde a alteração.
 - Abrir conversas muito longas ficou mais rápido: o WinZapp lê cada forma do identificador da conversa na ordem do índice, em vez de ordenar todo o histórico (PR 1304, de tareh7z).

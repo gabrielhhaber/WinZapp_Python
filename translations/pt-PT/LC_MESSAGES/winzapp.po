@@ -15078,7 +15078,7 @@ msgstr ""
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/whatsapp_profile_panel.py
 msgctxt "profile_choose_photo_button"
-msgid "&Choose photo…"
+msgid "C&hoose photo…"
 msgstr "&Escolher foto…"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -15193,7 +15193,7 @@ msgstr ""
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/whatsapp_profile_panel.py
 msgctxt "profile_save_button"
-msgid "&Save"
+msgid "Sa&ve"
 msgstr "&Guardar"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -15217,7 +15217,7 @@ msgstr "A guardar…"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/whatsapp_profile_panel.py
 msgctxt "profile_status_label"
-msgid "&About:"
+msgid "A&bout:"
 msgstr "&Recado:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -21872,6 +21872,18 @@ msgstr "Interface"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
+msgctxt "tab_whatsapp_privacy"
+msgid "WhatsApp privacy"
+msgstr "Privacidade do WhatsApp"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
+msgctxt "tab_whatsapp_profile"
+msgid "WhatsApp profile"
+msgstr "Perfil do WhatsApp"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
 msgctxt "tab_whisper"
 msgid "Whisper"
 msgstr "Whisper"
@@ -27682,14 +27694,14 @@ msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "wa_privacy_about_label"
-msgid "&About"
+msgid "A&bout"
 msgstr "&Recado"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/whatsapp_privacy_panel.py
 msgctxt "wa_privacy_apply_button"
 msgid "Apply &to WhatsApp"
-msgstr "&Aplicar no WhatsApp"
+msgstr "Ap&licar no WhatsApp"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/whatsapp_privacy_panel.py
@@ -27712,7 +27724,7 @@ msgstr "A aplicar a privacidade..."
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "wa_privacy_group_add_label"
 msgid "&Who can add me to groups"
-msgstr "&Quem me pode adicionar a grupos"
+msgstr "Q&uem me pode adicionar a grupos"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "wa_privacy_last_seen_label"
@@ -27752,8 +27764,8 @@ msgstr "Nada foi alterado."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "wa_privacy_online_label"
-msgid "Who &can see when I'm online"
-msgstr "Quem &pode ver quando estou online"
+msgid "Who ca&n see when I'm online"
+msgstr "&Quem pode ver quando estou online"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "wa_privacy_opt_all"
@@ -27788,12 +27800,12 @@ msgstr "Ativada"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "wa_privacy_profile_pic_label"
 msgid "&Profile photo"
-msgstr "&Foto de perfil"
+msgstr "Fo&to de perfil"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "wa_privacy_read_receipts_label"
 msgid "&Read receipts"
-msgstr "&Confirmação de leitura"
+msgstr "Co&nfirmação de leitura"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/whatsapp_privacy_panel.py
@@ -27804,7 +27816,7 @@ msgstr "Privacidade da sua conta do WhatsApp"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/whatsapp_privacy_panel.py
 msgctxt "wa_privacy_status_choose_button"
-msgid "C&hoose contacts..."
+msgid "Choos&e contacts..."
 msgstr "&Escolher contactos..."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -27818,7 +27830,7 @@ msgstr "Contactos selecionados: {count}."
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/whatsapp_privacy_panel.py
 msgctxt "wa_privacy_status_label"
-msgid "Who can &see my status"
+msgid "W&ho can see my status"
 msgstr "Quem pode &ver o meu estado"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -27904,19 +27916,16 @@ msgstr ""
 "como estão: {settings}."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "wa_settings_dialog_title"
 msgid "WhatsApp settings"
 msgstr "Definições do WhatsApp"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "wa_settings_tab_privacy"
 msgid "P&rivacy"
 msgstr "P&rivacidade"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "wa_settings_tab_profile"
 msgid "&Profile"
 msgstr "P&erfil"

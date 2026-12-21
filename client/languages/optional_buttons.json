@@ -144,8 +144,7 @@
     "tab_reactions",
     "tab_shortcuts",
     "ui_copy_format_button",
-    "ui_selection_button",
-    "wa_settings_tab_profile"
+    "ui_selection_button"
   ],
   "sound_events": [
     "activate_all_sounds",

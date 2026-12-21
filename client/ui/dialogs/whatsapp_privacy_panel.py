@@ -33,6 +33,7 @@ class WhatsAppPrivacyPanel(wx.ScrolledWindow):
         self.main_window = main_window
         i18n = main_window.i18n
         self._i18n = i18n
+        self._load_started = False  # load() runs once, whenever the page is entered
         self._loaded = None         # the six settings, once WhatsApp reported them
         self._status_loaded = None  # privacy.StatusPrivacy, or None if unreadable
         self._status_people = None  # list chosen in the picker; None = untouched
@@ -110,6 +111,9 @@ class WhatsAppPrivacyPanel(wx.ScrolledWindow):
 
     def load(self):
         """Read the account's privacy from WhatsApp (once, when first shown)."""
+        if self._load_started:
+            return
+        self._load_started = True
         context = capture_sync_context(self.main_window)
         revision = event_state(self.main_window)["revision"]
         def work():

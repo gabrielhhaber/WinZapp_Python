@@ -53,6 +53,7 @@ class WhatsAppProfilePanel(wx.Panel):
         super().__init__(parent)
         self.main_window = main_window
         self._i18n = i18n = main_window.i18n
+        self._load_started = False  # load() runs once, whenever the page is entered
         self._photo_path = ""
         # What WhatsApp held when the page opened (then, after each Save, what
         # that Save left): a field still equal to it is not sent again. None
@@ -103,6 +104,9 @@ class WhatsAppProfilePanel(wx.Panel):
 
     def load(self):
         """Read the current profile from WhatsApp (once, when first shown)."""
+        if self._load_started:
+            return
+        self._load_started = True
         self._load_current()
 
     def _say(self, text):
