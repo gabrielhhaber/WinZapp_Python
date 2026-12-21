@@ -36,6 +36,11 @@ from core.save_dialog_selection import schedule_deselect_extension
 from core.coalesced_callback import CoalescedCallback
 
 
+#: Name of the decrypted copy a video message is played from; core.transcription.
+#: temp_sweep.PREFIXES removes what a crashed run left.
+VIDEO_TEMP_PREFIX = "winzapp-video-"
+
+
 class MediaFilesMixin:
     """Media on disk: opening, the media viewer, video, saving, downloading and
     transfer progress.
@@ -431,19 +436,29 @@ class MediaFilesMixin:
         def _run():
             if not self._ensure_media_on_disk(msg, media_path):
                 return
+            copy_path = None
             try:
                 with open(media_path, "rb") as fh:
                     content = decrypt_bytes(fh.read(), self.main_window.key)
-                tmp = tempfile.NamedTemporaryFile(suffix=".mp4", delete=False)
-                tmp.write(content)
-                tmp.close()
+                tmp = tempfile.NamedTemporaryFile(prefix=VIDEO_TEMP_PREFIX, suffix=".mp4", delete=False)
+                copy_path = tmp.name
+                try:
+                    tmp.write(content)
+                finally:
+                    tmp.close()
                 # Now that the file is on disk, it can answer what the message
                 # itself never stated (see video_seconds()).
-                self._learn_video_duration(msg, tmp.name)
+                self._learn_video_duration(msg, copy_path)
                 speed = self._audio_speed_steps[self._audio_speed_index]
                 self._current_video_msg_id = msg_id
-                wx.CallAfter(self._start_video_playback, tmp.name, speed, msg_id)
+                wx.CallAfter(self._start_video_playback, copy_path, speed, msg_id)
+                copy_path = None        # the player owns it now and deletes it
             except Exception as exc:
+                if copy_path:           # never reached the player: do not leave plaintext behind
+                    try:
+                        os.unlink(copy_path)
+                    except OSError:
+                        pass
                 wx.CallAfter(
                     wx.MessageBox,
                     str(exc),
@@ -520,7 +535,7 @@ class MediaFilesMixin:
         self._media_bitmap.SetMinSize(self._VIDEO_BITMAP_SIZE)
         self._media_bitmap.Show()
         self.conversation_panel.Layout()
-        self._video_player.load_and_play(path, speed)
+        self._video_player.load_and_play(path, speed, owned=True)
         if self._focused_msg_id() == msg_id:
             self._show_audio_controls()
             self.audio_speed_btn.SetLabel(self._format_speed(speed))
