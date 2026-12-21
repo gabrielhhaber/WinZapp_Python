@@ -276,6 +276,7 @@ OPRAVY
 - Chaty: se zapnutou volbou "Zobrazovat kanály v seznamu chatů" seznam nyní ukazuje všechny kanály, které sledujete, ne jen nedávno sledované. Dříve se se strojem Neonize starší kanály nezobrazovaly.
 - Hledání: hledání v chatech, kontaktech a zprávách je nyní u velkých seznamů rychlejší, protože text bez diakritiky se porovnává přímo a filtr zpráv s hvězdičkou normalizuje každou zprávu jen jednou (PR 1305). Výsledky jsou stejné jako dříve.
 - Odeslané zprávy (PR 1303): když WinZapp odešle v jedné relaci mnoho zpráv, při rozpoznávání ozvěny vlastních zpráv nyní zapomíná nejdříve id nejstarší, a ne libovolné; stejný limit platí pro zahozené úpravy, které dříve rostly bez omezení.
+- Odeslané zprávy (Neonize): zpráva, kterou jste právě odeslali, nyní dostane čas serveru WhatsApp, ne hodin počítače. Dříve, když se hodiny předbíhaly, se odpověď přijatá hned potom mohla v seznamu objevit před vaší zprávou a náhled konverzace ukazoval vaši zprávu místo odpovědi.
 
 V3.0.1.0
 

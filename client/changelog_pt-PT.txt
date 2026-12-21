@@ -276,6 +276,7 @@ CORREÇÕES
 - Conversas: com "Mostrar canais na lista de conversas" marcado, a lista passa a trazer todos os canais que segue, e não só os seguidos há pouco tempo. Antes, com o motor Neonize, os canais mais antigos não apareciam.
 - Pesquisa: a pesquisa de conversas, contactos e mensagens ficou mais rápida com listas grandes, porque o texto sem acentos é comparado diretamente e o filtro de mensagens favoritas normaliza cada mensagem uma só vez (PR 1305). Os resultados são os mesmos de antes.
 - Mensagens enviadas (PR 1303): quando o WinZapp envia muitas mensagens numa mesma sessão, esquece primeiro o id da mais antiga, e não um id qualquer, ao reconhecer o eco das próprias mensagens; o mesmo limite aplica-se às edições já descartadas, que antes cresciam sem limite.
+- Mensagens enviadas (Neonize): a mensagem que acabou de enviar passa a receber a hora do servidor do WhatsApp, e não a do relógio do computador. Antes, com o relógio adiantado, uma resposta recebida logo a seguir podia aparecer antes da sua mensagem na lista, e a pré-visualização da conversa mostrava a sua mensagem no lugar da resposta.
 
 V3.0.1.0
 

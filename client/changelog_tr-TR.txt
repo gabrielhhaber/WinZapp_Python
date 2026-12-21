@@ -276,6 +276,7 @@ DÜZELTMELER
 - Sohbetler: "Kanalları sohbet listesinde göster" işaretliyken liste artık takip ettiğiniz tüm kanalları gösteriyor, yalnızca yakında takip ettiklerinizi değil. Önceden Neonize motorunda eski kanallar görünmüyordu.
 - Arama: sohbetlerde, kişilerde ve mesajlarda arama artık büyük listelerde daha hızlı; çünkü aksansız metin doğrudan karşılaştırılıyor ve yıldızlı mesajlar süzgeci her mesajı yalnızca bir kez normalleştiriyor (PR 1305). Sonuçlar eskisiyle aynı.
 - Gönderilen mesajlar (PR 1303): WinZapp aynı oturumda çok sayıda mesaj gönderdiğinde, kendi mesajlarının yankısını tanırken artık rastgele bir kimliği değil, en eski kimliği önce unutur; aynı sınır, daha önce sınırsız büyüyen yok sayılan düzenlemeler için de geçerlidir.
+- Gönderilen mesajlar (Neonize): az önce gönderdiğiniz mesaj artık bilgisayar saatinin değil, WhatsApp sunucusunun saatini alır. Önceden saat ileri olduğunda hemen sonra gelen bir yanıt listede mesajınızın üstünde görünebiliyor, sohbet önizlemesi de yanıt yerine sizin mesajınızı gösteriyordu.
 
 V3.0.1.0
 

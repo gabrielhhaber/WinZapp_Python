@@ -276,6 +276,7 @@ FIXES
 - Chats: with "Show channels in the chat list" on, the list now shows every channel you follow, not only the ones followed recently. Before, with the Neonize engine, older channels did not appear.
 - Search: searching chats, contacts and messages is now faster with large lists, because plain unaccented text is compared directly and the starred messages filter normalizes each message only once (PR 1305). The results are the same as before.
 - Sent messages (PR 1303): when WinZapp sends many messages in one session, it now forgets the id of the oldest one first, not an arbitrary id, when recognizing the echo of its own messages; the same limit applies to dropped edit ids, which used to grow without bound.
+- Sent messages (Neonize): a message you have just sent now takes WhatsApp's server time, not the computer clock's. Before, with the clock ahead, a reply received right after could appear above your message in the list, and the chat preview showed your message instead of the reply.
 
 V3.0.1.0
 
