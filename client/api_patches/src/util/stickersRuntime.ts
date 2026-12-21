@@ -1,0 +1,234 @@
+// Self-contained: Puppeteer serializes this function into the WhatsApp page,
+// so every helper lives inside it. JavaScript syntax lets the Node tests run
+// the exact browser function against a fake page.
+//
+// Favourites, recent stickers and sending a sticker that is already on
+// WhatsApp's servers (a favourite, a recent one, one from the sticker store or
+// one received in a chat) go through WhatsApp Web's own modules, the same
+// ones its sticker panel uses: WAWebSendStickerAction.sendStickerToChat keeps
+// a sticker's sound (stickerAudio) and uploads nothing it does not have to.
+export async function stickersRuntime(request) {
+  const wpp = globalThis['WPP'];
+  const load = (name) => {
+    try {
+      if (typeof wpp?.loader?.loadModule === 'function') {
+        const found = wpp.loader.loadModule(name);
+        if (found) return found;
+      }
+    } catch (_) { /* fall through to require */ }
+    try {
+      return typeof globalThis.require === 'function' ? globalThis.require(name) : undefined;
+    } catch (_) {
+      return undefined;
+    }
+  };
+  const fail = (code) => { throw new Error(code); };
+  const text = (value) => (typeof value === 'string' ? value : '');
+  const number = (value) => (Number.isFinite(Number(value)) ? Number(value) : 0);
+  const prop = (model, name) => {
+    if (model == null) return undefined;
+    const direct = model[name];
+    if (direct !== undefined) return direct;
+    return model.attributes ? model.attributes[name] : undefined;
+  };
+  const items = (collection) => {
+    if (!collection) return [];
+    if (typeof collection.getModelsArray === 'function') return collection.getModelsArray();
+    if (typeof collection.toArray === 'function') return collection.toArray();
+    return Array.isArray(collection.models) ? collection.models : [];
+  };
+
+  const Model = load('WAWebStickerModel')?.StickerModel;
+  const favorites = load('WAWebFavoriteStickerCollection')?.FavoriteStickerCollection;
+  const favoriteAction = load('WAWebFavoriteStickerAction');
+  const recents = load('WAWebRecentStickerCollectionMd')?.RecentStickerCollectionMd;
+  const recentAction = load('WAWebRecentStickerAction');
+  const bridge = load('WAWebStickerBridgeApi')?.StickerBridgeApi;
+  const sendSticker = load('WAWebSendStickerAction')?.sendStickerToChat;
+  const soundLink = load('WAWebStickerSoundLink');
+  if (typeof Model !== 'function' || !favorites || !recents || !favoriteAction
+      || typeof sendSticker !== 'function') {
+    fail('stickers_unavailable');
+  }
+
+  const sound = (audio) => {
+    if (!audio || typeof audio !== 'object') return null;
+    const out = {
+      directPath: text(prop(audio, 'directPath')),
+      deprecatedMms3Url: text(prop(audio, 'deprecatedMms3Url')),
+      mediaKey: text(prop(audio, 'mediaKey')),
+      mediaKeyTimestamp: number(prop(audio, 'mediaKeyTimestamp')),
+      filehash: text(prop(audio, 'filehash')),
+      encFilehash: text(prop(audio, 'encFilehash')),
+      size: number(prop(audio, 'size')),
+      mimetype: text(prop(audio, 'mimetype')),
+      duration: number(prop(audio, 'duration')),
+    };
+    return (out.directPath || out.deprecatedMms3Url) && out.mediaKey ? out : null;
+  };
+
+  // A StickerModel (or a sticker message) as WinZapp's descriptor.
+  const describe = (sticker) => {
+    const media = prop(sticker, 'mediaData') || {};
+    const flag = (name) => Boolean(prop(sticker, name) || prop(media, name));
+    const emojis = prop(sticker, 'emojis') || prop(media, 'emojis');
+    const out: any = {
+      id: text(prop(sticker, 'filehash')) || text(prop(sticker, 'id')),
+      filehash: text(prop(sticker, 'filehash')),
+      encFilehash: text(prop(sticker, 'encFilehash')),
+      directPath: text(prop(sticker, 'directPath')),
+      deprecatedMms3Url: text(prop(sticker, 'deprecatedMms3Url')),
+      mediaKey: text(prop(sticker, 'mediaKey')),
+      mediaKeyTimestamp: number(prop(sticker, 'mediaKeyTimestamp')),
+      mimetype: text(prop(sticker, 'mimetype')),
+      width: number(prop(sticker, 'width')),
+      height: number(prop(sticker, 'height')),
+      size: number(prop(sticker, 'size')),
+      isAnimated: flag('isAnimated'),
+      isLottie: flag('isLottie'),
+      isAvatar: flag('isAvatar'),
+      isAiSticker: flag('isAiSticker'),
+      premium: number(prop(sticker, 'stickerPremiumStatus') ?? prop(media, 'stickerPremiumStatus')),
+      emojis: Array.isArray(emojis) ? emojis.filter((e) => typeof e === 'string') : [],
+      accessibilityLabel: text(prop(sticker, 'accessibilityLabel') || prop(media, 'accessibilityLabel')),
+      packId: text(prop(sticker, 'stickerPackId') || prop(media, 'stickerPackId')),
+      packName: text(prop(sticker, 'stickerPackName') || prop(media, 'stickerPackName')),
+      packPublisher: text(prop(sticker, 'stickerPackPublisher') || prop(media, 'stickerPackPublisher')),
+    };
+    const linked = soundLink?.getLinkedStickerAudio
+      ? soundLink.getLinkedStickerAudio(sticker) : prop(sticker, 'stickerAudio');
+    const audio = sound(linked);
+    if (audio) out.stickerAudio = audio;
+    return out;
+  };
+
+  const ready = async (collection, restore) => {
+    if (collection._hasInitializedFromCache === false && typeof bridge?.[restore] === 'function') {
+      await bridge[restore]();
+    }
+  };
+
+  const message = async (id) => {
+    if (typeof wpp?.chat?.getMessageById !== 'function') fail('stickers_unavailable');
+    const found = await wpp.chat.getMessageById(id).catch(() => null);
+    if (!found || prop(found, 'type') !== 'sticker') fail('sticker_message_not_found');
+    return found;
+  };
+
+  // The StickerModel to send or favourite: the one WhatsApp Web already holds
+  // when it is a favourite or a recent sticker, else one built from the
+  // descriptor (a store sticker) or from the sticker message.
+  const modelFrom = (descriptor: any) => {
+    const id = text(descriptor.filehash) || text(descriptor.id);
+    const held = favorites.get?.(id)?.sticker || recents.get?.(id)?.sticker;
+    if (held) return held;
+    const model = new Model({
+      id,
+      filehash: id,
+      encFilehash: text(descriptor.encFilehash),
+      directPath: text(descriptor.directPath),
+      deprecatedMms3Url: text(descriptor.deprecatedMms3Url) || undefined,
+      mediaKey: text(descriptor.mediaKey),
+      mediaKeyTimestamp: number(descriptor.mediaKeyTimestamp) || undefined,
+      mimetype: text(descriptor.mimetype) || 'image/webp',
+      width: number(descriptor.width) || 512,
+      height: number(descriptor.height) || 512,
+      size: number(descriptor.size) || undefined,
+      isAvatar: Boolean(descriptor.isAvatar),
+      stickerPackId: text(descriptor.packId) || undefined,
+      stickerPackName: text(descriptor.packName) || undefined,
+      stickerPackPublisher: text(descriptor.packPublisher) || undefined,
+      stickerAudio: sound(descriptor.stickerAudio) || undefined,
+    });
+    const flags: any = {};
+    for (const name of ['isAnimated', 'isLottie', 'isAiSticker']) {
+      if (descriptor[name]) flags[name] = true;
+    }
+    if (Array.isArray(descriptor.emojis) && descriptor.emojis.length) flags.emojis = descriptor.emojis;
+    if (text(descriptor.accessibilityLabel)) flags.accessibilityLabel = descriptor.accessibilityLabel;
+    if (typeof model.mediaData?.set === 'function' && Object.keys(flags).length) {
+      model.mediaData.set(flags);
+    }
+    return model;
+  };
+  const modelFromMessage = (msg) => modelFrom(describe(msg));
+
+  const action = request?.action;
+  if (action === 'list') {
+    const favoriteList = request.kind === 'favorites';
+    const collection = favoriteList ? favorites : recents;
+    await ready(collection, favoriteList ? 'restoreFavoriteStickers' : 'restoreRecentStickers');
+    return items(collection)
+      .map((entry) => prop(entry, 'sticker'))
+      .filter(Boolean)
+      .map(describe)
+      .filter((d) => d.filehash && d.mediaKey && (d.directPath || d.deprecatedMms3Url));
+  }
+
+  if (action === 'favorite-state') {
+    await ready(favorites, 'restoreFavoriteStickers');
+    const msg = await message(request.messageId);
+    return { favorite: Boolean(favoriteAction.isStickerFilehashFavorited?.(prop(msg, 'filehash'))) };
+  }
+
+  if (action === 'favorite') {
+    await ready(favorites, 'restoreFavoriteStickers');
+    const want = Boolean(request.favorite);
+    if (request.messageId) {
+      const msg = await message(request.messageId);
+      if (want) await favoriteAction.addStickerMsgsToFavorites([msg]);
+      else await favoriteAction.removeStickerMsgFromFavorites(msg);
+      return { favorite: want };
+    }
+    const model = modelFrom(request.sticker || {});
+    if (want) await favoriteAction.addStickerToFavorites(model);
+    else await favoriteAction.removeStickerFromFavorites(model);
+    return { favorite: want };
+  }
+
+  if (action === 'remove-recent') {
+    await ready(recents, 'restoreRecentStickers');
+    if (!recents.get?.(request.id)) return { removed: false };
+    await recentAction.removeStickerFromRecent({ id: request.id });
+    return { removed: true };
+  }
+
+  if (action === 'send') {
+    if (typeof wpp?.chat?.find !== 'function') fail('stickers_unavailable');
+    await ready(favorites, 'restoreFavoriteStickers');
+    await ready(recents, 'restoreRecentStickers');
+    const chat = await wpp.chat.find(request.chatId).catch(() => null);
+    if (!chat) fail('sticker_chat_not_found');
+    const model = request.messageId
+      ? modelFromMessage(await message(request.messageId))
+      : modelFrom(request.sticker || {});
+    if (!text(model.filehash) || !text(model.mediaKey)) fail('sticker_invalid');
+    // The file must be at hand for the send to point to it (the panel
+    // downloads what it shows); a failure here still lets the send try.
+    if (typeof model.downloadMedia === 'function') {
+      await Promise.resolve(model.downloadMedia(false)).catch(() => null);
+    }
+    let sentId = '';
+    const options: any = {
+      stickerSendOrigin: 1,
+      onMsgKeyCreated: (key) => { sentId = key?._serialized || String(key || ''); },
+    };
+    if (request.quotedMessageId && typeof wpp.chat.getMessageById === 'function') {
+      const quoted = await wpp.chat.getMessageById(request.quotedMessageId).catch(() => null);
+      if (quoted) options.quotedMsg = quoted;
+    }
+    // WAWebMediaPrepSendToChat answers {messageSendResult, msg}.
+    const result = await sendSticker(chat, model, options);
+    const outcome = String(result?.messageSendResult ?? '');
+    if (outcome !== 'OK') {
+      fail(outcome === 'ERROR_CANCELLED' ? 'sticker_not_sendable' : 'sticker_send_failed');
+    }
+    const sent = prop(result?.msg, 'id');
+    return {
+      id: sentId || text(sent?._serialized) || (sent ? String(sent) : ''),
+      withSound: Boolean(describe(model).stickerAudio),
+    };
+  }
+
+  return fail('invalid_sticker_action');
+}

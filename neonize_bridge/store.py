@@ -64,6 +64,10 @@ CREATE TABLE IF NOT EXISTS scheduled_messages(
     rkid TEXT PRIMARY KEY, chat TEXT NOT NULL, id TEXT NOT NULL, text TEXT NOT NULL,
     due INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'pending');
 CREATE INDEX IF NOT EXISTS scheduled_messages_by_chat ON scheduled_messages(chat, status);
+-- stickers this account sent, from any of its devices: the "Recent" list of
+-- the sticker picker (stickers.py), newest first, by the sticker's filehash
+CREATE TABLE IF NOT EXISTS recent_stickers(
+    filehash TEXT PRIMARY KEY, ts INTEGER NOT NULL, raw BLOB NOT NULL);
 """
 
 # Databases written before the bridge's names were in English use these table and
@@ -74,6 +78,19 @@ LEGACY_COLUMNS = {"pinned": {"duracao": "duration"}, "votes": {"quem": "who"},
                   "reactions": {"quem": "who"}, "receipts": {"quem": "who", "etapa": "stage"},
                   "comments": {"serial_pai": "parent_serial"}}
 LEGACY_INDEXES = ("msgs_por_data", "comentarios_por_pai")
+
+
+def recent_sticker_rows(rows):
+    """(filehash, ts, raw) of the stickers among stored rows that this account
+    sent and whose keys are kept: what the "Recent" stickers list holds."""
+    out = []
+    for row in rows:
+        wpp = row[1]
+        raw = row[2] if len(row) > 2 else None
+        if (raw and isinstance(wpp, dict) and wpp.get("type") == "sticker"
+                and wpp.get("fromMe") and wpp.get("filehash")):
+            out.append((wpp["filehash"], int(wpp.get("t") or 0), raw))
+    return out
 
 
 def migrate_legacy_schema(conn):
@@ -408,7 +425,29 @@ class Store:
                 "INSERT OR REPLACE INTO msgs(chat, id, ts, data, raw) VALUES (?,?,?,?,?)",
                 [(l[0], l[1]["id"]["id"], l[1]["t"], json.dumps(l[1]),
                   l[2] if len(l) > 2 else None) for l in rows])
+            sent = recent_sticker_rows(rows)
+            if sent:
+                self._conn.executemany(
+                    "INSERT INTO recent_stickers(filehash, ts, raw) VALUES (?,?,?) "
+                    "ON CONFLICT(filehash) DO UPDATE SET ts=max(ts, excluded.ts), raw=excluded.raw",
+                    sent)
             self._conn.commit()
+
+    def recent_stickers(self, limit=30):
+        """[(filehash, raw)] of the stickers this account sent, newest first."""
+        with self._lock:
+            rows = self._conn.execute(
+                "SELECT filehash, raw FROM recent_stickers ORDER BY ts DESC LIMIT ?",
+                (int(limit),)).fetchall()
+        return [(r["filehash"], bytes(r["raw"])) for r in rows]
+
+    def remove_recent_sticker(self, filehash):
+        """Takes a sticker out of the recent ones; False if it was not there."""
+        with self._lock:
+            done = self._conn.execute(
+                "DELETE FROM recent_stickers WHERE filehash=?", (filehash,)).rowcount
+            self._conn.commit()
+        return bool(done)
 
     def change_message(self, msg_id, **fields):
         """Changes fields of a stored message's JSON (star, type...)."""

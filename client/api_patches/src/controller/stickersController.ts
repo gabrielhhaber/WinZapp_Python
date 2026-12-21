@@ -1,0 +1,153 @@
+import type { Request, Response } from 'express';
+import { stickersRuntime } from '../util/stickersRuntime';
+
+// WinZapp's sticker routes: favourites, recent stickers, and sending a sticker
+// that is already on WhatsApp's servers (a favourite, a recent one, one from
+// the sticker store or one received in a chat), sound included. The Neonize
+// bridge answers the same routes (neonize_bridge/stickers.py).
+
+const CHAT = /^\d+(-\d+)?@(c\.us|s\.whatsapp\.net|lid|g\.us|newsletter)$/;
+const MESSAGE = /^(true|false)_[\w.@-]+_[A-Za-z0-9]+(_[\w.@:-]+)?$/;
+const HASH = /^[A-Za-z0-9+/_=-]{16,128}$/;
+const PATH = /^(\/|https:\/\/)[\x21-\x7e]{1,2048}$/;
+const KNOWN_ERRORS = new Set([
+  'stickers_unavailable', 'sticker_message_not_found', 'sticker_chat_not_found',
+  'sticker_invalid', 'sticker_not_sendable', 'sticker_send_failed',
+]);
+
+function text(value: unknown, max = 512): string {
+  return typeof value === 'string' ? value.slice(0, max) : '';
+}
+
+// The descriptor fields the page may use, each checked: nothing else reaches
+// WhatsApp Web's modules.
+export function cleanDescriptor(raw: any): Record<string, unknown> | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const filehash = text(raw.filehash || raw.id, 128);
+  const mediaKey = text(raw.mediaKey, 128);
+  const directPath = text(raw.directPath, 2048);
+  const url = text(raw.deprecatedMms3Url, 2048);
+  if (!HASH.test(filehash) || !HASH.test(mediaKey)) return null;
+  if (!(PATH.test(directPath) || PATH.test(url))) return null;
+  const out: Record<string, unknown> = {
+    id: filehash, filehash, mediaKey,
+    directPath: PATH.test(directPath) ? directPath : '',
+    deprecatedMms3Url: PATH.test(url) ? url : '',
+    encFilehash: HASH.test(text(raw.encFilehash, 128)) ? raw.encFilehash : '',
+    mimetype: raw.mimetype === 'application/was' ? 'application/was' : 'image/webp',
+  };
+  for (const name of ['width', 'height', 'size', 'mediaKeyTimestamp']) {
+    const n = Number(raw[name]);
+    if (Number.isFinite(n) && n > 0) out[name] = Math.floor(n);
+  }
+  for (const name of ['isAnimated', 'isLottie', 'isAvatar', 'isAiSticker']) {
+    if (raw[name] === true) out[name] = true;
+  }
+  if (Array.isArray(raw.emojis)) {
+    out.emojis = raw.emojis.filter((e: unknown) => typeof e === 'string').slice(0, 12)
+      .map((e: string) => e.slice(0, 16));
+  }
+  for (const name of ['accessibilityLabel', 'packId', 'packName', 'packPublisher']) {
+    if (text(raw[name])) out[name] = text(raw[name]);
+  }
+  const audio = raw.stickerAudio;
+  if (audio && typeof audio === 'object' && HASH.test(text(audio.mediaKey, 128))
+      && (PATH.test(text(audio.directPath, 2048)) || PATH.test(text(audio.deprecatedMms3Url, 2048)))) {
+    const sound: Record<string, unknown> = {
+      mediaKey: audio.mediaKey,
+      directPath: PATH.test(text(audio.directPath, 2048)) ? audio.directPath : '',
+      deprecatedMms3Url: PATH.test(text(audio.deprecatedMms3Url, 2048)) ? audio.deprecatedMms3Url : '',
+      mimetype: /^audio\/[\w.+-]+(; ?codecs=[\w.-]+)?$/.test(text(audio.mimetype, 64))
+        ? audio.mimetype : 'audio/ogg; codecs=opus',
+    };
+    for (const name of ['filehash', 'encFilehash']) {
+      if (HASH.test(text(audio[name], 128))) sound[name] = audio[name];
+    }
+    for (const name of ['size', 'duration', 'mediaKeyTimestamp']) {
+      const n = Number(audio[name]);
+      if (Number.isFinite(n) && n > 0) sound[name] = Math.floor(n);
+    }
+    out.stickerAudio = sound;
+  }
+  return out;
+}
+
+function page(req: Request) {
+  const value = (req.client as any)?.page;
+  return value && !value.isClosed() ? value : null;
+}
+
+async function run(req: Request, res: Response, request: Record<string, unknown>) {
+  const target = page(req);
+  if (!target) return res.status(503).json({ status: 'error', code: 'stickers_unavailable' });
+  try {
+    const response = await target.evaluate(stickersRuntime, request);
+    return res.status(200).json({ status: 'success', response });
+  } catch (error: any) {
+    // Native errors can carry numbers and names: only our own codes go out.
+    const message = String(error?.message || '');
+    const code = [...KNOWN_ERRORS].find((known) => message.includes(known)) || 'stickers_failed';
+    const status = code === 'sticker_message_not_found' || code === 'sticker_chat_not_found'
+      ? 404 : code === 'sticker_not_sendable' || code === 'sticker_invalid' ? 422 : 503;
+    return res.status(status).json({ status: 'error', code });
+  }
+}
+
+function invalid(res: Response, code: string) {
+  return res.status(400).json({ status: 'error', code });
+}
+
+export async function listFavoriteStickers(req: Request, res: Response) {
+  return run(req, res, { action: 'list', kind: 'favorites' });
+}
+
+export async function listRecentStickers(req: Request, res: Response) {
+  return run(req, res, { action: 'list', kind: 'recent' });
+}
+
+export async function sendStickerRoute(req: Request, res: Response) {
+  const body = req.body || {};
+  const chatId = text(body.phone, 128);
+  if (!CHAT.test(chatId)) return invalid(res, 'invalid_chat_id');
+  const request: Record<string, unknown> = { action: 'send', chatId };
+  if (body.messageId != null) {
+    if (!MESSAGE.test(text(body.messageId, 256))) return invalid(res, 'invalid_message_id');
+    request.messageId = body.messageId;
+  } else {
+    const sticker = cleanDescriptor(body.sticker);
+    if (!sticker) return invalid(res, 'invalid_sticker');
+    request.sticker = sticker;
+  }
+  if (body.quotedMessageId != null) {
+    if (!MESSAGE.test(text(body.quotedMessageId, 256))) return invalid(res, 'invalid_message_id');
+    request.quotedMessageId = body.quotedMessageId;
+  }
+  return run(req, res, request);
+}
+
+export async function setStickerFavorite(req: Request, res: Response) {
+  const body = req.body || {};
+  if (typeof body.favorite !== 'boolean') return invalid(res, 'invalid_favorite');
+  const request: Record<string, unknown> = { action: 'favorite', favorite: body.favorite };
+  if (body.messageId != null) {
+    if (!MESSAGE.test(text(body.messageId, 256))) return invalid(res, 'invalid_message_id');
+    request.messageId = body.messageId;
+  } else {
+    const sticker = cleanDescriptor(body.sticker);
+    if (!sticker) return invalid(res, 'invalid_sticker');
+    request.sticker = sticker;
+  }
+  return run(req, res, request);
+}
+
+export async function stickerFavoriteState(req: Request, res: Response) {
+  const messageId = text((req.body || {}).messageId, 256);
+  if (!MESSAGE.test(messageId)) return invalid(res, 'invalid_message_id');
+  return run(req, res, { action: 'favorite-state', messageId });
+}
+
+export async function removeRecentSticker(req: Request, res: Response) {
+  const id = text((req.body || {}).id, 128);
+  if (!HASH.test(id)) return invalid(res, 'invalid_sticker');
+  return run(req, res, { action: 'remove-recent', id });
+}

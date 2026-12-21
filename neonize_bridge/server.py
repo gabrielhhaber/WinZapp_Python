@@ -47,6 +47,7 @@ import ongoing_calls
 import quote_fallback
 import receipt_ids
 import status_viewers
+import stickers
 import synthetic_ack
 import undecryptable
 import group_events
@@ -3200,6 +3201,9 @@ def create_app(folder, fixed=""):
     chats.register_routes(r, session=session, ok=ok, wpp_id=wpp_id, destination_of=destination_of,
                           store_sent=store_sent, send_media=send_media,
                           quoted_context=quoted_context)
+    stickers.register_routes(r, session=session, ok=ok, destination_of=destination_of,
+                             store_sent=store_sent, announce_copy=announce_copy,
+                             quoted_context=quoted_context)
     chat_remaining.register_routes(r, session=session, ok=ok, destination_of=destination_of,
                                    quoted_context=quoted_context,
                                    publish_status=publish_status,

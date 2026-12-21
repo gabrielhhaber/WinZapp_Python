@@ -1,0 +1,186 @@
+import {
+  cleanDescriptor, listFavoriteStickers, removeRecentSticker, sendStickerRoute,
+  setStickerFavorite, stickerFavoriteState,
+} from '../../controller/stickersController';
+import { stickersRuntime } from '../../util/stickersRuntime';
+
+const KEY = 'a2tra2tra2tra2tra2tra2tra2tra2tra2tra2tra2s=';
+const HASH = 'l7Hhf6SsjopT9uek4eyeZsqM7m9l9q8B0plwMcm3VqE=';
+
+function response() {
+  const res: any = { statusCode: 0, body: null };
+  res.status = (code: number) => { res.statusCode = code; return res; };
+  res.json = (body: unknown) => { res.body = body; return res; };
+  return res;
+}
+
+function request(body: unknown, evaluate = jest.fn().mockResolvedValue({ id: 'true_1@c.us_X' })) {
+  return { body, client: { page: { isClosed: () => false, evaluate } } } as any;
+}
+
+const sticker = { filehash: HASH, mediaKey: KEY, directPath: '/v/t62/x', encFilehash: HASH,
+  mimetype: 'image/webp', emojis: ['😂'], junk: 'dropped',
+  stickerAudio: { directPath: '/v/t62/s', mediaKey: KEY, mimetype: 'audio/ogg; codecs=opus', size: 4096 } };
+
+describe('sticker routes', () => {
+  it('sends a descriptor checked field by field, sound included', async () => {
+    const req = request({ phone: '5511999999999@c.us', sticker });
+    const res = response();
+    await sendStickerRoute(req, res);
+    expect(res.statusCode).toBe(200);
+    const sent = req.client.page.evaluate.mock.calls[0][1];
+    expect(sent.action).toBe('send');
+    expect(sent.sticker.junk).toBeUndefined();
+    expect(sent.sticker.stickerAudio.directPath).toBe('/v/t62/s');
+    expect(sent.sticker.emojis).toEqual(['😂']);
+  });
+
+  it('sends a received sticker by its message id', async () => {
+    const req = request({ phone: '1203@g.us', messageId: 'false_1203@g.us_ABC_5511@c.us' });
+    const res = response();
+    await sendStickerRoute(req, res);
+    expect(req.client.page.evaluate.mock.calls[0][1]).toEqual({
+      action: 'send', chatId: '1203@g.us', messageId: 'false_1203@g.us_ABC_5511@c.us' });
+  });
+
+  it.each([
+    [{ phone: 'x', sticker }],
+    [{ phone: '1@c.us' }],
+    [{ phone: '1@c.us', sticker: { ...sticker, mediaKey: 'short' } }],
+    [{ phone: '1@c.us', sticker: { ...sticker, directPath: 'file:///etc' } }],
+    [{ phone: '1@c.us', messageId: '1;drop' }],
+  ])('refuses unsafe input %p before touching the page', async body => {
+    const req = request(body);
+    const res = response();
+    await sendStickerRoute(req, res);
+    expect(res.statusCode).toBe(400);
+    expect(req.client.page.evaluate).not.toHaveBeenCalled();
+  });
+
+  it('only our own error codes leave the page', async () => {
+    const evaluate = jest.fn().mockRejectedValue(new Error('5511999999999 sticker_not_sendable'));
+    const res = response();
+    await sendStickerRoute(request({ phone: '1@c.us', sticker }, evaluate), res);
+    expect(res.statusCode).toBe(422);
+    expect(res.body).toEqual({ status: 'error', code: 'sticker_not_sendable' });
+  });
+
+  it('favourites and lists go to the page with their action', async () => {
+    const evaluate = jest.fn().mockResolvedValue([]);
+    await listFavoriteStickers(request({}, evaluate), response());
+    await setStickerFavorite(request({ favorite: true, messageId: 'false_1@c.us_A' }, evaluate), response());
+    await stickerFavoriteState(request({ messageId: 'false_1@c.us_A' }, evaluate), response());
+    await removeRecentSticker(request({ id: HASH }, evaluate), response());
+    expect(evaluate.mock.calls.map(c => c[1].action)).toEqual(['list', 'favorite', 'favorite-state', 'remove-recent']);
+    const res = response();
+    await setStickerFavorite(request({ favorite: 'yes', messageId: 'false_1@c.us_A' }, evaluate), res);
+    expect(res.statusCode).toBe(400);
+  });
+
+  it('a dead page is a 503', async () => {
+    const req = request({}, jest.fn());
+    req.client.page.isClosed = () => true;
+    const res = response();
+    await listFavoriteStickers(req, res);
+    expect(res.statusCode).toBe(503);
+  });
+
+  it('cleanDescriptor keeps the Lottie mimetype and drops everything unknown', () => {
+    expect(cleanDescriptor({ ...sticker, mimetype: 'application/was' })?.mimetype).toBe('application/was');
+    expect(cleanDescriptor({ ...sticker, mimetype: 'text/html' })?.mimetype).toBe('image/webp');
+    expect(cleanDescriptor(null)).toBeNull();
+  });
+});
+
+describe('sticker page runtime', () => {
+  class FakeModel {
+    [key: string]: any;
+    mediaData: any;
+    constructor(attrs: any) {
+      Object.assign(this, attrs);
+      this.mediaData = { set: (v: any) => Object.assign(this.mediaData, v) };
+    }
+    downloadMedia() { return Promise.resolve(); }
+  }
+
+  function install(extra: any = {}) {
+    const favoriteSticker = new FakeModel({ id: HASH, filehash: HASH, mediaKey: KEY, directPath: '/v/f',
+      stickerAudio: { directPath: '/v/s', mediaKey: KEY, size: 10 } });
+    const favorites = { _hasInitializedFromCache: true, get: (id: string) => (id === HASH ? { sticker: favoriteSticker } : undefined),
+      getModelsArray: () => [{ sticker: favoriteSticker }] };
+    const recents = { _hasInitializedFromCache: false, get: () => undefined, getModelsArray: () => [] };
+    const sendStickerToChat = jest.fn().mockResolvedValue({ messageSendResult: 'OK', msg: { id: { _serialized: 'true_1@c.us_NEW' } } });
+    const restoreRecentStickers = jest.fn().mockResolvedValue(undefined);
+    const modules: any = {
+      WAWebStickerModel: { StickerModel: FakeModel },
+      WAWebFavoriteStickerCollection: { FavoriteStickerCollection: favorites },
+      WAWebFavoriteStickerAction: { addStickerMsgsToFavorites: jest.fn(), removeStickerMsgFromFavorites: jest.fn(),
+        addStickerToFavorites: jest.fn(), removeStickerFromFavorites: jest.fn(), isStickerFilehashFavorited: () => true },
+      WAWebRecentStickerCollectionMd: { RecentStickerCollectionMd: recents },
+      WAWebRecentStickerAction: { removeStickerFromRecent: jest.fn() },
+      WAWebStickerBridgeApi: { StickerBridgeApi: { restoreRecentStickers, restoreFavoriteStickers: jest.fn() } },
+      WAWebSendStickerAction: { sendStickerToChat },
+      ...extra,
+    };
+    (globalThis as any).WPP = {
+      loader: { loadModule: (name: string) => modules[name] },
+      chat: { find: jest.fn().mockResolvedValue({ id: '1@c.us' }),
+        getMessageById: jest.fn().mockResolvedValue({ type: 'sticker', filehash: HASH, mediaKey: KEY, directPath: '/v/m' }) },
+    };
+    return { modules, sendStickerToChat, restoreRecentStickers };
+  }
+
+  afterEach(() => { delete (globalThis as any).WPP; });
+
+  it('lists favourites as descriptors with their sound', async () => {
+    install();
+    const list = await stickersRuntime({ action: 'list', kind: 'favorites' });
+    expect(list).toHaveLength(1);
+    expect(list[0].filehash).toBe(HASH);
+    expect(list[0].stickerAudio.directPath).toBe('/v/s');
+  });
+
+  it('loads the recent stickers from WhatsApp Web’s database before reading them', async () => {
+    const { restoreRecentStickers } = install();
+    expect(await stickersRuntime({ action: 'list', kind: 'recent' })).toEqual([]);
+    expect(restoreRecentStickers).toHaveBeenCalled();
+  });
+
+  it('sends the favourite WhatsApp Web already holds, not a copy', async () => {
+    const { sendStickerToChat } = install();
+    const out = await stickersRuntime({ action: 'send', chatId: '1@c.us', sticker: { filehash: HASH } });
+    expect(sendStickerToChat.mock.calls[0][1].directPath).toBe('/v/f');
+    expect(out).toEqual({ id: 'true_1@c.us_NEW', withSound: true });
+  });
+
+  it('builds a store sticker from its descriptor', async () => {
+    const { sendStickerToChat } = install();
+    await stickersRuntime({ action: 'send', chatId: '1@c.us',
+      sticker: { filehash: 'OTHER', mediaKey: KEY, directPath: '/v/store', emojis: ['🥇'], isLottie: true } });
+    const model = sendStickerToChat.mock.calls[0][1];
+    expect(model.directPath).toBe('/v/store');
+    expect(model.mediaData.isLottie).toBe(true);
+    expect(model.mediaData.emojis).toEqual(['🥇']);
+  });
+
+  it('a refused send is an error, never a silent success', async () => {
+    const { sendStickerToChat } = install();
+    sendStickerToChat.mockResolvedValue({ messageSendResult: 'ERROR_CANCELLED' });
+    await expect(stickersRuntime({ action: 'send', chatId: '1@c.us', sticker: { filehash: HASH } }))
+      .rejects.toThrow('sticker_not_sendable');
+  });
+
+  it('favourites a received sticker through WhatsApp Web’s own action', async () => {
+    const { modules } = install();
+    expect(await stickersRuntime({ action: 'favorite', favorite: true, messageId: 'false_1@c.us_A' }))
+      .toEqual({ favorite: true });
+    expect(modules.WAWebFavoriteStickerAction.addStickerMsgsToFavorites).toHaveBeenCalled();
+    expect(await stickersRuntime({ action: 'favorite-state', messageId: 'false_1@c.us_A' }))
+      .toEqual({ favorite: true });
+  });
+
+  it('a page without the sticker modules says so', async () => {
+    install({ WAWebSendStickerAction: undefined });
+    await expect(stickersRuntime({ action: 'list', kind: 'favorites' })).rejects.toThrow('stickers_unavailable');
+  });
+});
