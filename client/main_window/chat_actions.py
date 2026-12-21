@@ -10,6 +10,8 @@ import threading
 import time
 import wx
 from core import deleted_chats
+from core.ordered_db_writes import save_metadata, submit_db_write
+from core.server_event_journal import op_clear, op_delete_chat
 from core.jid_device import strip_device_suffix
 from core.pinned_chat_order import sync_pinned_order
 from core.sync_lifecycle import capture_sync_context, sync_context_is_current
@@ -120,7 +122,7 @@ class ChatActionsMixin:
             if digits_set != self._blocked_contacts:
                 self._blocked_contacts = digits_set
                 if hasattr(self, "db") and self.db is not None:
-                    self.db.set_metadata_json("blocked_contacts", list(self._blocked_contacts))
+                    save_metadata(self, "blocked_contacts", list(self._blocked_contacts))
                 def refresh():
                     if sync_context_is_current(self, context):
                         self._schedule_set_chats()
@@ -143,7 +145,7 @@ class ChatActionsMixin:
         else:
             self._blocked_contacts.discard(digits)
         if hasattr(self, "db") and self.db is not None:
-            self.db.set_metadata_json("blocked_contacts", list(self._blocked_contacts))
+            save_metadata(self, "blocked_contacts", list(self._blocked_contacts))
         self._schedule_set_chats()
 
     def block_contact(self, jid: str, action: str = "block"):
@@ -227,7 +229,7 @@ class ChatActionsMixin:
             else:
                 self._muted_chats[mute_jid] = expiry
         if hasattr(self, "db") and self.db is not None:
-            self.db.set_metadata_json("muted_chats", self._muted_chats)
+            save_metadata(self, "muted_chats", self._muted_chats)
         self._schedule_set_chats()
 
     def mute_chat(self, jid: str, duration_secs: int):
@@ -516,14 +518,13 @@ class ChatActionsMixin:
                 chat["archived"] = archived
 
         if hasattr(self, "db") and self.db is not None:
-            self.db.set_metadata_json("archived_chats", list(self._archived_chats))
-            try:
-                for target in targets:
-                    chat = self.chats.get(target)
-                    if chat is not None:
-                        self.db.upsert_chat(target, chat)
-            except Exception as exc:
-                logging.warning("[_set_archived_state] DB update failed for %s: %s", jid, exc)
+            save_metadata(self, "archived_chats", list(self._archived_chats))
+            # The chat rows go through the debounced save, which writes the
+            # state of the moment it runs: one write for a burst of archives,
+            # none of them on this thread.
+            for target in targets:
+                if self.chats.get(target) is not None:
+                    self._schedule_save(dirty_jid=target)
         self._schedule_set_chats()
 
     def archive_chat(self, jid: str):
@@ -588,18 +589,18 @@ class ChatActionsMixin:
             phone_jid = getattr(self, "_lid_to_phone", {}).get(jid)
             if phone_jid and phone_jid not in self._deleted_chats:
                 self._deleted_chats.add(phone_jid)
-        self.chats.pop(jid, None)
+        held = self.chats.pop(jid, None) or {}
+        held_ids = [(m.get("key") or {}).get("id") for m in
+                    (held.get("messages", {}).get("messages", {}).get("records", []) or [])
+                    if isinstance(m, dict)]
         if hasattr(self, "db") and self.db is not None:
-            self.db.set_metadata_json("deleted_chats", list(self._deleted_chats))
+            save_metadata(self, "deleted_chats", list(self._deleted_chats))
             # Drop the row as well, not just the "deleted" marker.  Leaving it
             # in the database meant the conversation was reloaded into
             # self.chats on the next start and only hidden by the marker — so
             # anything that lost or bypassed the marker (as get_remote_chats
             # did, reading it from the wrong place) brought the chat back.
-            try:
-                self.db.delete_chat(jid)
-            except Exception as exc:
-                logging.warning("[delete_chat_local] DB delete failed for %s: %s", jid, exc)
+            submit_db_write(self, op_delete_chat(jid, ids=held_ids))
         self._schedule_save()
         self._schedule_set_chats()
 
@@ -648,22 +649,20 @@ class ChatActionsMixin:
             # the conversation at its current position (only the preview goes
             # away), so restore the pre-clear timestamp for sort purposes.
             chat["t"] = previous_t
-            if hasattr(self, "db") and self.db is not None:
-                try:
-                    self.db.upsert_chat(jid, chat)
-                except Exception as exc:
-                    logging.warning(
-                        "[clear_chat_messages_local] DB upsert failed for %s: %s", jid, exc
-                    )
+            self._schedule_save(dirty_jid=jid)
         if hasattr(self, "db") and self.db is not None:
-            try:
-                keep_ids = [
-                    m.get("key", {}).get("id", "") for m in starred
-                    if m.get("key", {}).get("id")
-                ]
-                self.db.delete_chat_messages_except(jid, keep_ids)
-            except Exception as exc:
-                logging.warning("[clear_chat_messages_local] DB clear failed for %s: %s", jid, exc)
+            keep_ids = [
+                m.get("key", {}).get("id", "") for m in starred
+                if m.get("key", {}).get("id")
+            ]
+            keep_lookup = set(keep_ids)
+            gone_ids = [
+                i for i in ((m.get("key") or {}).get("id") for m in records
+                            if isinstance(m, dict)) if i and i not in keep_lookup
+            ]
+            # Rows before this second plus exactly what was on screen: a
+            # message that arrives while the write waits is in neither group.
+            submit_db_write(self, op_clear(jid, int(time.time()), gone_ids, keep_ids))
         return cutoff
 
     def _announce_starred_clear_unsupported(self):
@@ -921,7 +920,7 @@ class ChatActionsMixin:
                 self._pinned_chats.add(alt) if pinned else self._pinned_chats.discard(alt)
 
         if hasattr(self, "db") and self.db is not None:
-            self.db.set_metadata_json("pinned_chats", list(self._pinned_chats))
+            save_metadata(self, "pinned_chats", list(self._pinned_chats))
         sync_pinned_order(self)
         self._schedule_set_chats()
 

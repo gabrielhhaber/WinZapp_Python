@@ -1587,6 +1587,21 @@ class DatabaseManager:
                 f"DELETE FROM messages WHERE remote_jid=? AND message_id IN ({','.join('?' * len(chunk))})",
                 (remote_jid, *chunk))
 
+    async def delete_chat_through(self, jid: str, before_ts: int, delete_ids=()) -> None:
+        """Remove a deleted conversation: its messages sent before *before_ts*
+        and the ones named in *delete_ids* (what the window held of it, whatever
+        clock stamped them), then its row when none are left. Bounded because
+        the delete is queued: a message that arrives while it waits is neither
+        older nor named, and must stay."""
+        ids = [m for m in (delete_ids or ()) if m]
+        async with self._write_lock:
+            conn = await self._ensure_conn()
+            await self._delete_through(conn, jid, before_ts, ids)
+            await conn.execute(
+                "DELETE FROM chats WHERE jid=? AND NOT EXISTS "
+                "(SELECT 1 FROM messages WHERE remote_jid=?)", (jid, jid))
+            await conn.commit()
+
     # ── Contacts ────────────────────────────────────────────────────────────
 
     async def get_contacts(self) -> dict[str, dict]:
