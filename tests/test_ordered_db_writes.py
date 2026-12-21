@@ -663,3 +663,58 @@ def test_a_clear_naming_more_ids_than_sqlite_binds_in_one_statement_still_works(
         assert left == {f"m{i}" for i in range(300, 3000)}
     finally:
         real.close()
+
+
+def test_older_history_of_another_jid_form_hides_a_delete_still_queued(monkeypatch):
+    """The page of a chat's other JID form is read on a worker; a delete that
+    was queued before the read must not bring its row back."""
+    from ui.conversation_panel.history_loading import HistoryLoadingMixin as H
+    alt = "152345678901234@lid"
+    db = _Db()
+    db.gate = threading.Event()
+    writer = _writer(db)
+    writer.submit_op(op_delete_message([alt], "gone"))
+    assert writer.has_pending()
+
+    class _List:
+        def Freeze(self): pass
+        def Thaw(self): pass
+        def Focus(self, i): pass
+        def Select(self, i, s): pass
+        def EnsureVisible(self, i): pass
+
+    merged = []
+    rows = [_msg("kept", 50), _msg("gone", 60)]
+    mw = SimpleNamespace(
+        settings={"user_interface": {"messages_page_size": 50}},
+        _server_event_writes=writer,
+        db=SimpleNamespace(
+            get_messages=lambda jid, limit=50, offset=0: rows if jid == alt else [],
+            get_message_count=lambda jid: len(rows) if jid == alt else 0))
+    panel = SimpleNamespace(
+        conversation={"remoteJid": JID}, main_window=mw, messages_list=_List(),
+        _all_sorted_messages=[], _sorted_messages=[], _messages_offset=0,
+        _is_loading_more=False, _pinned_extra_history_ids=set(), _unread_sep_idx=-1,
+        _history_storage_jid=lambda j: j, _history_storage_jids=lambda j: [JID, alt],
+        _is_separator=lambda m: False, _is_displayable_message=lambda m: True,
+        _deduplicate_messages=lambda msgs: (merged.append(list(msgs)), list(msgs))[1],
+        _merge_history_into_records=lambda msgs: None,
+        _remember_expanded_window=lambda: None, _recompute_unread_sep_idx=lambda: None,
+        _sync_message_rows=lambda old, new, **kw: None,
+        _extract_timestamp=lambda m: m.get("messageTimestamp", 0),
+        _load_older_messages_from_server=lambda: merged.append("server"))
+    monkeypatch.setattr("ui.conversation_panel.history_loading.wx.CallAfter",
+                        lambda fn, *a: fn(*a))
+
+    class _Inline:
+        def __init__(self, target, **kw): self._t = target
+        def start(self): self._t()
+
+    monkeypatch.setattr("ui.conversation_panel.history_loading.threading.Thread", _Inline)
+    try:
+        H._load_older_messages(panel)
+    finally:
+        db.gate.set()
+        writer.wait_for_pending(3)
+    ids = [m["key"]["id"] for batch in merged if batch != "server" for m in batch]
+    assert "kept" in ids and "gone" not in ids
