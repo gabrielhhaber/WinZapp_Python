@@ -404,6 +404,33 @@ def test_switching_during_the_fallback_conversion_discards_the_converted_file(tm
     assert panel.opened == []
 
 
+@pytest.mark.parametrize("converts", [True, False])
+def test_recording_during_the_fallback_conversion_keeps_the_voice_note_silent(
+        tmp_path, worker, monkeypatch, converts):
+    from ui.conversation_panel.audio_playback import pause_voice_for_recording
+    produced = []
+
+    def fake(ffmpeg, source, **kw):
+        produced.append(source)
+        if not converts:
+            return None
+        open(source + ".wav", "wb").write(b"RIFF")
+        produced.append(source + ".wav")
+        return source + ".wav"
+    monkeypatch.setattr(ap, "transcode_audio_to_wav", fake)
+    panel = _Panel(open_fails=True)
+    panel._play_audio("m1", 5, _stored(tmp_path), voice_epoch=0)
+    worker.run_worker()
+    worker.run_window()                          # open failed: conversion queued
+    worker.run_worker()
+    pause_voice_for_recording(panel)
+    worker.run_window()
+    assert panel.opened == [] and not panel._is_audio_playing
+    assert panel._audio_temp_file is None and panel._audio_preparing_id is None
+    assert panel.main_window.spoken == []
+    assert produced and not any(os.path.exists(p) for p in produced)
+
+
 def test_audio_keeps_the_chat_it_was_requested_in(tmp_path, worker, made):
     panel = _Panel()
     panel._play_audio("m1", 5, _stored(tmp_path))

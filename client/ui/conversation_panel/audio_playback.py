@@ -440,7 +440,9 @@ class AudioPlaybackMixin:
         self._audio_preparing_id = msg_id
         # The chat is the one the request was made in, not the one open when the
         # file is ready: audio keeps playing across conversation switches.
+        # A buffer key's flag is down again by the time the file is ready.
         return {"token": self._audio_prepare_token, "msg_id": msg_id,
+                "buffer": getattr(self.main_window, "_virtual_buffer_answering", False),
                 "duration": duration_seconds, "ext": audio_ext, "voice_epoch": voice_epoch,
                 "conv_jid": self.conversation.get("remoteJid", "") if self.conversation else ""}
 
@@ -453,7 +455,10 @@ class AudioPlaybackMixin:
         is gone. A result nobody wants is cleaned up here, not leaked."""
         def deliver():
             try:
-                handler(job, outcome)
+                if job.get("buffer"):
+                    answer_as_buffer_key(self.main_window, handler, job, outcome)
+                else:
+                    handler(job, outcome)
             except Exception as exc:
                 # The panel was destroyed with a job pending, or the handler
                 # itself failed: log the type, free the preparing marker so the
@@ -516,6 +521,13 @@ class AudioPlaybackMixin:
             discard_prepared(outcome)
             return
         self._audio_preparing_id = None
+        if job["voice_epoch"] is not None and job["voice_epoch"] != getattr(self, "_voice_playback_epoch", 0):
+            # A recording started while FFmpeg ran. The source file is still
+            # there when the conversion failed.
+            discard_prepared(outcome)
+            discard_prepared(self._audio_temp_file)
+            self._audio_temp_file = None
+            return
         if isinstance(outcome, Exception) or outcome is None:
             logging.error("[UI Audio Playback] Error creating stream: no usable conversion")
             self._stop_audio()
