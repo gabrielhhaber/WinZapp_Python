@@ -58,13 +58,17 @@ class _Dialog:
 
 
 class _Window:
-    def __init__(self, count, shown=True):
+    def __init__(self, count, hidden=False):
         self.message_queue = _Queue(count)
         self.i18n = types.SimpleNamespace(t=lambda key: key)
-        self._shown = shown
+        self._window_hidden = hidden
+        self.spoken = []
 
     def IsShown(self):
-        return self._shown
+        return True  # tray hiding uses SW_HIDE, which wx does not see
+
+    def output(self, text, interrupt=False):
+        self.spoken.append((text, interrupt))
 
 
 @pytest.fixture
@@ -127,9 +131,23 @@ def test_a_failing_dialog_is_still_destroyed(dialogs, monkeypatch):
     assert dialogs.created[0].destroyed
 
 
-def test_a_hidden_window_does_not_own_the_dialog(dialogs):
-    confirm_exit_with_unsent(_Window(1, shown=False))
-    assert dialogs.created[0].parent is None
+@pytest.mark.parametrize("leave", [True, False])
+def test_a_tray_hidden_window_asks_in_front_and_aloud(dialogs, monkeypatch, leave):
+    asked = []
+
+    def _choice_box(main_window, message, title, yes_label, no_label, announce=None):
+        asked.append((main_window, message, title, yes_label, no_label))
+        announce()
+        return leave
+
+    monkeypatch.setattr(close_action, "choice_box", _choice_box)
+    window = _Window(1, hidden=True)
+    assert confirm_exit_with_unsent(window) is leave
+    # "Exit" is the first button: choice_box's default and Escape are the other.
+    assert asked == [(window, "exit_unsent_message", "exit_unsent_title",
+                      "exit_unsent_exit", "exit_unsent_keep")]
+    assert window.spoken == [("exit_unsent_message", True)]
+    assert dialogs.created == []
 
 
 def test_a_shown_window_owns_the_dialog(dialogs):

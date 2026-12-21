@@ -6,6 +6,8 @@
 """
 import wx
 
+from core.dialog_foreground import choice_box, parent_is_hidden
+
 CLOSE_ACTIONS = ("background", "exit", "ask")
 
 
@@ -52,10 +54,16 @@ def confirm_exit_with_unsent(window) -> bool:
     if count <= 0:
         return True
     t = window.i18n.t
-    # A hidden window (exit from the tray) cannot own a dialog people can find.
-    parent = window if window.IsShown() else None
+    message = t("exit_unsent_message").format(count=count)
+    # Exit from the tray: the window still reports IsShown() (hidden with
+    # SW_HIDE), and a plain dialog it owns opens unseen and unannounced.
+    if parent_is_hidden(window):
+        return choice_box(
+            window, message, t("exit_unsent_title"),
+            t("exit_unsent_exit"), t("exit_unsent_keep"),
+            announce=lambda: window.output(message, interrupt=True))
     dialog = wx.MessageDialog(
-        parent, t("exit_unsent_message").format(count=count), t("exit_unsent_title"),
+        window, message, t("exit_unsent_title"),
         wx.OK | wx.CANCEL | wx.CANCEL_DEFAULT | wx.ICON_WARNING)
     dialog.SetOKCancelLabels(t("exit_unsent_exit"), t("exit_unsent_keep"))
     try:
