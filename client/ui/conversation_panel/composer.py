@@ -6,13 +6,13 @@ ConversationsPanel.__init__/init_UI is available here.
 """
 
 import os
-import tempfile
 import threading
 import wx
 from ui.conversation_panel.channel_conversation import refuse_in_channel
 from ui.shortcut_bindings import command_key_event
 from ui.optional_button import action_available
 from ui.conversation_panel.call_capabilities import can_place_call, can_relocate_call_focus
+from core.clipboard_files import save_pasted_image
 from core.call_logic import MAX_GROUP_CALL_PARTICIPANTS, group_too_large_for_call
 from ui.dialogs.emoji_picker import choose_and_insert_emoji
 from core.text_surrogates import SurrogateJoiner
@@ -771,11 +771,10 @@ class ComposerMixin:
             if wx.TheClipboard.GetData(data):
                 bitmap = data.GetBitmap()
                 if bitmap.IsOk():
-                    tmp = tempfile.NamedTemporaryFile(suffix=".png", delete=False)
-                    tmp.close()
-                    if bitmap.SaveFile(tmp.name, wx.BITMAP_TYPE_PNG):
+                    path = save_pasted_image(bitmap, wx.BITMAP_TYPE_PNG)
+                    if path:
                         self._staged_attachments.append(
-                            {"path": tmp.name, "media_type": "image"}
+                            {"path": path, "media_type": "image"}
                         )
                         self._show_attachment_panel()
                         return True
