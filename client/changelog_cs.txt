@@ -5,6 +5,7 @@ Toto vydání přináší opravy oproti verzi 3.0.0.0.
 NOVINKY
 
 - Nastavení (issue 1203): Soukromí a Profil WhatsApp už nejsou okna otevírána tlačítky, ale dvě kategorie seznamu, "Soukromí WhatsApp" a "Profil WhatsApp", těsně před Připojením. Každá při otevření načte data z WhatsApp a změny odešle vlastním tlačítkem jako dříve. Soubor > Nastavení WhatsApp se otevře na Soukromí WhatsApp.
+- Protokoly (issue 1294): WinZapp nyní uchovává protokol předchozího spuštění jako log.log.1 místo jeho smazání při každém spuštění a instalační protokol aktualizace (update_install.log) označuje každou fázi časem (čekání na ukončení WinZappu, kopírování, opětovné spuštění a úklid). Dříve zamrznutí zakončené restartem smazalo relaci, která selhala, a aktualizace, která zablokovala počítač, nezanechala žádnou stopu o své fázi.
 - Otevření konverzace během synchronizace čeká méně: WinZapp spočítá zprávy a přečte stránku konverzace dvěma dotazy do databáze místo tří, takže se konverzace otevře rychleji, když zápisy synchronizace čekají ve frontě.
 - Stabilita: vymazání konverzace nebo smazání zprávy v telefonu, změna profilové fotografie a připnutí či odepnutí konverzace už nezapisují do databáze ve vlákně okna. Změny procházejí jedním uspořádaným zapisovačem se šifrovaným deníkem, který se znovu přehraje při dalším spuštění, takže zavření WinZapp nečeká na databázi ani neztratí změnu.
 - Otevírání velmi dlouhých konverzací je rychlejší: WinZapp čte každý tvar identifikátoru konverzace v pořadí indexu, místo aby řadil celou historii (PR 1304, od tareh7z).
