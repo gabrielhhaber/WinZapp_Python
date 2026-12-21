@@ -241,7 +241,7 @@ class TestDropProtocolEdit:
 
         assert stub._drop_protocol_edit(GROUP, msg) is True
         assert stub.records == []
-        assert stub._dropped_edit_event_ids == {EDIT_ID}
+        assert set(stub._dropped_edit_event_ids) == {EDIT_ID}
 
     def test_a_copy_stored_before_the_fix_is_removed(self):
         stub = _Stub(records=[_row(ORIGINAL), _row(EDIT_ID)])
@@ -305,7 +305,7 @@ class TestFetchedPages:
         out = stub._normalize_fetched_messages([_raw_reply(), _raw_edit()], GROUP)
 
         assert [m["key"]["id"] for m in out] == [ORIGINAL]
-        assert stub._dropped_edit_event_ids == {EDIT_ID}
+        assert set(stub._dropped_edit_event_ids) == {EDIT_ID}
         # Purge of the stored copy is handed to the main thread.
         assert [(fn.__name__, a) for fn, a in call_after] == [
             ("_purge_materialized_edit_rows", (GROUP, {EDIT_ID}))]
