@@ -1006,7 +1006,8 @@ class MainWindow(
         # Populated from the MessageQueue worker thread immediately after the
         # API returns the real message ID, so it is always populated before the
         # corresponding WebSocket echo event can be processed.
-        self._own_sent_ids: set = set()
+        from core.own_sent_ids import OwnSentIds
+        self._own_sent_ids = OwnSentIds()
         self._own_sent_ids_lock = threading.Lock()
         # Guards _lid_to_phone/_phone_to_lid — the @lid<->phone bridging
         # state. (_extract_lid_mapping() also touches _message_pushname_cache
