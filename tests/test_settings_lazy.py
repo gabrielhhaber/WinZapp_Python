@@ -680,6 +680,10 @@ class TestTheNextPageBuiltAhead:
     def later(self, units, monkeypatch):
         monkeypatch.setitem(settings_lazy.UNITS, "sounds", "_build_sound_events_controls")
         monkeypatch.setattr(settings_lazy, "NEEDS", {})
+        # Resting on the category list unless a test moves the focus.
+        self.focus = ["list"]
+        monkeypatch.setattr(settings_lazy.wx.Window, "FindFocus",
+                            staticmethod(lambda: self.focus[0]))
         _Later.made = []
         monkeypatch.setattr(settings_lazy.wx, "CallLater", _Later)
         return _Later.made
@@ -690,7 +694,8 @@ class TestTheNextPageBuiltAhead:
         holders = [object() for _ in range(pages)]
         dialog._general_page, dialog._sound_events_page = holders[0], holders[1]
         dialog._notebook = types.SimpleNamespace(
-            GetPageCount=lambda: pages, GetPage=lambda index: holders[index])
+            GetPageCount=lambda: pages, GetPage=lambda index: holders[index],
+            category_list="list", search_field="search")
         return dialog
 
     def test_going_down_it_builds_the_next_one(self, units, later):
@@ -742,6 +747,21 @@ class TestTheNextPageBuiltAhead:
             GetPage=lambda index: page, GetSelection=lambda: 0, GetPageCount=lambda: 3)
         dialog._build_shown_page()
         assert [timer.args for timer in later] == [(1,)]
+
+    def test_from_the_search_field_it_is_built_too(self, units, later):
+        self.focus[0] = "search"
+        dialog = self._dialog()
+        dialog._build_ahead(1)
+        assert dialog.built == ["sounds"]
+
+    @pytest.mark.parametrize("focus", ["a control of the page", None])
+    def test_a_tab_into_the_page_cancels_it(self, units, later, focus):
+        """Arrived at a category and pressed Tab before the list rested: the
+        next key must not wait for a page the user is not heading for."""
+        self.focus[0] = focus
+        dialog = self._dialog()
+        dialog._build_ahead(1)
+        assert dialog.built == []
 
     def test_the_dialog_starts_it_on_every_category_shown(self):
         handler = ast.unparse(METHODS["_on_settings_page_changed"])

@@ -349,8 +349,9 @@ class LazyUnitsMixin:
     def _build_ahead_later(self, index, previous):
         """Once the category list rests, build the next page the way the user
         is going (down, unless they just went up), so the arrow key that
-        reaches it does not wait for it. One page at a time, and only after
-        a category is shown: reading a page with Tab starts no build.
+        reaches it does not wait for it. One page at a time, only after a
+        category is shown, and only while the focus is still on the list or
+        the search field: a Tab into the page cancels it.
 
         A page costs 20-800 ms of the UI thread, nearly all of it inside the
         native controls themselves (what accessibility asks of each one)."""
@@ -364,12 +365,21 @@ class LazyUnitsMixin:
         self._ahead_timer = None
         if not self or not 0 <= index < self._notebook.GetPageCount():
             return
+        if not self._resting_outside_pages():
+            # Tabbed into a page (or left the window): the next key would wait
+            # for a page the user is not heading for.
+            return
         page = self._notebook.GetPage(index)
         for attribute, unit in PAGE_UNITS:
             if self.__dict__.get(attribute) is page:
                 # Only the controls: the page is fitted when it is shown.
                 self._ensure_unit(unit)
                 return
+
+    def _resting_outside_pages(self):
+        """Whether the focus is on the category list or the search field."""
+        notebook = self._notebook
+        return wx.Window.FindFocus() in (notebook.category_list, notebook.search_field)
 
     def _size_like_last_time(self):
         """The size the window grew to the last time, so a page built after it
