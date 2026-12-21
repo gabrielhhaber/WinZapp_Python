@@ -4,6 +4,7 @@ This release brings fixes on top of 3.0.0.0.
 
 WHAT'S NEW
 
+- Logs (issue 1294): WinZapp now keeps the previous run's log as log.log.1 instead of erasing it at every start, and the update's install log (update_install.log) marks each stage with the time (waiting for WinZapp to exit, copy, relaunch and cleanup). Before, a freeze that ended in a restart erased the session that failed, and an update that froze the computer left no trace of its stage.
 - Opening a chat during a sync waits less: WinZapp counts the messages and reads the chat's page in two database queries instead of three, so the chat opens faster while the sync's writes are queued.
 - Stability: clearing a chat or deleting a message on the phone, changing a profile picture and pinning or unpinning a chat no longer write to the database on the window thread. The changes go through one ordered writer with an encrypted journal that is replayed at the next start, so closing WinZapp neither waits for the database nor loses a change.
 - Opening very long chats is faster: WinZapp reads each form of the chat identifier in index order instead of sorting the whole history (PR 1304, by tareh7z).

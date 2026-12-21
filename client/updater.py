@@ -668,8 +668,9 @@ def cleanup_lines(cleanup_dir: str, log_path: str) -> str:
     if not cleanup_dir:
         return ""
     return (
+        f'>> "{log_path}" echo [stage] cleanup started %TIME%\n'
         f'if exist "{cleanup_dir}" rmdir /S /Q "{cleanup_dir}" >> "{log_path}" 2>&1\n'
-        f'>> "{log_path}" echo temporary update folder cleaned up (or left for the next start)\n'
+        f'>> "{log_path}" echo [stage] cleanup finished %TIME% - temporary update folder cleaned up (or left for the next start)\n'
     )
 
 
@@ -758,6 +759,9 @@ def _build_installer_script(source_dir: str, install_dir: str, exe_path: str,
         f'>> "{log_path}" echo source: {source_dir}\n'
         f'>> "{log_path}" echo target: {install_dir}\n'
         + batch_gate(install_guard, log_path) +
+        # Stage marks (issue #1294): when the machine freezes during an
+        # update, these timestamps say which stage it was in.
+        f'>> "{log_path}" echo [stage] waiting for WinZapp to exit %TIME%\n'
         "set /a PARENT_WAIT_SECONDS=0\n"
         ":WAIT\n"
         f'tasklist /FI "PID eq {pid}" 2>NUL | find "{pid}" >NUL\n'
@@ -768,6 +772,7 @@ def _build_installer_script(source_dir: str, install_dir: str, exe_path: str,
         "    goto WAIT\n"
         ")\n"
         + wait_blocks +
+        f'>> "{log_path}" echo [stage] WinZapp exited %TIME%\n' +
         batch_receipt(result_path, "pending", run_id) +
         ("if errorlevel 1 goto UPDATE_RESULT_FAILED\n" if result_path else "") +
         # Give child processes a moment to exit, then kill stragglers holding file locks.
@@ -797,6 +802,7 @@ def _build_installer_script(source_dir: str, install_dir: str, exe_path: str,
         "    )\n"
         ")\n"
         "set WZ_COPY_STARTED=1\n"
+        f'>> "{log_path}" echo [stage] copy started %TIME%\n'
         f'xcopy /E /Y /I /H "{source_dir}\\*" "{install_dir}\\" >> "{log_path}" 2>&1\n'
         # A sharing violation (exit 4) usually means something still holds a
         # file for a moment: an antivirus scan of the DLL just written, a
@@ -821,6 +827,7 @@ def _build_installer_script(source_dir: str, install_dir: str, exe_path: str,
         f'    if errorlevel 1 >> "{log_path}" echo could not restore the held node.exe\n'
         ")\n"
         "cmd /c exit !XCOPY_RESULT!\n"
+        f'>> "{log_path}" echo [stage] copy finished %TIME%\n'
         f'>> "{log_path}" echo xcopy exit code: !XCOPY_RESULT!\n'
         'if not "!XCOPY_RESULT!"=="0" (\n'
         f'    >> "{log_path}" echo xcopy FAILED\n'
@@ -841,6 +848,7 @@ def _build_installer_script(source_dir: str, install_dir: str, exe_path: str,
         + batch_success(result_path, marker_path, run_id, log_path)
         + batch_done(install_guard, "success") +
         f'>> "{log_path}" echo xcopy OK\n'
+        f'>> "{log_path}" echo [stage] relaunching %TIME%\n'
         + relaunch +
         # After the relaunch, not before: removing a few thousand files takes
         # seconds and the user is waiting for the app to come back.
