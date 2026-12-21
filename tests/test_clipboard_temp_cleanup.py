@@ -321,3 +321,67 @@ class TestTheClipboardIsOnlyRead:
         clip = _Strict([str(tmp_path / "x.pdf")])
         assert clipboard_files.files_on_clipboard(_wx(clip)) is not None
         assert clip.closed == 1
+
+
+class TestLeftoversOfEarlierVersions:
+    """What an old install left in the temp folder, swept by the new version."""
+
+    def test_old_leftovers_go_and_everything_else_stays(self, tmp_path):
+        old_copy = _make(tmp_path, LEGACY_COPY_PREFIX + "k3j2h1", 400 * 24 * 3600, directory=True)
+        young_copy = _make(tmp_path, LEGACY_COPY_PREFIX + "young", 3600, directory=True)
+        on_clip = _make(tmp_path, LEGACY_COPY_PREFIX + "inuse", 400 * 24 * 3600, directory=True)
+        # Earlier versions saved pastes and single copies as tmp<random>.png / .pdf:
+        # they cannot be told from another program's files, so they must stay.
+        unnamed_paste = _make(tmp_path, "tmpab12cd34.png", 400 * 24 * 3600)
+        unnamed_copy = _make(tmp_path, "tmpzz99yy88.pdf", 400 * 24 * 3600)
+        other_app = _make(tmp_path, "wz_copy", 400 * 24 * 3600, directory=True)
+        other_app2 = _make(tmp_path, "other-wz_copy_x", 400 * 24 * 3600, directory=True)
+        held = {os.path.normcase(os.path.abspath(on_clip / "report.pdf"))}
+        assert _sweep(tmp_path, held) == 1
+        assert not old_copy.exists()
+        for kept in (young_copy, on_clip, unnamed_paste, unnamed_copy, other_app, other_app2):
+            assert kept.exists()
+
+    def test_a_second_run_finds_nothing_more(self, tmp_path):
+        _make(tmp_path, LEGACY_COPY_PREFIX + "a", 400 * 24 * 3600, directory=True)
+        assert _sweep(tmp_path, set()) == 1
+        assert _sweep(tmp_path, set()) == 0
+
+    def test_an_unreadable_clipboard_keeps_every_old_copy_folder(self, tmp_path):
+        old = _make(tmp_path, LEGACY_COPY_PREFIX + "a", 400 * 24 * 3600, directory=True)
+        assert _sweep(tmp_path, None) == 0 and old.exists()
+
+
+@pytest.mark.skipif(os.name != "nt", reason="junctions are a Windows feature")
+class TestJunctionsAreNeverFollowed:
+    @staticmethod
+    def _junction(link, target):
+        import subprocess
+        out = subprocess.run(["cmd", "/c", "mklink", "/J", str(link), str(target)],
+                             capture_output=True)
+        if out.returncode:
+            pytest.skip("junction could not be created")
+
+    def test_a_junction_inside_a_stale_folder_is_unlinked_not_followed(self, tmp_path):
+        target = tmp_path / "outside"
+        target.mkdir()
+        (target / "precious.txt").write_text("mine")
+        temp = tmp_path / "temp"
+        temp.mkdir()
+        folder = _make(temp, COPY_PREFIX + "j", WEEK + 3600, directory=True)
+        self._junction(folder / "link", target)
+        os.utime(folder, (NOW - WEEK - 3600, NOW - WEEK - 3600))
+        _sweep(temp, set())
+        assert (target / "precious.txt").read_text() == "mine"
+
+    def test_a_junction_named_like_a_copy_folder_never_touches_its_target(self, tmp_path):
+        target = tmp_path / "outside"
+        target.mkdir()
+        (target / "precious.txt").write_text("mine")
+        temp = tmp_path / "temp"
+        temp.mkdir()
+        self._junction(temp / (COPY_PREFIX + "j"), target)
+        stamp = NOW - 2 * WEEK
+        os.utime(temp / (COPY_PREFIX + "j"), (stamp, stamp))      # follows: ages the target too
+        _sweep(temp, set())
+        assert (target / "precious.txt").read_text() == "mine"
