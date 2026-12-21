@@ -2598,11 +2598,13 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         return language_changed
 
     def _on_settings_page_changed(self, event):
-        """Notice when the transcription tab is the one now on screen."""
+        """Notice when the transcription tab is the one now on screen, and
+        build the next category ahead (LazyUnitsMixin._build_ahead_later)."""
         event.Skip()
         index = event.GetSelection()
         if index == wx.NOT_FOUND or index >= self._notebook.GetPageCount():
             return
+        self._build_ahead_later(index, event.GetOldSelection())
         if self._notebook.GetPage(index) in (self._transcription_holder, self._whisper_holder):
             self._enter_transcription_page()
 

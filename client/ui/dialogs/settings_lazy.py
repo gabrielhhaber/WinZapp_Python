@@ -196,6 +196,9 @@ def unit_of_attribute(cls, name):
     return owners.get(name)
 
 
+# How long the category list must rest before the next page is built ahead.
+BUILD_AHEAD_DELAY_MS = 400
+
 # While a page is built, how soon another thread must hand the GIL back.
 UI_SWITCH_INTERVAL = 0.0005
 
@@ -339,8 +342,34 @@ class LazyUnitsMixin:
         page.Freeze()
         try:
             self._ensure_page_of_index(index)
+            self._build_ahead_later(index, wx.NOT_FOUND)
         finally:
             page.Thaw()
+
+    def _build_ahead_later(self, index, previous):
+        """Once the category list rests, build the next page the way the user
+        is going (down, unless they just went up), so the arrow key that
+        reaches it does not wait for it. One page at a time, and only after
+        a category is shown: reading a page with Tab starts no build.
+
+        A page costs 20-800 ms of the UI thread, nearly all of it inside the
+        native controls themselves (what accessibility asks of each one)."""
+        timer = self.__dict__.get("_ahead_timer")
+        if timer is not None:
+            timer.Stop()
+        step = -1 if previous != wx.NOT_FOUND and index < previous else 1
+        self._ahead_timer = wx.CallLater(BUILD_AHEAD_DELAY_MS, self._build_ahead, index + step)
+
+    def _build_ahead(self, index):
+        self._ahead_timer = None
+        if not self or not 0 <= index < self._notebook.GetPageCount():
+            return
+        page = self._notebook.GetPage(index)
+        for attribute, unit in PAGE_UNITS:
+            if self.__dict__.get(attribute) is page:
+                # Only the controls: the page is fitted when it is shown.
+                self._ensure_unit(unit)
+                return
 
     def _size_like_last_time(self):
         """The size the window grew to the last time, so a page built after it

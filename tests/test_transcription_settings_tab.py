@@ -1568,6 +1568,9 @@ class _PageChangedEvent:
     def GetSelection(self):
         return self._index
 
+    def GetOldSelection(self):
+        return wx.NOT_FOUND
+
 
 class _EventfulNotebook:
     """wx.Notebook's two ways of selecting a page, with wx's difference.
@@ -1616,6 +1619,9 @@ class _DialogOpenedOnTheTab:
 
     def _enter_transcription_page(self):
         self.timeline.append("entered")
+
+    def _build_ahead_later(self, index, previous):
+        pass
 
     def ShowModal(self):
         self.timeline.append("shown")

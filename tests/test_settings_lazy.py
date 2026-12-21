@@ -557,6 +557,8 @@ class TestThePageTheWindowOpensOn:
         dialog._general_page = page = _Page(calls)
         dialog._notebook = types.SimpleNamespace(
             GetPage=lambda index: page, GetSelection=lambda: selection)
+        # TestTheNextPageBuiltAhead covers what follows the build.
+        dialog._build_ahead_later = lambda index, previous: None
         return dialog
 
     def test_no_page_is_built_while_the_window_is_made(self, units):
@@ -656,3 +658,91 @@ class TestTheUIThreadFirst:
         caplog.set_level("INFO")
         _Dialog()._ensure_unit("general")
         assert "general built in" in caplog.text and "of it working" in caplog.text
+
+
+class _Later:
+    made = []
+
+    def __init__(self, delay, function, *args):
+        self.delay, self.function, self.args = delay, function, args
+        self.stopped = False
+        _Later.made.append(self)
+
+    def Stop(self):
+        self.stopped = True
+
+
+class TestTheNextPageBuiltAhead:
+    """Once the category list rests, the next page the user is heading for is
+    built, so the arrow key that reaches it does not wait."""
+
+    @pytest.fixture
+    def later(self, units, monkeypatch):
+        monkeypatch.setitem(settings_lazy.UNITS, "sounds", "_build_sound_events_controls")
+        monkeypatch.setattr(settings_lazy, "NEEDS", {})
+        _Later.made = []
+        monkeypatch.setattr(settings_lazy.wx, "CallLater", _Later)
+        return _Later.made
+
+    def _dialog(self, pages=3):
+        dialog = _Dialog()
+        dialog._failed_units = set()
+        holders = [object() for _ in range(pages)]
+        dialog._general_page, dialog._sound_events_page = holders[0], holders[1]
+        dialog._notebook = types.SimpleNamespace(
+            GetPageCount=lambda: pages, GetPage=lambda index: holders[index])
+        return dialog
+
+    def test_going_down_it_builds_the_next_one(self, units, later):
+        dialog = self._dialog()
+        dialog._build_ahead_later(0, settings_lazy.wx.NOT_FOUND)
+        (timer,) = later
+        assert timer.delay == settings_lazy.BUILD_AHEAD_DELAY_MS and timer.args == (1,)
+        timer.function(*timer.args)
+        assert dialog.built == ["sounds"]
+
+    def test_going_up_it_builds_the_one_above(self, units, later):
+        dialog = self._dialog()
+        dialog._build_ahead_later(1, 2)
+        assert later[0].args == (0,)
+
+    def test_a_new_category_replaces_the_waiting_build(self, units, later):
+        dialog = self._dialog()
+        dialog._build_ahead_later(0, settings_lazy.wx.NOT_FOUND)
+        dialog._build_ahead_later(1, 0)
+        assert later[0].stopped and not later[1].stopped
+
+    def test_past_the_ends_or_a_page_without_unit_nothing_is_built(self, units, later):
+        dialog = self._dialog()
+        dialog._build_ahead(3)
+        dialog._build_ahead(-1)
+        dialog._build_ahead(2)
+        assert dialog.built == []
+
+    def test_a_closed_window_builds_nothing(self, units, later, monkeypatch):
+        dialog = self._dialog()
+        monkeypatch.setattr(_Dialog, "__bool__", lambda self: False, raising=False)
+        dialog._build_ahead(1)
+        assert dialog.built == []
+
+    def test_a_built_page_is_not_built_again(self, units, later):
+        dialog = self._dialog()
+        dialog._build_ahead(1)
+        dialog._build_ahead(1)
+        assert dialog.built == ["sounds"]
+
+    def test_the_page_the_window_opened_on_starts_it(self, units, later):
+        calls = []
+        dialog = self._dialog()
+        dialog._fitted_pages = set()
+        dialog._fit_page = lambda page: calls.append("fit")
+        page = _Page(calls)
+        dialog._general_page = page
+        dialog._notebook = types.SimpleNamespace(
+            GetPage=lambda index: page, GetSelection=lambda: 0, GetPageCount=lambda: 3)
+        dialog._build_shown_page()
+        assert [timer.args for timer in later] == [(1,)]
+
+    def test_the_dialog_starts_it_on_every_category_shown(self):
+        handler = ast.unparse(METHODS["_on_settings_page_changed"])
+        assert "self._build_ahead_later(index, event.GetOldSelection())" in handler
