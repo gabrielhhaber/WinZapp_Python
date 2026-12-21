@@ -210,7 +210,10 @@ def test_every_list_is_built_with_a_type_ahead_class():
     opt_out = "# no type-ahead:"
     for path in CLIENT.rglob("*.py"):
         relative = path.relative_to(CLIENT)
-        if relative.parts[0] in ("api", "node") or relative.name == "type_ahead_controls.py":
+        # client/venv is where a checkout keeps its virtualenv: wxPython's own
+        # wx.lib is not WinZapp's UI.
+        if (relative.parts[0] in ("api", "node", "venv", ".venv")
+                or relative.name == "type_ahead_controls.py"):
             continue
         source = path.read_text(encoding="utf-8")
         lines = source.splitlines()
@@ -230,3 +233,34 @@ def test_every_list_is_built_with_a_type_ahead_class():
                 and isinstance(item.value, ast.Name) and item.value.id == "wx"
             ]
     assert not offenders, "use core/type_ahead_controls.py:\n" + "\n".join(offenders)
+
+
+class _Filled:
+    def __init__(self, items):
+        self.items = list(items)
+        self.sets = 0
+
+    def GetCount(self):
+        return len(self.items)
+
+    def GetStrings(self):
+        return list(self.items)
+
+    def Set(self, items):
+        self.sets += 1
+        self.items = list(items)
+
+
+def test_set_items_skips_a_list_already_holding_them():
+    from core.type_ahead_controls import set_items
+    control = _Filled(["a", "b"])
+    assert set_items(control, ("a", "b")) is False
+    assert control.sets == 0
+
+
+@pytest.mark.parametrize("wanted", [["a"], ["a", "c"], ["b", "a"], []])
+def test_set_items_replaces_a_list_that_differs(wanted):
+    from core.type_ahead_controls import set_items
+    control = _Filled(["a", "b"])
+    assert set_items(control, wanted) is True
+    assert control.items == wanted and control.sets == 1
