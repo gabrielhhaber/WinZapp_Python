@@ -195,6 +195,7 @@
     "46d8d548530e": "Chamadas: quando um microfone ou alto-falante abria mas se recusava a iniciar (\"",
     "3e1147968981": "Travamentos (PR 1290, issue 1294): o WinZapp agora nomeia todas as suas threads ",
     "d89750b20c3d": "Travamentos (PR 1290, issue 1294): abrir uma conversa agora faz uma só consulta ",
-    "471b41efe392": "Conversas: com \"Mostrar canais na lista de conversas\" marcado, a lista agora tra"
+    "471b41efe392": "Conversas: com \"Mostrar canais na lista de conversas\" marcado, a lista agora tra",
+    "ae247dbab06d": "Mensagens enviadas (PR 1303): quando o WinZapp envia muitas mensagens numa mesma"
   }
 }

@@ -267,6 +267,7 @@ DÜZELTMELER
 - Donmalar (PR 1290, issue 1294): WinZapp artık tüm iş parçacıklarına ad veriyor ve pencere donduğunda nelerin çalıştığını, veritabanına, konuşmaya ve günlüğe yapılan yavaş çağrıları, ayrıca her açılışta bilgisayar ve kullanılan ekran okuyucu hakkında tek bir satırı, ad, numara veya metin olmadan günlüğe yazıyor. F5 ve Shift+F5 bağlantıyı pencereyi 30 saniyeye kadar bekletmek yerine arka planda denetliyor. Pencereyi durdurabilen veritabanı yazma işlemleri artık arka planda yapılıyor ve yanlış arşivlenmiş grupların denetimi her açılışta tekrarlanmıyor.
 - Donmalar (PR 1290, issue 1294): bir sohbeti açmak artık iki yerine tek veritabanı sorgusu yapıyor, iki yazma işlemi daha pencere iş parçacığından çıkıyor, eşitleme yenilik olmayan boş bir sohbeti artık her dakika yeniden istemiyor, ses oynatma zamanlayıcısı kaydırıcıyı yalnızca değiştiğinde oynatıyor ve WinZapp'ın kapanışı arayüzü artık doğru iş parçacığında, süre sınırıyla kapatıyor.
 - Sohbetler: "Kanalları sohbet listesinde göster" işaretliyken liste artık takip ettiğiniz tüm kanalları gösteriyor, yalnızca yakında takip ettiklerinizi değil. Önceden Neonize motorunda eski kanallar görünmüyordu.
+- Gönderilen mesajlar (PR 1303): WinZapp aynı oturumda çok sayıda mesaj gönderdiğinde, kendi mesajlarının yankısını tanırken artık rastgele bir kimliği değil, en eski kimliği önce unutur; aynı sınır, daha önce sınırsız büyüyen yok sayılan düzenlemeler için de geçerlidir.
 
 V3.0.1.0
 
