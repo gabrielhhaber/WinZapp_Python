@@ -157,6 +157,7 @@ NOVIDADES
 - Mensagens marcadas com estrela (Alt+0 e o separador de mensagens marcadas nos dados da conversa ou do grupo): cada mensagem passa a ter os botões "Reproduzir áudio ou abrir o ficheiro", "Abrir na aplicação predefinida" e "Guardar como..." e o menu de contexto da própria lista de mensagens (eliminar, copiar, reencaminhar, reagir, responder e o resto). Enter continua a abrir a conversa na mensagem, por isso Ctrl+Enter reproduz o áudio ou abre o ficheiro; Ctrl+S guarda, Ctrl+C copia e Delete retira a estrela. Numa mensagem de uma conversa que não está aberta, as ações que dependem da conversa (responder, reencaminhar, reagir, eliminar) abrem a conversa na mensagem e executam-se lá.
 - Tabuleiro do sistema: em Definições > Notificações, a nova opção "Ocultar o número de mensagens não lidas no tabuleiro do sistema (mostrar apenas o nome do programa)" vem desmarcada. Marcada, a dica do ícone do tabuleiro mostra só o nome do WinZapp, sem o número de mensagens não lidas. O título da janela não muda.
 - Saída: ao sair do WinZapp com mensagens ainda à espera de envio, passa a perguntar primeiro, e o botão predefinido mantém o WinZapp aberto. Ocultar na área de notificação e o fim da sessão do Windows nunca perguntam.
+- Copiar mensagens: depois de copiar várias mensagens de texto selecionadas, o WinZapp passa a anunciar quantas foram copiadas.
 
 CORREÇÕES
 

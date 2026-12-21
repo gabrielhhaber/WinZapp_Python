@@ -157,6 +157,7 @@ NOWOŚCI
 - Wiadomości oznaczone gwiazdką (Alt+0 i karta takich wiadomości w danych czatu lub grupy): każda wiadomość ma teraz przyciski „Odtwórz dźwięk lub otwórz plik”, „Otwórz w domyślnej aplikacji” i „Zapisz jako...” oraz menu kontekstowe samej listy wiadomości (usuń, kopiuj, przekaż, zareaguj, odpowiedz i reszta). Enter nadal otwiera czat na wiadomości, więc Ctrl+Enter odtwarza dźwięk lub otwiera plik; Ctrl+S zapisuje, Ctrl+C kopiuje, a Delete usuwa gwiazdkę. W wiadomości z czatu, który nie jest otwarty, czynności wymagające czatu (odpowiedz, przekaż, zareaguj, usuń) otwierają czat na tej wiadomości i wykonują się tam.
 - Zasobnik systemowy: w Ustawieniach > Powiadomienia nowa opcja "Ukryj licznik nieprzeczytanych w zasobniku systemowym (pokazuj tylko nazwę aplikacji)" jest domyślnie odznaczona. Zaznaczona sprawia, że podpowiedź ikony w zasobniku pokazuje tylko nazwę WinZapp, bez liczby nieprzeczytanych wiadomości. Tytuł okna się nie zmienia.
 - Zamykanie: gdy kończysz pracę WinZapp, a wiadomości nadal czekają na wysłanie, program najpierw pyta, a domyślny przycisk zostawia WinZapp otwarty. Ukrycie w zasobniku i koniec sesji Windows nigdy nie pytają.
+- Kopiowanie wiadomości: po skopiowaniu kilku zaznaczonych wiadomości tekstowych WinZapp ogłasza teraz, ile ich skopiowano.
 
 POPRAWKI
 

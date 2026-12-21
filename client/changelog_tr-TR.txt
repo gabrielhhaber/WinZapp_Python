@@ -157,6 +157,7 @@ YENİLİKLER
 - Yıldızlı mesajlar (Alt+0 ve sohbet ya da grup bilgilerindeki yıldızlı mesajlar sekmesi): her mesajda artık "Sesi oynat veya dosyayı aç", "Varsayılan uygulamayla aç" ve "Farklı kaydet..." düğmeleri ile mesaj listesinin kendi bağlam menüsü (sil, kopyala, ilet, tepki ver, yanıtla ve diğerleri) var. Enter yine sohbeti mesajda açar, bu yüzden Ctrl+Enter sesi oynatır veya dosyayı açar; Ctrl+S kaydeder, Ctrl+C kopyalar, Delete yıldızı kaldırır. Açık olmayan bir sohbetin mesajında sohbet gerektiren işlemler (yanıtla, ilet, tepki ver, sil) sohbeti mesajda açar ve orada çalışır.
 - Sistem tepsisi: Ayarlar > Bildirimler bölümündeki yeni "Okunmamış mesaj sayısını sistem tepsisinde gizle (yalnızca uygulama adını göster)" seçeneği varsayılan olarak işaretli değildir. İşaretlendiğinde tepsi simgesinin ipucu, okunmamış sayısı olmadan yalnızca WinZapp adını gösterir. Pencere başlığı değişmez.
 - Çıkış: WinZapp'tan gönderilmeyi bekleyen mesajlar varken çıktığınızda artık önce soruyor ve varsayılan düğme WinZapp'ı açık tutuyor. Sistem tepsisine gizleme ve Windows oturumunun sona ermesi hiçbir zaman sormaz.
+- Mesajları kopyalama: seçili birkaç metin mesajını kopyaladığınızda WinZapp artık kaç mesajın kopyalandığını duyuruyor.
 
 DÜZELTMELER
 

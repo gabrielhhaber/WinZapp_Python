@@ -157,6 +157,7 @@ NOUTĂȚI
 - Mesaje marcate cu stea (Alt+0 și fila cu mesaje marcate din datele conversației sau ale grupului): fiecare mesaj are acum butoanele „Redă sunetul sau deschide fișierul”, „Deschide cu aplicația implicită” și „Salvați ca...” și meniul contextual al listei de mesaje (ștergeți, copiați, redirecționați, reacționați, răspundeți și restul). Enter deschide în continuare conversația la mesaj, așa că Ctrl+Enter redă sunetul sau deschide fișierul; Ctrl+S salvează, Ctrl+C copiază, iar Delete elimină marcajul cu stea. La un mesaj dintr-o conversație care nu este deschisă, acțiunile care au nevoie de conversație (răspunsul, redirecționarea, reacția, ștergerea) deschid conversația la mesaj și se execută acolo.
 - Bara de sistem: în Setări > Notificări, noua opțiune „Ascunde numărul de mesaje necitite din bara de sistem (afișează doar numele aplicației)” este debifată implicit. Bifată, descrierea pictogramei din bara de sistem arată doar numele WinZapp, fără numărul de mesaje necitite. Titlul ferestrei nu se schimbă.
 - Ieșire: când ieși din WinZapp cu mesaje încă în așteptarea trimiterii, acum întreabă mai întâi, iar butonul implicit păstrează WinZapp deschis. Ascunderea în zona de notificare și sfârșitul sesiunii Windows nu întreabă niciodată.
+- Copierea mesajelor: după ce copiezi mai multe mesaje text selectate, WinZapp anunță acum câte au fost copiate.
 
 CORECTĂRI
 

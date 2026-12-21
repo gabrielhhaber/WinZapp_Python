@@ -157,6 +157,7 @@ NOVINKY
 - Zprávy s hvězdičkou (Alt+0 a karta zpráv s hvězdičkou v datech chatu nebo skupiny): každá zpráva má nyní tlačítka „Přehrát zvuk nebo otevřít soubor“, „Otevřít ve výchozí aplikaci“ a „Uložit jako...“ a kontextovou nabídku samotného seznamu zpráv (smazat, kopírovat, přeposlat, reagovat, odpovědět a další). Enter dál otevírá chat u zprávy, takže Ctrl+Enter přehraje zvuk nebo otevře soubor; Ctrl+S uloží, Ctrl+C zkopíruje a Delete odebere hvězdičku. U zprávy z chatu, který není otevřený, akce vyžadující chat (odpovědět, přeposlat, reagovat, smazat) otevřou chat u zprávy a provedou se tam.
 - Oznamovací oblast: v Nastavení > Oznámení je nová volba „Skrýt počet nepřečtených zpráv v oznamovací oblasti (zobrazit jen název aplikace)“ ve výchozím stavu nezaškrtnutá. Zaškrtnutá způsobí, že popis ikony v oznamovací oblasti ukazuje jen název WinZapp, bez počtu nepřečtených zpráv. Titulek okna se nemění.
 - Ukončení: když ukončíte WinZapp a nějaké zprávy ještě čekají na odeslání, nyní se nejdřív zeptá a výchozí tlačítko nechá WinZapp otevřený. Skrytí do oznamovací oblasti a konec relace Windows se nikdy neptají.
+- Kopírování zpráv: po zkopírování několika vybraných textových zpráv WinZapp nyní oznámí, kolik jich bylo zkopírováno.
 
 OPRAVY
 

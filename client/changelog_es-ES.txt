@@ -157,6 +157,7 @@ NOVEDADES
 - Mensajes destacados (Alt+0 y la pestaña de mensajes destacados en los datos del chat o del grupo): cada mensaje tiene ahora los botones "Reproducir audio o abrir el archivo", "Abrir con la aplicación predeterminada" y "Guardar como..." y el menú contextual de la propia lista de mensajes (eliminar, copiar, reenviar, reaccionar, responder y el resto). Enter sigue abriendo el chat en el mensaje, así que Ctrl+Enter reproduce el audio o abre el archivo; Ctrl+S guarda, Ctrl+C copia y Supr quita el destacado. En un mensaje de un chat que no está abierto, las acciones que necesitan el chat (responder, reenviar, reaccionar, eliminar) abren el chat en el mensaje y se ejecutan allí.
 - Bandeja del sistema: en Configuración > Notificaciones, la nueva opción "Ocultar el recuento de mensajes no leídos en la bandeja del sistema (mostrar solo el nombre del programa)" viene desmarcada. Marcada, la descripción del icono de la bandeja muestra solo el nombre de WinZapp, sin el número de mensajes no leídos. El título de la ventana no cambia.
 - Salida: al salir de WinZapp con mensajes aún pendientes de enviar, ahora pregunta antes, y el botón predeterminado mantiene WinZapp abierto. Ocultar en la bandeja y el fin de la sesión de Windows nunca preguntan.
+- Copiar mensajes: después de copiar varios mensajes de texto seleccionados, WinZapp ahora anuncia cuántos se han copiado.
 
 CORRECCIONES
 

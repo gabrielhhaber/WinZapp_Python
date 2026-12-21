@@ -157,6 +157,7 @@ WHAT'S NEW
 - Starred messages (Alt+0, and the starred messages tab in a chat's or group's data): every message now has the "Play audio or open the file", "Open with the default app" and "Save as..." buttons and the message list's own context menu (delete, copy, forward, react, reply and the rest). Enter still opens the conversation at the message, so Ctrl+Enter plays the audio or opens the file; Ctrl+S saves, Ctrl+C copies and Delete removes the star. For a message of a chat that is not open, the actions that need the conversation (reply, forward, react, delete) open the chat at the message and run there.
 - System tray: in Settings > Notifications, the new option "Hide the unread message count in the system tray (show only the app name)" is unchecked by default. Checked, the tray icon tooltip shows only the WinZapp name, without the unread count. The window title does not change.
 - Exit: when you exit WinZapp with messages still waiting to be sent, it now asks first, and the default button keeps WinZapp open. Hiding to the tray and the end of the Windows session never ask.
+- Copying messages: after you copy several selected text messages, WinZapp now announces how many were copied.
 
 FIXES
 
