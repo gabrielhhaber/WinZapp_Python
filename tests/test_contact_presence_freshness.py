@@ -140,7 +140,7 @@ def test_legacy_api_responses(value, expected):
 def scheduled(monkeypatch):
     workers, callbacks = [], []
     class Thread:
-        def __init__(self, target, daemon):
+        def __init__(self, target, daemon, name=None):
             self.target = target
         def start(self):
             workers.append(self.target)
@@ -275,7 +275,7 @@ def test_subscription_of_the_paired_lid_counts_for_the_phone():
 def test_thread_start_failure_releases_single_flight(scheduled, monkeypatch):
     owner, _, _ = scheduled
     class Broken:
-        def __init__(self, target, daemon):
+        def __init__(self, target, daemon, name=None):
             pass
         def start(self):
             raise RuntimeError("synthetic")

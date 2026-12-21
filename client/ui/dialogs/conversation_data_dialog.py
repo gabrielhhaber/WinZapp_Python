@@ -231,7 +231,7 @@ class ConversationDataDialog(ConversationStarredTabMixin, CommonGroupsTabMixin, 
         self.Bind(wx.EVT_WINDOW_DESTROY, self._on_window_destroy)
 
         # Fetch data in background after the dialog is shown.
-        threading.Thread(target=self._fetch_data, daemon=True).start()
+        threading.Thread(target=self._fetch_data, daemon=True, name="conversation_data_dialog-fetch_data").start()
 
     def _dialog_title(self, name: str) -> str:
         """The window title, name first: a screen reader announces the title
@@ -1989,7 +1989,7 @@ class ConversationDataDialog(ConversationStarredTabMixin, CommonGroupsTabMixin, 
         if result == wx.ID_OK:
             self._populate_contact_action_buttons()
             # Refresh the info panel so the new name is visible.
-            threading.Thread(target=self._fetch_data, daemon=True).start()
+            threading.Thread(target=self._fetch_data, daemon=True, name="conversation_data_dialog-fetch_data").start()
 
     def _on_edit_contact(self, event):
         """Open NewContactDialog pre-filled with the existing local contact's
@@ -2019,7 +2019,7 @@ class ConversationDataDialog(ConversationStarredTabMixin, CommonGroupsTabMixin, 
         dlg.Destroy()
         if result == wx.ID_OK:
             self._populate_contact_action_buttons()
-            threading.Thread(target=self._fetch_data, daemon=True).start()
+            threading.Thread(target=self._fetch_data, daemon=True, name="conversation_data_dialog-fetch_data").start()
 
     def _on_delete_contact(self, event):
         """Remove the contact entry for this number (confirmation first — this
@@ -2041,7 +2041,7 @@ class ConversationDataDialog(ConversationStarredTabMixin, CommonGroupsTabMixin, 
         self._mw.remove_local_contact(jid)
         if self:
             self._populate_contact_action_buttons()
-            threading.Thread(target=self._fetch_data, daemon=True).start()
+            threading.Thread(target=self._fetch_data, daemon=True, name="conversation_data_dialog-fetch_data").start()
 
     def _on_add_to_group(self, event):
         """Open SelectGroupDialog to pick a group to add this contact to."""
@@ -2136,7 +2136,7 @@ class ConversationDataDialog(ConversationStarredTabMixin, CommonGroupsTabMixin, 
 
         def _done():
             if ok:
-                threading.Thread(target=self._fetch_data, daemon=True).start()
+                threading.Thread(target=self._fetch_data, daemon=True, name="conversation_data_dialog-fetch_data").start()
             else:
                 self._show_group_action_error(
                     self._i18n.t(fail_key).format(name=name, error=err or "?")
@@ -2159,7 +2159,7 @@ class ConversationDataDialog(ConversationStarredTabMixin, CommonGroupsTabMixin, 
         threading.Thread(
             target=self._run_group_participant_action,
             args=(self._mw.remove_group_members, jid, name, "remove_member_failed"),
-            daemon=True,
+            daemon=True, name="conversation_data_dialog-run_group_participant_action",
         ).start()
 
     def _on_promote_member(self, jid: str, name: str):
@@ -2178,7 +2178,7 @@ class ConversationDataDialog(ConversationStarredTabMixin, CommonGroupsTabMixin, 
         threading.Thread(
             target=self._run_group_participant_action,
             args=(self._mw.promote_group_members, jid, name, "promote_failed"),
-            daemon=True,
+            daemon=True, name="conversation_data_dialog-run_group_participant_action",
         ).start()
 
     def _on_demote_member(self, jid: str, name: str):
@@ -2197,7 +2197,7 @@ class ConversationDataDialog(ConversationStarredTabMixin, CommonGroupsTabMixin, 
         threading.Thread(
             target=self._run_group_participant_action,
             args=(self._mw.demote_group_members, jid, name, "demote_failed"),
-            daemon=True,
+            daemon=True, name="conversation_data_dialog-run_group_participant_action",
         ).start()
 
     # ── Admin-only group name/description editing ───────────────────────────────
@@ -2239,7 +2239,7 @@ class ConversationDataDialog(ConversationStarredTabMixin, CommonGroupsTabMixin, 
 
         def _done():
             if ok:
-                threading.Thread(target=self._fetch_data, daemon=True).start()
+                threading.Thread(target=self._fetch_data, daemon=True, name="conversation_data_dialog-fetch_data").start()
             else:
                 self._show_group_action_error(self._i18n.t(fail_key).format(error=err or "?"))
         wx.CallAfter(_done)
@@ -2263,7 +2263,7 @@ class ConversationDataDialog(ConversationStarredTabMixin, CommonGroupsTabMixin, 
         threading.Thread(
             target=self._run_group_edit,
             args=(self._mw.set_group_subject, new_name, "edit_group_name_failed"),
-            daemon=True,
+            daemon=True, name="conversation_data_dialog-run_group_edit",
         ).start()
 
     def _on_edit_group_description(self, event):
@@ -2284,5 +2284,5 @@ class ConversationDataDialog(ConversationStarredTabMixin, CommonGroupsTabMixin, 
         threading.Thread(
             target=self._run_group_edit,
             args=(self._mw.set_group_description, new_desc, "edit_group_description_failed"),
-            daemon=True,
+            daemon=True, name="conversation_data_dialog-run_group_edit",
         ).start()

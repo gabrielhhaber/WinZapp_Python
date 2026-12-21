@@ -60,7 +60,7 @@ class MessageDataMixin:
             ack = mw.fetch_message_ack(chat_jid, key)
             wx.CallAfter(self._show_message_data, msg, chat_jid, ack)
 
-        threading.Thread(target=work, daemon=True).start()
+        threading.Thread(target=work, daemon=True, name="message_data-on_menu_message_data").start()
 
     def _show_message_data(self, msg: dict, chat_jid: str, ack):
         self._message_data_pending = False

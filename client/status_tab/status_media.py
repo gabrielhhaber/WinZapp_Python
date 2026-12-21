@@ -72,7 +72,7 @@ class StatusMediaMixin:
         threading.Thread(
             target=self._download_and_play_video,
             args=(self._current_status, status_id, msg_type),
-            daemon=True,
+            daemon=True, name="status_media-download_and_play_video",
         ).start()
 
     def _download_and_play_video(self, status, status_id: str, msg_type: str = "videoMessage"):
@@ -196,7 +196,7 @@ class StatusMediaMixin:
         threading.Thread(
             target=self._save_status_media_bg,
             args=(status, save_path),
-            daemon=True,
+            daemon=True, name="status_media-save_status_media_bg",
         ).start()
 
     def _save_status_media_bg(self, status, save_path: str):

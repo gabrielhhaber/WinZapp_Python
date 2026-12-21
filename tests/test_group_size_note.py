@@ -101,7 +101,7 @@ def test_a_membership_change_reads_the_group_again():
     started = []
 
     class _Thread:
-        def __init__(self, target=None, args=(), daemon=None):
+        def __init__(self, target=None, args=(), daemon=None, name=None):
             started.append(args)
 
         def start(self):

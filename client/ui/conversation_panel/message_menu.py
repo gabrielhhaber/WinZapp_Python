@@ -735,7 +735,7 @@ class MessageMenuMixin:
                 print(f"[_on_menu_copy_file] Error copying file: {exc}")
                 wx.CallAfter(self.main_window.output, self.main_window.i18n.t("msg_copy_error"))
 
-        threading.Thread(target=_run, daemon=True).start()
+        threading.Thread(target=_run, daemon=True, name="message_menu-on_menu_copy_file").start()
 
     def _on_accel_focus_field(self, event):
         """Alt+<message-label mnemonic>: focus the message field.

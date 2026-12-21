@@ -1837,7 +1837,7 @@ class UpdateChecker(AlphaChannelChoiceMixin, BackgroundDownloadMixin, UpdateOnEx
 
     def start(self):
         """Launch the first check in a background thread."""
-        t = threading.Thread(target=self._check_once, daemon=True)
+        t = threading.Thread(target=self._check_once, daemon=True, name="updater-check_once")
         t.start()
 
     def force_check(self):
@@ -1847,7 +1847,7 @@ class UpdateChecker(AlphaChannelChoiceMixin, BackgroundDownloadMixin, UpdateOnEx
         if self._retry_timer is not None:
             self._retry_timer.cancel()
             self._retry_timer = None
-        t = threading.Thread(target=self._check_once, daemon=True)
+        t = threading.Thread(target=self._check_once, daemon=True, name="updater-check_once")
         t.start()
 
     def force_reinstall(self):
@@ -1861,7 +1861,7 @@ class UpdateChecker(AlphaChannelChoiceMixin, BackgroundDownloadMixin, UpdateOnEx
         if self._retry_timer is not None:
             self._retry_timer.cancel()
             self._retry_timer = None
-        t = threading.Thread(target=self._fetch_latest_release_for_reinstall, daemon=True)
+        t = threading.Thread(target=self._fetch_latest_release_for_reinstall, daemon=True, name="updater-fetch_latest_release_for_reinstall")
         t.start()
 
     # ── Internal ──────────────────────────────────────────────────────────────
@@ -2377,7 +2377,7 @@ class WppUpdateChecker:
     def start(self):
         """Launch the first check in a background thread."""
         self._stopped = False
-        t = threading.Thread(target=self._check_once, daemon=True)
+        t = threading.Thread(target=self._check_once, daemon=True, name="updater-check_once")
         t.start()
 
     def force_check(self):
@@ -2386,7 +2386,7 @@ class WppUpdateChecker:
             self._retry_timer.cancel()
             self._retry_timer = None
         self._stopped = False
-        t = threading.Thread(target=self._check_once, daemon=True)
+        t = threading.Thread(target=self._check_once, daemon=True, name="updater-check_once")
         t.start()
 
     def force_reinstall(self):
@@ -2402,7 +2402,7 @@ class WppUpdateChecker:
             self._retry_timer = None
             self._resume_periodic = True
         self._stopped = False
-        t = threading.Thread(target=self._force_reinstall_worker, daemon=True)
+        t = threading.Thread(target=self._force_reinstall_worker, daemon=True, name="updater-force_reinstall_worker")
         t.start()
 
     # ── Internal ──────────────────────────────────────────────────────────────

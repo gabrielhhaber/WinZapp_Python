@@ -149,7 +149,7 @@ class _SyncThread:
     """Runs the restore body on .start(), so a test can observe the flag both
     during the cycle (recorded from inside) and after it."""
 
-    def __init__(self, target=None, daemon=None):
+    def __init__(self, target=None, daemon=None, name=None):
         self._target = target
 
     def start(self):

@@ -377,7 +377,7 @@ class ApiSetupDialog(wx.Dialog):
         self.Bind(wx.EVT_TIMER, self._on_pulse, self._timer)
         self.Bind(wx.EVT_CLOSE, self._on_cancel)
 
-        t = threading.Thread(target=self._run_setup, daemon=True)
+        t = threading.Thread(target=self._run_setup, daemon=True, name="api_setup-run_setup")
         t.start()
 
         self._timer.Start(self._PULSE_MS)

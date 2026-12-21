@@ -1089,10 +1089,9 @@ class ConversationSyncMixin:
         # What retiring buys is exactly that drain, and nothing more. It does
         # NOT stop the chat being queried: a phantom has no stored records and
         # a nonzero `t`, which is _plan_message_sync()'s "missing-local-history"
-        # case, so it is re-selected as a full target every round regardless of
-        # this latch. That costs one get-messages per round per phantom and is
-        # deliberately left alone — narrowing missing-local-history is a change
-        # to the planner, and the planner is not what was broken here.
+        # case. The planner stops re-selecting it once a fetch has answered
+        # for its current `t` (incremental_sync.activity_already_fetched()),
+        # not this latch.
         #
         # Retiring is also safe in the other direction: nothing marks the chat
         # as skippable, so if it ever becomes real, both its activity marker

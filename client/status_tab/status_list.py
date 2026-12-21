@@ -236,7 +236,7 @@ class StatusListMixin:
         self._open_status_media_viewer(contact_idx)
 
     def _on_refresh(self, event):
-        threading.Thread(target=self._load_statuses, daemon=True).start()
+        threading.Thread(target=self._load_statuses, daemon=True, name="status_list-load_statuses").start()
 
     # ── Status list selection / activation ───────────────────────────────────
 

@@ -47,7 +47,7 @@ class ApiStartupDialog(wx.Dialog):
         self.Bind(wx.EVT_TIMER, self._on_pulse, self._timer)
         self.Bind(wx.EVT_CLOSE, self._on_close_attempt)
 
-        t = threading.Thread(target=self._poll_thread, daemon=True)
+        t = threading.Thread(target=self._poll_thread, daemon=True, name="api_startup-poll_thread")
         t.start()
 
         self._timer.Start(self._PULSE_MS)

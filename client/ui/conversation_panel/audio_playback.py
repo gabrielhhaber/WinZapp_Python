@@ -292,7 +292,7 @@ class AudioPlaybackMixin:
                 finally:
                     self._downloading_audio_ids.discard(msg_id)
 
-            threading.Thread(target=_download_and_play, daemon=True).start()
+            threading.Thread(target=_download_and_play, daemon=True, name="audio_playback-download_and_play").start()
 
     def _open_audio_stream_from_temp_file(self):
         """Open a fresh BASS stream on the already-decrypted
@@ -630,12 +630,14 @@ class AudioPlaybackMixin:
                 pos   = self._video_player.get_position()
                 total = self._video_player.get_length()
                 if total > 0:
-                    self.audio_slider.SetValue(int(pos / total * 1000))
-                    self.audio_slider.Refresh()
+                    self._set_audio_slider(int(pos / total * 1000))
             except Exception:
                 pass
             return
         if self._audio_stream is None:
+            # Nothing is playing any more: a timer left ticking every 30 ms
+            # does nothing but wake the UI thread.
+            self._audio_timer.Stop()
             return
         try:
             _ctrl = self._audio_tempo_ctrl if self._audio_tempo_ctrl is not None else self._audio_stream
@@ -693,8 +695,7 @@ class AudioPlaybackMixin:
                             pending_played_msg_id=finished_id if will_chain else None,
                         )
                     return
-                self.audio_slider.SetValue(int(pos / total * 1000))
-                self.audio_slider.Refresh()
+                self._set_audio_slider(int(pos / total * 1000))
             # Any hide that landed after the sticker started (a rebuild's
             # transient focus event, a selection event) is undone here
             # while its sound plays and the user has not moved to another
@@ -710,6 +711,19 @@ class AudioPlaybackMixin:
                 self._show_audio_controls_if_focused()
         except Exception:
             pass
+
+    def _set_audio_slider(self, value):
+        """Move the playback slider only when its position changes.
+
+        The timer runs every 30 ms, for detecting the end of a voice note in
+        time to chain the next one. Setting the same value 33 times a second
+        still raised a value-changed accessibility event and a repaint each
+        time, for the screen reader to process, while a long voice note's
+        slider moves one step in several ticks.
+        """
+        if self.audio_slider.GetValue() != value:
+            self.audio_slider.SetValue(value)
+            self.audio_slider.Refresh()
 
     def _cancel_pending_chain_timers(self):
         """Cancel any still-scheduled auto-chain wx.CallLater timers.

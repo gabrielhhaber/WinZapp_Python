@@ -148,7 +148,7 @@ class PollMessagesMixin:
         self._poll_votes_busy = True
         self._poll_votes_at = time.monotonic()
         threading.Thread(
-            target=self._poll_votes_worker, args=(remote_jid, records), daemon=True
+            target=self._poll_votes_worker, args=(remote_jid, records), daemon=True, name="poll_messages-poll_votes_worker"
         ).start()
 
     def _poll_votes_worker(self, remote_jid: str, records: list) -> None:
@@ -181,7 +181,7 @@ class PollMessagesMixin:
         def work():
             ok = bool(self.main_window.send_poll_vote(msg, local_ids))
             wx.CallAfter(self._poll_vote_done, ok, on_done)
-        threading.Thread(target=work, daemon=True).start()
+        threading.Thread(target=work, daemon=True, name="poll_messages-send_poll_vote").start()
 
     def _poll_vote_done(self, ok: bool, on_done) -> None:
         if ok:

@@ -118,7 +118,7 @@ def _no_background_thread(monkeypatch):
     the assertions do not race it."""
 
     class _InlineThread:
-        def __init__(self, target=None, daemon=None, args=(), kwargs=None):
+        def __init__(self, target=None, daemon=None, args=(), kwargs=None, name=None):
             self._target = target
             self._args = args
             self._kwargs = kwargs or {}

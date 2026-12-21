@@ -83,7 +83,7 @@ class _FakeKeyEvent:
     fake has to carry one — that is what lets a single handler serve the
     message field and the attachment caption."""
 
-    def __init__(self, target=None):
+    def __init__(self, target=None, name=None):
         self.skipped = False
         self._target = target
 

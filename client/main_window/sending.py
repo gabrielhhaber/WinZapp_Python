@@ -1222,7 +1222,7 @@ class SendingMixin:
                     self.db.update_message_id(remote_jid, local_id, real_id)
                 except Exception as e:
                     logging.error("[_on_message_sent] failed to update database message ID: %s", e)
-            threading.Thread(target=_bg_update_db, daemon=True).start()
+            threading.Thread(target=_bg_update_db, daemon=True, name="sending-bg_update_db").start()
 
         # Save or copy the local audio copy under the real ID *before* calling _mark_message_sent
         # to prevent background media sync from downloading a file we already have.

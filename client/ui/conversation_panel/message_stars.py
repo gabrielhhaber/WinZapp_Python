@@ -49,7 +49,7 @@ class StarActionsMixin:
             # One message gets one short outcome instead (_star_outcome_text).
             mw.output(mw.i18n.t("star_sync_running"), interrupt=True)
         threading.Thread(target=self._star_batch_worker,
-                         args=(jid, items, bool(star), job), daemon=True).start()
+                         args=(jid, items, bool(star), job), daemon=True, name="message_stars-star_batch_worker").start()
         return True
 
     def _star_batch_worker(self, jid, items, star, job):
@@ -143,7 +143,7 @@ class StarActionsMixin:
             mw._star_sync_job = None
             return
         mw.output(mw.i18n.t("star_sync_scanning"), interrupt=True)
-        threading.Thread(target=self._collect_local_stars, args=(jid, job), daemon=True).start()
+        threading.Thread(target=self._collect_local_stars, args=(jid, job), daemon=True, name="message_stars-collect_local_stars").start()
 
     def _on_cancel_star_sync(self):
         job = getattr(self.main_window, "_star_sync_job", None)

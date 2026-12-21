@@ -157,7 +157,7 @@ class ReactionsMixin:
             threading.Thread(
                 target=self._do_send_reaction,
                 args=(jid, msg_key, emoji),
-                daemon=True,
+                daemon=True, name="reactions-do_send_reaction",
             ).start()
 
     def _on_accel_quick_reaction(self, digit):
@@ -208,7 +208,7 @@ class ReactionsMixin:
         threading.Thread(
             target=self._do_send_reaction,
             args=(jid, msg_key, emoji),
-            daemon=True,
+            daemon=True, name="reactions-do_send_reaction",
         ).start()
 
     def _do_send_reaction(self, jid: str, msg_key: dict, emoji: str):
@@ -453,7 +453,7 @@ class ReactionsMixin:
         threading.Thread(
             target=self._do_backfill_reactions,
             args=(jid, msg_ids, generation),
-            daemon=True,
+            daemon=True, name="reactions-do_backfill_reactions",
         ).start()
 
     def _do_backfill_reactions(self, jid: str, msg_ids: list, generation: int):

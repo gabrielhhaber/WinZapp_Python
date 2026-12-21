@@ -313,7 +313,7 @@ def test_more_reactions_row_opens_picker_and_sends_its_choice(
 
     sends = []
     class _Thread:
-        def __init__(self, *, target, args, daemon):
+        def __init__(self, *, target, args, daemon, name=None):
             sends.append(args)
 
         def start(self):

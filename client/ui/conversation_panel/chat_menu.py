@@ -223,7 +223,7 @@ class ChatMenuMixin:
         threading.Thread(
             target=self.main_window.mark_conversation_as_read,
             args=(jid,),
-            daemon=True,
+            daemon=True, name="chat_menu-mark_conversation_as_read",
         ).start()
 
     def _on_menu_mark_unread(self, jid: str):
@@ -310,7 +310,7 @@ class ChatMenuMixin:
             threading.Thread(
                 target=self.main_window.block_contact,
                 args=(jid, action),
-                daemon=True,
+                daemon=True, name="chat_menu-block_contact",
             ).start()
 
     def _on_menu_copy_number(self, jid: str):

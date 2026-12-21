@@ -197,7 +197,7 @@ class _Panel:
 
 
 class _InlineThread:
-    def __init__(self, target=None, args=(), kwargs=None, daemon=None):
+    def __init__(self, target=None, args=(), kwargs=None, daemon=None, name=None):
         self._run = lambda: target(*args, **(kwargs or {}))
 
     def start(self):

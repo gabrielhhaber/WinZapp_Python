@@ -329,7 +329,7 @@ class ReadStateMixin:
                     )
             wx.CallAfter(_finish)
 
-        threading.Thread(target=_worker, daemon=True).start()
+        threading.Thread(target=_worker, daemon=True, name="read_state-mark_conversations_as_read").start()
         return len(jobs)
 
     def _on_bulk_read_failed(self, failed_jobs):
@@ -379,7 +379,7 @@ class ReadStateMixin:
                 on_failure()
             elif on_success is not None:
                 on_success()
-        threading.Thread(target=_do_api, daemon=True).start()
+        threading.Thread(target=_do_api, daemon=True, name="read_state-do_api").start()
 
     def _send_read_state_blocking(
         self, remote_jid: str, unread: bool, attempts: int = 3

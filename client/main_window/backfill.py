@@ -687,8 +687,10 @@ class BackfillMixin:
         opened.update(forms)
         try:
             if getattr(self, "db", None) is not None:
-                self.db.set_metadata_json(
-                    "opened_conversations_v1", sorted(opened))
+                # Opening a conversation runs this on the UI thread: the
+                # coalesced queue writes it without the window waiting for the
+                # database (the newest list wins, and it only ever grows).
+                self.db.queue_metadata("opened_conversations_v1", sorted(opened))
         except Exception as exc:
             logging.warning("[history-sync] could not persist opened conversations: %s", exc)
         _wake_backfill_for_opened_chat(self, jid)

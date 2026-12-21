@@ -546,7 +546,7 @@ class HistoryLoadingMixin:
                 logging.exception(f"[_load_older_messages_from_server] thread error: {e}")
                 wx.CallAfter(self._clear_loading_more, phone_jid_val)
 
-        threading.Thread(target=_fetch, daemon=True).start()
+        threading.Thread(target=_fetch, daemon=True, name="history_loading-load_older_messages_from_server").start()
 
     def _set_reached_start(self, requested_jid):
         if not self.conversation or self.conversation.get("remoteJid") != requested_jid:

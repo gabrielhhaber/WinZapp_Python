@@ -142,7 +142,7 @@ def test_failed_subscription_does_not_keep_success_throttle(monkeypatch, status,
     owner.wpp_server, owner.wpp_port, owner.token = "http://invalid.test", 1, "synthetic"
     calls = []
     class Thread:
-        def __init__(self, target, daemon):
+        def __init__(self, target, daemon, name=None):
             self.target = target
         def start(self):
             self.target()
@@ -161,7 +161,7 @@ def test_successful_subscription_is_throttled(monkeypatch):
     owner = Owner()
     owner.wpp_server, owner.wpp_port, owner.token = "http://invalid.test", 1, "synthetic"
     calls = []
-    monkeypatch.setattr(identity.threading, "Thread", lambda target, daemon: SimpleNamespace(start=target))
+    monkeypatch.setattr(identity.threading, "Thread", lambda target, daemon, name=None: SimpleNamespace(start=target))
     monkeypatch.setattr(identity.time, "time", lambda: 100)
     monkeypatch.setattr(identity, "api_post", lambda *a, **kw: calls.append(kw) or SimpleNamespace(status_code=200, json=lambda: {"status": "success"}))
     IdentityMixin.subscribe_presence(owner, PN)

@@ -367,7 +367,7 @@ class UpdatesMixin:
                     # into the same directory. Nothing is left to delete when
                     # that build was swapped in.
                     threading.Thread(target=api_staging.discard, args=(build_dir,),
-                                     daemon=True).start()
+                                     daemon=True, name="updates-discard").start()
                     restart_api_after_update(self, api_dir, backup,
                                              lambda _ok: _validated(False, report_failure=False))
                     deferred = True
@@ -414,7 +414,7 @@ class UpdatesMixin:
             finally:
                 _finish(succeeded)
                 # Release the install guard before any worker can auto-start.
-                threading.Thread(target=_recover_after_update, daemon=True).start()
+                threading.Thread(target=_recover_after_update, daemon=True, name="updates-recover_after_update").start()
 
         def _finish(succeeded):
             self._wpp_updating = False

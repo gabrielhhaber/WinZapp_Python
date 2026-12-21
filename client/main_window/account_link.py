@@ -98,7 +98,7 @@ class AccountLinkMixin:
                     except Exception:
                         logging.exception("[wake-detect] recovery after detected wake failed")
 
-        threading.Thread(target=_loop, daemon=True).start()
+        threading.Thread(target=_loop, daemon=True, name="account_link-start_connection_health_checker").start()
 
     # A single failed network probe is not proof of an outage (a slow proxy, a
     # captive portal check, a momentary DNS hiccup); two in a row is.  Keeping

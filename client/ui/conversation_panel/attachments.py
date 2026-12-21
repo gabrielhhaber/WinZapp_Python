@@ -521,7 +521,7 @@ class AttachmentsMixin:
             self._pre_cache_sent_media(local_id, path, media_type)
             self.main_window.message_queue.enqueue(pm)
 
-        threading.Thread(target=_cache_then_enqueue, daemon=True).start()
+        threading.Thread(target=_cache_then_enqueue, daemon=True, name="attachments-cache_then_enqueue").start()
 
         self._show_media_transfer_gauge()
         return True

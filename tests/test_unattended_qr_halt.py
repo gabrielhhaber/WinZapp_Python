@@ -61,7 +61,7 @@ class _ImmediateThread:
     .start(), so the close-session POST has happened by the time the test
     asserts on it."""
 
-    def __init__(self, target=None, args=(), kwargs=None, daemon=None):
+    def __init__(self, target=None, args=(), kwargs=None, daemon=None, name=None):
         self._target = target
         self._args = args
         self._kwargs = kwargs or {}

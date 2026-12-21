@@ -512,7 +512,7 @@ class ForwardingMixin:
         threading.Thread(
             target=self._forward_batch,
             args=(msgs_to_forward, targets, keep_captions, keep_previews),
-            daemon=True,
+            daemon=True, name="forwarding-forward_batch",
         ).start()
 
     #: Pause between two messages of one batch — see _forward_batch().

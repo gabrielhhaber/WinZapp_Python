@@ -1527,7 +1527,7 @@ class SettingsMixin:
             # until a restart. connect_websocket() disconnects first and blocks
             # on the handshake, hence the thread.
             if socket_moved and getattr(self, "ws", None) is not None:
-                threading.Thread(target=self.connect_websocket, daemon=True).start()
+                threading.Thread(target=self.connect_websocket, daemon=True, name="settings-connect_websocket").start()
 
         _step("live connection", _reconnect_socket)
 

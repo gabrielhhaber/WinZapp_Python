@@ -88,7 +88,7 @@ class NodeDownloadDialog(wx.Dialog):
         self.Bind(wx.EVT_TIMER, self._on_pulse, self._timer)
         self.Bind(wx.EVT_CLOSE, self._on_cancel)
 
-        t = threading.Thread(target=self._run_download, daemon=True)
+        t = threading.Thread(target=self._run_download, daemon=True, name="node_download-run_download")
         t.start()
 
         self._timer.Start(self._PULSE_MS)

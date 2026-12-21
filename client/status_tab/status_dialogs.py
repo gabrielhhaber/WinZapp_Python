@@ -332,7 +332,7 @@ class MyStatusDialog(MyStatusTranscriptionKeys, wx.Dialog):
             threading.Thread(
                 target=self._download_and_show_image,
                 args=(status, status_id, self._download_generation),
-                daemon=True,
+                daemon=True, name="status_dialogs-download_and_show_image",
             ).start()
         if is_audio:
             wx.CallAfter(self._on_play_pause_video, None)
@@ -377,7 +377,7 @@ class MyStatusDialog(MyStatusTranscriptionKeys, wx.Dialog):
                 error = str(exc)
             wx.CallAfter(self._finish_delete_status, status_id, error)
 
-        threading.Thread(target=work, daemon=True).start()
+        threading.Thread(target=work, daemon=True, name="status_dialogs-on_delete_status").start()
 
     def _finish_delete_status(self, status_id, error):
         self._deleting = False
@@ -523,7 +523,7 @@ class MyStatusDialog(MyStatusTranscriptionKeys, wx.Dialog):
         threading.Thread(
             target=self._download_and_play_video,
             args=(status, status_id, msg_type, generation),
-            daemon=True,
+            daemon=True, name="status_dialogs-download_and_play_video",
         ).start()
 
     def _download_and_play_video(self, status, status_id: str, msg_type: str, generation: int):

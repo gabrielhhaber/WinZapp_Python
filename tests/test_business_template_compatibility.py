@@ -353,7 +353,7 @@ class TemplateCompatibility(unittest.TestCase):
     def test_one_inflight_reply_no_retry(self):
         jobs, calls, callbacks = [], [], []
         class Thread:
-            def __init__(self, target, daemon):
+            def __init__(self, target, daemon, name=None):
                 jobs.append(target)
             def start(self):
                 pass

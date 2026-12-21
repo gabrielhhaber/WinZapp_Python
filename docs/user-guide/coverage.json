@@ -192,6 +192,9 @@
     "e026a309e6d0": "Canais e figurinhas: encaminhar uma foto, vídeo, áudio ou figurinha de um canal ",
     "8b68c74404ab": "Não lidas e status: o título da janela, a bandeja e as arquivadas contam só as c",
     "f1e044b2fb84": "Mensagens de voz: o ruído de fundo nas pausas da fala agora fica contínuo, em ve",
-    "46d8d548530e": "Chamadas: quando um microfone ou alto-falante abria mas se recusava a iniciar (\""
+    "46d8d548530e": "Chamadas: quando um microfone ou alto-falante abria mas se recusava a iniciar (\"",
+    "3e1147968981": "Travamentos (PR 1290, issue 1294): o WinZapp agora nomeia todas as suas threads ",
+    "d89750b20c3d": "Travamentos (PR 1290, issue 1294): abrir uma conversa agora faz uma só consulta ",
+    "471b41efe392": "Conversas: com \"Mostrar canais na lista de conversas\" marcado, a lista agora tra"
   }
 }
