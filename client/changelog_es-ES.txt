@@ -155,6 +155,7 @@ NOVEDADES
 
 CORRECCIONES
 
+- Mensajes: tras una sincronización del chat, un mensaje ya mostrado como leído (o reproducido) ya no vuelve a entregado cuando el aviso de WhatsApp Web se retrasa. La sincronización conserva la etapa de entrega más avanzada, en pantalla y en disco (PR 1302, de tareh7z).
 - Listas de difusión (Neonize): las conversaciones de listas de difusión ahora aparecen en la lista de conversaciones, como en WhatsApp para Windows. Antes WinZapp las ocultaba junto con los estados, y Neonize también las descartaba al importar el historial. Las listas descartadas antes vuelven con la próxima sincronización del historial; los mensajes nuevos ya aparecen.
 - Estados: ver el estado de un contacto en WinZapp ahora lo marca como visto también en el teléfono y en su lista de visualizaciones; antes el teléfono seguía mostrándolo como no visto, porque WinZapp solo lo recordaba localmente. El aviso de visto se envía una vez, la primera vez que abres el estado.
 - Búfer virtual: el compositor rápido (teclas Enviar mensaje y Responder) ahora sugiere @menciones en los grupos, como el campo de mensaje. Al escribir @ aparece la lista de participantes y @todos, la flecha abajo entra en la lista, Intro inserta la elección y el mensaje sale con menciones reales de WhatsApp (issue 1130).
