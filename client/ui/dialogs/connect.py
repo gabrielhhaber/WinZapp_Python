@@ -2,17 +2,14 @@ import os
 import sys
 import time
 import threading
-import socketio
 import wx
-import requests
 from core.api_client import (api_get, api_post, redact_api_error,
                              redact_api_url, redact_token)
 from core.i18n import I18n
 from main_window.identity_rules import linked_number_differs
 from core.websocket_client import WebSocketClient
-from app_paths import data_path, resource_path
+from app_paths import data_path
 from traceback import format_exc
-import json
 import base64
 from io import BytesIO
 from countries import get_countries, get_default_country_index
@@ -63,16 +60,6 @@ def _resolve_protected_edit(
     if target < prefix_len:
         return None
     return (insertion_point, insertion_point)
-
-
-# Events forwarded to the WinZapp client via Socket.IO
-_WEBSOCKET_EVENTS = [
-    "CALL", "APPLICATION_STARTUP", "QRCODE_UPDATED",
-    "MESSAGES_SET", "MESSAGES_UPSERT", "MESSAGES_UPDATE", "MESSAGES_DELETE",
-    "SEND_MESSAGE", "CONTACTS_SET", "CONTACTS_UPSERT", "CONTACTS_UPDATE",
-    "PRESENCE_UPDATE", "CHATS_SET", "CHATS_UPSERT", "CHATS_UPDATE", "CHATS_DELETE",
-    "CONNECTION_UPDATE", "GROUPS_UPSERT", "GROUP_UPDATE", "GROUP_PARTICIPANTS_UPDATE",
-]
 
 
 # Terminal status-session readings: no session is coming up at all, so there
@@ -222,12 +209,6 @@ class Connect:
             if "already" in str(exc).lower() or "active" in str(exc).lower():
                 return token
             raise exc
-
-    def _setup_websocket_for_instance(self, token):
-        """
-        No-op for WPPConnect Server as Socket.io events are active by default.
-        """
-        return True
 
     def _cleanup_orphan_sessions(self, keep_token: str = "") -> None:
         """Close ONLY this account's own, explicitly-abandoned WPPConnect
@@ -992,7 +973,6 @@ class Connect:
         out wiping a history that was working a moment ago, never claims the
         new scan is provably the same account.
         """
-        self.qrcode_connection_started = True
         # Mark pairing as actively in flight for the WHOLE QR flow. Without this,
         # the ~30s health poll (check_wa_connection_http) saw the expected QRCODE
         # "scan me" state as a logout and wiped the session ~1s after the QR
@@ -1304,14 +1284,6 @@ class Connect:
         except Exception:
             pass
         self.main_window.output(self.i18n.t("qrcode_not_generated"))
-
-    def reconnect_websocket(self):
-        """Reconnects WebSocket for QR-CODE mode (instance already created)."""
-        try:
-            self.main_window.connect_websocket()
-        except Exception:
-            self.main_window.error_sound.play()
-            wx.MessageBox(f"{self.i18n.t('websocket_init_failed')} {format_exc()}", self.i18n.t("connection_error"), wx.OK | wx.ICON_ERROR)
 
     @staticmethod
     def _is_same_account(privateinfo: dict, phone_number: str) -> bool:

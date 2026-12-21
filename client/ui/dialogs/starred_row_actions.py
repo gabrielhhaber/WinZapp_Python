@@ -35,7 +35,7 @@ from ui.accessible import AccessibleSaveAs, AccessibleStarredActivate
 from ui.conversation_panel.copy_target import copy_method_for_message
 from ui.conversation_panel.message_list import enter_transcribes
 from ui.conversation_panel.message_list_proxy import command_id
-from ui.shortcut_bindings import matches, popup_item_label, refresh_popup_shortcuts
+from ui.shortcut_bindings import matches, popup_item_label
 
 
 class StarredRowActions:

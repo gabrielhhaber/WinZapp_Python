@@ -117,10 +117,6 @@ class ReactionsMixin:
                         return
             event.Skip()
 
-        def _on_emoji_selected(event):
-            # Single click: just move selection, don't send yet
-            pass
-
         def _on_emoji_checked(event):
             # "Add more reactions" is an action, not a choice: Space would
             # otherwise leave it announced as "checked" with nothing chosen.

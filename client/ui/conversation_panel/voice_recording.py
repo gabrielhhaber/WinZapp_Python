@@ -2355,7 +2355,6 @@ class VoiceRecordingMixin:
                 plan = plan_send_reduction(
                     chosen_basic, on_failure, inc_session,
                     slot_busy=lambda: controller is not None and controller.slot_busy())
-                basic_only = plan.basic_only
                 want_pending = plan.want_pending
                 skip_posterior = plan.skip_posterior
                 raw_unprocessed = audio_data if want_pending else None

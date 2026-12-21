@@ -163,11 +163,6 @@ def _now_ts() -> str:
     )
 
 
-def _jid_from_key(key: dict) -> str:
-    """Extract the effective remote JID from a message key dict."""
-    return key.get("remoteJidAlt") or key.get("remoteJid", "")
-
-
 def _msg_id(key: dict) -> str:
     """Extract message id from key dict."""
     return key.get("id", "")

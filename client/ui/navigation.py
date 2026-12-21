@@ -1,13 +1,8 @@
 from ui.shortcut_bindings import set_shortcut_label
-import os
-import sys
 import wx
 
 from core.button_visibility import SCREENS, hidden_buttons
 from core.conversation_view import ARCHIVED, MAIN
-from traceback import format_exc
-from core.sound_system import SoundSystem
-from ui.conversations import ConversationsPanel
 from ui.shortcut_bindings import command_key_event, navigation_shortcut_label
 
 

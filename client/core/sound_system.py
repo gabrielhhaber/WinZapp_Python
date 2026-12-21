@@ -77,8 +77,8 @@ from core.bass_plugins import (
 )
 from core.audio_devices import find_output_device_index, find_default_output_device_index
 from core.alert_tones import (
-    ALERT_TONE_COUNT, alert_tone_choice_keys, discover_alert_tone_choices,
-    resolve_alert_tone_path,
+    discover_alert_tone_choices,  # noqa: F401 - reached from the alert dialogs
+    resolve_alert_tone_path,  # noqa: F401 - reached from the alert dialogs
 )
 
 
