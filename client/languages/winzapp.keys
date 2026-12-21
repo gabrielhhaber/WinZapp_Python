@@ -4059,6 +4059,7 @@
   "updates_label": "Automatically check &for updates",
   "updating_conversations": "Updating chats",
   "uploading_progress": "uploading, {pct}% done",
+  "use_saved_copy_as_cache_label": "Use the file saved with Save As instead of the copy WinZapp &keeps of it (frees space in WinZapp's data folder)",
   "vb_chat_announcement_button": "Virtual buffer c&hat announcements...",
   "vb_chat_announcement_hint": "Space checks or unchecks an item. Alt+Shift+Up and Alt+Shift+Down move it. The chat name is always read.",
   "vb_chat_announcement_list_label": "&Information, in reading order",

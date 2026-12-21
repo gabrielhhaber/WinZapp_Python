@@ -15902,7 +15902,9 @@ msgctxt "save_as_disk_full"
 msgid ""
 "There is not enough free space on {drive} to save the file. Free some space "
 "and try again."
-msgstr "Nu există suficient spațiu liber pe {drive} pentru a salva fișierul. Eliberați spațiu și încercați din nou."
+msgstr ""
+"Nu există suficient spațiu liber pe {drive} pentru a salva fișierul. "
+"Eliberați spațiu și încercați din nou."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/media_files.py
@@ -26631,6 +26633,16 @@ msgstr "Se actualizează conversațiile"
 msgctxt "uploading_progress"
 msgid "uploading, {pct}% done"
 msgstr "încărcare, {pct}% finalizat"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
+msgctxt "use_saved_copy_as_cache_label"
+msgid ""
+"Use the file saved with Save As instead of the copy WinZapp &keeps of it "
+"(frees space in WinZapp's data folder)"
+msgstr ""
+"Folosește fișierul salvat cu Salvați ca în locul copiei păstrate de WinZapp "
+"(eliberează spațiu în &dosarul de date WinZapp)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/vb_chat_announcement_dialog.py

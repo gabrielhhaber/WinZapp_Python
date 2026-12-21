@@ -1539,6 +1539,10 @@ DEFAULT_SETTINGS = {
         "media_max_days": 30,
         "media_max_mb": 100,
         "probe_video_duration_on_download": False,
+        # Off: Save As leaves WinZapp's own encrypted copy in the data folder.
+        # On: that copy is replaced by a link to the saved file
+        # (core/media_link.py), for people whose data folder's disk is small.
+        "use_saved_copy_as_cache": False,
         # Off: a temporary message of a group, and its media files, are
         # deleted here once the group's timer has run out, as on the phone.
         "retain_group_temporary_messages": False
@@ -1612,6 +1616,12 @@ def decrypt(encrypted_data, key):
     return decrypted_data.decode()
 
 def decrypt_bytes(encrypted_data, key):
+    # A media cache file may be a link to the user's Save As copy instead of
+    # an encrypted copy (core/media_link.py): every cache reader comes
+    # through here, so this is the one place that has to know.
+    from core.media_link import LINK_MAGIC, read_linked
+    if isinstance(encrypted_data, (bytes, bytearray)) and encrypted_data.startswith(LINK_MAGIC):
+        return read_linked(encrypted_data)
     fernet = Fernet(key)
     return fernet.decrypt(encrypted_data)
 

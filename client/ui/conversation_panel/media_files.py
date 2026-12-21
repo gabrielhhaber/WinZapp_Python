@@ -16,6 +16,7 @@ import time
 import wx
 from core import media_failure
 from core.audio_transcode import export_audio_as_mp3
+from core.media_link import link_cache_to_saved_copy, use_saved_copy_enabled
 from core.media_save import (
     drive_label,
     is_disk_full,
@@ -925,6 +926,11 @@ class MediaFilesMixin:
             # the encrypted .wzmedia/.msv cache that supplied its contents.
             msg["_saved_media_path"] = os.path.abspath(save_path)
             wx.CallAfter(self._on_media_saved_as, msg)
+            # An MP3 export is a converted file, not the message's own: it can
+            # never stand in for the cache.
+            if not as_mp3 and use_saved_copy_enabled(getattr(self.main_window, "settings", None)):
+                if not link_cache_to_saved_copy(cached_media_path(msg_type, msg_id), save_path):
+                    logging.info("[Save As] %s: cache not linked to the saved copy", msg_id)
         except Exception as exc:
             logging.warning("[Save As] %s not written (%s)", msg_id, type(exc).__name__)
             wx.CallAfter(

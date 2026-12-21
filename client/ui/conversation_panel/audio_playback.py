@@ -20,6 +20,7 @@ from core.utils import (
     is_voice_message,
 )
 from core.audio_transcode import transcode_audio_to_wav
+from core.media_save import is_usable_cache_file
 from core.audio_sniff import audio_temp_extension
 from core import playback_controls
 from core.spoken_duration import spoken_progress
@@ -219,7 +220,9 @@ class AudioPlaybackMixin:
             self._audio_controls_anchor_id = msg_id
 
         voice_epoch = getattr(self, "_voice_playback_epoch", 0) if is_voice_message(msg) else None
-        if os.path.isfile(file_path):
+        # Not os.path.isfile(): a link to a Save As copy that was deleted
+        # must read as not downloaded, so the voice note is fetched again.
+        if is_usable_cache_file(file_path):
             self._play_audio(msg_id, duration_seconds, file_path, audio_ext, voice_epoch=voice_epoch)
         else:
             if not getattr(self.main_window, "_wa_connected", False):

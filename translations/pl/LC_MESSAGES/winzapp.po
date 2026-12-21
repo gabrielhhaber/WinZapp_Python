@@ -15960,7 +15960,9 @@ msgctxt "save_as_disk_full"
 msgid ""
 "There is not enough free space on {drive} to save the file. Free some space "
 "and try again."
-msgstr "Na dysku {drive} nie ma wystarczająco dużo wolnego miejsca, aby zapisać plik. Zwolnij miejsce i spróbuj ponownie."
+msgstr ""
+"Na dysku {drive} nie ma wystarczająco dużo wolnego miejsca, aby zapisać "
+"plik. Zwolnij miejsce i spróbuj ponownie."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/media_files.py
@@ -26836,6 +26838,16 @@ msgstr "Aktualizowanie czatów"
 msgctxt "uploading_progress"
 msgid "uploading, {pct}% done"
 msgstr "wysyłanie, ukończono {pct}%"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
+msgctxt "use_saved_copy_as_cache_label"
+msgid ""
+"Use the file saved with Save As instead of the copy WinZapp &keeps of it "
+"(frees space in WinZapp's data folder)"
+msgstr ""
+"Używaj pliku zapisanego przez Zapisz jako zamiast &kopii przechowywanej "
+"przez WinZapp (zwalnia miejsce w folderze danych WinZapp)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/vb_chat_announcement_dialog.py

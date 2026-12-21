@@ -257,6 +257,7 @@ NAMES = {
         'auto_download_media_label',
         'storage_auto_download_media_types_label',
         'probe_video_duration_on_download_label',
+        'use_saved_copy_as_cache_label',
         'retain_group_temporary_messages_label',
         'cleanup_open_button',
         'storage_manager_open',

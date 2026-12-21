@@ -1441,6 +1441,12 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         )
         storage_sizer.Add(self._probe_video_duration_check, 0, wx.ALL, 8)
 
+        # Off: Save As keeps WinZapp's encrypted copy too (core/media_link.py).
+        self._use_saved_copy_check = wx.CheckBox(
+            self._storage_page, label=i18n.t("use_saved_copy_as_cache_label")
+        )
+        storage_sizer.Add(self._use_saved_copy_check, 0, wx.ALL, 8)
+
         # Off: expired temporary messages of groups are deleted (main_window/expired_messages.py).
         self._retain_group_temp_check = wx.CheckBox(
             self._storage_page, label=i18n.t("retain_group_temporary_messages_label")
@@ -3131,6 +3137,9 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             )
             self._retain_group_temp_check.SetValue(
                 storage.get("retain_group_temporary_messages", False)
+            )
+            self._use_saved_copy_check.SetValue(
+                storage.get("use_saved_copy_as_cache", False)
             )
             self._load_auto_download_types(storage.get("auto_download_media_types"))
             self._update_auto_download_types_state()
@@ -4951,6 +4960,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
                 "media_max_mb": read_number(self._media_max_mb_field, *MEDIA_MB_RANGE),
                 "probe_video_duration_on_download": self._probe_video_duration_check.GetValue(),
                 "retain_group_temporary_messages": self._retain_group_temp_check.GetValue(),
+                "use_saved_copy_as_cache": self._use_saved_copy_check.GetValue(),
                 "auto_download_media_types": self._selected_auto_download_types(),
             })
 
@@ -5355,6 +5365,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         if ready(self, "storage"):
             self._probe_video_duration_check.SetLabel(i18n.t("probe_video_duration_on_download_label"))
             self._retain_group_temp_check.SetLabel(i18n.t("retain_group_temporary_messages_label"))
+            self._use_saved_copy_check.SetLabel(i18n.t("use_saved_copy_as_cache_label"))
             self._media_cleanup_btn.SetLabel(i18n.t("cleanup_open_button"))
             self._storage_manager_btn.SetLabel(i18n.t("storage_manager_open"))
         if ready(self, "chats"):

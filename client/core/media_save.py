@@ -58,16 +58,27 @@ def write_file_atomically(path: str, data: bytes) -> None:
 def is_usable_cache_file(path: str) -> bool:
     """Whether *path* is a cached media file worth reading.
 
-    An empty file is discarded on the way: it is what a failed write left
-    behind before writes went through write_file_atomically(), and keeping it
-    would make every later download skip itself as "already on disk".
+    Discarded on the way, so the message reads as not downloaded and is
+    fetched again:
+
+    * an empty file — what a failed write left behind before writes went
+      through write_file_atomically(); kept, it would make every later
+      download skip itself as "already on disk";
+    * a link to a Save As copy (core/media_link.py) whose copy was deleted,
+      moved or replaced.
     """
+    from core.media_link import MAX_LINK_BYTES, link_is_intact, read_link_file
+
     try:
         size = os.path.getsize(path)
     except OSError:
         return False
     if size > 0:
-        return True
+        if size > MAX_LINK_BYTES:
+            return True
+        link = read_link_file(path)
+        if link is None or link_is_intact(link):
+            return True
     try:
         os.remove(path)
     except OSError:
