@@ -155,6 +155,7 @@ WHAT'S NEW
 
 FIXES
 
+- Gruppi (Neonize): chi è amministratore di un gruppo ora vede "Elimina per tutti" anche sui messaggi degli altri membri, anche dopo aver riaperto WinZapp. Prima compariva solo "Elimina per me" perché l'elenco dei partecipanti non arrivava con la conversazione.
 - Liste broadcast (Neonize): le conversazioni delle liste broadcast ora compaiono nell'elenco delle conversazioni, come in WhatsApp per Windows. Prima WinZapp le nascondeva insieme agli stati e Neonize le scartava anche importando la cronologia. Le liste scartate in precedenza tornano con la prossima sincronizzazione della cronologia; i nuovi messaggi compaiono già.
 - Stati: guardare lo stato di un contatto in WinZapp ora lo segna come visto anche sul telefono e nell'elenco di chi lo ha visto; prima il telefono continuava a mostrarlo come non visto, perché WinZapp lo ricordava solo in locale. L'avviso di visualizzazione viene inviato una sola volta, la prima volta che apri lo stato.
 - Buffer virtuale: il compositore rapido (tasti Invia messaggio e Rispondi) ora suggerisce le @menzioni nei gruppi, come il campo del messaggio. Scrivendo @ compare l'elenco dei partecipanti e @tutti, la freccia giù entra nell'elenco, Invio inserisce la scelta e il messaggio parte con vere menzioni di WhatsApp (issue 1130).
