@@ -15,6 +15,46 @@ from ui.conversation_panel.message_rows import announce_row_focus
 from main_window import history_boundary
 
 
+def read_alias_history_pages(db, storage_jid, alt_jids, loaded_db_count, limit):
+    """Older history stored under the chat's other JIDs, in the order to try.
+
+    A chat may hold rows under its ``@lid``, its phone JID and the other
+    Brazilian 8/9-digit form. Every count and page here waits for the
+    database, so this runs on a worker thread. Returns ``[(jid, rows)]``.
+    """
+    pages = []
+    count_fn = getattr(db, "get_message_count", None)
+    prior_rows = int(count_fn(storage_jid) or 0) if callable(count_fn) else 0
+    for alt_jid in alt_jids:
+        alt_total = int(count_fn(alt_jid) or 0) if callable(count_fn) else -1
+        if alt_total == 0:
+            continue
+        alt_offset = max(0, loaded_db_count - prior_rows)
+        if alt_total > 0 and alt_offset >= alt_total and (alt_offset - alt_total) < limit:
+            alt_offset = max(0, alt_total - limit)
+        logging.info(f"[_load_older_messages] Querying alternate local DB JID {alt_jid} with count={alt_offset}")
+        rows = db.get_messages(alt_jid, limit=limit, offset=alt_offset)
+        logging.info(f"[_load_older_messages] Alternate local DB returned {len(rows) if rows else 0} messages")
+        pages.append((alt_jid, rows))
+        if alt_total > 0:
+            prior_rows += alt_total
+    return pages
+
+
+def read_off_ui_thread(name, read, deliver):
+    """Run ``read()`` on a worker thread, then ``deliver(result)`` on the UI
+    thread; ``deliver(None)`` when the read failed."""
+    def _run():
+        try:
+            result = read()
+        except Exception:
+            logging.exception("[history] background read failed")
+            result = None
+        wx.CallAfter(deliver, result)
+
+    threading.Thread(target=_run, daemon=True, name=name).start()
+
+
 class HistoryLoadingMixin:
     """Loading older history into the open conversation, locally and from the
     server.
@@ -400,24 +440,33 @@ class HistoryLoadingMixin:
 
             alt_candidates = [j for j in candidate_jids if j and j != storage_jid]
             if alt_candidates:
-                count_fn = getattr(self.main_window.db, "get_message_count", None)
-                prior_rows = int(count_fn(storage_jid) or 0) if callable(count_fn) else 0
-                for alt_jid in alt_candidates:
-                    alt_total = int(count_fn(alt_jid) or 0) if callable(count_fn) else -1
-                    if alt_total == 0:
-                        continue
-                    alt_offset = max(0, loaded_db_count - prior_rows)
-                    if alt_total > 0 and alt_offset >= alt_total and (alt_offset - alt_total) < limit:
-                        alt_offset = max(0, alt_total - limit)
-                    logging.info(f"[_load_older_messages] Querying alternate local DB JID {alt_jid} with count={alt_offset}")
-                    alt_msgs = self.main_window.db.get_messages(alt_jid, limit=limit, offset=alt_offset)
-                    logging.info(f"[_load_older_messages] Alternate local DB returned {len(alt_msgs) if alt_msgs else 0} messages")
-                    if _try_prepend_local_chunk(alt_msgs, from_alt_jid=True):
+                # The chat's other JIDs: their counts and pages are read on a
+                # worker, never here. _is_loading_more stays set meanwhile,
+                # exactly as while the server fetch below runs.
+                db = self.main_window.db
+                conversation = self.conversation
+
+                def _deliver(pages):
+                    if self.conversation is not conversation:
+                        return  # another chat opened; it reset the flag
+                    try:
+                        for _alt_jid, alt_msgs in pages or ():
+                            if _try_prepend_local_chunk(alt_msgs, from_alt_jid=True):
+                                self._is_loading_more = False
+                                return
+                        self._load_older_messages_from_server()
+                    except Exception:
+                        logging.exception("[_load_older_messages] alternate JID history failed")
                         self._is_loading_more = False
-                        return
-                    if alt_total > 0:
-                        prior_rows += alt_total
-            
+
+                read_off_ui_thread(
+                    "history_loading-alias_pages",
+                    lambda: read_alias_history_pages(
+                        db, storage_jid, alt_candidates, loaded_db_count, limit),
+                    _deliver,
+                )
+                return
+
             # No older messages in local DB, fetch from server
             self._load_older_messages_from_server()
         except Exception as e:

@@ -755,6 +755,17 @@ class TestLocalHistoryAliasFallback:
     local history imports still store rows under the canonical @s.whatsapp.net
     JID. Ctrl+Home must paginate across both."""
 
+    @pytest.fixture(autouse=True)
+    def _alias_reads_run_inline(self, monkeypatch):
+        # The alias reads run on a worker (TestAliasHistoryOffTheUiThread);
+        # here the worker's result is delivered at once.
+        from ui.conversation_panel import history_loading
+
+        monkeypatch.setattr(
+            history_loading, "read_off_ui_thread",
+            lambda _name, read, deliver: deliver(read()),
+        )
+
     class _KeyedDB:
         def __init__(self, by_jid):
             # by_jid: {jid: [msgs_newest_first]}
@@ -850,3 +861,109 @@ class TestLocalHistoryAliasFallback:
         assert [m["key"]["id"] for m in stub._sorted_messages] == ["m1", "m2", "m3", "m4"]
         # m2 moved from index 0 to index 1 (NOT index 2 = n_new!); focus must stay on m2!
         assert focused_calls[-1] == 1
+
+
+class _AliasDB(_FakeDB):
+    """A chat whose older rows live under its other JID too."""
+
+    def __init__(self, pages_by_jid, counts):
+        super().__init__([])
+        self.pages_by_jid = {jid: list(p) for jid, p in pages_by_jid.items()}
+        self.counts = dict(counts)
+        self.count_calls = []
+
+    def get_messages(self, jid, limit=200, offset=0):
+        self.calls.append((jid, limit, offset))
+        pages = self.pages_by_jid.get(jid) or []
+        return pages.pop(0) if pages else []
+
+    def get_message_count(self, jid):
+        self.count_calls.append(jid)
+        return self.counts.get(jid, 0)
+
+
+class _AliasStub(_Stub):
+    def _history_storage_jids(self, remote_jid):
+        return [JID, OTHER_JID]
+
+
+class TestAliasHistoryOffTheUiThread:
+    """The end of a chat's local history used to count and read every other
+    JID of the chat on the UI thread, each waiting behind queued sync writes.
+    Those reads now run on a worker; the flag stays set meanwhile, as while
+    the server fetch runs."""
+
+    def _start(self, monkeypatch, db, conversation):
+        from ui.conversation_panel import history_loading
+
+        started = []
+        monkeypatch.setattr(
+            history_loading, "read_off_ui_thread",
+            lambda name, read, deliver: started.append((name, read, deliver)),
+        )
+        resident = [_msg("new-1", 100)]
+        stub = _AliasStub(
+            conversation=conversation,
+            main_window=_FakeMainWindow(db=db),
+            sorted_messages=resident,
+        )
+        stub._load_older_messages()
+        return stub, started
+
+    def test_alias_reads_wait_for_the_worker(self, monkeypatch):
+        db = _AliasDB({OTHER_JID: [[_msg("old-1", 50, OTHER_JID)]]}, {JID: 1, OTHER_JID: 1})
+        chat = _chat(records=[_msg("new-1", 100)])
+        stub, started = self._start(monkeypatch, db, chat)
+
+        # Only the primary page was read here; the rest is queued.
+        assert db.calls == [(JID, 200, 1)]
+        assert db.count_calls == []
+        assert stub._is_loading_more is True
+        assert len(started) == 1
+
+        name, read, deliver = started[0]
+        assert name == "history_loading-alias_pages"
+        deliver(read())
+        assert db.count_calls == [JID, OTHER_JID]
+        assert stub._is_loading_more is False
+        assert stub.server_fetch_calls == 0
+
+    def test_nothing_new_under_the_alias_goes_to_the_server(self, monkeypatch):
+        db = _AliasDB({}, {JID: 1, OTHER_JID: 0})
+        stub, started = self._start(monkeypatch, db, _chat(records=[_msg("new-1", 100)]))
+        _name, read, deliver = started[0]
+        deliver(read())
+        assert stub.server_fetch_calls == 1
+
+    def test_a_result_for_a_chat_no_longer_open_is_dropped(self, monkeypatch):
+        db = _AliasDB({OTHER_JID: [[_msg("old-1", 50, OTHER_JID)]]}, {JID: 1, OTHER_JID: 1})
+        stub, started = self._start(monkeypatch, db, _chat(records=[_msg("new-1", 100)]))
+        _name, read, deliver = started[0]
+        pages = read()
+        stub.conversation = _chat(jid="5550001111@s.whatsapp.net")
+        stub._is_loading_more = False  # the chat switch resets it
+        deliver(pages)
+        assert stub.server_fetch_calls == 0
+        assert stub._is_loading_more is False
+        assert [m["key"]["id"] for m in stub._all_sorted_messages] == ["new-1"]
+
+    def test_a_failed_read_still_falls_through_to_the_server(self, monkeypatch):
+        db = _AliasDB({}, {})
+        stub, started = self._start(monkeypatch, db, _chat(records=[_msg("new-1", 100)]))
+        _name, _read, deliver = started[0]
+        deliver(None)
+        assert stub.server_fetch_calls == 1
+
+
+def test_alias_pages_keep_the_offsets_they_had_on_the_ui_thread():
+    from ui.conversation_panel.history_loading import read_alias_history_pages
+
+    third = "5511900000000@s.whatsapp.net"
+    db = _AliasDB(
+        {OTHER_JID: [[_msg("a", 1, OTHER_JID)]], third: [[_msg("b", 1, third)]]},
+        {JID: 30, OTHER_JID: 0, third: 50},
+    )
+    pages = read_alias_history_pages(db, JID, [OTHER_JID, third], 40, 20)
+    # The empty alias is skipped; the next one starts after the primary's rows.
+    assert [jid for jid, _rows in pages] == [third]
+    assert db.calls == [(third, 20, 10)]
