@@ -521,6 +521,18 @@ class TestWhereABuildWentInTheLog:
         assert settings_lazy.call_profiled(inner, "outer") == 1
         assert "where building outer went" in caplog.text
 
+    def test_the_profile_of_a_page_counts_its_values_too(self, units, monkeypatch):
+        dialog = _Dialog()
+        inside = []
+
+        def profiled(function, unit):
+            function()
+            inside.extend(dialog.loaded)
+
+        monkeypatch.setattr(settings_lazy, "call_profiled", profiled)
+        dialog._ensure_unit("general")
+        assert inside == [("general", True)]
+
 
 class _Page:
     def __init__(self, calls):

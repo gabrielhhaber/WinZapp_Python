@@ -18,6 +18,8 @@ match is shown as "Category: option"; activating it builds the page if it has
 to, opens it and puts the focus on that control.
 """
 
+import logging
+import time
 import unicodedata
 
 import wx
@@ -484,10 +486,15 @@ class SettingsPages(wx.Simplebook):
             index = self._shown[index - 1]
         self._show_results(False)
         if index != self._selection:
+            started = time.perf_counter()
             self.SetSelection(index)
             # Showing the page must not carry the focus away: the arrow keys
             # keep working on the list, and only Tab enters the page.
             wx.CallAfter(self._keep_focus_on_list)
+            # Runs once the page is drawn: what an arrow key in the list cost.
+            wx.CallAfter(lambda: logging.info(
+                "[settings] category %d shown in %.0f ms.", index,
+                (time.perf_counter() - started) * 1000))
 
     def _keep_focus_on_list(self):
         try:

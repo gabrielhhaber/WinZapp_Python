@@ -252,11 +252,8 @@ class LazyUnitsMixin:
         loading = self._loading_values
         self._loading_values = True
         try:
-            call_profiled(getattr(self, UNITS[unit]), unit)
-            self._built_units.add(unit)
-            self._load_values(unit)
-            if unit == "shortcuts":
-                self._refresh_shortcut_rows()
+            # Profiled whole: the values cost as much as the controls.
+            call_profiled(lambda: self._build_and_load(unit), unit)
         except Exception:
             # Not raised: this runs under a key press in the category list,
             # and the rest of the window still works. Not built again either:
@@ -268,6 +265,13 @@ class LazyUnitsMixin:
             self._loading_values = loading
             self._building_units.discard(unit)
         logging.info("[settings] %s built in %.0f ms.", unit, (time.perf_counter() - started) * 1000)
+
+    def _build_and_load(self, unit):
+        getattr(self, UNITS[unit])()
+        self._built_units.add(unit)
+        self._load_values(unit)
+        if unit == "shortcuts":
+            self._refresh_shortcut_rows()
 
     def _ensure_page_of_index(self, index):
         """Called before a category is shown."""
