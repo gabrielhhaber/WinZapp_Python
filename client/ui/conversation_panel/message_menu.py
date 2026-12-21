@@ -689,8 +689,6 @@ class MessageMenuMixin:
         inner = msg_obj.get(msg_type)
         if not isinstance(inner, dict):
             inner = {}
-        media_data = msg.get("mediaData") or {}
-        is_ptt = bool(inner.get("ptt", False) or inner.get("isPtt", False) or media_data.get("ptt", False))
 
         if msg_type not in ("documentMessage", "imageMessage", "videoMessage", "audioMessage"):
             return

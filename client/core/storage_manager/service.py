@@ -38,10 +38,7 @@ class StorageService:
             self.preferences_invalid = True
         self.snapshot = None
         self.references_complete = False
-        self.last_result = None
-        self.last_evaluation = 0
         self.progress_count = 0
-        self.measured_bytes = None
         self.measured_usage = {}
         self.notification_count = 0
         self.scheduled_keys = []
@@ -104,7 +101,6 @@ class StorageService:
             self.store.save_preferences(preferences)
         if self.scope(preferences) != self.scope(self.preferences):
             self.snapshot = None
-            self.measured_bytes = None
             self.measured_usage = {}
         self.preferences = preferences
         self.preferences_invalid = False
@@ -162,10 +158,8 @@ class StorageService:
                 elif error is None and self.valid() and scope == current_scope:
                     self.snapshot, self.references_complete, evaluation = value
                     if not self.snapshot.cancelled:
-                        self.measured_bytes = self.snapshot.total_bytes
                         self.measured_usage = evaluation.usage
                     self.notification_count, self.scheduled_keys = evaluation.notifications, evaluation.automatic
-                    self.last_evaluation = time.monotonic()
                 elif error is None:
                     error = "ScopeChanged"
             callback(self.snapshot if error is None else None, error)
@@ -223,7 +217,6 @@ class StorageService:
                 return locked_work(cancel)
         def done(value, error):
             if error is None:
-                self.last_result = value
                 # A consumed preview is never silently reused; overview stays
                 # explicitly old until a new scan completes.
                 self.snapshot = None

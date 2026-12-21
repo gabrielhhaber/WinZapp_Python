@@ -96,7 +96,7 @@ Where to look (and where new code goes):
     identity_rules      linked phone number, group participant identity
     runtime_setup       legacy API state, npm health marker, restore choice
     wpp_update_validation  HTTP validation and recovery of the previous API after an update
-    win32_helpers       elevation, hotkeys, de-elevated spawn
+    win32_helpers       elevation, hotkeys
     log_files           early log-file plumbing
     http_pool           the pooled requests session
     core.sync_lifecycle   generation/session ownership, backfill handoff, phone budget
