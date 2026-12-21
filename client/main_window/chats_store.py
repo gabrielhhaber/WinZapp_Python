@@ -18,6 +18,7 @@ from core.group_jid import is_legacy_hyphenated_group
 from core.sync_lifecycle import capture_sync_context, sync_context_is_current
 from core.conversation_view import conversation_in_view
 from core.chat_contact_names import learn_chat_names
+from core.channel_chats import add_followed_channels
 from core.listed_chats import channels_listed, is_listed_chat
 from core.unsaved_contact_marker import mark_unsaved_name
 from core.pinned_chat_order import keep_pinned_order, reset_pinned_order, sync_pinned_order
@@ -787,6 +788,12 @@ class ChatsStoreMixin:
                 # chat with no title. Returns the list untouched — see
                 # core/sync_contracts.py.
                 observe_payload(response_data, "list-chats")
+                if channels_listed(self.settings):
+                    # the engine lists only the channels it holds as chats
+                    added = add_followed_channels(
+                        (self.wpp_server, self.wpp_port, self.token), response_data)
+                    if added:
+                        logging.info("[get_remote_chats] added %d followed channel(s)", added)
 
                 # How many chats the *server* returned this time.  Callers use
                 # it to tell "the API is warmed up and gave us the whole

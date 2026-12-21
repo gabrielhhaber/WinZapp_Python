@@ -265,6 +265,7 @@ POPRAWKI
 - Połączenia: gdy mikrofon lub głośnik dawał się otworzyć, ale odmawiał uruchomienia ("Error starting stream", PaErrorCode -9999, WdmSyncIoctl 0x48F), połączenie próbuje teraz kolejnego urządzenia i trybu dźwięku zamiast kończyć się błędem „Nie można rozpocząć połączenia”.
 - Zawieszenia (PR 1290, issue 1294): WinZapp nazywa teraz wszystkie swoje wątki i zapisuje w dzienniku, bez nazw, numerów ani tekstów, co działało w chwili zawieszenia okna, wolne wywołania bazy danych, mowy i dziennika oraz jedną linię na uruchomienie z danymi komputera i używanego czytnika ekranu. F5 i Shift+F5 sprawdzają połączenie w tle, zamiast blokować okno nawet na 30 sekund. Zapisy do bazy danych, które mogły zatrzymać okno, odbywają się teraz w tle, a sprawdzanie źle zapisanych grup nie powtarza się przy każdym uruchomieniu.
 - Zawieszenia (PR 1290, issue 1294): otwarcie rozmowy wykonuje teraz jedno zapytanie do bazy danych zamiast dwóch, jeszcze dwa zapisy opuszczają wątek okna, synchronizacja nie pobiera już co minutę pustej rozmowy bez nowości, zegar odtwarzania dźwięku porusza suwakiem tylko wtedy, gdy się zmienia, a zamykanie WinZapp zamyka interfejs we właściwym wątku, z limitem czasu.
+- Czaty: po zaznaczeniu "Pokaż kanały na liście czatów" lista pokazuje teraz wszystkie obserwowane kanały, a nie tylko te obserwowane niedawno. Wcześniej, z silnikiem Neonize, starsze kanały się nie pojawiały.
 
 V3.0.1.0
 
