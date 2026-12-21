@@ -156,6 +156,7 @@ NOVIDADES
 CORREÇÕES
 
 - Grupos (Neonize): quem é administrador de um grupo agora vê "Apagar para todos" também nas mensagens dos outros membros, inclusive depois de reabrir o WinZapp. Antes, só aparecia "Apagar para mim" porque a lista de participantes não vinha junto da conversa.
+- Mensagens: depois de uma sincronização da conversa, uma mensagem já mostrada como lida (ou reproduzida) não volta mais para entregue quando o aviso do WhatsApp Web demora a chegar. A sincronização mantém a etapa de entrega mais avançada, na tela e no disco (PR 1302, de tareh7z).
 - Listas de transmissão (Neonize): as conversas de lista de transmissão agora aparecem na lista de conversas, como no WhatsApp para Windows. Antes o WinZapp as escondia junto com os status, e o Neonize também as descartava ao importar o histórico. As listas que já tinham sido descartadas voltam na próxima sincronização do histórico; as mensagens novas já aparecem.
 - Status: ver o status de um contato no WinZapp agora o marca como visto também no celular e na lista de visualizadores dele; antes o celular continuava mostrando o status como não visto, porque o WinZapp só guardava isso localmente. O aviso de visto é enviado uma vez, na primeira vez que você abre o status.
 - Buffer virtual: o compositor rápido (teclas Enviar mensagem e Responder) agora sugere @menções em grupos, como o campo de mensagem. Ao digitar @ aparece a lista de participantes e @todos, a seta para baixo entra na lista, Enter insere a escolha, e a mensagem sai com menções reais do WhatsApp (issue 1130).
@@ -269,6 +270,8 @@ CORREÇÕES
 - Travamentos (PR 1290, issue 1294): o WinZapp agora nomeia todas as suas threads e registra no log, sem nomes, números nem textos, o que estava rodando quando a janela trava, as chamadas lentas ao banco de dados, à fala e ao log, e uma linha por abertura com o computador e o leitor de tela em uso. F5 e Shift+F5 verificam a conexão em segundo plano, em vez de segurar a janela por até 30 segundos. Gravações no banco que podiam parar a janela agora acontecem em segundo plano, e a verificação de grupos mal arquivados não repete a cada abertura.
 - Travamentos (PR 1290, issue 1294): abrir uma conversa agora faz uma só consulta ao banco de dados em vez de duas, mais duas gravações saem da thread da janela, a sincronização deixa de rebuscar a cada minuto uma conversa vazia sem novidades, o relógio da reprodução de áudio só mexe no controle deslizante quando ele muda e o encerramento do WinZapp passa a fechar a interface na thread certa, com prazo.
 - Conversas: com "Mostrar canais na lista de conversas" marcado, a lista agora traz todos os canais que você segue, e não só os seguidos há pouco tempo. Antes, com o motor Neonize, os canais mais antigos não apareciam.
+- Busca: a pesquisa de conversas, contatos e mensagens ficou mais rápida com listas grandes, pois o texto sem acentos é comparado direto e o filtro de mensagens favoritas normaliza cada mensagem uma só vez (PR 1305). Os resultados são os mesmos de antes.
+- Mensagens enviadas (PR 1303): quando o WinZapp envia muitas mensagens numa mesma sessão, ele agora esquece primeiro o id da mais antiga, e não um id qualquer, ao reconhecer o eco das próprias mensagens; o mesmo limite vale para as edições já descartadas, que antes cresciam sem limite.
 
 V3.0.1.0
 

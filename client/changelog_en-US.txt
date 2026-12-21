@@ -156,6 +156,7 @@ WHAT'S NEW
 FIXES
 
 - Groups (Neonize): a group admin now sees "Delete for everyone" on other members' messages too, even after reopening WinZapp. Before, only "Delete for me" appeared because the participant list did not come with the conversation.
+- Messages: after a chat sync, a message already shown as read (or played) no longer goes back to delivered when the ack from WhatsApp Web lags behind. The sync keeps the furthest delivery stage, on screen and on disk (PR 1302, by tareh7z).
 - Broadcast lists (Neonize): broadcast list conversations now show up in the conversation list, as in WhatsApp for Windows. Before, WinZapp hid them along with statuses, and Neonize also dropped them when importing history. Lists dropped earlier come back with the next history sync; new messages already appear.
 - Status: viewing a contact's status in WinZapp now marks it as seen on the phone too, and lists you among its viewers; before, the phone kept showing the status as unseen because WinZapp only remembered it locally. The seen notice is sent once, the first time you open the status.
 - Virtual buffer: the quick composer (Send message and Reply keys) now suggests @mentions in group chats, like the message field. Typing @ lists the participants and @all, Down moves into the list, Enter inserts the pick, and the message goes out with real WhatsApp mentions (issue 1130).
@@ -269,6 +270,8 @@ FIXES
 - Freezes (PR 1290, issue 1294): WinZapp now names all of its threads and logs, without names, numbers or texts, what was running when the window freezes, slow calls to the database, speech and the log, and one line per launch about the computer and the screen reader in use. F5 and Shift+F5 check the connection in the background instead of holding the window for up to 30 seconds. Database writes that could stall the window now happen in the background, and the check for misfiled groups no longer repeats on every launch.
 - Freezes (PR 1290, issue 1294): opening a conversation now makes one database query instead of two, two more writes leave the window thread, the sync no longer refetches an empty conversation with no news every minute, the audio playback timer only moves the slider when it changes, and WinZapp's shutdown now closes the interface on the right thread, with a deadline.
 - Chats: with "Show channels in the chat list" on, the list now shows every channel you follow, not only the ones followed recently. Before, with the Neonize engine, older channels did not appear.
+- Search: searching chats, contacts and messages is now faster with large lists, because plain unaccented text is compared directly and the starred messages filter normalizes each message only once (PR 1305). The results are the same as before.
+- Sent messages (PR 1303): when WinZapp sends many messages in one session, it now forgets the id of the oldest one first, not an arbitrary id, when recognizing the echo of its own messages; the same limit applies to dropped edit ids, which used to grow without bound.
 
 V3.0.1.0
 
