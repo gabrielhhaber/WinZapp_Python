@@ -26,6 +26,7 @@ from core.local_history_import import (
     undo_import_from_backup,
 )
 from core.local_history_import.filters import has_active_filters
+from core.local_history_import.temp_dirs import sweep_leftover_decrypted_dirs_in_background
 from core.local_history_import.ui_helpers import (
     error_message_key,
     format_import_error,
@@ -113,6 +114,11 @@ class LocalHistoryImportMixin:
 
         No-op (two ``os.path.isfile`` checks) when nothing is queued.
         """
+        # Decrypted backups a hard-killed WinZapp left in %TEMP%, on a worker.
+        try:
+            sweep_leftover_decrypted_dirs_in_background()
+        except Exception:
+            logging.exception("[local-import] sweeping leftover decrypted backups failed")
         try:
             own = data_path()
             if not (has_pending_undo(own) or has_pending_import(own)):

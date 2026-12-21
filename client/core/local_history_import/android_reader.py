@@ -13,6 +13,7 @@ import urllib.parse
 from typing import Callable, Iterable
 
 from core.local_history_import.android_crypt15 import SQLITE_MAGIC, decrypt_crypt15
+from core.local_history_import.temp_dirs import ANDROID_DB_PREFIX, decrypted_temp_dir
 from core.local_history_import.filters import (
     chat_matches_scope,
     expand_selected_chat_jids,
@@ -129,7 +130,7 @@ def _get_or_decrypt_android_db(source_path: str, hex_key: str) -> str:
             if old_key == cache_key and os.path.isfile(old_db):
                 return old_db
 
-    td = tempfile.TemporaryDirectory(prefix="winzapp-android-db-")
+    td = decrypted_temp_dir(ANDROID_DB_PREFIX)
     db_path = os.path.join(td.name, "msgstore.db")
     try:
         decrypt_crypt15(source_path, db_path, hex_key)
@@ -940,7 +941,7 @@ def open_android_source(
     if source_path.lower().endswith(".crypt15") or not _is_sqlite_file(source_path):
         if not hex_key or not hex_key.strip():
             raise LocalImportError("key_required")
-        tempdir = tempfile.TemporaryDirectory(prefix="winzapp-android-db-")
+        tempdir = decrypted_temp_dir(ANDROID_DB_PREFIX)
         db_path = os.path.join(tempdir.name, "msgstore.db")
         try:
             decrypt_crypt15(source_path, db_path, hex_key)

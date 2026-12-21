@@ -15,7 +15,6 @@ import plistlib
 import shutil
 import sqlite3
 import struct
-import tempfile
 import threading
 import time
 import urllib.parse
@@ -27,6 +26,11 @@ from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
 from cryptography.hazmat.primitives.keywrap import InvalidUnwrap, aes_key_unwrap
 
 from core.local_history_import.models import DiscoveredIosBackup, LocalImportError
+from core.local_history_import.temp_dirs import (
+    IOS_CACHE_PREFIX,
+    IOS_EXTRACT_PREFIX,
+    decrypted_temp_dir,
+)
 
 WHATSAPP_DOMAINS = (
     "AppDomainGroup-group.net.whatsapp.WhatsApp.shared",
@@ -58,9 +62,7 @@ _MAX_EXTRACTED_DB_CACHE_ENTRIES = 2
 
 class _CachedIosDbWorkspace:
     def __init__(self) -> None:
-        self.tempdir = tempfile.TemporaryDirectory(
-            prefix="winzapp-ios-cache-", ignore_cleanup_errors=True
-        )
+        self.tempdir = decrypted_temp_dir(IOS_CACHE_PREFIX)
         self.lock = threading.Lock()
         self.manifest_db: str = ""
         self.chat_db: str = ""
@@ -461,9 +463,7 @@ class IosBackupExtractor:
             pwd_digest,
         )
         self._cached_ws = _get_or_create_cached_workspace(self._cache_key)
-        self._tempdir = tempfile.TemporaryDirectory(
-            prefix="winzapp-ios-bkp-", ignore_cleanup_errors=True
-        )
+        self._tempdir = decrypted_temp_dir(IOS_EXTRACT_PREFIX)
         try:
             self._manifest_db = self._prepare_manifest_db(manifest_db_path)
         except Exception:

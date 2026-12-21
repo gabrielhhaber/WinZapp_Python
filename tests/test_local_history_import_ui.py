@@ -1805,8 +1805,11 @@ class TestLocalImportDialogBehavior:
         from main_window import local_history_import_ui as umod
         from main_window.local_history_import_ui import LocalHistoryImportMixin
 
-        # 1) Early hook is a no-op when nothing is pending.
+        # 1) Early hook is a no-op when nothing is pending, apart from the
+        #    background sweep of decrypted backups a hard kill left behind.
         ran = []
+        swept = []
+        monkeypatch.setattr(umod, "sweep_leftover_decrypted_dirs_in_background", lambda: swept.append(1))
         monkeypatch.setattr(umod, "data_path", lambda *a: "C:/own")
         monkeypatch.setattr(umod, "has_pending_undo", lambda _p: False)
         monkeypatch.setattr(umod, "has_pending_import", lambda _p: False)
@@ -1821,6 +1824,7 @@ class TestLocalImportDialogBehavior:
         )
         LocalHistoryImportMixin._run_pending_local_import_early(mw_stub)
         assert ran == []
+        assert swept == [1]
 
         # 2) Early hook initializes key and runs startup flow when undo is pending.
         monkeypatch.setattr(umod, "has_pending_undo", lambda _p: True)
