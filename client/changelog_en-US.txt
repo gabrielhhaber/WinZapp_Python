@@ -156,6 +156,7 @@ WHAT'S NEW
 
 FIXES
 
+- Messages: after a chat sync, a message already shown as read (or played) no longer goes back to delivered when the ack from WhatsApp Web lags behind. The sync keeps the furthest delivery stage, on screen and on disk (PR 1302, by tareh7z).
 - Broadcast lists (Neonize): broadcast list conversations now show up in the conversation list, as in WhatsApp for Windows. Before, WinZapp hid them along with statuses, and Neonize also dropped them when importing history. Lists dropped earlier come back with the next history sync; new messages already appear.
 - Status: viewing a contact's status in WinZapp now marks it as seen on the phone too, and lists you among its viewers; before, the phone kept showing the status as unseen because WinZapp only remembered it locally. The seen notice is sent once, the first time you open the status.
 - Virtual buffer: the quick composer (Send message and Reply keys) now suggests @mentions in group chats, like the message field. Typing @ lists the participants and @all, Down moves into the list, Enter inserts the pick, and the message goes out with real WhatsApp mentions (issue 1130).
