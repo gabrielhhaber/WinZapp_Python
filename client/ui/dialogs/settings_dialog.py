@@ -334,6 +334,9 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         # The microphones, listed in a thread while the window opens: the
         # Audio page would otherwise start PortAudio on the UI thread.
         self._input_devices_ahead = DeviceListPrefetch(enumerate_input_devices)
+        # No page is built while the window is made: the one it opens on is
+        # built once it shows (LazyUnitsMixin._build_shown_page).
+        self._opening = True
         self._build_ui()
         self._apply_btn.Hide()
         # Catches every checkbox/radio/combo/choice/text change anywhere in the
@@ -362,7 +365,10 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         )
         self.Fit()
         self.SetMinSize((360, -1))
+        self._size_like_last_time()
         self.Centre()
+        self._opening = False
+        wx.CallAfter(self._build_shown_page)
         # Enter on the sound events list must toggle the selected event, not
         # trigger the dialog's default OK button — EVT_CHAR_HOOK fires before
         # that default-button handling, so it's the only reliable place to

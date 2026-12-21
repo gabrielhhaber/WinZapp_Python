@@ -64,8 +64,14 @@ def make_dialog(wx_app):
         destroy_now(dialog)
 
 
-def test_opening_builds_the_general_page_and_nothing_else(make_dialog):
-    assert make_dialog()._built_units == {"general"}
+def test_making_the_window_builds_no_page(make_dialog):
+    assert make_dialog()._built_units == set()
+
+
+def test_once_shown_it_builds_the_general_page_and_nothing_else(make_dialog):
+    dialog = make_dialog()
+    dialog._build_shown_page()
+    assert dialog._built_units == {"general"}
 
 
 def test_a_page_is_built_when_it_is_shown(make_dialog):

@@ -520,3 +520,84 @@ class TestWhereABuildWentInTheLog:
         inner = lambda: settings_lazy.call_profiled(lambda: 1, "inner")
         assert settings_lazy.call_profiled(inner, "outer") == 1
         assert "where building outer went" in caplog.text
+
+
+class _Page:
+    def __init__(self, calls):
+        self.calls = calls
+
+    def Freeze(self):
+        self.calls.append("freeze")
+
+    def Thaw(self):
+        self.calls.append("thaw")
+
+
+class TestThePageTheWindowOpensOn:
+    """Ctrl+, puts the window up before building the page it opens on: the
+    focus starts on the search field, so nobody waits for that page."""
+
+    def _dialog(self, calls, selection=0):
+        dialog = _Dialog()
+        dialog._fitted_pages = set()
+        dialog._fit_page = lambda page: calls.append("fit")
+        dialog._general_page = page = _Page(calls)
+        dialog._notebook = types.SimpleNamespace(
+            GetPage=lambda index: page, GetSelection=lambda: selection)
+        return dialog
+
+    def test_no_page_is_built_while_the_window_is_made(self, units):
+        dialog = self._dialog([])
+        dialog._opening = True
+        dialog._ensure_page_of_index(0)
+        assert dialog.built == []
+
+    def test_it_is_built_once_the_window_shows(self, units):
+        calls = []
+        dialog = self._dialog(calls)
+        dialog._build_shown_page()
+        assert dialog.built == ["general"]
+        assert calls == ["freeze", "fit", "thaw"]
+
+    def test_a_window_already_closed_builds_nothing(self, units, monkeypatch):
+        dialog = self._dialog([])
+        monkeypatch.setattr(_Dialog, "__bool__", lambda self: False, raising=False)
+        dialog._build_shown_page()
+        assert dialog.built == []
+
+    def test_no_page_chosen_builds_nothing(self, units):
+        dialog = self._dialog([], selection=settings_lazy.wx.NOT_FOUND)
+        dialog._build_shown_page()
+        assert dialog.built == []
+
+    def test_the_dialog_schedules_it_after_making_the_window(self):
+        init = ast.unparse(METHODS["__init__"])
+        assert init.index("self._opening = True") < init.index("self._build_ui()")
+        assert init.index("self._opening = False") < init.index(
+            "wx.CallAfter(self._build_shown_page)")
+
+
+class _Sized:
+    _size_like_last_time = LazyUnitsMixin._size_like_last_time
+
+    def __init__(self, size):
+        self.size = size
+
+    def GetSize(self):
+        return self.size
+
+    def SetSize(self, size):
+        self.size = size
+
+
+def test_the_window_opens_as_large_as_it_grew_last_time(monkeypatch):
+    monkeypatch.setattr(_Sized, "_last_size", settings_lazy.wx.Size(700, 500), raising=False)
+    window = _Sized(settings_lazy.wx.Size(600, 520))
+    window._size_like_last_time()
+    assert tuple(window.size) == (700, 520)
+
+
+def test_the_first_time_it_keeps_its_own_size():
+    window = _Sized(settings_lazy.wx.Size(600, 520))
+    window._size_like_last_time()
+    assert tuple(window.size) == (600, 520)

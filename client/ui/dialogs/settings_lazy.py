@@ -271,6 +271,10 @@ class LazyUnitsMixin:
 
     def _ensure_page_of_index(self, index):
         """Called before a category is shown."""
+        if self.__dict__.get("_opening"):
+            # The window is being made: the page it opens on is built once it
+            # is on screen (_build_shown_page), so Ctrl+, does not wait for it.
+            return
         page = self._notebook.GetPage(index)
         for attribute, unit in PAGE_UNITS:
             if self.__dict__.get(attribute) is page:
@@ -282,6 +286,31 @@ class LazyUnitsMixin:
                     self._fitted_pages.add(attribute)
                     self._fit_page(page)
                 return
+
+    def _build_shown_page(self):
+        """The page the window opened on, built right after the window shows.
+        The focus starts on the search field, so nobody waits for this page:
+        the window comes up some 170 ms sooner, and keys typed meanwhile are
+        handled once it is built."""
+        if not self:        # closed before the event loop came round
+            return
+        index = self._notebook.GetSelection()
+        if index == wx.NOT_FOUND:
+            return
+        page = self._notebook.GetPage(index)
+        page.Freeze()
+        try:
+            self._ensure_page_of_index(index)
+        finally:
+            page.Thaw()
+
+    def _size_like_last_time(self):
+        """The size the window grew to the last time, so a page built after it
+        shows does not make it jump. Per run of the program."""
+        last = getattr(type(self), "_last_size", None)
+        if last is not None:
+            current = self.GetSize()
+            self.SetSize(wx.Size(max(current.x, last.x), max(current.y, last.y)))
 
     def _failed_units_so_far(self):
         return getattr(self, "_failed_units", ())
@@ -300,6 +329,7 @@ class LazyUnitsMixin:
         if wanted_size != current:
             self.SetSize(wanted_size)
         self.Layout()
+        type(self)._last_size = self.GetSize()
 
     def _missing_units(self):
         return [u for u in UNITS if u not in self._built_units
