@@ -51,8 +51,8 @@ def test_archiving_fifty_chats_is_instant_and_writes_the_latest_state():
     for jid in list(window.chats):
         window._set_archived_state(jid, True)
     assert time.monotonic() - started < 0.5
-    assert window.db.metadata[-1] == ("archived_chats", sorted(window._archived_chats)) \
-        or set(window.db.metadata[-1][1]) == set(window.chats)
+    assert window.db.metadata[-1][0] == "archived_chats"
+    assert set(window.db.metadata[-1][1]) == set(window.chats)
     assert set(window.saved) == set(window.chats)
 
 
@@ -182,3 +182,56 @@ def test_a_queued_chat_delete_hides_the_old_messages_from_a_read_but_not_a_new_o
     assert tomb.hides(jid, old) and tomb.hides(jid, held)
     assert not tomb.hides(jid, new)
     assert not tomb.hides("other@s.whatsapp.net", old)
+
+
+def test_a_direct_writer_of_a_queued_key_is_not_overwritten_by_the_older_value(tmp_path):
+    """Restoring a deleted chat while its "deleted" mark still waits behind
+    queued messages must leave it restored after a restart."""
+    from types import SimpleNamespace
+    from cryptography.fernet import Fernet
+    from core import deleted_chats
+    from core.database_bridge import DatabaseBridge
+    jid = "7@s.whatsapp.net"
+    db = DatabaseBridge(str(tmp_path / "t.db"), Fernet.generate_key())
+    try:
+        for i in range(500):
+            db.queue_message(jid, {"key": {"id": f"m{i}", "remoteJid": jid, "fromMe": False},
+                                   "messageTimestamp": i + 1, "messageType": "conversation",
+                                   "message": {"conversation": "x"}})
+        db.queue_metadata("deleted_chats", [jid])
+        assert deleted_chats.restore(SimpleNamespace(db=db, _deleted_chats={jid}), jid)
+        assert db.wait_for_event_writes(timeout=30)
+        assert db.get_metadata_json("deleted_chats", None) == []
+    finally:
+        db.close()
+
+
+def test_normalizing_chats_queues_the_archive_set():
+    window = _Window()
+    window._sync_phone_chat_lock = lambda *a: False
+    jid = "7@s.whatsapp.net"
+    MainWindow.normalize_chats(window, {jid: {"remoteJid": jid, "archive": True}})
+    assert window.db.metadata == [("archived_chats", [jid])]
+
+
+def test_waiting_for_queued_writes_is_bounded_and_leaves_the_database_open(tmp_path):
+    import asyncio
+    from cryptography.fernet import Fernet
+    from core.database_bridge import DatabaseBridge
+    db = DatabaseBridge(str(tmp_path / "t.db"), Fernet.generate_key())
+    try:
+        real = db._db.set_metadata_json
+        release = asyncio.Event()
+
+        async def slow(key, value):
+            await release.wait()
+            await real(key, value)
+
+        db._db.set_metadata_json = slow
+        db.queue_metadata("deleted_chats", ["a"])
+        assert db.wait_for_event_writes(timeout=0.1) is False
+        db._loop.call_soon_threadsafe(release.set)
+        assert db.wait_for_event_writes(timeout=10) is True
+        assert db.get_metadata_json("deleted_chats", None) == ["a"]
+    finally:
+        db.close()

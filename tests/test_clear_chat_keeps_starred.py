@@ -433,6 +433,22 @@ class TestClearChatKeepStarredEcho:
             assert clear_chat_keep_starred_echo(body) is None
 
 
+class TestClearingDoesNotWriteTheChatRowOnTheWindowThread:
+    def test_the_row_is_left_to_the_debounced_save(self):
+        stub = _Stub(_chat_with([_msg("a", 100), _msg("b", 200, starred=True)]))
+
+        def _raise(jid, chat):
+            raise AssertionError("upsert_chat on the window's thread")
+
+        errors = []
+        stub.db.upsert_chat = lambda jid, chat: errors.append(jid) or _raise(jid, chat)
+
+        stub.clear_chat_messages_local("jid1")
+
+        assert errors == []
+        assert "jid1" in stub._schedule_save_calls
+
+
 class TestTheClearNeverTakesAMessageThatArrivesAfterIt:
     def test_the_change_names_what_was_on_screen_and_a_cutoff_not_the_whole_chat(self):
         chat = _chat_with([_msg("a", 100), _msg("b", 200, starred=True)])

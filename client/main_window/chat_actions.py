@@ -639,9 +639,10 @@ class ChatActionsMixin:
             self.save_settings()
         self._schedule_save(dirty_jid=jid)
         # Recomputes lastMessage/t from the survivors (a kept starred message,
-        # or None/0 if there aren't any) and persists the chat row itself.
+        # or None/0 if there aren't any). The row is written by the debounced
+        # save above, not here on the window's thread.
         previous_t = chat.get("t")
-        self._recompute_chat_last_message(jid)
+        self._recompute_chat_last_message(jid, persist=False)
         if not starred and not chat.get("t"):
             # No survivors means _recompute_chat_last_message() just zeroed
             # chat["t"], which _chat_last_ts() treats as ts=1 — sorting the

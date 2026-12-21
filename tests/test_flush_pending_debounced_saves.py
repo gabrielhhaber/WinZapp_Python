@@ -20,6 +20,7 @@ _perform_shutdown() at all.
 """
 
 import threading
+from types import SimpleNamespace
 
 from main import MainWindow
 
@@ -60,6 +61,20 @@ class TestNoPendingTimers:
         s._flush_pending_debounced_saves()
         assert s.do_save_calls == 0
         assert s.save_settings_calls == 0
+
+
+class TestQueuedDatabaseWritesAreAwaited:
+    def test_the_bridge_is_waited_on_after_the_chat_save(self):
+        s = _Stub()
+        order = []
+        s._do_save = lambda: order.append("save")
+        s.db = SimpleNamespace(
+            wait_for_event_writes=lambda timeout: order.append(("wait", timeout)))
+        s._save_timer = threading.Timer(999, lambda: None)
+
+        s._flush_pending_debounced_saves()
+
+        assert order == ["save", ("wait", 3.0)]
 
 
 class TestPendingChatSaveIsFlushed:
