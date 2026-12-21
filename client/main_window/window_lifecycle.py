@@ -20,8 +20,6 @@ from core.away_mode import away_enabled, away_from_computer, away_minutes, stay_
 from core.system_idle import system_idle_seconds
 from core.online_presence_diagnostics import PresenceDiagnostics, diagnostic_headers, record_write
 from main_window.presence_visibility import refresh_missing_presence
-if sys.platform == "win32":
-    from core.tray_manager import TrayIcon
 
 
 def clear_open_conversation_toast(window) -> None:

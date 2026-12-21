@@ -272,7 +272,6 @@ class MentionsMixin:
     def _update_mention_suggestions(self, query: str):
         """Rebuild the suggestion list for the given query and show/hide the panel."""
         i18n = self.main_window.i18n
-        q = query.lower()
 
         # Collect JIDs of everyone who has sent at least one message in the current conversation
         participants_who_sent_message = set()

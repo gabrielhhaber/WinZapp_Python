@@ -8,11 +8,6 @@ ALERT_TONE_COUNT = 10
 ALERT_TONE_EXTENSIONS = {".ogg", ".wav", ".mp3"}
 
 
-def alert_tone_choice_keys() -> list[str]:
-    """Return the legacy fixed keys retained for API compatibility."""
-    return ["default"] + [f"alert_{i}" for i in range(1, ALERT_TONE_COUNT + 1)] + ["custom"]
-
-
 def _pack_relative_file(pack: dict, rel_path) -> str:
     if not rel_path or not isinstance(rel_path, str) or os.path.isabs(rel_path):
         return ""

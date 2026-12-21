@@ -5,7 +5,6 @@ from ui.shortcut_bindings import command_key_event
 
 import unicodedata
 from difflib import SequenceMatcher
-from itertools import chain
 
 import wx
 

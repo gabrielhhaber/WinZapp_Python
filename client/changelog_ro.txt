@@ -277,6 +277,7 @@ CORECTĂRI
 - Căutare: căutarea în conversații, contacte și mesaje este acum mai rapidă în listele mari, deoarece textul fără diacritice este comparat direct, iar filtrul mesajelor cu stea normalizează fiecare mesaj o singură dată (PR 1305). Rezultatele sunt aceleași ca înainte.
 - Mesaje trimise (PR 1303): când WinZapp trimite multe mesaje în aceeași sesiune, la recunoașterea ecoului propriilor mesaje uită acum mai întâi id-ul celui mai vechi, nu unul oarecare; aceeași limită se aplică editărilor ignorate, care înainte creșteau fără limită.
 - Mesaje trimise (Neonize): mesajul pe care tocmai l-ai trimis primește acum ora serverului WhatsApp, nu pe cea a ceasului calculatorului. Înainte, cu ceasul înainte, un răspuns primit imediat după putea apărea în listă înaintea mesajului tău, iar previzualizarea conversației arăta mesajul tău în locul răspunsului.
+- Canale: cu motorul Neonize, citirea unui canal în WinZapp îl marchează acum ca citit și pe telefon. Înainte, acolo apărea în continuare ca necitit, iar canalele urmărite de mai demult redeveneau necitite și în WinZapp.
 
 V3.0.1.0
 
