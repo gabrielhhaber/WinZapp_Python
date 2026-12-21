@@ -34,6 +34,7 @@ import administration
 import authentication
 import call_links
 import call_media
+import call_trace
 import calls
 import session_lifecycle
 import video_message
@@ -932,6 +933,7 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
         # never two app-state operations at once (app_state_recovery.serialize)
         app_state_recovery.serialize(cli, self._app_state_lock)
         calls.register_events(cli, self)
+        call_trace.register_events(cli)
         presence.register_events(cli, self)
         group_events.register_events(cli, self)
         contact_events.register_events(cli, self)
