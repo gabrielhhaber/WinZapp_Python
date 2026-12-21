@@ -235,3 +235,32 @@ def test_waiting_for_queued_writes_is_bounded_and_leaves_the_database_open(tmp_p
         assert db.get_metadata_json("deleted_chats", None) == ["a"]
     finally:
         db.close()
+
+
+def test_a_resync_keeps_a_metadata_value_that_is_still_queued(tmp_path):
+    import asyncio
+    import threading
+    from cryptography.fernet import Fernet
+    from core.database_bridge import DatabaseBridge
+    db = DatabaseBridge(str(tmp_path / "t.db"), Fernet.generate_key())
+    try:
+        real = db._db.set_metadata_json
+        release = asyncio.Event()
+        entered = threading.Event()
+
+        async def slow(key, value):
+            entered.set()
+            await release.wait()
+            await real(key, value)
+
+        db._db.set_metadata_json = slow
+        db.queue_metadata("archived_chats", ["first"])
+        assert entered.wait(5)
+        db.queue_metadata("deleted_chats", ["a"])
+        opener = threading.Timer(0.05, db._loop.call_soon_threadsafe, (release.set,))
+        opener.start()
+        db.save_full_state({}, clear_metadata=False)
+        opener.join()
+        assert db.get_metadata_json("deleted_chats", None) == ["a"]
+    finally:
+        db.close()
