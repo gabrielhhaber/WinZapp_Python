@@ -51,6 +51,70 @@ class TestLocalHistoryImportUiHelpers:
         assert "Joao" in labels
         assert all("@" not in label for label in labels)
 
+    def test_unnamed_chats_never_show_a_group_or_lid_id_as_a_number(self):
+        from core.local_history_import.ui_helpers import (
+            chat_names_from_window,
+            fallback_chat_label,
+        )
+
+        t = {"unknown_group": "Unnamed group", "unknown_contact": "Unnamed contact",
+             "unnamed_participant": "Unnamed participant"}.get
+        assert fallback_chat_label("5511999991111@s.whatsapp.net", t) == "+5511999991111"
+        assert fallback_chat_label("120363000999@g.us", t) == "Unnamed group"
+        assert fallback_chat_label("123456789012345@lid", t) == "Unnamed contact"
+
+        mw = types.SimpleNamespace(
+            chats={
+                "120363000999@g.us": {"name": ""},
+                "123456789012345@lid": {"name": ""},
+                "120363000777@g.us": {"name": ""},
+            },
+            contacts={},
+            i18n=types.SimpleNamespace(t=t),
+            # The window labels an unnamed group with its own placeholder.
+            get_display_name=lambda jid: "Unnamed group" if jid == "120363000777@g.us" else "",
+        )
+        assert dict(chat_choices_from_window(mw)) == {
+            "120363000999@g.us": "Unnamed group",
+            "123456789012345@lid": "Unnamed contact",
+            "120363000777@g.us": "Unnamed group",
+        }
+        # None of those labels is a name that may seed a backup chat's name.
+        assert chat_names_from_window(mw) == {
+            "120363000999@g.us": "",
+            "123456789012345@lid": "",
+            "120363000777@g.us": "",
+        }
+
+    def test_backup_chat_fallback_maps_a_lid_to_its_phone_and_blanks_ids(self):
+        from core.local_history_import.importer import _safe_display_fallback
+
+        lids = {"123456789012345@lid": "5511999991111@s.whatsapp.net"}
+        assert _safe_display_fallback("123456789012345@lid", lids) == "+5511999991111"
+        assert _safe_display_fallback("999999999999999@lid", lids) == ""
+        assert _safe_display_fallback("120363000999@g.us", lids) == ""
+        assert _safe_display_fallback("5511888882222@s.whatsapp.net", lids) == "+5511888882222"
+
+    def test_unnamed_backup_chats_get_a_label_and_sort_last_by_name(self):
+        from core.local_history_import.filters import CHAT_SORT_NAME, filter_and_sort_source_chats
+        from core.local_history_import.models import SourceChatSummary
+        from core.local_history_import.ui_helpers import format_source_chat_label
+
+        t = lambda k: {
+            "unknown_group": "Unnamed group",
+            "unknown_contact": "Unnamed contact",
+            "local_import_chats_group_tag": "grp",
+            "local_import_chats_item": "{name}|{count}",
+            "local_import_chats_item_group": "{name}|{group}|{count}",
+        }[k]
+        group = SourceChatSummary("120363@g.us", "", True, 3, 0)
+        lid = SourceChatSummary("123456789012345@lid", "", False, 2, 0)
+        named = SourceChatSummary("5511999991111@s.whatsapp.net", "Zeca", False, 1, 0)
+        assert format_source_chat_label(group, t).startswith("Unnamed group|grp|3")
+        assert format_source_chat_label(lid, t).startswith("Unnamed contact|2")
+        ordered = filter_and_sort_source_chats([group, named, lid], "", CHAT_SORT_NAME)
+        assert ordered[0] is named
+
     def test_validate_dialog_inputs_checks_required_fields(self, tmp_dir):
         assert validate_dialog_inputs(SOURCE_IOS_BACKUP, "", "", "") == "local_import_err_source_not_found"
 

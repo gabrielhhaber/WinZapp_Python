@@ -254,11 +254,18 @@ def allowed_media_kinds(request: ImportRequest) -> frozenset[str]:
     return frozenset(k for k in request.media_kinds if k in ALL_MEDIA_KINDS)
 
 
-def _safe_display_fallback(jid: str) -> str:
-    user = (jid or "").split("@", 1)[0]
-    if not user:
-        return ""
-    return f"+{user}" if user.isdigit() and not jid.endswith("@g.us") else user
+def _safe_display_fallback(jid: str, lid_to_phone: dict[str, str]) -> str:
+    """The phone number of an unnamed chat, or ``""``.
+
+    An ``@lid`` chat shows the phone number it maps to. Groups and unmapped
+    LIDs get ``""``, which the picker labels "Unnamed group" or "Unnamed
+    contact": their JID's digits look like a phone number and are not one.
+    """
+    jid = normalize_jid(jid or "")
+    if jid.endswith("@lid"):
+        jid = normalize_jid((lid_to_phone or {}).get(jid, ""))
+    user, _, domain = jid.partition("@")
+    return f"+{user}" if domain == "s.whatsapp.net" and user.isdigit() else ""
 
 
 def _summarize_source_chats_fast(
@@ -482,7 +489,7 @@ def list_source_chats(
         summaries.append(
             SourceChatSummary(
                 jid=cjid,
-                display_name=names.get(cjid) or _safe_display_fallback(cjid),
+                display_name=names.get(cjid) or _safe_display_fallback(cjid, merged_lids),
                 is_group=bool(group_flags.get(cjid, cjid.endswith("@g.us"))),
                 message_count=cnt,
                 last_ts=last_ts_map.get(cjid, 0),

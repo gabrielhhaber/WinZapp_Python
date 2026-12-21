@@ -131,18 +131,33 @@ def format_pick_chats_button_label(selected_count: int, t) -> str:
     return t("local_import_pick_chats_button_count").format(count=count)
 
 
+def fallback_chat_label(jid: str, t) -> str:
+    """Label for a chat that has no name: its phone number, or a generic label.
+
+    Never the bare user part of a group or ``@lid`` JID: it reads like a
+    phone number to a screen-reader user, and it is not one.
+    """
+    user, _, domain = normalize_jid(jid or "").partition("@")
+    if domain == "s.whatsapp.net" and user.isdigit():
+        return f"+{user}"
+    if domain == "g.us":
+        return t("unknown_group")
+    return t("unknown_contact")
+
+
 def format_source_chat_label(chat: SourceChatSummary, t, date_fmt: str | None = None) -> str:
     """Format one backup conversation row for the accessible picker list."""
     date_str = format_local_date_only(chat.last_ts, t=t, date_fmt=date_fmt) or "-"
+    name = chat.display_name or fallback_chat_label(chat.jid, t)
     if chat.is_group:
         return t("local_import_chats_item_group").format(
-            name=chat.display_name,
+            name=name,
             group=t("local_import_chats_group_tag"),
             count=chat.message_count,
             date=date_str,
         )
     return t("local_import_chats_item").format(
-        name=chat.display_name,
+        name=name,
         count=chat.message_count,
         date=date_str,
     )
@@ -268,17 +283,44 @@ def format_preview_summary(preview: ImportPreview, t) -> str:
     return "\n".join(lines)
 
 
-def chat_choices_from_window(main_window) -> list[tuple[str, str]]:
-    """Return ``[(jid, display_name)]`` sorted by name, never exposing raw JIDs."""
+def chat_choices_from_window(
+    main_window, names: dict[str, str] | None = None
+) -> list[tuple[str, str]]:
+    """Return ``[(jid, label)]`` sorted by label, never exposing raw JIDs.
+
+    A chat without a name is labelled by :func:`fallback_chat_label`. Pass
+    *names* when :func:`chat_names_from_window` was already called.
+    """
+    if names is None:
+        names = chat_names_from_window(main_window)
+    i18n = getattr(main_window, "i18n", None)
+    t = getattr(i18n, "t", None) or (lambda key: key)
+    items = [(jid, name or fallback_chat_label(jid, t)) for jid, name in names.items()]
+    items.sort(key=lambda pair: pair[1].casefold())
+    return items
+
+
+def chat_names_from_window(main_window) -> dict[str, str]:
+    """Return ``{jid: name}`` for the account's chats; ``""`` when unnamed.
+
+    Only real names: these also seed the names of the backup's chats, where
+    a placeholder would hide the name the backup itself has.
+    """
     chats = getattr(main_window, "chats", None)
     if not isinstance(chats, dict):
-        return []
+        return {}
     contacts = getattr(main_window, "contacts", None)
     if not isinstance(contacts, dict):
         contacts = {}
 
     resolver = getattr(main_window, "get_display_name", None)
-    items: list[tuple[str, str]] = []
+    i18n = getattr(main_window, "i18n", None)
+    t = getattr(i18n, "t", None)
+    # The window's own placeholders for unnamed chats are not names.
+    placeholders = (
+        {t("unknown_contact"), t("unknown_group"), t("unnamed_participant")} if callable(t) else set()
+    )
+    names: dict[str, str] = {}
     for raw_jid, chat in chats.items():
         jid = normalize_jid(str(raw_jid or ""))
         if not jid or not isinstance(chat, dict):
@@ -298,13 +340,10 @@ def chat_choices_from_window(main_window) -> list[tuple[str, str]]:
                 or contact.get("pushName")
                 or ""
             ).strip()
-        if not name or "@" in name:
-            user = jid.split("@", 1)[0]
-            name = f"+{user}" if user.isdigit() else user
-        items.append((jid, name))
-
-    items.sort(key=lambda pair: pair[1].casefold())
-    return items
+        if "@" in name or name in placeholders:
+            name = ""
+        names[jid] = name
+    return names
 
 
 def validate_dialog_inputs(

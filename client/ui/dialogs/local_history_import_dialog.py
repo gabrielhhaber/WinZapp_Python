@@ -45,6 +45,7 @@ from core.local_history_import.ios_backup_crypto import clear_ios_extracted_db_c
 from core.local_history_import.ui_helpers import (
     build_import_request,
     chat_choices_from_window,
+    chat_names_from_window,
     format_import_error,
     format_ios_backup_label,
     format_pick_chats_button_label,
@@ -121,7 +122,10 @@ class LocalHistoryImportDialog(wx.Dialog):
         )
         self._discovered_backups = []
         self._safety_backups = []
-        self._chat_choices = chat_choices_from_window(main_window)
+        # Real names only: they seed the backup chats' names, where a
+        # placeholder label would hide the name the backup has.
+        self._chat_names = chat_names_from_window(main_window)
+        self._chat_choices = chat_choices_from_window(main_window, names=self._chat_names)
         self._selected_chat_jids: set[str] = set()
         self._selected_chat_aliases: dict[str, tuple[str, ...]] = {}
         self._cached_source_chats = None
@@ -655,7 +659,9 @@ class LocalHistoryImportDialog(wx.Dialog):
             source_req,
             selected_jids=self._selected_chat_jids,
             cached_chats=cached,
-            existing_chat_names=dict(self._chat_choices),
+            existing_chat_names={
+                jid: name for jid, name in getattr(self, "_chat_names", {}).items() if name
+            },
         )
         try:
             loaded = None

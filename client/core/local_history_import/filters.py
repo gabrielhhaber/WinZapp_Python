@@ -293,7 +293,8 @@ def filter_and_sort_source_chats(
     if sort_by == CHAT_SORT_MESSAGES:
         items.sort(key=lambda c: (-c.message_count, -c.last_ts, fold_search_text(c.display_name)))
     elif sort_by == CHAT_SORT_NAME:
-        items.sort(key=lambda c: (fold_search_text(c.display_name), -c.last_ts))
+        # Unnamed chats (empty name, labelled by the picker) go last.
+        items.sort(key=lambda c: (not c.display_name, fold_search_text(c.display_name), -c.last_ts))
     else:
         items.sort(key=lambda c: (-c.last_ts, -c.message_count, fold_search_text(c.display_name)))
     return items
