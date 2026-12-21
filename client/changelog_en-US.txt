@@ -268,6 +268,7 @@ FIXES
 - Freezes (PR 1290, issue 1294): WinZapp now names all of its threads and logs, without names, numbers or texts, what was running when the window freezes, slow calls to the database, speech and the log, and one line per launch about the computer and the screen reader in use. F5 and Shift+F5 check the connection in the background instead of holding the window for up to 30 seconds. Database writes that could stall the window now happen in the background, and the check for misfiled groups no longer repeats on every launch.
 - Freezes (PR 1290, issue 1294): opening a conversation now makes one database query instead of two, two more writes leave the window thread, the sync no longer refetches an empty conversation with no news every minute, the audio playback timer only moves the slider when it changes, and WinZapp's shutdown now closes the interface on the right thread, with a deadline.
 - Chats: with "Show channels in the chat list" on, the list now shows every channel you follow, not only the ones followed recently. Before, with the Neonize engine, older channels did not appear.
+- Search: searching chats, contacts and messages is now faster with large lists, because plain unaccented text is compared directly and the starred messages filter normalizes each message only once (PR 1305). The results are the same as before.
 
 V3.0.1.0
 
