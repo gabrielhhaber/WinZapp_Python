@@ -155,6 +155,7 @@ YENİLİKLER
 
 DÜZELTMELER
 
+- Neonize: WinZapp'i bir süre çevrimdışı kaldıktan sonra açtığınızda, bu arada gelen mesajlar artık birkaçar birkaçar değil, WhatsApp Web'in yaptığı gibi WhatsApp'tan 200'lük gruplar hâlinde istenerek geliyor. Önceden bekleyen yaklaşık 6.000 mesajın gelmesi 7 dakika kadar sürüyordu. Neonize köprüsü de alınan her mesajı ve onayı diske iki ila dört kez yerine bir kez yazıyor.
 - Mesajlar: bir sohbet eşitlemesinden sonra, zaten okundu (veya oynatıldı) olarak gösterilen bir mesaj, WhatsApp Web'in onayı gecikince artık iletildi durumuna geri dönmez. Eşitleme, en ileri teslim aşamasını hem ekranda hem diskte korur (PR 1302, tareh7z tarafından).
 - Yayın listeleri (Neonize): yayın listesi sohbetleri artık Windows için WhatsApp'taki gibi sohbet listesinde görünüyor. Önceden WinZapp bunları durumlarla birlikte gizliyordu ve Neonize geçmişi içe aktarırken de atlıyordu. Daha önce atlanan listeler bir sonraki geçmiş eşitlemesinde geri gelir; yeni mesajlar zaten görünür.
 - Durum: WinZapp'ta bir kişinin durumuna bakmak artık durumu telefonda da görüldü olarak işaretliyor ve görüntüleyenler listesinde sizi gösteriyor; önceden WinZapp bunu yalnızca yerelde sakladığı için telefon durumu görülmemiş gösteriyordu. Görüldü bildirimi, durumu ilk açtığınızda bir kez gönderilir.

@@ -1010,70 +1010,72 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
             except Exception:
                 log.exception("undecryptable summary")
             try:
-                o = e.Info.MessageSource
-                if history_resume.received(self, e.Message, bool(o.IsFromMe)):
-                    return      # the phone's answer to a history block request
-                recent_conversations.received(self, e.Message, bool(o.IsFromMe))
-                chat = jid_text(o.Chat)
-                if message_rules.is_channel_chat(chat):
-                    return      # channel posts are not conversations
-                try:
-                    self.observe_timer(chat, e.Message)
-                except Exception:
-                    log.exception("temporary messages timer")
-                if self._reaction_received(chat, o, e):
-                    return
-                if self._vote_received(o, e):
-                    return
-                if events.received(self, chat, o, e, jid_text):   # answer or edit of an event
-                    return
-                if comments.receive(self, chat, o, e):    # announcement comment
-                    return
-                if self._edit_received(chat, o, e):
-                    return
-                if self._pin_received(chat, e):
-                    return
-                w = msgmap.build(
-                    chat=chat, from_me=bool(o.IsFromMe), id=e.Info.ID,
-                    sender=jid_text(o.Sender), ts=e.Info.Timestamp,
-                    message=e.Message, sender_name=e.Info.Pushname)
-                if w is None:
-                    return
-                if w.get("type") == "revoked" and w.get("protocolMessageKey"):
-                    original = self.db.wpp_message(w["protocolMessageKey"]["id"])
-                    if original and original.get("id"):
-                        w["protocolMessageKey"] = dict(original["id"])
-                    # deleted for everyone by whoever sent it: the original becomes deleted too
-                    if not self.db.revocation(chat, w):
-                        return      # unknown original and chat: not a conversation (#762)
-                elif media_placeholder.expected(self, e.Info.ID):
-                    # the phone's copy of a message we asked for (#1242): it is already
-                    # in the app, so only its media record is kept
-                    raw = msgmap.media_record_of(e.Message)
-                    if self.db.wpp_message(e.Info.ID) is not None:
-                        self.db.set_media_record(e.Info.ID, raw)
-                    else:       # the bridge never had it (the app did): store it, quietly
-                        self.db.message(chat, w, raw)
-                    media_placeholder.answers_of(self).deliver(e.Info.ID, e)
-                    return
-                else:
-                    self.db.message(chat, w, msgmap.media_record_of(e.Message))
-                    if w.get("type") == "event_creation":
-                        events.remember(self, chat, e.Info.ID, bool(o.IsFromMe), o,
-                                        e.Message, jid_text)
-                # a deletion raises the date but is never unread (unread_rule.py)
-                self.db.on_arrival(chat, w["t"], not unread_rule.counted(w))
-                try:
-                    chat_archive.on_arrival(self, chat, w)
-                except Exception:
-                    log.exception("archived chat with a new message")
-                if e.Info.Pushname and not o.IsFromMe:
-                    contact_events.store_nickname(c, self, o.Sender, e.Info.Pushname)
-                    contact_events.announce_name(c, self, o.Sender, e.Info.Pushname)
-                self.emit("received-message", {"session": self.name, "response": w})
-                if w.get("type") == "revoked" and w.get("protocolMessageKey"):
-                    self.emit("onrevokedmessage", socket_events.revoked_message(
-                        self.name, w, self.me))
+                # one commit for everything the message writes (store.py, batch)
+                with self.db.batch():
+                    o = e.Info.MessageSource
+                    if history_resume.received(self, e.Message, bool(o.IsFromMe)):
+                        return      # the phone's answer to a history block request
+                    recent_conversations.received(self, e.Message, bool(o.IsFromMe))
+                    chat = jid_text(o.Chat)
+                    if message_rules.is_channel_chat(chat):
+                        return      # channel posts are not conversations
+                    try:
+                        self.observe_timer(chat, e.Message)
+                    except Exception:
+                        log.exception("temporary messages timer")
+                    if self._reaction_received(chat, o, e):
+                        return
+                    if self._vote_received(o, e):
+                        return
+                    if events.received(self, chat, o, e, jid_text):   # answer or edit of an event
+                        return
+                    if comments.receive(self, chat, o, e):    # announcement comment
+                        return
+                    if self._edit_received(chat, o, e):
+                        return
+                    if self._pin_received(chat, e):
+                        return
+                    w = msgmap.build(
+                        chat=chat, from_me=bool(o.IsFromMe), id=e.Info.ID,
+                        sender=jid_text(o.Sender), ts=e.Info.Timestamp,
+                        message=e.Message, sender_name=e.Info.Pushname)
+                    if w is None:
+                        return
+                    if w.get("type") == "revoked" and w.get("protocolMessageKey"):
+                        original = self.db.wpp_message(w["protocolMessageKey"]["id"])
+                        if original and original.get("id"):
+                            w["protocolMessageKey"] = dict(original["id"])
+                        # deleted for everyone by whoever sent it: the original becomes deleted too
+                        if not self.db.revocation(chat, w):
+                            return      # unknown original and chat: not a conversation (#762)
+                    elif media_placeholder.expected(self, e.Info.ID):
+                        # the phone's copy of a message we asked for (#1242): it is already
+                        # in the app, so only its media record is kept
+                        raw = msgmap.media_record_of(e.Message)
+                        if self.db.wpp_message(e.Info.ID) is not None:
+                            self.db.set_media_record(e.Info.ID, raw)
+                        else:       # the bridge never had it (the app did): store it, quietly
+                            self.db.message(chat, w, raw)
+                        media_placeholder.answers_of(self).deliver(e.Info.ID, e)
+                        return
+                    else:
+                        self.db.message(chat, w, msgmap.media_record_of(e.Message))
+                        if w.get("type") == "event_creation":
+                            events.remember(self, chat, e.Info.ID, bool(o.IsFromMe), o,
+                                            e.Message, jid_text)
+                    # a deletion raises the date but is never unread (unread_rule.py)
+                    self.db.on_arrival(chat, w["t"], not unread_rule.counted(w))
+                    try:
+                        chat_archive.on_arrival(self, chat, w)
+                    except Exception:
+                        log.exception("archived chat with a new message")
+                    if e.Info.Pushname and not o.IsFromMe:
+                        contact_events.store_nickname(c, self, o.Sender, e.Info.Pushname)
+                        contact_events.announce_name(c, self, o.Sender, e.Info.Pushname)
+                    self.emit("received-message", {"session": self.name, "response": w})
+                    if w.get("type") == "revoked" and w.get("protocolMessageKey"):
+                        self.emit("onrevokedmessage", socket_events.revoked_message(
+                            self.name, w, self.me))
             except Exception:
                 log.exception("received message")
 
@@ -1262,76 +1264,78 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
         @cli.event(nev.ReceiptEv)
         def _receipt(c, e):
             try:
-                from neonize.proto.Neonize_pb2 import Receipt
-                kind = Receipt.DESCRIPTOR.fields_by_name["Type"].enum_type \
-                    .values_by_number[e.Type].name
-                ack = {"DELIVERED": 2, "READ": 3, "PLAYED": 4}.get(kind)
-                ids = receipt_ids.message_ids(e.MessageIDs)
-                if not ids:
-                    if receipts_without_id.note():
-                        log.info("receipt %s without a message id dropped (%d so far)",
-                                 kind, receipts_without_id.count)
-                    return
-                chat = msgmap.jid_wpp(jid_text(e.MessageSource.Chat))
-                is_mine = bool(e.MessageSource.IsFromMe)
-                log.info("receipt %s%s (%d message(s)) in %s -> ack %s ids=%s", kind,
-                         " [mine]" if is_mine else "", len(ids), redact(chat), ack,
-                         ",".join(ids[:5]))
-                # A READ receipt on status@broadcast is a view of one of MY
-                # statuses by Sender, whether or not IsFromMe is set (it was
-                # missing on a voice status, measured 2026-12-14) — unless
-                # Sender is this account: me reading someone else's status on
-                # the phone, which is neither a viewer nor a self-read of a chat
-                # (status_viewers.py).
-                if chat == "status@broadcast" and kind == "READ":
-                    viewer = msgmap.jid_wpp(jid_text(e.MessageSource.Sender))
-                    own = {groups.user_of(self.me or ""), groups.user_of(self.lid or "")} - {""}
-                    if status_viewers.is_own_receipt(viewer, own):
+                # one commit for everything the receipt writes (store.py, batch)
+                with self.db.batch():
+                    from neonize.proto.Neonize_pb2 import Receipt
+                    kind = Receipt.DESCRIPTOR.fields_by_name["Type"].enum_type \
+                        .values_by_number[e.Type].name
+                    ack = {"DELIVERED": 2, "READ": 3, "PLAYED": 4}.get(kind)
+                    ids = receipt_ids.message_ids(e.MessageIDs)
+                    if not ids:
+                        if receipts_without_id.note():
+                            log.info("receipt %s without a message id dropped (%d so far)",
+                                     kind, receipts_without_id.count)
                         return
-                    ts = msgmap.seconds(e.Timestamp)
-                    status_viewers.record_view(self.db, ids, viewer, ts)
-                    log.info("status viewed by %s (%d status(es))", redact(viewer), len(ids))
-                    self.emit("status-viewed", {"session": self.name,
-                        "statusIds": ids, "viewer": viewer, "t": ts})
-                    return
-                # read receipt that comes from me: I read on the phone (or on another device)
-                if kind == "READ_SELF" or (kind == "READ" and is_mine):
-                    read_on_another_device(c, e)
-                    return
-                if kind == "PLAYED_SELF" or (kind == "PLAYED" and is_mine):
-                    played_on_another_device(c, e)
-                    return
-                if ack is None:
-                    return
-                kind = self.incoming_receipt_kind(chat, kind)
-                ack = {"DELIVERED": 2, "READ": 3, "PLAYED": 4}[kind]
-                if not is_mine:
-                    try:
-                        who = msgmap.jid_wpp(jid_text(e.MessageSource.Sender))
-                        stage = {"DELIVERED": "delivered", "READ": "read",
-                                 "PLAYED": "played"}[kind]
-                        self.db.receipts(ids, who, stage,
-                                         msgmap.seconds(e.Timestamp))
-                    except Exception:
-                        log.exception("store receipt")
-                if chat.endswith("@g.us"):
-                    # group: the ack only advances when ALL the members got there
-                    # (group_receipts.py); a single receipt is not enough
+                    chat = msgmap.jid_wpp(jid_text(e.MessageSource.Chat))
+                    is_mine = bool(e.MessageSource.IsFromMe)
+                    log.info("receipt %s%s (%d message(s)) in %s -> ack %s ids=%s", kind,
+                             " [mine]" if is_mine else "", len(ids), redact(chat), ack,
+                             ",".join(ids[:5]))
+                    # A READ receipt on status@broadcast is a view of one of MY
+                    # statuses by Sender, whether or not IsFromMe is set (it was
+                    # missing on a voice status, measured 2026-12-14) — unless
+                    # Sender is this account: me reading someone else's status on
+                    # the phone, which is neither a viewer nor a self-read of a chat
+                    # (status_viewers.py).
+                    if chat == "status@broadcast" and kind == "READ":
+                        viewer = msgmap.jid_wpp(jid_text(e.MessageSource.Sender))
+                        own = {groups.user_of(self.me or ""), groups.user_of(self.lid or "")} - {""}
+                        if status_viewers.is_own_receipt(viewer, own):
+                            return
+                        ts = msgmap.seconds(e.Timestamp)
+                        status_viewers.record_view(self.db, ids, viewer, ts)
+                        log.info("status viewed by %s (%d status(es))", redact(viewer), len(ids))
+                        self.emit("status-viewed", {"session": self.name,
+                            "statusIds": ids, "viewer": viewer, "t": ts})
+                        return
+                    # read receipt that comes from me: I read on the phone (or on another device)
+                    if kind == "READ_SELF" or (kind == "READ" and is_mine):
+                        read_on_another_device(c, e)
+                        return
+                    if kind == "PLAYED_SELF" or (kind == "PLAYED" and is_mine):
+                        played_on_another_device(c, e)
+                        return
+                    if ack is None:
+                        return
+                    kind = self.incoming_receipt_kind(chat, kind)
+                    ack = {"DELIVERED": 2, "READ": 3, "PLAYED": 4}[kind]
+                    if not is_mine:
+                        try:
+                            who = msgmap.jid_wpp(jid_text(e.MessageSource.Sender))
+                            stage = {"DELIVERED": "delivered", "READ": "read",
+                                     "PLAYED": "played"}[kind]
+                            self.db.receipts(ids, who, stage,
+                                             msgmap.seconds(e.Timestamp))
+                        except Exception:
+                            log.exception("store receipt")
+                    if chat.endswith("@g.us"):
+                        # group: the ack only advances when ALL the members got there
+                        # (group_receipts.py); a single receipt is not enough
+                        for mid in ids:
+                            in_group = self.group_ack_to_emit(chat, mid)
+                            if in_group:
+                                self._record_ack(mid, in_group)
+                                self.emit("onack", {
+                                    "session": self.name, "ack": in_group, "to": chat, "from": chat,
+                                    "id": {"fromMe": True, "remote": chat, "id": mid,
+                                           "_serialized": f"true_{chat}_{mid}"}})
+                        return
                     for mid in ids:
-                        in_group = self.group_ack_to_emit(chat, mid)
-                        if in_group:
-                            self._record_ack(mid, in_group)
-                            self.emit("onack", {
-                                "session": self.name, "ack": in_group, "to": chat, "from": chat,
-                                "id": {"fromMe": True, "remote": chat, "id": mid,
-                                       "_serialized": f"true_{chat}_{mid}"}})
-                    return
-                for mid in ids:
-                    self._record_ack(mid, ack)
-                    self.emit("onack", {
-                        "session": self.name, "ack": ack, "to": chat, "from": chat,
-                        "id": {"fromMe": True, "remote": chat, "id": mid,
-                               "_serialized": f"true_{chat}_{mid}"}})
+                        self._record_ack(mid, ack)
+                        self.emit("onack", {
+                            "session": self.name, "ack": ack, "to": chat, "from": chat,
+                            "id": {"fromMe": True, "remote": chat, "id": mid,
+                                   "_serialized": f"true_{chat}_{mid}"}})
             except Exception:
                 log.exception("receipt")
 

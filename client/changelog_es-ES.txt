@@ -155,6 +155,7 @@ NOVEDADES
 
 CORRECCIONES
 
+- Neonize: al abrir WinZapp después de un tiempo desconectado, los mensajes que llegaron mientras tanto ahora vienen en lotes de 200, pedidos a WhatsApp como lo hace WhatsApp Web, en vez de unos pocos cada vez. Antes, unos 6000 mensajes acumulados tardaban unos 7 minutos en llegar. El puente de Neonize también graba cada mensaje y cada confirmación recibidos en el disco una sola vez, en vez de dos a cuatro.
 - Mensajes: tras una sincronización del chat, un mensaje ya mostrado como leído (o reproducido) ya no vuelve a entregado cuando el aviso de WhatsApp Web se retrasa. La sincronización conserva la etapa de entrega más avanzada, en pantalla y en disco (PR 1302, de tareh7z).
 - Listas de difusión (Neonize): las conversaciones de listas de difusión ahora aparecen en la lista de conversaciones, como en WhatsApp para Windows. Antes WinZapp las ocultaba junto con los estados, y Neonize también las descartaba al importar el historial. Las listas descartadas antes vuelven con la próxima sincronización del historial; los mensajes nuevos ya aparecen.
 - Estados: ver el estado de un contacto en WinZapp ahora lo marca como visto también en el teléfono y en su lista de visualizaciones; antes el teléfono seguía mostrándolo como no visto, porque WinZapp solo lo recordaba localmente. El aviso de visto se envía una vez, la primera vez que abres el estado.
