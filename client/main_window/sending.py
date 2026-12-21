@@ -1266,6 +1266,7 @@ class SendingMixin:
         self._virtual_buffer_send_settled(local_id, "sent")
         if hasattr(self, "conversations_panel"):
             self.conversations_panel._mark_message_sent(local_id, real_id=real_id, quote_lost=quote_lost)
+        self._fetch_sent_server_stamp(remote_jid, real_id)
 
     def _on_cancelled_message_delivered(self, local_id: str, real_id: str = None,
                                         remote_jid: str = None, audio_path: str = None,

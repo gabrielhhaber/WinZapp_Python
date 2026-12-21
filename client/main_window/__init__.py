@@ -32,6 +32,7 @@ Where to look (and where new code goes):
     conversation_sync   sync_chat_messages, remote windows, deletion reconcile
     message_events      on_new_message / on_historical_message, edits, revokes
     meta_ai_replies     Meta AI's streamed reply re-read until its text is whole (#1122)
+    sent_stamp          a sent message takes the server's time on Neonize (no echo)
     edit_alerts         sounds, speech and notifications of edited messages (#824)
     chat_events         acks, presence, unread counters, archive/pin events
     group_activity      group typing/recording sentence: chat-list preview and spoken announcement
