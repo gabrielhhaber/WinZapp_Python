@@ -20,6 +20,7 @@ import threading
 from collections import OrderedDict
 
 import msgmap
+from redaction import redact
 
 log = logging.getLogger("bridge")
 
@@ -127,6 +128,34 @@ def is_channel(chat) -> bool:
 
 def _store(s):
     return getattr(s, "db", None)
+
+
+def mark_read(s, channel) -> bool:
+    """Marks *channel* read on the account's other devices (the phone): the
+    `read-self` receipt for its newest cached updates, the same one the phone
+    sends the bridge when a channel is read there. A channel has no chat row
+    nor stored messages, so send-seen used to answer [false] for it (or send
+    nothing), and the phone kept it unread. The cache holds every update the
+    app was given, as they all come from read(). False when the receipt did
+    not go out, so the app tries again. Runs on a thread."""
+    store = _store(s)
+    ids = [w["id"]["id"] for w, _server_id, _upto
+           in (store.channel_posts(channel, PER_REQUEST) if store is not None else ())
+           if not w.get("fromMe")]
+    if not ids:
+        return True
+    from neonize.utils import build_jid
+    from neonize.utils.enum import ReceiptType
+    user, _, server = channel.partition("@")
+    try:
+        # no sender: a channel update has no participant
+        s.client.mark_read(*ids, chat=build_jid(user, server), sender=build_jid("", ""),
+                           receipt=ReceiptType.READ_SELF)
+    except Exception as error:
+        log.info("channel read receipt refused (%s)", type(error).__name__)
+        return False
+    log.info("read %d update(s) in %s", len(ids), redact(channel))
+    return True
 
 
 def remember_sent(s, channel, w, server_id, raw=None) -> bool:

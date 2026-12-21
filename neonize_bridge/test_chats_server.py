@@ -1203,3 +1203,47 @@ async def test_a_channel_update_that_cannot_be_edited_is_refused_first(tmp_path,
         assert bridge.fake.edited == []
     finally:
         await bridge.http.close()
+
+
+CHANNEL = "120363000000000001@newsletter"
+
+
+@pytest.mark.asyncio
+async def test_send_seen_of_a_channel_sends_the_receipt_of_its_cached_updates(tmp_path, sessions):
+    """Reported: channels read in WinZapp stayed unread on the phone. A channel
+    has no chat row, so send-seen answered [false] and sent nothing."""
+    bridge = await _open(tmp_path, sessions)
+    try:
+        bridge.s.db.channel_posts_save(CHANNEL, [
+            (_msg("C1", 100, CHANNEL), 1, None, 3),
+            (_msg("C2", 200, CHANNEL), 2, None, 3),
+            (_msg("MINE", 300, CHANNEL, from_me=True), 3, None, 3)])
+        status, body = await bridge.post("send-seen", {"phone": CHANNEL})
+        assert status == 200 and body["response"]["data"] == [True]
+        assert bridge.fake.read == [(("C1", "C2"), CHANNEL)]
+        assert not bridge.s.db.chat_exists(CHANNEL)
+    finally:
+        await bridge.http.close()
+
+
+@pytest.mark.asyncio
+async def test_send_seen_of_a_channel_whose_receipt_fails_does_not_confirm(tmp_path, sessions):
+    bridge = await _open(tmp_path, sessions)
+    try:
+        bridge.s.db.channel_posts_save(CHANNEL, [(_msg("C1", 100, CHANNEL), 1, None, 1)])
+        bridge.fake.read_error = True
+        status, body = await bridge.post("send-seen", {"phone": CHANNEL})
+        assert body["response"]["data"] == [False]
+    finally:
+        await bridge.http.close()
+
+
+@pytest.mark.asyncio
+async def test_send_seen_of_a_channel_never_read_has_nothing_to_send(tmp_path, sessions):
+    bridge = await _open(tmp_path, sessions)
+    try:
+        status, body = await bridge.post("send-seen", {"phone": CHANNEL})
+        assert body["response"]["data"] == [True]
+        assert bridge.fake.read == []
+    finally:
+        await bridge.http.close()
