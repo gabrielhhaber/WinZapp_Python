@@ -55,7 +55,11 @@ class StickerApiMixin:
                      msg_key: dict = None, quoted: dict = None) -> dict:
         """Send `sticker` (a descriptor) or the sticker of message `msg_key`
         in `source_jid` to `target_jid`, quoting `quoted` when given."""
-        payload = {"phone": self._resolve_jid_for_send(target_jid)}
+        phone = self._resolve_jid_for_send(target_jid)
+        # WPPConnect's statusConnection looks a recipient up as a phone number
+        # unless it is told it is a group or a channel (an @lid it knows).
+        payload = {"phone": phone, "isGroup": phone.endswith("@g.us"),
+                   "isNewsletter": phone.endswith("@newsletter")}
         if msg_key:
             payload.update(self._sticker_source(source_jid, msg_key))
         else:

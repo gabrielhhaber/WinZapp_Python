@@ -43,6 +43,14 @@ describe('sticker routes', () => {
       action: 'send', chatId: '1203@g.us', messageId: 'false_1203@g.us_ABC_5511@c.us' });
   });
 
+  it('takes the recipient statusConnection hands on as a list', async () => {
+    const req = request({ phone: ['1203@g.us'], isGroup: true, sticker });
+    const res = response();
+    await sendStickerRoute(req, res);
+    expect(res.statusCode).toBe(200);
+    expect(req.client.page.evaluate.mock.calls[0][1].chatId).toBe('1203@g.us');
+  });
+
   it.each([
     [{ phone: 'x', sticker }],
     [{ phone: '1@c.us' }],
@@ -161,6 +169,55 @@ describe('sticker page runtime', () => {
     expect(model.directPath).toBe('/v/store');
     expect(model.mediaData.isLottie).toBe(true);
     expect(model.mediaData.emojis).toEqual(['🥇']);
+  });
+
+  it('a held copy without a sound does not drop the descriptor’s sound', async () => {
+    const { sendStickerToChat, modules } = install();
+    const silent = new FakeModel({ id: HASH, filehash: HASH, mediaKey: KEY, directPath: '/v/r' });
+    modules.WAWebRecentStickerCollectionMd.RecentStickerCollectionMd.get =
+      (id: string) => (id === 'RECENT' ? { sticker: silent } : undefined);
+    const out = await stickersRuntime({ action: 'send', chatId: '1@c.us', sticker: {
+      filehash: 'RECENT', mediaKey: KEY, directPath: '/v/store',
+      stickerAudio: { directPath: '/v/s2', mediaKey: KEY, size: 10 } } });
+    const model = sendStickerToChat.mock.calls[0][1];
+    expect(model).not.toBe(silent);
+    expect(model.stickerAudio.directPath).toBe('/v/s2');
+    expect(out.withSound).toBe(true);
+  });
+
+  it('a sticker whose file is gone from the server is not sent', async () => {
+    const { sendStickerToChat, modules } = install();
+    const gone = { filehash: 'OTHER', mediaKey: KEY, directPath: '/v/old' };
+    modules.WAWebStickerModel.StickerModel = class extends FakeModel {
+      mediaObject = { downloadStage: 'NEED_POKE' };
+    };
+    await expect(stickersRuntime({ action: 'send', chatId: '1@c.us', sticker: gone }))
+      .rejects.toThrow('sticker_not_sendable');
+    expect(sendStickerToChat).not.toHaveBeenCalled();
+  });
+
+  it('a recent sticker takes its address from its media object', async () => {
+    const { modules } = install();
+    const recent = new FakeModel({ id: HASH, filehash: HASH, mimetype: 'image/webp',
+      mediaObject: { entries: { getDownloadEntry: () => ({ directPath: '/v/e', mediaKey: KEY,
+        encFilehash: HASH, mediaKeyTimestamp: 1700000000 }) } } });
+    const recents = modules.WAWebRecentStickerCollectionMd.RecentStickerCollectionMd;
+    recents._hasInitializedFromCache = true;
+    recents.getModelsArray = () => [{ sticker: recent }];
+    const [listed] = await stickersRuntime({ action: 'list', kind: 'recent' });
+    expect(listed.directPath).toBe('/v/e');
+    expect(listed.mediaKey).toBe(KEY);
+    expect(listed.mediaKeyTimestamp).toBe(1700000000);
+  });
+
+  it('a Lottie favourite is known by its mimetype', async () => {
+    const { modules } = install();
+    const lottie = new FakeModel({ id: HASH, filehash: HASH, mediaKey: KEY, directPath: '/v/f',
+      mimetype: 'application/was' });
+    modules.WAWebFavoriteStickerCollection.FavoriteStickerCollection.getModelsArray = () => [{ sticker: lottie }];
+    const [listed] = await stickersRuntime({ action: 'list', kind: 'favorites' });
+    expect(listed.isLottie).toBe(true);
+    expect(listed.isAnimated).toBe(true);
   });
 
   it('a refused send is an error, never a silent success', async () => {

@@ -72,14 +72,23 @@ export async function stickersRuntime(request) {
     const media = prop(sticker, 'mediaData') || {};
     const flag = (name) => Boolean(prop(sticker, name) || prop(media, name));
     const emojis = prop(sticker, 'emojis') || prop(media, 'emojis');
+    // A recent sticker keeps its address only in its media object's download
+    // entry, not on the model.
+    let entry: any = null;
+    try {
+      entry = prop(sticker, 'mediaObject')?.entries?.getDownloadEntry?.(true) || null;
+    } catch (e) {
+      entry = null;
+    }
+    const field = (name) => text(prop(sticker, name)) || text(prop(entry, name));
     const out: any = {
       id: text(prop(sticker, 'filehash')) || text(prop(sticker, 'id')),
       filehash: text(prop(sticker, 'filehash')),
-      encFilehash: text(prop(sticker, 'encFilehash')),
-      directPath: text(prop(sticker, 'directPath')),
-      deprecatedMms3Url: text(prop(sticker, 'deprecatedMms3Url')),
-      mediaKey: text(prop(sticker, 'mediaKey')),
-      mediaKeyTimestamp: number(prop(sticker, 'mediaKeyTimestamp')),
+      encFilehash: field('encFilehash'),
+      directPath: field('directPath'),
+      deprecatedMms3Url: field('deprecatedMms3Url'),
+      mediaKey: field('mediaKey'),
+      mediaKeyTimestamp: number(prop(sticker, 'mediaKeyTimestamp')) || number(prop(entry, 'mediaKeyTimestamp')),
       mimetype: text(prop(sticker, 'mimetype')),
       width: number(prop(sticker, 'width')),
       height: number(prop(sticker, 'height')),
@@ -95,6 +104,12 @@ export async function stickersRuntime(request) {
       packName: text(prop(sticker, 'stickerPackName') || prop(media, 'stickerPackName')),
       packPublisher: text(prop(sticker, 'stickerPackPublisher') || prop(media, 'stickerPackPublisher')),
     };
+    // A favourite keeps only the file's fields: a Lottie one is known by
+    // its mimetype.
+    if (out.mimetype === 'application/was') {
+      out.isLottie = true;
+      out.isAnimated = true;
+    }
     const linked = soundLink?.getLinkedStickerAudio
       ? soundLink.getLinkedStickerAudio(sticker) : prop(sticker, 'stickerAudio');
     const audio = sound(linked);
@@ -121,7 +136,10 @@ export async function stickersRuntime(request) {
   const modelFrom = (descriptor: any) => {
     const id = text(descriptor.filehash) || text(descriptor.id);
     const held = favorites.get?.(id)?.sticker || recents.get?.(id)?.sticker;
-    if (held) return held;
+    // A held copy without a sound must not drop the one the descriptor brings
+    // (a sticker sent before without it sits among the recent ones).
+    const wanted = sound(descriptor.stickerAudio);
+    if (held && (!wanted || sound(prop(held, 'stickerAudio')))) return held;
     const model = new Model({
       id,
       filehash: id,
@@ -203,11 +221,15 @@ export async function stickersRuntime(request) {
       ? modelFromMessage(await message(request.messageId))
       : modelFrom(request.sticker || {});
     if (!text(model.filehash) || !text(model.mediaKey)) fail('sticker_invalid');
-    // The file must be at hand for the send to point to it (the panel
-    // downloads what it shows); a failure here still lets the send try.
+    // The file must be at hand: WhatsApp Web uploads it again when its keys
+    // are old (the panel downloads what it shows). A file the server no
+    // longer has (an old favourite) leaves the media NEED_POKE, and a send
+    // then only makes a message that fails in the chat: refuse it instead.
     if (typeof model.downloadMedia === 'function') {
       await Promise.resolve(model.downloadMedia(false)).catch(() => null);
     }
+    const stage = prop(prop(model, 'mediaObject'), 'downloadStage');
+    if (stage != null && stage !== 'RESOLVED') fail('sticker_not_sendable');
     let sentId = '';
     const options: any = {
       stickerSendOrigin: 1,

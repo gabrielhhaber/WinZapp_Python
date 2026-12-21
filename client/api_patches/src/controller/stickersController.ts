@@ -107,7 +107,9 @@ export async function listRecentStickers(req: Request, res: Response) {
 
 export async function sendStickerRoute(req: Request, res: Response) {
   const body = req.body || {};
-  const chatId = text(body.phone, 128);
+  // statusConnection (the route's middleware) checks the recipient and hands
+  // it on as a one-item list of its canonical id.
+  const chatId = text(Array.isArray(body.phone) ? body.phone[0] : body.phone, 128);
   if (!CHAT.test(chatId)) return invalid(res, 'invalid_chat_id');
   const request: Record<string, unknown> = { action: 'send', chatId };
   if (body.messageId != null) {

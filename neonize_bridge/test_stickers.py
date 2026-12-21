@@ -178,3 +178,30 @@ def test_stored_sticker_reads_a_wrapped_media_record():
     assert sticker is not None and sticker.audioMessage.seconds == 3
     assert stickers.stored_sticker(None) is None
     assert stickers.stored_sticker(b"\xff\xff") is None
+
+
+def test_the_send_route_takes_a_recipient_given_as_a_list():
+    import asyncio
+
+    routes, seen = {}, []
+
+    class Router:
+        def add_get(self, path, handler):
+            routes[path] = handler
+
+        add_post = add_get
+
+    class Session:
+        client = None
+        status = "DISCONNECTED"
+
+    class Request:
+        async def json(self):
+            return {"phone": ["1203@g.us"], "sticker": _descriptor()}
+
+    stickers.register_routes(Router(), session=lambda req: Session(), ok=None,
+                             destination_of=lambda phone: seen.append(phone) or object(),
+                             store_sent=None, announce_copy=None, quoted_context=None)
+    send = next(h for p, h in routes.items() if p.endswith("send"))
+    asyncio.run(send(Request()))
+    assert seen == [["1203@g.us"]]

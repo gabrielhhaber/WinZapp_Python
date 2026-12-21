@@ -51,6 +51,8 @@ def test_the_kind_says_animated_and_sound_together():
     assert kind_key({"isLottie": True}) == "sticker_animated"
     assert kind_key({"stickerAudio": SOUND}) == "sticker_with_sound"
     assert kind_key({"isAnimated": True, "stickerAudio": SOUND}) == "sticker_animated_with_sound"
+    # a favourite keeps only the file's fields: Lottie is known by its mimetype
+    assert kind_key({"mimetype": "application/was"}) == "sticker_animated"
 
 
 def test_the_list_line_reads_kind_then_what_the_sticker_shows():

@@ -104,7 +104,11 @@ def sticker_details_from_wpp(wpp_msg) -> dict:
 
 
 def is_animated(sticker) -> bool:
-    return isinstance(sticker, dict) and bool(sticker.get("isAnimated") or sticker.get("isLottie"))
+    """A favourite keeps only the file's fields: a Lottie one is known by its
+    mimetype."""
+    return isinstance(sticker, dict) and bool(
+        sticker.get("isAnimated") or sticker.get("isLottie")
+        or sticker.get("mimetype") == LOTTIE_MIMETYPE)
 
 
 def _sound(sticker) -> dict:

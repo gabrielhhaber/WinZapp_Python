@@ -390,7 +390,7 @@ def register_routes(r, *, session, ok, destination_of, store_sent, announce_copy
         s = session(req)
         try:
             body = await req.json()
-            destination = destination_of(str(body["phone"]))
+            destination = destination_of(body["phone"])
             if body.get("messageId"):
                 sticker = await in_thread(message_sticker, s, body["messageId"])
                 if sticker.HasField("contextInfo"):

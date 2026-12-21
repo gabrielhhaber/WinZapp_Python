@@ -132,14 +132,21 @@ def test_a_descriptor_is_sent_quoting_the_reply(calls):
     Window().send_sticker("1@s.whatsapp.net", sticker=_sticker(), quoted=quoted)
     method, path, payload = calls[0]
     assert (method, path) == ("POST", "send")
-    assert payload == {"phone": "1@c.us", "sticker": _sticker(),
-                       "quotedMessageId": "true_1@c.us_Q1"}
+    assert payload == {"phone": "1@c.us", "isGroup": False, "isNewsletter": False,
+                       "sticker": _sticker(), "quotedMessageId": "true_1@c.us_Q1"}
 
 
 def test_a_received_sticker_is_sent_again_by_its_message(calls):
     Window().send_sticker("1@s.whatsapp.net", source_jid="2@s.whatsapp.net",
                           msg_key={"id": "M1", "fromMe": False})
-    assert calls[0][2] == {"phone": "1@c.us", "messageId": "false_2@c.us_M1"}
+    assert calls[0][2] == {"phone": "1@c.us", "isGroup": False, "isNewsletter": False,
+                           "messageId": "false_2@c.us_M1"}
+
+
+def test_a_group_is_flagged_so_the_server_does_not_check_it_as_a_number(calls):
+    Window().send_sticker("1203@g.us", sticker=_sticker())
+    assert calls[0][2]["phone"] == "1203@g.us"
+    assert calls[0][2]["isGroup"] is True
 
 
 def test_favorite_and_recent_calls(calls):
