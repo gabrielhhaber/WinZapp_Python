@@ -112,6 +112,8 @@
     "7299afc64797": "Salvar como: o atalho de todos os botões \"Salvar como\" (mídia da mensagem, visua",
     "2dc804c791fc": "Mensagens favoritas (Alt+0 e a aba de mensagens favoritas dos dados da conversa ",
     "309aeda14da7": "Bandeja do sistema: em Configurações > Notificações, a nova opção \"Ocultar a con",
+    "18f59a773ce6": "Saída: ao sair do WinZapp com mensagens ainda à espera de envio, ele agora pergu",
+    "23dd6cd01522": "Copiar mensagens: depois de copiar várias mensagens de texto selecionadas, o Win",
     "632d15011411": "Grupos (Neonize): quem é administrador de um grupo agora vê \"Apagar para todos\" ",
     "880765cb36a0": "Mensagens: depois de uma sincronização da conversa, uma mensagem já mostrada com",
     "9c0e2d72beba": "Listas de transmissão (Neonize): as conversas de lista de transmissão agora apar",
@@ -206,6 +208,13 @@
     "f14940f60198": "Busca: a pesquisa de conversas, contatos e mensagens ficou mais rápida com lista",
     "ae247dbab06d": "Mensagens enviadas (PR 1303): quando o WinZapp envia muitas mensagens numa mesma",
     "67c52f6c2032": "Mensagens enviadas (Neonize): a mensagem que você acabou de enviar agora recebe ",
-    "472d8aa187d1": "Canais: com o motor Neonize, ler um canal no WinZapp agora também o marca como l"
+    "472d8aa187d1": "Canais: com o motor Neonize, ler um canal no WinZapp agora também o marca como l",
+    "aab3c48d8cf0": "Mensagens de voz: reproduzir uma mensagem de voz não trava mais a janela enquant",
+    "9db5088b0a61": "Mensagens favoritas: a pesquisa agora espera uma pausa na digitação antes de fil",
+    "1831a8deece8": "Conversas: arquivar, apagar, silenciar, bloquear, fixar e limpar uma conversa nã",
+    "9f4522121bc5": "Mensagens de vídeo: a cópia temporária de uma mensagem de vídeo agora é apagada ",
+    "c7b8d00d620d": "Área de transferência: as cópias descriptografadas que o WinZapp faz ao copiar u",
+    "f3dbab8f91a6": "Segurança: requests, urllib3, certifi, idna, anyio, cryptography e Pillow foram ",
+    "01f525fb7401": "Lista de mensagens: na linha de uma mensagem com reações, não há mais um espaço "
   }
 }

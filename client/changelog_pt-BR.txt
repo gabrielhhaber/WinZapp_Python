@@ -156,6 +156,8 @@ NOVIDADES
 - Salvar como: o atalho de todos os botões "Salvar como" (mídia da mensagem, visualizador de status, visualizador de mídia, botão "Salvar contato" do cartão de contato e menus de contexto) agora é Ctrl+S, mais fácil de pressionar que Ctrl+Shift+S. Ctrl+Shift+S continua funcionando para quem já está acostumado, e você ainda pode trocar as teclas nas configurações de atalhos de teclado. Se você já tinha escolhido sua própria tecla, ela continua valendo.
 - Mensagens favoritas (Alt+0 e a aba de mensagens favoritas dos dados da conversa ou grupo): cada mensagem ganha os botões "Reproduzir áudio ou abrir o arquivo", "Abrir no aplicativo padrão" e "Salvar como..." e o menu de contexto da própria lista de mensagens (apagar, copiar, encaminhar, reagir, responder e o resto). Enter continua abrindo a conversa na mensagem, então Ctrl+Enter reproduz o áudio ou abre o arquivo; Ctrl+S salva, Ctrl+C copia e Delete remove dos favoritos. Numa mensagem de uma conversa que não está aberta, as ações que dependem da conversa (responder, encaminhar, reagir, apagar) abrem a conversa na mensagem e rodam lá.
 - Bandeja do sistema: em Configurações > Notificações, a nova opção "Ocultar a contagem de mensagens não lidas na bandeja do sistema (mostrar unicamente o nome do programa)" vem desmarcada. Marcada, a dica do ícone da bandeja mostra só o nome do WinZapp, sem o número de mensagens não lidas. O título da janela não muda.
+- Saída: ao sair do WinZapp com mensagens ainda à espera de envio, ele agora pergunta antes, e o botão padrão mantém o WinZapp aberto. Ocultar na bandeja e o fim da sessão do Windows nunca perguntam.
+- Copiar mensagens: depois de copiar várias mensagens de texto selecionadas, o WinZapp agora anuncia quantas foram copiadas.
 
 CORREÇÕES
 
@@ -278,6 +280,13 @@ CORREÇÕES
 - Mensagens enviadas (PR 1303): quando o WinZapp envia muitas mensagens numa mesma sessão, ele agora esquece primeiro o id da mais antiga, e não um id qualquer, ao reconhecer o eco das próprias mensagens; o mesmo limite vale para as edições já descartadas, que antes cresciam sem limite.
 - Mensagens enviadas (Neonize): a mensagem que você acabou de enviar agora recebe o horário do servidor do WhatsApp, e não o do relógio do computador. Antes, com o relógio adiantado, uma resposta recebida logo depois podia aparecer antes da sua mensagem na lista, e a prévia da conversa mostrava a sua mensagem no lugar da resposta.
 - Canais: com o motor Neonize, ler um canal no WinZapp agora também o marca como lido no celular. Antes, ele continuava aparecendo como não lido lá, e nos canais seguidos há mais tempo voltava a ficar não lido também no WinZapp.
+- Mensagens de voz: reproduzir uma mensagem de voz não trava mais a janela enquanto o WinZapp lê, descriptografa e converte o arquivo.
+- Mensagens favoritas: a pesquisa agora espera uma pausa na digitação antes de filtrar a lista, em vez de filtrar a cada tecla.
+- Conversas: arquivar, apagar, silenciar, bloquear, fixar e limpar uma conversa não prendem mais a janela enquanto uma sincronização grava no banco de dados.
+- Mensagens de vídeo: a cópia temporária de uma mensagem de vídeo agora é apagada quando a reprodução termina ou para, e o que uma falha deixou para trás é removido em uma inicialização posterior.
+- Área de transferência: as cópias descriptografadas que o WinZapp faz ao copiar um arquivo ou colar uma imagem agora são apagadas da pasta temporária depois de uma semana, nunca enquanto a área de transferência ainda as contém, e uma imagem colada que você remove antes de enviar é apagada na hora. As cópias que versões anteriores fizeram ao copiar um arquivo são limpas do mesmo modo.
+- Segurança: requests, urllib3, certifi, idna, anyio, cryptography e Pillow foram atualizados para versões que corrigem avisos de segurança conhecidos.
+- Lista de mensagens: na linha de uma mensagem com reações, não há mais um espaço sobrando antes do ponto que vem antes das reações, nem um ponto repetido.
 
 V3.0.1.0
 
