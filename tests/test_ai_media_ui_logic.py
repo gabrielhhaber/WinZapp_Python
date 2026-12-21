@@ -773,52 +773,34 @@ def test_settings_guidance_has_a_distinct_readable_name_and_keeps_profile_select
             self.selection = value
         def GetCount(self):
             return 0
-    from ui.dialogs.ai_auto_options import AIAutoOptionsPanel
     page = SimpleNamespace(_labels=[], _t=lambda key: key, _plain=lambda key: key,
                            _profile_labels=lambda: ["quick", "balanced", "detailed"],
                            _scope_labels=lambda: ["all", "selected"],
                            _age_labels=lambda: ["5", "15", "30", "60"],
                            profile=NamedControl(selection=2), providers=NamedControl(selection=-1),
                            notice=NamedControl(), status=NamedControl(),
-                           auto_dialog=SimpleNamespace(SetTitle=lambda title: setattr(page, "title", title)),
-                           kinds_dialog=SimpleNamespace(
-                               SetTitle=lambda title: setattr(page, "kinds_title", title)),
+                           auto_scope=NamedControl(selection=1), auto_max_age=NamedControl(selection=2),
+                           auto_limit=NamedControl(), _auto_limit_label=NamedControl(),
+                           _auto_limit_text=lambda: "limit text", auto_list=FakeChecklist(),
                            usage_dialog=SimpleNamespace(SetTitle=lambda title: None),
                            usage_panel=SimpleNamespace(refresh_labels=lambda: None),
                            routes_dialog=SimpleNamespace(SetTitle=lambda title: None),
                            routes_panel=SimpleNamespace(refresh_labels=lambda: None),
                            _refresh_list=lambda selection: None)
-    # The automatic options live in their own window (ai_auto_options.py).
-    panel = SimpleNamespace(_page=page, transcribe=NamedControl(), describe=NamedControl(),
-                            scope_label=NamedControl(), scope=NamedControl(selection=1),
-                            max_age_label=NamedControl(), max_age=NamedControl(selection=2),
-                            limit_label=NamedControl(), limit=NamedControl(),
-                            used_label=NamedControl(), used=NamedControl())
-    panel.refresh_labels = lambda: AIAutoOptionsPanel.refresh_labels(panel)
-    page.auto_panel = panel
-    # So do the kinds of media (ai_kinds_options.py).
-    from ui.dialogs.ai_kinds_options import AIKindsPanel
-    kinds = SimpleNamespace(_page=page, _keys={"image": "ai_describe_images_label"},
-                            toggles={"image": NamedControl()}, several_frames=NamedControl(),
-                            context_caption=NamedControl(), context_quote=NamedControl(),
-                            streaming=NamedControl(), hierarchy=NamedControl())
-    kinds.refresh_labels = lambda: AIKindsPanel.refresh_labels(kinds)
-    page.kinds_panel = kinds
+    # The kinds of media are two checklists on the page (ai_kinds_checklists.py).
+    page.kinds_list = FakeChecklist()
+    page.kinds_options_list = FakeChecklist()
+    page.main_window = SimpleNamespace(i18n=SimpleNamespace(t=lambda key: key))
     AISettingsPage.refresh_labels(page)
-    assert kinds.toggles["image"].value == "ai_describe_images_label"
-    assert kinds.several_frames.value == "ai_video_several_frames_label"
-    assert kinds.context_caption.value == "ai_context_caption_label"
-    assert kinds.context_quote.value == "ai_context_quote_label"
-    assert kinds.streaming.value == "ai_streaming_label"
-    assert kinds.hierarchy.value == "ai_summary_hierarchy_label"
-    assert page.kinds_title == "ai_kinds_button"
+    assert page.kinds_list.labels[0] == "ai_describe_images_label"
+    assert page.kinds_options_list.labels[4] == "ai_summary_hierarchy_label"
     assert page.notice.name == "ai_settings_help" and page.notice.value == "ai_settings_notice"
     assert page.status.name == "ai_status_label" and page.profile.selection == 2
     assert page.profile.items == ["quick", "balanced", "detailed"]
-    assert panel.scope.items == ["all", "selected"] and panel.scope.selection == 1
-    assert panel.max_age.items == ["5", "15", "30", "60"] and panel.max_age.selection == 2
-    assert panel.limit.name == "ai_auto_daily_limit" and panel.transcribe.value == "ai_auto_transcribe"
-    assert page.title == "ai_auto_button"
+    assert page.auto_scope.items == ["all", "selected"] and page.auto_scope.selection == 1
+    assert page.auto_max_age.items == ["5", "15", "30", "60"] and page.auto_max_age.selection == 2
+    assert page._auto_limit_label.value == "limit text"
+    assert page.auto_list.labels[0] == "ai_auto_transcribe"
     assert page.providers.name == "ai_provider_list_label"
 
 
@@ -881,15 +863,13 @@ class PageStub:
         self._saved = self.store.saved()
         self._alive = True
         self.enabled = Control(True)
-        self.toggles = {kind: Control(True) for kind in ai_config.KINDS}
+        self.kinds_list = SimpleNamespace(
+            get_checked=lambda: [kind for kind in ai_config.KINDS if kind != self.dropped])
+        self.dropped = None
+        self.kinds_options_list = SimpleNamespace(
+            get_checked=lambda: ["several_frames"] if self.frames else [])
+        self.frames = True
         self.profile = Control(selection=1)
-        self.several_frames = Control(True)
-        self.context_caption = Control(False)
-        self.context_quote = Control(False)
-        self.streaming = Control(False)
-        self.hierarchy = Control(False)
-        self.read_answers = Control(False)
-        self.hide_action_button = Control(False)
         self.auto_transcribe = Control(False)
         self.auto_describe = Control(False)
         self.auto_scope = Control(selection=0)
@@ -912,6 +892,14 @@ class PageStub:
         self.refreshed.append(selection)
 
 
+class FakeChecklist:
+    def __init__(self):
+        self.labels = {}
+
+    def set_label(self, index, text):
+        self.labels[index] = text
+
+
 def test_apply_saves_order_switches_models_and_kinds_but_never_a_key_in_the_settings_file(tmp_path):
     page = PageStub(tmp_path)
     page._order = ["groq", "gemini", "openai", "claude", "openrouter"]
@@ -919,9 +907,9 @@ def test_apply_saves_order_switches_models_and_kinds_but_never_a_key_in_the_sett
     page._models["openai"] = "gpt-4o"
     page._auto.discard("openai")
     page._drafts = {"gemini": "gemini-secret"}
-    page.toggles["audio"].value = False
+    page.dropped = "audio"
     page.profile.selection = 2
-    page.several_frames.value = False
+    page.frames = False
     assert page.apply()
     saved = page.app.get("ai_media")
     assert saved["order"][:3] == ["groq", "gemini", "openai"] and saved["disabled"] == ["claude"]
@@ -1624,7 +1612,7 @@ def test_the_describe_button_can_be_left_out_and_the_menu_keeps_the_item(ready):
 def test_the_describe_button_option_is_off_by_default_and_saved(tmp_path):
     assert ai_config.preferences(AppSettings(str(tmp_path)))["hide_action_button"] is False
     page = PageStub(tmp_path)
-    page.hide_action_button = Control(True)
+    page.kinds_options_list = SimpleNamespace(get_checked=lambda: ["hide_action_button"])
     assert page.apply()
     assert ai_config.preferences(page.app)["hide_action_button"] is True
 
@@ -1819,7 +1807,6 @@ def test_turning_on_automatic_transcription_says_the_provider_notices(tmp_path, 
 
     page = Page(tmp_path)
     page.confirm_replaces_local = None
-    page.auto_dialog = None
     page._drafts = {"mistral": "k", "groq": "k"}
     asked = []
     monkeypatch.setattr(module.wx, "MessageBox", lambda text, *args: asked.append(text) or wx.YES)

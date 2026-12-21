@@ -25,6 +25,8 @@ import logging
 import pyperclip
 import wx
 
+from ui.optional_button import OptionalButton
+
 from core.transcription import segment_list
 
 
@@ -51,10 +53,14 @@ class TranscriptionSegmentList(wx.Panel):
         buttons = wx.BoxSizer(wx.HORIZONTAL)
         self._listen_btn = None
         if self._seek is not None:
-            self._listen_btn = wx.Button(self, label=i18n.t("transcription_segments_listen"))
+            self._listen_btn = OptionalButton(
+                self, main_window, "transcription_segments", "transcription_segments_listen",
+                label=i18n.t("transcription_segments_listen"))
             self._listen_btn.Bind(wx.EVT_BUTTON, self._on_listen)
             buttons.Add(self._listen_btn, 0, wx.ALL, 4)
-        self._copy_btn = wx.Button(self, label=i18n.t("transcription_segments_copy"))
+        self._copy_btn = OptionalButton(
+            self, main_window, "transcription_segments", "transcription_segments_copy",
+            label=i18n.t("transcription_segments_copy"))
         self._copy_btn.Bind(wx.EVT_BUTTON, self._on_copy)
         buttons.Add(self._copy_btn, 0, wx.ALL, 4)
         sizer.Add(buttons, 0, wx.ALIGN_RIGHT | wx.RIGHT, 4)

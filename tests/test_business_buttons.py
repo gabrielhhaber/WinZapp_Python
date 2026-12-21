@@ -264,7 +264,7 @@ def test_a_reply_is_sent_once_and_a_second_tap_meanwhile_sends_nothing(monkeypat
     done = []
     monkeypatch.setattr("ui.conversation_panel.business_buttons.wx.CallAfter", lambda fn, *a: done.append((fn, a)))
     monkeypatch.setattr("ui.conversation_panel.business_buttons.threading.Thread",
-                        lambda target, daemon: SimpleNamespace(start=target))
+                        lambda target, daemon, name=None: SimpleNamespace(start=target))
     panel = _Panel()
     button = {"kind": "reply", "source": "dynamic", "index": 1, "label": "Home", "value": "2"}
     panel._on_business_button(button, MSG)
@@ -283,7 +283,7 @@ def test_a_reply_that_failed_says_so(monkeypatch):
     monkeypatch.setattr("ui.conversation_panel.business_buttons.reply_to_button", refuse)
     monkeypatch.setattr("ui.conversation_panel.business_buttons.wx.CallAfter", lambda fn, *a: fn(*a))
     monkeypatch.setattr("ui.conversation_panel.business_buttons.threading.Thread",
-                        lambda target, daemon: SimpleNamespace(start=target))
+                        lambda target, daemon, name=None: SimpleNamespace(start=target))
     panel = _Panel()
     panel._on_business_button({"kind": "reply", "source": "native", "index": 0, "label": "Yes", "value": "y"}, MSG)
     assert panel.said == ["business_button_failed"]

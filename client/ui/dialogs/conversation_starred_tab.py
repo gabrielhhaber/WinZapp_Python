@@ -24,6 +24,8 @@ import threading
 
 import wx
 
+from ui.optional_button import OptionalButton
+
 from core.starred_list import matching, without
 from ui.dialogs.labelled_control import add_labelled
 from ui.dialogs.starred_messages import (
@@ -70,15 +72,17 @@ class ConversationStarredTabMixin:
         self._starred_status = wx.StaticText(page, label="")
         sizer.Add(self._starred_status, 0, wx.LEFT | wx.RIGHT, 8)
         buttons = wx.BoxSizer(wx.HORIZONTAL)
-        self._starred_open_btn = wx.Button(page, label=i18n.t("starred_open"))
+        self._starred_open_btn = OptionalButton(
+            page, self._mw, "chat_starred", "starred_open", label=i18n.t("starred_open"))
         self._starred_open_btn.Bind(wx.EVT_BUTTON, self._on_starred_open)
-        self._starred_unstar_btn = wx.Button(page, label=i18n.t("starred_unstar"))
+        self._starred_unstar_btn = OptionalButton(
+            page, self._mw, "chat_starred", "starred_unstar", label=i18n.t("starred_unstar"))
         self._starred_unstar_btn.Bind(wx.EVT_BUTTON, self._on_starred_unstar)
         for button in (self._starred_open_btn, self._starred_unstar_btn):
             buttons.Add(button, 0, wx.ALL, 4)
         sizer.Add(buttons, 0, wx.EXPAND | wx.ALL, 4)
         file_buttons = wx.BoxSizer(wx.HORIZONTAL)
-        self._starred_actions.add_buttons(page, file_buttons)
+        self._starred_actions.add_buttons(page, file_buttons, screen="chat_starred")
         sizer.Add(file_buttons, 0, wx.EXPAND | wx.ALL, 4)
         page.SetSizer(sizer)
         self._starred_page = page
@@ -101,7 +105,7 @@ class ConversationStarredTabMixin:
                 rows = None
             if not closed.is_set():
                 wx.CallAfter(self._finish_starred_load, rows)
-        threading.Thread(target=run, daemon=True).start()
+        threading.Thread(target=run, daemon=True, name="conversation_starred_tab-load_starred").start()
 
     def _finish_starred_load(self, rows):
         """Main thread; dropped when the dialog was closed meanwhile."""

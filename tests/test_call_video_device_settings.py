@@ -108,12 +108,12 @@ def _stub_device_enumeration(monkeypatch):
     )
     monkeypatch.setattr(
         "main.threading.Thread",
-        lambda target=None, args=(), kwargs=None, daemon=None: _InlineThread(target),
+        lambda target=None, args=(), kwargs=None, daemon=None, name=None: _InlineThread(target),
     )
 
 
 class _InlineThread:
-    def __init__(self, target):
+    def __init__(self, target, name=None):
         self._target = target
 
     def start(self):

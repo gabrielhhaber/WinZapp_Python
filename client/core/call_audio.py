@@ -633,24 +633,22 @@ class CallAudioSession:
             raise CallAudioUnavailable("sounddevice is not available in this Python runtime")
 
         self._stop_event.clear()
+
+        def _prepare_and_start(stream, rate):
+            # Before start(): the callback begins pulling the moment the
+            # stream runs, and it must find an empty, correctly scaled
+            # reservoir.
+            self._output_buffer.configure(rate)
+            self._output_resampler.reset()
+            self._group_resamplers.reset()
+            stream.start()
+
         self._output_stream, self._output_rate = self._open_output_stream(
-            allow_exclusive=allow_exclusive
+            allow_exclusive=allow_exclusive, on_open=_prepare_and_start
         )
         self._output_exclusive_deferred = bool(
             self._config.exclusive_output and not allow_exclusive
         )
-        # Before start(): the callback begins pulling the moment the stream
-        # runs, and it must find an empty, correctly scaled reservoir.
-        self._output_buffer.configure(self._output_rate)
-        self._output_resampler.reset()
-        self._group_resamplers.reset()
-        try:
-            self._output_stream.start()
-        except Exception:
-            self._output_buffer.set_owner(None)
-            self._close_stream(self._output_stream)
-            self._output_stream = None
-            raise
         self._player_thread = threading.Thread(
             target=self._play_remote_loop,
             name="WinZappCallRemotePlayer",
@@ -672,13 +670,18 @@ class CallAudioSession:
         if self._output_exclusive_deferred:
             self._reopen_output_exclusive()
         try:
-            self._input_stream, self._input_rate = self._open_input_stream()
-            self._restart_echo_reference()
-            if self._processor is not None:
-                self._processor.set_stream_delay_ms(1000 * (
-                    self._stream_latency(self._output_stream)
-                    + self._stream_latency(self._input_stream)))
-            self._input_stream.start()
+            def _prepare_and_start(stream, rate):
+                self._input_stream, self._input_rate = stream, rate
+                self._restart_echo_reference()
+                if self._processor is not None:
+                    self._processor.set_stream_delay_ms(1000 * (
+                        self._stream_latency(self._output_stream)
+                        + self._stream_latency(stream)))
+                stream.start()
+
+            self._input_stream, self._input_rate = self._open_input_stream(
+                on_open=_prepare_and_start
+            )
         except Exception:
             self._close_stream(self._input_stream)
             self._input_stream = None
@@ -769,19 +772,17 @@ class CallAudioSession:
             self._output_stream = None
             self._output_buffer.set_owner(None)
             self._close_stream(old)
-            stream, rate = self._open_output_stream()
-            # The ring's audio is gone with its stream; the new device may
-            # even run at a different rate.
-            self._output_buffer.configure(rate)
-            self._configure_transport_playout()
-            self._output_resampler.reset()
-            self._group_resamplers.reset()
-            try:
+
+            def _prepare_and_start(stream, rate):
+                # The ring's audio is gone with its stream; the new device may
+                # even run at a different rate.
+                self._output_buffer.configure(rate)
+                self._configure_transport_playout()
+                self._output_resampler.reset()
+                self._group_resamplers.reset()
                 stream.start()
-            except Exception:
-                self._output_buffer.set_owner(None)
-                self._close_stream(stream)
-                raise
+
+            stream, rate = self._open_output_stream(on_open=_prepare_and_start)
             self._output_stream, self._output_rate = stream, rate
 
     def stop(self, *, notify_bridge: bool = True) -> None:
@@ -1106,7 +1107,19 @@ class CallAudioSession:
                 pass
         return [(rate, count) for rate in self._candidate_rates(device) for count in channels]
 
-    def _open_input_stream(self):
+    def _open_input_stream(self, on_open=None):
+        """Open the microphone; ``on_open(stream, rate)`` prepares and STARTS it.
+
+        Opening is not the end of what can refuse a device: PortAudio builds
+        the stream object fine and fails at start() -- reported on a real
+        install as "Error starting stream: Unanticipated host error
+        [PaErrorCode -9999]: 'WdmSyncIoctl: DeviceIoControl GLE = 0x0000048F'"
+        (ERROR_DEVICE_NOT_CONNECTED, a WDM-KS endpoint that is listed but not
+        there). start() ran after this cascade had returned, so one dead
+        candidate ended the call although other devices, host APIs or rates
+        would have worked. A failure in ``on_open`` now closes the stream and
+        moves on to the next candidate, exactly like a failed open.
+        """
         last_error = None
         # Exclusive mode is attempted first (unless the user opted out), across
         # the whole device/rate matrix; only once that entire space is
@@ -1122,6 +1135,7 @@ class CallAudioSession:
                 for rate, channels in self._candidate_formats(
                     device, input_device=True, exclusive=exclusive
                 ):
+                    stream = None
                     try:
                         extra_settings = self._stream_extra_settings(
                             device, input_device=True, exclusive=exclusive
@@ -1147,6 +1161,8 @@ class CallAudioSession:
                             extra_settings=extra_settings,
                             callback=self._on_microphone_frame(rate),
                         )
+                        if on_open is not None:
+                            on_open(stream, rate)
                         if attempt_index > 0:
                             logging.info(
                                 "[call_audio] exclusive mode unavailable, fell back to shared mode for input"
@@ -1168,13 +1184,19 @@ class CallAudioSession:
                         )
                         return stream, rate
                     except Exception as exc:
+                        if stream is not None:
+                            self._close_stream(stream)
                         last_error = exc
                         self._log_candidate_failure(
                             "input", device, rate, exclusive, exc, channels=channels
                         )
         raise CallAudioUnavailable(f"No microphone could be opened for the call: {last_error}")
 
-    def _open_output_stream(self, *, allow_exclusive: bool = True):
+    def _open_output_stream(self, *, allow_exclusive: bool = True, on_open=None):
+        """Open the speaker; ``on_open(stream, rate)`` prepares and starts it.
+
+        See _open_input_stream(): a candidate whose start() fails is skipped.
+        """
         last_error = None
         exclusive_attempts = (
             [True, False] if (self._config.exclusive_output and allow_exclusive) else [False]
@@ -1187,6 +1209,7 @@ class CallAudioSession:
                 for rate, channels in self._candidate_formats(
                     device, input_device=False, exclusive=exclusive
                 ):
+                    stream = None
                     try:
                         extra_settings = self._stream_extra_settings(
                             device, input_device=False, exclusive=exclusive
@@ -1219,6 +1242,8 @@ class CallAudioSession:
                             extra_settings=extra_settings,
                             callback=self._new_output_callback(rate),
                         )
+                        if on_open is not None:
+                            on_open(stream, rate)
                         if attempt_index > 0:
                             logging.info(
                                 "[call_audio] exclusive mode unavailable, fell back to shared mode for output"
@@ -1237,6 +1262,8 @@ class CallAudioSession:
                         return stream, rate
                     except Exception as exc:
                         self._output_buffer.set_owner(None)
+                        if stream is not None:
+                            self._close_stream(stream)
                         last_error = exc
                         self._log_candidate_failure(
                             "output", device, rate, exclusive, exc, channels=channels

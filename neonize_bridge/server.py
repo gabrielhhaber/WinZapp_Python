@@ -83,6 +83,7 @@ import call_invites
 import channels_panel
 import channel_events
 import channel_media
+import forward_inflight
 import channel_updates
 import cleanup
 import msgmap
@@ -513,14 +514,25 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
                          edit_timestamp=getattr(response, "Timestamp", None), **fields)
         return True
 
-    def message_to_forward(self, serial, keep_voice=False, keep_preview=False, fallback=None):
+    def message_to_forward(self, serial, keep_voice=False, keep_preview=False,
+                           fallback=None, to_channel=False):
         """The stored message, ready to be sent as forwarded, or None if the
         type is not supported yet. `fallback`: the client's description of a
-        text message, used only when the store does not hold the message."""
+        text message, used only when the store does not hold the message.
+        Plaintext media (a channel post) forwarded anywhere but a channel is
+        downloaded and re-uploaded encrypted: re-sending its proto as it is
+        was acked and never delivered."""
         from neonize.proto.waE2E.WAWebProtobufsE2E_pb2 import Message
         import forwarding
         _, _, mid, _ = self.id_parts(serial)
         original = self.db.wpp_message(mid)
+        if original is None:
+            # A channel post never enters msgs (channel_updates.kept_in_store),
+            # but reading the channel cached it, media record included
+            # (media_record below already reads that cache): without this,
+            # forwarding any channel media was refused as not forwardable.
+            post = self.db.channel_post(mid)
+            original = post[1] if post else None
         if original is None:
             original = forwarding.described(fallback)
             if original is None:
@@ -534,6 +546,9 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
             if not field:
                 log.info("forward: stored record without a media field")
                 return None
+            if not to_channel and forwarding.is_plaintext(msg):
+                return forwarding.reupload_forward(self.client, msg, original,
+                                                   keep_voice)
             sub = getattr(msg, field)
             if hasattr(sub, "caption") and original.get("caption"):
                 sub.caption = original["caption"]
@@ -801,16 +816,16 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
         log.info("connected")
         if not (phone_number and self.simulate_code):   # the simulation notifies after the code
             self.emit("session-logged", {"session": self.name, "status": True})
-        threading.Thread(target=self._load_names, daemon=True).start()
-        threading.Thread(target=self._check_state, daemon=True).start()
+        threading.Thread(target=self._load_names, daemon=True, name="server-load_names").start()
+        threading.Thread(target=self._check_state, daemon=True, name="server-check_state").start()
         media = getattr(self, "call_media", None)
         if media is not None:
             client = c
             media.start_pump(lambda: self.client is client and self.lifecycle.current(generation))
-        threading.Thread(target=self._check_always, daemon=True).start()
-        threading.Thread(target=self._copy_always, daemon=True).start()
-        threading.Thread(target=history_resume.watch, args=(self,), daemon=True).start()
-        threading.Thread(target=recent_conversations.watch, args=(self,), daemon=True).start()
+        threading.Thread(target=self._check_always, daemon=True, name="server-check_always").start()
+        threading.Thread(target=self._copy_always, daemon=True, name="server-copy_always").start()
+        threading.Thread(target=history_resume.watch, args=(self,), daemon=True, name="server-watch").start()
+        threading.Thread(target=recent_conversations.watch, args=(self,), daemon=True, name="server-watch").start()
         self.flush_pending_reads()      # read notices kept while disconnected
 
     def _on_unlinked(self, generation, c):
@@ -1384,7 +1399,7 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
                             break           # the quota is the number's: repeating keeps it alive
                         time.sleep(3)
                 self.emit("phoneCodeError", {"session": self.name, **error_info})
-            threading.Thread(target=_phone_code, daemon=True).start()
+            threading.Thread(target=_phone_code, daemon=True, name="server-phone_code").start()
 
         try:
             connect_until_stopped(cli)      # blocks until stop()
@@ -1556,7 +1571,7 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
             omitted_chats = []
             for c in batch["conversations"]:
                 jid = getattr(c, "ID", "")
-                if not jid or jid.endswith("@broadcast") or jid.endswith("@newsletter"):
+                if not jid or jid == "status@broadcast" or jid.endswith("@newsletter"):
                     continue
                 if getattr(c, "isParentGroup", False):
                     community_ids.add(jid)
@@ -1587,7 +1602,7 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
         known = set()
         for c in data.conversations:
             jid = c.ID
-            if not jid or jid.endswith("@broadcast") or jid.endswith("@newsletter"):
+            if not jid or jid == "status@broadcast" or jid.endswith("@newsletter"):
                 continue
             if getattr(c, "isParentGroup", False):
                 community_ids.add(jid)
@@ -2479,7 +2494,7 @@ def create_app(folder, fixed=""):
 
     async def list_chats(req):
         s = session(req)
-        threading.Thread(target=s.fetch_changes, daemon=True).start()
+        threading.Thread(target=s.fetch_changes, daemon=True, name="server-fetch_changes").start()
 
         def listing():
             # All of it off the event loop: the store's reads wait on its lock
@@ -3412,6 +3427,8 @@ def create_app(folder, fixed=""):
             return web.json_response({"status": "error", "message": "not accepted"}, status=500)
         return ok(status="success", response={"edited": True})
 
+    forwards_in_flight = forward_inflight.InflightForwards()
+
     async def forward_messages(req):
         s = session(req)
         body = await req.json()
@@ -3423,31 +3440,51 @@ def create_app(folder, fixed=""):
         destination = destination_of(phone)
         ids = body["messageId"]
         ids = ids if isinstance(ids, list) else [ids]
+        keep_voice = bool(body.get("keepVoice"))
+        keep_preview = isinstance(body.get("linkPreview"), dict)
+        # The client retries after 20 s while a slow re-upload is still
+        # running: the retry shares this answer instead of sending again
+        # (forward_inflight.py, docs/traps/send-contract.md).
+        key = forward_inflight.forward_key(
+            key_of(req), phone, ids, keep_voice, keep_preview)
+        status, payload = await forwards_in_flight.run(key, lambda: _forward(
+            s, destination, ids, keep_voice, keep_preview, body))
+        return web.json_response(payload, status=status)
+
+    async def _forward(s, destination, ids, keep_voice, keep_preview, body):
+        """(HTTP status, JSON body) of one forward, sends included."""
         sent, new_ids = [], []
         # the client's text for a message the store does not hold (one id per call)
         fallback = body.get("fallback") if len(ids) == 1 else None
         for serial in ids:
-            msg = await in_thread(s.message_to_forward, serial,
-                                  bool(body.get("keepVoice")),
-                                  isinstance(body.get("linkPreview"), dict), fallback)
+            try:
+                # To a channel, plaintext channel media is resent as it is:
+                # channels take only their own unencrypted uploads, so the
+                # re-upload that a person's chat needs does not apply.
+                msg = await in_thread(
+                    s.message_to_forward, serial, keep_voice, keep_preview, fallback,
+                    channel_media.is_channel(destination))
+            except Exception as error:
+                # plaintext media is downloaded and re-uploaded on the way
+                # out; a failure there is an answer, not "not forwardable"
+                log.exception("forward")
+                return (transfers.status_for_download_error(error),
+                        {"status": "error", "message": str(error)})
             if msg is None:
-                return web.json_response(
-                    {"status": "error", "message": "message type not yet forwardable"},
-                    status=501)
+                return 501, {"status": "error", "message": "message type not yet forwardable"}
             try:
                 resp = await in_thread(s.client.send_message, destination, msg)
             except Exception as send_error:
                 log.exception("forward")
-                return web.json_response({"status": "error", "message": str(send_error)},
-                                         status=500)
+                return 500, {"status": "error", "message": str(send_error)}
             sent.append(store_sent(s, destination, resp))
             new_ids.append(resp.ID)
             # Announced like the real server does (received-message): the client
             # appends the copy to the destination chat from this event, and
             # without it the copy only showed up after a manual refresh.
             announce_copy(s, resp.ID)
-        return ok(status="success", response=[{"forwarded": len(sent),
-                                               "messageIds": new_ids}])
+        return 200, {"status": "success", "response": [{"forwarded": len(sent),
+                                                        "messageIds": new_ids}]}
 
     async def react_message(req):
         s = session(req)

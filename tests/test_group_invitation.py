@@ -25,7 +25,8 @@ def test_invitation_waits_for_metadata_before_snapshotting_admin_permission(monk
     button = Mock()
     button.Enable.side_effect = lambda enabled: setattr(button, 'enabled', enabled)
     button.IsEnabled.side_effect = lambda: button.enabled
-    monkeypatch.setattr('ui.dialogs.group_invitation_dialog.wx.Button', Mock(return_value=button))
+    button_factory = Mock(return_value=button)
+    monkeypatch.setattr('ui.dialogs.group_invitation_dialog.OptionalButton', button_factory)
     dialog = Mock()
     dialog_factory = Mock(return_value=dialog)
     monkeypatch.setattr('ui.dialogs.group_invitation_dialog.GroupInvitationDialog', dialog_factory)
@@ -37,7 +38,10 @@ def test_invitation_waits_for_metadata_before_snapshotting_admin_permission(monk
         _mw=SimpleNamespace(my_jid='111@c.us',my_lid='',_phone_digits_equivalent=lambda a,b:a==b),
         _requests_btn=Mock(),
         _add_members_btn=Mock(),_add_members_btn_overview=Mock(),_edit_name_btn=Mock(),_edit_desc_btn=Mock())
-    owner._invitation_btn = add_invitation_button(owner, Mock(), Mock())
+    page = Mock()
+    owner._invitation_btn = add_invitation_button(owner, page, Mock())
+    button_factory.assert_called_once_with(
+        page, owner._mw, "chat_info", "group_invitation_title", label="group_invitation_title")
     click = button.Bind.call_args.args[1]
     click(None)
     dialog_factory.assert_not_called()

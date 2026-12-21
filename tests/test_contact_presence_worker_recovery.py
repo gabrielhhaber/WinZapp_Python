@@ -218,7 +218,7 @@ def test_failed_dispatch_releases_physical_slot_and_logical_state(loop, monkeypa
         owner._contact_presence_work.call_later = fail
     else:
         class Thread:
-            def __init__(self, target, daemon):
+            def __init__(self, target, daemon, name=None):
                 if phase == "construct":
                     fail()
             def start(self):

@@ -1202,7 +1202,7 @@ def _run_threads_synchronously(monkeypatch):
     import status_panel as status_panel_module
 
     class _SyncThread:
-        def __init__(self, target=None, args=(), kwargs=None, daemon=None):
+        def __init__(self, target=None, args=(), kwargs=None, daemon=None, name=None):
             self._target = target
             self._args = args
             self._kwargs = kwargs or {}

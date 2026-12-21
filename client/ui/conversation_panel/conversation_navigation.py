@@ -284,7 +284,9 @@ class ConversationNavigationMixin:
         # Far enough back to still hold the message "continue where you left
         # off" returns to (reading_position.py).
         limit = self._reading_resume_fetch_limit(limit, unread_count)
-        db_msgs = self.main_window.db.get_messages(_conv_jid, limit=limit)
+        # One database call, not two: each waits behind a sync's writes on
+        # the single connection, on the UI thread.
+        db_msgs, total = self.main_window.db.get_messages_page(_conv_jid, limit=limit)
         db_msgs.reverse()
         # The stored copy can be a moment behind a transcription just
         # saved or deleted — MainWindow.store_message_transcription()
@@ -297,7 +299,7 @@ class ConversationNavigationMixin:
         if "messages" not in conversation:
             conversation["messages"] = {}
         conversation["messages"]["messages"] = {
-            "total": self.main_window.db.get_message_count(_conv_jid),
+            "total": total,
             "pages": 1,
             "currentPage": 1,
             "records": db_msgs
@@ -408,6 +410,9 @@ class ConversationNavigationMixin:
             except Exception:
                 pass
         self._hide_audio_controls()
+        # Leaving the chat: its activated sticker no longer owns the
+        # controls, or the timer would show them beside the next chat's rows.
+        self._audio_controls_anchor_id = None
         self._hide_inline_poll()
         self._hide_all_media_controls()
         self._hide_media_transfer_gauge()
@@ -510,7 +515,7 @@ class ConversationNavigationMixin:
             threading.Thread(
                 target=self._fetch_and_update_profile,
                 args=(conversation, self._contact_presence_visit),
-                daemon=True,
+                daemon=True, name="conversation_navigation-fetch_and_update_profile",
             ).start()
         # Subscribe to presence events for this contact so last-seen and typing
         # indicators arrive via onpresencechanged Socket.IO events.
@@ -523,7 +528,7 @@ class ConversationNavigationMixin:
             threading.Thread(
                 target=self._fetch_group_participants,
                 args=(jid,),
-                daemon=True,
+                daemon=True, name="conversation_navigation-fetch_group_participants",
             ).start()
         self._clear_chat_search_on_open()
         try:
@@ -591,7 +596,7 @@ class ConversationNavigationMixin:
             threading.Thread(
                 target=self.main_window.mark_conversation_as_read,
                 args=(jid,),
-                daemon=True,
+                daemon=True, name="conversation_navigation-mark_conversation_as_read",
             ).start()
         wx.CallAfter(_start_mark_as_read)
         wx.CallAfter(self._update_summary_button)

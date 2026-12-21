@@ -1,6 +1,8 @@
 """Standard native controls for storage; no custom-drawn or colour-only state."""
 import wx
 
+from ui.optional_button import OptionalButton
+
 from core import connection_engine
 from core.storage_manager.types import CATEGORIES
 from .storage_options import StorageOptionsPanel
@@ -12,7 +14,15 @@ from core.type_ahead_controls import TypeAheadChoice, TypeAheadListBox
 
 
 def button(parent, sizer, owner, key, callback):
-    control = wx.Button(parent, label=owner.i18n.t(key))
+    label = owner.i18n.t(key)
+    if key not in {
+        "storage_scan", "storage_stop", "storage_filter_apply", "storage_clear_selection",
+        "storage_previous_page", "storage_next_page", "storage_preview", "storage_apply_plan",
+        "storage_next_held", "storage_restore_held", "storage_purge_held",
+    }:
+        control = OptionalButton(parent, owner.main_window, "storage", key, label=label)
+    else:
+        control = wx.Button(parent, label=label)
     control.Bind(wx.EVT_BUTTON, callback)
     sizer.Add(control, 0, wx.ALL, 4)
     return control

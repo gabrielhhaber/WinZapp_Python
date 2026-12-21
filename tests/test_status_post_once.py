@@ -51,7 +51,7 @@ def threads(monkeypatch):
     started = []
 
     class _Thread:
-        def __init__(self, target, args=(), kwargs=None, daemon=True):
+        def __init__(self, target, args=(), kwargs=None, daemon=True, name=None):
             self.run = lambda: target(*args, **(kwargs or {}))
 
         def start(self):

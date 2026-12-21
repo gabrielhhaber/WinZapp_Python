@@ -17,7 +17,7 @@ from core.phone_variants import other_brazilian_mobile_jid
 from main_window.chat_aliases import link_alias
 from main_window.presence_work import presence_work, wake_waiting_presence
 from main_window.profile_presence import profile_last_seen
-from core import phone_contacts
+from core import phone_contacts, ui_latency
 from core.chat_contact_names import has_address_book_name
 from core.api_client import (
     api_get,
@@ -29,6 +29,29 @@ from core.utils import (
     is_phone_like,
 )
 from core.transcription import stored as stored_transcription
+
+
+
+def current_contacts(owner, jids):
+    """The contacts *jids* as memory holds them now. A write that runs later
+    on the ordered writer reads them then, so a newer record a sync put in
+    memory meanwhile is what reaches the database, never an older one."""
+    contacts = getattr(owner, "contacts", None) or {}
+    return {jid: contacts[jid] for jid in jids if jid in contacts}
+
+
+def write_off_ui_thread(owner, persist):
+    """Run *persist* (database writes) now, or, on the UI thread of the real
+    window, on its ordered writer (``owner._identity_writer``, made with the
+    database), so the window never waits for the database behind a sync's
+    writes. Writes keep their order; shutdown drains them before the
+    database closes. Without a writer (tests, early startup) it runs inline.
+    """
+    writer = getattr(owner, "_identity_writer", None)
+    if writer is not None and ui_latency.on_main_thread():
+        writer.submit(persist)
+    else:
+        persist()
 
 
 class IdentityMixin:
@@ -141,7 +164,7 @@ class IdentityMixin:
                 logging.info("[merge_lid] moved %s -> %s in the database", lid_jid, phone_jid)
             except Exception as e:
                 logging.error(f"[merge_lid] Failed to merge LID chat {lid_jid} into {phone_jid}: {e}")
-        threading.Thread(target=_bg_merge_chat, daemon=True).start()
+        threading.Thread(target=_bg_merge_chat, daemon=True, name="identity-bg_merge_chat").start()
 
 
         # Redirect active conversation if it was the merged LID chat, or refresh if it is the destination phone chat
@@ -350,14 +373,19 @@ class IdentityMixin:
 
         if updated:
             # Save only the mapping(s) this call actually changed.
-            try:
-                for lid, phone in updated_pairs:
-                    self.db.set_lid_mapping(lid, phone)
-                if contacts_to_update:
-                    self.db.upsert_contacts_batch(contacts_to_update)
-            except Exception as e:
-                logging.error(f"[LID Mapping] Incremental save in _extract_lid_mapping failed: {e}")
-                self.save_data(self.chats, self.contacts)
+            def _persist():
+                try:
+                    for lid, phone in updated_pairs:
+                        self.db.set_lid_mapping(lid, phone)
+                    if contacts_to_update:
+                        self.db.upsert_contacts_batch(current_contacts(self, contacts_to_update))
+                except Exception as e:
+                    logging.error(f"[LID Mapping] Incremental save in _extract_lid_mapping failed: {e}")
+                    # Never inline: this runs in message handlers, and a full
+                    # save into the database that just timed out froze the window.
+                    self._save_data_in_background()
+
+            write_off_ui_thread(self, _persist)
 
             wx.CallAfter(self._schedule_set_chats)
 
@@ -444,13 +472,13 @@ class IdentityMixin:
                         self.db.upsert_contacts_batch(updated_contacts)
                     except Exception as e:
                         logging.error(f"[Contact Resolution] Error saving contacts incrementally: {e}")
-                        self.save_data(self.chats, self.contacts)
+                        self._save_data_in_background()
                     wx.CallAfter(self._schedule_set_chats)
                     # Only the contacts this batch actually named can change a
                     # rendered row — every other row already reads the same.
                     wx.CallAfter(self._schedule_refresh_active_messages,
                                  set(updated_contacts))
-            threading.Thread(target=resolve_phones_in_bg, daemon=True).start()
+            threading.Thread(target=resolve_phones_in_bg, daemon=True, name="identity-resolve_phones_in_bg").start()
 
     def _queue_lid_resolutions(self, jids) -> None:
         """Deduplicate LID lookups and drain them through one background worker.
@@ -668,7 +696,7 @@ class IdentityMixin:
                          self.db.upsert_contacts_batch(updated_contacts)
                      except Exception as e:
                          logging.error(f"[Mentions Scan] Error saving contacts incrementally: {e}")
-                         self.save_data(self.chats, self.contacts)
+                         self._save_data_in_background()
             # Outside `if phones_to_resolve:` — it was written inside it, which
             # made it unreachable in precisely the case `mapped` exists for.
             # The two are fed by unrelated passes: `mapped` counts @lid <-> phone
@@ -1018,7 +1046,7 @@ class IdentityMixin:
                 threading.Thread(
                     target=self.resolve_lid_jids_via_api,
                     args=([jid_norm],),
-                    daemon=True,
+                    daemon=True, name="identity-resolve_lid_jids_via_api",
                 ).start()
             # `local` here is just the raw @lid digits, meaningless to a user
             # ("Fulano está digitando" showing a bare numeric ID instead of a
@@ -1175,7 +1203,7 @@ class IdentityMixin:
             except Exception as e:
                 logging.error(f"[Self LID Resolution] Error resolving self LID: {e}")
 
-        threading.Thread(target=_resolve, daemon=True).start()
+        threading.Thread(target=_resolve, daemon=True, name="identity-resolve").start()
 
     def register_jid_mapping(self, lid_jid, phone_jid, save=True, defer_ui=False):
         """Register a bidirectional mapping between @lid and @s.whatsapp.net, and persist it.
@@ -1249,16 +1277,17 @@ class IdentityMixin:
                         self.contacts[lid_jid]["id"] = lid_jid
                         self.contacts[lid_jid]["remoteJid"] = lid_jid
 
-        if followed is not None:
-            # Whatever `save` says: the batch callers pass save=False and
-            # persist only what they themselves changed, which is not this.
-            try:
-                self.db.upsert_contacts_batch({phone_jid: followed})
-            except Exception as exc:
-                logging.warning("[LID Mapping] Failed to persist the saved contact "
-                                "under its phone JID: %s", exc)
-
-        if changed:
+        def _persist():
+            if followed is not None:
+                # Whatever `save` says: the batch callers pass save=False and
+                # persist only what they themselves changed, which is not this.
+                try:
+                    self.db.upsert_contacts_batch(current_contacts(self, [phone_jid]))
+                except Exception as exc:
+                    logging.warning("[LID Mapping] Failed to persist the saved contact "
+                                    "under its phone JID: %s", exc)
+            if not changed:
+                return
             if was_unresolvable:
                 try:
                     self.db.delete_unresolvable_lid(lid_jid)
@@ -1272,8 +1301,15 @@ class IdentityMixin:
                         self.db.upsert_contacts_batch({lid_jid: self.contacts[lid_jid]})
                 except Exception as exc:
                     logging.warning("[LID Mapping] Failed to save mapping incrementally: %s", exc)
-                    # Fallback to save_data if incremental save fails
-                    self.save_data(self.chats, self.contacts)
+                    # Fall back to a full save, on a worker as well.
+                    self._save_data_in_background()
+
+        if followed is not None or changed:
+            # A new message bringing a new mapping runs this on the UI thread;
+            # the writes would wait there behind a sync's (core/ordered_writer.py).
+            write_off_ui_thread(self, _persist)
+
+        if changed:
             if not defer_ui:
                 wx.CallAfter(self._schedule_set_chats)
                 # The open conversation needs the same treatment as the chat
@@ -1316,12 +1352,17 @@ class IdentityMixin:
                     followed[phone_jid] = record
         if not followed:
             return
-        # The DB write blocks until the coroutine returns: never under the lock.
-        try:
-            self.db.upsert_contacts_batch(followed)
-        except Exception as exc:
-            logging.warning("[LID Mapping] Failed to persist %d saved contact(s) "
-                            "under their phone JID: %s", len(followed), exc)
+
+        # The DB write blocks until the coroutine returns: never under the
+        # lock, and never on the UI thread (startup, a live message).
+        def _persist():
+            try:
+                self.db.upsert_contacts_batch(current_contacts(self, followed))
+            except Exception as exc:
+                logging.warning("[LID Mapping] Failed to persist %d saved contact(s) "
+                                "under their phone JID: %s", len(followed), exc)
+
+        write_off_ui_thread(self, _persist)
 
     #: Metadata key: the leftovers of deleted local contacts were cleared.
     _ORPHANED_LID_COPIES_CLEARED = "orphaned_lid_contact_copies_cleared"
@@ -1639,7 +1680,7 @@ class IdentityMixin:
                 self.db.upsert_contacts_batch(updated_contacts)
             except Exception as e:
                 logging.error(f"[LID Resolution] Error saving contacts incrementally: {e}")
-                self.save_data(self.chats, self.contacts)
+                self._save_data_in_background()
         wx.CallAfter(self._schedule_set_chats)
         # Every LID this batch was asked about (its name and/or its phone
         # bridge may have just been filled in) plus the phone JIDs the answers
@@ -1697,7 +1738,7 @@ class IdentityMixin:
                             self.db.set_lid_mapping(original_jid, canonical_jid)
                         except Exception:
                             logging.warning("[get_contact_profile] mapping persistence failed")
-                            self.save_data(self.chats, self.contacts)
+                            self._save_data_in_background()
                 # The contact endpoint's top-level "status" is the API result
                 # ("success"), NOT the contact's About text. Fetch the real
                 # About/bio from the dedicated profile-status endpoint and expose
@@ -1911,7 +1952,7 @@ class IdentityMixin:
         try:
             if job is not None:
                 job.arm(expired)
-            threading.Thread(target=_api, daemon=True).start()
+            threading.Thread(target=_api, daemon=True, name="identity-subscribe_presence").start()
         except Exception:
             # No worker started to clear this attempt's tentative subscriptions.
             cleanup()

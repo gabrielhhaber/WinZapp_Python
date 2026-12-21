@@ -1527,7 +1527,7 @@ class SettingsMixin:
             # until a restart. connect_websocket() disconnects first and blocks
             # on the handshake, hence the thread.
             if socket_moved and getattr(self, "ws", None) is not None:
-                threading.Thread(target=self.connect_websocket, daemon=True).start()
+                threading.Thread(target=self.connect_websocket, daemon=True, name="settings-connect_websocket").start()
 
         _step("live connection", _reconnect_socket)
 
@@ -1583,6 +1583,8 @@ class SettingsMixin:
         _step("keyboard shortcuts", lambda: refresh_shortcuts(self))
         _step("font size", self.apply_font_scale)
         _step("appearance", self.apply_appearance)
+        from ui.optional_button import refresh_optional_buttons
+        _step("visible buttons", lambda: refresh_optional_buttons(self))
 
         def _apply_calls():
             if not self.settings.get("calls", {}).get("alerts_enabled", True):

@@ -707,7 +707,7 @@ class CallsMixin:
                 finally:
                     self._call_audio_restart_pending = False
 
-        threading.Thread(target=_worker, daemon=True).start()
+        threading.Thread(target=_worker, daemon=True, name="calls-restart_active_voice_call_audio").start()
         return True
 
     def _stop_active_voice_call_if_matches(self, identity: str, peer_jid: str):
@@ -996,7 +996,7 @@ class CallsMixin:
         # Opening DirectShow can block for a moment; never do it on the wx UI
         # thread. _start_call_camera() re-probes the camera and refreshes the
         # button when capture is ready (or hides it if the device disappeared).
-        threading.Thread(target=self._resume_call_camera, args=(active,), daemon=True).start()
+        threading.Thread(target=self._resume_call_camera, args=(active,), daemon=True, name="calls-resume_call_camera").start()
 
     def _resume_call_camera(self, expected_call=None):
         """Turn video back on: restart the capture, then tell WhatsApp.
@@ -1138,7 +1138,7 @@ class CallsMixin:
                     # be reported as "answer failed" nor tear the audio down.
                     logging.exception("[call_video] camera setup failed after accept")
 
-        threading.Thread(target=_worker, daemon=True).start()
+        threading.Thread(target=_worker, daemon=True, name="calls-accept_incoming_call").start()
 
     def reject_incoming_call(self, identity: str):
         payload = self._call_control_payload(identity)
@@ -1169,7 +1169,7 @@ class CallsMixin:
                         True,
                     )
 
-        threading.Thread(target=_worker, daemon=True).start()
+        threading.Thread(target=_worker, daemon=True, name="calls-reject_incoming_call").start()
 
     def end_active_call(self, _event=None):
         stop_call_translation(self)
@@ -1212,7 +1212,7 @@ class CallsMixin:
             # the user was just told is over.
             self._ensure_page_call_ended(ended_call_id, delay=2.5)
 
-        threading.Thread(target=_worker, daemon=True).start()
+        threading.Thread(target=_worker, daemon=True, name="calls-end_active_call").start()
 
     def _ensure_page_call_ended(self, call_id: str, *, delay: float = 1.5,
                                 unless_active: bool = False):
@@ -1305,7 +1305,7 @@ class CallsMixin:
             except Exception:
                 logging.exception("[call_video] camera probe after upgrade failed")
 
-        threading.Thread(target=_probe_camera, daemon=True).start()
+        threading.Thread(target=_probe_camera, daemon=True, name="calls-probe_camera").start()
 
     def _mark_call_upgraded_to_video(self, expected_call):
         active = getattr(self, "_active_voice_call", None)
@@ -1395,7 +1395,7 @@ class CallsMixin:
                 if getattr(self, '_promote_attempt', None) is attempt:
                     self._call_upgrade_pending = False
 
-        threading.Thread(target=_worker, daemon=True).start()
+        threading.Thread(target=_worker, daemon=True, name="calls-promote_call_to_video").start()
 
     def open_call_audio_settings(self, _event=None, parent=None, *,
                                  include_audio: bool = True, include_camera: bool = False):
@@ -1557,7 +1557,7 @@ class CallsMixin:
                 # this reopen runs must not start a second capture.
                 self._call_camera_resuming = True
                 threading.Thread(target=self._resume_call_camera,
-                                 args=(getattr(self, '_active_voice_call', None),), daemon=True).start()
+                                 args=(getattr(self, '_active_voice_call', None),), daemon=True, name="calls-resume_call_camera").start()
             if first_combo is not None:
                 wx.CallAfter(first_combo.SetFocus)
         apply_button.Bind(wx.EVT_BUTTON, apply)
@@ -1849,7 +1849,7 @@ class CallsMixin:
                 except Exception:
                     logging.exception("[call_video] camera setup failed after offer")
 
-        threading.Thread(target=_worker, daemon=True).start()
+        threading.Thread(target=_worker, daemon=True, name="calls-start_call").start()
 
     def _abandon_outgoing_call(self, call_record):
         """Drop the local state of an outgoing call that never went live.
@@ -2145,7 +2145,7 @@ class CallsMixin:
                 threading.Thread(
                     target=self._attach_audio_to_browser_call,
                     args=(active,),
-                    daemon=True,
+                    daemon=True, name="calls-attach_audio_to_browser_call",
                 ).start()
             self.output(self.i18n.t("voice_call_connected"), interrupt=True)
 

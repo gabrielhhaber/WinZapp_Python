@@ -1538,7 +1538,7 @@ class MessageRenderingMixin:
             threading.Thread(
                 target=mw.resolve_lid_jids_via_api,
                 args=([participant_jid],),
-                daemon=True,
+                daemon=True, name="message_rendering-resolve_lid_jids_via_api",
             ).start()
         # No phone mapping for this @lid — return just the local part (strip "@lid")
         # so the display shows the raw identifier without the domain suffix.

@@ -21,6 +21,7 @@ from ui.accessible import (
 from ui.dialogs.clear_chat_confirm import confirm_clear_chat
 from ui.dialogs.delete_chat_confirm import confirm_delete_chat, delete_confirm_key
 from core.conversation_view import ARCHIVED, mnemonic_letter
+from core.list_ctrl_type_ahead import bind_list_ctrl_type_ahead
 from core.utils import format_number
 from ui.conversation_panel.chat_menu import ChatMenuMixin
 from ui.conversation_panel.chat_list_selection import ChatListSelectionMixin
@@ -133,6 +134,7 @@ class ArchivedConversationsPanel(ChatListSelectionMixin, wx.Panel):
         )
         self.conversations_list.Bind(wx.EVT_LIST_ITEM_FOCUSED, self._on_arch_row_focused)
         self.conversations_list.Bind(wx.EVT_KEY_DOWN, self._on_arch_list_key_down)
+        bind_list_ctrl_type_ahead(self.conversations_list)
         sizer.Add(self.conversations_list, 1, wx.EXPAND | wx.ALL, 5)
 
         self.SetSizer(sizer)
@@ -570,7 +572,7 @@ class ArchivedConversationsPanel(ChatListSelectionMixin, wx.Panel):
         threading.Thread(
             target=self.main_window.mark_conversation_as_read,
             args=(jid,),
-            daemon=True,
+            daemon=True, name="archived_panel-mark_conversation_as_read",
         ).start()
 
     def _on_mark_unread(self, jid: str):
@@ -597,7 +599,7 @@ class ArchivedConversationsPanel(ChatListSelectionMixin, wx.Panel):
             msg, mw.i18n.t(title_key), wx.YES_NO | wx.ICON_QUESTION, self,
         ) == wx.YES:
             threading.Thread(
-                target=mw.block_contact, args=(jid, action), daemon=True,
+                target=mw.block_contact, args=(jid, action), daemon=True, name="archived_panel-block_contact",
             ).start()
 
     def _on_copy_number(self, jid: str):

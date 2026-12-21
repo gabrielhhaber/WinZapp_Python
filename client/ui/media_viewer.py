@@ -12,6 +12,8 @@ from typing import Callable, Optional
 
 import wx
 
+from ui.optional_button import OptionalButton
+
 from core.save_location import resolve_save_dialog_folder
 from core.save_dialog_selection import schedule_deselect_extension
 from core.utils import is_voice_message
@@ -284,7 +286,8 @@ class MediaViewerDialog(wx.Dialog):
         # Status-only actions. They stay hidden for conversation media.
         self._status_actions = wx.Panel(self)
         status_sizer = wx.BoxSizer(wx.HORIZONTAL)
-        self._like_btn = wx.Button(self._status_actions, label=self.i18n.t("status_like"))
+        self._like_btn = OptionalButton(
+            self._status_actions, self.main_window, "media", "status_like", label=self.i18n.t("status_like"))
         self._like_btn.Bind(wx.EVT_BUTTON, self._on_like)
         status_sizer.Add(self._like_btn, 0, wx.RIGHT, 8)
         # A wx.TextCtrl's SetName() alone is not reliably announced by NVDA/
@@ -323,13 +326,15 @@ class MediaViewerDialog(wx.Dialog):
         self._next_btn.Bind(wx.EVT_BUTTON, self._on_next)
         bottom.Add(self._next_btn, 0, wx.RIGHT, 8)
         bottom.AddStretchSpacer(1)
-        self._save_btn = wx.Button(self, label=self.i18n.t("save_as"))
+        self._save_btn = OptionalButton(
+            self, self.main_window, "media", "save_as", label=self.i18n.t("save_as"))
         self._save_btn.SetAccessible(AccessibleSaveAs())
         self._save_btn.Bind(wx.EVT_BUTTON, self._on_save)
         bottom.Add(self._save_btn, 0, wx.RIGHT, 8)
         # Right after Save as, the same place the conversation's action row
         # gives it (Ctrl+Shift+I, reported by its accessible object).
-        self._describe_btn = wx.Button(self, label=self.i18n.t("ai_describe_image_menu"))
+        self._describe_btn = OptionalButton(
+            self, self.main_window, "media", "ai_describe_image_menu", label=self.i18n.t("ai_describe_image_menu"))
         self._describe_btn.SetAccessible(AccessibleDescribeButton())
         self._describe_btn.Bind(wx.EVT_BUTTON, self._on_describe)
         bottom.Add(self._describe_btn, 0, wx.RIGHT, 8)
@@ -494,7 +499,7 @@ class MediaViewerDialog(wx.Dialog):
                     return
                 wx.CallAfter(self._on_load_failed, generation)
 
-        threading.Thread(target=_load, daemon=True).start()
+        threading.Thread(target=_load, daemon=True, name="media_viewer-show_item").start()
 
     def _on_loaded(self, generation: int, index: int, item: dict, path: str, owned: bool):
         if getattr(self, "_cleaned_up", False) or not bool(self):

@@ -785,6 +785,39 @@ class DatabaseManager:
                 result.append(msg)
         return result
 
+    async def get_messages_page(self, remote_jid: str, limit: int = 200) -> tuple:
+        """``(newest *limit* messages newest-first, total count)`` in one query.
+
+        Opening a conversation needs both, and asked for them as two calls:
+        on the single connection each went to the back of the queue, behind
+        every write a sync had queued, so the UI thread waited twice. The
+        count is an uncorrelated scalar subquery, evaluated once; a window
+        function would have read every row's message_json of the chat.
+        """
+        if limit <= 0:
+            return [], await self.get_message_count(remote_jid)
+        conn = await self._ensure_conn()
+        jids = self._jid_variants(remote_jid)
+        placeholders = ",".join("?" for _ in jids)
+        cursor = await conn.execute(
+            f"""SELECT message_json,
+                      (SELECT COUNT(*) FROM messages
+                        WHERE remote_jid IN ({placeholders})) AS total
+               FROM messages
+               WHERE remote_jid IN ({placeholders})
+               ORDER BY timestamp DESC, message_id
+               LIMIT ?""",
+            (*jids, *jids, limit),
+        )
+        rows = await cursor.fetchall()
+        total = rows[0]["total"] if rows else 0
+        result = []
+        for row in rows:
+            msg = self._decrypt_json(row["message_json"])
+            if msg:
+                result.append(msg)
+        return result, total
+
     async def get_messages_asc(
         self, remote_jid: str, limit: int = 200, offset: int = 0
     ) -> list[dict]:
@@ -865,12 +898,22 @@ class DatabaseManager:
         ``(remote_jid, msg)``: the starred messages window (star_storage)."""
         return await starred_messages(self, limit, remote_jids)
 
-    async def get_message_rows_page(self, before_rowid, limit: int, remote_jid: str = "") -> list:
+    async def get_message_rows_page(self, before_rowid, limit: int, remote_jid: str | list | tuple | set = "") -> list:
         """A page of still-encrypted rows for the history search
         (core/history_search_store.py); *remote_jid* keeps it to one chat."""
         from core.history_search_store import message_rows_page
-        jids = self._jid_variants(remote_jid) if remote_jid else None
-        return await message_rows_page(self, before_rowid, limit, jids)
+        if isinstance(remote_jid, (list, tuple, set)):
+            jids: list[str] = []
+            for item in remote_jid:
+                if not item:
+                    continue
+                for variant in self._jid_variants(str(item)):
+                    if variant and variant not in jids:
+                        jids.append(variant)
+            resolved_jids = jids or None
+        else:
+            resolved_jids = self._jid_variants(remote_jid) if remote_jid else None
+        return await message_rows_page(self, before_rowid, limit, resolved_jids)
 
     async def get_message_count(self, remote_jid: str) -> int:
         """Return total message count for a chat."""

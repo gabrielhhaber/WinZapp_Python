@@ -97,7 +97,7 @@ class StatusViewersDialog(wx.Dialog):
                 viewers, error = [], str(exc)
             wx.CallAfter(self._finish_load, viewers, error)
 
-        threading.Thread(target=work, daemon=True).start()
+        threading.Thread(target=work, daemon=True, name="status_viewers-load_viewers").start()
 
     def _finish_load(self, viewers, error):
         if self._is_closed or not bool(self):

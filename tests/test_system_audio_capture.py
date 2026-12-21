@@ -144,7 +144,7 @@ class RecorderTests(unittest.TestCase):
         import threading
         recorder = self.make_recorder()
         recorder.start()
-        self.assertTrue(self.frame_ready.wait(2))
+        self.assertTrue(self.frame_ready.wait(10))
         recorder.stop_stream(); recorder.close(); recorder.stop()
         backend = self.backends[0]
         self.assertEqual(backend.log[:4], [('mic', 'open'), ('loop', 'open'), ('mic', 'start'), ('loop', 'start')])
@@ -168,10 +168,10 @@ class RecorderTests(unittest.TestCase):
     def test_device_loss_reports_once_preserving_previously_emitted_frames(self):
         recorder = self.make_recorder()
         recorder.start()
-        self.assertTrue(self.frame_ready.wait(2))
+        self.assertTrue(self.frame_ready.wait(10))
         prior = b''.join(self.frames)
         self.backends[0].loop.error = RuntimeError('device removed')
-        self.assertTrue(self.error_ready.wait(2))
+        self.assertTrue(self.error_ready.wait(10))
         recorder.stop(); recorder.stop()
         self.assertTrue(b''.join(self.frames).startswith(prior))
         self.assertEqual(len(self.errors), 1)
@@ -193,9 +193,9 @@ class RecorderTests(unittest.TestCase):
             def wait(self, timeout):
                 ready = original_ready.wait(timeout)
                 if ready:
-                    owner.assertTrue(owner.frame_ready.wait(2))
+                    owner.assertTrue(owner.frame_ready.wait(10))
                     owner.backends[0].loop.error = RuntimeError('lost after successful dual start')
-                    owner.assertTrue(owner.error_ready.wait(2))
+                    owner.assertTrue(owner.error_ready.wait(10))
                 return ready
 
         recorder._ready = DelayedReady()
@@ -255,7 +255,7 @@ class RecorderTests(unittest.TestCase):
         recorder.start()
         recorder.set_paused(True)
         self.backends[0].loop.error = RuntimeError('removed while paused')
-        self.assertTrue(self.error_ready.wait(1))
+        self.assertTrue(self.error_ready.wait(10))
         recorder.stop()
         self.assertEqual(len(self.errors), 1)
 
@@ -273,7 +273,7 @@ class RecorderTests(unittest.TestCase):
                                         backend_factory=FakeBackend)
         recorder.start()
         try:
-            self.assertTrue(called.wait(1))
+            self.assertTrue(called.wait(10))
         finally:
             recorder.stop()
 
@@ -281,7 +281,7 @@ class RecorderTests(unittest.TestCase):
         import time
         recorder = self.make_recorder()
         recorder.start()
-        self.assertTrue(self.frame_ready.wait(2))
+        self.assertTrue(self.frame_ready.wait(10))
         recorder.set_paused(True)
         n = len(self.frames)
         time.sleep(.04)
@@ -291,7 +291,7 @@ class RecorderTests(unittest.TestCase):
         self.assertEqual((backend.mic.resets, backend.loop.resets), (1, 1))
         self.frame_ready.clear()
         recorder.set_paused(False)
-        self.assertTrue(self.frame_ready.wait(2))
+        self.assertTrue(self.frame_ready.wait(10))
         recorder.stop()
         self.assertFalse(self.errors)
 

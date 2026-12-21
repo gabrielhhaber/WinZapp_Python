@@ -251,7 +251,7 @@ class SystemAudioRecordingMixin:
                         pass
             wx.CallAfter(self._on_system_audio_opened, session, error)
 
-        threading.Thread(target=open_sources, daemon=True).start()
+        threading.Thread(target=open_sources, daemon=True, name="system_audio_recording-open_sources").start()
 
     def _show_system_audio_recording_controls(self, starting=False):
         """Use the existing voice composer, including Discard during opening."""
@@ -343,7 +343,7 @@ class SystemAudioRecordingMixin:
                     # Cancellation already invalidated all callbacks; a
                     # shutdown timeout must not resurrect or send this audio.
                     pass
-            threading.Thread(target=close_discarded, daemon=True).start()
+            threading.Thread(target=close_discarded, daemon=True, name="system_audio_recording-close_discarded").start()
 
     def _finish_system_audio_for_send(self, event):
         """Flush both sources off-thread before the existing encoder gets the buffer."""
@@ -369,7 +369,7 @@ class SystemAudioRecordingMixin:
                 session["accepting"] = False
             wx.CallAfter(self._on_system_audio_ready_to_send, session, error)
 
-        threading.Thread(target=finish, daemon=True).start()
+        threading.Thread(target=finish, daemon=True, name="system_audio_recording-finish").start()
 
     def _on_system_audio_ready_to_send(self, session, error):
         if (session is not self._system_audio_session
@@ -419,7 +419,7 @@ class SystemAudioRecordingMixin:
                 session["accepting"] = not paused and session["error"] is None and error is None
             wx.CallAfter(self._on_system_audio_paused, session, paused, error)
 
-        threading.Thread(target=change_pause, daemon=True).start()
+        threading.Thread(target=change_pause, daemon=True, name="system_audio_recording-change_pause").start()
 
     def _on_system_audio_paused(self, session, paused, error):
         if (session is not self._system_audio_session

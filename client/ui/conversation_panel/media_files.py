@@ -402,7 +402,7 @@ class MediaFilesMixin:
                     wx.OK | wx.ICON_ERROR,
                 )
 
-        threading.Thread(target=_run, daemon=True).start()
+        threading.Thread(target=_run, daemon=True, name="media_files-open_media_message").start()
 
     # ── Play/pause a video message in-app (audio via BASS, frames via
     # ffmpeg — see core/video_player.py and _hide_all_media_controls(),
@@ -453,7 +453,7 @@ class MediaFilesMixin:
                     wx.OK | wx.ICON_ERROR,
                 )
 
-        threading.Thread(target=_run, daemon=True).start()
+        threading.Thread(target=_run, daemon=True, name="media_files-play_toggle_video_message").start()
 
     def _learn_video_duration(self, msg: dict, path: str):
         """Fill in a video's length from the decoded file when the message
@@ -871,7 +871,7 @@ class MediaFilesMixin:
         self.main_window.remember_save_folder(save_path)
 
         threading.Thread(target=self._save_message_media, args=(msg, save_path, as_mp3),
-                         daemon=True).start()
+                         daemon=True, name="media_files-save_message_media").start()
 
     def _save_message_media(self, msg, save_path, as_mp3=False):
         """
@@ -1041,7 +1041,7 @@ class MediaFilesMixin:
 
             wx.CallAfter(_done)
 
-        threading.Thread(target=_run, daemon=True).start()
+        threading.Thread(target=_run, daemon=True, name="media_files-on_action_download").start()
 
     # ── Download progress ───────────────────────────────────────────────────
 

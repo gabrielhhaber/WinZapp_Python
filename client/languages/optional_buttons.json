@@ -1,0 +1,187 @@
+{
+  "active_call": [
+    "call_captions_button",
+    "call_desktop_share",
+    "call_link_waiting_room_button",
+    "call_participants_button",
+    "call_translation_start",
+    "voice_call_settings_button"
+  ],
+  "call_link": [
+    "call_link_copy_button",
+    "call_link_join_button",
+    "call_link_send_button"
+  ],
+  "calls": [
+    "call_participants_button",
+    "calls_create_call_link_button",
+    "group_call_join_button",
+    "return_call_button"
+  ],
+  "captions": [
+    "transcription_result_copy",
+    "transcription_result_save"
+  ],
+  "channels": [
+    "channels_search_button"
+  ],
+  "chat": [
+    "group_call_join_button",
+    "pinned_messages_title",
+    "search_in_conv",
+    "search_next_result",
+    "search_prev_result",
+    "video_call_button",
+    "voice_call_button"
+  ],
+  "chat_alerts": [
+    "conversation_sound_preview_play"
+  ],
+  "chat_info": [
+    "contact_data_add_to_group_btn",
+    "edit_alerts_button",
+    "edit_group_description",
+    "edit_group_name",
+    "group_invitation_title",
+    "group_media_open_btn",
+    "group_media_save_as_btn",
+    "group_requests_button",
+    "media_jump_original",
+    "profile_picture_btn"
+  ],
+  "chat_list": [
+    "new_conversation",
+    "wa_lists_manage",
+    "wa_lists_reload"
+  ],
+  "chat_starred": [
+    "starred_open",
+    "starred_unstar"
+  ],
+  "communities": [
+    "communities_open_recent_group"
+  ],
+  "composer": [
+    "add_attachment",
+    "add_more_files",
+    "emoji_button",
+    "record_voice_message",
+    "record_voice_message_system_audio",
+    "writing_menu"
+  ],
+  "event": [
+    "event_menu_edit"
+  ],
+  "group_invitation": [
+    "group_invitation_copy_link",
+    "group_invitation_refresh",
+    "group_invitation_reset",
+    "group_invitation_save_qr"
+  ],
+  "group_member": [
+    "add_member_custom_number_button"
+  ],
+  "history": [
+    "starred_open"
+  ],
+  "media": [
+    "ai_describe_image_menu",
+    "save_as",
+    "status_like"
+  ],
+  "message": [
+    "ai_describe_image_menu",
+    "ai_summary_button",
+    "converse",
+    "download",
+    "open",
+    "reactions_label",
+    "return_call_button",
+    "save_as",
+    "save_contact",
+    "show_in_folder"
+  ],
+  "new_chat": [
+    "communities_button",
+    "new_contact",
+    "new_conversation_join_by_link",
+    "new_group"
+  ],
+  "own_status": [
+    "status_view_reactions",
+    "status_view_viewers"
+  ],
+  "participants": [
+    "call_participants_add"
+  ],
+  "picture": [
+    "profile_picture_open_external"
+  ],
+  "pinned": [
+    "pinned_go_to_message"
+  ],
+  "poll": [
+    "poll_voters_button"
+  ],
+  "poll_create": [
+    "new_poll_move_down",
+    "new_poll_move_up"
+  ],
+  "schedule": [
+    "schedule_attach_button",
+    "schedule_chats_button"
+  ],
+  "scheduled_messages": [
+    "schedule_edit_button"
+  ],
+  "settings": [
+    "call_translation_options",
+    "calls_audio_settings_button",
+    "calls_video_settings_button",
+    "cleanup_open_button",
+    "status_bar_button",
+    "storage_manager_open",
+    "tab_reactions",
+    "tab_shortcuts",
+    "ui_copy_format_button",
+    "ui_selection_button",
+    "wa_settings_tab_profile"
+  ],
+  "sound_events": [
+    "activate_all_sounds",
+    "deactivate_all_sounds",
+    "import_sound_pack_folder_button",
+    "import_sound_pack_zip_button",
+    "sound_event_browse",
+    "sound_event_reset"
+  ],
+  "starred": [
+    "starred_open",
+    "starred_unstar"
+  ],
+  "status": [
+    "add_more_files",
+    "ai_describe_image_menu",
+    "emoji_button",
+    "status_copy_text",
+    "status_like",
+    "status_refresh",
+    "status_save_media"
+  ],
+  "transcription": [
+    "transcription_result_copy",
+    "transcription_result_save"
+  ],
+  "transcription_segments": [
+    "transcription_segments_copy",
+    "transcription_segments_listen"
+  ],
+  "transcription_settings": [
+    "transcription_cuda_button",
+    "transcription_folders_button",
+    "transcription_whisper_cpp_button"
+  ],
+  "whatsapp_profile": [
+    "profile_choose_photo_button"
+  ]
+}

@@ -632,6 +632,11 @@ msgstr ""
 "Yerel API bağlantı &noktası (bu WinZapp kopyasındaki tüm hesaplar için; "
 "WinZapp bir sonraki açılışında geçerli olur):"
 
+#: translations/en-US/LC_MESSAGES/winzapp.po client/ui/dialogs/advanced_tab.py
+msgctxt "advanced_import_local_history_button"
+msgid "&Import local conversations..."
+msgstr "&Yerel sohbetleri içe aktar..."
+
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "advanced_log_level_debug"
 msgid "Debug: everything, to diagnose a problem"
@@ -668,8 +673,8 @@ msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_accessibility_enabled_label"
-msgid "Ena&ble AI features (transcription and description)"
-msgstr "&Yapay zekâ özelliklerini etkinleştir (yazıya dökme ve betimleme)"
+msgid "Enab&le AI features (transcription and description)"
+msgstr "Yapay &zekâ özelliklerini etkinleştir (yazıya dökme ve betimleme)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/ai_result_dialog.py
@@ -709,10 +714,9 @@ msgid "{minutes} minutes ago"
 msgstr "{minutes} dakika önce"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
-msgctxt "ai_auto_button"
-msgid "Automatic transcri&ption and description..."
-msgstr "Otomatik döküm ve &betimleme..."
+msgctxt "ai_auto_caption"
+msgid "Automat&ically, with the online providers:"
+msgstr "Oto&matik olarak, çevrimiçi sağlayıcılarla:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
@@ -732,23 +736,26 @@ msgid "Send media automatically?"
 msgstr "Ortam otomatik olarak gönderilsin mi?"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-msgctxt "ai_auto_daily_limit"
-msgid "Daily &limit of automatic requests (0 for no limit):"
-msgstr "Otomatik &isteklerin günlük sınırı (0 sınırsız):"
+#, python-brace-format
+msgctxt "ai_auto_daily_limit_used"
+msgid ""
+"Daily limit of automatic re&quests (0 for no limit; {used} made today):"
+msgstr ""
+"Otomat&ik isteklerin günlük sınırı (0 sınırsız; bugün {used} yapıldı):"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_auto_describe"
 msgid ""
-"Describe received pictures, stickers and videos automatically, &with the "
+"Describe received pictures, stickers and videos automatically, with the "
 "online providers"
 msgstr ""
-"Alınan resim, çıkartma &ve videoları çevrimiçi sağlayıcılarla otomatik "
-"olarak tanımla"
+"Alınan resim, çıkartma ve videoları çevrimiçi sağlayıcılarla otomatik olarak"
+" tanımla"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_auto_max_age"
-msgid "&Process automatically the messages received up to:"
-msgstr "Şu süreye kadar alınan &mesajları otomatik işle:"
+msgid "P&rocess automatically the messages received up to:"
+msgstr "Şu &süreye kadar alınan mesajları otomatik işle:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_auto_scope"
@@ -768,14 +775,9 @@ msgstr "Yalnızca açtığım sohbetler"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_auto_transcribe"
 msgid ""
-"Transcribe received &voice messages automatically, with the online providers"
+"Transcribe received voice messages automatically, with the online providers"
 msgstr ""
-"Alınan &sesli mesajları çevrimiçi sağlayıcılarla otomatik olarak yazıya dök"
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
-msgctxt "ai_auto_used_today"
-msgid "Automatic &requests made today:"
-msgstr "&Bugün yapılan otomatik istekler:"
+"Alınan sesli mesajları çevrimiçi sağlayıcılarla otomatik olarak yazıya dök"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_balanced"
@@ -854,8 +856,8 @@ msgstr "Dosya yapay zekâ sağlayıcısına gönderilsin mi?"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_context_caption_label"
-msgid "Include the &caption when describing media"
-msgstr "Dosyaları betimlerken &altyazıyı ekle"
+msgid "Include the caption when describing media"
+msgstr "Dosyaları betimlerken altyazıyı ekle"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/ai_media_modes.py
@@ -876,8 +878,8 @@ msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_context_quote_label"
-msgid "Include the &quoted message when describing media"
-msgstr "Dosyaları betimlerken alıntılanan ileti&yi ekle"
+msgid "Include the quoted message when describing media"
+msgstr "Dosyaları betimlerken alıntılanan iletiyi ekle"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_copy_answer"
@@ -940,8 +942,8 @@ msgstr "Betimle"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_describe_images_label"
-msgid "Describe received ima&ges"
-msgstr "Alınan &fotoğrafları betimle"
+msgid "Describe received images"
+msgstr "Alınan fotoğrafları betimle"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_describe_sticker_menu"
@@ -950,8 +952,8 @@ msgstr "Çıkartmayı betimle"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_describe_stickers_label"
-msgid "&Describe received stickers"
-msgstr "Alınan çıkartmaları bet&imle"
+msgid "Describe received stickers"
+msgstr "Alınan çıkartmaları betimle"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_describe_video_menu"
@@ -960,8 +962,8 @@ msgstr "Betimle"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_describe_videos_label"
-msgid "Describe &received videos"
-msgstr "Alınan &videoları betimle"
+msgid "Describe received videos"
+msgstr "Alınan videoları betimle"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_detailed"
@@ -1386,10 +1388,10 @@ msgstr "Modelleri &getir"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_hide_action_button"
 msgid ""
-"&Hide the online AI button after the message list (the message menu still "
+"Hide the online AI button after the message list (the message menu still "
 "offers it)"
 msgstr ""
-"Mesa&j listesinden sonraki çevrim içi yapay zekâ düğmesini gizle (mesaj "
+"Mesaj listesinden sonraki çevrim içi yapay zekâ düğmesini gizle (mesaj "
 "menüsü sunmaya devam eder)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -1463,10 +1465,14 @@ msgid "videos"
 msgstr "videolar"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
-msgctxt "ai_kinds_button"
-msgid "Types of me&dia handled..."
-msgstr "İşlenecek &içerik türleri..."
+msgctxt "ai_kinds_caption"
+msgid "M&edia the AI handles:"
+msgstr "Yapay zekânın i&şlediği ortam:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "ai_kinds_options_caption"
+msgid "A&nswers and descriptions:"
+msgstr "&Yanıtlar ve açıklamalar:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_local_cloud_model_notice"
@@ -1734,8 +1740,8 @@ msgstr "Metin bu bilgisayarda okundu. Hiçbir şey gönderilmedi."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_pdf_accessible_label"
-msgid "Convert received PDFs to accessib&le text"
-msgstr "Alınan &PDF'leri erişilebilir metne dönüştür"
+msgid "Convert received PDFs to accessible text"
+msgstr "Alınan PDF'leri erişilebilir metne dönüştür"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_pdf_accessible_menu"
@@ -1806,8 +1812,8 @@ msgstr "Yapay zekâ ile işleniyor, lütfen bekleyin..."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_profile"
-msgid "Descr&iption detail"
-msgstr "Betimleme ayrı&ntısı"
+msgid "&Description detail"
+msgstr "&Betimleme ayrıntısı"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
@@ -1817,7 +1823,7 @@ msgstr "{provider} sağlayıcısını ayarla"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_provider_configure_button"
-msgid "S&et up selected provider"
+msgid "Set u&p selected provider"
 msgstr "Seçili sağlayı&cıyı ayarla"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -1827,8 +1833,8 @@ msgstr "&Etkin (otomatik olarak denenir)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_provider_list_label"
-msgid "AI providers (order = tr&y order)"
-msgstr "Yapay zekâ &sağlayıcıları (sıra = deneme sırası)"
+msgid "AI pro&viders (order = try order)"
+msgstr "Ya&pay zekâ sağlayıcıları (sıra = deneme sırası)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_provider_move_down_button"
@@ -1879,8 +1885,8 @@ msgstr "Sorunuz yanıtlanıyor…"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_read_answers"
-msgid "Read &new answers aloud using WinZapp speech settings"
-msgstr "Yeni yanıtları &WinZapp konuşma ayarlarıyla seslendir"
+msgid "Read new answers aloud using WinZapp speech settings"
+msgstr "Yeni yanıtları WinZapp konuşma ayarlarıyla seslendir"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/ui/ai_media_launch.py
 #: client/ui/conversation_panel/ai_actions.py
@@ -1918,7 +1924,7 @@ msgstr ""
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_reset_keys"
 msgid "Reset all saved AI &keys"
-msgstr "Kayıtlı tüm yapay &zekâ anahtarlarını sıfırla"
+msgstr "Kayıtlı t&üm yapay zekâ anahtarlarını sıfırla"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/ai_result_dialog.py
@@ -2056,7 +2062,7 @@ msgstr "Dahil &et veya çıkar"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ai_routes_button"
-msgid "Pro&viders by task..."
+msgid "Providers &by task..."
 msgstr "Göre&v başına sağlayıcılar..."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -2115,8 +2121,8 @@ msgstr "Yanıt geliyor."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_streaming_label"
-msgid "&Show answers as they arrive"
-msgstr "Yanıtları &geldikçe göster"
+msgid "Show answers as they arrive"
+msgstr "Yanıtları geldikçe göster"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/summary_actions.py client/ui/conversations.py
@@ -2160,8 +2166,8 @@ msgstr "Buradan sona kadar yapay zekâ ile özetle"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_summary_hierarchy_label"
-msgid "Su&mmarize older messages too (several requests)"
-msgstr "Daha eski mesajları da ö&zetle (birden çok istek)"
+msgid "Summarize older messages too (several requests)"
+msgstr "Daha eski mesajları da özetle (birden çok istek)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
@@ -2456,7 +2462,7 @@ msgstr ""
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_technical_info"
 msgid "Technical in&formation"
-msgstr "T&eknik bilgiler"
+msgstr "Tek&nik bilgiler"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_technical_notice"
@@ -2476,8 +2482,8 @@ msgstr "Dosya göndermeden &bağlantıyı denetle"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_transcribe_audio_label"
-msgid "Transcribe &voice messages"
-msgstr "Sesli &mesajları yazıya dök"
+msgid "Transcribe voice messages"
+msgstr "Sesli mesajları yazıya dök"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_transcribe_audio_menu"
@@ -2501,7 +2507,7 @@ msgstr ""
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ai_usage_button"
-msgid "Usa&ge summary..."
+msgid "Usage summar&y..."
 msgstr "Kullanım &özeti..."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -2556,8 +2562,8 @@ msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_video_several_frames_label"
-msgid "Describe videos from several &frames"
-msgstr "Videoları birkaç &kare ile betimle"
+msgid "Describe videos from several frames"
+msgstr "Videoları birkaç kare ile betimle"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_voice_model"
@@ -2645,6 +2651,7 @@ msgstr "Tüm dosyalar"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/chat_list_selection.py
 #: client/ui/conversation_panel/message_list.py
+#: client/ui/dialogs/local_history_import_chats_dialog.py
 msgctxt "all_selected"
 msgid "All selected"
 msgstr "Tümü seçildi"
@@ -2653,6 +2660,7 @@ msgstr "Tümü seçildi"
 #: client/ui/conversation_panel/chat_list_selection.py
 #: client/ui/conversation_panel/conversation_navigation.py
 #: client/ui/conversation_panel/message_list.py
+#: client/ui/dialogs/local_history_import_chats_dialog.py
 msgctxt "all_unselected"
 msgid "All deselected"
 msgstr "Tümünün seçimi kaldırıldı"
@@ -2693,7 +2701,6 @@ msgid "S&peak messages edited by others while the window is active"
 msgstr "Pencere etkinken başkalarının düzenlediği mesajları &oku"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "announce_sync_events_label"
 msgid "Announce sync, &media downloads and automatic offline mode"
 msgstr "Eşitlemeyi, medya indirmelerini ve otomatik &çevrimdışı modu duyur"
@@ -3186,12 +3193,16 @@ msgstr "Efekt &çıkış cihazı (uyarılar / sesler)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
+msgctxt "audio_hidden_controls_caption"
+msgid "&Hide while media plays:"
+msgstr "Oyn&atırken gizle:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "audio_hide_progress_bar"
 msgid "&Hide the duration bar while media plays (Tab skips it)"
 msgstr "Oynatma sırasında süre &çubuğunu gizle (Tab tuşu onu atlar)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "audio_hide_speed_button"
 msgid ""
 "Hide the speed &button while media plays (the speed shortcuts still work)"
@@ -3206,7 +3217,6 @@ msgid "Recording &device (microphone)"
 msgstr "Kayıt &cihazı (mikrofon)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "audio_mark_played_in_list_label"
 msgid "&Mark audios as played in chats and announce it to the screen reader"
 msgstr ""
@@ -3234,6 +3244,12 @@ msgctxt "audio_playback_failed"
 msgid "Could not play this audio."
 msgstr "Bu ses oynatılamadı."
 
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
+msgctxt "audio_playback_options_caption"
+msgid "Pl&ayback:"
+msgstr "&Oynatma:"
+
 #: translations/en-US/LC_MESSAGES/winzapp.po client/ui/accessible.py
 #: client/ui/conversations.py
 msgctxt "audio_progress_label"
@@ -3243,8 +3259,8 @@ msgstr "Ses ilerleme durumu"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "audio_speed_label"
-msgid "&Default audio playback speed"
-msgstr "&Varsayılan ses oynatma hızı"
+msgid "Defa&ult audio playback speed"
+msgstr "Va&rsayılan ses oynatma hızı"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
@@ -4601,7 +4617,7 @@ msgctxt "calls_list_label"
 msgid "Ca&lls"
 msgstr "Arama&lar"
 
-#: translations/en-US/LC_MESSAGES/winzapp.po client/ui/navigation.py
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "calls_nav"
 msgid "Calls alt+6"
 msgstr "Aramalar alt+6"
@@ -4690,8 +4706,8 @@ msgid "Call &video settings"
 msgstr "&Görüntülü arama ayarları"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/account_ui.py
-#: client/main_window/calls.py client/ui/chat_lock.py
-#: client/ui/conversation_panel/bulk_messages.py
+#: client/main_window/calls.py client/main_window/local_history_import_ui.py
+#: client/ui/chat_lock.py client/ui/conversation_panel/bulk_messages.py
 #: client/ui/conversation_panel/chat_menu.py
 #: client/ui/conversation_panel/forwarding.py
 #: client/ui/conversation_panel/message_actions.py
@@ -4702,6 +4718,7 @@ msgstr "&Görüntülü arama ayarları"
 #: client/ui/dialogs/community_create.py
 #: client/ui/dialogs/copy_format_dialog.py client/ui/dialogs/emoji_picker.py
 #: client/ui/dialogs/link_chooser.py client/ui/dialogs/live_translation.py
+#: client/ui/dialogs/local_history_import_chats_dialog.py
 #: client/ui/dialogs/message_row_order_dialog.py
 #: client/ui/dialogs/meta_ai_terms.py client/ui/dialogs/new_contact.py
 #: client/ui/dialogs/new_group.py client/ui/dialogs/new_poll_dialog.py
@@ -4712,7 +4729,8 @@ msgstr "&Görüntülü arama ayarları"
 #: client/ui/dialogs/status_bar_options.py
 #: client/ui/dialogs/summary_voice_choice.py
 #: client/ui/dialogs/update_sound_settings.py
-#: client/ui/dialogs/vb_chat_announcement_dialog.py client/updater.py
+#: client/ui/dialogs/vb_chat_announcement_dialog.py
+#: client/ui/dialogs/visible_buttons_dialog.py client/updater.py
 msgctxt "cancel"
 msgid "&Cancel"
 msgstr "İpta&l"
@@ -5407,7 +5425,7 @@ msgctxt "channels_name_required"
 msgid "Type a name for the channel."
 msgstr "Kanal için bir ad yazın."
 
-#: translations/en-US/LC_MESSAGES/winzapp.po client/ui/navigation.py
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "channels_nav"
 msgid "Channels alt+9"
 msgstr "Kanallar alt+9"
@@ -6327,6 +6345,8 @@ msgstr "Seçili sohbetleri temizle"
 #: client/ui/dialogs/channel_insights_dialog.py
 #: client/ui/dialogs/community_comments.py client/ui/dialogs/error_details.py
 #: client/ui/dialogs/history_search.py
+#: client/ui/dialogs/local_history_import_backups_dialog.py
+#: client/ui/dialogs/local_history_import_dialog.py
 #: client/ui/dialogs/media_cleanup_dialog.py
 #: client/ui/dialogs/neteq_component_dialog.py
 #: client/ui/dialogs/new_conversation.py
@@ -7351,7 +7371,7 @@ msgctxt "communities_list"
 msgid "Co&mmunities"
 msgstr "&Topluluklar"
 
-#: translations/en-US/LC_MESSAGES/winzapp.po client/ui/navigation.py
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "communities_nav"
 msgid "Communities alt+8"
 msgstr "Topluluklar alt+8"
@@ -7796,7 +7816,7 @@ msgctxt "contacts_count"
 msgid "{count} contacts"
 msgstr "{count} kişi"
 
-#: translations/en-US/LC_MESSAGES/winzapp.po client/ui/navigation.py
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "contacts_nav"
 msgid "Contacts"
 msgstr "Kişiler"
@@ -9391,7 +9411,6 @@ msgid "Forward selected messages"
 msgstr "Seçili mesajları ilet"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "general_notifications_button"
 msgid "&Notifications"
 msgstr "B&ildirimler"
@@ -10332,6 +10351,15 @@ msgid "The usage guide could not be opened."
 msgstr "Kullanım kılavuzu açılamadı."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
+msgctxt "hide_tray_unread_count_label"
+msgid ""
+"Hide the unread &message count in the system tray (show only the app name)"
+msgstr ""
+"Oku&nmamış mesaj sayısını sistem tepsisinde gizle (yalnızca uygulama adını "
+"göster)"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/history_search.py
 msgctxt "history_search_button"
 msgid "Searc&h"
@@ -10778,7 +10806,7 @@ msgstr "Yanıt bulundu."
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "keep_muted_chats_silent_when_open_label"
 msgid "&Keep muted chats silent even when open"
-msgstr "Sessize &alınan sohbetleri açıkken bile sessiz tut"
+msgstr "S&essize alınan sohbetleri açıkken bile sessiz tut"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/core/remote_key_health.py
 msgctxt "key_store_health_warning"
@@ -10923,6 +10951,888 @@ msgid "Loading..."
 msgstr "Yükleniyor..."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_dialog.py
+#| msgid "64-digit encryption &key (for .crypt15):"
+msgctxt "local_import_android_key_label"
+msgid "64-di&git encryption key (for .crypt15):"
+msgstr "64 haneli şifreleme anah&tarı (.crypt15 için):"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "local_import_backup_item"
+msgid "{date} ({size})"
+msgstr "{date} ({size})"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_dialog.py
+msgctxt "local_import_backups_button"
+msgid "Sa&fety backups..."
+msgstr "Gü&venlik yedekleri..."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_backups_dialog.py
+msgctxt "local_import_backups_label"
+msgid "Sa&fety backups:"
+msgstr "Gü&venlik yedekleri:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_backups_dialog.py
+msgctxt "local_import_backups_title"
+msgid "Safety backups"
+msgstr "Güvenlik yedekleri"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_dialog.py
+#| msgid "B&rowse..."
+msgctxt "local_import_browse_button"
+msgid "Bro&wse..."
+msgstr "Gö&zat..."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_dialog.py
+msgctxt "local_import_browse_media_button"
+msgid "Browse m&edia..."
+msgstr "Medya klasör&üne gözat..."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_cancelled"
+msgid "Local import was cancelled. No messages were added."
+msgstr "Yerel içe aktarma iptal edildi. Hiçbir mesaj eklenmedi."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_chat_scope_all"
+msgid "All conversations"
+msgstr "Tüm sohbetler"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_chat_scope_groups"
+msgid "Groups only"
+msgstr "Yalnızca gruplar"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_dialog.py
+msgctxt "local_import_chat_scope_label"
+msgid "Con&versations:"
+msgstr "&Sohbetler:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_chat_scope_private"
+msgid "Private chats only"
+msgstr "Yalnızca bireysel sohbetler"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_chat_scope_selected"
+msgid "Specific conversations"
+msgstr "Belirli sohbetler"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_chats_dialog.py
+msgctxt "local_import_chats_check_visible"
+msgid "Check &visible"
+msgstr "&Görünürleri işaretle"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_chats_dialog.py
+msgctxt "local_import_chats_clear"
+msgid "C&lear selection"
+msgstr "&Seçimi temizle"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_chats_dialog.py
+msgctxt "local_import_chats_gauge_name"
+msgid "Conversation loading progress"
+msgstr "Sohbet yükleme ilerlemesi"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_chats_group_tag"
+msgid "group"
+msgstr "grup"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "local_import_chats_item"
+msgid "{name} ({count} messages, last {date})"
+msgstr "{name} ({count} mesaj, son: {date})"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "local_import_chats_item_group"
+msgid "{name} [{group}] ({count} messages, last {date})"
+msgstr "{name} [{group}] ({count} mesaj, son: {date})"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_chats_dialog.py
+#| msgid "&Conversations:"
+msgctxt "local_import_chats_list_label"
+msgid "Co&nversations:"
+msgstr "So&hbetler:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_chats_dialog.py
+#, python-brace-format
+msgctxt "local_import_chats_loaded"
+msgid "{count} conversations found."
+msgstr "{count} sohbet bulundu."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_chats_dialog.py
+msgctxt "local_import_chats_loading"
+msgid "Reading conversations from backup..."
+msgstr "Yedekteki sohbetler okunuyor..."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_chats_dialog.py
+#, python-brace-format
+msgctxt "local_import_chats_no_match"
+msgid "No conversations match your search. ({selected} of {total} selected)"
+msgstr "Aramanızla eşleşen sohbet yok. ({total} sohbetten {selected} seçili)"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_chats_dialog.py
+msgctxt "local_import_chats_search_label"
+msgid "&Search conversation:"
+msgstr "Sohbet &ara:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_chats_dialog.py
+#, python-brace-format
+msgctxt "local_import_chats_selected_count"
+msgid "{selected} of {total} conversations selected."
+msgstr "{total} sohbetten {selected} tanesi seçildi."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_chats_dialog.py
+#| msgid "S&ort by:"
+msgctxt "local_import_chats_sort_label"
+msgid "So&rt by:"
+msgstr "Sı&ralama:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_chats_sort_messages"
+msgid "Most messages"
+msgstr "En çok mesaj"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_chats_sort_name"
+msgid "Alphabetical"
+msgstr "Alfabetik"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_chats_sort_recent"
+msgid "Most recent"
+msgstr "En yeniler"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_chats_dialog.py
+msgctxt "local_import_chats_title"
+msgid "Select conversations to import"
+msgstr "İçe aktarılacak sohbetleri seç"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_chats_dialog.py
+msgctxt "local_import_chats_uncheck_visible"
+msgid "&Uncheck visible"
+msgstr "G&örünürlerin işaretini kaldır"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_dialog.py
+#, python-brace-format
+msgctxt "local_import_date_from_label"
+msgid "Start &date ({example}):"
+msgstr "B&aşlangıç tarihi ({example}):"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_dialog.py
+#, python-brace-format
+#| msgid "&End date ({example}):"
+msgctxt "local_import_date_to_label"
+msgid "E&nd date ({example}):"
+msgstr "Bitiş ta&rihi ({example}):"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_backups_dialog.py
+msgctxt "local_import_delete_backup_button"
+msgid "De&lete safety backup..."
+msgstr "&Güvenlik yedeğini sil..."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_backups_dialog.py
+#, python-brace-format
+msgctxt "local_import_delete_backup_confirm"
+msgid ""
+"Delete this safety backup ({size}) to free disk space? After deleting it, "
+"you will no longer be able to undo that import."
+msgstr ""
+"Disk alanı açmak için bu güvenlik yedeği ({size}) silinsin mi? Sildikten "
+"sonra bu içe aktarmayı geri alamazsınız."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_backups_dialog.py
+#, python-brace-format
+msgctxt "local_import_delete_backup_done"
+msgid "Safety backup deleted ({size} freed)."
+msgstr "Güvenlik yedeği silindi ({size} boşaltıldı)."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_dialog.py
+#| msgid "&Detected iPhone backups:"
+msgctxt "local_import_detected_backups_label"
+msgid "Detected iP&hone backups:"
+msgstr "B&ulunan iPhone yedekleri:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/main_window/local_history_import_ui.py
+#, python-brace-format
+msgctxt "local_import_done"
+msgid ""
+"Import finished: {messages} messages added across {chats} new chats ({media}"
+" media files copied)."
+msgstr ""
+"İçe aktarma tamamlandı: {chats} yeni sohbette {messages} mesaj eklendi "
+"({media} medya dosyası kopyalandı)."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/main_window/local_history_import_ui.py
+#, python-brace-format
+msgctxt "local_import_done_media_only"
+msgid ""
+"Import complete: {media} missing media files restored (all messages were "
+"already in WinZapp)."
+msgstr ""
+"İçe aktarma tamamlandı: {media} eksik medya dosyası geri yüklendi (tüm "
+"mesajlar zaten WinZapp'taydı)."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/main_window/local_history_import_ui.py
+#, python-brace-format
+msgctxt "local_import_done_nothing_new"
+msgid ""
+"Nothing new to import: all {skipped} selected messages and their media were "
+"already in WinZapp."
+msgstr ""
+"İçe aktarılacak yeni bir şey yok: seçilen {skipped} mesajın tümü ve "
+"medyaları zaten WinZapp'taydı."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_err_backup_corrupt"
+msgid "This safety backup is damaged and cannot be restored."
+msgstr "Bu güvenlik yedeği bozuk ve geri yüklenemiyor."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_err_backup_not_found"
+msgid "The selected safety backup could not be found."
+msgstr "Seçilen güvenlik yedeği bulunamadı."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_err_corrupt_source"
+msgid "The selected backup file is damaged or unreadable."
+msgstr "Seçilen yedek dosyası bozuk veya okunamıyor."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_err_custom_dates_required"
+msgid "Enter a start date, an end date, or both for a custom period."
+msgstr ""
+"Özel aralık için bir başlangıç tarihi, bitiş tarihi veya her ikisini girin."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_err_date_range_inverted"
+msgid "The start date cannot be later than the end date."
+msgstr "Başlangıç tarihi bitiş tarihinden sonra olamaz."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_err_e2ee_excluded"
+msgid ""
+"This iPhone backup only has an end-to-end encrypted WhatsApp file "
+"(ChatStorage.sqlite.enc). Turn off end-to-end encrypted iCloud backup on the"
+" iPhone before making a local Windows backup, or use an older backup."
+msgstr ""
+"Bu iPhone yedeğinde yalnızca uçtan uca şifreli WhatsApp dosyası "
+"(ChatStorage.sqlite.enc) var. Windows'ta yerel yedek almadan önce iPhone'da "
+"uçtan uca şifreli iCloud yedeğini kapatın veya daha eski bir yedek kullanın."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_chats_dialog.py
+#: client/ui/dialogs/local_history_import_dialog.py
+msgctxt "local_import_err_generic"
+msgid "Local import failed. Check the logs for details."
+msgstr ""
+"Yerel içe aktarma başarısız oldu. Ayrıntılar için günlükleri kontrol edin."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "local_import_err_invalid_date"
+msgid "Enter a valid date (for example, {example})."
+msgstr "Geçerli bir tarih girin (örneğin {example})."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_err_invalid_key"
+msgid "The encryption key must have 64 hexadecimal characters (0-9, A-F)."
+msgstr "Şifreleme anahtarı 64 onaltılık karakter (0-9, A-F) olmalıdır."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_err_key_required"
+msgid "Enter the 64-digit encryption key from WhatsApp on your Android phone."
+msgstr ""
+"Android telefonunuzdaki WhatsApp'tan aldığınız 64 haneli şifreleme "
+"anahtarını girin."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_err_no_chats_selected"
+msgid ""
+"You chose Specific conversations, but none are selected yet. Use Pick "
+"conversations... to select at least one, or change Conversations to All "
+"conversations."
+msgstr ""
+"Belirli sohbetler seçili, ancak henüz sohbet işaretlenmedi. En az bir tane "
+"seçmek için Sohbet seç... düğmesini kullanın veya Sohbetler ayarını Tüm "
+"sohbetler olarak değiştirin."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_err_no_messages"
+msgid "No messages were found in the selected source."
+msgstr "Seçilen kaynakta hiç mesaj bulunamadı."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_err_no_messages_for_filters"
+msgid "No messages match the selected period and conversation filters."
+msgstr "Seçilen dönem ve sohbet filtreleriyle eşleşen mesaj yok."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "local_import_err_no_messages_for_filters_range"
+msgid ""
+"No messages match the selected period and conversation filters. This backup "
+"contains messages from {earliest} to {latest}."
+msgstr ""
+"Seçilen dönem ve sohbet filtreleriyle eşleşen mesaj yok. Bu yedek {earliest}"
+" ile {latest} arasındaki mesajları içeriyor."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_err_no_messages_in_period"
+msgid "No messages were found in the selected period."
+msgstr "Seçilen dönemde mesaj bulunamadı."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "local_import_err_no_messages_in_period_range"
+msgid ""
+"No messages were found in the selected period. This backup contains messages"
+" from {earliest} to {latest}."
+msgstr ""
+"Seçilen dönemde mesaj bulunamadı. Bu yedek {earliest} ile {latest} "
+"arasındaki mesajları içeriyor."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_err_no_own_database"
+msgid "This account's WinZapp message database is not initialized yet."
+msgstr "Bu WinZapp hesabının mesaj veritabanı henüz başlatılmadı."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_err_no_space"
+msgid ""
+"Not enough free disk space to complete the import. Free up space on the "
+"WinZapp drive or uncheck large media types such as videos and photos, then "
+"try again."
+msgstr ""
+"İçe aktarmayı tamamlamak için diskte yeterli boş alan yok. WinZapp "
+"sürücüsünde yer açın veya video ve fotoğraf gibi büyük medya türlerinin "
+"işaretini kaldırıp yeniden deneyin."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_err_own_name_required_for_direction"
+msgid ""
+"Type your own name as it appears in the exported file to filter media by "
+"sent or received."
+msgstr ""
+"Medyaları gönderilen veya alınan olarak filtrelemek için dışa aktarılan "
+"dosyada göründüğü gibi kendi adınızı yazın."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_err_password_required"
+msgid ""
+"This iPhone backup is encrypted. Enter the backup password set in iTunes or "
+"Apple Devices."
+msgstr ""
+"Bu iPhone yedeği şifrelidir. iTunes veya Apple Aygıtları'nda belirlediğiniz "
+"yedek parolasını girin."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_err_source_not_found"
+msgid "Select a valid backup file or folder first."
+msgstr "Önce geçerli bir yedek dosyası veya klasörü seçin."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_err_target_chat_required"
+msgid "Choose the target conversation for this exported chat."
+msgstr "Bu dışa aktarılan sohbet için hedef sohbeti seçin."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_err_unsupported_format"
+msgid ""
+"The selected file or folder is not in a supported WhatsApp backup format."
+msgstr ""
+"Seçilen dosya veya klasör desteklenen bir WhatsApp yedek biçiminde değil."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_err_wrong_password"
+msgid ""
+"Could not decrypt the backup. Check the password or 64-digit key and try "
+"again."
+msgstr ""
+"Yedek çözülemedi. Parolayı veya 64 haneli anahtarı kontrol edip tekrar "
+"deneyin."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_hint_android"
+msgid ""
+"Select msgstore.db.crypt15 (or an unencrypted msgstore.db). On Android, open"
+" WhatsApp > Settings > Chats > Chat backup > End-to-end encrypted backup and"
+" use the 64-digit encryption key."
+msgstr ""
+"msgstore.db.crypt15 (veya şifresiz msgstore.db) seçin. Android'de WhatsApp >"
+" Ayarlar > Sohbetler > Sohbet yedeği > Uçtan uca şifrelenmiş yedek bölümünü "
+"açıp 64 haneli anahtarı kullanın."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_dialog.py
+msgctxt "local_import_hint_ios_backup"
+msgid ""
+"WinZapp scans local Windows backups created by iTunes or Apple Devices. If "
+"encrypted, enter the backup password (not a 64-digit key)."
+msgstr ""
+"WinZapp, iTunes veya Apple Aygıtları tarafından Windows'ta oluşturulan yerel"
+" yedekleri tarar. Şifreliyse yedek parolasını girin (64 haneli anahtar "
+"değil)."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_hint_ios_folder"
+msgid ""
+"Select a folder containing ChatStorage.sqlite (for example from WQFiles, "
+"iMazing, or a manual container copy)."
+msgstr ""
+"ChatStorage.sqlite içeren bir klasör seçin (örneğin WQFiles, iMazing veya el"
+" ile alınan kapsayıcı kopyası)."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_hint_txt"
+msgid ""
+"Select a .txt or .zip file created with WhatsApp's Export chat option, and "
+"choose which conversation it belongs to."
+msgstr ""
+"WhatsApp'ın Sohbeti dışa aktar seçeneğiyle oluşturulan .txt veya .zip "
+"dosyasını seçin ve hangi sohbete ait olduğunu belirleyin."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_dialog.py
+msgctxt "local_import_include_media_check"
+msgid "&Import photos, voice messages, videos, and files"
+msgstr "&Fotoğrafları, sesli mesajları, videoları ve dosyaları içe aktar"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "local_import_ios_backup_item"
+msgid "{device} - {date} ({status})"
+msgstr "{device} - {date} ({status})"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_ios_encrypted_tag"
+msgid "encrypted"
+msgstr "şifreli"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_ios_open_tag"
+msgid "unencrypted"
+msgstr "şifresiz"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_dialog.py
+msgctxt "local_import_ios_password_label"
+msgid "Backup &password (if encrypted):"
+msgstr "Yedek &parolası (şifreliyse):"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_media_direction_all"
+msgid "Sent and received"
+msgstr "Gönderilen ve alınan"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_dialog.py
+msgctxt "local_import_media_direction_label"
+msgid "Media ori&gin (sent/received):"
+msgstr "Medya yönü (gönderilen/al&ınan):"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_media_direction_received"
+msgid "Received only"
+msgstr "Yalnızca alınan"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_media_direction_sent"
+msgid "Sent by me only"
+msgstr "Yalnızca benim gönderdiklerim"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_media_kind_audio"
+msgid "Voice messages and audio"
+msgstr "Sesli mesajlar ve sesler"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_media_kind_document"
+msgid "Documents and files"
+msgstr "Belgeler ve dosyalar"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_media_kind_image"
+msgid "Photos and images"
+msgstr "Fotoğraflar ve görseller"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_media_kind_sticker"
+msgid "Stickers"
+msgstr "Çıkartmalar"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_media_kind_video"
+msgid "Videos"
+msgstr "Videolar"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_dialog.py
+#| msgid "Media types to imp&ort:"
+msgctxt "local_import_media_kinds_label"
+msgid "Media types t&o import:"
+msgstr "İç&e aktarılacak medya türleri:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_dialog.py
+msgctxt "local_import_media_path_label"
+msgid "&Media folder (optional, Android):"
+msgstr "Medya k&lasörü (isteğe bağlı, Android):"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_dialog.py
+msgctxt "local_import_no_ios_backups"
+msgid "No local iPhone backups found on this PC"
+msgstr "Bu bilgisayarda yerel iPhone yedeği bulunamadı"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_backups_dialog.py
+msgctxt "local_import_no_safety_backups"
+msgid "No pre-import safety backups found"
+msgstr "İçe aktarma öncesi güvenlik yedeği bulunamadı"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_dialog.py
+#| msgid "&Your name in the export (optional):"
+msgctxt "local_import_own_name_label"
+msgid "Your name in the e&xport (optional):"
+msgstr "Dışa aktarmadaki adı&nız (isteğe bağlı):"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_dialog.py
+msgctxt "local_import_path_label"
+msgid "&Backup file or folder:"
+msgstr "Yedek d&osyası veya klasörü:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_period_all"
+msgid "All dates"
+msgstr "Tüm tarihler"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_period_custom"
+msgid "Custom range"
+msgstr "Özel aralık"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_dialog.py
+#| msgid "P&eriod:"
+msgctxt "local_import_period_label"
+msgid "Pe&riod:"
+msgstr "&Dönem:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_period_last_6_months"
+msgid "Last 6 months"
+msgstr "Son 6 ay"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_period_last_month"
+msgid "Last month"
+msgstr "Son bir ay"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_period_last_year"
+msgid "Last year"
+msgstr "Son bir yıl"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "local_import_pick_chats_button_count"
+msgid "Pic&k conversations... ({count} selected)"
+msgstr "Sohbet seç... ({count} seç&ili)"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_dialog.py
+msgctxt "local_import_pick_chats_button_none"
+msgid "Pic&k conversations... (none selected)"
+msgstr "Sohbet seç... (seç&im yok)"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_dialog.py
+msgctxt "local_import_pick_file"
+msgid "Select backup file"
+msgstr "Yedek dosyası seç"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_dialog.py
+msgctxt "local_import_pick_folder"
+msgid "Select backup folder"
+msgstr "Yedek klasörü seç"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_dialog.py
+msgctxt "local_import_pick_media_folder"
+msgid "Select WhatsApp Media folder"
+msgstr "WhatsApp Media klasörünü seç"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_dialog.py
+#| msgid "Pre&view summary"
+msgctxt "local_import_preview_button"
+msgid "Preview summar&y"
+msgstr "Öze&ti önizle"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_dialog.py
+msgctxt "local_import_preview_gauge_name"
+msgid "Backup analysis progress"
+msgstr "Yedekleme analizi ilerlemesi"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_dialog.py
+msgctxt "local_import_preview_low_space"
+msgid ""
+"Warning: there may not be enough free disk space for the selected media. "
+"Free up space on the WinZapp drive or uncheck heavy media types such as "
+"videos or photos before importing."
+msgstr ""
+"Uyarı: seçilen medyalar için diskte yeterli boş alan olmayabilir. İçe "
+"aktarmadan önce WinZapp sürücüsünde yer açın veya video ya da fotoğraf gibi "
+"büyük türlerin işaretini kaldırın."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "local_import_preview_space"
+msgid "Estimated disk space needed: {needed} (free on WinZapp drive: {free})"
+msgstr ""
+"Tahmini gereken disk alanı: {needed} (WinZapp sürücüsünde boş alan: {free})"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "local_import_preview_text"
+msgid ""
+"Conversations: {chats}\n"
+"Messages: {messages}\n"
+"Media items available: {media}\n"
+"Date range: {earliest} to {latest}"
+msgstr ""
+"Sohbetler: {chats}\n"
+"Mesajlar: {messages}\n"
+"Kullanılabilir medya: {media}\n"
+"Tarih aralığı: {earliest} - {latest}"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_dialog.py
+msgctxt "local_import_preview_working"
+msgid "Reading backup..."
+msgstr "Yedek okunuyor..."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+#| msgid "Importing local history: {count} messages processed..."
+msgctxt "local_import_progress_count"
+msgid "Importing: {count} messages..."
+msgstr "İçe aktarılıyor: {count} mesaj..."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "local_import_progress_detail"
+msgid "Importing: {processed} of {total} messages ({percent}%)"
+msgstr "İçe aktarılıyor: {processed} / {total} mesaj (%{percent})"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "local_import_progress_detail_media"
+msgid ""
+"Importing: {processed} of {total} messages ({percent}%), {media} media files"
+" copied"
+msgstr ""
+"İçe aktarılıyor: {processed} / {total} mesaj (%{percent}), {media} medya "
+"dosyası kopyalandı"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+#| msgid ""
+#| "Scanning backup for matching messages: {percent}% ({matched} matched)"
+msgctxt "local_import_progress_filtered"
+msgid "Importing: {percent}% ({matched} messages)"
+msgstr "İçe aktarılıyor: %{percent} ({matched} mesaj)"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+#| msgid ""
+#| "Scanning backup for matching messages: {percent}% ({matched} matched, "
+#| "{media} media files copied)"
+msgctxt "local_import_progress_filtered_media"
+msgid "Importing: {percent}% ({matched} messages, {media} media files copied)"
+msgstr ""
+"İçe aktarılıyor: %{percent} ({matched} mesaj, {media} medya dosyası "
+"kopyalandı)"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/main_window/local_history_import_ui.py
+msgctxt "local_import_progress_gauge_name"
+msgid "Import progress (messages and media)"
+msgstr "İçe aktarma ilerlemesi (mesajlar ve medyalar)"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/main_window/local_history_import_ui.py
+msgctxt "local_import_progress_starting"
+msgid "Starting local conversation import..."
+msgstr "Yerel sohbet içe aktarma başlatılıyor..."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/main_window/local_history_import_ui.py
+msgctxt "local_import_progress_title"
+msgid "Importing local conversations"
+msgstr "Yerel sohbetler içe aktarılıyor"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_dialog.py
+msgctxt "local_import_restart_now"
+msgid ""
+"WinZapp needs to close so the import or restore runs safely when this "
+"account starts again. Close WinZapp now?"
+msgstr ""
+"Bu hesap yeniden açıldığında içe aktarma veya geri yüklemenin güvenle "
+"çalışması için WinZapp kapatılmalıdır. WinZapp şimdi kapatılsın mı?"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_source_android"
+msgid "Android backup (msgstore.db.crypt15 / msgstore.db)"
+msgstr "Android yedeği (msgstore.db.crypt15 / msgstore.db)"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_source_ios_backup"
+msgid "iPhone backup on this PC (iTunes / Apple Devices)"
+msgstr "Bu bilgisayardaki iPhone yedeği (iTunes / Apple Aygıtları)"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_source_ios_folder"
+msgid "Extracted iPhone folder (ChatStorage.sqlite)"
+msgstr "Çıkarılmış iPhone klasörü (ChatStorage.sqlite)"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_dialog.py
+msgctxt "local_import_source_label"
+msgid "&Source:"
+msgstr "Ka&ynak:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_source_txt"
+msgid "Exported WhatsApp chat (.txt or .zip)"
+msgstr "Dışa aktarılmış WhatsApp sohbeti (.txt veya .zip)"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_dialog.py
+msgctxt "local_import_start_button"
+msgid "St&art import..."
+msgstr "İçe aktarmayı &başlat..."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_dialog.py
+msgctxt "local_import_start_confirm"
+msgid ""
+"A safety backup of your current WinZapp database will be created before "
+"importing, and existing messages will not be modified. WinZapp will restart "
+"now to run the import safely. Continue?"
+msgstr ""
+"İçe aktarmadan önce mevcut WinZapp veritabanınızın güvenlik yedeği "
+"oluşturulacak ve mevcut mesajlar değiştirilmeyecektir. İçe aktarmayı güvenle"
+" başlatmak için WinZapp şimdi yeniden başlatılacak. Devam edilsin mi?"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_dialog.py
+msgctxt "local_import_summary_label"
+msgid "S&ummary:"
+msgstr "&Özet:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_dialog.py
+#| msgid "&Target conversation (for .txt or .zip):"
+msgctxt "local_import_target_chat_label"
+msgid "Target conversation (for .txt or .&zip):"
+msgstr "&Hedef sohbet (.txt veya .zip için):"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_dialog.py
+msgctxt "local_import_title"
+msgid "Import local conversations"
+msgstr "Yerel sohbetleri içe aktar"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_backups_dialog.py
+#| msgid "U&ndo import (restore backup)..."
+msgctxt "local_import_undo_button"
+msgid "Undo impor&t (restore backup)..."
+msgstr "İçe aktar&mayı geri al (yedeği geri yükle)..."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_backups_dialog.py
+msgctxt "local_import_undo_confirm"
+msgid ""
+"WinZapp will restart now to undo this import using the selected safety "
+"backup (removing what the import added; older backups without a manifest "
+"restore the full backup state). Continue?"
+msgstr ""
+"WinZapp, seçilen güvenlik yedeğini kullanarak bu içe aktarmayı geri almak "
+"için şimdi yeniden başlatılacak (yalnızca içe aktarmanın ekledikleri "
+"kaldırılır; manifestosu olmayan eski yedekler yedeğin tüm durumunu geri "
+"yükler). Devam edilsin mi?"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/main_window/local_history_import_ui.py
+msgctxt "local_import_undo_done"
+msgid "Your WinZapp message database was restored from the safety backup."
+msgstr "WinZapp mesaj veritabanı güvenlik yedeğinden geri yüklendi."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/main_window/local_history_import_ui.py
+msgctxt "local_import_undo_gauge_name"
+msgid "Undo import progress"
+msgstr "İçe aktarmayı geri alma ilerlemesi"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/main_window/local_history_import_ui.py
+#, python-brace-format
+msgctxt "local_import_undo_progress_detail"
+msgid "Undoing local import: {percent}%"
+msgstr "Yerel içe aktarma geri alınıyor: %{percent}"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/main_window/local_history_import_ui.py
+msgctxt "local_import_undo_progress_starting"
+msgid "Undoing local import and removing added data..."
+msgstr "Yerel içe aktarma geri alınıyor ve eklenen veriler kaldırılıyor..."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/main_window/local_history_import_ui.py
+msgctxt "local_import_undo_progress_title"
+msgid "Undoing local import"
+msgstr "Yerel içe aktarma geri alınıyor"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/archived_panel.py
 #: client/ui/conversation_panel/chat_menu.py
 msgctxt "lock_chat"
@@ -10935,7 +11845,7 @@ msgctxt "locked_chats"
 msgid "Locked chats"
 msgstr "Kilitli sohbetler"
 
-#: translations/en-US/LC_MESSAGES/winzapp.po client/ui/navigation.py
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "locked_chats_nav"
 msgid "Locked chats alt+7"
 msgstr "Kilitli sohbetler alt+7"
@@ -11368,7 +12278,7 @@ msgctxt "media_tab_loading"
 msgid "Loading media..."
 msgstr "Medya yükleniyor..."
 
-#: translations/en-US/LC_MESSAGES/winzapp.po
+#: translations/en-US/LC_MESSAGES/winzapp.po client/main_window/sending.py
 #: client/ui/conversation_panel/attachments.py
 #, python-brace-format
 msgctxt "media_too_large"
@@ -11623,6 +12533,12 @@ msgstr "&Ayarlar"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/main_window/window_chrome.py
+msgctxt "menu_settings_shortcuts"
+msgid "&Keyboard shortcut settings"
+msgstr "Klavye kısa&yolu ayarları"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/main_window/window_chrome.py
 msgctxt "menu_settings_whatsapp"
 msgid "&WhatsApp settings"
 msgstr "&WhatsApp ayarları"
@@ -11860,6 +12776,12 @@ msgid "&Messages"
 msgstr "&Mesajlar"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
+msgctxt "messages_behavior_caption"
+msgid "Reading, sending and &deleting:"
+msgstr "&Okuma, gönderme ve silme:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/bulk_messages.py
 msgctxt "messages_copied_bulk"
 msgid "Messages copied to the clipboard as a single text."
@@ -11877,6 +12799,18 @@ msgstr "Mesajlar kopyalandı."
 msgctxt "messages_copied_bulk_files_partial"
 msgid "Messages copied. {count} could not be copied."
 msgstr "Mesajlar kopyalandı. {count} kopyalanamadı."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
+msgctxt "messages_display_caption"
+msgid "Show in the message &list:"
+msgstr "&Mesaj listesinde göster:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
+msgctxt "messages_windows_caption"
+msgid "Open in their own &window:"
+msgstr "Kendi &penceresinde aç:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/main_window/sending.py
 msgctxt "meta_ai_send_rejected_error"
@@ -13257,6 +14191,7 @@ msgstr "Çevrimdışı mod etkinleştirildi. Bazı özellikler kullanılamayabil
 #: client/main_window/calls.py client/main_window/settings.py
 #: client/ui/dialogs/copy_format_dialog.py
 #: client/ui/dialogs/live_translation.py
+#: client/ui/dialogs/local_history_import_chats_dialog.py
 #: client/ui/dialogs/message_row_order_dialog.py
 #: client/ui/dialogs/settings_dialog.py client/ui/dialogs/shortcut_capture.py
 #: client/ui/dialogs/status_audience_dialog.py
@@ -13264,6 +14199,7 @@ msgstr "Çevrimdışı mod etkinleştirildi. Bazı özellikler kullanılamayabil
 #: client/ui/dialogs/transcription_windows.py
 #: client/ui/dialogs/update_sound_settings.py
 #: client/ui/dialogs/vb_chat_announcement_dialog.py
+#: client/ui/dialogs/visible_buttons_dialog.py
 msgctxt "ok"
 msgid "&OK"
 msgstr "&Tamam"
@@ -13917,7 +14853,7 @@ msgid ""
 "&Minimum time between profile backups taken when closing WinZapp (hours, 0 ="
 " on every close)"
 msgstr ""
-"WinZapp &kapatılırken alınan profil yedeklemeleri arasındaki en kısa süre "
+"Wi&nZapp kapatılırken alınan profil yedeklemeleri arasındaki en kısa süre "
 "(saat, 0 = her kapanışta)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -13955,7 +14891,7 @@ msgid ""
 "&Don't keep profile backups (saves space, but if the profile is damaged you "
 "will need to pair again)"
 msgstr ""
-"&Profil yedeklerini saklama (yer kazandırır, ancak profil hasar görürse "
+"P&rofil yedeklerini saklama (yer kazandırır, ancak profil hasar görürse "
 "tekrar eşlemeniz gerekir)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -13970,8 +14906,8 @@ msgstr ""
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "profile_backup_live_confirm_label"
-msgid "&Ask before each backup while WinZapp is open"
-msgstr "&WinZapp açıkken her yedeklemeden önce sor"
+msgid "Ask b&efore each backup while WinZapp is open"
+msgstr "W&inZapp açıkken her yedeklemeden önce sor"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "profile_backup_live_confirm_title"
@@ -14979,6 +15915,13 @@ msgid "Send to more c&hats..."
 msgstr "Daha fazla soh&bete gönder..."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/schedule_chats_dialog.py
+#, python-brace-format
+msgctxt "schedule_chats_count"
+msgid "{count} of {max} chats chosen"
+msgstr "Seçilen sohbetler: {count} / {max}"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
 msgctxt "schedule_chats_label"
 msgid "C&hats (up to {count}):"
@@ -15206,6 +16149,7 @@ msgstr "Aramayı kapat"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/forwarding.py client/ui/conversations.py
+#: client/ui/dialogs/local_history_import_chats_dialog.py
 msgctxt "search_conversations"
 msgid "Search chats"
 msgstr "Sohbetlerde ara"
@@ -15329,6 +16273,7 @@ msgstr "Ses paketi .zip dosyasını seçin"
 #: client/ui/conversation_panel/chat_list_selection.py
 #: client/ui/conversation_panel/forwarding.py
 #: client/ui/conversation_panel/message_list.py
+#: client/ui/dialogs/local_history_import_chats_dialog.py
 msgctxt "selected"
 msgid "Selected"
 msgstr "Seçildi"
@@ -15338,6 +16283,7 @@ msgstr "Seçildi"
 #: client/ui/conversation_panel/forwarding.py
 #: client/ui/conversation_panel/message_rendering.py
 #: client/ui/dialogs/call_invite_marks.py
+#: client/ui/dialogs/local_history_import_chats_dialog.py
 #: client/ui/dialogs/transcription_model_marks.py
 msgctxt "selected_suffix"
 msgid "selected"
@@ -15346,6 +16292,7 @@ msgstr "seçildi"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/chat_list_selection.py
 #: client/ui/dialogs/call_invite_marks.py
+#: client/ui/dialogs/local_history_import_chats_dialog.py
 #: client/ui/dialogs/transcription_model_marks.py
 msgctxt "selection_mode_off"
 msgid "Selection mode disabled"
@@ -15354,6 +16301,7 @@ msgstr "Seçim modu devre dışı bırakıldı"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/chat_list_selection.py
 #: client/ui/dialogs/call_invite_marks.py
+#: client/ui/dialogs/local_history_import_chats_dialog.py
 #: client/ui/dialogs/transcription_model_marks.py
 msgctxt "selection_mode_on"
 msgid "Selection mode enabled"
@@ -16679,6 +17627,12 @@ msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
+msgctxt "shortcut_ctrl_shift_period_label"
+msgid "Ctrl+Shift+.: keyboard shortcut settings"
+msgstr "Ctrl+Shift+.: klavye kısayolu ayarları"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_ctrl_shift_q_list_label"
 msgid "Ctrl+Shift+Q: archive/unarchive the selected chat in the list"
 msgstr "Ctrl+Shift+Q: listedeki seçili sohbeti arşivle/arşivden çıkar"
@@ -17849,18 +18803,21 @@ msgstr "Ses Paketleri (*.zip)|*.zip"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
+msgctxt "speech_announce_caption"
+msgid "&Announce:"
+msgstr "&Duyur:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "speech_announce_conversations_update_label"
 msgid "Announce when chats &update is complete"
 msgstr "Sohbet &güncellemesi tamamlandığında duyur"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "speech_announce_conversations_update_start_label"
 msgid "Announce &when chats update starts"
 msgstr "Sohbet güncellemesi &başladığında duyur"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "speech_announce_group_multiple_label"
 msgid ""
 "Consider activity from multiple &participants when announcing a group's "
@@ -17870,31 +18827,26 @@ msgstr ""
 "al"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "speech_announce_link_previews_label"
 msgid "Announce link preview &loading and adding"
 msgstr "Bağlantı önizlemelerinin yüklenmesini &ve eklenmesini duyur"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "speech_announce_media_progress_label"
 msgid "Announce media &download progress every few seconds"
 msgstr "&Medya indirme ilerlemesini birkaç saniyede bir duyur"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "speech_announce_pinned_label"
 msgid "Announce &how many messages are pinned when a chat opens"
 msgstr "Bir sohbet &açılınca kaç mesajın sabitlendiğini duyur"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "speech_announce_recording_label"
 msgid "Announce when a contact &is recording an audio message in a chat"
 msgstr "Bir &kişi bir sohbette sesli mesaj kaydederken duyur"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "speech_announce_sync_progress_label"
 msgid "Announce &chat sync progress every few seconds"
 msgstr "&Sohbet eşitlemesinin ilerlemesini birkaç saniyede bir duyur"
@@ -17923,13 +18875,17 @@ msgstr ""
 "sessize al"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "speech_speak_active_conv_label"
 msgid "Automatically &speak messages in the active chat"
 msgstr "&Etkin sohbetteki mesajları otomatik olarak seslendir"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
+msgctxt "speech_speak_caption"
+msgid "Read messages a&utomatically:"
+msgstr "Mesajları o&tomatik oku:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "speech_speak_other_conv_label"
 msgid "&Automatically speak messages in other chats while the program is open"
 msgstr ""
@@ -18253,7 +19209,7 @@ msgctxt "starred_list"
 msgid "Starred &messages"
 msgstr "Yıldızlı &mesajlar"
 
-#: translations/en-US/LC_MESSAGES/winzapp.po client/ui/navigation.py
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "starred_nav"
 msgid "Starred messages alt+0"
 msgstr "Yıldızlı mesajlar alt+0"
@@ -18812,7 +19768,7 @@ msgctxt "status_media_saved"
 msgid "Status media saved successfully."
 msgstr "Durum medyası başarıyla kaydedildi."
 
-#: translations/en-US/LC_MESSAGES/winzapp.po client/ui/navigation.py
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "status_nav"
 msgid "Status alt+5"
 msgstr "Durumlar alt+5"
@@ -20638,7 +21594,6 @@ msgid "Audio Devices"
 msgstr "Ses Cihazları"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "tab_audio_playback"
 msgid "A&udio playback"
 msgstr "Ses &oynatma"
@@ -20680,6 +21635,18 @@ msgstr "Genel"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
+msgctxt "tab_messages"
+msgid "Messages"
+msgstr "Mesajlar"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
+msgctxt "tab_notifications"
+msgid "Notifications"
+msgstr "Bildirimler"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
 msgctxt "tab_profile_backup"
 msgid "&Profile backup"
 msgstr "&Profil yedekleme"
@@ -20697,7 +21664,6 @@ msgid "&Keyboard shortcuts"
 msgstr "&Kısayollar"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "tab_speech_content"
 msgid "S&poken content"
 msgstr "&Konuşulan içerik"
@@ -20719,6 +21685,12 @@ msgstr "Yerel yazıya döküm"
 msgctxt "tab_ui"
 msgid "Interface"
 msgstr "Arayüz"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
+msgctxt "tab_whisper"
+msgid "Whisper"
+msgstr "Whisper"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/bookmarks.py
@@ -20851,10 +21823,10 @@ msgid "Transcribe the selected messages into their lines"
 msgstr "Seçili mesajları kendi satırlarına yazıya dök"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/transcription_windows.py
-msgctxt "transcription_advanced_button"
-msgid "A&dvanced options..."
-msgstr "Gelişmiş &seçenekler..."
+#: client/ui/dialogs/transcription_options.py
+msgctxt "transcription_advanced_caption"
+msgid "&Processing options:"
+msgstr "&İşleme seçenekleri:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_tab.py
@@ -20912,10 +21884,10 @@ msgstr ""
 #: client/ui/dialogs/transcription_options.py
 msgctxt "transcription_auto_transcribe_check"
 msgid ""
-"Automatically transcribe received voice &messages and videos and put the "
+"Auto&matically transcribe received voice messages and videos and put the "
 "text in the message line"
 msgstr ""
-"Alınan sesli mesajları ve videoları otomatik olarak yazıya dök &ve metni "
+"Alınan sesli mesajları &ve videoları otomatik olarak yazıya dök ve metni "
 "mesaj satırına ekle"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -20926,7 +21898,7 @@ msgstr "faster-whisper"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_tab.py
 msgctxt "transcription_backend_label"
-msgid "Transcription com&ponent"
+msgid "Transcri&ption component"
 msgstr "Yazıya döküm &bileşeni"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -20947,7 +21919,7 @@ msgstr ""
 #: client/ui/dialogs/transcription_tab.py
 msgctxt "transcription_background_cancel_btn"
 msgid "Cancel download in the bac&kground"
-msgstr "Arka plan indirmesini iptal &et"
+msgstr "Arka &plan indirmesini iptal et"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/ui/transcription_flow.py
 msgctxt "transcription_background_cancelling"
@@ -21001,7 +21973,7 @@ msgstr "Silinen yerel dökümler: {count}."
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_cache.py
 msgctxt "transcription_cache_check"
-msgid "&Save transcriptions with the messages so they are not redone (cache)"
+msgid "Sav&e transcriptions with the messages so they are not redone (cache)"
 msgstr ""
 "&Yazıya dökümleri tekrar yapılmaması için mesajlarla birlikte kaydet "
 "(önbellek)"
@@ -21016,7 +21988,7 @@ msgstr "Genel ayarı izle"
 #: client/ui/dialogs/transcription_cache.py
 msgctxt "transcription_cache_model_label"
 msgid "Cache &for this model"
-msgstr "&Bu modelin önbelleği"
+msgstr "Bu &modelin önbelleği"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_cache.py
@@ -21033,8 +22005,8 @@ msgstr "Açık"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_cache.py
 msgctxt "transcription_clear_all_cache_btn"
-msgid "&Clear saved transcriptions of all models"
-msgstr "Tüm &modellerin kayıtlı dökümlerini sil"
+msgid "C&lear saved transcriptions of all models"
+msgstr "T&üm modellerin kayıtlı dökümlerini sil"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_cache.py
@@ -21055,7 +22027,7 @@ msgstr "Kayıtlı döküm bulunamadı."
 #: client/ui/dialogs/transcription_cache.py
 msgctxt "transcription_clear_cache_btn"
 msgid "Clear t&his model's saved transcriptions"
-msgstr "Bu mod&elin kayıtlı dökümlerini sil"
+msgstr "&Bu modelin kayıtlı dökümlerini sil"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_cache.py
@@ -21429,7 +22401,7 @@ msgstr "CUDA kullanılamıyor. Yazıya döküm işlemcide yapılacak."
 #: client/ui/dialogs/transcription_tab.py
 msgctxt "transcription_device_label"
 msgid "W&here to run the transcription"
-msgstr "Yazıya dökümün ya&pılacağı yer"
+msgstr "Yazıya dök&ümün yapılacağı yer"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "transcription_device_no_cuda_found"
@@ -22192,8 +23164,8 @@ msgstr "Yazıya döküm tamamlandı."
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_windows.py
 msgctxt "transcription_folders_button"
-msgid "Models &folder and models in other folders..."
-msgstr "&Modeller klasörü ve diğer klasörlerdeki modeller..."
+msgid "&Models folder and models in other folders..."
+msgstr "M&odeller klasörü ve diğer klasörlerdeki modeller..."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "transcription_hidden_vault_closed"
@@ -22227,10 +23199,9 @@ msgid ""
 msgstr "Kilitli sohbetler kasası kapatıldı ve döküm mesaja eklenmedi."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/transcription_options.py
 msgctxt "transcription_keep_loaded_check"
-msgid "&Keep the model loaded in memory (faster-whisper and whisper.cpp)"
-msgstr "Model&i bellekte yüklü tut (faster-whisper ve whisper.cpp)"
+msgid "Keep the model loaded in memory (faster-whisper and whisper.cpp)"
+msgstr "Modeli bellekte yüklü tut (faster-whisper ve whisper.cpp)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "transcription_language_detect"
@@ -22470,7 +23441,7 @@ msgstr "{name}: {size_class}, diskte {size}, yüklü"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "transcription_model_download_btn"
-msgid "Down&load"
+msgid "&Download"
 msgstr "İnd&ir"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -22524,12 +23495,12 @@ msgstr ""
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "transcription_model_remove_btn"
 msgid "R&emove"
-msgstr "Kal&dır"
+msgstr "Kald&ır"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "transcription_model_repair_btn"
 msgid "Repa&ir"
-msgstr "O&nar"
+msgstr "&Onar"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "transcription_model_unavailable_auto"
@@ -22543,7 +23514,7 @@ msgstr ""
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "transcription_model_verify_btn"
 msgid "Verif&y"
-msgstr "D&oğrula"
+msgstr "Do&ğrula"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_tab.py
@@ -22598,13 +23569,12 @@ msgid "This message has no audio to transcribe."
 msgstr "Bu mesajda yazıya dökülecek ses yok."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/transcription_options.py
 msgctxt "transcription_no_dialog_check"
 msgid ""
-"&Transcribe without the progress window: stay on the messages or statuses "
+"Transcribe without the progress window: stay on the messages or statuses "
 "until the text is ready (the same shortcut cancels)"
 msgstr ""
-"İlerleme &penceresi olmadan döküm yap: metin hazır olana kadar mesajlarda "
+"İlerleme penceresi olmadan döküm yap: metin hazır olana kadar mesajlarda "
 "veya durumlarda kal (aynı kısayol iptal eder)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -22822,7 +23792,7 @@ msgstr "8 bit, hesaplamalar 32 bit (int8_float32)"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_precision.py
 msgctxt "transcription_precision_label"
-msgid "&Calculation precision (faster-whisper only)"
+msgid "Calc&ulation precision (faster-whisper only)"
 msgstr "&Hesaplama hassasiyeti (yalnızca faster-whisper)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -23198,12 +24168,6 @@ msgid "Text files (*.txt)|*.txt"
 msgstr "Metin dosyaları (*.txt)|*.txt"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/transcription_windows.py
-msgctxt "transcription_saved_button"
-msgid "Sa&ved transcriptions..."
-msgstr "&Kaydedilen yazıya dökümler..."
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
 msgctxt "transcription_saved_opened"
 msgid "Saved transcription, made on {when} with the {model} model."
@@ -23288,30 +24252,34 @@ msgid "Starting the transcription..."
 msgstr "Yazıya döküm başlatılıyor..."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/transcription_options.py
 msgctxt "transcription_status_auto_check"
 msgid ""
-"&Automatically transcribe received audio and video statuses locally and put "
+"Automatically transcribe received audio and video statuses locally and put "
 "the text in the status line"
 msgstr ""
-"&Alınan sesli ve videolu durumları yerel olarak otomatik yazıya dök ve metni"
-" durumun satırına koy"
+"Alınan sesli ve videolu durumları yerel olarak otomatik yazıya dök ve metni "
+"durumun satırına koy"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "transcription_status_cache_check"
+msgid ""
+"Save local transcriptions of statuses with them so they are not redone "
+"(cache; deleted together with the status)"
+msgstr ""
+"Durumların yerel dökümlerini yeniden yapılmamaları için durumlarla birlikte "
+"kaydet (önbellek; durumla birlikte silinir)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_options.py
-msgctxt "transcription_status_cache_check"
-msgid ""
-"&Save local transcriptions of statuses with them so they are not redone "
-"(cache; deleted together with the status)"
-msgstr ""
-"Durumların &yerel dökümlerini yeniden yapılmamaları için durumlarla birlikte"
-" kaydet (önbellek; durumla birlikte silinir)"
+msgctxt "transcription_status_caption"
+msgid "S&tatuses:"
+msgstr "Duru&mlar:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_options.py
 msgctxt "transcription_status_clear_btn"
-msgid "&Clear saved local transcriptions of statuses"
-msgstr "&Durumların kaydedilmiş yerel dökümlerini temizle"
+msgid "C&lear saved local transcriptions of statuses"
+msgstr "Durumları&n kaydedilmiş yerel dökümlerini temizle"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_options.py
@@ -23332,20 +24300,13 @@ msgstr ""
 "Bu durumun kaydedilmiş yerel dökümü silinsin mi? Durumun kendisi değişmez."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/transcription_options.py
 msgctxt "transcription_status_enter_check"
 msgid ""
-"&Enter and Space transcribe audio and video statuses locally into the status"
-" line (Alt+Shift+N then opens or plays them)"
+"Enter and Space transcribe audio and video statuses locally into the status "
+"line (Alt+Shift+N then opens or plays them)"
 msgstr ""
-"&Enter ve Boşluk, sesli ve videolu durumları yerel olarak durumun satırına "
+"Enter ve Boşluk, sesli ve videolu durumları yerel olarak durumun satırına "
 "yazıya döksün (Alt+Shift+N o zaman onları açar ya da oynatır)"
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/transcription_windows.py
-msgctxt "transcription_statuses_button"
-msgid "&Transcription of statuses..."
-msgstr "Du&rumların yazıya dökümü..."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/main_window/transcription_store.py
@@ -23384,7 +24345,7 @@ msgstr ""
 #: client/ui/dialogs/transcription_tab.py
 msgctxt "transcription_substituted_label"
 msgid "Wa&rning"
-msgstr "Uyar&ı"
+msgstr "Uya&rı"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "transcription_substituted_language"
@@ -23434,7 +24395,7 @@ msgid ""
 "&Vocabulary: names and terms to expect, one per line (stays on this "
 "computer):"
 msgstr ""
-"&Kelime listesi: beklenen adlar ve terimler, her satırda bir tane (bu "
+"K&elime listesi: beklenen adlar ve terimler, her satırda bir tane (bu "
 "bilgisayarda kalır):"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -23908,8 +24869,8 @@ msgstr "{provider} ile çevriliyor…"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "translation_settings"
-msgid "Message t&ranslation"
-msgstr "&Mesaj çevirisi"
+msgid "Messa&ge translation"
+msgstr "M&esaj çevirisi"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "translation_source_auto"
@@ -23976,7 +24937,7 @@ msgstr "Aç"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "tray_show_icon"
-msgid "&Show icon and unread message count in the system tray"
+msgid "S&how icon and unread message count in the system tray"
 msgstr "&Sistem tepsisinde simgeyi ve okunmamış mesaj sayısını göster"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -24111,14 +25072,12 @@ msgid "Follow system appearance"
 msgstr "Sistem görünümünü izle"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_auto_focus_next_audio"
 msgid ""
 "&Automatically move focus to the next audio when playing audios in sequence"
 msgstr "&Sesler sırayla çalınırken odağı otomatik olarak sonraki sese taşı"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_auto_play_voice_in_sequence"
 msgid "Automatically &play voice messages in sequence"
 msgstr "Sesli &mesajları otomatik olarak sırayla çal"
@@ -24186,7 +25145,6 @@ msgid "&Ask for confirmation before resyncing the open chat (Shift+F5)"
 msgstr "&Açık sohbeti yeniden eşitlemeden önce onay iste (Shift+F5)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_conversation_video_media_viewer_dialog_label"
 msgid "&Show chat videos in a separate player (opens a new dialog)"
 msgstr ""
@@ -24206,7 +25164,6 @@ msgid "Cop&y format..."
 msgstr "Ko&pyalama biçimi..."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_delete_media_default_label"
 msgid ""
 "&When deleting a media message, start with \"Also delete the media from your"
@@ -24280,7 +25237,6 @@ msgid "Font si&ze:"
 msgstr "&Yazı tipi boyutu:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_forward_keep_link_preview_label"
 msgid "Keep link pre&views by default when forwarding messages"
 msgstr "Mesajları iletirken bağlantı önizlemelerini varsayılan olarak kor&u"
@@ -24296,7 +25252,6 @@ msgstr ""
 "olarak işaretlenir)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_forwarded_prefix_label"
 msgid "A&nnounce \"Forwarded\" at the start of the message, before the sender"
 msgstr "Mesajın başında, &göndericiden önce \"İletildi\" duyur"
@@ -24374,7 +25329,7 @@ msgstr "Metinden önce: başlık, alan adı ve açıklama"
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_link_preview_style_label"
 msgid "Customi&ze how link previews are read:"
-msgstr "Bağlantı önizlemelerinin okunma biçimi (&P):"
+msgstr "Ba&ğlantı önizlemelerinin okunma biçimi (P):"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
@@ -24422,15 +25377,25 @@ msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
+msgctxt "ui_message_field_wrap_columns_label"
+msgid ""
+"Characters per line in the message box, when mo&ving by line (requires a "
+"restart):"
+msgstr ""
+"Mesaj kutusun&da satır başına karakter sayısı, satır satır gezinirken "
+"(yeniden başlatınca geçerli):"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_message_list_mode_classic"
-msgid "Classic message &list (default, 512-character limit)"
+msgid "Classic message list (default, &512-character limit)"
 msgstr "Klasik mesaj listesi (&varsayılan, 512 karakter sınırı)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_message_list_mode_label"
-msgid "Display the messages list as:"
-msgstr "Mesaj listesini şu şekilde görüntüle:"
+msgid "Display the messa&ges list as:"
+msgstr "Mesaj listesini şu şekilde &görüntüle:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
@@ -24491,6 +25456,11 @@ msgstr "Mesaj &okuma profili"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
+msgctxt "ui_message_viewer_wrap_columns_label"
+msgid "Characters per li&ne in the message text window (Alt+C):"
+msgstr "Mesaj metni pence&resinde satır başına karakter sayısı (Alt+C):"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ui_messages_button"
 msgid "&Messages"
 msgstr "&Mesajlar"
@@ -24528,7 +25498,6 @@ msgid "Messages to jump forward/backward with Page Up and Page Down:"
 msgstr "Page Up ve Page Down ile ileri/geri atlanacak mesaj sayısı:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_pause_voice_on_record"
 msgid "Pa&use the playing voice message when recording a new one"
 msgstr "&Yeni bir sesli mesaj kaydederken çalan sesli mesajı duraklat"
@@ -24540,7 +25509,6 @@ msgid "Keep unsent te&xt as encrypted drafts after restarting WinZapp"
 msgstr "Taslakları &şifreli olarak sakla, WinZapp kapansa da"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_preserve_typed_text_as_caption"
 msgid "Preserve typed message &as caption when attaching"
 msgstr "Ek ekle&rken yazılan mesajı açıklama olarak koru"
@@ -24552,7 +25520,6 @@ msgid "&Show received reactions as separate rows in the message list"
 msgstr "&Alınan tepkileri ileti listesinde ayrı satırlar halinde göster"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_read_on_arrival_when_focused"
 msgid ""
 "Stop new messages in the open chat from &joining the unread separator; mark "
@@ -24607,7 +25574,7 @@ msgstr "&Seçim ve taslaklar"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_self_reference_custom_label"
-msgid "&Custom word"
+msgid "Custom wo&rd"
 msgstr "Ö&zel kelime"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/main_window/contacts.py
@@ -24624,8 +25591,8 @@ msgstr "B&en"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_self_reference_label"
-msgid "How should I be referred to?"
-msgstr "Kendimden nasıl bahsedilsin?"
+msgid "How should &I be referred to?"
+msgstr "Kendimden nas&ıl bahsedilsin?"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
@@ -24657,7 +25624,6 @@ msgid "Show las&t message's delivery status in the chat list"
 msgstr "Sohbet listesinde son mesajın &iletim durumunu göster"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_show_link_previews_label"
 msgid "Show lin&k previews in the message list"
 msgstr "Mesaj &listesinde bağlantı önizlemelerini göster"
@@ -24673,7 +25639,6 @@ msgstr ""
 "Liste kutusu modu seçildiğinde geçerlidir)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_show_typing_row"
 msgid ""
 "Show who is typing or &recording audio as the last row of the messages list"
@@ -24681,7 +25646,6 @@ msgstr ""
 "&Yazan veya ses kaydeden kişiyi mesaj listesinin son satırı olarak göster"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_show_yesterday_label"
 msgid "Show yesterday's messa&ges with the date omitted (yesterday)"
 msgstr "&Dünkü mesajları tarihi atlayarak göster (dün)"
@@ -24694,13 +25658,11 @@ msgstr ""
 "&Zaten bir seçim varken seçmek/seçimi kaldırmak için Boşluk tuşunu kullan"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_starred_prefix_label"
 msgid "Announce \"Starre&d\" at the start of the message, before the sender"
 msgstr "Mesajın başında, göndericiden &önce \"Yıldızlandı\" duyur"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_status_media_viewer_dialog_label"
 msgid "Show statuses &in a separate player (opens a new dialog)"
 msgstr "Durumları ayrı bir &oynatıcıda göster (yeni bir iletişim kutusu açar)"
@@ -25770,6 +26732,76 @@ msgid "Recording resumed"
 msgstr "Kayıt sürdürüldü"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "visible_buttons_active_call"
+msgid "Active call"
+msgstr "Aktif arama"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "visible_buttons_ai_provider"
+msgid "AI provider"
+msgstr "Yapay zekâ sağlayıcısı"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "visible_buttons_chat"
+msgid "Open chat"
+msgstr "Açık sohbet"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "visible_buttons_chat_info"
+msgid "Chat details"
+msgstr "Sohbet bilgileri"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "visible_buttons_chat_starred"
+msgid "Starred messages in chat"
+msgstr "Sohbetteki yıldızlı mesajlar"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "visible_buttons_composer"
+msgid "Message composer"
+msgstr "Mesaj yazma alanı"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/visible_buttons_dialog.py
+msgctxt "visible_buttons_list"
+msgid "&Visible controls"
+msgstr "&Görünen kontroller"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
+msgctxt "visible_buttons_open"
+msgid "&Visible buttons…"
+msgstr "Gö&rünen düğmeler…"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/visible_buttons_dialog.py
+msgctxt "visible_buttons_restore"
+msgid "Restore &defaults for this screen"
+msgstr "Bu ekranın &varsayılanlarını geri yükle"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/visible_buttons_dialog.py
+msgctxt "visible_buttons_screen"
+msgid "&Screen:"
+msgstr "&Ekran:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "visible_buttons_text_answer"
+msgid "AI text results"
+msgstr "Yapay zekâ metin sonuçları"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/visible_buttons_dialog.py
+msgctxt "visible_buttons_title"
+msgid "Visible buttons"
+msgstr "Görünen düğmeler"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "visible_buttons_transcription_result"
+msgid "Transcription result"
+msgstr "Yazıya döküm sonucu"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
 msgctxt "voice_call_active_label"
 msgid "Voice call with {name}."
@@ -26166,7 +27198,7 @@ msgstr ""
 "WhatsApp bu hesap için bağlı cihazlarda liste düzenlemeyi etkinleştirmemiş. "
 "Listeleri görüntüleyebilirsiniz."
 
-#: translations/en-US/LC_MESSAGES/winzapp.po client/ui/dialogs/chat_lists.py
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "wa_lists_add"
 msgid "&Add chats"
 msgstr "Sohbet e&kle"
@@ -26211,12 +27243,12 @@ msgctxt "wa_lists_close"
 msgid "&Close"
 msgstr "Ka&pat"
 
-#: translations/en-US/LC_MESSAGES/winzapp.po client/ui/dialogs/chat_lists.py
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "wa_lists_create"
 msgid "Cr&eate list"
 msgstr "Liste &oluştur"
 
-#: translations/en-US/LC_MESSAGES/winzapp.po client/ui/dialogs/chat_lists.py
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "wa_lists_delete"
 msgid "&Delete list"
 msgstr "Listeyi &sil"
@@ -26303,17 +27335,17 @@ msgid "WhatsApp did not accept this change."
 msgstr "WhatsApp bu değişikliği kabul etmedi."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/conversation_panel/chat_lists.py client/ui/dialogs/chat_lists.py
+#: client/ui/conversation_panel/chat_lists.py
 msgctxt "wa_lists_reload"
 msgid "Refre&sh lists"
 msgstr "Listeleri ye&nile"
 
-#: translations/en-US/LC_MESSAGES/winzapp.po client/ui/dialogs/chat_lists.py
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "wa_lists_remove"
 msgid "Re&move chats"
 msgstr "Sohbet &çıkar"
 
-#: translations/en-US/LC_MESSAGES/winzapp.po client/ui/dialogs/chat_lists.py
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "wa_lists_rename"
 msgid "Re&name list"
 msgstr "Listeyi yeniden &adlandır"
@@ -27068,6 +28100,10 @@ msgstr "&Evet"
 msgctxt "yesterday_at"
 msgid "Yesterday at {time}"
 msgstr "Dün {time}"
+
+#~ msgctxt "local_import_secret_label"
+#~ msgid "&Password or 64-digit key:"
+#~ msgstr "&Parola veya 64 haneli anahtar:"
 
 #~ msgctxt "background_on_close_label"
 #~ msgid "Keep WinZapp &running in the background when I close the window"

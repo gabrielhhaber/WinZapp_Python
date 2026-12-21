@@ -51,7 +51,7 @@ from update_relaunch import (relaunch_environment, relaunch_lines, run_elevated,
 from version import __version__
 from core.update_install_guard import batch_gate, batch_done
 from core.connection_engine import NEONIZE_PORT as BRIDGE_PORT   # the bridge's one fixed port
-from core.neonize_bridge_process import PACKAGED_EXE as BRIDGE_EXE   # shipped inside the install
+from core.neonize_bridge_process import PACKAGED_EXE as BRIDGE_EXE, recorded_bridge_pid   # shipped inside the install
 from core.update_outcome import batch_receipt, batch_success, RESULT_NAME
 
 
@@ -794,15 +794,18 @@ def _build_installer_script(source_dir: str, install_dir: str, exe_path: str,
         ")\n"
         "set WZ_COPY_STARTED=1\n"
         f'xcopy /E /Y /I /H "{source_dir}\\*" "{install_dir}\\" >> "{log_path}" 2>&1\n'
-        # Retain the existing single retry for copy errors. A sharing
-        # violation does not identify the lock holder or prove it will
-        # release the file within five seconds.
-        # Safe to repeat: xcopy /E /Y /I /H is idempotent — every file it
-        # already wrote is overwritten with the same bytes — so the second
-        # pass either finishes the copy or fails the same way, and only
-        # then is the update declared failed.
-        "if errorlevel 4 (\n"
-        f'    >> "{log_path}" echo xcopy failed - retrying once in 5s\n'
+        # A sharing violation (exit 4) usually means something still holds a
+        # file for a moment: an antivirus scan of the DLL just written, a
+        # helper process still exiting (issue #1282). A single 5 s retry gave
+        # up too soon, so retry for about a minute, logging each time which
+        # processes still have bass.dll loaded, so the holder can be found.
+        # Safe to repeat: xcopy /E /Y /I /H is idempotent, every file it
+        # already wrote is overwritten with the same bytes, so a later pass
+        # either finishes the copy or fails the same way, and only then is
+        # the update declared failed.
+        "for /L %%R in (1,1,12) do if errorlevel 4 (\n"
+        f'    >> "{log_path}" echo xcopy failed - retry %%R of 12 in 5s, processes with bass.dll loaded:\n'
+        f'    tasklist /M bass.dll >> "{log_path}" 2>&1\n'
         "    timeout /t 5 /nobreak >NUL\n"
         f'    xcopy /E /Y /I /H "{source_dir}\\*" "{install_dir}\\" >> "{log_path}" 2>&1\n'
         ")\n"
@@ -1012,6 +1015,12 @@ def _run_batch_installer(extracted_dir: str, install_dir: str, exe_name: str, pi
         bridge_pids += [pid for pid in own_node_pids(bridge_port, (
             resource_path("neonize_bridge", BRIDGE_EXE),
             os.path.join(install_dir, "neonize_bridge", BRIDGE_EXE))) if pid not in bridge_pids]
+    # The bridge this install started, by its own pid file, whatever the
+    # custom API setting and whether or not netstat shows it: a bridge missed
+    # here keeps neonize_bridge\\_internal open and xcopy fails (issue #1255).
+    recorded = recorded_bridge_pid()
+    if recorded and recorded not in bridge_pids:
+        bridge_pids.append(recorded)
     needs_admin = sys.platform == "win32" and _needs_admin()
     if sys.platform == "win32" and not needs_admin and _is_elevated():
         # Not de-elevated on purpose (update_relaunch.py): some people run
@@ -1823,7 +1832,7 @@ class UpdateChecker(AlphaChannelChoiceMixin, BackgroundDownloadMixin, UpdateOnEx
 
     def start(self):
         """Launch the first check in a background thread."""
-        t = threading.Thread(target=self._check_once, daemon=True)
+        t = threading.Thread(target=self._check_once, daemon=True, name="updater-check_once")
         t.start()
 
     def force_check(self):
@@ -1833,7 +1842,7 @@ class UpdateChecker(AlphaChannelChoiceMixin, BackgroundDownloadMixin, UpdateOnEx
         if self._retry_timer is not None:
             self._retry_timer.cancel()
             self._retry_timer = None
-        t = threading.Thread(target=self._check_once, daemon=True)
+        t = threading.Thread(target=self._check_once, daemon=True, name="updater-check_once")
         t.start()
 
     def force_reinstall(self):
@@ -1847,7 +1856,7 @@ class UpdateChecker(AlphaChannelChoiceMixin, BackgroundDownloadMixin, UpdateOnEx
         if self._retry_timer is not None:
             self._retry_timer.cancel()
             self._retry_timer = None
-        t = threading.Thread(target=self._fetch_latest_release_for_reinstall, daemon=True)
+        t = threading.Thread(target=self._fetch_latest_release_for_reinstall, daemon=True, name="updater-fetch_latest_release_for_reinstall")
         t.start()
 
     # ── Internal ──────────────────────────────────────────────────────────────
@@ -2363,7 +2372,7 @@ class WppUpdateChecker:
     def start(self):
         """Launch the first check in a background thread."""
         self._stopped = False
-        t = threading.Thread(target=self._check_once, daemon=True)
+        t = threading.Thread(target=self._check_once, daemon=True, name="updater-check_once")
         t.start()
 
     def force_check(self):
@@ -2372,7 +2381,7 @@ class WppUpdateChecker:
             self._retry_timer.cancel()
             self._retry_timer = None
         self._stopped = False
-        t = threading.Thread(target=self._check_once, daemon=True)
+        t = threading.Thread(target=self._check_once, daemon=True, name="updater-check_once")
         t.start()
 
     def force_reinstall(self):
@@ -2388,7 +2397,7 @@ class WppUpdateChecker:
             self._retry_timer = None
             self._resume_periodic = True
         self._stopped = False
-        t = threading.Thread(target=self._force_reinstall_worker, daemon=True)
+        t = threading.Thread(target=self._force_reinstall_worker, daemon=True, name="updater-force_reinstall_worker")
         t.start()
 
     # ── Internal ──────────────────────────────────────────────────────────────

@@ -25,6 +25,8 @@ import time
 
 import wx
 
+from ui.optional_button import OptionalButton
+
 from core import call_captions as cc
 from core.transcription import errors
 from core.save_location import resolve_save_dialog_folder
@@ -59,8 +61,10 @@ class CallCaptionsWindow(wx.Frame):
         self._speak.Bind(wx.EVT_CHECKBOX, self._on_speak_toggled)
         sizer.Add(self._speak, 0, wx.ALL, 8)
         buttons = wx.BoxSizer(wx.HORIZONTAL)
-        copy = wx.Button(panel, label=i18n.t("transcription_result_copy"))
-        save = wx.Button(panel, label=i18n.t("transcription_result_save"))
+        copy = OptionalButton(
+            panel, main_window, "captions", "transcription_result_copy", label=i18n.t("transcription_result_copy"))
+        save = OptionalButton(
+            panel, main_window, "captions", "transcription_result_save", label=i18n.t("transcription_result_save"))
         close = wx.Button(panel, label=i18n.t("close"))
         copy.Bind(wx.EVT_BUTTON, self._on_copy)
         save.Bind(wx.EVT_BUTTON, self._on_save)

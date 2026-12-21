@@ -427,3 +427,38 @@ def test_a_stored_media_message_without_a_record_answers_410_with_a_code(stored)
 def test_an_unknown_or_text_message_stays_a_plain_404(stored):
     status, body = media_retry.missing_record_answer(stored)
     assert status == 404 and body["message"] == "media not found" and "code" not in body
+
+
+def test_the_fields_of_the_phones_answer_are_logged_without_values(caplog):
+    # issue #1254: whether the phone sent a key the schema does not name
+    import logging
+    s, _ = session_with({"result": "SUCCESS", "direct_path": "/new", "fields": "1:4,2:5,9:33"})
+    with caplog.at_level(logging.INFO, logger="bridge"):
+        assert run(s, image(), downloads([RuntimeError("403 forbidden"), b"data"])) == b"data"
+    assert "fields=1:4,2:5,9:33" in caplog.text
+
+
+def whole_but_wrong_key():
+    # keyed_image: 10 bytes -> 16 padded + 10 MAC (issue #1254)
+    return {"error": "invalid media hmac", "tried": [
+        {"host": "mmg.whatsapp.net", "mms_type": "image", "size": 26, "file_length": 10,
+         "error": "invalid media hmac"}]}
+
+
+def test_padded_size_is_what_aes_cbc_and_the_mac_make_of_the_length():
+    assert [media_retry.padded_size(n) for n in (10, 15, 16, 407539)] == [26, 26, 42, 407562]
+
+
+def test_a_whole_file_under_another_key_is_not_asked_for_again():
+    s, client = retried_session(whole_but_wrong_key())
+    with pytest.raises(media_retry.RetriedUnreadable):
+        run(s, keyed_image(), downloads([RuntimeError("403 forbidden")]))
+    assert len(client.sent) == 1 and len(client.requests) == 1
+
+
+def test_a_wrong_size_unreadable_file_is_still_asked_for_again():
+    wrong = whole_but_wrong_key()
+    wrong["tried"][0]["size"] = 12
+    s, client = retried_session([wrong, {"ok": True}])
+    assert run(s, keyed_image(), downloads([RuntimeError("403 forbidden")])) == b"voice"
+    assert len(client.sent) == 2

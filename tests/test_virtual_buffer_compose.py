@@ -831,7 +831,7 @@ def test_an_empty_participant_cache_is_fetched_in_the_background(monkeypatch):
     started = []
 
     class _Thread:
-        def __init__(self, target, args, daemon):
+        def __init__(self, target, args, daemon, name=None):
             started.append((target, args, daemon))
 
         def start(self):

@@ -298,7 +298,7 @@ class VoiceRecordingMixin:
                         self._recording_stream = sd_stream
                     except Exception as err:
                         logging.error("[audio] Async sounddevice InputStream error: %s", err)
-                threading.Thread(target=_bg_start_mic, daemon=True).start()
+                threading.Thread(target=_bg_start_mic, daemon=True, name="voice_recording-bg_start_mic").start()
                 return
             except Exception as sd_exc:
                 logging.error("[audio] Failed sounddevice fallback recording: %s", sd_exc)
@@ -536,7 +536,7 @@ class VoiceRecordingMixin:
             else:
                 self._focus_recording_button_silently(self._send_voice_btn)
 
-        threading.Thread(target=_bg_open_stream, daemon=True).start()
+        threading.Thread(target=_bg_open_stream, daemon=True, name="voice_recording-bg_open_stream").start()
 
     # ── Incremental neural noise reduction (test branch) ───────────────────
 
@@ -624,7 +624,7 @@ class VoiceRecordingMixin:
                 tmp = tempfile.NamedTemporaryFile(prefix="winzapp-inc-", suffix=".pcm", delete=False)
                 tmp.close()
                 session["spool"] = tmp.name
-                thread = threading.Thread(target=self._incremental_drain, args=(session,), daemon=True)
+                thread = threading.Thread(target=self._incremental_drain, args=(session,), daemon=True, name="voice_recording-incremental_drain")
                 session["thread"] = thread
                 self._incremental_session = session
                 thread.start()
@@ -850,7 +850,7 @@ class VoiceRecordingMixin:
             self._stop_system_audio_recording()
         self.main_window.voicemsg_discard_sound.play()
         if not mixed:
-            threading.Thread(target=self._stop_recording_stream, daemon=True).start()
+            threading.Thread(target=self._stop_recording_stream, daemon=True, name="voice_recording-stop_recording_stream").start()
         self._is_recording     = False
         self._recording_paused = False
         self._recording_frames = []
@@ -1551,7 +1551,7 @@ class VoiceRecordingMixin:
             self._nr_pending_handoff(msg, remote_jid, tmp_name,
                                      channels, rate, seconds, token)
 
-        threading.Thread(target=_work, daemon=True).start()
+        threading.Thread(target=_work, daemon=True, name="voice_recording-retry_nr_pending").start()
 
     @staticmethod
     def _stage_wav_temp(data, rate, channels):
@@ -1603,7 +1603,7 @@ class VoiceRecordingMixin:
                                      channels, rate, seconds, token,
                                      fail_key=fail_key)
 
-        threading.Thread(target=_work, daemon=True).start()
+        threading.Thread(target=_work, daemon=True, name="voice_recording-stage_pending_and_handoff").start()
 
     def _send_nr_pending_raw(self, msg, remote_jid, path):
         """Send a fourth-option kept-pending note AS RECORDED — no
@@ -1664,7 +1664,7 @@ class VoiceRecordingMixin:
             # recording replacing self._incremental_session cannot steal it.
             threading.Thread(target=self._stop_recording_stream,
                              args=(getattr(self, "_incremental_session", None),),
-                             daemon=True).start()
+                             daemon=True, name="voice_recording-stop_recording_stream").start()
         self._is_recording     = False
         self._recording_paused = False
 
@@ -1926,7 +1926,7 @@ class VoiceRecordingMixin:
                                         controller.release_slot(local_id)
 
                             threading.Thread(target=_reap_switched_drain,
-                                             daemon=True).start()
+                                             daemon=True, name="voice_recording-reap_switched_drain").start()
                     if (not inc_session.get("model_unavailable")
                             and (drain_thread is None
                                  or not drain_thread.is_alive())
@@ -1999,7 +1999,7 @@ class VoiceRecordingMixin:
                                     controller.release_slot(local_id)
 
                         threading.Thread(target=_reap_late_drain,
-                                         daemon=True).start()
+                                         daemon=True, name="voice_recording-reap_late_drain").start()
                     elif not inc_session.get("drain_cleaned"):
                         # The drain EXITED between the worker snapshot and
                         # the aliveness check. Cleanup authority keys on
@@ -2178,7 +2178,7 @@ class VoiceRecordingMixin:
                         if controller is not None:
                             controller.release_slot(local_id)
 
-                    finisher = threading.Thread(target=_finish_incremental, daemon=True)
+                    finisher = threading.Thread(target=_finish_incremental, daemon=True, name="voice_recording-finish_incremental")
                     finisher.start()
                     if inc_session["cancel"]:
                         # A cancel landed before this gate (user revoke,
@@ -2658,7 +2658,7 @@ class VoiceRecordingMixin:
         # A worker that waits on an earlier recording holds nothing but its own
         # ticket; later ones are held back by design (order over latency).
         try:
-            threading.Thread(target=_write_and_enqueue, daemon=True).start()
+            threading.Thread(target=_write_and_enqueue, daemon=True, name="voice_recording-write_and_enqueue").start()
         except Exception:
             # No worker will ever complete this ticket: free it.
             voice_dispatcher.complete(remote_jid, ticket, None)
@@ -2668,9 +2668,14 @@ class VoiceRecordingMixin:
         """The M4A bytes of a stereo voice message, or None if it could not be
         encoded."""
         from core.audio_transcode import encode_system_audio_to_m4a
-        m4a_path = encode_system_audio_to_m4a(
-            self.main_window._find_api_ffmpeg(), wav_path,
-            bitrate=bitrate_arg(stereo_voice_bitrate_kbps(self.main_window.settings)))
+        from core.voice_size_fit import MIN_AAC_KBPS, encode_to_fit
+        ffmpeg = self.main_window._find_api_ffmpeg()
+        # The chosen bitrate, or the highest that fits WhatsApp's upload limit.
+        m4a_path = encode_to_fit(
+            lambda kbps: encode_system_audio_to_m4a(
+                ffmpeg, wav_path, bitrate=bitrate_arg(kbps)),
+            wav_path, stereo_voice_bitrate_kbps(self.main_window.settings),
+            MIN_AAC_KBPS)
         if not m4a_path:
             return None
         try:

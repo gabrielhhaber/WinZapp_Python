@@ -218,7 +218,7 @@ class StatusVoiceMixin:
             self.Layout()
             self._focus_recording_button_silently(self._voice_send_btn)
 
-        threading.Thread(target=_bg_open_stream, daemon=True).start()
+        threading.Thread(target=_bg_open_stream, daemon=True, name="status_voice-bg_open_stream").start()
 
     def _voice_recording_silence_enabled(self):
         """Whether all WinZapp spoken content is muted during recording."""
@@ -429,7 +429,7 @@ class StatusVoiceMixin:
             target=self._send_status_voice_bg,
             args=(temp_wav,),
             kwargs={"is_temp_file": True},
-            daemon=True,
+            daemon=True, name="status_voice-send_status_voice_bg",
         ).start()
 
     def _send_status_voice_bg(self, path: str, is_temp_file: bool = False, report_result: bool = True):

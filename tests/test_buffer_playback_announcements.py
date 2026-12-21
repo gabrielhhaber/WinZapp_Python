@@ -57,7 +57,7 @@ def deferred(monkeypatch):
     later = []
 
     class _Thread:
-        def __init__(self, target, daemon):
+        def __init__(self, target, daemon, name=None):
             self.target = target
 
         def start(self):

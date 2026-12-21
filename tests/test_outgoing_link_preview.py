@@ -358,7 +358,7 @@ def _run_fetch_synchronously(monkeypatch):
     and wx.CallAfter's callback immediately — both so the test doesn't need
     a running wx.App or to wait on anything."""
     class _ImmediateThread:
-        def __init__(self, target=None, daemon=None):
+        def __init__(self, target=None, daemon=None, name=None):
             self._target = target
 
         def start(self):

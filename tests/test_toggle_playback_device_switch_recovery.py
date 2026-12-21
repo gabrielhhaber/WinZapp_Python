@@ -80,6 +80,10 @@ class _Stub:
     def _release_chain_held_repaints(self):
         self.release_calls += 1
 
+    def _show_audio_controls_if_focused(self, msg_id=None):
+        # Which controls show is not what these tests are about.
+        pass
+
     def _recover_audio_stream_after_device_switch(self):
         self.recovery_calls += 1
         return self._recovery_succeeds

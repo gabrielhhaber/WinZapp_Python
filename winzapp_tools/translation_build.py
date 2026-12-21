@@ -17,12 +17,20 @@ def prepare_runtime(root: Path, destination: Path | None = None, *,
                     folder: Path | None = None) -> dict[Path, bytes]:
     """Validate all catalogs before writing any resource; build imports stay lazy."""
     folder = folder or root / "translations"
-    catalogs = updated_catalogs(root, folder)
+    optional_buttons = set()
+    catalogs = updated_catalogs(root, folder, optional_buttons=optional_buttons)
     check_freshness(folder, catalogs)
     payload = compile_catalogs(catalogs)
     source = active_entries(catalogs[Path("winzapp.pot")])
     payload[Path("winzapp.keys")] = json_bytes({key: e.msgid for key, e in source.items()})
     payload[Path("language_map.json")] = json_bytes(language_names(root))
+    if optional_buttons:
+        index = {}
+        for screen, key in sorted(optional_buttons):
+            if key not in source:
+                raise ValueError(f"Missing optional button translation: {screen}.{key}")
+            index.setdefault(screen, []).append(key)
+        payload[Path("optional_buttons.json")] = json_bytes(index)
     destination = destination or root / "client" / "languages"
     for relative, data in payload.items():
         path = destination / relative

@@ -180,28 +180,26 @@ class ConversationInfoMixin:
         presence = cached(mw, jid)
         lkp = presence.get("lastKnownPresence", "")
         last_seen = presence.get("lastSeen")
-        # Default note stays as the contact name
-        note = (
+        name = (
             mw._resolve_contact_name(self.conversation)
             or mw.find_name_through_messages(self.conversation)
             or self.conversation.get("name", "")
             or self.conversation.get("pushName", "")
             or format_number(jid)
         )
-
+        status = ""
         if activity(presence):
-            note = i18n.t("typing_indicator" if lkp == "composing" else "recording_indicator")
+            status = i18n.t("typing_indicator" if lkp == "composing" else "recording_indicator")
         elif visible_online(presence):
-            note = i18n.t("online_status")
+            status = i18n.t("online_status")
         elif last_seen:
-            ls_str = _fmt_last_seen(last_seen, i18n)
-            if ls_str:
-                note = ls_str
+            status = _fmt_last_seen(last_seen, i18n) or ""
 
         try:
-            display_note = note
-            if not jid.endswith("@g.us") and is_phone_like(display_note):
-                display_note = f"{i18n.t('phone_label')}: {display_note}"
+            display_name = name
+            if is_phone_like(display_name):
+                display_name = f"{i18n.t('phone_label')}: {display_name}"
+            display_note = f"{display_name}, {status}" if status else display_name
             if self._conv_data_btn.GetNote() != display_note:
                 self._conv_data_btn.SetNote(display_note)
                 self.conversation_panel.Layout()

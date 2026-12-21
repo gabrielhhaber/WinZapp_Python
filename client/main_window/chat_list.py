@@ -9,10 +9,13 @@ import logging
 import threading
 import time
 import wx
-from core import bind_census, channel_invites, group_invites, ui_census, ui_latency
+from app_paths import resource_path
+from core import (bind_census, channel_invites, gc_pauses, group_invites,
+                  stall_diagnostics, ui_census, ui_latency)
 from core.chat_row_text import name_with_unread, unread_position
 from core.conversation_view import ARCHIVED
 from core.listed_chats import channels_listed, is_listed_chat
+from core.unread_badge import covered_by_lid
 from core.unsaved_contact_marker import marked_chat_name
 from core.pinned_chat_order import canonical_pin_jid, keep_pinned_order, pinned_chat_ranks
 from core.view_once import VIEW_ONCE_UNAVAILABLE_TYPE
@@ -211,25 +214,11 @@ class ChatListMixin:
 
         # Dedup: if both a @lid JID and its corresponding phone JID exist as
         # separate keys in self.chats, only render the one with more content
-        # (prefer @lid since that's the active WPPConnect chat). Build a set of
-        # phone JIDs that are already covered by a @lid entry so we can skip them.
-        # Snapshot, not the live dict: this method runs on a background
-        # thread while _extract_lid_mapping() can be adding pairs on the
-        # Socket.IO one, and iterating the live dict raises "dictionary
-        # changed size during iteration". dict() copies in C under the GIL,
-        # so no lock is needed for a plain copy.
-        lid_to_phone = dict(getattr(self, "_lid_to_phone", {}))
-        phone_to_lid = getattr(self, "_phone_to_lid", {})
-        _covered_by_lid: set[str] = set()
-        for lid_jid, phone_jid in lid_to_phone.items():
-            if lid_jid in self.chats and phone_jid in self.chats:
-                # Both exist — keep the one with more messages (usually lid).
-                lid_msgs = len(self.chats[lid_jid].get("messages", {}).get("messages", {}).get("records", []))
-                phone_msgs = len(self.chats[phone_jid].get("messages", {}).get("messages", {}).get("records", []))
-                if lid_msgs >= phone_msgs:
-                    _covered_by_lid.add(phone_jid)
-                else:
-                    _covered_by_lid.add(lid_jid)
+        # (prefer @lid since that's the active WPPConnect chat) — the same
+        # covered_by_lid() the unread tallies use, so title, tray and list
+        # can never disagree about which copy exists.
+        _covered_by_lid = covered_by_lid(
+            self.chats, getattr(self, "_lid_to_phone", {}))
 
         main_chats, main_names = [], []
         arch_chats, arch_names = [], []
@@ -544,7 +533,7 @@ class ChatListMixin:
                 wx.CallAfter(self._apply_chat_lists_if_current, generation, *result)
             except Exception:
                 logging.exception("[set_chats] Unhandled error during bg set_chats")
-        threading.Thread(target=_bg, daemon=True).start()
+        threading.Thread(target=_bg, daemon=True, name="chat_list-set_chats").start()
 
     # How often the watchdog pings the wx main loop, and how long a ping may
     # go unanswered before the UI counts as stalled. One second between pings
@@ -593,6 +582,7 @@ class ChatListMixin:
                 last_stack = None
                 next_report = 0.0
                 report_gap = self._UI_WATCHDOG_STALL_SECONDS
+                all_dumps = 0
                 while not pong.wait(self._UI_WATCHDOG_STALL_SECONDS):
                     if getattr(self, "_shutting_down", False):
                         return
@@ -619,6 +609,18 @@ class ChatListMixin:
                         next_report = elapsed + report_gap
                         report_gap = min(report_gap * 2,
                                          self._UI_WATCHDOG_MAX_REPORT_GAP)
+                    # The main stack names what the UI waits on; the other
+                    # threads name who holds it (a sync worker inside the
+                    # database, a speech call, a lock). Written at the start
+                    # of the stall and once more ten seconds in, never for a
+                    # modal dialog, which answers no ping either.
+                    if stall_diagnostics.should_dump_all(all_dumps, elapsed, stack):
+                        all_dumps += 1
+                        count, others = stall_diagnostics.all_thread_stacks(
+                            skip_ids=(main_id, threading.get_ident()))
+                        logging.warning(
+                            "[ui-watchdog] other threads at %.1fs into the stall "
+                            "(%d threads):\n%s", elapsed, count, others)
                 if stalled:
                     logging.warning(
                         "[ui-watchdog] UI thread responsive again after %.1fs.",
@@ -629,8 +631,12 @@ class ChatListMixin:
                     elapsed_ping = time.monotonic() - t0
                     ui_latency.ping_stats.add(elapsed_ping)
                     ui_latency.ping_reporter.record(elapsed_ping)
+                # Slow collections are queued by the gc callback, which must
+                # not log itself; this thread holds no lock, so it writes them.
+                gc_pauses.report_pending()
                 time.sleep(self._UI_WATCHDOG_INTERVAL)
 
+        gc_pauses.install()
         threading.Thread(target=_loop, daemon=True, name="ui-watchdog").start()
         logging.info("[ui-watchdog] started (ping every %.0fs, stall threshold %.0fs).",
                      self._UI_WATCHDOG_INTERVAL, self._UI_WATCHDOG_STALL_SECONDS)
@@ -639,7 +645,8 @@ class ChatListMixin:
         bind_census.install(wx)
         ui_census.start_census(
             lambda: getattr(self, "_shutting_down", False),
-            wx.CallAfter, wx.GetTopLevelWindows, accessible_base=wx.Accessible)
+            wx.CallAfter, wx.GetTopLevelWindows, accessible_base=wx.Accessible,
+            engine_root=resource_path())
 
     # Longer than the 300 ms used for content refreshes: this one only ever
     # repaints *names* that background resolution has just filled in, and a
@@ -851,7 +858,7 @@ class ChatListMixin:
                 wx.CallAfter(self._apply_chat_lists_if_current, generation, *result)
             except Exception:
                 logging.exception("[_do_scheduled_set_chats] Unhandled error during scheduled set_chats")
-        threading.Thread(target=_bg, daemon=True).start()
+        threading.Thread(target=_bg, daemon=True, name="chat_list-do_scheduled_set_chats").start()
 
     def _preview_sender_from_jid(self, jid: str) -> str:
         """

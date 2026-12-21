@@ -109,7 +109,45 @@ class SyncMixin:
             self.output(self.i18n.t("resync_conversation_busy"), interrupt=True)
             return
         # Ensure we are connected before wiping local data
-        self.check_wa_connection_http()
+        self._after_connection_check(self._resync_all_when_checked)
+
+    def _after_connection_check(self, then, *args):
+        """Run ``check_wa_connection_http()`` on a worker, then ``then(*args)``
+        on the UI thread.
+
+        The check is up to four HTTP calls (10, 6, 5 and 10 s timeouts) and
+        can wait for _unlink_decision_lock; run from the F5 / Shift+F5
+        handlers it froze the window for as long as a slow Node or a filtered
+        network took to answer. A second press while one check runs is
+        refused out loud, like a second resync.
+        """
+        if getattr(self, "_resync_connection_check_running", False):
+            self.output(self.i18n.t("resync_conversation_busy"), interrupt=True)
+            return
+        self._resync_connection_check_running = True
+
+        def _done():
+            self._resync_connection_check_running = False
+            then(*args)
+
+        def _check():
+            try:
+                self.check_wa_connection_http()
+            except Exception:
+                logging.exception("[resync] connection check failed")
+            finally:
+                wx.CallAfter(_done)
+
+        threading.Thread(target=_check, daemon=True, name="sync-resync_connection_check").start()
+
+    def _resync_all_when_checked(self):
+        """F5, once the connection check has answered (UI thread)."""
+        # The check took time: a sync or a Shift+F5 may have started meanwhile.
+        if getattr(self, "_initial_sync_running", False):
+            return
+        if getattr(self, "_resyncing_conversations", None):
+            self.output(self.i18n.t("resync_conversation_busy"), interrupt=True)
+            return
         if not getattr(self, "_wa_connected", False):
             self.error_sound.play()
             wx.MessageBox(
@@ -125,7 +163,7 @@ class SyncMixin:
             return
 
         self.output(self.i18n.t("resyncing_all_announcement"), interrupt=True)
-        threading.Thread(target=self._resync_all_worker, daemon=True).start()
+        threading.Thread(target=self._resync_all_worker, daemon=True, name="sync-resync_all_worker").start()
 
     def _confirm_resync(self, setting_key: str, message_key: str, title_key: str) -> bool:
         """Ask before F5 / Shift+F5, unless the user turned that off.
@@ -174,7 +212,17 @@ class SyncMixin:
         if getattr(self, "_initial_sync_running", False) or remote_jid in resyncing:
             self.output(self.i18n.t("resync_conversation_busy"), interrupt=True)
             return
-        self.check_wa_connection_http()
+        self._after_connection_check(self._resync_conversation_when_checked, remote_jid)
+
+    def _resync_conversation_when_checked(self, remote_jid: str):
+        """Shift+F5, once the connection check has answered (UI thread)."""
+        resyncing = getattr(self, "_resyncing_conversations", None)
+        if resyncing is None:
+            resyncing = self._resyncing_conversations = set()
+        # The check took time: a sync may have started meanwhile.
+        if getattr(self, "_initial_sync_running", False) or remote_jid in resyncing:
+            self.output(self.i18n.t("resync_conversation_busy"), interrupt=True)
+            return
         if not getattr(self, "_wa_connected", False):
             self.error_sound.play()
             wx.MessageBox(
@@ -384,9 +432,15 @@ class SyncMixin:
         # Another copy's messages are merged on the files, before the
         # database is opened (issue #984).
         self._merge_other_copy_at_startup()
+        self._run_local_history_import_at_startup()
 
         # Initialise DatabaseBridge (async→sync bridge)
         self.db = DatabaseBridge(data_path("messages.db"), self.key)
+        # LID mapping writes a message handler makes on the UI thread run
+        # here, in order (core/ordered_writer.py); shutdown drains it.
+        if getattr(self, "_identity_writer", None) is None:
+            from core.ordered_writer import OrderedWriter
+            self._identity_writer = OrderedWriter("identity-db-writes")
         logging.info("[prepare_sync] DatabaseBridge open — loading metadata")
         self._load_chat_lock_vault()
         # Load persistent metadata from database with fallback/bootstrap from settings.json
@@ -589,7 +643,7 @@ class SyncMixin:
             # no-op on most launches anyway.
             time.sleep(120)
             self._maybe_vacuum_database()
-        threading.Thread(target=_db_maintenance, daemon=True).start()
+        threading.Thread(target=_db_maintenance, daemon=True, name="sync-db_maintenance").start()
         self._start_expired_messages_sweep()  # temporary group messages (expired_messages.py)
 
         # Build cache first so deduplicate_chats() can use it as a fallback
@@ -685,7 +739,7 @@ class SyncMixin:
             existing = getattr(self, "sync_thread", None)
             if existing is not None and existing.is_alive():
                 return True
-            self.sync_thread = threading.Thread(target=self.start_sync, daemon=True)
+            self.sync_thread = threading.Thread(target=self.start_sync, daemon=True, name="sync-start_sync")
             self.sync_thread.start()
             return True
 
@@ -2275,7 +2329,7 @@ class SyncMixin:
             # so the program never stays stuck on "preparando para sincronizar".
             self.messages_set_completed = True
             self._try_start_sync_thread()
-        threading.Thread(target=_fallback, daemon=True).start()
+        threading.Thread(target=_fallback, daemon=True, name="sync-fallback").start()
 
     _INCREMENTAL_MESSAGE_WINDOW = 50
 

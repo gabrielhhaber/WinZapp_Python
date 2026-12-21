@@ -86,7 +86,7 @@ def deferred(monkeypatch):
     callbacks = []
 
     class _Thread:
-        def __init__(self, *, target, args, daemon):
+        def __init__(self, *, target, args, daemon, name=None):
             self.target, self.args = target, args
 
         def start(self):

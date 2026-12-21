@@ -23,4 +23,4 @@ def leave_group_from_ui(main_window, jid):
     def run():
         ok, message = main_window.leave_group(jid, connection=connection)
         wx.CallAfter(finish_leave_group, main_window, jid, ok, message, connection)
-    threading.Thread(target=run, daemon=True).start()
+    threading.Thread(target=run, daemon=True, name="group_actions-leave_group_from_ui").start()

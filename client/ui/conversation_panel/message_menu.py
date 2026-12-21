@@ -46,6 +46,7 @@ from core.transcription import (
 from core.wrapped_text import (
     original_range,
     selection_offsets,
+    message_viewer_columns,
     message_viewer_wraps,
     switch_wrap,
     viewer_text,
@@ -734,7 +735,7 @@ class MessageMenuMixin:
                 print(f"[_on_menu_copy_file] Error copying file: {exc}")
                 wx.CallAfter(self.main_window.output, self.main_window.i18n.t("msg_copy_error"))
 
-        threading.Thread(target=_run, daemon=True).start()
+        threading.Thread(target=_run, daemon=True, name="message_menu-on_menu_copy_file").start()
 
     def _on_accel_focus_field(self, event):
         """Alt+<message-label mnemonic>: focus the message field.
@@ -1028,7 +1029,9 @@ class MessageMenuMixin:
         panel = wx.Panel(dlg)
         sizer = wx.BoxSizer(wx.VERTICAL)
         text_ctrl = wx.TextCtrl(
-            panel, value=viewer_text(text, message_viewer_wraps(self.main_window.settings)),
+            panel, value=viewer_text(
+                text, message_viewer_wraps(self.main_window.settings),
+                message_viewer_columns(self.main_window.settings)),
             style=wx.TE_MULTILINE | wx.TE_READONLY | wx.TE_DONTWRAP,
         )
         sizer.Add(text_ctrl, 1, wx.EXPAND | wx.ALL, 8)

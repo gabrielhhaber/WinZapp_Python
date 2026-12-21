@@ -23,6 +23,8 @@ import threading
 
 import wx
 
+from ui.optional_button import OptionalButton
+
 from core import history_search as search
 from core import people_search
 from core.starred_list import StarredEntry, one_line
@@ -147,7 +149,8 @@ class HistorySearchDialog(BackgroundWork, wx.Dialog):
         self._search_btn.Bind(wx.EVT_BUTTON, self._on_search)
         self._stop_btn = wx.Button(self, label=i18n.t("history_search_stop"))
         self._stop_btn.Bind(wx.EVT_BUTTON, lambda event: self._stop())
-        self._open_btn = wx.Button(self, label=i18n.t("starred_open"))
+        self._open_btn = OptionalButton(
+            self, main_window, "history", "starred_open", label=i18n.t("starred_open"))
         self._open_btn.Bind(wx.EVT_BUTTON, self._on_open)
         close = wx.Button(self, wx.ID_CANCEL, label=i18n.t("close"))
         close.Bind(wx.EVT_BUTTON, self._on_close)

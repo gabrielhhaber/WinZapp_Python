@@ -566,7 +566,7 @@ class MessageActionsMixin:
         threading.Thread(
             target=self._send_mark_played_request,
             args=(remote_jid, dict(key)),
-            daemon=True,
+            daemon=True, name="message_actions-send_mark_played_request",
         ).start()
 
     def _send_mark_played_request(self, remote_jid: str, msg_key: dict):

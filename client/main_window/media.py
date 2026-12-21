@@ -285,7 +285,7 @@ class MediaMixin:
             return None
 
         msg_id = msg.get("key", {}).get("id", "")
-        if not msg_id or "-" in msg_id or msg.get("_local_pending"):
+        if not msg_id or "-" in msg_id or msg.get("_local_pending") or msg.get("_imported_local"):
             return None
 
         # Removed by the media cleanup: never fetched again by itself.
@@ -462,7 +462,7 @@ class MediaMixin:
             if secs is not None and secs >= 0:
                 wx.CallAfter(self._apply_probed_video_duration, msg, secs)
 
-        threading.Thread(target=_bg, daemon=True).start()
+        threading.Thread(target=_bg, daemon=True, name="media-maybe_probe_video_duration").start()
 
     def _apply_probed_video_duration(self, msg: dict, seconds: int):
         """Store a probed video length on the record and show it (UI thread)."""

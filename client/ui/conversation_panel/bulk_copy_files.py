@@ -57,7 +57,7 @@ class BulkCopyFilesMixin:
         threading.Thread(
             target=self._stage_files_for_bulk_copy,
             args=(text, list(file_msgs)),
-            daemon=True,
+            daemon=True, name="bulk_copy_files-stage_files_for_bulk_copy",
         ).start()
 
     def _stage_files_for_bulk_copy(self, text: str, file_msgs: list):

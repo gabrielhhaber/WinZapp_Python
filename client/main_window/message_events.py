@@ -8,7 +8,8 @@ available here.
 import logging
 import time
 import wx
-from core import deleted_chats
+from core import deleted_chats, ui_latency
+from main_window.identity import write_off_ui_thread
 from core.away_mode import away_enabled, away_minutes, should_mark_open_chat_read, stay_online_enabled
 from core.system_idle import system_idle_seconds
 from main_window.typing_feedback import dismiss_typing_message
@@ -670,6 +671,7 @@ class MessageEventsMixin:
                 self._merge_lid_into_phone(lid_jid, remote_jid)
         return remote_jid
 
+    @ui_latency.timed_event_handler("new message")
     def on_new_message(self, msg: dict):
         """
         Called on the main thread (via wx.CallAfter) when a new message
@@ -806,7 +808,7 @@ class MessageEventsMixin:
         # Statuses (stories) arrive as messages on status@broadcast; they are
         # stored in _status_updates for the Status tab, not in a conversation.
         # Newsletter (channels) are read-only and also ignored.
-        if remote_jid.endswith("@broadcast"):
+        if remote_jid == "status@broadcast":
             self._store_status_update(msg)
             return
         if remote_jid.endswith("@newsletter"):
@@ -1613,15 +1615,25 @@ class MessageEventsMixin:
             if repaint is not None:
                 repaint(targets)
             unresolvable = getattr(self, "_unresolvable_names", None)
+            cleared = []
             for target in targets:
                 if not unresolvable or target not in unresolvable:
                     continue
                 unresolvable.discard(target)
-                try:
-                    self.db.delete_unresolvable_name(target)
-                except Exception as exc:
-                    logging.warning("[_learn_sender_name] Failed to clear unresolvable name %s: %s",
-                                    target, exc)
+                cleared.append(target)
+            if cleared:
+                # on_new_message() runs this on the UI thread: the deletes go
+                # to the ordered writer instead of waiting behind a sync's
+                # writes (main_window/identity.py, write_off_ui_thread).
+                def _persist():
+                    for target in cleared:
+                        try:
+                            self.db.delete_unresolvable_name(target)
+                        except Exception as exc:
+                            logging.warning("[_learn_sender_name] Failed to clear "
+                                            "unresolvable name %s: %s", target, exc)
+
+                write_off_ui_thread(self, _persist)
         return changed
 
     def _repaint_rows_for_name_change(self, jids) -> None:
@@ -1669,6 +1681,7 @@ class MessageEventsMixin:
                 changed = True
         return changed
 
+    @ui_latency.timed_event_handler("history message")
     def on_historical_message(self, msg: dict):
         """
         Processes historical/sync messages (isMdHistoryMsg=True) received via WebSocket.
@@ -1707,7 +1720,7 @@ class MessageEventsMixin:
         )
 
         # Statuses (stories) or channels ignored
-        if remote_jid.endswith("@broadcast") or remote_jid.endswith("@newsletter"):
+        if remote_jid == "status@broadcast" or remote_jid.endswith("@newsletter"):
             return
 
         self._extract_lid_mapping(msg, from_history=True)

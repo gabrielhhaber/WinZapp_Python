@@ -25,6 +25,8 @@ import threading
 import time
 from datetime import datetime
 import wx
+
+from ui.optional_button import OptionalButton
 import wx.adv
 from core import conversation_auto_ai, phone_contacts
 from core.transcription import auto_queue
@@ -229,7 +231,7 @@ class ConversationDataDialog(ConversationStarredTabMixin, CommonGroupsTabMixin, 
         self.Bind(wx.EVT_WINDOW_DESTROY, self._on_window_destroy)
 
         # Fetch data in background after the dialog is shown.
-        threading.Thread(target=self._fetch_data, daemon=True).start()
+        threading.Thread(target=self._fetch_data, daemon=True, name="conversation_data_dialog-fetch_data").start()
 
     def _dialog_title(self, name: str) -> str:
         """The window title, name first: a screen reader announces the title
@@ -355,8 +357,9 @@ class ConversationDataDialog(ConversationStarredTabMixin, CommonGroupsTabMixin, 
             ov_sizer.Add(self._contact_action_sizer, 0, wx.EXPAND)
             self._populate_contact_action_buttons()
 
-        add_to_group_btn = wx.Button(
-            overview_page, label=self._i18n.t("contact_data_add_to_group_btn")
+        add_to_group_btn = OptionalButton(
+            overview_page, self._mw, "chat_info", "contact_data_add_to_group_btn",
+            label=self._i18n.t("contact_data_add_to_group_btn")
         )
         add_to_group_btn.Bind(wx.EVT_BUTTON, self._on_add_to_group)
         ov_sizer.Add(add_to_group_btn, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
@@ -383,8 +386,9 @@ class ConversationDataDialog(ConversationStarredTabMixin, CommonGroupsTabMixin, 
 
     def _add_profile_picture_button(self, page, sizer):
         """"Profile picture" (Alt+F), right after the Overview text."""
-        self._profile_picture_btn = wx.Button(
-            page, label=self._i18n.t("profile_picture_btn")
+        self._profile_picture_btn = OptionalButton(
+            page, self._mw, "chat_info", "profile_picture_btn",
+            label=self._i18n.t("profile_picture_btn")
         )
         self._profile_picture_btn.Bind(wx.EVT_BUTTON, self._on_profile_picture)
         sizer.Add(self._profile_picture_btn, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
@@ -392,7 +396,9 @@ class ConversationDataDialog(ConversationStarredTabMixin, CommonGroupsTabMixin, 
     def _add_edit_alerts_button(self, page, sizer):
         """"Edited messages": this conversation's sounds and announcements
         for edits (ui/dialogs/conversation_edit_alerts.py)."""
-        button = wx.Button(page, label=self._i18n.t("edit_alerts_button"))
+        button = OptionalButton(
+            page, self._mw, "chat_info", "edit_alerts_button",
+            label=self._i18n.t("edit_alerts_button"))
         button.Bind(wx.EVT_BUTTON, lambda _e: show_edit_alerts(self, self._mw, self._jid, self._name))
         sizer.Add(button, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
 
@@ -627,12 +633,14 @@ class ConversationDataDialog(ConversationStarredTabMixin, CommonGroupsTabMixin, 
         from ui.dialogs.group_membership_requests import add_membership_requests_button
         self._requests_btn = add_membership_requests_button(self, overview_page, ov_sizer)
         # Show editing only after confirmed membership and edit permission.
-        self._edit_name_btn = wx.Button(overview_page, label=self._i18n.t("edit_group_name"))
+        self._edit_name_btn = OptionalButton(
+            overview_page, self._mw, "chat_info", "edit_group_name", label=self._i18n.t("edit_group_name"))
         self._edit_name_btn.Hide()
         self._edit_name_btn.Bind(wx.EVT_BUTTON, self._on_edit_group_name)
         ov_sizer.Add(self._edit_name_btn, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
 
-        self._edit_desc_btn = wx.Button(overview_page, label=self._i18n.t("edit_group_description"))
+        self._edit_desc_btn = OptionalButton(
+            overview_page, self._mw, "chat_info", "edit_group_description", label=self._i18n.t("edit_group_description"))
         self._edit_desc_btn.Hide()
         self._edit_desc_btn.Bind(wx.EVT_BUTTON, self._on_edit_group_description)
         ov_sizer.Add(self._edit_desc_btn, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
@@ -757,20 +765,21 @@ class ConversationDataDialog(ConversationStarredTabMixin, CommonGroupsTabMixin, 
         # alone is not equivalent: it needs a right-click or the menu key, and
         # it does not show up in the Tab order at all.
         media_btn_row = wx.BoxSizer(wx.HORIZONTAL)
-        self._media_open_btn = wx.Button(
-            media_page, label=self._i18n.t("group_media_open_btn"))
+        self._media_open_btn = OptionalButton(
+            media_page, self._mw, "chat_info", "group_media_open_btn", label=self._i18n.t("group_media_open_btn"))
         self._media_open_btn.Bind(wx.EVT_BUTTON, self._on_media_open_btn)
         media_btn_row.Add(self._media_open_btn, 0, wx.RIGHT, 6)
 
-        self._media_save_btn = wx.Button(
-            media_page, label=self._i18n.t("group_media_save_as_btn"))
+        self._media_save_btn = OptionalButton(
+            media_page, self._mw, "chat_info", "group_media_save_as_btn", label=self._i18n.t("group_media_save_as_btn"))
         # Reports Ctrl+Shift+S to the screen reader, exactly as the panel's own
         # Save-As button does — the shortcut works here too, so it has to be
         # announced here too.
         self._media_save_btn.SetAccessible(AccessibleSaveAs())
         self._media_save_btn.Bind(wx.EVT_BUTTON, self._on_media_save_btn)
         media_btn_row.Add(self._media_save_btn, 0)
-        self._media_jump_btn = wx.Button(media_page, label=self._i18n.t("media_jump_original"))
+        self._media_jump_btn = OptionalButton(
+            media_page, self._mw, "chat_info", "media_jump_original", label=self._i18n.t("media_jump_original"))
         self._media_jump_btn.Bind(wx.EVT_BUTTON, self._jump_to_media)
         media_btn_row.Add(self._media_jump_btn, 0, wx.LEFT, 6)
         md_sizer.Add(media_btn_row, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
@@ -1980,7 +1989,7 @@ class ConversationDataDialog(ConversationStarredTabMixin, CommonGroupsTabMixin, 
         if result == wx.ID_OK:
             self._populate_contact_action_buttons()
             # Refresh the info panel so the new name is visible.
-            threading.Thread(target=self._fetch_data, daemon=True).start()
+            threading.Thread(target=self._fetch_data, daemon=True, name="conversation_data_dialog-fetch_data").start()
 
     def _on_edit_contact(self, event):
         """Open NewContactDialog pre-filled with the existing local contact's
@@ -2010,7 +2019,7 @@ class ConversationDataDialog(ConversationStarredTabMixin, CommonGroupsTabMixin, 
         dlg.Destroy()
         if result == wx.ID_OK:
             self._populate_contact_action_buttons()
-            threading.Thread(target=self._fetch_data, daemon=True).start()
+            threading.Thread(target=self._fetch_data, daemon=True, name="conversation_data_dialog-fetch_data").start()
 
     def _on_delete_contact(self, event):
         """Remove the contact entry for this number (confirmation first — this
@@ -2032,7 +2041,7 @@ class ConversationDataDialog(ConversationStarredTabMixin, CommonGroupsTabMixin, 
         self._mw.remove_local_contact(jid)
         if self:
             self._populate_contact_action_buttons()
-            threading.Thread(target=self._fetch_data, daemon=True).start()
+            threading.Thread(target=self._fetch_data, daemon=True, name="conversation_data_dialog-fetch_data").start()
 
     def _on_add_to_group(self, event):
         """Open SelectGroupDialog to pick a group to add this contact to."""
@@ -2127,7 +2136,7 @@ class ConversationDataDialog(ConversationStarredTabMixin, CommonGroupsTabMixin, 
 
         def _done():
             if ok:
-                threading.Thread(target=self._fetch_data, daemon=True).start()
+                threading.Thread(target=self._fetch_data, daemon=True, name="conversation_data_dialog-fetch_data").start()
             else:
                 self._show_group_action_error(
                     self._i18n.t(fail_key).format(name=name, error=err or "?")
@@ -2150,7 +2159,7 @@ class ConversationDataDialog(ConversationStarredTabMixin, CommonGroupsTabMixin, 
         threading.Thread(
             target=self._run_group_participant_action,
             args=(self._mw.remove_group_members, jid, name, "remove_member_failed"),
-            daemon=True,
+            daemon=True, name="conversation_data_dialog-run_group_participant_action",
         ).start()
 
     def _on_promote_member(self, jid: str, name: str):
@@ -2169,7 +2178,7 @@ class ConversationDataDialog(ConversationStarredTabMixin, CommonGroupsTabMixin, 
         threading.Thread(
             target=self._run_group_participant_action,
             args=(self._mw.promote_group_members, jid, name, "promote_failed"),
-            daemon=True,
+            daemon=True, name="conversation_data_dialog-run_group_participant_action",
         ).start()
 
     def _on_demote_member(self, jid: str, name: str):
@@ -2188,7 +2197,7 @@ class ConversationDataDialog(ConversationStarredTabMixin, CommonGroupsTabMixin, 
         threading.Thread(
             target=self._run_group_participant_action,
             args=(self._mw.demote_group_members, jid, name, "demote_failed"),
-            daemon=True,
+            daemon=True, name="conversation_data_dialog-run_group_participant_action",
         ).start()
 
     # ── Admin-only group name/description editing ───────────────────────────────
@@ -2230,7 +2239,7 @@ class ConversationDataDialog(ConversationStarredTabMixin, CommonGroupsTabMixin, 
 
         def _done():
             if ok:
-                threading.Thread(target=self._fetch_data, daemon=True).start()
+                threading.Thread(target=self._fetch_data, daemon=True, name="conversation_data_dialog-fetch_data").start()
             else:
                 self._show_group_action_error(self._i18n.t(fail_key).format(error=err or "?"))
         wx.CallAfter(_done)
@@ -2254,7 +2263,7 @@ class ConversationDataDialog(ConversationStarredTabMixin, CommonGroupsTabMixin, 
         threading.Thread(
             target=self._run_group_edit,
             args=(self._mw.set_group_subject, new_name, "edit_group_name_failed"),
-            daemon=True,
+            daemon=True, name="conversation_data_dialog-run_group_edit",
         ).start()
 
     def _on_edit_group_description(self, event):
@@ -2275,5 +2284,5 @@ class ConversationDataDialog(ConversationStarredTabMixin, CommonGroupsTabMixin, 
         threading.Thread(
             target=self._run_group_edit,
             args=(self._mw.set_group_description, new_desc, "edit_group_description_failed"),
-            daemon=True,
+            daemon=True, name="conversation_data_dialog-run_group_edit",
         ).start()

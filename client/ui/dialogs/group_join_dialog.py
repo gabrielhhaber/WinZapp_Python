@@ -169,7 +169,7 @@ class GroupJoinDialog(wx.Dialog):
             if not self._closed.is_set():
                 wx.CallAfter(self._finish, operation, result)
         try:
-            threading.Thread(target=run, daemon=True).start()
+            threading.Thread(target=run, daemon=True, name="group_join_dialog-GroupJoinDialog").start()
         except Exception:
             self._finish(operation, None)
 

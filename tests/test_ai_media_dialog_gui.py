@@ -139,7 +139,7 @@ def test_page_controls_are_plain_named_controls(context):
     assert page.notice.GetPrevSibling().GetLabel() == frame.i18n.t("ai_settings_help")
     assert page.status.GetName() == plain(frame, "ai_status_label")
     assert page.status.GetWindowStyleFlag() & wx.TE_MULTILINE
-    assert set(page.toggles) == set(ai_config.KINDS) and all(isinstance(c, wx.CheckBox) for c in page.toggles.values())
+    assert set(page.kinds_list.get_checked()) <= set(ai_config.KINDS)
     assert isinstance(page.profile, wx.Choice) and page.profile.GetName() == plain(frame, "ai_profile")
 
 
@@ -261,7 +261,7 @@ def test_settings_page_is_appended_without_moving_connection_or_exposing_vault(c
     try:
         dialog = SettingsDialog(frame)
         index = dialog._notebook.FindPage(dialog._ai_page)
-        assert index == 8
+        assert index == 10
         assert dialog._notebook.GetPage(dialog._notebook.GetPageCount() - 2) is dialog._conn_page
         assert dialog._chat_lock_tab_shown is (not hidden)
         assert dialog._notebook.GetPageText(index) == frame.i18n.t("tab_ai_accessibility")

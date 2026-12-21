@@ -161,6 +161,8 @@ import update_temp_sweep
 from app_paths import resource_path, data_path, accounts_root, global_dir as _global_dir
 from core.message_queue import MessageQueue, PendingMessage, MessageCancelled
 import wx
+
+from ui.optional_button import OptionalButton
 import wx.adv
 if sys.platform == "win32":
     from core.tray_manager import TrayIcon
@@ -316,6 +318,7 @@ from main_window.shortcuts import ShortcutsMixin
 from main_window.settings import SettingsMixin
 from main_window.global_settings_writer import GlobalSettingsWriterMixin
 from main_window.account_merge_ui import AccountMergeMixin
+from main_window.local_history_import_ui import LocalHistoryImportMixin
 from main_window.shortcut_sharing import ShortcutSharingMixin
 from main_window.session_tokens import SessionTokensMixin
 from main_window.chat_lock import ChatLockMixin
@@ -410,6 +413,7 @@ class MainWindow(
     SettingsMixin,
     GlobalSettingsWriterMixin,
     AccountMergeMixin,
+    LocalHistoryImportMixin,
     ShortcutSharingMixin,
     SessionTokensMixin,
     ChatLockMixin,
@@ -881,6 +885,10 @@ class MainWindow(
         # A session belongs to the engine that made it: set aside the one of
         # another engine before anything asks this engine about it.
         self._reconcile_session_engine()
+
+        # Run any queued local history import/undo before API/bridge startup so
+        # the progress dialog appears immediately on relaunch (no-op otherwise).
+        self._run_pending_local_import_early()
 
         # Handle API execution configuration
         if self.wpp_custom_api:
@@ -1444,15 +1452,16 @@ class MainWindow(
         controls = wx.BoxSizer(wx.HORIZONTAL)
         self.voice_call_window_label = wx.StaticText(call_panel, label="")
         self.voice_call_window_end_button = wx.Button(call_panel, label=self.i18n.t("voice_call_end_button"))
-        self.voice_call_window_settings_button = wx.Button(call_panel, label=self.i18n.t("voice_call_settings_button"))
+        self.voice_call_window_settings_button = OptionalButton(
+            call_panel, self, "active_call", "voice_call_settings_button", label=self.i18n.t("voice_call_settings_button"))
         self.voice_call_window_mute_button = wx.Button(call_panel, label=self.i18n.t("voice_call_mute_button"))
         # Only while the call is voice: it turns this call into a video call
         # without hanging up (WhatsApp's own "switch to video").
         self.voice_call_window_promote_button = wx.Button(
             call_panel, label=self.i18n.t("voice_call_promote_video_button"))
         self.voice_call_window_video_button = wx.Button(call_panel, label=self.i18n.t("voice_call_video_off_button"))
-        self.voice_call_window_participants_button = wx.Button(
-            call_panel, label=self.i18n.t("call_participants_button"))
+        self.voice_call_window_participants_button = OptionalButton(
+            call_panel, self, "active_call", "call_participants_button", label=self.i18n.t("call_participants_button"))
         self.voice_call_window_participants_button.Bind(wx.EVT_BUTTON, self._show_active_call_participants)
         self.voice_call_window_video_button.Hide()
         self.voice_call_window_end_button.SetAccessible(AccessibleCallEndButton())
@@ -1760,6 +1769,12 @@ class MainWindow(
             logging.error("[init_UI] _post_ui_init_fn is MISSING — connection/sync will NOT start! This is a bug.")
 
         self.start_ui_watchdog()
+        # One line naming the machine (RAM, disk, screen reader), so a freeze
+        # report needs no questions about which computer it came from.
+        from core import environment_report
+        environment_report.log_in_background(
+            os.path.dirname(data_path("messages.db")),
+            engine=getattr(self, "wpp_engine", None), app_version=__version__)
         from main_window.storage_runtime import start as start_storage_runtime
         start_storage_runtime(self)
         logging.info("[init_UI] Entering app.MainLoop() — main thread will block here until app exits")
@@ -1976,7 +1991,10 @@ def setup_logging():
         # Safe because __main__ only calls setup_logging() after the
         # single-instance mutex is acquired — otherwise a second launch would
         # wipe the log of the instance that is actually running.
-        handler = logging.FileHandler(
+        # Times its own writes: a slow disk or an antivirus can make one log
+        # line freeze whichever thread writes it, the UI included.
+        from core.log_timing import TimedFileHandler
+        handler = TimedFileHandler(
             log_file,
             mode="w",
             encoding="utf-8",

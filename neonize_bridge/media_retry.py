@@ -67,6 +67,9 @@ class RetriedUnreadable(RuntimeError):
     410 as before."""
 
     code = "media_retry_unreadable"
+    #: the file was whole (right size) but not under the message's key: asking
+    #: the phone again cannot change that
+    whole = False
 
 
 #: the code of a stored message that has no media record (issue #1242)
@@ -231,6 +234,25 @@ def describe_tries(tried) -> str:
     return "; ".join(parts) or "nothing tried"
 
 
+def padded_size(file_length: int) -> int:
+    """The size a host serves for a media of `file_length` bytes: AES-CBC pads
+    to the next 16 (a full block more when already aligned), plus the 10-byte MAC."""
+    return (int(file_length) // 16 + 1) * 16 + 10
+
+
+def right_size_wrong_mac(answer) -> bool:
+    """Did a host serve exactly the size the media should have, and still fail
+    the HMAC? Then it is a whole file under a key the message does not hold
+    (issue #1254), not a copy the phone was still writing: asking again would
+    only wake the phone for the same answer."""
+    for t in answer.get("tried") or ():
+        length = t.get("file_length")
+        if (length and t.get("size") == padded_size(length)
+                and "hmac" in str(t.get("error")).lower()):
+            return True
+    return False
+
+
 def served_unreadable(answer) -> bool:
     """Did a host serve a body that could not be opened (the answer's `tried`
     lists its size), as opposed to a download that failed on the way? Only the
@@ -254,7 +276,9 @@ def fetch_retried(client, message, direct_path: str) -> bytes:
                      request["kind"], request["mms_type"], request["file_length"],
                      describe_tries(answer.get("tried")))
             if served_unreadable(answer):
-                raise RetriedUnreadable(answer["error"])
+                unreadable = RetriedUnreadable(answer["error"])
+                unreadable.whole = right_size_wrong_mac(answer)
+                raise unreadable
             raise RuntimeError(answer["error"])
         log.info("media retry download: %s bytes from %s as %s (key info %s)%s",
                  answer.get("size"), answer.get("host"), answer.get("mms_type"),
@@ -317,9 +341,9 @@ def ask_phone(client, answers, parsed, media, timeout=TIMEOUT):
     if opened.get("error"):
         raise RuntimeError("media retry answer could not be opened")
     result = opened.get("result")
-    log.info("media retry answer: result=%s new_path=%s message_secret=%s same_id=%s",
+    log.info("media retry answer: result=%s new_path=%s message_secret=%s same_id=%s fields=%s",
              result, bool(opened.get("direct_path")), opened.get("has_message_secret"),
-             opened.get("stanza_matches"))
+             opened.get("stanza_matches"), opened.get("fields"))
     if result == "NOT_FOUND":
         raise MediaGone("404 not found: the phone no longer has this media")
     if result != "SUCCESS" or not opened.get("direct_path"):
@@ -364,7 +388,11 @@ async def download_async(s, message, msgid, download):
             try:
                 return await loop.run_in_executor(
                     None, fetch_retried, s.client, message, path)
-            except RetriedUnreadable:
+            except RetriedUnreadable as unreadable:
+                if unreadable.whole:
+                    log.info("media retry: the re-upload has the right size but not "
+                             "the message's key; not asking again")
+                    raise
                 # WhatsApp Web asks once more when the re-upload does not match
                 # (WAWebMediaMmsV4Download, isFinalRmrRetry): the phone may
                 # have served a copy it was still writing. Then it gives up.

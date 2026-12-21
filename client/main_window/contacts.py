@@ -15,6 +15,7 @@ from core.remote_contact_names import learn_remote_profiles, lid_phone_pairs, pr
 from core.chat_contact_names import has_address_book_name
 from core.unsaved_contact_marker import contact_is_saved
 from main_window.message_rules import quote_is_of_my_message
+from main_window.identity import current_contacts, write_off_ui_thread
 from core.api_client import api_get
 from traceback import format_exc
 from core.utils import (
@@ -67,7 +68,10 @@ class ContactsMixin:
             return self.db.get_contacts()
         except Exception as e:
             self.error_sound.play()
-            wx.MessageBox(f"{self.i18n.t('contact_load_failed')} {format_exc()}", self.i18n.t("error").format(app_name=self.app_name), wx.OK | wx.ICON_ERROR)
+            # Reached from worker threads (sync, the contacts poll): a box
+            # opened there runs wx off its own thread. The text is built here,
+            # where format_exc() still sees the exception.
+            wx.CallAfter(wx.MessageBox, f"{self.i18n.t('contact_load_failed')} {format_exc()}", self.i18n.t("error").format(app_name=self.app_name), wx.OK | wx.ICON_ERROR)
             return {}
 
     def save_local_contact(self, jid: str, entry: dict) -> str:
@@ -244,12 +248,17 @@ class ContactsMixin:
             # The cleaned names are already in self.contacts. A slow disk must
             # not stop the window from opening (a DatabaseBridgeTimeout here
             # was a startup crash): the next sync cleans and saves them again.
-            try:
-                self.db.upsert_contacts_batch(changed)
-            except Exception as exc:
-                logging.warning(
-                    "[_clean_contacts_cached] could not save %d cleaned contact(s): %s",
-                    len(changed), exc)
+            # Written on the ordered writer, reading memory when it runs: this
+            # is startup, on the UI thread, before the window shows.
+            def _persist():
+                try:
+                    self.db.upsert_contacts_batch(current_contacts(self, changed))
+                except Exception as exc:
+                    logging.warning(
+                        "[_clean_contacts_cached] could not save %d cleaned contact(s): %s",
+                        len(changed), exc)
+
+            write_off_ui_thread(self, _persist)
 
     def get_remote_contacts(self):
         context = capture_sync_context(self)
@@ -388,7 +397,9 @@ class ContactsMixin:
         except Exception as e:
             self.error_sound.play()
             logging.exception("Exception in get_remote_contacts")
-            wx.MessageBox(f"{self.i18n.t('contact_retrieval_failed')} {format_exc()}", self.i18n.t("error").format(app_name=self.app_name), wx.OK | wx.ICON_ERROR, self)
+            # Runs on the sync and contacts-poll threads: the box goes to the
+            # UI thread, the text is built here while the exception is known.
+            wx.CallAfter(wx.MessageBox, f"{self.i18n.t('contact_retrieval_failed')} {format_exc()}", self.i18n.t("error").format(app_name=self.app_name), wx.OK | wx.ICON_ERROR, self)
 
     def _learn_address_book_lids(self, rows):
         """Register the @lid -> number pairs `all-contacts` gives (its rows'
@@ -552,7 +563,7 @@ class ContactsMixin:
                 except Exception as e:
                     logging.warning(f"[periodic_contacts_sync] profile backup check failed: {e}")
 
-        threading.Thread(target=_loop, daemon=True).start()
+        threading.Thread(target=_loop, daemon=True, name="contacts-start_periodic_contacts_sync").start()
 
     @staticmethod
     def _phone_digits_equivalent(a: str, b: str) -> bool:

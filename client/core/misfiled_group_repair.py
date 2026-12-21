@@ -120,10 +120,30 @@ def refresh_after_return(main_window, left: dict, arrived: dict) -> None:
         main_window._schedule_save()
 
 
+#: Metadata key: a run found nothing left to give back. Nothing files a group's
+#: rows under a 1:1 chat since #1039, so later launches skip the scan, which
+#: reads and decrypts every row of every suspect chat (about a second, measured
+#: on a 389-chat account, before the window shows).
+DONE_KEY = "misfiled_group_repair_done"
+
+
 def run_at_startup(main_window) -> tuple:
-    """The startup call: never raises (it runs inside `__init__`), logs counts only."""
+    """The startup call: never raises (it runs inside `__init__`), logs counts only.
+
+    Skipped once a run found nothing, except on a launch that merged another
+    copy of the account into this one (`_account_merged_this_start`): the copy
+    may come from before #1039 and bring misfiled rows with it.
+    """
+    db = main_window.db
+    if not getattr(main_window, "_account_merged_this_start", False):
+        try:
+            if db.get_metadata(DONE_KEY) == "1":
+                return {}, {}
+        except Exception as exc:
+            log.warning("[misfiled-groups] could not read the done mark: %s",
+                        type(exc).__name__)
     try:
-        moved = main_window.db.return_misfiled_group_messages()
+        moved = db.return_misfiled_group_messages()
     except Exception as exc:
         log.warning("[misfiled-groups] repair skipped: %s", type(exc).__name__)
         return {}, {}
@@ -131,4 +151,10 @@ def run_at_startup(main_window) -> tuple:
     if left:
         log.info("[misfiled-groups] gave %d message(s) of %d chat(s) back to %d group(s)",
                  sum(left.values()), len(left), len(arrived))
+    else:
+        try:
+            db.set_metadata(DONE_KEY, "1")
+        except Exception as exc:
+            log.warning("[misfiled-groups] could not write the done mark: %s",
+                        type(exc).__name__)
     return left, arrived

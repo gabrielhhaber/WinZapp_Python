@@ -873,7 +873,7 @@ class NotificationManager:
         # WinRT/COM toaster object is always created and used in the same
         # thread (avoids [WinError -2147417842] RPC_E_WRONG_THREAD).
         self._queue  = queue.Queue()
-        self._thread = threading.Thread(target=self._worker_loop, daemon=True)
+        self._thread = threading.Thread(target=self._worker_loop, daemon=True, name="notification_manager-worker_loop")
         self._thread.start()
 
     # ── Worker thread (owns the toaster for its whole lifetime) ───────────────
@@ -1451,7 +1451,7 @@ class NotificationManager:
         threading.Thread(
             target=self.main_window.send_reaction,
             args=(jid, msg_key, emoji),
-            daemon=True,
+            daemon=True, name="notification_manager-send_reaction",
         ).start()
 
     def _do_open(self, jid: str):

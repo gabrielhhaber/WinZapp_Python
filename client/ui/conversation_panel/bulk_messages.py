@@ -218,7 +218,7 @@ class BulkMessagesMixin:
                 wx.CallAfter(self._on_mass_pin_failed, failed, j, n, pin)
             wx.CallAfter(self._finish_pinned_message_write, job)
 
-        threading.Thread(target=_do, daemon=True).start()
+        threading.Thread(target=_do, daemon=True, name="bulk_messages-mass_set_pinned").start()
 
     def _on_mass_pin_failed(self, failed: list, jid: str, total: int, attempted_pin=True):
         """Roll back the optimistic pins the server rejected, all at once
@@ -292,7 +292,7 @@ class BulkMessagesMixin:
                 n += 1
             used_names.add(candidate.lower())
             save_path = os.path.join(target_dir, candidate)
-            threading.Thread(target=self._save_message_media, args=(msg, save_path), daemon=True).start()
+            threading.Thread(target=self._save_message_media, args=(msg, save_path), daemon=True, name="bulk_messages-save_message_media").start()
 
         saved_ids = list(self.selected_messages)
         self.selected_messages.clear()
@@ -472,7 +472,7 @@ class BulkMessagesMixin:
                         jid, msg_key, delete_media=delete_media)
             wx.CallAfter(self._on_bulk_delete_for_everyone_done, failed)
 
-        threading.Thread(target=_delete_bg, daemon=True).start()
+        threading.Thread(target=_delete_bg, daemon=True, name="bulk_messages-delete_bg").start()
 
         if local_delete_ids:
             self.remove_messages_by_id(local_delete_ids, focus_previous=True)

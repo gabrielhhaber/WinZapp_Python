@@ -20,6 +20,7 @@ from core.utils import (
     is_voice_message,
 )
 from core.audio_transcode import transcode_audio_to_wav
+from core.audio_sniff import audio_temp_extension
 from core import playback_controls
 from core.spoken_duration import spoken_progress
 
@@ -73,6 +74,16 @@ def _run(func, *args, **kwargs):
     return func(*args, **kwargs)
 
 
+def audio_in_open_chat(panel) -> bool:
+    """Is the loaded audio from the conversation on screen? Audio keeps
+    playing across a chat switch, its controls stay with its own chat. An
+    unknown chat on either side counts as yes (nothing tells them apart)."""
+    playing = getattr(panel, "_audio_conv_jid", "") or ""
+    conversation = getattr(panel, "conversation", None) or {}
+    open_jid = conversation.get("remoteJid", "") if isinstance(conversation, dict) else ""
+    return not playing or not open_jid or playing == open_jid
+
+
 class AudioPlaybackMixin:
     """Playing voice/audio messages: play/pause, chaining, speed, seek and the
     audio controls.
@@ -101,6 +112,7 @@ class AudioPlaybackMixin:
                 if not pause_only and self._recover_audio_stream_after_device_switch():
                     self._is_audio_playing = True
                     self._audio_timer.Start(30)
+                    self._show_audio_controls_if_focused()
                 else:
                     self._stop_audio()
                 return
@@ -109,6 +121,7 @@ class AudioPlaybackMixin:
             # Same as the pause in _toggle_playback(): a paused sequence moves
             # no focus, so nothing it parked has a reason to stay unwritten.
             self._release_chain_held_repaints()
+            self._show_audio_controls_if_focused()
         elif not pause_only:
             try:
                 _ctrl.play()
@@ -116,17 +129,31 @@ class AudioPlaybackMixin:
                 if self._recover_audio_stream_after_device_switch():
                     self._is_audio_playing = True
                     self._audio_timer.Start(30)
+                    self._show_audio_controls_if_focused()
                 else:
                     self._stop_audio()
                 return
             self._is_audio_playing = True
             self._audio_timer.Start(30)
+            self._show_audio_controls_if_focused()
 
     def _toggle_playback(self, msg_id, duration_seconds, msg, file_path, audio_ext):
         """
         Generic play/pause toggle for both audio messages (voice_messages/)
         and video messages (media/).
         """
+        if isinstance(msg, dict) and msg.get("soundSticker"):
+            # The row the user activated. A sticker's sound is short and
+            # its row is a channel post more often than not: between Enter
+            # and the download finishing, a channel rebuild can move the
+            # list's focused item (or fire a transient focus event on
+            # another row), so deciding the controls purely by
+            # _focused_msg_id() at play time left the sound playing with
+            # no speed button or duration bar beside it -- never, while a
+            # voice note in a quiet chat always showed them. The anchor
+            # remembers the activation; navigating to another row clears
+            # it (_on_message_focused), stopping clears it (_stop_audio).
+            self._audio_controls_anchor_id = msg_id
         # Same item: toggle play / pause
         if msg_id == self._current_audio_id and self._audio_stream is not None:
             _ctrl = self._audio_tempo_ctrl if self._audio_tempo_ctrl is not None else self._audio_stream
@@ -147,6 +174,7 @@ class AudioPlaybackMixin:
                     if self._recover_audio_stream_after_device_switch():
                         self._is_audio_playing = True
                         self._audio_timer.Start(30)
+                        self._show_audio_controls_if_focused(msg_id)
                     else:
                         self._stop_audio()
                     return
@@ -164,11 +192,15 @@ class AudioPlaybackMixin:
                     if self._recover_audio_stream_after_device_switch():
                         self._is_audio_playing = True
                         self._audio_timer.Start(30)
+                        self._show_audio_controls_if_focused(msg_id)
                     else:
                         self._stop_audio()
                     return
                 self._is_audio_playing = True
                 self._audio_timer.Start(30)
+            # Pause and resume alike: the controls belong beside the focused
+            # row for as long as its sound is loaded, sticker or voice.
+            self._show_audio_controls_if_focused(msg_id)
             return
 
         # Save position of the outgoing audio before the stream is destroyed so
@@ -183,6 +215,8 @@ class AudioPlaybackMixin:
             except Exception:
                 pass
         self._stop_audio()
+        if isinstance(msg, dict) and msg.get("soundSticker"):
+            self._audio_controls_anchor_id = msg_id
 
         voice_epoch = getattr(self, "_voice_playback_epoch", 0) if is_voice_message(msg) else None
         if os.path.isfile(file_path):
@@ -199,12 +233,19 @@ class AudioPlaybackMixin:
             if not hasattr(self, "_downloading_audio_ids"):
                 self._downloading_audio_ids = set()
 
+            # A sticker's sound is tiny and lands in a blink: announcing
+            # "Baixando..." on every Enter only talked over the sticker
+            # itself, reported live. Voice/audio keep the announcement,
+            # and a failed sticker download still announces below.
+            sticker = isinstance(msg, dict) and bool(msg.get("soundSticker"))
             if msg_id in self._downloading_audio_ids:
-                self.main_window.output(self.main_window.i18n.t("downloading"))
+                if not sticker:
+                    self.main_window.output(self.main_window.i18n.t("downloading"))
                 return
 
             logging.info(f"[UI Audio Playback] File not found local, launching download thread. file_path={file_path}")
-            self.main_window.output(self.main_window.i18n.t("downloading"))
+            if not sticker:
+                self.main_window.output(self.main_window.i18n.t("downloading"))
             self._downloading_audio_ids.add(msg_id)
             # Pressed as a virtual buffer key: "failed" must reach the other
             # program as "downloading" did, though the key has returned by then.
@@ -251,7 +292,7 @@ class AudioPlaybackMixin:
                 finally:
                     self._downloading_audio_ids.discard(msg_id)
 
-            threading.Thread(target=_download_and_play, daemon=True).start()
+            threading.Thread(target=_download_and_play, daemon=True, name="audio_playback-download_and_play").start()
 
     def _open_audio_stream_from_temp_file(self):
         """Open a fresh BASS stream on the already-decrypted
@@ -379,16 +420,7 @@ class AudioPlaybackMixin:
                 f"Header hex: {content[:16].hex()} "
                 f"(OGG magic = 4f676753, Opus head = 4f707573)"
             )
-            if content.startswith(b"RIFF"):
-                actual_ext = ".wav"
-            elif content.startswith(b"ID3") or (len(content) > 2 and content[:2] in (b"\xff\xfb", b"\xff\xf3", b"\xff\xf2")):
-                actual_ext = ".mp3"
-            elif b"ftyp" in content[:32]:
-                actual_ext = ".m4a"
-            elif content.startswith(b"OggS"):
-                actual_ext = ".ogg"
-            else:
-                actual_ext = audio_ext
+            actual_ext = audio_temp_extension(content, audio_ext)
             tmp = tempfile.NamedTemporaryFile(suffix=actual_ext, delete=False)
             tmp.write(content)
             tmp.close()
@@ -505,10 +537,7 @@ class AudioPlaybackMixin:
         self._is_audio_playing = True
         self._audio_timer.Start(30)
         # Show controls only if the playing message is currently focused in the list.
-        _speed = self._audio_speed_steps[self._audio_speed_index]
-        if self._focused_msg_id() == msg_id:
-            self._show_audio_controls()
-            self.audio_speed_btn.SetLabel(self._format_speed(_speed))
+        self._show_audio_controls_if_focused(msg_id)
 
     def _stop_audio(self):
         # A manual stop (or a different audio taking over) invalidates any
@@ -531,6 +560,7 @@ class AudioPlaybackMixin:
             self._audio_stream = None
         self._is_audio_playing = False
         self._current_audio_id = None
+        self._audio_controls_anchor_id = None
         if not getattr(self, "_in_auto_chain_transition", False) and not getattr(self, "_in_auto_timer_stop", False):
             self._is_in_audio_chain = False
             # The sequence is over (user stopped it, started a different audio,
@@ -600,12 +630,14 @@ class AudioPlaybackMixin:
                 pos   = self._video_player.get_position()
                 total = self._video_player.get_length()
                 if total > 0:
-                    self.audio_slider.SetValue(int(pos / total * 1000))
-                    self.audio_slider.Refresh()
+                    self._set_audio_slider(int(pos / total * 1000))
             except Exception:
                 pass
             return
         if self._audio_stream is None:
+            # Nothing is playing any more: a timer left ticking every 30 ms
+            # does nothing but wake the UI thread.
+            self._audio_timer.Stop()
             return
         try:
             _ctrl = self._audio_tempo_ctrl if self._audio_tempo_ctrl is not None else self._audio_stream
@@ -663,10 +695,35 @@ class AudioPlaybackMixin:
                             pending_played_msg_id=finished_id if will_chain else None,
                         )
                     return
-                self.audio_slider.SetValue(int(pos / total * 1000))
-                self.audio_slider.Refresh()
+                self._set_audio_slider(int(pos / total * 1000))
+            # Any hide that landed after the sticker started (a rebuild's
+            # transient focus event, a selection event) is undone here
+            # while its sound plays and the user has not moved to another
+            # row: the controls stay beside the player, Tab-reachable.
+            if (getattr(self, "_audio_controls_anchor_id", None)
+                    and self._audio_controls_anchor_id == self._current_audio_id
+                    and self._focused_msg_id() in ("", self._current_audio_id)
+                    and audio_in_open_chat(self)
+                    and not self.audio_speed_btn.IsShown()
+                    and not self.audio_slider.IsShown()
+                    and any(playback_controls.shown(
+                        getattr(self.main_window, "settings", None)))):
+                self._show_audio_controls_if_focused()
         except Exception:
             pass
+
+    def _set_audio_slider(self, value):
+        """Move the playback slider only when its position changes.
+
+        The timer runs every 30 ms, for detecting the end of a voice note in
+        time to chain the next one. Setting the same value 33 times a second
+        still raised a value-changed accessibility event and a repaint each
+        time, for the screen reader to process, while a long voice note's
+        slider moves one step in several ticks.
+        """
+        if self.audio_slider.GetValue() != value:
+            self.audio_slider.SetValue(value)
+            self.audio_slider.Refresh()
 
     def _cancel_pending_chain_timers(self):
         """Cancel any still-scheduled auto-chain wx.CallLater timers.
@@ -1115,9 +1172,39 @@ class AudioPlaybackMixin:
         except Exception:
             return False
 
+    def _order_audio_controls_in_tab(self):
+        """Speed (then the bar) before Describe for a sticker's sound only.
+
+        The describe button ("Ler o texto nesse computador" for a sticker)
+        lives in _media_action_slot, created before the audio controls, so
+        Tab reached it before the speed button -- reported live: beside a
+        sticker's player, speed comes first. The slot and the audio
+        controls are siblings on conversation_panel, so the speed button
+        moves before the slot (and with it before every button inside)
+        while the activated sticker's anchor holds; voice and video keep
+        the creation order, restored here on their next show."""
+        slot = getattr(self, "_media_action_slot", None)
+        move_before = getattr(self.audio_speed_btn, "MoveBeforeInTabOrder", None)
+        move_after = getattr(self.audio_speed_btn, "MoveAfterInTabOrder", None)
+        if slot is None or move_before is None or move_after is None:
+            return
+        anchor = getattr(self, "_audio_controls_anchor_id", None)
+        sticker = bool(anchor) and anchor == getattr(self, "_current_audio_id", None) \
+            and getattr(self, "_current_video_msg_id", None) is None
+        if sticker:
+            move_before(slot)
+        else:
+            # Creation order: after the contact buttons, where
+            # conversations.py builds the audio controls.
+            move_after(getattr(self, "_contact_save_btn", None) or slot)
+        slider_after = getattr(self.audio_slider, "MoveAfterInTabOrder", None)
+        if slider_after is not None:
+            slider_after(self.audio_speed_btn)
+
     def _show_audio_controls(self):
         # Each may be left out in Settings (core/playback_controls.py); the
         # shortcuts act on the stream either way.
+        self._order_audio_controls_in_tab()
         speed, progress = playback_controls.shown(getattr(self.main_window, "settings", None))
         self.audio_speed_btn.Show(speed)
         self.audio_progress_label.Show(progress)
@@ -1125,6 +1212,68 @@ class AudioPlaybackMixin:
         self.conversation_panel.Layout()
         if progress:
             self._notify_audio_progress_changed()
+
+    def _show_audio_controls_if_focused(self, msg_id=None):
+        """Re-assert the speed/progress controls when the loaded audio's row
+        is the focused one.
+
+        Visibility used to be decided only when playback first started
+        (_play_audio) and when list focus moved (_on_message_focused).
+        Pausing and resuming the same row -- Enter on a sticker with sound,
+        whose whole sound lasts seconds, is the reported case -- returned
+        from the toggle without touching the controls, so any hide in
+        between (navigating away and back by Tab, a selection/rebuild
+        event) left the resumed sound playing with no speed button beside
+        it, unlike a voice note. Every play/pause/resume transition calls
+        this; a row that is not focused still gets no controls. A sticker
+        the user activated is the exception: its anchor (see
+        _toggle_playback) stands in for the focused row, because a channel
+        rebuild between Enter and playback can leave _focused_msg_id()
+        pointing elsewhere through no move of the user's."""
+        if msg_id is None:
+            msg_id = getattr(self, "_current_audio_id", None)
+        if not audio_in_open_chat(self):
+            # Audio keeps playing across a chat switch; its controls stay
+            # with its own chat (navigate_to_conversation re-shows them).
+            return
+        if msg_id and (self._focused_msg_id() == msg_id
+                       or getattr(self, "_audio_controls_anchor_id", None) == msg_id):
+            self._show_audio_controls()
+            self.audio_speed_btn.SetLabel(
+                self._format_speed(self._audio_speed_steps[self._audio_speed_index]))
+
+    def _update_audio_controls_for_row(self, idx: int, *, rebuild_done=False):
+        """Re-decide the speed/progress controls for the row now focused,
+        after a rebuild that may have fired no (or a transient) focus
+        event of its own -- populate_messages() calls this through
+        _update_focused_row_controls(), beside Retornar ligação, Ler mais
+        and Reações, which were already re-decided there while the audio
+        controls were not: a channel refresh while a sticker's sound
+        played hid them and nothing brought them back."""
+        if getattr(self, "_populating_messages", False) and not rebuild_done:
+            # A transient focus event mid-rebuild, on a row the user never
+            # moved to: populate_messages() re-decides with rebuild_done
+            # once the focused row is final.
+            return
+        sorted_messages = getattr(self, "_sorted_messages", [])
+        if not 0 <= idx < len(sorted_messages):
+            return              # no row focused: nothing tells where the user is
+        m = sorted_messages[idx]
+        row_id = "" if self._is_separator(m) else m.get("key", {}).get("id", "")
+        if not rebuild_done and row_id != getattr(self, "_audio_controls_anchor_id", None):
+            # The user moved to another row, or to the separator: the
+            # activated sticker no longer owns the controls -- also while its
+            # sound is still downloading, or it would show them beside this
+            # row when the download lands. A rebuild moving focus on its own
+            # (a channel refresh) is exactly what the anchor outlives.
+            self._audio_controls_anchor_id = None
+        if getattr(self, "_current_audio_id", None) is None \
+                or getattr(self, "_audio_stream", None) is None:
+            return
+        if row_id and row_id == self._current_audio_id:
+            self._show_audio_controls_if_focused()
+        else:
+            self._hide_audio_controls()
 
     def _hide_audio_controls(self):
         focused = wx.Window.FindFocus()

@@ -219,12 +219,11 @@ def test_fixed_quick_reactions_box_sits_on_the_reactions_tab_and_reaches_the_rea
     assert make_dialog(dialog.main_window.settings)._fixed_quick_reactions_cb.GetValue() is True
 
 
-def test_show_typing_row_box_sits_on_the_ui_tab_and_apply_refreshes_the_open_chat(make_dialog):
-    """Pinned by name as well as by the parse above: the key
-    ui/conversation_panel/typing_row.py reads on every presence update (off by
-    default). Apply must also refresh the open conversation, so the row shows
-    or goes away at once instead of at the next presence event."""
-    assert ("_show_typing_row_cb", "user_interface", "show_typing_row") in CHECKBOXES
+def test_show_typing_row_row_sits_on_the_messages_page_and_apply_refreshes_the_open_chat(
+        make_dialog):
+    """The key ui/conversation_panel/typing_row.py reads on every presence
+    update (off by default). Apply must also refresh the open conversation, so
+    the row shows or goes away at once instead of at the next presence event."""
 
     class _ConversationsPanel:
         def __init__(self):
@@ -236,16 +235,17 @@ def test_show_typing_row_box_sits_on_the_ui_tab_and_apply_refreshes_the_open_cha
     dialog = make_dialog({})
     panel = _ConversationsPanel()
     dialog.main_window.conversations_panel = panel
-    box = dialog._show_typing_row_cb
-    assert box.GetParent() is dialog._messages_page
-    assert box.GetValue() is False
+    checklist = dialog._messages_display_list
+    assert checklist.GetParent() is dialog._messages_page
+    assert "show_typing_row" not in checklist.get_checked()
 
-    box.SetValue(True)
+    checklist.set_checked(checklist.get_checked() + ["show_typing_row"])
     assert dialog._apply_values() is True
     assert dialog.main_window.settings["user_interface"]["show_typing_row"] is True
     assert panel.refreshed == 1
 
-    assert make_dialog(dialog.main_window.settings)._show_typing_row_cb.GetValue() is True
+    assert "show_typing_row" in make_dialog(
+        dialog.main_window.settings)._messages_display_list.get_checked()
 
 
 class TestTheUserInterfacePageScrolls:

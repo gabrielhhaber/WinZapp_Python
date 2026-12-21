@@ -11,6 +11,7 @@ import threading
 import wx
 from ui.conversation_panel.channel_conversation import refuse_in_channel
 from ui.shortcut_bindings import command_key_event
+from ui.optional_button import action_available
 from ui.conversation_panel.call_capabilities import can_place_call, can_relocate_call_focus
 from core.call_logic import MAX_GROUP_CALL_PARTICIPANTS, group_too_large_for_call
 from ui.dialogs.emoji_picker import choose_and_insert_emoji
@@ -30,6 +31,7 @@ from core.emoticons import (
     native_position,
     platform_counts_utf16,
 )
+from core.wrapped_text import field_max_width, message_field_columns
 from ui.field_editing import CARET_KEYS, edit_commands, menu_position, paste_message_text, show_menu
 from core.spell_checker import (
     spell_check_active,
@@ -53,6 +55,36 @@ def message_field_style(settings) -> int:
     if not (isinstance(ui, dict) and ui.get("message_field_wrap", False) is True):
         style |= wx.TE_DONTWRAP
     return style
+
+
+# A run of ordinary lowercase text and spaces: its average character width
+# stands for the characters of a line (a proportional font has no fixed one).
+_WIDTH_SAMPLE = "the quick brown fox jumps over a lazy dog "
+
+
+def message_field_wraps(settings) -> bool:
+    ui = (settings or {}).get("user_interface", {})
+    return isinstance(ui, dict) and ui.get("message_field_wrap", False) is True
+
+
+def add_message_field(sizer, field, settings) -> None:
+    """Put the message field in the conversation sizer. When it wraps, the
+    field is given the width of about ``message_field_wrap_columns``
+    characters (Settings > Messages, 100 by default), whatever the window
+    width: the lines then break at about that many characters, so Up/Down
+    read that much at a time instead of a few words. A window narrower than
+    that clips the field's right edge rather than breaking lines sooner."""
+    if not message_field_wraps(settings):
+        sizer.Add(field, 0, wx.EXPAND | wx.ALL, 5)
+        return
+    columns = message_field_columns(settings)
+    sample_width = field.GetTextExtent(_WIDTH_SAMPLE)[0]
+    text_width = int(sample_width * columns / len(_WIDTH_SAMPLE))
+    chrome = wx.SystemSettings.GetMetric(wx.SYS_VSCROLL_X, field) + 12
+    field.SetMinSize((field_max_width(text_width, columns, max(chrome, 0)), -1))
+    row = wx.BoxSizer(wx.HORIZONTAL)
+    row.Add(field, 0, wx.EXPAND)
+    sizer.Add(row, 0, wx.EXPAND | wx.ALL, 5)
 
 
 # Pressed on their own, these neither type nor delete anything, so they must
@@ -292,7 +324,7 @@ class ComposerMixin:
                     reason=reason, status=status))
             wx.CallAfter(self._on_link_preview_fetched, token, url, preview, failure)
 
-        threading.Thread(target=_bg_fetch, daemon=True).start()
+        threading.Thread(target=_bg_fetch, daemon=True, name="composer-bg_fetch").start()
 
     def _announce_link_preview(self, kind, failure=None):
         """Say what is happening to the link preview (loading, added or why it
@@ -474,7 +506,7 @@ class ComposerMixin:
             (self._video_call_btn, callable_chat and video_supported and not too_large and not existing),
             (self._group_call_unavailable_btn, callable_chat and voice_supported and too_large and not existing),
         ):
-            if button.IsShown() == shown:
+            if action_available(button) == shown:
                 continue
             hidden_focus |= not shown and button.HasFocus()
             button.Show(shown)
