@@ -2551,10 +2551,11 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         page = self._notebook.GetPage(index)
         if page in (self._transcription_holder, self._whisper_holder):
             self._enter_transcription_page()
-        elif page is self._whatsapp_page:
-            self._whatsapp_privacy_panel.load()
-        elif page is self._whatsapp_profile_holder:
-            self._whatsapp_profile_panel.load()
+        elif ready(self, "whatsapp"):
+            if page is self._whatsapp_page:
+                self._whatsapp_privacy_panel.load()
+            elif page is self._whatsapp_profile_holder:
+                self._whatsapp_profile_panel.load()
 
     # ── Helpers ──────────────────────────────────────────────────────────────
 
