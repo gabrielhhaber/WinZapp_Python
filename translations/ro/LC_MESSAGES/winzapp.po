@@ -2661,6 +2661,7 @@ msgstr "Toate fișierele"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/chat_list_selection.py
 #: client/ui/conversation_panel/message_list.py
+#: client/ui/dialogs/local_history_import_chats_dialog.py
 msgctxt "all_selected"
 msgid "All selected"
 msgstr "Toate selectate"
@@ -2669,6 +2670,7 @@ msgstr "Toate selectate"
 #: client/ui/conversation_panel/chat_list_selection.py
 #: client/ui/conversation_panel/conversation_navigation.py
 #: client/ui/conversation_panel/message_list.py
+#: client/ui/dialogs/local_history_import_chats_dialog.py
 msgctxt "all_unselected"
 msgid "All deselected"
 msgstr "Toate deselectate"
@@ -4740,6 +4742,7 @@ msgstr "&Setări video pentru apeluri"
 #: client/ui/dialogs/community_create.py
 #: client/ui/dialogs/copy_format_dialog.py client/ui/dialogs/emoji_picker.py
 #: client/ui/dialogs/link_chooser.py client/ui/dialogs/live_translation.py
+#: client/ui/dialogs/local_history_import_chats_dialog.py
 #: client/ui/dialogs/message_row_order_dialog.py
 #: client/ui/dialogs/meta_ai_terms.py client/ui/dialogs/new_contact.py
 #: client/ui/dialogs/new_group.py client/ui/dialogs/new_poll_dialog.py
@@ -6367,6 +6370,7 @@ msgstr "Goliți conversațiile selectate"
 #: client/ui/dialogs/channel_insights_dialog.py
 #: client/ui/dialogs/community_comments.py client/ui/dialogs/error_details.py
 #: client/ui/dialogs/history_search.py
+#: client/ui/dialogs/local_history_import_backups_dialog.py
 #: client/ui/dialogs/local_history_import_dialog.py
 #: client/ui/dialogs/media_cleanup_dialog.py
 #: client/ui/dialogs/neteq_component_dialog.py
@@ -10990,8 +10994,9 @@ msgstr "Se încarcă..."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/local_history_import_dialog.py
+#| msgid "64-digit encryption &key (for .crypt15):"
 msgctxt "local_import_android_key_label"
-msgid "64-digit encryption &key (for .crypt15):"
+msgid "64-di&git encryption key (for .crypt15):"
 msgstr "C&heia de criptare de 64 de cifre (pentru .crypt15):"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -11002,21 +11007,34 @@ msgstr "{date} ({size})"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/local_history_import_dialog.py
+msgctxt "local_import_backups_button"
+msgid "Sa&fety backups..."
+msgstr "Copii de &siguranță..."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_backups_dialog.py
 msgctxt "local_import_backups_label"
 msgid "Sa&fety backups:"
 msgstr "Copii de &siguranță:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_backups_dialog.py
+msgctxt "local_import_backups_title"
+msgid "Safety backups"
+msgstr "Copii de siguranță"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/local_history_import_dialog.py
+#| msgid "B&rowse..."
 msgctxt "local_import_browse_button"
-msgid "B&rowse..."
+msgid "Bro&wse..."
 msgstr "&Răsfoiește..."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/local_history_import_dialog.py
 msgctxt "local_import_browse_media_button"
 msgid "Browse m&edia..."
-msgstr "Răsfoiește d&osarul media..."
+msgstr "Răs&foiește dosarul media..."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "local_import_cancelled"
@@ -11024,13 +11042,164 @@ msgid "Local import was cancelled. No messages were added."
 msgstr "Importul local a fost anulat. Nu a fost adăugat niciun mesaj."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/local_history_import_dialog.py
-msgctxt "local_import_delete_backup_button"
-msgid "De&lete safety backup..."
-msgstr "Ș&terge copia de siguranță..."
+msgctxt "local_import_chat_scope_all"
+msgid "All conversations"
+msgstr "Toate conversațiile"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_chat_scope_groups"
+msgid "Groups only"
+msgstr "Doar grupuri"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/local_history_import_dialog.py
+msgctxt "local_import_chat_scope_label"
+msgid "Con&versations:"
+msgstr "&Conversații:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_chat_scope_private"
+msgid "Private chats only"
+msgstr "Doar conversații individuale"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_chat_scope_selected"
+msgid "Specific conversations"
+msgstr "Conversații specifice"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_chats_dialog.py
+msgctxt "local_import_chats_check_visible"
+msgid "Check &visible"
+msgstr "&Bifează vizibile"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_chats_dialog.py
+msgctxt "local_import_chats_clear"
+msgid "C&lear selection"
+msgstr "&Golește selecția"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_chats_dialog.py
+msgctxt "local_import_chats_gauge_name"
+msgid "Conversation loading progress"
+msgstr "Progresul încărcării conversațiilor"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_chats_group_tag"
+msgid "group"
+msgstr "grup"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "local_import_chats_item"
+msgid "{name} ({count} messages, last {date})"
+msgstr "{name} ({count} mesaje, ultimul: {date})"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "local_import_chats_item_group"
+msgid "{name} [{group}] ({count} messages, last {date})"
+msgstr "{name} [{group}] ({count} mesaje, ultimul: {date})"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_chats_dialog.py
+#| msgid "&Conversations:"
+msgctxt "local_import_chats_list_label"
+msgid "Co&nversations:"
+msgstr "Co&nversații:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_chats_dialog.py
+#, python-brace-format
+msgctxt "local_import_chats_loaded"
+msgid "{count} conversations found."
+msgstr "Au fost găsite {count} conversații."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_chats_dialog.py
+msgctxt "local_import_chats_loading"
+msgid "Reading conversations from backup..."
+msgstr "Se citesc conversațiile din backup..."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_chats_dialog.py
+#, python-brace-format
+msgctxt "local_import_chats_no_match"
+msgid "No conversations match your search. ({selected} of {total} selected)"
+msgstr ""
+"Nicio conversație nu corespunde căutării. ({selected} din {total} selectate)"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_chats_dialog.py
+msgctxt "local_import_chats_search_label"
+msgid "&Search conversation:"
+msgstr "&Caută conversație:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_chats_dialog.py
+#, python-brace-format
+msgctxt "local_import_chats_selected_count"
+msgid "{selected} of {total} conversations selected."
+msgstr "{selected} din {total} conversații selectate."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_chats_dialog.py
+#| msgid "S&ort by:"
+msgctxt "local_import_chats_sort_label"
+msgid "So&rt by:"
+msgstr "&Sortează după:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_chats_sort_messages"
+msgid "Most messages"
+msgstr "Cele mai multe mesaje"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_chats_sort_name"
+msgid "Alphabetical"
+msgstr "Alfabetic"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_chats_sort_recent"
+msgid "Most recent"
+msgstr "Cele mai recente"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_chats_dialog.py
+msgctxt "local_import_chats_title"
+msgid "Select conversations to import"
+msgstr "Selectează conversațiile de importat"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_chats_dialog.py
+msgctxt "local_import_chats_uncheck_visible"
+msgid "&Uncheck visible"
+msgstr "&Debifează vizibile"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_dialog.py
+#, python-brace-format
+msgctxt "local_import_date_from_label"
+msgid "Start &date ({example}):"
+msgstr "&Data de început ({example}):"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_dialog.py
+#, python-brace-format
+#| msgid "&End date ({example}):"
+msgctxt "local_import_date_to_label"
+msgid "E&nd date ({example}):"
+msgstr "Data de sfârș&it ({example}):"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_backups_dialog.py
+msgctxt "local_import_delete_backup_button"
+msgid "De&lete safety backup..."
+msgstr "&Șterge copia de siguranță..."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_backups_dialog.py
 #, python-brace-format
 msgctxt "local_import_delete_backup_confirm"
 msgid ""
@@ -11041,7 +11210,7 @@ msgstr ""
 "După ștergere, nu vei mai putea anula acel import."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/local_history_import_dialog.py
+#: client/ui/dialogs/local_history_import_backups_dialog.py
 #, python-brace-format
 msgctxt "local_import_delete_backup_done"
 msgid "Safety backup deleted ({size} freed)."
@@ -11049,9 +11218,10 @@ msgstr "Copia de siguranță a fost ștearsă ({size} eliberați)."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/local_history_import_dialog.py
+#| msgid "&Detected iPhone backups:"
 msgctxt "local_import_detected_backups_label"
-msgid "&Detected iPhone backups:"
-msgstr "Backupuri iPhone &detectate:"
+msgid "Detected iP&hone backups:"
+msgstr "Bac&kupuri iPhone detectate:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/main_window/local_history_import_ui.py
@@ -11063,6 +11233,28 @@ msgid ""
 msgstr ""
 "Import finalizat: {messages} mesaje adăugate în {chats} conversații noi "
 "({media} fișiere media copiate)."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/main_window/local_history_import_ui.py
+#, python-brace-format
+msgctxt "local_import_done_media_only"
+msgid ""
+"Import complete: {media} missing media files restored (all messages were "
+"already in WinZapp)."
+msgstr ""
+"Import finalizat: {media} fișiere media lipsă restaurate (toate mesajele "
+"erau deja în WinZapp)."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/main_window/local_history_import_ui.py
+#, python-brace-format
+msgctxt "local_import_done_nothing_new"
+msgid ""
+"Nothing new to import: all {skipped} selected messages and their media were "
+"already in WinZapp."
+msgstr ""
+"Nimic nou de importat: toate cele {skipped} mesaje selectate și fișierele "
+"lor media erau deja în WinZapp."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "local_import_err_backup_corrupt"
@@ -11081,6 +11273,18 @@ msgid "The selected backup file is damaged or unreadable."
 msgstr "Fișierul de backup selectat este deteriorat sau ilizibil."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_err_custom_dates_required"
+msgid "Enter a start date, an end date, or both for a custom period."
+msgstr ""
+"Introduceți o dată de început, o dată de sfârșit sau ambele pentru "
+"intervalul personalizat."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_err_date_range_inverted"
+msgid "The start date cannot be later than the end date."
+msgstr "Data de început nu poate fi ulterioară datei de sfârșit."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "local_import_err_e2ee_excluded"
 msgid ""
 "This iPhone backup only has an end-to-end encrypted WhatsApp file "
@@ -11093,11 +11297,17 @@ msgstr ""
 "vechi."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/main_window/local_history_import_ui.py
+#: client/ui/dialogs/local_history_import_chats_dialog.py
 #: client/ui/dialogs/local_history_import_dialog.py
 msgctxt "local_import_err_generic"
 msgid "Local import failed. Check the logs for details."
 msgstr "Importul local a eșuat. Verifică jurnalele pentru detalii."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "local_import_err_invalid_date"
+msgid "Enter a valid date (for example, {example})."
+msgstr "Introduceți o dată validă (de exemplu, {example})."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "local_import_err_invalid_key"
@@ -11112,9 +11322,51 @@ msgstr ""
 "Introdu cheia de criptare de 64 de cifre din WhatsApp pe telefonul Android."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_err_no_chats_selected"
+msgid ""
+"You chose Specific conversations, but none are selected yet. Use Pick "
+"conversations... to select at least one, or change Conversations to All "
+"conversations."
+msgstr ""
+"Ați ales Conversații specifice, dar nu ați selectat niciuna încă. Folosiți "
+"Alege conversații... pentru a selecta cel puțin una sau schimbați "
+"Conversații în Toate conversațiile."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "local_import_err_no_messages"
 msgid "No messages were found in the selected source."
 msgstr "Nu au fost găsite mesaje în sursa selectată."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_err_no_messages_for_filters"
+msgid "No messages match the selected period and conversation filters."
+msgstr ""
+"Niciun mesaj nu corespunde filtrelor de perioadă și conversații selectate."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "local_import_err_no_messages_for_filters_range"
+msgid ""
+"No messages match the selected period and conversation filters. This backup "
+"contains messages from {earliest} to {latest}."
+msgstr ""
+"Niciun mesaj nu corespunde filtrelor de perioadă și conversații selectate. "
+"Acest backup conține mesaje din {earliest} până în {latest}."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_err_no_messages_in_period"
+msgid "No messages were found in the selected period."
+msgstr "Nu au fost găsite mesaje în perioada selectată."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "local_import_err_no_messages_in_period_range"
+msgid ""
+"No messages were found in the selected period. This backup contains messages"
+" from {earliest} to {latest}."
+msgstr ""
+"Nu au fost găsite mesaje în perioada selectată. Acest backup conține mesaje "
+"din {earliest} până în {latest}."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "local_import_err_no_own_database"
@@ -11132,6 +11384,15 @@ msgstr ""
 "Nu există suficient spațiu liber pe disc pentru a finaliza importul. "
 "Eliberați spațiu pe unitatea WinZapp sau debifați tipurile mari de fișiere "
 "media, cum ar fi videoclipurile și fotografiile, apoi încercați din nou."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_err_own_name_required_for_direction"
+msgid ""
+"Type your own name as it appears in the exported file to filter media by "
+"sent or received."
+msgstr ""
+"Introdu propriul tău nume așa cum apare în fișierul exportat pentru a filtra"
+" fișierele media trimise sau primite."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "local_import_err_password_required"
@@ -11213,7 +11474,7 @@ msgstr ""
 #: client/ui/dialogs/local_history_import_dialog.py
 msgctxt "local_import_include_media_check"
 msgid "&Import photos, voice messages, videos, and files"
-msgstr "&Importă fotografii, mesaje vocale, videoclipuri și fișiere"
+msgstr "Importă foto&grafii, mesaje vocale, videoclipuri și fișiere"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
@@ -11235,7 +11496,28 @@ msgstr "necriptat"
 #: client/ui/dialogs/local_history_import_dialog.py
 msgctxt "local_import_ios_password_label"
 msgid "Backup &password (if encrypted):"
-msgstr "&Parola backupului (dacă este criptat):"
+msgstr "P&arola backupului (dacă este criptat):"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_media_direction_all"
+msgid "Sent and received"
+msgstr "Trimise și primite"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_dialog.py
+msgctxt "local_import_media_direction_label"
+msgid "Media ori&gin (sent/received):"
+msgstr "Direc&ția fișierelor media (trimise/primite):"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_media_direction_received"
+msgid "Received only"
+msgstr "Doar primite"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_media_direction_sent"
+msgid "Sent by me only"
+msgstr "Doar trimise de mine"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "local_import_media_kind_audio"
@@ -11264,9 +11546,10 @@ msgstr "Videoclipuri"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/local_history_import_dialog.py
+#| msgid "Media types to imp&ort:"
 msgctxt "local_import_media_kinds_label"
-msgid "Media types to imp&ort:"
-msgstr "Tipuri media de inc&lus:"
+msgid "Media types t&o import:"
+msgstr "&Tipuri media de inclus:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/local_history_import_dialog.py
@@ -11281,22 +11564,67 @@ msgid "No local iPhone backups found on this PC"
 msgstr "Nu s-au găsit backupuri locale de iPhone pe acest PC"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/local_history_import_dialog.py
+#: client/ui/dialogs/local_history_import_backups_dialog.py
 msgctxt "local_import_no_safety_backups"
 msgid "No pre-import safety backups found"
 msgstr "Nu s-au găsit copii de siguranță pre-import"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/local_history_import_dialog.py
+#| msgid "&Your name in the export (optional):"
 msgctxt "local_import_own_name_label"
-msgid "&Your name in the export (optional):"
-msgstr "&Numele tău în export (opțional):"
+msgid "Your name in the e&xport (optional):"
+msgstr "N&umele tău în export (opțional):"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/local_history_import_dialog.py
 msgctxt "local_import_path_label"
 msgid "&Backup file or folder:"
-msgstr "&Fișier sau dosar de backup:"
+msgstr "Fișier sau dosar de &backup:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_period_all"
+msgid "All dates"
+msgstr "Toată perioada"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_period_custom"
+msgid "Custom range"
+msgstr "Interval personalizat"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_dialog.py
+#| msgid "P&eriod:"
+msgctxt "local_import_period_label"
+msgid "Pe&riod:"
+msgstr "&Perioadă:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_period_last_6_months"
+msgid "Last 6 months"
+msgstr "Ultimele 6 luni"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_period_last_month"
+msgid "Last month"
+msgstr "Ultima lună"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "local_import_period_last_year"
+msgid "Last year"
+msgstr "Ultimul an"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "local_import_pick_chats_button_count"
+msgid "Pic&k conversations... ({count} selected)"
+msgstr "A&lege conversații... ({count} selectate)"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_dialog.py
+msgctxt "local_import_pick_chats_button_none"
+msgid "Pic&k conversations... (none selected)"
+msgstr "A&lege conversații... (niciuna selectată)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/local_history_import_dialog.py
@@ -11318,9 +11646,16 @@ msgstr "Selectează dosarul Media din WhatsApp"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/local_history_import_dialog.py
+#| msgid "Pre&view summary"
 msgctxt "local_import_preview_button"
-msgid "Pre&view summary"
+msgid "Preview summar&y"
 msgstr "Pre&vizualizează rezumatul"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/local_history_import_dialog.py
+msgctxt "local_import_preview_gauge_name"
+msgid "Backup analysis progress"
+msgstr "Progresul analizei copiei de rezervă"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/local_history_import_dialog.py
@@ -11386,6 +11721,24 @@ msgstr ""
 "media copiate"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+#| msgid ""
+#| "Scanning backup for matching messages: {percent}% ({matched} matched)"
+msgctxt "local_import_progress_filtered"
+msgid "Importing: {percent}% ({matched} messages)"
+msgstr "Se importă: {percent}% ({matched} mesaje)"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+#| msgid ""
+#| "Scanning backup for matching messages: {percent}% ({matched} matched, "
+#| "{media} media files copied)"
+msgctxt "local_import_progress_filtered_media"
+msgid "Importing: {percent}% ({matched} messages, {media} media files copied)"
+msgstr ""
+"Se importă: {percent}% ({matched} mesaje, {media} fișiere media copiate)"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/main_window/local_history_import_ui.py
 msgctxt "local_import_progress_gauge_name"
 msgid "Import progress (messages and media)"
@@ -11432,7 +11785,7 @@ msgstr "Dosar extras de pe iPhone (ChatStorage.sqlite)"
 #: client/ui/dialogs/local_history_import_dialog.py
 msgctxt "local_import_source_label"
 msgid "&Source:"
-msgstr "S&ursă:"
+msgstr "Surs&ă:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "local_import_source_txt"
@@ -11450,12 +11803,12 @@ msgstr "Porn&ește importul..."
 msgctxt "local_import_start_confirm"
 msgid ""
 "A safety backup of your current WinZapp database will be created before "
-"importing, and existing messages will not be modified. Queue this import for"
-" the next start?"
+"importing, and existing messages will not be modified. WinZapp will restart "
+"now to run the import safely. Continue?"
 msgstr ""
-"Se va crea o copie de siguranță a bazei WinZapp curente înainte de import, "
-"iar mesajele existente nu vor fi modificate. Programezi acest import pentru "
-"următoarea pornire?"
+"Înainte de import va fi creată o copie de siguranță a bazei de date WinZapp "
+"curente, iar mesajele existente nu vor fi modificate. WinZapp va reporni "
+"acum pentru a rula importul în siguranță. Continuați?"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/local_history_import_dialog.py
@@ -11465,9 +11818,10 @@ msgstr "Re&zumat:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/local_history_import_dialog.py
+#| msgid "&Target conversation (for .txt or .zip):"
 msgctxt "local_import_target_chat_label"
-msgid "&Target conversation (for .txt or .zip):"
-msgstr "&Conversația destinație (pentru .txt sau .zip):"
+msgid "Target conversation (for .txt or .&zip):"
+msgstr "C&onversația destinație (pentru .txt sau .zip):"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/local_history_import_dialog.py
@@ -11476,28 +11830,54 @@ msgid "Import local conversations"
 msgstr "Importă conversații locale"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/local_history_import_dialog.py
+#: client/ui/dialogs/local_history_import_backups_dialog.py
+#| msgid "U&ndo import (restore backup)..."
 msgctxt "local_import_undo_button"
-msgid "U&ndo import (restore backup)..."
-msgstr "&Anulează importul (restaurează copia)..."
+msgid "Undo impor&t (restore backup)..."
+msgstr "A&nulează importul (restaurează copia)..."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/local_history_import_dialog.py
+#: client/ui/dialogs/local_history_import_backups_dialog.py
 msgctxt "local_import_undo_confirm"
 msgid ""
-"Restore your message database from this safety backup at the next start? "
-"Messages received or sent after that import will be replaced by the backup "
-"state."
+"WinZapp will restart now to undo this import using the selected safety "
+"backup (removing what the import added; older backups without a manifest "
+"restore the full backup state). Continue?"
 msgstr ""
-"Restaurezi baza de mesaje din această copie de siguranță la următoarea "
-"pornire? Mesajele primite sau trimise după acel import vor fi înlocuite cu "
-"starea din copie."
+"WinZapp va reporni acum pentru a anula acest import folosind copia de "
+"siguranță selectată (eliminând doar ceea ce a adăugat importul; copiile mai "
+"vechi fără manifest restaurează întreaga stare a copiei). Continuați?"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/main_window/local_history_import_ui.py
 msgctxt "local_import_undo_done"
 msgid "Your WinZapp message database was restored from the safety backup."
 msgstr "Baza de mesaje WinZapp a fost restaurată din copia de siguranță."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/main_window/local_history_import_ui.py
+msgctxt "local_import_undo_gauge_name"
+msgid "Undo import progress"
+msgstr "Progres anulare import"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/main_window/local_history_import_ui.py
+#, python-brace-format
+msgctxt "local_import_undo_progress_detail"
+msgid "Undoing local import: {percent}%"
+msgstr "Anulare import local: {percent}%"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/main_window/local_history_import_ui.py
+msgctxt "local_import_undo_progress_starting"
+msgid "Undoing local import and removing added data..."
+msgstr "Se anulează importul local și se elimină datele adăugate..."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/main_window/local_history_import_ui.py
+msgctxt "local_import_undo_progress_title"
+msgid "Undoing local import"
+msgstr "Anulare import local"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/archived_panel.py
@@ -13882,6 +14262,7 @@ msgstr ""
 #: client/main_window/calls.py client/main_window/settings.py
 #: client/ui/dialogs/copy_format_dialog.py
 #: client/ui/dialogs/live_translation.py
+#: client/ui/dialogs/local_history_import_chats_dialog.py
 #: client/ui/dialogs/message_row_order_dialog.py
 #: client/ui/dialogs/settings_dialog.py client/ui/dialogs/shortcut_capture.py
 #: client/ui/dialogs/status_audience_dialog.py
@@ -15860,6 +16241,7 @@ msgstr "Închideți căutarea"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/forwarding.py client/ui/conversations.py
+#: client/ui/dialogs/local_history_import_chats_dialog.py
 msgctxt "search_conversations"
 msgid "Search chats"
 msgstr "Căutați conversații"
@@ -15984,6 +16366,7 @@ msgstr "Selectați fișierul .zip pachet de sunet"
 #: client/ui/conversation_panel/chat_list_selection.py
 #: client/ui/conversation_panel/forwarding.py
 #: client/ui/conversation_panel/message_list.py
+#: client/ui/dialogs/local_history_import_chats_dialog.py
 msgctxt "selected"
 msgid "Selected"
 msgstr "Selectat"
@@ -15993,6 +16376,7 @@ msgstr "Selectat"
 #: client/ui/conversation_panel/forwarding.py
 #: client/ui/conversation_panel/message_rendering.py
 #: client/ui/dialogs/call_invite_marks.py
+#: client/ui/dialogs/local_history_import_chats_dialog.py
 #: client/ui/dialogs/transcription_model_marks.py
 msgctxt "selected_suffix"
 msgid "selected"
@@ -16001,6 +16385,7 @@ msgstr "selectat"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/chat_list_selection.py
 #: client/ui/dialogs/call_invite_marks.py
+#: client/ui/dialogs/local_history_import_chats_dialog.py
 #: client/ui/dialogs/transcription_model_marks.py
 msgctxt "selection_mode_off"
 msgid "Selection mode disabled"
@@ -16009,6 +16394,7 @@ msgstr "Mod de selecție dezactivat"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/chat_list_selection.py
 #: client/ui/dialogs/call_invite_marks.py
+#: client/ui/dialogs/local_history_import_chats_dialog.py
 #: client/ui/dialogs/transcription_model_marks.py
 msgctxt "selection_mode_on"
 msgid "Selection mode enabled"

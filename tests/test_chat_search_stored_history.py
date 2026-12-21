@@ -108,3 +108,15 @@ class TestPanelMerge:
         MessageSearchMixin._add_stored_search_hits(panel, threading.Event(), "a", hits)
         MessageSearchMixin._add_stored_search_hits(panel, cancel, "other", hits)
         assert panel._search_results == ["new"]
+
+    async def test_get_message_rows_page_accepts_multiple_chat_alias_jids(self, in_memory_db):
+        db = in_memory_db
+        phone = "5511999990001@s.whatsapp.net"
+        lid = "123456@lid"
+        await db.insert_message(phone, msg("m-2021", "amiga antiga", 100))
+        await db.insert_message(lid, msg("m-2024", "amiga recente", 200))
+        await db.insert_message("9999999@s.whatsapp.net", msg("other", "amiga outra", 300))
+
+        rows = await db.get_message_rows_page(None, 20, (lid, phone))
+        ids = {db._decrypt_json(r[2])["key"]["id"] for r in rows}
+        assert ids == {"m-2021", "m-2024"}

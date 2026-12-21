@@ -57,12 +57,58 @@ def normalize_jid(raw: str) -> str:
     return ""
 
 
+class LidIndex:
+    """*lid_to_phone* looked up by either side, built once per import.
+
+    Resolving a JID used to walk the whole map, normalizing every entry, once
+    per message and per group participant: minutes on an account with
+    thousands of LID mappings. Build this once the map is final and pass it
+    to the resolvers; their answers are the same as walking the map, in the
+    map's own order.
+    """
+
+    __slots__ = ("_lids_by_phone", "_pairs_by_jid")
+
+    def __init__(self, lid_to_phone: dict[str, str]) -> None:
+        lids_by_phone: dict[str, list[tuple[int, str]]] = {}
+        pairs_by_jid: dict[str, list[tuple[str, str]]] = {}
+        for pos, (lid, phone) in enumerate(lid_to_phone.items()):
+            nlid = normalize_jid(lid)
+            nphone = normalize_jid(phone)
+            if nlid.endswith("@lid") and nphone:
+                lids_by_phone.setdefault(nphone, []).append((pos, nlid))
+            if nlid and nphone:
+                pair = (nlid, nphone)
+                pairs_by_jid.setdefault(nlid, []).append(pair)
+                if nphone != nlid:
+                    pairs_by_jid.setdefault(nphone, []).append(pair)
+        self._lids_by_phone = lids_by_phone
+        self._pairs_by_jid = pairs_by_jid
+
+    def lids_for_phones(self, phones: set[str]) -> list[str]:
+        """The ``@lid`` JIDs mapped to any of *phones*, in map order."""
+        found: list[tuple[int, str]] = []
+        for phone in phones:
+            found.extend(self._lids_by_phone.get(phone, ()))
+        found.sort()
+        return [nlid for _pos, nlid in found]
+
+    def pairs_with(self, jid: str) -> list[tuple[str, str]]:
+        """Every normalized (lid, phone) pair that has *jid* on either side."""
+        return self._pairs_by_jid.get(jid, [])
+
+
 def resolve_chat_jid(
     raw_jid: str,
     existing_chats: set[str],
     lid_to_phone: dict[str, str],
+    lid_index: LidIndex | None = None,
 ) -> str:
-    """Resolve *raw_jid* against existing account chats, LID maps, and BR variants."""
+    """Resolve *raw_jid* against existing account chats, LID maps, and BR variants.
+
+    Pass *lid_index* (built from the same *lid_to_phone*) when resolving many
+    JIDs; without it the map is indexed again on every call.
+    """
     jid = normalize_jid(raw_jid)
     if not jid:
         return ""
@@ -80,12 +126,61 @@ def resolve_chat_jid(
     if variant and variant in existing_chats:
         return variant
 
+    if jid.endswith("@s.whatsapp.net"):
+        candidates = {jid}
+        if variant:
+            candidates.add(variant)
+        index = lid_index if lid_index is not None else LidIndex(lid_to_phone)
+        for nlid in index.lids_for_phones(candidates):
+            if nlid in existing_chats:
+                return nlid
+
     return jid
+
+
+def resolve_storage_jid(
+    resolved_jid: str,
+    existing_chats: set[str],
+    existing_msg_jids: set[str],
+    lid_to_phone: dict[str, str],
+    lid_index: LidIndex | None = None,
+) -> str:
+    """Choose the ``messages.remote_jid`` for an imported chat.
+
+    WinZapp normalizes one-to-one chats and ``messages`` rows to the canonical
+    ``@s.whatsapp.net`` JID whenever known (``_merge_lid_into_phone``). Only
+    fall back to ``@lid`` when neither phone variant exists in ``chats`` or
+    ``messages`` yet while the mapped ``@lid`` already does.
+    """
+    base = normalize_jid(resolved_jid)
+    if not base or base.endswith("@lid") or base.endswith("@g.us"):
+        return base
+
+    if base in existing_chats or base in existing_msg_jids:
+        return base
+
+    variant = other_brazilian_mobile_jid(base)
+    if variant and (variant in existing_chats or variant in existing_msg_jids):
+        return variant
+
+    candidates = {base}
+    if variant:
+        candidates.add(variant)
+
+    fallback_lid = ""
+    index = lid_index if lid_index is not None else LidIndex(lid_to_phone)
+    for nlid in index.lids_for_phones(candidates):
+        if nlid in existing_msg_jids:
+            return nlid
+        if not fallback_lid and nlid in existing_chats:
+            fallback_lid = nlid
+    return fallback_lid or base
 
 
 def chat_aliases(
     jid: str,
     lid_to_phone: dict[str, str],
+    lid_index: LidIndex | None = None,
 ) -> set[str]:
     """Every JID under which the same chat may already be stored.
 
@@ -97,10 +192,9 @@ def chat_aliases(
     if not base:
         return set()
     forms = {base}
-    for lid, phone in lid_to_phone.items():
-        nlid, nphone = normalize_jid(lid), normalize_jid(phone)
-        if base in (nlid, nphone) and nlid and nphone:
-            forms.update((nlid, nphone))
+    index = lid_index if lid_index is not None else LidIndex(lid_to_phone)
+    for pair in index.pairs_with(base):
+        forms.update(pair)
     for form in list(forms):
         variant = other_brazilian_mobile_jid(form)
         if variant:

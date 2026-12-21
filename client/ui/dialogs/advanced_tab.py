@@ -275,11 +275,16 @@ class AdvancedTabMixin:
     def _on_import_local_history(self, event=None) -> None:
         from ui.dialogs.local_history_import_dialog import LocalHistoryImportDialog
         from ui.dialogs.settings_pages import dialog_owner
-        dialog = LocalHistoryImportDialog(dialog_owner(self), self.main_window)
+        owner = dialog_owner(self)
+        dialog = LocalHistoryImportDialog(owner, self.main_window)
+        exit_requested = False
         try:
             dialog.ShowModal()
+            exit_requested = bool(getattr(dialog, "exit_requested", False))
         finally:
             dialog.Destroy()
+        if exit_requested and isinstance(owner, wx.Dialog) and owner.IsModal():
+            owner.EndModal(wx.ID_CANCEL)
 
 
 def _bridge_run_folder():

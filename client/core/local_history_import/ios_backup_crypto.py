@@ -7,6 +7,7 @@ Apple Devices app using standard library plist/sqlite modules plus
 
 from __future__ import annotations
 
+import atexit
 import hashlib
 import os
 import re
@@ -14,14 +15,22 @@ import plistlib
 import shutil
 import sqlite3
 import struct
-import tempfile
+import threading
+import time
+import urllib.parse
+from collections import OrderedDict
 from datetime import datetime, timezone
-from typing import Sequence
+from typing import Callable, Sequence
 
 from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
 from cryptography.hazmat.primitives.keywrap import InvalidUnwrap, aes_key_unwrap
 
 from core.local_history_import.models import DiscoveredIosBackup, LocalImportError
+from core.local_history_import.temp_dirs import (
+    IOS_CACHE_PREFIX,
+    IOS_EXTRACT_PREFIX,
+    decrypted_temp_dir,
+)
 
 WHATSAPP_DOMAINS = (
     "AppDomainGroup-group.net.whatsapp.WhatsApp.shared",
@@ -29,7 +38,114 @@ WHATSAPP_DOMAINS = (
     "AppDomain-net.whatsapp.WhatsApp",
 )
 
+_DB_MANIFEST_REL_CANDIDATES = (
+    "ChatStorage.sqlite",
+    "ChatStorage.sqlite-wal",
+    "ChatStorage.sqlite-shm",
+    "ChatStorage.sqlite.enc",
+    "ContactsV2.sqlite",
+    "ContactsV2.sqlite-wal",
+    "ContactsV2.sqlite-shm",
+    "Documents/ChatStorage.sqlite",
+    "Documents/ChatStorage.sqlite-wal",
+    "Documents/ChatStorage.sqlite-shm",
+    "Documents/ChatStorage.sqlite.enc",
+    "Documents/ContactsV2.sqlite",
+    "Documents/ContactsV2.sqlite-wal",
+    "Documents/ContactsV2.sqlite-shm",
+)
+
 _ZERO_IV = b"\x00" * 16
+_SQLITE_EMPTY_WAL_HEADER_BYTES = 32
+_MAX_EXTRACTED_DB_CACHE_ENTRIES = 2
+
+
+class _CachedIosDbWorkspace:
+    def __init__(self) -> None:
+        self.tempdir = decrypted_temp_dir(IOS_CACHE_PREFIX)
+        self.lock = threading.Lock()
+        self.manifest_db: str = ""
+        self.chat_db: str = ""
+        self.contacts_db: str = ""
+        self.uses_apple_sha1_ids: bool | None = None
+
+    def close(self) -> None:
+        try:
+            self.tempdir.cleanup()
+        except OSError:
+            pass
+
+
+_EXTRACTED_DB_CACHE_LOCK = threading.Lock()
+_EXTRACTED_DB_CACHE: OrderedDict[tuple, _CachedIosDbWorkspace] = OrderedDict()
+
+
+def clear_ios_extracted_db_cache() -> None:
+    """Release cached temporary iOS database extractions."""
+    with _EXTRACTED_DB_CACHE_LOCK:
+        workspaces = list(_EXTRACTED_DB_CACHE.values())
+        _EXTRACTED_DB_CACHE.clear()
+    for ws in workspaces:
+        ws.close()
+
+
+atexit.register(clear_ios_extracted_db_cache)
+
+
+def _get_or_create_cached_workspace(cache_key: tuple) -> _CachedIosDbWorkspace:
+    evicted: list[_CachedIosDbWorkspace] = []
+    with _EXTRACTED_DB_CACHE_LOCK:
+        ws = _EXTRACTED_DB_CACHE.get(cache_key)
+        if ws is not None:
+            _EXTRACTED_DB_CACHE.move_to_end(cache_key)
+            return ws
+        ws = _CachedIosDbWorkspace()
+        _EXTRACTED_DB_CACHE[cache_key] = ws
+        while len(_EXTRACTED_DB_CACHE) > _MAX_EXTRACTED_DB_CACHE_ENTRIES:
+            _old_key, old_ws = _EXTRACTED_DB_CACHE.popitem(last=False)
+            evicted.append(old_ws)
+    for old_ws in evicted:
+        old_ws.close()
+    return ws
+
+
+def _configure_readonly_conn(conn: sqlite3.Connection) -> sqlite3.Connection:
+    for pragma in (
+        "PRAGMA temp_store = MEMORY",
+        "PRAGMA cache_size = -65536",
+        "PRAGMA mmap_size = 268435456",
+    ):
+        try:
+            conn.execute(pragma)
+        except sqlite3.Error:
+            pass
+    return conn
+
+
+def _open_sqlite_readonly(path: str) -> sqlite3.Connection:
+    abs_path = os.path.abspath(path).replace("\\", "/")
+    encoded = urllib.parse.quote(abs_path, safe="/:")
+    for params in ("mode=ro", "mode=ro&immutable=1"):
+        try:
+            return _configure_readonly_conn(
+                sqlite3.connect(f"file:{encoded}?{params}", uri=True)
+            )
+        except sqlite3.Error:
+            continue
+    return _configure_readonly_conn(sqlite3.connect(path))
+
+
+def _normalize_media_rel_keys(rel_path: str) -> tuple[str, ...]:
+    rel = (rel_path or "").replace("\\", "/").lstrip("/")
+    if not rel:
+        return ()
+    if rel.startswith("Media/"):
+        return (rel, rel[6:])
+    idx = rel.find("Media/")
+    if idx >= 0:
+        trimmed = rel[idx:]
+        return (trimmed, rel, trimmed[6:])
+    return (rel, f"Media/{rel}")
 
 
 def default_windows_backup_roots() -> list[str]:
@@ -246,22 +362,40 @@ def _decrypt_cbc_bytes(raw_ciphertext: bytes, key: bytes, exact_size: int = -1) 
     return plain
 
 
-def _decrypt_cbc_file(src_path: str, dest_path: str, key: bytes, exact_size: int = -1) -> None:
+def _decrypt_cbc_file(
+    src_path: str,
+    dest_path: str,
+    key: bytes,
+    exact_size: int = -1,
+    progress_cb: Callable[[int], None] | None = None,
+) -> None:
     decryptor = Cipher(algorithms.AES(key), modes.CBC(_ZERO_IV)).decryptor()
     total_written = 0
+    chunks_read = 0
+    total_size = 0
+    if progress_cb is not None:
+        try:
+            total_size = os.path.getsize(src_path)
+        except OSError:
+            total_size = 0
     tmp_path = dest_path + ".tmp"
     try:
         with open(src_path, "rb") as src, open(tmp_path, "wb") as dst:
             pending = b""
             while True:
-                chunk = src.read(65536)
+                chunk = src.read(262144)
                 if not chunk:
                     break
+                chunks_read += 1
                 dec = decryptor.update(chunk)
                 if pending:
                     dst.write(pending)
                     total_written += len(pending)
                 pending = dec
+                if chunks_read % 16 == 0:
+                    if progress_cb is not None and total_size > 0:
+                        progress_cb(min(99, int(total_written * 100 / total_size)))
+                    time.sleep(0)
             tail = pending + decryptor.finalize()
             if exact_size >= 0:
                 remaining = max(0, exact_size - total_written)
@@ -273,6 +407,8 @@ def _decrypt_cbc_file(src_path: str, dest_path: str, key: bytes, exact_size: int
                         tail = tail[:-pad]
                 dst.write(tail)
         os.replace(tmp_path, dest_path)
+        if progress_cb is not None:
+            progress_cb(100)
     except Exception:
         try:
             if os.path.isfile(tmp_path):
@@ -298,6 +434,7 @@ class IosBackupExtractor:
             self.manifest_plist = plistlib.load(stream)
         self.encrypted = bool(self.manifest_plist.get("IsEncrypted"))
         self.keybag: BackupKeyBag | None = None
+        self._uses_apple_sha1_ids: bool | None = None
 
         if self.encrypted:
             if not password:
@@ -308,7 +445,25 @@ class IosBackupExtractor:
             self.keybag = BackupKeyBag(bytes(keybag_blob))
             self.keybag.unlock(password)
 
-        self._tempdir = tempfile.TemporaryDirectory(prefix="winzapp-ios-bkp-")
+        try:
+            m_st = os.stat(manifest_db_path)
+            m_mtime_ns, m_size = int(m_st.st_mtime_ns), int(m_st.st_size)
+        except OSError:
+            m_mtime_ns, m_size = 0, 0
+        pwd_digest = (
+            hashlib.sha256(password.encode("utf-8")).hexdigest()
+            if self.encrypted
+            else ""
+        )
+        self._cache_key = (
+            os.path.normcase(os.path.abspath(backup_dir)),
+            m_mtime_ns,
+            m_size,
+            self.encrypted,
+            pwd_digest,
+        )
+        self._cached_ws = _get_or_create_cached_workspace(self._cache_key)
+        self._tempdir = decrypted_temp_dir(IOS_EXTRACT_PREFIX)
         try:
             self._manifest_db = self._prepare_manifest_db(manifest_db_path)
         except Exception:
@@ -316,7 +471,10 @@ class IosBackupExtractor:
             raise
 
     def close(self) -> None:
-        self._tempdir.cleanup()
+        try:
+            self._tempdir.cleanup()
+        except OSError:
+            pass
 
     def __enter__(self) -> IosBackupExtractor:
         return self
@@ -327,22 +485,26 @@ class IosBackupExtractor:
     def _prepare_manifest_db(self, src_manifest_db: str) -> str:
         if not self.encrypted:
             return src_manifest_db
-        assert self.keybag is not None
-        manifest_key = self.manifest_plist.get("ManifestKey")
-        if not isinstance(manifest_key, (bytes, bytearray)) or len(manifest_key) <= 4:
-            raise LocalImportError("corrupt_source")
-        pclass = int.from_bytes(manifest_key[:4], "little")
-        raw_key = self.keybag.unwrap_key(pclass, bytes(manifest_key[4:]))
-        dest = os.path.join(self._tempdir.name, "Manifest.db")
-        _decrypt_cbc_file(src_manifest_db, dest, raw_key)
-        try:
-            with open(dest, "rb") as stream:
-                header = stream.read(16)
-        except OSError as exc:
-            raise LocalImportError("corrupt_source") from exc
-        if not header.startswith(b"SQLite format 3\x00"):
-            raise LocalImportError("wrong_password")
-        return dest
+        with self._cached_ws.lock:
+            if self._cached_ws.manifest_db and os.path.isfile(self._cached_ws.manifest_db):
+                return self._cached_ws.manifest_db
+            assert self.keybag is not None
+            manifest_key = self.manifest_plist.get("ManifestKey")
+            if not isinstance(manifest_key, (bytes, bytearray)) or len(manifest_key) <= 4:
+                raise LocalImportError("corrupt_source")
+            pclass = int.from_bytes(manifest_key[:4], "little")
+            raw_key = self.keybag.unwrap_key(pclass, bytes(manifest_key[4:]))
+            dest = os.path.join(self._cached_ws.tempdir.name, "Manifest.db")
+            _decrypt_cbc_file(src_manifest_db, dest, raw_key)
+            try:
+                with open(dest, "rb") as stream:
+                    header = stream.read(16)
+            except OSError as exc:
+                raise LocalImportError("corrupt_source") from exc
+            if not header.startswith(b"SQLite format 3\x00"):
+                raise LocalImportError("wrong_password")
+            self._cached_ws.manifest_db = dest
+            return dest
 
     def _locate_blob_path(self, file_id: str) -> str:
         # A forged Manifest.db must not point outside the backup folder.
@@ -382,62 +544,151 @@ class IosBackupExtractor:
             ciphertext = stream.read()
         return _decrypt_cbc_bytes(ciphertext, file_key, exact_size=size)
 
-    def extract_to(self, file_id: str, file_blob: bytes | None, dest_path: str) -> bool:
+    def extract_to(
+        self,
+        file_id: str,
+        file_blob: bytes | None,
+        dest_path: str,
+        progress_cb: Callable[[int], None] | None = None,
+    ) -> bool:
         src = self._locate_blob_path(file_id)
         if not src:
             return False
         os.makedirs(os.path.dirname(dest_path), exist_ok=True)
         if not self.encrypted:
-            shutil.copy2(src, dest_path)
+            tmp_path = dest_path + ".tmp"
+            chunks_copied = 0
+            total_size = 0
+            copied_bytes = 0
+            if progress_cb is not None:
+                try:
+                    total_size = os.path.getsize(src)
+                except OSError:
+                    total_size = 0
+            try:
+                with open(src, "rb") as src_stream, open(tmp_path, "wb") as dst_stream:
+                    while True:
+                        chunk = src_stream.read(1048576)
+                        if not chunk:
+                            break
+                        dst_stream.write(chunk)
+                        copied_bytes += len(chunk)
+                        chunks_copied += 1
+                        if chunks_copied % 4 == 0:
+                            if progress_cb is not None and total_size > 0:
+                                progress_cb(min(99, int(copied_bytes * 100 / total_size)))
+                            time.sleep(0)
+                shutil.copystat(src, tmp_path)
+                os.replace(tmp_path, dest_path)
+                if progress_cb is not None:
+                    progress_cb(100)
+            except Exception:
+                try:
+                    if os.path.isfile(tmp_path):
+                        os.remove(tmp_path)
+                except OSError:
+                    pass
+                raise
             return True
         if not file_blob or self.keybag is None:
             return False
         pclass, enc_key, size = _extract_file_crypto_info(file_blob)
         wrapped_pclass = int.from_bytes(enc_key[:4], "little") or pclass
         file_key = self.keybag.unwrap_key(wrapped_pclass, enc_key[4:])
-        _decrypt_cbc_file(src, dest_path, file_key, exact_size=size)
+        _decrypt_cbc_file(src, dest_path, file_key, exact_size=size, progress_cb=progress_cb)
         return True
 
-    def extract_whatsapp_databases(self) -> tuple[str, str, dict[str, tuple[str, bytes | None]]]:
+    def extract_whatsapp_databases(
+        self,
+        include_media_index: bool = True,
+        *,
+        include_contacts: bool = True,
+        progress_cb: Callable[[int], None] | None = None,
+    ) -> tuple[str, str, dict[str, tuple[str, bytes | None]]]:
         """Extract ``ChatStorage.sqlite`` (+ optional ``ContactsV2.sqlite``) and
         return ``(chat_storage_path, contacts_path, media_entries)``.
 
-        ``media_entries`` maps normalized relative paths (e.g. ``Media/...``) to
-        ``(fileID, file_blob)`` so media can be read on demand without copying the
-        entire iPhone backup's media directory upfront.
+        When ``include_media_index`` is ``False``, probes ``Manifest.db`` by
+        deterministic Apple SHA-1 ``fileID`` primary key first so opening a
+        300k-entry ``Manifest.db`` takes under a millisecond, and caches any
+        required WAL/decrypted DB extraction across the dialog session.
         """
-        conn = sqlite3.connect(self._manifest_db)
+        conn = _open_sqlite_readonly(self._manifest_db)
         try:
             placeholders = ",".join("?" for _ in WHATSAPP_DOMAINS)
-            rows = conn.execute(
-                f"SELECT fileID, domain, relativePath, flags, file FROM Files "
-                f"WHERE domain IN ({placeholders})",
-                WHATSAPP_DOMAINS,
-            ).fetchall()
+            rows = []
+            if not include_media_index:
+                pk_fids = [
+                    hashlib.sha1(f"{dom}-{rel}".encode("utf-8")).hexdigest()
+                    for dom in WHATSAPP_DOMAINS
+                    for rel in _DB_MANIFEST_REL_CANDIDATES
+                ]
+                pk_marks = ",".join("?" for _ in pk_fids)
+                cur = conn.execute(
+                    f"SELECT fileID, domain, relativePath, flags, file FROM Files "
+                    f"WHERE fileID IN ({pk_marks})",
+                    pk_fids,
+                )
+                try:
+                    rows = cur.fetchall()
+                finally:
+                    cur.close()
+                has_chat_row = any(
+                    rel_path
+                    and flags != 2
+                    and os.path.basename(str(rel_path).replace("\\", "/"))
+                    in ("ChatStorage.sqlite", "ChatStorage.sqlite.enc")
+                    for _fid, _dom, rel_path, flags, _blob in rows
+                )
+                if not has_chat_row:
+                    sql = (
+                        f"SELECT fileID, domain, relativePath, flags, file FROM Files "
+                        f"WHERE domain IN ({placeholders}) "
+                        f"AND (relativePath LIKE '%ChatStorage.sqlite%' "
+                        f"OR relativePath LIKE '%ContactsV2.sqlite%')"
+                    )
+                    cur = conn.execute(sql, WHATSAPP_DOMAINS)
+                    try:
+                        rows = cur.fetchall()
+                    finally:
+                        cur.close()
+            else:
+                sql = (
+                    f"SELECT fileID, domain, relativePath, flags, file FROM Files "
+                    f"WHERE domain IN ({placeholders})"
+                )
+                cur = conn.execute(sql, WHATSAPP_DOMAINS)
+                try:
+                    rows = cur.fetchall()
+                finally:
+                    cur.close()
         except sqlite3.Error as exc:
             raise LocalImportError("corrupt_source") from exc
         finally:
             conn.close()
 
-        chat_candidates: list[tuple[str, str, bytes | None]] = []
+        chat_candidates: list[tuple[str, str, bytes | None, str, str]] = []
         wal_entries: dict[str, tuple[str, bytes | None]] = {}
         contacts_entry: tuple[str, bytes | None] | None = None
+        contacts_wal_entries: dict[str, tuple[str, bytes | None]] = {}
         e2ee_enc_seen = False
         media_entries: dict[str, tuple[str, bytes | None]] = {}
 
-        for file_id, _domain, rel_path, flags, blob in rows:
+        for file_id, domain, rel_path, flags, blob in rows:
             if not rel_path or flags == 2:
                 continue
             rel_norm = rel_path.replace("\\", "/").lstrip("/")
             base = os.path.basename(rel_norm)
             if base == "ChatStorage.sqlite":
-                chat_candidates.append((rel_norm, file_id, blob))
+                chat_candidates.append((rel_norm, file_id, blob, str(domain or ""), str(rel_path)))
             elif base in ("ChatStorage.sqlite-wal", "ChatStorage.sqlite-shm"):
                 wal_entries[base] = (file_id, blob)
             elif base == "ChatStorage.sqlite.enc":
                 e2ee_enc_seen = True
             elif base == "ContactsV2.sqlite" and contacts_entry is None:
                 contacts_entry = (file_id, blob)
+            elif base in ("ContactsV2.sqlite-wal", "ContactsV2.sqlite-shm"):
+                contacts_wal_entries[base] = (file_id, blob)
             elif "Media/" in rel_norm or rel_norm.startswith("Media/"):
                 idx = rel_norm.find("Media/")
                 rel_key = rel_norm[idx:] if idx >= 0 else rel_norm
@@ -451,22 +702,278 @@ class IosBackupExtractor:
 
         # Prefer root ChatStorage.sqlite over nested backups if more than one exists.
         chat_candidates.sort(key=lambda item: (item[0].count("/"), len(item[0])))
-        _rel, chat_fid, chat_blob = chat_candidates[0]
-        chat_dest = os.path.join(self._tempdir.name, "ChatStorage.sqlite")
-        if not self.extract_to(chat_fid, chat_blob, chat_dest):
-            raise LocalImportError("source_not_found")
-        for suffix in ("ChatStorage.sqlite-wal", "ChatStorage.sqlite-shm"):
-            if suffix in wal_entries:
-                self.extract_to(
-                    wal_entries[suffix][0],
-                    wal_entries[suffix][1],
-                    os.path.join(self._tempdir.name, suffix),
-                )
+        _rel, chat_fid, chat_blob, chat_domain, chat_raw_rel = chat_candidates[0]
+        expected_chat_sha1 = hashlib.sha1(
+            f"{chat_domain}-{chat_raw_rel}".encode("utf-8")
+        ).hexdigest()
+        self._uses_apple_sha1_ids = bool(str(chat_fid).lower() == expected_chat_sha1)
 
-        contacts_dest = ""
-        if contacts_entry is not None:
-            candidate = os.path.join(self._tempdir.name, "ContactsV2.sqlite")
-            if self.extract_to(contacts_entry[0], contacts_entry[1], candidate):
-                contacts_dest = candidate
+        non_empty_chat_wal = (
+            "ChatStorage.sqlite-wal" in wal_entries
+            and self.file_size_estimate(wal_entries["ChatStorage.sqlite-wal"][0])
+            > _SQLITE_EMPTY_WAL_HEADER_BYTES
+        )
+
+        with self._cached_ws.lock:
+            self._cached_ws.uses_apple_sha1_ids = self._uses_apple_sha1_ids
+            if progress_cb is not None:
+                progress_cb(10)
+            if not self.encrypted and not non_empty_chat_wal:
+                chat_dest = self._locate_blob_path(chat_fid)
+                if not chat_dest:
+                    raise LocalImportError("source_not_found")
+                if progress_cb is not None:
+                    progress_cb(100)
+            elif self._cached_ws.chat_db and os.path.isfile(self._cached_ws.chat_db):
+                chat_dest = self._cached_ws.chat_db
+                if progress_cb is not None:
+                    progress_cb(100)
+            else:
+                chat_dest = os.path.join(self._cached_ws.tempdir.name, "ChatStorage.sqlite")
+                chat_cb = (
+                    (lambda p: progress_cb(10 + int(max(0, min(100, p)) * 0.85)))
+                    if progress_cb is not None
+                    else None
+                )
+                if not self.extract_to(chat_fid, chat_blob, chat_dest, progress_cb=chat_cb):
+                    raise LocalImportError("source_not_found")
+                for suffix in ("ChatStorage.sqlite-wal", "ChatStorage.sqlite-shm"):
+                    if suffix in wal_entries:
+                        self.extract_to(
+                            wal_entries[suffix][0],
+                            wal_entries[suffix][1],
+                            os.path.join(self._cached_ws.tempdir.name, suffix),
+                        )
+                self._cached_ws.chat_db = chat_dest
+                if progress_cb is not None:
+                    progress_cb(100)
+
+            contacts_dest = ""
+            if include_contacts and contacts_entry is not None:
+                non_empty_contacts_wal = (
+                    "ContactsV2.sqlite-wal" in contacts_wal_entries
+                    and self.file_size_estimate(
+                        contacts_wal_entries["ContactsV2.sqlite-wal"][0]
+                    )
+                    > _SQLITE_EMPTY_WAL_HEADER_BYTES
+                )
+                if not self.encrypted and not non_empty_contacts_wal:
+                    contacts_dest = self._locate_blob_path(contacts_entry[0])
+                elif self._cached_ws.contacts_db and os.path.isfile(self._cached_ws.contacts_db):
+                    contacts_dest = self._cached_ws.contacts_db
+                else:
+                    candidate = os.path.join(self._cached_ws.tempdir.name, "ContactsV2.sqlite")
+                    if self.extract_to(contacts_entry[0], contacts_entry[1], candidate):
+                        for suffix in ("ContactsV2.sqlite-wal", "ContactsV2.sqlite-shm"):
+                            if suffix in contacts_wal_entries:
+                                self.extract_to(
+                                    contacts_wal_entries[suffix][0],
+                                    contacts_wal_entries[suffix][1],
+                                    os.path.join(self._cached_ws.tempdir.name, suffix),
+                                )
+                        self._cached_ws.contacts_db = candidate
+                        contacts_dest = candidate
 
         return chat_dest, contacts_dest, media_entries
+
+    @staticmethod
+    def _record_manifest_media_row(
+        media_entries: dict[str, tuple[str, bytes | None]],
+        file_id: str,
+        rel_path: str | None,
+        flags: int | None,
+        blob: bytes | None,
+        wanted: set[str] | None = None,
+    ) -> None:
+        if not rel_path or flags == 2:
+            return
+        rel_norm = rel_path.replace("\\", "/").lstrip("/")
+        idx = rel_norm.find("Media/")
+        rel_key = rel_norm[idx:] if idx >= 0 else rel_norm
+        if wanted is not None:
+            if (
+                rel_key not in wanted
+                and rel_norm not in wanted
+                and not (rel_key.startswith("Media/") and rel_key[6:] in wanted)
+            ):
+                return
+        media_entries[rel_key] = (file_id, blob)
+        if rel_norm != rel_key:
+            media_entries.setdefault(rel_norm, (file_id, blob))
+
+    def load_media_index(
+        self,
+        needed_rel_paths: set[str] | None = None,
+        cancel_check: Callable[[], bool] | None = None,
+        *,
+        include_blobs: bool = True,
+        progress_cb: Callable[[int], None] | None = None,
+    ) -> dict[str, tuple[str, bytes | None]]:
+        """Stream ``Manifest.db`` media entries, optionally filtered to *needed_rel_paths*.
+
+        For bounded filtered requests, uses Apple's deterministic SHA-1 ``fileID``
+        primary-key lookup. The ``relativePath`` scan fallback runs only for
+        synthetic fixtures that do not use Apple SHA-1 ``fileID``s, avoiding
+        expensive scans when deleted media files are absent from real backups.
+        """
+        if needed_rel_paths is not None and not needed_rel_paths:
+            return {}
+        wanted: set[str] | None = None
+        if needed_rel_paths is not None:
+            wanted = set()
+            for rel in needed_rel_paths:
+                wanted.update(_normalize_media_rel_keys(rel))
+            if not wanted:
+                return {}
+
+        read_blobs = bool(self.encrypted and include_blobs)
+        blob_col = "file" if read_blobs else "NULL"
+
+        media_entries: dict[str, tuple[str, bytes | None]] = {}
+        conn = _open_sqlite_readonly(self._manifest_db)
+        try:
+            placeholders = ",".join("?" for _ in WHATSAPP_DOMAINS)
+
+            if needed_rel_paths is not None and 0 < len(needed_rel_paths) <= 5000:
+                per_rel_cands: list[tuple[str, tuple[str, ...], list[str]]] = []
+                all_fids: list[str] = []
+                seen_fids: set[str] = set()
+                for rel in needed_rel_paths:
+                    rel_clean = (rel or "").replace("\\", "/").lstrip("/")
+                    if not rel_clean:
+                        continue
+                    cands: list[str] = []
+                    for cand in (
+                        rel_clean,
+                        f"Message/{rel_clean}",
+                        f"Media/{rel_clean}",
+                        f"Message/Media/{rel_clean}",
+                        f"Library/{rel_clean}",
+                        f"Library/Media/{rel_clean}",
+                    ):
+                        if cand not in cands:
+                            cands.append(cand)
+                    if rel_clean.startswith("Media/"):
+                        stripped = rel_clean[6:]
+                        if stripped:
+                            for cand in (stripped, f"Message/{stripped}", f"Library/{stripped}"):
+                                if cand not in cands:
+                                    cands.append(cand)
+                    norm_keys = _normalize_media_rel_keys(rel_clean)
+                    per_rel_cands.append((rel_clean, norm_keys, cands))
+                    for domain in WHATSAPP_DOMAINS:
+                        for cand in cands:
+                            fid = hashlib.sha1(f"{domain}-{cand}".encode("utf-8")).hexdigest()
+                            if fid not in seen_fids:
+                                seen_fids.add(fid)
+                                all_fids.append(fid)
+
+                for i in range(0, len(all_fids), 400):
+                    if cancel_check is not None and cancel_check():
+                        raise LocalImportError("cancelled")
+                    chunk = all_fids[i:i + 400]
+                    fid_marks = ",".join("?" for _ in chunk)
+                    cur = conn.execute(
+                        f"SELECT fileID, relativePath, flags, {blob_col} FROM Files "
+                        f"WHERE fileID IN ({fid_marks})",
+                        chunk,
+                    )
+                    try:
+                        for file_id, rel_path, flags, blob in cur.fetchall():
+                            self._record_manifest_media_row(
+                                media_entries, file_id, rel_path, flags, blob, wanted
+                            )
+                    finally:
+                        cur.close()
+                    if progress_cb is not None and all_fids:
+                        progress_cb(min(99, int((i + len(chunk)) * 100 / len(all_fids))))
+                    if i + 400 < len(all_fids):
+                        time.sleep(0)
+
+                uses_sha1 = (
+                    self._uses_apple_sha1_ids
+                    if self._uses_apple_sha1_ids is not None
+                    else self._cached_ws.uses_apple_sha1_ids
+                )
+                if not uses_sha1:
+                    unmatched_cands: list[str] = []
+                    seen_unmatched: set[str] = set()
+                    for _rel_clean, norm_keys, cands in per_rel_cands:
+                        if any(k in media_entries for k in norm_keys):
+                            continue
+                        for cand in cands:
+                            if cand not in seen_unmatched:
+                                seen_unmatched.add(cand)
+                                unmatched_cands.append(cand)
+
+                    for i in range(0, len(unmatched_cands), 400):
+                        if cancel_check is not None and cancel_check():
+                            raise LocalImportError("cancelled")
+                        chunk = unmatched_cands[i:i + 400]
+                        cand_marks = ",".join("?" for _ in chunk)
+                        cur = conn.execute(
+                            f"SELECT fileID, relativePath, flags, {blob_col} FROM Files "
+                            f"WHERE domain IN ({placeholders}) AND relativePath IN ({cand_marks})",
+                            (*WHATSAPP_DOMAINS, *chunk),
+                        )
+                        try:
+                            for file_id, rel_path, flags, blob in cur.fetchall():
+                                self._record_manifest_media_row(
+                                    media_entries, file_id, rel_path, flags, blob, wanted
+                                )
+                        finally:
+                            cur.close()
+                        if i + 400 < len(unmatched_cands):
+                            time.sleep(0)
+                return media_entries
+
+            sql = (
+                f"SELECT fileID, relativePath, flags, {blob_col} FROM Files "
+                f"WHERE domain IN ({placeholders}) "
+                f"AND relativePath LIKE '%Media/%'"
+            )
+            cur = conn.execute(sql, WHATSAPP_DOMAINS)
+            seen_manifest_rows = 0
+            try:
+                while True:
+                    if cancel_check is not None and cancel_check():
+                        raise LocalImportError("cancelled")
+                    batch = cur.fetchmany(4000)
+                    if not batch:
+                        break
+                    seen_manifest_rows += len(batch)
+                    for file_id, rel_path, flags, blob in batch:
+                        self._record_manifest_media_row(
+                            media_entries, file_id, rel_path, flags, blob, wanted
+                        )
+                    if progress_cb is not None:
+                        progress_cb(min(95, int(seen_manifest_rows * 100 / (seen_manifest_rows + 40000))))
+                    time.sleep(0)
+            finally:
+                cur.close()
+            if progress_cb is not None:
+                progress_cb(100)
+        except sqlite3.Error as exc:
+            raise LocalImportError("corrupt_source") from exc
+        finally:
+            conn.close()
+        return media_entries
+
+
+class IosBackupMediaLookup:
+    """On-demand resolver backed by Manifest.db entries (no upfront closure explosion)."""
+
+    def __init__(self, extractor: IosBackupExtractor, entries: dict[str, tuple[str, bytes | None]]):
+        self._extractor = extractor
+        self._entries = entries
+
+    def resolve(self, rel: str) -> tuple[Callable[[], bytes | None] | None, int]:
+        for candidate_key in _normalize_media_rel_keys(rel):
+            entry = self._entries.get(candidate_key)
+            if entry is not None:
+                fid, blob = entry
+                return (
+                    (lambda f=fid, b=blob: self._extractor.read_file_bytes(f, b)),
+                    self._extractor.file_size_estimate(fid),
+                )
+        return None, 0
