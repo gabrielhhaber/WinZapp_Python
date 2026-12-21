@@ -59,6 +59,8 @@ from core.utils import (
 )
 from core.remote_message_state import chat_aliases
 from core.transcription import stored as stored_transcription
+from core.ordered_db_writes import submit_db_write
+from core.server_event_journal import op_edit_events
 
 
 class MessageEventsMixin:
@@ -382,6 +384,7 @@ class MessageEventsMixin:
                       getattr(self, "_lid_to_phone", {}).get(remote_jid, ""),
                       getattr(self, "_phone_to_lid", {}).get(self._normalize_jid(remote_jid), "")]
         removed = 0
+        stored_events = []
         for jid in dict.fromkeys(j for j in candidates if j):
             chat = self.chats.get(jid) or {}
             records = chat.get("messages", {}).get("messages", {}).get("records", [])
@@ -406,12 +409,9 @@ class MessageEventsMixin:
             # capped and store-only history fetches never load what they
             # write, so a copy can sit on disk with nothing in memory. A
             # DELETE of a row that is not there is harmless.
-            for event_id in ids:
-                try:
-                    self.db.delete_message(jid, event_id)
-                except Exception as e:
-                    logging.error("[edit] failed to delete stored edit event %s: %s",
-                                  event_id, e)
+            stored_events.append((jid, sorted(ids)))
+        if stored_events:
+            submit_db_write(self, op_edit_events(stored_events))
         if removed:
             self._schedule_set_chats()
         return removed

@@ -1528,6 +1528,40 @@ class DatabaseManager:
                 )
             await conn.commit()
 
+    async def delete_chat_messages_through(self, remote_jid: str, before_ts: int,
+                                           delete_ids=(), keep_message_ids=()) -> None:
+        """Remove a chat's messages sent before *before_ts* (seconds) and the
+        ones named in *delete_ids*, except *keep_message_ids*.
+
+        Not "up to and including": a message that arrives while the clear that
+        came from another device waits in a queue, and shares the second of the
+        last message the clear covered, is not in *delete_ids* and is not before
+        the cutoff, so it stays."""
+        keep = {m for m in (keep_message_ids or []) if m}
+        ids = [m for m in (delete_ids or []) if m]
+        async with self._write_lock:
+            conn = await self._ensure_conn()
+            await self._delete_through(conn, remote_jid, before_ts, ids, keep)
+            await conn.commit()
+
+    @staticmethod
+    async def _delete_through(conn, remote_jid, before_ts, ids, keep=frozenset()):
+        """Delete the chat's rows older than *before_ts* or named in *ids*,
+        except *keep*, in statements of at most 500 ids: one statement with
+        every id would pass SQLite's limit on bound variables."""
+        cursor = await conn.execute(
+            "SELECT message_id FROM messages WHERE remote_jid=? AND timestamp<?",
+            (remote_jid, int(before_ts)))
+        doomed = {row[0] for row in await cursor.fetchall()}
+        doomed.update(ids)
+        doomed -= keep
+        doomed = list(doomed)
+        for start in range(0, len(doomed), 500):
+            chunk = doomed[start:start + 500]
+            await conn.execute(
+                f"DELETE FROM messages WHERE remote_jid=? AND message_id IN ({','.join('?' * len(chunk))})",
+                (remote_jid, *chunk))
+
     # ── Contacts ────────────────────────────────────────────────────────────
 
     async def get_contacts(self) -> dict[str, dict]:

@@ -853,6 +853,12 @@ class WindowLifecycleMixin:
                     flush_drafts()
                 except Exception as exc:
                     logging.warning("[shutdown] saving drafts failed: %s", type(exc).__name__)
+            writer = getattr(self, "_server_event_writes", None)
+            if writer is not None:
+                try:
+                    writer.close(timeout=5.0)
+                except Exception:
+                    logging.exception("[shutdown] draining server-event writes failed")
             if hasattr(self, "db") and self.db is not None:
                 try:
                     self.db.close()
