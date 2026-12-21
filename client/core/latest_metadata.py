@@ -31,6 +31,12 @@ class LatestMetadataWrite:
             self._pending = self._latest = self._generation, snapshot
             return self._reserve()
 
+    @property
+    def has_uncommitted(self) -> bool:
+        """For a merging writer: is any accepted value still unwritten?"""
+        with self._lock:
+            return bool(self._uncommitted)
+
     def _reserve(self):
         # Caller owns _lock. Retain one failed snapshot for a later offer/close.
         if self._active is not None or self._pending is None:

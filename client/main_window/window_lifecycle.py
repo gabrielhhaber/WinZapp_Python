@@ -920,6 +920,11 @@ class WindowLifecycleMixin:
                 self._do_save()
             except Exception:
                 logging.exception("[_flush_pending_debounced_saves] _do_save() failed")
+        # What user actions queued on the bridge: a Windows logoff never
+        # closes the database, so nothing else waits for it.
+        wait = getattr(getattr(self, "db", None), "wait_for_event_writes", None)
+        if wait is not None:
+            wait(timeout=3.0)
         self._flush_pending_settings_save()
 
     def _flush_pending_settings_save(self):

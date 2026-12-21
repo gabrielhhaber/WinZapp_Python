@@ -300,6 +300,12 @@ class DatabaseBridge(EventWritesMixin):
         DatabaseManager.import_from_dict()'s own docstring for when that
         matters (an F5 resync should not also discard those).
         """
+        if clear_first and not clear_metadata:
+            # The kept metadata may still have a newer value queued, which the
+            # reset below would discard. Waited for outside it: a flush inside
+            # the reset would wait on the reset itself.
+            self.wait_for_event_writes(timeout=_DEFAULT_CALL_TIMEOUT)
+
         def operation():
             return self._db.import_from_dict(data, clear_first=clear_first, clear_metadata=clear_metadata)
         reset_operation = (lambda: self._reset_metadata_writers(operation)) if clear_metadata else operation
@@ -488,6 +494,9 @@ class DatabaseBridge(EventWritesMixin):
                                      delete_ids=(), keep_message_ids=()) -> None:
         return self._call(self._db.delete_chat_messages_through(
             remote_jid, before_ts, delete_ids, keep_message_ids))
+
+    def delete_chat_through(self, jid: str, before_ts: int, delete_ids=()) -> None:
+        return self._call(self._db.delete_chat_through(jid, before_ts, delete_ids))
 
     def upsert_contact(self, jid: str, data: dict) -> None:
         return self._call(self._db.upsert_contact(jid, data))
