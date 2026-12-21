@@ -20,6 +20,7 @@ from ui.optional_button import OptionalButton
 
 from core.conversation_view import conversation_in_view
 from core.starred_list import StarredEntry, matching, row_text, without
+from ui.debounced_search import bind_debounced_search
 from ui.dialogs.background_work import BackgroundWork
 from ui.dialogs.labelled_control import add_labelled
 from ui.dialogs.starred_row_actions import StarredRowActions
@@ -78,7 +79,9 @@ class StarredMessagesDialog(BackgroundWork, wx.Dialog):
         sizer = wx.BoxSizer(wx.VERTICAL)
         self._search = add_labelled(self, sizer, i18n.t("starred_search"),
                                     lambda: wx.TextCtrl(self))
-        self._search.Bind(wx.EVT_TEXT, self._on_search)
+        # Typing waits for a pause, clearing the field is immediate, and leaving
+        # the field (Tab) or any action first brings the list up to date.
+        self._search_debouncer = bind_debounced_search(self._search, self._on_search)
         self._list = add_labelled(self, sizer, i18n.t("starred_list"),
                                   lambda: wx.ListBox(self, style=wx.LB_SINGLE), 1)  # no type-ahead: rows are message text
         self._list.Bind(wx.EVT_LISTBOX_DCLICK, self._on_open)
@@ -142,6 +145,7 @@ class StarredMessagesDialog(BackgroundWork, wx.Dialog):
     # ── list ──────────────────────────────────────────────────────────────
 
     def _selected(self):
+        self._search_debouncer.flush()      # never act on rows the typing has already left
         index = self._list.GetSelection()
         return self._shown[index] if 0 <= index < len(self._shown) else None
 

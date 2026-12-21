@@ -516,7 +516,7 @@ class MediaViewerDialog(wx.Dialog):
         try:
             self._loading_label.Hide()
             self._display_loaded_path(item, path)
-        except (RuntimeError, wx.wxAssertionError, Exception) as exc:
+        except (RuntimeError, wx.wxAssertionError, Exception):
             pass
 
     def _on_load_failed(self, generation: int):
@@ -526,7 +526,7 @@ class MediaViewerDialog(wx.Dialog):
             return
         try:
             self._show_error()
-        except (RuntimeError, wx.wxAssertionError, Exception) as exc:
+        except (RuntimeError, wx.wxAssertionError, Exception):
             pass
 
     def _display_loaded_path(self, item: dict, path: str):

@@ -573,16 +573,6 @@ msgid "Type a phone number"
 msgstr "Wpisz numer telefonu"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#, python-brace-format
-msgctxt "add_member_privacy_invite_sent"
-msgid ""
-"{names} could not be added directly because of their privacy settings — "
-"WhatsApp sent an invite instead."
-msgstr ""
-"Nie udało się dodać {names} bezpośrednio ze względu na ustawienia "
-"prywatności — WhatsApp wysłał zamiast tego zaproszenie."
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/add_member_dialog.py
 msgctxt "add_member_success"
 msgid "Members added successfully."
@@ -2678,12 +2668,6 @@ msgid "&Background notification sound for groups:"
 msgstr "&Dźwięk powiadomienia w tle dla grup:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#, python-brace-format
-msgctxt "alert_tone_item"
-msgid "Alert {n}"
-msgstr "Dźwięk {n}"
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "alert_tone_private_label"
 msgid "Background &notification sound for private chats:"
@@ -2959,15 +2943,6 @@ msgid "Setup complete"
 msgstr "Konfiguracja ukończona"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-msgctxt "api_startup_text"
-msgid ""
-"Starting the WinZapp API. On the first run this process may take up to 3 "
-"minutes while the database is being prepared. Please wait..."
-msgstr ""
-"Uruchamianie API WinZappa. Przy pierwszym uruchomieniu przygotowanie bazy "
-"danych może potrwać do 3 minut. Proszę czekać..."
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "api_startup_title"
 msgid "WinZapp | Starting WPPConnect, please wait..."
 msgstr "WinZapp | Uruchamianie WPPConnect, proszę czekać..."
@@ -3151,11 +3126,6 @@ msgctxt "attachment_scheduled_list"
 msgid "Scheduled messages"
 msgstr "Zaplanowane wiadomości"
 
-#: translations/en-US/LC_MESSAGES/winzapp.po
-msgctxt "attachment_sending"
-msgid "sending..."
-msgstr "wysyłanie..."
-
 #: translations/en-US/LC_MESSAGES/winzapp.po client/main_window/sending.py
 #: client/status_tab/status_voice.py
 msgctxt "audio_convert_failed"
@@ -3180,11 +3150,6 @@ msgstr "Domyślne urządzenie odtwarzające"
 msgctxt "audio_device_default"
 msgid "System default"
 msgstr "Domyślne urządzenie systemowe"
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
-msgctxt "audio_device_effects_output"
-msgid "Sound effects output:"
-msgstr "Wyjście efektów dźwiękowych:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/voice_recording.py
@@ -3226,16 +3191,6 @@ msgid ""
 msgstr ""
 "Nie udało się otworzyć urządzenia odtwarzającego \"{device}\". WinZapp użyje"
 " domyślnego urządzenia odtwarzającego systemu."
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
-msgctxt "audio_device_voice_input"
-msgid "Voice message input (microphone):"
-msgstr "Wejście wiadomości głosowych (mikrofon):"
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
-msgctxt "audio_device_voice_output"
-msgid "Voice message output (playback):"
-msgstr "Wyjście wiadomości głosowych (odtwarzanie):"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
@@ -5555,11 +5510,6 @@ msgctxt "channels_recommended"
 msgid "Recommended channels: {count}"
 msgstr "Polecane kanały: {count}"
 
-#: translations/en-US/LC_MESSAGES/winzapp.po
-msgctxt "channels_refresh"
-msgid "&Refresh"
-msgstr "&Odśwież"
-
 #: translations/en-US/LC_MESSAGES/winzapp.po client/ui/dialogs/channels.py
 msgctxt "channels_role_admin"
 msgid "you are an admin"
@@ -5871,11 +5821,6 @@ msgstr "Obecny PIN"
 msgctxt "chat_lock_forgot_pin"
 msgid "&I forgot my PIN"
 msgstr "&Nie pamiętam PIN-u"
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
-msgctxt "chat_lock_hide_navigation"
-msgid "Hide Locked chats from the navigation menu"
-msgstr "Ukryj „Zabezpieczone czaty” w menu nawigacji"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/ui/chat_lock.py
 msgctxt "chat_lock_new_pin_confirm_label"
@@ -7780,11 +7725,6 @@ msgctxt "connection_failed"
 msgid "Could not connect to {app_name}. The error message displayed was:"
 msgstr "Nie udało się połączyć z {app_name}. Wyświetlony komunikat błędu:"
 
-#: translations/en-US/LC_MESSAGES/winzapp.po
-msgctxt "connection_lost"
-msgid "Internet connection lost."
-msgstr "Utracono połączenie z internetem."
-
 #: translations/en-US/LC_MESSAGES/winzapp.po client/main_window/connection.py
 msgctxt "connection_restored"
 msgid "Internet connection restored."
@@ -8005,11 +7945,6 @@ msgstr "Filtruj czaty"
 msgctxt "conv_filter_unread"
 msgid "Unread"
 msgstr "Nieprzeczytane"
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
-msgctxt "conv_preview_you"
-msgid "you:"
-msgstr "ty:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/conversation_data_dialog.py
@@ -9339,12 +9274,6 @@ msgid "Videos"
 msgstr "Wideo"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#, python-brace-format
-msgctxt "files_selected"
-msgid "{count} file(s) selected"
-msgstr "wybrano {count} plik(ów)"
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/chat_list_selection.py
 msgctxt "filters_cleared"
 msgid "Filters cleared"
@@ -9925,11 +9854,6 @@ msgstr "Niepobrane / linki"
 msgctxt "group_media_list_label"
 msgid "Media &list"
 msgstr "&Lista multimediów"
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
-msgctxt "group_media_loading_history"
-msgid "Loading the group's history..."
-msgstr "Wczytywanie historii grupy..."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "group_media_open_btn"
@@ -10656,11 +10580,6 @@ msgid "hours"
 msgstr "godzin"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-msgctxt "import_sound_pack_button"
-msgid "Import sound pack"
-msgstr "Importuj pakiet dźwięków"
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "import_sound_pack_folder_button"
 msgid "&Import sound folder"
@@ -10746,11 +10665,6 @@ msgctxt "incoming_call_silence_button"
 msgid "&Silence alert"
 msgstr "&Wycisz alert"
 
-#: translations/en-US/LC_MESSAGES/winzapp.po
-msgctxt "incoming_call_stop_button"
-msgid "&Stop"
-msgstr "&Wyłącz"
-
 #: translations/en-US/LC_MESSAGES/winzapp.po client/main_window/calls.py
 #, python-brace-format
 msgctxt "incoming_group_call_announcement"
@@ -10762,15 +10676,6 @@ msgstr "Przychodzące połączenie grupowe w grupie {name}."
 msgctxt "incoming_video_call_announcement"
 msgid "{name} is video calling you."
 msgstr "{name} dzwoni do ciebie z wideo."
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
-msgctxt "instance_state_changed"
-msgid ""
-"An unexpected event occurred. The instance status changed or appears to be "
-"disconnected. Please try pairing again."
-msgstr ""
-"Wystąpiło nieoczekiwane zdarzenie. Status instancji zmienił się lub wygląda "
-"na rozłączony. Spróbuj sparować ponownie."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "interactive_message"
@@ -12230,12 +12135,6 @@ msgstr ""
 "WhatsAppie."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#, python-brace-format
-msgctxt "media_count"
-msgid "{count} media file(s)"
-msgstr "{count} plik(ów) multimedialnych"
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "media_download_details_missing"
 msgid ""
 "WinZapp does not have the download details of this file, and the phone did "
@@ -13575,12 +13474,6 @@ msgstr "&Limit czasu:"
 msgctxt "new_poll_title"
 msgid "New poll"
 msgstr "Nowa ankieta"
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
-#, python-brace-format
-msgctxt "no_QRcode_received"
-msgid "Could not connect to {app_name}. No QR code was received."
-msgstr "Nie udało się połączyć z {app_name}. Nie otrzymano kodu QR."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/archived_panel.py
@@ -16440,11 +16333,6 @@ msgid "Select message"
 msgstr "Zaznacz"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-msgctxt "select_soundpack_file_or_folder"
-msgid "Select sound pack file (.zip) or folder"
-msgstr "Wybierz plik pakietu dźwięków (.zip) lub folder"
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "select_soundpack_zip_dialog_title"
 msgid "Select sound pack .zip file"
@@ -19018,11 +18906,6 @@ msgid "Sound pack imported successfully."
 msgstr "Pakiet dźwięków zaimportowany pomyślnie."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-msgctxt "soundpack_zip_file_filter"
-msgid "Sound Packs (*.zip)|*.zip"
-msgstr "Pakiety dźwiękowe (*.zip)|*.zip"
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "speech_announce_caption"
 msgid "&Announce:"
@@ -20029,11 +19912,6 @@ msgid "No viewers yet."
 msgstr "Brak wyświetleń."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-msgctxt "status_none"
-msgid "No statuses available."
-msgstr "Brak dostępnych statusów."
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/status_tab/status_dialogs.py client/status_tab/status_list.py
 #: client/status_tab/status_viewer.py client/ui/media_viewer.py
 #, python-brace-format
@@ -20077,16 +19955,6 @@ msgstr "Odtworzono"
 msgctxt "status_post_in_progress"
 msgid "The status is still being posted. Please wait."
 msgstr "Status jest nadal publikowany. Poczekaj."
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
-msgctxt "status_post_media"
-msgid "Send media as status"
-msgstr "Wyślij multimedia jako status"
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
-msgctxt "status_post_text"
-msgid "Post text as status"
-msgstr "Opublikuj tekst jako status"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/status_tab/status_composer.py client/status_tab/status_voice.py
@@ -21904,11 +21772,6 @@ msgid "Event sounds"
 msgstr "Dźwięki zdarzeń"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-msgctxt "tab_files_saving"
-msgid "Files and saving"
-msgstr "Pliki i zapisywanie"
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "tab_general"
 msgid "General"
@@ -22079,11 +21942,6 @@ msgstr "%H:%M"
 msgctxt "token_retrieval_failed"
 msgid "Failed to retrieve the user token."
 msgstr "Nie udało się pobrać tokenu użytkownika."
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
-msgctxt "token_save_failed"
-msgid "Failed to save the user token."
-msgstr "Nie udało się zapisać tokenu użytkownika."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/message_list.py
@@ -28174,11 +28032,6 @@ msgstr ""
 "Połączenie WebSocket nie powiodło się. Może się to zdarzyć, gdy poprzednia próba parowania nie została ukończona.\n"
 "\n"
 "Zostaniesz przekierowany do okna połączenia, aby spróbować ponownie."
-
-#: translations/en-US/LC_MESSAGES/winzapp.po client/ui/dialogs/connect.py
-msgctxt "websocket_init_failed"
-msgid "An error occurred while connecting to the WebSocket:"
-msgstr "Wystąpił błąd podczas łączenia z WebSocket:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/updater.py
 msgctxt "whats_new_btn"

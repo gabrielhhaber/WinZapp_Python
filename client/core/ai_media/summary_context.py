@@ -9,7 +9,6 @@ content of a private conversation.
 """
 from core.ai_media.saved import saved_description
 from core.polls import poll_content, poll_options
-from core.transcription import stored
 
 #: Longest excerpt of a quoted message, and longest saved description, sent.
 QUOTE_CHARS = 160

@@ -281,7 +281,6 @@ class MessageListMixin:
             return
         msg_type = msg.get("messageType", "")
         msg_obj  = msg.get("message") or {}
-        msg_id   = msg.get("key", {}).get("id", "")
 
         # For text-based messages: open the first link if one is present,
         # otherwise show the full message text popup (same as Alt+C).
