@@ -1,0 +1,254 @@
+"""Quitting while messages still wait in the send queue asks first.
+
+The queue lives in memory only: a message that has not gone out when WinZapp
+exits is lost. A person who asked to exit is told, with the default (and
+Escape) keeping WinZapp open. Hiding to the tray, the system ending the
+session and WinZapp's own quits never ask. No window opens here:
+wx.MessageDialog is replaced.
+"""
+
+import inspect
+import types
+
+import pytest
+import wx
+
+from main_window import close_action
+from main_window.close_action import confirm_exit_with_unsent, unsent_message_count
+
+
+class _Queue:
+    def __init__(self, count):
+        self._count = count
+
+    def pending_count(self):
+        if isinstance(self._count, Exception):
+            raise self._count
+        return self._count
+
+
+@pytest.mark.parametrize("queue, expected", [
+    (None, 0), (_Queue(0), 0), (_Queue(3), 3), (_Queue(-2), 0),
+    (_Queue(RuntimeError("queue gone")), 0)])
+def test_the_count_never_gets_in_the_way(queue, expected):
+    assert unsent_message_count(queue) == expected
+
+
+class _Dialog:
+    created = []
+
+    def __init__(self, parent, message, title, style):
+        self.parent, self.message, self.title, self.style = parent, message, title, style
+        self.labels = None
+        self.destroyed = False
+        self.answer = wx.ID_CANCEL
+        self.raises = False
+        _Dialog.created.append(self)
+
+    def SetOKCancelLabels(self, ok, cancel):
+        self.labels = (ok, cancel)
+
+    def ShowModal(self):
+        if self.raises:
+            raise RuntimeError("dialog failed")
+        return self.answer
+
+    def Destroy(self):
+        self.destroyed = True
+
+
+class _Window:
+    def __init__(self, count, shown=True):
+        self.message_queue = _Queue(count)
+        self.i18n = types.SimpleNamespace(t=lambda key: key)
+        self._shown = shown
+
+    def IsShown(self):
+        return self._shown
+
+
+@pytest.fixture
+def dialogs(monkeypatch):
+    _Dialog.created = []
+    monkeypatch.setattr(close_action.wx, "MessageDialog", _Dialog)
+    return _Dialog
+
+
+def test_nothing_waiting_exits_without_a_question(dialogs):
+    assert confirm_exit_with_unsent(_Window(0)) is True
+    assert dialogs.created == []
+
+
+def test_a_window_without_a_queue_exits_without_a_question(dialogs):
+    window = types.SimpleNamespace()
+    assert confirm_exit_with_unsent(window) is True
+    assert dialogs.created == []
+
+
+def test_the_question_defaults_to_keeping_the_window_open(dialogs):
+    window = _Window(2)
+    assert confirm_exit_with_unsent(window) is False
+    dialog = dialogs.created[0]
+    assert dialog.style & wx.CANCEL_DEFAULT
+    assert dialog.style & wx.ICON_WARNING
+    assert dialog.labels == ("exit_unsent_exit", "exit_unsent_keep")
+    assert dialog.title == "exit_unsent_title"
+    assert dialog.destroyed
+
+
+def test_the_message_carries_the_count(dialogs):
+    window = _Window(7)
+    window.i18n = types.SimpleNamespace(t=lambda key: key + " {count}")
+    confirm_exit_with_unsent(window)
+    assert dialogs.created[0].message == "exit_unsent_message 7"
+
+
+def test_only_the_exit_button_lets_it_go(dialogs, monkeypatch):
+    original = _Dialog.__init__
+
+    def _ok(self, *args):
+        original(self, *args)
+        self.answer = wx.ID_OK
+
+    monkeypatch.setattr(_Dialog, "__init__", _ok)
+    assert confirm_exit_with_unsent(_Window(1)) is True
+
+
+def test_a_failing_dialog_is_still_destroyed(dialogs, monkeypatch):
+    original = _Dialog.__init__
+
+    def _boom(self, *args):
+        original(self, *args)
+        self.raises = True
+
+    monkeypatch.setattr(_Dialog, "__init__", _boom)
+    with pytest.raises(RuntimeError):
+        confirm_exit_with_unsent(_Window(1))
+    assert dialogs.created[0].destroyed
+
+
+def test_a_hidden_window_does_not_own_the_dialog(dialogs):
+    confirm_exit_with_unsent(_Window(1, shown=False))
+    assert dialogs.created[0].parent is None
+
+
+def test_a_shown_window_owns_the_dialog(dialogs):
+    window = _Window(1)
+    confirm_exit_with_unsent(window)
+    assert dialogs.created[0].parent is window
+
+
+# -- where it is asked ------------------------------------------------------
+
+class _Event:
+    def __init__(self, can_veto=True):
+        self.vetoed, self._can_veto = False, can_veto
+
+    def CanVeto(self):
+        return self._can_veto
+
+    def Veto(self):
+        self.vetoed = True
+
+
+class _Closing:
+    def __init__(self, action, tray=True):
+        self.settings = {"general": {"close_action": action}}
+        self.tray_icon = types.SimpleNamespace(update_tooltip=lambda: None) if tray else None
+        self.exited = self.locked = self._window_hidden = False
+
+    def lock_chat_vault(self, **kwargs):
+        self.locked = True
+
+    def real_exit(self):
+        self.exited = True
+
+    def Hide(self):
+        pass
+
+    def GetHandle(self):
+        return 0
+
+    def _sync_online_presence(self):
+        pass
+
+    def _remember_focus_before_hide(self):
+        pass
+
+
+
+def _close(monkeypatch, window, event, allowed):
+    from main_window import window_lifecycle as wl
+    asked = []
+    monkeypatch.setattr(wl, "stop_typing_sound", lambda w: None)
+    monkeypatch.setattr(wl, "confirm_exit_with_unsent",
+                        lambda w: asked.append(1) or allowed)
+    wl.WindowLifecycleMixin._on_close(window, event)
+    return asked
+
+
+def test_closing_to_exit_with_unsent_messages_can_be_called_off(monkeypatch):
+    window, event = _Closing("exit"), _Event()
+    asked = _close(monkeypatch, window, event, allowed=False)
+    assert asked and event.vetoed
+    assert not window.exited and not window.locked
+
+
+def test_closing_to_exit_goes_on_when_allowed(monkeypatch):
+    window, event = _Closing("exit"), _Event()
+    asked = _close(monkeypatch, window, event, allowed=True)
+    assert asked and window.exited and not event.vetoed
+
+
+def test_hiding_to_the_tray_never_asks(monkeypatch):
+    window, event = _Closing("background"), _Event()
+    monkeypatch.setattr("ctypes.windll.user32.ShowWindow", lambda *a: 0, raising=False)
+    asked = _close(monkeypatch, window, event, allowed=False)
+    assert not asked and not window.exited
+
+
+def test_a_close_that_cannot_be_vetoed_never_asks(monkeypatch):
+    window, event = _Closing("exit"), _Event(can_veto=False)
+    asked = _close(monkeypatch, window, event, allowed=False)
+    assert not asked and window.exited
+
+
+def test_exit_from_the_menu_or_tray_stops_when_declined(monkeypatch):
+    from main_window import window_chrome as wc
+
+    class _Window:
+        def __getattr__(self, name):
+            raise AssertionError(f"touched {name} after a declined exit")
+
+    monkeypatch.setattr(wc, "confirm_exit_with_unsent", lambda w: False)
+    wc.WindowChromeMixin.quit_all_accounts(_Window())
+
+
+def test_closing_the_current_account_stops_when_declined(monkeypatch):
+    from main_window import window_chrome as wc
+
+    class _Window:
+        global_dir, account_id = "G", "me"
+
+        def __getattr__(self, name):
+            raise AssertionError(f"touched {name} after a declined exit")
+
+    monkeypatch.setattr(wc, "confirm_exit_with_unsent", lambda w: False)
+    wc.WindowChromeMixin._close_current_account(_Window())
+
+
+@pytest.mark.parametrize("module, names", [
+    ("main_window.session_lifecycle", ("_on_query_end_session", "_on_end_session")),
+    ("main_window.window_lifecycle", ("real_exit", "hide_to_tray")),
+])
+def test_windows_shutdown_and_internal_quits_are_never_blocked(module, names):
+    """A question there could hold Windows' shutdown or a quit WinZapp chose."""
+    import importlib
+    mod = importlib.import_module(module)
+    for cls in vars(mod).values():
+        if not inspect.isclass(cls):
+            continue
+        for name in names:
+            func = vars(cls).get(name)
+            if func is not None:
+                assert "confirm_exit_with_unsent" not in inspect.getsource(func), name
