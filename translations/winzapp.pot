@@ -2785,6 +2785,12 @@ msgctxt "attachment_sending"
 msgid "sending..."
 msgstr ""
 
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/conversation_panel/attachments.py
+msgctxt "attachment_sticker"
+msgid "Sticker"
+msgstr ""
+
 #: translations/en-US/LC_MESSAGES/winzapp.po client/main_window/sending.py
 #: client/status_tab/status_voice.py
 msgctxt "audio_convert_failed"
@@ -5890,6 +5896,8 @@ msgstr ""
 #: client/ui/dialogs/profile_picture_dialog.py
 #: client/ui/dialogs/reactions_dialog.py client/ui/dialogs/shortcuts_dialog.py
 #: client/ui/dialogs/starred_messages.py
+#: client/ui/dialogs/sticker_pack_dialog.py
+#: client/ui/dialogs/sticker_picker.py
 #: client/ui/dialogs/storage_manager_views.py
 #: client/ui/dialogs/transcription_result.py client/ui/media_viewer.py
 msgctxt "close"
@@ -18944,18 +18952,100 @@ msgctxt "sticker_animated_with_sound"
 msgid "animated sticker with sound"
 msgstr ""
 
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "sticker_error_favorite"
+msgid "Couldn't change the favorite stickers"
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "sticker_error_load"
+msgid "Couldn't load the stickers"
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "sticker_error_not_found"
+msgid "The sticker's message was not found"
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "sticker_error_not_sendable"
+msgid "This sticker can't be sent"
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "sticker_error_recent"
+msgid "Couldn't remove the sticker from recent"
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "sticker_error_send"
+msgid "Couldn't send the sticker"
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "sticker_error_unavailable"
+msgid "Stickers aren't available right now"
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/sticker_picker.py
+msgctxt "sticker_favorite_add"
+msgid "&Add to favorites"
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "sticker_favorite_added"
+msgid "Sticker added to favorites"
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/sticker_picker.py
+msgctxt "sticker_favorite_remove"
+msgid "&Remove from favorites"
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "sticker_favorite_removed"
+msgid "Sticker removed from favorites"
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "sticker_favorite_toggle"
+msgid "Add to or remove from favorite stickers"
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/sticker_picker.py
+msgctxt "sticker_favorites"
+msgid "Favorite stickers"
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/sticker_pack_dialog.py
+#: client/ui/dialogs/sticker_picker.py
+msgctxt "sticker_list"
+msgid "Stic&kers:"
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/sticker_pack_dialog.py
+msgctxt "sticker_list_empty"
+msgid "No stickers"
+msgstr ""
+
 #: translations/en-US/LC_MESSAGES/winzapp.po client/core/stickers.py
 #, python-brace-format
 msgctxt "sticker_numbered"
 msgid "sticker {number}"
 msgstr ""
 
-#: translations/en-US/LC_MESSAGES/winzapp.po client/core/stickers.py
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/sticker_picker.py
+#: client/core/stickers.py
 msgctxt "sticker_pack"
 msgid "sticker pack"
 msgstr ""
 
-#: translations/en-US/LC_MESSAGES/winzapp.po client/core/stickers.py
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/sticker_picker.py
+#: client/core/stickers.py
 #, python-brace-format
 msgctxt "sticker_pack_by"
 msgid "by {publisher}"
@@ -18967,12 +19057,18 @@ msgctxt "sticker_pack_count"
 msgid "stickers: {count}"
 msgstr ""
 
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "sticker_pack_show"
+msgid "See the stickers"
+msgstr ""
+
 #: translations/en-US/LC_MESSAGES/winzapp.po client/core/stickers.py
 msgctxt "sticker_part_ai"
 msgid "made with AI"
 msgstr ""
 
-#: translations/en-US/LC_MESSAGES/winzapp.po client/core/stickers.py
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/sticker_picker.py
+#: client/core/stickers.py
 msgctxt "sticker_part_animated"
 msgid "animated"
 msgstr ""
@@ -18995,6 +19091,51 @@ msgstr ""
 #: translations/en-US/LC_MESSAGES/winzapp.po client/core/stickers.py
 msgctxt "sticker_part_sound"
 msgid "with sound"
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/sticker_picker.py
+msgctxt "sticker_picker_title"
+msgid "Stickers"
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/sticker_picker.py
+msgctxt "sticker_recent"
+msgid "Recent stickers"
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/sticker_picker.py
+msgctxt "sticker_recent_remove"
+msgid "Remove from rec&ent"
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "sticker_recent_removed"
+msgid "Sticker removed from recent"
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/sticker_picker.py
+msgctxt "sticker_send"
+msgid "Se&nd"
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "sticker_send_again"
+msgid "Send this sticker again"
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/conversation_panel/sticker_sending.py
+msgctxt "sticker_sent"
+msgid "Sticker sent"
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/sticker_picker.py
+msgctxt "sticker_source"
+msgid "&Show:"
 msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po

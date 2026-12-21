@@ -3117,6 +3117,12 @@ msgctxt "attachment_sending"
 msgid "sending..."
 msgstr "se trimite..."
 
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/conversation_panel/attachments.py
+msgctxt "attachment_sticker"
+msgid "Sticker"
+msgstr "Autocolant"
+
 #: translations/en-US/LC_MESSAGES/winzapp.po client/main_window/sending.py
 #: client/status_tab/status_voice.py
 msgctxt "audio_convert_failed"
@@ -6381,6 +6387,8 @@ msgstr "Goliți conversațiile selectate"
 #: client/ui/dialogs/profile_picture_dialog.py
 #: client/ui/dialogs/reactions_dialog.py client/ui/dialogs/shortcuts_dialog.py
 #: client/ui/dialogs/starred_messages.py
+#: client/ui/dialogs/sticker_pack_dialog.py
+#: client/ui/dialogs/sticker_picker.py
 #: client/ui/dialogs/storage_manager_views.py
 #: client/ui/dialogs/transcription_result.py client/ui/media_viewer.py
 msgctxt "close"
@@ -20295,18 +20303,100 @@ msgctxt "sticker_animated_with_sound"
 msgid "animated sticker with sound"
 msgstr "autocolant animat cu sunet"
 
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "sticker_error_favorite"
+msgid "Couldn't change the favorite stickers"
+msgstr "Autocolantele favorite nu au putut fi modificate"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "sticker_error_load"
+msgid "Couldn't load the stickers"
+msgstr "Autocolantele nu au putut fi încărcate"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "sticker_error_not_found"
+msgid "The sticker's message was not found"
+msgstr "Mesajul autocolantului nu a fost găsit"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "sticker_error_not_sendable"
+msgid "This sticker can't be sent"
+msgstr "Acest autocolant nu poate fi trimis"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "sticker_error_recent"
+msgid "Couldn't remove the sticker from recent"
+msgstr "Autocolantul nu a putut fi eliminat din recente"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "sticker_error_send"
+msgid "Couldn't send the sticker"
+msgstr "Autocolantul nu a putut fi trimis"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "sticker_error_unavailable"
+msgid "Stickers aren't available right now"
+msgstr "Autocolantele nu sunt disponibile acum"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/sticker_picker.py
+msgctxt "sticker_favorite_add"
+msgid "&Add to favorites"
+msgstr "Adaugă la &favorite"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "sticker_favorite_added"
+msgid "Sticker added to favorites"
+msgstr "Autocolant adăugat la favorite"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/sticker_picker.py
+msgctxt "sticker_favorite_remove"
+msgid "&Remove from favorites"
+msgstr "Elimină din fa&vorite"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "sticker_favorite_removed"
+msgid "Sticker removed from favorites"
+msgstr "Autocolant eliminat din favorite"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "sticker_favorite_toggle"
+msgid "Add to or remove from favorite stickers"
+msgstr "Adaugă la autocolantele favorite sau elimină"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/sticker_picker.py
+msgctxt "sticker_favorites"
+msgid "Favorite stickers"
+msgstr "Autocolante favorite"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/sticker_pack_dialog.py
+#: client/ui/dialogs/sticker_picker.py
+msgctxt "sticker_list"
+msgid "Stic&kers:"
+msgstr "Autoc&olante:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/sticker_pack_dialog.py
+msgctxt "sticker_list_empty"
+msgid "No stickers"
+msgstr "Niciun autocolant"
+
 #: translations/en-US/LC_MESSAGES/winzapp.po client/core/stickers.py
 #, python-brace-format
 msgctxt "sticker_numbered"
 msgid "sticker {number}"
 msgstr "autocolant {number}"
 
-#: translations/en-US/LC_MESSAGES/winzapp.po client/core/stickers.py
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/sticker_picker.py
+#: client/core/stickers.py
 msgctxt "sticker_pack"
 msgid "sticker pack"
 msgstr "pachet de autocolante"
 
-#: translations/en-US/LC_MESSAGES/winzapp.po client/core/stickers.py
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/sticker_picker.py
+#: client/core/stickers.py
 #, python-brace-format
 msgctxt "sticker_pack_by"
 msgid "by {publisher}"
@@ -20318,12 +20408,18 @@ msgctxt "sticker_pack_count"
 msgid "stickers: {count}"
 msgstr "autocolante: {count}"
 
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "sticker_pack_show"
+msgid "See the stickers"
+msgstr "Vezi autocolantele"
+
 #: translations/en-US/LC_MESSAGES/winzapp.po client/core/stickers.py
 msgctxt "sticker_part_ai"
 msgid "made with AI"
 msgstr "creat cu AI"
 
-#: translations/en-US/LC_MESSAGES/winzapp.po client/core/stickers.py
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/sticker_picker.py
+#: client/core/stickers.py
 msgctxt "sticker_part_animated"
 msgid "animated"
 msgstr "animat"
@@ -20347,6 +20443,51 @@ msgstr "ca reacție la un mesaj"
 msgctxt "sticker_part_sound"
 msgid "with sound"
 msgstr "cu sunet"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/sticker_picker.py
+msgctxt "sticker_picker_title"
+msgid "Stickers"
+msgstr "Autocolante"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/sticker_picker.py
+msgctxt "sticker_recent"
+msgid "Recent stickers"
+msgstr "Autocolante recente"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/sticker_picker.py
+msgctxt "sticker_recent_remove"
+msgid "Remove from rec&ent"
+msgstr "Elimină din &recente"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "sticker_recent_removed"
+msgid "Sticker removed from recent"
+msgstr "Autocolant eliminat din recente"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/sticker_picker.py
+msgctxt "sticker_send"
+msgid "Se&nd"
+msgstr "&Trimite"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "sticker_send_again"
+msgid "Send this sticker again"
+msgstr "Trimite din nou acest autocolant"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/conversation_panel/sticker_sending.py
+msgctxt "sticker_sent"
+msgid "Sticker sent"
+msgstr "Autocolant trimis"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/sticker_picker.py
+msgctxt "sticker_source"
+msgid "&Show:"
+msgstr "&Afișează:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "sticker_with_sound"

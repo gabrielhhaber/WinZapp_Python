@@ -3091,6 +3091,12 @@ msgctxt "attachment_sending"
 msgid "sending..."
 msgstr "odesílání..."
 
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/conversation_panel/attachments.py
+msgctxt "attachment_sticker"
+msgid "Sticker"
+msgstr "Samolepka"
+
 #: translations/en-US/LC_MESSAGES/winzapp.po client/main_window/sending.py
 #: client/status_tab/status_voice.py
 msgctxt "audio_convert_failed"
@@ -6321,6 +6327,8 @@ msgstr "Vymazat vybrané chaty"
 #: client/ui/dialogs/profile_picture_dialog.py
 #: client/ui/dialogs/reactions_dialog.py client/ui/dialogs/shortcuts_dialog.py
 #: client/ui/dialogs/starred_messages.py
+#: client/ui/dialogs/sticker_pack_dialog.py
+#: client/ui/dialogs/sticker_picker.py
 #: client/ui/dialogs/storage_manager_views.py
 #: client/ui/dialogs/transcription_result.py client/ui/media_viewer.py
 msgctxt "close"
@@ -20035,18 +20043,100 @@ msgctxt "sticker_animated_with_sound"
 msgid "animated sticker with sound"
 msgstr "animovaná samolepka se zvukem"
 
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "sticker_error_favorite"
+msgid "Couldn't change the favorite stickers"
+msgstr "Oblíbené samolepky se nepodařilo změnit"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "sticker_error_load"
+msgid "Couldn't load the stickers"
+msgstr "Samolepky se nepodařilo načíst"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "sticker_error_not_found"
+msgid "The sticker's message was not found"
+msgstr "Zpráva se samolepkou nebyla nalezena"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "sticker_error_not_sendable"
+msgid "This sticker can't be sent"
+msgstr "Tuto samolepku nelze odeslat"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "sticker_error_recent"
+msgid "Couldn't remove the sticker from recent"
+msgstr "Samolepku se nepodařilo odebrat z nedávných"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "sticker_error_send"
+msgid "Couldn't send the sticker"
+msgstr "Samolepku se nepodařilo odeslat"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "sticker_error_unavailable"
+msgid "Stickers aren't available right now"
+msgstr "Samolepky teď nejsou dostupné"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/sticker_picker.py
+msgctxt "sticker_favorite_add"
+msgid "&Add to favorites"
+msgstr "&Přidat do oblíbených"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "sticker_favorite_added"
+msgid "Sticker added to favorites"
+msgstr "Samolepka přidána do oblíbených"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/sticker_picker.py
+msgctxt "sticker_favorite_remove"
+msgid "&Remove from favorites"
+msgstr "Odeb&rat z oblíbených"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "sticker_favorite_removed"
+msgid "Sticker removed from favorites"
+msgstr "Samolepka odebrána z oblíbených"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "sticker_favorite_toggle"
+msgid "Add to or remove from favorite stickers"
+msgstr "Přidat do oblíbených samolepek nebo odebrat"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/sticker_picker.py
+msgctxt "sticker_favorites"
+msgid "Favorite stickers"
+msgstr "Oblíbené samolepky"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/sticker_pack_dialog.py
+#: client/ui/dialogs/sticker_picker.py
+msgctxt "sticker_list"
+msgid "Stic&kers:"
+msgstr "&Samolepky:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/sticker_pack_dialog.py
+msgctxt "sticker_list_empty"
+msgid "No stickers"
+msgstr "Žádné samolepky"
+
 #: translations/en-US/LC_MESSAGES/winzapp.po client/core/stickers.py
 #, python-brace-format
 msgctxt "sticker_numbered"
 msgid "sticker {number}"
 msgstr "samolepka {number}"
 
-#: translations/en-US/LC_MESSAGES/winzapp.po client/core/stickers.py
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/sticker_picker.py
+#: client/core/stickers.py
 msgctxt "sticker_pack"
 msgid "sticker pack"
 msgstr "balíček samolepek"
 
-#: translations/en-US/LC_MESSAGES/winzapp.po client/core/stickers.py
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/sticker_picker.py
+#: client/core/stickers.py
 #, python-brace-format
 msgctxt "sticker_pack_by"
 msgid "by {publisher}"
@@ -20058,12 +20148,18 @@ msgctxt "sticker_pack_count"
 msgid "stickers: {count}"
 msgstr "samolepky: {count}"
 
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "sticker_pack_show"
+msgid "See the stickers"
+msgstr "Zobrazit samolepky"
+
 #: translations/en-US/LC_MESSAGES/winzapp.po client/core/stickers.py
 msgctxt "sticker_part_ai"
 msgid "made with AI"
 msgstr "vytvořená pomocí AI"
 
-#: translations/en-US/LC_MESSAGES/winzapp.po client/core/stickers.py
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/sticker_picker.py
+#: client/core/stickers.py
 msgctxt "sticker_part_animated"
 msgid "animated"
 msgstr "animovaná"
@@ -20087,6 +20183,51 @@ msgstr "jako reakce na zprávu"
 msgctxt "sticker_part_sound"
 msgid "with sound"
 msgstr "se zvukem"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/sticker_picker.py
+msgctxt "sticker_picker_title"
+msgid "Stickers"
+msgstr "Samolepky"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/sticker_picker.py
+msgctxt "sticker_recent"
+msgid "Recent stickers"
+msgstr "Nedávné samolepky"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/sticker_picker.py
+msgctxt "sticker_recent_remove"
+msgid "Remove from rec&ent"
+msgstr "Odebrat z &nedávných"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "sticker_recent_removed"
+msgid "Sticker removed from recent"
+msgstr "Samolepka odebrána z nedávných"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/sticker_picker.py
+msgctxt "sticker_send"
+msgid "Se&nd"
+msgstr "&Odeslat"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "sticker_send_again"
+msgid "Send this sticker again"
+msgstr "Odeslat tuto samolepku znovu"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/conversation_panel/sticker_sending.py
+msgctxt "sticker_sent"
+msgid "Sticker sent"
+msgstr "Samolepka odeslána"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/sticker_picker.py
+msgctxt "sticker_source"
+msgid "&Show:"
+msgstr "Zo&brazit:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "sticker_with_sound"

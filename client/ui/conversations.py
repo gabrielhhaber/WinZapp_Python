@@ -184,6 +184,7 @@ from ui.conversation_panel.reactions import ReactionsMixin
 from ui.conversation_panel.attachments import AttachmentsMixin
 from ui.conversation_panel.poll_inline import PollInlineMixin
 from ui.conversation_panel.poll_messages import PollMessagesMixin
+from ui.conversation_panel.sticker_sending import StickerSendingMixin
 from ui.conversation_panel.event_messages import EventMessagesMixin
 from ui.conversation_panel.scheduled_messages import ScheduledMessagesMixin
 from ui.conversation_panel.contact_messages import ContactMessagesMixin
@@ -256,6 +257,7 @@ class ConversationsPanel(
     ReactionsMixin,
     AttachmentsMixin,
     PollMessagesMixin,
+    StickerSendingMixin,
     EventMessagesMixin,
     ScheduledMessagesMixin,
     PollInlineMixin,

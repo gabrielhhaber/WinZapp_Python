@@ -349,6 +349,7 @@ from main_window.message_stars import MessageStarsMixin
 from main_window.community_comments import CommunityCommentsMixin
 from main_window.commerce import CommerceMixin
 from main_window.message_pins import MessagePinsMixin
+from main_window.sticker_api import StickerApiMixin
 from main_window.quick_audio_devices import QuickAudioDevicesMixin
 from main_window.quick_chats import QuickChatsMixin
 from main_window.font_scale import FontScaleMixin
@@ -444,6 +445,7 @@ class MainWindow(
     CommunityCommentsMixin,
     CommerceMixin,
     MessagePinsMixin,
+    StickerApiMixin,
     QuickAudioDevicesMixin,
     MessageAckMixin,
     WhatsAppPrivacyMixin,

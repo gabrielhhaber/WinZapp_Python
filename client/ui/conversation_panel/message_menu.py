@@ -329,6 +329,11 @@ class MessageMenuMixin:
 
         # An order: its items and, for a business account that received it,
         # the answer (ui/conversation_panel/commerce.py).
+        # A sticker: send it again, (un)favourite it; a shared pack: its
+        # stickers (ui/conversation_panel/sticker_sending.py).
+        if not is_call:
+            self._append_sticker_menu_items(menu, msg)
+
         if self._can_view_order(msg):
             order_item = menu.Append(wx.ID_ANY, i18n.t("commerce_view_pix") if is_pix_key_message(msg)
                                      else i18n.t("commerce_view_order"))

@@ -1,0 +1,84 @@
+"""The engine's /stickers/ routes: favourite and recent stickers, sending a
+sticker already on WhatsApp's servers, (un)favouriting one.
+
+Both engines answer the same routes (client/api_patches/src/controller/
+stickersController.ts on WPPConnect, neonize_bridge/stickers.py on Neonize).
+Every method blocks on HTTP: call it from a worker thread. A refusal raises
+StickerError with the route's code (core/sticker_picker.ERROR_KEYS says what
+WinZapp tells the person). A sent sticker reaches the conversation through
+the socket's echo of the message, as a forward does.
+"""
+
+from core.api_client import api_get, api_post
+from core.sticker_picker import answer_list
+
+
+class StickerError(Exception):
+    def __init__(self, code=""):
+        super().__init__(code or "sticker_error")
+        self.code = code or ""
+
+
+class StickerApiMixin:
+    def _stickers_url(self, path: str) -> str:
+        return f"{self.wpp_server}:{self.wpp_port}/api/{self.token}/stickers/{path}"
+
+    def _stickers_call(self, path: str, payload=None, timeout: int = 20) -> dict:
+        headers = {"Authorization": f"Bearer {self.token}"}
+        if payload is None:
+            response = api_get(self._stickers_url(path), headers=headers, timeout=timeout)
+        else:
+            response = api_post(self._stickers_url(path), json=payload,
+                                headers=headers, timeout=timeout)
+        try:
+            body = response.json()
+        except ValueError:
+            body = None
+        if not isinstance(body, dict):
+            body = {}
+        if response.status_code >= 400 or body.get("status") != "success":
+            raise StickerError(str(body.get("code") or ""))
+        return body
+
+    def _sticker_source(self, chat_jid: str, msg_key: dict) -> dict:
+        """The `messageId` of a sticker message, serialized as the routes want."""
+        chat = (chat_jid or "").replace("@s.whatsapp.net", "@c.us")
+        return {"messageId": self._serialize_msg_id(chat, msg_key or {})}
+
+    def list_favorite_stickers(self) -> list:
+        return answer_list(self._stickers_call("favorites"))
+
+    def list_recent_stickers(self) -> list:
+        return answer_list(self._stickers_call("recent"))
+
+    def send_sticker(self, target_jid: str, sticker: dict = None, source_jid: str = "",
+                     msg_key: dict = None, quoted: dict = None) -> dict:
+        """Send `sticker` (a descriptor) or the sticker of message `msg_key`
+        in `source_jid` to `target_jid`, quoting `quoted` when given."""
+        payload = {"phone": self._resolve_jid_for_send(target_jid)}
+        if msg_key:
+            payload.update(self._sticker_source(source_jid, msg_key))
+        else:
+            payload["sticker"] = sticker
+        quoted_key = (quoted or {}).get("key") if isinstance(quoted, dict) else None
+        if quoted_key and quoted_key.get("id"):
+            payload["quotedMessageId"] = self._serialize_msg_id(
+                payload["phone"], quoted_key, quoted)
+        return self._stickers_call("send", payload, timeout=40).get("response") or {}
+
+    def set_sticker_favorite(self, favorite: bool, sticker: dict = None,
+                             source_jid: str = "", msg_key: dict = None) -> None:
+        payload = {"favorite": bool(favorite)}
+        if msg_key:
+            payload.update(self._sticker_source(source_jid, msg_key))
+        else:
+            payload["sticker"] = sticker
+        self._stickers_call("favorite", payload)
+
+    def sticker_is_favorite(self, source_jid: str, msg_key: dict) -> bool:
+        body = self._stickers_call("favorite-state", self._sticker_source(source_jid, msg_key))
+        return bool((body.get("response") or {}).get("favorite"))
+
+    def forget_recent_sticker(self, filehash: str) -> bool:
+        body = self._stickers_call("recent/remove", {"id": filehash})
+        return bool((body.get("response") or {}).get("removed"))
