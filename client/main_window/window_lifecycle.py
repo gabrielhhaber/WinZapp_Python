@@ -789,6 +789,12 @@ class WindowLifecycleMixin:
                 noise_worker_host.stop_for_exit()
             except Exception:
                 logging.warning("[shutdown] stopping the noise reducer failed", exc_info=True)
+            # Decrypted phone backups the import dialog cached in %TEMP%:
+            # their atexit hooks never run either. Only when the importer was
+            # loaded this run, otherwise there is nothing to release.
+            importer = sys.modules.get("core.local_history_import.importer")
+            if importer is not None:
+                importer.release_decrypted_caches()
             # The settings first: settings.json is written now and the shared
             # file meanwhile, not after the seconds the Node stop takes.
             try:

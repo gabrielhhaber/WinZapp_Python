@@ -1026,6 +1026,59 @@ class TestLocalImportDialogBehavior:
         assert len(ui_updates) <= 5
         assert ui_updates[-1][1] == 100
 
+    @pytest.mark.parametrize("fails", [False, True])
+    def test_execute_startup_import_releases_decrypted_backup_when_the_worker_ends(
+        self, monkeypatch, tmp_dir, fernet_key, fails
+    ):
+        # The decrypted copy of the phone's WhatsApp database must not
+        # outlive the import: os._exit() skips the caches' atexit hooks.
+        events = []
+
+        class _FakeDlg:
+            def __init__(self, *_a, **_kw):
+                self._closing = False
+
+            def update_status(self, *_a):
+                pass
+
+            def ShowModal(self):
+                return 0
+
+            def IsModal(self):
+                return False
+
+            def EndModal(self, *_a):
+                pass
+
+            def Destroy(self):
+                pass
+
+        def _import(_own, _key, _req, progress_cb=None, cancel_check=None):
+            events.append("import")
+            if fails:
+                raise RuntimeError("boom")
+            return ImportResult(1, 0, 1, 0, 0, 0, "bkp")
+
+        class _Stub:
+            app_name = "WinZapp"
+            key = fernet_key
+            i18n = types.SimpleNamespace(t=lambda k: k)
+            speak_output = types.SimpleNamespace(output=lambda _m: None)
+            _execute_startup_local_import = MainWindow._execute_startup_local_import
+
+        monkeypatch.setattr(local_history_import_ui, "_LocalImportProgressDialog", _FakeDlg)
+        monkeypatch.setattr(local_history_import_ui, "run_import", _import)
+        monkeypatch.setattr(
+            local_history_import_ui, "release_decrypted_caches", lambda: events.append("release")
+        )
+        monkeypatch.setattr(local_history_import_ui.wx, "CallAfter", lambda fn, *a, **kw: fn(*a, **kw))
+        monkeypatch.setattr(local_history_import_ui.wx, "MessageBox", lambda *_a, **_kw: 0)
+
+        _Stub()._execute_startup_local_import(
+            str(tmp_dir), ImportRequest(SOURCE_IOS_FOLDER, str(tmp_dir), include_media=False), _Stub.i18n
+        )
+        assert events == ["import", "release"]
+
     def test_import_dialog_clears_stale_summary_on_filter_and_media_changes(self):
         from ui.dialogs.local_history_import_dialog import LocalHistoryImportDialog
 

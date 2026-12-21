@@ -21,6 +21,7 @@ from core.local_history_import import (
     consume_pending_undo,
     has_pending_import,
     has_pending_undo,
+    release_decrypted_caches,
     run_import,
     undo_import_from_backup,
 )
@@ -291,6 +292,9 @@ class LocalHistoryImportMixin:
                 logging.exception("[local-import] import worker failed")
                 outcome["error_code"] = "generic"
             finally:
+                # The import is the last reader of the backup: drop the
+                # decrypted copy now, here, once nothing has it open.
+                release_decrypted_caches()
                 worker_done.set()
                 wx.CallAfter(_close_modal)
 

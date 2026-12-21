@@ -799,3 +799,37 @@ class TestStreamingPushdown:
         ar.summarize_android_chats(str(fake_crypt), hex_key=key)
         assert len(decrypt_calls) == 2
         ar.clear_android_decrypted_db_cache()
+
+    def test_release_decrypted_caches_deletes_the_decrypted_android_copy(self, tmp_path, monkeypatch):
+        from core.local_history_import import android_reader as ar
+        from core.local_history_import import importer
+
+        ar.clear_android_decrypted_db_cache()
+        fake_crypt = tmp_path / "msgstore.db.crypt15"
+        fake_crypt.write_bytes(b"payload")
+
+        def _fake_decrypt(_src, dst, _key):
+            sqlite3.connect(dst).close()
+
+        monkeypatch.setattr(ar, "decrypt_crypt15", _fake_decrypt)
+        decrypted = ar._get_or_decrypt_android_db(str(fake_crypt), "0" * 64)
+        assert os.path.isfile(decrypted)
+
+        importer.release_decrypted_caches()
+
+        assert not os.path.exists(os.path.dirname(decrypted))
+
+    def test_release_decrypted_caches_never_raises(self, monkeypatch):
+        from core.local_history_import import importer
+
+        released = []
+
+        def _boom():
+            raise OSError("locked")
+
+        monkeypatch.setattr(importer, "clear_ios_extracted_db_cache", _boom)
+        monkeypatch.setattr(importer, "clear_android_decrypted_db_cache", lambda: released.append(1))
+
+        importer.release_decrypted_caches()
+
+        assert released == [1]

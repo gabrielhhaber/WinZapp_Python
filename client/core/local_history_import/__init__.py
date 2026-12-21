@@ -15,6 +15,7 @@ from core.local_history_import.importer import (
     list_safety_backups,
     list_source_chats,
     preview_import,
+    release_decrypted_caches,
     request_pending_import,
     request_pending_undo,
     run_import,

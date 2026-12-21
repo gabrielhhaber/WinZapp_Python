@@ -17,6 +17,7 @@ from typing import Callable
 from cryptography.fernet import Fernet, InvalidToken
 
 from core.local_history_import.android_reader import (
+    clear_android_decrypted_db_cache,
     open_android_source,
     summarize_android_chats,
     summarize_android_preview,
@@ -29,6 +30,7 @@ from core.local_history_import.filters import (
     media_matches_direction,
     message_matches_period,
 )
+from core.local_history_import.ios_backup_crypto import clear_ios_extracted_db_cache
 from core.local_history_import.ios_reader import (
     open_ios_backup_source,
     open_ios_folder_source,
@@ -77,6 +79,22 @@ MAX_SAFETY_BACKUPS = 3
 FERNET_SIZE_FACTOR = 1.35
 ESTIMATED_DB_BYTES_PER_MSG = 1200
 MIN_SAFETY_MARGIN_BYTES = 50 * 1024 * 1024
+
+
+def release_decrypted_caches() -> None:
+    """Delete the decrypted copies of phone backups kept in %TEMP%.
+
+    Reading an encrypted iPhone backup or an Android .crypt15 leaves the
+    whole decrypted WhatsApp database in a cached temp folder, so the
+    dialog's previews do not decrypt it again. Their atexit hooks never run
+    because WinZapp ends with os._exit(), so every path that is done with
+    the backup calls this instead. Never raises.
+    """
+    for clear in (clear_ios_extracted_db_cache, clear_android_decrypted_db_cache):
+        try:
+            clear()
+        except Exception:
+            logging.warning("[local-import] releasing a decrypted cache failed", exc_info=True)
 
 
 def _is_no_space_error(exc: BaseException) -> bool:
