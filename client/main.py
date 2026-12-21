@@ -1205,6 +1205,17 @@ class MainWindow(
         self._transcription_write_queue = ThreadPoolExecutor(
             max_workers=1, thread_name_prefix="transcription-db"
         )
+        # Database writes a server event asks for (a chat cleared or a message
+        # deleted on the phone): one thread, in order, drained before the
+        # database closes (core/ordered_db_writes.py).
+        from core.ordered_db_writes import OrderedDbWrites
+        from core.server_event_journal import Journal
+        from cryptography.fernet import Fernet
+        self._server_event_writes = OrderedDbWrites(
+            get_db=lambda: getattr(self, "db", None),
+            journal=Journal(lambda: data_path("server_event_journal.bin"),
+                            lambda: Fernet(self.key),
+                            lambda: str(getattr(self, "account_id", "") or "")))
         # jid -> Future of the most recent message insert submitted for an
         # @lid chat, so _merge_lid_into_phone() can wait for it before moving
         # that chat's rows to the phone JID (see its own comment). Only @lid
