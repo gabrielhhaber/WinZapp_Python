@@ -51,9 +51,24 @@ class SentStampMixin:
 
     def _apply_sent_server_stamp(self, remote_jid: str, real_id: str, seconds: int) -> None:
         """Main thread: the row takes the server's time; the list reorders."""
-        chat = getattr(self, "chats", {}).get(remote_jid) or {}
-        records = chat.get("messages", {}).get("messages", {}).get("records")
-        if not isinstance(records, list) or not apply_server_stamp(records, real_id, seconds):
+        chats = getattr(self, "chats", {})
+        normalize = getattr(self, "_normalize_jid", lambda j: j)
+        phone = normalize(remote_jid)
+        candidates = [remote_jid, phone,
+                      getattr(self, "_phone_to_lid", {}).get(phone, ""),
+                      getattr(self, "_lid_to_phone", {}).get(remote_jid, "")]
+        records = None
+        for jid in dict.fromkeys(j for j in candidates if j):
+            found = ((chats.get(jid) or {}).get("messages", {}).get("messages", {})
+                     .get("records"))
+            if isinstance(found, list) and any(
+                    (r.get("key") or {}).get("id") == real_id for r in found):
+                records, remote_jid = found, jid
+                break
+        if records is None:
+            logging.info("[sent_stamp] the sent message is in no stored chat; stamp not applied")
+            return
+        if not apply_server_stamp(records, real_id, seconds):
             return
         record = next((r for r in records if (r.get("key") or {}).get("id") == real_id), None)
         db = getattr(self, "db", None)

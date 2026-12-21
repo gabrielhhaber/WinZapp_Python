@@ -98,3 +98,20 @@ def test_apply_stores_and_refreshes_only_when_the_stamp_changed():
     assert stub.db.rows == [(jid, "mine", 1000)] and refreshed == [1] and listed == [1]
     SentStampMixin._apply_sent_server_stamp(stub, jid, "mine", 1000)
     assert refreshed == [1] and listed == [1]
+
+
+def test_apply_finds_the_chat_under_its_other_address():
+    phone, lid = "5511@s.whatsapp.net", "99@lid"
+    records = [_rec("mine", 1090, True), _rec("reply", 1030, False)]
+    stub = _Stub()
+    stub.chats = {lid: {"messages": {"messages": {"records": records}}}}
+    stub._normalize_jid = lambda j: j
+    stub._phone_to_lid = {phone: lid}
+    stub.db = _Db()
+    stub._msg_bg_executor = _Exec()
+    stub._schedule_set_chats = lambda: None
+    SentStampMixin._apply_sent_server_stamp(stub, phone, "mine", 1000)
+    assert records[0]["messageTimestamp"] == 1000
+    for job in stub._msg_bg_executor.jobs:
+        job()
+    assert stub.db.rows == [(lid, "mine", 1000)]
