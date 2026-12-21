@@ -36,6 +36,8 @@ class EventWritesMixin:
         """Wait for the queued writes without closing the database, for a
         Windows shutdown that may still be cancelled. False if they did not
         finish in time; they keep running."""
+        if not self._event_writes.has_uncommitted:
+            return True
         try:
             self._call(self._event_writes.flush(), timeout=timeout)
         except Exception as exc:
