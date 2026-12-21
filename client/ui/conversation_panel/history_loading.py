@@ -5,6 +5,7 @@ the ConversationsPanel instance, so every attribute set in
 ConversationsPanel.__init__/init_UI is available here.
 """
 
+from core.ordered_db_writes import hide_pending_deletes, pending_snapshot
 import logging
 import threading
 import wx
@@ -432,7 +433,10 @@ class HistoryLoadingMixin:
                     self.messages_list.Thaw()
 
             # Fetch from local DB (primary storage JID first, then canonical/alias counterparts)
-            local_msgs = self.main_window.db.get_messages(storage_jid, limit=limit, offset=loaded_db_count)
+            queued = pending_snapshot(self.main_window)
+            local_msgs = hide_pending_deletes(
+                queued, storage_jid,
+                self.main_window.db.get_messages(storage_jid, limit=limit, offset=loaded_db_count))
             logging.info(f"[_load_older_messages] Local DB returned {len(local_msgs) if local_msgs else 0} messages")
             if _try_prepend_local_chunk(local_msgs, from_alt_jid=False):
                 self._is_loading_more = False

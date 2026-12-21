@@ -18,6 +18,9 @@ reaching this module.
 """
 import logging
 
+from core.ordered_db_writes import submit_db_write
+from core.server_event_journal import op_clear
+
 # A clear names the newest message it covers by its second; one sent in the
 # same second as the clear's own timestamp may be a few seconds off it.
 SLACK_SECONDS = 2
@@ -96,13 +99,19 @@ def apply_remote_clear(mw, jid, until, keep_starred):
         chat["t"] = previous_t
     db = getattr(mw, "db", None)
     if db is not None:
-        try:
-            db.upsert_chat(jid, chat)
-            db.delete_chat_messages_except(
-                jid, [m.get("key", {}).get("id", "") for m in kept
-                      if m.get("key", {}).get("id")])
-        except Exception as exc:
-            logging.warning("[chat-cleared] DB update failed: %s", type(exc).__name__)
+        # Off the window's thread (core/ordered_db_writes.py). The chat's own
+        # row is written by the _schedule_save() below, from the state of the
+        # moment it runs; a copy taken here could overwrite a newer one. Only
+        # rows up to the cutoff go, so a message that arrives while this waits
+        # is never touched.
+        keep_ids = [m.get("key", {}).get("id", "") for m in kept if m.get("key", {}).get("id")]
+        kept_set = set(keep_ids)
+        gone_ids = [i for i in ((m.get("key") or {}).get("id") for m in records
+                                if isinstance(m, dict)) if i and i not in kept_set]
+        # Rows strictly before the cutoff, plus exactly the ones that were in
+        # memory and left it: a message that arrives while this waits, even in
+        # the cutoff's own second, is in neither group and stays.
+        submit_db_write(mw, op_clear(jid, until, gone_ids, keep_ids))
     mw._schedule_save(dirty_jid=jid)
     mw._schedule_set_chats()
     mw._refresh_open_conversation_after_sync(jid, chat)
