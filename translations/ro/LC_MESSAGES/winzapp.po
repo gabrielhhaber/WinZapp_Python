@@ -12839,7 +12839,6 @@ msgid "Reading, sending and &deleting:"
 msgstr "Citire, trimitere și &ștergere:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/conversation_panel/bulk_messages.py
 msgctxt "messages_copied_bulk"
 msgid "Messages copied to the clipboard as a single text."
 msgstr "Mesaje copiate în clipboard ca un singur text."
@@ -12856,6 +12855,36 @@ msgstr "Mesaje copiate."
 msgctxt "messages_copied_bulk_files_partial"
 msgid "Messages copied. {count} could not be copied."
 msgstr "Mesaje copiate. {count} nu au putut fi copiate."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "messages_copied_count_few"
+msgid "{count} messages copied."
+msgstr "{count} mesaje copiate."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "messages_copied_count_many"
+msgid "{count} messages copied."
+msgstr "{count} de mesaje copiate."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "messages_copied_count_one"
+msgid "{count} message copied."
+msgstr "{count} mesaj copiat."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "messages_copied_count_other"
+msgid "{count} messages copied."
+msgstr "{count} de mesaje copiate."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "messages_copied_count_two"
+msgid "{count} messages copied."
+msgstr "{count} de mesaje copiate."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py

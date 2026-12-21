@@ -21,6 +21,14 @@ def plural_category(language: str, n: int) -> str:
     if base == "pt":
         # Spoken "0 segundos", not CLDR's "0 segundo".
         return "one" if n == 1 else "other"
+    if base in ("ru", "uk", "bs", "hr", "sr"):
+        if n % 10 == 1 and n % 100 != 11:
+            return "one"
+        if 2 <= n % 10 <= 4 and not 12 <= n % 100 <= 14:
+            return "few"
+        # CLDR: Russian and Ukrainian call the rest "many"; Bosnian, Croatian
+        # and Serbian (one, few, other for whole numbers) call it "other".
+        return "many" if base in ("ru", "uk") else "other"
     if base == "pl":
         if n == 1:
             return "one"
