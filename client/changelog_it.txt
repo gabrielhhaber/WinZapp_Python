@@ -155,6 +155,7 @@ WHAT'S NEW
 
 FIXES
 
+- Gruppi (Neonize): chi è amministratore di un gruppo ora vede "Elimina per tutti" anche sui messaggi degli altri membri, anche dopo aver riaperto WinZapp. Prima compariva solo "Elimina per me" perché l'elenco dei partecipanti non arrivava con la conversazione.
 - Messages: after a chat sync, a message already shown as read (or played) no longer goes back to delivered when the ack from WhatsApp Web lags behind. The sync keeps the furthest delivery stage, on screen and on disk (PR 1302, by tareh7z).
 - Liste broadcast (Neonize): le conversazioni delle liste broadcast ora compaiono nell'elenco delle conversazioni, come in WhatsApp per Windows. Prima WinZapp le nascondeva insieme agli stati e Neonize le scartava anche importando la cronologia. Le liste scartate in precedenza tornano con la prossima sincronizzazione della cronologia; i nuovi messaggi compaiono già.
 - Stati: guardare lo stato di un contatto in WinZapp ora lo segna come visto anche sul telefono e nell'elenco di chi lo ha visto; prima il telefono continuava a mostrarlo come non visto, perché WinZapp lo ricordava solo in locale. L'avviso di visualizzazione viene inviato una sola volta, la prima volta che apri lo stato.

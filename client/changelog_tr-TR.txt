@@ -155,6 +155,7 @@ YENİLİKLER
 
 DÜZELTMELER
 
+- Gruplar (Neonize): bir grubun yöneticisi artık diğer üyelerin mesajlarında da, WinZapp yeniden açıldıktan sonra bile "Herkesten sil" seçeneğini görür. Önceden katılımcı listesi sohbetle gelmediği için yalnızca "Benden sil" görünüyordu.
 - Mesajlar: bir sohbet eşitlemesinden sonra, zaten okundu (veya oynatıldı) olarak gösterilen bir mesaj, WhatsApp Web'in onayı gecikince artık iletildi durumuna geri dönmez. Eşitleme, en ileri teslim aşamasını hem ekranda hem diskte korur (PR 1302, tareh7z tarafından).
 - Yayın listeleri (Neonize): yayın listesi sohbetleri artık Windows için WhatsApp'taki gibi sohbet listesinde görünüyor. Önceden WinZapp bunları durumlarla birlikte gizliyordu ve Neonize geçmişi içe aktarırken de atlıyordu. Daha önce atlanan listeler bir sonraki geçmiş eşitlemesinde geri gelir; yeni mesajlar zaten görünür.
 - Durum: WinZapp'ta bir kişinin durumuna bakmak artık durumu telefonda da görüldü olarak işaretliyor ve görüntüleyenler listesinde sizi gösteriyor; önceden WinZapp bunu yalnızca yerelde sakladığı için telefon durumu görülmemiş gösteriyordu. Görüldü bildirimi, durumu ilk açtığınızda bir kez gönderilir.

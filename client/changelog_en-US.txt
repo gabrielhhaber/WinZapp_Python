@@ -155,6 +155,7 @@ WHAT'S NEW
 
 FIXES
 
+- Groups (Neonize): a group admin now sees "Delete for everyone" on other members' messages too, even after reopening WinZapp. Before, only "Delete for me" appeared because the participant list did not come with the conversation.
 - Messages: after a chat sync, a message already shown as read (or played) no longer goes back to delivered when the ack from WhatsApp Web lags behind. The sync keeps the furthest delivery stage, on screen and on disk (PR 1302, by tareh7z).
 - Broadcast lists (Neonize): broadcast list conversations now show up in the conversation list, as in WhatsApp for Windows. Before, WinZapp hid them along with statuses, and Neonize also dropped them when importing history. Lists dropped earlier come back with the next history sync; new messages already appear.
 - Status: viewing a contact's status in WinZapp now marks it as seen on the phone too, and lists you among its viewers; before, the phone kept showing the status as unseen because WinZapp only remembered it locally. The seen notice is sent once, the first time you open the status.
