@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import types
 
 import pytest
@@ -1965,3 +1966,104 @@ class TestLocalImportDialogBehavior:
 
 
 
+
+
+class TestImportWaitsForAMerge:
+    """A merge of another copy only brings over messages newer than the
+    newest one both copies hold. An import that ran first could move that
+    point forward and keep the other copy's older messages out, so the import
+    waits whenever a merge may run at this start."""
+
+    def _stub(self, ran):
+        return types.SimpleNamespace(
+            key=b"k",
+            i18n=types.SimpleNamespace(t=lambda k: k),
+            _run_local_history_import_at_startup=lambda: ran.append("import"),
+            _run_local_import_undo_at_startup=lambda: ran.append("undo"),
+        )
+
+    def _patch(self, monkeypatch, *, merge_due):
+        from main_window import local_history_import_ui as umod
+
+        monkeypatch.setattr(umod, "sweep_leftover_decrypted_dirs_in_background", lambda: None)
+        monkeypatch.setattr(umod, "data_path", lambda *a: "C:/own")
+        monkeypatch.setattr(umod, "has_pending_undo", lambda _p: True)
+        monkeypatch.setattr(umod, "has_pending_import", lambda _p: True)
+        monkeypatch.setattr(umod.os, "makedirs", lambda *_a, **_kw: None)
+        monkeypatch.setattr(umod, "merge_may_run_at_startup", lambda _own: merge_due)
+
+    def test_the_early_import_waits_when_a_merge_may_run(self, monkeypatch):
+        from main_window.local_history_import_ui import LocalHistoryImportMixin
+
+        ran = []
+        self._patch(monkeypatch, merge_due=True)
+        LocalHistoryImportMixin._run_pending_local_import_early(self._stub(ran))
+        assert ran == ["undo"]
+
+    def test_without_a_merge_the_import_runs_early(self, monkeypatch):
+        from main_window.local_history_import_ui import LocalHistoryImportMixin
+
+        ran = []
+        self._patch(monkeypatch, merge_due=False)
+        LocalHistoryImportMixin._run_pending_local_import_early(self._stub(ran))
+        assert ran == ["import"]
+
+    def test_a_requested_merge_or_a_copied_account_counts(self, tmp_path):
+        from core import account_merge
+        from main_window.local_history_import_ui import merge_may_run_at_startup
+
+        own = str(tmp_path / "own")
+        os.makedirs(own)
+        assert merge_may_run_at_startup(own) is False
+        account_merge.remember_origin(own, str(tmp_path / "installed"))
+        assert merge_may_run_at_startup(own) is True
+        os.remove(os.path.join(own, account_merge.COPIED_FROM_NAME))
+        account_merge.request_merge(own, str(tmp_path / "other"))
+        assert merge_may_run_at_startup(own) is True
+
+    def test_prepare_sync_merges_before_it_imports(self):
+        import inspect
+
+        from main_window.sync import SyncMixin
+
+        source = inspect.getsource(SyncMixin.prepare_sync)
+        assert source.index("_merge_other_copy_at_startup()") < source.index(
+            "_run_local_history_import_at_startup()"
+        )
+
+    def test_why_an_import_first_would_lose_the_other_copys_older_messages(self, tmp_path):
+        import sqlite3
+
+        from core import account_merge as merge
+        from core.database import _SCHEMA_SQL
+
+        def _account(folder, messages):
+            os.makedirs(folder)
+            with open(os.path.join(folder, merge.KEY_NAME), "wb") as handle:
+                handle.write(b"k" * 44)
+            conn = sqlite3.connect(os.path.join(folder, merge.DB_NAME))
+            conn.executescript(_SCHEMA_SQL)
+            for msg_id, jid, ts in messages:
+                conn.execute(
+                    "INSERT INTO messages (message_id, remote_jid, message_json, timestamp) "
+                    "VALUES (?, ?, ?, ?)", (msg_id, jid, "enc", ts))
+            conn.commit()
+            conn.close()
+            return folder
+
+        def _ids(folder):
+            conn = sqlite3.connect(os.path.join(folder, merge.DB_NAME))
+            try:
+                return {r[0] for r in conn.execute("SELECT message_id FROM messages")}
+            finally:
+                conn.close()
+
+        other = _account(str(tmp_path / "other"), [("a", "x@s", 1), ("b", "y@s", 2), ("c", "x@s", 3)])
+        # Imported first: "c" (newer than "b") makes the copies agree up to 3.
+        imported_first = _account(str(tmp_path / "first"), [("a", "x@s", 1), ("c", "x@s", 3)])
+        merge.merge_account_data(other, imported_first)
+        assert "b" not in _ids(imported_first)
+
+        merged_first = _account(str(tmp_path / "merged"), [("a", "x@s", 1)])
+        merge.merge_account_data(other, merged_first)
+        assert _ids(merged_first) == {"a", "b", "c"}

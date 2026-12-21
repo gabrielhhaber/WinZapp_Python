@@ -106,6 +106,24 @@ class _LocalImportProgressDialog(wx.Dialog):
             return
 
 
+def merge_may_run_at_startup(own: str) -> bool:
+    """Whether this start may merge another copy of the account first.
+
+    True when the user asked for a merge (File menu), or when this account was
+    copied from another WinZapp, which may be offered one. The merge only
+    brings over messages newer than the newest one both copies hold, so an
+    import that ran first could move that point forward and keep the other
+    copy's older messages out. Never raises: unsure counts as no.
+    """
+    try:
+        from core import account_merge
+
+        return bool(account_merge.pending_source(own) or account_merge.origin(own)[0])
+    except Exception:
+        logging.exception("[local-import] could not tell whether a merge is due")
+        return False
+
+
 class LocalHistoryImportMixin:
     """MainWindow mixin handling queued local imports and safety-backup undos."""
 
@@ -124,12 +142,29 @@ class LocalHistoryImportMixin:
             if not (has_pending_undo(own) or has_pending_import(own)):
                 return
             os.makedirs(own, exist_ok=True)
+            if merge_may_run_at_startup(own):
+                # The import waits for prepare_sync, which merges the other
+                # copy first and then imports. Undoing an earlier import does
+                # not depend on the merge, so it still happens now.
+                logging.info("[local-import] a merge may run first: the import waits for it")
+                self._run_local_import_undo_at_startup()
+                return
             if not getattr(self, "key", None):
                 self.generate_secret_key()
                 self.key = self.retrieve_secret_key()
             self._run_local_history_import_at_startup()
         except Exception:
             logging.exception("[local-import] early startup local import check failed")
+
+    def _run_local_import_undo_at_startup(self) -> None:
+        """Undo a queued import, if one is queued. Never raises."""
+        try:
+            own = data_path()
+            undo_file = consume_pending_undo(own)
+            if undo_file:
+                self._apply_local_import_undo(own, undo_file, self.i18n)
+        except Exception:
+            logging.exception("[local-import] startup undo failed")
 
     def _run_local_history_import_at_startup(self) -> None:
         """Execute any queued undo or local import before ``DatabaseBridge`` opens.
