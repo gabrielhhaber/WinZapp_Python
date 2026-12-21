@@ -183,7 +183,7 @@ class TestTheTabIsWhereTheIndicesSayItIs:
         titles = ["tab_general", "tab_ui", "tab_notifications", "tab_chats", "tab_messages", "tab_accessibility",
                   "tab_audio", "tab_event_sounds", "tab_storage", "tab_calls",
                   "tab_ai_accessibility",
-                  "tab_transcription", "tab_whisper", "wa_settings_dialog_title", "tab_connection"]
+                  "tab_transcription", "tab_whisper", "tab_whatsapp_privacy", "tab_whatsapp_profile", "tab_connection"]
         for index, key in enumerate(titles):
             assert dialog._notebook.GetPageText(index) == i18n.t(key)
         dialog._refresh_dialog_labels()

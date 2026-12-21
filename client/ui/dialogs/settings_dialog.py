@@ -5121,7 +5121,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._ai_page.refresh_labels()
         self._notebook.SetPageText(self._notebook.FindPage(self._ai_holder), i18n.t("tab_ai_accessibility"))
         # Transcription is appended after the conditional "Locked chats" tab
-        # and the AI tab, so its index is 15 or 16 depending on whether the
+        # and the AI tab, so its index is 16 or 17 depending on whether the
         # former is shown — looked up rather than hardcoded, the same way the
         # page-changed handler finds it.
         self._notebook.SetPageText(

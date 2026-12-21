@@ -41,7 +41,15 @@ class WhatsAppPrivacyPanel(wx.ScrolledWindow):
         self.SetScrollRate(0, 20)
         self.SetMinSize((460, 420))
         self._build(i18n)
+        # These panels sit on Settings pages now, and what they hold is sent to
+        # WhatsApp by their own button, not by Settings' Apply: edits and loads
+        # here must not reach the dialog's change tracking.
+        for event in (wx.EVT_TEXT, wx.EVT_CHOICE, wx.EVT_CHECKBOX, wx.EVT_COMBOBOX):
+            self.Bind(event, self._keep_event_here)
         register_panel(self)
+
+    def _keep_event_here(self, event):
+        """Swallow the change events of this panel's controls (no Skip): the panel sits on a Settings page, and its own button sends to WhatsApp."""
 
     def _say(self, text):
         self.main_window.speak_output.output(text)

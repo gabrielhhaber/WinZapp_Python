@@ -100,6 +100,8 @@ class WhatsAppProfilePanel(wx.Panel):
         sizer.Add(self._save_button, 0, wx.ALL, 8)
 
         self.SetSizer(sizer)
+        for event in (wx.EVT_TEXT, wx.EVT_CHOICE, wx.EVT_CHECKBOX, wx.EVT_COMBOBOX):
+            self.Bind(event, self._keep_event_here)
         register_panel(self)
 
     def load(self):
@@ -108,6 +110,9 @@ class WhatsAppProfilePanel(wx.Panel):
             return
         self._load_started = True
         self._load_current()
+
+    def _keep_event_here(self, event):
+        """Swallow the change events of this panel's controls (no Skip): the panel sits on a Settings page, and its own button sends to WhatsApp."""
 
     def _say(self, text):
         self.main_window.speak_output.output(text)

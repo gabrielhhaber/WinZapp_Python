@@ -511,3 +511,13 @@ class TestTheKeepArchivedBox:
         assert not panel._keep_archived_check.enabled and not panel._apply_button.enabled
         assert panel._keep_loaded is None
 
+
+
+def test_the_panels_keep_their_change_events_from_the_settings_dialog():
+    """They sit on Settings pages: a load's SetValue() must not show Apply."""
+    import inspect
+    from ui.dialogs.whatsapp_privacy_panel import WhatsAppPrivacyPanel
+    from ui.dialogs.whatsapp_profile_panel import WhatsAppProfilePanel
+    for panel in (WhatsAppPrivacyPanel, WhatsAppProfilePanel):
+        assert "Skip" not in inspect.getsource(panel._keep_event_here)
+        assert "self._keep_event_here" in inspect.getsource(panel.__init__)
