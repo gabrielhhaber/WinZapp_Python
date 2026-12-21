@@ -44,9 +44,19 @@ assert.equal(loads, 0);
 (async () => {
   const client = {session: 'test', decryptFile: async () => Buffer.from('media')};
   const req = {serverOptions: {webhook: {uploadS3: false}, websocket: {}}, logger: {error: e => {throw e;}}};
-  const message = {mimetype: 'audio/ogg'};
+  // A media message carries its URL (decryptFile); one without a URL is
+  // downloaded by its ID (WPPConnect Server 2.10.87, #826).
+  const message = {mimetype: 'audio/ogg', clientUrl: 'https://mmg.example/media'};
   await exports.autoDownload(client, req, message);
   assert.equal(message.body, Buffer.from('media').toString('base64'));
+  assert.equal(loads, 0);
+  client.downloadMedia = async id => {
+    assert.equal(id, 'true_123@c.us_ABC');
+    return 'data:audio/ogg;base64,' + Buffer.from('by id').toString('base64');
+  };
+  const withoutUrl = {mimetype: 'audio/ogg', id: 'true_123@c.us_ABC'};
+  await exports.autoDownload(client, req, withoutUrl);
+  assert.equal(withoutUrl.body, Buffer.from('by id').toString('base64'));
   assert.equal(loads, 0);
   req.serverOptions.webhook.uploadS3 = true;
   await exports.autoDownload(client, req, message);
