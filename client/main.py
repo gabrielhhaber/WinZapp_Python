@@ -606,7 +606,7 @@ class MainWindow(
         from core.cuda_components import noise_worker_host
         noise_worker_host.configure_for_window(self)
         # Decrypted audio a run killed mid-way left in %TEMP% (privacy).
-        temp_sweep.sweep_stale_temporaries()
+        temp_sweep.sweep_at_startup()
         # What past updates left in %TEMP% (a full copy of every release
         # installed so far), off the startup path.
         update_temp_sweep.start_background_sweep()

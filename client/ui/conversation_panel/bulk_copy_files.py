@@ -9,9 +9,9 @@ messages in the same selection travel as a text block on the same clipboard
 
 import logging
 import os
-import tempfile
 import threading
 import wx
+from core.clipboard_files import make_copy_folder
 from core.utils import decrypt_bytes
 from ui.conversation_panel.bulk_copy_plan import unique_copy_name
 from ui.conversation_panel.media_paths import cached_media_path
@@ -70,7 +70,7 @@ class BulkCopyFilesMixin:
         paths, failed = [], 0
         announced_download = False
         try:
-            tmp_dir = tempfile.mkdtemp(prefix="wz_copy_")
+            tmp_dir = make_copy_folder()
         except Exception as exc:
             logging.warning("[bulk copy] temp folder failed: %s", type(exc).__name__)
             wx.CallAfter(self._finish_bulk_copy, [], text, len(file_msgs))
