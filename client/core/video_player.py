@@ -347,9 +347,6 @@ class VideoPlayer:
             except Exception:
                 pass
 
-    def get_volume(self) -> float:
-        return self._volume
-
     def stop(self):
         """Stop playback and release everything. Always safe to call even
         if nothing is playing."""

@@ -42,9 +42,6 @@ PROTOCOL_VERSION = 1
 _INSTALL_ID_FILE = "installation_id"
 _MARKER_FILE = "node_instance.json"
 _LEASE_DIR = "node_leases"
-_STARTUP_TIMEOUT = 60.0  # seconds a 'starting' node has to expose identity
-
-
 # ── strict scalar validation (mirrors update_coord) ──────────────────────────
 def _valid_pid(v) -> bool:
     return isinstance(v, int) and not isinstance(v, bool) and v > 0

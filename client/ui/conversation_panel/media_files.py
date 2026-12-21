@@ -9,7 +9,6 @@ import logging
 import mimetypes
 import os
 import re
-import subprocess
 import tempfile
 import threading
 import time
@@ -144,14 +143,6 @@ class MediaFilesMixin:
         affected by this setting — they always use the dialog."""
         return self.main_window.settings.get("user_interface", {}).get(
             "conversation_video_media_viewer_dialog", True
-        )
-
-    def _open_conversation_media_viewer(self, index: int):
-        """Open the media viewer for the message at *index* in this list."""
-        if index < 0 or index >= len(self._sorted_messages):
-            return
-        self.open_media_viewer_for_message(
-            self._sorted_messages[index], restore_index=index
         )
 
     def open_media_viewer_for_message(self, msg: dict, restore_index=None):

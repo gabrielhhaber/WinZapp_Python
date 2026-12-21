@@ -1,4 +1,3 @@
-import ctypes
 import os
 import sys
 import wx
@@ -25,8 +24,7 @@ from core import connection_engine as engines
 from main_window.close_action import CLOSE_ACTIONS, resolve_close_action
 from core.listed_chats import channels_listed
 from core.away_mode import (
-    DEFAULT_MINUTES as AWAY_DEFAULT_MINUTES, ENABLED_KEY as AWAY_ENABLED_KEY,
-    MAX_MINUTES as AWAY_MAX_MINUTES, MIN_MINUTES as AWAY_MIN_MINUTES,
+    DEFAULT_MINUTES as AWAY_DEFAULT_MINUTES, MAX_MINUTES as AWAY_MAX_MINUTES, MIN_MINUTES as AWAY_MIN_MINUTES,
     MINUTES_KEY as AWAY_MINUTES_KEY, away_enabled, away_minutes,
 )
 from core.notification_burst import BURST_LIMIT, BURST_LIMIT_MAX, BURST_LIMIT_MIN, burst_limit

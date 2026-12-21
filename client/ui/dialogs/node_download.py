@@ -9,11 +9,9 @@ The user never needs to install Node.js manually.
 """
 
 import hashlib
-import io
 import logging
 import os
 import shutil
-import sys
 import tempfile
 import threading
 import zipfile

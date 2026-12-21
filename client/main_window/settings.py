@@ -5,7 +5,6 @@ MainWindow instance, so every attribute set in MainWindow.__init__ is
 available here.
 """
 
-import copy
 import json
 import logging
 import os
@@ -40,7 +39,6 @@ from core.utils import (
     migrate_voice_messages_media_types,
     migrate_wpp_reinstall_notice,
 )
-from core.i18n import I18n
 from core import settings_file as core_settings_file
 from core.profile_recovery import profile_is_local
 from version import __version__
