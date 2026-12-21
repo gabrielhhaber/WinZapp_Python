@@ -1077,11 +1077,6 @@ class AudioPlaybackMixin:
         except Exception:
             pass
 
-    def _has_active_audio_or_video(self) -> bool:
-        if self._current_video_msg_id is not None and self._video_player.is_playing:
-            return True
-        return self._audio_stream is not None
-
     def seek_active_playback_by(self, delta_seconds: float) -> bool:
         """Seek the currently playing voice message or video by *delta_seconds*
         (negative = backward), clamped to [0, length - 1]. Returns False when

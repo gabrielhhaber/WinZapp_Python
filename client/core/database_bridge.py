@@ -42,8 +42,6 @@ from core.message_drafts import METADATA_KEY
 
 log = logging.getLogger(__name__)
 
-_DEFAULT_DB_PATH = "messages.db"
-
 # Every synchronous DB call from wx (frequently the UI thread itself) blocks on
 # this for as long as the coroutine takes.  Without a bound, a stuck coroutine
 # (event-loop thread died, a write wedged behind SQLite's busy_timeout, a

@@ -567,7 +567,7 @@ class ConversationNavigationMixin:
 
         def _do_focus_messages_list():
             try:
-                ok = self.messages_list.SetFocus()
+                self.messages_list.SetFocus()
                 logging.info(
                     "[navigate_to_conversation] messages_list.SetFocus() ran, "
                     "FindFocus()=%r messages_list=%r",

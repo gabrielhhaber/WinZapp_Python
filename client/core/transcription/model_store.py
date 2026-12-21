@@ -67,7 +67,6 @@ import shutil
 import time
 from dataclasses import dataclass
 
-import requests
 
 from app_paths import global_dir
 from coord_locks import LockTimeout, canonical_dir, models_lock

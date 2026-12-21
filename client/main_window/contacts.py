@@ -66,7 +66,7 @@ class ContactsMixin:
     def get_contacts(self):
         try:
             return self.db.get_contacts()
-        except Exception as e:
+        except Exception:
             self.error_sound.play()
             # Reached from worker threads (sync, the contacts poll): a box
             # opened there runs wx off its own thread. The text is built here,
@@ -394,7 +394,7 @@ class ContactsMixin:
             if learned_profiles and refresh is not None:
                 wx.CallAfter(refresh, set(learned_profiles))
             return contacts
-        except Exception as e:
+        except Exception:
             self.error_sound.play()
             logging.exception("Exception in get_remote_contacts")
             # Runs on the sync and contacts-poll threads: the box goes to the

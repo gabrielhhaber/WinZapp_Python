@@ -29,7 +29,6 @@ from core.transcription import (
     external_view,
     management as transcription_management,
     management_text,
-    management_whisper_cpp,
     model_catalog,
     model_names,
     model_store,

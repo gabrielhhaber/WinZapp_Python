@@ -10,7 +10,7 @@ import logging
 import os
 import requests
 import subprocess
-import sys
+import sys  # noqa: F401 - reached from tests/test_custom_api_profile_is_remote.py
 import threading
 import time
 import wx
@@ -366,7 +366,6 @@ class ConnectionMixin:
         A list — possibly empty, which is an answer — or None when the
         process list could not be read at all, which is not.
         """
-        import sys
         if sys.platform != "win32" or not session_name:
             return []
         import connection_state as cs
@@ -433,7 +432,6 @@ class ConnectionMixin:
             return "unknown"
 
     def wait_for_profile_release(self, session_name: str, timeout: float = 20.0) -> bool:
-        import sys
         if not profile_is_local(self):
             # The browser runs on the custom API server, and its release is
             # that server's to wait for. Polling this machine's chrome.exe
@@ -503,7 +501,6 @@ class ConnectionMixin:
         whose --user-data-dir carries THIS session name is touched — never the
         user's own Chrome, never another account's browser.
         """
-        import sys
         if sys.platform != "win32" or not profile_is_local(self):
             return
         import connection_state as cs
