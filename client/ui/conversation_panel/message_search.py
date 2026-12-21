@@ -176,12 +176,19 @@ class MessageSearchMixin:
         words = history_search.query_words(query, fold)
         if db is None or not remote_jid or not words:
             return
-        storage_jid = self._history_storage_jid(remote_jid)
+        if hasattr(self, "_history_storage_jids"):
+            storage_jids = self._history_storage_jids(remote_jid)
+        else:
+            storage_jid_single = self._history_storage_jid(remote_jid)
+            storage_jids = [storage_jid_single] if storage_jid_single else []
+        if not storage_jids:
+            return
+        storage_target = storage_jids[0] if len(storage_jids) == 1 else tuple(storage_jids)
         cancel = threading.Event()
         self._stored_search_cancel = cancel
 
         def read_page(before, size):
-            return db.get_message_rows_page(before, size, storage_jid)
+            return db.get_message_rows_page(before, size, storage_target)
 
         def work():
             try:

@@ -31,14 +31,58 @@ ALL_MEDIA_KINDS = (
     MEDIA_KIND_STICKER,
 )
 
+MEDIA_DIRECTION_ALL = "all"
+MEDIA_DIRECTION_RECEIVED = "received"
+MEDIA_DIRECTION_SENT = "sent"
+
+ALL_MEDIA_DIRECTIONS = (
+    MEDIA_DIRECTION_ALL,
+    MEDIA_DIRECTION_RECEIVED,
+    MEDIA_DIRECTION_SENT,
+)
+
+PERIOD_ALL = "all"
+PERIOD_LAST_MONTH = "last_month"
+PERIOD_LAST_6_MONTHS = "last_6_months"
+PERIOD_LAST_YEAR = "last_year"
+PERIOD_CUSTOM = "custom"
+
+ALL_PERIOD_PRESETS = (
+    PERIOD_ALL,
+    PERIOD_LAST_MONTH,
+    PERIOD_LAST_6_MONTHS,
+    PERIOD_LAST_YEAR,
+    PERIOD_CUSTOM,
+)
+
+CHAT_SCOPE_ALL = "all"
+CHAT_SCOPE_PRIVATE = "private"
+CHAT_SCOPE_GROUPS = "groups"
+CHAT_SCOPE_SELECTED = "selected"
+
+ALL_CHAT_SCOPES = (
+    CHAT_SCOPE_ALL,
+    CHAT_SCOPE_PRIVATE,
+    CHAT_SCOPE_GROUPS,
+    CHAT_SCOPE_SELECTED,
+)
+
 
 class LocalImportError(Exception):
     """Expected, recoverable error during local conversation import."""
 
-    def __init__(self, code: str, detail: str = ""):
+    def __init__(
+        self,
+        code: str,
+        detail: str = "",
+        earliest_ts: int = 0,
+        latest_ts: int = 0,
+    ):
         super().__init__(detail or code)
         self.code = code
         self.detail = detail
+        self.earliest_ts = int(earliest_ts or 0)
+        self.latest_ts = int(latest_ts or 0)
 
 
 @dataclass(frozen=True)
@@ -115,6 +159,18 @@ class ImportedContact:
 
 
 @dataclass(frozen=True)
+class SourceChatSummary:
+    """Summary of one conversation found inside a local backup source."""
+
+    jid: str
+    display_name: str
+    is_group: bool
+    message_count: int = 0
+    last_ts: int = 0
+    aliases: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
 class ImportRequest:
     """Serializable parameters describing what the user asked to import."""
 
@@ -122,11 +178,16 @@ class ImportRequest:
     source_path: str
     include_media: bool = True
     media_kinds: tuple[str, ...] = ALL_MEDIA_KINDS
+    media_direction: str = MEDIA_DIRECTION_ALL
     secret: str = ""
     media_dir: str = ""
     target_chat_jid: str = ""
     target_chat_name: str = ""
     own_sender_name: str = ""
+    date_from_ts: int = 0
+    date_to_ts: int = 0
+    chat_scope: str = CHAT_SCOPE_ALL
+    selected_chat_jids: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -142,6 +203,9 @@ class ImportPreview:
     warnings: tuple[str, ...] = ()
     estimated_bytes: int = 0
     available_bytes: int = -1
+    source_earliest_ts: int = 0
+    source_latest_ts: int = 0
+    source_message_count: int = 0
 
 
 @dataclass(frozen=True)
@@ -170,11 +234,25 @@ class SafetyBackupInfo:
 class CountedIterable:
     """Iterable carrying a known upfront count and idempotent close hook."""
 
-    def __init__(self, iterable, total: int = 0, on_close: Callable[[], None] | None = None):
+    def __init__(
+        self,
+        iterable,
+        total: int = 0,
+        on_close: Callable[[], None] | None = None,
+        *,
+        source_message_count: int = 0,
+        source_earliest_ts: int = 0,
+        source_latest_ts: int = 0,
+        period_has_matches: bool | None = None,
+    ):
         self._iterable = iterable
         self._total = max(0, int(total))
         self._on_close = on_close
         self._closed = False
+        self.source_message_count = max(0, int(source_message_count or 0))
+        self.source_earliest_ts = max(0, int(source_earliest_ts or 0))
+        self.source_latest_ts = max(0, int(source_latest_ts or 0))
+        self.period_has_matches = period_has_matches
 
     def __len__(self) -> int:
         return self._total

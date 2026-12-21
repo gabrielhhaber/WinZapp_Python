@@ -179,6 +179,7 @@ class _Stub(ReadingPositionMixin):
     _load_more_messages = ConversationsPanel._load_more_messages
     _deduplicate_messages = ConversationsPanel._deduplicate_messages
     _history_storage_jid = ConversationsPanel._history_storage_jid
+    _history_storage_jids = ConversationsPanel._history_storage_jids
     _is_separator = ConversationsPanel._is_separator
 
     # Collaborators the methods call through self, stubbed to the bare minimum.
@@ -747,3 +748,222 @@ class TestAnnounceRowFocus:
         assert not announce_row_focus(self._Lst(0), 3, notify=lambda *a: sent.append(a))
         assert not announce_row_focus(self._Lst(), -1, notify=lambda *a: sent.append(a))
         assert sent == []
+
+
+class TestLocalHistoryAliasFallback:
+    """When _phone_to_lid knows a @lid for a contact, deduplicate_chats() and
+    local history imports still store rows under the canonical @s.whatsapp.net
+    JID. Ctrl+Home must paginate across both."""
+
+    @pytest.fixture(autouse=True)
+    def _alias_reads_run_inline(self, monkeypatch):
+        # The alias reads run on a worker (TestAliasHistoryOffTheUiThread);
+        # here the worker's result is delivered at once.
+        from ui.conversation_panel import history_loading
+
+        monkeypatch.setattr(
+            history_loading, "read_off_ui_thread",
+            lambda _name, read, deliver: deliver(read()),
+        )
+
+    class _KeyedDB:
+        def __init__(self, by_jid):
+            # by_jid: {jid: [msgs_newest_first]}
+            self.by_jid = {k: list(v) for k, v in by_jid.items()}
+            self.calls = []
+
+        def get_message_count(self, jid):
+            return len(self.by_jid.get(jid, ()))
+
+        def get_messages(self, jid, limit=200, offset=0):
+            self.calls.append((jid, limit, offset))
+            rows = self.by_jid.get(jid, ())
+            return list(rows[offset:offset + limit])
+
+    def test_falls_back_to_canonical_phone_jid_when_mapped_lid_has_zero_rows(self):
+        phone = "5511999990001@s.whatsapp.net"
+        lid = "123456@lid"
+        # DB has all rows (2024 + imported 2021) under phone, 0 under lid.
+        m_2024_b = _msg("m-2024-b", 1_720_000_200, jid=phone)
+        m_2024_a = _msg("m-2024-a", 1_720_000_100, jid=phone)
+        m_2021_b = _msg("m-2021-b", 1_635_000_200, jid=phone)
+        m_2021_a = _msg("m-2021-a", 1_635_000_100, jid=phone)
+        db = self._KeyedDB({
+            lid: [],
+            phone: [m_2024_b, m_2024_a, m_2021_b, m_2021_a],
+        })
+        mw = _FakeMainWindow(db=db, page_size=2, lid_map={phone: lid})
+        resident = [m_2024_a, m_2024_b]
+        stub = _Stub(
+            conversation=_chat(jid=phone, records=list(resident)),
+            main_window=mw,
+            sorted_messages=resident,
+        )
+
+        stub._load_older_messages()
+
+        assert stub.server_fetch_calls == 0
+        assert (lid, 2, 2) in db.calls
+        assert (phone, 2, 2) in db.calls
+        assert [m["key"]["id"] for m in stub._sorted_messages] == [
+            "m-2021-a", "m-2021-b", "m-2024-a", "m-2024-b",
+        ]
+        assert [r["key"]["id"] for r in stub.conversation["messages"]["messages"]["records"]] == [
+            "m-2021-a", "m-2021-b", "m-2024-a", "m-2024-b",
+        ]
+
+    def test_paginates_cleanly_across_split_lid_and_phone_rows(self):
+        phone = "5511999990001@s.whatsapp.net"
+        lid = "123456@lid"
+        m4 = _msg("m4", 400, jid=lid)
+        m3 = _msg("m3", 300, jid=lid)
+        m2 = _msg("m2", 200, jid=phone)
+        m1 = _msg("m1", 100, jid=phone)
+        db = self._KeyedDB({lid: [m4, m3], phone: [m2, m1]})
+        mw = _FakeMainWindow(db=db, page_size=2, lid_map={phone: lid})
+        resident = [m3, m4]
+        stub = _Stub(
+            conversation=_chat(jid=phone, records=list(resident)),
+            main_window=mw,
+            sorted_messages=resident,
+        )
+
+        stub._load_older_messages()
+
+        assert stub.server_fetch_calls == 0
+        # 2 rows were under lid, so phone offset starts at 2 - 2 = 0 (no skipped seam row).
+        assert (phone, 2, 0) in db.calls
+        assert [m["key"]["id"] for m in stub._sorted_messages] == ["m1", "m2", "m3", "m4"]
+
+    def test_interleaved_alt_jid_reorder_preserves_exact_focused_message(self):
+        phone = "5511999990001@s.whatsapp.net"
+        lid = "123456@lid"
+        # Resident has ts=200 and ts=400; alt JID supplies ts=100 and ts=300 (interleaved!).
+        m4 = _msg("m4", 400, jid=lid)
+        m2 = _msg("m2", 200, jid=lid)
+        m3 = _msg("m3", 300, jid=phone)
+        m1 = _msg("m1", 100, jid=phone)
+        db = self._KeyedDB({lid: [m4, m2], phone: [m3, m1]})
+        mw = _FakeMainWindow(db=db, page_size=2, lid_map={phone: lid})
+        resident = [m2, m4]
+        stub = _Stub(
+            conversation=_chat(jid=phone, records=list(resident)),
+            main_window=mw,
+            sorted_messages=resident,
+        )
+        # User is currently focused on row 0 (m2, ts=200) before pressing Ctrl+Home.
+        focused_calls = []
+        stub.messages_list.GetFocusedItem = lambda: 0
+        stub.messages_list.Focus = focused_calls.append
+
+        stub._load_older_messages()
+
+        assert [m["key"]["id"] for m in stub._sorted_messages] == ["m1", "m2", "m3", "m4"]
+        # m2 moved from index 0 to index 1 (NOT index 2 = n_new!); focus must stay on m2!
+        assert focused_calls[-1] == 1
+
+
+class _AliasDB(_FakeDB):
+    """A chat whose older rows live under its other JID too."""
+
+    def __init__(self, pages_by_jid, counts):
+        super().__init__([])
+        self.pages_by_jid = {jid: list(p) for jid, p in pages_by_jid.items()}
+        self.counts = dict(counts)
+        self.count_calls = []
+
+    def get_messages(self, jid, limit=200, offset=0):
+        self.calls.append((jid, limit, offset))
+        pages = self.pages_by_jid.get(jid) or []
+        return pages.pop(0) if pages else []
+
+    def get_message_count(self, jid):
+        self.count_calls.append(jid)
+        return self.counts.get(jid, 0)
+
+
+class _AliasStub(_Stub):
+    def _history_storage_jids(self, remote_jid):
+        return [JID, OTHER_JID]
+
+
+class TestAliasHistoryOffTheUiThread:
+    """The end of a chat's local history used to count and read every other
+    JID of the chat on the UI thread, each waiting behind queued sync writes.
+    Those reads now run on a worker; the flag stays set meanwhile, as while
+    the server fetch runs."""
+
+    def _start(self, monkeypatch, db, conversation):
+        from ui.conversation_panel import history_loading
+
+        started = []
+        monkeypatch.setattr(
+            history_loading, "read_off_ui_thread",
+            lambda name, read, deliver: started.append((name, read, deliver)),
+        )
+        resident = [_msg("new-1", 100)]
+        stub = _AliasStub(
+            conversation=conversation,
+            main_window=_FakeMainWindow(db=db),
+            sorted_messages=resident,
+        )
+        stub._load_older_messages()
+        return stub, started
+
+    def test_alias_reads_wait_for_the_worker(self, monkeypatch):
+        db = _AliasDB({OTHER_JID: [[_msg("old-1", 50, OTHER_JID)]]}, {JID: 1, OTHER_JID: 1})
+        chat = _chat(records=[_msg("new-1", 100)])
+        stub, started = self._start(monkeypatch, db, chat)
+
+        # Only the primary page was read here; the rest is queued.
+        assert db.calls == [(JID, 200, 1)]
+        assert db.count_calls == []
+        assert stub._is_loading_more is True
+        assert len(started) == 1
+
+        name, read, deliver = started[0]
+        assert name == "history_loading-alias_pages"
+        deliver(read())
+        assert db.count_calls == [JID, OTHER_JID]
+        assert stub._is_loading_more is False
+        assert stub.server_fetch_calls == 0
+
+    def test_nothing_new_under_the_alias_goes_to_the_server(self, monkeypatch):
+        db = _AliasDB({}, {JID: 1, OTHER_JID: 0})
+        stub, started = self._start(monkeypatch, db, _chat(records=[_msg("new-1", 100)]))
+        _name, read, deliver = started[0]
+        deliver(read())
+        assert stub.server_fetch_calls == 1
+
+    def test_a_result_for_a_chat_no_longer_open_is_dropped(self, monkeypatch):
+        db = _AliasDB({OTHER_JID: [[_msg("old-1", 50, OTHER_JID)]]}, {JID: 1, OTHER_JID: 1})
+        stub, started = self._start(monkeypatch, db, _chat(records=[_msg("new-1", 100)]))
+        _name, read, deliver = started[0]
+        pages = read()
+        stub.conversation = _chat(jid="5550001111@s.whatsapp.net")
+        stub._is_loading_more = False  # the chat switch resets it
+        deliver(pages)
+        assert stub.server_fetch_calls == 0
+        assert stub._is_loading_more is False
+        assert [m["key"]["id"] for m in stub._all_sorted_messages] == ["new-1"]
+
+    def test_a_failed_read_still_falls_through_to_the_server(self, monkeypatch):
+        db = _AliasDB({}, {})
+        stub, started = self._start(monkeypatch, db, _chat(records=[_msg("new-1", 100)]))
+        _name, _read, deliver = started[0]
+        deliver(None)
+        assert stub.server_fetch_calls == 1
+
+
+def test_alias_pages_keep_the_offsets_they_had_on_the_ui_thread():
+    from ui.conversation_panel.history_loading import read_alias_history_pages
+
+    third = "5511900000000@s.whatsapp.net"
+    db = _AliasDB(
+        {OTHER_JID: [[_msg("a", 1, OTHER_JID)]], third: [[_msg("b", 1, third)]]},
+        {JID: 30, OTHER_JID: 0, third: 50},
+    )
+    pages = read_alias_history_pages(db, JID, [OTHER_JID, third], 40, 20)
+    # The empty alias is skipped; the next one starts after the primary's rows.
+    assert [jid for jid, _rows in pages] == [third]
+    assert db.calls == [(third, 20, 10)]

@@ -886,6 +886,10 @@ class MainWindow(
         # another engine before anything asks this engine about it.
         self._reconcile_session_engine()
 
+        # Run any queued local history import/undo before API/bridge startup so
+        # the progress dialog appears immediately on relaunch (no-op otherwise).
+        self._run_pending_local_import_early()
+
         # Handle API execution configuration
         if self.wpp_custom_api:
             logging.info("MainWindow: Custom API enabled — preserving all local API files, cache, and remote session state.")

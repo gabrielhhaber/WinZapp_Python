@@ -58,6 +58,8 @@ FILES = (
     "noise_reducer_dialog.py", "noise_model_section.py", "noise_reducer_options.py", "voice_recording_options.py", "font_scale_options.py", "appearance_options.py", "status_bar_options.py", "tray_restore_focus_options.py",
     "neteq_component_dialog.py", "vb_chat_announcement_dialog.py",
     "visible_buttons_dialog.py", "local_history_import_dialog.py",
+    "local_history_import_chats_dialog.py",
+    "local_history_import_backups_dialog.py",
 )
 
 LABELLED = {"Button", "CheckBox", "RadioButton", "ToggleButton", "RadioBox", "StaticText",
