@@ -29,8 +29,10 @@ sources. `tests/test_settings_lazy.py` keeps that fallback a fallback: the
 always-on paths go through `ready()`.
 """
 
+import contextlib
 import dis
 import logging
+import sys
 import time
 import types
 
@@ -194,6 +196,32 @@ def unit_of_attribute(cls, name):
     return owners.get(name)
 
 
+# While a page is built, how soon another thread must hand the GIL back.
+UI_SWITCH_INTERVAL = 0.0005
+
+
+@contextlib.contextmanager
+def ui_thread_first():
+    """Builds controls without queueing behind another thread for the GIL.
+
+    wxPython releases the GIL in every native call, and every event the wx
+    filter (main_window/away.py) or a handler sees comes back into Python.
+    With a sync running in another thread, each return waits for that thread
+    to give the GIL up, which CPython asks for only after the switch interval
+    (5 ms): a page of a few dozen controls took 300-900 ms, single
+    SetScrollRate() calls 22 ms. A shorter interval while building cuts every
+    such wait to a fraction of a millisecond."""
+    previous = sys.getswitchinterval()
+    if previous <= UI_SWITCH_INTERVAL:
+        yield
+        return
+    sys.setswitchinterval(UI_SWITCH_INTERVAL)
+    try:
+        yield
+    finally:
+        sys.setswitchinterval(previous)
+
+
 def call_profiled(function, what, lines=20):
     """`function()`; with the log at DEBUG (Settings > Advanced), also where
     its time went, so a slow page can be told apart from a slow machine.
@@ -249,11 +277,13 @@ class LazyUnitsMixin:
             self._ensure_unit(needed)
         self._building_units.add(unit)
         started = time.perf_counter()
+        worked = time.thread_time()
         loading = self._loading_values
         self._loading_values = True
         try:
             # Profiled whole: the values cost as much as the controls.
-            call_profiled(lambda: self._build_and_load(unit), unit)
+            with ui_thread_first():
+                call_profiled(lambda: self._build_and_load(unit), unit)
         except Exception:
             # Not raised: this runs under a key press in the category list,
             # and the rest of the window still works. Not built again either:
@@ -264,7 +294,11 @@ class LazyUnitsMixin:
         finally:
             self._loading_values = loading
             self._building_units.discard(unit)
-        logging.info("[settings] %s built in %.0f ms.", unit, (time.perf_counter() - started) * 1000)
+        # The UI thread's own CPU time next to the clock's: the rest is waiting
+        # (for the GIL, mostly).
+        logging.info("[settings] %s built in %.0f ms (%.0f ms of it working).", unit,
+                     (time.perf_counter() - started) * 1000,
+                     (time.thread_time() - worked) * 1000)
 
     def _build_and_load(self, unit):
         getattr(self, UNITS[unit])()

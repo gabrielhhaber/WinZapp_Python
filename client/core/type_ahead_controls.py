@@ -33,3 +33,17 @@ class TypeAheadComboBox(wx.ComboBox):
         # An editable combo box takes typed letters as its text.
         if self.HasFlag(wx.CB_READONLY):
             bind_incremental_search(self)
+
+
+def set_items(control, labels) -> bool:
+    """`control.Set(labels)`, skipped when it holds exactly those already.
+
+    Settings fills some lists while building a page and again while loading
+    its values; each Set() of a few dozen items cost 20 ms or more on a busy
+    UI thread. Skipping keeps the current selection, so the caller selects
+    what it wants afterwards either way. True when the list was replaced."""
+    labels = list(labels)
+    if control.GetCount() == len(labels) and list(control.GetStrings()) == labels:
+        return False
+    control.Set(labels)
+    return True

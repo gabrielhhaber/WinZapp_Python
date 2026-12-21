@@ -203,7 +203,7 @@ class ShortcutsMixin:
         # session is still unlocked. Preserve that existing session; only start
         # Settings from a locked state when the vault was not already open.
         was_unlocked = bool(getattr(self, "_chat_lock_unlocked", False))
-        from ui.dialogs.settings_lazy import call_profiled
+        from ui.dialogs.settings_lazy import call_profiled, ui_thread_first
 
         def build():
             if not was_unlocked:
@@ -218,7 +218,8 @@ class ShortcutsMixin:
             return SettingsDialog(self)
 
         # With the log at DEBUG, where the opening's time went.
-        dlg = call_profiled(build, "the settings window", lines=45)
+        with ui_thread_first():
+            dlg = call_profiled(build, "the settings window", lines=45)
         built = time.perf_counter()
         if whatsapp:
             dlg.show_whatsapp_settings()

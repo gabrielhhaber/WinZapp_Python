@@ -216,7 +216,7 @@ from core.profile_backup import (
     parse_hours_field, stored_hours,
     size_text as snapshot_size_text,
 )
-from core.type_ahead_controls import TypeAheadChoice, TypeAheadComboBox, TypeAheadListBox
+from core.type_ahead_controls import TypeAheadChoice, TypeAheadComboBox, TypeAheadListBox, set_items
 
 
 def ensure_default_settings_file():
@@ -3246,8 +3246,8 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         labels = [i18n.t("alert_tone_default")] + [label for _key, label in discovered] + [
             i18n.t("alert_tone_custom")
         ]
-        self._alert_private_combo.Set(labels)
-        self._alert_group_combo.Set(labels)
+        set_items(self._alert_private_combo, labels)
+        set_items(self._alert_group_combo, labels)
         self._set_alert_combo(self._alert_private_combo, private_key)
         self._set_alert_combo(self._alert_group_combo, group_key)
 
@@ -3342,7 +3342,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             i18n.t("sound_pack_default_label") if pid == DEFAULT_PACK_ID else packs[pid]["name"]
             for pid in self._sound_pack_ids
         ]
-        self._sound_pack_combo.Set(pack_labels)
+        set_items(self._sound_pack_combo, pack_labels)
 
         if select_pack_id and select_pack_id in self._sound_pack_ids:
             target = select_pack_id

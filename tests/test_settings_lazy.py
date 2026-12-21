@@ -16,6 +16,7 @@ to the wrong place fails on any machine.
 import ast
 import pathlib
 import re
+import sys
 import types
 
 import pytest
@@ -613,3 +614,45 @@ def test_the_first_time_it_keeps_its_own_size():
     window = _Sized(settings_lazy.wx.Size(600, 520))
     window._size_like_last_time()
     assert tuple(window.size) == (600, 520)
+
+
+class TestTheUIThreadFirst:
+    """While a page is built another thread must hand the GIL back soon."""
+
+    def test_the_interval_is_short_inside_and_restored_after(self):
+        before = sys.getswitchinterval()
+        with settings_lazy.ui_thread_first():
+            assert sys.getswitchinterval() == pytest.approx(settings_lazy.UI_SWITCH_INTERVAL)
+        assert sys.getswitchinterval() == before
+
+    def test_restored_when_the_build_fails(self):
+        before = sys.getswitchinterval()
+        with pytest.raises(RuntimeError):
+            with settings_lazy.ui_thread_first():
+                raise RuntimeError("no such control")
+        assert sys.getswitchinterval() == before
+
+    def test_an_already_shorter_interval_is_left_alone(self, monkeypatch):
+        set_to = []
+        monkeypatch.setattr(sys, "getswitchinterval", lambda: 0.0001)
+        monkeypatch.setattr(sys, "setswitchinterval", set_to.append)
+        with settings_lazy.ui_thread_first():
+            pass
+        assert set_to == []
+
+    def test_a_page_is_built_inside_it(self, units, monkeypatch):
+        dialog = _Dialog()
+        seen = []
+
+        def profiled(function, unit):
+            seen.append(sys.getswitchinterval())
+            function()
+
+        monkeypatch.setattr(settings_lazy, "call_profiled", profiled)
+        dialog._ensure_unit("general")
+        assert seen == [pytest.approx(settings_lazy.UI_SWITCH_INTERVAL)]
+
+    def test_the_log_tells_working_from_waiting(self, units, caplog):
+        caplog.set_level("INFO")
+        _Dialog()._ensure_unit("general")
+        assert "general built in" in caplog.text and "of it working" in caplog.text

@@ -41,7 +41,7 @@ from ui.dialogs.transcription_progress import (
     TranscriptionProgressDialog,
     progress_status_text,
 )
-from core.type_ahead_controls import TypeAheadComboBox, TypeAheadListBox
+from core.type_ahead_controls import TypeAheadComboBox, TypeAheadListBox, set_items
 
 
 # The order the transcription device options are offered in, and the map from
@@ -818,7 +818,7 @@ class TranscriptionTabMixin:
             codes.append(code)
 
         selected = self._selected_transcription_language()
-        self._transcription_language_combo.Set(labels)
+        set_items(self._transcription_language_combo, labels)
         self._transcription_language_codes = codes
         self._select_transcription_language(selected)
 
