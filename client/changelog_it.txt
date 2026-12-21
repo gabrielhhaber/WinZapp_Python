@@ -154,6 +154,7 @@ WHAT'S NEW
 
 FIXES
 
+- Messages: after a chat sync, a message already shown as read (or played) no longer goes back to delivered when the ack from WhatsApp Web lags behind. The sync keeps the furthest delivery stage, on screen and on disk (PR 1302, by tareh7z).
 - Liste broadcast (Neonize): le conversazioni delle liste broadcast ora compaiono nell'elenco delle conversazioni, come in WhatsApp per Windows. Prima WinZapp le nascondeva insieme agli stati e Neonize le scartava anche importando la cronologia. Le liste scartate in precedenza tornano con la prossima sincronizzazione della cronologia; i nuovi messaggi compaiono già.
 - Stati: guardare lo stato di un contatto in WinZapp ora lo segna come visto anche sul telefono e nell'elenco di chi lo ha visto; prima il telefono continuava a mostrarlo come non visto, perché WinZapp lo ricordava solo in locale. L'avviso di visualizzazione viene inviato una sola volta, la prima volta che apri lo stato.
 - Buffer virtuale: il compositore rapido (tasti Invia messaggio e Rispondi) ora suggerisce le @menzioni nei gruppi, come il campo del messaggio. Scrivendo @ compare l'elenco dei partecipanti e @tutti, la freccia giù entra nell'elenco, Invio inserisce la scelta e il messaggio parte con vere menzioni di WhatsApp (issue 1130).

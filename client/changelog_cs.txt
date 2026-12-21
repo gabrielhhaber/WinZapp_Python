@@ -154,6 +154,7 @@ NOVINKY
 
 OPRAVY
 
+- Zprávy: po synchronizaci chatu se zpráva, která už je zobrazena jako přečtená (nebo přehraná), nevrací zpět na doručenou, když potvrzení z WhatsApp Web zaostává. Synchronizace zachová nejdál dosažený stav doručení na obrazovce i na disku (PR 1302, od tareh7z).
 - Seznamy pro hromadné odesílání (Neonize): konverzace seznamů pro hromadné odesílání se nyní zobrazují v seznamu konverzací, stejně jako ve WhatsAppu pro Windows. Dříve je WinZapp skrýval spolu se stavy a Neonize je také vynechal při importu historie. Dříve vynechané seznamy se vrátí při další synchronizaci historie; nové zprávy se zobrazují již nyní.
 - Stavy: zobrazení stavu kontaktu ve WinZapp jej nyní označí jako zhlédnutý i v telefonu a v seznamu těch, kdo jej viděli; dříve telefon dál ukazoval stav jako nezhlédnutý, protože si to WinZapp pamatoval jen lokálně. Oznámení o zhlédnutí se odešle jednou, při prvním otevření stavu.
 - Virtuální vyrovnávací paměť: rychlý editor (klávesy Odeslat zprávu a Odpovědět) nyní ve skupinách nabízí @zmínky, stejně jako pole zprávy. Po napsání @ se zobrazí seznam účastníků a @všichni, šipka dolů přejde do seznamu, Enter vloží vybranou položku a zpráva odejde se skutečnými zmínkami WhatsAppu (issue 1130).
