@@ -1100,6 +1100,8 @@ class ChatEventsMixin:
             chat["pin"] = is_pinned
 
         if hasattr(self, "db") and self.db is not None:
-            self.db.set_metadata_json("pinned_chats", list(self._pinned_chats))
+            # The latest list wins and is written off this thread, drained at close.
+            write = getattr(self.db, "queue_metadata", None) or self.db.set_metadata_json
+            write("pinned_chats", list(self._pinned_chats))
         sync_pinned_order(self)
         self._schedule_set_chats()
