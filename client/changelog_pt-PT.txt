@@ -279,12 +279,14 @@ CORREÇÕES
 - Pesquisa: a pesquisa de conversas, contactos e mensagens ficou mais rápida com listas grandes, porque o texto sem acentos é comparado diretamente e o filtro de mensagens favoritas normaliza cada mensagem uma só vez (PR 1305). Os resultados são os mesmos de antes.
 - Mensagens enviadas (PR 1303): quando o WinZapp envia muitas mensagens numa mesma sessão, esquece primeiro o id da mais antiga, e não um id qualquer, ao reconhecer o eco das próprias mensagens; o mesmo limite aplica-se às edições já descartadas, que antes cresciam sem limite.
 - Mensagens enviadas (Neonize): a mensagem que acabou de enviar passa a receber a hora do servidor do WhatsApp, e não a do relógio do computador. Antes, com o relógio adiantado, uma resposta recebida logo a seguir podia aparecer antes da sua mensagem na lista, e a pré-visualização da conversa mostrava a sua mensagem no lugar da resposta.
+- Canais: com o motor Neonize, ler um canal no WinZapp passa a marcá-lo como lido também no telemóvel. Antes, continuava a aparecer como não lido lá, e nos canais seguidos há mais tempo voltava a ficar não lido também no WinZapp.
 - Mensagens de voz: reproduzir uma mensagem de voz já não bloqueia a janela enquanto o WinZapp lê, desencripta e converte o ficheiro.
 - Mensagens marcadas com estrela: a pesquisa passa a esperar por uma pausa na escrita antes de filtrar a lista, em vez de filtrar a cada tecla.
 - Conversas: arquivar, eliminar, silenciar, bloquear, afixar e limpar uma conversa já não bloqueiam a janela enquanto uma sincronização escreve na base de dados.
 - Mensagens de vídeo: a cópia temporária de uma mensagem de vídeo passa a ser eliminada quando a reprodução termina ou para, e o que uma falha deixou para trás é removido num arranque posterior.
 - Área de transferência: as cópias desencriptadas que o WinZapp faz ao copiar um ficheiro ou colar uma imagem passam a ser eliminadas da pasta temporária ao fim de uma semana, nunca enquanto a área de transferência ainda as contiver, e uma imagem colada que remova antes de enviar é eliminada logo. As cópias que versões anteriores fizeram ao copiar um ficheiro são limpas da mesma forma.
 - Segurança: requests, urllib3, certifi, idna, anyio, cryptography e Pillow foram atualizados para versões que corrigem avisos de segurança conhecidos.
+- Lista de mensagens: na linha de uma mensagem com reações, já não há um espaço a mais antes do ponto que vem antes das reações, nem um ponto repetido.
 
 V3.0.1.0
 

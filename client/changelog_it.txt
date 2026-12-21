@@ -279,12 +279,14 @@ FIXES
 - Ricerca: la ricerca di chat, contatti e messaggi è ora più veloce con elenchi grandi, perché il testo senza accenti viene confrontato direttamente e il filtro dei messaggi importanti normalizza ogni messaggio una sola volta (PR 1305). I risultati sono gli stessi di prima.
 - Messaggi inviati (PR 1303): quando WinZapp invia molti messaggi nella stessa sessione, ora dimentica per primo l'id del più vecchio, e non un id qualsiasi, nel riconoscere l'eco dei propri messaggi; lo stesso limite vale per le modifiche scartate, che prima crescevano senza limite.
 - Messaggi inviati (Neonize): il messaggio che hai appena inviato ora prende l'ora del server di WhatsApp, non quella dell'orologio del computer. Prima, con l'orologio avanti, una risposta ricevuta subito dopo poteva comparire sopra il tuo messaggio nell'elenco e l'anteprima della chat mostrava il tuo messaggio al posto della risposta.
+- Canali: con il motore Neonize, leggere un canale in WinZapp ora lo segna come letto anche sul telefono. Prima lì risultava ancora non letto, e i canali seguiti da più tempo tornavano non letti anche in WinZapp.
 - Messaggi vocali: riprodurre un messaggio vocale non blocca più la finestra mentre WinZapp legge, decifra e converte il file.
 - Messaggi con stella: la ricerca ora attende una pausa nella digitazione prima di filtrare l'elenco, invece di filtrare a ogni tasto.
 - Chat: archiviare, eliminare, silenziare, bloccare, fissare e svuotare una chat non blocca più la finestra mentre una sincronizzazione scrive nel database.
 - Messaggi video: la copia temporanea di un messaggio video ora viene eliminata quando la riproduzione termina o si ferma, e ciò che un arresto anomalo ha lasciato viene rimosso a un avvio successivo.
 - Appunti: le copie decifrate che WinZapp crea quando copi un file o incolli un'immagine ora vengono eliminate dalla cartella temporanea dopo una settimana, mai finché gli appunti le contengono ancora, e un'immagine incollata che rimuovi prima dell'invio viene eliminata subito. Le copie fatte dalle versioni precedenti quando copiavi un file vengono pulite allo stesso modo.
 - Sicurezza: requests, urllib3, certifi, idna, anyio, cryptography e Pillow sono stati aggiornati a versioni che correggono avvisi di sicurezza noti.
+- Elenco dei messaggi: nella riga di un messaggio con reazioni non c'è più uno spazio di troppo prima del punto che precede le reazioni, né un punto ripetuto.
 
 V3.0.1.0
 

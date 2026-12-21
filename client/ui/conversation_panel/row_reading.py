@@ -106,6 +106,18 @@ def _tail_pieces(parts: dict) -> list:
     return [parts[k] for k in ("quoted", "reactions", "position", "upload") if parts.get(k)]
 
 
+def _with_tail(line: str, parts: dict) -> str:
+    """*line* followed by the tail pieces, each after a space. The reactions
+    clause opens with its own full stop (". Reactions ..."), so it joins the
+    sentence directly instead of leaving a space before the dot."""
+    for piece in _tail_pieces(parts):
+        if piece.startswith(". "):
+            line += piece[1:] if line.endswith(".") else piece
+        else:
+            line += " " + piece
+    return line
+
+
 def _default_line(parts: dict, hide_sender: bool, time_str: str) -> str:
     if parts.get("system"):
         first = parts["body"]
@@ -119,7 +131,7 @@ def _default_line(parts: dict, hide_sender: bool, time_str: str) -> str:
         pieces.append(f", {time_str}")
     suffix = "".join(f", {clause}" for clause in _trailing(parts))
     pieces[-1] += suffix
-    return " ".join(pieces + _tail_pieces(parts))
+    return _with_tail(" ".join(pieces), parts)
 
 
 def _content_first_line(parts: dict, time_str: str) -> str:
@@ -134,7 +146,7 @@ def _content_first_line(parts: dict, time_str: str) -> str:
     tail = ", ".join(x for x in [header, time_str, *_trailing(parts)] if x)
     if tail:
         first += (" " if _end_of_sentence(first) else ". ") + tail
-    return " ".join([first] + _tail_pieces(parts))
+    return _with_tail(first, parts)
 
 
 def _custom_line(parts: dict, order, time_str: str) -> str:
@@ -150,7 +162,7 @@ def _custom_line(parts: dict, order, time_str: str) -> str:
     status = ", ".join(_trailing(parts))
     first = _wrap_prefixes(compose_row(order, parts["body"], sender, reply,
                                        time_str, status), parts)
-    return " ".join([first] + _tail_pieces(parts))
+    return _with_tail(first, parts)
 
 
 def compose_row_line(parts: dict, profile: str = DEFAULT, *, repeat_sender: bool = False,

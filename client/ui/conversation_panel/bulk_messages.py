@@ -22,6 +22,7 @@ from ui.conversation_panel.delete_dialog_keys import (
     bind_enter_confirms_delete, delete_needs_dialog)
 from ui.dialogs.confirmation_prefs import (
     CONFIRM_DELETE_MESSAGE, confirmation_enabled)
+from core.copied_count import copied_messages_text
 from core.save_location import resolve_save_dialog_folder
 
 
@@ -93,7 +94,8 @@ class BulkMessagesMixin:
 
         self.selected_messages.clear()
         self._refresh_message_rows_by_ids(copied_ids)
-        self.main_window.output(i18n.t("messages_copied_bulk"), interrupt=True)
+        self.main_window.output(
+            copied_messages_text(len(lines), i18n.t, i18n.language), interrupt=True)
 
     def _mass_message_targets(self, flag: str, carrying: bool = False) -> "tuple[list, list]":
         """(messages to act on, all selected ids) for a mass message action.

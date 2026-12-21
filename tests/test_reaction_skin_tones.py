@@ -41,7 +41,7 @@ def test_the_picker_and_the_quick_list_share_the_one_ladder():
     assert "wx.WXK_LEFT" in source and "wx.WXK_RIGHT" in source
     # Never spoken by us as well: the screen reader already reads the changed
     # row, and a second announcement made it be heard twice (issue 1163).
-    assert "output(" not in source.split("_on_list_key")[1].split("_on_emoji_selected")[0]
+    assert "output(" not in source.split("_on_list_key")[1].split("def _on_emoji_checked")[0]
     assert "_announce" not in inspect.getsource(EmojiPickerDialog._cycle_skin_tone)
 
 

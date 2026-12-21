@@ -65,8 +65,8 @@ ANCHORS = [
     ("generate_secret_key", "KEEP"),
 ]
 
-_win32 = ["_is_elevated", "_Win32Proc", "_HotkeyManager", "_vk_mod_to_str",
-          "_get_short_path_name", "_spawn_delevated", "BOOKMARK_ZERO_HOTKEY_ID"]
+_win32 = ["_is_elevated", "_HotkeyManager", "_vk_mod_to_str",
+          "_get_short_path_name", "BOOKMARK_ZERO_HOTKEY_ID"]
 _runtime = ["LEGACY_API_STATE_MARKER", "LEGACY_API_STATE_DIRS", "shorten_windows_path",
             "migrate_legacy_api_state", "NPM_HEALTH_MARKER_NAME", "npm_health_recorded",
             "record_npm_health", "pick_restore_generation", "node_runtime_needs_download",

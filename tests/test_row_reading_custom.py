@@ -57,7 +57,7 @@ def test_start_markers_still_open_and_tail_still_follows():
     line = compose_row_line(
         parts(pinned="📌 Fijado", quoted=", cita: antes", reactions=". reacciones: 2."),
         custom_order=order)
-    assert line == "📌 Fijado, hola, Ana, 12:11, Leído , cita: antes . reacciones: 2."
+    assert line == "📌 Fijado, hola, Ana, 12:11, Leído , cita: antes. reacciones: 2."
 
 
 def test_system_event_reads_without_sender_or_reply():

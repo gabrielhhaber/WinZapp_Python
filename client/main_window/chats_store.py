@@ -555,7 +555,7 @@ class ChatsStoreMixin:
     def get_chats(self, limit: int = 200):
         try:
             return self.db.get_chats(limit=limit)
-        except Exception as e:
+        except Exception:
             self.error_sound.play()
             wx.MessageBox(f"{self.i18n.t('chat_load_failed')} {format_exc()}", self.i18n.t("error").format(app_name=self.app_name), wx.OK | wx.ICON_ERROR)
             return {}
@@ -1461,8 +1461,6 @@ class ChatsStoreMixin:
                 if attempt < _ATTEMPTS - 1:
                     time.sleep(_RETRY_SLEEP)
                     continue
-            else:
-                break
 
         self._last_chat_fetch_error = last_error
         if last_error and notify_errors:

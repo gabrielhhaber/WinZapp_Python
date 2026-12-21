@@ -279,12 +279,14 @@ FIXES
 - Search: searching chats, contacts and messages is now faster with large lists, because plain unaccented text is compared directly and the starred messages filter normalizes each message only once (PR 1305). The results are the same as before.
 - Sent messages (PR 1303): when WinZapp sends many messages in one session, it now forgets the id of the oldest one first, not an arbitrary id, when recognizing the echo of its own messages; the same limit applies to dropped edit ids, which used to grow without bound.
 - Sent messages (Neonize): a message you have just sent now takes WhatsApp's server time, not the computer clock's. Before, with the clock ahead, a reply received right after could appear above your message in the list, and the chat preview showed your message instead of the reply.
+- Channels: with the Neonize engine, reading a channel in WinZapp now also marks it as read on the phone. Before, it still showed as unread there, and channels followed a long time ago became unread again in WinZapp too.
 - Voice messages: playing a voice message no longer freezes the window while WinZapp reads, decrypts and converts the file.
 - Starred messages: the search now waits for a pause in typing before it filters the list, instead of filtering at every key.
 - Chats: archiving, deleting, muting, blocking, pinning and clearing a chat no longer hold the window while a sync is writing to the database.
 - Video messages: the temporary copy of a video message is now deleted when playback ends or stops, and what a crash left behind is removed at a later start.
 - Clipboard: the decrypted copies WinZapp makes when you copy a file or paste an image are now deleted from the temporary folder after a week, never while the clipboard still holds them, and a pasted image you remove before sending is deleted at once. The copies that earlier versions made when you copied a file are cleaned up the same way.
 - Security: requests, urllib3, certifi, idna, anyio, cryptography and Pillow are updated to releases that fix known security advisories.
+- Message list: in the row of a message with reactions, there is no longer a stray space before the full stop that comes before the reactions, nor a repeated full stop.
 
 V3.0.1.0
 

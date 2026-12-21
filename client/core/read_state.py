@@ -28,6 +28,15 @@ class ReadStateRequest:
     confirmation: ReadStateConfirmation
 
 
+def sends_read_with_nothing_unread(remote_jid: str, uses_neonize: bool) -> bool:
+    """Whether opening a chat tells the phone even with no unread count here.
+
+    A channel on Neonize: a followed channel with no stored message is listed
+    with 0 unread and nothing raises it, while the phone still counts its posts.
+    """
+    return uses_neonize and str(remote_jid or "").endswith("@newsletter")
+
+
 def read_state_activity(chat: dict) -> tuple:
     """Observe arrivals even when visible chats keep their unread count at zero.
 

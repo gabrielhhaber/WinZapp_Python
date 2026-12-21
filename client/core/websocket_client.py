@@ -21,7 +21,6 @@ from core.remote_key_health import on_key_store_health
 from core.remote_privacy_events import on_privacy_event
 from core.remote_chat_clear import apply_remote_clear, chat_cleared_payload
 import wx
-import requests
 from core.community_comments import comment_count, parse_reply_count_event, parse_reply_preview_event
 from core.api_client import api_get, api_post
 from core.connection_lifecycle import socket_client_is_current
@@ -594,7 +593,6 @@ class WebSocketClient:
             if getattr(self.main_window, "_pairing_in_progress", False):
                 self._start_pairing_watchdog()
         elif connection_state == "close":
-            was_connected = self.main_window._wa_connected
             self.main_window._set_wa_connected(False, "session closed")
 
             # Detect permanent WhatsApp logout (status 401 = loggedOut).

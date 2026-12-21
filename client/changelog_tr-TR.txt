@@ -279,12 +279,14 @@ DÜZELTMELER
 - Arama: sohbetlerde, kişilerde ve mesajlarda arama artık büyük listelerde daha hızlı; çünkü aksansız metin doğrudan karşılaştırılıyor ve yıldızlı mesajlar süzgeci her mesajı yalnızca bir kez normalleştiriyor (PR 1305). Sonuçlar eskisiyle aynı.
 - Gönderilen mesajlar (PR 1303): WinZapp aynı oturumda çok sayıda mesaj gönderdiğinde, kendi mesajlarının yankısını tanırken artık rastgele bir kimliği değil, en eski kimliği önce unutur; aynı sınır, daha önce sınırsız büyüyen yok sayılan düzenlemeler için de geçerlidir.
 - Gönderilen mesajlar (Neonize): az önce gönderdiğiniz mesaj artık bilgisayar saatinin değil, WhatsApp sunucusunun saatini alır. Önceden saat ileri olduğunda hemen sonra gelen bir yanıt listede mesajınızın üstünde görünebiliyor, sohbet önizlemesi de yanıt yerine sizin mesajınızı gösteriyordu.
+- Kanallar: Neonize motorunda bir kanalı WinZapp'te okumak artık onu telefonda da okundu olarak işaretliyor. Önceden orada okunmamış görünmeye devam ediyordu ve uzun süre önce takip edilen kanallar WinZapp'te de yeniden okunmamış oluyordu.
 - Sesli mesajlar: bir sesli mesajı oynatmak, WinZapp dosyayı okurken, şifresini çözerken ve dönüştürürken artık pencereyi dondurmuyor.
 - Yıldızlı mesajlar: arama artık her tuşta süzmek yerine, listeyi süzmeden önce yazmada bir duraklama bekliyor.
 - Sohbetler: bir sohbeti arşivlemek, silmek, sessize almak, engellemek, sabitlemek ve temizlemek, bir eşitleme veritabanına yazarken artık pencereyi bekletmiyor.
 - Video mesajları: bir video mesajının geçici kopyası artık oynatma bittiğinde veya durduğunda siliniyor, bir çökmenin geride bıraktıkları da sonraki bir başlatmada kaldırılıyor.
 - Pano: bir dosyayı kopyalarken veya bir görüntüyü yapıştırırken WinZapp'ın oluşturduğu şifresi çözülmüş kopyalar artık bir hafta sonra geçici klasörden siliniyor, pano onları hâlâ içerirken asla silinmiyor, göndermeden önce kaldırdığınız yapıştırılmış görüntü ise hemen siliniyor. Önceki sürümlerin bir dosyayı kopyalarken oluşturduğu kopyalar da aynı şekilde temizleniyor.
 - Güvenlik: requests, urllib3, certifi, idna, anyio, cryptography ve Pillow, bilinen güvenlik uyarılarını gideren sürümlere güncellendi.
+- İleti listesi: tepki almış bir iletinin satırında, tepkilerden önce gelen noktanın önünde artık fazladan bir boşluk ya da yinelenen bir nokta yok.
 
 V3.0.1.0
 

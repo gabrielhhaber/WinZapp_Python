@@ -2,12 +2,8 @@ import os
 import re
 import sys
 import copy
-import json
-import base64
 import unicodedata
-import requests
 from cryptography.fernet import Fernet
-from core.link_preview import decode_html_entities
 from core.reaction_shortcuts import DEFAULT_QUICK_REACTIONS
 
 
@@ -1644,28 +1640,6 @@ def decrypt_bytes(encrypted_data, key):
     fernet = Fernet(key)
     return fernet.decrypt(encrypted_data)
 
-def _sanitize_for_json(obj):
-    """Recursively convert bytes values to base64 strings so json.dumps never raises."""
-    if isinstance(obj, bytes):
-        return base64.b64encode(obj).decode("ascii")
-    if isinstance(obj, dict):
-        return {k: _sanitize_for_json(v) for k, v in list(obj.items())}
-    if isinstance(obj, list):
-        return [_sanitize_for_json(item) for item in list(obj)]
-    return obj
-
-def encrypt_json(data, key):
-    fernet = Fernet(key)
-    json_data = json.dumps(_sanitize_for_json(data)).encode()
-    encrypted_data = fernet.encrypt(json_data)
-    return encrypted_data
-
-def decrypt_json(encrypted_data, key):
-    fernet = Fernet(key)
-    decrypted_data = fernet.decrypt(encrypted_data)
-    data = json.loads(decrypted_data.decode())
-    return data
-
 _NUMBER_MASK = "∙•·*"
 
 
@@ -2107,14 +2081,6 @@ def group_setting_notif_value(notif):
         if low in ("off", "unlocked"):
             return False
     return parse_bool_flag(raw)
-
-
-def check_internet_connection(test_url="https://www.google.com", timeout=10):
-    try:
-        response = requests.get(test_url, timeout=timeout)
-        return True
-    except (requests.ConnectionError, requests.Timeout):
-        return False
 
 
 def mute_response_accepted(http_ok: bool, body: str, is_unmute: bool) -> bool:
