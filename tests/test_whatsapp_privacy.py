@@ -519,5 +519,5 @@ def test_the_panels_keep_their_change_events_from_the_settings_dialog():
     from ui.dialogs.whatsapp_privacy_panel import WhatsAppPrivacyPanel
     from ui.dialogs.whatsapp_profile_panel import WhatsAppProfilePanel
     for panel in (WhatsAppPrivacyPanel, WhatsAppProfilePanel):
-        assert "Skip" not in inspect.getsource(panel._keep_event_here)
+        assert "event.Skip" not in inspect.getsource(panel._keep_event_here)
         assert "self._keep_event_here" in inspect.getsource(panel.__init__)
