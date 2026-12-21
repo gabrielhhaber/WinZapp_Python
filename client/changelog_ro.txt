@@ -267,6 +267,7 @@ CORECTĂRI
 - Blocări (PR 1290, issue 1294): WinZapp dă acum nume tuturor firelor sale de execuție și înregistrează în jurnal, fără nume, numere sau texte, ce rula când fereastra se blochează, apelurile lente către baza de date, voce și jurnal, plus o linie la fiecare pornire despre computer și cititorul de ecran folosit. F5 și Shift+F5 verifică conexiunea în fundal, în loc să țină fereastra blocată până la 30 de secunde. Scrierile în baza de date care puteau opri fereastra se fac acum în fundal, iar verificarea grupurilor arhivate greșit nu se mai repetă la fiecare pornire.
 - Blocări (PR 1290, issue 1294): deschiderea unei conversații face acum o singură interogare a bazei de date în loc de două, încă două scrieri ies din firul ferestrei, sincronizarea nu mai cere în fiecare minut o conversație goală fără noutăți, temporizatorul redării audio mișcă cursorul doar când acesta se schimbă, iar închiderea WinZapp închide acum interfața pe firul potrivit, cu termen limită.
 - Conversații: cu "Afișează canalele în lista de conversații" bifat, lista arată acum toate canalele pe care le urmărești, nu doar pe cele urmărite recent. Înainte, cu motorul Neonize, canalele mai vechi nu apăreau.
+- Căutare: căutarea în conversații, contacte și mesaje este acum mai rapidă în listele mari, deoarece textul fără diacritice este comparat direct, iar filtrul mesajelor cu stea normalizează fiecare mesaj o singură dată (PR 1305). Rezultatele sunt aceleași ca înainte.
 
 V3.0.1.0
 
