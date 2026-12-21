@@ -533,6 +533,7 @@ class TestMixedComposer(unittest.TestCase):
         mw = self.p.main_window
         mw._virtual_buffer_send_settled = lambda local, outcome: False
         mw._is_cancelled_send = lambda local: False
+        mw._fetch_sent_server_stamp = lambda *args: None
         mw.db = SimpleNamespace(update_message_id=Mock())
         mw.message_sent_sound = SimpleNamespace(play=Mock())
         # No row from the originating chat is visible any more.
