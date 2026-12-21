@@ -197,6 +197,7 @@
     "3e1147968981": "Travamentos (PR 1290, issue 1294): o WinZapp agora nomeia todas as suas threads ",
     "d89750b20c3d": "Travamentos (PR 1290, issue 1294): abrir uma conversa agora faz uma só consulta ",
     "471b41efe392": "Conversas: com \"Mostrar canais na lista de conversas\" marcado, a lista agora tra",
+    "f14940f60198": "Busca: a pesquisa de conversas, contatos e mensagens ficou mais rápida com lista",
     "ae247dbab06d": "Mensagens enviadas (PR 1303): quando o WinZapp envia muitas mensagens numa mesma"
   }
 }
