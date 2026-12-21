@@ -203,24 +203,33 @@ class ShortcutsMixin:
         # session is still unlocked. Preserve that existing session; only start
         # Settings from a locked state when the vault was not already open.
         was_unlocked = bool(getattr(self, "_chat_lock_unlocked", False))
-        if not was_unlocked:
-            self.lock_chat_vault(silent=True, show_conversations=False)
-        from ui.dialogs.settings_dialog import SettingsDialog
-        if was_unlocked:
-            # The frame's key hook never sees input while this modal is up, so
-            # the inactivity timer would lock the vault under the open tab and
-            # Apply would drop the vault edits without a word. Pause it here.
-            self._cancel_chat_lock_timeout()
-        dlg = SettingsDialog(self)
+        from ui.dialogs.settings_lazy import call_profiled
+
+        def build():
+            if not was_unlocked:
+                self.lock_chat_vault(silent=True, show_conversations=False)
+            from ui.dialogs.settings_dialog import SettingsDialog
+            if was_unlocked:
+                # The frame's key hook never sees input while this modal is up,
+                # so the inactivity timer would lock the vault under the open
+                # tab and Apply would drop the vault edits without a word.
+                # Pause it here.
+                self._cancel_chat_lock_timeout()
+            return SettingsDialog(self)
+
+        # With the log at DEBUG, where the opening's time went.
+        dlg = call_profiled(build, "the settings window", lines=45)
         built = time.perf_counter()
         if whatsapp:
             dlg.show_whatsapp_settings()
         elif shortcuts:
             dlg.show_shortcut_settings()
         # Runs once the window is up: how long Ctrl+, took, for a report.
-        wx.CallAfter(lambda: logging.info(
-            "[settings] opened in %.0f ms (window built in %.0f ms).",
-            (time.perf_counter() - started) * 1000, (built - started) * 1000))
+        # (No wx.App: a test driving this method on a stub.)
+        if wx.GetApp() is not None:
+            wx.CallAfter(lambda: logging.info(
+                "[settings] opened in %.0f ms (window built in %.0f ms).",
+                (time.perf_counter() - started) * 1000, (built - started) * 1000))
         dlg.ShowModal()
         dlg.Destroy()
         # If Settings itself authenticated a previously locked vault, close

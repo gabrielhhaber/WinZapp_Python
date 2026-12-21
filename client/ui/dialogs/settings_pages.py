@@ -401,16 +401,10 @@ class SettingsPages(wx.Simplebook):
 
         right = wx.BoxSizer(wx.VERTICAL)
         right.Add(self, 1, wx.EXPAND)
+        # The results list itself is made on the first search (_results_list):
+        # a native list costs the opening of the window time for nothing.
         self._results_panel = wx.Panel(parent)
-        res = wx.BoxSizer(wx.VERTICAL)
-        self._results = TypeAheadListBox(self._results_panel)
-        self._results.Bind(wx.EVT_LISTBOX_DCLICK, self._on_result_activated)
-        # CHAR_HOOK, not KEY_DOWN: the dialog turns Enter into a click on its
-        # default button before a list sees the key, so only this event, which
-        # reaches the focused control first, can claim Enter.
-        self._results.Bind(wx.EVT_CHAR_HOOK, self._on_results_key)
-        res.Add(self._results, 1, wx.EXPAND)
-        self._results_panel.SetSizer(res)
+        self._results_panel.SetSizer(wx.BoxSizer(wx.VERTICAL))
         self._results_panel.Hide()
         right.Add(self._results_panel, 1, wx.EXPAND)
         body.Add(right, 1, wx.EXPAND | wx.TOP | wx.RIGHT | wx.BOTTOM, 8)
@@ -425,11 +419,26 @@ class SettingsPages(wx.Simplebook):
             self._select_in_list(self._selection)
         return outer
 
+    def _results_list(self):
+        """The results list, made the first time it is needed."""
+        if self._results is None:
+            self._results = TypeAheadListBox(self._results_panel, name=self._results_name)
+            self._results.Bind(wx.EVT_LISTBOX_DCLICK, self._on_result_activated)
+            # CHAR_HOOK, not KEY_DOWN: the dialog turns Enter into a click on
+            # its default button before a list sees the key, so only this
+            # event, which reaches the focused control first, can claim Enter.
+            self._results.Bind(wx.EVT_CHAR_HOOK, self._on_results_key)
+            self._results_panel.GetSizer().Add(self._results, 1, wx.EXPAND)
+            self._results_panel.Layout()
+        return self._results
+
     def set_search_texts(self, label, name, results_name, no_results, results_title):
         """Translated texts; also used again when the language changes."""
         self._search_label.SetLabel(label)
         self._search.SetName(name)
-        self._results.SetName(results_name)
+        self._results_name = results_name
+        if self._results is not None:
+            self._results.SetName(results_name)
         self._no_results = no_results
         self._results_template = results_title
         try:
@@ -458,6 +467,7 @@ class SettingsPages(wx.Simplebook):
             self._guard = False
 
     _guard = False
+    _results_name = ""
     _no_results = ""
     _results_template = "{count}"
 
@@ -569,7 +579,7 @@ class SettingsPages(wx.Simplebook):
             self._list.Focus(0)
         finally:
             self._guard = False
-        self._results.Set(self._result_rows())
+        self._results_list().Set(self._result_rows())
         self._show_results(True)
 
     def _matches(self, query):

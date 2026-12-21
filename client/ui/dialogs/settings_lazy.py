@@ -194,9 +194,11 @@ def unit_of_attribute(cls, name):
     return owners.get(name)
 
 
-def call_profiled(function, unit):
+def call_profiled(function, what, lines=20):
     """`function()`; with the log at DEBUG (Settings > Advanced), also where
-    its time went, so a slow page can be told apart from a slow machine."""
+    its time went, so a slow page can be told apart from a slow machine.
+    On Python 3.12+ the profile counts every thread while it runs: what the
+    UI thread itself spent is the top of the "own time" list."""
     if not logging.getLogger().isEnabledFor(logging.DEBUG):
         return function()
     import cProfile
@@ -205,15 +207,17 @@ def call_profiled(function, unit):
     profile = cProfile.Profile()
     try:
         profile.enable()
-    except ValueError:      # a unit built inside another's build: that one counts it
+    except ValueError:      # inside another profiled call: that one counts it
         return function()
     try:
         return function()
     finally:
         profile.disable()
         out = io.StringIO()
-        pstats.Stats(profile, stream=out).sort_stats("cumulative").print_stats(20)
-        logging.debug("[settings] where building %s went:\n%s", unit, out.getvalue())
+        stats = pstats.Stats(profile, stream=out)
+        stats.sort_stats("cumulative").print_stats(lines)
+        stats.sort_stats("tottime").print_stats(lines)
+        logging.debug("[settings] where building %s went:\n%s", what, out.getvalue())
 
 
 class LazyUnitsMixin:
