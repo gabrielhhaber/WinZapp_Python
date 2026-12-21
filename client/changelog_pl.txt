@@ -277,6 +277,7 @@ POPRAWKI
 - Wyszukiwanie: wyszukiwanie czatów, kontaktów i wiadomości jest teraz szybsze przy dużych listach, ponieważ tekst bez znaków diakrytycznych jest porównywany bezpośrednio, a filtr wiadomości oznaczonych gwiazdką normalizuje każdą wiadomość tylko raz (PR 1305). Wyniki są takie same jak wcześniej.
 - Wysłane wiadomości (PR 1303): gdy WinZapp wysyła wiele wiadomości w jednej sesji, przy rozpoznawaniu echa własnych wiadomości zapomina teraz najpierw identyfikator najstarszej, a nie dowolny; ten sam limit dotyczy odrzuconych edycji, które wcześniej rosły bez ograniczeń.
 - Wysłane wiadomości (Neonize): wiadomość, którą właśnie wysłano, dostaje teraz czas serwera WhatsApp, a nie zegara komputera. Wcześniej, gdy zegar się spieszył, odpowiedź odebrana tuż po niej mogła pojawić się na liście przed twoją wiadomością, a podgląd rozmowy pokazywał twoją wiadomość zamiast odpowiedzi.
+- Kanały: z silnikiem Neonize przeczytanie kanału w WinZapp oznacza go teraz jako przeczytany także na telefonie. Wcześniej nadal widniał tam jako nieprzeczytany, a dawniej zaobserwowane kanały stawały się znów nieprzeczytane również w WinZapp.
 
 V3.0.1.0
 
