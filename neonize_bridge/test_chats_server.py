@@ -29,6 +29,7 @@ class Fake:
 
     def __init__(self):
         self.sent, self.presences, self.revoked, self.edited = [], [], [], []
+        self.receipts = []
         self.read, self.send_error = [], None
         self.downloads, self.uploads, self.download_error = [], [], None
 
@@ -96,6 +97,7 @@ class Fake:
         if self.read_error:
             raise RuntimeError("failed")
         self.read.append((ids, f"{chat.User}@{chat.Server}"))
+        self.receipts.append((sender.Server, receipt.name))
 
     read_error = False
 
@@ -1208,20 +1210,40 @@ async def test_a_channel_update_that_cannot_be_edited_is_refused_first(tmp_path,
 CHANNEL = "120363000000000001@newsletter"
 
 
+def _cache(bridge):
+    bridge.s.db.channel_posts_save(CHANNEL, [
+        (_msg("C1", 100, CHANNEL), 1, None, 3),
+        (_msg("C2", 200, CHANNEL), 2, None, 3),
+        (_msg("MINE", 300, CHANNEL, from_me=True), 3, None, 3)])
+
+
 @pytest.mark.asyncio
-async def test_send_seen_of_a_channel_sends_the_receipt_of_its_cached_updates(tmp_path, sessions):
+async def test_send_seen_of_a_channel_sends_the_receipt_of_its_updates(tmp_path, sessions):
     """Reported: channels read in WinZapp stayed unread on the phone. A channel
     has no chat row, so send-seen answered [false] and sent nothing."""
     bridge = await _open(tmp_path, sessions)
     try:
-        bridge.s.db.channel_posts_save(CHANNEL, [
-            (_msg("C1", 100, CHANNEL), 1, None, 3),
-            (_msg("C2", 200, CHANNEL), 2, None, 3),
-            (_msg("MINE", 300, CHANNEL, from_me=True), 3, None, 3)])
+        _cache(bridge)          # WhatsApp unreachable in the fake: the cache answers
         status, body = await bridge.post("send-seen", {"phone": CHANNEL})
         assert status == 200 and body["response"]["data"] == [True]
         assert bridge.fake.read == [(("C1", "C2"), CHANNEL)]
+        assert bridge.fake.receipts == [("", "READ_SELF")]
         assert not bridge.s.db.chat_exists(CHANNEL)
+    finally:
+        await bridge.http.close()
+
+
+@pytest.mark.asyncio
+async def test_send_seen_of_a_channel_not_yet_cached_asks_whatsapp_first(
+        tmp_path, sessions, monkeypatch):
+    """The app opens a channel and marks it read at the same time."""
+    bridge = await _open(tmp_path, sessions)
+    try:
+        monkeypatch.setattr(server.channel_updates, "read",
+                            lambda s, channel, *a, **kw: [_msg("NEW", 400, channel)])
+        _, body = await bridge.post("send-seen", {"phone": CHANNEL})
+        assert body["response"]["data"] == [True]
+        assert bridge.fake.read == [(("NEW",), CHANNEL)]
     finally:
         await bridge.http.close()
 
@@ -1230,20 +1252,20 @@ async def test_send_seen_of_a_channel_sends_the_receipt_of_its_cached_updates(tm
 async def test_send_seen_of_a_channel_whose_receipt_fails_does_not_confirm(tmp_path, sessions):
     bridge = await _open(tmp_path, sessions)
     try:
-        bridge.s.db.channel_posts_save(CHANNEL, [(_msg("C1", 100, CHANNEL), 1, None, 1)])
+        _cache(bridge)
         bridge.fake.read_error = True
-        status, body = await bridge.post("send-seen", {"phone": CHANNEL})
+        _, body = await bridge.post("send-seen", {"phone": CHANNEL})
         assert body["response"]["data"] == [False]
     finally:
         await bridge.http.close()
 
 
 @pytest.mark.asyncio
-async def test_send_seen_of_a_channel_never_read_has_nothing_to_send(tmp_path, sessions):
+async def test_send_seen_of_a_channel_with_no_known_update_does_not_confirm(tmp_path, sessions):
     bridge = await _open(tmp_path, sessions)
     try:
-        status, body = await bridge.post("send-seen", {"phone": CHANNEL})
-        assert body["response"]["data"] == [True]
+        _, body = await bridge.post("send-seen", {"phone": CHANNEL})
+        assert body["response"]["data"] == [False]
         assert bridge.fake.read == []
     finally:
         await bridge.http.close()

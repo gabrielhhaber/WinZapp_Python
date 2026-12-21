@@ -130,20 +130,23 @@ def _store(s):
     return getattr(s, "db", None)
 
 
-def mark_read(s, channel) -> bool:
-    """Marks *channel* read on the account's other devices (the phone): the
-    `read-self` receipt for its newest cached updates, the same one the phone
-    sends the bridge when a channel is read there. A channel has no chat row
-    nor stored messages, so send-seen used to answer [false] for it (or send
-    nothing), and the phone kept it unread. The cache holds every update the
-    app was given, as they all come from read(). False when the receipt did
-    not go out, so the app tries again. Runs on a thread."""
-    store = _store(s)
-    ids = [w["id"]["id"] for w, _server_id, _upto
-           in (store.channel_posts(channel, PER_REQUEST) if store is not None else ())
-           if not w.get("fromMe")]
+def mark_read(s, channel, jid_from_text) -> bool:
+    """Marks *channel* read on the account's other devices (the phone) with
+    the `read-self` receipt, which whatsmeow's MarkRead sends for a channel. A
+    channel has no chat row nor stored messages, so send-seen used to answer
+    [false] for it and send nothing.
+
+    The newest page is asked of WhatsApp first (read(), the cache when it is
+    unreachable): the app opens the channel and marks it read at the same time,
+    so the cache may not have the newest updates yet, or anything at all. False
+    when no update is known or the receipt did not go out, so the app tries
+    again. Runs on a thread."""
+    updates = read(s, channel, PER_REQUEST, None, jid_from_text)
+    if not updates:
+        return False
+    ids = [w["id"]["id"] for w in updates if not w.get("fromMe")]
     if not ids:
-        return True
+        return True     # only the account's own posts: nothing to read
     from neonize.utils import build_jid
     from neonize.utils.enum import ReceiptType
     user, _, server = channel.partition("@")
