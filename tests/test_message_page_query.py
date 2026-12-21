@@ -145,3 +145,23 @@ async def test_the_page_with_its_count_matches_the_two_calls_it_replaces(db, jid
     page, total = await db.get_messages_page(jid, limit=limit)
     assert [m["key"]["id"] for m in page] == await _reference(db, jid, "DESC", limit, 0)
     assert total == await db.get_message_count(jid)
+
+
+@pytest.mark.parametrize("jid", [PHONE, LEGACY, GROUP])
+async def test_opening_a_chat_waits_in_the_queue_twice_at_most(db, jid):
+    await _fill(db)
+    statements = []
+    await db._conn.set_trace_callback(statements.append)
+    await db.get_messages_page(jid, limit=200)
+    await db._conn.set_trace_callback(None)
+    # One statement counts every JID form (the total and which forms hold
+    # rows), one reads the page: a separate count would be a third wait.
+    selects = [sql for sql in statements if sql.lstrip().upper().startswith("SELECT")]
+    assert len(selects) == 2
+
+
+async def test_the_total_adds_up_both_forms_of_a_chat(db):
+    await _twins(db, count=5)
+    _page, total = await db.get_messages_page(PHONE, limit=3)
+    cursor = await db._conn.execute("SELECT COUNT(*) FROM messages")
+    assert total == (await cursor.fetchone())[0] == await db.get_message_count(PHONE)
