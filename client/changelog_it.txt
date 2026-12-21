@@ -156,6 +156,7 @@ WHAT'S NEW
 - Salva con nome: la scorciatoia di tutti i pulsanti "Salva con nome" (media del messaggio, visualizzatore degli stati, visualizzatore multimediale, pulsante "Salva contatto" della scheda contatto e menu contestuali) ora è Ctrl+S, più facile da premere di Ctrl+Shift+S. Ctrl+Shift+S continua a funzionare per chi è abituato, e puoi ancora cambiare i tasti nelle impostazioni delle scorciatoie da tastiera. Se avevi già scelto un tasto tuo, resta quello.
 - Messaggi con stella (Alt+0 e la scheda dei messaggi con stella nei dati della chat o del gruppo): ogni messaggio ha ora i pulsanti "Riproduci l'audio o apri il file", "Apri con l'app predefinita" e "Salva con nome…" e il menu contestuale della lista dei messaggi (elimina, copia, inoltra, reagisci, rispondi e il resto). Invio continua ad aprire la chat sul messaggio, quindi Ctrl+Invio riproduce l'audio o apre il file; Ctrl+S salva, Ctrl+C copia e Canc rimuove la stella. Per un messaggio di una chat non aperta, le azioni che richiedono la chat (rispondi, inoltra, reagisci, elimina) aprono la chat sul messaggio e vengono eseguite lì.
 - Area di notifica: in Impostazioni > Notifiche, la nuova opzione "Nascondi il conteggio dei messaggi non letti nell'area di notifica (mostra solo il nome dell'app)" è deselezionata per impostazione predefinita. Selezionata, il suggerimento dell'icona nell'area di notifica mostra solo il nome di WinZapp, senza il numero di messaggi non letti. Il titolo della finestra non cambia.
+- Uscita: quando esci da WinZapp con messaggi ancora in attesa di invio, ora chiede prima conferma, e il pulsante predefinito mantiene WinZapp aperto. Nascondere nell'area di notifica e la fine della sessione di Windows non chiedono mai nulla.
 
 FIXES
 
@@ -277,6 +278,12 @@ FIXES
 - Ricerca: la ricerca di chat, contatti e messaggi è ora più veloce con elenchi grandi, perché il testo senza accenti viene confrontato direttamente e il filtro dei messaggi importanti normalizza ogni messaggio una sola volta (PR 1305). I risultati sono gli stessi di prima.
 - Messaggi inviati (PR 1303): quando WinZapp invia molti messaggi nella stessa sessione, ora dimentica per primo l'id del più vecchio, e non un id qualsiasi, nel riconoscere l'eco dei propri messaggi; lo stesso limite vale per le modifiche scartate, che prima crescevano senza limite.
 - Messaggi inviati (Neonize): il messaggio che hai appena inviato ora prende l'ora del server di WhatsApp, non quella dell'orologio del computer. Prima, con l'orologio avanti, una risposta ricevuta subito dopo poteva comparire sopra il tuo messaggio nell'elenco e l'anteprima della chat mostrava il tuo messaggio al posto della risposta.
+- Messaggi vocali: riprodurre un messaggio vocale non blocca più la finestra mentre WinZapp legge, decifra e converte il file.
+- Messaggi con stella: la ricerca ora attende una pausa nella digitazione prima di filtrare l'elenco, invece di filtrare a ogni tasto.
+- Chat: archiviare, eliminare, silenziare, bloccare, fissare e svuotare una chat non blocca più la finestra mentre una sincronizzazione scrive nel database.
+- Messaggi video: la copia temporanea di un messaggio video ora viene eliminata quando la riproduzione termina o si ferma, e ciò che un arresto anomalo ha lasciato viene rimosso a un avvio successivo.
+- Appunti: le copie decifrate che WinZapp crea quando copi un file o incolli un'immagine ora vengono eliminate dalla cartella temporanea dopo una settimana, mai finché gli appunti le contengono ancora, e un'immagine incollata che rimuovi prima dell'invio viene eliminata subito. Le copie fatte dalle versioni precedenti quando copiavi un file vengono pulite allo stesso modo.
+- Sicurezza: requests, urllib3, certifi, idna, anyio, cryptography e Pillow sono stati aggiornati a versioni che correggono avvisi di sicurezza noti.
 
 V3.0.1.0
 
