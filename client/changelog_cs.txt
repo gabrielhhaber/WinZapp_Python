@@ -157,6 +157,8 @@ NOVINKY
 
 OPRAVY
 
+- Pomalé okno s enginem WPPConnect: při zjišťování jmen lidí zmíněných ve zprávách se WinZapp ptal WhatsAppu také na „Info“ každého z nich, asi pět sekund na osobu, a tato fronta zdržovala otevírání chatů, odesílání a aktualizaci seznamu. „Info“ se teď zjišťuje jen při otevření údajů kontaktu. WinZapp se také po dobu 10 minut znovu neptá na lidi, pro které WhatsApp nemá jméno; v Nastavení > Pokročilé to volba „Neptat se WhatsAppu po nějakou dobu znovu na lidi, pro které nemá jméno“ vypíná, a dokud je zaškrtnutá, pole hned pod ní určuje dobu od 1 do 1440 minut.
+- Několikasekundové zamrznutí: změna toho, kdo může ve skupině posílat zprávy nebo kdo je správcem, už při ukládání nezdržuje okno.
 - Seznamy pro hromadné odesílání (Neonize): konverzace seznamů pro hromadné odesílání se nyní zobrazují v seznamu konverzací, stejně jako ve WhatsAppu pro Windows. Dříve je WinZapp skrýval spolu se stavy a Neonize je také vynechal při importu historie. Dříve vynechané seznamy se vrátí při další synchronizaci historie; nové zprávy se zobrazují již nyní.
 - Stavy: zobrazení stavu kontaktu ve WinZapp jej nyní označí jako zhlédnutý i v telefonu a v seznamu těch, kdo jej viděli; dříve telefon dál ukazoval stav jako nezhlédnutý, protože si to WinZapp pamatoval jen lokálně. Oznámení o zhlédnutí se odešle jednou, při prvním otevření stavu.
 - Virtuální vyrovnávací paměť: rychlý editor (klávesy Odeslat zprávu a Odpovědět) nyní ve skupinách nabízí @zmínky, stejně jako pole zprávy. Po napsání @ se zobrazí seznam účastníků a @všichni, šipka dolů přejde do seznamu, Enter vloží vybranou položku a zpráva odejde se skutečnými zmínkami WhatsAppu (issue 1130).

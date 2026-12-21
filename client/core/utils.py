@@ -1549,10 +1549,14 @@ DEFAULT_SETTINGS = {
     },
     # Settings > Advanced (ui/dialogs/advanced_tab.py). INFO is what log.log
     # always recorded (core/log_level.py); 0 is the automatic per-account
-    # port of the bundled API (core/local_api_port.py).
+    # port of the bundled API (core/local_api_port.py). The last two: how long
+    # a mentioned person WhatsApp has no name for is not asked about again
+    # (core/unnamed_contacts.py).
     "advanced": {
         "log_level": "info",
-        "local_api_port": 0
+        "local_api_port": 0,
+        "unnamed_contacts_cache_enabled": True,
+        "unnamed_contacts_cache_minutes": 10
     }
 }
 

@@ -37,6 +37,7 @@ NAMES = {
         'advanced_wpp_all_updates_check',
         'advanced_export_logs_button',
         'advanced_import_local_history_button',
+        'advanced_unnamed_cache_check',
     ),
     '_ai_holder': (
         'ai_accessibility_enabled_label',

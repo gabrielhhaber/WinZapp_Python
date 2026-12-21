@@ -71,7 +71,7 @@ class _Stub:
         # exactly why it must not be what this test relies on.
         self.resolved_lid_batches.append(list(jids))
 
-    def get_contact_profile(self, jid):
+    def get_contact_profile(self, jid, with_about=True):
         self.profile_lookups.append(jid)
         return {"response": {"name": "Alguém"}}
 

@@ -249,6 +249,9 @@ class ChatsStoreMixin:
             self._muted_chats = {}
             self._blocked_contacts = set()
             self._presence_pushname_map = {}
+            unnamed = getattr(self, "_unnamed_contacts", None)
+            if unnamed is not None:
+                unnamed.clear()
             self._locally_read_at = {}
             # The read anchors and the arrivals counter they qualify. A group
             # JID is the same string in both accounts, so an anchor left over

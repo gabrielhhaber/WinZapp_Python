@@ -17,7 +17,7 @@ from core.phone_variants import other_brazilian_mobile_jid
 from main_window.chat_aliases import link_alias
 from main_window.presence_work import presence_work, wake_waiting_presence
 from main_window.profile_presence import profile_last_seen
-from core import phone_contacts, ui_latency
+from core import phone_contacts, ui_latency, unnamed_contacts
 from core.chat_contact_names import has_address_book_name
 from core.api_client import (
     api_get,
@@ -52,6 +52,29 @@ def write_off_ui_thread(owner, persist):
         writer.submit(persist)
     else:
         persist()
+
+
+def recently_unnamed(owner, jid) -> bool:
+    """WhatsApp answered a short while ago that it has no name for *jid*
+    (core/unnamed_contacts.py), so asking again now would say the same."""
+    known = getattr(owner, "_unnamed_contacts", None)
+    return known is not None and known.is_recent(
+        owner._normalize_jid(jid), getattr(owner, "settings", None))
+
+
+def lookup_mentioned_name(owner, jid) -> str:
+    """The name of a mentioned person, asked of the server, or "". Runs on a
+    background thread. The "about" is left out: it is one more query to
+    WhatsApp per person (about 5 s each on WPPConnect) and nobody reads it here."""
+    if recently_unnamed(owner, jid):
+        return ""
+    profile = owner.get_contact_profile(jid, with_about=False)
+    name = unnamed_contacts.name_in_profile(profile)
+    known = getattr(owner, "_unnamed_contacts", None)
+    # An empty profile is a request that failed, not a person without a name.
+    if profile and not name and known is not None:
+        known.remember(owner._normalize_jid(jid))
+    return name
 
 
 class IdentityMixin:
@@ -421,7 +444,8 @@ class IdentityMixin:
                     name = ""
                     if contact:
                         name = (contact.get("name") or contact.get("pushName") or "").strip()
-                    if not name or name == "Contato sem nome" or is_phone_like(name):
+                    if ((not name or name == "Contato sem nome" or is_phone_like(name))
+                            and not recently_unnamed(self, jid)):
                         phone_jids_to_resolve.append(jid)
 
         # Outside the `mentioned` branch on purpose: the sender collected above
@@ -448,19 +472,15 @@ class IdentityMixin:
                 updated_contacts = {}
                 for p_jid in claimed_phone_jids:
                     try:
-                        res = self.get_contact_profile(p_jid)
-                        if res:
-                            res_data = res.get("response", {})
-                            if isinstance(res_data, dict):
-                                name = res_data.get("name") or res_data.get("pushname") or res_data.get("pushName") or res_data.get("displayName")
-                                if name and name != "Contato sem nome" and not is_phone_like(name):
-                                    normalized = self._normalize_jid(p_jid)
-                                    if normalized not in self.contacts:
-                                        self.contacts[normalized] = {}
-                                    self.contacts[normalized]["name"] = name
-                                    self.contacts[normalized]["pushName"] = name
-                                    self._presence_pushname_map[normalized] = name
-                                    updated_contacts[normalized] = self.contacts[normalized]
+                        name = lookup_mentioned_name(self, p_jid)
+                        if name:
+                            normalized = self._normalize_jid(p_jid)
+                            if normalized not in self.contacts:
+                                self.contacts[normalized] = {}
+                            self.contacts[normalized]["name"] = name
+                            self.contacts[normalized]["pushName"] = name
+                            self._presence_pushname_map[normalized] = name
+                            updated_contacts[normalized] = self.contacts[normalized]
                     except Exception as e:
                         logging.error(f"[Contact Resolution] Error resolving {p_jid}: {e}")
                     finally:
@@ -673,21 +693,17 @@ class IdentityMixin:
                 logging.info(f"[Mentions Scan] Found {len(phones_to_resolve)} unresolved mentioned phone JIDs.")
                 for p_jid in list(phones_to_resolve):
                     try:
-                         res = self.get_contact_profile(p_jid)
-                         if res:
-                             res_data = res.get("response", {})
-                             if isinstance(res_data, dict):
-                                 name = res_data.get("name") or res_data.get("pushname") or res_data.get("pushName") or res_data.get("displayName")
-                                 if name and name != "Contato sem nome" and not is_phone_like(name):
-                                     normalized = self._normalize_jid(p_jid)
-                                     if normalized not in self.contacts:
-                                         self.contacts[normalized] = {}
-                                     self.contacts[normalized]["name"] = name
-                                     self.contacts[normalized]["pushName"] = name
-                                     if not hasattr(self, "_presence_pushname_map"):
-                                         self._presence_pushname_map = {}
-                                     self._presence_pushname_map[normalized] = name
-                                     updated_contacts[normalized] = self.contacts[normalized]
+                         name = lookup_mentioned_name(self, p_jid)
+                         if name:
+                             normalized = self._normalize_jid(p_jid)
+                             if normalized not in self.contacts:
+                                 self.contacts[normalized] = {}
+                             self.contacts[normalized]["name"] = name
+                             self.contacts[normalized]["pushName"] = name
+                             if not hasattr(self, "_presence_pushname_map"):
+                                 self._presence_pushname_map = {}
+                             self._presence_pushname_map[normalized] = name
+                             updated_contacts[normalized] = self.contacts[normalized]
                          time.sleep(0.1)  # Rate limiting
                     except Exception as e:
                          logging.error(f"[Mentions Scan] Error resolving phone {p_jid}: {e}")
@@ -1689,8 +1705,11 @@ class IdentityMixin:
         wx.CallAfter(self._schedule_refresh_active_messages,
                      {j for j in jids if isinstance(j, str) and j} | set(updated_contacts))
 
-    def get_contact_profile(self, jid: str) -> dict:
-        """Fetch contact profile from WPPConnect (runs on background thread)."""
+    def get_contact_profile(self, jid: str, with_about: bool = True) -> dict:
+        """Fetch contact profile from WPPConnect (runs on background thread).
+
+        `with_about=False` leaves out the About text, a separate and slow
+        query to WhatsApp that only the contact's data window shows."""
         original_jid = jid
         if jid.endswith("@lid"):
             resolved = getattr(self, "_lid_to_phone", {}).get(jid, "")
@@ -1743,7 +1762,8 @@ class IdentityMixin:
                 # ("success"), NOT the contact's About text. Fetch the real
                 # About/bio from the dedicated profile-status endpoint and expose
                 # it under a clean key the dialog can read without ambiguity.
-                res["aboutText"] = self.get_profile_about(jid)
+                if with_about:
+                    res["aboutText"] = self.get_profile_about(jid)
                 # A stalled presence read must not hold the profile's Overview
                 # on loading. The dialog refreshes presence after posting this.
                 from core.contact_presence import cached

@@ -661,6 +661,20 @@ msgctxt "advanced_log_level_warning"
 msgid "Warnings and errors"
 msgstr "Warnings and errors"
 
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/unnamed_contacts_options.py
+msgctxt "advanced_unnamed_cache_check"
+msgid ""
+"&Do not ask WhatsApp again, for a while, about people it has no name for"
+msgstr ""
+"&Do not ask WhatsApp again, for a while, about people it has no name for"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/unnamed_contacts_options.py
+msgctxt "advanced_unnamed_cache_minutes_label"
+msgid "&Time before asking again, in minutes (1 to 1440):"
+msgstr "&Time before asking again, in minutes (1 to 1440):"
+
 #: translations/en-US/LC_MESSAGES/winzapp.po client/ui/dialogs/advanced_tab.py
 msgctxt "advanced_wpp_all_updates_check"
 msgid ""

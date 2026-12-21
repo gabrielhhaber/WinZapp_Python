@@ -25,6 +25,7 @@ from core.number_lookup import resolve_typed_number
 from core.group_membership import membership_from_notification
 from core.group_operations import (
     created_group, member_aliases, member_failure_codes, member_outcomes, refusal_key)
+from main_window.identity import write_off_ui_thread
 from main_window.identity_rules import (
     group_send_permission_from_metadata,
     participant_digits,
@@ -36,6 +37,10 @@ from main_window.identity_rules import (
 # One lock per group, so a slow answer for one group never holds up the threads
 # of another; the guard only protects the two dicts.
 _GROUP_INFO_GUARD = threading.Lock()
+
+#: Reads and writes the saved send permissions as one step
+#: (_persist_group_send_perms()).
+_GROUP_SEND_PERMS_WRITE_GUARD = threading.Lock()
 _GROUP_INFO_LOCKS: dict = {}
 _GROUP_INFO_LOCKS_MAX = 64
 
@@ -112,13 +117,21 @@ class GroupsMixin:
         db = getattr(self, "db", None)
         if db is None:
             return
-        try:
-            db.set_metadata_json(
-                "group_send_perms", dict(getattr(self, "_group_send_perms", {}))
-            )
-        except Exception as exc:
-            logging.warning(
-                "[group_send_perms] failed to persist send permissions: %s", exc)
+
+        # Off the UI thread: a live group event waited here behind a sync's
+        # contact write and froze the window for 3.2 s. What is written is read
+        # from memory when the write runs; reading and writing under one lock
+        # keeps a sync worker's older copy from landing after a newer one.
+        def _persist():
+            try:
+                with _GROUP_SEND_PERMS_WRITE_GUARD:
+                    db.set_metadata_json(
+                        "group_send_perms", dict(getattr(self, "_group_send_perms", {})))
+            except Exception as exc:
+                logging.warning(
+                    "[group_send_perms] failed to persist send permissions: %s", exc)
+
+        write_off_ui_thread(self, _persist)
 
     def _fill_group_name(self, jid: str) -> str:
         """Fetch group info from API and cache the name.

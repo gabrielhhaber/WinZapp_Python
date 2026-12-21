@@ -662,6 +662,19 @@ msgctxt "advanced_log_level_warning"
 msgid "Warnings and errors"
 msgstr "Uyarılar ve hatalar"
 
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/unnamed_contacts_options.py
+msgctxt "advanced_unnamed_cache_check"
+msgid ""
+"&Do not ask WhatsApp again, for a while, about people it has no name for"
+msgstr "WhatsApp'ta adı olmayan &kişileri bir süre yeniden sorma"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/unnamed_contacts_options.py
+msgctxt "advanced_unnamed_cache_minutes_label"
+msgid "&Time before asking again, in minutes (1 to 1440):"
+msgstr "Yeniden sormadan önce geç&ecek süre, dakika olarak (1 - 1440):"
+
 #: translations/en-US/LC_MESSAGES/winzapp.po client/ui/dialogs/advanced_tab.py
 msgctxt "advanced_wpp_all_updates_check"
 msgid ""

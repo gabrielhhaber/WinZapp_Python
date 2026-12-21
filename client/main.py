@@ -80,7 +80,7 @@ from core.message_edit import (
 )
 from core.i18n import I18n
 from core import accessible_ab, connection_engine
-from core import log_level
+from core import log_level, unnamed_contacts
 from core.remote_deletions import (
     comparable_local_ids,
     comparable_local_records,
@@ -831,6 +831,7 @@ class MainWindow(
         self._presence_pushname_map = {}
         self._contact_resolution_lock = threading.Lock()
         self._contact_resolution_inflight = set()
+        self._unnamed_contacts = unnamed_contacts.UnnamedContacts()
         self._lid_resolution_queue_lock = threading.Lock()
         self._lid_resolution_queue = set()
         self._lid_resolution_queue_running = False

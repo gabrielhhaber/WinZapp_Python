@@ -104,6 +104,8 @@
   "advanced_log_level_info": "Information (default)",
   "advanced_log_level_label": "&Log level:",
   "advanced_log_level_warning": "Warnings and errors",
+  "advanced_unnamed_cache_check": "&Do not ask WhatsApp again, for a while, about people it has no name for",
+  "advanced_unnamed_cache_minutes_label": "&Time before asking again, in minutes (1 to 1440):",
   "advanced_wpp_all_updates_check": "Show &every WPPConnect Server update, not only the ones the WinZapp maintainers checked",
   "ai_accessibility_enabled_label": "Enab&le AI features (transcription and description)",
   "ai_answered_by": "Answered by {provider}.",
