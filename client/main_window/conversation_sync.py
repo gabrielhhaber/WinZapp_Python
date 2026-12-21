@@ -45,6 +45,7 @@ from core.incremental_sync import (
 from urllib.parse import quote as _url_quote
 from core.api_client import api_get
 from core.disconnect_skips import note_skipped_while_disconnected
+from core.ack_status import carry_over_reached_status
 from core.message_edit import (
     carry_over_edited_marker,
     is_edit_event,
@@ -811,6 +812,12 @@ class ConversationSyncMixin:
             if carried_known:
                 logging.info("[sync_chat_messages] %s: kept %d known message(s) over a ciphertext",
                              remote_jid, carried_known)
+            # And the furthest delivery stage (read, played) a live receipt
+            # recorded, which the server's own ack may not have reached yet.
+            carried_status = carry_over_reached_status(all_messages, local_records)
+            if carried_status:
+                logging.info("[sync_chat_messages] %s: kept %d delivery stage(s)",
+                             remote_jid, carried_status)
             api_ids = {r.get("key", {}).get("id") for r in all_messages}
             # A copy an edit event was once stored as is local-only by
             # construction — keeping it is the duplicate (core/message_edit.py).
