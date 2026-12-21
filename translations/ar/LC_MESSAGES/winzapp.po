@@ -9022,6 +9022,32 @@ msgctxt "event_with_guests"
 msgid "{name} (+{count})"
 msgstr "{name} (+{count})"
 
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "exit_unsent_exit"
+msgid "&Exit and lose them"
+msgstr "&الخروج وفقدانها"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "exit_unsent_keep"
+msgid "&Keep WinZapp open"
+msgstr "&إبقاء WinZapp مفتوحًا"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "exit_unsent_message"
+msgid ""
+"Messages waiting to be sent: {count}. They are kept only in memory and will "
+"be lost if you exit now. Keep WinZapp open so they can go out, or exit "
+"anyway."
+msgstr ""
+"عدد الرسائل التي تنتظر الإرسال: {count}. هي محفوظة في الذاكرة فقط وستُفقد "
+"إذا خرجت الآن. أبقِ WinZapp مفتوحًا لتتمكن من إرسالها، أو اخرج على أي حال."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "exit_unsent_title"
+msgid "Messages not sent yet"
+msgstr "رسائل لم تُرسل بعد"
+
 #: translations/en-US/LC_MESSAGES/winzapp.po client/main_window/edit_alerts.py
 #, python-brace-format
 msgctxt "fg_edited_msg"

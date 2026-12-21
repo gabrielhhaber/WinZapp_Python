@@ -13,7 +13,8 @@ import threading
 import time
 import wx
 from main_window.typing_feedback import stop_typing_sound
-from main_window.close_action import ask_close_action, close_decision, resolve_close_action
+from main_window.close_action import (
+    ask_close_action, close_decision, confirm_exit_with_unsent, resolve_close_action)
 from core.api_client import api_post
 from core.away_mode import away_enabled, away_from_computer, away_minutes, stay_online_enabled
 from core.system_idle import system_idle_seconds
@@ -354,6 +355,12 @@ class WindowLifecycleMixin:
             if decision == "cancel":
                 event.Veto()
                 return
+        # Before anything below changes state (the vault locks, AI media
+        # closes): a veto must leave the window exactly as it was. A close that
+        # cannot be vetoed is the system's and is never asked about.
+        if decision == "exit" and event.CanVeto() and not confirm_exit_with_unsent(self):
+            event.Veto()
+            return
         self._remember_focus_before_hide()
         stop_typing_sound(self)
         self.lock_chat_vault(silent=True, show_conversations=False)
