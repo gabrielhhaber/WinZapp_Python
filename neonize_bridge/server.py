@@ -2664,8 +2664,8 @@ def create_app(folder, fixed=""):
         loop = asyncio.get_running_loop()
         # a channel is not a stored chat: its updates take a receipt of their own
         if channel_updates.is_channel(phone) and not body.get("unread"):
-            read_ok = await loop.run_in_executor(marking, channel_updates.mark_read, s, phone,
-                                                 jid_from_text)
+            # not on `marking`: the query it makes would hold other chats' receipts
+            read_ok = await in_thread(channel_updates.mark_read, s, phone, jid_from_text)
             return ok(status="success", response={"data": [read_ok]})
         # the app only accepts the confirmation in this format: response.data = [true], and
         # only undoes the local read when it is missing. It tries the chat's addresses
