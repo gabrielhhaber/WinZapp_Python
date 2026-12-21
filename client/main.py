@@ -1988,18 +1988,15 @@ def setup_logging():
         os.makedirs(log_path(), exist_ok=True)
         log_file = log_path("log.log")
 
-        # Remove the log.log.1/.2/.3 backups a previous RotatingFileHandler
-        # left behind. There is deliberately only ONE log file now, holding
-        # only the current run: when diagnosing a startup/pairing problem,
-        # having to work out where the last launch begins inside a 10 MB file
-        # (or which of four files it landed in) is pure friction.
-        for _n in range(1, 10):
-            try:
-                os.remove(f"{log_file}.{_n}")
-            except OSError:
-                pass
+        # Keep the previous run's log as log.log.1 (one backup, replaced at
+        # every launch): a freeze that ends in a restart used to erase the
+        # session that failed (issue #1294). Drops any .2/.3 left by an
+        # earlier RotatingFileHandler.
+        from core.log_rotation import keep_previous_log
+        keep_previous_log(log_file)
 
-        # mode="w" truncates on open, so each launch starts from a clean file.
+        # mode="w" truncates on open, so each launch starts from a clean file
+        # (the previous one is log.log.1 by now).
         # Safe because __main__ only calls setup_logging() after the
         # single-instance mutex is acquired — otherwise a second launch would
         # wipe the log of the instance that is actually running.

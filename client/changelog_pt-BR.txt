@@ -4,6 +4,7 @@ Esta versão traz correções sobre a 3.0.0.0.
 
 NOVIDADES
 
+- Registros (issue 1294): o WinZapp agora guarda o registro da execução anterior como log.log.1, em vez de apagá-lo a cada abertura, e o registro de instalação da atualização (update_install.log) marca cada etapa com a hora (espera pela saída do WinZapp, cópia, reabertura e limpeza). Antes, um travamento que terminava em reinício apagava a sessão que falhou, e uma atualização que travava o computador não deixava rastro da etapa.
 - Abrir uma conversa durante uma sincronização espera menos: o WinZapp conta as mensagens e lê a página da conversa em duas consultas ao banco de dados, e não mais em três, então a conversa abre mais rápido enquanto as gravações da sincronização estão na fila.
 - Estabilidade: limpar uma conversa ou apagar uma mensagem pelo celular, mudar a foto de perfil e fixar ou desafixar uma conversa não gravam mais no banco de dados na thread da janela. As alterações passam por um único gravador ordenado, com um diário criptografado que é reaplicado na próxima abertura, então fechar o WinZapp não espera o banco nem perde a alteração.
 - Abrir conversas muito longas ficou mais rápido: o WinZapp lê cada forma do identificador da conversa na ordem do índice, em vez de ordenar todo o histórico (PR 1304, de tareh7z).
