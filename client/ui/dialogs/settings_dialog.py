@@ -3350,7 +3350,8 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
 
     def _classic_sounds_ticked(self) -> bool:
         cb = getattr(self, "_classic_sounds_cb", None)
-        return bool(cb is not None and cb.IsEnabled() and cb.GetValue())
+        # Hidden on a WhatsApp-only install (nothing to switch to), whatever is stored.
+        return bool(cb is not None and cb.IsShown() and cb.IsEnabled() and cb.GetValue())
 
     def _on_classic_sounds_toggle(self, event):
         """Ticking the old-sounds box without the files asks to download them;
