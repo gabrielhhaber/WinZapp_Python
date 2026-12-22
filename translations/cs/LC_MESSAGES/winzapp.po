@@ -15203,12 +15203,15 @@ msgstr "Rychlé reakce"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "reactions_slots_label"
-msgid ""
-"&Quick reaction positions. Press Enter on a position to choose its emoji; if"
-" that emoji is already in another position, the two swap places."
-msgstr ""
-"Pozice &rychlých reakcí. Stiskem Enteru na pozici zvolíte její emoji; pokud "
-"už je toto emoji na jiné pozici, obě si místa prohodí."
+msgid "&Quick reaction positions:"
+msgstr "Poz&ice rychlých reakcí:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
+#, python-brace-format
+msgctxt "reactions_swapped"
+msgid "Swapped with position {position}"
+msgstr "Prohozeno s pozicí {position}"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/ui/conversations.py
 msgctxt "read_more_button"
@@ -21658,8 +21661,12 @@ msgstr "Ruším přepis."
 #: client/main_window/transcription_background.py
 #: client/ui/transcription_flow.py
 msgctxt "transcription_background_started"
-msgid "It continues in the background. You will be told when it finishes."
-msgstr "Pokračuje na pozadí. Až skončí, dozvíte se to."
+msgid ""
+"It continues in the background. You will be told when it finishes. Press the"
+" same shortcut again to cancel."
+msgstr ""
+"Pokračuje na pozadí. Až skončí, dozvíte se to. Dalším stiskem stejné zkratky"
+" ji zrušíte."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/message_menu.py
@@ -24873,15 +24880,8 @@ msgstr ""
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_enter_transcribes_voice"
-msgid ""
-"Enter and Space on a voice message or video &transcribe it into its line in "
-"the list instead of playing it (Alt+Shift+N plays or opens it); turned off, "
-"Enter and Space play or open it and Alt+Shift+N transcribes it into its line"
-msgstr ""
-"Enter &a mezerník na hlasové zprávě nebo videu ji přepíše do jejího řádku v "
-"seznamu, místo aby ji přehrály (Alt+Shift+N ji přehraje nebo otevře); když "
-"je to vypnuté, Enter a mezerník přehrávají nebo otevírají a Alt+Shift+N "
-"přepisuje do řádku"
+msgid "En&ter and Space transcribe voice messages instead of playing them"
+msgstr "Enter &a mezerník přepíší hlasové zprávy místo jejich přehrání"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
