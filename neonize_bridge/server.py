@@ -1266,51 +1266,57 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
         @cli.event(nev.ReceiptEv)
         def _receipt(c, e):
             try:
-                # one commit for everything the receipt writes (store.py, batch)
-                with self.db.batch():
-                    from neonize.proto.Neonize_pb2 import Receipt
-                    kind = Receipt.DESCRIPTOR.fields_by_name["Type"].enum_type \
-                        .values_by_number[e.Type].name
-                    ack = {"DELIVERED": 2, "READ": 3, "PLAYED": 4}.get(kind)
-                    ids = receipt_ids.message_ids(e.MessageIDs)
-                    if not ids:
-                        if receipts_without_id.note():
-                            log.info("receipt %s without a message id dropped (%d so far)",
-                                     kind, receipts_without_id.count)
+                from neonize.proto.Neonize_pb2 import Receipt
+                kind = Receipt.DESCRIPTOR.fields_by_name["Type"].enum_type \
+                    .values_by_number[e.Type].name
+                ack = {"DELIVERED": 2, "READ": 3, "PLAYED": 4}.get(kind)
+                ids = receipt_ids.message_ids(e.MessageIDs)
+                if not ids:
+                    if receipts_without_id.note():
+                        log.info("receipt %s without a message id dropped (%d so far)",
+                                 kind, receipts_without_id.count)
+                    return
+                chat = msgmap.jid_wpp(jid_text(e.MessageSource.Chat))
+                is_mine = bool(e.MessageSource.IsFromMe)
+                log.info("receipt %s%s (%d message(s)) in %s -> ack %s ids=%s", kind,
+                         " [mine]" if is_mine else "", len(ids), redact(chat), ack,
+                         ",".join(ids[:5]))
+                # A READ receipt on status@broadcast is a view of one of MY
+                # statuses by Sender, whether or not IsFromMe is set (it was
+                # missing on a voice status, measured 2026-12-14) — unless
+                # Sender is this account: me reading someone else's status on
+                # the phone, which is neither a viewer nor a self-read of a chat
+                # (status_viewers.py).
+                if chat == "status@broadcast" and kind == "READ":
+                    viewer = msgmap.jid_wpp(jid_text(e.MessageSource.Sender))
+                    own = {groups.user_of(self.me or ""), groups.user_of(self.lid or "")} - {""}
+                    if status_viewers.is_own_receipt(viewer, own):
                         return
-                    chat = msgmap.jid_wpp(jid_text(e.MessageSource.Chat))
-                    is_mine = bool(e.MessageSource.IsFromMe)
-                    log.info("receipt %s%s (%d message(s)) in %s -> ack %s ids=%s", kind,
-                             " [mine]" if is_mine else "", len(ids), redact(chat), ack,
-                             ",".join(ids[:5]))
-                    # A READ receipt on status@broadcast is a view of one of MY
-                    # statuses by Sender, whether or not IsFromMe is set (it was
-                    # missing on a voice status, measured 2026-12-14) — unless
-                    # Sender is this account: me reading someone else's status on
-                    # the phone, which is neither a viewer nor a self-read of a chat
-                    # (status_viewers.py).
-                    if chat == "status@broadcast" and kind == "READ":
-                        viewer = msgmap.jid_wpp(jid_text(e.MessageSource.Sender))
-                        own = {groups.user_of(self.me or ""), groups.user_of(self.lid or "")} - {""}
-                        if status_viewers.is_own_receipt(viewer, own):
-                            return
-                        ts = msgmap.seconds(e.Timestamp)
+                    ts = msgmap.seconds(e.Timestamp)
+                    with self.db.batch():
                         status_viewers.record_view(self.db, ids, viewer, ts)
-                        log.info("status viewed by %s (%d status(es))", redact(viewer), len(ids))
-                        self.emit("status-viewed", {"session": self.name,
-                            "statusIds": ids, "viewer": viewer, "t": ts})
-                        return
-                    # read receipt that comes from me: I read on the phone (or on another device)
-                    if kind == "READ_SELF" or (kind == "READ" and is_mine):
+                    log.info("status viewed by %s (%d status(es))", redact(viewer), len(ids))
+                    self.emit("status-viewed", {"session": self.name,
+                        "statusIds": ids, "viewer": viewer, "t": ts})
+                    return
+                # read receipt that comes from me: I read on the phone (or on another device)
+                if kind == "READ_SELF" or (kind == "READ" and is_mine):
+                    with self.db.batch():
                         read_on_another_device(c, e)
-                        return
-                    if kind == "PLAYED_SELF" or (kind == "PLAYED" and is_mine):
+                    return
+                if kind == "PLAYED_SELF" or (kind == "PLAYED" and is_mine):
+                    with self.db.batch():
                         played_on_another_device(c, e)
-                        return
-                    if ack is None:
-                        return
-                    kind = self.incoming_receipt_kind(chat, kind)
-                    ack = {"DELIVERED": 2, "READ": 3, "PLAYED": 4}[kind]
+                    return
+                if ack is None:
+                    return
+                kind = self.incoming_receipt_kind(chat, kind)
+                ack = {"DELIVERED": 2, "READ": 3, "PLAYED": 4}[kind]
+                group = chat.endswith("@g.us")
+                # one commit for everything the receipt writes (store.py, batch),
+                # and nothing that may ask WhatsApp inside it: the batch holds
+                # the store's lock, so every other reader would wait
+                with self.db.batch():
                     if not is_mine:
                         try:
                             who = msgmap.jid_wpp(jid_text(e.MessageSource.Sender))
@@ -1320,24 +1326,25 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
                                              msgmap.seconds(e.Timestamp))
                         except Exception:
                             log.exception("store receipt")
-                    if chat.endswith("@g.us"):
-                        # group: the ack only advances when ALL the members got there
-                        # (group_receipts.py); a single receipt is not enough
+                    if not group:
                         for mid in ids:
-                            in_group = self.group_ack_to_emit(chat, mid)
-                            if in_group:
-                                self._record_ack(mid, in_group)
-                                self.emit("onack", {
-                                    "session": self.name, "ack": in_group, "to": chat, "from": chat,
-                                    "id": {"fromMe": True, "remote": chat, "id": mid,
-                                           "_serialized": f"true_{chat}_{mid}"}})
-                        return
+                            self._record_ack(mid, ack)
+                            self.emit("onack", {
+                                "session": self.name, "ack": ack, "to": chat, "from": chat,
+                                "id": {"fromMe": True, "remote": chat, "id": mid,
+                                       "_serialized": f"true_{chat}_{mid}"}})
+                if group:
+                    # group: the ack only advances when ALL the members got there
+                    # (group_receipts.py); a single receipt is not enough. Outside
+                    # the batch: the member list may have to come from WhatsApp
                     for mid in ids:
-                        self._record_ack(mid, ack)
-                        self.emit("onack", {
-                            "session": self.name, "ack": ack, "to": chat, "from": chat,
-                            "id": {"fromMe": True, "remote": chat, "id": mid,
-                                   "_serialized": f"true_{chat}_{mid}"}})
+                        in_group = self.group_ack_to_emit(chat, mid)
+                        if in_group:
+                            self._record_ack(mid, in_group)
+                            self.emit("onack", {
+                                "session": self.name, "ack": in_group, "to": chat, "from": chat,
+                                "id": {"fromMe": True, "remote": chat, "id": mid,
+                                       "_serialized": f"true_{chat}_{mid}"}})
             except Exception:
                 log.exception("receipt")
 
