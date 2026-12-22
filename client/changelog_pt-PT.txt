@@ -163,6 +163,7 @@ NOVIDADES
 
 CORREÇÕES
 
+- Eliminar mensagens: quando "Eliminar para mim" não consegue eliminar a mensagem no seu telemóvel (sem ligação, por exemplo), o WinZapp agora avisa. Antes, a mensagem desaparecia do WinZapp e continuava no telemóvel sem qualquer aviso (issue 1185).
 - Navegação com Tab: na janela principal, passar pelos controlos com Tab e Shift+Tab ficou mais rápido com o leitor de ecrã. Os botões, o campo de pesquisa e a lista de mensagens passaram a indicar o atalho ou o nome através de anotações do próprio Windows, e o que é anunciado mantém-se igual.
 - Neonize: ao abrir o WinZapp depois de algum tempo desligado, as mensagens que chegaram entretanto vêm agora em lotes de 200, pedidos ao WhatsApp como o WhatsApp Web faz, em vez de poucas de cada vez. Antes, cerca de 6 mil mensagens acumuladas demoravam uns 7 minutos a chegar. A ponte do Neonize também passou a gravar cada mensagem e cada confirmação recebida no disco de uma só vez, em vez de duas a quatro.
 - Grupos (Neonize): quem é administrador de um grupo passa a ver "Apagar para todos" também nas mensagens dos outros membros, mesmo depois de reabrir o WinZapp. Antes, só aparecia "Apagar para mim" porque a lista de participantes não vinha com a conversa.

@@ -8161,6 +8161,26 @@ msgid "Delete for me"
 msgstr "حذف لي"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/conversation_panel/message_actions.py
+#, python-brace-format
+msgctxt "delete_for_me_bulk_failed"
+msgid ""
+"Messages removed from WinZapp that could not be deleted on your phone: "
+"{count}. They may still be there."
+msgstr ""
+"الرسائل التي أُزيلت من WinZapp وتعذّر حذفها من هاتفك: {count}. قد تكون لا "
+"تزال هناك."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/conversation_panel/message_actions.py
+msgctxt "delete_for_me_failed"
+msgid ""
+"The message was removed from WinZapp, but it could not be deleted on your "
+"phone. It may still be there."
+msgstr ""
+"أُزيلت الرسالة من WinZapp، لكن تعذّر حذفها من هاتفك. قد تكون لا تزال هناك."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "delete_group_confirm_msg"
 msgid ""
 "Are you sure you want to delete this group chat from WinZapp? The group "
