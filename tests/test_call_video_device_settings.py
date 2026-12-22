@@ -110,6 +110,8 @@ def _stub_device_enumeration(monkeypatch):
         "main.threading.Thread",
         lambda target=None, args=(), kwargs=None, daemon=None, name=None: _InlineThread(target),
     )
+    # The camera scan reports back with wx.CallAfter: here it lands at once.
+    monkeypatch.setattr("wx.CallAfter", lambda function, *args: function(*args))
 
 
 class _InlineThread:
@@ -183,6 +185,8 @@ def test_camera_apply_restarts_a_running_capture_live(wx_app):
     stub._call_camera_capture = object()  # a call's camera is already running
 
     def fake_show_modal(self):
+        combo = next(c for c in self.GetChildren() if isinstance(c, wx.ComboBox))
+        combo.SetStringSelection("Cam B")
         return _click_apply_and_close(self)
 
     orig_show_modal = wx.Dialog.ShowModal
@@ -195,6 +199,24 @@ def test_camera_apply_restarts_a_running_capture_live(wx_app):
 
     assert stub.camera_stops == 1
     assert stub.camera_starts == 1
+
+
+@pytest.mark.wxgui
+def test_apply_without_a_new_camera_leaves_a_running_capture_alone(wx_app):
+    frame = hidden_frame()
+    stub = _CallSettingsMainWindow()
+    stub._call_camera_capture = object()
+
+    orig_show_modal = wx.Dialog.ShowModal
+    wx.Dialog.ShowModal = lambda self: _click_apply_and_close(self)
+    try:
+        stub.open_call_audio_settings(parent=frame, include_audio=True, include_camera=True)
+    finally:
+        wx.Dialog.ShowModal = orig_show_modal
+        frame.Destroy()
+
+    assert stub.camera_stops == 0
+    assert stub.camera_starts == 0
 
 
 @pytest.mark.wxgui
@@ -216,3 +238,50 @@ def test_audio_only_apply_never_touches_a_running_camera(wx_app):
 
     assert stub.camera_stops == 0
     assert stub.camera_starts == 0
+
+
+@pytest.mark.wxgui
+def test_the_camera_box_is_filled_when_the_scan_ends_not_before(wx_app, monkeypatch):
+    frame = hidden_frame()
+    stub = _CallSettingsMainWindow()
+    pending = []
+    monkeypatch.setattr("wx.CallAfter", lambda function, *args: pending.append((function, args)))
+    seen = {}
+
+    def fake_show_modal(self):
+        combo = [c for c in self.GetChildren() if isinstance(c, wx.ComboBox)][0]
+        seen["before"] = combo.GetCount()
+        for function, args in pending:
+            function(*args)
+        seen["after"] = [combo.GetString(i) for i in range(combo.GetCount())]
+        return _click_apply_and_close(self)
+
+    orig_show_modal = wx.Dialog.ShowModal
+    wx.Dialog.ShowModal = fake_show_modal
+    try:
+        stub.open_call_audio_settings(parent=frame, include_audio=False, include_camera=True)
+    finally:
+        wx.Dialog.ShowModal = orig_show_modal
+        frame.Destroy()
+
+    assert seen["before"] == 1  # only "Default" while the scan runs
+    assert seen["after"][1:] == ["Cam A", "Cam B"]
+
+
+@pytest.mark.wxgui
+def test_a_scan_that_ends_after_the_dialog_closed_changes_nothing(wx_app, monkeypatch):
+    frame = hidden_frame()
+    stub = _CallSettingsMainWindow()
+    pending = []
+    monkeypatch.setattr("wx.CallAfter", lambda function, *args: pending.append((function, args)))
+
+    orig_show_modal = wx.Dialog.ShowModal
+    wx.Dialog.ShowModal = lambda self: _click_apply_and_close(self)
+    try:
+        stub.open_call_audio_settings(parent=frame, include_audio=False, include_camera=True)
+    finally:
+        wx.Dialog.ShowModal = orig_show_modal
+        frame.Destroy()
+
+    for function, args in pending:
+        function(*args)  # must not touch the destroyed box

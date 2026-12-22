@@ -4480,8 +4480,8 @@ msgstr "A&nnounce when someone leaves a call"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "calls_audio_settings_button"
-msgid "Ca&ll audio settings"
-msgstr "Ca&ll audio settings"
+msgid "Ca&ll audio and video settings"
+msgstr "Ca&ll audio and video settings"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/calls_panel.py
 msgctxt "calls_create_call_link_button"
@@ -4604,12 +4604,6 @@ msgstr "Missed"
 msgctxt "calls_tab_ongoing"
 msgid "Ongoing"
 msgstr "Ongoing"
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
-msgctxt "calls_video_settings_button"
-msgid "Call &video settings"
-msgstr "Call &video settings"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/account_ui.py
 #: client/main_window/calls.py client/main_window/local_history_import_ui.py

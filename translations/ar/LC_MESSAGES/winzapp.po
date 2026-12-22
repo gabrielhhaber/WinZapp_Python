@@ -4418,8 +4418,8 @@ msgstr "الإعلان &عند مغادرة أحد للمكالمة"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "calls_audio_settings_button"
-msgid "Ca&ll audio settings"
-msgstr "إعدادات &صوت المكالمات"
+msgid "Ca&ll audio and video settings"
+msgstr "&إعدادات صوت وفيديو المكالمة"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/calls_panel.py
 msgctxt "calls_create_call_link_button"
@@ -4542,12 +4542,6 @@ msgstr "فائتة"
 msgctxt "calls_tab_ongoing"
 msgid "Ongoing"
 msgstr "جارية"
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
-msgctxt "calls_video_settings_button"
-msgid "Call &video settings"
-msgstr "&إعدادات فيديو المكالمة"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/account_ui.py
 #: client/main_window/calls.py client/main_window/local_history_import_ui.py

@@ -4526,8 +4526,8 @@ msgstr "Anunciar &quando alguém sai da chamada"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "calls_audio_settings_button"
-msgid "Ca&ll audio settings"
-msgstr "Co&nfigurações de áudio da chamada"
+msgid "Ca&ll audio and video settings"
+msgstr "Co&nfigurações de áudio e vídeo da chamada"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/calls_panel.py
 msgctxt "calls_create_call_link_button"
@@ -4652,12 +4652,6 @@ msgstr "Perdidas"
 msgctxt "calls_tab_ongoing"
 msgid "Ongoing"
 msgstr "Em andamento"
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
-msgctxt "calls_video_settings_button"
-msgid "Call &video settings"
-msgstr "Configurações &de vídeo da chamada"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/account_ui.py
 #: client/main_window/calls.py client/main_window/local_history_import_ui.py
