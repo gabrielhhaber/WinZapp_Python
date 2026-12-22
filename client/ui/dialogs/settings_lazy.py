@@ -56,8 +56,6 @@ UNITS = {
     "ai": "_build_ai_controls",
     "transcription": "_build_transcription_controls",
     "whatsapp": "_build_whatsapp_controls",
-    "whatsapp_privacy": "_build_whatsapp_privacy_controls",
-    "whatsapp_profile": "_build_whatsapp_profile_controls",
     "connection": "_build_connection_controls",
     "advanced": "_build_advanced_page",
 }
@@ -72,7 +70,6 @@ NEEDS = {
 #: (SettingsDialog._make_window), not with the dialog.
 WINDOWS = frozenset((
     "_reactions_dialog", "_chat_lock_dialog", "_selection_dialog", "_shortcuts_dialog",
-    "_whatsapp_privacy_dialog", "_whatsapp_profile_dialog",
 ))
 
 #: The unit of each category of the list, by the attribute of its page.
@@ -91,6 +88,7 @@ PAGE_UNITS = (
     ("_transcription_holder", "transcription"),
     ("_whisper_holder", "transcription"),
     ("_whatsapp_page", "whatsapp"),
+    ("_whatsapp_profile_holder", "whatsapp"),
     ("_conn_page", "connection"),
     ("_advanced_page", "advanced"),
 )

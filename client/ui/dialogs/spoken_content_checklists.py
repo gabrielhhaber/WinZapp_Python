@@ -5,16 +5,17 @@ messages it reads as they arrive. They were ten and two check boxes in a
 window behind a button; the rows are the same switches (same settings keys,
 all on unless the user turned them off), now on the page itself.
 
-The typing announcement stays a plain check box: the Sound events page drives
-it (`typing_feedback_controls.py`).
+The typing announcement is the first row of "Announce"; the Sound events page
+drives it through `RowSwitch` (`typing_feedback_controls.py`).
 """
 
 import wx
 
-from core.checklist_control import ChecklistCtrl
+from core.checklist_control import ChecklistCtrl, RowSwitch  # noqa: F401 (re-exported)
 
 #: (settings section, key, i18n key of its sentence), in the order listed.
 ANNOUNCE = (
+    ("speech_content", "announce_typing", "speech_announce_typing_label"),
     ("speech_content", "announce_recording", "speech_announce_recording_label"),
     ("speech_content", "announce_pinned_messages", "speech_announce_pinned_label"),
     ("speech_content", "announce_group_multiple_activity",

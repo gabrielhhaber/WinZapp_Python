@@ -14,7 +14,7 @@ messages, and WinZapp's whatsmeow adds the one WhatsApp Web sends: two
  create mode 100644 goneonize/wabinary_test.go
 
 diff --git a/goneonize/main.go b/goneonize/main.go
-index eb9d276..bac4399 100644
+index 182bf25..29b9fc3 100644
 --- a/goneonize/main.go
 +++ b/goneonize/main.go
 @@ -172,151 +172,17 @@ func shouldAddBotNode(isPrivate bool) bool {

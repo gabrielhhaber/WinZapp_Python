@@ -36,7 +36,7 @@ if os.name == "nt":
     try:
         import comtypes
         from comtypes import COMError, COMMETHOD, GUID, HRESULT, IUnknown
-        from comtypes.automation import BSTR
+        from comtypes.automation import BSTR  # noqa: F401 - availability probe
         from comtypes.client import CreateObject
     except ImportError:  # pragma: no cover - exercised on minimal Windows venvs
         comtypes = None

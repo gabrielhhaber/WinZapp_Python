@@ -500,6 +500,10 @@ class ChatListMixin:
         # Keep them aligned even before the window is first shown.
         if self.IsShown() or self._virtual_buffer_enabled():
             self.add_chats_to_ui()
+        if getattr(self, "_visual_layout_active", False):
+            # Drawn there, not in the row's text: a chat muted or blocked.
+            for panel in (self.archived_conversations_panel, self.locked_conversations_panel):
+                panel.conversations_list.Refresh()
         # Refresh title whenever chat list / unread counts change.
         # Tray tooltip is only refreshed while the window is hidden — when
         # visible the title already shows unread counts, and RemoveIcon/SetIcon
@@ -971,7 +975,7 @@ class ChatListMixin:
             return protocol.get("type") in (3, "REVOKE", "revoke")
         return True
 
-    def _recompute_chat_last_message(self, jid: str):
+    def _recompute_chat_last_message(self, jid: str, persist: bool = True):
         """Recompute chat["lastMessage"]/["t"] from the records still present
         after one or more messages were removed (local delete, revoke-for-
         everyone, remote-mirrored deletion). Both the preview and the sort
@@ -988,6 +992,9 @@ class ChatListMixin:
         latest activity forever, since the only guard it has is a timestamp
         comparison against whatever real message remains, and a reaction
         newer than every remaining message passes that unconditionally.
+
+        persist=False leaves the database write to the caller, for one that
+        already schedules it off the window's thread.
         """
         chat = self.chats.get(jid)
         if not chat:
@@ -1023,7 +1030,7 @@ class ChatListMixin:
             if not still_present:
                 chat.pop("_last_reaction", None)
 
-        if hasattr(self, "db") and self.db is not None:
+        if persist and hasattr(self, "db") and self.db is not None:
             try:
                 self.db.upsert_chat(jid, chat)
             except Exception as exc:
@@ -1031,11 +1038,16 @@ class ChatListMixin:
                     "[_recompute_chat_last_message] DB upsert failed for %s: %s", jid, exc
                 )
 
-    def _last_msg_preview(self, chat: dict) -> str:
+    def _last_msg_preview(self, chat: dict, pieces: "dict | None" = None) -> str:
         """
         Build a compact last-message description for the conversations list.
         Returns "" if no messages are found.
         Format: "[você: ]{content} {timestamp}"
+
+        A dict given as *pieces* receives the parts of a message preview kept
+        apart — ``text``, ``time`` and the ``message`` itself — for the rows of
+        the WhatsApp-style layout (ui/wa_views/row_data.py). It stays empty
+        when the preview is something else (a reaction, a reply) or nothing.
         """
         records_wrapper = chat.get("messages") or {}
         records = []
@@ -1390,6 +1402,8 @@ class ChatListMixin:
                     status_text = ""
                 if status_text:
                     parts.append(status_text)
+        if pieces is not None:
+            pieces.update(text=f"{sender_prefix}{content}", time=time_str, message=last)
         return " ".join(parts)
 
     @staticmethod

@@ -7,7 +7,6 @@ import io
 import logging
 import os
 import threading
-from app_paths import data_path
 
 
 class _LazyLogFile:

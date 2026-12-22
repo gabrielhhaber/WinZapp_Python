@@ -400,7 +400,6 @@ class HistoryMixin:
             phone = remote_jid
         else:
             phone = self._resolve_jid_for_msg_key(remote_jid).replace("@s.whatsapp.net", "@c.us")
-        resolved_phone = phone
 
         limit = messages_page_size(self.settings)
         if oldest_msg is not None:

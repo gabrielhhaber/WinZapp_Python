@@ -533,6 +533,7 @@ class TestMixedComposer(unittest.TestCase):
         mw = self.p.main_window
         mw._virtual_buffer_send_settled = lambda local, outcome: False
         mw._is_cancelled_send = lambda local: False
+        mw._fetch_sent_server_stamp = lambda *args: None
         mw.db = SimpleNamespace(update_message_id=Mock())
         mw.message_sent_sound = SimpleNamespace(play=Mock())
         # No row from the originating chat is visible any more.
@@ -562,7 +563,7 @@ class TestMixedComposer(unittest.TestCase):
         decoded = self.folder / 'playback.wav'
         decoded.write_bytes(b'RIFF' + b'x' * 64)
         seen = []
-        def decode(ffmpeg, path):
+        def decode(ffmpeg, path, **kw):
             seen.append(Path(path))
             self.assertTrue(path.endswith('.m4a'))
             self.assertEqual(Path(path).read_bytes(), self.encoded)
@@ -579,13 +580,25 @@ class TestMixedComposer(unittest.TestCase):
         p._open_audio_stream_from_temp_file = Mock(return_value=(stream, None))
         # _play_audio opens its stream through the device-recovering wrapper now
         p._open_stream_recovering_device = Mock(return_value=(stream, None))
-        from core.audio_sniff import audio_temp_extension
-        bind(p, ['_play_audio', '_show_audio_controls_if_focused'], dict(
-             os=os, tempfile=tempfile, logging=logging,
-             audio_temp_extension=audio_temp_extension,
-             audio_in_open_chat=lambda panel: True,  # one chat here
-             decrypt_bytes=lambda data, key: self.decrypt(data), transcode_audio_to_wav=decode))
-        p._play_audio(pm.local_id, 1, str(cache))
+        from types import MethodType
+        from ui.conversation_panel import audio_playback
+        from ui.conversations import ConversationsPanel
+        from core import audio_prepare
+
+        class _Inline:
+            def submit(self, func):
+                func()
+        for name in ('_play_audio', '_begin_audio_prepare', '_audio_job_is_current',
+                     '_deliver_audio_job', '_on_audio_prepared', '_on_audio_fallback_ready',
+                     '_start_prepared_audio'):
+            setattr(p, name, MethodType(getattr(ConversationsPanel, name), p))
+        p.main_window._shutting_down = False
+        # the preparation runs on a worker in the app; here it runs on the spot
+        with patch.object(audio_playback, 'audio_executor', lambda: _Inline()), \
+             patch.object(audio_playback.wx, 'CallAfter', lambda fn, *a: fn(*a)), \
+             patch.object(audio_prepare, 'decrypt_bytes', lambda data, key: self.decrypt(data)), \
+             patch.object(audio_prepare, 'transcode_audio_to_wav', decode):
+            p._play_audio(pm.local_id, 1, str(cache))
         self.assertEqual(p._audio_temp_file, str(decoded))
         self.assertFalse(seen[0].exists(), 'decrypted M4A must be removed after WAV decoding')
         stream.play.assert_called_once()  # stub only: never opens BASS/device

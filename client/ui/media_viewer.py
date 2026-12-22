@@ -32,6 +32,8 @@ class CenteredBitmapPanel(wx.Panel):
         self._bitmap = None
         self._source_image = None
         self.SetBackgroundColour(wx.BLACK)
+        # Pictures and video stay on black whatever the colours (ui/theme.py).
+        self.winzapp_keep_colours = True
         self.Bind(wx.EVT_PAINT, self._on_paint)
         self.Bind(wx.EVT_SIZE, self._on_size)
 
@@ -516,7 +518,7 @@ class MediaViewerDialog(wx.Dialog):
         try:
             self._loading_label.Hide()
             self._display_loaded_path(item, path)
-        except (RuntimeError, wx.wxAssertionError, Exception) as exc:
+        except (RuntimeError, wx.wxAssertionError, Exception):
             pass
 
     def _on_load_failed(self, generation: int):
@@ -526,7 +528,7 @@ class MediaViewerDialog(wx.Dialog):
             return
         try:
             self._show_error()
-        except (RuntimeError, wx.wxAssertionError, Exception) as exc:
+        except (RuntimeError, wx.wxAssertionError, Exception):
             pass
 
     def _display_loaded_path(self, item: dict, path: str):

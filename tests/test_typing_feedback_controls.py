@@ -132,3 +132,16 @@ def test_new_control_access_keys_do_not_conflict_with_the_existing_sounds_page()
         assert None not in letters, locale
         assert len(letters) == len(set(letters)), locale
         assert mnemonic(strings["sound_event_preview_stop"]) == mnemonic(strings["sound_event_preview"])
+
+
+def test_toggling_the_typing_row_moves_the_choice_without_an_event():
+    """The row of Accessibility > Announce calls on_speech_changed(): no wx event."""
+    c = controls()
+    c.load({})
+    c.choice.SetSelection(MODES.index("speech"))
+    c.dialog._announce_typing_check.SetValue(False)
+    c.on_speech_changed()
+    assert MODES[c.choice.GetSelection()] == "off"
+    c.dialog._announce_typing_check.SetValue(True)
+    c.on_speech_changed()
+    assert MODES[c.choice.GetSelection()] == "speech"

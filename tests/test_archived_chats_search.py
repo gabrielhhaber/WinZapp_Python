@@ -248,8 +248,7 @@ class TestSearchFieldSourceWiring:
         import inspect
 
         src = inspect.getsource(ArchivedConversationsPanel._init_ui)
-        assert 'AccessibleSearchConversations("Ctrl+F")' in src
-        assert "search_field.SetAccessible" in src
+        assert 'annotate_shortcut(self.search_field, AccessibleSearchConversations("Ctrl+F"))' in src
 
     def test_search_label_uses_the_archived_specific_key(self):
         import inspect

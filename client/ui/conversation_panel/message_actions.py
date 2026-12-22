@@ -18,6 +18,7 @@ from core.message_edit import (
 )
 from core.message_queue import PendingMessage
 from core.pending_timestamp import pending_send_timestamp
+from core.phone_delete import has_phone_copy
 from core.message_resend import resend_request
 from core.reply_failure import is_missing_quote_failure
 from ui.conversation_panel.typing_row import append_message_row, message_row_count
@@ -287,27 +288,7 @@ class MessageActionsMixin:
 
         if not can_delete_for_all and not is_system and self.conversation:
             if conv_jid.endswith("@g.us"):
-                group_meta = self.conversation.get("groupMetadata", {})
-                participants = group_meta.get("participants") or self.conversation.get("participants") or []
-
-                def _phone_part(j: str) -> str:
-                    return j.rsplit("@", 1)[0].split(":")[0] if isinstance(j, str) else ""
-
-                my_phone = _phone_part(getattr(self.main_window, "my_jid", ""))
-                my_lid   = _phone_part(getattr(self.main_window, "my_lid", ""))
-
-                for p in participants:
-                    if isinstance(p, dict):
-                        p_id = p.get("id", "")
-                        if isinstance(p_id, dict):
-                            p_id = p_id.get("_serialized", "")
-                        p_digits = _phone_part(p_id)
-                        if p_digits:
-                            is_me = (my_phone and self.main_window._phone_digits_equivalent(p_digits, my_phone)) or (my_lid and p_digits == my_lid)
-                            if is_me:
-                                if p.get("admin") or p.get("isAdmin"):
-                                    can_delete_for_all = True
-                                break
+                can_delete_for_all = self.main_window._am_group_admin(self.conversation)
 
         # ── Ask the user: delete for me only, or for everyone ─────────────────
         # With only "for me" possible and the confirmation off, there is
@@ -621,12 +602,17 @@ class MessageActionsMixin:
         the dialog's own choice and the self-chat shortcut in
         _on_menu_delete_message() that skips the dialog entirely (issue #73:
         "delete for everyone" is a no-op there, since the "Me" chat has no
-        one else to delete it for)."""
+        one else to delete it for).
+
+        The row goes at once, so a request that fails has to be spoken: the
+        message is still on the phone (issue #1185)."""
         msg_key = msg.get("key", {})
         jid = self._delete_target_jid(msg_key)
 
-        def _delete_for_me(k=dict(msg_key), j=jid):
-            self.main_window.delete_message_for_me(j, k, delete_media=delete_media)
+        def _delete_for_me(k=dict(msg_key), j=jid, on_phone=has_phone_copy(msg)):
+            ok = self.main_window.delete_message_for_me(j, k, delete_media=delete_media)
+            if not ok and on_phone:
+                wx.CallAfter(self._announce_phone_delete_failed, 1)
         threading.Thread(target=_delete_for_me, daemon=True, name="message_actions-delete_for_me").start()
 
         if msg_id:
@@ -634,6 +620,15 @@ class MessageActionsMixin:
         else:
             self._sorted_messages.pop(index)
             self.messages_list.DeleteItem(index)
+
+    def _announce_phone_delete_failed(self, count: int):
+        """Say that *count* messages left WinZapp but may still be on the phone."""
+        i18n = self.main_window.i18n
+        if count == 1:
+            text = i18n.t("delete_for_me_failed")
+        else:
+            text = i18n.t("delete_for_me_bulk_failed").format(count=count)
+        self.main_window.output(text, interrupt=False)
 
     def remove_messages_by_id(self, msg_ids: set, focus_previous: bool = False):
         """Remove every row whose key.id is in msg_ids from messages_list,
@@ -829,7 +824,6 @@ class MessageActionsMixin:
                 content = content[content.index("\n") + 1:]
 
         self._editing_message_id    = msg.get("key", {}).get("id", "")
-        self._editing_message_index = index
         # Captured now, from the message the user chose: by the time the edit
         # is saved a sync may have paginated the row out, and the caption rule
         # (no mentions — see _apply_message_edit) must hold regardless.
@@ -1014,7 +1008,6 @@ class MessageActionsMixin:
     def _on_cancel_edit(self, event=None):
         """Leave edit mode without saving."""
         self._editing_message_id    = None
-        self._editing_message_index = -1
         self._editing_is_caption    = False
         # Edit mode seeds these from the message being edited (see
         # _on_menu_edit_message) — drop them again, or the next ordinary message

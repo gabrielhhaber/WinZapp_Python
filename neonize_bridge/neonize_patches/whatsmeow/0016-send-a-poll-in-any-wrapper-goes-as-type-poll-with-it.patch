@@ -51,13 +51,13 @@ index 0000000..c9dc866
 +	}
 +}
 diff --git a/send.go b/send.go
-index 0a2efb5..bab756b 100644
+index 0d1878e..97e8d5a 100644
 --- a/send.go
 +++ b/send.go
-@@ -983,7 +983,8 @@ func getTypeFromMessage(msg *waE2E.Message) string {
- 		return getTypeFromMessage(msg.DocumentWithCaptionMessage.Message)
- 	case msg.ReactionMessage != nil, msg.EncReactionMessage != nil:
+@@ -974,7 +974,8 @@ func getTypeFromMessage(msg *waE2E.Message) string {
  		return "reaction"
+ 	case msg.EventMessage != nil, msg.GetSecretEncryptedMessage().GetSecretEncType() == waE2E.SecretEncryptedMessage_EVENT_EDIT:
+ 		return "event"
 -	case msg.PollCreationMessage != nil, msg.PollUpdateMessage != nil:
 +	case msg.PollCreationMessage != nil, msg.PollCreationMessageV2 != nil, msg.PollCreationMessageV3 != nil,
 +		msg.PollCreationMessageV5 != nil, msg.PollCreationMessageV6 != nil, msg.PollUpdateMessage != nil:

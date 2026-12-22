@@ -5,6 +5,7 @@ the ConversationsPanel instance, so every attribute set in
 ConversationsPanel.__init__/init_UI is available here.
 """
 
+from core.ordered_db_writes import hide_pending_deletes, pending_snapshot
 from core.page_size import messages_page_size
 from ui.shortcut_bindings import set_shortcut_label
 import logging
@@ -285,8 +286,12 @@ class ConversationNavigationMixin:
         # off" returns to (reading_position.py).
         limit = self._reading_resume_fetch_limit(limit, unread_count)
         # One database call, not two: each waits behind a sync's writes on
-        # the single connection, on the UI thread.
+        # the single connection, on the UI thread. The page is read and what
+        # a server event queued for deletion is dropped from it, so it can
+        # not bring a deleted message back (ordered_db_writes.py).
+        queued = pending_snapshot(self.main_window)
         db_msgs, total = self.main_window.db.get_messages_page(_conv_jid, limit=limit)
+        db_msgs = hide_pending_deletes(queued, _conv_jid, db_msgs)
         db_msgs.reverse()
         # The stored copy can be a moment behind a transcription just
         # saved or deleted — MainWindow.store_message_transcription()
@@ -562,7 +567,7 @@ class ConversationNavigationMixin:
 
         def _do_focus_messages_list():
             try:
-                ok = self.messages_list.SetFocus()
+                self.messages_list.SetFocus()
                 logging.info(
                     "[navigate_to_conversation] messages_list.SetFocus() ran, "
                     "FindFocus()=%r messages_list=%r",

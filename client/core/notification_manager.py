@@ -1468,6 +1468,3 @@ class NotificationManager:
         # that race condition would zero unreadCount before the snapshot is taken
         # and suppress the unread separator.
         wx.CallAfter(self.main_window.navigate_to_conversation_jid, jid)
-
-    def refresh_language(self):
-        self.i18n.get_language()

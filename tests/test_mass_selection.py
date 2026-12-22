@@ -40,6 +40,8 @@ class _FakeI18n:
         "datetime_fmt": "%d/%m/%Y %H:%M",
     }
 
+    language = "en-US"
+
     def t(self, key):
         return self._TEMPLATES.get(key, key)  # other keys asserted by name
 
@@ -84,6 +86,9 @@ class _FakeList:
 
 
 class _FakeMainWindow:
+    def _am_group_admin(self, chat):
+        return False
+
     def __init__(self):
         self.i18n = _FakeI18n()
         self.settings = {"user_interface": {}}
@@ -126,6 +131,7 @@ class _FakeMainWindow:
 
     def delete_message_for_me(self, jid, key, delete_media=True):
         self.deleted_messages.append((jid, key))
+        return getattr(self, "delete_for_me_result", True)
 
     def delete_message_for_everyone(self, jid, key, delete_media=True):
         self.deleted_for_everyone.append((jid, key))
@@ -201,6 +207,7 @@ class _Panel(PinnedMessagesMixin):
     _on_mass_delete_messages = ConversationsPanel._on_mass_delete_messages
     _apply_confirmed_revoke = ConversationsPanel._apply_confirmed_revoke
     _on_bulk_delete_for_everyone_done = ConversationsPanel._on_bulk_delete_for_everyone_done
+    _announce_phone_delete_failed = ConversationsPanel._announce_phone_delete_failed
     _confirm_local_only_delete = ConversationsPanel._confirm_local_only_delete
     _confirm_local_delete = ConversationsPanel._confirm_local_delete
     _add_delete_media_checkbox = ConversationsPanel._add_delete_media_checkbox
@@ -1172,12 +1179,22 @@ class TestMassMessageActions:
         # The failure report is its own wx.MessageBox and its own concern
         # (test_bulk_delete_reports_partial_failure covers it); stub it out so
         # this test does not need a wx.App.
-        panel._on_bulk_delete_for_everyone_done = lambda failed_count: None
+        panel._on_bulk_delete_for_everyone_done = lambda *failed: None
 
         panel._on_mass_delete_messages(None)
 
         assert panel.selected_messages == set()
         assert sorted(refreshed) == ["m1", "m2"]
+
+    def test_a_failed_delete_for_me_is_announced_instead_of_success(
+        self, fake_delete_dialog, run_threads_inline
+    ):
+        """Issue #1185: the rows are gone, the messages are still on the phone."""
+        panel = _Panel(messages=[_msg("m1"), _msg("m2")])
+        panel.selected_messages = {"m1", "m2"}
+        panel.main_window.delete_for_me_result = False
+        panel._on_mass_delete_messages(None)
+        assert panel.main_window.announced == ["delete_for_me_bulk_failed"]
 
     def test_a_group_admin_can_delete_for_everyone_even_a_message_not_their_own(
         self, fake_delete_dialog, run_threads_inline
@@ -1438,7 +1455,8 @@ class TestMassCopyMessages:
             _expected_line(1755972625, "Gabriel Haberkamp", "segunda"),
         ])
         assert fake_clipboard == [expected]
-        assert panel.main_window.announced == ["messages_copied_bulk"]
+        # Two messages: the count form (the stub translator returns the key).
+        assert panel.main_window.announced == ["messages_copied_count_other"]
         assert panel.selected_messages == set()
 
     def test_a_message_with_no_timestamp_omits_the_date_time_prefix(self, fake_clipboard, fixed_datetime_format):

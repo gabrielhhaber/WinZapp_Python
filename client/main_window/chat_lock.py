@@ -10,6 +10,7 @@ import wx
 from core.conversation_view import LOCKED, MAIN
 from main_window.content_panels import hide_side_panels
 from main_window.storage_privacy import invalidate as invalidate_storage_visibility
+from ui.wa_views.avatars import forget_stored_picture
 from ui.chat_lock import (
     ChatLockChangePinDialog,
     ChatLockRecoveryDialog,
@@ -345,6 +346,7 @@ class ChatLockMixin:
         vault.lock_chat(canonical)
         invalidate_storage_visibility(self)
         self._persist_chat_lock_vault()
+        forget_stored_picture(self, canonical)
         cp = getattr(self, "conversations_panel", None)
         if cp is not None and cp.conversation is not None:
             # Not is_chat_hidden_by_vault(): the vault is usually still open here

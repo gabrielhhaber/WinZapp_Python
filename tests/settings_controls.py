@@ -405,7 +405,7 @@ def _labels_from_data():
     rather than from its own source: Privacy's dropdowns, one per
     core.whatsapp_privacy.PRIVACY_FIELDS entry."""
     from core import whatsapp_privacy
-    return {"window self._whatsapp_privacy_dialog": [
+    return {"page self._whatsapp_page": [
         (field.label_key, "StaticText", "core/whatsapp_privacy.py:PRIVACY_FIELDS")
         for field in whatsapp_privacy.PRIVACY_FIELDS]}
 

@@ -157,7 +157,6 @@ class _Panel:
         self._cancel_edit_btn = _Shown()
         self.conversation_panel = _Shown()
         self._editing_message_id = None
-        self._editing_message_index = -1
         self._pending_mentions = []
         self._pending_mention_display_names = {}
 

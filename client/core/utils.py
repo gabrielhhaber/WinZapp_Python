@@ -2,12 +2,8 @@ import os
 import re
 import sys
 import copy
-import json
-import base64
 import unicodedata
-import requests
 from cryptography.fernet import Fernet
-from core.link_preview import decode_html_entities
 from core.reaction_shortcuts import DEFAULT_QUICK_REACTIONS
 
 
@@ -205,14 +201,43 @@ def normalize_for_search(text: str, mode="off") -> str:
     did not type".
     """
     text = (text or "").lower()
-    mode = search_normalization_mode(mode)
-    if mode == "off":
+    if mode not in SEARCH_NORMALIZATION_MODES:  # the usual case skips the cleanup
+        mode = search_normalization_mode(mode)
+    if mode == "off" or text.isascii():
+        # ASCII has no mark to fold and is its own NFD/NFKD form; the search
+        # runs this on every message of the history, so plain text must not
+        # pay for the folding below.
         return text
-    form = "NFD" if mode == "nfd" else "NFKD"
-    return "".join(
-        ch for ch in unicodedata.normalize(form, text)
-        if not unicodedata.combining(ch)
-    )
+    return text.translate(_FOLD_TABLES[mode])
+
+
+class _FoldTable(dict):
+    """``str.translate`` table: code point -> what the folding leaves of it.
+
+    Decomposition (NFD/NFKD) is defined per code point, with no context, and
+    the combining marks it produces are all dropped, so folding a character
+    on its own gives what folding it inside a text gives. Filling the table
+    lazily with the exact original expression keeps the result identical to
+    the character-by-character scan and runs the loop in C: about twice as
+    fast on text with accents, Cyrillic or emoji. It holds only characters
+    seen, never text, and stops growing past ``_FOLD_TABLE_LIMIT`` entries.
+    """
+
+    def __init__(self, form):
+        super().__init__()
+        self._form = form
+
+    def __missing__(self, code):
+        folded = "".join(
+            ch for ch in unicodedata.normalize(self._form, chr(code))
+            if not unicodedata.combining(ch))
+        if len(self) < _FOLD_TABLE_LIMIT:
+            self[code] = folded
+        return folded
+
+
+_FOLD_TABLE_LIMIT = 20000
+_FOLD_TABLES = {"nfd": _FoldTable("NFD"), "nfkd": _FoldTable("NFKD")}
 
 
 _UNICODE_LINE_SEPARATORS = {
@@ -1100,8 +1125,6 @@ DEFAULT_SETTINGS = {
         "background_on_close": True,
         # "background", "exit" or "ask"; "" = not chosen, background_on_close decides.
         "close_action": "",
-        # Settings > Interface: run without wx.Accessible objects (core/accessible_ab.py).
-        "remove_button_shortcuts": False,
         # "ask" or "notify" (update_replace.py).
         "update_ready_action": "ask",
         # Offer every WPPConnect Server release, not only the approved ones
@@ -1234,6 +1257,7 @@ DEFAULT_SETTINGS = {
         "page_jump_size": 15,
         "font_scale_percent": 100,
         "appearance": "light",
+        "visual_layout": False,
         "focus_on_open": "message_field",
         "tray_restore_focus": "last_focused",
         "message_list_open_position": "unread_or_last",
@@ -1628,28 +1652,6 @@ def decrypt_bytes(encrypted_data, key):
         return read_linked(encrypted_data)
     fernet = Fernet(key)
     return fernet.decrypt(encrypted_data)
-
-def _sanitize_for_json(obj):
-    """Recursively convert bytes values to base64 strings so json.dumps never raises."""
-    if isinstance(obj, bytes):
-        return base64.b64encode(obj).decode("ascii")
-    if isinstance(obj, dict):
-        return {k: _sanitize_for_json(v) for k, v in list(obj.items())}
-    if isinstance(obj, list):
-        return [_sanitize_for_json(item) for item in list(obj)]
-    return obj
-
-def encrypt_json(data, key):
-    fernet = Fernet(key)
-    json_data = json.dumps(_sanitize_for_json(data)).encode()
-    encrypted_data = fernet.encrypt(json_data)
-    return encrypted_data
-
-def decrypt_json(encrypted_data, key):
-    fernet = Fernet(key)
-    decrypted_data = fernet.decrypt(encrypted_data)
-    data = json.loads(decrypted_data.decode())
-    return data
 
 _NUMBER_MASK = "∙•·*"
 
@@ -2092,14 +2094,6 @@ def group_setting_notif_value(notif):
         if low in ("off", "unlocked"):
             return False
     return parse_bool_flag(raw)
-
-
-def check_internet_connection(test_url="https://www.google.com", timeout=10):
-    try:
-        response = requests.get(test_url, timeout=timeout)
-        return True
-    except (requests.ConnectionError, requests.Timeout):
-        return False
 
 
 def mute_response_accepted(http_ok: bool, body: str, is_unmute: bool) -> bool:

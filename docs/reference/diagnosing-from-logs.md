@@ -4,7 +4,7 @@
 >
 > Moved verbatim out of `CLAUDE.md` so it is read when the area is touched, not on every session. Keep it here: this is measured history, not a summary.
 
-- Logging (`log_path()`): a single `log.log`, truncated at the start of every launch (plain `logging.FileHandler(mode="w")`, not a `RotatingFileHandler` — there are deliberately no `log.log.1`/`.2` backups). `setup_logging()` runs only after the single-instance mutex is acquired, so a second launch while WinZapp is already running never wipes the log of the instance actually doing the work. When diagnosing anything startup/pairing-related, this file's breadcrumb `logging.info(...)` calls (`[prepare_sync]`, `[init_UI]`, `[show_connection_dial]`, `[show_pairing_dial]`, `[on_pairing_complete]`, ...) are the fastest way to pinpoint exactly which step never happened — always ask for the current run's `log.log` rather than guessing.
+- Logging (`log_path()`): `log.log` is truncated at the start of every launch (plain `logging.FileHandler(mode="w")`, not a `RotatingFileHandler`), but first the previous run's file is moved to `log.log.1` (`core/log_rotation.py`, issue #1294): exactly one backup, replaced at every launch. Ask for both when a report involves a restart, a freeze or an update. `setup_logging()` runs only after the single-instance mutex is acquired, so a second launch while WinZapp is already running never wipes the log of the instance actually doing the work. When diagnosing anything startup/pairing-related, this file's breadcrumb `logging.info(...)` calls (`[prepare_sync]`, `[init_UI]`, `[show_connection_dial]`, `[show_pairing_dial]`, `[on_pairing_complete]`, ...) are the fastest way to pinpoint exactly which step never happened — always ask for the current run's `log.log` rather than guessing.
 
   **Ask for `shutdown_audit.log` as well, and always for anything that looks like a lost session.** It sits beside `log.log` and is opened in append mode, so unlike `log.log` it survives every launch: it is the only place a *previous* run's ending is recorded (`STARTUP` with the active session and store contents, `_stop_wpp_server START`, the `flush poll` sequence, `FLUSH OK`, the final `taskkill`). That distinction decides the diagnosis. A user reporting "it asks me to pair again" hands over a `log.log` that begins with the session *already* dead — the cause is in the run before, whose log was overwritten the moment they reopened the app to check. Read against `shutdown_audit.log`, the answer is usually immediate: a run that ends with `FLUSH OK — session reached CLOSED` shut down cleanly and its session should have survived, while a `STARTUP` line with no `_stop_wpp_server` before it means the previous process was killed rather than closed, so WhatsApp's auth state never flushed to `userDataDir` and the profile comes back unusable. Note that killing the process (Task Manager, a harness stopping it, a crash) is enough to cause that — it is not a bug on its own, and mistaking it for one costs a lot of time.
 
@@ -14,6 +14,14 @@ There is no `wppconnect.log` and no Chrome: the bridge writes
 `neonize_bridge/run/bridge.log` (redacted; a failed route logs its traceback
 under `ERROR <route>`). Ask for it with `log.log`. Looking at a running bridge
 instead of its log: `docs/reference/live-inspection.md`.
+
+Every call event WhatsApp sends writes one line there, `call event <type>: ...`
+(`neonize_bridge/call_trace.py`): offer, offer notice, pre-accept, accept,
+transport, relay latency, reject, terminate, and `UnknownCallEvent` for a stanza
+whatsmeow does not know. The end of the call's id tells which lines are of one
+call; the stanza is described (tags, attribute names, sizes), never copied.
+These are the events that ARRIVE: what this device sends is not in them. A bug
+report of a call needs the time it happened, to the minute.
 
 ## `[listChats] diag` in `wppconnect.log`: why a sync lists no chats
 

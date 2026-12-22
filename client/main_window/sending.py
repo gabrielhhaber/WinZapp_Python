@@ -10,10 +10,8 @@ import json
 import logging
 import os
 import requests
-import shutil
 import subprocess
 import sys
-import tempfile
 import threading
 import time
 import wx
@@ -1213,7 +1211,6 @@ class SendingMixin:
                 local_id, real_id, remote_jid, audio_path, quote_lost
             )
             return
-        import time as _time
         logging.info("[VOICE_TIMING] _on_message_sent — message LEFT pending state. local_id=%s real_id=%s",
                      local_id, real_id)
         if real_id and remote_jid:
@@ -1266,6 +1263,7 @@ class SendingMixin:
         self._virtual_buffer_send_settled(local_id, "sent")
         if hasattr(self, "conversations_panel"):
             self.conversations_panel._mark_message_sent(local_id, real_id=real_id, quote_lost=quote_lost)
+        self._fetch_sent_server_stamp(remote_jid, real_id)
 
     def _on_cancelled_message_delivered(self, local_id: str, real_id: str = None,
                                         remote_jid: str = None, audio_path: str = None,
@@ -1718,7 +1716,6 @@ class SendingMixin:
         is_group = remote_jid.endswith("@g.us")
         if is_group:
             remote_jid = remote_jid.split("@")[0]
-        name = contact_info.get("pushName") or ""
         jid = contact_info.get("remoteJid", "")
         url = f"{self.wpp_server}:{self.wpp_port}/api/{self.token}/contact-vcard"
         payload = {

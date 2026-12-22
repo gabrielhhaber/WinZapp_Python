@@ -13,9 +13,8 @@ Favourites are the app state's `favoriteSticker` entries (collection
 regular_low, version 7, index [favoriteSticker, filehash]), read from the
 bridge's mirror (app_state_mirror.py) and written as WhatsApp Web writes them:
 a set with isFavorite true or false. WhatsApp Web's StickerAction carries the
-sticker's sound in field 14 (StickerAudio), which whatsmeow's proto does not
-have yet; StickerAudio numbers its fields as AudioMessage does, so it is read
-and written as one, through the unknown fields.
+sticker's sound in `audio` (StickerAudio), which numbers its fields as
+AudioMessage does, so one is copied into the other through its bytes.
 
 Recent stickers are the ones this account sent, from any of its devices,
 kept by the store (store.py, recent_stickers).
@@ -38,7 +37,6 @@ log = logging.getLogger("bridge")
 FAVORITE_INDEX = "favoriteSticker"
 FAVORITE_COLLECTION = "regular_low"
 FAVORITE_VERSION = 7
-AUDIO_FIELD = 14                  # StickerAction.audio (StickerAudio)
 LOTTIE_MIMETYPE = "application/was"
 RECENT_LIMIT = 30
 _HASH = re.compile(r"^[A-Za-z0-9+/_=-]{16,128}$")
@@ -189,24 +187,6 @@ def wrapped(sticker, context=None):
 
 # ── favourites (app state) ───────────────────────────────────────────────────
 
-def _unknown_audio(action):
-    """StickerAction.audio (field 14), unknown to whatsmeow's proto, as an
-    AudioMessage, or None."""
-    from neonize.proto.waE2E.WAWebProtobufsE2E_pb2 import AudioMessage
-    try:
-        from google.protobuf import unknown_fields
-        fields = unknown_fields.UnknownFieldSet(action)
-    except Exception:
-        return None
-    for field in fields:
-        if field.field_number == AUDIO_FIELD and isinstance(field.data, (bytes, bytearray)):
-            try:
-                return AudioMessage.FromString(bytes(field.data))
-            except Exception:
-                return None
-    return None
-
-
 def favorite_from_entry(index, value_bytes) -> dict:
     """A mirrored favoriteSticker entry -> its descriptor, or {} when it is not
     (or no longer) a favourite."""
@@ -232,7 +212,7 @@ def favorite_from_entry(index, value_bytes) -> dict:
         out.update(isLottie=True, isAnimated=True)
     if action.isAvatarSticker:
         out["isAvatar"] = True
-    sound = sound_of(_unknown_audio(action))
+    sound = sound_of(action.audio) if action.HasField("audio") else {}
     if sound:
         out["stickerAudio"] = sound
     return out
@@ -257,26 +237,11 @@ def favorite_value(descriptor, favorite, now_ms, device=0):
         action.isLottie = True
     if device:
         action.deviceIDHint = int(device)
-    raw = action.SerializeToString()
     if favorite and sticker.HasField("audioMessage"):
-        audio = sticker.audioMessage.SerializeToString()
-        raw += bytes([(AUDIO_FIELD << 3) | 2]) + _varint(len(audio)) + audio
-        action = StickerAction.FromString(raw)
+        action.audio.MergeFromString(sticker.audioMessage.SerializeToString())
     value = SyncActionValue(timestamp=int(now_ms))
     value.stickerAction.CopyFrom(action)
     return value
-
-
-def _varint(number) -> bytes:
-    out = bytearray()
-    while True:
-        byte = number & 0x7F
-        number >>= 7
-        if number:
-            out.append(byte | 0x80)
-        else:
-            out.append(byte)
-            return bytes(out)
 
 
 def favorite_mutation(descriptor, favorite, now_ms, device=0):

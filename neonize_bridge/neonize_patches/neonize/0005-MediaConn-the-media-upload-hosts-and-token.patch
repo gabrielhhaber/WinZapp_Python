@@ -75,7 +75,7 @@ index 938a902..9dd593c 100644
          # The call layer (goneonize/calls.go): plain C types, no protobuf; the
          # wrapper is neonize/calls.py.
 diff --git a/neonize/client.py b/neonize/client.py
-index dc8000f..a59fa1e 100644
+index 9454b3f..8e51756 100644
 --- a/neonize/client.py
 +++ b/neonize/client.py
 @@ -2909,6 +2909,15 @@ class NewClient:

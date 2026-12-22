@@ -1601,44 +1601,6 @@ class ConversationDataDialog(ConversationStarredTabMixin, CommonGroupsTabMixin, 
             return
         self._invoke(lambda: call(index))
 
-    def _invoke_with_selection(self, msg, call):
-        """For the one handler that reads the list selection itself.
-
-        The panel's selection is a channel with side effects attached — the
-        selection sound, marking the conversation read once the unread
-        separator is passed, and a synchronous history page-load at index 0
-        that rebuilds _sorted_messages under us. So it is driven with
-        _suppress_selection_side_effects set, which makes both of the panel's
-        selection handlers early-return, and the previous selection is put back
-        afterwards.
-        """
-        panel = self._conversation_panel()
-        index = self._panel_index_for(msg)
-        messages_list = getattr(panel, "messages_list", None)
-        if index < 0 or messages_list is None:
-            logging.info(
-                "[conversation_data] media message is no longer in the panel's "
-                "list — action skipped rather than applied to another row"
-            )
-            return
-        previous = messages_list.GetFirstSelected()
-        panel._suppress_selection_side_effects = True
-        try:
-            if previous >= 0:
-                messages_list.Select(previous, False)
-            messages_list.Select(index, True)
-            messages_list.Focus(index)
-            self._invoke(call)
-        finally:
-            try:
-                messages_list.Select(index, False)
-                if previous >= 0:
-                    messages_list.Select(previous, True)
-                    messages_list.Focus(previous)
-            except Exception:
-                pass
-            panel._suppress_selection_side_effects = False
-
     def _submit_media_search(self, event):
         self._media_query = self._media_search.GetValue().strip()
         self._refresh_media_list()

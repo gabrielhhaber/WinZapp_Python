@@ -500,25 +500,26 @@ class TestTheTabIsAppendedAtTheEnd:
 
     def test_transcription_is_the_last_page_added_before_shortcuts_mixin(self):
         pages = self._add_pages()
-        assert pages[-5:] == ["tab_transcription", "tab_whisper", "wa_settings_dialog_title",
-                              "tab_connection", "tab_advanced"]
+        assert pages[-6:] == ["tab_transcription", "tab_whisper", "tab_whatsapp_privacy",
+                              "tab_whatsapp_profile", "tab_connection", "tab_advanced"]
 
     def test_the_retranslation_enumerates_every_page_at_its_own_index(self):
         """Missing line = a tab caption that never follows a language change.
 
         Every inline AddPage but the last three is retranslated at a fixed index.
         Those are the AI page, Transcription and Connection, after the conditional
-        "Locked chats" tab — Transcription's index is 15 or 16 depending on
+        "Locked chats" tab — Transcription's index is 16 or 17 depending on
         whether that tab is shown — so each is looked up with FindPage()
         instead of numbered (the AI page's own line is pinned by
         tests/test_ai_media_wiring.py). Shortcuts is appended and retranslated
         separately by ShortcutsTabMixin; the real notebook order is checked
         in tests/test_settings_files_saving_tab.py."""
         added = self._add_pages()
-        assert added[-6:] == ["tab_ai_accessibility", "tab_transcription", "tab_whisper",
-                              "wa_settings_dialog_title", "tab_connection", "tab_advanced"]
-        assert [key for _index, key in self._page_texts()] == added[:-6]
-        assert [index for index, _key in self._page_texts()] == list(range(len(added) - 6))
+        assert added[-7:] == ["tab_ai_accessibility", "tab_transcription", "tab_whisper",
+                              "tab_whatsapp_privacy", "tab_whatsapp_profile",
+                              "tab_connection", "tab_advanced"]
+        assert [key for _index, key in self._page_texts()] == added[:-7]
+        assert [index for index, _key in self._page_texts()] == list(range(len(added) - 7))
         assert re.search(
             r"SetPageText\(\s*self\._notebook\.FindPage\(self\._transcription_holder\),"
             r"\s*i18n\.t\(\"tab_transcription\"\),?\s*\)",

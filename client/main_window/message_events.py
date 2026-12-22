@@ -10,6 +10,7 @@ import time
 import wx
 from core import deleted_chats, ui_latency
 from main_window.identity import write_off_ui_thread
+from core.own_sent_ids import OwnSentIds
 from core.away_mode import away_enabled, away_minutes, should_mark_open_chat_read, stay_online_enabled
 from core.system_idle import system_idle_seconds
 from main_window.typing_feedback import dismiss_typing_message
@@ -59,7 +60,11 @@ from core.utils import (
 )
 from core.remote_message_state import chat_aliases
 from core.transcription import stored as stored_transcription
+from core.ordered_db_writes import submit_db_write
+from core.server_event_journal import op_edit_events
 
+
+DROPPED_EDIT_IDS_LIMIT = 20000
 
 class MessageEventsMixin:
     """Live and historical message ingestion (on_new_message /
@@ -358,15 +363,19 @@ class MessageEventsMixin:
         lacks — and once the page stops returning the event as a row, the copy
         stored before the fix is exactly such a record. Without this it would
         be merged straight back into `records` on every sync, racing (and
-        undoing) _purge_materialized_edit_rows(). A bare set is enough: ids are
-        unique, set.add is atomic under the GIL, and it grows by one per edit.
+        undoing) _purge_materialized_edit_rows(). Ids are unique and
+        the structure is bounded (DROPPED_EDIT_IDS_LIMIT).
         """
         ids = {i for i in (event_ids or ()) if i}
         if not ids:
             return
-        if not hasattr(self, "_dropped_edit_event_ids"):
-            self._dropped_edit_event_ids = set()
-        self._dropped_edit_event_ids.update(ids)
+        # Bounded, oldest first: one id per edit would otherwise grow for as
+        # long as the process runs. A restart empties it anyway. setdefault is
+        # atomic, so two threads cannot each create their own.
+        dropped = self.__dict__.setdefault(
+            "_dropped_edit_event_ids", OwnSentIds(limit=DROPPED_EDIT_IDS_LIMIT))
+        for event_id in ids:
+            dropped.add(event_id)
 
     def _purge_materialized_edit_rows(self, remote_jid: str, event_ids) -> int:
         """Remove rows an edit event was stored as, under the event's own id.
@@ -382,6 +391,7 @@ class MessageEventsMixin:
                       getattr(self, "_lid_to_phone", {}).get(remote_jid, ""),
                       getattr(self, "_phone_to_lid", {}).get(self._normalize_jid(remote_jid), "")]
         removed = 0
+        stored_events = []
         for jid in dict.fromkeys(j for j in candidates if j):
             chat = self.chats.get(jid) or {}
             records = chat.get("messages", {}).get("messages", {}).get("records", [])
@@ -406,12 +416,9 @@ class MessageEventsMixin:
             # capped and store-only history fetches never load what they
             # write, so a copy can sit on disk with nothing in memory. A
             # DELETE of a row that is not there is harmless.
-            for event_id in ids:
-                try:
-                    self.db.delete_message(jid, event_id)
-                except Exception as e:
-                    logging.error("[edit] failed to delete stored edit event %s: %s",
-                                  event_id, e)
+            stored_events.append((jid, sorted(ids)))
+        if stored_events:
+            submit_db_write(self, op_edit_events(stored_events))
         if removed:
             self._schedule_set_chats()
         return removed
@@ -1057,8 +1064,6 @@ class MessageEventsMixin:
                 
                 with self._own_sent_ids_lock:
                     self._own_sent_ids.add(msg_id)
-                    if len(self._own_sent_ids) > 500:
-                        self._own_sent_ids.discard(next(iter(self._own_sent_ids)))
                 
                 if hasattr(self, "conversations_panel"):
                     wx.CallAfter(self.conversations_panel._mark_message_sent, local_id, real_id=msg_id)

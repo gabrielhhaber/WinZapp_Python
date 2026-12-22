@@ -41,7 +41,7 @@ index d604928..fe22d50 100644
  	userDevicesCacheLock sync.Mutex
  
 diff --git a/send.go b/send.go
-index 4a29ded..f41ac69 100644
+index 1f4413b..eecf426 100644
 --- a/send.go
 +++ b/send.go
 @@ -416,6 +416,14 @@ func (cli *Client) SendMessage(ctx context.Context, to types.JID, message *waE2E
@@ -69,7 +69,7 @@ index 4a29ded..f41ac69 100644
  	return phash, data, nil
  }
  
-@@ -1336,9 +1347,14 @@ func (cli *Client) prepareMessageNode(
+@@ -1320,9 +1331,14 @@ func (cli *Client) prepareMessageNode(
  		encAttrs["decrypt-fail"] = string(events.DecryptFailHide)
  	}
  
@@ -85,7 +85,7 @@ index 4a29ded..f41ac69 100644
  	)
  	timings.PeerEncrypt = time.Since(start)
  	if err != nil {
-@@ -1348,12 +1364,14 @@ func (cli *Client) prepareMessageNode(
+@@ -1332,12 +1348,14 @@ func (cli *Client) prepareMessageNode(
  		Tag:     "participants",
  		Content: participantNodes,
  	}

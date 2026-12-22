@@ -163,11 +163,6 @@ def _now_ts() -> str:
     )
 
 
-def _jid_from_key(key: dict) -> str:
-    """Extract the effective remote JID from a message key dict."""
-    return key.get("remoteJidAlt") or key.get("remoteJid", "")
-
-
 def _msg_id(key: dict) -> str:
     """Extract message id from key dict."""
     return key.get("id", "")
@@ -739,15 +734,79 @@ class DatabaseManager:
         under the legacy @c.us form by some path that skipped
         normalization, a plain single-JID lookup would silently never find
         it again (not an error — just messages that quietly never load).
-        Querying both forms costs nothing extra when only one is ever
-        actually populated (SQLite's `IN` short-circuits false-y branches
-        the same as `=`), and closes that failure mode either way.
+        _message_page() probes which forms hold rows before reading them, so
+        the usual single-form chat is not slowed down, and closes that failure
+        mode either way.
         """
         if remote_jid.endswith("@s.whatsapp.net"):
             return [remote_jid, remote_jid.replace("@s.whatsapp.net", "@c.us")]
         if remote_jid.endswith("@c.us"):
             return [remote_jid, remote_jid.replace("@c.us", "@s.whatsapp.net")]
         return [remote_jid]
+
+    async def _variant_counts(self, jids: list[str]) -> list[int]:
+        """How many rows each JID form holds, in one statement.
+
+        Each count is an index-only scan of idx_msgs_jid_ts. It answers both
+        "which forms hold rows" (for _message_page) and the chat's total (for
+        get_messages_page) in a single wait in the connection's queue.
+        """
+        conn = await self._ensure_conn()
+        probe = ", ".join(
+            "(SELECT COUNT(*) FROM messages WHERE remote_jid=?)" for _ in jids)
+        cursor = await conn.execute(f"SELECT {probe}", tuple(jids))
+        return [int(n) for n in await cursor.fetchone()]
+
+    async def _message_page(
+        self, remote_jid: str, direction: str, limit: int, offset: int,
+        counts: list[int] | None = None,
+    ) -> list[dict]:
+        """One page of a chat's messages, ordered by (timestamp, message_id).
+
+        Each JID variant is read on its own, in idx_msgs_jid_ts order, and
+        only its first ``limit + offset`` rows are kept. One query over
+        ``remote_jid IN (a, b)`` cannot use the index for the ordering, so
+        SQLite sorted the chat's whole history to return its last 200.
+        """
+        conn = await self._ensure_conn()
+        jids = self._jid_variants(remote_jid)
+        if len(jids) > 1:
+            # Almost always only one form holds rows; asking costs two index
+            # scans and lets SQLite skip the offset without merging. A caller
+            # that already counted (get_messages_page) passes ``counts``,
+            # ordered like _jid_variants(remote_jid), to skip the second wait.
+            found = counts if counts is not None else await self._variant_counts(jids)
+            jids = [jid for jid, n in zip(jids, found) if n] or jids[:1]
+        order = f"ORDER BY timestamp {direction}, message_id"
+        if len(jids) == 1:
+            sql = f"SELECT message_json FROM messages WHERE remote_jid=? {order} LIMIT ? OFFSET ?"
+            values = (jids[0], limit, offset)
+        else:
+            # A negative LIMIT means "no limit" to SQLite; adding the offset
+            # to it would turn it into one.
+            reach = limit + max(offset, 0) if limit >= 0 else -1
+            # Only the sort keys travel through the merge; the (large,
+            # encrypted) message_json of just the final page is read after it.
+            part = ("SELECT rowid AS r, timestamp, message_id, remote_jid FROM messages "
+                    f"WHERE remote_jid=? {order} LIMIT ?")
+            union = " UNION ALL ".join(f"SELECT * FROM ({part})" for _ in jids)
+            # remote_jid last: the same message_id and second under both forms
+            # would otherwise have no fixed order, and consecutive pages could
+            # lose one of the two or show it twice.
+            merged = f"{order}, remote_jid"
+            sql = ("SELECT m.message_json FROM "
+                   f"(SELECT r, timestamp, message_id, remote_jid FROM ({union}) {merged} LIMIT ? OFFSET ?) k "
+                   "JOIN messages m ON m.rowid = k.r "
+                   f"ORDER BY k.timestamp {direction}, k.message_id, k.remote_jid")
+            values = (*(v for jid in jids for v in (jid, reach)), limit, offset)
+        cursor = await conn.execute(sql, values)
+        rows = await cursor.fetchall()
+        result = []
+        for row in rows:
+            msg = self._decrypt_json(row["message_json"])
+            if msg:
+                result.append(msg)
+        return result
 
     async def get_messages(
         self, remote_jid: str, limit: int = 200, offset: int = 0
@@ -768,78 +827,29 @@ class DatabaseManager:
         list[dict]
             Normalized message dicts (same shape as current messages.dat).
         """
-        conn = await self._ensure_conn()
-        jids = self._jid_variants(remote_jid)
-        placeholders = ",".join("?" for _ in jids)
-        cursor = await conn.execute(
-            f"""SELECT message_json FROM messages
-               WHERE remote_jid IN ({placeholders})
-               ORDER BY timestamp DESC, message_id
-               LIMIT ? OFFSET ?""",
-            (*jids, limit, offset),
-        )
-        rows = await cursor.fetchall()
-        result = []
-        for row in rows:
-            msg = self._decrypt_json(row["message_json"])
-            if msg:
-                result.append(msg)
-        return result
+        return await self._message_page(remote_jid, "DESC", limit, offset)
 
     async def get_messages_page(self, remote_jid: str, limit: int = 200) -> tuple:
-        """``(newest *limit* messages newest-first, total count)`` in one query.
+        """``(newest *limit* messages newest-first, total count)`` in one call.
 
         Opening a conversation needs both, and asked for them as two calls:
         on the single connection each went to the back of the queue, behind
-        every write a sync had queued, so the UI thread waited twice. The
-        count is an uncorrelated scalar subquery, evaluated once; a window
-        function would have read every row's message_json of the chat.
+        every write a sync had queued, so the UI thread waited twice. Both
+        are read here, in one call, with two waits in the queue: one
+        statement counts each JID form (the total, and which forms hold rows),
+        then _message_page() reads the page without sorting the whole chat.
         """
-        if limit <= 0:
-            return [], await self.get_message_count(remote_jid)
-        conn = await self._ensure_conn()
-        jids = self._jid_variants(remote_jid)
-        placeholders = ",".join("?" for _ in jids)
-        cursor = await conn.execute(
-            f"""SELECT message_json,
-                      (SELECT COUNT(*) FROM messages
-                        WHERE remote_jid IN ({placeholders})) AS total
-               FROM messages
-               WHERE remote_jid IN ({placeholders})
-               ORDER BY timestamp DESC, message_id
-               LIMIT ?""",
-            (*jids, *jids, limit),
-        )
-        rows = await cursor.fetchall()
-        total = rows[0]["total"] if rows else 0
-        result = []
-        for row in rows:
-            msg = self._decrypt_json(row["message_json"])
-            if msg:
-                result.append(msg)
-        return result, total
+        counts = await self._variant_counts(self._jid_variants(remote_jid))
+        total = sum(counts)
+        if limit <= 0 or total == 0:
+            return [], total
+        return await self._message_page(remote_jid, "DESC", limit, 0, counts), total
 
     async def get_messages_asc(
         self, remote_jid: str, limit: int = 200, offset: int = 0
     ) -> list[dict]:
         """Return message dicts oldest-first (for initial chat load)."""
-        conn = await self._ensure_conn()
-        jids = self._jid_variants(remote_jid)
-        placeholders = ",".join("?" for _ in jids)
-        cursor = await conn.execute(
-            f"""SELECT message_json FROM messages
-               WHERE remote_jid IN ({placeholders})
-               ORDER BY timestamp ASC, message_id
-               LIMIT ? OFFSET ?""",
-            (*jids, limit, offset),
-        )
-        rows = await cursor.fetchall()
-        result = []
-        for row in rows:
-            msg = self._decrypt_json(row["message_json"])
-            if msg:
-                result.append(msg)
-        return result
+        return await self._message_page(remote_jid, "ASC", limit, offset)
 
     async def update_message_star_state(self, remote_jid: str, message_id: str, state: dict) -> None:
         await update_star_state(self, remote_jid, message_id, state)
@@ -1537,6 +1547,55 @@ class DatabaseManager:
                     f"DELETE FROM messages WHERE remote_jid=? AND message_id NOT IN ({placeholders})",
                     (remote_jid, *keep),
                 )
+            await conn.commit()
+
+    async def delete_chat_messages_through(self, remote_jid: str, before_ts: int,
+                                           delete_ids=(), keep_message_ids=()) -> None:
+        """Remove a chat's messages sent before *before_ts* (seconds) and the
+        ones named in *delete_ids*, except *keep_message_ids*.
+
+        Not "up to and including": a message that arrives while the clear that
+        came from another device waits in a queue, and shares the second of the
+        last message the clear covered, is not in *delete_ids* and is not before
+        the cutoff, so it stays."""
+        keep = {m for m in (keep_message_ids or []) if m}
+        ids = [m for m in (delete_ids or []) if m]
+        async with self._write_lock:
+            conn = await self._ensure_conn()
+            await self._delete_through(conn, remote_jid, before_ts, ids, keep)
+            await conn.commit()
+
+    @staticmethod
+    async def _delete_through(conn, remote_jid, before_ts, ids, keep=frozenset()):
+        """Delete the chat's rows older than *before_ts* or named in *ids*,
+        except *keep*, in statements of at most 500 ids: one statement with
+        every id would pass SQLite's limit on bound variables."""
+        cursor = await conn.execute(
+            "SELECT message_id FROM messages WHERE remote_jid=? AND timestamp<?",
+            (remote_jid, int(before_ts)))
+        doomed = {row[0] for row in await cursor.fetchall()}
+        doomed.update(ids)
+        doomed -= keep
+        doomed = list(doomed)
+        for start in range(0, len(doomed), 500):
+            chunk = doomed[start:start + 500]
+            await conn.execute(
+                f"DELETE FROM messages WHERE remote_jid=? AND message_id IN ({','.join('?' * len(chunk))})",
+                (remote_jid, *chunk))
+
+    async def delete_chat_through(self, jid: str, before_ts: int, delete_ids=()) -> None:
+        """Remove a deleted conversation: its messages sent before *before_ts*
+        and the ones named in *delete_ids* (what the window held of it, whatever
+        clock stamped them), then its row when none are left. Bounded because
+        the delete is queued: a message that arrives while it waits is neither
+        older nor named, and must stay."""
+        ids = [m for m in (delete_ids or ()) if m]
+        async with self._write_lock:
+            conn = await self._ensure_conn()
+            await self._delete_through(conn, jid, before_ts, ids)
+            await conn.execute(
+                "DELETE FROM chats WHERE jid=? AND NOT EXISTS "
+                "(SELECT 1 FROM messages WHERE remote_jid=?)", (jid, jid))
             await conn.commit()
 
     # ── Contacts ────────────────────────────────────────────────────────────

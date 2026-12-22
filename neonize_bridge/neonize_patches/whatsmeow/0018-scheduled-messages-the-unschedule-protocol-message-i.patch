@@ -59,10 +59,10 @@ index 8f5fa56..754afb9 100644
  				change.ID = jid
  				break
 diff --git a/send.go b/send.go
-index bab756b..f5cb4b8 100644
+index 97e8d5a..761f353 100644
 --- a/send.go
 +++ b/send.go
-@@ -1120,6 +1120,10 @@ func getEditAttribute(msg *waE2E.Message) types.EditAttribute {
+@@ -1090,6 +1090,10 @@ func getEditAttribute(msg *waE2E.Message) types.EditAttribute {
  			if msg.ProtocolMessage.EditedMessage != nil {
  				return types.EditAttributeMessageEdit
  			}

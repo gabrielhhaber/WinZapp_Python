@@ -64,3 +64,23 @@ def test_payloads_are_plain_json_values():
         "session": "a", "state": "started", "messages": 2, "total": 3}
     assert offline_sync.completed_payload("a", event) == {
         "session": "a", "state": "completed", "count": 3}
+
+
+def test_the_completion_line_says_how_long_the_delivery_took(caplog):
+    nev = pytest.importorskip("neonize.events")
+    if not hasattr(nev, "OfflineSyncPreviewEv"):
+        pytest.skip("neonize without the offline sync events")
+    times = iter([100.0, 107.34])
+    cli, s = Cli(), Session()
+    offline_sync.register_events(cli, s, clock=lambda: next(times))
+    cli.handlers[nev.OfflineSyncPreviewEv](
+        None, SimpleNamespace(Total=3, Message=2))
+    with caplog.at_level("INFO", logger="bridge"):
+        cli.handlers[nev.OfflineSyncCompletedEv](None, SimpleNamespace(Count=3))
+    assert "offline delivery completed: 3 item(s) in 7.3 s" in caplog.text
+
+
+def test_took_needs_a_preview():
+    assert offline_sync.took(None, 5.0) == ""
+    assert offline_sync.took(10.0, 12.25) == " in 2.2 s"
+    assert offline_sync.took(10.0, 9.0) == " in 0.0 s"

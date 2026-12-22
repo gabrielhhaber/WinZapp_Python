@@ -8,7 +8,7 @@ from core.storage_manager.types import CATEGORIES
 from .storage_options import StorageOptionsPanel
 from .storage_protections import StorageProtectionsPanel
 from .storage_presentation import category_text
-from .storage_rules import MEDIA_TYPES, TYPE_KEYS, StorageRulesPanel
+from .storage_rules import TYPE_KEYS, StorageRulesPanel
 from .storage_layout import note
 from core.type_ahead_controls import TypeAheadChoice, TypeAheadListBox
 

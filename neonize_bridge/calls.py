@@ -30,6 +30,7 @@ from aiohttp import web
 import system_messages
 import msgmap
 import call_log_sync
+import call_trace
 import ongoing_calls
 from redaction import redact
 from call_placement_errors import placement_failure
@@ -524,6 +525,7 @@ def register_events(cli, s):
 
     @cli.event(nev.CallOfferEv)
     def _offer(c, e):
+        call_trace.trace("CallOffer", e)
         try:
             now = time.time()
             data = offer_event(e, now)
@@ -569,6 +571,7 @@ def register_events(cli, s):
 
     @cli.event(nev.CallAcceptEv)
     def _answered(c, e):
+        call_trace.trace("CallAccept", e)
         try:
             meta = e.basicCallMeta
             call_id = meta.callID
@@ -591,6 +594,7 @@ def register_events(cli, s):
 
     @cli.event(nev.CallTerminateEv)
     def _end(c, e):
+        call_trace.trace("CallTerminate", e)
         try:
             data = end_event(e, time.time())
             offer = s.ringing_calls.offer_of(data["id"])

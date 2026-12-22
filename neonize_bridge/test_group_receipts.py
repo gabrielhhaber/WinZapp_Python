@@ -5,6 +5,7 @@ message-ack and get-messages) against a fake neonize client.
 Nothing here talks to a real account; the blue-tick rule in a real group
 was not verified (COVERAGE.md)."""
 import sys
+import threading
 import time
 import types
 from types import SimpleNamespace as N
@@ -704,3 +705,27 @@ async def test_get_messages_of_a_group_with_unknown_members_stays_at_sent(tmp_pa
 async def asyncio_in_thread(function, *args):
     import asyncio
     return await asyncio.get_running_loop().run_in_executor(None, function, *args)
+
+
+def test_no_question_to_whatsapp_while_the_store_is_locked(session):
+    # the receipt's batch holds the store's lock: a member list or privacy
+    # setting asked from inside it would stop every other reader for a round trip
+    free = []
+
+    def check_lock():
+        def other_thread():
+            got = session.db._lock.acquire(timeout=1)
+            free.append(got)
+            if got:
+                session.db._lock.release()
+        t = threading.Thread(target=other_thread)
+        t.start()
+        t.join()
+
+    ask_group = session.client.get_group_info
+    session.client.get_group_info = lambda jid: (check_lock(), ask_group(jid))[1]
+    ask_kind = session.incoming_receipt_kind
+    session.incoming_receipt_kind = lambda chat, kind: (check_lock(), ask_kind(chat, kind))[1]
+    receive(session, "READ", A)
+
+    assert len(free) >= 2 and all(free)

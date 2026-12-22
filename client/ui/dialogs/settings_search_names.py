@@ -14,10 +14,10 @@ NAMES = {
         'accessibility_speak_in_background_label',
         'accessibility_virtual_buffer_label',
         'accessibility_virtual_buffer_toasts_label',
-        'speech_announce_typing_label',
         'ui_message_reading_profile_label',
         'speech_message_row_order_button',
         'vb_chat_announcement_button',
+        'speech_announce_typing_label',
         'speech_announce_recording_label',
         'speech_announce_pinned_label',
         'speech_announce_group_multiple_label',
@@ -116,7 +116,6 @@ NAMES = {
         'calls_announce_joined_label',
         'calls_announce_left_label',
         'calls_audio_settings_button',
-        'calls_video_settings_button',
         'call_translation_options',
         'neteq_component_button',
     ),
@@ -287,7 +286,6 @@ NAMES = {
         'transcription_status_cache_check',
     ),
     '_ui_page': (
-        'ui_remove_button_shortcuts_label',
         'start_hidden_label',
         'visible_buttons_open',
         'tab_reactions',
@@ -296,6 +294,7 @@ NAMES = {
         'ui_copy_format_button',
         'ui_font_scale_label',
         'ui_appearance_label',
+        'ui_visual_layout',
         'status_bar_button',
         'ui_tray_restore_focus_label',
         'ui_confirm_mark_all_read',
@@ -308,10 +307,6 @@ NAMES = {
         'ui_warn_system_audio_recording',
     ),
     '_whatsapp_page': (
-        'wa_settings_tab_privacy',
-        'wa_settings_tab_profile',
-    ),
-    '_whatsapp_privacy_panel': (
         'wa_privacy_status_choose_button',
         'wa_keep_archived_label',
         'wa_privacy_apply_button',
@@ -323,7 +318,7 @@ NAMES = {
         'wa_privacy_read_receipts_label',
         'wa_privacy_group_add_label',
     ),
-    '_whatsapp_profile_panel': (
+    '_whatsapp_profile_holder': (
         'profile_choose_photo_button',
         'profile_save_button',
         'profile_name_label',

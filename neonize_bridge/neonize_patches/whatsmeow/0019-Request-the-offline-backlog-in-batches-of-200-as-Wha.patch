@@ -1,0 +1,482 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: WinZapp build <build@winzapp.invalid>
+Date: Mon, 21 Dec 2026 10:41:46 -0300
+Subject: [PATCH] Request the offline backlog in batches of 200, as WhatsApp
+ Web does
+
+With Pull=true the server announces the backlog (offline_preview), sends a
+primer and then waits for <ib><offline_batch count="200"/></ib>. whatsmeow never
+asked, so the backlog came a handful of stanzas per round trip: 12,568 stanzas
+took 7 minutes. The first stanza of each requested batch asks for the next one
+100 ms later; while more than a batch waits for its handler, the request waits.
+---
+ client.go             |   6 ++
+ offline_batch.go      | 221 ++++++++++++++++++++++++++++++++++++++++++
+ offline_batch_test.go | 185 +++++++++++++++++++++++++++++++++++
+ 3 files changed, 412 insertions(+)
+ create mode 100644 offline_batch.go
+ create mode 100644 offline_batch_test.go
+
+diff --git a/client.go b/client.go
+index fe22d50..40ceb65 100644
+--- a/client.go
++++ b/client.go
+@@ -72,6 +72,8 @@ type Client struct {
+ 	socketWait       chan struct{}
+ 	handlerQueueWait chan struct{}
+ 
++	offlineBatch *offlineBatcher
++
+ 	isLoggedIn            atomic.Bool
+ 	paired                atomic.Bool
+ 	expectedDisconnect    *exsync.Event
+@@ -319,6 +321,7 @@ func NewClient(deviceStore *store.Device, log waLog.Logger) *Client {
+ 		WebSocketHeaders: http.Header{},
+ 	}
+ 	cli.paired.Store(deviceStore.ID != nil)
++	cli.offlineBatch = newOfflineBatcher(cli.sendOfflineBatchRequest, cli.Log.Infof)
+ 	cli.nodeHandlers = map[string]nodeHandler{
+ 		"message":      cli.handleEncryptedMessage,
+ 		"status":       cli.handleEncryptedMessage,
+@@ -629,6 +632,7 @@ func (cli *Client) onDisconnect(ctx context.Context, ns *socket.NoiseSocket, rem
+ 	if cli.socket == ns {
+ 		cli.socket = nil
+ 		cli.clearResponseWaiters(xmlStreamEndNode)
++		cli.offlineBatch.stop(false)
+ 		if !cli.isExpectedDisconnect() && (cli.forceAutoReconnect.Swap(false) || remote) {
+ 			cli.Log.Debugf("Emitting Disconnected event")
+ 			go cli.dispatchEvent(&events.Disconnected{})
+@@ -921,6 +925,7 @@ func (cli *Client) handleFrame(ctx context.Context, data []byte, queue chan *waB
+ 	} else if cli.receiveResponse(ctx, node) {
+ 		// handled
+ 	} else if _, ok := cli.nodeHandlers[node.Tag]; ok {
++		cli.offlineBatch.received(node)
+ 		select {
+ 		case queue <- node:
+ 		case <-ctx.Done():
+@@ -975,6 +980,7 @@ Loop:
+ 			start := time.Now()
+ 			go func() {
+ 				cli.nodeHandlers[node.Tag](evtCtx, node)
++				cli.offlineBatch.handled(node)
+ 				duration := time.Since(start)
+ 				close(doneChan)
+ 				if duration > 5*time.Second {
+diff --git a/offline_batch.go b/offline_batch.go
+new file mode 100644
+index 0000000..3ce11ce
+--- /dev/null
++++ b/offline_batch.go
+@@ -0,0 +1,221 @@
++// Copyright (c) 2026 WinZapp Contributors
++//
++// This Source Code Form is subject to the terms of the Mozilla Public
++// License, v. 2.0. If a copy of the MPL was not distributed with this
++// file, You can obtain one at http://mozilla.org/MPL/2.0/.
++
++package whatsmeow
++
++import (
++	"context"
++	"strconv"
++	"sync"
++	"time"
++
++	waBinary "go.mau.fi/whatsmeow/binary"
++)
++
++// What WhatsApp kept while the device was away is delivered on request.
++//
++// The login payload says Pull=true. The server then announces the backlog
++// (<ib><offline_preview count="N"/></ib>), sends a primer of a few stanzas
++// and waits for <ib><offline_batch count="200"/></ib> before sending more,
++// as WhatsApp Web's WAWebOfflineHandler asks for it. Without the requests the
++// backlog still comes, but a handful of stanzas per round trip: 6,000 missed
++// messages (12,568 stanzas) took 7 minutes on a fast connection.
++//
++// The first stanza of every requested batch asks for the next one, 100 ms
++// later; while more than a batch of stanzas waits for its handler, the
++// request waits for them instead (the handler queue holds 2048 nodes).
++
++const (
++	offlineBatchSize     = 200 // WAWebOfflineHandler.DEFAULT_MAX_BATCH_SIZE
++	offlineBatchDebounce = 100 * time.Millisecond
++)
++
++type offlineNodeKind int
++
++const (
++	offlineNodeOther offlineNodeKind = iota
++	offlineNodePreview
++	offlineNodeCompleted
++	offlineNodeStanza
++)
++
++// classifyOfflineNode says what a received node means for the offline delivery.
++// count is the preview's announced total, else 0.
++func classifyOfflineNode(node *waBinary.Node) (kind offlineNodeKind, count int) {
++	switch node.Tag {
++	case "ib":
++		for _, child := range node.GetChildren() {
++			switch child.Tag {
++			case "offline_preview":
++				return offlineNodePreview, child.AttrGetter().OptionalInt("count")
++			case "offline":
++				return offlineNodeCompleted, 0
++			}
++		}
++	case "message", "receipt", "notification", "call":
++		if _, ok := node.Attrs["offline"]; ok {
++			return offlineNodeStanza, 0
++		}
++	}
++	return offlineNodeOther, 0
++}
++
++type offlineBatcher struct {
++	mu           sync.Mutex
++	generation   uint64
++	active       bool
++	waitingFirst bool // a request is out and no stanza of its batch has arrived yet
++	deferred     bool // the next request waits for the handlers to catch up
++	outstanding  int  // offline stanzas received and not handled yet
++	requests     int
++
++	send     func()                      // sends one request; must not block
++	schedule func(time.Duration, func()) // runs a function later
++	log      func(format string, args ...any)
++}
++
++func newOfflineBatcher(send func(), log func(string, ...any)) *offlineBatcher {
++	return &offlineBatcher{
++		send:     send,
++		schedule: func(d time.Duration, f func()) { time.AfterFunc(d, f) },
++		log:      log,
++	}
++}
++
++// received is called for every node as it comes off the socket, before it
++// waits in the handler queue. A nil batcher (a Client not made by NewClient)
++// does nothing.
++func (b *offlineBatcher) received(node *waBinary.Node) {
++	if b == nil {
++		return
++	}
++	switch kind, count := classifyOfflineNode(node); kind {
++	case offlineNodePreview:
++		b.start(count)
++	case offlineNodeCompleted:
++		b.stop(true)
++	case offlineNodeStanza:
++		b.arrived()
++	}
++}
++
++// handled is called once the node's handler returned.
++func (b *offlineBatcher) handled(node *waBinary.Node) {
++	if b == nil {
++		return
++	}
++	if kind, _ := classifyOfflineNode(node); kind != offlineNodeStanza {
++		return
++	}
++	b.mu.Lock()
++	if !b.active {
++		b.mu.Unlock()
++		return
++	}
++	if b.outstanding > 0 {
++		b.outstanding--
++	}
++	request := b.deferred && b.outstanding <= offlineBatchSize
++	if request {
++		b.deferred = false
++		b.book()
++	}
++	b.mu.Unlock()
++	if request {
++		b.send()
++	}
++}
++
++func (b *offlineBatcher) start(total int) {
++	b.mu.Lock()
++	b.generation++
++	b.active = total > 0
++	b.waitingFirst, b.deferred = false, false
++	b.outstanding, b.requests = 0, 0
++	if b.active {
++		b.book()
++	}
++	active := b.active
++	b.mu.Unlock()
++	if active {
++		b.log("Offline delivery of %d item(s): requesting batches of %d", total, offlineBatchSize)
++		b.send()
++	}
++}
++
++// stop ends the delivery: completed by the server, or the connection is gone.
++func (b *offlineBatcher) stop(completed bool) {
++	if b == nil {
++		return
++	}
++	b.mu.Lock()
++	wasActive, requests := b.active, b.requests
++	b.active = false
++	b.generation++
++	b.mu.Unlock()
++	if wasActive && completed {
++		b.log("Offline delivery completed after %d batch request(s)", requests)
++	}
++}
++
++func (b *offlineBatcher) arrived() {
++	b.mu.Lock()
++	if !b.active {
++		b.mu.Unlock()
++		return
++	}
++	b.outstanding++
++	first := b.waitingFirst
++	b.waitingFirst = false
++	generation := b.generation
++	b.mu.Unlock()
++	if first {
++		b.schedule(offlineBatchDebounce, func() { b.next(generation) })
++	}
++}
++
++func (b *offlineBatcher) next(generation uint64) {
++	b.mu.Lock()
++	if !b.active || generation != b.generation {
++		b.mu.Unlock()
++		return
++	}
++	request := b.outstanding <= offlineBatchSize
++	if request {
++		b.book()
++	} else {
++		b.deferred = true
++	}
++	b.mu.Unlock()
++	if request {
++		b.send()
++	}
++}
++
++// book records a request about to be sent. Called with mu held.
++func (b *offlineBatcher) book() {
++	b.waitingFirst = true
++	b.requests++
++}
++
++func offlineBatchRequest(count int) waBinary.Node {
++	return waBinary.Node{
++		Tag: "ib",
++		Content: []waBinary.Node{{
++			Tag:   "offline_batch",
++			Attrs: waBinary.Attrs{"count": strconv.Itoa(count)},
++		}},
++	}
++}
++
++func (cli *Client) sendOfflineBatchRequest() {
++	go func() {
++		err := cli.sendNode(context.Background(), offlineBatchRequest(offlineBatchSize))
++		if err != nil {
++			cli.Log.Debugf("Failed to request an offline batch: %v", err)
++		}
++	}()
++}
+diff --git a/offline_batch_test.go b/offline_batch_test.go
+new file mode 100644
+index 0000000..06277a7
+--- /dev/null
++++ b/offline_batch_test.go
+@@ -0,0 +1,185 @@
++// Copyright (c) 2026 WinZapp Contributors
++//
++// This Source Code Form is subject to the terms of the Mozilla Public
++// License, v. 2.0. If a copy of the MPL was not distributed with this
++// file, You can obtain one at http://mozilla.org/MPL/2.0/.
++
++package whatsmeow
++
++import (
++	"testing"
++	"time"
++
++	waBinary "go.mau.fi/whatsmeow/binary"
++)
++
++type batcherProbe struct {
++	b       *offlineBatcher
++	sent    int
++	pending []func()
++}
++
++func newBatcherProbe() *batcherProbe {
++	p := &batcherProbe{}
++	p.b = newOfflineBatcher(func() { p.sent++ }, func(string, ...any) {})
++	p.b.schedule = func(d time.Duration, f func()) {
++		if d != offlineBatchDebounce {
++			panic("unexpected delay")
++		}
++		p.pending = append(p.pending, f)
++	}
++	return p
++}
++
++// fire runs the debounced continuations scheduled so far.
++func (p *batcherProbe) fire() {
++	pending := p.pending
++	p.pending = nil
++	for _, f := range pending {
++		f()
++	}
++}
++
++func preview(count string) *waBinary.Node {
++	return &waBinary.Node{Tag: "ib", Content: []waBinary.Node{{
++		Tag: "offline_preview", Attrs: waBinary.Attrs{"count": count, "message": "10"}}}}
++}
++
++func completed() *waBinary.Node {
++	return &waBinary.Node{Tag: "ib", Content: []waBinary.Node{{
++		Tag: "offline", Attrs: waBinary.Attrs{"count": "12"}}}}
++}
++
++func offlineStanza(tag string) *waBinary.Node {
++	return &waBinary.Node{Tag: tag, Attrs: waBinary.Attrs{"id": "X", "offline": "1"}}
++}
++
++func TestOfflineBatchClassifyOfflineNode(t *testing.T) {
++	cases := []struct {
++		node  *waBinary.Node
++		kind  offlineNodeKind
++		count int
++	}{
++		{preview("12568"), offlineNodePreview, 12568},
++		{completed(), offlineNodeCompleted, 0},
++		{offlineStanza("message"), offlineNodeStanza, 0},
++		{offlineStanza("receipt"), offlineNodeStanza, 0},
++		{offlineStanza("notification"), offlineNodeStanza, 0},
++		{offlineStanza("call"), offlineNodeStanza, 0},
++		{&waBinary.Node{Tag: "message", Attrs: waBinary.Attrs{"id": "X"}}, offlineNodeOther, 0},
++		{offlineStanza("presence"), offlineNodeOther, 0},
++		{&waBinary.Node{Tag: "ib", Content: []waBinary.Node{{Tag: "dirty"}}}, offlineNodeOther, 0},
++	}
++	for i, c := range cases {
++		kind, count := classifyOfflineNode(c.node)
++		if kind != c.kind || count != c.count {
++			t.Errorf("case %d (%s): got %d/%d, want %d/%d", i, c.node.Tag, kind, count, c.kind, c.count)
++		}
++	}
++}
++
++func TestOfflineBatchRequestStanza(t *testing.T) {
++	node := offlineBatchRequest(offlineBatchSize)
++	children := node.GetChildren()
++	if node.Tag != "ib" || len(children) != 1 || children[0].Tag != "offline_batch" ||
++		children[0].Attrs["count"] != "200" {
++		t.Fatalf("unexpected request %s", node.String())
++	}
++}
++
++func TestOfflineBatchPreviewRequestsTheFirstBatch(t *testing.T) {
++	p := newBatcherProbe()
++	p.b.received(preview("500"))
++	if p.sent != 1 {
++		t.Fatalf("sent %d requests, want 1", p.sent)
++	}
++}
++
++func TestOfflineBatchEmptyPreviewRequestsNothing(t *testing.T) {
++	p := newBatcherProbe()
++	p.b.received(preview("0"))
++	p.b.received(offlineStanza("message"))
++	p.fire()
++	if p.sent != 0 {
++		t.Fatalf("sent %d requests, want 0", p.sent)
++	}
++}
++
++func TestOfflineBatchFirstStanzaOfEachBatchAsksForTheNextOnce(t *testing.T) {
++	p := newBatcherProbe()
++	p.b.received(preview("1000"))
++	for range 5 {
++		p.b.received(offlineStanza("message"))
++		p.b.handled(offlineStanza("message"))
++	}
++	if len(p.pending) != 1 {
++		t.Fatalf("%d continuations scheduled, want 1", len(p.pending))
++	}
++	p.fire()
++	if p.sent != 2 {
++		t.Fatalf("sent %d requests, want 2", p.sent)
++	}
++	// the next batch's first stanza schedules the third request
++	p.b.received(offlineStanza("receipt"))
++	p.fire()
++	if p.sent != 3 {
++		t.Fatalf("sent %d requests, want 3", p.sent)
++	}
++}
++
++func TestOfflineBatchRequestWaitsWhileHandlersAreBehind(t *testing.T) {
++	p := newBatcherProbe()
++	p.b.received(preview("1000"))
++	for range offlineBatchSize + 2 {
++		p.b.received(offlineStanza("message"))
++	}
++	p.fire()
++	if p.sent != 1 {
++		t.Fatalf("sent %d requests with %d stanzas waiting, want 1", p.sent, offlineBatchSize+2)
++	}
++	p.b.handled(offlineStanza("message"))
++	if p.sent != 1 {
++		t.Fatalf("requested with %d stanzas still waiting", offlineBatchSize+1)
++	}
++	p.b.handled(offlineStanza("message"))
++	if p.sent != 2 {
++		t.Fatalf("sent %d requests once the handlers caught up, want 2", p.sent)
++	}
++	p.b.handled(offlineStanza("message"))
++	if p.sent != 2 {
++		t.Fatalf("a deferred request went out twice")
++	}
++}
++
++func TestOfflineBatchCompletionAndDisconnectStopRequests(t *testing.T) {
++	for _, end := range []func(b *offlineBatcher){
++		func(b *offlineBatcher) { b.received(completed()) },
++		func(b *offlineBatcher) { b.stop(false) },
++	} {
++		p := newBatcherProbe()
++		p.b.received(preview("1000"))
++		p.b.received(offlineStanza("message"))
++		end(p.b)
++		p.fire() // the continuation scheduled before the end
++		p.b.received(offlineStanza("message"))
++		p.fire()
++		if p.sent != 1 {
++			t.Fatalf("sent %d requests after the delivery ended, want 1", p.sent)
++		}
++	}
++}
++
++func TestOfflineBatchNewPreviewStartsOver(t *testing.T) {
++	p := newBatcherProbe()
++	p.b.received(preview("1000"))
++	p.b.received(offlineStanza("message"))
++	stale := p.pending
++	p.pending = nil
++	p.b.received(preview("300")) // reconnected: a new delivery
++	for _, f := range stale {
++		f()
++	}
++	if p.sent != 2 {
++		t.Fatalf("sent %d requests, want 2 (the stale continuation must not send)", p.sent)
++	}
++}

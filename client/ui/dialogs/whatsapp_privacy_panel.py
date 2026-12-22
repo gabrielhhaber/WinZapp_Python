@@ -33,6 +33,7 @@ class WhatsAppPrivacyPanel(wx.ScrolledWindow):
         self.main_window = main_window
         i18n = main_window.i18n
         self._i18n = i18n
+        self._load_started = False  # load() runs once, whenever the page is entered
         self._loaded = None         # the six settings, once WhatsApp reported them
         self._status_loaded = None  # privacy.StatusPrivacy, or None if unreadable
         self._status_people = None  # list chosen in the picker; None = untouched
@@ -40,7 +41,15 @@ class WhatsAppPrivacyPanel(wx.ScrolledWindow):
         self.SetScrollRate(0, 20)
         self.SetMinSize((460, 420))
         self._build(i18n)
+        # These panels sit on Settings pages now, and what they hold is sent to
+        # WhatsApp by their own button, not by Settings' Apply: edits and loads
+        # here must not reach the dialog's change tracking.
+        for event in (wx.EVT_TEXT, wx.EVT_CHOICE, wx.EVT_CHECKBOX, wx.EVT_COMBOBOX):
+            self.Bind(event, self._keep_event_here)
         register_panel(self)
+
+    def _keep_event_here(self, event):
+        """Swallow the change events of this panel's controls (no Skip): the panel sits on a Settings page, and its own button sends to WhatsApp."""
 
     def _say(self, text):
         self.main_window.speak_output.output(text)
@@ -92,7 +101,6 @@ class WhatsAppPrivacyPanel(wx.ScrolledWindow):
         self._keep_archived_check = wx.CheckBox(self, label=i18n.t("wa_keep_archived_label"))
         self._keep_archived_check.Disable()
         sizer.Add(self._keep_archived_check, 0, wx.LEFT | wx.RIGHT | wx.TOP, 8)
-        self._keep_archived_check.SetHelpText(i18n.t("wa_keep_archived_hint"))
         self._keep_archived_hint = wx.StaticText(self, label=i18n.t("wa_keep_archived_hint"))
         self._keep_archived_hint.Wrap(420)
         sizer.Add(self._keep_archived_hint, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
@@ -110,6 +118,9 @@ class WhatsAppPrivacyPanel(wx.ScrolledWindow):
 
     def load(self):
         """Read the account's privacy from WhatsApp (once, when first shown)."""
+        if self._load_started:
+            return
+        self._load_started = True
         context = capture_sync_context(self.main_window)
         revision = event_state(self.main_window)["revision"]
         def work():

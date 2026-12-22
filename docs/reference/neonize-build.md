@@ -370,6 +370,20 @@ What the patches carry today:
   an explicit mapping of the same sync and never gives the own LID to another
   phone (the bridge's `omitted_history.block_lid_mappings` does the same).
 
+- **whatsmeow 0019**: the offline backlog is asked for in batches
+  (`offline_batch.go`, tested in `offline_batch_test.go`). The login payload
+  says `Pull=true`: the server announces the backlog
+  (`<ib><offline_preview count="N"/>`), sends a primer of a few stanzas and
+  then waits for `<ib><offline_batch count="200"/>`, which WhatsApp Web's
+  `WAWebOfflineHandler` sends. whatsmeow never sent it, and the backlog came
+  a handful of stanzas per network round trip: 5,992 messages (12,568
+  stanzas) took 7 minutes on 2026-12-21. The preview asks for the first
+  batch; the first `offline`-flagged stanza of each batch asks for the next
+  one 100 ms later; while more than a batch of offline stanzas waits for its
+  handler (the handler queue holds 2048 nodes), the request waits for them.
+  The `offline` completion and a disconnect stop the requests. The bridge's
+  `offline delivery completed` line in `bridge.log` says how long it took.
+
 - **meowcaller 0026**: `go.mod` / `go.sum` follow neonize's whatsmeow pin
   (`neonize_upstream.json` `whatsmeow.version`), as meowcaller 0001 did for the
   previous one. A new whatsmeow pin needs this patch redone: `go get

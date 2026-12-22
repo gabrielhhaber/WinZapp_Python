@@ -27,8 +27,6 @@ SUBPAGES = {
     "window self._chat_lock_dialog": "_chat_lock_page",
     "window self._selection_dialog": "_selection_page",
     "window self._shortcuts_dialog": "_shortcuts_page",
-    "window self._whatsapp_privacy_dialog": "_whatsapp_privacy_panel",
-    "window self._whatsapp_profile_dialog": "_whatsapp_profile_panel",
     "window AISettingsPage:self.usage_dialog": "_ai_page.usage_panel",
     "window AISettingsPage:self.routes_dialog": "_ai_page.routes_panel",
 }

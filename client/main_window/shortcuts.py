@@ -311,6 +311,9 @@ class ShortcutsMixin:
                 panel.refresh_labels()
 
         self._refresh_call_language_surfaces()
+        refresh_layout = getattr(self, "refresh_visual_layout", None)
+        if refresh_layout is not None:
+            refresh_layout()
 
         # Message rows and chat-list previews contain translated runtime text
         # ("Mensagem apagada", media labels, delivery/status wording, dates,

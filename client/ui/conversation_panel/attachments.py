@@ -12,6 +12,7 @@ import threading
 import time
 import uuid
 import wx
+from core.clipboard_files import is_pasted_image_file
 from core.menu_binds import releases_menu_binds
 from ui.conversation_panel.channel_conversation import (
     refuse_attachments_in_channel, refuse_in_channel)
@@ -288,7 +289,15 @@ class AttachmentsMixin:
     def _on_remove_attachment(self, index: int):
         """Remove one staged file and rebuild the list (or close the panel)."""
         if 0 <= index < len(self._staged_attachments):
-            del self._staged_attachments[index]
+            removed = self._staged_attachments.pop(index)
+            # An image pasted from the clipboard exists only for this message:
+            # the user just discarded it, so its plaintext copy goes too.
+            path = removed.get("path")
+            if path and is_pasted_image_file(path):
+                try:
+                    os.unlink(path)
+                except OSError:
+                    pass
         if not self._staged_attachments:
             self._hide_attachment_panel()
         else:

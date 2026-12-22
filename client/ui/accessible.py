@@ -1,4 +1,3 @@
-import os
 import sys
 import wx
 
@@ -367,6 +366,10 @@ class AccessibleEmojiButton(wx.Accessible):
     the name the way it can for Add Attachment/Record Voice Message above —
     both expose their shortcut through this same MSAA property instead of
     their label.
+
+    Like every class here that only answers GetKeyboardShortcut(), it is
+    handed to ui.shortcut_annotation.annotate_shortcut() rather than to
+    SetAccessible(): the screen reader hears the same shortcut, sooner.
     """
 
     def GetKeyboardShortcut(self, childId):
@@ -486,33 +489,6 @@ class AccessibleConversationFilter(wx.Accessible):
         return (wx.ACC_OK, accessible_shortcut(self, "Alt+Shift+F", ('chats.ID_FILTER_FOCUS',)))
 
 
-class AccessibleMessagesList(wx.Accessible):
-    """
-    Custom accessible for the conversation messages ListCtrl.
-
-    The native Win32 ListView control truncates each item's text to ~512
-    characters, both visually and in the MSAA name exposed to screen readers.
-    Long messages (e.g. a paragraph ending in a URL) therefore got cut off and
-    could only be read in full through the Alt+C popup.  This accessible returns
-    the complete, untruncated rendered text for each row so the screen reader
-    always announces the whole message.
-    """
-
-    def __init__(self, conversations_panel):
-        super().__init__()
-        self._panel = conversations_panel
-
-    def GetName(self, childId):
-        # childId 0 is the control itself; rows are 1-based.
-        # We return an empty string for items (childId > 0) to prevent the native OS
-        # MSAA list proxy from announcing the truncated text.
-        # This completely avoids speech duplication and double entries in NVDA history,
-        # allowing our debounced self.main_window.output() to cleanly announce the full message.
-        if childId == 0:
-            return (wx.ACC_NOT_IMPLEMENTED, "")
-        return (wx.ACC_OK, "")
-
-
 class AccessibleMessagesListControl(wx.Accessible):
     """
     Reports a simple, fixed name (e.g. "Mensagens") for the conversation
@@ -527,6 +503,10 @@ class AccessibleMessagesListControl(wx.Accessible):
 
     Per-row announcements (childId > 0) are left untouched (ACC_NOT_IMPLEMENTED)
     so the screen reader keeps reading each message's content normally.
+
+    The conversation's messages list is not given this object: it gets the
+    name alone through ui.shortcut_annotation.annotate_name(), because a
+    screen reader asks a list its role and name again for every row.
     """
 
     def __init__(self, label):

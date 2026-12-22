@@ -12,6 +12,7 @@ the messages (client/main_window/backlog_flood.py). WPPConnect has no such
 signal; there the client keeps guessing.
 """
 import logging
+import time
 
 log = logging.getLogger("bridge")
 
@@ -29,15 +30,26 @@ def completed_payload(session, event):
     return {"session": session, "state": COMPLETED, "count": int(event.Count)}
 
 
-def register_events(cli, s):
+def took(started, now):
+    """' in 7.3 s' for the completion line: how long the delivery took since
+    its preview (what a change to its pace is measured by); '' with no preview."""
+    if started is None:
+        return ""
+    return f" in {max(0.0, now - started):.1f} s"
+
+
+def register_events(cli, s, clock=time.monotonic):
     """Wires the two events to the session `s`. Called on neonize's thread."""
     import neonize.events as nev
+
+    started = [None]    # when this delivery's preview came
 
     if hasattr(nev, "OfflineSyncPreviewEv"):
         @cli.event(nev.OfflineSyncPreviewEv)
         def _preview(c, e):
             try:
                 payload = started_payload(s.name, e)
+                started[0] = clock()
                 log.info("offline delivery announced: %s message(s), %s item(s)",
                          payload["messages"], payload["total"])
                 s.emit(EVENT, payload)
@@ -49,7 +61,9 @@ def register_events(cli, s):
         def _completed(c, e):
             try:
                 payload = completed_payload(s.name, e)
-                log.info("offline delivery completed: %s item(s)", payload["count"])
+                log.info("offline delivery completed: %s item(s)%s",
+                         payload["count"], took(started[0], clock()))
+                started[0] = None
                 s.emit(EVENT, payload)
             except Exception:
                 log.exception("offline sync completed")
