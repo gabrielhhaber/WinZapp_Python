@@ -1405,10 +1405,11 @@ class CallsMixin:
         an enabled sibling that can sit on top of it.
 
         ``include_audio``/``include_camera`` pick which rows the dialog shows —
-        this one method backs three call sites: the Settings dialog's audio-only
-        button, its camera-only button, and the in-call window's own settings
+        this one method backs two call sites: the Settings dialog's one
+        button (audio and camera) and the in-call window's own settings
         button (audio always, camera only while the current call is video).
         """
+        from core.call_device_choices import device_choices
         from core.call_video import list_camera_devices
         from ui.call_audio_options import confirm_exclusive_output, offer_neural_noise_model_download
         if parent is None:
@@ -1417,7 +1418,7 @@ class CallsMixin:
         title_key = "voice_call_video_settings_title" if (include_camera and not include_audio) else "voice_call_settings_title"
         dialog = wx.Dialog(
             parent, title=self.i18n.t(title_key),
-            size=(560, 570 if include_audio else 390),
+            size=(560, (640 if include_camera else 570) if include_audio else 390),
         )
         root = wx.BoxSizer(wx.VERTICAL)
         default_name = self.i18n.t("audio_device_default")
@@ -1425,23 +1426,15 @@ class CallsMixin:
         def add_combo(label_key, names, selected):
             root.Add(wx.StaticText(dialog, label=self.i18n.t(label_key)),
                      0, wx.LEFT | wx.TOP | wx.RIGHT, 8)
-            # A saved device that is not plugged in now stays listed, as in
-            # Settings, so opening the dialog never silently drops it.
-            names = list(names)
-            # Compared without parentheses and case, as the call does: a name
-            # saved from the old list must not show up twice.
-            def fold(text):
-                return " ".join(str(text).replace("(", "").replace(")", "").lower().split())
-            if selected and fold(selected) not in {fold(n) for n in names}:
-                names.append(selected)
-            elif selected and selected not in names:
-                selected = next(n for n in names if fold(n) == fold(selected))
-            combo = TypeAheadComboBox(dialog, style=wx.CB_READONLY,
-                                choices=[default_name] + names)
-            combo.SetSelection(1 + names.index(selected) if selected in names else 0)
+            choices, index = device_choices(names, selected, default_name)
+            combo = TypeAheadComboBox(dialog, style=wx.CB_READONLY, choices=choices)
+            combo.SetSelection(index)
             root.Add(combo, 0, wx.EXPAND | wx.ALL, 8)
             return combo
 
+        # Set once the dialog is gone, so a camera scan that ends later drops
+        # its result instead of touching a destroyed box.
+        dialog_closed = []
         input_combo = output_combo = None
         if include_audio:
             audio_cfg = self.settings.setdefault("call_audio_devices", {})
@@ -1494,9 +1487,28 @@ class CallsMixin:
         camera_combo = None
         if include_camera:
             video_cfg = self.settings.setdefault("call_video_devices", {})
-            camera_combo = add_combo("voice_call_camera_devices",
-                                     list_camera_devices(self._find_api_ffmpeg()),
+            # Shown at once with the saved camera; the scan that lists the
+            # others runs ffmpeg for up to ten seconds, so it runs off this
+            # thread and fills the box when it ends (_fill_cameras).
+            camera_combo = add_combo("voice_call_camera_devices", [],
                                      video_cfg.get("camera_name", ""))
+            ffmpeg = self._find_api_ffmpeg()
+
+            def _scan_cameras():
+                names = list_camera_devices(ffmpeg)
+                wx.CallAfter(_fill_cameras, names)
+
+            def _fill_cameras(names):
+                if dialog_closed:
+                    return
+                chosen = camera_combo.GetStringSelection()
+                choices, index = device_choices(
+                    names, "" if chosen == default_name else chosen, default_name)
+                camera_combo.Set(choices)
+                camera_combo.SetSelection(index)
+
+            threading.Thread(target=_scan_cameras, daemon=True,
+                             name="calls-list_cameras").start()
 
         buttons = wx.StdDialogButtonSizer()
         cancel_button = wx.Button(dialog, wx.ID_CANCEL, self.i18n.t("cancel"))
@@ -1566,6 +1578,7 @@ class CallsMixin:
         if first_combo is not None:
             first_combo.SetFocus()
         dialog.ShowModal()
+        dialog_closed.append(True)
         dialog.Destroy()
 
     def _open_active_call_settings(self, _event=None):

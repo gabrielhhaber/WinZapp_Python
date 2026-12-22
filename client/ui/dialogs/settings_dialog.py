@@ -1494,10 +1494,6 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             label=i18n.t("calls_audio_settings_button"))
         calls_sizer.Add(self._call_audio_settings_button, 0, wx.ALL, 8)
 
-        self._call_video_settings_button = OptionalButton(
-            self._calls_page, self.main_window, "settings", "calls_video_settings_button",
-            label=i18n.t("calls_video_settings_button"))
-        calls_sizer.Add(self._call_video_settings_button, 0, wx.ALL, 8)
         self._call_translation_settings_button = OptionalButton(
             self._calls_page, self.main_window, "settings", "call_translation_options",
             label=i18n.t("call_translation_options"))
@@ -1518,9 +1514,6 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         # the real cause is buried a thousand log lines up.
         self._call_audio_settings_button.Bind(
             wx.EVT_BUTTON, self._on_call_audio_settings
-        )
-        self._call_video_settings_button.Bind(
-            wx.EVT_BUTTON, self._on_call_video_settings
         )
 
     def _build_backup_controls(self, conn_sizer):
@@ -3787,7 +3780,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             dialog.Destroy()
 
     def _on_call_audio_settings(self, event):
-        """Open the call microphone/speaker chooser, if the app can.
+        """Open the call microphone, speaker and camera chooser, if the app can.
 
         Looked up when the button is pressed rather than when it is built, for
         the reason given where it is bound.
@@ -3796,17 +3789,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         if opener is None:
             return
         # Parented to this dialog, so the chooser cannot end up underneath it.
-        opener(event, parent=self)
-
-    def _on_call_video_settings(self, event):
-        """Open the call camera chooser, if the app can.
-
-        Same lookup-at-press-time reasoning as _on_call_audio_settings above.
-        """
-        opener = getattr(self.main_window, "open_call_audio_settings", None)
-        if opener is None:
-            return
-        opener(event, parent=self, include_audio=False, include_camera=True)
+        opener(event, parent=self, include_audio=True, include_camera=True)
 
     def _on_call_translation_settings(self, event):
         opener = getattr(self.main_window, "open_live_translation_settings", None)
@@ -5182,7 +5165,6 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._call_joined_check.SetLabel(i18n.t("calls_announce_joined_label"))
             self._call_left_check.SetLabel(i18n.t("calls_announce_left_label"))
             self._call_audio_settings_button.SetLabel(i18n.t("calls_audio_settings_button"))
-            self._call_video_settings_button.SetLabel(i18n.t("calls_video_settings_button"))
             self._call_translation_settings_button.SetLabel(i18n.t("call_translation_options"))
             self._relabel_neteq_component_button()
         if ready(self, "notifications"):

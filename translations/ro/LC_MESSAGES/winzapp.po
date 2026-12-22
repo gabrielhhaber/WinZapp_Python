@@ -4520,8 +4520,8 @@ msgstr "Anunțați când cineva &iese din apel"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "calls_audio_settings_button"
-msgid "Ca&ll audio settings"
-msgstr "Setări audio &pentru apeluri"
+msgid "Ca&ll audio and video settings"
+msgstr "&Setări audio și video pentru apeluri"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/calls_panel.py
 msgctxt "calls_create_call_link_button"
@@ -4646,12 +4646,6 @@ msgstr "Pierdute"
 msgctxt "calls_tab_ongoing"
 msgid "Ongoing"
 msgstr "În desfășurare"
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
-msgctxt "calls_video_settings_button"
-msgid "Call &video settings"
-msgstr "&Setări video pentru apeluri"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/account_ui.py
 #: client/main_window/calls.py client/main_window/local_history_import_ui.py

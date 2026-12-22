@@ -4471,8 +4471,8 @@ msgstr "Ohlásit, když někdo opustí &hovor"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "calls_audio_settings_button"
-msgid "Ca&ll audio settings"
-msgstr "&Nastavení zvuku hovoru"
+msgid "Ca&ll audio and video settings"
+msgstr "&Nastavení zvuku a videa hovoru"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/calls_panel.py
 msgctxt "calls_create_call_link_button"
@@ -4595,12 +4595,6 @@ msgstr "Zmeškané"
 msgctxt "calls_tab_ongoing"
 msgid "Ongoing"
 msgstr "Probíhající"
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
-msgctxt "calls_video_settings_button"
-msgid "Call &video settings"
-msgstr "Nastavení &videa hovoru"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/account_ui.py
 #: client/main_window/calls.py client/main_window/local_history_import_ui.py
