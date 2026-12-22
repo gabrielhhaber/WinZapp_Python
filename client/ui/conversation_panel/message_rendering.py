@@ -72,6 +72,138 @@ def _with_inline_text(main_window, msg, line: str, i18n) -> str:
     return ", ".join([line, *_inline_clauses(main_window, msg, i18n)])
 
 
+def message_row_parts(panel, msg, index: int | None = None, total: int | None = None,
+                      include_quoted_preview: bool = True, pin_marker: bool = True) -> tuple:
+    """(parts, time) of one message: the finished strings compose_row_line()
+    puts together. The WhatsApp-style bubbles draw the same ones
+    (ui/wa_views/message_content.py), with ``quoted_text`` and
+    ``reaction_counts`` for the two that are drawn, not read, in another
+    form."""
+    ts       = panel._extract_timestamp(msg)
+    time_str = panel._format_date(ts) if ts else ""
+    body     = (panel._get_message_content(msg) or "")
+    # The cached translation (translation_actions.py); a panel without
+    # that mixin renders the original.
+    translated_row = getattr(panel, "_translated_row_body", None)
+    if include_quoted_preview and translated_row is not None:
+        body = translated_row(msg, body)
+    sender   = message_sender_label(
+        panel._sender_label(msg), msg, panel.main_window, panel.main_window.i18n
+    )
+    status   = panel._map_status(msg)
+    i18n     = panel.main_window.i18n
+
+    # Check for quoted/reply context
+    ctx           = panel._get_context_info(msg)
+    quoted_sender = panel._get_quoted_sender(ctx, msg) if ctx else ""
+    if ctx:
+        quoted_sender = quoted_sender_label(quoted_sender, ctx, msg, panel)
+
+    # A call record is the exception: "Ligação de voz efetuada" alone left
+    # the user unsure who had called whom (reported on the test build), so
+    # it reads "Eu: Ligação de voz efetuada" like any other message.
+    # System events ("Carlos saiu do grupo", "Ana alterou o nome do
+    # grupo") already name whoever acted, inside the sentence. Prefixing
+    # them with the sender produced "Carlos: Carlos saiu do grupo",
+    # which a screen reader reads out twice.
+    system_event = panel._is_system_event(msg) and not is_call_log(msg)
+    replying_to = ""
+    hide_sender = False
+    if not system_event:
+        replying_to = i18n.t('replying_to').format(name=quoted_sender) if quoted_sender else ""
+        hide_sender = (should_hide_sender(msg, panel.main_window.settings)
+                       or (not sender and hide_unnamed_sender_numbers_enabled(
+                           panel.main_window.settings)))
+    is_forwarded = not panel._is_system_event(msg) and panel._is_message_forwarded(msg)
+    ui_settings = panel.main_window.settings.get("user_interface", {})
+    # Settings > User interface > "Announce 'Starred' at the start of the
+    # message" (default off): off keeps the word as a trailing clause,
+    # like "Edited". On moves it to the front, before the sender.
+    is_starred = bool(msg.get("starred"))
+    starred_prefix = is_starred and ui_settings.get("starred_prefix_enabled", False)
+    # Settings > Interface do usuário > "Anunciar 'Encaminhada' no início
+    # da mensagem" (default off). Off keeps the long-standing trailing
+    # ", Encaminhada" clause, same position as "Editada" and the delivery
+    # status. On moves it to the very front — ahead of the sender, the
+    # starred word and the pin marker — so a screen reader user arrowing
+    # quickly through a busy forwarded chat hears it first.
+    forwarded_prefix = is_forwarded and ui_settings.get("forwarded_prefix_enabled", False)
+    replies = comment_count(msg.get("replyCount"))
+
+    # Append quoted message preview (if this is a reply)
+    quoted = quoted_preview = ""
+    if ctx and include_quoted_preview:
+        quoted_msg_obj = ctx.get("quotedMessage") or {}
+        quoted_preview = panel._get_quoted_preview(quoted_msg_obj)
+        if quoted_preview:
+            quoted = f", {i18n.t('quoted_message_label')}: {quoted_preview}"
+
+    # Append reactions if any
+    msg_id    = msg.get("key", {}).get("id", "")
+    reactions = panel._reaction_counts(msg_id)
+    reactions_clause = ""
+    if reactions:
+        r_parts = []
+        for emoji, count in reactions.items():
+            r_parts.append(f"{emoji}, {count} {i18n.t('total_label')}")
+        reactions_clause = f". {i18n.t('reactions_label')} {', '.join(r_parts)}."
+
+    # In listbox mode, native Win32 LISTBOX controls don't announce item position
+    # (e.g. "1 de 200") to screen readers. Append position info ONLY when
+    # enabled in User Interface settings ("show_listbox_item_count", default False).
+    show_count = False
+    if hasattr(panel, "main_window") and hasattr(panel.main_window, "settings"):
+        show_count = panel.main_window.settings.get("user_interface", {}).get(
+            "show_listbox_item_count", False
+        )
+
+    position_clause = ""
+    if show_count and getattr(panel, "_message_list_mode", "classic") == "listbox":
+        if index is None and hasattr(panel, "_sorted_messages"):
+            try:
+                index = panel._sorted_messages.index(msg)
+            except ValueError:
+                index = None
+        if total is None and hasattr(panel, "_sorted_messages"):
+            total = len(panel._sorted_messages)
+
+        if index is not None and total is not None and total > 0:
+            position_clause = f", {index + 1} {i18n.t('of')} {total}"
+
+    upload_clause = ""
+    local_id = str(msg.get("_local_id") or "")
+    if local_id and (msg.get("_local_pending") or msg.get("_awaiting_sent_ack")):
+        pct = max(0, min(100, round(
+            panel._media_upload_progress.get(local_id, 0.0) * 100
+        )))
+        upload_clause = f", {i18n.t('uploading_progress').format(pct=pct)}"
+
+    # A starred message ends with the word "Starred", like "Edited" and
+    # "Forwarded" (or opens with it, see above). It used to open with a
+    # star glyph, which screen readers skip or read differently depending
+    # on the symbol level.
+    parts = {
+        "body": body, "sender": sender, "replying_to": replying_to,
+        "hide_sender": hide_sender, "system": system_event,
+        "pinned": f"📌 {i18n.t('message_pinned')}" if msg.get("pinInChat") and pin_marker else "",
+        "starred_prefix": i18n.t('status_starred') if starred_prefix else "",
+        "forwarded_prefix": i18n.t('status_forwarded') if forwarded_prefix else "",
+        "comments": i18n.t('community_comments_count').format(count=replies) if replies else "",
+        "time": time_str, "status": status,
+        "edited": (i18n.t('status_edited')
+                   if shows_edited_marker(msg) and not panel._is_system_event(msg) else ""),
+        "forwarded_suffix": (i18n.t('status_forwarded')
+                             if is_forwarded and not forwarded_prefix else ""),
+        "starred_suffix": i18n.t('status_starred') if is_starred and not starred_prefix else "",
+        "label": (i18n.t('message_label_clause').format(label=message_label(msg))
+                  if message_label(msg) and not panel._is_system_event(msg) else ""),
+        "quoted": quoted, "reactions": reactions_clause,
+        "position": position_clause, "upload": upload_clause,
+        "quoted_text": quoted_preview, "reaction_counts": reactions,
+    }
+    return parts, time_str
+
+
 class MessageRenderingMixin:
     """Turning a message record into its list row text: content, status, sender,
     quotes and participant names.
@@ -1198,127 +1330,8 @@ class MessageRenderingMixin:
                     i18n = self.main_window.i18n
                     line += f", {index + 1} {i18n.t('of')} {total}"
             return line
-        ts       = self._extract_timestamp(msg)
-        time_str = self._format_date(ts) if ts else ""
-        body     = (self._get_message_content(msg) or "")
-        # The cached translation (translation_actions.py); a panel without
-        # that mixin renders the original.
-        translated_row = getattr(self, "_translated_row_body", None)
-        if include_quoted_preview and translated_row is not None:
-            body = translated_row(msg, body)
-        sender   = message_sender_label(
-            self._sender_label(msg), msg, self.main_window, self.main_window.i18n
-        )
-        status   = self._map_status(msg)
-        i18n     = self.main_window.i18n
-
-        # Check for quoted/reply context
-        ctx           = self._get_context_info(msg)
-        quoted_sender = self._get_quoted_sender(ctx, msg) if ctx else ""
-        if ctx:
-            quoted_sender = quoted_sender_label(quoted_sender, ctx, msg, self)
-
-        # A call record is the exception: "Ligação de voz efetuada" alone left
-        # the user unsure who had called whom (reported on the test build), so
-        # it reads "Eu: Ligação de voz efetuada" like any other message.
-        # System events ("Carlos saiu do grupo", "Ana alterou o nome do
-        # grupo") already name whoever acted, inside the sentence. Prefixing
-        # them with the sender produced "Carlos: Carlos saiu do grupo",
-        # which a screen reader reads out twice.
-        system_event = self._is_system_event(msg) and not is_call_log(msg)
-        replying_to = ""
-        hide_sender = False
-        if not system_event:
-            replying_to = i18n.t('replying_to').format(name=quoted_sender) if quoted_sender else ""
-            hide_sender = (should_hide_sender(msg, self.main_window.settings)
-                           or (not sender and hide_unnamed_sender_numbers_enabled(
-                               self.main_window.settings)))
-        is_forwarded = not self._is_system_event(msg) and self._is_message_forwarded(msg)
-        ui_settings = self.main_window.settings.get("user_interface", {})
-        # Settings > User interface > "Announce 'Starred' at the start of the
-        # message" (default off): off keeps the word as a trailing clause,
-        # like "Edited". On moves it to the front, before the sender.
-        is_starred = bool(msg.get("starred"))
-        starred_prefix = is_starred and ui_settings.get("starred_prefix_enabled", False)
-        # Settings > Interface do usuário > "Anunciar 'Encaminhada' no início
-        # da mensagem" (default off). Off keeps the long-standing trailing
-        # ", Encaminhada" clause, same position as "Editada" and the delivery
-        # status. On moves it to the very front — ahead of the sender, the
-        # starred word and the pin marker — so a screen reader user arrowing
-        # quickly through a busy forwarded chat hears it first.
-        forwarded_prefix = is_forwarded and ui_settings.get("forwarded_prefix_enabled", False)
-        replies = comment_count(msg.get("replyCount"))
-
-        # Append quoted message preview (if this is a reply)
-        quoted = ""
-        if ctx and include_quoted_preview:
-            quoted_msg_obj = ctx.get("quotedMessage") or {}
-            quoted_preview = self._get_quoted_preview(quoted_msg_obj)
-            if quoted_preview:
-                quoted = f", {i18n.t('quoted_message_label')}: {quoted_preview}"
-
-        # Append reactions if any
-        msg_id    = msg.get("key", {}).get("id", "")
-        reactions = self._reaction_counts(msg_id)
-        reactions_clause = ""
-        if reactions:
-            r_parts = []
-            for emoji, count in reactions.items():
-                r_parts.append(f"{emoji}, {count} {i18n.t('total_label')}")
-            reactions_clause = f". {i18n.t('reactions_label')} {', '.join(r_parts)}."
-
-        # In listbox mode, native Win32 LISTBOX controls don't announce item position
-        # (e.g. "1 de 200") to screen readers. Append position info ONLY when
-        # enabled in User Interface settings ("show_listbox_item_count", default False).
-        show_count = False
-        if hasattr(self, "main_window") and hasattr(self.main_window, "settings"):
-            show_count = self.main_window.settings.get("user_interface", {}).get(
-                "show_listbox_item_count", False
-            )
-
-        position_clause = ""
-        if show_count and getattr(self, "_message_list_mode", "classic") == "listbox":
-            if index is None and hasattr(self, "_sorted_messages"):
-                try:
-                    index = self._sorted_messages.index(msg)
-                except ValueError:
-                    index = None
-            if total is None and hasattr(self, "_sorted_messages"):
-                total = len(self._sorted_messages)
-
-            if index is not None and total is not None and total > 0:
-                position_clause = f", {index + 1} {i18n.t('of')} {total}"
-
-        upload_clause = ""
-        local_id = str(msg.get("_local_id") or "")
-        if local_id and (msg.get("_local_pending") or msg.get("_awaiting_sent_ack")):
-            pct = max(0, min(100, round(
-                self._media_upload_progress.get(local_id, 0.0) * 100
-            )))
-            upload_clause = f", {i18n.t('uploading_progress').format(pct=pct)}"
-
-        # A starred message ends with the word "Starred", like "Edited" and
-        # "Forwarded" (or opens with it, see above). It used to open with a
-        # star glyph, which screen readers skip or read differently depending
-        # on the symbol level.
-        parts = {
-            "body": body, "sender": sender, "replying_to": replying_to,
-            "hide_sender": hide_sender, "system": system_event,
-            "pinned": f"📌 {i18n.t('message_pinned')}" if msg.get("pinInChat") and pin_marker else "",
-            "starred_prefix": i18n.t('status_starred') if starred_prefix else "",
-            "forwarded_prefix": i18n.t('status_forwarded') if forwarded_prefix else "",
-            "comments": i18n.t('community_comments_count').format(count=replies) if replies else "",
-            "time": time_str, "status": status,
-            "edited": (i18n.t('status_edited')
-                       if shows_edited_marker(msg) and not self._is_system_event(msg) else ""),
-            "forwarded_suffix": (i18n.t('status_forwarded')
-                                 if is_forwarded and not forwarded_prefix else ""),
-            "starred_suffix": i18n.t('status_starred') if is_starred and not starred_prefix else "",
-            "label": (i18n.t('message_label_clause').format(label=message_label(msg))
-                      if message_label(msg) and not self._is_system_event(msg) else ""),
-            "quoted": quoted, "reactions": reactions_clause,
-            "position": position_clause, "upload": upload_clause,
-        }
+        parts, time_str = message_row_parts(
+            self, msg, index, total, include_quoted_preview=include_quoted_preview, pin_marker=pin_marker)
         profile = reading_profile(self.main_window.settings)
         # A reading order saved in Settings > Accessibility > Spoken content
         # wins over the profile; without one the profile decides.
@@ -1326,13 +1339,14 @@ class MessageRenderingMixin:
         repeat_sender = repeat_time = False
         if profile == CONCISE and not standalone:
             repeat_sender, repeat_time = self._repeats_previous_row(
-                msg, index, time_str, system_event)
+                msg, index, time_str, parts["system"])
         classic = getattr(self, "_message_list_mode", "classic") != "listbox"
+        msg_id = msg.get("key", {}).get("id", "")
         is_selected = bool(msg_id) and msg_id in getattr(self, "selected_messages", ())
         position = self.main_window.settings.get("user_interface", {}).get(
             "selected_announcement_position", "end"
         )
-        marker = i18n.t("selected_suffix")
+        marker = self.main_window.i18n.t("selected_suffix")
         # The "selected" marker is added after the row is composed, so the
         # limit must leave room for it (and its separator) or a row that just
         # fits would lose its time and status to the 511-unit cut.

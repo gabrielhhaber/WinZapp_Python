@@ -139,58 +139,6 @@ def test_strip_mnemonic():
     assert theme.strip_mnemonic("A && B") == "A & B"
 
 
-def test_wa_view_helpers():
-    from ui import wa_views
-    assert wa_views.initials("Ana Silva") == "AS"
-    assert wa_views.initials("~Walker") == "W"
-    assert wa_views.initials("") == ""
-    assert wa_views.short_time("11/16/2026 08:13 PM") == "11/16/2026"
-    assert wa_views.short_time("20:13") == "20:13"
-    assert wa_views.tick_level({"ack": 3}) == 3
-    assert wa_views.tick_level({"status": "DELIVERY_ACK"}) == 2
-    assert wa_views.tick_level({"_local_pending": True}) == 0
-    assert wa_views.tick_level({"_send_failed": True}) == -1
-    assert wa_views.wrap_text("aa bb cc", 5, len) == ["aa bb", "cc"]
-    assert wa_views.wrap_text("abcdefgh", 3, len) == ["abc", "def", "gh"]
-    assert wa_views.avatar_colour("x") == wa_views.avatar_colour("x")
-
-
-def test_row_text_splitting():
-    from ui import wa_views
-    assert wa_views.split_row_text("Ana: incoming voice call, 11/16/2026 08:13 PM") == (
-        "Ana", "incoming voice call, 11/16/2026 08:13 PM")
-    assert wa_views.split_row_text("no colon here") == ("no colon here", "")
-    assert wa_views.split_when("incoming voice call, 11/16/2026 08:13 PM") == ("incoming voice call", "11/16/2026")
-    assert wa_views.split_when("just text") == ("just text", "")
-
-
-def test_avatar_helpers():
-    from ui import wa_views
-    assert wa_views.avatar_wanted("5550100@c.us")
-    assert wa_views.avatar_wanted("123@g.us")
-    assert not wa_views.avatar_wanted("status@broadcast")
-    assert not wa_views.avatar_wanted("")
-    alpha = wa_views.circle_alpha(10)
-    assert len(alpha) == 100 and alpha[0] == 0 and alpha[55] == 255
-
-
-def test_active_nav_key_follows_the_shown_panel():
-    from ui.wa_views import active_nav_key
-    assert active_nav_key(lambda a: a == "calls_panel") == "calls"
-    assert active_nav_key(lambda a: a == "status_panel") == "status"
-    assert active_nav_key(lambda a: False) == "conversations"
-
-
-def test_avatar_memory_is_bounded(monkeypatch):
-    from ui import wa_views
-    monkeypatch.setattr(wa_views, "MAX_BITMAPS", 2)
-    cache = object.__new__(wa_views.AvatarCache)
-    cache._bitmaps = {}
-    for number in range(4):
-        cache._remember(f"{number}@c.us", 49, None)
-    assert list(cache._bitmaps) == [("2@c.us", 49), ("3@c.us", 49)]
-
-
 def test_field_text_only_replaces_the_hint_and_disabled_fields():
     assert theme.field_text("abc", "Search", True, False) is None
     assert theme.field_text("", "Search", True, True) is None

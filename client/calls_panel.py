@@ -67,6 +67,29 @@ _TAB_LABEL_KEYS = {
 }
 
 
+def call_row_parts(calls_panel, entry) -> tuple:
+    """(who, what happened, when, the same as a timestamp) of one row."""
+    mw = calls_panel.main_window
+    if entry.get("ongoing"):
+        key = "call_log_ongoing_video" if entry["ongoing"]["isVideo"] else "call_log_ongoing_voice"
+        return calls_panel._ongoing_call_name(entry), mw.i18n.t(key), "", 0
+    panel = getattr(mw, "conversations_panel", None)
+    msg = entry["msg"]
+    label = call_log_label(
+        msg, mw.i18n, panel._format_duration if panel is not None else (lambda _s: ""))
+    when, ts = "", 0
+    if panel is not None:
+        ts = panel._extract_timestamp(msg)
+        when = panel._format_date(ts) if ts else ""
+    # A one-to-one call that became a group call is named after its people,
+    # as on the phone ("A, B e mais 3 pessoas"), not after the chat it was
+    # filed under (for one placed here, the account's own chat).
+    people = getattr(mw, "call_log_participants_text", None)
+    name = (people(msg, entry["jid"]) if people is not None else "") \
+        or mw.chat_display_name(entry["jid"])
+    return name, label, when, ts or 0
+
+
 class CallsPanel(OngoingCallsMixin, wx.Panel):
     def __init__(self, main_window, parent):
         super().__init__(parent)
@@ -260,24 +283,7 @@ class CallsPanel(OngoingCallsMixin, wx.Panel):
     # ── Rows ─────────────────────────────────────────────────────────────────
 
     def _row_text(self, entry) -> str:
-        mw = self.main_window
-        if entry.get("ongoing"):
-            key = "call_log_ongoing_video" if entry["ongoing"]["isVideo"] else "call_log_ongoing_voice"
-            return f'{self._ongoing_call_name(entry)}: {mw.i18n.t(key)}'
-        panel = getattr(mw, "conversations_panel", None)
-        msg = entry["msg"]
-        label = call_log_label(
-            msg, mw.i18n, panel._format_duration if panel is not None else (lambda _s: ""))
-        when = ""
-        if panel is not None:
-            ts = panel._extract_timestamp(msg)
-            when = panel._format_date(ts) if ts else ""
-        # A one-to-one call that became a group call is named after its people,
-        # as on the phone ("A, B e mais 3 pessoas"), not after the chat it was
-        # filed under (for one placed here, the account's own chat).
-        people = getattr(mw, "call_log_participants_text", None)
-        name = (people(msg, entry["jid"]) if people is not None else "") \
-            or mw.chat_display_name(entry["jid"])
+        name, label, when, _seconds = call_row_parts(self, entry)
         return call_row_text(entry, name, label, when)
 
     def _show_placeholder(self, text):

@@ -28,7 +28,7 @@ _URL_KEYS = ("imgFull", "img", "eurl")
 MAX_PICTURE_BYTES = 10 * 1024 * 1024
 
 
-def picture_url_from_response(payload) -> str:
+def picture_url_from_response(payload, keys=_URL_KEYS) -> str:
     """The best picture URL in a /profile-pic answer, or "" when it has none.
 
     Accepts the whole JSON body (`{"status": ..., "response": ...}`) or just
@@ -41,7 +41,7 @@ def picture_url_from_response(payload) -> str:
         return payload if payload.startswith("https://") else ""
     if not isinstance(payload, dict):
         return ""
-    for key in _URL_KEYS:
+    for key in keys:
         value = payload.get(key)
         if isinstance(value, str) and value.startswith("https://"):
             return value
@@ -99,7 +99,18 @@ def fetch_profile_picture(base_url, token, jid, api_get, http_get, fallback_url=
     it may have expired, in which case the CDN refuses it and the answer is
     still None.
     """
+    return fetch_profile_picture_state(
+        base_url, token, jid, api_get, http_get, fallback_url)[1] or None
+
+
+def fetch_profile_picture_state(base_url, token, jid, api_get, http_get, fallback_url="",
+                                small=False):
+    """fetch_profile_picture() that also says why there is no picture:
+    ("picture", bytes), ("none", b"") when WhatsApp answered that there is none
+    to show, or ("failed", b"") when nothing definite was learned. *small*
+    prefers the thumbnail to the full-size picture."""
     candidates = []
+    keys = tuple(reversed(_URL_KEYS)) if small else _URL_KEYS
     try:
         r = api_get(
             profile_pic_api_url(base_url, token, jid),
@@ -111,8 +122,8 @@ def fetch_profile_picture(base_url, token, jid, api_get, http_get, fallback_url=
             # A definitive absent/hidden picture must not revive a cached URL.
             if (isinstance(payload, dict) and payload.get("status") in (None, "success")
                     and "response" in payload and payload["response"] is None):
-                return None
-            url = picture_url_from_response(payload)
+                return "none", b""
+            url = picture_url_from_response(payload, keys)
             if url:
                 candidates.append(url)
         else:
@@ -133,8 +144,8 @@ def fetch_profile_picture(base_url, token, jid, api_get, http_get, fallback_url=
             continue
         data = r.content or b""
         if 0 < len(data) <= MAX_PICTURE_BYTES and picture_extension(data):
-            return data
-    return None
+            return "picture", data
+    return "failed", b""
 
 
 def save_picture(folder: str, jid: str, data: bytes) -> str:
