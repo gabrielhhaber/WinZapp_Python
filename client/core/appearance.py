@@ -14,6 +14,8 @@ so it is tested with plain stubs and never needs a window.
 
 SECTION = "user_interface"
 SETTING = "appearance"
+#: The WhatsApp-style arrangement of the main window (ui/whatsapp_layout.py).
+VISUAL_LAYOUT_SETTING = "visual_layout"
 
 SYSTEM = "system"
 LIGHT = "light"
@@ -72,6 +74,21 @@ def wants_dark(mode, system_is_dark=False, high_contrast=False) -> bool:
     return mode == SYSTEM and bool(system_is_dark)
 
 
+def wants_visual_layout(settings) -> bool:
+    """Whether the WhatsApp-style layout is ticked in *settings*; off unless
+    the stored value is exactly True."""
+    section = settings.get(SECTION) if isinstance(settings, dict) else None
+    return isinstance(section, dict) and section.get(VISUAL_LAYOUT_SETTING) is True
+
+
+def visual_theme(dark, high_contrast=False) -> str:
+    """The colour theme (ui/theme.py) the WhatsApp-style layout is drawn in.
+    With high contrast on it keeps Windows' own colours."""
+    if high_contrast:
+        return SYSTEM
+    return DARK if dark else LIGHT
+
+
 def _has_native_text(window) -> bool:
     return any(cls.__name__ in NATIVE_TEXT_CLASSES for cls in type(window).__mro__)
 
@@ -90,6 +107,13 @@ class NoNative:
         pass
 
 
+def _light_colours(window, native):
+    """(background, text) for a control the null colour does not reset, or
+    None (core/appearance_windows.py)."""
+    getter = getattr(native, "light_colours", None)
+    return getter(window) if getter is not None else None
+
+
 def _paint(window, dark, colour, null_colour, native) -> None:
     try:
         children = list(window.GetChildren())
@@ -105,9 +129,10 @@ def _paint(window, dark, colour, null_colour, native) -> None:
                 window.SetForegroundColour(colour(*TEXT))
             setattr(window, _PAINTED_ATTR, True)
         elif getattr(window, _PAINTED_ATTR, False):
-            window.SetBackgroundColour(null_colour)
+            background, text = _light_colours(window, native) or (null_colour, null_colour)
+            window.SetBackgroundColour(background)
             if not _has_native_text(window):
-                window.SetForegroundColour(null_colour)
+                window.SetForegroundColour(text)
             setattr(window, _PAINTED_ATTR, False)
         else:
             return              # never painted: leave it alone

@@ -1382,6 +1382,8 @@ class WindowChromeMixin:
             previous = getattr(self, "_title_unread_count", None)
             if previous != unread_chats:
                 self._title_unread_count = unread_chats
+                if getattr(self, "_visual_layout_active", False):
+                    self.navigation_panel.nav_list.Refresh()    # its badge
                 by_suffix = {}
                 for jid, count in counted:
                     if count > 0:
