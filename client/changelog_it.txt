@@ -161,6 +161,7 @@ WHAT'S NEW
 
 FIXES
 
+- Navigazione con Tab: nella finestra principale, passare tra i controlli con Tab e Maiusc+Tab ora è più veloce con lo screen reader. I pulsanti, il campo di ricerca e l'elenco dei messaggi comunicano la scorciatoia o il nome tramite annotazioni di Windows, e ciò che viene annunciato resta invariato.
 - Neonize: when you open WinZapp after some time offline, the messages that arrived in the meantime now come in batches of 200, requested from WhatsApp the way WhatsApp Web does, instead of a few at a time. Before, about 6,000 waiting messages took around 7 minutes to arrive. The Neonize bridge also writes each received message and receipt to disk once, instead of two to four times.
 - Gruppi (Neonize): chi è amministratore di un gruppo ora vede "Elimina per tutti" anche sui messaggi degli altri membri, anche dopo aver riaperto WinZapp. Prima compariva solo "Elimina per me" perché l'elenco dei partecipanti non arrivava con la conversazione.
 - Messages: after a chat sync, a message already shown as read (or played) no longer goes back to delivered when the ack from WhatsApp Web lags behind. The sync keeps the furthest delivery stage, on screen and on disk (PR 1302, by tareh7z).

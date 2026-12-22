@@ -161,6 +161,7 @@ NOVINKY
 
 OPRAVY
 
+- Navigace klávesou Tab: v hlavním okně je procházení ovládacích prvků klávesami Tab a Shift+Tab se čtečkou obrazovky rychlejší. Tlačítka, vyhledávací pole a seznam zpráv sdělují klávesovou zkratku nebo název pomocí anotací systému Windows a oznamované informace zůstávají stejné.
 - Neonize: když WinZapp otevřete po nějaké době offline, zprávy, které mezitím přišly, teď chodí po dávkách 200, vyžádaných od WhatsAppu stejně jako to dělá WhatsApp Web, místo po několika najednou. Dříve trvalo asi 6 000 čekajících zpráv kolem 7 minut. Most Neonize také zapisuje každou přijatou zprávu a potvrzení na disk jen jednou, místo dvakrát až čtyřikrát.
 - Skupiny (Neonize): správce skupiny nyní vidí „Smazat pro všechny“ i u zpráv ostatních členů, a to i po novém spuštění WinZappu. Dříve se nabízelo jen „Smazat pro mě“, protože seznam účastníků nepřišel spolu s konverzací.
 - Zprávy: po synchronizaci chatu se zpráva, která už je zobrazena jako přečtená (nebo přehraná), nevrací zpět na doručenou, když potvrzení z WhatsApp Web zaostává. Synchronizace zachová nejdál dosažený stav doručení na obrazovce i na disku (PR 1302, od tareh7z).
