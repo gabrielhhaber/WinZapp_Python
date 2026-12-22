@@ -365,7 +365,7 @@ msgstr ""
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "accessibility_sapi_fallback_label"
 msgid "&Use SAPI voice when the screen reader is not available"
-msgstr "Použít hlas &SAPI, když odečítač obrazovky není k dispozici"
+msgstr "Použít hla&s SAPI, když odečítač obrazovky není k dispozici"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "accessibility_sapi_fallback_label_macos"
@@ -391,7 +391,7 @@ msgstr ""
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "accessibility_virtual_buffer_toasts_label"
-msgid "Show Windows &notifications while the virtual buffer is on"
+msgid "Show Wi&ndows notifications while the virtual buffer is on"
 msgstr "Zobrazovat oznámení &Windows, když je virtuální buffer zapnutý"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -2641,16 +2641,6 @@ msgstr "Výběr všeho zrušen"
 msgctxt "alpha_updates_label"
 msgid "C&heck for alpha updates (unstable)"
 msgstr "Hledat &alfa aktualizace (nestabilní)"
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
-msgctxt "alpha_updates_tooltip"
-msgid ""
-"Alpha builds are produced automatically for every change made to WinZapp and"
-" have not been tested. They may contain bugs."
-msgstr ""
-"Alfa verze se vytvářejí automaticky po každé změně ve WinZappu a nejsou "
-"otestované. Můžou obsahovat chyby."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/core/tray_manager.py
 #: client/ui/conversation_panel/formatting.py
@@ -18320,16 +18310,6 @@ msgid "Use old &WhatsApp sounds (2016)"
 msgstr "Používat staré zvuky &WhatsAppu (2016)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
-msgctxt "sound_classic_2016_unavailable"
-msgid ""
-"This option requires the full sound set; it is not available when only "
-"WhatsApp's sounds are installed."
-msgstr ""
-"Tato volba vyžaduje úplnou sadu zvuků; není k dispozici, pokud jsou "
-"nainstalovány pouze zvuky WhatsApp."
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "sound_event_ai_processing"
 msgid "AI processing in progress"
 msgstr "Probíhá zpracování AI"
@@ -18686,10 +18666,9 @@ msgid "Announce &chat sync progress every few seconds"
 msgstr "Každých pár sekund ohlašovat průběh synchronizace &chatů"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "speech_announce_typing_label"
-msgid "Announce when a contact is &typing in a chat"
-msgstr "Ohl&ásit, když kontakt v chatu píše"
+msgid "Announce when a contact is typing in a chat"
+msgstr "Ohlásit, když kontakt v chatu píše"
 
 #. translations/en-US/LC_MESSAGES/winzapp.po
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -25067,20 +25046,6 @@ msgstr "Skrýt &telefonní čísla odesílatelů bez jména ve zprávách"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
-msgctxt "ui_hide_unnamed_sender_numbers_help"
-msgid ""
-"In message rows and open-chat announcements, omit the sender prefix when no "
-"name is available. Applies to private and group chats, including reply "
-"prefixes. Names, message content, chat titles and other notifications stay "
-"unchanged. Off by default."
-msgstr ""
-"V řádcích zpráv a ohlášeních otevřeného chatu vynechá předponu odesílatele, "
-"když není k dispozici jméno. Platí pro soukromé i skupinové chaty, včetně "
-"předpon odpovědí. Jména, obsah zpráv, názvy chatů a ostatní oznámení se "
-"nemění. Ve výchozím stavu vypnuto."
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_keep_pinned_chat_order"
 msgid "Keep &pinned chats in a fixed order"
 msgstr "Ponechat připnuté &chaty v pevném pořadí"
@@ -25323,12 +25288,6 @@ msgstr ""
 msgctxt "ui_remove_bookmarks_after_use"
 msgid "Remo&ve permanent bookmarks automatically after the first use"
 msgstr "Automaticky odebírat &trvalé záložky po prvním použití"
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
-msgctxt "ui_remove_button_shortcuts_label"
-msgid "Remove shortcuts &from button descriptions (may speed up navigation)"
-msgstr "Odebrat zkratky z popisu tlačítek (&může zrychlit navigaci)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/reading_position_options.py

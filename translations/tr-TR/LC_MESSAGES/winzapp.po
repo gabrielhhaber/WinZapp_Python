@@ -374,7 +374,7 @@ msgstr "VoiceOver çalışmadığında sist&em sesini kullan"
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "accessibility_speak_in_background_label"
 msgid "Announce even when WinZapp is not &focused"
-msgstr "WinZapp odakta değilken de &duyur"
+msgstr "WinZapp o&dakta değilken de duyur"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
@@ -389,8 +389,8 @@ msgstr ""
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "accessibility_virtual_buffer_toasts_label"
-msgid "Show Windows &notifications while the virtual buffer is on"
-msgstr "Sanal arabellek açıkken Windows &bildirimlerini göster"
+msgid "Show Wi&ndows notifications while the virtual buffer is on"
+msgstr "Sanal ara&bellek açıkken Windows bildirimlerini göster"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/new_poll_dialog.py
@@ -2654,16 +2654,6 @@ msgstr "Tümünün seçimi kaldırıldı"
 msgctxt "alpha_updates_label"
 msgid "C&heck for alpha updates (unstable)"
 msgstr "Alfa güncellemelerini denetle (&kararsız)"
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
-msgctxt "alpha_updates_tooltip"
-msgid ""
-"Alpha builds are produced automatically for every change made to WinZapp and"
-" have not been tested. They may contain bugs."
-msgstr ""
-"Alfa sürümleri WinZapp'te yapılan her değişiklik için otomatik olarak "
-"üretilir ve test edilmemiştir. Hatalar içerebilir."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/core/tray_manager.py
 #: client/ui/conversation_panel/formatting.py
@@ -18388,16 +18378,6 @@ msgid "Use old &WhatsApp sounds (2016)"
 msgstr "Eski &WhatsApp seslerini kullan (2016)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
-msgctxt "sound_classic_2016_unavailable"
-msgid ""
-"This option requires the full sound set; it is not available when only "
-"WhatsApp's sounds are installed."
-msgstr ""
-"Bu seçenek tam ses setini gerektirir; yalnızca WhatsApp sesleri yüklüyken "
-"kullanılamaz."
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "sound_event_ai_processing"
 msgid "AI processing in progress"
 msgstr "Yapay zekâ işlemesi sürüyor"
@@ -18754,10 +18734,9 @@ msgid "Announce &chat sync progress every few seconds"
 msgstr "&Sohbet eşitlemesinin ilerlemesini birkaç saniyede bir duyur"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "speech_announce_typing_label"
-msgid "Announce when a contact is &typing in a chat"
-msgstr "Bir kişi bir sohbette &yazarken duyur"
+msgid "Announce when a contact is typing in a chat"
+msgstr "Bir kişi bir sohbette yazarken duyur"
 
 #. translations/en-US/LC_MESSAGES/winzapp.po
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -25161,20 +25140,6 @@ msgstr "Mesajlarda isimsiz gönderenlerin telefon &numaralarını gizle"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
-msgctxt "ui_hide_unnamed_sender_numbers_help"
-msgid ""
-"In message rows and open-chat announcements, omit the sender prefix when no "
-"name is available. Applies to private and group chats, including reply "
-"prefixes. Names, message content, chat titles and other notifications stay "
-"unchanged. Off by default."
-msgstr ""
-"Adı olmayan gönderenlerin önekini mesaj satırlarında ve açık sohbet "
-"duyurularında kaldırır. Yanıt önekleri dahil bireysel ve grup sohbetlerinde "
-"geçerlidir. Adlar, mesaj içeriği, sohbet başlıkları ve diğer bildirimler "
-"değişmez. Varsayılan olarak kapalıdır."
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_keep_pinned_chat_order"
 msgid "Keep &pinned chats in a fixed order"
 msgstr "&Sabitlenmiş sohbetlerin sırasını koru"
@@ -25417,13 +25382,6 @@ msgstr ""
 msgctxt "ui_remove_bookmarks_after_use"
 msgid "Remo&ve permanent bookmarks automatically after the first use"
 msgstr "Kal&ıcı yer işaretlerini ilk kullanımdan sonra otomatik olarak kaldır"
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
-msgctxt "ui_remove_button_shortcuts_label"
-msgid "Remove shortcuts &from button descriptions (may speed up navigation)"
-msgstr ""
-"&Düğme açıklamalarından kısayolları kaldır (gezinme hızını artırabilir)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/reading_position_options.py
@@ -26216,7 +26174,7 @@ msgstr "yükleniyor, {pct}% tamamlandı"
 #: client/ui/dialogs/vb_chat_announcement_dialog.py
 msgctxt "vb_chat_announcement_button"
 msgid "Virtual buffer c&hat announcements..."
-msgstr "Sanal arabellekte sohbet duyuruları (&h)..."
+msgstr "Sanal arabellekte so&hbet duyuruları (h)..."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/vb_chat_announcement_dialog.py

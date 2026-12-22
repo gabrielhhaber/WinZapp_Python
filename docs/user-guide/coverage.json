@@ -4,6 +4,8 @@
   "commit": "4b8a5c6a",
   "data": "14/10/2026",
   "itens": {
+    "a2376dcafa88": "Configurações (issue 1203): somem as dicas que só apareciam ao passar o mouse ou",
+    "4478acc77714": "Configurações (issue 1203): na página Acessibilidade, a opção de anunciar quando",
     "b9d430e1bdea": "Configurações (issue 1203): Privacidade e Perfil do WhatsApp deixam de ser janel",
     "9526a9431fd5": "Registros (issue 1294): o WinZapp agora guarda o registro da execução anterior c",
     "cf90a97305b1": "Abrir uma conversa durante uma sincronização espera menos: o WinZapp conta as me",
@@ -52,7 +54,6 @@
     "10f2950f3d71": "Modo escuro (pedido na issue 1063): em Configurações > Interface > Aparência, es",
     "33591f50e5af": "Layout no estilo do WhatsApp: em Configurações > Interface, marque \"Layout no es",
     "f5cebacadf06": "Fechar a janela: em Configurações > Geral, a lista \"Comportamento ao fechar a ja",
-    "54b68a565c84": "Atalhos nos botões: em Configurações > Interface, a nova opção \"Remover atalhos ",
     "c3345a8af88d": "Sons de eventos: nova opção \"Usar sons antigos do WhatsApp (2016)\" em Configuraç",
     "83a932dccf4a": "Portátil: a oferta para usar as contas do WinZapp instalado agora aparece no idi",
     "67f6aa9cd581": "Campo de mensagem (pedido na issue 1083): em Configurações > Interface > Mensage",

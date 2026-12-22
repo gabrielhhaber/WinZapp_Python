@@ -360,7 +360,7 @@ msgid ""
 " as new messages in the active chat, downloads, typing/recording audio, "
 "among others)"
 msgstr ""
-"Ativar a compatibilidade &estendida com o leitor de tela (anúncios "
+"Ativar a compatibilidad&e estendida com o leitor de tela (anúncios "
 "adicionais, como mensagens novas na conversa ativa, downloads, "
 "digitando/gravando áudio, entre outros)"
 
@@ -388,13 +388,13 @@ msgid ""
 "Enable the &virtual buffer (global keys to read chats and messages from any "
 "program)"
 msgstr ""
-"Ativar o buffer &virtual (teclas globais para ler conversas e mensagens a "
+"Ati&var o buffer virtual (teclas globais para ler conversas e mensagens a "
 "partir de qualquer programa)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "accessibility_virtual_buffer_toasts_label"
-msgid "Show Windows &notifications while the virtual buffer is on"
+msgid "Show Wi&ndows notifications while the virtual buffer is on"
 msgstr "Mostrar as &notificações do Windows com o buffer virtual ativado"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -2667,16 +2667,6 @@ msgstr "Tudo desmarcado"
 msgctxt "alpha_updates_label"
 msgid "C&heck for alpha updates (unstable)"
 msgstr "Verificar atualizações a&lpha (instáveis)"
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
-msgctxt "alpha_updates_tooltip"
-msgid ""
-"Alpha builds are produced automatically for every change made to WinZapp and"
-" have not been tested. They may contain bugs."
-msgstr ""
-"Versões alpha são geradas automaticamente a cada alteração enviada ao "
-"WinZapp e não passaram por testes. Podem conter falhas."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/core/tray_manager.py
 #: client/ui/conversation_panel/formatting.py
@@ -18519,16 +18509,6 @@ msgid "Use old &WhatsApp sounds (2016)"
 msgstr "Usar sons antigos do &WhatsApp (2016)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
-msgctxt "sound_classic_2016_unavailable"
-msgid ""
-"This option requires the full sound set; it is not available when only "
-"WhatsApp's sounds are installed."
-msgstr ""
-"Esta opção requer o conjunto completo de sons; não está disponível quando "
-"apenas os sons do WhatsApp estão instalados."
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "sound_event_ai_processing"
 msgid "AI processing in progress"
 msgstr "Processamento com IA em andamento"
@@ -18893,10 +18873,9 @@ msgstr ""
 "Anunciar a cada &poucos segundos o progresso da sincronização de conversas"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "speech_announce_typing_label"
-msgid "Announce when a contact is &typing in a chat"
-msgstr "Anunciar &quando um contato está digitando em uma conversa"
+msgid "Announce when a contact is typing in a chat"
+msgstr "Anunciar quando um contato está digitando em uma conversa"
 
 #. translations/en-US/LC_MESSAGES/winzapp.po
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -25391,20 +25370,6 @@ msgstr "Ocultar &números de telefone de remetentes sem nome nas mensagens"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
-msgctxt "ui_hide_unnamed_sender_numbers_help"
-msgid ""
-"In message rows and open-chat announcements, omit the sender prefix when no "
-"name is available. Applies to private and group chats, including reply "
-"prefixes. Names, message content, chat titles and other notifications stay "
-"unchanged. Off by default."
-msgstr ""
-"Nas linhas de mensagens e nos anúncios da conversa aberta, omite o prefixo "
-"do remetente quando não há nome disponível. Vale para conversas individuais "
-"e de grupo, incluindo prefixos de respostas. Nomes, conteúdo das mensagens, "
-"títulos de conversas e outras notificações não mudam. Desativado por padrão."
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_keep_pinned_chat_order"
 msgid "Keep &pinned chats in a fixed order"
 msgstr "&Manter a ordem das conversas fixadas"
@@ -25650,14 +25615,6 @@ msgstr ""
 msgctxt "ui_remove_bookmarks_after_use"
 msgid "Remo&ve permanent bookmarks automatically after the first use"
 msgstr "Remover marcadores permanentes automaticamente ap&ós o primeiro uso"
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
-msgctxt "ui_remove_button_shortcuts_label"
-msgid "Remove shortcuts &from button descriptions (may speed up navigation)"
-msgstr ""
-"Remover atalhos da descrição dos botões (pode aumentar a &velocidade de "
-"navegação)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/reading_position_options.py

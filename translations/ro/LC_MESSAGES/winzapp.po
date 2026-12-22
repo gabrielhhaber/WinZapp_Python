@@ -361,7 +361,7 @@ msgid ""
 " as new messages in the active chat, downloads, typing/recording audio, "
 "among others)"
 msgstr ""
-"Activați compatibilitatea &extinsă a cititorului de ecran (anunțuri "
+"Activați compatibilitat&ea extinsă a cititorului de ecran (anunțuri "
 "suplimentare, cum ar fi mesaje noi în conversația activă, descărcări, "
 "tastare/înregistrare audio, printre altele)"
 
@@ -395,7 +395,7 @@ msgstr ""
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "accessibility_virtual_buffer_toasts_label"
-msgid "Show Windows &notifications while the virtual buffer is on"
+msgid "Show Wi&ndows notifications while the virtual buffer is on"
 msgstr "Afișați &notificările Windows cât timp bufferul virtual este activat"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -2664,16 +2664,6 @@ msgstr "Toate deselectate"
 msgctxt "alpha_updates_label"
 msgid "C&heck for alpha updates (unstable)"
 msgstr "Verificați actualizările alfa (&instabile)"
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
-msgctxt "alpha_updates_tooltip"
-msgid ""
-"Alpha builds are produced automatically for every change made to WinZapp and"
-" have not been tested. They may contain bugs."
-msgstr ""
-"Compilările Alpha sunt produse automat pentru fiecare modificare adusă "
-"WinZapp și nu au fost testate. Ele pot conține bug-uri."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/core/tray_manager.py
 #: client/ui/conversation_panel/formatting.py
@@ -18553,16 +18543,6 @@ msgid "Use old &WhatsApp sounds (2016)"
 msgstr "Folosește sunetele vechi de &WhatsApp (2016)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
-msgctxt "sound_classic_2016_unavailable"
-msgid ""
-"This option requires the full sound set; it is not available when only "
-"WhatsApp's sounds are installed."
-msgstr ""
-"Această opțiune necesită setul complet de sunete; nu este disponibilă când "
-"sunt instalate doar sunetele WhatsApp."
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "sound_event_ai_processing"
 msgid "AI processing in progress"
 msgstr "Procesare cu AI în curs"
@@ -18927,10 +18907,9 @@ msgid "Announce &chat sync progress every few seconds"
 msgstr "Anunțați la &câteva secunde progresul sincronizării conversațiilor"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "speech_announce_typing_label"
-msgid "Announce when a contact is &typing in a chat"
-msgstr "Anunțați când un contact &scrie într-o conversație"
+msgid "Announce when a contact is typing in a chat"
+msgstr "Anunțați când un contact scrie într-o conversație"
 
 #. translations/en-US/LC_MESSAGES/winzapp.po
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -25434,21 +25413,6 @@ msgstr "Ascunde numerele de telefon ale e&xpeditorilor fără nume în mesaje"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
-msgctxt "ui_hide_unnamed_sender_numbers_help"
-msgid ""
-"In message rows and open-chat announcements, omit the sender prefix when no "
-"name is available. Applies to private and group chats, including reply "
-"prefixes. Names, message content, chat titles and other notifications stay "
-"unchanged. Off by default."
-msgstr ""
-"În rândurile mesajelor și în anunțurile conversației deschise, omite "
-"prefixul expeditorului când nu există un nume disponibil. Se aplică în "
-"conversațiile individuale și de grup, inclusiv în prefixele răspunsurilor. "
-"Numele, conținutul mesajelor, titlurile conversațiilor și celelalte "
-"notificări rămân neschimbate. Dezactivat implicit."
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_keep_pinned_chat_order"
 msgid "Keep &pinned chats in a fixed order"
 msgstr "Păstrează ordinea conversațiilor &fixate"
@@ -25694,14 +25658,6 @@ msgstr ""
 msgctxt "ui_remove_bookmarks_after_use"
 msgid "Remo&ve permanent bookmarks automatically after the first use"
 msgstr "Elimină automat marcajele permanente după prima &utilizare"
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
-msgctxt "ui_remove_button_shortcuts_label"
-msgid "Remove shortcuts &from button descriptions (may speed up navigation)"
-msgstr ""
-"Elimină comenzile rapide &din descrierea butoanelor (poate crește viteza de "
-"navigare)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/reading_position_options.py
