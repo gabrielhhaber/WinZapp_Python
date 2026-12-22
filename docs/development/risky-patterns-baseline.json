@@ -1,0 +1,142 @@
+{
+ "client/main.py": {
+  "sleep": 1
+ },
+ "client/main_window/account_link.py": {
+  "sleep": 3,
+  "thread_join": 2
+ },
+ "client/main_window/api_start_behind_window.py": {
+  "event_wait": 2,
+  "sleep": 3
+ },
+ "client/main_window/auto_transcription.py": {
+  "sleep": 1,
+  "thread_join": 1
+ },
+ "client/main_window/backfill.py": {
+  "future_result": 2,
+  "sleep": 3
+ },
+ "client/main_window/calls.py": {
+  "sleep": 3
+ },
+ "client/main_window/chat_list.py": {
+  "event_wait": 1,
+  "sleep": 1
+ },
+ "client/main_window/chats_store.py": {
+  "sleep": 3
+ },
+ "client/main_window/connection.py": {
+  "event_wait": 1,
+  "sleep": 10,
+  "subprocess_run": 3
+ },
+ "client/main_window/contacts.py": {
+  "sleep": 3
+ },
+ "client/main_window/conversation_sync.py": {
+  "sleep": 1
+ },
+ "client/main_window/expired_messages.py": {
+  "sleep": 1
+ },
+ "client/main_window/groups.py": {
+  "future_result": 1
+ },
+ "client/main_window/history.py": {
+  "sleep": 2
+ },
+ "client/main_window/identity.py": {
+  "future_result": 1,
+  "sleep": 5
+ },
+ "client/main_window/local_history_import_ui.py": {
+  "thread_join": 2
+ },
+ "client/main_window/media.py": {
+  "sleep": 4
+ },
+ "client/main_window/message_actions.py": {
+  "sleep": 1
+ },
+ "client/main_window/meta_ai_replies.py": {
+  "sleep": 1
+ },
+ "client/main_window/neonize_bridge.py": {
+  "sleep": 1
+ },
+ "client/main_window/read_state.py": {
+  "sleep": 1
+ },
+ "client/main_window/runtime_setup.py": {
+  "subprocess_run": 2
+ },
+ "client/main_window/sending.py": {
+  "sleep": 1,
+  "subprocess_run": 1
+ },
+ "client/main_window/session_lifecycle.py": {
+  "event_wait": 1,
+  "sleep": 5
+ },
+ "client/main_window/status_transcription.py": {
+  "thread_join": 1
+ },
+ "client/main_window/sync.py": {
+  "event_wait": 2,
+  "future_result": 1,
+  "sleep": 8
+ },
+ "client/main_window/win32_helpers.py": {
+  "thread_join": 1
+ },
+ "client/main_window/window_chrome.py": {
+  "event_wait": 1,
+  "sleep": 1
+ },
+ "client/main_window/window_lifecycle.py": {
+  "event_wait": 2
+ },
+ "client/main_window/wpp_server.py": {
+  "sleep": 2,
+  "subprocess_run": 3
+ },
+ "client/main_window/wpp_update_validation.py": {
+  "sleep": 1
+ },
+ "client/status_tab/status_rules.py": {
+  "sleep": 1
+ },
+ "client/ui/conversation_panel/bulk_transcription.py": {
+  "thread_join": 1
+ },
+ "client/ui/conversation_panel/dictation.py": {
+  "thread_join": 1
+ },
+ "client/ui/conversation_panel/forwarding.py": {
+  "sleep": 1
+ },
+ "client/ui/conversation_panel/media_files.py": {
+  "subprocess_run": 2
+ },
+ "client/ui/conversation_panel/mentions.py": {
+  "sleep": 1
+ },
+ "client/ui/conversation_panel/voice_recording.py": {
+  "sleep": 1,
+  "thread_join": 3
+ },
+ "client/ui/dialogs/api_setup.py": {
+  "network_call": 1,
+  "subprocess_run": 1
+ },
+ "client/ui/dialogs/api_startup.py": {
+  "sleep": 1
+ },
+ "client/ui/dialogs/connect.py": {
+  "event_wait": 4,
+  "sleep": 1
+ }
+}

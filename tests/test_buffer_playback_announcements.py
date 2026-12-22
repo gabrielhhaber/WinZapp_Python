@@ -109,6 +109,34 @@ def test_a_playback_failure_after_the_download_is_heard_too(deferred, tmp_path):
     assert panel.main_window.speak_output.said[-1] == ("audio_playback_failed", True)
 
 
+def test_a_bad_file_from_the_buffer_is_announced_in_the_background(monkeypatch, tmp_path):
+    queued = []
+    monkeypatch.setattr(playback, "audio_executor",
+                        lambda: types.SimpleNamespace(submit=queued.append))
+    monkeypatch.setattr(playback.wx, "CallAfter", lambda f, *a: queued.append(lambda: f(*a)))
+
+    def bad_file(*args, **kwargs):
+        raise ValueError("not encrypted")
+    monkeypatch.setattr(playback, "prepare_audio", bad_file)
+    panel = _Panel()
+    mw = panel.main_window
+    mw.key, mw._find_api_ffmpeg = b"k", lambda: "ffmpeg"
+    panel.conversation = None
+    for name in ("_play_audio", "_begin_audio_prepare", "_audio_job_is_current",
+                 "_deliver_audio_job", "_on_audio_prepared", "_announce_audio_failure"):
+        setattr(panel, name, getattr(ConversationsPanel, name).__get__(panel))
+    stored = tmp_path / "v.msv"
+    stored.write_bytes(b"x")
+
+    playback.answer_as_buffer_key(mw, panel._play_audio, "V1", 3, str(stored))
+    assert mw._virtual_buffer_answering is False  # the key has returned
+    while queued:
+        queued.pop(0)()
+
+    assert mw.speak_output.said == [("audio_playback_failed", True)]
+    assert mw._virtual_buffer_answering is False
+
+
 def test_answer_as_buffer_key_restores_the_flag_on_error():
     mw = types.SimpleNamespace(_virtual_buffer_answering=False)
 

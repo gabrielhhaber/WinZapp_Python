@@ -1,4 +1,3 @@
-import ctypes
 import os
 import sys
 import wx
@@ -25,8 +24,7 @@ from core import connection_engine as engines
 from main_window.close_action import CLOSE_ACTIONS, resolve_close_action
 from core.listed_chats import channels_listed
 from core.away_mode import (
-    DEFAULT_MINUTES as AWAY_DEFAULT_MINUTES, ENABLED_KEY as AWAY_ENABLED_KEY,
-    MAX_MINUTES as AWAY_MAX_MINUTES, MIN_MINUTES as AWAY_MIN_MINUTES,
+    DEFAULT_MINUTES as AWAY_DEFAULT_MINUTES, MAX_MINUTES as AWAY_MAX_MINUTES, MIN_MINUTES as AWAY_MIN_MINUTES,
     MINUTES_KEY as AWAY_MINUTES_KEY, away_enabled, away_minutes,
 )
 from core.notification_burst import BURST_LIMIT, BURST_LIMIT_MAX, BURST_LIMIT_MIN, burst_limit
@@ -431,7 +429,9 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         self._whisper_holder = wx.Panel(self._notebook)
         self._notebook.AddPage(self._whisper_holder, i18n.t("tab_whisper"))
         self._whatsapp_page = wx.Panel(self._notebook)
-        self._notebook.AddPage(self._whatsapp_page, i18n.t("wa_settings_dialog_title"))
+        self._notebook.AddPage(self._whatsapp_page, i18n.t("tab_whatsapp_privacy"))
+        self._whatsapp_profile_holder = wx.Panel(self._notebook)
+        self._notebook.AddPage(self._whatsapp_profile_holder, i18n.t("tab_whatsapp_profile"))
         self._conn_page = ScrollingPage(self._notebook)  # holds the profile backup too
         # Connection is the last category but one: rarely needed, so out of the
         # way. Advanced comes after it: options most people never need.
@@ -453,14 +453,6 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self, i18n.t('tab_shortcuts').replace('&', ''), i18n.t('ok'),
             on_change=self._mark_dirty, build=lambda: self._ensure_unit("shortcuts"))
         self._shortcuts_dialog.SetMinSize((640, 460))
-        self._whatsapp_privacy_dialog = SubPageDialog(
-            self, i18n.t("wa_settings_tab_privacy").replace("&", ""), i18n.t("ok"),
-            first_open=lambda: self._whatsapp_privacy_panel.load(),
-            build=lambda: self._ensure_unit("whatsapp_privacy"))
-        self._whatsapp_profile_dialog = SubPageDialog(
-            self, i18n.t("wa_settings_tab_profile").replace("&", ""), i18n.t("ok"),
-            first_open=lambda: self._whatsapp_profile_panel.load(),
-            build=lambda: self._ensure_unit("whatsapp_profile"))
         self._chat_lock_tab_shown = chat_lock_tab_visible(self.main_window)
 
         # Searched like the page's own options, once they are built.
@@ -470,12 +462,6 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             "_ai_page.usage_panel", lambda control=None: self._ai_page.open_usage(control))
         add(index_of(self._ai_holder), i18n.t("ai_routes_button").replace("&", "").rstrip(".… "),
             "_ai_page.routes_panel", lambda control=None: self._ai_page.open_routes(control))
-        add(index_of(self._whatsapp_page),
-            i18n.t("wa_settings_tab_privacy").replace("&", ""), "_whatsapp_privacy_panel",
-            lambda control=None: self._whatsapp_privacy_dialog.open(control))
-        add(index_of(self._whatsapp_page),
-            i18n.t("wa_settings_tab_profile").replace("&", ""), "_whatsapp_profile_panel",
-            lambda control=None: self._whatsapp_profile_dialog.open(control))
         add(index_of(self._ui_page),
             i18n.t("tab_reactions").replace("&", ""), "_reactions_page",
             lambda control=None: self._reactions_dialog.open(control))
@@ -2145,36 +2131,20 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         self._register_transcription_windows()
 
     def _build_whatsapp_controls(self):
-        """The WhatsApp page: a button for each window."""
-        i18n = self.main_window.i18n
-        whatsapp_sizer = wx.BoxSizer(wx.VERTICAL)
-        self._whatsapp_page.SetSizer(whatsapp_sizer)
-        self._whatsapp_privacy_btn = wx.Button(
-            self._whatsapp_page, label=i18n.t("wa_settings_tab_privacy"))
-        self._whatsapp_profile_btn = OptionalButton(
-            self._whatsapp_page, self.main_window, "settings", "wa_settings_tab_profile",
-            label=i18n.t("wa_settings_tab_profile"))
-        whatsapp_sizer.Add(self._whatsapp_privacy_btn, 0, wx.ALL, 8)
-        whatsapp_sizer.Add(self._whatsapp_profile_btn, 0, wx.ALL, 8)
-        self._whatsapp_privacy_btn.Bind(
-            wx.EVT_BUTTON, lambda e: self._whatsapp_privacy_dialog.open())
-        self._whatsapp_profile_btn.Bind(
-            wx.EVT_BUTTON, lambda e: self._whatsapp_profile_dialog.open())
-
-    def _build_whatsapp_privacy_controls(self):
-        """The window of the Privacy button."""
+        """The WhatsApp privacy and profile pages: their panels sit on the
+        page, each with its own button that sends to WhatsApp."""
         from ui.dialogs.whatsapp_privacy_panel import WhatsAppPrivacyPanel
-        self._whatsapp_privacy_panel = WhatsAppPrivacyPanel(
-            self._whatsapp_privacy_dialog, self.main_window)
-        self._whatsapp_privacy_dialog.set_body(self._whatsapp_privacy_panel)
-
-    def _build_whatsapp_profile_controls(self):
-        """The window of the Profile button."""
         from ui.dialogs.whatsapp_profile_panel import WhatsAppProfilePanel
+        self._whatsapp_privacy_panel = WhatsAppPrivacyPanel(
+            self._whatsapp_page, self.main_window)
+        privacy_sizer = wx.BoxSizer(wx.VERTICAL)
+        privacy_sizer.Add(self._whatsapp_privacy_panel, 1, wx.EXPAND)
+        self._whatsapp_page.SetSizer(privacy_sizer)
         self._whatsapp_profile_panel = WhatsAppProfilePanel(
-            self._whatsapp_profile_dialog, self.main_window)
-        self._whatsapp_profile_dialog.set_body(self._whatsapp_profile_panel)
-
+            self._whatsapp_profile_holder, self.main_window)
+        profile_sizer = wx.BoxSizer(wx.VERTICAL)
+        profile_sizer.Add(self._whatsapp_profile_panel, 1, wx.EXPAND)
+        self._whatsapp_profile_holder.SetSizer(profile_sizer)
 
     # ── Install-wide settings ────────────────────────────────────────────────
     # The dialog's one way to the shared file, and the controls whose keys are
@@ -2576,8 +2546,14 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         index = event.GetSelection()
         if index == wx.NOT_FOUND or index >= self._notebook.GetPageCount():
             return
-        if self._notebook.GetPage(index) in (self._transcription_holder, self._whisper_holder):
+        page = self._notebook.GetPage(index)
+        if page in (self._transcription_holder, self._whisper_holder):
             self._enter_transcription_page()
+        elif ready(self, "whatsapp"):
+            if page is self._whatsapp_page:
+                self._whatsapp_privacy_panel.load()
+            elif page is self._whatsapp_profile_holder:
+                self._whatsapp_profile_panel.load()
 
     # ── Helpers ──────────────────────────────────────────────────────────────
 
@@ -5126,10 +5102,9 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._chat_lock_btn.SetLabel(i18n.t("chat_lock_settings_button"))
         self._chat_lock_dialog.SetTitle(i18n.t("locked_chats").replace("&", ""))
         self._notebook.SetPageText(
-            self._notebook.FindPage(self._whatsapp_page), i18n.t("wa_settings_dialog_title"))
-        if ready(self, "whatsapp"):
-            self._whatsapp_privacy_btn.SetLabel(i18n.t("wa_settings_tab_privacy"))
-            self._whatsapp_profile_btn.SetLabel(i18n.t("wa_settings_tab_profile"))
+            self._notebook.FindPage(self._whatsapp_page), i18n.t("tab_whatsapp_privacy"))
+        self._notebook.SetPageText(
+            self._notebook.FindPage(self._whatsapp_profile_holder), i18n.t("tab_whatsapp_profile"))
         self._notebook.SetPageText(
             self._notebook.FindPage(self._conn_page), i18n.t("tab_connection"))
         if ready(self, "interface"):
@@ -5141,15 +5116,11 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._selection_btn.SetLabel(i18n.t("ui_selection_button"))
         self._selection_dialog.SetTitle(i18n.t("ui_selection_button").replace("&", ""))
 
-        self._whatsapp_privacy_dialog.SetTitle(
-            i18n.t("wa_settings_tab_privacy").replace("&", ""))
-        self._whatsapp_profile_dialog.SetTitle(
-            i18n.t("wa_settings_tab_profile").replace("&", ""))
         if ready(self, "ai"):
             self._ai_page.refresh_labels()
         self._notebook.SetPageText(self._notebook.FindPage(self._ai_holder), i18n.t("tab_ai_accessibility"))
         # Transcription is appended after the conditional "Locked chats" tab
-        # and the AI tab, so its index is 15 or 16 depending on whether the
+        # and the AI tab, so its index is 16 or 17 depending on whether the
         # former is shown — looked up rather than hardcoded, the same way the
         # page-changed handler finds it.
         self._notebook.SetPageText(

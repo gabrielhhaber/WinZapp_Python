@@ -25,4 +25,4 @@ def _prepare_com_cache():
 # objects still need their generated wrappers. No COM objects are created here.
 _com_cache = _prepare_com_cache()
 
-from accessible_output2 import outputs  # noqa: E402
+from accessible_output2 import outputs  # noqa: E402, F401 - re-exported to the app

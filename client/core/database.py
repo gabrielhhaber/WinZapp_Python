@@ -163,11 +163,6 @@ def _now_ts() -> str:
     )
 
 
-def _jid_from_key(key: dict) -> str:
-    """Extract the effective remote JID from a message key dict."""
-    return key.get("remoteJidAlt") or key.get("remoteJid", "")
-
-
 def _msg_id(key: dict) -> str:
     """Extract message id from key dict."""
     return key.get("id", "")
@@ -748,8 +743,22 @@ class DatabaseManager:
             return [remote_jid, remote_jid.replace("@c.us", "@s.whatsapp.net")]
         return [remote_jid]
 
+    async def _variant_counts(self, jids: list[str]) -> list[int]:
+        """How many rows each JID form holds, in one statement.
+
+        Each count is an index-only scan of idx_msgs_jid_ts. It answers both
+        "which forms hold rows" (for _message_page) and the chat's total (for
+        get_messages_page) in a single wait in the connection's queue.
+        """
+        conn = await self._ensure_conn()
+        probe = ", ".join(
+            "(SELECT COUNT(*) FROM messages WHERE remote_jid=?)" for _ in jids)
+        cursor = await conn.execute(f"SELECT {probe}", tuple(jids))
+        return [int(n) for n in await cursor.fetchone()]
+
     async def _message_page(
-        self, remote_jid: str, direction: str, limit: int, offset: int
+        self, remote_jid: str, direction: str, limit: int, offset: int,
+        counts: list[int] | None = None,
     ) -> list[dict]:
         """One page of a chat's messages, ordered by (timestamp, message_id).
 
@@ -762,12 +771,11 @@ class DatabaseManager:
         jids = self._jid_variants(remote_jid)
         if len(jids) > 1:
             # Almost always only one form holds rows; asking costs two index
-            # probes and lets SQLite skip the offset without merging.
-            probe = ", ".join(
-                "EXISTS(SELECT 1 FROM messages WHERE remote_jid=?)" for _ in jids)
-            cursor = await conn.execute(f"SELECT {probe}", tuple(jids))
-            found = await cursor.fetchone()
-            jids = [jid for jid, has_rows in zip(jids, found) if has_rows] or jids[:1]
+            # scans and lets SQLite skip the offset without merging. A caller
+            # that already counted (get_messages_page) passes ``counts``,
+            # ordered like _jid_variants(remote_jid), to skip the second wait.
+            found = counts if counts is not None else await self._variant_counts(jids)
+            jids = [jid for jid, n in zip(jids, found) if n] or jids[:1]
         order = f"ORDER BY timestamp {direction}, message_id"
         if len(jids) == 1:
             sql = f"SELECT message_json FROM messages WHERE remote_jid=? {order} LIMIT ? OFFSET ?"
@@ -826,13 +834,15 @@ class DatabaseManager:
         Opening a conversation needs both, and asked for them as two calls:
         on the single connection each went to the back of the queue, behind
         every write a sync had queued, so the UI thread waited twice. Both
-        are read here, in one call; the page through _message_page(), which
-        does not sort the whole chat to return its newest messages.
+        are read here, in one call, with two waits in the queue: one
+        statement counts each JID form (the total, and which forms hold rows),
+        then _message_page() reads the page without sorting the whole chat.
         """
-        if limit <= 0:
-            return [], await self.get_message_count(remote_jid)
-        result = await self._message_page(remote_jid, "DESC", limit, 0)
-        return result, await self.get_message_count(remote_jid)
+        counts = await self._variant_counts(self._jid_variants(remote_jid))
+        total = sum(counts)
+        if limit <= 0 or total == 0:
+            return [], total
+        return await self._message_page(remote_jid, "DESC", limit, 0, counts), total
 
     async def get_messages_asc(
         self, remote_jid: str, limit: int = 200, offset: int = 0
@@ -1571,6 +1581,21 @@ class DatabaseManager:
             await conn.execute(
                 f"DELETE FROM messages WHERE remote_jid=? AND message_id IN ({','.join('?' * len(chunk))})",
                 (remote_jid, *chunk))
+
+    async def delete_chat_through(self, jid: str, before_ts: int, delete_ids=()) -> None:
+        """Remove a deleted conversation: its messages sent before *before_ts*
+        and the ones named in *delete_ids* (what the window held of it, whatever
+        clock stamped them), then its row when none are left. Bounded because
+        the delete is queued: a message that arrives while it waits is neither
+        older nor named, and must stay."""
+        ids = [m for m in (delete_ids or ()) if m]
+        async with self._write_lock:
+            conn = await self._ensure_conn()
+            await self._delete_through(conn, jid, before_ts, ids)
+            await conn.execute(
+                "DELETE FROM chats WHERE jid=? AND NOT EXISTS "
+                "(SELECT 1 FROM messages WHERE remote_jid=?)", (jid, jid))
+            await conn.commit()
 
     # ── Contacts ────────────────────────────────────────────────────────────
 

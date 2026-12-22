@@ -970,7 +970,7 @@ class ChatListMixin:
             return protocol.get("type") in (3, "REVOKE", "revoke")
         return True
 
-    def _recompute_chat_last_message(self, jid: str):
+    def _recompute_chat_last_message(self, jid: str, persist: bool = True):
         """Recompute chat["lastMessage"]/["t"] from the records still present
         after one or more messages were removed (local delete, revoke-for-
         everyone, remote-mirrored deletion). Both the preview and the sort
@@ -987,6 +987,9 @@ class ChatListMixin:
         latest activity forever, since the only guard it has is a timestamp
         comparison against whatever real message remains, and a reaction
         newer than every remaining message passes that unconditionally.
+
+        persist=False leaves the database write to the caller, for one that
+        already schedules it off the window's thread.
         """
         chat = self.chats.get(jid)
         if not chat:
@@ -1022,7 +1025,7 @@ class ChatListMixin:
             if not still_present:
                 chat.pop("_last_reaction", None)
 
-        if hasattr(self, "db") and self.db is not None:
+        if persist and hasattr(self, "db") and self.db is not None:
             try:
                 self.db.upsert_chat(jid, chat)
             except Exception as exc:

@@ -40,6 +40,8 @@ class _FakeI18n:
         "datetime_fmt": "%d/%m/%Y %H:%M",
     }
 
+    language = "en-US"
+
     def t(self, key):
         return self._TEMPLATES.get(key, key)  # other keys asserted by name
 
@@ -84,6 +86,9 @@ class _FakeList:
 
 
 class _FakeMainWindow:
+    def _am_group_admin(self, chat):
+        return False
+
     def __init__(self):
         self.i18n = _FakeI18n()
         self.settings = {"user_interface": {}}
@@ -1438,7 +1443,8 @@ class TestMassCopyMessages:
             _expected_line(1755972625, "Gabriel Haberkamp", "segunda"),
         ])
         assert fake_clipboard == [expected]
-        assert panel.main_window.announced == ["messages_copied_bulk"]
+        # Two messages: the count form (the stub translator returns the key).
+        assert panel.main_window.announced == ["messages_copied_count_other"]
         assert panel.selected_messages == set()
 
     def test_a_message_with_no_timestamp_omits_the_date_time_prefix(self, fake_clipboard, fixed_datetime_format):

@@ -10,9 +10,9 @@ from ui.shortcut_bindings import popup_item_label, refresh_popup_shortcuts
 import logging
 import os
 import pyperclip
-import tempfile
 import threading
 import wx
+from core.clipboard_files import make_copy_folder
 from core.menu_binds import releases_menu_binds
 from core.message_labels import message_label
 from core.pix_key import is_pix_key_message
@@ -689,8 +689,6 @@ class MessageMenuMixin:
         inner = msg_obj.get(msg_type)
         if not isinstance(inner, dict):
             inner = {}
-        media_data = msg.get("mediaData") or {}
-        is_ptt = bool(inner.get("ptt", False) or inner.get("isPtt", False) or media_data.get("ptt", False))
 
         if msg_type not in ("documentMessage", "imageMessage", "videoMessage", "audioMessage"):
             return
@@ -710,7 +708,7 @@ class MessageMenuMixin:
                     content = decrypt_bytes(fh.read(), self.main_window.key)
 
                 # Write decrypted content to a temp file with original filename
-                tmp_dir = tempfile.mkdtemp(prefix="wz_copy_")
+                tmp_dir = make_copy_folder()
                 target_file = os.path.join(tmp_dir, default_file)
                 with open(target_file, "wb") as fh:
                     fh.write(content)

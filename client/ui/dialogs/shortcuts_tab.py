@@ -13,7 +13,7 @@ from core.shortcut_catalog import SHORTCUTS
 from ui.shortcut_names import shortcut_name, hotkey_binding
 from ui.accessible import AccessibleShortcutCapture
 from ui.dialogs.shortcut_capture import ShortcutCaptureDialog, classify_chord
-from ui.dialogs.settings_pages import SubPageDialog, _fold
+from ui.dialogs.settings_pages import _fold
 from ui.shortcut_bindings import event_chord, refresh_shortcuts
 
 GLOBAL = Shortcut('global.restore', 'global', 'restore', 'global_hotkey_label', 0, 0,

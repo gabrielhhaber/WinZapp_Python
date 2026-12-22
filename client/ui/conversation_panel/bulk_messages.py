@@ -22,6 +22,7 @@ from ui.conversation_panel.delete_dialog_keys import (
     bind_enter_confirms_delete, delete_needs_dialog)
 from ui.dialogs.confirmation_prefs import (
     CONFIRM_DELETE_MESSAGE, confirmation_enabled)
+from core.copied_count import copied_messages_text
 from core.save_location import resolve_save_dialog_folder
 
 
@@ -93,7 +94,8 @@ class BulkMessagesMixin:
 
         self.selected_messages.clear()
         self._refresh_message_rows_by_ids(copied_ids)
-        self.main_window.output(i18n.t("messages_copied_bulk"), interrupt=True)
+        self.main_window.output(
+            copied_messages_text(len(lines), i18n.t, i18n.language), interrupt=True)
 
     def _mass_message_targets(self, flag: str, carrying: bool = False) -> "tuple[list, list]":
         """(messages to act on, all selected ids) for a mass message action.
@@ -309,28 +311,7 @@ class BulkMessagesMixin:
         conv_jid = self.conversation.get("remoteJid", "")
         if not conv_jid.endswith("@g.us"):
             return False
-        group_meta = self.conversation.get("groupMetadata", {})
-        participants = group_meta.get("participants") or self.conversation.get("participants") or []
-
-        def _phone_part(j: str) -> str:
-            return j.rsplit("@", 1)[0].split(":")[0] if isinstance(j, str) else ""
-
-        mw = self.main_window
-        my_phone = _phone_part(getattr(mw, "my_jid", ""))
-        my_lid   = _phone_part(getattr(mw, "my_lid", ""))
-        for p in participants:
-            if not isinstance(p, dict):
-                continue
-            p_id = p.get("id", "")
-            if isinstance(p_id, dict):
-                p_id = p_id.get("_serialized", "")
-            p_digits = _phone_part(p_id)
-            if not p_digits:
-                continue
-            is_me = (my_phone and mw._phone_digits_equivalent(p_digits, my_phone)) or (my_lid and p_digits == my_lid)
-            if is_me:
-                return bool(p.get("admin") or p.get("isAdmin"))
-        return False
+        return self.main_window._am_group_admin(self.conversation)
 
     def _on_mass_delete_messages(self, event):
         """Same delete-scope dialog _on_menu_delete_message() shows for a

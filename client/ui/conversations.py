@@ -1,23 +1,16 @@
 from ui.debounced_search import bind_debounced_search
 from ui.shortcut_bindings import set_shortcut_label
 from ui.shortcut_annotation import annotate_name, annotate_shortcut
-import base64 as _b64
-import copy
-import logging
-import mimetypes
 import os
-import re
-import subprocess
-import tempfile
-import threading
-import time
-import uuid
+import subprocess  # noqa: F401 - reached from tests/test_show_in_folder.py
+import threading  # noqa: F401 - reached from tests/test_audio_attachment_keeps_channels.py
 import wx
 
 from ui.optional_button import OptionalButton
+import sound_lib.stream as sl_stream  # noqa: F401 - reached from tests/test_recorded_audio_preview.py
 import wx.adv
 from ui.list_column_fit import bind_single_column_fit
-import pyperclip
+import pyperclip  # noqa: F401 - reached from tests/test_archived_context_menu.py
 try:
     import pyaudio
 except ImportError:
@@ -26,27 +19,10 @@ except ImportError:
     # clear "not available" message (see _start_voice_recording()) instead
     # of the whole app failing to import.
     pyaudio = None
-import wave
-import sound_lib.stream as sl_stream
-from sound_lib.effects import Tempo
 from core.list_ctrl_type_ahead import bind_list_ctrl_type_ahead
-from core.audio_devices import (
-    find_input_device_index, fallback_input_device_indices,
-    recording_configs_for,
-)
-from core.quote_recovery import RECOVERED_FROM_QUOTE
-from core.audio_transcode import transcode_audio_to_wav
-from core.attachment_types import classify_attachment_media_type
-from core.message_edit import (
-    EDIT_UI_WINDOW_SECONDS,
-    edit_kind,
-    edit_window_open,
-    edited_text_message,
-    restore_edit_state,
-    snapshot_edit_state,
-)
 from core.sound_system import load_sound
-from core.link_preview import find_first_url, fetch_link_preview
+from core.reaction_shortcuts import quick_reactions  # noqa: F401 - reached from tests/test_reaction_shortcuts.py
+from core.utils import video_seconds  # noqa: F401 - reached from tests/test_video_duration_unknown.py
 from ui.accessible import (
     AccessibleSearchConversations,
     AccessibleRecordVoiceMessage,
@@ -74,34 +50,12 @@ from ui.accessible import (
     AccessibleReturnCallButton,
     CompatListBoxMessagesCtrl,
 )
-from core.call_log import (
-    CALL_LOG_MESSAGE_TYPE,
-    LEGACY_CALL_LOG_TYPE,
-    call_log_is_video,
-    call_log_label,
-    is_call_log,
-    is_returnable_missed_call,
-)
-from ui.dialogs.emoji_picker import choose_and_insert_emoji, choose_reaction_emoji
-from core.reaction_shortcuts import quick_reactions, remember_reaction
-from ui.dialogs.clear_chat_confirm import confirm_clear_chat
-from core.save_location import resolve_save_dialog_folder
-from core.save_dialog_selection import schedule_deselect_extension
-from core.utils import history_window, reaction_targets_status, format_number, decrypt_bytes, is_phone_like, encrypt, effective_unread_count, first_unread_index, db_fetch_limit, looks_like_binary_blob, normalize_for_search, normalize_line_separators, to_editor_line_endings, parse_bool_flag as _parse_bool_flag, append_selected_marker, is_message_forwarded, is_voice_message, video_seconds, MEASURED_SECONDS_KEY, link_preview_text
-from core.locale_format import get_date_format, get_time_format, get_datetime_format
-from core.message_copy_format import format_copied_message
-from core.wrapped_text import original_range, selection_offsets, word_wrap
 from core.video_player import VideoPlayer
-from core.focus_cloak import cloak_panel_focus_fallback
 from core.chain_repaint_guard import ChainRepaintGuard
 from core.call_logic import MAX_GROUP_CALL_PARTICIPANTS
 from core.spell_checker import (
-    WindowsSpellChecker, spell_check_active, windows_spellcheck_enabled,
+    WindowsSpellChecker,
 )
-from ui.media_viewer import MediaViewerDialog
-from app_paths import data_path
-from core.message_queue import PendingMessage
-from datetime import datetime, timedelta
 
 # ConversationsPanel is assembled from the mixins in ui/conversation_panel/
 # (one module per responsibility — see ui/conversation_panel/__init__.py for
@@ -418,7 +372,6 @@ class ConversationsPanel(
 
         # ── Edit message state ──────────────────────────────────────────────
         self._editing_message_id: str | None = None    # key.id of msg being edited
-        self._editing_message_index: int = -1          # list row index
 
         # ── Message bookmarks (Ctrl+0..9 / Ctrl+Shift+0..9) ──────────────────
         # digit (0-9) -> (conversation JID, stable message identifier). The

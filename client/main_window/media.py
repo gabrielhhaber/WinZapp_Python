@@ -655,7 +655,6 @@ class MediaMixin:
 
         has_media_key = bool(body_data.get("mediaKey"))
         has_client_url = bool(body_data.get("clientUrl"))
-        has_direct_path = bool(body_data.get("directPath"))
         media_type = body_data.get("type", "")
         logging.info(
             "[get_base64_from_media] Requesting media for msg_id=%s, url=%s, has_mediaKey=%s, has_clientUrl=%s, type=%s",
@@ -824,6 +823,6 @@ class MediaMixin:
                 encrypted_audio = encrypt(audio_content, self.key)
                 audio_file.write(encrypted_audio)
             return True
-        except Exception as e:
+        except Exception:
             #Ignore audios that couldn't be saved for now
             return False

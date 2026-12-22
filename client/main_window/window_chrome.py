@@ -23,6 +23,7 @@ from core.utils import (
 )
 from window_title import format_window_title
 from main_window.backlog_flood import held_status
+from main_window.close_action import confirm_exit_with_unsent
 from core.profile_recovery import profile_is_local
 from core.unread_badge import (
     counts_toward_badge, listed_chat_entries, title_unread_first,
@@ -546,6 +547,8 @@ class WindowChromeMixin:
         acc_id = getattr(self, "account_id", None)
         if not (gd and acc_id):
             return
+        if not confirm_exit_with_unsent(self):
+            return
         import account_ui
         try:
             others = self._other_running_account_ids()
@@ -930,6 +933,8 @@ class WindowChromeMixin:
         always entered on the wx main thread. The window is hidden first so
         quitting still looks instant.
         """
+        if not confirm_exit_with_unsent(self):
+            return
         # An update downloaded for "install when I exit" goes in now, and the
         # app is not started again (update_on_exit.py).
         checker = getattr(self, "_update_checker", None)

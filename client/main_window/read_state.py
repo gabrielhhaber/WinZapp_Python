@@ -13,6 +13,7 @@ from core.api_client import api_post
 from core.bulk_read_state import run_bulk_read_state
 from core.read_state import (
     ReadStateConfirmation, ReadStateRequest, read_state_activity, read_state_targets,
+    sends_read_with_nothing_unread,
 )
 import requests
 
@@ -205,7 +206,11 @@ class ReadStateMixin:
         confirmation = self._read_state_confirmations.get(normalized)
         retry_needed = (confirmation is not None and confirmation.chat is chat
                         and confirmation.retry_needed)
-        if unread == 0 and not server_unread and not force and not retry_needed:
+        # not for a bulk read, which would ask once for every channel listed
+        if (unread == 0 and not server_unread and not force and not retry_needed
+                and not (not batched and remote_jid.endswith("@newsletter")
+                         and sends_read_with_nothing_unread(
+                             remote_jid, self._uses_neonize()))):
             return None
         if (confirmation is None or confirmation.chat is not chat
                 or confirmation.timestamp != read_timestamp or confirmation.confirmed

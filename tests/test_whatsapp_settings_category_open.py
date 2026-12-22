@@ -91,3 +91,27 @@ def test_a_window_without_a_hook_just_shows():
     stub, events = _sub_page(None)
     SubPageDialog.open(stub)
     assert events == ["centre", "modal"]
+
+
+def test_entering_a_whatsapp_page_reads_its_panel_from_whatsapp():
+    privacy_page, profile_page, other = object(), object(), object()
+    loaded = []
+    stub = types.SimpleNamespace(
+        _notebook=types.SimpleNamespace(
+            GetPageCount=lambda: 3,
+            GetPage=lambda i: (privacy_page, profile_page, other)[i]),
+        _transcription_holder=object(), _whisper_holder=object(),
+        _whatsapp_page=privacy_page, _whatsapp_profile_holder=profile_page,
+        _whatsapp_privacy_panel=types.SimpleNamespace(load=lambda: loaded.append("privacy")),
+        _whatsapp_profile_panel=types.SimpleNamespace(load=lambda: loaded.append("profile")),
+    )
+
+    class _Event:
+        def __init__(self, index):
+            self.index = index
+        def Skip(self): pass
+        def GetSelection(self): return self.index
+
+    for index in (0, 1, 2):
+        SettingsDialog._on_settings_page_changed(stub, _Event(index))
+    assert loaded == ["privacy", "profile"]

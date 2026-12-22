@@ -24,6 +24,7 @@ from core.api_client import (
 from core.group_membership import membership_from_notification
 from core.group_operations import created_group, member_outcomes
 from main_window.identity_rules import (
+    group_participant_admin_flag,
     group_send_permission_from_metadata,
     participant_digits,
     set_group_participant_admin,
@@ -82,6 +83,31 @@ class GroupsMixin:
         if verdict is None:
             verdict = stored
         return bool(verdict.get("announce")) and not bool(verdict.get("am_admin"))
+
+    def _am_group_admin(self, chat: dict) -> bool:
+        """True when the user is an admin of group `chat`.
+
+        Reads the participants the chat carries; on Neonize list-chats gives
+        none, so the verdict recorded when the group was opened (group-info)
+        stands in. Without it "delete for everyone" of another member's message
+        was never offered to a group's admin."""
+        if not isinstance(chat, dict):
+            return False
+        group_meta = chat.get("groupMetadata")
+        if not isinstance(group_meta, dict):
+            group_meta = {}
+        flag = group_participant_admin_flag(
+            group_meta.get("participants") or chat.get("participants") or [],
+            participant_digits(getattr(self, "my_jid", "")),
+            participant_digits(getattr(self, "my_lid", "")),
+            self._phone_digits_equivalent,
+        )
+        if flag is not None:
+            return flag
+        stored = unexpired_group_send_verdict(
+            getattr(self, "_group_send_perms", {}).get(chat.get("remoteJid", "")),
+            time.time(), self._GROUP_SEND_PERMS_MAX_AGE_SECONDS)
+        return bool((stored or {}).get("am_admin"))
 
     def _record_group_send_perms(self, jid: str, chat: dict) -> "dict | None":
         if not hasattr(self, "_group_send_perms"):

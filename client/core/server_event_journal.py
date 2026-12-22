@@ -36,6 +36,8 @@ def apply_op(db, op) -> None:
         for jid, ids in op["events"]:
             for event_id in ids:
                 db.delete_message(jid, event_id)
+    elif kind == "delete_chat":
+        db.delete_chat_through(op["jid"], op["before"], op.get("ids", ()))
     else:
         raise ValueError("unknown journal change")
 
@@ -44,6 +46,7 @@ _REQUIRED = {
     "delete_message": ("aliases", "mid"),
     "clear": ("jid", "before", "ids", "keep"),
     "edit_events": ("events",),
+    "delete_chat": ("jid", "before"),
 }
 
 
@@ -64,6 +67,15 @@ def op_clear(jid, before, ids, keep):
             "ids": list(ids), "keep": list(keep)}
 
 
+def op_delete_chat(jid, before=None, ids=()):
+    """Delete a conversation's messages older than *before* (now by default),
+    the ones named in *ids* (what the window had of it) and its row.
+    Time-bounded like a clear: a message that arrives while the change waits in
+    the queue is newer and must not be erased with the rest."""
+    return {"k": "delete_chat", "jid": jid,
+            "before": int(time.time() if before is None else before), "ids": list(ids)}
+
+
 def op_edit_events(events):
     return {"k": "edit_events", "events": [[j, list(i)] for j, i in events]}
 
@@ -76,6 +88,8 @@ def tombstone_for(op):
         return Tombstone(op["aliases"], [op["mid"]])
     if kind == "clear":
         return Tombstone([op["jid"]], op["ids"], before=op["before"], keep=op["keep"])
+    if kind == "delete_chat":
+        return Tombstone([op["jid"]], op.get("ids", ()), before=op["before"])
     if kind == "edit_events":
         return Tombstone([j for j, _ in op["events"]],
                          [i for _, ids in op["events"] for i in ids])

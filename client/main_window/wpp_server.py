@@ -797,7 +797,7 @@ class WppServerMixin:
         # ── Something is older/other than what this build expects ─────────────
         from ui.dialogs.api_version_check import (
             ApiVersionOutdatedDialog,
-            RESULT_UPDATE, RESULT_EXIT, RESULT_CONTINUE,
+            RESULT_EXIT, RESULT_CONTINUE,
         )
 
         def _show_outdated_dlg():
@@ -1330,7 +1330,6 @@ class WppServerMixin:
             # can overwrite the file once WinZapp exits (only node.exe holds a
             # lock while it is running — we don't need it on the Python side).
             log_fh.close()
-            self._wpp_log_fh = None
             atexit.register(self._stop_wpp_server)
 
             # Register our per-account node-lease so shutdown coordination knows
@@ -1818,7 +1817,6 @@ class WppServerMixin:
             return
 
         self._wpp_log_path = None
-        self._wpp_log_fh   = None
 
         # A WPPConnect left listening by a previous run (a crash, or an exit
         # that never got to force-kill it) is already serving this port.

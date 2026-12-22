@@ -52,7 +52,7 @@ def test_the_windows_are_found():
         TOGETHER["window VisibleButtonsDialog"])
     for window in ("self._shortcuts_dialog", "self._transcription_folders_dialog",
                    "self._transcription_cuda_dialog", "self._transcription_whisper_dialog",
-                   "self._whatsapp_privacy_dialog", "AIProviderDialog"):
+                   "AIProviderDialog"):
         assert f"window {window}" in WINDOWS, window
 
 

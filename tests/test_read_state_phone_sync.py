@@ -394,3 +394,24 @@ def test_transport_error_on_lid_still_tries_phone(monkeypatch):
 def test_http_success_without_positive_results_is_not_confirmation(monkeypatch, data):
     monkeypatch.setattr(read_state, "api_post", lambda *a, **kw: response(data=data))
     assert Reader()._send_read_state_blocking(PHONE, False, attempts=1) is False
+
+
+CHANNEL = "120363000000000001@newsletter"
+
+
+@pytest.mark.parametrize("neonize, batched, sent", [
+    (True, False, 1),       # opened: the phone may still count its posts
+    (False, False, 0),
+    (True, True, 0),        # "mark all read" asks nothing for a read channel
+])
+def test_a_channel_with_nothing_unread_still_tells_the_phone(neonize, batched, sent):
+    """A followed channel with no stored message is listed with 0 unread
+    (core/channel_chats.py) and opening it sent nothing to the phone."""
+    reader = Reader(unread=0, server_unread=0)
+    reader._server_unread = {}
+    reader.chats = {CHANNEL: {"unreadCount": 0, "t": 100}}
+    reader._uses_neonize = lambda: neonize
+    reader._refresh_chat_row_in_list = lambda jid: None
+    job = reader.mark_conversation_as_read(CHANNEL, batched=batched)
+    assert job is None
+    assert len(reader.jobs) == sent

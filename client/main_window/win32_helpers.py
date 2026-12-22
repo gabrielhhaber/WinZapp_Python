@@ -1,12 +1,11 @@
 """Win32 process, elevation and global-hotkey helpers used by MainWindow.
 
-Moved verbatim out of main.py; main.py re-exports every name.
+Moved out of main.py; main.py re-exports the names it still uses.
 """
 
 import ctypes
 import ctypes.wintypes
 import logging
-import subprocess
 import threading
 import time
 import wx
@@ -18,33 +17,6 @@ def _is_elevated() -> bool:
         return bool(ctypes.windll.shell32.IsUserAnAdmin())
     except Exception:
         return False
-
-
-class _Win32Proc:
-    """Minimal Popen-compatible wrapper around a Win32 process handle returned by
-    CreateProcessWithTokenW (used when de-elevating the Node.js child process)."""
-
-    __slots__ = ("_h", "pid")
-
-    def __init__(self, h_process, pid: int):
-        self._h  = h_process
-        self.pid = pid
-
-    def poll(self):
-        ec = ctypes.wintypes.DWORD(0)
-        ctypes.windll.kernel32.GetExitCodeProcess(self._h, ctypes.byref(ec))
-        return None if ec.value == 259 else int(ec.value)  # 259 = STILL_ACTIVE
-
-    def terminate(self):
-        try:
-            ctypes.windll.kernel32.TerminateProcess(self._h, 1)
-        except Exception:
-            pass
-        finally:
-            try:
-                ctypes.windll.kernel32.CloseHandle(self._h)
-            except Exception:
-                pass
 
 
 class _HotkeyManager:
@@ -233,137 +205,6 @@ def _get_short_path_name(long_path: str) -> str:
     except Exception:
         pass
     return long_path
-
-
-def _spawn_delevated(cmd: list, cwd: str, log_fh, main_window) -> bool:
-    """
-    Launch *cmd* as a restricted (non-admin) process using the Windows Safer API.
-
-    SaferCreateLevel(SAFER_LEVELID_NORMALUSER) produces a token where the
-    Administrators SID is marked DENY_ONLY, so PostgreSQL's pgwin32_is_admin()
-    / CheckTokenMembership() returns FALSE even when the parent holds an
-    elevated token, allowing initdb to proceed.
-
-    Returns True and sets main_window.wpp_process on success (de-elevated launch).
-    Returns False when de-elevation is impossible or the API call fails.
-    """
-    import msvcrt
-
-    SAFER_SCOPEID_USER        = 1
-    SAFER_LEVELID_NORMALUSER  = 0x20000
-    SAFER_LEVEL_OPEN          = 1
-    SAFER_TOKEN_NULL_IF_EQUAL = 4
-    LOGON_WITH_PROFILE        = 0x00000001
-    CREATE_NO_WINDOW          = 0x08000000
-    STARTF_USESHOWWINDOW      = 0x00000001
-    STARTF_USESTDHANDLES      = 0x00000100
-    SW_HIDE                   = 0
-    DUPLICATE_SAME_ACCESS     = 0x00000002
-
-    kernel32 = ctypes.windll.kernel32
-    advapi32 = ctypes.windll.advapi32
-
-    class _STARTUPINFOW(ctypes.Structure):
-        _fields_ = [
-            ("cb",              ctypes.wintypes.DWORD),
-            ("lpReserved",      ctypes.wintypes.LPWSTR),
-            ("lpDesktop",       ctypes.wintypes.LPWSTR),
-            ("lpTitle",         ctypes.wintypes.LPWSTR),
-            ("dwX",             ctypes.wintypes.DWORD),
-            ("dwY",             ctypes.wintypes.DWORD),
-            ("dwXSize",         ctypes.wintypes.DWORD),
-            ("dwYSize",         ctypes.wintypes.DWORD),
-            ("dwXCountChars",   ctypes.wintypes.DWORD),
-            ("dwYCountChars",   ctypes.wintypes.DWORD),
-            ("dwFillAttribute", ctypes.wintypes.DWORD),
-            ("dwFlags",         ctypes.wintypes.DWORD),
-            ("wShowWindow",     ctypes.wintypes.WORD),
-            ("cbReserved2",     ctypes.wintypes.WORD),
-            ("lpReserved2",     ctypes.POINTER(ctypes.c_byte)),
-            ("hStdInput",       ctypes.wintypes.HANDLE),
-            ("hStdOutput",      ctypes.wintypes.HANDLE),
-            ("hStdError",       ctypes.wintypes.HANDLE),
-        ]
-
-    class _PROCESS_INFORMATION(ctypes.Structure):
-        _fields_ = [
-            ("hProcess",    ctypes.wintypes.HANDLE),
-            ("hThread",     ctypes.wintypes.HANDLE),
-            ("dwProcessId", ctypes.wintypes.DWORD),
-            ("dwThreadId",  ctypes.wintypes.DWORD),
-        ]
-
-    try:
-        # ── Step 1: create a SAFER level for a normal (non-admin) user ───────
-        h_level = ctypes.wintypes.HANDLE(0)
-        if not advapi32.SaferCreateLevel(
-            SAFER_SCOPEID_USER,
-            SAFER_LEVELID_NORMALUSER,
-            SAFER_LEVEL_OPEN,
-            ctypes.byref(h_level),
-            None,
-        ):
-            print(f"[_spawn_delevated] SaferCreateLevel failed: {kernel32.GetLastError()}")
-            return False
-
-        # ── Step 2: compute a restricted token from the current process token ─
-        # NULL input token = use the calling thread's primary token (elevated).
-        # The result has the Administrators SID as DENY_ONLY so
-        # CheckTokenMembership(adminSID) returns FALSE inside node/PostgreSQL.
-        h_restricted = ctypes.wintypes.HANDLE(0)
-        ok = advapi32.SaferComputeTokenFromLevel(
-            h_level, None, ctypes.byref(h_restricted),
-            SAFER_TOKEN_NULL_IF_EQUAL, None,
-        )
-        advapi32.SaferCloseLevel(h_level)
-
-        if not ok or not h_restricted:
-            print(f"[_spawn_delevated] SaferComputeTokenFromLevel failed: {kernel32.GetLastError()}")
-            return False
-
-        # ── Step 3: duplicate the log file handle for child inheritance ───────
-        h_proc    = kernel32.GetCurrentProcess()
-        h_log     = msvcrt.get_osfhandle(log_fh.fileno())
-        h_log_dup = ctypes.wintypes.HANDLE(0)
-        kernel32.DuplicateHandle(
-            h_proc, ctypes.wintypes.HANDLE(h_log), h_proc,
-            ctypes.byref(h_log_dup), 0, True, DUPLICATE_SAME_ACCESS,
-        )
-
-        si             = _STARTUPINFOW()
-        si.cb          = ctypes.sizeof(_STARTUPINFOW)
-        si.dwFlags     = STARTF_USESHOWWINDOW | STARTF_USESTDHANDLES
-        si.wShowWindow = SW_HIDE
-        si.hStdOutput  = h_log_dup
-        si.hStdError   = h_log_dup
-        si.hStdInput   = kernel32.GetStdHandle(-10)  # STD_INPUT_HANDLE
-
-        # ── Step 4: launch node.exe under the restricted token ────────────────
-        pi      = _PROCESS_INFORMATION()
-        cmd_str = subprocess.list2cmdline(cmd)
-        ok = advapi32.CreateProcessWithTokenW(
-            h_restricted, LOGON_WITH_PROFILE, None,
-            ctypes.create_unicode_buffer(cmd_str),
-            CREATE_NO_WINDOW, None,
-            ctypes.create_unicode_buffer(cwd),
-            ctypes.byref(si), ctypes.byref(pi),
-        )
-
-        kernel32.CloseHandle(h_restricted)
-        kernel32.CloseHandle(h_log_dup)
-
-        if not ok:
-            print(f"[_spawn_delevated] CreateProcessWithTokenW failed: {kernel32.GetLastError()}")
-            return False
-
-        kernel32.CloseHandle(pi.hThread)
-        main_window.wpp_process = _Win32Proc(pi.hProcess, int(pi.dwProcessId))
-        print("[_spawn_delevated] node.exe launched de-elevated via Safer API")
-        return True
-
-    except Exception as e:
-        print(f"[_spawn_delevated] failed: {e}")
-        return False
 
 
 # Identifier for the Ctrl+Shift+0 Win32 hotkey (see

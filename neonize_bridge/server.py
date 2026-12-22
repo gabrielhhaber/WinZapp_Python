@@ -2667,13 +2667,18 @@ def create_app(folder, fixed=""):
         error = without_connection(s)
         if error is not None:
             return error
+        loop = asyncio.get_running_loop()
+        # a channel is not a stored chat: its updates take a receipt of their own
+        if channel_updates.is_channel(phone) and not body.get("unread"):
+            # not on `marking`: the query it makes would hold other chats' receipts
+            read_ok = await in_thread(channel_updates.mark_read, s, phone, jid_from_text)
+            return ok(status="success", response={"data": [read_ok]})
         # the app only accepts the confirmation in this format: response.data = [true], and
         # only undoes the local read when it is missing. It tries the chat's addresses
         # (number, LID) one by one: what the bridge does not know is [false]
         keys = await in_thread(s.chat_keys, phone) if phone else []
         if not keys:
             return ok(status="success", response={"data": [False]})
-        loop = asyncio.get_running_loop()
         if body.get("unread"):        # "mark as unread"
             await loop.run_in_executor(marking, s.mark_unread, keys[0])
             confirmed = True
