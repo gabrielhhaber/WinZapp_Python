@@ -22,6 +22,7 @@ from core.message_resend import resend_request
 from core.reply_failure import is_missing_quote_failure
 from ui.conversation_panel.typing_row import append_message_row, message_row_count
 from app_paths import data_path
+from ui.conversation_panel.list_bulk import write_rows_deleted
 from ui.conversation_panel.media_paths import (
     any_phone_media, discard_local_media_cache, discard_nr_pending_resend)
 from core.utils import to_editor_line_endings
@@ -694,11 +695,20 @@ class MessageActionsMixin:
         # deleted above the separator — and _load_more_messages()/
         # _load_older_messages() could re-introduce a just-deleted message
         # from the still-stale _all_sorted_messages on the next scroll-to-top.
+        removed_rows = []
         for idx in reversed(indices):
             self._sorted_messages.pop(idx)
-            self.messages_list.DeleteItem(idx)
+            removed_rows.append(idx)
             if self._unread_sep_idx >= 0 and idx < self._unread_sep_idx:
                 self._unread_sep_idx -= 1
+        frozen = hasattr(self.messages_list, "Freeze") and len(removed_rows) > 1
+        if frozen:
+            self.messages_list.Freeze()
+        try:
+            write_rows_deleted(self.messages_list, removed_rows)
+        finally:
+            if frozen:
+                self.messages_list.Thaw()
         for i in range(len(self._all_sorted_messages) - 1, -1, -1):
             m = self._all_sorted_messages[i]
             if isinstance(m, dict) and m.get("key", {}).get("id") in msg_ids:

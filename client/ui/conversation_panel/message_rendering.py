@@ -27,6 +27,8 @@ from core.commerce import (
     ORDER_MESSAGE_TYPE, ORDER_UPDATE_MESSAGE_TYPE, PRODUCT_MESSAGE_TYPE,
     message_label as commerce_message_label,
 )
+from core.message_id_index import (
+    messages_with_id, note_list_read, note_position_read, note_previous_row_read)
 from core.quote_recovery import RECOVERED_FROM_QUOTE
 from core.profile_names import freshest_profile_name
 from core.message_sender_labels import (
@@ -69,6 +71,38 @@ def _inline_clauses(main_window, msg, i18n) -> list:
 def _with_inline_text(main_window, msg, line: str, i18n) -> str:
     """`line` followed by the clauses of `_inline_clauses()`."""
     return ", ".join([line, *_inline_clauses(main_window, msg, i18n)])
+
+
+
+def newest_push_name(self, candidates) -> str:
+    """The push name carried by the newest row of the open conversation
+    sent by one of *candidates*. During a rows pass the answer comes from a
+    map built once; a scan per unresolved sender made the pass quadratic."""
+    mw = self.main_window
+    rows = getattr(self, "_sorted_messages", None) or []
+    if getattr(self, "_row_id_index", None) is None:
+        for m in reversed(rows):
+            if not isinstance(m, dict):
+                continue
+            m_part = m.get("key", {}).get("participant") or m.get("participant")
+            if m_part and mw._normalize_jid(m_part) in candidates:
+                push = m.get("pushName", "")
+                if push and not mw._is_bad_contact_name(push):
+                    return push
+        return ""
+    index = getattr(self, "_row_push_index", None)
+    if index is None:
+        index = {}
+        for position, m in enumerate(rows):
+            if not isinstance(m, dict):
+                continue
+            m_part = m.get("key", {}).get("participant") or m.get("participant")
+            push = m.get("pushName", "") if m_part else ""
+            if push and not mw._is_bad_contact_name(push):
+                index[mw._normalize_jid(m_part)] = (position, push)
+        self._row_push_index = index
+    best = max((index[c] for c in set(candidates) if c in index), default=None)
+    return best[1] if best else ""
 
 
 class MessageRenderingMixin:
@@ -1090,7 +1124,7 @@ class MessageRenderingMixin:
             # quoted message's OWN recorded sender instead of guessing.
             stanza_id = ctx.get("stanzaId", "")
             if stanza_id:
-                for m in self._sorted_messages:
+                for m in messages_with_id(self, stanza_id):
                     if m.get("key", {}).get("id") == stanza_id:
                         if m.get("key", {}).get("fromMe", False):
                             return mw.self_reference_label()
@@ -1209,6 +1243,7 @@ class MessageRenderingMixin:
         ``_sorted_messages``; a message not in it yet (a send still pending) is
         the next one after the last. A separator or placeholder above counts
         as nothing, so the first message after "N unread" keeps its sender."""
+        note_previous_row_read(self)
         rows = getattr(self, "_sorted_messages", None) or []
         if index is None:
             # By identity: list.index() compares dicts, which is linear in
@@ -1267,6 +1302,7 @@ class MessageRenderingMixin:
                 if total is None and hasattr(self, "_sorted_messages"):
                     total = len(self._sorted_messages)
                 if index is not None and total is not None and total > 0:
+                    note_list_read(self)
                     i18n = self.main_window.i18n
                     line += f", {index + 1} {i18n.t('of')} {total}"
             return line
@@ -1360,10 +1396,12 @@ class MessageRenderingMixin:
 
             if index is not None and total is not None and total > 0:
                 position_clause = f", {index + 1} {i18n.t('of')} {total}"
+                note_position_read(self, position_clause)
 
         upload_clause = ""
         local_id = str(msg.get("_local_id") or "")
         if local_id and (msg.get("_local_pending") or msg.get("_awaiting_sent_ack")):
+            note_list_read(self)        # progress of the moment
             pct = max(0, min(100, round(
                 self._media_upload_progress.get(local_id, 0.0) * 100
             )))
@@ -1401,6 +1439,8 @@ class MessageRenderingMixin:
                 msg, index, time_str, system_event)
         classic = getattr(self, "_message_list_mode", "classic") != "listbox"
         is_selected = bool(msg_id) and msg_id in getattr(self, "selected_messages", ())
+        if is_selected:
+            note_list_read(self)        # the selection of the moment
         position = self.main_window.settings.get("user_interface", {}).get(
             "selected_announcement_position", "end"
         )
@@ -1492,16 +1532,10 @@ class MessageRenderingMixin:
         # Fallback 2: scan sorted messages in the current conversation
         # Newest first: the name an old message carries is the one its sender
         # had back then.
-        for m in reversed(getattr(self, "_sorted_messages", None) or []):
-            if not isinstance(m, dict):
-                continue
-            m_part = m.get("key", {}).get("participant") or m.get("participant")
-            if m_part:
-                m_part = mw._normalize_jid(m_part)
-                if m_part in candidates:
-                    push = m.get("pushName", "")
-                    if push and not mw._is_bad_contact_name(push):
-                        return push
+        note_list_read(self)
+        push = newest_push_name(self, candidates)
+        if push:
+            return push
         # Fallback 3: check self._group_participants_cache
         for pname, p_jid in getattr(self, "_group_participants_cache", []):
             if p_jid in candidates:

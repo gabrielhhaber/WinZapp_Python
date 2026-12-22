@@ -587,6 +587,14 @@ class CompatListBoxMessagesCtrl(wx.ListBox):  # no type-ahead: rows are message 
     wx.ListCtrl), which is fully MSAA-accessible out of the box and — unlike
     SysListView32 — does not truncate item text at ~512 characters.
     """
+    # From this many deleted rows the content is replaced in one call.
+    # Measured on a list of 5718 rows: deleting 4794 of them one by
+    # one took 649 ms (the Windows list box costs about 120 microseconds per
+    # LB_DELETESTRING, wx or raw), replacing the content with the 924 that stay
+    # took 13 ms. The screen reader also gets one reset instead of one event per
+    # row. Below the limit the per-row path costs less than copying the list.
+    BULK_REPLACE_ROWS = 200
+
     def __init__(self, parent, style=0):
         super().__init__(parent, style=wx.LB_SINGLE)
         self._activated_handler = None
@@ -729,6 +737,81 @@ class CompatListBoxMessagesCtrl(wx.ListBox):  # no type-ahead: rows are message 
             self.SetSelection(restored)
         if had_focus:
             self.SetFocus()
+
+    def insert_rows(self, pos, texts):
+        """Insert *texts* as one block at *pos*. Same result as calling
+        InsertItem() for each, but the selected row and the focus are restored
+        once: per row, SetSelection() and SetFocus() each raised an event for
+        the screen reader, and a block of 900 older messages stalled the window
+        for seconds."""
+        texts = list(texts)
+        if not texts:
+            return
+        selected = self.GetSelection()
+        had_focus = self.HasFocus()
+        try:
+            self.InsertItems(texts, pos)
+        finally:
+            if selected != wx.NOT_FOUND:
+                self.SetSelection(selected + len(texts) if pos <= selected else selected)
+            if had_focus:
+                self.SetFocus()
+
+    def delete_rows(self, rows):
+        """Delete *rows* (indexes, highest first, as plan_row_diff() gives
+        them) with the same result as calling DeleteItem() for each, restoring
+        the selected row and the focus once."""
+        rows = list(rows)
+        if not rows:
+            return
+        count = self.GetCount()
+        selected = self.GetSelection()
+        had_focus = self.HasFocus()
+        restore = selected
+        bulk = len(rows) >= self.BULK_REPLACE_ROWS
+        strings = self.GetStrings() if bulk else None
+        for row in rows:
+            if row < 0 or row >= count:
+                continue
+            if bulk:
+                del strings[row]
+            else:
+                self.Delete(row)
+            count -= 1
+            if restore != wx.NOT_FOUND:
+                if count <= 0:
+                    restore = wx.NOT_FOUND
+                elif restore > row:
+                    restore -= 1
+                elif restore == row:
+                    restore = max(0, row - 1)
+        if bulk:
+            self.SetItems(strings)
+        if restore != wx.NOT_FOUND and count > 0:
+            self.SetSelection(restore)
+        if had_focus:
+            self.SetFocus()
+
+    def replace_rows(self, texts):
+        """Make the rows exactly *texts* (as many as there are now, or any
+        number) in one call, with the selected row and the focus put back once:
+        the same result as SetString() on each, without the delete and insert
+        of a row per call."""
+        selected = self.GetSelection()
+        had_focus = self.HasFocus()
+        self.Freeze()       # 1000 rows: 92 ms with redraws, 17 ms frozen
+        try:
+            self.SetItems(list(texts))
+        finally:
+            self.Thaw()
+        if selected != wx.NOT_FOUND and selected < len(texts):
+            self.SetSelection(selected)
+        if had_focus:
+            self.SetFocus()
+
+    def get_row_texts(self):
+        """The text of every row in one call."""
+        return self.GetStrings()
 
     def GetFocusedItem(self):
         return self.GetSelection()

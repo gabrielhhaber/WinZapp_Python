@@ -76,6 +76,96 @@ Python tools cannot see native memory (audio buffers, FFmpeg, Chrome, Node, the
 Go bridge, GDI and USER objects): use process-level numbers and Windows
 counters, and say which questions only the real application answers.
 
+## Case: paging older messages into a long list
+
+Holding Home in a long chat loaded a page of about 900 older messages again and
+again; the log's `[_sync_message_rows]` lines and the UI watchdog's stacks showed
+the window thread held for two to four seconds per page, and the screen reader,
+which waits on the window for its accessibility calls, froze for ten seconds.
+Nothing in it was a blocking call, so the blocking-call baseline saw nothing.
+The cost sat in the path after the query:
+
+- every row was rendered on each page, and each reply scanned every row for its
+  quoted message, so a pass grew with the square of the rows shown;
+- the list box restored its selection and focus after each inserted row, 900
+  events for the screen reader per page;
+- the whole list was read back one row at a time to find rows to rewrite.
+
+The fix, in four parts:
+
+- one id map per pass for the lookups of replies and of unresolved sender names;
+- rows written to the list box in blocks (`insert_rows`, `delete_rows`), and the
+  list read back in one call (`get_row_texts`);
+- from 200 deleted rows the list box content is replaced in one call, because
+  the Windows list box costs about 120 microseconds per deleted row, with or
+  without wx (5718 rows, 4794 deleted: 649 ms row by row, 13 ms replaced);
+- a page added above the shown rows does not render again the rows that only
+  depend on their own message: the render reports, through `note_list_read`,
+  when it read the list (a position, the concise profile, a selection, an upload,
+  a name searched in the rows), and a reply is rendered again only if the
+  message it quotes is among the new rows. The page goes in as steps of 150
+  rows (`prepend_steps.py`), with the event loop running between them. The first
+  step is a probe of 40 rows; each next step is sized from the time the last one
+  took (target 40 ms, at most double or half, 10 to 450 rows), so long rows on a
+  slow computer cost one short hold before the size is corrected;
+- the classic list control deletes from 200 rows by rebuilding its content, and
+  its first fill is frozen (3000 rows: 821 to 302 ms).
+
+Synthetic, five pages of 900 into a list box that starts with 974 rows, with
+30 percent replies: each page 322, 592, 906, 1310 and 1796 ms before, in one
+hold; after, 98, 94, 154, 134 and 155 ms per page in steps, the longest single
+hold 60 ms and 1 hold of 30 over 50 ms. Trimming 5474 rows to 924: 1455 ms before,
+65 ms after. A lookup per reply over 5000 rows: 462 ms before, 2 ms after.
+None of this was measured with a screen reader attached; the live log showed
+800 to 2300 ms for the inserts where a hidden window needs 16 ms.
+
+Measured later, same synthetic setting: a first open of 200 rows (the default
+page) holds 36 ms at the median and 40 ms at the worst of 30 runs; 1000 rows 161
+ms, 5000 rows 638 ms (classic list 5000 rows: 1146 to 494 ms with the freeze). Five pages of 900 with the
+probe: median hold 28 ms, worst 40 ms, first step 10 ms. Fifty open and close
+cycles of 2000 rows: Python objects, traced memory and threads did not grow. A
+new message, a receipt or a reaction on 5350 rows takes 8 to 20 ms through the
+existing incremental refresh (`_append_new_tail_rows`,
+`_repaint_changed_rows_in_place`), 1 to 100 of them alike; the lookup behind a
+jump, a quoted message or a search result is under 1 ms (3 ms at 20000 rows).
+
+Found while measuring keys: steps chained with `wx.CallAfter` ran back to back,
+because a pending event queued while pending events run is run in the same
+batch; a Home or Escape posted during the load waited for several steps (P95
+130 to 150 ms, against holds of 22 ms). Steps are now scheduled with a short
+`wx.CallLater`, and the same keys wait P95 21 to 26 ms, at most 34 ms. To let
+input through between pieces of work, never chain `wx.CallAfter`.
+
+The position in a row's text (", 12 of 900", opt-in) and the concise profile
+no longer force every row to render again. A row records what it read: the ids
+it looked up, whether it read the row above, and the position clause of its
+text. After a page above, a row that read the row above is rendered again only
+if it is the old first row, and a row with a position keeps its text with the
+clause replaced. The list box then takes all rewritten rows in one call
+(`replace_rows`). Steps are not used when each step would rewrite every row or
+for the classic list, where one write measured cheaper. Longest hold, five
+pages of 900 into a window that grows from 974 to 5474 rows, main against now:
+list box 1830 to 107 ms; with the position 5850 to 406 ms; concise 2042 to 104
+ms (4184 to 268 ms with the position); classic list 2606 to 243 ms.
+
+Filling a list box without Freeze() is the larger part of a first open: 1000
+rows took 92 ms with redraws and 17 ms frozen, the same strings, measured on
+the real control. The first fill and `replace_rows` are frozen now; first open
+of 1000 rows went from P50 180 to 46 ms, of 5000 rows to 248 ms (classic list
+80 and 390 ms). Any new full write to a list control goes between Freeze and
+Thaw.
+
+Steps are merged into one only when a prediction from the last two steps says
+the rest holds the window no longer than a step already did (`merge_is_no_worse`);
+two small steps alone do not mean the rest is cheap.
+
+Not solved: rendering a big window the first time it opens (about 0.15 ms a row)
+and a refresh that is not a plain prepend or one of those incremental cases (a
+removal found by a sync) still render every row in one hold; skipping them
+needs every caller that changes a row in place to say so. The log lines
+`render=`, `apply=` and `not rendered again` of `[_sync_message_rows]` are what
+to read.
+
 ## Review checklist for GUI-thread changes
 
 Search the diff for `.result(`, `.join(`, `.wait(`, `subprocess.`,

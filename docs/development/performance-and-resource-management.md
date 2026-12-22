@@ -33,6 +33,18 @@ CPU time of a few statements: a busy database, a disk, a peer, a child process.
   these is dropped and its resources are released.
 - Every background operation has a defined error path, order, cancellation and
   shutdown behaviour. Failures are logged by type, never with ids or content.
+- A change that loads, pages or refreshes many items is checked along the whole
+  path, from the source to the screen reader: query, decoding, rendering, the
+  diff, the writes into the control and the events they raise. Count the work
+  per pass on the GUI thread, and it must not grow with the rows already shown.
+  A lookup per row is a map built once per pass; a control call that raises a
+  screen reader event (selection, focus) never sits in a per-row loop, rows go
+  in as a block; the whole list is read back in one call. Measure at 100, 1000
+  and 5000 rows, and report the longest single hold of the thread. Data already
+  shown is not processed again for new data (a page added above costs the page,
+  not the list), and a pass that cannot be cut down is done in steps with the
+  event loop between them. Test the number of operations, not the wording of
+  the code: how many rows were rendered, how many control calls were made.
 - `winzapp_tools/risky_patterns.py` counts blocking calls per GUI file;
   `tests/test_development_standards.py` fails if a file gains one. A new hit is
   either moved off the thread or added to the baseline on purpose, in review.

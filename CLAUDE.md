@@ -83,6 +83,11 @@ The full standard is imported below and applies to every change. In short:
   on it calls `Future.result()`, `Thread.join()`, `Event.wait()`,
   `subprocess.run()` or `time.sleep()`. `uv run python winzapp_tools/risky_patterns.py`
   lists them; `tests/test_development_standards.py` fails if a GUI file gains one.
+- Loading, paging or refreshing many items is checked end to end, from the
+  source to the screen reader: per-pass work on the GUI thread must not grow with
+  the rows already shown (maps instead of a scan per row, rows written to a list
+  in blocks, no per-row selection or focus calls), measured at 100, 1000 and
+  5000 rows.
 - Every resource has an owner and is released on success, error, cancel and exit;
   every cache, queue and per-id map has a bound and an invalidation rule.
 - A stale result is dropped (account, conversation, newest request) and its

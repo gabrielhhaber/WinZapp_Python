@@ -3,6 +3,7 @@
 Only identity labels pass here, never bodies, chat titles or toasts. Unnamed
 senders have no substitute label; real names and the user's own prefix stay.
 """
+from core.message_id_index import messages_with_id
 from core.unsaved_contact_marker import mark_unsaved_name, unsaved_marker_enabled
 from core.utils import contact_dedup_key, is_phone_like
 
@@ -76,9 +77,7 @@ def quoted_sender_label(label, ctx, msg, panel) -> str:
     participant = ctx.get("participant", "")
     quoted = {"key": {"remoteJid": remote, "participant": participant}}
     stanza = ctx.get("stanzaId")
-    original = next((m for m in getattr(panel, "_sorted_messages", ())
-                     if isinstance(m, dict) and stanza
-                     and (m.get("key") or {}).get("id") == stanza), None)
+    original = next(iter(messages_with_id(panel, stanza)), None) if stanza else None
     if original:
         original_key = original.get("key") or {}
         author = (getattr(mw, "my_jid", "") if original_key.get("fromMe") else
