@@ -24,7 +24,6 @@ class TypingFeedbackControls:
         sizer.Add(self.hint, 0, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
         self.choice.Bind(wx.EVT_CHOICE, self._on_mode)
         self.interval.Bind(wx.EVT_SPINCTRL, dialog._mark_dirty)
-        dialog._announce_typing_check.Bind(wx.EVT_CHECKBOX, self._on_speech)
 
     def _labels(self):
         i18n = self.dialog.main_window.i18n
@@ -47,14 +46,19 @@ class TypingFeedbackControls:
         self.dialog._mark_dirty()
         event.Skip()
 
-    def _on_speech(self, event):
-        # Keep the long-standing checkbox, its location and its saved meaning.
+    def on_speech_changed(self):
+        """The typing row of Accessibility > Announce was toggled."""
+        self._on_speech()
+
+    def _on_speech(self, event=None):
+        # Keep the long-standing switch, its location and its saved meaning.
         audible = self._selected() in ("sound", "both")
         spoken = self.dialog._announce_typing_check.GetValue()
         selected = "both" if audible and spoken else "sound" if audible else "speech" if spoken else "off"
         self.choice.SetSelection(MODES.index(selected))
         self._sync_interval()
-        event.Skip()
+        if event is not None:
+            event.Skip()
 
     def load(self, settings):
         # The typing announcement box may already hold a change made on the

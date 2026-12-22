@@ -378,7 +378,7 @@ msgstr "&Usar la voz del sistema cuando VoiceOver no esté activo"
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "accessibility_speak_in_background_label"
 msgid "Announce even when WinZapp is not &focused"
-msgstr "Anunciar &incluso cuando WinZapp no tenga el foco"
+msgstr "Anunc&iar incluso cuando WinZapp no tenga el foco"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
@@ -387,13 +387,13 @@ msgid ""
 "Enable the &virtual buffer (global keys to read chats and messages from any "
 "program)"
 msgstr ""
-"Activar el búfer &virtual (teclas globales para leer chats y mensajes desde "
+"Acti&var el búfer virtual (teclas globales para leer chats y mensajes desde "
 "cualquier programa)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "accessibility_virtual_buffer_toasts_label"
-msgid "Show Windows &notifications while the virtual buffer is on"
+msgid "Show Wi&ndows notifications while the virtual buffer is on"
 msgstr "Mostrar las &notificaciones de Windows con el búfer virtual activado"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -18932,10 +18932,9 @@ msgstr ""
 "Anunciar &cada pocos segundos el progreso de la sincronización de chats"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "speech_announce_typing_label"
-msgid "Announce when a contact is &typing in a chat"
-msgstr "Anunciar cuando un contacto &está escribiendo en un chat"
+msgid "Announce when a contact is typing in a chat"
+msgstr "Anunciar cuando un contacto está escribiendo en un chat"
 
 #. translations/en-US/LC_MESSAGES/winzapp.po
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -25722,14 +25721,6 @@ msgid "Remo&ve permanent bookmarks automatically after the first use"
 msgstr "Eliminar marcadores permanentes autom&áticamente tras el primer uso"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
-msgctxt "ui_remove_button_shortcuts_label"
-msgid "Remove shortcuts &from button descriptions (may speed up navigation)"
-msgstr ""
-"&Quitar los atajos de la descripción de los botones (puede aumentar la "
-"velocidad de navegación)"
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/reading_position_options.py
 msgctxt "ui_remove_temp_bookmarks_after_use"
 msgid "Remove temporar&y bookmarks automatically after the first use"
@@ -26526,7 +26517,7 @@ msgstr "enviando, {pct}% completado"
 #: client/ui/dialogs/vb_chat_announcement_dialog.py
 msgctxt "vb_chat_announcement_button"
 msgid "Virtual buffer c&hat announcements..."
-msgstr "Anuncio de los chat&s en el búfer virtual..."
+msgstr "Anuncio de lo&s chats en el búfer virtual..."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/vb_chat_announcement_dialog.py

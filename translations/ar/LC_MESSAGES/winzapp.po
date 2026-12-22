@@ -377,13 +377,13 @@ msgid ""
 "Enable the &virtual buffer (global keys to read chats and messages from any "
 "program)"
 msgstr ""
-"تمكين المخزن المؤقت الافتراضي (مفاتيح اختصار عامة ل&قراءة الدردشات والرسائل "
+"تمكين المخزن المؤ&قت الافتراضي (مفاتيح اختصار عامة لقراءة الدردشات والرسائل "
 "من أي برنامج)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "accessibility_virtual_buffer_toasts_label"
-msgid "Show Windows &notifications while the virtual buffer is on"
+msgid "Show Wi&ndows notifications while the virtual buffer is on"
 msgstr "إظهار إ&شعارات Windows أثناء تشغيل المخزن المؤقت الافتراضي"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -18540,10 +18540,9 @@ msgid "Announce &chat sync progress every few seconds"
 msgstr "ال&إعلان عن تقدم مزامنة الدردشة كل بضع ثوانٍ"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "speech_announce_typing_label"
-msgid "Announce when a contact is &typing in a chat"
-msgstr "الإعلان عندما &يكتب جهة اتصال في دردشة"
+msgid "Announce when a contact is typing in a chat"
+msgstr "الإعلان عندما يكتب جهة اتصال في دردشة"
 
 #. translations/en-US/LC_MESSAGES/winzapp.po
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -25111,12 +25110,6 @@ msgstr ""
 msgctxt "ui_remove_bookmarks_after_use"
 msgid "Remo&ve permanent bookmarks automatically after the first use"
 msgstr "إ&زالة العلامات الدائمة تلقائيًا بعد أول استخدام"
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
-msgctxt "ui_remove_button_shortcuts_label"
-msgid "Remove shortcuts &from button descriptions (may speed up navigation)"
-msgstr "&إزالة الاختصارات من وصف الأزرار (قد تزيد سرعة التنقل)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/reading_position_options.py

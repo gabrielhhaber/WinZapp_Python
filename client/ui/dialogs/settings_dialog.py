@@ -834,12 +834,6 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         self._build_appearance_options(self._ui_page, ui_sizer)
         self._build_status_bar_options(self._ui_page, ui_sizer)
 
-        # Off by default; read at startup (core/accessible_ab.py, issue #992).
-        self._remove_shortcuts_check = wx.CheckBox(
-            self._ui_page, label=i18n.t("ui_remove_button_shortcuts_label")
-        )
-        self._ui_sizer.Add(self._remove_shortcuts_check, 0, wx.ALL, 8)
-
         # Starts with the window hidden in the tray, at every start including
         # the restart after an update (main_window/start_hidden.py).
         self._start_hidden_check = wx.CheckBox(
@@ -937,15 +931,14 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         sizer = wx.BoxSizer(wx.VERTICAL)
         panel = self._spoken_panel
 
-        self._announce_typing_check = wx.CheckBox(
-            panel, label=i18n.t("speech_announce_typing_label")
-        )
-        sizer.Add(self._announce_typing_check, 0, wx.ALL, 8)
-
         self._announce_caption = wx.StaticText(panel, label=i18n.t("speech_announce_caption"))
         sizer.Add(self._announce_caption, 0, wx.LEFT | wx.TOP | wx.RIGHT, 8)
         self._announce_list = spoken_content_checklists.build(
-            panel, sizer, i18n, spoken_content_checklists.ANNOUNCE, self._mark_dirty, 200)
+            panel, sizer, i18n, spoken_content_checklists.ANNOUNCE, self._on_announce_changed, 220)
+        # The typing announcement is a row of this list; the Sound events page
+        # drives it through the same switch.
+        self._announce_typing_check = spoken_content_checklists.RowSwitch(
+            self._announce_list, "announce_typing")
 
         self._speak_caption = wx.StaticText(panel, label=i18n.t("speech_speak_caption"))
         sizer.Add(self._speak_caption, 0, wx.LEFT | wx.TOP | wx.RIGHT, 8)
@@ -959,6 +952,13 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         panel.SetSizer(sizer)
         accessibility_sizer.Insert(1, panel, 0, wx.EXPAND)
         panel.MoveAfterInTabOrder(self._extended_sr_compat_check)
+
+    def _on_announce_changed(self):
+        """A row of "Announce" was toggled: the typing row also moves the typing
+        choice of the Sound events page."""
+        self._mark_dirty()
+        if ready(self, "sounds"):
+            self._typing_feedback.on_speech_changed()
 
     def _build_connection_controls(self):
         """The Connection page."""
@@ -2268,7 +2268,6 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         if ready(self, "notifications"):
             values["show_tray_icon"] = self._tray_icon_check.GetValue()
         if ready(self, "interface"):
-            values["remove_button_shortcuts"] = self._remove_shortcuts_check.GetValue()
             values["start_hidden"] = self._start_hidden_check.GetValue()
         if ready(self, "connection"):
             values.update({
@@ -2318,8 +2317,6 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             return
         install_wide = self.main_window.install_wide_values()
         if wanted(unit, "interface"):
-            self._remove_shortcuts_check.SetValue(
-                install_wide.get("general", {}).get("remove_button_shortcuts", False))
             self._start_hidden_check.SetValue(
                 install_wide.get("general", {}).get("start_hidden", False))
         if wanted(unit, "general"):
@@ -2476,11 +2473,6 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         tray_changed = "show_tray_icon" in choices
 
         if ready(self, "interface"):
-            remove_shortcuts = self._remove_shortcuts_check.GetValue()
-            if self._global_control_changed("remove_button_shortcuts", remove_shortcuts):
-                choices["remove_button_shortcuts"] = remove_shortcuts
-                # Read once at startup (core/accessible_ab.py).
-                self._restart_required = True
             start_hidden = self._start_hidden_check.GetValue()
             if self._global_control_changed("start_hidden", start_hidden):
                 choices["start_hidden"] = start_hidden
@@ -3011,7 +3003,6 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
 
         speech = self.main_window.settings.get("speech_content", {})
         if wanted(unit, "accessibility"):
-            self._announce_typing_check.SetValue(speech.get("announce_typing", True))
             spoken_content_checklists.load(
                 self._announce_list, spoken_content_checklists.ANNOUNCE,
                 self.main_window.settings)
@@ -4651,10 +4642,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._sound_event_files.preview.stop()
             self._typing_feedback.apply(self.main_window.settings)
         if ready(self, "accessibility"):
-            # Spoken content: typing announcement, the two checklists
-            self.main_window.settings.setdefault("speech_content", {})[
-                "announce_typing"
-            ] = self._announce_typing_check.GetValue()
+            # Spoken content: the two checklists (the typing row is in the first)
             spoken_content_checklists.store(
                 self._announce_list, spoken_content_checklists.ANNOUNCE,
                 self.main_window.settings)
@@ -5297,7 +5285,6 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._relabel_open_position_options()
             self._relabel_bookmark_removal_options()
         if ready(self, "interface"):
-            self._remove_shortcuts_check.SetLabel(i18n.t("ui_remove_button_shortcuts_label"))
             self._start_hidden_check.SetLabel(i18n.t("start_hidden_label"))
             self._relabel_font_scale_options()
             self._relabel_appearance_options()
@@ -5413,7 +5400,6 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._unread_position_before_rb.SetLabel(i18n.t("ui_unread_position_before"))
         if ready(self, "accessibility"):
             self._relabel_message_reading_options()
-            self._announce_typing_check.SetLabel(i18n.t("speech_announce_typing_label"))
             self._announce_caption.SetLabel(i18n.t("speech_announce_caption"))
             self._speak_caption.SetLabel(i18n.t("speech_speak_caption"))
             spoken_content_checklists.relabel(

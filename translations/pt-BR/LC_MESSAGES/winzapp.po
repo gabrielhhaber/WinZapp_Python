@@ -360,7 +360,7 @@ msgid ""
 " as new messages in the active chat, downloads, typing/recording audio, "
 "among others)"
 msgstr ""
-"Ativar a compatibilidade &estendida com o leitor de tela (anúncios "
+"Ativar a compatibilidad&e estendida com o leitor de tela (anúncios "
 "adicionais, como mensagens novas na conversa ativa, downloads, "
 "digitando/gravando áudio, entre outros)"
 
@@ -388,13 +388,13 @@ msgid ""
 "Enable the &virtual buffer (global keys to read chats and messages from any "
 "program)"
 msgstr ""
-"Ativar o buffer &virtual (teclas globais para ler conversas e mensagens a "
+"Ati&var o buffer virtual (teclas globais para ler conversas e mensagens a "
 "partir de qualquer programa)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "accessibility_virtual_buffer_toasts_label"
-msgid "Show Windows &notifications while the virtual buffer is on"
+msgid "Show Wi&ndows notifications while the virtual buffer is on"
 msgstr "Mostrar as &notificações do Windows com o buffer virtual ativado"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -18891,10 +18891,9 @@ msgstr ""
 "Anunciar a cada &poucos segundos o progresso da sincronização de conversas"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "speech_announce_typing_label"
-msgid "Announce when a contact is &typing in a chat"
-msgstr "Anunciar &quando um contato está digitando em uma conversa"
+msgid "Announce when a contact is typing in a chat"
+msgstr "Anunciar quando um contato está digitando em uma conversa"
 
 #. translations/en-US/LC_MESSAGES/winzapp.po
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -25653,14 +25652,6 @@ msgstr ""
 msgctxt "ui_remove_bookmarks_after_use"
 msgid "Remo&ve permanent bookmarks automatically after the first use"
 msgstr "Remover marcadores permanentes automaticamente ap&ós o primeiro uso"
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
-msgctxt "ui_remove_button_shortcuts_label"
-msgid "Remove shortcuts &from button descriptions (may speed up navigation)"
-msgstr ""
-"Remover atalhos da descrição dos botões (pode aumentar a &velocidade de "
-"navegação)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/reading_position_options.py
