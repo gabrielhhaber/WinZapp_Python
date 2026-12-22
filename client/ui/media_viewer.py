@@ -32,6 +32,8 @@ class CenteredBitmapPanel(wx.Panel):
         self._bitmap = None
         self._source_image = None
         self.SetBackgroundColour(wx.BLACK)
+        # Pictures and video stay on black whatever the colours (ui/theme.py).
+        self.winzapp_keep_colours = True
         self.Bind(wx.EVT_PAINT, self._on_paint)
         self.Bind(wx.EVT_SIZE, self._on_size)
 
