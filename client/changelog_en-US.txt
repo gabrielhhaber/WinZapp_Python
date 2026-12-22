@@ -4,6 +4,7 @@ This release brings fixes on top of 3.0.0.0.
 
 WHAT'S NEW
 
+- Settings (issue 1203): the "Live translation" button in Settings > Calls now keeps the default languages as a draft: they are saved only when you press OK or Apply in Settings, and Cancel drops the change.
 - Settings (issue 1203): the "Call audio and video settings" window, opened from Settings, now keeps what you choose as a draft: microphone, speaker, camera and effects are saved, and change a call in progress, only when you press OK or Apply in Settings, and Cancel drops them. The window opened from inside a call still saves and applies at once.
 - Settings (issue 1203): the two call buttons, audio and video, become one, "Call audio and video settings", which chooses the microphone, speaker and camera. The camera list now loads in the background, so the window opens at once and the full list appears when the search ends.
 - Settings (issue 1203): the Copy format button now works like the rest of Settings: what you choose in its window is saved only when you press OK or Apply in Settings, and Cancel drops it. Before, it saved the moment its window closed.

@@ -3797,8 +3797,8 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
 
     def _on_call_translation_settings(self, event):
         opener = getattr(self.main_window, "open_live_translation_settings", None)
-        if opener is not None:
-            opener(parent=self)
+        if opener is not None and opener(parent=self, draft=self._call_devices_draft):
+            self._mark_dirty()
 
     def _on_tray_icon_toggle(self, event):
         self._update_tray_fields_state()
@@ -4419,6 +4419,9 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         call_devices = vars(self).get("_call_devices_draft")
         if call_devices:
             commit = getattr(self.main_window, "commit_call_device_draft", None)
+            if commit is not None:
+                commit(call_devices)
+            commit = getattr(self.main_window, "commit_live_translation_draft", None)
             if commit is not None:
                 commit(call_devices)
             call_devices.clear()

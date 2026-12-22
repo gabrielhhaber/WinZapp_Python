@@ -58,18 +58,45 @@ class CallTranslationMixin:
         button.SetLabel(self.i18n.t("call_translation_stop") if translating
                         else self.i18n.t("call_translation_start"))
 
-    def _live_translation_languages(self):
+    def _live_translation_languages(self, stored=None):
+        """(app settings, language defaults); `stored` is a Settings draft's
+        choice that goes over the saved one."""
         app = getattr(self, "_app_settings", None) or AppSettings(global_dir())
-        return app, language_defaults(app.get("call_translation"), self.i18n.language)
+        return app, language_defaults(
+            stored if stored else app.get("call_translation"), self.i18n.language)
 
-    def open_live_translation_settings(self, *, parent):
-        app, languages = self._live_translation_languages()
+    def open_live_translation_settings(self, *, parent, draft: "dict | None" = None):
+        """The default languages for live translation (Settings > Calls).
+
+        With ``draft`` (Settings' own dict) nothing is saved: the choice goes
+        into ``draft["call_translation"]``, the window opens on an earlier
+        visit's choice, and Settings' OK or Apply hands the draft to
+        commit_live_translation_draft(). Returns True when the choice changed.
+        """
+        app, languages = self._live_translation_languages(
+            draft.get("call_translation") if draft is not None else None)
         with LiveTranslationDialog(parent, self.i18n, languages, defaults=True) as dialog:
             if dialog.ShowModal() != wx.ID_OK:
-                return
+                return False
             mine, peer, duck = dialog.result
+        chosen = {"mine": mine, "peer": peer, "duck": duck}
+        if draft is not None:
+            changed = (mine, peer, duck) != tuple(languages)
+            draft["call_translation"] = chosen
+            return changed
+        self._save_live_translation_defaults(app, chosen)
+        return True
+
+    def commit_live_translation_draft(self, draft: dict) -> None:
+        """Settings' OK or Apply: the draft's languages become the defaults."""
+        chosen = draft.get("call_translation")
+        if chosen:
+            app, _ = self._live_translation_languages()
+            self._save_live_translation_defaults(app, chosen)
+
+    def _save_live_translation_defaults(self, app, chosen) -> None:
         try:
-            app.set("call_translation", {"mine": mine, "peer": peer, "duck": duck})
+            app.set("call_translation", dict(chosen))
         except (OSError, ValueError, RuntimeError):
             self.output(self.i18n.t("call_translation_save_failed"), interrupt=True)
 
