@@ -107,33 +107,6 @@ def test_set_theme_system_from_system_changes_nothing(monkeypatch):
     assert theme.current_theme() == "system"
 
 
-def test_message_row_kind():
-    from ui.whatsapp_layout import message_row_kind
-    assert message_row_kind({"key": {"id": "a", "fromMe": True}}) == "out"
-    assert message_row_kind({"key": {"id": "a", "fromMe": False}}) == "in"
-    assert message_row_kind({"key": {}}) is None
-    assert message_row_kind(None) is None
-
-
-def test_group_button_runs():
-    from ui.whatsapp_layout import group_button_runs
-    assert group_button_runs(["x", "button", "button", "x", "button"]) == [[0], [1, 2], [3], [4]]
-    assert group_button_runs([]) == []
-
-
-def test_group_button_rows_moves_hidden_items_after_the_row():
-    from ui.whatsapp_layout import group_button_rows
-    assert group_button_rows(["button", "hidden", "button", "x"]) == [([0, 2], [1]), ([3], [])]
-    assert group_button_rows(["hidden", "button"]) == [([0], []), ([1], [])]
-
-
-def test_header_texts_put_the_chat_name_first():
-    from ui.whatsapp_layout import header_texts
-    assert header_texts("Book club", "Book club, 5 participants", "Group info") == ("Book club", "5 participants")
-    assert header_texts("Ana", "Ana", "Contact info") == ("Ana", "Contact info")
-    assert header_texts("", "", "Group info") == ("Group info", "")
-
-
 def test_strip_mnemonic():
     assert theme.strip_mnemonic("Re&fresh lists") == "Refresh lists"
     assert theme.strip_mnemonic("A && B") == "A & B"

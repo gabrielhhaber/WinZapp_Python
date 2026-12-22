@@ -365,7 +365,7 @@ def _theme_one(win, pal: "Palette | None"):
         return
 
     if type(win).__name__ == "CommandLinkButton":
-        win.Refresh()  # painted as the chat header by ui/whatsapp_layout.py
+        win.Refresh()  # the chat header is painted by ui/wa_views/chat_header.py
         return
 
     if isinstance(win, wx.Button) or type(win).__name__ == "ToggleButton":
@@ -515,6 +515,13 @@ def draw_icon_button(gc, _dc, button, state):
     gc.SetFont(icon_font(max(10, round(size * 0.36))), wx.Colour(glyph))
     tw, th = gc.GetTextExtent(button.winzapp_icon)
     gc.DrawText(button.winzapp_icon, (width - tw) / 2, (height - th) / 2)
+    count = getattr(button, "winzapp_badge", int)()
+    if count:       # what the hidden label says: "Pinned messages (3)"
+        font = wx.Font(button.GetFont())
+        font.SetPixelSize(wx.Size(0, max(11, round(size * 0.32))))
+        gc.SetFont(font, wx.Colour(text))
+        tw, th = gc.GetTextExtent(str(count))
+        gc.DrawText(str(count), x0 + size - tw, y0)
 
 
 def icon_glyph_colour(palette, primary, enabled, text, disabled) -> str:

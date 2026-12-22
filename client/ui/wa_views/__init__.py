@@ -10,6 +10,7 @@ Map of the package:
 * drawing.py         fonts and shapes
 * rows.py            the lists and the icon rail, painted by the native lists
 * messages.py        the message bubbles, over the native list
+* chat_header.py     the open chat's name bar
 
 ui/whatsapp_layout.py calls install() each time the layout, the colours, the
 font size or the language change.
@@ -44,6 +45,7 @@ def install(main_window) -> None:
     """Draw the lists; again on a later call, bring them up to date. A part
     that cannot be drawn is logged and stays the native control it is."""
     from ui.wa_views.avatars import AvatarStore
+    from ui.wa_views.chat_header import ChatHeader
     from ui.wa_views.messages import MessageView
     from ui.wa_views.rows import NavPainter, RowsPainter
     if getattr(main_window, "_wa_avatars", None) is None:
@@ -61,6 +63,9 @@ def install(main_window) -> None:
     panel = getattr(main_window, "conversations_panel", None)
     for mode, lst in (getattr(panel, "_message_list_controls", None) or {}).items():
         makers[f"messages:{mode}"] = lambda lst=lst: MessageView(panel, lst)
+    header = getattr(panel, "_conv_data_btn", None)
+    if header is not None:
+        makers["header"] = lambda: ChatHeader(panel, header)
     for name, make in makers.items():
         try:
             if name in views:

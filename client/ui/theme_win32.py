@@ -230,6 +230,21 @@ class Win32:
             self.user32.SetWindowLongW(hwnd, -16, style & ~(0x00100000 | 0x00200000))
             self.user32.SetWindowPos(hwnd, None, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0004 | 0x0020)
 
+    def set_margins(self, hwnd, pixels):
+        if self.ok and hwnd:    # EM_SETMARGINS, left and right
+            self.user32.SendMessageW(hwnd, 0xD3, 3, (pixels << 16) | pixels)
+
+    def no_label_tips(self, hwnd):
+        """A drawn list must not pop up the native text of a cut row."""
+        if not self.ok or not hwnd:
+            return
+        # LVM_SETEXTENDEDLISTVIEWSTYLE: no LVS_EX_LABELTIP, no LVS_EX_INFOTIP...
+        self.user32.SendMessageW(hwnd, 0x1036, 0x4000 | 0x0400, 0)
+        # ...and its own tooltip control off (LVM_GETTOOLTIPS, TTM_ACTIVATE).
+        tips = self.user32.SendMessageW(hwnd, 0x104E, 0, 0)
+        if tips:
+            self.user32.SendMessageW(tips, 0x0401, 0, 0)
+
     def is_owner_drawn(self, hwnd):
         if not self.ok or not hwnd:
             return False

@@ -65,7 +65,7 @@ class ListPainter:
     def apply(self):
         """The colours, the font size or the language changed."""
         self.fonts = drawing.fonts_for(self.main_window)
-        self.unit = max(4, self.lst.FromDIP(4))
+        self.unit = self.wanted_unit()
         height = self.wanted_height()
         if height != self._height:
             self._height = height
@@ -73,6 +73,10 @@ class ListPainter:
             # taller; no image is ever put in it.
             self.lst.AssignImageList(wx.ImageList(1, height), wx.IMAGE_LIST_SMALL)
         self.lst.Refresh(False)
+
+    def wanted_unit(self) -> int:
+        """Four pixels at 100 %: every size here is counted in it."""
+        return max(4, self.lst.FromDIP(4))
 
     def text_height(self, name) -> int:
         dc = wx.ScreenDC()
@@ -286,6 +290,11 @@ class NavPainter(ListPainter):
         self.nav_panel = nav_panel
         super().__init__(nav_panel.nav_list, nav_panel.main_window)
         self.lst.Bind(wx.EVT_LEFT_DOWN, self._on_left_down)
+
+    def wanted_unit(self):
+        # Nothing but icons here: they grow with the font, as far as the
+        # rail does (whatsapp_layout.grown()).
+        return round(super().wanted_unit() * min(150, max(100, self.fonts.percent)) / 100)
 
     def wanted_height(self):
         return 14 * self.unit

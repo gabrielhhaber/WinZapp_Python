@@ -1,7 +1,7 @@
 """Colours of the drawn lists and message bubbles, no wx.
 
 Text pairs are 4.5:1 or better and ticks, rings and outlines 3:1 or better
-(tests/test_wa_views_colours.py). With Windows' own colours (a high-contrast
+(tests/test_wa_views_data.py). With Windows' own colours (a high-contrast
 theme) only system pairs are used, and outlines tell the parts apart.
 """
 
