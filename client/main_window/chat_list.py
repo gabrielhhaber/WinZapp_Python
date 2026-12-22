@@ -499,6 +499,10 @@ class ChatListMixin:
         # Keep them aligned even before the window is first shown.
         if self.IsShown() or self._virtual_buffer_enabled():
             self.add_chats_to_ui()
+        if getattr(self, "_visual_layout_active", False):
+            # Drawn there, not in the row's text: a chat muted or blocked.
+            for panel in (self.archived_conversations_panel, self.locked_conversations_panel):
+                panel.conversations_list.Refresh()
         # Refresh title whenever chat list / unread counts change.
         # Tray tooltip is only refreshed while the window is hidden — when
         # visible the title already shows unread counts, and RemoveIcon/SetIcon
@@ -1033,11 +1037,16 @@ class ChatListMixin:
                     "[_recompute_chat_last_message] DB upsert failed for %s: %s", jid, exc
                 )
 
-    def _last_msg_preview(self, chat: dict) -> str:
+    def _last_msg_preview(self, chat: dict, pieces: "dict | None" = None) -> str:
         """
         Build a compact last-message description for the conversations list.
         Returns "" if no messages are found.
         Format: "[você: ]{content} {timestamp}"
+
+        A dict given as *pieces* receives the parts of a message preview kept
+        apart — ``text``, ``time`` and the ``message`` itself — for the rows of
+        the WhatsApp-style layout (ui/wa_views/row_data.py). It stays empty
+        when the preview is something else (a reaction, a reply) or nothing.
         """
         records_wrapper = chat.get("messages") or {}
         records = []
@@ -1390,6 +1399,8 @@ class ChatListMixin:
                     status_text = ""
                 if status_text:
                     parts.append(status_text)
+        if pieces is not None:
+            pieces.update(text=f"{sender_prefix}{content}", time=time_str, message=last)
         return " ".join(parts)
 
     @staticmethod
