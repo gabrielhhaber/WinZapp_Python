@@ -345,13 +345,8 @@ msgstr "الحساب غير متصل"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "accessibility_extended_sr_compat_label"
-msgid ""
-"&Enable extended screen reader compatibility (additional announcements, such"
-" as new messages in the active chat, downloads, typing/recording audio, "
-"among others)"
-msgstr ""
-"&تمكين توافق طويل المدى مع قارئي الشاشة (إعلانات إضافية، مثل الرسائل الجديدة"
-" في الدردشة النشطة، التنزيلات، الكتابة/التسجيل الصوتي، وغيرها)"
+msgid "&Enable extended screen reader compatibility"
+msgstr "&تفعيل التوافق الموسع مع قارئات الشاشة"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
@@ -3237,13 +3232,8 @@ msgstr "ال&عودة"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "background_updates_label"
-msgid ""
-"&Download updates and transcription downloads in the background, without the"
-" progress window (WinZapp tells you before installing an update and when a "
-"download finishes)"
-msgstr ""
-"تنزيل التحديثات وتنزيلات التفريغ النصي &في الخلفية، بدون نافذة التقدم (يقول "
-"لك WinZapp قبل تثبيت تحديث وعند انتهاء التنزيل)"
+msgid "&Download updates and transcription files in the background"
+msgstr "تن&زيل التحديثات وملفات التفريغ النصي في الخلفية"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
@@ -15060,12 +15050,8 @@ msgstr "قائمة ردود الفعل"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "reactions_fixed_label"
-msgid ""
-"&Use fixed quick reactions: choose the emoji for each of the 12 positions "
-"instead of sorting by most used"
-msgstr ""
-"استخدام &ردود فعل سريعة ثابتة: اختر الرمز التعبيري لكل من المراكز الـ 12 "
-"بدلاً من الترتيب حسب الأكثر استخدامًا"
+msgid "&Use fixed quick reactions"
+msgstr "ا&ستخدام تفاعلات سريعة ثابتة"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/message_list.py
@@ -15443,12 +15429,8 @@ msgstr "إعادة مزامنة هذه الدردشة"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "retain_group_temporary_messages_label"
-msgid ""
-"Retain disappearing messages of &groups (otherwise they are deleted, with "
-"their media files, when they expire)"
-msgstr ""
-"الاحتفاظ ب&رسائل الاختفاء في المجموعات (وإلا تُحذف مع ملفات الوسائط الخاصة "
-"بها عند انتهاء صلاحيتها)"
+msgid "&Keep disappearing messages of groups"
+msgstr "الاحتفا&ظ بالرسائل المؤقتة للمجموعات"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/calls_panel.py
 #: client/ui/conversation_panel/message_menu.py client/ui/conversations.py
@@ -21472,13 +21454,8 @@ msgstr "طبّق مجلد النماذج الجديد قبل تنزيل أو إ�
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_options.py
 msgctxt "transcription_auto_any_age_check"
-msgid ""
-"Also transcribe the ones that arrive late, however long ago they were sent "
-"(for e&xample, all those received at once when the computer comes back on or"
-" online)"
-msgstr ""
-"تفريغ م&ا يصل متأخرًا أيضًا مهما كان وقت إرساله (مثل كل ما يصل دفعة واحدة "
-"عند تشغيل الحاسوب مجددًا أو عودة الاتصال بالإنترنت)"
+msgid "Also transcri&be late arrivals, however old"
+msgstr "تفريغ &الرسائل المتأخرة أيضًا مهما كان عمرها"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_options.py
@@ -24649,12 +24626,8 @@ msgstr "تشغيل ال&رسائل الصوتية تلقائيًا بالتسل�
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_away_enabled"
-msgid ""
-"Consider &me away after a period without using WinZapp: show me offline and "
-"stop marking messages as read"
-msgstr ""
-"اعتبرني غائبًا بعد فترة &من عدم استخدام WinZapp: أظهرني غير متصل وتوقف عن "
-"تعيين الرسائل كمقروءة"
+msgid "Consider &me away after a while without using WinZapp"
+msgstr "ا&عتباري غائبًا بعد فترة دون استخدام WinZapp"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
@@ -24759,12 +24732,8 @@ msgstr "يمسح Esc البحث في الد&ردشة النشطة"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_escape_clears_selection"
-msgid ""
-"&Esc deselects the selected messages before closing the chat, and the "
-"selected chats in a list of chats"
-msgstr ""
-"Esc &يلغي تحديد الرسائل المحددة قبل إغلاق الدردشة، والدردشات المحددة في "
-"قائمة الدردشات"
+msgid "&Esc clears the selection before closing"
+msgstr "&Esc يلغي التحديد قبل الإغلاق"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
@@ -25167,12 +25136,8 @@ msgstr "إظهار معاينات ال&روابط في قائمة الرسائل
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_show_listbox_item_count"
-msgid ""
-"Display item position and count when using List bo&x mode (Only applies when"
-" List box mode is selected)"
-msgstr ""
-"إظهار موضع العنصر وعدد العناصر عند استخدام وضع صندوق ال&قائمة (ينطبق فقط "
-"عندما يكون وضع صندوق القائمة محددًا)"
+msgid "Show item position and count in List bo&x mode"
+msgstr "&إظهار موضع العنصر وعدد العناصر في وضع صندوق القائمة"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ui_show_typing_row"
@@ -25204,12 +25169,8 @@ msgstr "إظهار ال&حالات في مشغل منفصل (يفتح نافذة
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_stay_online_in_background"
-msgid ""
-"Sta&y online even when WinZapp is closed (mark messages in all chats as read"
-" while I use the computer)"
-msgstr ""
-"البقاء متصلًا بالإنترنت حتى &عند إغلاق WinZapp (وضع علامة مقروءة على رسائل "
-"جميع الدردشات أثناء استخدام الكمبيوتر)"
+msgid "Sta&y online when WinZapp is closed"
+msgstr "البقا&ء متصلًا عند إغلاق WinZapp"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/tray_restore_focus_options.py
@@ -25675,13 +25636,8 @@ msgstr "تم تثبيت تحديث WinZapp {version}. يمكنك فتح WinZapp 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "update_on_exit_label"
-msgid ""
-"Download updates automatically and install them when I e&xit WinZapp, "
-"without asking (closing the window to the tray does not count, and WinZapp "
-"does not open again afterwards)"
-msgstr ""
-"تنزيل الت&حديثات تلقائيًا وتثبيتها عند إنهاء WinZapp، بدون سؤال (إغلاق "
-"النافذة إلى منطقة الإشعارات لا يُحتسب، ولا يفتح WinZapp مرة أخرى بعد ذلك)"
+msgid "I&nstall updates on exit (not when closing to tray)"
+msgstr "ت&ثبيت التحديثات عند الخروج (ليس عند الإغلاق إلى منطقة الإشعارات)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/core/update_exit_notice.py
 #, python-brace-format
