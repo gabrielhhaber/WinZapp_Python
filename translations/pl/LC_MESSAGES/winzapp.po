@@ -8343,6 +8343,27 @@ msgid "Delete for me"
 msgstr "Usuń u mnie"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/conversation_panel/message_actions.py
+#, python-brace-format
+msgctxt "delete_for_me_bulk_failed"
+msgid ""
+"Messages removed from WinZapp that could not be deleted on your phone: "
+"{count}. They may still be there."
+msgstr ""
+"Wiadomości usunięte z WinZapp, których nie udało się usunąć w telefonie: "
+"{count}. Mogą nadal tam być."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/conversation_panel/message_actions.py
+msgctxt "delete_for_me_failed"
+msgid ""
+"The message was removed from WinZapp, but it could not be deleted on your "
+"phone. It may still be there."
+msgstr ""
+"Wiadomość usunięto z WinZapp, ale nie udało się usunąć jej w telefonie. Może"
+" nadal tam być."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "delete_group_confirm_msg"
 msgid ""
 "Are you sure you want to delete this group chat from WinZapp? The group "
@@ -21931,7 +21952,7 @@ msgstr ""
 #: client/ui/dialogs/transcription_options.py
 msgctxt "transcription_auto_any_age_check"
 msgid "Also transcri&be late arrivals, however old"
-msgstr "&Transkrybuj także spóźnione wiadomości, niezależnie od wieku"
+msgstr "&Transkrybuj też opóźnione wiadomości bez względu na czas wysłania"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_options.py
@@ -25897,7 +25918,8 @@ msgstr "Pozosta&ń online, gdy WinZapp działa w tle"
 #: client/ui/dialogs/tray_restore_focus_options.py
 msgctxt "ui_tray_restore_focus_label"
 msgid "W&hen restoring from the tray with the shortcut, focus:"
-msgstr "&Po przywróceniu z zasobnika skrótem globalnym fokus na:"
+msgstr ""
+"Po &przywróceniu okna z zasobnika skrótem globalnym przenieś fokus do:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ui_tray_restore_focus_last"

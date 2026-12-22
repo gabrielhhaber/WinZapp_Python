@@ -17,6 +17,7 @@ from core.message_copy_format import (
     copy_asks_first, copy_fields_from_settings,
     format_copy_line)
 from core.call_log import is_call_log
+from core.phone_delete import has_phone_copy
 from core.reply_failure import is_missing_quote_failure
 from ui.conversation_panel.delete_dialog_keys import (
     bind_enter_confirms_delete, delete_needs_dialog)
@@ -431,6 +432,7 @@ class BulkMessagesMixin:
 
         def _delete_bg():
             failed = 0
+            failed_for_me = 0
             for msg in msgs_to_delete:
                 if is_missing_quote_failure(msg):
                     continue  # Local UUID only: there is no WhatsApp message to delete.
@@ -449,9 +451,11 @@ class BulkMessagesMixin:
                     else:
                         failed += 1
                 else:
-                    self.main_window.delete_message_for_me(
+                    ok = self.main_window.delete_message_for_me(
                         jid, msg_key, delete_media=delete_media)
-            wx.CallAfter(self._on_bulk_delete_for_everyone_done, failed)
+                    if not ok and has_phone_copy(msg):
+                        failed_for_me += 1
+            wx.CallAfter(self._on_bulk_delete_for_everyone_done, failed, failed_for_me)
 
         threading.Thread(target=_delete_bg, daemon=True, name="bulk_messages-delete_bg").start()
 
@@ -471,12 +475,13 @@ class BulkMessagesMixin:
         if still_marked:
             self._refresh_message_rows_by_ids(still_marked)
 
-    def _on_bulk_delete_for_everyone_done(self, failed_count: int):
+    def _on_bulk_delete_for_everyone_done(self, failed_count: int, failed_for_me: int = 0):
         """Report the batch's real outcome instead of an unconditional
         "success" (issue: a screen-reader user was told a delete succeeded
         while one or more messages silently stayed on everyone else's copy).
-        Rows removed locally ("delete for me") already reflect their own
-        outcome; this only covers "delete for everyone" revokes.
+        *failed_count* counts the "delete for everyone" revokes, whose rows
+        stay; *failed_for_me* the rows already removed here whose message may
+        still be on the phone (issue #1185).
         """
         i18n = self.main_window.i18n
         if failed_count:
@@ -485,5 +490,7 @@ class BulkMessagesMixin:
                 i18n.t("delete_message"),
                 wx.OK | wx.ICON_WARNING,
             )
-        else:
+        if failed_for_me:
+            self._announce_phone_delete_failed(failed_for_me)
+        elif not failed_count:
             self.main_window.output(i18n.t("success_delete"), interrupt=True)
