@@ -368,16 +368,13 @@ class AccessibleEmojiButton(wx.Accessible):
     both expose their shortcut through this same MSAA property instead of
     their label.
 
-    The button itself announces it through ui.shortcut_annotation (a control
-    with a wx.Accessible speaks about 100 ms later on Tab); this class is what
-    it falls back to when Windows refuses the annotation.
+    Like every class here that only answers GetKeyboardShortcut(), it is
+    handed to ui.shortcut_annotation.annotate_shortcut() rather than to
+    SetAccessible(): the screen reader hears the same shortcut, sooner.
     """
 
-    FALLBACK = "Ctrl+."
-    CANDIDATES = ('messages.ID_CTRL_PERIOD', 'status.ID_CTRL_PERIOD')
-
     def GetKeyboardShortcut(self, childId):
-        return (wx.ACC_OK, accessible_shortcut(self, self.FALLBACK, self.CANDIDATES))
+        return (wx.ACC_OK, accessible_shortcut(self, "Ctrl+.", ('messages.ID_CTRL_PERIOD', 'status.ID_CTRL_PERIOD')))
 
 
 class _VoiceButtonAccessible(wx.Accessible):

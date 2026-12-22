@@ -396,7 +396,7 @@ class TestThreeEntryPointsStayInStep:
 
     def test_button_exposes_its_keyboard_shortcut_to_accessibility(self):
         source = inspect.getsource(ConversationsPanel.init_UI)
-        assert "SetAccessible(AccessibleShowInFolder())" in source
+        assert "annotate_shortcut(self._action_show_in_folder_btn, AccessibleShowInFolder())" in source
 
     def test_every_entry_point_calls_one_message_based_action(self):
         assert "show_message_in_folder(" in inspect.getsource(

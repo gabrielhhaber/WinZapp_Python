@@ -372,7 +372,10 @@ def set_shortcut_label(owner, control, shortcut_id, text):
 
 
 def accessible_shortcut(accessible, fallback, candidates):
-    control = accessible.GetWindow()
+    # ui.shortcut_annotation never installs the accessible: its control is
+    # the one it was asked to speak for.
+    annotated = _declared_attribute(accessible, '_annotated_control')
+    control = annotated() if annotated is not None else accessible.GetWindow()
     window = main_window_for(control) or main_window_for(getattr(accessible, '_mw', None))
     return control_shortcut(control, fallback, candidates, window)
 

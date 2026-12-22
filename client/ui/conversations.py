@@ -622,13 +622,13 @@ class ConversationsPanel(
             self.search_field, lambda: self.on_search_query_changed(None))
         self.search_field.Bind(wx.EVT_TEXT_ENTER, self._on_search_field_enter)
         self.search_field.Bind(wx.EVT_KEY_DOWN, self._on_search_field_key_down)
-        self.search_field.SetAccessible(AccessibleSearchConversations("Ctrl+F"))
+        annotate_shortcut(self.search_field, AccessibleSearchConversations("Ctrl+F"))
         outer_sizer.Add(self.search_field, 0, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.TOP, 5)
 
         # ── Nova conversa button ────────────────────────────────────────────
         self._new_conv_btn = OptionalButton(
             self, self.main_window, "chat_list", "new_conversation", label=i18n.t("new_conversation"))
-        self._new_conv_btn.SetAccessible(AccessibleNewConversationButton())
+        annotate_shortcut(self._new_conv_btn, AccessibleNewConversationButton())
         self._new_conv_btn.Bind(wx.EVT_BUTTON, self._on_new_conversation)
         outer_sizer.Add(self._new_conv_btn, 0, wx.LEFT | wx.RIGHT | wx.TOP | wx.BOTTOM, 5)
 
@@ -650,7 +650,7 @@ class ConversationsPanel(
             style=wx.RA_SPECIFY_ROWS,
         )
         self._filter_radio.Bind(wx.EVT_RADIOBOX, self._on_filter_changed)
-        self._filter_radio.SetAccessible(AccessibleConversationFilter())
+        annotate_shortcut(self._filter_radio, AccessibleConversationFilter())
         outer_sizer.Add(self._filter_radio, 0, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.TOP, 5)
 
         # ── Conversations list ──────────────────────────────────────────────
@@ -677,7 +677,7 @@ class ConversationsPanel(
             mainLabel=i18n.t("conversation_data"),
             note="",
         )
-        self._conv_data_btn.SetAccessible(AccessibleConversationDataButton())
+        annotate_shortcut(self._conv_data_btn, AccessibleConversationDataButton())
         self._conv_data_btn.Bind(wx.EVT_BUTTON, self._show_conversation_data)
         conv_sizer.Add(self._conv_data_btn, 0, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.TOP, 5)
 
@@ -696,7 +696,7 @@ class ConversationsPanel(
         self._video_call_btn = OptionalButton(
             self.conversation_panel, self.main_window, "chat", "video_call_button", label=i18n.t("video_call_button")
         )
-        self._video_call_btn.SetAccessible(AccessibleVideoCallButton())
+        annotate_shortcut(self._video_call_btn, AccessibleVideoCallButton())
         self._video_call_btn.Bind(wx.EVT_BUTTON, self._on_video_call)
         conv_sizer.Add(self._video_call_btn, 0, wx.LEFT | wx.TOP, 5)
         self._video_call_btn.Hide()
@@ -704,7 +704,7 @@ class ConversationsPanel(
         self._voice_call_btn = OptionalButton(
             self.conversation_panel, self.main_window, "chat", "voice_call_button", label=i18n.t("voice_call_button")
         )
-        self._voice_call_btn.SetAccessible(AccessibleVoiceCallButton())
+        annotate_shortcut(self._voice_call_btn, AccessibleVoiceCallButton())
         self._voice_call_btn.Bind(wx.EVT_BUTTON, self._on_voice_call)
         conv_sizer.Add(self._voice_call_btn, 0, wx.LEFT | wx.TOP, 5)
         self._voice_call_btn.Hide()
@@ -717,7 +717,7 @@ class ConversationsPanel(
         self._search_open_btn = OptionalButton(
             self.conversation_panel, self.main_window, "chat", "search_in_conv", label=i18n.t("search_in_conv")
         )
-        self._search_open_btn.SetAccessible(AccessibleSearchInConversation())
+        annotate_shortcut(self._search_open_btn, AccessibleSearchInConversation())
         self._search_open_btn.Bind(wx.EVT_BUTTON, self._on_open_search)
         conv_sizer.Add(self._search_open_btn, 0, wx.LEFT | wx.TOP | wx.BOTTOM, 5)
 
@@ -739,13 +739,13 @@ class ConversationsPanel(
 
         self._search_prev_btn = OptionalButton(
             self._search_panel, self.main_window, "chat", "search_prev_result", label=i18n.t("search_prev_result"))
-        self._search_prev_btn.SetAccessible(AccessibleSearchPrevResult())
+        annotate_shortcut(self._search_prev_btn, AccessibleSearchPrevResult())
         self._search_prev_btn.Bind(wx.EVT_BUTTON, self._on_search_prev)
         search_sizer.Add(self._search_prev_btn, 0, wx.RIGHT, 5)
 
         self._search_next_btn = OptionalButton(
             self._search_panel, self.main_window, "chat", "search_next_result", label=i18n.t("search_next_result"))
-        self._search_next_btn.SetAccessible(AccessibleSearchNextResult())
+        annotate_shortcut(self._search_next_btn, AccessibleSearchNextResult())
         self._search_next_btn.Bind(wx.EVT_BUTTON, self._on_search_next)
         search_sizer.Add(self._search_next_btn, 0)
 
@@ -784,7 +784,7 @@ class ConversationsPanel(
         self._return_call_btn = OptionalButton(
             self.conversation_panel, self.main_window, "message", "return_call_button", label=i18n.t("return_call_button")
         )
-        self._return_call_btn.SetAccessible(AccessibleReturnCallButton())
+        annotate_shortcut(self._return_call_btn, AccessibleReturnCallButton())
         self._return_call_btn.Bind(wx.EVT_BUTTON, self._on_return_call)
         conv_sizer.Add(self._return_call_btn, 0, wx.LEFT | wx.BOTTOM, 5)
         self._return_call_btn.Hide()
@@ -800,7 +800,7 @@ class ConversationsPanel(
         self._read_more_btn = wx.Button(
             self.conversation_panel, label=i18n.t("read_more_button")
         )
-        self._read_more_btn.SetAccessible(AccessibleReadMoreButton())
+        annotate_shortcut(self._read_more_btn, AccessibleReadMoreButton())
         self._read_more_btn.Bind(wx.EVT_BUTTON, self._on_read_more)
         conv_sizer.Add(self._read_more_btn, 0, wx.LEFT | wx.BOTTOM, 5)
         self._read_more_btn.Hide()
@@ -882,7 +882,7 @@ class ConversationsPanel(
         self._action_save_as_btn = OptionalButton(
             self._media_action_slot, self.main_window, "message", "save_as", label=i18n.t("save_as")
         )
-        self._action_save_as_btn.SetAccessible(AccessibleSaveAs())
+        annotate_shortcut(self._action_save_as_btn, AccessibleSaveAs())
         self._action_save_as_btn.Bind(wx.EVT_BUTTON, self._on_action_save_as)
         self._media_action_sizer.Add(self._action_save_as_btn, 0, wx.TOP, 2)
         self._action_save_as_btn.Hide()
@@ -892,7 +892,7 @@ class ConversationsPanel(
         self._action_describe_btn = OptionalButton(
             self._media_action_slot, self.main_window, "message", "ai_describe_image_menu", label=i18n.t("ai_describe_image_menu")
         )
-        self._action_describe_btn.SetAccessible(AccessibleDescribeButton())
+        annotate_shortcut(self._action_describe_btn, AccessibleDescribeButton())
         self._action_describe_btn.Bind(wx.EVT_BUTTON, self._on_ai_describe_button)
         self._media_action_sizer.Add(self._action_describe_btn, 0, wx.TOP, 2)
         self._action_describe_btn.Hide()
@@ -903,7 +903,7 @@ class ConversationsPanel(
         self._summary_btn = OptionalButton(
             self._media_action_slot, self.main_window, "message", "ai_summary_button", label=i18n.t("ai_summary_button")
         )
-        self._summary_btn.SetAccessible(AccessibleSummarizeUnread())
+        annotate_shortcut(self._summary_btn, AccessibleSummarizeUnread())
         self._summary_btn.Bind(wx.EVT_BUTTON, self._on_summary_action)
         self._media_action_sizer.Add(self._summary_btn, 0, wx.TOP, 2)
         self._summary_btn.Hide()
@@ -911,7 +911,7 @@ class ConversationsPanel(
         self._action_show_in_folder_btn = OptionalButton(
             self._media_action_slot, self.main_window, "message", "show_in_folder", label=i18n.t("show_in_folder")
         )
-        self._action_show_in_folder_btn.SetAccessible(AccessibleShowInFolder())
+        annotate_shortcut(self._action_show_in_folder_btn, AccessibleShowInFolder())
         self._action_show_in_folder_btn.Bind(
             wx.EVT_BUTTON, self._on_action_show_in_folder
         )
@@ -953,7 +953,7 @@ class ConversationsPanel(
         self._contact_save_btn = OptionalButton(
             self.conversation_panel, self.main_window, "message", "save_contact", label=i18n.t("save_contact")
         )
-        self._contact_save_btn.SetAccessible(AccessibleSaveAs())
+        annotate_shortcut(self._contact_save_btn, AccessibleSaveAs())
         self._contact_save_btn.Bind(wx.EVT_BUTTON, self._on_save_contact_message)
         conv_sizer.Add(self._contact_save_btn, 0, wx.LEFT | wx.BOTTOM, 5)
         self._contact_save_btn.Hide()
@@ -1049,9 +1049,7 @@ class ConversationsPanel(
         self._emoji_btn = OptionalButton(
             self.conversation_panel, self.main_window, "composer", "emoji_button", label=i18n.t("emoji_button")
         )
-        # Annotated, not SetAccessible(): the same shortcut, spoken 100 ms sooner.
-        annotate_shortcut(self._emoji_btn, AccessibleEmojiButton.FALLBACK,
-                          AccessibleEmojiButton.CANDIDATES, accessible=AccessibleEmojiButton)
+        annotate_shortcut(self._emoji_btn, AccessibleEmojiButton())
         self._emoji_btn.Bind(wx.EVT_BUTTON, self._on_open_emoji_picker)
         conv_sizer.Add(self._emoji_btn, 0, wx.LEFT | wx.BOTTOM, 5)
 
@@ -1087,25 +1085,21 @@ class ConversationsPanel(
         self._add_attachment_btn = OptionalButton(
             self.conversation_panel, self.main_window, "composer", "add_attachment", label=i18n.t("add_attachment")
         )
-        self._add_attachment_btn.SetAccessible(AccessibleAddAttachmentButton())
+        annotate_shortcut(self._add_attachment_btn, AccessibleAddAttachmentButton())
         self._add_attachment_btn.Bind(wx.EVT_BUTTON, self.on_add_attachment)
         conv_sizer.Add(self._add_attachment_btn, 0, wx.LEFT | wx.BOTTOM, 5)
 
         self.record_voice_message_btn = OptionalButton(
             self.conversation_panel, self.main_window, "composer", "record_voice_message", label=i18n.t("record_voice_message")
         )
-        self.record_voice_message_btn.SetAccessible(
-            AccessibleRecordVoiceMessage("Ctrl+R")
-        )
+        annotate_shortcut(self.record_voice_message_btn, AccessibleRecordVoiceMessage("Ctrl+R"))
         self.record_voice_message_btn.Bind(wx.EVT_BUTTON, self.on_record_voice_message)
         conv_sizer.Add(self.record_voice_message_btn, 0, wx.LEFT | wx.BOTTOM, 5)
 
         self._record_voice_system_btn = OptionalButton(
             self.conversation_panel, self.main_window, "composer", "record_voice_message_system_audio", label=i18n.t("record_voice_message_system_audio")
         )
-        self._record_voice_system_btn.SetAccessible(
-            AccessibleRecordVoiceMessage("Ctrl+Shift+H", ("messages.ID_CTRL_SHIFT_H",))
-        )
+        annotate_shortcut(self._record_voice_system_btn, AccessibleRecordVoiceMessage("Ctrl+Shift+H", ("messages.ID_CTRL_SHIFT_H",)))
         self._record_voice_system_btn.Bind(wx.EVT_BUTTON, self._on_record_system_audio)
         conv_sizer.Add(self._record_voice_system_btn, 0, wx.LEFT | wx.BOTTOM, 5)
 
@@ -1179,7 +1173,7 @@ class ConversationsPanel(
         self._play_recorded_btn = wx.Button(
             self._voice_panel, label=i18n.t("play_recorded_audio")
         )
-        self._play_recorded_btn.SetAccessible(AccessiblePlayRecordedAudio())
+        annotate_shortcut(self._play_recorded_btn, AccessiblePlayRecordedAudio())
         self._play_recorded_btn.Bind(wx.EVT_BUTTON, self._toggle_play_recorded_audio)
         voice_sizer.Add(self._play_recorded_btn, 0, wx.LEFT | wx.BOTTOM, 5)
         self._play_recorded_btn.Hide()

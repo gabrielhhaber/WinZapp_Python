@@ -385,7 +385,7 @@ def test_the_summary_button_announces_the_configured_shortcut():
     accessible = (root / "accessible.py").read_text(encoding="utf-8")
     assert "class AccessibleSummarizeUnread" in accessible
     assert "'messages.ID_SUMMARIZE_UNREAD'" in accessible and '"Ctrl+Shift+U"' in accessible
-    assert "self._summary_btn.SetAccessible(AccessibleSummarizeUnread())" in (
+    assert "annotate_shortcut(self._summary_btn, AccessibleSummarizeUnread())" in (
         root / "conversations.py").read_text(encoding="utf-8")
 
 

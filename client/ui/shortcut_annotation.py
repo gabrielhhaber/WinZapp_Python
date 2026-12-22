@@ -2,19 +2,23 @@
 
 A control with a ``wx.Accessible`` answers every question of the screen reader
 itself, each one a call from the reader's process into this one. Measured with
-NVDA, a button that had one spoke about 100 ms later on Tab than a button
-without (130 ms against 30 ms), although its class only supplied the shortcut.
+NVDA on Tab, in a WinZapp just opened: 43-46 ms to speech for a button that
+had one, 21-24 ms for the same kind of button annotated instead. After five
+hours open the first had grown to 126-174 ms. The classes concerned only
+supplied the shortcut.
 
 Windows' direct annotation (``IAccPropServices``) replaces one property and
 leaves the control its standard accessibility object, which the screen reader
-reads on its own side. The shortcut is the one the user configured, named in
-the app's language, so it is written again whenever shortcuts are refreshed.
+reads on its own side. The text still comes from the control's
+``wx.Accessible`` class (ui.accessible), which is asked but never installed:
+the binding the user configured, in the app's language, written again
+whenever shortcuts are refreshed.
 """
 import logging
 import sys
 import weakref
 
-from ui.shortcut_bindings import control_shortcut, main_window_for
+from ui.shortcut_bindings import main_window_for
 
 _OBJID_CLIENT = 0xFFFFFFFC
 _CLSID_ACC_PROP_SERVICES = "{B5F8350B-0548-48B1-A6EE-88BD00B4A5E7}"
@@ -88,22 +92,21 @@ def set_keyboard_shortcut(hwnd, text) -> bool:
 
 
 class _Annotation:
-    __slots__ = ("control", "fallback", "candidates", "text")
+    __slots__ = ("control", "accessible", "text")
 
-    def __init__(self, control, fallback, candidates):
+    def __init__(self, control, accessible):
         self.control = weakref.ref(control)
-        self.fallback = fallback
-        self.candidates = tuple(candidates)
+        self.accessible = accessible
         self.text = None
 
 
-def _apply(annotation, window, setter) -> bool:
+def _apply(annotation, setter) -> bool:
     """Write the control's current shortcut. False once the control is gone
     or Windows refused it."""
     control = annotation.control()
     if not control:  # collected, or a wx window already destroyed
         return False
-    text = control_shortcut(control, annotation.fallback, annotation.candidates, window)
+    text = annotation.accessible.GetKeyboardShortcut(0)[1] or ""
     if text == annotation.text:
         return True
     if not setter(control.GetHandle(), text):
@@ -112,20 +115,23 @@ def _apply(annotation, window, setter) -> bool:
     return True
 
 
-def annotate_shortcut(control, fallback, candidates, accessible=None, setter=None) -> bool:
-    """Announce *control*'s shortcut (the binding of the first of *candidates*
-    in scope, else *fallback*) by annotation, and keep it current.
+def annotate_shortcut(control, accessible, setter=None) -> bool:
+    """Announce on *control* the shortcut *accessible* reports, by annotation,
+    and keep it current.
 
-    *accessible* builds the ``wx.Accessible`` that did this job before; it is
-    installed only when the annotation cannot be written, so the shortcut is
-    never lost. Returns True when the annotation is in place."""
+    *accessible* is an instance of the ``wx.Accessible`` class that used to be
+    passed to ``SetAccessible()``; it must answer ``GetKeyboardShortcut()``
+    and nothing else, since nothing else is carried over. It is installed
+    after all when the annotation cannot be written, so the shortcut is never
+    lost. Returns True when the annotation is in place."""
     setter = setter or set_keyboard_shortcut
-    window = main_window_for(control)
-    annotation = _Annotation(control, fallback, candidates)
-    if not _apply(annotation, window, setter):
-        if accessible is not None:
-            control.SetAccessible(accessible())
+    accessible._annotated_control = weakref.ref(control)
+    annotation = _Annotation(control, accessible)
+    if not _apply(annotation, setter):
+        del accessible._annotated_control
+        control.SetAccessible(accessible)
         return False
+    window = main_window_for(control)
     if window is not None:
         annotations = getattr(window, "_shortcut_annotations", None)
         if annotations is None:
@@ -141,4 +147,4 @@ def refresh_shortcut_annotations(window, setter=None):
     if not annotations:
         return
     setter = setter or set_keyboard_shortcut
-    annotations[:] = [a for a in annotations if _apply(a, window, setter)]
+    annotations[:] = [a for a in annotations if _apply(a, setter)]

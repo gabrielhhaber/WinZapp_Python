@@ -83,8 +83,8 @@ def test_video_call_button_is_wired_before_voice_call_button_in_the_sizer():
 
 
 def test_call_buttons_have_dedicated_accessible_objects_set():
-    assert "self._video_call_btn.SetAccessible(AccessibleVideoCallButton())" in _CONVERSATIONS_SRC
-    assert "self._voice_call_btn.SetAccessible(AccessibleVoiceCallButton())" in _CONVERSATIONS_SRC
+    assert "annotate_shortcut(self._video_call_btn, AccessibleVideoCallButton())" in _CONVERSATIONS_SRC
+    assert "annotate_shortcut(self._voice_call_btn, AccessibleVoiceCallButton())" in _CONVERSATIONS_SRC
 
 
 def test_call_button_labels_have_no_mnemonic_in_any_language():

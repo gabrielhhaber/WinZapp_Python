@@ -15,6 +15,7 @@ from core.ai_media.writing import REPLY_MESSAGES, REPLY_TRANSCRIPT_CHARS
 from core.message_copy_format import format_copied_message
 from ui.accessible import AccessibleWritingHelp
 from ui.optional_button import OptionalButton
+from ui.shortcut_annotation import annotate_shortcut
 from ui.shortcut_bindings import popup_item_label
 
 
@@ -28,7 +29,7 @@ class AIWritingMixin:
         button = OptionalButton(
             parent, self.main_window, "composer", "writing_menu", label=label)
         button.SetName(label)
-        button.SetAccessible(AccessibleWritingHelp())
+        annotate_shortcut(button, AccessibleWritingHelp())
         button.Bind(wx.EVT_BUTTON, self._on_writing_help)
         button.Enable(self._writing_help_offered())
         return button
