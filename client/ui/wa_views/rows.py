@@ -14,7 +14,7 @@ import wx
 
 from ui.wa_views import drawing
 from ui.wa_views.avatars import avatars_of
-from ui.wa_views.row_data import active_nav_key, nav_badge, safe_row
+from ui.wa_views.row_data import PANEL_KEYS, active_nav_key, nav_badge, safe_row
 
 NAV_GLYPHS = {
     "conversations": "\uE8BD",
@@ -199,6 +199,9 @@ def draw_row(pen, fonts, main_window, row, rect, c, selected=False, hover=False,
     x, y, width, height = rect.x, rect.y, rect.width, rect.height
     if selected or hover:
         pen.box(x, y, width, height, fill=c.selected if selected else c.hover)
+    if selected:        # not by the fill alone
+        pen.box(x, y + 2, max(3, u * 3 // 4), height - 5, 1,
+                fill=c.selected_text if c.dark is None else c.accent)
     text = c.selected_text if selected else c.text
     secondary = c.selected_secondary if selected else c.secondary
     if row.caption:
@@ -290,6 +293,15 @@ class NavPainter(ListPainter):
         self.nav_panel = nav_panel
         super().__init__(nav_panel.nav_list, nav_panel.main_window)
         self.lst.Bind(wx.EVT_LEFT_DOWN, self._on_left_down)
+        for attribute, _key in PANEL_KEYS:
+            panel = getattr(self.main_window, attribute, None)
+            if panel is not None:       # Alt+6 opens the calls: another entry is active
+                panel.Bind(wx.EVT_SHOW, self._on_panel)
+
+    def _on_panel(self, event):
+        event.Skip()
+        if self.lst:
+            self.lst.Refresh(False)
 
     def wanted_unit(self):
         # Nothing but icons here: they grow with the font, as far as the

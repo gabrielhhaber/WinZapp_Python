@@ -27,6 +27,8 @@ class _Answer:
     (_Answer(payload={"status": "success", "response": None}), None, ("none", b"")),
     (_Answer(payload={"status": "error", "response": None}), None, ("failed", b"")),
     (_Answer(status=500), None, ("failed", b"")),
+    (_Answer(payload={"status": "success", "response": {"id": "1", "eurl": None}}), None, ("none", b"")),
+    (_Answer(payload={"status": "error", "response": {}}), None, ("failed", b"")),
     (_Answer(payload={"response": "https://a/x"}), _Answer(status=403), ("failed", b"")),
     (_Answer(payload={"response": "https://a/x"}), _Answer(content=b"<html>"), ("failed", b"")),
 ])
@@ -38,7 +40,7 @@ def test_the_three_answers(server, cdn, expected):
 
 def test_the_small_picture_is_asked_for_first():
     urls = []
-    payload = {"response": {"img": "https://a/small", "imgFull": "https://a/full"}}
+    payload = {"response": {"eurl": "https://a/e", "img": "https://a/small", "imgFull": "https://a/full"}}
     for small in (True, False):
         profile_picture.fetch_profile_picture_state(
             "http://x", "t", ANA, lambda *a, **k: _Answer(payload=payload),
@@ -233,6 +235,33 @@ def test_an_answer_that_arrives_after_the_data_was_removed_is_dropped(store, mon
     monkeypatch.setattr(store, "_ask", late)
     store.step(ANA)
     assert store._pictures == {} and files(store) == []
+
+
+def test_painting_never_waits_for_the_disk(store, monkeypatch):
+    """An antivirus can hold a file for a while; the window goes on."""
+    store._pictures["b@s.whatsapp.net"] = b""
+    store.answers[ANA] = ("picture", JPEG)
+    free = []
+
+    def write(key, data):
+        free.append(store._lock.acquire(blocking=False))
+        store._lock.release()
+    monkeypatch.setattr(store, "_write", write)
+    store.step(ANA)
+    monkeypatch.setattr(store, "_remove_file", lambda key: write(key, None))
+    store.forget(ANA)
+    assert free and all(free)
+
+
+def test_a_picture_forgotten_on_another_thread_is_drawn_again_by_the_window(store):
+    posted, told = [], []
+    store._post = lambda function, *args: posted.append((function, args))
+    store.add_listener(told.append)
+    store.forget(ANA)
+    assert told == [] and posted
+    for function, args in posted:
+        function(*args)
+    assert ANA in told
 
 
 def test_a_file_of_another_key_is_ignored(store, window):

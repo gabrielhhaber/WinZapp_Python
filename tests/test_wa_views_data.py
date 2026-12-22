@@ -68,6 +68,7 @@ def test_initials():
     assert row_data.initials("~Walker") == "W"
     assert row_data.initials("") == row_data.initials("👍") == ""
     assert row_data.initials("e\u0301lise") == "É"        # an accent of its own is not a letter
+    assert row_data.initials("\u0939\u093f\u0928\u094d\u0926\u0940") == "\u0939"     # one Hindi word
 
 
 def test_row_time_follows_windows():

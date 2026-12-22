@@ -69,6 +69,11 @@ def test_the_column_leaves_room_for_the_chat():
     assert layout.column_width(300, 100, 4) == 240
 
 
+def test_icons_go_below_only_when_the_field_has_no_room():
+    assert layout.icons_fit(400, 4, 40, 4)
+    assert not layout.icons_fit(400, 4, 60, 4)
+
+
 def test_icons_grow_with_the_font_up_to_a_point():
     assert [layout.grown(40, percent) for percent in (80, 100, 125, 150, 300)] == [40, 40, 50, 60, 60]
 
@@ -273,7 +278,7 @@ class TestApplying:
         layout.apply_for_current_theme(window)
         panel = window.conversations_panel
         rows = panel.conversation_panel.GetSizer()
-        assert rows.GetItem(0).GetSizer().GetItem(panel._search_open_btn) is not None
+        assert rows.GetItem(0).GetSizer().GetItem(panel._search_open_btn, recursive=True) is not None
         composer = panel.message_field.GetContainingSizer()
         assert composer.GetItem(panel._record_voice_system_btn) is not None
 
@@ -292,9 +297,35 @@ class TestApplying:
         window = build_window(frame, wraps=True)
         layout.apply_for_current_theme(window)
         frame.Layout()
-        assert window.conversations_panel.message_field.GetSize().width == 300
+        from ui.conversation_panel.composer import wrapped_field_width
+        field = window.conversations_panel.message_field
+        plain = 300                     # the width it had, for the font it had
+        assert field.GetMinSize().width == wrapped_field_width(field, {}) + 24 > plain
+        window.settings = {"user_interface": {"message_field_wrap_columns": 60, "font_scale_percent": 200}}
+        layout.apply_for_current_theme(window)
+        frame.Layout()
+        assert field.GetMinSize().width == wrapped_field_width(field, window.settings) + 24
         assert window.conversations_panel._emoji_btn.GetPosition().y > \
             window.conversations_panel.message_field.GetPosition().y
+
+    @pytest.mark.parametrize("width,percent", [(768, 150), (640, 100), (640, 200)])
+    def test_the_field_and_the_name_are_never_squeezed_out(self, frame, width, percent):
+        frame.SetSize((1200, 700))
+        window = build_window(frame, visible=("send_message_btn",))
+        window.settings = {"user_interface": {"font_scale_percent": percent}}
+        layout.apply_for_current_theme(window)
+        order = children_of(frame)
+        frame.SetSize((width, 700))
+        frame.Layout()
+        panel = window.conversations_panel
+        room = panel.conversation_panel.GetClientSize().width
+        for main, icon in ((panel.message_field, panel._emoji_btn), (panel._conv_data_btn, panel._video_call_btn)):
+            assert main.GetSize().width >= min(160, room - 28)
+            assert icon.GetPosition().y >= main.GetPosition().y + main.GetSize().height
+        assert children_of(frame) == order
+        frame.SetSize((1200, 700))      # room again: beside the field again
+        frame.Layout()
+        assert panel._emoji_btn.GetPosition().y < panel.message_field.GetPosition().y + panel.message_field.GetSize().height
 
     def test_captions_take_no_room_and_keep_their_text(self, frame):
         window = build_window(frame)
@@ -361,6 +392,27 @@ class TestApplying:
         run_later(frame)
         assert panel._wa_title.IsShown()
         assert panel.conversation_panel.GetPosition().x > 300
+
+    def test_a_locked_chat_sits_on_the_right_of_the_locked_list(self, frame):
+        window = build_window(frame)
+        layout.apply_for_current_theme(window)
+        order = children_of(frame)
+        window.conversations_panel.conversations_list.Hide()
+        window.locked_conversations_panel.Show()
+        run_later(frame)
+        locked, chat = window.locked_conversations_panel, window.conversations_panel
+        assert locked.GetPosition().x == 0 and chat.GetPosition().x >= locked.GetSize().width
+        assert children_of(frame) == order
+
+    def test_a_chat_column_that_fails_puts_the_conversation_back_too(self, frame, monkeypatch):
+        window = build_window(frame)
+        inner = window.conversations_panel.conversation_panel
+        before = [item.GetWindow() for item in inner.GetSizer().GetChildren()]
+        monkeypatch.setattr(layout, "_arrange_chat_column", lambda panel: 1 / 0)
+        with pytest.raises(ZeroDivisionError):
+            layout.apply_for_current_theme(window)
+        assert [item.GetWindow() for item in inner.GetSizer().GetChildren()] == before
+        assert inner.GetSizer().GetOrientation() == wx.VERTICAL
 
     def test_only_the_status_viewer_goes_on_the_right(self, frame):
         window = build_window(frame)

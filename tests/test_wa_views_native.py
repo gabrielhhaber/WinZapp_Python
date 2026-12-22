@@ -170,6 +170,31 @@ def test_the_rail_opens_an_entry_on_a_click_that_ends_on_it(frame, window, monke
     assert nav.nav_list.GetItemText(1) == "Archived"
 
 
+def test_the_rail_follows_a_panel_opened_with_the_keyboard(frame, window, monkeypatch):
+    window.get_archived_unread_count = lambda: 0
+    window.calls_panel = wx.Panel(frame)
+    window.calls_panel.Hide()
+    nav = NavPanel(frame, window)
+    painter = rows.NavPainter(nav)
+    drawn = []
+    monkeypatch.setattr(nav.nav_list, "Refresh", lambda *args: drawn.append(painter._active()))
+    window.calls_panel.Show()
+    window.calls_panel.Hide()
+    assert "calls" in drawn and drawn[-1] == "conversations"
+
+
+def test_the_selected_row_is_not_marked_by_its_fill_alone(frame, window):
+    lst = native_list(frame, ["Ana", "Bela"])
+    lst.Select(0)
+    image = picture_of(rows.RowsPainter(lst, window, Source()))
+    first, second = (lst.GetItemRect(index) for index in (0, 1))
+    def at(rect, x):
+        y = rect.y + rect.height // 2
+        return image.GetRed(x, y), image.GetGreen(x, y), image.GetBlue(x, y)
+    assert at(first, first.x + 1) != at(first, first.x + 8)
+    assert at(second, second.x + 1) == at(second, second.x + 8)
+
+
 def test_pointing_at_an_entry_says_its_name(frame, window):
     nav = NavPanel(frame, window)
     window.get_archived_unread_count = lambda: 0

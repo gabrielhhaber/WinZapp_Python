@@ -57,7 +57,8 @@ class AvatarStore:
         self._post = post
         self._clock = clock
         self._start_worker = start
-        self._lock = threading.Lock()
+        self._lock = threading.Lock()       # the memory: also taken while painting
+        self._disk = threading.Lock()       # the files: never waited for by it
         self._wake = threading.Event()
         self._worker = None
         self._generation = 0        # clear() drops what is still on its way
@@ -119,9 +120,11 @@ class AvatarStore:
             self._generation += 1       # an answer on its way may be the old one
             for key in keys:
                 self._drop(key)
+        with self._disk:
+            for key in keys:
                 self._remove_file(key)
-        for key in keys:
-            self._tell(key)
+        for key in keys:        # a phone's lock comes on a thread of its own
+            self._post(self._tell, key)
 
     def clear(self):
         """The account's data is being removed."""
@@ -132,6 +135,8 @@ class AvatarStore:
             self._stale.clear()
             self._retry_at.clear()
             self._visible.clear()
+        with self._disk:
+            pass                # what was being written is written: its folder goes next
 
     def _drop(self, key):
         self._pictures.pop(key, None)
@@ -197,7 +202,8 @@ class AvatarStore:
         generation = self._generation
         private = self.main_window.is_chat_locked(key)
         if private:
-            self._remove_file(key)
+            with self._disk:
+                self._remove_file(key)
         if key not in self._pictures and not private:
             data, age = self._read(key)
             if data is not None:
@@ -216,7 +222,7 @@ class AvatarStore:
         if state == "picture" and not data:
             self._later(key)        # not a picture we can read
             return True
-        with self._lock:        # clear() is followed by the removal of the folder
+        with self._disk:        # nothing is written after clear() or forget()
             if not private and generation == self._generation:
                 self._write(key, data)
         self._found(key, data, generation)

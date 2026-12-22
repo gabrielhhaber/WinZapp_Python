@@ -41,7 +41,7 @@ class Row:
 
 def initials(name: str) -> str:
     """Up to two letters for an avatar: 'Ana Silva' -> 'AS'."""
-    words = "".join(c if c.isalnum() or unicodedata.combining(c) else " "
+    words = "".join(c if c.isalnum() or unicodedata.category(c)[0] == "M" else " "
                     for c in unicodedata.normalize("NFC", name or "")).split()
     letters = [word[0].upper() for word in words if word[0].isalnum()]
     return "".join(letters[:2])
@@ -224,7 +224,7 @@ def safe_row(source, index, text) -> Row:
 
 #: Which navigation entry a shown panel belongs to: Alt+number switches the
 #: panel without moving the navigation list's own selection.
-_PANEL_KEYS = (
+PANEL_KEYS = (
     ("communities_panel", "communities"),
     ("channels_panel", "channels"),
     ("contacts_panel", "contacts"),
@@ -237,7 +237,7 @@ _PANEL_KEYS = (
 
 def active_nav_key(shown) -> str:
     """`shown(attribute) -> bool`; 'conversations' when no other panel is."""
-    return next((key for attribute, key in _PANEL_KEYS if shown(attribute)), "conversations")
+    return next((key for attribute, key in PANEL_KEYS if shown(attribute)), "conversations")
 
 
 def nav_badge(main_window, key) -> int:

@@ -499,6 +499,10 @@ class ChatListMixin:
         # Keep them aligned even before the window is first shown.
         if self.IsShown() or self._virtual_buffer_enabled():
             self.add_chats_to_ui()
+        if getattr(self, "_visual_layout_active", False):
+            # Drawn there, not in the row's text: a chat muted or blocked.
+            for panel in (self.archived_conversations_panel, self.locked_conversations_panel):
+                panel.conversations_list.Refresh()
         # Refresh title whenever chat list / unread counts change.
         # Tray tooltip is only refreshed while the window is hidden — when
         # visible the title already shows unread counts, and RemoveIcon/SetIcon

@@ -23,6 +23,7 @@ from urllib.parse import quote
 # The record's keys in the order they are worth trying: the full-size picture
 # first, then the thumbnail, then the legacy "eurl" both point back to.
 _URL_KEYS = ("imgFull", "img", "eurl")
+_SMALL_KEYS = ("img", "eurl", "imgFull")
 
 # A profile picture is a small JPEG; anything past this is not one.
 MAX_PICTURE_BYTES = 10 * 1024 * 1024
@@ -110,7 +111,8 @@ def fetch_profile_picture_state(base_url, token, jid, api_get, http_get, fallbac
     to show, or ("failed", b"") when nothing definite was learned. *small*
     prefers the thumbnail to the full-size picture."""
     candidates = []
-    keys = tuple(reversed(_URL_KEYS)) if small else _URL_KEYS
+    keys = _SMALL_KEYS if small else _URL_KEYS
+    nothing = "failed"
     try:
         r = api_get(
             profile_pic_api_url(base_url, token, jid),
@@ -126,6 +128,9 @@ def fetch_profile_picture_state(base_url, token, jid, api_get, http_get, fallbac
             url = picture_url_from_response(payload, keys)
             if url:
                 candidates.append(url)
+            elif (isinstance(payload, dict) and payload.get("status") in (None, "success")
+                    and isinstance(payload.get("response"), dict)):
+                nothing = "none"        # a record with no address: no picture to show
         else:
             logging.info("[profile_picture] server answered %s", r.status_code)
     except Exception as exc:
@@ -145,7 +150,7 @@ def fetch_profile_picture_state(base_url, token, jid, api_get, http_get, fallbac
         data = r.content or b""
         if 0 < len(data) <= MAX_PICTURE_BYTES and picture_extension(data):
             return "picture", data
-    return "failed", b""
+    return nothing, b""
 
 
 def save_picture(folder: str, jid: str, data: bytes) -> str:

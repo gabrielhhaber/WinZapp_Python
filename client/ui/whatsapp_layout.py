@@ -28,6 +28,7 @@ import wx
 
 from core import font_scale
 from ui import theme
+from ui.conversation_panel.composer import wrapped_field_width
 from ui.list_column_fit import bind_single_column_fit
 from ui.theme_colours import OUTLINE
 
@@ -113,6 +114,12 @@ def column_width(total, percent, unit) -> int:
     return int(min(wanted, max(60 * unit, total * 0.38)))
 
 
+def icons_fit(total, icons, side, unit) -> bool:
+    """Whether a row *total* wide has room for its *icons*, *side* pixels
+    each, and 40 units of the field or the name they stand beside."""
+    return total - icons * (side + 6) - 28 >= 40 * unit
+
+
 def grown(size, percent, most=150) -> int:
     """*size* in pixels at the chosen font size. Icons stop growing at *most*:
     past it they would leave no room for the field beside them."""
@@ -128,8 +135,12 @@ def apply_for_current_theme(main_window) -> None:
     was; any other part that fails is logged and stays the plain one."""
     panel = main_window.conversations_panel
     if not getattr(panel, "_wa_left", None):
-        _arrange_conversation(panel)
-        _arrange_chat_column(panel)
+        undo = _arrange_conversation(panel)
+        try:
+            _arrange_chat_column(panel)
+        except Exception:
+            undo()
+            raise
     for step in (_arrange_navigation, _arrange_side_panels, _dress_conversations, _install_views,
                  place_chat_panels):
         try:
@@ -175,19 +186,25 @@ def _let_go(sizer, kept):
 
 def rebuild(window, orientation, build):
     """Give *window* a new sizer, filled by build(sizer, specs) with what the
-    old one held. If that fails the old one gets everything back, in order."""
+    old one held. If that fails the old one gets everything back, in order.
+    Returns what puts everything back later."""
     old = window.GetSizer()
     specs = _take_out(old)
     made = wx.BoxSizer(orientation)
+    was = old.GetOrientation()
+
+    def put_back(sizer):
+        _let_go(made, [spec[0] for spec in specs])
+        for spec in specs:
+            sizer.Add(*spec)
+        return sizer
     try:
         build(made, specs)
     except Exception:
-        _let_go(made, [spec[0] for spec in specs])
-        for spec in specs:
-            old.Add(*spec)
+        put_back(old)
         raise
     window.SetSizer(made)       # deletes the empty old one
-    return made
+    return lambda: window.SetSizer(put_back(wx.BoxSizer(was)))
 
 
 def _is_push_button(target) -> bool:
@@ -211,28 +228,72 @@ def _arrange_conversation(panel):
             if target is field or _holds(target, field):
                 name = "message_field"
             items.append((name, _is_push_button(target)))
+        panel._wa_icon_rows = []
         for kind, row in plan_conversation(items, wraps):
-            _add_row(sizer, kind, [specs[index] for index in row], field)
+            made = _add_row(sizer, kind, [specs[index] for index in row], field)
+            if made is not None:
+                panel._wa_icon_rows.append(made)
 
-    rebuild(panel.conversation_panel, wx.VERTICAL, build)
+    return rebuild(panel.conversation_panel, wx.VERTICAL, build)
 
 
 def _add_row(sizer, kind, specs, field):
+    # Each row is in the sizer before anything is in the row: a failure takes
+    # everything out again from there.
     if kind == "one":
         sizer.Add(*specs[0])
     elif kind == "buttons":
         row = wx.WrapSizer(wx.HORIZONTAL)
+        sizer.Add(row, 0, wx.EXPAND | wx.LEFT | wx.RIGHT, 6)
         for target, *_rest in specs:
             row.Add(target, 0, wx.RIGHT | wx.BOTTOM, 6)
-        sizer.Add(row, 0, wx.EXPAND | wx.LEFT | wx.RIGHT, 6)
     else:
-        row = wx.BoxSizer(wx.HORIZONTAL)
-        for number, (target, *_rest) in enumerate(specs):
-            if target is field or (kind == "header" and not number):
-                row.Add(target, 1, wx.EXPAND | wx.LEFT | wx.RIGHT, 8 if target is field else 0)
+        targets = [spec[0] for spec in specs]
+        return IconRow(sizer, targets, field if kind == "composer" else targets[0])
+    return None
+
+
+class IconRow:
+    """The message field or the chat's name with icons beside it, or below it
+    in a window with no room for both."""
+
+    def __init__(self, sizer, targets, main):
+        self.targets, self.main = targets, main
+        self.under = False
+        box = wx.BoxSizer(wx.VERTICAL)
+        sizer.Add(box, 0, wx.EXPAND | wx.ALL, 6)
+        self.beside, self.below = wx.BoxSizer(wx.HORIZONTAL), wx.WrapSizer(wx.HORIZONTAL)
+        box.Add(self.beside, 0, wx.EXPAND)
+        box.Add(self.below, 0, wx.EXPAND)
+        self._fill()
+
+    def _fill(self):
+        for target in self.targets:
+            if target is self.main:
+                self.beside.Add(target, 1, wx.EXPAND | wx.LEFT | wx.RIGHT,
+                                8 if isinstance(target, wx.TextCtrl) else 0)
             else:
-                row.Add(target, 0, wx.ALIGN_CENTER_VERTICAL | wx.LEFT | wx.RIGHT, 3)
-        sizer.Add(row, 0, wx.EXPAND | wx.ALL, 6)
+                (self.below if self.under else self.beside).Add(
+                    target, 0, wx.ALIGN_CENTER_VERTICAL | wx.LEFT | wx.RIGHT, 3)
+
+    def fit(self, total, side, unit) -> bool:
+        """True when the icons moved. All of them are counted, also the ones
+        hidden now, or they would jump while someone types."""
+        under = not icons_fit(total, len(self.targets) - 1, side, unit)
+        if under == self.under:
+            return False
+        self.under = under
+        _take_out(self.beside)
+        _take_out(self.below)
+        self._fill()
+        return True
+
+
+def _fit_icons(panel):
+    inner = panel.conversation_panel
+    unit = _unit(panel)
+    side = grown(10 * unit, _percent(panel.main_window))
+    return any([row.fit(inner.GetClientSize().width, side, unit) for row in panel._wa_icon_rows])
 
 
 def _arrange_chat_column(panel):
@@ -371,6 +432,7 @@ def place_chat_panels(main_window):
             _call_later(place_chat_panels, main_window)
         for window in [panel, panel.conversations_list] + others:
             window.Bind(wx.EVT_SHOW, on_show)
+        _put_before(panel, others)
     if not panel:
         return
     own_list = panel.conversations_list.IsShown()
@@ -389,6 +451,19 @@ def place_chat_panels(main_window):
     panel.Layout()
 
 
+def _put_before(panel, others):
+    """The locked list comes after the chat in the window; on its left here."""
+    sizer = panel.GetContainingSizer()
+    if sizer is None:
+        return
+    for other in others:
+        item = sizer.GetItem(other)
+        spec = (other, item.GetProportion(), item.GetFlag(), item.GetBorder())
+        sizer.Detach(other)
+        place = next(index for index, held in enumerate(sizer.GetChildren()) if held.GetWindow() is panel)
+        sizer.Insert(place, *spec)
+
+
 def _call_later(function, *args):
     if wx.GetApp() is not None:     # windows still report while the app ends
         wx.CallAfter(lambda: args[0] and function(*args))
@@ -403,6 +478,11 @@ def _dress_conversations(main_window):
         panel._wa_dressed = True
         for name in ("search_label", "_wa_list_label", "conversations_label", "messages_label"):
             _hide_caption(getattr(panel, name))
+
+        def on_size(event):
+            event.Skip()        # wx places the controls after this
+            _fit_icons(panel)
+        panel.conversation_panel.Bind(wx.EVT_SIZE, on_size)
         for lst in [panel.conversations_list] + list(panel._message_list_controls.values()):
             _flat_list(lst)
     panel._wa_title.SetLabel(main_window.i18n.t("conversations").replace("&", ""))
@@ -416,6 +496,8 @@ def _dress_conversations(main_window):
         len(panel._pinned_messages) if panel._pinned_snapshot_known else 0)
     _dress_field(panel, panel.search_field, panel.search_label)
     _dress_message_field(panel, percent)
+    if _fit_icons(panel):
+        panel.conversation_panel.Layout()
     for owner in (panel, main_window.archived_conversations_panel):
         if theme.current_theme() != theme.THEME_SYSTEM:
             radio = owner._filter_radio
@@ -505,18 +587,18 @@ def _dress_message_field(panel, percent):
     field, unit = panel.message_field, _unit(panel)
     parent = panel.conversation_panel
     surface = getattr(parent, "_wa_surface", None)
+    wraps = not field.HasFlag(wx.TE_DONTWRAP)
     if surface is None:
         surface = parent._wa_surface = Surface(parent)
         surface.follow(field, unit)
         _flat(field)
-        # Its width when it wraps at a number of characters: that setting's.
-        panel._wa_field_width = field.GetMinSize().width
-        if panel._wa_field_width <= 0:
+        if not wraps:
             theme._win32.drop_scrollbars(field.GetHandle())
     font_scale.set_base_size(field, BODY_POINTS, percent)
     theme._win32.set_margins(field.GetHandle(), 3 * unit)
-    width = panel._wa_field_width
-    field.SetMinSize((width if width > 0 else 40 * unit, 2 * _line_height(field) + 2 * unit))
+    # When it wraps at a number of characters, its width is that setting's.
+    width = wrapped_field_width(field, panel.main_window.settings) + 6 * unit if wraps else 40 * unit
+    field.SetMinSize((width, 2 * _line_height(field) + 2 * unit))
     surface.refresh()
 
 
@@ -540,7 +622,8 @@ class Surface:
 
         def on_change(event):
             event.Skip()
-            self.window.RefreshRect(self._around(field, room))
+            if field and self.window:       # not while the window is destroyed
+                self.window.RefreshRect(self._around(field, room))
         for event in (wx.EVT_SET_FOCUS, wx.EVT_KILL_FOCUS, wx.EVT_SIZE, wx.EVT_MOVE, wx.EVT_SHOW):
             field.Bind(event, on_change)
         return True
