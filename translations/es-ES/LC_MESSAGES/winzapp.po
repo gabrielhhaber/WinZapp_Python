@@ -2679,16 +2679,6 @@ msgctxt "alpha_updates_label"
 msgid "C&heck for alpha updates (unstable)"
 msgstr "Buscar actualizaciones a&lpha (inestables)"
 
-#: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
-msgctxt "alpha_updates_tooltip"
-msgid ""
-"Alpha builds are produced automatically for every change made to WinZapp and"
-" have not been tested. They may contain bugs."
-msgstr ""
-"Las versiones alpha se generan automáticamente con cada cambio realizado en "
-"WinZapp y no han sido probadas. Pueden contener errores."
-
 #: translations/en-US/LC_MESSAGES/winzapp.po client/core/tray_manager.py
 #: client/ui/conversation_panel/formatting.py
 msgctxt "and"
@@ -18558,16 +18548,6 @@ msgid "Use old &WhatsApp sounds (2016)"
 msgstr "Utilizar sonidos antiguos de &WhatsApp (2016)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
-msgctxt "sound_classic_2016_unavailable"
-msgid ""
-"This option requires the full sound set; it is not available when only "
-"WhatsApp's sounds are installed."
-msgstr ""
-"Esta opción requiere el conjunto completo de sonidos; no está disponible "
-"cuando solo están instalados los sonidos de WhatsApp."
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "sound_event_ai_processing"
 msgid "AI processing in progress"
 msgstr "Procesamiento con IA en curso"
@@ -25454,21 +25434,6 @@ msgctxt "ui_hide_unnamed_sender_numbers"
 msgid "Hide &phone numbers of unnamed senders in messages"
 msgstr ""
 "Ocultar los &números de teléfono de remitentes sin nombre en los mensajes"
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
-msgctxt "ui_hide_unnamed_sender_numbers_help"
-msgid ""
-"In message rows and open-chat announcements, omit the sender prefix when no "
-"name is available. Applies to private and group chats, including reply "
-"prefixes. Names, message content, chat titles and other notifications stay "
-"unchanged. Off by default."
-msgstr ""
-"En las filas de mensajes y los anuncios del chat abierto, omite el prefijo "
-"del remitente cuando no hay un nombre disponible. Se aplica a chats "
-"individuales y de grupo, incluidos los prefijos de respuesta. Los nombres, "
-"el contenido de los mensajes, los títulos de los chats y las demás "
-"notificaciones no cambian. Desactivado de forma predeterminada."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py

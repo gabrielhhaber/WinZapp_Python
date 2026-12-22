@@ -4,6 +4,7 @@ Toto vydání přináší opravy oproti verzi 3.0.0.0.
 
 NOVINKY
 
+- Nastavení (issue 1203): mizí nápovědy, které se zobrazovaly jen po najetí myší nebo je čtečka obrazovky nečetla (u alfa aktualizací, čísel odesílatelů bez jména, „Ponechat archivované chaty“ a starých zvuků). V instalacích jen se zvuky WhatsApp se pole „Používat staré zvuky WhatsApp (2016)“ už nezobrazuje místo toho, aby bylo zakázané.
 - Nastavení (issue 1203): na stránce Přístupnost se ohlašování psaní stává prvním řádkem seznamu zaškrtávacích polí "Ohlašovat", spolu s ostatními oznámeními, místo samostatného pole. Volba upozornění na psaní na stránce Zvuky událostí zůstává s ním propojená. Zmizela také volba "Odebrat zkratky z popisu tlačítek", která už nic nedělala, protože WinZapp pro navigaci klávesou Tab používá anotace Windows.
 - Nastavení (issue 1203): Soukromí a Profil WhatsApp už nejsou okna otevírána tlačítky, ale dvě kategorie seznamu, "Soukromí WhatsApp" a "Profil WhatsApp", těsně před Připojením. Každá při otevření načte data z WhatsApp a změny odešle vlastním tlačítkem jako dříve. Soubor > Nastavení WhatsApp se otevře na Soukromí WhatsApp.
 - Protokoly (issue 1294): WinZapp nyní uchovává protokol předchozího spuštění jako log.log.1 místo jeho smazání při každém spuštění a instalační protokol aktualizace (update_install.log) označuje každou fázi časem (čekání na ukončení WinZappu, kopírování, opětovné spuštění a úklid). Dříve zamrznutí zakončené restartem smazalo relaci, která selhala, a aktualizace, která zablokovala počítač, nezanechala žádnou stopu o své fázi.

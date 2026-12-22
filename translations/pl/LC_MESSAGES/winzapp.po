@@ -2701,16 +2701,6 @@ msgctxt "alpha_updates_label"
 msgid "C&heck for alpha updates (unstable)"
 msgstr "Sprawdzaj aktualizacje a&lfa (niestabilne)"
 
-#: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
-msgctxt "alpha_updates_tooltip"
-msgid ""
-"Alpha builds are produced automatically for every change made to WinZapp and"
-" have not been tested. They may contain bugs."
-msgstr ""
-"Wersje alfa są tworzone automatycznie przy każdej zmianie w programie "
-"WinZapp i nie zostały przetestowane. Mogą zawierać błędy."
-
 #: translations/en-US/LC_MESSAGES/winzapp.po client/core/tray_manager.py
 #: client/ui/conversation_panel/formatting.py
 msgctxt "and"
@@ -18602,16 +18592,6 @@ msgid "Use old &WhatsApp sounds (2016)"
 msgstr "&Używaj starych dźwięków WhatsAppa (2016)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
-msgctxt "sound_classic_2016_unavailable"
-msgid ""
-"This option requires the full sound set; it is not available when only "
-"WhatsApp's sounds are installed."
-msgstr ""
-"Ta opcja wymaga pełnego zestawu dźwięków; jest niedostępna, gdy "
-"zainstalowane są tylko dźwięki WhatsApp."
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "sound_event_ai_processing"
 msgid "AI processing in progress"
 msgstr "Przetwarzanie przez AI w toku"
@@ -25640,21 +25620,6 @@ msgstr "Ukr&yj nadawcę przy moich wiadomościach na liście wiadomości"
 msgctxt "ui_hide_unnamed_sender_numbers"
 msgid "Hide &phone numbers of unnamed senders in messages"
 msgstr "Ukrywaj &numery telefonów nadawców bez nazwy w wiadomościach"
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
-msgctxt "ui_hide_unnamed_sender_numbers_help"
-msgid ""
-"In message rows and open-chat announcements, omit the sender prefix when no "
-"name is available. Applies to private and group chats, including reply "
-"prefixes. Names, message content, chat titles and other notifications stay "
-"unchanged. Off by default."
-msgstr ""
-"Pomija numer telefonu nadawcy przed treścią wiadomości i w komunikatach "
-"otwartego czatu, jeśli jego nazwa jest niedostępna. Dotyczy czatów "
-"prywatnych i grupowych, także oznaczeń nadawców cytowanych wiadomości. "
-"Nazwy, treść wiadomości, tytuły czatów i inne powiadomienia pozostają bez "
-"zmian. Domyślnie wyłączone."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py

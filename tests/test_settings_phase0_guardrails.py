@@ -53,9 +53,9 @@ def test_no_parenthetical_mnemonics_in_en_us_catalog():
     assert not re.findall(r"\(&\w\)", po)
 
 
-#: Hover-only or dead help calls still in the settings modules; phase 2 of
-#: the reorganisation removes them, so this count may only go down.
-HELP_CALL_BUDGET = {"settings_dialog.py": 6, "whatsapp_privacy_panel.py": 1}
+#: Hover-only or dead help calls are gone from the settings modules (issue 1203,
+#: phase 2); none may come back.
+HELP_CALL_BUDGET = {"settings_dialog.py": 0, "whatsapp_privacy_panel.py": 0}
 
 
 def test_settings_help_and_tooltip_calls_do_not_grow():

@@ -594,7 +594,6 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         self._alpha_updates_check = wx.CheckBox(
             self._general_page, label=i18n.t("alpha_updates_label")
         )
-        self._alpha_updates_check.SetToolTip(i18n.t("alpha_updates_tooltip"))
         gen_sizer.Add(self._alpha_updates_check, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
 
         # Off by default: an accepted update (WinZapp's or the WPPConnect
@@ -1203,22 +1202,18 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         # the classic files from the default pack (core/sound_system.py
         # CLASSIC_EVENT_FILES). A WhatsApp-only sound install (the marker
         # core/sound_selection reads) prunes those files, so there the
-        # checkbox is disabled with the reason next to it instead of
-        # silently doing nothing. The stored setting is left untouched
-        # either way, so it applies again as-is if the full set comes back.
+        # checkbox is not offered instead of silently doing nothing. The
+        # stored setting is left untouched either way, so it applies again
+        # as-is if the full set comes back.
         self._classic_sounds_cb = wx.CheckBox(
             self._sound_events_page, label=i18n.t("sound_classic_2016_label")
         )
         se_sizer.Add(self._classic_sounds_cb, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
-        self._classic_sounds_note = wx.StaticText(
-            self._sound_events_page, label=i18n.t("sound_classic_2016_unavailable")
-        )
-        se_sizer.Add(self._classic_sounds_note, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
         if current_mode(_outer_exe_dir()) == MODE_WHATSAPP:
-            self._classic_sounds_cb.Disable()
-            self._classic_sounds_cb.SetToolTip(i18n.t("sound_classic_2016_unavailable"))
+            # Only WhatsApp's own sounds are installed: nothing to switch to, so
+            # the box is not offered (the stored choice is kept).
+            self._classic_sounds_cb.Hide()
         else:
-            self._classic_sounds_note.Hide()
             self._classic_sounds_cb.Bind(wx.EVT_CHECKBOX, self._on_classic_sounds_toggle)
 
 
@@ -1854,9 +1849,6 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         self_ref_sizer.Add(self._hide_own_sender_cb, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
         self._hide_unnamed_sender_numbers_cb = wx.CheckBox(
             self._messages_page, label=i18n.t("ui_hide_unnamed_sender_numbers")
-        )
-        self._hide_unnamed_sender_numbers_cb.SetHelpText(
-            i18n.t("ui_hide_unnamed_sender_numbers_help")
         )
         self_ref_sizer.Add(self._hide_unnamed_sender_numbers_cb, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
 
@@ -3358,7 +3350,8 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
 
     def _classic_sounds_ticked(self) -> bool:
         cb = getattr(self, "_classic_sounds_cb", None)
-        return bool(cb is not None and cb.IsEnabled() and cb.GetValue())
+        # Hidden on a WhatsApp-only install (nothing to switch to), whatever is stored.
+        return bool(cb is not None and cb.IsShown() and cb.IsEnabled() and cb.GetValue())
 
     def _on_classic_sounds_toggle(self, event):
         """Ticking the old-sounds box without the files asks to download them;
@@ -5257,7 +5250,6 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._update_ready_choice.SetItems([i18n.t("update_ready_action_ask"),
                                                 i18n.t("update_ready_action_notify")])
             self._update_ready_choice.SetSelection(max(selection, 0))
-            self._alpha_updates_check.SetToolTip(i18n.t("alpha_updates_tooltip"))
             self._language_label.SetLabel(i18n.t("language_label"))
             self._switch_behavior_box.SetLabel(i18n.t("acc_switch_behavior_label"))
             self._switch_behavior_single_rb.SetLabel(i18n.t("acc_switch_behavior_single"))
@@ -5324,7 +5316,6 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._mark_unsaved_contacts_cb.SetLabel(i18n.t("ui_mark_unsaved_contacts"))
         if ready(self, "messages"):
             self._hide_unnamed_sender_numbers_cb.SetLabel(i18n.t("ui_hide_unnamed_sender_numbers"))
-            self._hide_unnamed_sender_numbers_cb.SetHelpText(i18n.t("ui_hide_unnamed_sender_numbers_help"))
         if ready(self, "chats"):
             self._show_delivery_status_cb.SetLabel(i18n.t("ui_show_delivery_status_in_chat_list"))
             self._open_communities_in_panel_cb.SetLabel(i18n.t("ui_open_communities_in_panel"))
@@ -5434,9 +5425,6 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._typing_feedback.relabel()
             self._sound_event_files.relabel()
             self._classic_sounds_cb.SetLabel(i18n.t("sound_classic_2016_label"))
-            self._classic_sounds_note.SetLabel(i18n.t("sound_classic_2016_unavailable"))
-            if not self._classic_sounds_cb.IsEnabled():
-                self._classic_sounds_cb.SetToolTip(i18n.t("sound_classic_2016_unavailable"))
         packs = self.main_window._sound_packs
         if ready(self, "sounds"):
             pack_sel = self._sound_pack_combo.GetSelection()
