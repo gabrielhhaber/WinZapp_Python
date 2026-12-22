@@ -8197,6 +8197,7 @@ msgstr "Wystąpił błąd podczas zapisywania pliku wiadomości:"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/text_helpers.py
 #: client/ui/dialogs/event_dialog.py client/ui/dialogs/schedule_dialog.py
+#: client/ui/wa_views/row_data.py
 msgctxt "date_fmt"
 msgid "%m/%d/%Y"
 msgstr "%d.%m.%Y"
@@ -19845,7 +19846,6 @@ msgid "Deleting the status..."
 msgstr "Usuwanie statusu..."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/conversation_panel/message_rendering.py
 msgctxt "status_delivered"
 msgid "Delivered"
 msgstr "Dostarczono"
@@ -19857,7 +19857,7 @@ msgid "Discard"
 msgstr "Odrzuć"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/conversation_panel/message_rendering.py client/ui/wa_views.py
+#: client/ui/conversation_panel/message_rendering.py
 msgctxt "status_edited"
 msgid "Edited"
 msgstr "Edytowano"
@@ -19940,7 +19940,6 @@ msgid "Status {current} of {total}"
 msgstr "Status {current} z {total}"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/conversation_panel/message_rendering.py
 msgctxt "status_pending"
 msgid "Pending"
 msgstr "Oczekuje"
@@ -19965,7 +19964,6 @@ msgid "Play/Pause status"
 msgstr "Odtwórz/wstrzymaj status"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/conversation_panel/message_rendering.py
 msgctxt "status_played"
 msgid "Played"
 msgstr "Odtworzono"
@@ -20021,7 +20019,6 @@ msgid "Reacted to your status: {emoji}"
 msgstr "Zareagował(a) na Twój status: {emoji}"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/conversation_panel/message_rendering.py
 #: client/ui/dialogs/message_row_order_dialog.py
 msgctxt "status_read"
 msgid "Read"
@@ -20094,7 +20091,6 @@ msgstr "&Opublikuj status"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/message_data.py
-#: client/ui/conversation_panel/message_rendering.py
 msgctxt "status_sent"
 msgid "Sent"
 msgstr "Wysłano"
@@ -20122,7 +20118,6 @@ msgid "&Status text"
 msgstr "&Tekst statusu"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/conversation_panel/message_rendering.py
 msgctxt "status_unconfirmed"
 msgid "Delivery unconfirmed"
 msgstr "Dostarczenie niepotwierdzone"
@@ -21953,6 +21948,7 @@ msgstr "WinZapp | Ważna informacja"
 #: client/main_window/chat_list.py client/ui/conversation_panel/formatting.py
 #: client/ui/conversation_panel/text_helpers.py
 #: client/ui/dialogs/event_dialog.py client/ui/dialogs/schedule_dialog.py
+#: client/ui/wa_views/row_data.py
 msgctxt "time_fmt"
 msgid "%I:%M %p"
 msgstr "%H:%M"
