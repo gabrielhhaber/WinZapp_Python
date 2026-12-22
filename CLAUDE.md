@@ -73,6 +73,40 @@ you open a matching file; the reasoning is in `docs/traps/` and
    split further, as CI does), and `uv sync` when the environment needs it.
    Rule 1 still holds there.
 
+## Performance and resources (standing rules)
+
+The full standard is imported below and applies to every change. In short:
+
+- The GUI thread never waits: network, database beyond a point read, large
+  files, encryption of more than a message, search over large sets, audio/video
+  conversion, external processes, AI, sync and backup run off it, and nothing
+  on it calls `Future.result()`, `Thread.join()`, `Event.wait()`,
+  `subprocess.run()` or `time.sleep()`. `uv run python winzapp_tools/risky_patterns.py`
+  lists them; `tests/test_development_standards.py` fails if a GUI file gains one.
+- Every resource has an owner and is released on success, error, cancel and exit;
+  every cache, queue and per-id map has a bound and an invalidation rule.
+- A stale result is dropped (account, conversation, newest request) and its
+  resources freed; a write that must not be lost survives an exit.
+- Accessibility counts as correctness; it is confirmed only by a screen reader
+  test, otherwise the report says it was not run.
+- Measure before and after on synthetic data; never hide growth with `gc.collect()`.
+- Before calling a task done, answer the checklist in section 10 of the standard,
+  and say which checks could not be run.
+
+@docs/development/performance-and-resource-management.md
+
+## Testing by risk (standing rules)
+
+Choose tests by the risk and reach of the change; the full rules are in
+`docs/development/testing-strategy.md`. In short:
+
+- Level 1, documentation, texts and translations: static and localization checks, plus the tests that read the files you changed.
+- Level 2, a small isolated change: the tests of the changed components and their direct dependencies.
+- Level 3, several components: their regression and integration tests.
+- Level 4, architecture, migrations, shared infrastructure, security, final integration: the complete suite when justified or required (locally one serial run, rule 7).
+- Read the diff and the real dependencies first, run the fastest relevant tests first, rerun only what a fix affects, and never repeat the full suite or an unchanged passing check for a small change.
+- If the reach is unclear, test at the next level up. Report targeted and complete runs separately, and say what was not run.
+
 ## What this is
 
 A free Windows desktop WhatsApp client built for accessibility

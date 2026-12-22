@@ -111,6 +111,8 @@ cross-cutting change, never with `-n`. In a cloud session (no WinZapp running
 next to you) `-n auto` and `--shard K/N` are fine (CLAUDE.md, rule 7). Never
 pass `--run-wx-gui`.
 
+Choose and report tests as in `docs/development/testing-strategy.md`: by the risk and reach of the change, targeted before complete, nothing repeated without a reason.
+
 Hand the diff to `winzapp-reviewer` before opening a PR. Report what you did,
 what you tested and what you left out. Commit only when the user asks.
 
