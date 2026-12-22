@@ -2675,16 +2675,6 @@ msgctxt "alpha_updates_label"
 msgid "C&heck for alpha updates (unstable)"
 msgstr "Verificar atualizações a&lpha (instáveis)"
 
-#: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
-msgctxt "alpha_updates_tooltip"
-msgid ""
-"Alpha builds are produced automatically for every change made to WinZapp and"
-" have not been tested. They may contain bugs."
-msgstr ""
-"As versões alpha são geradas automaticamente a cada alteração enviada ao "
-"WinZapp e não passaram por testes. Podem conter falhas."
-
 #: translations/en-US/LC_MESSAGES/winzapp.po client/core/tray_manager.py
 #: client/ui/conversation_panel/formatting.py
 msgctxt "and"
@@ -18561,16 +18551,6 @@ msgid "Use old &WhatsApp sounds (2016)"
 msgstr "Utilizar sons antigos do &WhatsApp (2016)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
-msgctxt "sound_classic_2016_unavailable"
-msgid ""
-"This option requires the full sound set; it is not available when only "
-"WhatsApp's sounds are installed."
-msgstr ""
-"Esta opção requer o conjunto completo de sons; não está disponível quando "
-"apenas os sons do WhatsApp estão instalados."
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "sound_event_ai_processing"
 msgid "AI processing in progress"
 msgstr "Processamento com IA em curso"
@@ -25448,21 +25428,6 @@ msgstr "Ocultar o remetente &nas minhas mensagens da lista de mensagens"
 msgctxt "ui_hide_unnamed_sender_numbers"
 msgid "Hide &phone numbers of unnamed senders in messages"
 msgstr "Ocultar números &de telefone de remetentes sem nome nas mensagens"
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
-msgctxt "ui_hide_unnamed_sender_numbers_help"
-msgid ""
-"In message rows and open-chat announcements, omit the sender prefix when no "
-"name is available. Applies to private and group chats, including reply "
-"prefixes. Names, message content, chat titles and other notifications stay "
-"unchanged. Off by default."
-msgstr ""
-"Nas linhas de mensagens e nos anúncios da conversa aberta, omite o prefixo "
-"do remetente quando não há nome disponível. Aplica-se a conversas "
-"individuais e de grupo, incluindo prefixos de respostas. Nomes, conteúdo das"
-" mensagens, títulos de conversas e outras notificações não mudam. Desativado"
-" por predefinição."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py

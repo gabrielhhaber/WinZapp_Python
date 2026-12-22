@@ -4,6 +4,7 @@ This release brings fixes on top of 3.0.0.0.
 
 WHAT'S NEW
 
+- Settings (issue 1203): the hints that only showed when hovering, or that screen readers did not read, are gone (those for alpha updates, phone numbers of unnamed senders, "Keep chats archived" and the old sounds). On installs with only WhatsApp's sounds, the "Use old WhatsApp sounds (2016)" box is no longer shown instead of being disabled.
 - Settings (issue 1203): on the Accessibility page, announcing when someone is typing becomes the first row of the "Announce" check list, with the other announcements, instead of a lone check box. The typing choice on the Event sounds page stays linked to it. The "Remove shortcuts from button descriptions" option is also gone: it no longer did anything since WinZapp began using Windows annotations for Tab navigation.
 - Settings (issue 1203): WhatsApp Privacy and Profile are no longer windows opened by buttons; they become two categories of the list, "WhatsApp privacy" and "WhatsApp profile", just before Connection. Each reads your WhatsApp data when you open it and sends the changes with its own button, as before. File > WhatsApp settings opens on WhatsApp privacy.
 - Logs (issue 1294): WinZapp now keeps the previous run's log as log.log.1 instead of erasing it at every start, and the update's install log (update_install.log) marks each stage with the time (waiting for WinZapp to exit, copy, relaunch and cleanup). Before, a freeze that ended in a restart erased the session that failed, and an update that froze the computer left no trace of its stage.

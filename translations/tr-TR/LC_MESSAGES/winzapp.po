@@ -2655,16 +2655,6 @@ msgctxt "alpha_updates_label"
 msgid "C&heck for alpha updates (unstable)"
 msgstr "Alfa güncellemelerini denetle (&kararsız)"
 
-#: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
-msgctxt "alpha_updates_tooltip"
-msgid ""
-"Alpha builds are produced automatically for every change made to WinZapp and"
-" have not been tested. They may contain bugs."
-msgstr ""
-"Alfa sürümleri WinZapp'te yapılan her değişiklik için otomatik olarak "
-"üretilir ve test edilmemiştir. Hatalar içerebilir."
-
 #: translations/en-US/LC_MESSAGES/winzapp.po client/core/tray_manager.py
 #: client/ui/conversation_panel/formatting.py
 msgctxt "and"
@@ -18386,16 +18376,6 @@ msgid "Use old &WhatsApp sounds (2016)"
 msgstr "Eski &WhatsApp seslerini kullan (2016)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
-msgctxt "sound_classic_2016_unavailable"
-msgid ""
-"This option requires the full sound set; it is not available when only "
-"WhatsApp's sounds are installed."
-msgstr ""
-"Bu seçenek tam ses setini gerektirir; yalnızca WhatsApp sesleri yüklüyken "
-"kullanılamaz."
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "sound_event_ai_processing"
 msgid "AI processing in progress"
 msgstr "Yapay zekâ işlemesi sürüyor"
@@ -25160,20 +25140,6 @@ msgstr "Mesa&j listesinde kendi mesajlarımda göndereni gizle"
 msgctxt "ui_hide_unnamed_sender_numbers"
 msgid "Hide &phone numbers of unnamed senders in messages"
 msgstr "Mesajlarda isimsiz gönderenlerin telefon &numaralarını gizle"
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
-msgctxt "ui_hide_unnamed_sender_numbers_help"
-msgid ""
-"In message rows and open-chat announcements, omit the sender prefix when no "
-"name is available. Applies to private and group chats, including reply "
-"prefixes. Names, message content, chat titles and other notifications stay "
-"unchanged. Off by default."
-msgstr ""
-"Adı olmayan gönderenlerin önekini mesaj satırlarında ve açık sohbet "
-"duyurularında kaldırır. Yanıt önekleri dahil bireysel ve grup sohbetlerinde "
-"geçerlidir. Adlar, mesaj içeriği, sohbet başlıkları ve diğer bildirimler "
-"değişmez. Varsayılan olarak kapalıdır."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
