@@ -145,7 +145,7 @@ index 0000000..02d986b
 +}
 diff --git a/goneonize/mediaretry_download.go b/goneonize/mediaretry_download.go
 new file mode 100644
-index 0000000..ef102ac
+index 0000000..714a75a
 --- /dev/null
 +++ b/goneonize/mediaretry_download.go
 @@ -0,0 +1,117 @@
@@ -282,7 +282,7 @@ index 4660f7f..63af96a 100644
          # The call layer (goneonize/calls.go): plain C types, no protobuf; the
          # wrapper is neonize/calls.py.
 diff --git a/neonize/client.py b/neonize/client.py
-index 58ec214..075becd 100644
+index f6209db..f975439 100644
 --- a/neonize/client.py
 +++ b/neonize/client.py
 @@ -2965,6 +2965,21 @@ class NewClient:

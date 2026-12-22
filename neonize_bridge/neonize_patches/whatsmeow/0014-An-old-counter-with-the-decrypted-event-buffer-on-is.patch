@@ -13,10 +13,10 @@ Subject: [PATCH] An old counter with the decrypted event buffer on is a lost
  create mode 100644 old_counter_test.go
 
 diff --git a/message.go b/message.go
-index 02c05de..63fd11a 100644
+index ba522ef..0fa94cf 100644
 --- a/message.go
 +++ b/message.go
-@@ -396,7 +396,7 @@ func (cli *Client) decryptMessages(ctx context.Context, info *types.MessageInfo,
+@@ -398,7 +398,7 @@ func (cli *Client) decryptMessages(ctx context.Context, info *types.MessageInfo,
  		if errors.Is(err, ErrEventAlreadyProcessed) {
  			cli.Log.Debugf("Ignoring message %s from %s: %v", info.ID, info.SourceString(), err)
  			continue
@@ -24,8 +24,8 @@ index 02c05de..63fd11a 100644
 +		} else if errors.Is(err, signalerror.ErrOldCounter) && !oldCounterIsLostMessage(err, cli.EnableDecryptedEventBuffer) {
  			cli.Log.Warnf("Ignoring message %s from %s: %v", info.ID, info.SourceString(), err)
  			continue
- 		} else if err != nil {
-@@ -405,6 +405,9 @@ func (cli *Client) decryptMessages(ctx context.Context, info *types.MessageInfo,
+ 		} else if err != nil && encType == "msmsg" && info.Chat == types.MetaAISideChatJID {
+@@ -413,6 +413,9 @@ func (cli *Client) decryptMessages(ctx context.Context, info *types.MessageInfo,
  				return
  			}
  			isUnavailable := encType == "skmsg" && !containsDirectMsg && errors.Is(err, signalerror.ErrNoSenderKeyForUser)
@@ -35,7 +35,7 @@ index 02c05de..63fd11a 100644
  			decryptFail := ag.OptionalString("decrypt-fail")
  			if decryptFail == "" {
  				metaNode := node.GetChildByTag("meta")
-@@ -425,11 +428,11 @@ func (cli *Client) decryptMessages(ctx context.Context, info *types.MessageInfo,
+@@ -433,11 +436,11 @@ func (cli *Client) decryptMessages(ctx context.Context, info *types.MessageInfo,
  					cli.sendAck(ctx, node, NackMissingMessageSecret)
  				})
  			} else if cli.SynchronousAck {

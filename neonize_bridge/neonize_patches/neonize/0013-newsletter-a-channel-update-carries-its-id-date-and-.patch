@@ -14,10 +14,10 @@ reads.
  3 files changed, 11 insertions(+)
 
 diff --git a/goneonize/Neonize.proto b/goneonize/Neonize.proto
-index d5f2c13..4bbb271 100644
+index 5ba86d7..5984229 100644
 --- a/goneonize/Neonize.proto
 +++ b/goneonize/Neonize.proto
-@@ -413,6 +413,9 @@ message NewsletterMessage {
+@@ -414,6 +414,9 @@ message NewsletterMessage {
      required int64 ViewsCount = 2;
      repeated Reaction ReactionCounts = 3;
      optional WAWebProtobufsE2E.Message Message = 4;
@@ -28,10 +28,10 @@ index d5f2c13..4bbb271 100644
  
  message GetNewsletterMessageUpdateReturnFunction {
 diff --git a/goneonize/defproto/Neonize.proto b/goneonize/defproto/Neonize.proto
-index d5f2c13..4bbb271 100644
+index 5ba86d7..5984229 100644
 --- a/goneonize/defproto/Neonize.proto
 +++ b/goneonize/defproto/Neonize.proto
-@@ -413,6 +413,9 @@ message NewsletterMessage {
+@@ -414,6 +414,9 @@ message NewsletterMessage {
      required int64 ViewsCount = 2;
      repeated Reaction ReactionCounts = 3;
      optional WAWebProtobufsE2E.Message Message = 4;

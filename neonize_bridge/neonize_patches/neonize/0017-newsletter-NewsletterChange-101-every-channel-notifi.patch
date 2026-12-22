@@ -16,10 +16,10 @@ or settings changed.
  5 files changed, 37 insertions(+)
 
 diff --git a/goneonize/Neonize.proto b/goneonize/Neonize.proto
-index d5124b8..8f0459c 100644
+index 43aa10c..65aab74 100644
 --- a/goneonize/Neonize.proto
 +++ b/goneonize/Neonize.proto
-@@ -1002,6 +1002,15 @@ message AppStateMutation { //100
+@@ -1003,6 +1003,15 @@ message AppStateMutation { //100
      optional WAWebProtobufSyncAction.SyncActionValue Action = 5;
      required bool FromFullSync = 6;
  }
@@ -36,10 +36,10 @@ index d5124b8..8f0459c 100644
      optional string Error = 1;
      repeated GroupParticipant participants = 2;
 diff --git a/goneonize/defproto/Neonize.proto b/goneonize/defproto/Neonize.proto
-index d5124b8..8f0459c 100644
+index 43aa10c..65aab74 100644
 --- a/goneonize/defproto/Neonize.proto
 +++ b/goneonize/defproto/Neonize.proto
-@@ -1002,6 +1002,15 @@ message AppStateMutation { //100
+@@ -1003,6 +1003,15 @@ message AppStateMutation { //100
      optional WAWebProtobufSyncAction.SyncActionValue Action = 5;
      required bool FromFullSync = 6;
  }
@@ -56,7 +56,7 @@ index d5124b8..8f0459c 100644
      optional string Error = 1;
      repeated GroupParticipant participants = 2;
 diff --git a/goneonize/main.go b/goneonize/main.go
-index 16f0d08..f62e799 100644
+index 80bdaae..2c43076 100644
 --- a/goneonize/main.go
 +++ b/goneonize/main.go
 @@ -1404,6 +1404,21 @@ func Neonize(db *C.char, id *C.char, JIDByte *C.uchar, JIDSize C.int, newDevice
@@ -82,7 +82,7 @@ index 16f0d08..f62e799 100644
  			if subscribers[100] {
  				mutation := defproto.AppStateMutation{
 diff --git a/neonize/aioze/events.py b/neonize/aioze/events.py
-index b55dd4c..d685ae6 100644
+index 3b5f970..2ca8be8 100644
 --- a/neonize/aioze/events.py
 +++ b/neonize/aioze/events.py
 @@ -56,6 +56,7 @@ from ..proto.Neonize_pb2 import Message as MessageEv
@@ -93,7 +93,7 @@ index b55dd4c..d685ae6 100644
  from ..proto.Neonize_pb2 import NewsletterJoin as NewsletterJoinEv
  from ..proto.Neonize_pb2 import NewsletterLeave as NewsletterLeaveEv
  from ..proto.Neonize_pb2 import NewsletterLiveUpdate as NewsletterLiveUpdateEv
-@@ -145,6 +146,7 @@ __all__ = [
+@@ -146,6 +147,7 @@ __all__ = [
      "MessageEv",
      "MessageStarEv",
      "AppStateMutationEv",
@@ -102,7 +102,7 @@ index b55dd4c..d685ae6 100644
      "NewsletterJoinEv",
      "NewsletterLeaveEv",
 diff --git a/neonize/events.py b/neonize/events.py
-index 81f97e1..ca87b19 100644
+index 24f82c0..613edf7 100644
 --- a/neonize/events.py
 +++ b/neonize/events.py
 @@ -59,6 +59,7 @@ from .proto.Neonize_pb2 import Message as MessageEv
@@ -113,9 +113,9 @@ index 81f97e1..ca87b19 100644
  from .proto.Neonize_pb2 import NewsletterJoin as NewsletterJoinEv
  from .proto.Neonize_pb2 import NewsletterLeave as NewsletterLeaveEv
  from .proto.Neonize_pb2 import NewsletterLiveUpdate as NewsletterLiveUpdateEV
-@@ -168,6 +169,7 @@ EVENT_TO_INT: dict[type[Message], int] = {
-     PairPasskeyConfirmationEv: 75,
+@@ -170,6 +171,7 @@ EVENT_TO_INT: dict[type[Message], int] = {
      PairPasskeyErrorEv: 76,
+     PairCodeRefreshEv: 77,
      AppStateMutationEv: 100,
 +    NewsletterChangeEv: 101,
  }

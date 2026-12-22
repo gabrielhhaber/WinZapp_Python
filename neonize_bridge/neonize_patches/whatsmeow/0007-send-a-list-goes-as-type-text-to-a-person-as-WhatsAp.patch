@@ -9,15 +9,15 @@ WhatsApp Web's stanza for a list to a person (captured over CDP on
 v="2" type="product_list"/></biz>. To a group it stays type "media"
 (wa-js applyGroupListStanza).
 ---
- send.go                 |  13 ++-
- send_nativeflow_test.go | 192 ++++++++++++++++++++++------------------
- 2 files changed, 117 insertions(+), 88 deletions(-)
+ send.go                 | 13 ++++++++++++-
+ send_nativeflow_test.go | 18 ++++++++++++++++++
+ 2 files changed, 30 insertions(+), 1 deletion(-)
 
 diff --git a/send.go b/send.go
-index eaafaf7..4a29ded 100644
+index b37276f..1f4413b 100644
 --- a/send.go
 +++ b/send.go
-@@ -956,6 +956,17 @@ func getTypeFromMessage(msg *waE2E.Message) string {
+@@ -947,6 +947,17 @@ func getTypeFromMessage(msg *waE2E.Message) string {
  	}
  }
  
@@ -33,9 +33,9 @@ index eaafaf7..4a29ded 100644
 +}
 +
  func getMediaTypeFromMessage(msg *waE2E.Message) string {
+ 	msg = events.UnwrapMessage(msg)
  	switch {
- 	case msg.ViewOnceMessage != nil:
-@@ -1296,7 +1307,7 @@ func (cli *Client) prepareMessageNode(
+@@ -1280,7 +1291,7 @@ func (cli *Client) prepareMessageNode(
  		})
  	}
  
@@ -45,185 +45,21 @@ index eaafaf7..4a29ded 100644
  	// Only include encMediaType for 1:1 messages (groups don't have a device-sent message plaintext)
  	if encMediaType := getMediaTypeFromMessage(message); dsmPlaintext != nil && encMediaType != "" {
 diff --git a/send_nativeflow_test.go b/send_nativeflow_test.go
-index f3cf754..f920cbc 100644
+index f3cf754..665f761 100644
 --- a/send_nativeflow_test.go
 +++ b/send_nativeflow_test.go
-@@ -1,87 +1,105 @@
--package whatsmeow
--
--import (
--	"testing"
--
--	"google.golang.org/protobuf/proto"
--
--	waBinary "go.mau.fi/whatsmeow/binary"
--	"go.mau.fi/whatsmeow/proto/waE2E"
--)
--
--func nativeFlow(button string) *waE2E.Message {
--	return &waE2E.Message{InteractiveMessage: &waE2E.InteractiveMessage{
--		InteractiveMessage: &waE2E.InteractiveMessage_NativeFlowMessage_{
--			NativeFlowMessage: &waE2E.InteractiveMessage_NativeFlowMessage{
--				Buttons: []*waE2E.InteractiveMessage_NativeFlowMessage_NativeFlowButton{
--					{Name: proto.String(button)},
--				},
--			},
--		},
--	}}
--}
--
--func flowAttrs(t *testing.T, msg *waE2E.Message) waBinary.Attrs {
--	t.Helper()
--	biz := getNativeFlowBizNode(msg)
--	if biz == nil {
--		t.Fatal("no biz node")
--	}
--	interactive := biz.GetChildByTag("interactive")
--	if interactive.AttrGetter().String("type") != "native_flow" {
--		t.Fatalf("unexpected biz node %s", biz.String())
--	}
--	return interactive.GetChildByTag("native_flow").Attrs
--}
--
--func TestReplyAndActionButtonsAreMixed(t *testing.T) {
--	for _, button := range []string{"quick_reply", "cta_url", "cta_call", "cta_copy"} {
--		attrs := flowAttrs(t, nativeFlow(button))
--		if attrs["v"] != "9" || attrs["name"] != "mixed" {
--			t.Errorf("%s: %v", button, attrs)
--		}
--	}
--}
--
--func TestPaymentInfoKeepsItsName(t *testing.T) {
--	attrs := flowAttrs(t, nativeFlow("payment_info"))
--	if len(attrs) != 1 || attrs["name"] != "payment_info" {
--		t.Errorf("%v", attrs)
--	}
--}
--
--func TestOrderUpdatesAreAnAttribute(t *testing.T) {
--	biz := getNativeFlowBizNode(nativeFlow("review_and_pay"))
--	if biz.Attrs["native_flow_name"] != "order_details" || len(biz.GetChildren()) != 0 {
--		t.Errorf("%s", biz.String())
--	}
--	if getNativeFlowBizNode(&waE2E.Message{Conversation: proto.String("oi")}) != nil {
--		t.Error("a text has no biz node")
--	}
--}
--
--func TestListsAreProductLists(t *testing.T) {
--	msg := &waE2E.Message{ListMessage: &waE2E.ListMessage{
--		ListType: waE2E.ListMessage_SINGLE_SELECT.Enum(),
--	}}
--	attrs := getButtonAttributes(msg)
--	if attrs["v"] != "2" || attrs["type"] != "product_list" {
--		t.Errorf("%v", attrs)
--	}
--}
--
--func TestANativeFlowReplyNamesItsFlow(t *testing.T) {
--	reply := &waE2E.Message{InteractiveResponseMessage: &waE2E.InteractiveResponseMessage{
--		InteractiveResponseMessage: &waE2E.InteractiveResponseMessage_NativeFlowResponseMessage_{
--			NativeFlowResponseMessage: &waE2E.InteractiveResponseMessage_NativeFlowResponseMessage{
--				Name: proto.String("quick_reply"),
--			},
--		},
--	}}
--	if name := nativeFlowResponseName(reply); name != "quick_reply" {
--		t.Errorf("%q", name)
--	}
--	if name := nativeFlowResponseName(&waE2E.Message{Conversation: proto.String("oi")}); name != "" {
--		t.Errorf("%q", name)
--	}
--}
-+package whatsmeow
-+
-+import (
-+	"testing"
-+
-+	"google.golang.org/protobuf/proto"
-+
-+	waBinary "go.mau.fi/whatsmeow/binary"
-+	"go.mau.fi/whatsmeow/proto/waE2E"
+@@ -7,6 +7,7 @@ import (
+ 
+ 	waBinary "go.mau.fi/whatsmeow/binary"
+ 	"go.mau.fi/whatsmeow/proto/waE2E"
 +	"go.mau.fi/whatsmeow/types"
-+)
-+
-+func nativeFlow(button string) *waE2E.Message {
-+	return &waE2E.Message{InteractiveMessage: &waE2E.InteractiveMessage{
-+		InteractiveMessage: &waE2E.InteractiveMessage_NativeFlowMessage_{
-+			NativeFlowMessage: &waE2E.InteractiveMessage_NativeFlowMessage{
-+				Buttons: []*waE2E.InteractiveMessage_NativeFlowMessage_NativeFlowButton{
-+					{Name: proto.String(button)},
-+				},
-+			},
-+		},
-+	}}
-+}
-+
-+func flowAttrs(t *testing.T, msg *waE2E.Message) waBinary.Attrs {
-+	t.Helper()
-+	biz := getNativeFlowBizNode(msg)
-+	if biz == nil {
-+		t.Fatal("no biz node")
-+	}
-+	interactive := biz.GetChildByTag("interactive")
-+	if interactive.AttrGetter().String("type") != "native_flow" {
-+		t.Fatalf("unexpected biz node %s", biz.String())
-+	}
-+	return interactive.GetChildByTag("native_flow").Attrs
-+}
-+
-+func TestReplyAndActionButtonsAreMixed(t *testing.T) {
-+	for _, button := range []string{"quick_reply", "cta_url", "cta_call", "cta_copy"} {
-+		attrs := flowAttrs(t, nativeFlow(button))
-+		if attrs["v"] != "9" || attrs["name"] != "mixed" {
-+			t.Errorf("%s: %v", button, attrs)
-+		}
-+	}
-+}
-+
-+func TestPaymentInfoKeepsItsName(t *testing.T) {
-+	attrs := flowAttrs(t, nativeFlow("payment_info"))
-+	if len(attrs) != 1 || attrs["name"] != "payment_info" {
-+		t.Errorf("%v", attrs)
-+	}
-+}
-+
-+func TestOrderUpdatesAreAnAttribute(t *testing.T) {
-+	biz := getNativeFlowBizNode(nativeFlow("review_and_pay"))
-+	if biz.Attrs["native_flow_name"] != "order_details" || len(biz.GetChildren()) != 0 {
-+		t.Errorf("%s", biz.String())
-+	}
-+	if getNativeFlowBizNode(&waE2E.Message{Conversation: proto.String("oi")}) != nil {
-+		t.Error("a text has no biz node")
-+	}
-+}
-+
-+func TestListsAreProductLists(t *testing.T) {
-+	msg := &waE2E.Message{ListMessage: &waE2E.ListMessage{
-+		ListType: waE2E.ListMessage_SINGLE_SELECT.Enum(),
-+	}}
-+	attrs := getButtonAttributes(msg)
-+	if attrs["v"] != "2" || attrs["type"] != "product_list" {
-+		t.Errorf("%v", attrs)
-+	}
-+}
-+
-+func TestANativeFlowReplyNamesItsFlow(t *testing.T) {
-+	reply := &waE2E.Message{InteractiveResponseMessage: &waE2E.InteractiveResponseMessage{
-+		InteractiveResponseMessage: &waE2E.InteractiveResponseMessage_NativeFlowResponseMessage_{
-+			NativeFlowResponseMessage: &waE2E.InteractiveResponseMessage_NativeFlowResponseMessage{
-+				Name: proto.String("quick_reply"),
-+			},
-+		},
-+	}}
-+	if name := nativeFlowResponseName(reply); name != "quick_reply" {
-+		t.Errorf("%q", name)
-+	}
-+	if name := nativeFlowResponseName(&waE2E.Message{Conversation: proto.String("oi")}); name != "" {
-+		t.Errorf("%q", name)
-+	}
-+}
+ )
+ 
+ func nativeFlow(button string) *waE2E.Message {
+@@ -85,3 +86,20 @@ func TestANativeFlowReplyNamesItsFlow(t *testing.T) {
+ 		t.Errorf("%q", name)
+ 	}
+ }
 +
 +func TestAListIsTextToAPersonAndMediaToAGroup(t *testing.T) {
 +	list := &waE2E.Message{ListMessage: &waE2E.ListMessage{}}
