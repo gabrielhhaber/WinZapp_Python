@@ -210,7 +210,10 @@ class _Stub:
         self.recomputed = []
         self.set_chats_calls = 0
 
-    def _recompute_chat_last_message(self, jid):
+    def _schedule_save(self, dirty_jid=None):
+        pass
+
+    def _recompute_chat_last_message(self, jid, persist=True):
         self.recomputed.append(jid)
 
     def _schedule_set_chats(self):

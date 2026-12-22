@@ -17,6 +17,8 @@ import time
 import wx
 
 from app_paths import data_path
+from core.ordered_db_writes import submit_db_write
+from core.server_event_journal import op_delete_messages
 from core.expired_group_messages import (
     expired_messages, group_timer, remove_files, retain_setting, seconds,
 )
@@ -103,11 +105,8 @@ class ExpiredMessagesMixin:
             if isinstance(wrapper, dict):
                 wrapper["records"] = [m for m in wrapper.get("records", [])
                                       if (m.get("key") or {}).get("id") not in ids]
-        for msg_id in ids:
-            try:
-                self.db.delete_message(jid, msg_id)
-            except Exception:
-                logging.exception("[expired_messages] delete_message failed")
-        self._recompute_chat_last_message(jid)
+        # One durable change off the window's thread, not one blocking call per id.
+        submit_db_write(self, op_delete_messages(jid, ids))
+        self._recompute_chat_last_message(jid, persist=False)
         self._schedule_set_chats()
         self._schedule_save(dirty_jid=jid)

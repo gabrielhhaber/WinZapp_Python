@@ -1520,6 +1520,21 @@ class DatabaseManager:
             )
             await conn.commit()
 
+    async def delete_messages(self, remote_jid: str, message_ids) -> None:
+        """Delete several messages of one chat: one hold of the write lock and
+        one commit, with the same effect as delete_message() for each id. Two
+        parameters per statement, so SQLite's limit on bound variables is not
+        reached however many ids there are."""
+        ids = [(remote_jid, mid) for mid in message_ids]
+        if not ids:
+            return
+        async with self._write_lock:
+            conn = await self._ensure_conn()
+            await conn.executemany(
+                "DELETE FROM messages WHERE remote_jid=? AND message_id=?", ids
+            )
+            await conn.commit()
+
     async def delete_chat_messages(self, remote_jid: str) -> None:
         """Remove all messages for a chat."""
         async with self._write_lock:

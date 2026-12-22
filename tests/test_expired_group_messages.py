@@ -96,7 +96,7 @@ def test_removal_drops_memory_rows_and_database_rows():
     calls = []
     stub = types.SimpleNamespace(
         db=db, chats={"1@g.us": chat}, conversations_panel=None,
-        _recompute_chat_last_message=lambda jid: calls.append("last"),
+        _recompute_chat_last_message=lambda jid, persist=True: calls.append("last"),
         _schedule_set_chats=lambda: calls.append("list"),
         _schedule_save=lambda dirty_jid=None: calls.append("save"))
     ExpiredMessagesMixin._remove_expired_group_messages(stub, "1@g.us", {"old"})

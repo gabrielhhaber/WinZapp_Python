@@ -411,7 +411,8 @@ class MessageEventsMixin:
                                   if not (isinstance(r, dict)
                                           and (r.get("key") or {}).get("id") in present)]
                 removed += len(present)
-                self._recompute_chat_last_message(jid)
+                self._recompute_chat_last_message(jid, persist=False)
+                self._schedule_save(dirty_jid=jid)
             # Unconditionally, not only for what is resident: records are
             # capped and store-only history fetches never load what they
             # write, so a copy can sit on disk with nothing in memory. A

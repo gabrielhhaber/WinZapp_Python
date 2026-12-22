@@ -17,7 +17,7 @@ def window(shown=GROUP, **extra):
         remove_messages_by_id=lambda mids, **kw: calls.append(("remove", mids, kw)))
     mw = N(chats={GROUP: chat, "other@g.us": {"messages": {"messages": {"records": [record("M")]}}}},
         conversations_panel=panel, db=N(delete_message=lambda *a: calls.append(("delete", *a))),
-        _recompute_chat_last_message=lambda jid: calls.append(("preview", jid)),
+        _recompute_chat_last_message=lambda jid, persist=True: calls.append(("preview", jid)),
         _schedule_save=lambda **kw: calls.append(("save", kw)),
         _schedule_set_chats=lambda: calls.append("chats"), **extra)
     return mw, chat, calls

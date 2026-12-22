@@ -892,7 +892,7 @@ class _EchoMainWindow(_MainWindow):
     def output(self, text, interrupt=False):
         self.spoken.append(text)
 
-    def _recompute_chat_last_message(self, jid):
+    def _recompute_chat_last_message(self, jid, persist=True):
         pass
 
     def records(self):

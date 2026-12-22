@@ -86,7 +86,10 @@ class _FakeMainWindowForRemoval:
         self.db = db
         self.recompute_calls = []
 
-    def _recompute_chat_last_message(self, jid):
+    def _schedule_save(self, dirty_jid=None):
+        pass
+
+    def _recompute_chat_last_message(self, jid, persist=True):
         self.recompute_calls.append(jid)
 
     def _schedule_set_chats(self):
