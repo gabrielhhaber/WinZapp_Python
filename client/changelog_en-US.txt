@@ -4,6 +4,7 @@ This release brings fixes on top of 3.0.0.0.
 
 WHAT'S NEW
 
+- Settings (issue 1203): twenty options get shorter texts, among them automatic transcription, profile backups, WhatsApp links, the tray unread count, the virtual buffer, list box mode and the transcription vocabulary. The options and what they do do not change.
 - Settings (issue 1203): ten options get much shorter texts, so the screen reader reads less each time: install updates on exit, download updates in the background, extended screen reader compatibility, transcribing late messages, keeping groups' disappearing messages, considering me away, fixed quick reactions, item position and count in the list box, Esc clearing the selection and staying online with WinZapp closed. The options and what they do do not change.
 - Settings (issue 1203): the hints that only showed when hovering, or that screen readers did not read, are gone (those for alpha updates, phone numbers of unnamed senders, "Keep chats archived" and the old sounds). On installs with only WhatsApp's sounds, the "Use old WhatsApp sounds (2016)" box is no longer shown instead of being disabled.
 - Settings (issue 1203): on the Accessibility page, announcing when someone is typing becomes the first row of the "Announce" check list, with the other announcements, instead of a lone check box. The typing choice on the Event sounds page stays linked to it. The "Remove shortcuts from button descriptions" option is also gone: it no longer did anything since WinZapp began using Windows annotations for Tab navigation.
