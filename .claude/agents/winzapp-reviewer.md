@@ -23,7 +23,7 @@ temp files, processes or the message path against
 dropped, every resource has an owner and a release on error, cancel and exit,
 caches and queues are bounded, writes keep order and survive an exit, and the
 completion checklist in section 10 is answered. A missing answer is a finding.
-For a larger resource question hand it to `memory-resource-auditor`.
+For a larger resource question, recommend that the caller run `memory-resource-auditor` (you cannot start agents, and a local session runs one agent at a time).
 
 When you ask for or judge tests, use `docs/development/testing-strategy.md`: the depth must match the reach of the change, and a report must keep targeted and complete runs apart.
 
