@@ -1,6 +1,6 @@
 from ui.debounced_search import bind_debounced_search
 from ui.shortcut_bindings import set_shortcut_label
-from ui.shortcut_annotation import annotate_shortcut
+from ui.shortcut_annotation import annotate_name, annotate_shortcut
 import base64 as _b64
 import copy
 import logging
@@ -1217,7 +1217,7 @@ class ConversationsPanel(
         label = self.main_window.i18n.t("messages").replace("&", "")
         control.InsertColumn(0, label, width=360)
         accessible = AccessibleMessagesListControl(label)
-        control.SetAccessible(accessible)
+        annotate_name(control, accessible)
         if hasattr(self, "_messages_list_accessibles"):
             self._messages_list_accessibles[mode] = accessible
         control.Bind(wx.EVT_LIST_ITEM_ACTIVATED, self.on_message_activated)
@@ -1341,8 +1341,11 @@ class ConversationsPanel(
         col2.SetText(i18n.t("messages").replace("&", ""))
         for control in getattr(self, "_message_list_controls", {"active": self.messages_list}).values():
             control.SetColumn(0, col2)
-        for accessible in getattr(self, "_messages_list_accessibles", {}).values():
+        list_controls = getattr(self, "_message_list_controls", {})
+        for mode, accessible in getattr(self, "_messages_list_accessibles", {}).items():
             accessible._label = i18n.t("messages").replace("&", "")
+            if mode in list_controls:
+                annotate_name(list_controls[mode], accessible)
 
         self.audio_progress_label.SetLabel(i18n.t("audio_progress_label"))
         self._action_save_as_btn.SetLabel(i18n.t("save_as"))

@@ -21,7 +21,10 @@ To enrich a standard control, add a `wx.Accessible` subclass to
   `annotate_shortcut(control, AccessibleFoo())` from
   `client/ui/shortcut_annotation.py`. The shortcut is written as a Windows
   annotation and the class is never installed.
-- **Anything else** (a name, a value, a state worked out on the spot):
+- **Only a fixed name for the control itself** (the messages list):
+  `annotate_name(control, AccessibleFoo(label))` from the same module; call
+  it again when the label changes language.
+- **Anything else** (a value, a state or a name worked out on the spot):
   `control.SetAccessible(...)`.
 
 A control with an installed `wx.Accessible` answers every question of the

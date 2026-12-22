@@ -13,6 +13,10 @@ reads on its own side. The text still comes from the control's
 ``wx.Accessible`` class (ui.accessible), which is asked but never installed:
 the binding the user configured, in the app's language, written again
 whenever shortcuts are refreshed.
+
+The messages list is named the same way (``annotate_name``): its class only
+named it, and a screen reader asks a list its role and name again for every
+row the user moves to.
 """
 import logging
 import sys
@@ -24,6 +28,7 @@ _OBJID_CLIENT = 0xFFFFFFFC
 _CLSID_ACC_PROP_SERVICES = "{B5F8350B-0548-48B1-A6EE-88BD00B4A5E7}"
 _IID_ACC_PROP_SERVICES = "{6E26E776-04F0-495D-80E4-3330352E3169}"
 _PROPID_ACC_KEYBOARDSHORTCUT = "{7D9BCEEE-7D1E-4979-9382-5180F4172C34}"
+_PROPID_ACC_NAME = "{608D3DF8-8128-4AA7-A428-F55E49267291}"
 
 _services = None
 _unavailable = False
@@ -76,19 +81,30 @@ def _acc_prop_services():
     return _services
 
 
-def set_keyboard_shortcut(hwnd, text) -> bool:
-    """Annotate window *hwnd* with *text* as its keyboard shortcut. False when
-    Windows refuses or there is no annotation service."""
+def _set_text_property(hwnd, prop, text) -> bool:
     services = _acc_prop_services()
     if services is None or not hwnd:
         return False
     try:
         from comtypes import GUID
-        services.SetHwndPropStr(hwnd, _OBJID_CLIENT, 0, GUID(_PROPID_ACC_KEYBOARDSHORTCUT), text)
+        services.SetHwndPropStr(hwnd, _OBJID_CLIENT, 0, GUID(prop), text)
     except Exception:
         logging.warning("[shortcut-annotation] could not annotate a control.", exc_info=True)
         return False
     return True
+
+
+def set_keyboard_shortcut(hwnd, text) -> bool:
+    """Annotate window *hwnd* with *text* as its keyboard shortcut. False when
+    Windows refuses or there is no annotation service."""
+    return _set_text_property(hwnd, _PROPID_ACC_KEYBOARDSHORTCUT, text)
+
+
+def set_name(hwnd, text) -> bool:
+    """Annotate window *hwnd* with *text* as the name of the control itself;
+    its rows keep theirs. False when Windows refuses or there is no
+    annotation service."""
+    return _set_text_property(hwnd, _PROPID_ACC_NAME, text)
 
 
 class _Annotation:
@@ -138,6 +154,25 @@ def annotate_shortcut(control, accessible, setter=None) -> bool:
             annotations = window._shortcut_annotations = []
         annotations.append(annotation)
     return True
+
+
+def annotate_name(control, accessible, setter=None) -> bool:
+    """Name *control* what *accessible* reports for the control itself, by
+    annotation. Call it again once that name changed (another language).
+
+    *accessible* is an instance of the ``wx.Accessible`` class that used to be
+    passed to ``SetAccessible()``. Only its name is carried over, so it must
+    answer nothing else that differs from the plain control. It is installed
+    after all when the annotation cannot be written, and from then on answers
+    for itself. Returns True when the annotation is in place."""
+    if getattr(accessible, "_installed_on_control", False):
+        return False
+    setter = setter or set_name
+    if setter(control.GetHandle(), accessible.GetName(0)[1] or ""):
+        return True
+    accessible._installed_on_control = True
+    control.SetAccessible(accessible)
+    return False
 
 
 def refresh_shortcut_annotations(window, setter=None):

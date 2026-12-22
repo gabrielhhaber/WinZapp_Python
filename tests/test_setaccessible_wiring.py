@@ -143,9 +143,22 @@ def test_the_live_controls_keep_their_accessible():
     for expected in ("self.audio_slider.SetAccessible(AccessibleAudioSlider(self))",
                      "AccessibleDiscardVoiceMessage(self.main_window, self._discard_voice_btn)",
                      "AccessiblePauseResumeRecording(self.main_window, self._pause_resume_btn)",
-                     "AccessibleSendVoiceMessage(self.main_window, self._send_voice_btn)",
-                     "control.SetAccessible(accessible)"):
+                     "AccessibleSendVoiceMessage(self.main_window, self._send_voice_btn)"):
         assert expected in source, expected
+
+
+def test_the_messages_list_is_named_by_annotation():
+    """A screen reader asks a list its role and name again for every row, so
+    the list carries no wx.Accessible. The annotation carries the name only:
+    its class may answer the name, plus the role the plain control has anyway
+    (tests/test_shortcut_annotation.py reads both back from Windows)."""
+    source = (ROOT / "client/ui/conversations.py").read_text(encoding="utf-8")
+    assert "accessible = AccessibleMessagesListControl(label)" in source
+    assert "annotate_name(control, accessible)" in source
+    assert "control.SetAccessible(accessible)" not in source
+    answers = {name for name in vars(accessible_module.AccessibleMessagesListControl)
+               if name.startswith(("Get", "Do", "Hit", "Navigate", "Select"))}
+    assert answers == {"GetName", "GetRole"}
 
 
 def test_every_setaccessible_construction_matches_its_class_signature():

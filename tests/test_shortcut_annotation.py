@@ -17,10 +17,12 @@ from core.keyboard_shortcuts import SECTION
 from tests.conftest import destroy_now, hidden_frame
 from ui import shortcut_annotation
 from ui.accessible import (
-    AccessibleConversationFilter, AccessibleEmojiButton, AccessibleRecordVoiceMessage,
-    AccessibleSearchConversations,
+    AccessibleConversationFilter, AccessibleEmojiButton, AccessibleMessagesListControl,
+    AccessibleRecordVoiceMessage, AccessibleSearchConversations, CompatListBoxMessagesCtrl,
 )
-from ui.shortcut_annotation import annotate_shortcut, refresh_shortcut_annotations
+from ui.shortcut_annotation import (
+    annotate_name, annotate_shortcut, refresh_shortcut_annotations,
+)
 from ui.shortcut_bindings import refresh_shortcuts
 
 CTRL, SHIFT = 2, 4
@@ -158,10 +160,9 @@ def test_refreshing_every_shortcut_refreshes_the_annotations(monkeypatch):
 
 # ── The real thing: Windows hands the annotation back ──────────────────────
 
-def _keyboard_shortcut_windows_reports(hwnd):
-    """What a screen reader reads: accKeyboardShortcut of the control's
-    accessibility object (None when it has none)."""
-    from comtypes import BSTR, COMMETHOD, GUID, HRESULT, COMError
+def _accessibility_object(hwnd):
+    """The object Windows hands a screen reader for the control."""
+    from comtypes import BSTR, COMMETHOD, GUID, HRESULT
     from comtypes.automation import IDispatch, VARIANT
 
     text = (["in"], VARIANT, "child"), (["out"], POINTER(BSTR), "text")
@@ -192,8 +193,17 @@ def _keyboard_shortcut_windows_reports(hwnd):
     result = oleacc.AccessibleObjectFromWindow(
         hwnd, 0xFFFFFFFC, byref(IAccessible._iid_), byref(accessible))
     assert result == 0, hex(result & 0xFFFFFFFF)
+    return accessible
+
+
+def _keyboard_shortcut_windows_reports(hwnd):
+    """What a screen reader reads: accKeyboardShortcut of the control's
+    accessibility object (None when it has none)."""
+    from comtypes import COMError
+    from comtypes.automation import VARIANT
+
     try:
-        return accessible.get_accKeyboardShortcut(VARIANT(0))
+        return _accessibility_object(hwnd).get_accKeyboardShortcut(VARIANT(0))
     except COMError:
         return None
 
@@ -266,5 +276,100 @@ def test_windows_reports_no_shortcut_once_it_is_unassigned(wx_app):
         assert shortcut_annotation.set_keyboard_shortcut(hwnd, "")
 
         assert not _keyboard_shortcut_windows_reports(hwnd)
+    finally:
+        destroy_now(frame)
+
+
+# ── The name of the messages list ──────────────────────────────────────────
+
+def test_the_name_the_class_reports_is_written_to_the_control():
+    written, setter = _recorder()
+    control = _Control()
+
+    assert annotate_name(control, AccessibleMessagesListControl("Mensagens"), setter=setter)
+
+    assert written == [(4321, "Mensagens")]
+    assert control.accessible is None
+
+
+def test_a_name_that_changed_is_written_again():
+    """Another language: the caller updates the label and annotates again."""
+    written, setter = _recorder()
+    control = _Control()
+    accessible = AccessibleMessagesListControl("Mensagens")
+    annotate_name(control, accessible, setter=setter)
+
+    accessible._label = "Messages"
+    assert annotate_name(control, accessible, setter=setter)
+
+    assert written[-1] == (4321, "Messages")
+    assert control.accessible is None
+
+
+def test_a_refused_name_installs_the_accessible_once():
+    written, setter = _recorder(accept=False)
+    control = _Control()
+    accessible = AccessibleMessagesListControl("Mensagens")
+
+    assert not annotate_name(control, accessible, setter=setter)
+    assert control.accessible is accessible
+
+    # Installed, it answers with its own current label: nothing to write.
+    control.accessible = None
+    assert not annotate_name(control, accessible, setter=setter)
+    assert control.accessible is None
+    assert len(written) == 1
+
+
+_ROLE_SYSTEM_LIST = 0x21
+
+
+def _name_and_role_windows_reports(hwnd, child=0):
+    from comtypes.automation import VARIANT
+
+    accessible = _accessibility_object(hwnd)
+    return accessible.get_accName(VARIANT(child)), accessible.get_accRole(VARIANT(child))
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows accessibility API")
+def test_windows_reports_the_annotated_name_of_both_message_lists(wx_app):
+    """All AccessibleMessagesListControl gave the list: the name, and the role
+    the plain control has anyway. The rows keep their own text."""
+    import wx
+
+    frame = hidden_frame()
+    try:
+        classic = wx.ListCtrl(frame, style=wx.LC_REPORT | wx.LC_SINGLE_SEL)
+        classic.InsertColumn(0, "Mensagens", width=360)
+        classic.InsertItem(0, "first message")
+        listbox = CompatListBoxMessagesCtrl(frame)
+        listbox.InsertColumn(0, "Mensagens", width=360)
+        listbox.InsertItem(0, "first message")
+
+        for control in (classic, listbox):
+            assert annotate_name(control, AccessibleMessagesListControl("Mensagens"))
+
+            hwnd = control.GetHandle()
+            assert _name_and_role_windows_reports(hwnd) == ("Mensagens", _ROLE_SYSTEM_LIST)
+            assert _name_and_role_windows_reports(hwnd, child=1)[0] == "first message"
+            assert control.GetAccessible() is None
+    finally:
+        destroy_now(frame)
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows accessibility API")
+def test_windows_reports_the_list_name_in_the_new_language(wx_app):
+    import wx
+
+    frame = hidden_frame()
+    try:
+        control = wx.ListCtrl(frame, style=wx.LC_REPORT | wx.LC_SINGLE_SEL)
+        accessible = AccessibleMessagesListControl("Mensagens")
+        assert annotate_name(control, accessible)
+
+        accessible._label = "Messages"
+        assert annotate_name(control, accessible)
+
+        assert _name_and_role_windows_reports(control.GetHandle())[0] == "Messages"
     finally:
         destroy_now(frame)
