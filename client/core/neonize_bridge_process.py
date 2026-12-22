@@ -154,6 +154,18 @@ def port_open(port: int = PORT, host: str = "127.0.0.1", timeout=0.5) -> bool:
         return False
 
 
+QUICK_PROBE_SECONDS = 0.15      # a listening loopback port answers in under a millisecond
+START_POLL_SECONDS = 0.1
+
+
+def port_open_quick(port: int = PORT, host: str = "127.0.0.1") -> bool:
+    """port_open() for the start of the bridge. On a machine where a closed
+    loopback port is never refused (a firewall drops it) a probe lasts its whole
+    timeout, and the start made four of them plus a poll every second:
+    measured on the real start log, 3.5 s to a bridge that was up much sooner."""
+    return port_open(port, host, timeout=QUICK_PROBE_SECONDS)
+
+
 def pid_alive(pid: int) -> bool:
     if pid <= 0:
         return False
@@ -453,16 +465,20 @@ def other_node_users(my_pid: int) -> list:
 class NeonizeBridge:
     """One client's handle on the shared bridge."""
 
-    def __init__(self, bridge=None, port=PORT, *, is_open=port_open,
+    def __init__(self, bridge=None, port=PORT, *, is_open=port_open_quick,
                  alive=pid_alive, created=process_created, rotate=rotate_output,
                  start_process=spawn, kill=kill_tree, sleep=time.sleep, clock=time.monotonic, my_pid=None,
                  lock=neonize_bridge_lock, identity=fetch_identity, shutdown=request_shutdown,
-                 node_listeners=own_node_listeners, node_users=other_node_users):
+                 node_listeners=own_node_listeners, node_users=other_node_users,
+                 confirm_open=None):
         self.bridge = bridge or bridge_dir()
         self._node_listeners, self._node_users = node_listeners, node_users
         self._shutdown = shutdown
         self.port = port
         self._is_open, self._alive = is_open, alive
+        # The full probe confirms "closed" where a miss does harm; only the
+        # quick default needs one (a probe a test injects is exact).
+        self._confirm_open = confirm_open or (port_open if is_open is port_open_quick else None)
         self._created, self._rotate = created, rotate
         self._spawn, self._kill = start_process, kill
         self._sleep, self._clock = sleep, clock
@@ -635,7 +651,7 @@ class NeonizeBridge:
             return False
         # Before anything is written: an install with no bridge (a packaged
         # build without one) must not leave client files behind.
-        if cmd is None and not self._is_open(self.port):
+        if cmd is None and not self._open_after_retries():
             log.error("no neonize bridge to start in %s", self.bridge)
             return False
         self._register()
@@ -662,12 +678,21 @@ class NeonizeBridge:
         # one, and the last client out then never stops the real bridge.
         try:
             with self._lock(run_dir(self.bridge)):
-                if self._is_open(self.port):       # the other client got there first
+                if self._open_after_retries():     # the other client got there first
                     return self._listener_is_the_bridge()
                 return self._spawn_and_wait(cmd)
         except LockTimeout:
             log.error("neonize bridge start: another client held the start lock too long")
             return False
+
+    def _open_after_retries(self) -> bool:
+        """Whether the port is open, where a wrong "closed" costs a second bridge
+        (or a start while the Node still holds the port): the quick probe can
+        miss a listener that is slow to answer, so "closed" is confirmed with the
+        full probe."""
+        if self._is_open(self.port):
+            return True
+        return bool(self._confirm_open and self._confirm_open(self.port))
 
     def _port_frees_up(self) -> bool:
         """The port is held by a WPPConnect Node (the other engine, still closing
@@ -687,7 +712,7 @@ class NeonizeBridge:
     def _waited_port_free(self) -> bool:
         deadline = self._clock() + PORT_FREE_WAIT
         while self._clock() < deadline:
-            if not self._is_open(self.port):
+            if not self._open_after_retries():
                 return True
             self._sleep(0.5)
         return False
@@ -753,7 +778,7 @@ class NeonizeBridge:
                           self.proc.returncode, machine_summary(),
                           output_tail(output) or "(empty or unreadable)")
                 return False
-            self._sleep(0.5)
+            self._sleep(START_POLL_SECONDS)
         log.error("neonize bridge did not open port %s in time (still running: %s) (%s); "
                   "end of its output:\n%s", self.port, self.proc.poll() is None,
                   machine_summary(), output_tail(output) or "(empty or unreadable)")

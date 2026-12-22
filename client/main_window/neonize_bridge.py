@@ -127,7 +127,7 @@ class NeonizeBridgeMixin:
         way it does when the custom server is down."""
         if not self._uses_neonize():
             return
-        from core.neonize_bridge_process import NeonizeBridge, port_open
+        from core.neonize_bridge_process import NeonizeBridge, port_open_quick as port_open
         try:
             # a previous run that never closed explains a port still taken
             from app_paths import log_path

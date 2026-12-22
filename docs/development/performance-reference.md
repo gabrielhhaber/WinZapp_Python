@@ -66,6 +66,26 @@ Agents and docs that run a tool through `uvx` name its version: `ruff@0.17.7` an
   largest source of wakeups while minimised. Changing them is a behaviour
   decision.
 
+### Startup reads and decrypts 200 messages of every chat (not changed)
+
+`DatabaseManager.get_chats()` reads the newest `_CHAT_PAGE_SIZE` (200) messages
+of every chat and decrypts each one, whatever `messages_page_size` is. It is
+linear: 10 chats 77 ms, 50 chats 539 ms, 100 chats 981 ms, 500 chats 3371 ms
+(3 SQL statements and 200 decrypts per chat; 77 chats were 518 to 537 ms, the
+real log showed 637 ms). The decrypt and JSON parse is the whole cost, about 31
+microseconds a message: four threads gave no gain (the GIL), and the SQL is not
+the cost.
+
+Why not fewer: the records of every chat are read at startup, not when the chat
+opens. The chat list builds its rows and previews from them
+(`chat_list.py`: has_content, technical-only records, newest displayable
+record), the last reactions and reply placeholders are rebuilt from them
+(`_reconstruct_last_reactions_from_records`, `_recover_placeholders_from_replies`),
+the rollback-gap check and the unread discount read them
+(`records_cover_snapshot`). A lazy read would be paid at the first of those, which
+runs for every chat in `prepare_sync`; a smaller page changes what they see.
+Dropping them needs those derived values persisted first.
+
 ## Measuring memory
 
 Warm up first. Then repeat one action 100, 1000 and 3000 times and look at
