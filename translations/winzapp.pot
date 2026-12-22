@@ -369,7 +369,7 @@ msgstr ""
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "accessibility_virtual_buffer_toasts_label"
-msgid "Show Windows &notifications while the virtual buffer is on"
+msgid "Show Wi&ndows notifications while the virtual buffer is on"
 msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -17646,9 +17646,8 @@ msgid "Announce &chat sync progress every few seconds"
 msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "speech_announce_typing_label"
-msgid "Announce when a contact is &typing in a chat"
+msgid "Announce when a contact is typing in a chat"
 msgstr ""
 
 #. translations/en-US/LC_MESSAGES/winzapp.po
@@ -23818,12 +23817,6 @@ msgstr ""
 #: client/ui/dialogs/reading_position_options.py
 msgctxt "ui_remove_bookmarks_after_use"
 msgid "Remo&ve permanent bookmarks automatically after the first use"
-msgstr ""
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
-msgctxt "ui_remove_button_shortcuts_label"
-msgid "Remove shortcuts &from button descriptions (may speed up navigation)"
 msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po

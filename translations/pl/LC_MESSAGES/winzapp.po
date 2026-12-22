@@ -401,8 +401,8 @@ msgstr ""
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "accessibility_virtual_buffer_toasts_label"
-msgid "Show Windows &notifications while the virtual buffer is on"
-msgstr "Pokazuj &powiadomienia Windows, gdy bufor wirtualny jest włączony"
+msgid "Show Wi&ndows notifications while the virtual buffer is on"
+msgstr "&Pokazuj powiadomienia Windows, gdy bufor wirtualny jest włączony"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/new_poll_dialog.py
@@ -18973,10 +18973,9 @@ msgid "Announce &chat sync progress every few seconds"
 msgstr "Ogłaszaj co &kilka sekund postęp synchronizacji czatów"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "speech_announce_typing_label"
-msgid "Announce when a contact is &typing in a chat"
-msgstr "Ogłaszaj, &gdy kontakt pisze w czacie"
+msgid "Announce when a contact is typing in a chat"
+msgstr "Ogłaszaj, gdy kontakt pisze w czacie"
 
 #. translations/en-US/LC_MESSAGES/winzapp.po
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -25910,14 +25909,6 @@ msgstr ""
 msgctxt "ui_remove_bookmarks_after_use"
 msgid "Remo&ve permanent bookmarks automatically after the first use"
 msgstr "Automat&ycznie usuwaj stałe zakładki po pierwszym użyciu"
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
-msgctxt "ui_remove_button_shortcuts_label"
-msgid "Remove shortcuts &from button descriptions (may speed up navigation)"
-msgstr ""
-"&Ukryj skróty w informacjach odczytywanych przez czytnik ekranu (może "
-"przyspieszyć nawigację, wymaga ponownego uruchomienia)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/reading_position_options.py

@@ -46,3 +46,15 @@ def test_a_row_has_no_alt_letter():
         def t(self, key):
             return "Announce &media"
     assert sc.row_label(I18n(), "x") == "Announce media"
+
+
+def test_the_typing_announcement_is_the_first_row_of_the_announce_list():
+    assert sc.ANNOUNCE[0] == ("speech_content", "announce_typing", "speech_announce_typing_label")
+
+
+def test_the_typing_row_is_written_with_the_other_announcements():
+    settings = {"speech_content": {"announce_typing": True}}
+    checked = [key for _section, key, _ in sc.ANNOUNCE if key != "announce_typing"]
+    sc.apply_checked(sc.ANNOUNCE, settings, checked)
+    assert settings["speech_content"]["announce_typing"] is False
+    assert sc.checked_keys(sc.ANNOUNCE, settings)[0:1] != ["announce_typing"]
