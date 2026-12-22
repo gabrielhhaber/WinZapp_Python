@@ -5,6 +5,7 @@ the ConversationsPanel instance, so every attribute set in
 ConversationsPanel.__init__/init_UI is available here.
 """
 
+from ui.conversation_panel.closed_release import schedule_release_of_closed_messages
 from core.ordered_db_writes import hide_pending_deletes, pending_snapshot
 from core.page_size import messages_page_size
 from ui.shortcut_bindings import set_shortcut_label
@@ -748,6 +749,7 @@ class ConversationNavigationMixin:
         self._voice_call_btn.Hide()
         self.conversation_panel.Hide()
         self.Layout()
+        schedule_release_of_closed_messages(self)
         return True, closed_jid
 
     def _on_ctrl_w_conversation(self, event=None):

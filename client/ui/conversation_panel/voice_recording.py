@@ -792,6 +792,8 @@ class VoiceRecordingMixin:
         if event.GetEventObject() is not self:
             event.Skip()
             return
+        from ui.conversation_panel.closed_release import cancel_scheduled_release
+        cancel_scheduled_release(self)
         if getattr(self, "_recording_system_audio", False):
             self._stop_system_audio_recording()
             self._recording_system_audio = False
