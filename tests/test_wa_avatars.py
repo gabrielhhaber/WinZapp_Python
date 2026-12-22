@@ -50,9 +50,11 @@ def test_the_small_picture_is_asked_for_first():
 
 @pytest.fixture
 def window():
+    window_locked = set()
     return SimpleNamespace(key=Fernet.generate_key(), token="t", _wa_connected=True, contacts={},
                            _lid_to_phone={ANA_LID: ANA}, _phone_to_lid={ANA: ANA_LID},
-                           wpp_server="http://x", wpp_port=1)
+                           wpp_server="http://x", wpp_port=1, locked=window_locked,
+                           is_chat_locked=lambda jid: jid in window_locked)
 
 
 @pytest.fixture
@@ -75,7 +77,7 @@ def run(store):
         job = store._next_job()
         if job is None:
             return
-        store.step(*job)
+        store.step(job)
     raise AssertionError("it never stops asking")
 
 
@@ -89,21 +91,21 @@ def test_who_has_a_picture():
 
 
 def test_only_the_rows_on_screen_are_asked_for(store):
-    store.show("list", [(ANA, False), ("b@s.whatsapp.net", False)])
-    store.show("list", [("c@s.whatsapp.net", False)])       # scrolled on before any was asked
+    store.show("list", [ANA, "b@s.whatsapp.net"])
+    store.show("list", ["c@s.whatsapp.net"])       # scrolled on before any was asked
     run(store)
     assert store.asked == ["c@s.whatsapp.net"]
 
 
 def test_the_forms_of_one_contact_are_asked_once(store):
-    store.show("list", [(ANA_LID, False), (ANA, False), (ANA.replace("@s.whatsapp.net", "@c.us"), False)])
+    store.show("list", [ANA_LID, ANA, ANA.replace("@s.whatsapp.net", "@c.us")])
     run(store)
     assert store.asked == [ANA]
 
 
 def test_a_picture_is_encrypted_and_its_name_tells_nothing(store, window):
     store.answers[ANA] = ("picture", JPEG)
-    store.show("list", [(ANA, False)])
+    store.show("list", [ANA])
     run(store)
     name, = files(store)
     with open(os.path.join(store._folder_path, name), "rb") as handle:
@@ -125,24 +127,24 @@ def _again(store, monkeypatch):
 @pytest.mark.parametrize("answer", [("picture", JPEG), ("none", b"")])
 def test_an_answer_lasts_for_days_and_then_is_asked_again(store, monkeypatch, answer):
     store.answers[ANA] = answer
-    store.show("list", [(ANA, False)])
+    store.show("list", [ANA])
     run(store)
     path = os.path.join(store._folder_path, files(store)[0])
     os.utime(path, (store.now[0], store.now[0]))
     soon = _again(store, monkeypatch)
-    soon.show("list", [(ANA, False)])
+    soon.show("list", [ANA])
     run(soon)
     assert soon.asked == [] and soon._pictures[ANA] == answer[1]
     store.now[0] += avatars.REFRESH_SECONDS + 10
     later = _again(store, monkeypatch)
-    later.show("list", [(ANA, False)])
+    later.show("list", [ANA])
     run(later)
     assert later.asked == [ANA] and later._pictures[ANA] == answer[1]      # the failure keeps the old one
 
 
 def test_a_failure_is_not_an_answer(store):
     store.answers[ANA] = ("failed", b"")
-    store.show("list", [(ANA, False)])
+    store.show("list", [ANA])
     run(store)
     assert store.asked == [ANA] and files(store) == [] and ANA not in store._pictures
     store.now[0] += avatars.RETRY_AFTER + 1
@@ -153,7 +155,7 @@ def test_a_failure_is_not_an_answer(store):
 
 def test_nothing_is_asked_while_disconnected(store, window):
     window._wa_connected = False
-    store.show("list", [(ANA, False)])
+    store.show("list", [ANA])
     run(store)
     assert store.asked == []
     window._wa_connected = True
@@ -162,18 +164,61 @@ def test_nothing_is_asked_while_disconnected(store, window):
     assert store.asked == [ANA]
 
 
-def test_a_locked_chat_leaves_nothing_on_disk(store):
+def test_a_locked_chat_leaves_nothing_on_disk(store, window):
+    """Whichever list draws it: the status list knows nothing of locks."""
+    window.locked.add(ANA)
     store.answers[ANA] = ("picture", JPEG)
-    store.show("list", [(ANA, True)])
+    store._write(ANA, JPEG)                 # stored before the chat was locked
+    store.show("status", [ANA])
     run(store)
-    assert store._pictures[ANA] == JPEG and files(store) == []
+    assert store._pictures[ANA] == JPEG and files(store) == [] and store.asked == [ANA]
+
+
+@pytest.mark.parametrize("layout_on", [True, False])
+def test_locking_a_chat_removes_its_stored_picture(store, window, monkeypatch, layout_on):
+    store._write(ANA, JPEG)
+    if layout_on:
+        window._wa_avatars = store
+    else:       # stored by an earlier run
+        import app_paths
+        monkeypatch.setattr(app_paths, "data_path", lambda name: store._folder_path)
+    avatars.forget_stored_picture(window, ANA_LID)
+    assert files(store) == []
+
+
+def test_forgetting_never_stops_the_lock():
+    avatars.forget_stored_picture(SimpleNamespace(), ANA)
+
+
+def test_both_locks_forget_the_picture(monkeypatch):
+    from main_window import chat_lock, phone_chat_lock
+    forgotten = []
+    monkeypatch.setattr(chat_lock, "forget_stored_picture", lambda mw, jid: forgotten.append(jid))
+    monkeypatch.setattr(phone_chat_lock, "forget_stored_picture", lambda mw, jid: forgotten.append(jid))
+    monkeypatch.setattr(phone_chat_lock, "invalidate_storage_visibility", lambda *a, **k: None)
+    phone = SimpleNamespace(_phone_lock_counterpart=lambda jid: "", _phone_lock_fp=lambda jid: jid,
+                            _phone_locked_chats=set())
+    sync = phone_chat_lock.PhoneChatLockMixin._sync_phone_chat_lock
+    sync(phone, {"isLocked": True}, ANA, {})
+    sync(phone, {"isLocked": True}, ANA, {})        # nothing new
+    sync(phone, {"isLocked": False}, ANA, {})
+    assert forgotten == [ANA]
+    monkeypatch.setattr(chat_lock, "invalidate_storage_visibility", lambda *a, **k: None)
+    nothing = lambda *args, **kwargs: None
+    app = SimpleNamespace(
+        _chat_lock_vault=SimpleNamespace(configured=True, lock_chat=nothing), _chat_lock_state_error=None,
+        _chat_lock_unlocked=True, _chat_lock_canonical_jid=lambda jid: jid, _persist_chat_lock_vault=nothing,
+        _cancel_chat_lock_timeout=nothing, _refresh_chat_lock_navigation=nothing, _schedule_set_chats=nothing,
+        output=nothing, i18n=SimpleNamespace(t=lambda key: key))
+    chat_lock.ChatLockMixin.lock_chat(app, "2@g.us")
+    assert forgotten == [ANA, "2@g.us"]
 
 
 def test_a_changed_picture_is_asked_again_in_every_form(store):
     told = []
     store.add_listener(told.append)
     store.answers[ANA] = ("picture", JPEG)
-    store.show("list", [(ANA, False)])
+    store.show("list", [ANA])
     run(store)
     store.forget(ANA_LID)
     assert ANA not in store._pictures and files(store) == [] and ANA in told
@@ -186,7 +231,7 @@ def test_an_answer_that_arrives_after_the_data_was_removed_is_dropped(store, mon
         store.clear()
         return "picture", JPEG
     monkeypatch.setattr(store, "_ask", late)
-    store.step(ANA, False)
+    store.step(ANA)
     assert store._pictures == {} and files(store) == []
 
 

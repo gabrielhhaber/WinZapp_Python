@@ -2,6 +2,7 @@
 rules, and what happens to native controls inside a hidden frame."""
 
 import sys
+import types
 
 import pytest
 
@@ -100,6 +101,7 @@ def test_hex_to_colorref_is_bgr():
 def test_set_theme_system_from_system_changes_nothing(monkeypatch):
     calls = []
     monkeypatch.setattr(theme, "_install_hooks", lambda: calls.append("hooks"))
+    monkeypatch.setattr(theme, "_themed", {})
     monkeypatch.setattr(theme, "_palette", None)
     monkeypatch.setattr(theme, "_current_theme", "system")
     theme.set_theme("system")
@@ -119,6 +121,51 @@ def test_field_text_only_replaces_the_hint_and_disabled_fields():
     assert theme.field_text("", "Search", True, False) == ("Search", True)
     assert theme.field_text("abc", "Search", False, False) == ("abc", False)
     assert theme.field_text("", "Search", False, False) == ("Search", True)
+
+
+def test_ready_made_dialogs_are_coloured_before_they_are_shown(monkeypatch):
+    """They have a ShowModal() of their own, which wrapping wx.Dialog's misses."""
+    log = []
+
+    def modal():
+        class Modal:
+            def ShowModal(self):
+                log.append("shown")
+                return 7
+        return Modal
+    names = ("Dialog", "SingleChoiceDialog", "MultiChoiceDialog", "TextEntryDialog",
+             "PasswordEntryDialog", "NumberEntryDialog")
+    stub = types.SimpleNamespace(
+        Window=type("Window", (), {}), TopLevelWindow=type("TopLevelWindow", (), {}),
+        Frame=type("Frame", (), {}), EVT_TIMER=None,
+        Timer=lambda: types.SimpleNamespace(Bind=lambda *args: None, Start=lambda ms: None),
+        **{name: modal() for name in names})
+    monkeypatch.setattr(theme, "wx", stub)
+    monkeypatch.setattr(theme, "_hooks_installed", False)
+    monkeypatch.setattr(theme, "_timer", None)
+    monkeypatch.setattr(theme, "_palette", theme.DARK)
+    monkeypatch.setattr(theme, "theme_tree", lambda window: log.append("coloured"))
+    monkeypatch.setattr(theme, "fit_on_screen", lambda window: log.append("fitted"))
+    theme._install_hooks()
+    for name in names:
+        log.clear()
+        assert getattr(stub, name)().ShowModal() == 7
+        assert log == ["coloured", "fitted", "shown"], name
+
+
+def test_the_menu_bar_is_tried_once(monkeypatch):
+    if sys.platform != "win32":
+        pytest.skip("the theme is Windows only")
+    from ui import theme_win32
+    win32, tries = theme_win32.Win32(), []
+    monkeypatch.setattr(theme_win32, "_make_menubar_subclass", lambda w: object())
+    win32.comctl32 = types.SimpleNamespace(SetWindowSubclass=lambda *args: tries.append(1) and 0)
+    win32.user32 = types.SimpleNamespace(DrawMenuBar=lambda hwnd: None)
+    monkeypatch.setattr(win32, "redraw", lambda hwnd: None)
+    frame = types.SimpleNamespace(GetHandle=lambda: 5)
+    win32.dark_menubar(frame, theme.DARK)
+    win32.dark_menubar(frame, theme.DARK)
+    assert tries == [1]
 
 
 # ── Native controls, in a frame the desktop never sees ───────────────────────

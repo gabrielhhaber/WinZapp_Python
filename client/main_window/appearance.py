@@ -62,7 +62,9 @@ class AppearanceMixin:
             self._visual_layout_active = True
             wanted = appearance.visual_theme(
                 self._appearance_is_dark(), appearance_windows.high_contrast_on())
-            if wanted != theme.current_theme():
+            # "system" again and again: one high-contrast theme may have
+            # replaced another, and lists hold the colours they were given.
+            if wanted != theme.current_theme() or wanted == theme.THEME_SYSTEM:
                 theme.set_theme(wanted)
             whatsapp_layout.apply_for_current_theme(self)
         except Exception:
@@ -93,8 +95,8 @@ class AppearanceMixin:
     def refresh_visual_layout(self):
         """After the font size or the language changed: the parts of the
         layout that are not native controls. Nothing while it is off."""
-        if getattr(self, "_visual_layout_active", False):
-            self._apply_visual_layout()
+        if getattr(self, "_visual_layout_active", False) and not self._apply_visual_layout():
+            self.apply_appearance()     # it failed: the plain window's colours
 
     def visual_layout_off_needs_restart(self):
         """True when the layout was turned off while it is drawn: the rebuilt

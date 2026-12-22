@@ -82,7 +82,7 @@ def set_theme(theme) -> None:
     previous = _palette
     _current_theme = theme
     _palette = _win32.palette = palette_for(theme)
-    if _palette is None and previous is None:
+    if _palette is None and previous is None and not _themed:
         return  # "system" from the start: change nothing at all
     _generation += 1
     if sys.platform != "win32":

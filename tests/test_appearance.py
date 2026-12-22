@@ -3,6 +3,8 @@
 
 Light is the default and means "never touched": the walk must not change a
 control that was never painted dark."""
+import sys
+
 import pytest
 
 from core import appearance
@@ -118,6 +120,31 @@ def test_light_after_dark_resets_only_what_was_painted():
     assert painted.bg == NULL and painted.fg == NULL and root.bg == NULL
     appearance.apply_appearance(Panel([untouched]), False, colour, NULL)
     assert untouched.calls == 0
+
+
+def test_going_back_to_light_gives_a_list_real_colours():
+    """wx hands the null colour to a list as black: its rows were black on
+    black after dark mode was turned off."""
+    lst, field = Window(), TextCtrl()
+    native = Native()
+    native.light_colours = lambda window: ("white", "black") if window is lst else None
+    root = Panel([lst, field])
+    appearance.apply_appearance(root, True, colour, NULL, native)
+    appearance.apply_appearance(root, False, colour, NULL, native)
+    assert (lst.bg, lst.fg) == ("white", "black")
+    assert (field.bg, field.fg) == (NULL, NULL) and root.bg == NULL
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows colours")
+def test_only_lists_and_trees_need_windows_colours_by_name(wx_app):
+    import wx
+    from core.appearance_windows import WindowsNative
+    native = WindowsNative()
+    pair = (wx.SystemSettings.GetColour(wx.SYS_COLOUR_WINDOW),
+            wx.SystemSettings.GetColour(wx.SYS_COLOUR_WINDOWTEXT))
+    for name in ("ListCtrl", "TreeCtrl"):
+        assert native.light_colours(type("Mine", (type(name, (), {}),), {})()) == pair
+    assert native.light_colours(type("Panel", (), {})()) is None
 
 
 def test_light_when_never_dark_touches_nothing():
@@ -247,6 +274,16 @@ def test_the_layout_follows_the_mode_and_stays_until_a_restart(layout_calls):
     assert calls == ["dark", "layout", "light", "layout"]
 
 
+def test_one_high_contrast_theme_after_another_recolours_the_lists(layout_calls, monkeypatch):
+    from core import appearance_windows
+    calls, window_class = layout_calls
+    monkeypatch.setattr(appearance_windows, "high_contrast_on", lambda: True)
+    window = window_class(True)
+    window.install_visual_layout()
+    window.apply_appearance()       # Windows said its colours changed
+    assert calls == ["system", "layout", "system", "layout"]
+
+
 # ── When the layout cannot be drawn, and when it is turned off ───────────────
 
 @pytest.fixture
@@ -328,3 +365,28 @@ def test_turning_the_layout_off_asks_for_a_restart(layout_calls, active, ticked,
     AppearanceOptionsMixin._save_appearance_options(options)
     assert window.settings["user_interface"]["visual_layout"] is ticked
     assert options._restart_required is restart
+
+
+def test_a_layout_that_fails_on_a_font_change_leaves_the_plain_dark_window(broken_layout, monkeypatch):
+    window_class = broken_layout[0]
+    window = window_class(True)
+    window._visual_layout_ready = window._visual_layout_active = True
+    plain = []
+    monkeypatch.setattr(window_class, "apply_appearance", lambda self: plain.append(1), raising=False)
+    window.refresh_visual_layout()
+    assert plain == [1] and window._visual_layout_failed
+
+
+def test_the_restart_is_asked_for_once():
+    from types import SimpleNamespace
+    from ui.dialogs.appearance_options import AppearanceOptionsMixin
+    window = _MainWindow(True)
+    window.visual_layout_off_needs_restart = lambda: not window.settings["user_interface"]["visual_layout"]
+    page = SimpleNamespace(main_window=window, _restart_required=False,
+                           _appearance_choice=SimpleNamespace(GetSelection=lambda: 0),
+                           _visual_layout_cb=SimpleNamespace(GetValue=lambda: False))
+    AppearanceOptionsMixin._save_appearance_options(page)
+    assert page._restart_required
+    page._restart_required = False
+    AppearanceOptionsMixin._save_appearance_options(page)       # OK again, before restarting
+    assert not page._restart_required

@@ -61,7 +61,7 @@ class AvatarStore:
         self._wake = threading.Event()
         self._worker = None
         self._generation = 0        # clear() drops what is still on its way
-        self._visible = {}          # owner -> [(jid, private)], last drawn first
+        self._visible = {}          # owner -> [jid], last drawn first
         self._pictures = {}         # jid -> image bytes, b"" for "has none"
         self._stale = set()         # shown from disk, to be asked again
         self._retry_at = {}         # jid -> when a failed one may be asked again
@@ -84,13 +84,13 @@ class AvatarStore:
             jid = (getattr(self.main_window, "_lid_to_phone", None) or {}).get(jid) or jid
         return jid
 
-    def show(self, owner, rows):
-        """*rows* [(jid, private)] are what *owner* has on screen now: only
-        these are ever looked for."""
-        rows = [(self.key_of(jid), private) for jid, private in rows if wanted(jid)]
+    def show(self, owner, jids):
+        """*jids* are what *owner* has on screen now: only these are ever
+        looked for."""
+        keys = [self.key_of(jid) for jid in jids if wanted(jid)]
         with self._lock:
             self._visible.pop(owner, None)
-            self._visible = {owner: rows, **self._visible}
+            self._visible = {owner: keys, **self._visible}
         if self._next_job() is not None:
             self._run()
 
@@ -100,16 +100,16 @@ class AvatarStore:
         size = int(size)
         if not key:
             return None
-        if (key, size) in self._bitmaps:
-            return self._bitmaps[(key, size)]
-        data = self._pictures.get(key)
-        if data is None:
-            return None
-        bitmap = round_bitmap(data, size) if data else None
-        self._bitmaps[(key, size)] = bitmap
-        while len(self._bitmaps) > MAX_PICTURES:
-            del self._bitmaps[next(iter(self._bitmaps))]
-        return bitmap
+        with self._lock:
+            if (key, size) in self._bitmaps:
+                return self._bitmaps[(key, size)]
+            data = self._pictures.get(key)
+            if data is None:
+                return None
+            bitmap = self._bitmaps[(key, size)] = round_bitmap(data, size) if data else None
+            while len(self._bitmaps) > MAX_PICTURES:
+                del self._bitmaps[next(iter(self._bitmaps))]
+            return bitmap
 
     def forget(self, jid):
         """The contact changed the picture: drop it in every form of the JID."""
@@ -156,14 +156,14 @@ class AvatarStore:
         self._wake.set()
 
     def _next_job(self):
-        """(jid, private) of the first picture on screen still to be found."""
+        """The first picture on screen still to be found, or None."""
         now = self._clock()
         with self._lock:
-            for rows in self._visible.values():
-                for key, private in rows:
+            for keys in self._visible.values():
+                for key in keys:
                     known = key in self._pictures and key not in self._stale
                     if not known and self._retry_at.get(key, 0) <= now:
-                        return key, private
+                        return key
         return None
 
     def _online(self) -> bool:
@@ -179,10 +179,10 @@ class AvatarStore:
                 self._wake.clear()
                 continue
             try:
-                asked = self.step(*job)
+                asked = self.step(job)
             except Exception as exc:
                 logging.warning("[avatars] %s", type(exc).__name__)
-                self._later(job[0])
+                self._later(job)
                 asked = True
             if self._failures >= PAUSE_AFTER_FAILURES:
                 self._failures = 0
@@ -190,10 +190,14 @@ class AvatarStore:
             elif asked:
                 time.sleep(REQUEST_INTERVAL)
 
-    def step(self, key, private) -> bool:
+    def step(self, key) -> bool:
         """Find one picture: on disk, else on the network. True when something
-        was asked over the network."""
+        was asked over the network. A locked chat's is never on disk, whichever
+        list it is drawn in, and one left there from before is removed."""
         generation = self._generation
+        private = self.main_window.is_chat_locked(key)
+        if private:
+            self._remove_file(key)
         if key not in self._pictures and not private:
             data, age = self._read(key)
             if data is not None:
@@ -212,8 +216,9 @@ class AvatarStore:
         if state == "picture" and not data:
             self._later(key)        # not a picture we can read
             return True
-        if not private and generation == self._generation:
-            self._write(key, data)
+        with self._lock:        # clear() is followed by the removal of the folder
+            if not private and generation == self._generation:
+                self._write(key, data)
         self._found(key, data, generation)
         return True
 
@@ -287,6 +292,17 @@ class AvatarStore:
             pass
         except Exception as exc:
             logging.warning("[avatars] stored picture not removed: %s", type(exc).__name__)
+
+
+def forget_stored_picture(main_window, jid):
+    """A chat was just locked, here or on the phone: its picture leaves the
+    disk, also when the layout that stored it is off now."""
+    try:
+        store = avatars_of(main_window) or AvatarStore(main_window, start=False)
+        if os.path.isdir(os.path.dirname(store._file(jid))):
+            store.forget(jid)
+    except Exception as exc:
+        logging.warning("[avatars] a locked chat's picture not removed: %s", type(exc).__name__)
 
 
 # ── Pictures ─────────────────────────────────────────────────────────────────

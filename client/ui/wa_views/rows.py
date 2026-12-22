@@ -187,7 +187,7 @@ class RowsPainter(ListPainter):
         if store is not None:
             shown = self.visible() if self.lst.IsShownOnScreen() else ()
             rows = [self.row(index) for index, _rect in shown]
-            store.show(self, [(row.jid, row.private) for row in rows if row.jid])
+            store.show(self, [row.jid for row in rows if row.jid])
 
     def draw(self, pen, c, index, rect, focused):
         draw_row(pen, self.fonts, self.main_window, self.row(index), rect, c,

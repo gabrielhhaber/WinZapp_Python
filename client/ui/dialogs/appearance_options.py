@@ -50,9 +50,11 @@ class AppearanceOptionsMixin:
         modes = appearance.MODES
         mode = modes[index] if 0 <= index < len(modes) else appearance.DEFAULT
         self.main_window.settings.setdefault("user_interface", {})["appearance"] = mode
+        was_on = self.main_window.settings.get("user_interface", {}).get("visual_layout", False) is True
         self.main_window.settings.setdefault("user_interface", {})["visual_layout"] = bool(
             self._visual_layout_cb.GetValue())
-        if self.main_window.visual_layout_off_needs_restart():
+        # Said when it is turned off, not on every later OK of the same run.
+        if was_on and self.main_window.visual_layout_off_needs_restart():
             self._restart_required = True
 
     def _relabel_appearance_options(self):

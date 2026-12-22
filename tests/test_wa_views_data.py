@@ -147,8 +147,9 @@ class TestChatRow:
 
     def test_every_state_said_in_the_native_row_is_drawn(self):
         window = _Window(states=("pinned", "muted", "blocked"))
-        panel = SimpleNamespace(_search_archived_jids={ANA}, selected_chats={ANA})
-        row = row_data.chat_row(window, panel, {"remoteJid": ANA}, "Ana")
+        panel = _chat_panel([{"remoteJid": ANA}], ["Ana"], 1)
+        panel._search_archived_jids, panel.selected_chats = {ANA}, {ANA}
+        row = row_data.ChatRows(window, panel)(0, "Ana")
         assert row.marks == ("archived", "pinned", "muted", "blocked") and row.chosen
 
     def test_every_mark_has_its_icon(self):
@@ -169,6 +170,30 @@ def test_a_row_is_read_again_only_when_its_native_text_changes():
     assert window.asked == 1
     rows(0, "Ana Bye 20:14")
     assert window.asked == 2
+
+
+def test_a_mark_the_native_text_does_not_have_is_followed():
+    """The archived and locked lists say nothing of a muted chat."""
+    window = _Window()
+    rows = row_data.ChatRows(window, _chat_panel([{"remoteJid": ANA}], ["Ana"], 1), typing=False)
+    assert rows(0, "Ana Hi 20:13").marks == ()
+    window._states = ("muted",)
+    assert rows(0, "Ana Hi 20:13").marks == ("muted",)
+
+
+def test_typing_only_shows_where_the_native_row_says_it():
+    window = _Window(presence="typing…", pieces={"text": "hi"})
+    panel = _chat_panel([{"remoteJid": ANA}], ["Ana"], 1)
+    assert row_data.ChatRows(window, panel)(0, "Ana").subtitle == "typing… · hi"
+    assert row_data.ChatRows(window, panel, typing=False)(0, "Ana").subtitle == "hi"
+
+
+def test_no_ticks_when_the_chat_list_says_no_delivery_status():
+    """The native text does not change with them, so they would stay old."""
+    window = _Window(pieces={"text": "hi", "message": _sent(_local_pending=True)})
+    assert row_data.chat_row(window, None, {"remoteJid": ANA}, "Ana").stage == "pending"
+    window.settings = {"user_interface": {"show_delivery_status_in_chat_list": False}}
+    assert row_data.chat_row(window, None, {"remoteJid": ANA}, "Ana").stage == ""
 
 
 def test_a_placeholder_is_text_only():

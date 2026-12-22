@@ -300,6 +300,7 @@ class Win32:
         hwnd = frame.GetHandle()
         if hwnd in self._menubars:
             return
+        self._menubars.add(hwnd)        # one try: this is asked every second
         try:
             # One callback for every frame, kept for the life of the process:
             # freeing it while Windows is still inside it would crash.
@@ -309,7 +310,6 @@ class Win32:
             logging.warning("[theme] menu bar subclass unavailable", exc_info=True)
             return
         if self.comctl32.SetWindowSubclass(hwnd, proc, 0x57A9, 0):
-            self._menubars.add(hwnd)
             logging.info("[theme] dark menu bar installed")
         else:
             logging.warning("[theme] SetWindowSubclass failed")

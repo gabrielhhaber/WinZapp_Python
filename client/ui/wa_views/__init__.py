@@ -25,12 +25,12 @@ def _side_lists(main_window):
     """[(name, list, rows)] of the lists drawn as two-line rows."""
     from ui.wa_views.row_data import CallRows, ChatRows, StatusRows
     found = []
-    for name, private in (("conversations_panel", False), ("archived_conversations_panel", False),
-                          ("locked_conversations_panel", True)):
+    for name in ("conversations_panel", "archived_conversations_panel", "locked_conversations_panel"):
         panel = getattr(main_window, name, None)
         lst = getattr(panel, "conversations_list", None)
         if lst is not None:
-            found.append((name, lst, ChatRows(main_window, panel, private)))
+            found.append((name, lst, ChatRows(
+                main_window, panel, locked=name.startswith("locked"), typing=name == "conversations_panel")))
     calls = getattr(main_window, "calls_panel", None)
     for tab, lst in (getattr(calls, "_lists", None) or {}).items():
         found.append((f"calls:{tab}", lst, CallRows(calls, tab)))

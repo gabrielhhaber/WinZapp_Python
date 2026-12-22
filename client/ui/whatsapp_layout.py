@@ -130,12 +130,12 @@ def apply_for_current_theme(main_window) -> None:
     if not getattr(panel, "_wa_left", None):
         _arrange_conversation(panel)
         _arrange_chat_column(panel)
-    for step in (_arrange_navigation, _arrange_side_panels, _dress_conversations, _install_views):
+    for step in (_arrange_navigation, _arrange_side_panels, _dress_conversations, _install_views,
+                 place_chat_panels):
         try:
             step(main_window)
         except Exception:
             logging.exception("[layout] %s failed", step.__name__)
-    place_chat_panels(main_window)
     main_window.Layout()
 
 

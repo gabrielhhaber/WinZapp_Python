@@ -64,8 +64,7 @@ class ChatHeader:
         name = getattr(self.panel, "conversation_name", "") if chat else ""
         title, subtitle = header_texts(name, self.button.GetNote(), self.button.GetMainLabel())
         jid = chat.get("remoteJid", "") or ""
-        return Row(title=title, subtitle=subtitle, jid=jid, group=jid.endswith("@g.us"),
-                   private=bool(jid) and self.panel.main_window.is_chat_locked(jid))
+        return Row(title=title, subtitle=subtitle, jid=jid, group=jid.endswith("@g.us"))
 
     def _on_paint(self, event):
         if self._failed:
@@ -86,7 +85,7 @@ class ChatHeader:
         row = self.row()
         store = avatars_of(self.panel.main_window)
         if store is not None:
-            store.show(self, [(row.jid, row.private)] if row.jid and self.button.IsShownOnScreen() else [])
+            store.show(self, [row.jid] if row.jid and self.button.IsShownOnScreen() else [])
         pen = drawing.Pen(dc, self.unit)
         width, height = self.button.GetClientSize()
         draw_header(pen, self.fonts, self.panel.main_window, row, width, height, c,

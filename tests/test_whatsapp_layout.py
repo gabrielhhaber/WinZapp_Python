@@ -429,16 +429,14 @@ def test_the_chat_header_fits_its_text(frame, percent):
     lines = sum(header.fonts[name].GetPixelSize().height for name in ("name", "small"))
     assert panel._conv_data_btn.GetMinSize().height >= max(64, lines)
     row = header.row()
-    assert (row.title, row.subtitle, row.group, row.private) == ("Ana", "online", False, False)
-    window.is_chat_locked = lambda jid: True
-    assert header.row().private
+    assert (row.title, row.subtitle, row.group) == ("Ana", "online", False)
     bitmap = wx.Bitmap(400, 120)
     dc = wx.MemoryDC(bitmap)
     header.paint(dc)
     dc.SelectObject(wx.NullBitmap)
     assert asked == [[]]                            # nothing is asked for a hidden chat
     panel.conversation = None
-    assert header.row().title == "Ana, online" and not header.row().private
+    assert header.row().title == "Ana, online"
 
 
 @needs_windows

@@ -36,7 +36,6 @@ class Row:
     call: bool = False
     ring: str = ""              # status: "unseen" / "seen"
     mine: bool = False          # one's own status, with a "+"
-    private: bool = False       # its picture is never written to disk
     caption: str = ""           # a section caption or a placeholder: text only
 
 
@@ -95,7 +94,7 @@ def _chat_marks(mw, panel, jid, norm) -> tuple:
     return tuple(mark for mark in MARKS if found[mark])
 
 
-def chat_row(mw, panel, chat, name, private=False) -> Row:
+def chat_row(mw, panel, chat, name, marks=(), locked=False, typing=True) -> Row:
     from core.unsaved_contact_marker import marked_chat_name
     from core.utils import effective_unread_count
     jid = chat.get("remoteJid", "") or ""
@@ -104,29 +103,33 @@ def chat_row(mw, panel, chat, name, private=False) -> Row:
     pieces = {}
     preview = mw._last_msg_preview(chat, pieces)
     text = one_line(pieces.get("text") or preview)
-    presence = mw._presence_label_for_chat(norm, group, resolve_missing=False) if norm else ""
+    presence = mw._presence_label_for_chat(norm, group, resolve_missing=False) if norm and typing else ""
     message = pieces.get("message") or {}
     stage = ""
-    if (message.get("key") or {}).get("fromMe"):
+    shown = (getattr(mw, "settings", None) or {}).get("user_interface", {}).get(
+        "show_delivery_status_in_chat_list", True)
+    if shown and (message.get("key") or {}).get("fromMe"):
         meaningless = mw.conversations_panel._receipts_are_meaningless
         stage = message_stage(message, lambda: meaningless(jid))
     return Row(
-        title=name if private else marked_chat_name(mw, chat, name),
+        title=name if locked else marked_chat_name(mw, chat, name),
         subtitle=" · ".join(part for part in (one_line(presence), text) if part),
         time=row_time(seconds_of(message), mw.i18n), jid=norm, group=group,
         unread=effective_unread_count(chat), stage=stage,
-        marks=_chat_marks(mw, panel, jid, norm) if norm else (),
-        chosen=bool(jid) and jid in getattr(panel, "selected_chats", ()), private=private)
+        marks=marks, chosen=bool(jid) and jid in getattr(panel, "selected_chats", ()))
 
 
 class ChatRows:
-    """Row *index* of a chat list panel. A row is worked out once and kept for
-    as long as its native text, which holds everything it is made of."""
+    """Row *index* of a chat list panel. A row is worked out once and kept
+    while its native text is the same and so are its marks, which only the main
+    list writes in that text. Someone typing is shown in the main list alone:
+    nothing tells the others when it ends."""
 
-    def __init__(self, main_window, panel, private=False):
+    def __init__(self, main_window, panel, locked=False, typing=True):
         self.main_window = main_window
         self.panel = panel
-        self.private = private
+        self.locked = locked
+        self.typing = typing
         self._known = {}
 
     def __call__(self, index, text) -> Row:
@@ -136,12 +139,15 @@ class ChatRows:
         if not (len(chats) == len(names) == count and index < count):
             return Row(caption=text)        # "no conversations", or a rebuild going on
         chat, name = chats[index], names[index]
-        key = (chat.get("remoteJid"), name, text, _dt.date.today())
+        jid = chat.get("remoteJid", "") or ""
+        marks = _chat_marks(self.main_window, self.panel, jid, self.main_window._normalize_jid(jid)) if jid else ()
+        key = (jid, name, text, marks, _dt.date.today())
         row = self._known.get(key)
         if row is None:
             if len(self._known) > 400:
                 self._known.clear()
-            row = self._known[key] = chat_row(self.main_window, self.panel, chat, name, self.private)
+            row = self._known[key] = chat_row(
+                self.main_window, self.panel, chat, name, marks, self.locked, self.typing)
         return row
 
     def forget(self):
