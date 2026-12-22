@@ -1585,8 +1585,12 @@ class CallsMixin:
             if draft is not None:
                 # Only a choice that differs from what the boxes opened on
                 # is a change for Settings to save.
-                if (any(audio_cfg[key] != audio_view.get(key) for key in audio_cfg)
-                        or any(video_cfg[key] != video_view.get(key) for key in video_cfg)):
+                # (a key never saved shows its default: the boxes' own start).
+                shown_default = {"echo_cancellation": True, "camera_name": ""}
+                if (any(audio_cfg[key] != audio_view.get(key, shown_default.get(key, False))
+                        for key in audio_cfg)
+                        or any(video_cfg[key] != video_view.get(key, shown_default.get(key, ""))
+                               for key in video_cfg)):
                     stored.append(True)
                 audio_view.update(audio_cfg)
                 video_view.update(video_cfg)
