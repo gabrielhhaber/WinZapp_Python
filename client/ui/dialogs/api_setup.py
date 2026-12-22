@@ -47,7 +47,6 @@ Modal result:
   wx.ID_CANCEL — user cancelled or an error occurred; caller should exit
 """
 
-import io
 import json
 import logging
 from core.api_install_timing import timed_call, timed_step, timed_subprocess

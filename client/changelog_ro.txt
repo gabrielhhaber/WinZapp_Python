@@ -156,6 +156,8 @@ NOUTĂȚI
 - Salvare ca: scurtătura tuturor butoanelor „Salvare ca” (media unui mesaj, vizualizatorul de stări, vizualizatorul media, butonul „Salvează contactul” de pe cartea de contact și meniurile contextuale) este acum Ctrl+S, mai ușor de apăsat decât Ctrl+Shift+S. Ctrl+Shift+S continuă să funcționeze pentru cei obișnuiți cu ea, iar tastele pot fi schimbate în continuare în setările scurtăturilor de la tastatură. Dacă ați ales deja propria tastă, aceasta rămâne.
 - Mesaje marcate cu stea (Alt+0 și fila cu mesaje marcate din datele conversației sau ale grupului): fiecare mesaj are acum butoanele „Redă sunetul sau deschide fișierul”, „Deschide cu aplicația implicită” și „Salvați ca...” și meniul contextual al listei de mesaje (ștergeți, copiați, redirecționați, reacționați, răspundeți și restul). Enter deschide în continuare conversația la mesaj, așa că Ctrl+Enter redă sunetul sau deschide fișierul; Ctrl+S salvează, Ctrl+C copiază, iar Delete elimină marcajul cu stea. La un mesaj dintr-o conversație care nu este deschisă, acțiunile care au nevoie de conversație (răspunsul, redirecționarea, reacția, ștergerea) deschid conversația la mesaj și se execută acolo.
 - Bara de sistem: în Setări > Notificări, noua opțiune „Ascunde numărul de mesaje necitite din bara de sistem (afișează doar numele aplicației)” este debifată implicit. Bifată, descrierea pictogramei din bara de sistem arată doar numele WinZapp, fără numărul de mesaje necitite. Titlul ferestrei nu se schimbă.
+- Ieșire: când ieși din WinZapp cu mesaje încă în așteptarea trimiterii, acum întreabă mai întâi, iar butonul implicit păstrează WinZapp deschis. Ascunderea în zona de notificare și sfârșitul sesiunii Windows nu întreabă niciodată.
+- Copierea mesajelor: după ce copiezi mai multe mesaje text selectate, WinZapp anunță acum câte au fost copiate.
 
 CORECTĂRI
 
@@ -277,6 +279,14 @@ CORECTĂRI
 - Căutare: căutarea în conversații, contacte și mesaje este acum mai rapidă în listele mari, deoarece textul fără diacritice este comparat direct, iar filtrul mesajelor cu stea normalizează fiecare mesaj o singură dată (PR 1305). Rezultatele sunt aceleași ca înainte.
 - Mesaje trimise (PR 1303): când WinZapp trimite multe mesaje în aceeași sesiune, la recunoașterea ecoului propriilor mesaje uită acum mai întâi id-ul celui mai vechi, nu unul oarecare; aceeași limită se aplică editărilor ignorate, care înainte creșteau fără limită.
 - Mesaje trimise (Neonize): mesajul pe care tocmai l-ai trimis primește acum ora serverului WhatsApp, nu pe cea a ceasului calculatorului. Înainte, cu ceasul înainte, un răspuns primit imediat după putea apărea în listă înaintea mesajului tău, iar previzualizarea conversației arăta mesajul tău în locul răspunsului.
+- Canale: cu motorul Neonize, citirea unui canal în WinZapp îl marchează acum ca citit și pe telefon. Înainte, acolo apărea în continuare ca necitit, iar canalele urmărite de mai demult redeveneau necitite și în WinZapp.
+- Mesaje vocale: redarea unui mesaj vocal nu mai blochează fereastra cât timp WinZapp citește, decriptează și convertește fișierul.
+- Mesaje marcate cu stea: căutarea așteaptă acum o pauză în tastare înainte de a filtra lista, în loc să filtreze la fiecare tastă.
+- Conversații: arhivarea, ștergerea, dezactivarea notificărilor, blocarea, fixarea și golirea unei conversații nu mai blochează fereastra cât timp o sincronizare scrie în baza de date.
+- Mesaje video: copia temporară a unui mesaj video este acum ștearsă când redarea se termină sau se oprește, iar ce a lăsat în urmă o cădere a programului este eliminat la o pornire ulterioară.
+- Clipboard: copiile decriptate pe care WinZapp le face când copiezi un fișier sau lipești o imagine sunt acum șterse din folderul temporar după o săptămână, niciodată cât timp clipboardul le conține încă, iar o imagine lipită pe care o elimini înainte de trimitere este ștearsă imediat. Copiile făcute de versiunile anterioare la copierea unui fișier sunt curățate la fel.
+- Securitate: requests, urllib3, certifi, idna, anyio, cryptography și Pillow au fost actualizate la versiuni care remediază avertismente de securitate cunoscute.
+- Lista de mesaje: pe rândul unui mesaj cu reacții nu mai există un spațiu în plus înaintea punctului care precedă reacțiile și nici un punct repetat.
 
 V3.0.1.0
 

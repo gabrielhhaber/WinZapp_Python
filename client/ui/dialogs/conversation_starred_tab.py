@@ -27,6 +27,7 @@ import wx
 from ui.optional_button import OptionalButton
 
 from core.starred_list import matching, without
+from ui.debounced_search import bind_debounced_search
 from ui.dialogs.labelled_control import add_labelled
 from ui.dialogs.starred_messages import (
     LIMIT, chat_forms, entries_for, jump_in_view, open_starred_message,
@@ -56,7 +57,10 @@ class ConversationStarredTabMixin:
         sizer = wx.BoxSizer(wx.VERTICAL)
         self._starred_search = add_labelled(
             page, sizer, i18n.t("starred_search"), lambda: wx.TextCtrl(page))
-        self._starred_search.Bind(wx.EVT_TEXT, self._on_starred_search)
+        # Typing waits for a pause, clearing the field is immediate, and leaving
+        # the field (Tab) or any action first brings the list up to date.
+        self._starred_search_debouncer = bind_debounced_search(
+            self._starred_search, self._on_starred_search)
         self._starred_list = add_labelled(
             page, sizer, i18n.t("starred_list"),
             lambda: wx.ListBox(page, style=wx.LB_SINGLE), 1)  # no type-ahead: rows are message text
@@ -139,6 +143,7 @@ class ConversationStarredTabMixin:
     # ── list ──────────────────────────────────────────────────────────────
 
     def _selected_starred(self):
+        self._starred_search_debouncer.flush()  # never act on rows the typing has already left
         index = self._starred_list.GetSelection()
         shown = self._starred_shown
         return shown[index] if 0 <= index < len(shown) else None

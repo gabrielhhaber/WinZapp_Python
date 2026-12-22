@@ -19,6 +19,7 @@ from core.sync_lifecycle import capture_sync_context, sync_context_is_current
 from core.conversation_view import conversation_in_view
 from core.chat_contact_names import learn_chat_names
 from core.channel_chats import add_followed_channels
+from core.ordered_db_writes import save_metadata
 from core.listed_chats import channels_listed, is_listed_chat
 from core.unsaved_contact_marker import mark_unsaved_name
 from core.pinned_chat_order import keep_pinned_order, reset_pinned_order, sync_pinned_order
@@ -555,7 +556,7 @@ class ChatsStoreMixin:
     def get_chats(self, limit: int = 200):
         try:
             return self.db.get_chats(limit=limit)
-        except Exception as e:
+        except Exception:
             self.error_sound.play()
             wx.MessageBox(f"{self.i18n.t('chat_load_failed')} {format_exc()}", self.i18n.t("error").format(app_name=self.app_name), wx.OK | wx.ICON_ERROR)
             return {}
@@ -1350,10 +1351,10 @@ class ChatsStoreMixin:
                                     db_changed = True
 
                 if db_changed and hasattr(self, "db") and self.db is not None:
-                    self.db.set_metadata_json("muted_chats", self._muted_chats)
-                    self.db.set_metadata_json("pinned_chats", list(self._pinned_chats))
+                    save_metadata(self, "muted_chats", self._muted_chats)
+                    save_metadata(self, "pinned_chats", list(self._pinned_chats))
                 if archive_changed and hasattr(self, "db") and self.db is not None:
-                    self.db.set_metadata_json("archived_chats", list(self._archived_chats))
+                    save_metadata(self, "archived_chats", list(self._archived_chats))
                 if phone_lock_changed:
                     self._persist_phone_locked_chats()
 
@@ -1461,8 +1462,6 @@ class ChatsStoreMixin:
                 if attempt < _ATTEMPTS - 1:
                     time.sleep(_RETRY_SLEEP)
                     continue
-            else:
-                break
 
         self._last_chat_fetch_error = last_error
         if last_error and notify_errors:
@@ -1500,7 +1499,7 @@ class ChatsStoreMixin:
                 phone_lock_changed = True
             normalized[key] = chat
         if db_changed and hasattr(self, "db") and self.db is not None:
-            self.db.set_metadata_json("archived_chats", list(self._archived_chats))
+            save_metadata(self, "archived_chats", list(self._archived_chats))
         if phone_lock_changed:
             self._persist_phone_locked_chats()
         return normalized

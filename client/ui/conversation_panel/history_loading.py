@@ -432,7 +432,9 @@ class HistoryLoadingMixin:
                 finally:
                     self.messages_list.Thaw()
 
-            # Fetch from local DB (primary storage JID first, then canonical/alias counterparts)
+            # Fetch from local DB (primary storage JID first, then canonical/alias counterparts).
+            # What queued server-event deletes are about to remove is taken
+            # BEFORE any read and hidden from every page read below.
             queued = pending_snapshot(self.main_window)
             local_msgs = hide_pending_deletes(
                 queued, storage_jid,
@@ -455,6 +457,7 @@ class HistoryLoadingMixin:
                         return  # another chat opened; it reset the flag
                     try:
                         for _alt_jid, alt_msgs in pages or ():
+                            alt_msgs = hide_pending_deletes(queued, _alt_jid, alt_msgs or [])
                             if _try_prepend_local_chunk(alt_msgs, from_alt_jid=True):
                                 self._is_loading_more = False
                                 return

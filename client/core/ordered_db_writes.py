@@ -230,3 +230,15 @@ def pending_snapshot(mw) -> tuple:
 
 def hide_pending_deletes(snapshot, jid, messages):
     return OrderedDbWrites.hide_pending(snapshot, jid, messages)
+
+
+def save_metadata(mw, key, value) -> None:
+    """Persist a metadata value a user action changed, without waiting for the
+    database on the window's thread. The newest value wins (the bridge keeps
+    the latest per key, retries a failure and drains it at close); a stand-in
+    database without that queue is written directly."""
+    db = getattr(mw, "db", None)
+    if db is None:
+        return
+    write = getattr(db, "queue_metadata", None) or db.set_metadata_json
+    write(key, value)

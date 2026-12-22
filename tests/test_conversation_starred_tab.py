@@ -95,6 +95,7 @@ class _Dialog(ConversationStarredTabMixin):
         self._starred_loaded = False
         self.starred_choice = None
         self._starred_search, self._starred_status = _Control(), _Control()
+        self._starred_search_debouncer = types.SimpleNamespace(flush=lambda: False)
         self._starred_list = _List()
         self._starred_open_btn, self._starred_unstar_btn = _Control(), _Control()
         self._starred_actions = types.SimpleNamespace(update_buttons=lambda: None, on_key=lambda event: False)

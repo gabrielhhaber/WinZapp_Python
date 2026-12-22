@@ -20,7 +20,7 @@ covers the neighbouring _toggle_playback() recovery.
 
 import os
 
-from tests.god_modules import patch_conversations_global
+import pytest
 from ui.conversations import ConversationsPanel
 
 
@@ -72,8 +72,28 @@ class _MainWindow:
         return None
 
 
+class _InlineExecutor:
+    def submit(self, func):
+        func()
+
+
+@pytest.fixture(autouse=True)
+def _prepare_inline(monkeypatch):
+    """The preparation runs on a worker in the app; here it runs on the spot,
+    and what it posts to the window's thread is delivered at once."""
+    from ui.conversation_panel import audio_playback
+    monkeypatch.setattr(audio_playback, "audio_executor", lambda: _InlineExecutor())
+    monkeypatch.setattr(audio_playback.wx, "CallAfter", lambda fn, *a: fn(*a))
+
+
 class _Stub:
     _play_audio = ConversationsPanel._play_audio
+    _begin_audio_prepare = ConversationsPanel._begin_audio_prepare
+    _audio_job_is_current = ConversationsPanel._audio_job_is_current
+    _deliver_audio_job = ConversationsPanel._deliver_audio_job
+    _on_audio_prepared = ConversationsPanel._on_audio_prepared
+    _on_audio_fallback_ready = ConversationsPanel._on_audio_fallback_ready
+    _start_prepared_audio = ConversationsPanel._start_prepared_audio
     _open_stream_recovering_device = ConversationsPanel._open_stream_recovering_device
     _announce_audio_failure = ConversationsPanel._announce_audio_failure
 
@@ -109,7 +129,7 @@ class _Stub:
 
 def _voice_file(tmp_path, monkeypatch):
     # The stored file is encrypted; decryption is not what is under test.
-    patch_conversations_global(monkeypatch, "decrypt_bytes", lambda content, key: content)
+    monkeypatch.setattr("core.audio_prepare.decrypt_bytes", lambda content, key: content)
     path = tmp_path / "voice.ogg"
     path.write_bytes(b"OggS" + b"\0" * 60)
     return str(path)
@@ -196,7 +216,7 @@ def test_a_stream_that_cannot_open_is_retried_after_bass_is_reinitialised(tmp_pa
 
 def test_when_nothing_plays_the_screen_reader_is_told(tmp_path, monkeypatch):
     stub = _OpenFailsThenWorks(_Stream(), recovers=False)
-    monkeypatch.setattr("ui.conversation_panel.audio_playback.transcode_audio_to_wav",
+    monkeypatch.setattr("core.audio_prepare.transcode_audio_to_wav",
                         lambda *a, **k: None, raising=False)
     try:
         stub._play_audio("m1", 12, _voice_file(tmp_path, monkeypatch))
@@ -241,7 +261,7 @@ def test_a_file_bass_cannot_decode_does_not_reinitialise_the_output(tmp_path, mo
             raise RuntimeError("41, unsupported file format")
 
     stub = _Undecodable([], fell_back=True)
-    monkeypatch.setattr("ui.conversation_panel.audio_playback.transcode_audio_to_wav",
+    monkeypatch.setattr("core.audio_prepare.transcode_audio_to_wav",
                         lambda *a, **k: None, raising=False)
     try:
         stub._play_audio("m1", 12, _voice_file(tmp_path, monkeypatch))

@@ -6,6 +6,8 @@
 """
 import wx
 
+from core.dialog_foreground import choice_box, parent_is_hidden
+
 CLOSE_ACTIONS = ("background", "exit", "ask")
 
 
@@ -23,6 +25,52 @@ def close_decision(action: str, has_tray_icon: bool) -> str:
     if not has_tray_icon:
         return "exit"
     return {"background": "hide", "ask": "ask"}.get(action, "exit")
+
+
+def unsent_message_count(message_queue) -> int:
+    """How many messages the send queue still holds, in memory only.
+
+    pending_count() includes the one a worker is sending until its outcome is
+    known. None, or a queue that cannot answer, counts as nothing: a question
+    that cannot be answered must never stop a person from quitting.
+    """
+    if message_queue is None:
+        return 0
+    try:
+        return max(0, int(message_queue.pending_count()))
+    except Exception:
+        return 0
+
+
+def confirm_exit_with_unsent(window) -> bool:
+    """True when WinZapp may exit; asks first if messages would be lost.
+
+    Only for an exit the person asked for (the window's close with "exit", the
+    Exit menu and tray item, closing the current account), never for the
+    Windows session ending or a quit WinZapp decides itself. The default
+    button, and Escape, keep WinZapp open.
+    """
+    count = unsent_message_count(getattr(window, "message_queue", None))
+    if count <= 0:
+        return True
+    t = window.i18n.t
+    message = t("exit_unsent_message").format(count=count)
+    # Exit from the tray: the window still reports IsShown() (hidden with
+    # SW_HIDE), and a plain dialog it owns opens unseen and unannounced.
+    if parent_is_hidden(window):
+        return choice_box(
+            window, message, t("exit_unsent_title"),
+            t("exit_unsent_exit"), t("exit_unsent_keep"),
+            announce=lambda: window.output(message, interrupt=True))
+    dialog = wx.MessageDialog(
+        window, message, t("exit_unsent_title"),
+        wx.OK | wx.CANCEL | wx.CANCEL_DEFAULT | wx.ICON_WARNING)
+    dialog.SetOKCancelLabels(t("exit_unsent_exit"), t("exit_unsent_keep"))
+    try:
+        answer = dialog.ShowModal()
+    finally:
+        dialog.Destroy()
+    return answer == wx.ID_OK
 
 
 def ask_close_action(window) -> str:

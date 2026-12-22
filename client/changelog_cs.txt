@@ -156,6 +156,8 @@ NOVINKY
 - Uložit jako: zkratka všech tlačítek „Uložit jako“ (média zprávy, prohlížeč stavů, prohlížeč médií, tlačítko „Uložit kontakt“ na kartě kontaktu a kontextové nabídky) je nyní Ctrl+S, které se stiskne snáze než Ctrl+Shift+S. Ctrl+Shift+S nadále funguje pro ty, kdo jsou na něj zvyklí, a klávesy můžete dál měnit v nastavení klávesových zkratek. Pokud jste si už zvolili vlastní klávesu, zůstává.
 - Zprávy s hvězdičkou (Alt+0 a karta zpráv s hvězdičkou v datech chatu nebo skupiny): každá zpráva má nyní tlačítka „Přehrát zvuk nebo otevřít soubor“, „Otevřít ve výchozí aplikaci“ a „Uložit jako...“ a kontextovou nabídku samotného seznamu zpráv (smazat, kopírovat, přeposlat, reagovat, odpovědět a další). Enter dál otevírá chat u zprávy, takže Ctrl+Enter přehraje zvuk nebo otevře soubor; Ctrl+S uloží, Ctrl+C zkopíruje a Delete odebere hvězdičku. U zprávy z chatu, který není otevřený, akce vyžadující chat (odpovědět, přeposlat, reagovat, smazat) otevřou chat u zprávy a provedou se tam.
 - Oznamovací oblast: v Nastavení > Oznámení je nová volba „Skrýt počet nepřečtených zpráv v oznamovací oblasti (zobrazit jen název aplikace)“ ve výchozím stavu nezaškrtnutá. Zaškrtnutá způsobí, že popis ikony v oznamovací oblasti ukazuje jen název WinZapp, bez počtu nepřečtených zpráv. Titulek okna se nemění.
+- Ukončení: když ukončíte WinZapp a nějaké zprávy ještě čekají na odeslání, nyní se nejdřív zeptá a výchozí tlačítko nechá WinZapp otevřený. Skrytí do oznamovací oblasti a konec relace Windows se nikdy neptají.
+- Kopírování zpráv: po zkopírování několika vybraných textových zpráv WinZapp nyní oznámí, kolik jich bylo zkopírováno.
 
 OPRAVY
 
@@ -277,6 +279,14 @@ OPRAVY
 - Hledání: hledání v chatech, kontaktech a zprávách je nyní u velkých seznamů rychlejší, protože text bez diakritiky se porovnává přímo a filtr zpráv s hvězdičkou normalizuje každou zprávu jen jednou (PR 1305). Výsledky jsou stejné jako dříve.
 - Odeslané zprávy (PR 1303): když WinZapp odešle v jedné relaci mnoho zpráv, při rozpoznávání ozvěny vlastních zpráv nyní zapomíná nejdříve id nejstarší, a ne libovolné; stejný limit platí pro zahozené úpravy, které dříve rostly bez omezení.
 - Odeslané zprávy (Neonize): zpráva, kterou jste právě odeslali, nyní dostane čas serveru WhatsApp, ne hodin počítače. Dříve, když se hodiny předbíhaly, se odpověď přijatá hned potom mohla v seznamu objevit před vaší zprávou a náhled konverzace ukazoval vaši zprávu místo odpovědi.
+- Kanály: se strojem Neonize se kanál přečtený ve WinZappu nyní označí jako přečtený i v telefonu. Dříve se tam dál zobrazoval jako nepřečtený a dříve sledované kanály se znovu označily jako nepřečtené i ve WinZappu.
+- Hlasové zprávy: přehrávání hlasové zprávy už nezamrazí okno, zatímco WinZapp čte, dešifruje a převádí soubor.
+- Zprávy s hvězdičkou: hledání nyní čeká na pauzu v psaní, než seznam filtruje, místo aby filtrovalo při každé klávese.
+- Chaty: archivace, odstranění, ztlumení, zablokování, připnutí a vymazání chatu už nezdržují okno, zatímco synchronizace zapisuje do databáze.
+- Video zprávy: dočasná kopie video zprávy se nyní odstraní, když přehrávání skončí nebo se zastaví, a to, co po sobě nechalo selhání, se odstraní při pozdějším spuštění.
+- Schránka: dešifrované kopie, které WinZapp vytvoří při kopírování souboru nebo vkládání obrázku, se nyní po týdnu odstraní z dočasné složky, nikdy dokud je schránka ještě obsahuje, a vložený obrázek, který před odesláním odeberete, se odstraní hned. Kopie, které dřívější verze vytvořily při kopírování souboru, se čistí stejně.
+- Zabezpečení: requests, urllib3, certifi, idna, anyio, cryptography a Pillow byly aktualizovány na verze, které opravují známé bezpečnostní problémy.
+- Seznam zpráv: na řádku zprávy s reakcemi už není přebytečná mezera před tečkou, která předchází reakcím, ani zdvojená tečka.
 
 V3.0.1.0
 

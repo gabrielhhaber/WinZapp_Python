@@ -37,15 +37,17 @@ def legacy_line(p):
         pieces[-1] += f", {p['forwarded_suffix']}"
     if p.get("starred_suffix"):
         pieces[-1] += f", {p['starred_suffix']}"
+    line = " ".join(pieces)
     if p.get("quoted"):
-        pieces.append(p["quoted"])
+        line += " " + p["quoted"]
     if p.get("reactions"):
-        pieces.append(p["reactions"])
+        # opens with its own full stop: no space before it
+        line += p["reactions"][1:] if line.endswith(".") else p["reactions"]
     if p.get("position"):
-        pieces.append(p["position"])
+        line += " " + p["position"]
     if p.get("upload"):
-        pieces.append(p["upload"])
-    return " ".join(pieces)
+        line += " " + p["upload"]
+    return line
 
 
 BASE = {"body": "See you at six", "sender": "Ana", "replying_to": "", "hide_sender": False,
@@ -158,7 +160,7 @@ def test_content_first_keeps_quote_reactions_position_and_upload_after():
     parts = dict(BASE, quoted=", quoted message: Hello", reactions=". Reactions 1.",
                  position=", 4 of 9", upload=", uploading 50%")
     assert rr.compose_row_line(parts, rr.CONTENT_FIRST) == (
-        "See you at six. Ana, 10:30, Read , quoted message: Hello . Reactions 1. "
+        "See you at six. Ana, 10:30, Read , quoted message: Hello. Reactions 1. "
         ", 4 of 9 , uploading 50%")
 
 
@@ -402,3 +404,38 @@ def test_selected_row_stays_within_the_classic_limit(position):
 def test_selected_reserve_is_zero_when_not_selected():
     assert rr.selected_reserve("selecionada", "end", False) == 0
     assert rr.selected_reserve("selecionada", "end", True) == len(" selecionada")
+
+
+@pytest.mark.parametrize("profile", [rr.DEFAULT, rr.CONTENT_FIRST, rr.CONCISE])
+@pytest.mark.parametrize("status", ["Sent", "Delivered", "Read", "Played", ""])
+def test_the_reactions_clause_follows_the_status_without_a_space_before_its_dot(profile, status):
+    parts = dict(BASE, status=status, reactions=". Reactions \U0001F44D, 1 total.")
+    line = rr.compose_row_line(parts, profile)
+    assert " . Reactions" not in line
+    assert line.endswith(". Reactions \U0001F44D, 1 total.")
+    assert line.count(". Reactions") == 1
+
+
+def test_a_row_without_reactions_is_unchanged():
+    assert rr.compose_row_line(BASE) == "Ana: See you at six , 10:30, Read"
+
+
+def test_the_user_text_is_never_touched_by_the_join():
+    body = "Voce tem mais controle, e assim por diante... "
+    parts = dict(BASE, body=body, status="Delivered", reactions=". Reactions 1, 1 total.")
+    assert rr.compose_row_line(parts).startswith("Ana: " + body)
+    assert rr.compose_row_line(parts).endswith("Delivered. Reactions 1, 1 total.")
+
+
+def test_a_sentence_that_already_ends_with_a_full_stop_is_not_doubled():
+    parts = {"body": "Ana joined.", "system": True, "sender": "", "replying_to": "",
+             "hide_sender": True, "reactions": ". Reactions 1, 1 total."}
+    assert rr.compose_row_line(parts) == "Ana joined. Reactions 1, 1 total."
+
+
+def test_the_other_tail_pieces_keep_their_spacing_with_reactions_in_the_middle():
+    parts = dict(BASE, quoted=", quoted message: Hi", reactions=". Reactions 1, 1 total.",
+                 position=", 2 of 9", upload=", uploading 5%")
+    assert rr.compose_row_line(parts) == (
+        "Ana: See you at six , 10:30, Read , quoted message: Hi. Reactions 1, 1 total. "
+        ", 2 of 9 , uploading 5%")

@@ -9,7 +9,7 @@ import wx
 from ui.optional_button import OptionalButton
 
 from core import status_bar as sb
-from ui.reorder_keys import MOVE_DOWN, MOVE_UP, reorder_direction
+from ui.reorder_keys import reorder_direction
 from core.checklist_control import ChecklistCtrl
 
 

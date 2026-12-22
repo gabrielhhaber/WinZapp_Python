@@ -5,7 +5,6 @@ MainWindow instance, so every attribute set in MainWindow.__init__ is
 available here.
 """
 
-import io
 import logging
 import threading
 import time

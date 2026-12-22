@@ -156,6 +156,8 @@ NOWOŚCI
 - Zapisz jako: skrót wszystkich przycisków „Zapisz jako” (multimedia wiadomości, przeglądarka statusów, przeglądarka multimediów, przycisk „Zapisz kontakt” na karcie kontaktu i menu kontekstowe) to teraz Ctrl+S, który łatwiej nacisnąć niż Ctrl+Shift+S. Ctrl+Shift+S nadal działa dla osób przyzwyczajonych do tego skrótu, a klawisze można nadal zmienić w ustawieniach skrótów klawiszowych. Jeśli wybrano już własny klawisz, pozostaje on bez zmian.
 - Wiadomości oznaczone gwiazdką (Alt+0 i karta takich wiadomości w danych czatu lub grupy): każda wiadomość ma teraz przyciski „Odtwórz dźwięk lub otwórz plik”, „Otwórz w domyślnej aplikacji” i „Zapisz jako...” oraz menu kontekstowe samej listy wiadomości (usuń, kopiuj, przekaż, zareaguj, odpowiedz i reszta). Enter nadal otwiera czat na wiadomości, więc Ctrl+Enter odtwarza dźwięk lub otwiera plik; Ctrl+S zapisuje, Ctrl+C kopiuje, a Delete usuwa gwiazdkę. W wiadomości z czatu, który nie jest otwarty, czynności wymagające czatu (odpowiedz, przekaż, zareaguj, usuń) otwierają czat na tej wiadomości i wykonują się tam.
 - Zasobnik systemowy: w Ustawieniach > Powiadomienia nowa opcja "Ukryj licznik nieprzeczytanych w zasobniku systemowym (pokazuj tylko nazwę aplikacji)" jest domyślnie odznaczona. Zaznaczona sprawia, że podpowiedź ikony w zasobniku pokazuje tylko nazwę WinZapp, bez liczby nieprzeczytanych wiadomości. Tytuł okna się nie zmienia.
+- Zamykanie: gdy kończysz pracę WinZapp, a wiadomości nadal czekają na wysłanie, program najpierw pyta, a domyślny przycisk zostawia WinZapp otwarty. Ukrycie w zasobniku i koniec sesji Windows nigdy nie pytają.
+- Kopiowanie wiadomości: po skopiowaniu kilku zaznaczonych wiadomości tekstowych WinZapp ogłasza teraz, ile ich skopiowano.
 
 POPRAWKI
 
@@ -277,6 +279,14 @@ POPRAWKI
 - Wyszukiwanie: wyszukiwanie czatów, kontaktów i wiadomości jest teraz szybsze przy dużych listach, ponieważ tekst bez znaków diakrytycznych jest porównywany bezpośrednio, a filtr wiadomości oznaczonych gwiazdką normalizuje każdą wiadomość tylko raz (PR 1305). Wyniki są takie same jak wcześniej.
 - Wysłane wiadomości (PR 1303): gdy WinZapp wysyła wiele wiadomości w jednej sesji, przy rozpoznawaniu echa własnych wiadomości zapomina teraz najpierw identyfikator najstarszej, a nie dowolny; ten sam limit dotyczy odrzuconych edycji, które wcześniej rosły bez ograniczeń.
 - Wysłane wiadomości (Neonize): wiadomość, którą właśnie wysłano, dostaje teraz czas serwera WhatsApp, a nie zegara komputera. Wcześniej, gdy zegar się spieszył, odpowiedź odebrana tuż po niej mogła pojawić się na liście przed twoją wiadomością, a podgląd rozmowy pokazywał twoją wiadomość zamiast odpowiedzi.
+- Kanały: z silnikiem Neonize przeczytanie kanału w WinZapp oznacza go teraz jako przeczytany także na telefonie. Wcześniej nadal widniał tam jako nieprzeczytany, a dawniej zaobserwowane kanały stawały się znów nieprzeczytane również w WinZapp.
+- Wiadomości głosowe: odtwarzanie wiadomości głosowej nie blokuje już okna, gdy WinZapp odczytuje, odszyfrowuje i konwertuje plik.
+- Wiadomości oznaczone gwiazdką: wyszukiwanie czeka teraz na przerwę w pisaniu, zanim przefiltruje listę, zamiast filtrować po każdym klawiszu.
+- Czaty: archiwizowanie, usuwanie, wyciszanie, blokowanie, przypinanie i czyszczenie czatu nie blokuje już okna, gdy synchronizacja zapisuje w bazie danych.
+- Wiadomości wideo: tymczasowa kopia wiadomości wideo jest teraz usuwana, gdy odtwarzanie się kończy lub zatrzymuje, a to, co zostawiła awaria, jest usuwane przy późniejszym uruchomieniu.
+- Schowek: odszyfrowane kopie, które WinZapp tworzy podczas kopiowania pliku lub wklejania obrazu, są teraz usuwane z folderu tymczasowego po tygodniu, nigdy gdy schowek jeszcze je zawiera, a wklejony obraz usunięty przed wysłaniem jest kasowany od razu. Kopie, które wcześniejsze wersje tworzyły przy kopiowaniu pliku, są czyszczone w ten sam sposób.
+- Bezpieczeństwo: requests, urllib3, certifi, idna, anyio, cryptography i Pillow zaktualizowano do wersji usuwających znane luki bezpieczeństwa.
+- Lista wiadomości: w wierszu wiadomości z reakcjami nie ma już zbędnej spacji przed kropką poprzedzającą reakcje ani powtórzonej kropki.
 
 V3.0.1.0
 

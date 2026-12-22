@@ -1,33 +1,17 @@
 from ui.shortcut_bindings import make_shortcut_table
-import base64
-import logging
-import mimetypes
-import os
-import tempfile
+import os  # noqa: F401 - reached from tests/test_status_voice.py
 import threading
-import time
-import wave
 import wx
 
 from ui.optional_button import OptionalButton, action_available
-import requests
-import sound_lib.stream as sl_stream
+import sound_lib.stream as sl_stream  # noqa: F401 - reached from tests/test_status_voice.py
+import requests  # noqa: F401 - reached from tests/test_status_voice.py
 from ui.accessible import (
     AccessibleStatusPrev, AccessibleStatusNext, AccessibleStatusCopyText, AccessibleSaveAs,
     AccessibleRecordVoiceMessage, AccessibleDiscardVoiceMessage, AccessiblePauseResumeRecording,
     AccessibleSendVoiceMessage, AccessiblePlayRecordedAudio, AccessibleDescribeButton,
 )
-from core.api_client import api_get, api_post, redact_api_url
-from core.save_location import resolve_save_dialog_folder
-from core.save_dialog_selection import schedule_deselect_extension
-from core.utils import format_number, normalize_line_separators, is_voice_message
 from core.video_player import VideoPlayer
-from core.focus_cloak import cloak_panel_focus_fallback
-from core.audio_devices import (
-    find_input_device_index, fallback_input_device_indices, RECORDING_SAMPLE_CONFIGS,
-)
-from ui.dialogs.emoji_picker import choose_and_insert_emoji
-from ui.media_viewer import MediaViewerDialog
 
 # StatusPanel is assembled from the mixins in status_tab/ (one module per
 # responsibility — see status_tab/__init__.py for the map). The helpers and

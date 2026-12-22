@@ -7,7 +7,6 @@ Moved verbatim out of ui/conversations.py, which re-exports every name.
 import logging
 import os
 import subprocess
-import wave
 from app_paths import data_path
 
 
