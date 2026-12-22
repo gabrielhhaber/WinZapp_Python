@@ -24,7 +24,7 @@ _LABELS = {
 class CopyFormatDialog(wx.Dialog):
     """After ShowModal() == wx.ID_OK, ``fields()`` is the chosen list."""
 
-    def __init__(self, parent, main_window, current):
+    def __init__(self, parent, main_window, current, ask=None):
         self._mw = main_window
         i18n = main_window.i18n
         super().__init__(parent, title=i18n.t("copy_format_title"),
@@ -48,7 +48,7 @@ class CopyFormatDialog(wx.Dialog):
         sizer.Add(wx.StaticText(self, label=i18n.t("copy_format_hint")), 0,
                   wx.ALL, 8)
         self._ask = wx.CheckBox(self, label=i18n.t("ui_copy_format_ask_label"))
-        self._ask.SetValue(copy_asks_first(main_window.settings))
+        self._ask.SetValue(copy_asks_first(main_window.settings) if ask is None else bool(ask))
         sizer.Add(self._ask, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
 
         buttons = wx.StdDialogButtonSizer()
@@ -123,20 +123,31 @@ class CopyFormatDialog(wx.Dialog):
         self._mw.output(self._label(self._order[target]), interrupt=True)
 
 
-def edit_copy_format(parent, main_window) -> "list | None":
-    """Show the dialog over the saved choice; on OK store the fields and the
-    "ask first" box and return the fields, else None."""
-    from core.message_copy_format import copy_fields_from_settings
-    dialog = CopyFormatDialog(
-        parent, main_window, copy_fields_from_settings(main_window.settings))
+def choose_copy_format(parent, main_window, fields, ask) -> "tuple[list, bool] | None":
+    """Show the dialog over `fields` and `ask`; (fields, ask) on OK, else None.
+    Stores nothing: Settings keeps the pair as a draft until its own OK."""
+    dialog = CopyFormatDialog(parent, main_window, fields, ask)
     try:
         if dialog.ShowModal() != wx.ID_OK:
             return None
-        fields = dialog.fields()
-        ui = main_window.settings.setdefault("user_interface", {})
-        ui[COPY_FIELDS_SETTING] = fields
-        ui[COPY_ASK_SETTING] = dialog.ask_first()
-        main_window.save_settings()
-        return fields
+        return dialog.fields(), dialog.ask_first()
     finally:
         dialog.Destroy()
+
+
+def edit_copy_format(parent, main_window) -> "list | None":
+    """Show the dialog over the saved choice; on OK store the fields and the
+    "ask first" box and return the fields, else None. For the copy that asks
+    first; Settings > Interface stages its choice instead."""
+    from core.message_copy_format import copy_fields_from_settings
+    chosen = choose_copy_format(
+        parent, main_window, copy_fields_from_settings(main_window.settings),
+        copy_asks_first(main_window.settings))
+    if chosen is None:
+        return None
+    fields, ask = chosen
+    ui = main_window.settings.setdefault("user_interface", {})
+    ui[COPY_FIELDS_SETTING] = fields
+    ui[COPY_ASK_SETTING] = ask
+    main_window.save_settings()
+    return fields
