@@ -162,6 +162,7 @@ NOVEDADES
 
 CORRECCIONES
 
+- Navegación con Tab: en la ventana principal, pasar por los controles con Tab y Mayús+Tab ahora es más rápido con el lector de pantalla. Los botones, el campo de búsqueda y la lista de mensajes indican su atajo o su nombre mediante anotaciones del propio Windows, y lo que se anuncia sigue siendo lo mismo.
 - Neonize: al abrir WinZapp después de un tiempo desconectado, los mensajes que llegaron mientras tanto ahora vienen en lotes de 200, pedidos a WhatsApp como lo hace WhatsApp Web, en vez de unos pocos cada vez. Antes, unos 6000 mensajes acumulados tardaban unos 7 minutos en llegar. El puente de Neonize también graba cada mensaje y cada confirmación recibidos en el disco una sola vez, en vez de dos a cuatro.
 - Grupos (Neonize): quien es administrador de un grupo ahora ve "Eliminar para todos" también en los mensajes de otros miembros, incluso tras reabrir WinZapp. Antes solo aparecía "Eliminar para mí" porque la lista de participantes no venía con la conversación.
 - Mensajes: tras una sincronización del chat, un mensaje ya mostrado como leído (o reproducido) ya no vuelve a entregado cuando el aviso de WhatsApp Web se retrasa. La sincronización conserva la etapa de entrega más avanzada, en pantalla y en disco (PR 1302, de tareh7z).

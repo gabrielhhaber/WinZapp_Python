@@ -162,6 +162,7 @@ NOUTĂȚI
 
 CORECTĂRI
 
+- Navigarea cu Tab: în fereastra principală, trecerea prin controale cu Tab și Shift+Tab este acum mai rapidă cu cititorul de ecran. Butoanele, câmpul de căutare și lista de mesaje își comunică scurtătura sau numele prin adnotări ale sistemului Windows, iar ceea ce se anunță rămâne neschimbat.
 - Neonize: când deschideți WinZapp după un timp deconectat, mesajele sosite între timp vin acum în loturi de câte 200, cerute de la WhatsApp așa cum face WhatsApp Web, în loc de câteva o dată. Înainte, aproximativ 6.000 de mesaje în așteptare ajungeau în circa 7 minute. Puntea Neonize scrie acum și fiecare mesaj și confirmare primite pe disc o singură dată, în loc de două până la patru ori.
 - Grupuri (Neonize): administratorul unui grup vede acum „Șterge pentru toți” și la mesajele altor membri, chiar și după redeschiderea WinZapp. Înainte apărea doar „Șterge pentru mine”, pentru că lista participanților nu venea împreună cu conversația.
 - Mesaje: după o sincronizare a conversației, un mesaj deja afișat ca citit (sau redat) nu mai revine la livrat când confirmarea de la WhatsApp Web întârzie. Sincronizarea păstrează cea mai avansată etapă de livrare, pe ecran și pe disc (PR 1302, de la tareh7z).
