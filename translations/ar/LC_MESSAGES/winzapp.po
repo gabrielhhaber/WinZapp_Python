@@ -15082,12 +15082,15 @@ msgstr "ردود الفعل السريعة"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "reactions_slots_label"
-msgid ""
-"&Quick reaction positions. Press Enter on a position to choose its emoji; if"
-" that emoji is already in another position, the two swap places."
-msgstr ""
-"&مواقع رد الفعل السريع. اضغط Enter على مركز لاختيار رمزه التعبيري؛ إذا كان "
-"هذا الرمز التعبيري بالفعل في مركز آخر، فإن الاثنين يتبادلان المكانين."
+msgid "&Quick reaction positions:"
+msgstr "&مواقع التفاعلات السريعة:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
+#, python-brace-format
+msgctxt "reactions_swapped"
+msgid "Swapped with position {position}"
+msgstr "تم التبديل مع الموضع {position}"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/ui/conversations.py
 msgctxt "read_more_button"
@@ -21496,8 +21499,12 @@ msgstr "جارٍ إلغاء التفريغ النصي."
 #: client/main_window/transcription_background.py
 #: client/ui/transcription_flow.py
 msgctxt "transcription_background_started"
-msgid "It continues in the background. You will be told when it finishes."
-msgstr "استمراره في الخلفية. سيتم إخبارك عند انتهائه."
+msgid ""
+"It continues in the background. You will be told when it finishes. Press the"
+" same shortcut again to cancel."
+msgstr ""
+"استمراره في الخلفية. سيتم إخبارك عند انتهائه. اضغط الاختصار نفسه مرة أخرى "
+"للإلغاء."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/message_menu.py
@@ -24665,14 +24672,8 @@ msgstr "عند حذف رسالة وسائط، ابدأ &بـ \"احذف الوس
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_enter_transcribes_voice"
-msgid ""
-"Enter and Space on a voice message or video &transcribe it into its line in "
-"the list instead of playing it (Alt+Shift+N plays or opens it); turned off, "
-"Enter and Space play or open it and Alt+Shift+N transcribes it into its line"
-msgstr ""
-"Enter و Space &على رسالة صوتية أو فيديو تفرغها نصيًا في سطرها في القائمة "
-"بدلاً من تشغيلها (Alt+Shift+N يشغلها أو يفتحها)؛ عند الإيقاف، Enter و Space "
-"يشغلانها أو يفتحانها و Alt+Shift+N يفرغها نصيًا في سطرها"
+msgid "En&ter and Space transcribe voice messages instead of playing them"
+msgstr "&Enter وSpace تفرغان الرسائل الصوتية نصيًا بدل تشغيلها"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py

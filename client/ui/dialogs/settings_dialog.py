@@ -57,6 +57,7 @@ from core.attachment_types import PASTED_AUDIO_MODES
 from core.reaction_shortcuts import (
     DEFAULT_QUICK_REACTIONS,
     assign_quick_reaction,
+    swapped_position,
     fixed_quick_reactions,
 )
 from ui.dialogs.emoji_picker import choose_reaction_emoji
@@ -3883,10 +3884,15 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             ok_label=i18n.t("reactions_pick_ok"),
         )
         if emoji:
+            other = swapped_position(self._quick_reaction_slots, position, emoji)
             self._set_quick_reaction_slots(
                 assign_quick_reaction(self._quick_reaction_slots, position, emoji)
             )
             self._mark_dirty()
+            if other is not None:
+                self.main_window.speak_output.output(
+                    i18n.t("reactions_swapped").format(position=other + 1)
+                )
         self._quick_reaction_slots_list.Focus(position)
         self._quick_reaction_slots_list.Select(position)
 

@@ -15258,12 +15258,15 @@ msgstr "Hızlı tepkiler"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "reactions_slots_label"
-msgid ""
-"&Quick reaction positions. Press Enter on a position to choose its emoji; if"
-" that emoji is already in another position, the two swap places."
-msgstr ""
-"&Hızlı tepki konumları. Bir konumun emojisini seçmek için o konumda Enter'a "
-"basın; emoji zaten başka bir konumdaysa iki konum yer değiştirir."
+msgid "&Quick reaction positions:"
+msgstr "&Hızlı tepki konumları:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
+#, python-brace-format
+msgctxt "reactions_swapped"
+msgid "Swapped with position {position}"
+msgstr "{position}. konumla yer değiştirdi"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/ui/conversations.py
 msgctxt "read_more_button"
@@ -21730,8 +21733,12 @@ msgstr "Döküm iptal ediliyor."
 #: client/main_window/transcription_background.py
 #: client/ui/transcription_flow.py
 msgctxt "transcription_background_started"
-msgid "It continues in the background. You will be told when it finishes."
-msgstr "Döküm yapılıyor. Sonuç hazır olduğunda gelecek."
+msgid ""
+"It continues in the background. You will be told when it finishes. Press the"
+" same shortcut again to cancel."
+msgstr ""
+"Döküm yapılıyor. Sonuç hazır olduğunda gelecek. İptal etmek için aynı "
+"kısayola yeniden basın."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/message_menu.py
@@ -24967,14 +24974,8 @@ msgstr ""
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_enter_transcribes_voice"
-msgid ""
-"Enter and Space on a voice message or video &transcribe it into its line in "
-"the list instead of playing it (Alt+Shift+N plays or opens it); turned off, "
-"Enter and Space play or open it and Alt+Shift+N transcribes it into its line"
-msgstr ""
-"Sesli mesajda veya videoda Enter ve &Boşluk, onu oynatmak yerine listedeki "
-"satırına yazıya döker (Alt+Shift+N oynatır veya açar); kapalıyken Enter ve "
-"Boşluk oynatır veya açar, Alt+Shift+N satıra yazıya döker"
+msgid "En&ter and Space transcribe voice messages instead of playing them"
+msgstr "Enter ve &Boşluk sesli mesajları oynatmak yerine yazıya döker"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
