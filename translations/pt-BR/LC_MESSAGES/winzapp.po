@@ -15379,12 +15379,15 @@ msgstr "Reações rápidas"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "reactions_slots_label"
-msgid ""
-"&Quick reaction positions. Press Enter on a position to choose its emoji; if"
-" that emoji is already in another position, the two swap places."
-msgstr ""
-"&Posições das reações rápidas. Pressione Enter numa posição para escolher o "
-"emoji dela; se o emoji já estiver em outra posição, as duas trocam de lugar."
+msgid "&Quick reaction positions:"
+msgstr "&Posições das reações rápidas:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
+#, python-brace-format
+msgctxt "reactions_swapped"
+msgid "Swapped with position {position}"
+msgstr "Trocada com a posição {position}"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/ui/conversations.py
 msgctxt "read_more_button"
@@ -21896,8 +21899,12 @@ msgstr "Cancelando a transcrição."
 #: client/main_window/transcription_background.py
 #: client/ui/transcription_flow.py
 msgctxt "transcription_background_started"
-msgid "It continues in the background. You will be told when it finishes."
-msgstr "Transcrevendo. O resultado chega quando estiver pronto."
+msgid ""
+"It continues in the background. You will be told when it finishes. Press the"
+" same shortcut again to cancel."
+msgstr ""
+"Transcrevendo. O resultado chega quando estiver pronto. Pressione o mesmo "
+"atalho de novo para cancelar."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/message_menu.py
@@ -25192,15 +25199,8 @@ msgstr ""
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_enter_transcribes_voice"
-msgid ""
-"Enter and Space on a voice message or video &transcribe it into its line in "
-"the list instead of playing it (Alt+Shift+N plays or opens it); turned off, "
-"Enter and Space play or open it and Alt+Shift+N transcribes it into its line"
-msgstr ""
-"Enter e Espaço em &uma mensagem de voz ou vídeo a transcrevem na linha dela "
-"na lista em vez de reproduzi-la (Alt+Shift+N a reproduz ou abre); "
-"desmarcado, Enter e Espaço a reproduzem ou abrem e Alt+Shift+N a transcreve "
-"na linha"
+msgid "En&ter and Space transcribe voice messages instead of playing them"
+msgstr "Enter e Espaço transcrevem mensagens de voz em vez de reprod&uzi-las"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py

@@ -16,8 +16,6 @@ LABELS_PO = "translations/en-US/LC_MESSAGES/winzapp.po"
 
 #: Labels not rewritten yet. Remove a key when its label is short.
 LONG_LABEL_EXEMPTIONS = frozenset({
-    "reactions_slots_label",
-    "ui_enter_transcribes_voice",
 })
 
 def _labels():
