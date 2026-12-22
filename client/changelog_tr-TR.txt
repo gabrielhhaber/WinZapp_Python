@@ -167,6 +167,7 @@ YENİLİKLER
 
 DÜZELTMELER
 
+- Mesaj silme: "Benden sil" mesajı telefonunuzdan silemediğinde (örneğin bağlantı yokken) WinZapp artık bunu bildiriyor. Önceden mesaj WinZapp'tan kayboluyor ve hiçbir uyarı olmadan telefonda kalıyordu (issue 1185).
 - Tab ile gezinme: ana pencerede Tab ve Shift+Tab ile denetimler arasında geçiş yapmak artık ekran okuyucuyla daha hızlı. Düğmeler, arama alanı ve mesaj listesi kısayolunu veya adını Windows'un kendi ek açıklamalarıyla bildiriyor; duyurulanlar ise aynı kalıyor.
 - Neonize: WinZapp'i bir süre çevrimdışı kaldıktan sonra açtığınızda, bu arada gelen mesajlar artık birkaçar birkaçar değil, WhatsApp Web'in yaptığı gibi WhatsApp'tan 200'lük gruplar hâlinde istenerek geliyor. Önceden bekleyen yaklaşık 6.000 mesajın gelmesi 7 dakika kadar sürüyordu. Neonize köprüsü de alınan her mesajı ve onayı diske iki ila dört kez yerine bir kez yazıyor.
 - Gruplar (Neonize): bir grubun yöneticisi artık diğer üyelerin mesajlarında da, WinZapp yeniden açıldıktan sonra bile "Herkesten sil" seçeneğini görür. Önceden katılımcı listesi sohbetle gelmediği için yalnızca "Benden sil" görünüyordu.
