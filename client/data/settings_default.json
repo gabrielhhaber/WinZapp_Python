@@ -152,6 +152,7 @@
         "copy_format_ask": false,
         "font_scale_percent": 100,
         "appearance": "light",
+        "visual_layout": false,
         "persist_message_drafts": true,
         "preserve_typed_text_as_attachment_caption": true,
         "bulk_action_shortcuts": true,

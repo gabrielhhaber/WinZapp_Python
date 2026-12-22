@@ -138,5 +138,9 @@
  "client/ui/dialogs/connect.py": {
   "event_wait": 4,
   "sleep": 1
+ },
+ "client/ui/wa_views/avatars.py": {
+  "event_wait": 1,
+  "sleep": 2
  }
 }

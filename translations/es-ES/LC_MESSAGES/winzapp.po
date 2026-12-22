@@ -7974,6 +7974,7 @@ msgstr "Detener vista &previa del sonido"
 #: client/ui/dialogs/contact_list_picker.py
 #: client/ui/dialogs/conversation_data_dialog.py
 #: client/ui/dialogs/new_conversation.py client/ui/navigation.py
+#: client/ui/whatsapp_layout.py
 msgctxt "conversations"
 msgid "Chats"
 msgstr "Chats"
@@ -8144,6 +8145,7 @@ msgstr "Se produjo un error al guardar el archivo de mensajes:"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/text_helpers.py
 #: client/ui/dialogs/event_dialog.py client/ui/dialogs/schedule_dialog.py
+#: client/ui/wa_views/row_data.py
 msgctxt "date_fmt"
 msgid "%m/%d/%Y"
 msgstr "%d/%m/%Y"
@@ -15426,13 +15428,15 @@ msgstr "Reacciones rápidas"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "reactions_slots_label"
-msgid ""
-"&Quick reaction positions. Press Enter on a position to choose its emoji; if"
-" that emoji is already in another position, the two swap places."
-msgstr ""
-"&Posiciones de las reacciones rápidas. Pulsa Enter en una posición para "
-"elegir su emoji; si ese emoji ya está en otra posición, las dos se "
-"intercambian."
+msgid "&Quick reaction positions:"
+msgstr "&Posiciones de las reacciones rápidas:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
+#, python-brace-format
+msgctxt "reactions_swapped"
+msgid "Swapped with position {position}"
+msgstr "Intercambiada con la posición {position}"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/ui/conversations.py
 msgctxt "read_more_button"
@@ -19738,7 +19742,6 @@ msgid "Deleting the status..."
 msgstr "Eliminando el estado..."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/conversation_panel/message_rendering.py
 msgctxt "status_delivered"
 msgid "Delivered"
 msgstr "Entregado"
@@ -19833,7 +19836,6 @@ msgid "Status {current} of {total}"
 msgstr "Estado {current} de {total}"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/conversation_panel/message_rendering.py
 msgctxt "status_pending"
 msgid "Pending"
 msgstr "Pendiente"
@@ -19858,7 +19860,6 @@ msgid "Play/Pause status"
 msgstr "Reproducir/Pausar estado"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/conversation_panel/message_rendering.py
 msgctxt "status_played"
 msgid "Played"
 msgstr "Reproducido"
@@ -19915,7 +19916,6 @@ msgid "Reacted to your status: {emoji}"
 msgstr "Reaccionó a tu estado: {emoji}"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/conversation_panel/message_rendering.py
 #: client/ui/dialogs/message_row_order_dialog.py
 msgctxt "status_read"
 msgid "Read"
@@ -19988,7 +19988,6 @@ msgstr "&Publicar estado"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/message_data.py
-#: client/ui/conversation_panel/message_rendering.py
 msgctxt "status_sent"
 msgid "Sent"
 msgstr "Enviado"
@@ -20016,7 +20015,6 @@ msgid "&Status text"
 msgstr "&Texto del estado"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/conversation_panel/message_rendering.py
 msgctxt "status_unconfirmed"
 msgid "Delivery unconfirmed"
 msgstr "Envío no confirmado"
@@ -21824,6 +21822,7 @@ msgstr "WinZapp | Aviso importante"
 #: client/main_window/chat_list.py client/ui/conversation_panel/formatting.py
 #: client/ui/conversation_panel/text_helpers.py
 #: client/ui/dialogs/event_dialog.py client/ui/dialogs/schedule_dialog.py
+#: client/ui/wa_views/row_data.py
 msgctxt "time_fmt"
 msgid "%I:%M %p"
 msgstr "%H:%M"
@@ -21962,8 +21961,12 @@ msgstr "Cancelando la transcripción."
 #: client/main_window/transcription_background.py
 #: client/ui/transcription_flow.py
 msgctxt "transcription_background_started"
-msgid "It continues in the background. You will be told when it finishes."
-msgstr "Transcribiendo. El resultado llegará cuando esté listo."
+msgid ""
+"It continues in the background. You will be told when it finishes. Press the"
+" same shortcut again to cancel."
+msgstr ""
+"Transcribiendo. El resultado llegará cuando esté listo. Pulsa el mismo atajo"
+" otra vez para cancelar."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/message_menu.py
@@ -25276,15 +25279,9 @@ msgstr ""
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_enter_transcribes_voice"
-msgid ""
-"Enter and Space on a voice message or video &transcribe it into its line in "
-"the list instead of playing it (Alt+Shift+N plays or opens it); turned off, "
-"Enter and Space play or open it and Alt+Shift+N transcribes it into its line"
+msgid "En&ter and Space transcribe voice messages instead of playing them"
 msgstr ""
-"Enter &y Espacio en un mensaje de voz o un vídeo lo transcriben en su línea "
-"de la lista en lugar de reproducirlo (Alt+Shift+N lo reproduce o lo abre); "
-"desactivado, Enter y Espacio lo reproducen o lo abren y Alt+Shift+N lo "
-"transcribe en su línea"
+"Enter &y Espacio transcriben mensajes de voz en lugar de reproducirlos"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
@@ -25767,6 +25764,12 @@ msgstr "Mostrar el n&úmero antes del nombre del chat"
 msgctxt "ui_unread_position_label"
 msgid "Number of new messages in the chat list:"
 msgstr "Número de mensajes nuevos en la lista de chats:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/appearance_options.py
+msgctxt "ui_visual_layout"
+msgid "WhatsApp-style &layout with bubbles and photos"
+msgstr "Diseño al estilo de &WhatsApp, con burbujas y fotos"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py

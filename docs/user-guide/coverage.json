@@ -4,6 +4,8 @@
   "commit": "4b8a5c6a",
   "data": "14/10/2026",
   "itens": {
+    "69f159c237e8": "Configurações (issue 1203): o botão Formato de cópia agora funciona como o resto",
+    "8b00c457a95f": "Configurações (issue 1203): ao trocar o emoji de uma posição das reações rápidas",
     "c12c83592a85": "Configurações (issue 1203): vinte opções das configurações ganham textos mais cu",
     "e671156f63c8": "Configurações (issue 1203): dez opções das configurações ganham textos bem mais ",
     "a2376dcafa88": "Configurações (issue 1203): somem as dicas que só apareciam ao passar o mouse ou",
@@ -54,6 +56,7 @@
     "86bccb3798b9": "Nos dados da conversa, abra Mídia, pesquise pelo remetente, nome do arquivo ou s",
     "afc9916dfa1f": "Descrições com IA: ao abrir Ctrl+Shift+I numa foto, figurinha ou vídeo que já te",
     "10f2950f3d71": "Modo escuro (pedido na issue 1063): em Configurações > Interface > Aparência, es",
+    "33591f50e5af": "Layout no estilo do WhatsApp: em Configurações > Interface, marque \"Layout no es",
     "f5cebacadf06": "Fechar a janela: em Configurações > Geral, a lista \"Comportamento ao fechar a ja",
     "c3345a8af88d": "Sons de eventos: nova opção \"Usar sons antigos do WhatsApp (2016)\" em Configuraç",
     "83a932dccf4a": "Portátil: a oferta para usar as contas do WinZapp instalado agora aparece no idi",

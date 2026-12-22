@@ -1257,6 +1257,7 @@ DEFAULT_SETTINGS = {
         "page_jump_size": 15,
         "font_scale_percent": 100,
         "appearance": "light",
+        "visual_layout": False,
         "focus_on_open": "message_field",
         "tray_restore_focus": "last_focused",
         "message_list_open_position": "unread_or_last",

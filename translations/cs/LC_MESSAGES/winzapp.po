@@ -7875,6 +7875,7 @@ msgstr "Zastavit &přehrávání"
 #: client/ui/dialogs/contact_list_picker.py
 #: client/ui/dialogs/conversation_data_dialog.py
 #: client/ui/dialogs/new_conversation.py client/ui/navigation.py
+#: client/ui/whatsapp_layout.py
 msgctxt "conversations"
 msgid "Chats"
 msgstr "Chaty"
@@ -8044,6 +8045,7 @@ msgstr "Při ukládání souboru se zprávami došlo k chybě:"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/text_helpers.py
 #: client/ui/dialogs/event_dialog.py client/ui/dialogs/schedule_dialog.py
+#: client/ui/wa_views/row_data.py
 msgctxt "date_fmt"
 msgid "%m/%d/%Y"
 msgstr "%d. %m. %Y"
@@ -15224,12 +15226,15 @@ msgstr "Rychlé reakce"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "reactions_slots_label"
-msgid ""
-"&Quick reaction positions. Press Enter on a position to choose its emoji; if"
-" that emoji is already in another position, the two swap places."
-msgstr ""
-"Pozice &rychlých reakcí. Stiskem Enteru na pozici zvolíte její emoji; pokud "
-"už je toto emoji na jiné pozici, obě si místa prohodí."
+msgid "&Quick reaction positions:"
+msgstr "Poz&ice rychlých reakcí:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
+#, python-brace-format
+msgctxt "reactions_swapped"
+msgid "Swapped with position {position}"
+msgstr "Prohozeno s pozicí {position}"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/ui/conversations.py
 msgctxt "read_more_button"
@@ -19480,7 +19485,6 @@ msgid "Deleting the status..."
 msgstr "Mažu status..."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/conversation_panel/message_rendering.py
 msgctxt "status_delivered"
 msgid "Delivered"
 msgstr "Doručeno"
@@ -19575,7 +19579,6 @@ msgid "Status {current} of {total}"
 msgstr "Status {current} z {total}"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/conversation_panel/message_rendering.py
 msgctxt "status_pending"
 msgid "Pending"
 msgstr "Čeká na odeslání"
@@ -19600,7 +19603,6 @@ msgid "Play/Pause status"
 msgstr "Přehrát/pozastavit status"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/conversation_panel/message_rendering.py
 msgctxt "status_played"
 msgid "Played"
 msgstr "Přehráno"
@@ -19656,7 +19658,6 @@ msgid "Reacted to your status: {emoji}"
 msgstr "Reakce na váš status: {emoji}"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/conversation_panel/message_rendering.py
 #: client/ui/dialogs/message_row_order_dialog.py
 msgctxt "status_read"
 msgid "Read"
@@ -19728,7 +19729,6 @@ msgstr "Z&veřejnit status"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/message_data.py
-#: client/ui/conversation_panel/message_rendering.py
 msgctxt "status_sent"
 msgid "Sent"
 msgstr "Odesláno"
@@ -19756,7 +19756,6 @@ msgid "&Status text"
 msgstr "&Text statusu"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/conversation_panel/message_rendering.py
 msgctxt "status_unconfirmed"
 msgid "Delivery unconfirmed"
 msgstr "Doručení nepotvrzeno"
@@ -21542,6 +21541,7 @@ msgstr "WinZapp | Důležité upozornění"
 #: client/main_window/chat_list.py client/ui/conversation_panel/formatting.py
 #: client/ui/conversation_panel/text_helpers.py
 #: client/ui/dialogs/event_dialog.py client/ui/dialogs/schedule_dialog.py
+#: client/ui/wa_views/row_data.py
 msgctxt "time_fmt"
 msgid "%I:%M %p"
 msgstr "%H:%M"
@@ -21679,8 +21679,12 @@ msgstr "Ruším přepis."
 #: client/main_window/transcription_background.py
 #: client/ui/transcription_flow.py
 msgctxt "transcription_background_started"
-msgid "It continues in the background. You will be told when it finishes."
-msgstr "Pokračuje na pozadí. Až skončí, dozvíte se to."
+msgid ""
+"It continues in the background. You will be told when it finishes. Press the"
+" same shortcut again to cancel."
+msgstr ""
+"Pokračuje na pozadí. Až skončí, dozvíte se to. Dalším stiskem stejné zkratky"
+" ji zrušíte."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/message_menu.py
@@ -24894,15 +24898,8 @@ msgstr ""
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_enter_transcribes_voice"
-msgid ""
-"Enter and Space on a voice message or video &transcribe it into its line in "
-"the list instead of playing it (Alt+Shift+N plays or opens it); turned off, "
-"Enter and Space play or open it and Alt+Shift+N transcribes it into its line"
-msgstr ""
-"Enter &a mezerník na hlasové zprávě nebo videu ji přepíše do jejího řádku v "
-"seznamu, místo aby ji přehrály (Alt+Shift+N ji přehraje nebo otevře); když "
-"je to vypnuté, Enter a mezerník přehrávají nebo otevírají a Alt+Shift+N "
-"přepisuje do řádku"
+msgid "En&ter and Space transcribe voice messages instead of playing them"
+msgstr "Enter &a mezerník přepíší hlasové zprávy místo jejich přehrání"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
@@ -25372,6 +25369,12 @@ msgstr "Zob&razit počet před názvem chatu"
 msgctxt "ui_unread_position_label"
 msgid "Number of new messages in the chat list:"
 msgstr "Počet nových zpráv v seznamu chatů:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/appearance_options.py
+msgctxt "ui_visual_layout"
+msgid "WhatsApp-style &layout with bubbles and photos"
+msgstr "Rozložení ve st&ylu WhatsApp s bublinami a fotkami"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
