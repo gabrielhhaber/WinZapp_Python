@@ -247,10 +247,15 @@ def test_multiparty_audio_keeps_person_chat_when_there_is_no_group_jid():
 
 def test_the_call_settings_camera_reopen_uses_the_guarded_path():
     import inspect
-    source = inspect.getsource(MainWindow.open_call_audio_settings)
+    source = inspect.getsource(MainWindow._reopen_call_camera_if_running)
     assert 'not getattr(self, "_call_camera_resuming", False)' in source
     assert "target=self._resume_call_camera" in source
     assert "target=self._start_call_camera" not in source
+    # Both the live window and a committed Settings draft go through it.
+    assert "self._reopen_call_camera_if_running()" in inspect.getsource(
+        MainWindow.open_call_audio_settings)
+    assert "self._reopen_call_camera_if_running()" in inspect.getsource(
+        MainWindow.commit_call_device_draft)
 
 
 
@@ -361,8 +366,11 @@ def test_the_call_settings_show_the_device_the_call_is_on_and_save_only_a_moved_
     change"): the call kept the old microphone."""
     import inspect
     source = inspect.getsource(MainWindow.open_call_audio_settings)
-    assert 'input_names, self.call_audio_device("input")' in source
-    assert 'output_names, self.call_audio_device("output")' in source
+    assert 'input_names, self._call_device_shown("input", audio_cfg, draft)' in source
+    assert 'output_names, self._call_device_shown("output", audio_cfg, draft)' in source
+    # ...and with no draft that is still the device the call is on.
+    assert "return self.call_audio_device(kind)" in inspect.getsource(
+        MainWindow._call_device_shown)
     assert 'if input_combo.GetSelection() != shown_devices["input"]:' in source
     assert 'if output_combo.GetSelection() != shown_devices["output"]:' in source
 

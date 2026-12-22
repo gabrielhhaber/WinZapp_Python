@@ -4,6 +4,7 @@ This release brings fixes on top of 3.0.0.0.
 
 WHAT'S NEW
 
+- Impostazioni (issue 1203): la finestra "Impostazioni audio e video per le chiamate", aperta dalle Impostazioni, ora conserva ciò che scegli come bozza: microfono, altoparlante, fotocamera ed effetti vengono salvati, e cambiano una chiamata in corso, solo premendo OK o Applica nelle Impostazioni, e Annulla li scarta. La finestra aperta durante una chiamata continua a salvare e applicare subito.
 - Impostazioni (issue 1203): i due pulsanti delle chiamate, audio e video, diventano uno solo, "Impostazioni audio e video per le chiamate", che sceglie microfono, altoparlante e fotocamera. L'elenco delle fotocamere si carica ora in background, quindi la finestra si apre subito e l'elenco completo compare al termine della ricerca.
 - Impostazioni (issue 1203): il pulsante Formato di copia ora funziona come il resto delle impostazioni: ciò che scegli nella sua finestra viene salvato solo premendo OK o Applica nelle Impostazioni, e Annulla lo scarta. Prima veniva salvato alla chiusura della finestra.
 - Impostazioni (issue 1203): quando assegni a una posizione delle reazioni veloci un'emoji già presente in un'altra posizione, lo screen reader dice ora con quale posizione è stata scambiata. Avviando una trascrizione in background, l'annuncio ricorda che la stessa scorciatoia premuta di nuovo la annulla. Le etichette delle posizioni delle reazioni veloci e di Invio e Spazio che trascrivono i messaggi vocali sono più brevi.
