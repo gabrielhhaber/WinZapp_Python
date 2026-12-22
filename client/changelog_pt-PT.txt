@@ -4,6 +4,7 @@ Esta versão traz correções sobre a 3.0.0.0.
 
 NOVIDADES
 
+- Definições (issue 1203): o botão "Tradução em direto" das Definições > Chamadas passa a guardar as línguas predefinidas como rascunho: só são guardadas ao clicar em OK ou Aplicar nas Definições, e Cancelar descarta a alteração.
 - Definições (issue 1203): a janela "Definições de áudio e vídeo da chamada", aberta pelas Definições, passa a guardar o que escolhe como rascunho: microfone, altifalante, câmara e efeitos só são guardados, e só mudam uma chamada em curso, ao clicar em OK ou Aplicar nas Definições, e Cancelar descarta. A janela aberta de dentro da chamada continua a guardar e aplicar logo.
 - Definições (issue 1203): os dois botões de chamada, de áudio e de vídeo, passam a um só, "Definições de áudio e vídeo da chamada", que escolhe microfone, altifalante e câmara. A lista de câmaras passa a carregar em segundo plano, por isso a janela abre logo e a lista completa aparece quando a pesquisa termina.
 - Definições (issue 1203): o botão Formato de cópia passa a funcionar como o resto das definições: o que escolhe na janela só é guardado ao clicar em OK ou Aplicar nas Definições, e Cancelar descarta a alteração. Antes, guardava logo ao fechar a janela.

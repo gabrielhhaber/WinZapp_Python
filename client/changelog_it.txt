@@ -4,6 +4,7 @@ This release brings fixes on top of 3.0.0.0.
 
 WHAT'S NEW
 
+- Impostazioni (issue 1203): il pulsante "Traduzione dal vivo" in Impostazioni > Chiamate ora conserva le lingue predefinite come bozza: vengono salvate solo premendo OK o Applica nelle Impostazioni, e Annulla scarta la modifica.
 - Impostazioni (issue 1203): la finestra "Impostazioni audio e video per le chiamate", aperta dalle Impostazioni, ora conserva ciò che scegli come bozza: microfono, altoparlante, fotocamera ed effetti vengono salvati, e cambiano una chiamata in corso, solo premendo OK o Applica nelle Impostazioni, e Annulla li scarta. La finestra aperta durante una chiamata continua a salvare e applicare subito.
 - Impostazioni (issue 1203): i due pulsanti delle chiamate, audio e video, diventano uno solo, "Impostazioni audio e video per le chiamate", che sceglie microfono, altoparlante e fotocamera. L'elenco delle fotocamere si carica ora in background, quindi la finestra si apre subito e l'elenco completo compare al termine della ricerca.
 - Impostazioni (issue 1203): il pulsante Formato di copia ora funziona come il resto delle impostazioni: ciò che scegli nella sua finestra viene salvato solo premendo OK o Applica nelle Impostazioni, e Annulla lo scarta. Prima veniva salvato alla chiusura della finestra.
