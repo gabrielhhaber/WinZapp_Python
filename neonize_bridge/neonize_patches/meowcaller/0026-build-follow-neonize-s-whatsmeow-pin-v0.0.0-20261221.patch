@@ -2,29 +2,36 @@ From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Fri, 20 Nov 2026 16:50:33 +0000
 Subject: [PATCH] build: follow neonize's whatsmeow pin
- (v0.0.0-20261116172437-19d61352436f)
+ (v0.0.0-20261221143223-c25a93527915)
 
-go.mod and go.sum take whatsmeow at the pin of neonize 0.12.4 and the
+go.mod and go.sum take whatsmeow at the pin of neonize 0.13.0 and the
 dependencies it brings.
 ---
- go.mod | 17 ++++++-------
- go.sum | 80 +++++++++++++++++++++-------------------------------------
- 2 files changed, 37 insertions(+), 60 deletions(-)
+ go.mod | 19 +++++++------
+ go.sum | 84 ++++++++++++++++++++++------------------------------------
+ 2 files changed, 40 insertions(+), 63 deletions(-)
 
 diff --git a/go.mod b/go.mod
-index d5a1ef3..c6bec3b 100644
+index d5a1ef3..c8fbe55 100644
 --- a/go.mod
 +++ b/go.mod
-@@ -10,7 +10,7 @@ require (
+@@ -10,27 +10,26 @@ require (
  	github.com/pion/opus v0.1.1-0.20261026214112-e7b8aa55508c
  	github.com/pion/sctp v1.9.4
  	github.com/rs/zerolog v1.35.1
 -	go.mau.fi/whatsmeow v0.0.0-20260921121126-35ae40906e74
-+	go.mau.fi/whatsmeow v0.0.0-20261116172437-19d61352436f
++	go.mau.fi/whatsmeow v0.0.0-20261221143223-c25a93527915
  	google.golang.org/protobuf v1.36.12
  )
  
-@@ -24,13 +24,12 @@ require (
+ require (
+ 	filippo.io/edwards25519 v1.2.0 // indirect
+ 	github.com/beeper/argo-go v1.1.2 // indirect
+-	github.com/coder/websocket v1.8.15 // indirect
++	github.com/coder/websocket v1.8.16 // indirect
+ 	github.com/elliotchance/orderedmap/v3 v3.1.0 // indirect
+ 	github.com/google/uuid v1.6.0 // indirect
+ 	github.com/mattn/go-colorable v0.1.14 // indirect
  	github.com/mattn/go-isatty v0.0.20 // indirect
  	github.com/pion/randutil v0.1.0 // indirect
  	github.com/pion/transport/v4 v4.0.1 // indirect
@@ -38,15 +45,15 @@ index d5a1ef3..c6bec3b 100644
 -	golang.org/x/sys v0.48.0 // indirect
 -	golang.org/x/text v0.42.0 // indirect
 +	go.mau.fi/libsignal v0.2.3 // indirect
-+	go.mau.fi/util v0.11.1 // indirect
-+	golang.org/x/crypto v0.59.0 // indirect
-+	golang.org/x/net v0.62.0 // indirect
++	go.mau.fi/util v0.12.0 // indirect
++	golang.org/x/crypto v0.62.0 // indirect
++	golang.org/x/net v0.65.0 // indirect
 +	golang.org/x/sync v0.25.0 // indirect
-+	golang.org/x/sys v0.50.0 // indirect
-+	golang.org/x/text v0.44.0 // indirect
++	golang.org/x/sys v0.51.0 // indirect
++	golang.org/x/text v0.45.0 // indirect
  )
 diff --git a/go.sum b/go.sum
-index fc5688a..0e1ec78 100644
+index fc5688a..f6ab8a9 100644
 --- a/go.sum
 +++ b/go.sum
 @@ -1,11 +1,13 @@
@@ -58,10 +65,12 @@ index fc5688a..0e1ec78 100644
 +github.com/andreyvit/diff v0.0.0-20170406064948-c7f18ee00883/go.mod h1:rCTlJbsFo29Kk6CurOXKm700vrz8f0KW0JNfpkRJY/8=
  github.com/beeper/argo-go v1.1.2 h1:UQI2G8F+NLfGTOmTUI0254pGKx/HUU/etbUGTJv91Fs=
  github.com/beeper/argo-go v1.1.2/go.mod h1:M+LJAnyowKVQ6Rdj6XYGEn+qcVFkb3R/MUpqkGR0hM4=
- github.com/coder/websocket v1.8.15 h1:6B2JPeOGlpff2Uz6vOEH1Vzpi0iUz20A+lPVhPHtNUA=
- github.com/coder/websocket v1.8.15/go.mod h1:NX3SzP+inril6yawo5CQXx8+fk145lPDC6pumgx0mVg=
+-github.com/coder/websocket v1.8.15 h1:6B2JPeOGlpff2Uz6vOEH1Vzpi0iUz20A+lPVhPHtNUA=
+-github.com/coder/websocket v1.8.15/go.mod h1:NX3SzP+inril6yawo5CQXx8+fk145lPDC6pumgx0mVg=
 -github.com/davecgh/go-spew v1.1.1 h1:vj9j/u1bqnvCEfJOwUhtlOARqs3+rkHYY13jYWTU97c=
 -github.com/davecgh/go-spew v1.1.1/go.mod h1:J7Y8YcW2NihsgmVo/mv3lAwl/skON4iLHjSsI+c5H38=
++github.com/coder/websocket v1.8.16 h1:3u7G2/C4IF5ncN2CgWFzJDxi6r2YcAkrH4iuhW9Ufwo=
++github.com/coder/websocket v1.8.16/go.mod h1:slZlZ2RCpBuY7SoXP2ua+STdhFHqyi8S9HbNrP06H18=
  github.com/elliotchance/orderedmap/v3 v3.1.0 h1:j4DJ5ObEmMBt/lcwIecKcoRxIQUEnw0L804lXYDt/pg=
  github.com/elliotchance/orderedmap/v3 v3.1.0/go.mod h1:G+Hc2RwaZvJMcS4JpGCOyViCnGeKf0bTYCGTO4uhjSo=
  github.com/google/go-cmp v0.7.0 h1:wk8382ETsv4JYUZwIsn6YpYiWiBsYLSJiTsyBybVuN8=
@@ -72,8 +81,8 @@ index fc5688a..0e1ec78 100644
 -github.com/petermattis/goid v0.0.0-20260713124913-97594f28f5ca h1:GHSUVE4yOgX4E7kTRzpxCPbCOYkd3Kj8Dgdod30OI1E=
 -github.com/petermattis/goid v0.0.0-20260713124913-97594f28f5ca/go.mod h1:pxMtw7cyUw6B2bRH0ZBANSPg+AoSud1I1iyJHI69jH4=
 -github.com/petermattis/goid v0.0.0-20260820044319-269ab09b5261 h1:lcWAnrqr2nNfDiArwFNHCE4787Mw2tCdVSOXCru0/0E=
-+github.com/petermattis/goid v0.0.0-20261109124353-7cfa343ad0ab h1:Hn5vlRa0Br9/K866ZafCFIHz6M+xTnbV3sqMrPsT6pE=
-+github.com/petermattis/goid v0.0.0-20261109124353-7cfa343ad0ab/go.mod h1:pxMtw7cyUw6B2bRH0ZBANSPg+AoSud1I1iyJHI69jH4=
++github.com/petermattis/goid v0.0.0-20261216001037-62aa10022a66 h1:PMqLVhK/BLnA7N5AJX+d1IiCR5p5wCScSQALYKBIfUs=
++github.com/petermattis/goid v0.0.0-20261216001037-62aa10022a66/go.mod h1:pxMtw7cyUw6B2bRH0ZBANSPg+AoSud1I1iyJHI69jH4=
  github.com/pion/datachannel v1.6.0 h1:XecBlj+cvsxhAMZWFfFcPyUaDZtd7IJvrXqlXD/53i0=
  github.com/pion/datachannel v1.6.0/go.mod h1:ur+wzYF8mWdC+Mkis5Thosk+u/VOL287apDNEbFpsIk=
  github.com/pion/dtls/v3 v3.1.2 h1:gqEdOUXLtCGW+afsBLO0LtDD8GnuBBjEy6HRtyofZTc=
@@ -131,18 +140,18 @@ index fc5688a..0e1ec78 100644
 -golang.org/x/sync v0.23.0/go.mod h1:sUUOizhqBxiL6pEWpqNLUiaJn1ShEbZ6BBqskPbjZm0=
 +go.mau.fi/libsignal v0.2.3 h1:kSN5CEcW0DhKWqAo/bsBcQvlv0+MRz/x1tYbA+kuA8w=
 +go.mau.fi/libsignal v0.2.3/go.mod h1:FyLu6+l3LSljimq16QFkLnC6PHsPYtn+B80R6JkTH70=
-+go.mau.fi/util v0.11.1 h1:TOxiPZ0XLkpp3CBItIocTnW6rBsGv4fVLa70iBMTXh0=
-+go.mau.fi/util v0.11.1/go.mod h1:663DkAQb9DjC+SBu+IPK73RgFg0QwLy/R9dN3IAvSI8=
-+go.mau.fi/whatsmeow v0.0.0-20261116172437-19d61352436f h1:35MsRpG44DDnw7c9SPlkpNrGzyWRz9oJqCIs1T+Vdaw=
-+go.mau.fi/whatsmeow v0.0.0-20261116172437-19d61352436f/go.mod h1:UKPKm+xfnWFYwiLWl+P23/D7gJhTdhmu4JxN21nV9vA=
++go.mau.fi/util v0.12.0 h1:SJ25LGT2bpPzQoEnUtiDfDetX4jecQnXTMKtSSFHM/s=
++go.mau.fi/util v0.12.0/go.mod h1:vTMsJgSmfkF4nGZv8J/J+i4d+T5DfODM0ny/h2APgJ8=
++go.mau.fi/whatsmeow v0.0.0-20261221143223-c25a93527915 h1:8OcdpiVGuL2qiR3moOd3D/xVX56gZYu8sux9yaVWSKY=
++go.mau.fi/whatsmeow v0.0.0-20261221143223-c25a93527915/go.mod h1:A3ZEl7M0cfw4/5luvHUeVwCpz0KdkhJ/ivOdzx3W2LU=
 +go.yaml.in/yaml/v3 v3.0.5 h1:N6y/pJk8buWs9NY5ERU2HSMfm+IuD/OtfdAnq6kESPw=
 +go.yaml.in/yaml/v3 v3.0.5/go.mod h1:HVTZu1O7/Vkt2N+BFy8Zza+lnLsABggaTM2ZpNIGuKg=
-+golang.org/x/crypto v0.59.0 h1:xS2jhqYbzNrpvkWP2YTDf4TJwBy3ykR03i8vFDxEc7c=
-+golang.org/x/crypto v0.59.0/go.mod h1:veDyUwATGs3c+vN3VfTbzViMGXeTBk3WyhBOkn+F/4U=
-+golang.org/x/exp v0.0.0-20261113113407-e3970619a1a4 h1:lfvjMWyv5q5oJgIhGfBDf7Szvu8POtgSpMy2XbXlEFs=
-+golang.org/x/exp v0.0.0-20261113113407-e3970619a1a4/go.mod h1:J3U+E8RzytcGvwz+uJuAP4zULJ2TkAQBnmPZMexpdXs=
-+golang.org/x/net v0.62.0 h1:18ELalfM5+XNRwzM2nYqXsZQ9ByS1uhj2O/U7+5jqRY=
-+golang.org/x/net v0.62.0/go.mod h1:WgDCOTH8iwtB66T4/GfI94AHo/hhdb7Hah9NDseQfiI=
++golang.org/x/crypto v0.62.0 h1:fnfBGeDTM7ALeYoo88VbAksoKfWscObCOiUvImAbwZo=
++golang.org/x/crypto v0.62.0/go.mod h1:qywgRrkk8CUzHAezvsBJWGQjrBXHTAgebh8POubonFg=
++golang.org/x/exp v0.0.0-20261214193729-c46b427933ef h1:lIpDzNkfs0p31r/ptfVr5C+tBx/pyio4ZwxcKZgmCFI=
++golang.org/x/exp v0.0.0-20261214193729-c46b427933ef/go.mod h1:yQNWZSf4gBbOR5JnOhNe004XISHw2NlzKE9YD4krasM=
++golang.org/x/net v0.65.0 h1:NiZK95UyWpPSIeZVsl5H2z+a8qIkbdgqW0FklA2Bpmw=
++golang.org/x/net v0.65.0/go.mod h1:ZX1VKpGHFtZWlJzoohc4zR6CQMLvEsAdDFWxAOLWRwQ=
 +golang.org/x/sync v0.25.0 h1:dJnifr0nMV8/SBnBvdo4eSGGnrc3O4FFx6IqvtLcmRs=
 +golang.org/x/sync v0.25.0/go.mod h1:sUUOizhqBxiL6pEWpqNLUiaJn1ShEbZ6BBqskPbjZm0=
  golang.org/x/sys v0.0.0-20220712014510-0a85c31ab51e/go.mod h1:oPkhp1MJrh7nUepCBck5+mAzfO9JrbApNNgaTdGDITg=
@@ -155,10 +164,10 @@ index fc5688a..0e1ec78 100644
 -golang.org/x/text v0.40.0/go.mod h1:hpnzDAfGV753zIKo+wk3u1bVKCGPbrnF7+7LBF/UHVY=
 -golang.org/x/text v0.42.0 h1:JbOZXgfeCPU9gacVtYliJqOhD+zhrEqK4LfdpmlUZqI=
 -golang.org/x/text v0.42.0/go.mod h1:ojzP1Z+2QtioaF8DTtO8K5q7JWVVYwZKenzujK0Zd0E=
-+golang.org/x/sys v0.50.0 h1:dkKZEFTEKaLr1sjhs0WiKqoi8Jj5nHbS3Njmx1UoMJs=
-+golang.org/x/sys v0.50.0/go.mod h1:hNLxWAXmnKAxqDtdwIYC4bM9oQPEecfsnNMuSxOs3og=
-+golang.org/x/text v0.44.0 h1:YItdp/mQNGnsmrgpcdA5yQ3bnRxCfo/Tj/iByGW9GGo=
-+golang.org/x/text v0.44.0/go.mod h1:S4FR1waQ9LbjQTls97SyRjDaUUVkaM+cXwwuG/G+MwY=
++golang.org/x/sys v0.51.0 h1:GiQbI5SIsPK6ijvHbEJTccHfVpu1NeUOzk2I0ojkU/s=
++golang.org/x/sys v0.51.0/go.mod h1:hNLxWAXmnKAxqDtdwIYC4bM9oQPEecfsnNMuSxOs3og=
++golang.org/x/text v0.45.0 h1:cld7bVBlRl50y3P0xk8sJHwwJGrV9w1Nl2dBJV9SHvs=
++golang.org/x/text v0.45.0/go.mod h1:HyjXI45nxFL2/k49Jgo8aVuS9htpab6JRFtRaNntmaU=
  golang.org/x/time v0.10.0 h1:3usCWA8tQn0L8+hFJQNgzpWbd89begxN66o1Ojdn5L4=
  golang.org/x/time v0.10.0/go.mod h1:3BpzKBy/shNhVucY/MWOyx10tF3SFh9QdLuxbVysPQM=
 -google.golang.org/protobuf v1.36.11 h1:fV6ZwhNocDyBLK0dj+fg8ektcVegBBuEolpbTQyBNVE=

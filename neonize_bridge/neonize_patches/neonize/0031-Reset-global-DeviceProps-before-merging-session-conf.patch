@@ -123,7 +123,7 @@ index 0000000..d1b2f19
 +	}
 +}
 diff --git a/goneonize/main.go b/goneonize/main.go
-index 0c4dd51..3faa3f9 100644
+index 777b4c3..8b0c4e5 100644
 --- a/goneonize/main.go
 +++ b/goneonize/main.go
 @@ -696,7 +696,7 @@ func Neonize(db *C.char, id *C.char, JIDByte *C.uchar, JIDSize C.int, newDevice

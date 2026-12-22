@@ -120,10 +120,10 @@ index 3ba3a96..8f5fa56 100644
  
  func (cli *Client) handleStatusNotification(ctx context.Context, node *waBinary.Node) {
 diff --git a/types/events/events.go b/types/events/events.go
-index a273127..4f5010c 100644
+index 5d05c6b..499a5e8 100644
 --- a/types/events/events.go
 +++ b/types/events/events.go
-@@ -665,6 +665,20 @@ type NewsletterMilestone struct {
+@@ -697,6 +697,20 @@ type NewsletterMilestone struct {
  	ReactionCode    string                `json:"reaction_code"`
  }
  

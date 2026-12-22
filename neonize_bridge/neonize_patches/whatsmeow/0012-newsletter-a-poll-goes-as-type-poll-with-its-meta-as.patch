@@ -49,7 +49,7 @@ index 0000000..4fc74b6
 +	}
 +}
 diff --git a/send.go b/send.go
-index f41ac69..0a2efb5 100644
+index eecf426..0d1878e 100644
 --- a/send.go
 +++ b/send.go
 @@ -754,10 +754,15 @@ func (cli *Client) sendNewsletter(
@@ -96,5 +96,5 @@ index f41ac69..0a2efb5 100644
 +}
 +
  func getTypeFromMessage(msg *waE2E.Message) string {
+ 	msg = events.UnwrapMessage(msg)
  	switch {
- 	case msg.ViewOnceMessage != nil:
