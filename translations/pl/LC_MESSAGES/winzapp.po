@@ -21958,7 +21958,7 @@ msgstr ""
 #: client/ui/dialogs/transcription_options.py
 msgctxt "transcription_auto_any_age_check"
 msgid "Also transcri&be late arrivals, however old"
-msgstr "&Transkrybuj także spóźnione wiadomości, niezależnie od wieku"
+msgstr "&Transkrybuj też opóźnione wiadomości bez względu na czas wysłania"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_options.py
@@ -25924,7 +25924,8 @@ msgstr "Pozosta&ń online, gdy WinZapp działa w tle"
 #: client/ui/dialogs/tray_restore_focus_options.py
 msgctxt "ui_tray_restore_focus_label"
 msgid "W&hen restoring from the tray with the shortcut, focus:"
-msgstr "&Po przywróceniu z zasobnika skrótem globalnym fokus na:"
+msgstr ""
+"Po &przywróceniu okna z zasobnika skrótem globalnym przenieś fokus do:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ui_tray_restore_focus_last"
