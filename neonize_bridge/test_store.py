@@ -419,3 +419,63 @@ def test_set_media_record_changes_only_the_record(tmp_path):
     assert db.wpp_message("M1")["star"] is True
     assert db.set_media_record("M1", None) is False
     assert db.set_media_record("NOPE", b"raw") is False
+
+
+def _reader(path):
+    return sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True, timeout=0)
+
+
+def test_a_batch_commits_once_at_its_end(tmp_path):
+    path = tmp_path / "bridge.db"
+    store = Store(str(path))
+    reader = _reader(path)
+    try:
+        with store.batch():
+            store.message("c", _msg("m1", 10))
+            store.on_arrival("c", 10, False)
+            store.contact("5511@s.whatsapp.net", pushname="Ana")
+            # nothing reached the disk yet: one commit (one disk sync) at the end
+            assert reader.execute("SELECT COUNT(*) FROM msgs").fetchone()[0] == 0
+        assert reader.execute("SELECT COUNT(*) FROM msgs").fetchone()[0] == 1
+        assert reader.execute("SELECT unread FROM chats WHERE jid='c'").fetchone()[0] == 1
+    finally:
+        reader.close()
+        store.close()
+
+
+def test_a_batch_that_raises_keeps_what_it_wrote(tmp_path):
+    path = tmp_path / "bridge.db"
+    store = Store(str(path))
+    try:
+        try:
+            with store.batch():
+                store.message("c", _msg("m1", 10))
+                raise RuntimeError("handler failed half way")
+        except RuntimeError:
+            pass
+        # as before the batch, each write already done stays written
+        store.message("c", _msg("m2", 11))
+    finally:
+        store.close()
+    reopened = Store(str(path))
+    try:
+        assert [m["body"] for m in reopened.messages("c")] == ["m1", "m2"]
+    finally:
+        reopened.close()
+
+
+def test_a_nested_batch_commits_with_the_outer_one(tmp_path):
+    path = tmp_path / "bridge.db"
+    store = Store(str(path))
+    reader = _reader(path)
+    try:
+        with store.batch():
+            with store.batch():
+                store.message("c", _msg("m1", 10))
+            assert reader.execute("SELECT COUNT(*) FROM msgs").fetchone()[0] == 0
+        assert reader.execute("SELECT COUNT(*) FROM msgs").fetchone()[0] == 1
+        store.message("c", _msg("m2", 11))      # outside: committed at once again
+        assert reader.execute("SELECT COUNT(*) FROM msgs").fetchone()[0] == 2
+    finally:
+        reader.close()
+        store.close()

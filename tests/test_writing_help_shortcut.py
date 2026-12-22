@@ -47,7 +47,7 @@ def test_the_button_and_the_menu_announce_the_configured_shortcut():
     assert "class AccessibleWritingHelp" in accessible
     assert "'messages.ID_WRITING_HELP'" in accessible and '"Alt+Shift+H"' in accessible
     writing = (ROOT / "client" / "ui" / "conversation_panel" / "ai_writing.py").read_text(encoding="utf-8")
-    assert "button.SetAccessible(AccessibleWritingHelp())" in writing
+    assert "annotate_shortcut(button, AccessibleWritingHelp())" in writing
     composer = (ROOT / "client" / "ui" / "conversation_panel" / "composer.py").read_text(encoding="utf-8")
     assert "menu.Append(wx.ID_ANY, self._writing_menu_label())" in composer
 

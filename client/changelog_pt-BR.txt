@@ -161,6 +161,7 @@ NOVIDADES
 
 CORREÇÕES
 
+- Neonize: ao abrir o WinZapp depois de um tempo desconectado, as mensagens que chegaram nesse meio-tempo agora vêm em lotes de 200, pedidos ao WhatsApp como o WhatsApp Web faz, em vez de poucas por vez. Antes, umas 6 mil mensagens acumuladas levavam cerca de 7 minutos para chegar. A ponte do Neonize também passou a gravar cada mensagem e cada confirmação recebida no disco de uma vez só, em vez de duas a quatro.
 - Grupos (Neonize): quem é administrador de um grupo agora vê "Apagar para todos" também nas mensagens dos outros membros, inclusive depois de reabrir o WinZapp. Antes, só aparecia "Apagar para mim" porque a lista de participantes não vinha junto da conversa.
 - Mensagens: depois de uma sincronização da conversa, uma mensagem já mostrada como lida (ou reproduzida) não volta mais para entregue quando o aviso do WhatsApp Web demora a chegar. A sincronização mantém a etapa de entrega mais avançada, na tela e no disco (PR 1302, de tareh7z).
 - Listas de transmissão (Neonize): as conversas de lista de transmissão agora aparecem na lista de conversas, como no WhatsApp para Windows. Antes o WinZapp as escondia junto com os status, e o Neonize também as descartava ao importar o histórico. As listas que já tinham sido descartadas voltam na próxima sincronização do histórico; as mensagens novas já aparecem.

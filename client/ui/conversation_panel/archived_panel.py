@@ -7,6 +7,7 @@ from ui.shortcut_bindings import refresh_popup_shortcuts
 from ui.shortcut_bindings import command_key_event
 from ui.shortcut_bindings import matches
 from ui.shortcut_bindings import make_shortcut_table
+from ui.shortcut_annotation import annotate_shortcut
 import os
 import pyperclip
 import threading
@@ -111,7 +112,7 @@ class ArchivedConversationsPanel(ChatListSelectionMixin, wx.Panel):
         self._search_debouncer = bind_debounced_search(
             self.search_field, lambda: self.on_search_query_changed(None))
         self.search_field.Bind(wx.EVT_KEY_DOWN, self._on_search_field_key_down)
-        self.search_field.SetAccessible(AccessibleSearchConversations("Ctrl+F"))
+        annotate_shortcut(self.search_field, AccessibleSearchConversations("Ctrl+F"))
         sizer.Add(self.search_field, 0, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.TOP, 5)
 
         self.conversations_list = wx.ListCtrl(

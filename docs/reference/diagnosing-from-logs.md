@@ -15,6 +15,14 @@ There is no `wppconnect.log` and no Chrome: the bridge writes
 under `ERROR <route>`). Ask for it with `log.log`. Looking at a running bridge
 instead of its log: `docs/reference/live-inspection.md`.
 
+Every call event WhatsApp sends writes one line there, `call event <type>: ...`
+(`neonize_bridge/call_trace.py`): offer, offer notice, pre-accept, accept,
+transport, relay latency, reject, terminate, and `UnknownCallEvent` for a stanza
+whatsmeow does not know. The end of the call's id tells which lines are of one
+call; the stanza is described (tags, attribute names, sizes), never copied.
+These are the events that ARRIVE: what this device sends is not in them. A bug
+report of a call needs the time it happened, to the minute.
+
 ## `[listChats] diag` in `wppconnect.log`: why a sync lists no chats
 
 `POST /list-chats` answering 200 with `[]` says nothing about WHY. For every call that ends with no visible chat, and for the first call of a session that returns any (at most one line per 30 s per session, plus one whenever the numbers change), `deviceController.listChats` logs one line after the response, with counts, booleans and short ASCII codes only (never a JID, number, name or text):

@@ -366,6 +366,10 @@ class AccessibleEmojiButton(wx.Accessible):
     the name the way it can for Add Attachment/Record Voice Message above —
     both expose their shortcut through this same MSAA property instead of
     their label.
+
+    Like every class here that only answers GetKeyboardShortcut(), it is
+    handed to ui.shortcut_annotation.annotate_shortcut() rather than to
+    SetAccessible(): the screen reader hears the same shortcut, sooner.
     """
 
     def GetKeyboardShortcut(self, childId):
@@ -499,6 +503,10 @@ class AccessibleMessagesListControl(wx.Accessible):
 
     Per-row announcements (childId > 0) are left untouched (ACC_NOT_IMPLEMENTED)
     so the screen reader keeps reading each message's content normally.
+
+    The conversation's messages list is not given this object: it gets the
+    name alone through ui.shortcut_annotation.annotate_name(), because a
+    screen reader asks a list its role and name again for every row.
     """
 
     def __init__(self, label):

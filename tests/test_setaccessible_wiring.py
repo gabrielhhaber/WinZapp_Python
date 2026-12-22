@@ -75,17 +75,90 @@ def _setaccessible_construction_calls(rel_path):
     src = (ROOT / rel_path).read_text(encoding="utf-8")
     tree = ast.parse(src, filename=rel_path)
     for node in ast.walk(tree):
-        if not (
-            isinstance(node, ast.Call)
-            and isinstance(node.func, ast.Attribute)
-            and node.func.attr == "SetAccessible"
-            and len(node.args) == 1
-        ):
-            continue
-        inner = node.args[0]
-        if isinstance(inner, ast.Call) and isinstance(inner.func, ast.Name):
+        inner = _constructed_accessible(node)
+        if inner is not None:
             kwnames = tuple(kw.arg for kw in inner.keywords if kw.arg)
             yield node.lineno, inner.func.id, len(inner.args), kwnames
+
+
+def _is_annotation(node):
+    """`annotate_shortcut(<widget>, ...)`: the shortcut-only classes are no
+    longer installed but handed to ui.shortcut_annotation."""
+    return (isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
+            and node.func.id == "annotate_shortcut" and len(node.args) == 2)
+
+
+def _constructed_accessible(node):
+    """The `ClassName(...)` call inside `X.SetAccessible(ClassName(...))` or
+    `annotate_shortcut(X, ClassName(...))`, else None."""
+    if (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+            and node.func.attr == "SetAccessible" and len(node.args) == 1):
+        inner = node.args[0]
+    elif _is_annotation(node):
+        inner = node.args[1]
+    else:
+        return None
+    if isinstance(inner, ast.Call) and isinstance(inner.func, ast.Name):
+        return inner
+    return None
+
+
+def _annotated_classes():
+    """(rel_path, lineno, class) of every annotate_shortcut(X, ClassName(...))."""
+    for rel_path, module in FILES:
+        path = ROOT / rel_path
+        if not path.is_file():
+            continue
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"), filename=rel_path)):
+            if _is_annotation(node):
+                inner = _constructed_accessible(node)
+                assert inner is not None, f"{rel_path}:{node.lineno}: not a class call"
+                cls = (getattr(accessible_module, inner.func.id, None)
+                       or getattr(module, inner.func.id, None))
+                yield rel_path, node.lineno, cls
+
+
+def test_an_annotated_class_answers_the_shortcut_and_nothing_else():
+    """The annotation carries the keyboard shortcut only. A class that also
+    names the control or gives it a state would lose that silently, so it has
+    to stay on SetAccessible()."""
+    found = list(_annotated_classes())
+    assert len(found) >= 20, "the annotate_shortcut(...) call sites were not found"
+    problems = []
+    for rel_path, lineno, cls in found:
+        if not isinstance(cls, type):
+            problems.append(f"{rel_path}:{lineno}: unknown class")
+            continue
+        answers = {name for klass in cls.__mro__ if klass.__module__ != "wx._core"
+                   and klass is not object for name in vars(klass)
+                   if name.startswith(("Get", "Do", "Hit", "Navigate", "Select"))}
+        if answers != {"GetKeyboardShortcut"}:
+            problems.append(f"{rel_path}:{lineno}: {cls.__name__} answers {sorted(answers)}")
+    assert not problems, "\n".join(problems)
+
+
+def test_the_live_controls_keep_their_accessible():
+    """The controls whose name, value or state is worked out on the spot."""
+    source = (ROOT / "client/ui/conversations.py").read_text(encoding="utf-8")
+    for expected in ("self.audio_slider.SetAccessible(AccessibleAudioSlider(self))",
+                     "AccessibleDiscardVoiceMessage(self.main_window, self._discard_voice_btn)",
+                     "AccessiblePauseResumeRecording(self.main_window, self._pause_resume_btn)",
+                     "AccessibleSendVoiceMessage(self.main_window, self._send_voice_btn)"):
+        assert expected in source, expected
+
+
+def test_the_messages_list_is_named_by_annotation():
+    """A screen reader asks a list its role and name again for every row, so
+    the list carries no wx.Accessible. The annotation carries the name only:
+    its class may answer the name, plus the role the plain control has anyway
+    (tests/test_shortcut_annotation.py reads both back from Windows)."""
+    source = (ROOT / "client/ui/conversations.py").read_text(encoding="utf-8")
+    assert "accessible = AccessibleMessagesListControl(label)" in source
+    assert "annotate_name(control, accessible)" in source
+    assert "control.SetAccessible(accessible)" not in source
+    answers = {name for name in vars(accessible_module.AccessibleMessagesListControl)
+               if name.startswith(("Get", "Do", "Hit", "Navigate", "Select"))}
+    assert answers == {"GetName", "GetRole"}
 
 
 def test_every_setaccessible_construction_matches_its_class_signature():

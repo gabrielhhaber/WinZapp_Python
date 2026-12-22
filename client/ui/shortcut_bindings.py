@@ -94,7 +94,14 @@ def make_shortcut_table(owner, scope, entries, target=None):
     if targets is None:
         targets = window._shortcut_targets = weakref.WeakSet()
     targets.add(target)
+    _refresh_annotations(window)  # a table built after its controls
     return _table(rows, window)
+
+
+def _refresh_annotations(window):
+    if getattr(window, '_shortcut_annotations', None):
+        from ui.shortcut_annotation import refresh_shortcut_annotations
+        refresh_shortcut_annotations(window)
 
 
 def refresh_shortcuts(window):
@@ -104,6 +111,7 @@ def refresh_shortcuts(window):
         except RuntimeError:  # a modeless window was destroyed since registration
             window._shortcut_targets.discard(target)
     refresh_menu_shortcuts(window)
+    _refresh_annotations(window)
     if hasattr(window, '_set_bookmark_zero_hotkey') and hasattr(window, 'IsActive'):
         window._set_bookmark_zero_hotkey(False)
         window._set_bookmark_zero_hotkey(window.IsActive())
@@ -364,8 +372,19 @@ def set_shortcut_label(owner, control, shortcut_id, text):
 
 
 def accessible_shortcut(accessible, fallback, candidates):
-    control = accessible.GetWindow()
+    # ui.shortcut_annotation never installs the accessible: its control is
+    # the one it was asked to speak for.
+    annotated = _declared_attribute(accessible, '_annotated_control')
+    control = annotated() if annotated is not None else accessible.GetWindow()
     window = main_window_for(control) or main_window_for(getattr(accessible, '_mw', None))
+    return control_shortcut(control, fallback, candidates, window)
+
+
+def control_shortcut(control, fallback, candidates, window=None):
+    """The name of the chord *control* answers to: the binding of the first of
+    *candidates* an ancestor's accelerator table holds, else the catalog's;
+    *fallback* when no main window can say."""
+    window = window or main_window_for(control)
     if window is None:
         return fallback
     while control is not None:

@@ -1,6 +1,7 @@
 """The bridge's storage (SQLite): neonize has no chat list nor on-demand history
 reading, so the bridge stores what arrives (history packages and live messages)
 and answers list-chats / get-messages from here."""
+import contextlib
 import json
 import sqlite3
 import threading
@@ -146,6 +147,7 @@ class Store:
         self._conn = sqlite3.connect(path, check_same_thread=False)
         self._conn.row_factory = sqlite3.Row
         self._lock = threading.RLock()
+        self._batch_depth = 0       # batch() blocks open on the thread holding the lock
         with self._lock:
             # Offline delivery performs thousands of small durable commits.
             # WAL avoids recreating/flushing a rollback journal for each one
@@ -220,7 +222,7 @@ class Store:
                 sets = ", ".join(f"{k}=?" for k in fields)
                 self._conn.execute(f"UPDATE chats SET {sets} WHERE jid=?",
                                    (*fields.values(), jid))
-            self._conn.commit()
+            self._commit()
 
     def chat_timer(self, jid):
         """(seconds, setting timestamp) of the chat's temporary messages; None
@@ -244,7 +246,7 @@ class Store:
                     sets = ", ".join(f"{k}=?" for k in fields)
                     self._conn.execute(f"UPDATE chats SET {sets} WHERE jid=?",
                                        (*fields.values(), jid))
-            self._conn.commit()
+            self._commit()
 
     def copy_state(self, source, destination):
         """Puts in `destination` the archived/pinned/muted of `source`: the same
@@ -256,7 +258,7 @@ class Store:
                 self._conn.execute(
                     "UPDATE chats SET archived=?, pinned=?, muted=? WHERE jid=?",
                     (r["archived"], r["pinned"], r["muted"], destination))
-                self._conn.commit()
+                self._commit()
 
     def has_chat(self, jid):
         with self._lock:
@@ -273,6 +275,33 @@ class Store:
         self.message(chat, wpp)
         return True
 
+    def _commit(self):
+        """Commits now, or at the end of the batch() this thread has open.
+        Called with the lock held."""
+        if not self._batch_depth:
+            self._conn.commit()
+
+    @contextlib.contextmanager
+    def batch(self):
+        """Every write inside ends in one commit instead of one commit each.
+
+        synchronous=FULL makes each commit a disk sync, and one incoming
+        message wrote and committed 2 to 4 times (the message, the chat's date
+        and unread count, the sender's nickname under both addresses): 1.8 ms
+        a message where one commit takes 0.9 ms, measured on an NVMe disk, and
+        a multiple of that on a slow one, for each of the thousands of
+        messages an offline delivery brings. The block commits when it ends,
+        also when it raises, so what was written stays written as before.
+        It holds the store's lock until then: keep it to one event's work."""
+        with self._lock:
+            self._batch_depth += 1
+            try:
+                yield self
+            finally:
+                self._batch_depth -= 1
+                if not self._batch_depth:
+                    self._conn.commit()
+
     def on_arrival(self, jid, ts, from_me):
         """New message: raises the chat's date and counts an unread."""
         if _is_channel(jid):
@@ -282,7 +311,7 @@ class Store:
             self._conn.execute(
                 "UPDATE chats SET ts=MAX(ts, ?), unread=unread+? WHERE jid=?",
                 (ts, 0 if from_me else 1, jid))
-            self._conn.commit()
+            self._commit()
 
     def channels(self):
         """The channels history stored before the store kept nothing of them,
@@ -297,7 +326,7 @@ class Store:
         """A stored channel's name: `chat` writes nothing for a channel."""
         with self._lock:
             self._conn.execute("UPDATE chats SET name=? WHERE jid=?", (name, jid))
-            self._conn.commit()
+            self._commit()
 
     def chats(self):
         """Every chat, newest first. A chat the history gave no date (0) takes the
@@ -328,7 +357,7 @@ class Store:
                 dated.append((row["ts"], row["jid"]))
             if dated:
                 self._conn.executemany("UPDATE chats SET ts=? WHERE jid=?", dated)
-                self._conn.commit()
+                self._commit()
         rows.sort(key=lambda row: int(row["ts"] or 0), reverse=True)
         return rows
 
@@ -341,7 +370,7 @@ class Store:
             if pushname:
                 self._conn.execute("UPDATE contacts SET pushname=? WHERE jid=?",
                                    (pushname, jid))
-            self._conn.commit()
+            self._commit()
 
     def set_contact_name(self, jid, name):
         """The address-book name as the phone has it now: unlike `contact`, an
@@ -349,7 +378,7 @@ class Store:
         with self._lock:
             self._conn.execute("INSERT OR IGNORE INTO contacts(jid) VALUES (?)", (jid,))
             self._conn.execute("UPDATE contacts SET name=? WHERE jid=?", (name or "", jid))
-            self._conn.commit()
+            self._commit()
 
     def contacts_in_batch(self, rows, keep_pushname=False):
         """Rows (jid, name, pushname), in one transaction. Like `contact`, an empty
@@ -375,7 +404,7 @@ class Store:
                 if pushname and pushname != r["pushname"] and not (keep_pushname and r["pushname"]):
                     self._conn.execute("UPDATE contacts SET pushname=? WHERE jid=?",
                                        (pushname, jid))
-            self._conn.commit()
+            self._commit()
         return changed
 
     def contact_of(self, *jids):
@@ -408,7 +437,7 @@ class Store:
                 "INSERT OR REPLACE INTO msgs(chat, id, ts, data, raw) VALUES (?,?,?,?,?)",
                 [(l[0], l[1]["id"]["id"], l[1]["t"], json.dumps(l[1]),
                   l[2] if len(l) > 2 else None) for l in rows])
-            self._conn.commit()
+            self._commit()
 
     def change_message(self, msg_id, **fields):
         """Changes fields of a stored message's JSON (star, type...)."""
@@ -419,7 +448,7 @@ class Store:
             data = json.loads(r["data"])
             data.update(fields)
             self._conn.execute("UPDATE msgs SET data=? WHERE id=?", (json.dumps(data), msg_id))
-            self._conn.commit()
+            self._commit()
         return True
 
     def apply_revocations(self):
@@ -445,7 +474,7 @@ class Store:
                     (msg_id, who, emoji, ts))
             else:
                 self._conn.execute("DELETE FROM reactions WHERE msg=? AND who=?", (msg_id, who))
-            self._conn.commit()
+            self._commit()
 
     def pin_message(self, msg_id, chat, pin, ts=0, duration=0):
         """Pins (or unpins) a message in the chat. `duration` in seconds; 0 =
@@ -457,7 +486,7 @@ class Store:
                     (msg_id, chat, ts, duration))
             else:
                 self._conn.execute("DELETE FROM pinned WHERE msg=?", (msg_id,))
-            self._conn.commit()
+            self._commit()
 
     def pinned_of(self, chats, now):
         """Messages (WhatsApp Web format) pinned in the given chats, without the
@@ -484,7 +513,7 @@ class Store:
                     (msg_id, who, json.dumps(list(indexes)), ts))
             else:
                 self._conn.execute("DELETE FROM votes WHERE msg=? AND who=?", (msg_id, who))
-            self._conn.commit()
+            self._commit()
 
     def votes_of(self, msg_id):
         """[(who, [positions])] of a poll's votes."""
@@ -501,7 +530,7 @@ class Store:
     def delete_message(self, msg_id):
         with self._lock:
             self._conn.execute("DELETE FROM msgs WHERE id=?", (msg_id,))
-            self._conn.commit()
+            self._commit()
 
     # ------------------------------------------------------------ events
     def event_secret(self, msg_id, chat=None, senders=None, secret=None):
@@ -513,7 +542,7 @@ class Store:
                 self._conn.execute(
                     "INSERT OR REPLACE INTO event_secrets(msg, chat, senders, secret) VALUES (?,?,?,?)",
                     (msg_id, chat or "", json.dumps(list(senders or ())), bytes(secret)))
-                self._conn.commit()
+                self._commit()
                 return None
             r = self._conn.execute("SELECT chat, senders, secret FROM event_secrets WHERE msg=?",
                                    (msg_id,)).fetchone()
@@ -525,7 +554,7 @@ class Store:
             self._conn.execute(
                 "INSERT OR REPLACE INTO event_responses(msg, who, response, guests, ts) "
                 "VALUES (?,?,?,?,?)", (msg_id, who, int(response), int(guests or 0), int(ts or 0)))
-            self._conn.commit()
+            self._commit()
 
     def event_responses_of(self, msg_id):
         """[(who, response, guests)] of an event's answers."""
@@ -544,7 +573,7 @@ class Store:
                 "INSERT OR REPLACE INTO scheduled_messages(rkid, chat, id, text, due, status, "
                 "kind, payload) VALUES (?,?,?,?,?,?,?,?)",
                 (rkid, chat, msg_id, text, int(due), status, kind, payload))
-            self._conn.commit()
+            self._commit()
 
     def scheduled_list(self, chat, status="pending"):
         """[{rkid, chat, id, text, due, status, kind, payload}] of a chat, soonest first."""
@@ -568,12 +597,12 @@ class Store:
             self._conn.execute(
                 "UPDATE scheduled_messages SET status='expired' WHERE status='pending' AND due<?",
                 (int(before),))
-            self._conn.commit()
+            self._commit()
 
     def scheduled_status(self, rkid, status):
         with self._lock:
             self._conn.execute("UPDATE scheduled_messages SET status=? WHERE rkid=?", (status, rkid))
-            self._conn.commit()
+            self._commit()
 
     def wpp_message(self, msg_id):
         """The message (WhatsApp Web format) of an id, in any chat, or None."""
@@ -590,7 +619,7 @@ class Store:
         with self._lock:
             done = self._conn.execute(
                 "UPDATE msgs SET raw=? WHERE id=?", (raw, msg_id)).rowcount
-            self._conn.commit()
+            self._commit()
         return bool(done)
 
     def media_record(self, msg_id):
@@ -622,7 +651,7 @@ class Store:
                 [(channel, w["id"]["id"], int(sid), int(w.get("t") or 0), json.dumps(w), raw,
                   int(upto or 0))
                  for w, sid, raw, upto in rows])
-            self._conn.commit()
+            self._commit()
 
     def channel_posts_forget(self, channel, ids):
         """Drops cached updates WhatsApp says were deleted."""
@@ -632,7 +661,7 @@ class Store:
         with self._lock:
             self._conn.executemany("DELETE FROM channel_posts WHERE channel=? AND id=?",
                                    [(channel, i) for i in ids])
-            self._conn.commit()
+            self._commit()
 
     def channel_posts(self, channel, count, before_server_id=0):
         """[(wpp, server id, upto)] of the *count* newest cached updates (or the
@@ -669,7 +698,7 @@ class Store:
             data.update(fields)
             self._conn.execute("UPDATE channel_posts SET data=? WHERE id=?",
                                (json.dumps(data), msg_id))
-            self._conn.commit()
+            self._commit()
 
     def messages(self, chat, quantity=20, before=None):
         """The `quantity` most recent (or the ones before `before`, a message
@@ -738,7 +767,7 @@ class Store:
                 " WHERE comments.type='ciphertext' AND excluded.type='comment'",
                 (chat, msg_id, parent_id, author, int(ts), kind, body, int(bool(from_me)),
                  parent_serial))
-            self._conn.commit()
+            self._commit()
 
     def comment_author(self, chat, msg_id):
         """(author, from_me) of a comment not yet deleted, or None."""
@@ -759,7 +788,7 @@ class Store:
                 return None
             self._conn.execute("UPDATE comments SET type='revoked', body='' WHERE chat=? AND id=?",
                                (chat, msg_id))
-            self._conn.commit()
+            self._commit()
         return r["parent_id"], r["parent_serial"]
 
     def comments_of(self, chat, parent_id):
@@ -810,7 +839,7 @@ class Store:
                             break
                 found.reverse()
             self._conn.execute("UPDATE chats SET unread=0, marked_unread=0 WHERE jid=?", (chat,))
-            self._conn.commit()
+            self._commit()
         return found
 
     def counts(self):
@@ -833,7 +862,7 @@ class Store:
         with self._lock:
             self._conn.executemany("UPDATE chats SET history_end=? WHERE jid=?",
                                    [(int(end), jid) for jid, end in rows])
-            self._conn.commit()
+            self._commit()
 
     def mark_history_exhausted(self, chats, anchor_id):
         """The phone's answer to a request anchored on `anchor_id` brought
@@ -844,7 +873,7 @@ class Store:
         with self._lock:
             self._conn.executemany("UPDATE chats SET history_exhausted=? WHERE jid=?",
                                    [(str(anchor_id), c) for c in chats])
-            self._conn.commit()
+            self._commit()
 
     def history_exhausted(self, chats):
         """The anchor ids the phone already answered with nothing new."""
@@ -921,7 +950,7 @@ class Store:
         with self._lock:
             self._conn.executemany(
                 "INSERT OR REPLACE INTO lid_map(lid, pn) VALUES (?, ?)", cleaned)
-            self._conn.commit()
+            self._commit()
 
     def phone_of_lid(self, lid):
         """Returns mapped phone JID for `lid`, or '' if unknown."""
@@ -997,7 +1026,7 @@ class Store:
                 "DELETE FROM pinned WHERE chat=? AND msg NOT IN (SELECT id FROM msgs WHERE chat=?)",
                 (jid, jid))
             self._conn.execute("UPDATE chats SET unread=0 WHERE jid=?", (jid,))
-            self._conn.commit()
+            self._commit()
         return deleted
 
     def delete_chat(self, jid):
@@ -1005,7 +1034,7 @@ class Store:
         with self._lock:
             self.clear_chat(jid, keep_starred=False)
             self._conn.execute("DELETE FROM chats WHERE jid=?", (jid,))
-            self._conn.commit()
+            self._commit()
 
     # ----------------------------------------------------------- receipts
     def receipt(self, msg_id, who, stage, ts=0):
@@ -1015,7 +1044,7 @@ class Store:
             self._conn.execute(
                 "INSERT OR IGNORE INTO receipts(msg, who, stage, ts) VALUES (?,?,?,?)",
                 (msg_id, who, stage, ts))
-            self._conn.commit()
+            self._commit()
 
     def receipts(self, msg_ids, who, stage, ts=0):
         """`receipt` for every message of one receipt event, in one transaction:
@@ -1026,7 +1055,7 @@ class Store:
             self._conn.executemany(
                 "INSERT OR IGNORE INTO receipts(msg, who, stage, ts) VALUES (?,?,?,?)",
                 [(msg_id, who, stage, ts) for msg_id in msg_ids])
-            self._conn.commit()
+            self._commit()
 
     def receipts_of(self, msg_id):
         """[(who, stage, ts)] of a message's stored receipts."""
