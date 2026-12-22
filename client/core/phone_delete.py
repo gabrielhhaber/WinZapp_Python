@@ -5,16 +5,14 @@ When the request fails, the message is still on the phone and only the user can
 do something about it, so they have to be told.
 """
 
-from core.call_log import is_call_log
-
 
 def has_phone_copy(message) -> bool:
-    """False for a row that never was a message on WhatsApp: a group notice or
-    a call record, a send that failed or still carries its local id, an
-    imported message. Their request cannot succeed and nothing stays behind."""
+    """False for a row with no message on the phone to delete: a group notice,
+    a send that failed or still carries its local id, an imported message. A
+    call record is a real message there, under the call id."""
     if not isinstance(message, dict):
         return False
-    if message.get("messageType") == "groupNotification" or is_call_log(message):
+    if message.get("messageType") == "groupNotification":
         return False
     if message.get("_send_failed") or message.get("_imported_local"):
         return False
