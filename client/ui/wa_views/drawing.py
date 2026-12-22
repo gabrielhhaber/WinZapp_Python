@@ -8,7 +8,7 @@ from core import font_scale
 from ui.theme import icon_font
 from ui.wa_views import colours as palette
 from ui.wa_views.avatars import avatars_of
-from ui.wa_views.bubble_layout import tick_space
+from ui.wa_views.bubble_layout import tame, tick_space
 from ui.wa_views.row_data import badge_text, initials
 
 GLYPH_CALLS = "\uE717"
@@ -89,7 +89,7 @@ class Pen:
         if width is not None:
             if width <= 0:
                 return
-            text = wx.Control.Ellipsize(text, self.dc, wx.ELLIPSIZE_END, int(width))
+            text = wx.Control.Ellipsize(tame(text[:500]), self.dc, wx.ELLIPSIZE_END, int(width))
         self.gc.Flush()
         self.dc.DrawText(text, int(round(x)), int(round(y)))
 

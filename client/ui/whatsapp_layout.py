@@ -107,11 +107,14 @@ def plan_conversation(items, wraps=False):
     return rows
 
 
-def column_width(total, percent, unit) -> int:
+def column_width(total, percent, unit, filters=0) -> int:
     """Width of the chat list's column in a window *total* wide: WhatsApp's
-    400 pixels, more with a larger font, and never most of a narrow window."""
+    400 pixels, more with a larger font, and never most of a narrow window.
+    *filters* is the width of the filters in the chosen language, given more
+    room when they need it."""
     wanted = 100 * unit * (100 + max(0, percent - 100) / 2) / 100
-    return int(min(wanted, max(60 * unit, total * 0.38)))
+    usual = min(wanted, max(60 * unit, total * 0.38))
+    return int(max(usual, min(filters, total * 0.45)))
 
 
 def icons_fit(total, icons, side, unit) -> bool:
@@ -338,7 +341,9 @@ def _follow_width(panel, left):
 
 def _set_column(panel):
     total = panel.GetParent().GetClientSize().width
-    panel._wa_left.SetMinSize((column_width(total, _percent(panel.main_window), _unit(panel)), -1))
+    # Every panel's column has the chats' width: the list stays where it is.
+    filters = panel.main_window.conversations_panel._filter_radio.GetBestSize().width + 2 * _unit(panel)
+    panel._wa_left.SetMinSize((column_width(total, _percent(panel.main_window), _unit(panel), filters), -1))
 
 
 # ── Around the conversations: rail, archived, locked, calls, status ──────────

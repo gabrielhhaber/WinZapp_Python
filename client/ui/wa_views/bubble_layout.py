@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import unicodedata
 from dataclasses import dataclass, field
+from functools import lru_cache
 
 
 # ── Lines ────────────────────────────────────────────────────────────────────
@@ -15,6 +16,24 @@ def _joins_previous(char: str) -> bool:
     tone, variation selector, zero-width joiner)."""
     return (unicodedata.combining(char) != 0 or unicodedata.category(char) in ("Mn", "Me", "Mc")
             or char == "\u200d" or 0x1F3FB <= ord(char) <= 0x1F3FF)
+
+
+#: Marks kept on one letter. No writing needs as many; a letter with some
+#: thousands of them takes Windows seconds to measure and to draw.
+MAX_MARKS = 8
+
+
+@lru_cache(maxsize=256)
+def tame(text: str) -> str:
+    """*text* as it is drawn: without endless marks on one letter."""
+    if text.isascii():
+        return text
+    out, run = [], 0
+    for char in text:
+        run = run + 1 if unicodedata.category(char) in ("Mn", "Me", "Mc", "Cf") else 0
+        if run <= MAX_MARKS:
+            out.append(char)
+    return "".join(out)
 
 
 def _regional(char: str) -> bool:
@@ -124,6 +143,7 @@ class Bubble:
     total: int                  # with the reactions hanging under it
     #: [(what, [lines], y inside the bubble)], what being a font name
     blocks: list = field(default_factory=list)
+    meta: list = field(default_factory=list)    # its lines, at the bottom right
 
 
 #: Which font each part is written in.
@@ -159,7 +179,9 @@ def layout_bubble(content: Content, width: int, measure, line_height, unit: int 
         blocks.append((what, lines, y))
         widest = max(widest, inset + max(measure[font](line) for line in lines))
         y += len(lines) * line_height[font] + (unit if what == "quote" else 0)
-    meta_width = measure["meta"](content.meta) + tick_space(content.stage, line_height["meta"])
+    ticks = tick_space(content.stage, line_height["meta"])
+    meta = wrap_text(content.meta, inner - ticks, measure["meta"]) if content.meta or ticks else []
+    meta_width = max((measure["meta"](line) for line in meta), default=0) + ticks
     if meta_width:
         # The time goes after the last line when there is room, else below it.
         last = 0
@@ -167,14 +189,21 @@ def layout_bubble(content: Content, width: int, measure, line_height, unit: int 
             what, lines, _y = blocks[-1]
             right_to_left = reads_right_to_left(getattr(content, what))
             last = inner if right_to_left else measure[FONT_OF[what]](lines[-1])
-        if blocks and last + 3 * unit + meta_width <= inner:
+        if blocks and len(meta) == 1 and last + 3 * unit + meta_width <= inner:
             widest = max(widest, last + 3 * unit + meta_width)
         else:
-            y += line_height["meta"]
+            y += len(meta) * line_height["meta"]
             widest = max(widest, meta_width)
     height = int(y + pad - 1)
     hanging = line_height["meta"] + unit if content.reactions else 0
-    return Bubble(int(widest + 2 * pad), height, height + hanging, blocks)
+    return Bubble(int(widest + 2 * pad), height, height + hanging, blocks, meta)
+
+
+def lines_in_view(count: int, top: float, height: int, view: int) -> range:
+    """Which of *count* lines, the first one at *top*, are on screen: drawing
+    all the lines of a very long message took a second."""
+    first = min(count, max(0, int(-top // height)))
+    return range(first, max(first, min(count, int((view - top) // height) + 1)))
 
 
 def bubble_gap(previous_kind: str, kind: str, unit: int = 4) -> int:

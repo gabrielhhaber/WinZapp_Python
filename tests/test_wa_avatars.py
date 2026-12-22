@@ -253,6 +253,23 @@ def test_painting_never_waits_for_the_disk(store, monkeypatch):
     assert free and all(free)
 
 
+def test_an_old_picture_read_while_it_is_forgotten_does_not_come_back(store, monkeypatch):
+    """The two locks are taken in one order only: files, then memory."""
+    store._write(ANA, JPEG)
+    original = store._read
+
+    def read(key):
+        assert store._disk.locked()
+        return original(key)
+    monkeypatch.setattr(store, "_read", read)
+    store.step(ANA)
+    assert store._pictures[ANA] == JPEG
+    removed = []
+    monkeypatch.setattr(store, "_remove_file", lambda key: removed.append(store._disk.locked()))
+    store.forget(ANA)
+    assert ANA not in store._pictures and removed and all(removed)
+
+
 def test_a_picture_forgotten_on_another_thread_is_drawn_again_by_the_window(store):
     posted, told = [], []
     store._post = lambda function, *args: posted.append((function, args))

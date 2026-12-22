@@ -4,11 +4,12 @@ No wx: the panel is asked, nothing is drawn."""
 from __future__ import annotations
 
 import logging
+from dataclasses import replace
 
 from core.message_stage import message_stage
 from ui.conversation_panel.message_rendering import message_row_parts
 from ui.conversation_panel.typing_row import message_row_count
-from ui.wa_views.bubble_layout import Content
+from ui.wa_views.bubble_layout import Content, tame
 
 #: Written out next to the time: their tick alone would be easy to miss.
 _STAGES_IN_WORDS = ("failed", "unconfirmed", "played")
@@ -48,6 +49,14 @@ def message_at(panel, index):
 def row_content(panel, index, native_text) -> Content:
     """The bubble of row *index*; a notice in the middle for anything that is
     not a message, or that could not be read."""
+    content = _row_content(panel, index, native_text)
+    return replace(content, **{name: tame(getattr(content, name)) for name in _TEXTS})
+
+
+_TEXTS = ("body", "sender", "lead", "quote", "notes", "meta", "reactions")
+
+
+def _row_content(panel, index, native_text) -> Content:
     message = message_at(panel, index)
     if message is None:
         return Content("pill", body=native_text)

@@ -361,6 +361,36 @@ def test_the_time_never_covers_the_last_line():
             assert bubble.width - 16 <= limit
 
 
+@pytest.mark.parametrize("width", [160, 330, 430])
+def test_a_long_state_never_makes_a_bubble_wider_than_the_view(width):
+    """With a large font, one's own text started left of the window."""
+    wide = {name: lambda text: 14 * len(text) for name in MEASURE}
+    content = bl.Content("out", body="hello there", meta="Editada · ★ · 20:13 · Envio não confirmado", stage="unconfirmed")
+    bubble = bl.layout_bubble(content, width, wide, LINE)
+    assert bubble.width <= width - 5 * 4 - 5 * 4
+    assert "".join(bubble.meta).replace(" ", "") == content.meta.replace(" ", "")
+    _what, lines, top = bubble.blocks[-1]
+    assert bubble.height - len(bubble.meta) * 14 - 4 >= top + 18 * len(lines) - 1
+
+
+def test_endless_marks_on_one_letter_are_cut():
+    assert bl.tame("a" + "\u0301" * 5000 + "b") == "a" + "\u0301" * bl.MAX_MARKS + "b"
+    for text in ("plain", "e\u0301", "\U0001F468\u200d\U0001F469\u200d\U0001F467",
+                 "\U0001F3F4\U000E0067\U000E0062\U000E0065\U000E006E\U000E0067\U000E007F"):
+        assert bl.tame(text) == text
+
+
+def test_the_content_of_a_bubble_is_tame():
+    panel = SimpleNamespace(_sorted_messages=[])
+    assert len(message_content.row_content(panel, 0, "a" + "\u0301" * 5000).body) == 1 + bl.MAX_MARKS
+
+
+@pytest.mark.parametrize("top,expected", [
+    (0, range(0, 6)), (-1000, range(100, 106)), (60, range(0, 0)), (45, range(0, 1)), (-99_999, range(1000, 1000))])
+def test_only_the_lines_on_screen_are_drawn(top, expected):
+    assert list(bl.lines_in_view(1000, top, 10, 50)) == list(expected)
+
+
 def test_the_time_goes_below_a_text_that_reads_from_the_right():
     assert layout(body="שלום").height == layout(body="hi").height + 14
 

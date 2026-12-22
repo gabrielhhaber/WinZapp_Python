@@ -21,7 +21,7 @@ import wx
 
 from ui.wa_views import drawing
 from ui.wa_views.bubble_layout import (
-    RowScroller, bubble_gap, layout_bubble, reads_right_to_left, tick_space)
+    RowScroller, bubble_gap, layout_bubble, lines_in_view, reads_right_to_left, tick_space)
 from ui.wa_views.colours import sender_colour
 from ui.wa_views.message_content import message_at, row_content
 
@@ -82,7 +82,7 @@ class MessageView(wx.Window):
         self._failed = False
         self._focus_key = None
         self._stick = True          # follow the last message
-        self._hover = -1
+        self._pointer = None        # height of the mouse over the view
         self.scroller = RowScroller(self._height_of)
         self.scroller.reset(lst.GetItemCount())
         follow_list(lst, self._inserted, self._deleted, self._cleared, self.refresh_soon)
@@ -93,6 +93,7 @@ class MessageView(wx.Window):
         self.Bind(wx.EVT_RIGHT_UP, self._on_right)
         self.Bind(wx.EVT_MOUSEWHEEL, self._on_wheel)
         self.Bind(wx.EVT_MOTION, self._on_motion)
+        self.Bind(wx.EVT_LEAVE_WINDOW, self._on_leave)
         lst.Bind(wx.EVT_KEY_DOWN, self._on_list_key)
         for event in (wx.EVT_SET_FOCUS, wx.EVT_KILL_FOCUS, wx.EVT_LIST_ITEM_FOCUSED
                       if isinstance(lst, wx.ListCtrl) else wx.EVT_LISTBOX):
@@ -122,6 +123,7 @@ class MessageView(wx.Window):
         self.scroller.reset(self.lst.GetItemCount())
         self._stick = True
         self._focus_key = None      # the same row may be focused again
+        self._name("")              # another chat's text must not stay
 
     def refresh_soon(self):
         """One refresh for all that happens before the window is idle."""
@@ -133,6 +135,7 @@ class MessageView(wx.Window):
         self._pending = False
         if self and self.lst:
             self.update_rows()
+            self._name_pointed()
             self.Refresh(False)
 
     def _on_list_event(self, event):
@@ -158,6 +161,8 @@ class MessageView(wx.Window):
             self.SetSize(self.lst.GetRect())
         if shown != self.IsShown():
             self.Show(shown)
+        if not shown:
+            self._name("")
         if shown:
             self.Raise()
             self.refresh_soon()
@@ -229,13 +234,19 @@ class MessageView(wx.Window):
             return
         while len(self._kept) > MAX_KEPT:
             del self._kept[next(iter(self._kept))]
-        for index, _y, _height in scroller.rows():
+        before = {}
+        for index, y, _height in scroller.rows():
             self._bubble(index, look=True)
+            before[index] = y
+        focused = self.lst.GetFocusedItem()
         if self._stick:
             scroller.to_bottom()
-            for index, _y, _height in scroller.rows():
+            now = {}
+            for index, y, _height in scroller.rows():
                 self._bubble(index, look=True)
-        focused = self.lst.GetFocusedItem()
+                now[index] = y
+            if self.lst.HasFocus() and before.get(focused, -1) >= 0 > now.get(focused, -1):
+                scroller.show(focused)      # new messages stop short of pushing out the one being read
         key = self._key(focused) if 0 <= focused < count else None
         if key != self._focus_key:
             # Only a move of the focus brings its row into view: while someone
@@ -261,6 +272,7 @@ class MessageView(wx.Window):
         self._stick = self.scroller.at_bottom()
         for index, _y, _height in self.scroller.rows():
             self._bubble(index, look=True)
+        self._name_pointed()
         self.Refresh(False)
 
     # -- mouse and keyboard --
@@ -290,29 +302,40 @@ class MessageView(wx.Window):
 
     def _focus_row(self, y) -> int:
         """Focus the row under the mouse. The row is looked for again by its
-        message: giving the list the focus can add or remove rows."""
+        message after each step: the focus on the first one loads older ones
+        above it, and the menu would then act on another message."""
         index = self.hit(y)
         if index < 0:
             return -1
         key = self._key(index)
+        self._focus_key = key           # clicked, so on screen already
+        native = isinstance(self.lst, wx.ListCtrl)
+        steps = (self.lst.Focus, self.lst.Select, self.lst.EnsureVisible) if native else (self._choose,)
         self.lst.SetFocus()
+        for step in steps:
+            index = self._row_of(key, index)
+            if index < 0:
+                break
+            step(index)
+        self.refresh_soon()
+        return self._row_of(key, index)
+
+    def _row_of(self, key, index) -> int:
+        """Where the message *key*, last seen in row *index*, is now."""
         count = self.lst.GetItemCount()
-        if not (index < count and self._key(index) == key):
-            index = next((i for i in range(count) if self._key(i) == key), -1)
-        if index >= 0:
-            self._focus_key = key           # clicked, so on screen already
-            if isinstance(self.lst, wx.ListCtrl):
-                self.lst.Focus(index)
-                self.lst.Select(index)
-                self.lst.EnsureVisible(index)
-            elif self.lst.GetSelection() != index:
-                self.lst.SetSelection(index)
-                event = wx.CommandEvent(wx.wxEVT_LISTBOX, self.lst.GetId())
-                event.SetEventObject(self.lst)
-                event.SetInt(index)
-                self.lst.GetEventHandler().ProcessEvent(event)
-            self.refresh_soon()
-        return index
+        if 0 <= index < count and self._key(index) == key:
+            return index
+        return next((i for i in range(count) if self._key(i) == key), -1)
+
+    def _choose(self, index):
+        """A click on the list box: the selection, and the event it sends."""
+        if self.lst.GetSelection() == index:
+            return
+        self.lst.SetSelection(index)
+        event = wx.CommandEvent(wx.wxEVT_LISTBOX, self.lst.GetId())
+        event.SetEventObject(self.lst)
+        event.SetInt(index)
+        self.lst.GetEventHandler().ProcessEvent(event)
 
     def _on_click(self, event):
         self._focus_row(event.GetPosition().y)
@@ -339,11 +362,24 @@ class MessageView(wx.Window):
 
     def _on_motion(self, event):
         event.Skip()
-        index = self.hit(event.GetPosition().y)
-        if index != self._hover:
-            self._hover = index
-            # What a screen reader that follows the mouse reads here.
-            self.SetLabel(self.lst.GetItemText(index) if index >= 0 else "")
+        self._pointer = event.GetPosition().y
+        self._name_pointed()
+
+    def _on_leave(self, event):
+        event.Skip()
+        self._pointer = None
+        self._name("")
+
+    def _name_pointed(self):
+        """What a screen reader that follows the mouse reads here."""
+        if self._pointer is None:
+            return
+        index = self.hit(self._pointer)
+        self._name(self.lst.GetItemText(index) if 0 <= index < self.lst.GetItemCount() else "")
+
+    def _name(self, text):
+        if self.GetLabel() != text:
+            self.SetLabel(text)
 
     # -- painting --
 
@@ -367,7 +403,7 @@ class MessageView(wx.Window):
         for index, y, _height in self.scroller.rows():
             content, bubble = self._bubble(index)
             top = y + self._gap(index, content.kind)
-            draw_bubble(pen, self.fonts, self._line, content, bubble, width, top, c)
+            draw_bubble(pen, self.fonts, self._line, content, bubble, width, top, c, self.scroller.view)
             if index == focused:
                 ring = (bubble_left(content, bubble, width, self.unit), top, bubble)
         if ring is not None:        # last, or the next bubble would cover it
@@ -394,7 +430,8 @@ def draw_ring(pen, x, y, bubble, c, active):
             line=c.accent, thick=max(2, u * 3 // 4) if active else 1)
 
 
-def draw_bubble(pen, fonts, line, content, bubble, width, y, c):
+def draw_bubble(pen, fonts, line, content, bubble, width, y, c, view):
+    """Draw it at height *y* of a view *view* tall."""
     u, out = pen.unit, content.kind == "out"
     x = bubble_left(content, bubble, width, u)
     if content.kind == "pill":
@@ -407,7 +444,8 @@ def draw_bubble(pen, fonts, line, content, bubble, width, y, c):
     for what, lines, top in bubble.blocks:
         if what == "pill":
             pen.font(fonts["meta"], ink)
-            for number, text in enumerate(lines):
+            for number in lines_in_view(len(lines), y + top, line["meta"], view):
+                text = lines[number]
                 pen.text(text, x + (bubble.width - pen.size(text)[0]) / 2,
                          y + top + number * line["meta"])
             continue
@@ -422,27 +460,28 @@ def draw_bubble(pen, fonts, line, content, bubble, width, y, c):
             left += 3 * u
         pen.font(fonts[name], colour)
         rtl = reads_right_to_left(getattr(content, what))
-        for number, text in enumerate(lines):
+        for number in lines_in_view(len(lines), y + top, line[name], view):
+            text = lines[number]
             shift = x + 2 * u + inner - pen.size(text)[0] - left if rtl and text else 0
             pen.text(text, left + shift, y + top + number * line[name])
-    if content.meta or content.stage:
+    if bubble.meta:
         pen.font(fonts["meta"], meta)
-        meta_width, meta_height = pen.size(content.meta)
-        ticks = tick_space(content.stage, line["meta"])
-        mx = x + bubble.width - 2 * u - ticks - meta_width
-        my = y + bubble.height - meta_height - u
-        if content.meta:
-            pen.text(content.meta, mx, my)
+        right = x + bubble.width - 2 * u - tick_space(content.stage, line["meta"])
+        my = y + bubble.height - len(bubble.meta) * line["meta"] - u
+        for number, text in enumerate(bubble.meta):
+            pen.text(text, right - (pen.size(text)[0] if text else 0), my + number * line["meta"])
         if content.stage:
-            drawing.draw_stage(pen, mx + meta_width + u, my + meta_height / 2, line["meta"],
+            drawing.draw_stage(pen, right + u, y + bubble.height - line["meta"] / 2 - u, line["meta"],
                                content.stage, meta, c.read, c.failed)
     if content.reactions:
         pen.font(fonts["meta"], c.pill_text)
         wide, tall = pen.size(content.reactions)
+        wide = min(wide, width - 6 * u)
         rx = x + bubble.width - wide - 5 * u if out else x + 2 * u
+        rx = max(u, min(rx, width - wide - 4 * u))
         pen.box(rx, y + bubble.height - u, wide + 3 * u, tall + 1.5 * u, (tall + 1.5 * u) / 2,
                 fill=c.pill, line=c.outline or c.divider)
-        pen.text(content.reactions, rx + 1.5 * u, y + bubble.height - u / 4)
+        pen.text(content.reactions, rx + 1.5 * u, y + bubble.height - u / 4, wide + 1)
     if content.chosen:
         dot, dx = 5 * u, x - 6.5 * u if out else x + bubble.width + 1.5 * u
         pen.circle(dx, y, dot, fill=c.accent)

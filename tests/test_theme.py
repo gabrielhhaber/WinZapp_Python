@@ -153,6 +153,18 @@ def test_ready_made_dialogs_are_coloured_before_they_are_shown(monkeypatch):
         assert log == ["coloured", "fitted", "shown"], name
 
 
+def test_windows_colours_are_given_again_after_a_themed_run(monkeypatch):
+    """One high-contrast theme after another: "system" both times."""
+    monkeypatch.setattr(theme._win32, "set_app_mode", lambda palette: None)
+    monkeypatch.setattr(theme, "wx", types.SimpleNamespace(GetTopLevelWindows=lambda: []))
+    monkeypatch.setattr(theme, "_palette", None)
+    for themed, again in (({}, 0), ({1: 1}, 1)):
+        monkeypatch.setattr(theme, "_themed", themed)
+        monkeypatch.setattr(theme, "_generation", 10)
+        theme.set_theme("system")
+        assert theme._generation == 10 + again
+
+
 def test_the_menu_bar_is_tried_once(monkeypatch):
     if sys.platform != "win32":
         pytest.skip("the theme is Windows only")

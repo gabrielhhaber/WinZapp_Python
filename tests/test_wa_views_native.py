@@ -326,6 +326,60 @@ def test_a_click_focuses_the_message_under_it(conversation, frame):
     assert lst.GetFocusedItem() == index and heard[-1] == index
 
 
+def test_the_menu_is_for_the_message_clicked_when_older_ones_load(conversation, frame):
+    """The focus on the first message loads the page before it."""
+    view, lst = conversation.view, conversation.messages_list
+    lst.Focus(0)
+    lst.Select(0)
+    view.refresh_soon()
+    run_later(frame)
+    lst.Focus(5)
+    lst.Select(5)
+    loaded = []
+
+    def load(event):
+        event.Skip()
+        row = event.GetIndex() if isinstance(lst, wx.ListCtrl) else event.GetInt()
+        if row == 0 and not loaded:
+            loaded.append(1)
+            for number in range(3):
+                conversation._sorted_messages.insert(number, {"key": {"id": f"old{number}"}, "body": f"old {number}"})
+                lst.InsertItem(number, f"old {number}")
+    lst.Bind(wx.EVT_LIST_ITEM_FOCUSED if isinstance(lst, wx.ListCtrl) else wx.EVT_LISTBOX, load)
+    index = view._focus_row(view.scroller.rows()[0][1] + 5)
+    assert loaded and index == 3 and conversation._sorted_messages[index]["body"] == "message 0"
+    chosen = lst.GetFirstSelected() if isinstance(lst, wx.ListCtrl) else lst.GetSelection()
+    assert chosen == 3
+
+
+def test_a_very_long_message_only_draws_what_is_on_screen(conversation, frame, monkeypatch):
+    view = conversation.view
+    conversation._sorted_messages[39]["body"] = "line\n" * 5000
+    conversation.messages_list.RefreshItem(39)
+    run_later(frame)
+    written = []
+    monkeypatch.setattr(messages.drawing.Pen, "text", lambda self, text, *args: written.append(text))
+    picture_of(view)
+    assert 0 < len(written) < 100
+
+
+def test_new_messages_do_not_push_out_the_one_being_read(conversation, frame, monkeypatch):
+    view, lst = conversation.view, conversation.messages_list
+    monkeypatch.setattr(lst, "HasFocus", lambda: True)
+    lst.Focus(37)
+    lst.Select(37)
+    view.refresh_soon()
+    run_later(frame)
+    for number in range(20):
+        add_message(conversation, frame, f"new {number}")
+    assert 37 in on_screen(view)
+    monkeypatch.setattr(lst, "HasFocus", lambda: False)
+    view.scroller.to_bottom()
+    view._scroll(0)
+    add_message(conversation, frame, "last")
+    assert on_screen(view)[-1] == 60            # typing an answer: the end is followed
+
+
 def test_a_double_click_opens_the_message(conversation, frame):
     view, lst = conversation.view, conversation.messages_list
     opened = []
@@ -376,6 +430,26 @@ def test_pointing_at_a_bubble_gives_the_mouse_reader_its_text(conversation, fram
     index, y, height = view.scroller.rows()[1]
     view._on_motion(SimpleNamespace(Skip=lambda: None, GetPosition=lambda: wx.Point(50, y + height // 2)))
     assert view.GetLabel() == f"message {index}"
+
+
+def test_the_mouse_reader_never_gets_text_that_is_gone(conversation, frame):
+    view, lst = conversation.view, conversation.messages_list
+    where = SimpleNamespace(Skip=lambda: None, GetPosition=lambda: wx.Point(50, view.scroller.rows()[1][1] + 5))
+    view._on_motion(where)
+    assert view.GetLabel()
+    view._on_leave(where)
+    assert view.GetLabel() == ""
+    view._on_motion(where)
+    conversation._sorted_messages[:] = [{"key": {"id": f"b{n}"}, "body": f"other {n}"} for n in range(40)]
+    lst.DeleteAllItems()
+    assert view.GetLabel() == ""                # at once: the chat may be a locked one
+    for message in conversation._sorted_messages:
+        lst.Append((message["body"],))
+    run_later(frame)
+    assert view.GetLabel().startswith("other ")  # the mouse has not moved
+    lst.Hide()
+    view.place()
+    assert view.GetLabel() == ""
 
 
 def test_bubbles_that_cannot_be_drawn_uncover_the_list(conversation, frame, monkeypatch):

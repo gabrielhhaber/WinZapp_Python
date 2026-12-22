@@ -120,7 +120,10 @@ class AvatarStore:
             self._generation += 1       # an answer on its way may be the old one
             for key in keys:
                 self._drop(key)
-        with self._disk:
+        with self._disk:            # after any read of the old file
+            with self._lock:
+                for key in keys:
+                    self._drop(key)
             for key in keys:
                 self._remove_file(key)
         for key in keys:        # a phone's lock comes on a thread of its own
@@ -195,6 +198,8 @@ class AvatarStore:
             elif asked:
                 time.sleep(REQUEST_INTERVAL)
 
+    # _lock may be taken while _disk is held, never the other way round.
+
     def step(self, key) -> bool:
         """Find one picture: on disk, else on the network. True when something
         was asked over the network. A locked chat's is never on disk, whichever
@@ -205,10 +210,11 @@ class AvatarStore:
             with self._disk:
                 self._remove_file(key)
         if key not in self._pictures and not private:
-            data, age = self._read(key)
-            if data is not None:
-                self._found(key, data, generation, stale=age > REFRESH_SECONDS)
-                return False
+            with self._disk:
+                data, age = self._read(key)
+                if data is not None:
+                    self._found(key, data, generation, stale=age > REFRESH_SECONDS)
+                    return False
         if not self._online():
             self._later(key, 20)
             return False

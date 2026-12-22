@@ -69,6 +69,12 @@ def test_the_column_leaves_room_for_the_chat():
     assert layout.column_width(300, 100, 4) == 240
 
 
+def test_the_column_makes_room_for_long_filters():
+    assert layout.column_width(1300, 100, 4, 420) == 420
+    assert layout.column_width(1300, 100, 4, 300) == layout.column_width(1300, 100, 4)
+    assert layout.column_width(1000, 100, 4, 900) == 450
+
+
 def test_icons_go_below_only_when_the_field_has_no_room():
     assert layout.icons_fit(400, 4, 40, 4)
     assert not layout.icons_fit(400, 4, 60, 4)
