@@ -1519,13 +1519,18 @@ msgstr ""
 "doğrulamaz."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "ai_local_key"
+msgid "API &key (only if the server asks for one)"
+msgstr "API a&nahtarı (yalnızca sunucu isterse)"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_local_models_empty"
 msgid ""
-"The server reports no installed models. Install one in Ollama or LM Studio, "
-"or type its identifier in the Model identifier field."
+"The server reports no models. Install or load one in the server's own "
+"program, or type its identifier in the Model identifier field."
 msgstr ""
-"Sunucu kurulu bir model bildirmiyor. Ollama veya LM Studio'da bir model "
-"kurun ya da kimliğini Model kimliği alanına yazın."
+"Sunucu hiçbir model bildirmiyor. Sunucunun kendi programında bir model kurun"
+" veya yükleyin ya da kimliğini Model kimliği alanına yazın."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_local_no_model"
@@ -1537,29 +1542,40 @@ msgstr ""
 "getir'i kullanın ve birini seçin."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "ai_local_no_url"
+msgid ""
+"This server has no usual address. Type the one it shows when it starts, with"
+" the port, such as http://localhost:5273/v1."
+msgstr ""
+"Bu sunucunun alışılmış bir adresi yok. Başlarken gösterdiği adresi bağlantı "
+"noktasıyla birlikte yazın, örneğin http://localhost:5273/v1."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_local_provider_note"
 msgid ""
-"A language model that runs on your own computer or network. It needs no API "
-"key, and nothing is sent to an online provider while the address is this "
-"computer. Choose a model you installed (a vision model to describe "
-"pictures). It takes pictures, stickers, video frames and text, not voice "
-"messages or PDFs. Without a chosen model, WinZapp does not use it."
+"A language model that runs on your own computer or network. It usually needs"
+" no API key; fill it in only if your server asks for one. Nothing is sent to"
+" an online provider while the address is this computer. Choose a model you "
+"installed (a vision model to describe pictures). It takes text and, when the"
+" server and the model support them, pictures, stickers and video frames, not"
+" voice messages or PDFs. Without a chosen model, WinZapp does not use it."
 msgstr ""
-"Kendi bilgisayarınızda veya ağınızda çalışan bir dil modeli. API anahtarı "
-"gerektirmez ve adres bu bilgisayar olduğu sürece çevrimiçi bir sağlayıcıya "
-"hiçbir şey gönderilmez. Kurduğunuz bir model seçin (görselleri betimlemek "
-"için bir görü modeli). Fotoğrafları, çıkartmaları, video karelerini ve metni"
-" kabul eder; sesli mesajları ve PDF'leri kabul etmez. Model seçilmezse "
-"WinZapp onu kullanmaz."
+"Kendi bilgisayarınızda veya ağınızda çalışan bir dil modeli. Genellikle API "
+"anahtarı gerektirmez; yalnızca sunucunuz isterse doldurun. Adres bu "
+"bilgisayar olduğu sürece çevrimiçi bir sağlayıcıya hiçbir şey gönderilmez. "
+"Kurduğunuz bir model seçin (görselleri betimlemek için bir görü modeli). "
+"Metni ve sunucu ile model destekliyorsa fotoğrafları, çıkartmaları ve video "
+"karelerini kabul eder; sesli mesajları ve PDF'leri kabul etmez. Model "
+"seçilmezse WinZapp onu kullanmaz."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_local_remote_notice"
 msgid ""
-"Ollama or LM Studio is set to an address that is not on this computer: what "
-"is sent goes to that server, and whoever runs it can read it."
+"The model server you set up has an address that is not on this computer: "
+"what is sent goes to that server, and whoever runs it can read it."
 msgstr ""
-"Ollama veya LM Studio, bu bilgisayarda olmayan bir adrese ayarlı: "
-"gönderilenler o sunucuya gider ve sunucuyu işleten kişi bunları okuyabilir."
+"Ayarladığınız model sunucusunun adresi bu bilgisayarda değil: gönderilenler "
+"o sunucuya gider ve sunucuyu işleten kişi bunları okuyabilir."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_local_remote_warning"
@@ -1584,6 +1600,11 @@ msgstr "model seçili, bulutta çalışıyor"
 msgctxt "ai_local_state_no_model"
 msgid "no model chosen, not used"
 msgstr "model seçilmedi, kullanılmıyor"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "ai_local_state_no_url"
+msgid "no address, not used"
+msgstr "adres yok, kullanılmıyor"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_local_state_ready"

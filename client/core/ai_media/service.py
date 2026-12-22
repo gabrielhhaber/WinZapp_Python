@@ -7,7 +7,7 @@ import time
 import requests
 from urllib3.util import Timeout
 from core import tls_trust
-from core.ai_credentials import CredentialError
+from core.ai_credentials import CredentialError, local_credential
 from core.bounded_http import BodyTooLarge, HTTPError, TimeoutError, read_bounded
 
 from .config import MAX_RESPONSE_BYTES, PROVIDERS, is_local, valid_model
@@ -179,10 +179,10 @@ def post_answer(request, parse, token, session_factory=tls_trust.create_session,
 
 def probe_request(provider, model, key, base_url=""):
     """GET that proves the key (and, where the API allows, the model) works
-    without sending media or generating a paid answer. A local server has no
-    key and may have no model yet: its probe is the list of installed models."""
+    without sending media or generating a paid answer. A local server may
+    have no key and no model yet: its probe is the list of installed models."""
     if provider in PROVIDERS and PROVIDERS[provider].local:
-        return f"{local_url.normalize_url(base_url)}/models", {}
+        return f"{local_url.normalize_url(base_url)}/models", local_url.auth_headers(key)
     if provider not in PROVIDERS or not valid_model(model):
         raise DescriptionError("request")
     if not key:
@@ -358,6 +358,16 @@ def local_retry_pause(provider, operation, error):
     return 0.0
 
 
+def local_key(key_for, provider, base_url):
+    """The key saved for the local ``provider`` at this address, "" when there
+    is none. A store that cannot be read counts as none: most servers need no
+    key, and one that does answers with its own refusal."""
+    try:
+        return key_for(local_credential(provider, base_url)) or ""
+    except CredentialError:
+        return ""
+
+
 def run_chain(operation, providers, models, key_for, media, history, question, instructions,
               profile, session_factory=tls_trust.create_session, usage_sink=None,
               on_partial=None, endpoints=None):
@@ -375,8 +385,9 @@ def run_chain(operation, providers, models, key_for, media, history, question, i
     once when the action is cancelled. ``usage_sink(provider, category)`` hears
     each provider's final outcome (``core/ai_media/usage.py``).
 
-    A local provider (Ollama, LM Studio) holds no key: ``key_for`` is never
-    asked for it, and its address comes from ``endpoints`` (``config.endpoints``)."""
+    A local provider's address comes from ``endpoints`` (``config.endpoints``)
+    and its key, usually none, is asked by ``local_credential`` of the two:
+    never by the provider's name, so a key cannot follow a changed address."""
     attempts = []
     offered = []
 
@@ -392,7 +403,7 @@ def run_chain(operation, providers, models, key_for, media, history, question, i
             try:
                 local = is_local(provider)
                 if local:
-                    key = ""
+                    key = local_key(key_for, provider, (endpoints or {}).get(provider, ""))
                 else:
                     try:
                         key = key_for(provider)

@@ -666,7 +666,8 @@ msgstr "Varování a chyby"
 msgctxt "advanced_unnamed_cache_check"
 msgid ""
 "&Do not ask WhatsApp again, for a while, about people it has no name for"
-msgstr "&Neptat se WhatsAppu po nějakou dobu znovu na lidi, pro které nemá jméno"
+msgstr ""
+"&Neptat se WhatsAppu po nějakou dobu znovu na lidi, pro které nemá jméno"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/unnamed_contacts_options.py
@@ -1509,13 +1510,19 @@ msgstr ""
 "Server odpověděl. Tím se neověřuje, zda zvolený model umí číst obrázky."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "ai_local_key"
+msgid "API &key (only if the server asks for one)"
+msgstr "&Klíč API (jen pokud ho server vyžaduje)"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_local_models_empty"
 msgid ""
-"The server reports no installed models. Install one in Ollama or LM Studio, "
-"or type its identifier in the Model identifier field."
+"The server reports no models. Install or load one in the server's own "
+"program, or type its identifier in the Model identifier field."
 msgstr ""
-"Server nehlásí žádné nainstalované modely. Nainstalujte nějaký v Ollama nebo"
-" LM Studio, nebo zadejte jeho identifikátor do pole Identifikátor modelu."
+"Server nehlásí žádné modely. Nainstalujte nebo načtěte nějaký přímo v "
+"programu serveru, nebo zadejte jeho identifikátor do pole Identifikátor "
+"modelu."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_local_no_model"
@@ -1527,27 +1534,38 @@ msgstr ""
 "Použijte Načíst modely a nějaký vyberte."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "ai_local_no_url"
+msgid ""
+"This server has no usual address. Type the one it shows when it starts, with"
+" the port, such as http://localhost:5273/v1."
+msgstr ""
+"Tento server nemá obvyklou adresu. Zadejte tu, kterou zobrazí při spuštění, "
+"včetně portu, například http://localhost:5273/v1."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_local_provider_note"
 msgid ""
-"A language model that runs on your own computer or network. It needs no API "
-"key, and nothing is sent to an online provider while the address is this "
-"computer. Choose a model you installed (a vision model to describe "
-"pictures). It takes pictures, stickers, video frames and text, not voice "
-"messages or PDFs. Without a chosen model, WinZapp does not use it."
+"A language model that runs on your own computer or network. It usually needs"
+" no API key; fill it in only if your server asks for one. Nothing is sent to"
+" an online provider while the address is this computer. Choose a model you "
+"installed (a vision model to describe pictures). It takes text and, when the"
+" server and the model support them, pictures, stickers and video frames, not"
+" voice messages or PDFs. Without a chosen model, WinZapp does not use it."
 msgstr ""
-"Jazykový model běžící ve vašem vlastním počítači nebo síti. Nepotřebuje klíč"
-" API a nic se neodesílá online poskytovateli, dokud je adresa na tomto "
-"počítači. Zvolte nainstalovaný model (pro popis obrázků model s viděním). "
-"Zpracovává obrázky, nálepky, snímky videí a text, nikoli hlasové zprávy ani "
-"PDF. Bez zvoleného modelu ho WinZapp nepoužívá."
+"Jazykový model běžící ve vašem vlastním počítači nebo síti. Klíč API obvykle"
+" nepotřebuje; vyplňte ho, jen pokud ho váš server vyžaduje. Nic se neodesílá"
+" online poskytovateli, dokud je adresa na tomto počítači. Zvolte "
+"nainstalovaný model (pro popis obrázků model s viděním). Zpracovává text a, "
+"pokud to server a model umožňují, obrázky, nálepky a snímky videí, nikoli "
+"hlasové zprávy ani PDF. Bez zvoleného modelu ho WinZapp nepoužívá."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_local_remote_notice"
 msgid ""
-"Ollama or LM Studio is set to an address that is not on this computer: what "
-"is sent goes to that server, and whoever runs it can read it."
+"The model server you set up has an address that is not on this computer: "
+"what is sent goes to that server, and whoever runs it can read it."
 msgstr ""
-"Ollama nebo LM Studio jsou nastaveny na adresu, která není v tomto počítači:"
+"Server modelů, který jste nastavili, má adresu, která není v tomto počítači:"
 " odeslaná data jdou na tento server a ten, kdo ho provozuje, je může číst."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -1574,6 +1592,11 @@ msgstr "model zvolen, běží v cloudu"
 msgctxt "ai_local_state_no_model"
 msgid "no model chosen, not used"
 msgstr "model nezvolen, nepoužívá se"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "ai_local_state_no_url"
+msgid "no address, not used"
+msgstr "bez adresy, nepoužívá se"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_local_state_ready"

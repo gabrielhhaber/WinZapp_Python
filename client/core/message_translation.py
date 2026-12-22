@@ -6,7 +6,8 @@ from hashlib import sha256
 from urllib.parse import urlsplit
 
 from core.ai_media.auto import PAUSING_CATEGORIES, charged, limit_reached
-from core.ai_media.config import KEYED_PROVIDERS, _view_once, valid_model
+from core.ai_media import local_servers
+from core.ai_media.config import KEYED_PROVIDERS, _view_once, valid_local_model, valid_model
 from core.transcription.auto_queue import AGE_CHOICES_MINUTES, too_old
 from core.quote_recovery import RECOVERED_FROM_QUOTE
 from core.ai_media.errors import DescriptionError
@@ -20,14 +21,14 @@ from core.text_translation import languages, local_catalog, local_engine, local_
 LOCAL = "local"
 #: Language models on the user's own machine, through their OpenAI-compatible
 #: API: custom endpoints whose address comes filled in.
-LOCAL_LLM_URLS = {"ollama": "http://localhost:11434/v1", "lm_studio": "http://localhost:1234/v1"}
+LOCAL_LLM_URLS = {server.id: server.url for server in local_servers.available()}
 CUSTOM = ("custom_openai", "custom_anthropic", *LOCAL_LLM_URLS)
 #: The engines that are not a language model: no model to test, no prompt.
 NON_LLM = (LOCAL, *services.SERVICES)
-#: Translation keeps its own "ollama"/"lm_studio" entries below; the AI media
+#: Translation keeps its own "ollama", "llama_cpp"... entries below; the AI media
 #: local servers (ids "local_*" in ai_media.config) are a separate setting.
 PROVIDER_NAMES = ({key: spec.name for key, spec in KEYED_PROVIDERS.items()} | {"grok": "Grok (xAI)"}
-                  | {"ollama": "Ollama", "lm_studio": "LM Studio"} | services.NAMES)
+                  | {server.id: server.name for server in local_servers.available()} | services.NAMES)
 MAX_TEXT_CHARS = 12000
 GEMINI_DEFAULT_MODEL = "gemini-flash-lite-latest"
 #: A light text model per engine with a reviewed model list, so choosing the
@@ -274,16 +275,17 @@ def translation_model_ready(config):
         return local_store.is_installed(local_catalog.get_model(config.model))
     if config.provider in services.SERVICES:
         return True
-    return _text_model_id(config.model) and (
+    return _text_model_id(config.model, config.provider) and (
         config.model_tested or config.model == default_model(config.provider)
         or config.model in COMPATIBLE_MODELS.get(config.provider, {})
     )
 
 
-def _text_model_id(model):
-    if not valid_model(model):
+def _text_model_id(model, provider=""):
+    # A server the person runs names its models freely (spaces, file paths).
+    if not (valid_local_model if provider in LOCAL_LLM_URLS else valid_model)(model):
         return False
-    name = model.lower().rsplit("/", 1)[-1]
+    name = model.lower().replace("\\", "/").rsplit("/", 1)[-1]
     return not any(fragment in name for fragment in NON_TEXT_MODELS)
 
 
@@ -378,7 +380,7 @@ def _model_options(provider, body):
         outputs = row.get("output_modalities") or architecture.get("output_modalities")
         if (inputs and "text" not in inputs) or (outputs and "text" not in outputs):
             continue
-        if _text_model_id(model) and not row.get("shutdown_date"):
+        if _text_model_id(model, provider) and not row.get("shutdown_date"):
             yield ModelOption(model, model)
 
 
@@ -400,7 +402,7 @@ def list_models(config, key, token):
 def translation_request(config, key, text):
     language = config.language.strip()
     if (config.provider not in (*PROVIDER_NAMES, *CUSTOM)
-            or not _text_model_id(config.model) or not 0 < len(language) <= 80
+            or not _text_model_id(config.model, config.provider) or not 0 < len(language) <= 80
             or not all(char.isalpha() or char in " -()" for char in language)
             or not 0 < len(text) <= MAX_TEXT_CHARS):
         raise DescriptionError("request")
@@ -471,7 +473,7 @@ def translate(config, key, text, token):
         try:
             return post_answer(request, lambda body: parse_answer(shape, body, "text"), token)
         except DescriptionError as exc:
-            # A local model (Ollama, LM Studio) that answers nothing usable
+            # A local model (Ollama, llama.cpp...) that answers nothing usable
             # often answers on the next try: one more, as the AI media chain does.
             if attempts <= 0 or exc.category != "response":
                 raise

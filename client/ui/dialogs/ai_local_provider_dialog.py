@@ -1,8 +1,9 @@
-"""The window that sets up one local model server (Ollama, LM Studio).
+"""The window that sets up one local model server (Ollama, llama.cpp, ...).
 
-Unlike the provider window of an online service there is no key, no billing or
-privacy page and no recommended model: the person gives the server's address
-and picks a model they installed. "Get models" lists what the server reports
+Unlike the provider window of an online service there is no billing or privacy
+page and no recommended model, and the key is optional (few servers ask for
+one): the person gives the server's address and picks a model they installed.
+"Get models" lists what the server reports
 (``GET /models``) and "Test connection" asks for that list too; neither sends
 a picture or a message. Edits a draft: nothing is saved until the Settings
 dialog is applied.
@@ -12,7 +13,7 @@ from wx.lib.scrolledpanel import ScrolledPanel
 
 from core.ai_media import config as ai_config
 from core.ai_media import local_llm
-from core.ai_media.config import PROVIDERS, valid_model
+from core.ai_media.config import PROVIDERS, valid_local_model
 from core.ai_media.errors import DescriptionError
 from core.ai_media.local_url import is_loopback_url, normalize_url
 from core.ai_media.service import RequestToken, probe_connection, submit
@@ -29,6 +30,8 @@ def describe(t, config, provider):
     status = ai_config.local_status(config, provider)
     if status == "bad_url":
         lines.append(t("ai_error_local_url"))
+    elif status == "no_url":
+        lines.append(t("ai_local_no_url"))
     elif status == "no_model":
         lines.append(t("ai_local_no_model"))
     lines.extend(out_warnings(t, config, provider, status))
@@ -45,11 +48,21 @@ def out_warnings(t, config, provider, status=None):
     this computer's, and/or the model runs in Ollama's cloud."""
     status = status or ai_config.local_status(config, provider)
     lines = []
-    if status != "bad_url" and _remote_address(config, provider):
+    if status not in ("bad_url", "no_url") and _remote_address(config, provider):
         lines.append(t("ai_local_remote_warning"))
     if ai_config.cloud_model(config, provider):
         lines.append(t("ai_local_cloud_model_warning"))
     return lines
+
+
+def key_after_address_change(key, saved_key, back):
+    """The key field once the address is edited: a key that was saved belongs
+    to the old address, so it leaves with it and returns when the address is
+    ``back`` to what it was (else undoing a typo and pressing OK would remove
+    it unsaid). One typed in this window stays."""
+    if back:
+        return key or saved_key
+    return "" if key == saved_key else key
 
 
 def spoken_warning(t, initial, draft, provider):
@@ -100,11 +113,20 @@ class AILocalProviderDialog(ModelSelectionMixin, wx.Dialog):
         self.url = self._text(body, "ai_local_url")
         self.url.SetMaxLength(200)
         self.url.ChangeValue(state["url"])
+        self._saved_key = state.get("key", "")
+        self.key = self._text(body, "ai_local_key", style=wx.TE_PASSWORD)
+        self.key.SetMaxLength(4096)
+        self.key.ChangeValue(self._saved_key)
+        self._revealed_caption = self._caption(body, "ai_key_readable")
+        self.revealed = wx.TextCtrl(body, style=wx.TE_READONLY, name=self._plain("ai_key_readable"))
+        self.sizer.Add(self.revealed, 0, wx.EXPAND | wx.ALL, 8)
+        self._hide_key()
+        self._button(body, "ai_show_key", self._show_key)
         self.get_models = self._button(body, "ai_get_models", self._fetch_models)
         self.model_choice = self._choice(body, "ai_model_choice", [])
         self.model_choice.Enable(False)
         self.model = self._text(body, "ai_model")
-        self.model.SetMaxLength(100)
+        self.model.SetMaxLength(ai_config.MAX_LOCAL_MODEL_CHARS)
         self.model.ChangeValue(state["model"])
         self._button(body, "ai_test_connection", self._test)
         self._caption(body, "ai_status_label")
@@ -115,6 +137,7 @@ class AILocalProviderDialog(ModelSelectionMixin, wx.Dialog):
         body.SetupScrolling(scroll_x=False, rate_y=15, scrollIntoView=True)
         self._body = body
         self.url.Bind(wx.EVT_TEXT, self._url_changed)
+        self.key.Bind(wx.EVT_TEXT, self._key_changed)
         self.model_choice.Bind(wx.EVT_CHOICE, self._select_model)
         self.model.Bind(wx.EVT_TEXT, self._manual_model_changed)
         self.Bind(wx.EVT_BUTTON, self._ok, id=wx.ID_OK)
@@ -145,6 +168,7 @@ class AILocalProviderDialog(ModelSelectionMixin, wx.Dialog):
     def _caption(self, body, key):
         label = wx.StaticText(body, label=self._t(key))
         self.sizer.Add(label, 0, wx.LEFT | wx.TOP, 8)
+        return label
 
     def _text(self, body, key, style=0):
         self._caption(body, key)
@@ -160,7 +184,10 @@ class AILocalProviderDialog(ModelSelectionMixin, wx.Dialog):
 
     def _button(self, body, key, handler):
         label = self._t(key)
-        button = OptionalButton(body, self.main_window, "ai_provider", key, label=label)
+        if key == "ai_show_key":  # never hidden, as in the online window
+            button = wx.Button(body, label=label)
+        else:
+            button = OptionalButton(body, self.main_window, "ai_provider", key, label=label)
         button.Bind(wx.EVT_BUTTON, handler)
         self.sizer.Add(button, 0, wx.ALL, 8)
         return button
@@ -179,12 +206,49 @@ class AILocalProviderDialog(ModelSelectionMixin, wx.Dialog):
         except DescriptionError:
             return ""
 
+    def _reveal(self, shown):
+        self.revealed.Show(shown)
+        self._revealed_caption.Show(shown)
+
+    def _hide_key(self):
+        self.revealed.ChangeValue("")
+        self._reveal(False)
+
+    def _show_key(self, event):
+        if self.revealed.IsShown():
+            self._hide_key()
+        else:
+            self.revealed.ChangeValue(self.key.GetValue())
+            self._reveal(True)
+            self.revealed.SetFocus()
+        self._body.Layout()
+        self._body.FitInside()
+
+    def _key_changed(self, event):
+        self._cancel_model_list(clear=True)
+        self._cancel_probe()
+        self._hide_key()
+        self._describe()
+        event.Skip()
+
+    def _current_key(self):
+        """The key as typed. DescriptionError for one that cannot be sent."""
+        key = self.key.GetValue().strip()
+        if any(c.isspace() or not c.isprintable() or ord(c) > 126 for c in key):
+            raise DescriptionError("credentials")
+        return key
+
     def _describe(self):
         self.status.ChangeValue(describe(self._t, self._draft_config(), self._provider))
 
     def _url_changed(self, event):
         self._cancel_model_list(clear=True)
         self._cancel_probe()
+        kept = key_after_address_change(self.key.GetValue(), self._saved_key,
+                                        self._address() == self._initial["local_urls"][self._provider])
+        if kept != self.key.GetValue():
+            self.key.ChangeValue(kept)
+            self._hide_key()
         self._describe()
         event.Skip()
 
@@ -200,7 +264,8 @@ class AILocalProviderDialog(ModelSelectionMixin, wx.Dialog):
         address = self._address()
         if not address:
             raise DescriptionError("local_url")
-        return lambda token: local_llm.fetch_models(address, token)
+        key = self._current_key()
+        return lambda token: local_llm.fetch_models(address, token, key=key)
 
     def _test(self, event):
         self._cancel_model_list()
@@ -208,6 +273,7 @@ class AILocalProviderDialog(ModelSelectionMixin, wx.Dialog):
             address = self._address()
             if not address:
                 raise DescriptionError("local_url")
+            key = self._current_key()
             if self._probe:
                 self._probe.cancel()
             provider = self._provider
@@ -215,7 +281,7 @@ class AILocalProviderDialog(ModelSelectionMixin, wx.Dialog):
             self._probe_generation += 1
             generation = self._probe_generation
             self.status.ChangeValue(self._t("ai_connection_loading"))
-            submit(lambda: probe_connection(provider, "", "", token, base_url=address),
+            submit(lambda: probe_connection(provider, "", key, token, base_url=address),
                    lambda result, error: wx.CallAfter(self._tested, generation, error))
         except DescriptionError as exc:
             self.status.ChangeValue(self._t(str(exc)))
@@ -239,9 +305,15 @@ class AILocalProviderDialog(ModelSelectionMixin, wx.Dialog):
         model = self.model.GetValue().strip()
         address = self._address()
         problem, field = None, None
-        if not address:
+        # A server with no usual address may be left without one: not used yet.
+        unset = not self.url.GetValue().strip() and not PROVIDERS[self._provider].default_url
+        try:
+            key = self._current_key()
+        except DescriptionError as exc:
+            key, problem, field = "", str(exc), self.key
+        if not address and not unset:
             problem, field = "ai_error_local_url", self.url
-        elif model and not valid_model(model):
+        elif model and not valid_local_model(model):
             problem, field = "ai_error_request", self.model
         if problem:
             text = self._t(problem)
@@ -252,12 +324,13 @@ class AILocalProviderDialog(ModelSelectionMixin, wx.Dialog):
         warning = spoken_warning(self._t, self._initial, self._draft_config(), self._provider)
         if warning:
             self.main_window.output(warning)
-        self._result = {"url": address, "model": model, "enabled": self.enabled.GetValue()}
+        self._result = {"url": address, "model": model, "enabled": self.enabled.GetValue(),
+                        "key": key}
         event.Skip()
 
     def values(self):
         """The draft: the normalized address, the model ("" when none was
-        chosen) and the on/off switch."""
+        chosen), the key ("" for none) and the on/off switch."""
         return self._result
 
     def _destroyed(self, event):

@@ -1485,13 +1485,18 @@ msgid ""
 msgstr "ردّ الخادم. هذا لا يتحقق من قدرة النموذج المختار على قراءة الصور."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "ai_local_key"
+msgid "API &key (only if the server asks for one)"
+msgstr "مفتاح واج&هة برمجة التطبيقات (فقط إذا طلبه الخادم)"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_local_models_empty"
 msgid ""
-"The server reports no installed models. Install one in Ollama or LM Studio, "
-"or type its identifier in the Model identifier field."
+"The server reports no models. Install or load one in the server's own "
+"program, or type its identifier in the Model identifier field."
 msgstr ""
-"لا يُبلغ الخادم عن أي نماذج مثبتة. ثبّت نموذجًا في Ollama أو LM Studio، أو "
-"اكتب معرفه في حقل معرف النموذج."
+"لا يُبلغ الخادم عن أي نماذج. ثبّت نموذجًا أو حمّله في برنامج الخادم نفسه، أو"
+" اكتب معرفه في حقل معرف النموذج."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_local_no_model"
@@ -1503,28 +1508,38 @@ msgstr ""
 "النماذج واختر واحدًا."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "ai_local_no_url"
+msgid ""
+"This server has no usual address. Type the one it shows when it starts, with"
+" the port, such as http://localhost:5273/v1."
+msgstr ""
+"ليس لهذا الخادم عنوان معتاد. اكتب العنوان الذي يعرضه عند تشغيله مع المنفذ، "
+"مثل http://localhost:5273/v1."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_local_provider_note"
 msgid ""
-"A language model that runs on your own computer or network. It needs no API "
-"key, and nothing is sent to an online provider while the address is this "
-"computer. Choose a model you installed (a vision model to describe "
-"pictures). It takes pictures, stickers, video frames and text, not voice "
-"messages or PDFs. Without a chosen model, WinZapp does not use it."
+"A language model that runs on your own computer or network. It usually needs"
+" no API key; fill it in only if your server asks for one. Nothing is sent to"
+" an online provider while the address is this computer. Choose a model you "
+"installed (a vision model to describe pictures). It takes text and, when the"
+" server and the model support them, pictures, stickers and video frames, not"
+" voice messages or PDFs. Without a chosen model, WinZapp does not use it."
 msgstr ""
-"نموذج لغوي يعمل على جهازك أو شبكتك. لا يحتاج إلى مفتاح API ولا يُرسَل أي شيء"
-" إلى موفّر عبر الإنترنت ما دام العنوان هو هذا الكمبيوتر. اختر نموذجًا "
-"ثبّتَّه (نموذج رؤية لوصف الصور). يقبل الصور والملصقات وإطارات الفيديو "
-"والنصوص، وليس الرسائل الصوتية ولا ملفات PDF. وبدون نموذج مختار لا يستخدمه "
-"WinZapp."
+"نموذج لغوي يعمل على جهازك أو شبكتك. لا يحتاج عادةً إلى مفتاح API؛ أدخله فقط "
+"إذا طلبه خادمك. لا يُرسَل أي شيء إلى موفّر عبر الإنترنت ما دام العنوان هو "
+"هذا الكمبيوتر. اختر نموذجًا ثبّتَّه (نموذج رؤية لوصف الصور). يقبل النصوص، "
+"ويقبل الصور والملصقات وإطارات الفيديو عندما يدعمها الخادم والنموذج، وليس "
+"الرسائل الصوتية ولا ملفات PDF. وبدون نموذج مختار لا يستخدمه WinZapp."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_local_remote_notice"
 msgid ""
-"Ollama or LM Studio is set to an address that is not on this computer: what "
-"is sent goes to that server, and whoever runs it can read it."
+"The model server you set up has an address that is not on this computer: "
+"what is sent goes to that server, and whoever runs it can read it."
 msgstr ""
-"تم ضبط Ollama أو LM Studio على عنوان ليس على هذا الكمبيوتر: ما يُرسَل يذهب "
-"إلى ذلك الخادم، ويمكن لمن يديره قراءته."
+"خادم النماذج الذي أعددته له عنوان ليس على هذا الكمبيوتر: ما يُرسَل يذهب إلى "
+"ذلك الخادم، ويمكن لمن يديره قراءته."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_local_remote_warning"
@@ -1549,6 +1564,11 @@ msgstr "تم اختيار نموذج، يعمل في السحابة"
 msgctxt "ai_local_state_no_model"
 msgid "no model chosen, not used"
 msgstr "لم يتم اختيار نموذج، غير مستخدم"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "ai_local_state_no_url"
+msgid "no address, not used"
+msgstr "لا يوجد عنوان، غير مستخدم"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_local_state_ready"

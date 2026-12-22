@@ -670,7 +670,9 @@ msgstr "Avisos e erros"
 msgctxt "advanced_unnamed_cache_check"
 msgid ""
 "&Do not ask WhatsApp again, for a while, about people it has no name for"
-msgstr "&Não perguntar de novo ao WhatsApp, por um tempo, sobre pessoas para as quais ele não tem nome"
+msgstr ""
+"&Não perguntar de novo ao WhatsApp, por um tempo, sobre pessoas para as "
+"quais ele não tem nome"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/unnamed_contacts_options.py
@@ -1531,13 +1533,19 @@ msgstr ""
 "imagens."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "ai_local_key"
+msgid "API &key (only if the server asks for one)"
+msgstr "Chave de &API (só se o servidor pedir)"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_local_models_empty"
 msgid ""
-"The server reports no installed models. Install one in Ollama or LM Studio, "
-"or type its identifier in the Model identifier field."
+"The server reports no models. Install or load one in the server's own "
+"program, or type its identifier in the Model identifier field."
 msgstr ""
-"O servidor não informa nenhum modelo instalado. Instale um no Ollama ou no "
-"LM Studio, ou digite o identificador dele no campo Identificador do modelo."
+"O servidor não informa nenhum modelo. Instale ou carregue um no próprio "
+"programa do servidor, ou digite o identificador dele no campo Identificador "
+"do modelo."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_local_no_model"
@@ -1549,28 +1557,39 @@ msgstr ""
 "Obter modelos e escolha um."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "ai_local_no_url"
+msgid ""
+"This server has no usual address. Type the one it shows when it starts, with"
+" the port, such as http://localhost:5273/v1."
+msgstr ""
+"Este servidor não tem um endereço usual. Digite o que ele mostra ao iniciar,"
+" com a porta, como http://localhost:5273/v1."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_local_provider_note"
 msgid ""
-"A language model that runs on your own computer or network. It needs no API "
-"key, and nothing is sent to an online provider while the address is this "
-"computer. Choose a model you installed (a vision model to describe "
-"pictures). It takes pictures, stickers, video frames and text, not voice "
-"messages or PDFs. Without a chosen model, WinZapp does not use it."
+"A language model that runs on your own computer or network. It usually needs"
+" no API key; fill it in only if your server asks for one. Nothing is sent to"
+" an online provider while the address is this computer. Choose a model you "
+"installed (a vision model to describe pictures). It takes text and, when the"
+" server and the model support them, pictures, stickers and video frames, not"
+" voice messages or PDFs. Without a chosen model, WinZapp does not use it."
 msgstr ""
-"Um modelo de linguagem que roda no seu próprio computador ou rede. Não "
-"precisa de chave de API e nada é enviado a um provedor online enquanto o "
-"endereço for este computador. Escolha um modelo que você instalou (um modelo"
-" de visão para descrever imagens). Aceita fotos, figurinhas, quadros de "
-"vídeo e texto, não mensagens de voz nem PDFs. Sem um modelo escolhido, o "
-"WinZapp não o usa."
+"Um modelo de linguagem que roda no seu próprio computador ou rede. "
+"Normalmente não precisa de chave de API; preencha só se o seu servidor "
+"pedir. Nada é enviado a um provedor online enquanto o endereço for este "
+"computador. Escolha um modelo que você instalou (um modelo de visão para "
+"descrever imagens). Aceita texto e, quando o servidor e o modelo permitem, "
+"fotos, figurinhas e quadros de vídeo, não mensagens de voz nem PDFs. Sem um "
+"modelo escolhido, o WinZapp não o usa."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_local_remote_notice"
 msgid ""
-"Ollama or LM Studio is set to an address that is not on this computer: what "
-"is sent goes to that server, and whoever runs it can read it."
+"The model server you set up has an address that is not on this computer: "
+"what is sent goes to that server, and whoever runs it can read it."
 msgstr ""
-"O Ollama ou o LM Studio está configurado com um endereço que não é deste "
+"O servidor de modelos que você configurou tem um endereço que não é deste "
 "computador: o que é enviado vai para esse servidor, e quem o administra pode"
 " ler."
 
@@ -1598,6 +1617,11 @@ msgstr "modelo escolhido, roda na nuvem"
 msgctxt "ai_local_state_no_model"
 msgid "no model chosen, not used"
 msgstr "nenhum modelo escolhido, não usado"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "ai_local_state_no_url"
+msgid "no address, not used"
+msgstr "sem endereço, não usado"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_local_state_ready"

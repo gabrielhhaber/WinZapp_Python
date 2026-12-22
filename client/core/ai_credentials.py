@@ -60,7 +60,7 @@ class CredentialStore:
 
     @staticmethod
     def _accepts(provider):
-        # A local server (Ollama, LM Studio) has no key, and an older build
+        # A local server's key goes to LocalCredentialStore: an older build
         # reading this vault would take its name for a damaged store.
         return isinstance(provider, str) and provider in KEYED_PROVIDERS
 
@@ -186,6 +186,8 @@ class CredentialStore:
             raise
 
     def get(self, provider):
+        if type(self) is CredentialStore and LocalCredentialStore._accepts(provider):
+            return LocalCredentialStore(self.directory).get(provider)
         self._provider(provider)
         try:
             return self._view().get(provider, "")
@@ -372,6 +374,23 @@ class TranslationCredentialStore(CredentialStore):
         )
 
 
+class LocalCredentialStore(CredentialStore):
+    """The keys of the servers the person runs (Jan, llama.cpp with --api-key):
+    optional, one per server and address (``local_credential``), and out of the
+    vault older builds read."""
+    basename = "local_ai_credentials"
+
+    @staticmethod
+    def _accepts(provider):
+        return isinstance(provider, str) and re.fullmatch(r"local_[0-9a-f]{64}", provider) is not None
+
+
+def local_credential(provider, base_url):
+    """The name a local server's key is saved under: the address is part of it,
+    so a key saved for one address is never sent to another."""
+    return "local_" + hashlib.sha256(f"{provider} {base_url}".encode()).hexdigest()
+
+
 #: Keys only message translation uses: Grok's and the translation services'
 #: (core/text_translation/services.py). An older build reading this vault
 #: ignores names it does not know.
@@ -386,18 +405,19 @@ def store_for_translation(shared_store, provider):
 
 def apply_with_translation(shared_store, changes, *, reset=False):
     """Write staged keys, each to its vault: the AI providers' keys to the
-    store older builds read, Grok's and custom endpoints' keys to the
-    translation store (an older build would read them as a damaged store).
-    A reset empties both."""
+    store older builds read, the local servers' keys to theirs, Grok's and
+    custom endpoints' keys to the translation store (an older build would read
+    them as a damaged store). A reset empties all three."""
     shared = {provider: key for provider, key in changes.items() if CredentialStore._accepts(provider)}
-    extra = {provider: key for provider, key in changes.items() if provider not in shared}
+    local = {provider: key for provider, key in changes.items() if LocalCredentialStore._accepts(provider)}
+    extra = {provider: key for provider, key in changes.items()
+             if provider not in shared and provider not in local}
     if shared or reset:
         shared_store.apply(shared, reset=reset)
-    if extra or reset:
-        translation = TranslationCredentialStore(shared_store.directory)
-        if extra:
-            translation.apply(extra, reset=reset)
-        else:
+    for kind, own in ((LocalCredentialStore, local), (TranslationCredentialStore, extra)):
+        if own:
+            kind(shared_store.directory).apply(own, reset=reset)
+        elif reset:
             # Always: asking first whether there is anything to discard can
             # miss a key another thread is writing at that moment.
-            translation.reset()
+            kind(shared_store.directory).reset()

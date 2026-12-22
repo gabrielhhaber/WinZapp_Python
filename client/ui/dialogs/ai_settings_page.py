@@ -37,7 +37,7 @@ from core.ai_media import auto as ai_auto
 from core.transcription import auto_queue
 from core.ai_media import config as ai_config
 from core.ai_media.config import (
-    KEYED_PROVIDERS, PROFILES, PROVIDERS, preferences, supports, valid_model,
+    KEYED_PROVIDERS, PROFILES, PROVIDERS, preferences, supports, valid_model_for,
 )
 from core.ai_media.errors import DescriptionError
 from core.ai_media.service import RequestToken, probe_connection, submit
@@ -665,7 +665,7 @@ class AISettingsPage(AILocalSettingsMixin, ScrolledPanel):
                          wx.YES_NO | wx.NO_DEFAULT | wx.ICON_WARNING, self) != wx.YES:
             return
         self._reset = True
-        self._deleted = set(KEYED_PROVIDERS)  # a local server has no key to reset
+        self._deleted = set(KEYED_PROVIDERS)  # the local servers' keys go with the reset itself
         self._drafts.clear()
         self._refresh_list(self.providers.GetSelection())
         self._on_change()
@@ -759,7 +759,7 @@ class AISettingsPage(AILocalSettingsMixin, ScrolledPanel):
             if not model.strip():
                 self._models[provider] = PROVIDERS[provider].model
         # A local provider may have no model yet ("": it is then not used).
-        if any(model and not valid_model(model) for model in self._models.values()):
+        if any(model and not valid_model_for(name, model) for name, model in self._models.items()):
             self.status.ChangeValue(self._t("ai_error_request"))
             self.providers.SetFocus()
             return False
@@ -769,7 +769,7 @@ class AISettingsPage(AILocalSettingsMixin, ScrolledPanel):
             apply_with_translation(self.store, changes, reset=self._reset)
             # Re-entering a key removes it from _deleted, but must not undo
             # the consent revocation requested by an install-wide reset.
-            removed = set(PROVIDERS) if self._reset else set(self._deleted)
+            removed = set(PROVIDERS) if self._reset else self._deleted & set(PROVIDERS)
             # A consent given for one address does not carry over to another.
             removed |= changed_addresses(preferences(self.app)["local_urls"], self._local_urls)
             removed |= changed_cloud_models(preferences(self.app)["models"], self._models)
