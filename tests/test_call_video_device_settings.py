@@ -185,6 +185,8 @@ def test_camera_apply_restarts_a_running_capture_live(wx_app):
     stub._call_camera_capture = object()  # a call's camera is already running
 
     def fake_show_modal(self):
+        combo = next(c for c in self.GetChildren() if isinstance(c, wx.ComboBox))
+        combo.SetStringSelection("Cam B")
         return _click_apply_and_close(self)
 
     orig_show_modal = wx.Dialog.ShowModal
@@ -197,6 +199,24 @@ def test_camera_apply_restarts_a_running_capture_live(wx_app):
 
     assert stub.camera_stops == 1
     assert stub.camera_starts == 1
+
+
+@pytest.mark.wxgui
+def test_apply_without_a_new_camera_leaves_a_running_capture_alone(wx_app):
+    frame = hidden_frame()
+    stub = _CallSettingsMainWindow()
+    stub._call_camera_capture = object()
+
+    orig_show_modal = wx.Dialog.ShowModal
+    wx.Dialog.ShowModal = lambda self: _click_apply_and_close(self)
+    try:
+        stub.open_call_audio_settings(parent=frame, include_audio=True, include_camera=True)
+    finally:
+        wx.Dialog.ShowModal = orig_show_modal
+        frame.Destroy()
+
+    assert stub.camera_stops == 0
+    assert stub.camera_starts == 0
 
 
 @pytest.mark.wxgui

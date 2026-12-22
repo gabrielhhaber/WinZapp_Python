@@ -1504,9 +1504,12 @@ class CallsMixin:
                 chosen = camera_combo.GetStringSelection()
                 choices, index = device_choices(
                     names, "" if chosen == default_name else chosen, default_name)
+                if choices == [camera_combo.GetString(i) for i in range(camera_combo.GetCount())]:
+                    return  # nothing new: no needless re-announcement
                 camera_combo.Set(choices)
                 camera_combo.SetSelection(index)
 
+            shown_camera = [camera_combo.GetStringSelection()]
             threading.Thread(target=_scan_cameras, daemon=True,
                              name="calls-list_cameras").start()
 
@@ -1550,8 +1553,16 @@ class CallsMixin:
                     self.end_session_audio_devices(call=True, kinds=changed)
                     shown_devices.update(input=input_combo.GetSelection(),
                                          output=output_combo.GetSelection())
+            camera_changed = False
             if include_camera:
-                video_cfg["camera_name"] = "" if camera_combo.GetStringSelection() == default_name else camera_combo.GetStringSelection()
+                chosen_camera = camera_combo.GetStringSelection()
+                video_cfg["camera_name"] = "" if chosen_camera == default_name else chosen_camera
+                # Only a different camera restarts a running capture: OK
+                # pressed to change a microphone option must not drop the
+                # picture. What the box showed is updated, so Apply twice
+                # restarts once.
+                camera_changed = chosen_camera != shown_camera[0]
+                shown_camera[0] = chosen_camera
             self.save_settings()
             if include_audio and getattr(self, "_call_audio_session", None) is not None:
                 # PortAudio lists the devices once; "Default" meant the default
@@ -1559,7 +1570,7 @@ class CallsMixin:
                 # since then was never reached. Read the list again.
                 self._restart_active_voice_call_audio(refresh_device_list=True)
             if (
-                include_camera
+                camera_changed
                 and getattr(self, "_call_camera_capture", None) is not None
                 and not getattr(self, "_call_camera_resuming", False)
             ):
