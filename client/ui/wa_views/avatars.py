@@ -112,10 +112,16 @@ class AvatarStore:
                 del self._bitmaps[next(iter(self._bitmaps))]
             return bitmap
 
+    def _names_of(self, jid) -> set:
+        """Every form of the JID: a picture may have been stored under the
+        @lid, before its phone number was known."""
+        from core.remote_message_state import chat_aliases
+        return (chat_aliases(self.main_window, jid) | {jid}) - {""}
+
     def forget(self, jid):
         """The contact changed the picture: drop it in every form of the JID."""
-        from core.remote_message_state import chat_aliases
-        keys = {self.key_of(alias) for alias in chat_aliases(self.main_window, jid) | {jid}} - {""}
+        names = self._names_of(jid)
+        keys = {self.key_of(name) for name in names} - {""}
         with self._lock:
             self._generation += 1       # an answer on its way may be the old one
             for key in keys:
@@ -124,8 +130,8 @@ class AvatarStore:
             with self._lock:
                 for key in keys:
                     self._drop(key)
-            for key in keys:
-                self._remove_file(key)
+            for name in names | keys:
+                self._remove_file(name)
         for key in keys:        # a phone's lock comes on a thread of its own
             self._post(self._tell, key)
 
@@ -208,7 +214,8 @@ class AvatarStore:
         private = self.main_window.is_chat_locked(key)
         if private:
             with self._disk:
-                self._remove_file(key)
+                for name in self._names_of(key):
+                    self._remove_file(name)
         if key not in self._pictures and not private:
             with self._disk:
                 data, age = self._read(key)

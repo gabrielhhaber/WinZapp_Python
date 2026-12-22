@@ -188,6 +188,20 @@ def test_locking_a_chat_removes_its_stored_picture(store, window, monkeypatch, l
     assert files(store) == []
 
 
+@pytest.mark.parametrize("drawn", [True, False])
+def test_a_picture_stored_before_the_number_was_known_goes_too(store, window, drawn):
+    numbers, window._lid_to_phone = window._lid_to_phone, {}
+    store._write(store.key_of(ANA_LID), JPEG)       # under the @lid
+    window._lid_to_phone = numbers
+    assert len(files(store)) == 1
+    if drawn:
+        window.locked.add(ANA)
+        store.step(ANA)
+    else:
+        store.forget(ANA)
+    assert files(store) == []
+
+
 def test_forgetting_never_stops_the_lock():
     avatars.forget_stored_picture(SimpleNamespace(), ANA)
 
