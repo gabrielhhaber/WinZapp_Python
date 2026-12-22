@@ -2783,6 +2783,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._load_font_scale_options()
             self._load_appearance_options()
             self._load_status_bar_options()
+            self._load_copy_format_options()
             self._load_tray_restore_focus_options()
 
         voice_record_focus = self.main_window.settings.get("user_interface", {}).get(
@@ -4430,6 +4431,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._save_font_scale_options()
             self._save_appearance_options()
             self._save_status_bar_options()
+            self._save_copy_format_options()
             self._save_tray_restore_focus_options()
 
         if ready(self, "audio"):

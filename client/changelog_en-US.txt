@@ -4,6 +4,7 @@ This release brings fixes on top of 3.0.0.0.
 
 WHAT'S NEW
 
+- Settings (issue 1203): the Copy format button now works like the rest of Settings: what you choose in its window is saved only when you press OK or Apply in Settings, and Cancel drops it. Before, it saved the moment its window closed.
 - Settings (issue 1203): when you give a quick reaction position an emoji that is already in another position, the screen reader now says which position it swapped with. Starting a background transcription now reminds you that the same shortcut again cancels it. The labels of the quick reaction positions and of Enter and Space transcribing voice messages are shorter.
 - Settings (issue 1203): twenty options get shorter texts, among them automatic transcription, profile backups, WhatsApp links, the tray unread count, the virtual buffer, list box mode and the transcription vocabulary. The options and what they do do not change.
 - Settings (issue 1203): ten options get much shorter texts, so the screen reader reads less each time: install updates on exit, download updates in the background, extended screen reader compatibility, transcribing late messages, keeping groups' disappearing messages, considering me away, fixed quick reactions, item position and count in the list box, Esc clearing the selection and staying online with WinZapp closed. The options and what they do do not change.
