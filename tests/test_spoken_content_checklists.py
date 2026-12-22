@@ -57,4 +57,4 @@ def test_the_typing_row_is_written_with_the_other_announcements():
     checked = [key for _section, key, _ in sc.ANNOUNCE if key != "announce_typing"]
     sc.apply_checked(sc.ANNOUNCE, settings, checked)
     assert settings["speech_content"]["announce_typing"] is False
-    assert sc.checked_keys(sc.ANNOUNCE, settings)[0:1] != ["announce_typing"]
+    assert "announce_typing" not in sc.checked_keys(sc.ANNOUNCE, settings)
