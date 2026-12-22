@@ -720,7 +720,7 @@ msgstr "{minutes} minut temu"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_auto_caption"
 msgid "Automat&ically, with the online providers:"
-msgstr "A&utomatycznie, z dostawcami online:"
+msgstr "A&utomatycznie za pomocą usług AI online:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
@@ -745,8 +745,7 @@ msgctxt "ai_auto_daily_limit_used"
 msgid ""
 "Daily limit of automatic re&quests (0 for no limit; {used} made today):"
 msgstr ""
-"Dzienny &limit żądań automatycznych (0 oznacza brak limitu; dziś wykonano "
-"{used}):"
+"Dzienny &limit automatycznych żądań (0 = bez limitu, dzisiaj: {used}):"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_auto_describe"
@@ -760,7 +759,7 @@ msgstr ""
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_auto_max_age"
 msgid "P&rocess automatically the messages received up to:"
-msgstr "Przetwarza&j automatycznie wiadomości odebrane nie wcześniej niż:"
+msgstr "Maksymalny wiek wiadomo&ści do automatycznego przetwarzania:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_auto_scope"
@@ -820,8 +819,8 @@ msgid ""
 "Choose what to do with this content, then press the button. Nothing is sent "
 "until you do."
 msgstr ""
-"Wybierz, co zrobić z tą zawartością, i naciśnij przycisk. Nic nie zostanie "
-"wysłane, dopóki tego nie zrobisz."
+"Wybierz czynność i uruchom ją przyciskiem. Dopiero wtedy WinZapp może wysłać"
+" dane."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_connection_loading"
@@ -865,7 +864,7 @@ msgstr "Wysłać plik do dostawcy AI?"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_context_caption_label"
 msgid "Include the caption when describing media"
-msgstr "Dołącz podpis przy opisywaniu plików"
+msgstr "Dołącz podpis przy opisywaniu multimediów"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/ai_media_modes.py
@@ -887,7 +886,7 @@ msgstr ""
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_context_quote_label"
 msgid "Include the quoted message when describing media"
-msgstr "Dołącz cytowaną wiadomość przy opisywaniu plików"
+msgstr "Dołącz cytowaną wiadomość przy opisywaniu multimediów"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_copy_answer"
@@ -1820,9 +1819,9 @@ msgid ""
 "Nothing was sent. To have the AI providers read it, choose \"Convert to "
 "accessible text\" and run it."
 msgstr ""
-"Nie znaleziono tekstu do odczytania w tym pliku PDF. Możliwe, że to skan. "
-"Nic nie zostało wysłane. Aby dostawcy AI go odczytali, wybierz „Konwertuj na"
-" dostępny tekst” i uruchom to."
+"W pliku PDF nie znaleziono tekstu, który można odczytać na tym komputerze. "
+"Możliwe, że to skan. Nic nie wysłano. Aby odczytać plik za pomocą AI, "
+"wybierz „Konwertuj na dostępny tekst” i uruchom tę czynność."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_privacy_link"
@@ -1859,7 +1858,7 @@ msgstr "&Włączony (używany automatycznie)"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_provider_list_label"
 msgid "AI pro&viders (order = try order)"
-msgstr "Dostawc&y AI (w kolejności użycia)"
+msgstr "Dostawc&y AI (w kolejności wypróbowywania)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_provider_move_down_button"
@@ -9239,7 +9238,7 @@ msgstr "{name} (+{count})"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "exit_unsent_exit"
 msgid "&Exit and lose them"
-msgstr "&Zakończ i utrać je"
+msgstr "&Zakończ mimo to"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "exit_unsent_keep"
@@ -9254,9 +9253,9 @@ msgid ""
 "be lost if you exit now. Keep WinZapp open so they can go out, or exit "
 "anyway."
 msgstr ""
-"Wiadomości oczekujące na wysłanie: {count}. Są przechowywane tylko w pamięci"
-" i zostaną utracone, jeśli zakończysz teraz. Pozostaw WinZappa otwartego, "
-"aby mogły zostać wysłane, albo zakończ mimo to."
+"W kolejce do wysłania: {count}. WinZapp przechowuje te wiadomości tylko w "
+"pamięci. Zakończenie programu spowoduje ich utratę. Pozostaw WinZappa "
+"otwartego, aby mógł je wysłać, albo zakończ mimo to."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "exit_unsent_title"
@@ -10378,9 +10377,7 @@ msgstr "Nie udało się otworzyć przewodnika użytkownika."
 msgctxt "hide_tray_unread_count_label"
 msgid ""
 "Hide the unread &message count in the system tray (show only the app name)"
-msgstr ""
-"&Ukryj licznik nieprzeczytanych w zasobniku systemowym (pokazuj tylko nazwę "
-"aplikacji)"
+msgstr "&Ukryj liczbę nieprzeczytanych wiadomości w zasobniku systemowym"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/history_search.py
@@ -10816,7 +10813,7 @@ msgstr "Znaleziono odpowiedź."
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "keep_muted_chats_silent_when_open_label"
 msgid "&Keep muted chats silent even when open"
-msgstr "Zachowa&j wyciszenie czatów nawet gdy są otwarte"
+msgstr "Zachowa&j wyciszenie czatów, nawet gdy są otwarte"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/core/remote_key_health.py
 msgctxt "key_store_health_warning"
@@ -10966,7 +10963,7 @@ msgstr "Wczytywanie..."
 #| msgid "64-digit encryption &key (for .crypt15):"
 msgctxt "local_import_android_key_label"
 msgid "64-di&git encryption key (for .crypt15):"
-msgstr "64-cyfrowy klucz szyfrowa&nia (dla .crypt15):"
+msgstr "Klucz szyfrowa&nia kopii .crypt15 (64 znaki szesnastkowe):"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
@@ -10978,19 +10975,19 @@ msgstr "{date} ({size})"
 #: client/ui/dialogs/local_history_import_dialog.py
 msgctxt "local_import_backups_button"
 msgid "Sa&fety backups..."
-msgstr "Ko&pie zapasowe..."
+msgstr "Ko&pie zapasowe sprzed importu..."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/local_history_import_backups_dialog.py
 msgctxt "local_import_backups_label"
 msgid "Sa&fety backups:"
-msgstr "Ko&pie zapasowe:"
+msgstr "Ko&pie zapasowe sprzed importu:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/local_history_import_backups_dialog.py
 msgctxt "local_import_backups_title"
 msgid "Safety backups"
-msgstr "Kopie zapasowe"
+msgstr "Kopie zapasowe sprzed importu"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/local_history_import_dialog.py
@@ -11052,7 +11049,7 @@ msgstr "&Wyczyść wybór"
 #: client/ui/dialogs/local_history_import_chats_dialog.py
 msgctxt "local_import_chats_gauge_name"
 msgid "Conversation loading progress"
-msgstr "Postęp ładowania czatów"
+msgstr "Postęp wczytywania czatów"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "local_import_chats_group_tag"
@@ -11083,7 +11080,7 @@ msgstr "&Czaty:"
 #, python-brace-format
 msgctxt "local_import_chats_loaded"
 msgid "{count} conversations found."
-msgstr "Znaleziono czatów: {count}."
+msgstr "Znalezione czaty: {count}."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/local_history_import_chats_dialog.py
@@ -11096,8 +11093,7 @@ msgstr "Wczytywanie czatów z kopii zapasowej..."
 #, python-brace-format
 msgctxt "local_import_chats_no_match"
 msgid "No conversations match your search. ({selected} of {total} selected)"
-msgstr ""
-"Żaden czat nie pasuje do wyszukiwania. (Zaznaczono: {selected} z {total})"
+msgstr "Brak czatów pasujących do wyszukiwania. Wybrano {selected} z {total}."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/local_history_import_chats_dialog.py
@@ -11211,8 +11207,8 @@ msgid ""
 "Import complete: {media} missing media files restored (all messages were "
 "already in WinZapp)."
 msgstr ""
-"Import zakończony: przywrócono {media} brakujących plików mediów (wszystkie "
-"wiadomości były już w WinZapp)."
+"Import zakończony. Przywrócone pliki multimedialne: {media}. Wszystkie "
+"wiadomości były już w WinZappie."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/main_window/local_history_import_ui.py
@@ -11222,8 +11218,8 @@ msgid ""
 "Nothing new to import: all {skipped} selected messages and their media were "
 "already in WinZapp."
 msgstr ""
-"Nic nowego do zaimportowania: wszystkie wybrane wiadomości ({skipped}) i ich"
-" media były już w WinZapp."
+"WinZapp zawiera już wszystkie wybrane wiadomości ({skipped}) i ich "
+"multimedia."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "local_import_err_backup_corrupt"
@@ -11243,9 +11239,7 @@ msgstr "Wybrany plik kopii zapasowej jest uszkodzony lub nieczytelny."
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "local_import_err_custom_dates_required"
 msgid "Enter a start date, an end date, or both for a custom period."
-msgstr ""
-"Wprowadź datę początkową, datę końcową lub obie dla zakresu "
-"niestandardowego."
+msgstr "Dla własnego zakresu dat podaj datę początkową, końcową lub obie."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "local_import_err_date_range_inverted"
@@ -11285,8 +11279,8 @@ msgstr "Klucz szyfrowania musi mieć 64 znaki szesnastkowe (0-9, A-F)."
 msgctxt "local_import_err_key_required"
 msgid "Enter the 64-digit encryption key from WhatsApp on your Android phone."
 msgstr ""
-"Wpisz 64-cyfrowy klucz szyfrowania z aplikacji WhatsApp na telefonie z "
-"Androidem."
+"Wpisz klucz szyfrowania kopii z WhatsAppa na Androidzie. Klucz ma 64 znaki "
+"szesnastkowe."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "local_import_err_no_chats_selected"
@@ -11295,9 +11289,8 @@ msgid ""
 "conversations... to select at least one, or change Conversations to All "
 "conversations."
 msgstr ""
-"Wybrano opcję Wybrane czaty, ale żaden czat nie jest zaznaczony. Użyj "
-"przycisku Wybierz czaty..., aby zaznaczyć co najmniej jeden, albo zmień "
-"opcję Czaty na Wszystkie czaty."
+"Wybierz co najmniej jeden czat przyciskiem „Wybierz czaty...” albo ustaw "
+"„Czaty” na „Wszystkie czaty”."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "local_import_err_no_messages"
@@ -11307,7 +11300,7 @@ msgstr "Nie znaleziono wiadomości w wybranym źródle."
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "local_import_err_no_messages_for_filters"
 msgid "No messages match the selected period and conversation filters."
-msgstr "Żadne wiadomości nie pasują do wybranych filtrów okresu i czatów."
+msgstr "Brak wiadomości z wybranych czatów i okresu."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
@@ -11316,8 +11309,8 @@ msgid ""
 "No messages match the selected period and conversation filters. This backup "
 "contains messages from {earliest} to {latest}."
 msgstr ""
-"Żadne wiadomości nie pasują do wybranych filtrów okresu i czatów. Ta kopia "
-"zawiera wiadomości od {earliest} do {latest}."
+"Brak wiadomości z wybranych czatów i okresu. Kopia zawiera wiadomości od "
+"{earliest} do {latest}."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "local_import_err_no_messages_in_period"
@@ -11337,8 +11330,7 @@ msgstr ""
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "local_import_err_no_own_database"
 msgid "This account's WinZapp message database is not initialized yet."
-msgstr ""
-"Baza danych wiadomości tego konta WinZapp nie została jeszcze zainicjowana."
+msgstr "WinZapp jeszcze nie utworzył bazy wiadomości dla tego konta."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "local_import_err_no_space"
@@ -11347,9 +11339,8 @@ msgid ""
 "WinZapp drive or uncheck large media types such as videos and photos, then "
 "try again."
 msgstr ""
-"Za mało wolnego miejsca na dysku, aby ukończyć import. Zwolnij miejsce na "
-"dysku z WinZapp lub odznacz duże typy multimediów, takie jak filmy i "
-"zdjęcia, a następnie spróbuj ponownie."
+"Za mało miejsca na dysku, aby ukończyć import. Zwolnij miejsce na dysku, na "
+"którym jest WinZapp, albo odznacz zdjęcia lub filmy i spróbuj ponownie."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "local_import_err_own_name_required_for_direction"
@@ -11377,7 +11368,7 @@ msgstr "Najpierw wybierz prawidłowy plik lub folder kopii zapasowej."
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "local_import_err_target_chat_required"
 msgid "Choose the target conversation for this exported chat."
-msgstr "Wybierz docelowy czat dla tego wyeksportowanego czatu."
+msgstr "Wybierz czat, do którego chcesz zaimportować wiadomości z tego pliku."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "local_import_err_unsupported_format"
@@ -11393,7 +11384,7 @@ msgid ""
 "Could not decrypt the backup. Check the password or 64-digit key and try "
 "again."
 msgstr ""
-"Nie udało się odszyfrować kopii. Sprawdź hasło lub 64-cyfrowy klucz i "
+"Nie udało się odszyfrować kopii. Sprawdź hasło lub klucz szyfrowania i "
 "spróbuj ponownie."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -11405,7 +11396,7 @@ msgid ""
 msgstr ""
 "Wybierz msgstore.db.crypt15 (lub niezaszyfrowany msgstore.db). Na Androidzie"
 " otwórz WhatsApp > Ustawienia > Czaty > Kopia zapasowa czatów > Kopia "
-"zapasowa szyfrowana od końca do końca i użyj 64-cyfrowego klucza."
+"zapasowa szyfrowana od końca do końca i użyj klucza (64 znaki szesnastkowe)."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/local_history_import_dialog.py
@@ -11416,7 +11407,7 @@ msgid ""
 msgstr ""
 "WinZapp wyszukuje lokalne kopie w systemie Windows utworzone przez iTunes "
 "lub Urządzenia Apple. Jeśli kopia jest zaszyfrowana, wpisz jej hasło (nie "
-"64-cyfrowy klucz)."
+"klucz szyfrowania)."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "local_import_hint_ios_folder"
@@ -11473,7 +11464,7 @@ msgstr "Wysłane i odebrane"
 #: client/ui/dialogs/local_history_import_dialog.py
 msgctxt "local_import_media_direction_label"
 msgid "Media ori&gin (sent/received):"
-msgstr "Kieru&nek multimediów (wysłane/odebrane):"
+msgstr "Pochodze&nie plików: wysłane lub odebrane"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "local_import_media_direction_received"
@@ -11488,7 +11479,7 @@ msgstr "Tylko wysłane przeze mnie"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "local_import_media_kind_audio"
 msgid "Voice messages and audio"
-msgstr "Wiadomości głosowe i dźwięki"
+msgstr "Wiadomości głosowe i pliki audio"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "local_import_media_kind_document"
@@ -11556,7 +11547,7 @@ msgstr "Cały okres"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "local_import_period_custom"
 msgid "Custom range"
-msgstr "Zakres niestandardowy"
+msgstr "Własny zakres dat"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/local_history_import_dialog.py
@@ -11631,17 +11622,17 @@ msgid ""
 "Free up space on the WinZapp drive or uncheck heavy media types such as "
 "videos or photos before importing."
 msgstr ""
-"Ostrzeżenie: na dysku może zabraknąć wolnego miejsca na wybrane multimedia. "
-"Zwolnij miejsce na dysku z WinZapp lub odznacz duże typy, takie jak filmy "
-"lub zdjęcia, przed importem."
+"Na dysku może zabraknąć miejsca na wybrane multimedia. Przed importem "
+"zwolnij miejsce na dysku, na którym jest WinZapp, albo odznacz zdjęcia lub "
+"filmy."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
 msgctxt "local_import_preview_space"
 msgid "Estimated disk space needed: {needed} (free on WinZapp drive: {free})"
 msgstr ""
-"Szacowane wymagane miejsce na dysku: {needed} (wolne na dysku z WinZapp: "
-"{free})"
+"Szacowane zapotrzebowanie: {needed}. Wolne miejsce na dysku WinZappa: "
+"{free}."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
@@ -11702,8 +11693,8 @@ msgstr "Importowanie: {percent}% ({matched} wiadomości)"
 msgctxt "local_import_progress_filtered_media"
 msgid "Importing: {percent}% ({matched} messages, {media} media files copied)"
 msgstr ""
-"Importowanie: {percent}% ({matched} wiadomości, skopiowano {media} plików "
-"mediów)"
+"Importowanie: {percent}% ({matched} wiadomości, skopiowane pliki "
+"multimedialne: {media})"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/main_window/local_history_import_ui.py
@@ -11819,7 +11810,7 @@ msgstr ""
 #: client/main_window/local_history_import_ui.py
 msgctxt "local_import_undo_done"
 msgid "Your WinZapp message database was restored from the safety backup."
-msgstr "Przywrócono bazę wiadomości WinZapp z kopii zapasowej."
+msgstr "Cofnięto import czatów."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/main_window/local_history_import_ui.py
@@ -12714,7 +12705,7 @@ msgstr "Odpowiedź na wiadomość"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "message_row_field_sender"
 msgid "Name"
-msgstr "Nazwa"
+msgstr "Nadawca"
 
 #. translations/en-US/LC_MESSAGES/winzapp.po
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -12734,7 +12725,7 @@ msgstr "Godzina"
 #: client/ui/dialogs/vb_chat_announcement_dialog.py
 msgctxt "message_row_move_down"
 msgid "Move &down"
-msgstr "Przesuń w dół (&d)"
+msgstr "Przesuń w &dół"
 
 #. translations/en-US/LC_MESSAGES/winzapp.po
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -12742,21 +12733,21 @@ msgstr "Przesuń w dół (&d)"
 #: client/ui/dialogs/vb_chat_announcement_dialog.py
 msgctxt "message_row_move_up"
 msgid "Move &up"
-msgstr "Przesuń w górę (&u)"
+msgstr "Przes&uń w górę"
 
 #. translations/en-US/LC_MESSAGES/winzapp.po
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/message_row_order_dialog.py
 msgctxt "message_row_order_list_label"
 msgid "&Parts of a message line, in reading order:"
-msgstr "&Części wiersza wiadomości w kolejności czytania:"
+msgstr "&Elementy wiersza wiadomości w kolejności odczytu:"
 
 #. translations/en-US/LC_MESSAGES/winzapp.po
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/message_row_order_dialog.py
 msgctxt "message_row_order_title"
 msgid "Reading order of the message list"
-msgstr "Kolejność czytania listy wiadomości"
+msgstr "Kolejność odczytu wiersza wiadomości"
 
 #. translations/en-US/LC_MESSAGES/winzapp.po
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -14991,7 +14982,7 @@ msgstr ""
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "profile_backup_live_confirm_label"
 msgid "Ask b&efore each backup while WinZapp is open"
-msgstr "P&ytaj przed każdą kopią zapasową gdy WinZapp jest uruchomiony"
+msgstr "P&ytaj przed każdą kopią zapasową tworzoną podczas działania WinZappa"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "profile_backup_live_confirm_title"
@@ -15971,7 +15962,7 @@ msgstr "Zapisz zaznaczone"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "schedule_attach_button"
 msgid "Attach &photo or video..."
-msgstr "Dołącz zd&jęcie lub wideo..."
+msgstr "Dołącz zd&jęcie lub film..."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "schedule_attach_remove"
@@ -15981,12 +15972,12 @@ msgstr "&Usuń plik"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "schedule_attach_title"
 msgid "Choose a photo or video to schedule"
-msgstr "Wybierz zdjęcie lub wideo do zaplanowania"
+msgstr "Wybierz zdjęcie lub film do zaplanowanego wysłania"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "schedule_attach_wildcard"
 msgid "Photos and videos"
-msgstr "Zdjęcia i wideo"
+msgstr "Zdjęcia i filmy"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "schedule_attached_label"
@@ -16100,7 +16091,7 @@ msgid ""
 "A scheduled photo or video cannot be edited. Unschedule it and schedule "
 "another one."
 msgstr ""
-"Zaplanowanego zdjęcia ani wideo nie można edytować. Usuń je z planu i "
+"Zaplanowanego zdjęcia ani filmu nie można edytować. Usuń je z planu i "
 "zaplanuj inne."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -16139,7 +16130,7 @@ msgstr "Zdjęcie"
 #: translations/en-US/LC_MESSAGES/winzapp.po client/core/scheduled_messages.py
 msgctxt "schedule_kind_video"
 msgid "Video"
-msgstr "Wideo"
+msgstr "Film"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "schedule_list_empty"
@@ -16165,7 +16156,7 @@ msgstr "Zaplanowane wiadomości"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "schedule_media_too_large"
 msgid "This file is too large to schedule. The limit is 30 MB."
-msgstr "Ten plik jest za duży, by go zaplanować. Limit to 30 MB."
+msgstr "Ten plik przekracza limit 30 MB dla zaplanowanej wiadomości."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "schedule_media_unsupported"
@@ -16173,7 +16164,8 @@ msgid ""
 "WhatsApp only schedules photos and videos (JPG, PNG, WebP, MP4, MOV and "
 "similar)."
 msgstr ""
-"WhatsApp planuje tylko zdjęcia i wideo (JPG, PNG, WebP, MP4, MOV i podobne)."
+"Do zaplanowanej wiadomości możesz dołączyć tylko zdjęcie lub film (np. JPG, "
+"PNG, WebP, MP4 lub MOV)."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
@@ -18991,7 +18983,7 @@ msgstr "Ogłaszaj, &gdy kontakt pisze w czacie"
 #: client/ui/dialogs/message_reading_options.py
 msgctxt "speech_message_row_order_button"
 msgid "Message list &reading order..."
-msgstr "Kolejność cz&ytania listy wiadomości..."
+msgstr "Kolejność od&czytu wiersza wiadomości..."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
@@ -19554,7 +19546,7 @@ msgstr "Konto: {name}"
 #: client/ui/dialogs/status_bar_options.py
 msgctxt "status_bar_button"
 msgid "Status &bar..."
-msgstr "Pasek stanu (&b)..."
+msgstr "Pasek s&tanu..."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
@@ -19600,7 +19592,7 @@ msgstr "Rozłączono"
 #: client/ui/dialogs/status_bar_options.py
 msgctxt "status_bar_enable_label"
 msgid "Show the &status bar"
-msgstr "Pokaż pasek stanu (&s)"
+msgstr "Pokaż pasek &stanu"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/core/status_bar.py
 #, python-brace-format
@@ -19661,7 +19653,7 @@ msgstr "Wiadomości oczekujące na wysłanie"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "status_bar_item_playback"
 msgid "Elapsed and total playback time"
-msgstr "Czas odtwarzania: upłynął i całkowity"
+msgstr "Bieżąca pozycja i całkowity czas odtwarzania"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "status_bar_item_recording"
@@ -19705,20 +19697,20 @@ msgctxt "status_bar_list_label"
 msgid ""
 "&Items (Space shows or hides one, Alt+Shift+Up and Alt+Shift+Down move it):"
 msgstr ""
-"&Elementy (spacja pokazuje lub ukrywa, Alt+Shift+Strzałka w górę lub w dół "
-"przesuwa):"
+"&Elementy. Spacja pokazuje lub ukrywa element. Alt+Shift+Strzałka w górę lub"
+" w dół zmienia jego pozycję."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/status_bar_options.py
 msgctxt "status_bar_move_down"
 msgid "Move &down"
-msgstr "Przesuń w dół (&d)"
+msgstr "Przesuń w &dół"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/status_bar_options.py
 msgctxt "status_bar_move_up"
 msgid "Move &up"
-msgstr "Przesuń w górę (&u)"
+msgstr "Przesuń w &górę"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "status_bar_offline_mode"
@@ -19753,7 +19745,7 @@ msgstr "Nagrywanie: {time}"
 #: client/ui/dialogs/status_bar_options.py
 msgctxt "status_bar_restore_defaults"
 msgid "&Restore defaults"
-msgstr "Przywróć domyślne (&r)"
+msgstr "P&rzywróć ustawienia domyślne"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/core/status_bar.py
 #, python-brace-format
@@ -22026,9 +22018,9 @@ msgid ""
 "(for e&xample, all those received at once when the computer comes back on or"
 " online)"
 msgstr ""
-"Transkrybuj także wiadomości głosowe, które dotrą z opóźnieniem, "
-"nieza&leżnie od tego, jak dawno zostały wysłane (na przykład wszystkie "
-"odebrane naraz, gdy komputer znów się włączy lub odzyska internet)"
+"Transkrybuj też wiadomości odebrane z opóźnieniem, nieza&leżnie od czasu "
+"wysłania (np. po ponownym uruchomieniu komputera lub odzyskaniu połączenia z"
+" internetem)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_options.py
@@ -23861,8 +23853,8 @@ msgid ""
 "Transcribe without the progress window: stay on the messages or statuses "
 "until the text is ready (the same shortcut cancels)"
 msgstr ""
-"Transkrybuj bez okna postępu: pozostań na wiadomościach lub statusach, aż "
-"tekst będzie gotowy (ten sam skrót anuluje)"
+"Transkrybuj bez okna postępu. Fokus pozostaje na liście wiadomości lub "
+"statusów. Ponowne użycie skrótu anuluje transkrypcję."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/status_tab/my_status_transcription.py
@@ -25303,8 +25295,7 @@ msgstr "Pokaż"
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "tray_show_icon"
 msgid "S&how icon and unread message count in the system tray"
-msgstr ""
-"&Pokaż ikonę i licznik nieprzeczytanych wiadomości w zasobniku systemowym"
+msgstr "&Pokaż ikonę WinZappa w zasobniku systemowym"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/main_window/api_start_behind_window.py
@@ -25706,7 +25697,7 @@ msgstr "Przed tekstem: tytuł, domena i opis"
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_link_preview_style_label"
 msgid "Customi&ze how link previews are read:"
-msgstr "Sposób odczytu podglądów linków (&F):"
+msgstr "Sposób odczytu &podglądów linków:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
@@ -25759,7 +25750,7 @@ msgid ""
 "Characters per line in the message box, when mo&ving by line (requires a "
 "restart):"
 msgstr ""
-"Liczba znaków w wierszu w &polu wiadomości, przy przesuwaniu o wiersz (po "
+"Liczba &znaków w wierszu pola wiadomości przy nawigacji wierszami (po "
 "ponownym uruchomieniu):"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -25839,7 +25830,7 @@ msgstr "Pro&fil odczytu wiadomości na liście"
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_message_viewer_wrap_columns_label"
 msgid "Characters per li&ne in the message text window (Alt+C):"
-msgstr "Liczba znaków w wierszu w oknie tekstu wia&domości (Alt+C):"
+msgstr "Liczba znaków w wierszu w oknie treści wia&domości (Alt+C):"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ui_messages_button"
@@ -25962,7 +25953,7 @@ msgstr "Zazna&czanie i szkice"
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_self_reference_custom_label"
 msgid "Custom wo&rd"
-msgstr "&Własne słowo"
+msgstr "&Własne określenie"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/main_window/contacts.py
 msgctxt "ui_self_reference_eu"
@@ -25979,7 +25970,7 @@ msgstr "&Ja"
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_self_reference_label"
 msgid "How should &I be referred to?"
-msgstr "Jak mam si&ę do Ciebie zwracać?"
+msgstr "Jak oznacza&ć mnie w wiadomościach?"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
@@ -26069,17 +26060,17 @@ msgctxt "ui_tray_restore_focus_label"
 msgid ""
 "When restoring the program from the tray with the &global shortcut, focus:"
 msgstr ""
-"Przy &przywracaniu programu z zasobnika skrótem globalnym ustaw fokus na:"
+"Po &przywróceniu okna z zasobnika skrótem globalnym przenieś fokus do:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ui_tray_restore_focus_last"
 msgid "The control that was focused before closing the window (default)"
-msgstr "Kontrolka, która miała fokus przed zamknięciem okna (domyślnie)"
+msgstr "Elementu, który miał fokus przed zamknięciem okna (domyślnie)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ui_tray_restore_focus_list"
 msgid "Always the chat list"
-msgstr "Zawsze lista czatów"
+msgstr "Listy czatów"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
@@ -26716,7 +26707,7 @@ msgstr "wysyłanie, ukończono {pct}%"
 #: client/ui/dialogs/vb_chat_announcement_dialog.py
 msgctxt "vb_chat_announcement_button"
 msgid "Virtual buffer c&hat announcements..."
-msgstr "Ogłaszanie czatów w buforze wirtualnym (&h)..."
+msgstr "Ogłaszan&ie czatów w buforze wirtualnym..."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/vb_chat_announcement_dialog.py
@@ -26732,18 +26723,18 @@ msgstr ""
 #: client/ui/dialogs/vb_chat_announcement_dialog.py
 msgctxt "vb_chat_announcement_list_label"
 msgid "&Information, in reading order"
-msgstr "&Informacje, w kolejności czytania"
+msgstr "&Informacje w kolejności odczytu"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "vb_chat_announcement_mode_custom"
 msgid "Custom: only the information checked below"
-msgstr "Własne: tylko informacje zaznaczone poniżej"
+msgstr "Własny wybór: informacje zaznaczone poniżej"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/vb_chat_announcement_dialog.py
 msgctxt "vb_chat_announcement_mode_label"
 msgid "&Announce each chat"
-msgstr "O&głaszaj każdy czat"
+msgstr "O&głaszaj informacje o czacie"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "vb_chat_announcement_mode_list"
@@ -27021,7 +27012,9 @@ msgstr "Bufor wirtualny: wstrzymuje lub wznawia nagrywanie"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "virtual_buffer_play_preview_label"
 msgid "Virtual buffer: play or pause a voice message"
-msgstr "Bufor wirtualny: odtwarza lub wstrzymuje wiadomość głosową"
+msgstr ""
+"Bufor wirtualny: odtwarza lub wstrzymuje wiadomość głosową albo uruchamia "
+"lub zatrzymuje odsłuch nagrania"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "virtual_buffer_previous_buffer_label"
@@ -27146,7 +27139,7 @@ msgstr "Informacje o czacie"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "visible_buttons_chat_starred"
 msgid "Starred messages in chat"
-msgstr "Wiadomości oznaczone gwiazdką na czacie"
+msgstr "Wiadomości oznaczone gwiazdką w czacie"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "visible_buttons_composer"
@@ -27169,7 +27162,7 @@ msgstr "Wi&doczne przyciski…"
 #: client/ui/dialogs/visible_buttons_dialog.py
 msgctxt "visible_buttons_restore"
 msgid "Restore &defaults for this screen"
-msgstr "Przywróć ustawienia &domyślne tego ekranu"
+msgstr "Przywróć &domyślną widoczność na tym ekranie"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/visible_buttons_dialog.py
