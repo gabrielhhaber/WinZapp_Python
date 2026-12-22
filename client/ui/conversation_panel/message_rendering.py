@@ -12,6 +12,7 @@ from core.reaction_rows import is_reaction_row, panel_reaction_rows_enabled, rea
 from core.chat_notices import conversation_start_text, empty_conversation_key
 from core.community_comments import comment_count
 from core.message_labels import message_label
+from core.message_stage import STAGE_KEYS, message_stage
 from core.view_once import VIEW_ONCE_UNAVAILABLE_TYPE
 from core.sticker_sound import label_key
 from core.polls import POLL_MESSAGE_TYPES, poll_content, poll_row_text
@@ -631,82 +632,9 @@ class MessageRenderingMixin:
         return bool(chat_jid) and self.main_window._is_self_jid(chat_jid)
 
     def _map_status(self, msg, chat_jid: "str | None" = None) -> str:
-        i18n = self.main_window.i18n
-        # Locally-queued messages have their own pending status.
-        if msg.get("_local_pending"):
-            return i18n.t("status_pending")
-        if msg.get("_send_failed"):
-            return i18n.t("status_failed")
-        # Send timed out: we never learned whether WhatsApp accepted it, and it
-        # is deliberately not retried (retrying an ambiguous send is what used to
-        # deliver dozens of duplicates at once). Saying "sent" here would be a
-        # guess, and the wrong one often enough to matter.
-        if msg.get("_send_unconfirmed"):
-            return i18n.t("status_unconfirmed")
-
-        statuses = []
-        latest = ""          # newest entry of MessageUpdate — the current verdict
-        updates = msg.get("MessageUpdate")
-        if isinstance(updates, list) and updates:
-            for u in updates:
-                if isinstance(u, dict):
-                    st = str(u.get("status") or "").upper()
-                    statuses.append(st)
-                    if st:
-                        latest = st
-
-        # Fallback: check status directly on the message (2=sent, 3=delivered, 4=read, 5=played)
-        root_status = msg.get("status")
-        if root_status is not None:
-            statuses.append(str(root_status).upper())
-            
-        # Fallback: check ack directly on the message (WPPConnect format: 1=sent, 2=delivered, 3=read, 4=played)
-        root_ack = msg.get("ack")
-        if root_ack is not None:
-            status_map = {1: 2, 2: 3, 3: 4, 4: 5}
-            mapped_ack = status_map.get(root_ack, root_ack)
-            statuses.append(str(mapped_ack).upper())
-
-        from_me = msg.get("key", {}).get("fromMe", False)
-
-        # The "Me" chat has only one participant — there is no one else to
-        # deliver to, read or play the message for, so "Enviada"/"Entregue"/
-        # "Lida"/"Reproduzida" are never a real receipt there, only a stale/
-        # misleading ack WPPConnect still happens to report (issue #95).
-        # Pending/failed below are left untouched: they are not receipts,
-        # they describe whether the send itself worked.
-        is_self_chat = self._receipts_are_meaningless(chat_jid)
-
-        if not is_self_chat:
-            for s in statuses:
-                if "PLAYED" in s or s == "5":
-                    return i18n.t("status_played")
-
-        if not from_me:
-            # Received messages only show status if they were played
-            return ""
-
-        # A negative status is WhatsApp telling us the send failed (ACK.FAILED
-        # and the more specific -2..-7 variants). Only the newest verdict counts:
-        # a message can legitimately be acked as sent and *then* reported as
-        # failed, and the checks below would otherwise still call it "sent"
-        # because they scan for any positive status anywhere in the history.
-        if latest.startswith("-") or str(msg.get("status", "")).startswith("-"):
-            return i18n.t("status_failed")
-
-        if is_self_chat:
-            return ""
-
-        for s in statuses:
-            if "READ" in s or s == "4":
-                return i18n.t("status_read")
-        for s in statuses:
-            if "DELIVERED" in s or "DELIVERY_ACK" in s or s == "3":
-                return i18n.t("status_delivered")
-        for s in statuses:
-            if "SENT" in s or "ACK" in s or s == "2":
-                return i18n.t("status_sent")
-        return ""
+        """The delivery status in words; the decision is core/message_stage.py."""
+        stage = message_stage(msg, lambda: self._receipts_are_meaningless(chat_jid))
+        return self.main_window.i18n.t(STAGE_KEYS[stage]) if stage else ""
 
     def _classify_status_entry(self, raw) -> str:
         """Classify one raw MessageUpdate status value into a single stage

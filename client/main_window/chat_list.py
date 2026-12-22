@@ -1033,11 +1033,16 @@ class ChatListMixin:
                     "[_recompute_chat_last_message] DB upsert failed for %s: %s", jid, exc
                 )
 
-    def _last_msg_preview(self, chat: dict) -> str:
+    def _last_msg_preview(self, chat: dict, pieces: "dict | None" = None) -> str:
         """
         Build a compact last-message description for the conversations list.
         Returns "" if no messages are found.
         Format: "[você: ]{content} {timestamp}"
+
+        A dict given as *pieces* receives the parts of a message preview kept
+        apart — ``text``, ``time`` and the ``message`` itself — for the rows of
+        the WhatsApp-style layout (ui/wa_views/row_data.py). It stays empty
+        when the preview is something else (a reaction, a reply) or nothing.
         """
         records_wrapper = chat.get("messages") or {}
         records = []
@@ -1390,15 +1395,8 @@ class ChatListMixin:
                     status_text = ""
                 if status_text:
                     parts.append(status_text)
-        if getattr(self, "_visual_layout_active", False):
-            # The same pieces, kept apart for the WhatsApp-style rows
-            # (ui/wa_views.py).
-            chat["_winzapp_preview"] = {
-                "text": f"{sender_prefix}{content}",
-                "time": time_str,
-                "status": parts[2] if len(parts) > 2 else "",
-                "from_me": bool(from_me),
-            }
+        if pieces is not None:
+            pieces.update(text=f"{sender_prefix}{content}", time=time_str, message=last)
         return " ".join(parts)
 
     @staticmethod

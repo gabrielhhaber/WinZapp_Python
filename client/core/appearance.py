@@ -107,6 +107,13 @@ class NoNative:
         pass
 
 
+def _light_colours(window, native):
+    """(background, text) for a control the null colour does not reset, or
+    None (core/appearance_windows.py)."""
+    getter = getattr(native, "light_colours", None)
+    return getter(window) if getter is not None else None
+
+
 def _paint(window, dark, colour, null_colour, native) -> None:
     try:
         children = list(window.GetChildren())
@@ -122,9 +129,10 @@ def _paint(window, dark, colour, null_colour, native) -> None:
                 window.SetForegroundColour(colour(*TEXT))
             setattr(window, _PAINTED_ATTR, True)
         elif getattr(window, _PAINTED_ATTR, False):
-            window.SetBackgroundColour(null_colour)
+            background, text = _light_colours(window, native) or (null_colour, null_colour)
+            window.SetBackgroundColour(background)
             if not _has_native_text(window):
-                window.SetForegroundColour(null_colour)
+                window.SetForegroundColour(text)
             setattr(window, _PAINTED_ATTR, False)
         else:
             return              # never painted: leave it alone

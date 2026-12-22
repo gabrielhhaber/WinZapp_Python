@@ -13,7 +13,8 @@ dark, that handler returns at once and nothing is changed anywhere.
 "WhatsApp-style layout" (off by default) hands the colours to ui/theme.py and
 the arrangement of the main window to ui/whatsapp_layout.py. The sizers it
 rebuilds are not put back while the app runs, so once it is on it stays on
-until WinZapp restarts.
+until WinZapp restarts. If it cannot be drawn, the plain window and its own
+light or dark colours come back for the rest of the run.
 """
 
 import logging
@@ -40,10 +41,13 @@ class AppearanceMixin:
     def install_visual_layout(self):
         """Once, right before the window is shown, when every panel exists."""
         self._visual_layout_ready = True
-        self._apply_visual_layout()
+        if not self._apply_visual_layout() and getattr(self, "_visual_layout_failed", False):
+            self.apply_appearance()
 
     def _apply_visual_layout(self):
         """Draw the WhatsApp-style layout if it is chosen; True while it is on."""
+        if getattr(self, "_visual_layout_failed", False):
+            return False
         if not getattr(self, "_visual_layout_active", False):
             if sys.platform != "win32" or not appearance.wants_visual_layout(self.settings):
                 return False
@@ -54,8 +58,7 @@ class AppearanceMixin:
             if getattr(self, "_appearance_active", False):
                 # Dark mode painted these windows: give their colours back first.
                 self._appearance_active = False
-                for window in list(wx.GetTopLevelWindows()):
-                    self._paint_window(window, False)
+                self._paint_all_windows(False)
             self._visual_layout_active = True
             wanted = appearance.visual_theme(
                 self._appearance_is_dark(), appearance_windows.high_contrast_on())
@@ -64,7 +67,40 @@ class AppearanceMixin:
             whatsapp_layout.apply_for_current_theme(self)
         except Exception:
             logging.exception("[appearance] the WhatsApp-style layout failed")
+            self._visual_layout_active = False
+            self._visual_layout_failed = True
+            self._leave_visual_theme()
+            return False
         return True
+
+    def _leave_visual_theme(self):
+        """Windows' own colours again, after a layout that failed."""
+        try:
+            from ui import theme
+            theme.set_theme("system")
+        except Exception:
+            logging.exception("[appearance] the layout's colours were not removed")
+
+    def _paint_all_windows(self, dark):
+        for window in list(wx.GetTopLevelWindows()):
+            try:
+                self._paint_window(window, dark)
+            except RuntimeError:     # destroyed while being walked
+                continue
+            except Exception:
+                logging.exception("[appearance] painting a window failed")
+
+    def refresh_visual_layout(self):
+        """After the font size or the language changed: the parts of the
+        layout that are not native controls. Nothing while it is off."""
+        if getattr(self, "_visual_layout_active", False):
+            self._apply_visual_layout()
+
+    def visual_layout_off_needs_restart(self):
+        """True when the layout was turned off while it is drawn: the rebuilt
+        window is not put back while the app runs."""
+        return (bool(getattr(self, "_visual_layout_active", False))
+                and not appearance.wants_visual_layout(self.settings))
 
     def _appearance_is_dark(self):
         return appearance.wants_dark(
@@ -106,10 +142,4 @@ class AppearanceMixin:
         if not dark and not getattr(self, "_appearance_active", False):
             return      # never dark in this run: not even a walk over the controls
         self._appearance_active = dark
-        for window in list(wx.GetTopLevelWindows()):
-            try:
-                self._paint_window(window, dark)
-            except RuntimeError:     # destroyed while being walked
-                continue
-            except Exception:
-                logging.exception("[appearance] painting a window failed")
+        self._paint_all_windows(dark)
