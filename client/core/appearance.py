@@ -14,6 +14,8 @@ so it is tested with plain stubs and never needs a window.
 
 SECTION = "user_interface"
 SETTING = "appearance"
+#: The WhatsApp-style arrangement of the main window (ui/whatsapp_layout.py).
+VISUAL_LAYOUT_SETTING = "visual_layout"
 
 SYSTEM = "system"
 LIGHT = "light"
@@ -70,6 +72,21 @@ def wants_dark(mode, system_is_dark=False, high_contrast=False) -> bool:
     if mode == DARK:
         return True
     return mode == SYSTEM and bool(system_is_dark)
+
+
+def wants_visual_layout(settings) -> bool:
+    """Whether the WhatsApp-style layout is ticked in *settings*; off unless
+    the stored value is exactly True."""
+    section = settings.get(SECTION) if isinstance(settings, dict) else None
+    return isinstance(section, dict) and section.get(VISUAL_LAYOUT_SETTING) is True
+
+
+def visual_theme(dark, high_contrast=False) -> str:
+    """The colour theme (ui/theme.py) the WhatsApp-style layout is drawn in.
+    With high contrast on it keeps Windows' own colours."""
+    if high_contrast:
+        return SYSTEM
+    return DARK if dark else LIGHT
 
 
 def _has_native_text(window) -> bool:

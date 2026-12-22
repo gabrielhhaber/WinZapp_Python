@@ -9,9 +9,15 @@ Windows opened later get the appearance when they are shown: one EVT_SHOW
 handler on the application sees every top-level window as it appears (the same
 reason as main_window/font_scale.py). In light mode, with nothing ever painted
 dark, that handler returns at once and nothing is changed anywhere.
+
+"WhatsApp-style layout" (off by default) hands the colours to ui/theme.py and
+the arrangement of the main window to ui/whatsapp_layout.py. The sizers it
+rebuilds are not put back while the app runs, so once it is on it stays on
+until WinZapp restarts.
 """
 
 import logging
+import sys
 
 import wx
 
@@ -31,6 +37,35 @@ class AppearanceMixin:
             self._appearance_hooked = True
         self.apply_appearance()
 
+    def install_visual_layout(self):
+        """Once, right before the window is shown, when every panel exists."""
+        self._visual_layout_ready = True
+        self._apply_visual_layout()
+
+    def _apply_visual_layout(self):
+        """Draw the WhatsApp-style layout if it is chosen; True while it is on."""
+        if not getattr(self, "_visual_layout_active", False):
+            if sys.platform != "win32" or not appearance.wants_visual_layout(self.settings):
+                return False
+            if not getattr(self, "_visual_layout_ready", False):
+                return True     # install_visual_layout() draws it
+        try:
+            from ui import theme, whatsapp_layout
+            if getattr(self, "_appearance_active", False):
+                # Dark mode painted these windows: give their colours back first.
+                self._appearance_active = False
+                for window in list(wx.GetTopLevelWindows()):
+                    self._paint_window(window, False)
+            self._visual_layout_active = True
+            wanted = appearance.visual_theme(
+                self._appearance_is_dark(), appearance_windows.high_contrast_on())
+            if wanted != theme.current_theme():
+                theme.set_theme(wanted)
+            whatsapp_layout.apply_for_current_theme(self)
+        except Exception:
+            logging.exception("[appearance] the WhatsApp-style layout failed")
+        return True
+
     def _appearance_is_dark(self):
         return appearance.wants_dark(
             appearance.mode_of(self.settings),
@@ -48,6 +83,8 @@ class AppearanceMixin:
             window = event.GetEventObject()
             if not event.IsShown() or window is None or not window.IsTopLevel():
                 return
+            if getattr(self, "_visual_layout_active", False):
+                return      # ui/theme.py colours windows as they are shown
             dark = self._appearance_is_dark()
             if not dark and not getattr(self, "_appearance_active", False):
                 return
@@ -63,6 +100,8 @@ class AppearanceMixin:
 
     def apply_appearance(self):
         """Give every window that exists now the saved appearance."""
+        if self._apply_visual_layout():
+            return
         dark = self._appearance_is_dark()
         if not dark and not getattr(self, "_appearance_active", False):
             return      # never dark in this run: not even a walk over the controls

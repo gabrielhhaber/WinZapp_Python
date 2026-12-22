@@ -7944,6 +7944,7 @@ msgstr "Ses öni&zlemesini durdur"
 #: client/ui/dialogs/contact_list_picker.py
 #: client/ui/dialogs/conversation_data_dialog.py
 #: client/ui/dialogs/new_conversation.py client/ui/navigation.py
+#: client/ui/whatsapp_layout.py
 msgctxt "conversations"
 msgid "Chats"
 msgstr "Sohbetler"
@@ -19617,7 +19618,7 @@ msgid "Discard"
 msgstr "Vazgeç"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/conversation_panel/message_rendering.py
+#: client/ui/conversation_panel/message_rendering.py client/ui/wa_views.py
 msgctxt "status_edited"
 msgid "Edited"
 msgstr "Düzenlendi"
@@ -25600,6 +25601,12 @@ msgstr "Sayıyı sohbet adından &önce göster"
 msgctxt "ui_unread_position_label"
 msgid "Number of new messages in the chat list:"
 msgstr "Sohbet listesindeki yeni mesaj sayısı:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/appearance_options.py
+msgctxt "ui_visual_layout"
+msgid "WhatsApp-style &layout with bubbles and photos"
+msgstr "&WhatsApp tarzı düzen, baloncuklar ve fotoğraflarla"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py

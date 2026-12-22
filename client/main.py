@@ -1596,6 +1596,7 @@ class MainWindow(
         # of waiting for the next poll cycle.
         self.Bind(wx.EVT_POWER_SUSPENDED, self._on_power_suspended)
         self.Bind(wx.EVT_POWER_RESUME, self._on_power_resume)
+        self.install_visual_layout()
 
         # In background mode the window is intentionally hidden; it can be
         # restored later by a second instance or a future tray-icon action.

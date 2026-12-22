@@ -1390,6 +1390,15 @@ class ChatListMixin:
                     status_text = ""
                 if status_text:
                     parts.append(status_text)
+        if getattr(self, "_visual_layout_active", False):
+            # The same pieces, kept apart for the WhatsApp-style rows
+            # (ui/wa_views.py).
+            chat["_winzapp_preview"] = {
+                "text": f"{sender_prefix}{content}",
+                "time": time_str,
+                "status": parts[2] if len(parts) > 2 else "",
+                "from_me": bool(from_me),
+            }
         return " ".join(parts)
 
     @staticmethod

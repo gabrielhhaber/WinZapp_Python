@@ -29,6 +29,8 @@ class AppearanceOptionsMixin:
         sizer.Add(self._appearance_label, 0, wx.LEFT | wx.TOP | wx.RIGHT, 8)
         self._appearance_choice = TypeAheadChoice(parent, choices=appearance_choice_labels(i18n))
         sizer.Add(self._appearance_choice, 0, wx.ALL, 8)
+        self._visual_layout_cb = wx.CheckBox(parent, label=i18n.t("ui_visual_layout"))
+        sizer.Add(self._visual_layout_cb, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
 
     # The key is written out (not appearance.SETTING) so
     # tests/test_settings_dialog_wiring.py's parse can follow it.
@@ -37,12 +39,15 @@ class AppearanceOptionsMixin:
         ui = self.main_window.settings.get("user_interface", {})
         mode = appearance.normalize(ui.get("appearance", "light"))
         self._appearance_choice.SetSelection(appearance.MODES.index(mode))
+        self._visual_layout_cb.SetValue(ui.get("visual_layout", False) is True)
 
     def _save_appearance_options(self):
         index = self._appearance_choice.GetSelection()
         modes = appearance.MODES
         mode = modes[index] if 0 <= index < len(modes) else appearance.DEFAULT
         self.main_window.settings.setdefault("user_interface", {})["appearance"] = mode
+        self.main_window.settings.setdefault("user_interface", {})["visual_layout"] = bool(
+            self._visual_layout_cb.GetValue())
 
     def _relabel_appearance_options(self):
         i18n = self.main_window.i18n
@@ -52,6 +57,7 @@ class AppearanceOptionsMixin:
         for index, text in enumerate(appearance_choice_labels(i18n)):
             self._appearance_choice.SetString(index, text)
         self._appearance_choice.SetSelection(selected)
+        self._visual_layout_cb.SetLabel(i18n.t("ui_visual_layout"))
 
     def _apply_appearance_live(self):
         """The saved appearance on every open window, the Settings window included."""

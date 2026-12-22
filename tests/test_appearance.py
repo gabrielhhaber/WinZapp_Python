@@ -168,3 +168,80 @@ def test_check_boxes_and_radio_buttons_keep_their_own_text_colour():
     assert (box, True) in native.controls and (radio, True) in native.controls
     appearance.apply_appearance(root, False, colour, NULL, native)
     assert box.bg == NULL and box.fg is None
+
+
+# ── WhatsApp-style layout ────────────────────────────────────────────────────
+
+@pytest.mark.parametrize("settings,expected", [
+    ({"user_interface": {"visual_layout": True}}, True),
+    ({"user_interface": {"visual_layout": False}}, False),
+    ({"user_interface": {"visual_layout": "yes"}}, False),
+    ({"user_interface": "oops"}, False),
+    ({}, False),
+    (None, False),
+])
+def test_wants_visual_layout(settings, expected):
+    assert appearance.wants_visual_layout(settings) is expected
+
+
+def test_the_visual_layout_is_off_in_the_shipped_settings():
+    assert DEFAULT_SETTINGS["user_interface"]["visual_layout"] is False
+
+
+@pytest.mark.parametrize("dark,high_contrast,expected", [
+    (True, False, "dark"), (False, False, "light"),
+    (True, True, "system"), (False, True, "system"),
+])
+def test_visual_theme(dark, high_contrast, expected):
+    assert appearance.visual_theme(dark, high_contrast) == expected
+
+
+class _MainWindow:
+    """What AppearanceMixin reads of the main window; no wx object."""
+
+    def __init__(self, visual, mode="dark"):
+        self.settings = {"user_interface": {"visual_layout": visual, "appearance": mode}}
+
+
+@pytest.fixture
+def layout_calls(monkeypatch):
+    from core import appearance_windows
+    from main_window import appearance as mixin
+    from ui import theme, whatsapp_layout
+    calls = []
+    monkeypatch.setattr(mixin.sys, "platform", "win32")
+    monkeypatch.setattr(mixin.wx, "GetTopLevelWindows", lambda: [])
+    monkeypatch.setattr(appearance_windows, "high_contrast_on", lambda: False)
+    monkeypatch.setattr(appearance_windows, "system_is_dark", lambda: False)
+    monkeypatch.setattr(theme, "current_theme", lambda: "system")
+    monkeypatch.setattr(theme, "set_theme", lambda value: calls.append(value))
+    monkeypatch.setattr(whatsapp_layout, "apply_for_current_theme",
+                        lambda window: calls.append("layout"))
+    window_class = type("Window", (_MainWindow, mixin.AppearanceMixin), {})
+    return calls, window_class
+
+
+def test_the_layout_is_not_touched_when_it_is_off(layout_calls):
+    calls, window_class = layout_calls
+    window = window_class(False, "light")
+    window.install_visual_layout()
+    window.apply_appearance()
+    assert calls == [] and not getattr(window, "_visual_layout_active", False)
+
+
+def test_the_layout_waits_until_the_window_is_built(layout_calls):
+    calls, window_class = layout_calls
+    window = window_class(True)
+    window.apply_appearance()
+    assert calls == []
+    window.install_visual_layout()
+    assert calls == ["dark", "layout"]
+
+
+def test_the_layout_follows_the_mode_and_stays_until_a_restart(layout_calls):
+    calls, window_class = layout_calls
+    window = window_class(True)
+    window.install_visual_layout()
+    window.settings["user_interface"].update(visual_layout=False, appearance="light")
+    window.apply_appearance()
+    assert calls == ["dark", "layout", "light", "layout"]
