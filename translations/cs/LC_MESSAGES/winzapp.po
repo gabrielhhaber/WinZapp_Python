@@ -352,14 +352,8 @@ msgstr "Účet není připojený"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "accessibility_extended_sr_compat_label"
-msgid ""
-"&Enable extended screen reader compatibility (additional announcements, such"
-" as new messages in the active chat, downloads, typing/recording audio, "
-"among others)"
-msgstr ""
-"Zapnout &rozšířenou kompatibilitu s odečítačem obrazovky (další ohlášení, "
-"například nové zprávy v aktivním chatu, stahování, psaní/nahrávání zvuku a "
-"další)"
+msgid "&Enable extended screen reader compatibility"
+msgstr "Z&apnout rozšířenou kompatibilitu se čtečkami obrazovky"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
@@ -3286,13 +3280,8 @@ msgstr "&Zpět"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "background_updates_label"
-msgid ""
-"&Download updates and transcription downloads in the background, without the"
-" progress window (WinZapp tells you before installing an update and when a "
-"download finishes)"
-msgstr ""
-"&Stahovat aktualizace a soubory pro přepis na pozadí, bez okna průběhu "
-"(WinZapp vám řekne před instalací aktualizace a po dokončení stahování)"
+msgid "&Download updates and transcription files in the background"
+msgstr "&Stahovat aktualizace a soubory přepisu na pozadí"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
@@ -15185,12 +15174,8 @@ msgstr "Seznam reakcí"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "reactions_fixed_label"
-msgid ""
-"&Use fixed quick reactions: choose the emoji for each of the 12 positions "
-"instead of sorting by most used"
-msgstr ""
-"&Použít pevné rychlé reakce: zvolit emoji pro každou z 12 pozic místo řazení"
-" podle použití"
+msgid "&Use fixed quick reactions"
+msgstr "Po&užívat pevné rychlé reakce"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/message_list.py
@@ -15569,12 +15554,8 @@ msgstr "Znovu synchronizuji tento chat"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "retain_group_temporary_messages_label"
-msgid ""
-"Retain disappearing messages of &groups (otherwise they are deleted, with "
-"their media files, when they expire)"
-msgstr ""
-"Pone&chat mizející zprávy ve skupinách (jinak se po vypršení smažou i s "
-"mediálními soubory)"
+msgid "&Keep disappearing messages of groups"
+msgstr "Za&chovat mizející zprávy skupin"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/calls_panel.py
 #: client/ui/conversation_panel/message_menu.py client/ui/conversations.py
@@ -21634,13 +21615,8 @@ msgstr ""
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_options.py
 msgctxt "transcription_auto_any_age_check"
-msgid ""
-"Also transcribe the ones that arrive late, however long ago they were sent "
-"(for e&xample, all those received at once when the computer comes back on or"
-" online)"
-msgstr ""
-"Přepisovat i ty, &které dorazí pozdě, ať byly odeslány kdykoli (například "
-"všechny přijaté najednou, když se počítač znovu zapne nebo připojí k síti)"
+msgid "Also transcri&be late arrivals, however old"
+msgstr "P&řepisovat i opožděné, bez ohledu na stáří"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_options.py
@@ -24855,12 +24831,8 @@ msgstr "Automaticky &přehrávat hlasové zprávy za sebou"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_away_enabled"
-msgid ""
-"Consider &me away after a period without using WinZapp: show me offline and "
-"stop marking messages as read"
-msgstr ""
-"Považovat &mě za nepřítomného po určité době bez používání WinZapp: "
-"zobrazovat mě offline a přestat označovat zprávy jako přečtené"
+msgid "Consider &me away after a while without using WinZapp"
+msgstr "Pova&žovat mě za nepřítomného po delší době bez používání WinZapp"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
@@ -24969,12 +24941,8 @@ msgstr "Esc vymaže &hledání ve zprávách v aktivním chatu"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_escape_clears_selection"
-msgid ""
-"&Esc deselects the selected messages before closing the chat, and the "
-"selected chats in a list of chats"
-msgstr ""
-"&Esc zruší výběr vybraných zpráv před zavřením chatu a vybraných chatů v "
-"seznamu chatů"
+msgid "&Esc clears the selection before closing"
+msgstr "&Esc nejdřív zruší výběr, pak zavře"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
@@ -25379,12 +25347,8 @@ msgstr "Zobrazovat ná&hledy odkazů v seznamu zpráv"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_show_listbox_item_count"
-msgid ""
-"Display item position and count when using List bo&x mode (Only applies when"
-" List box mode is selected)"
-msgstr ""
-"V &režimu seznamového pole zobrazovat pozici a počet položek (platí jen při "
-"zvoleném režimu seznamového pole)"
+msgid "Show item position and count in List bo&x mode"
+msgstr "V &režimu seznamového pole zobrazovat pozici a počet položek"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ui_show_typing_row"
@@ -25417,12 +25381,8 @@ msgstr "Zobrazovat status&y v samostatném přehrávači (otevře nové okno)"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_stay_online_in_background"
-msgid ""
-"Sta&y online even when WinZapp is closed (mark messages in all chats as read"
-" while I use the computer)"
-msgstr ""
-"Zůstat online, &i když je WinZapp zavřený (označovat zprávy ve všech chatech"
-" jako přečtené, když používám počítač)"
+msgid "Sta&y online when WinZapp is closed"
+msgstr "Z&ůstat online i při zavřeném WinZapp"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/tray_restore_focus_options.py
@@ -25907,14 +25867,9 @@ msgstr ""
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "update_on_exit_label"
-msgid ""
-"Download updates automatically and install them when I e&xit WinZapp, "
-"without asking (closing the window to the tray does not count, and WinZapp "
-"does not open again afterwards)"
+msgid "I&nstall updates on exit (not when closing to tray)"
 msgstr ""
-"Stahovat aktualizace automaticky a instalovat je při &ukončení WinZappu, bez"
-" ptaní (zavření okna do oznamovací oblasti se nepočítá a WinZapp se potom "
-"znovu neotevře)"
+"&Instalovat aktualizace při ukončení (ne při zavření do oznamovací oblasti)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/core/update_exit_notice.py
 #, python-brace-format

@@ -356,14 +356,8 @@ msgstr "Contul nu este conectat"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "accessibility_extended_sr_compat_label"
-msgid ""
-"&Enable extended screen reader compatibility (additional announcements, such"
-" as new messages in the active chat, downloads, typing/recording audio, "
-"among others)"
-msgstr ""
-"Activați compatibilitat&ea extinsă a cititorului de ecran (anunțuri "
-"suplimentare, cum ar fi mesaje noi în conversația activă, descărcări, "
-"tastare/înregistrare audio, printre altele)"
+msgid "&Enable extended screen reader compatibility"
+msgstr "Act&ivează compatibilitatea extinsă cu cititoarele de ecran"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
@@ -3312,14 +3306,8 @@ msgstr "Îna&poi"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "background_updates_label"
-msgid ""
-"&Download updates and transcription downloads in the background, without the"
-" progress window (WinZapp tells you before installing an update and when a "
-"download finishes)"
-msgstr ""
-"&Descărcați actualizările și descărcările transcrierii în fundal, fără "
-"fereastra de progres (WinZapp vă anunță înainte de instalarea unei "
-"actualizări și când se termină o descărcare)"
+msgid "&Download updates and transcription files in the background"
+msgstr "&Descarcă actualizările și fișierele de transcriere în fundal"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
@@ -15366,12 +15354,8 @@ msgstr "Lista de reacții"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "reactions_fixed_label"
-msgid ""
-"&Use fixed quick reactions: choose the emoji for each of the 12 positions "
-"instead of sorting by most used"
-msgstr ""
-"&Folosiți reacții rapide fixe: alegeți emoji-ul pentru fiecare dintre cele "
-"12 poziții, în loc să le ordonați după cele mai utilizate"
+msgid "&Use fixed quick reactions"
+msgstr "&Folosește reacții rapide fixe"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/message_list.py
@@ -15760,12 +15744,8 @@ msgstr "Se resincronizează această conversație"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "retain_group_temporary_messages_label"
-msgid ""
-"Retain disappearing messages of &groups (otherwise they are deleted, with "
-"their media files, when they expire)"
-msgstr ""
-"Pă&strează mesajele care dispar din grupuri (altfel sunt șterse, împreună cu"
-" fișierele media, când expiră)"
+msgid "&Keep disappearing messages of groups"
+msgstr "P&ăstrează mesajele temporare ale grupurilor"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/calls_panel.py
 #: client/ui/conversation_panel/message_menu.py client/ui/conversations.py
@@ -21909,14 +21889,8 @@ msgstr ""
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_options.py
 msgctxt "transcription_auto_any_age_check"
-msgid ""
-"Also transcribe the ones that arrive late, however long ago they were sent "
-"(for e&xample, all those received at once when the computer comes back on or"
-" online)"
-msgstr ""
-"Transcrieți &și pe cele care sosesc cu întârziere, indiferent de cât timp au"
-" fost trimise (de exemplu, toate cele primite deodată când computerul "
-"pornește din nou sau revine online)"
+msgid "Also transcri&be late arrivals, however old"
+msgstr "T&ranscrie și mesajele sosite târziu, indiferent de vechime"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_options.py
@@ -25216,12 +25190,8 @@ msgstr "&Redă automat mesajele vocale în secvență"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_away_enabled"
-msgid ""
-"Consider &me away after a period without using WinZapp: show me offline and "
-"stop marking messages as read"
-msgstr ""
-"Consideră-mă absent după o perioadă fără să folosesc WinZapp: apar offline "
-"&și nu mai marca mesajele drept citite"
+msgid "Consider &me away after a while without using WinZapp"
+msgstr "Co&nsideră-mă absent după un timp fără să folosesc WinZapp"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
@@ -25334,12 +25304,8 @@ msgstr "Esc șter&ge căutarea în conversația activă"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_escape_clears_selection"
-msgid ""
-"&Esc deselects the selected messages before closing the chat, and the "
-"selected chats in a list of chats"
-msgstr ""
-"Esc deselectează &mesajele selectate înainte de a închide conversația, "
-"precum și conversațiile selectate dintr-o listă de conversații"
+msgid "&Esc clears the selection before closing"
+msgstr "Esc el&imină selecția înainte de închidere"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
@@ -25749,12 +25715,8 @@ msgstr "Afișea&ză previzualizările linkurilor în lista de mesaje"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_show_listbox_item_count"
-msgid ""
-"Display item position and count when using List bo&x mode (Only applies when"
-" List box mode is selected)"
-msgstr ""
-"Afișează poziția și &numărul elementelor când utilizați modul Casetă listă "
-"(se aplică numai când acest mod este selectat)"
+msgid "Show item position and count in List bo&x mode"
+msgstr "Afișează pozi&ția și numărul elementelor în modul Casetă listă"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ui_show_typing_row"
@@ -25791,12 +25753,8 @@ msgstr ""
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_stay_online_in_background"
-msgid ""
-"Sta&y online even when WinZapp is closed (mark messages in all chats as read"
-" while I use the computer)"
-msgstr ""
-"Rămâi online chiar și cu WinZapp &închis (marchează mesajele din toate "
-"conversațiile ca citite cât timp folosesc computerul)"
+msgid "Sta&y online when WinZapp is closed"
+msgstr "Ră&mâi online cu WinZapp închis"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/tray_restore_focus_options.py
@@ -26296,14 +26254,9 @@ msgstr ""
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "update_on_exit_label"
-msgid ""
-"Download updates automatically and install them when I e&xit WinZapp, "
-"without asking (closing the window to the tray does not count, and WinZapp "
-"does not open again afterwards)"
+msgid "I&nstall updates on exit (not when closing to tray)"
 msgstr ""
-"Descarcă actualizările auto&mat și instalează-le când închid WinZapp, fără "
-"să întrebe (închiderea ferestrei în bara de sistem nu contează, iar WinZapp "
-"nu se mai deschide după aceea)"
+"Instalează actualizările la ie&șire (nu la închiderea în bara de sistem)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/core/update_exit_notice.py
 #, python-brace-format

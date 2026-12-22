@@ -351,13 +351,8 @@ msgstr "Hesap bağlı değil"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "accessibility_extended_sr_compat_label"
-msgid ""
-"&Enable extended screen reader compatibility (additional announcements, such"
-" as new messages in the active chat, downloads, typing/recording audio, "
-"among others)"
-msgstr ""
-"&Genişletilmiş ekran okuyucu uyumluluğunu etkinleştir (etkin sohbetteki yeni"
-" mesajlar, indirmeler, yazıyor/ses kaydediyor gibi ek duyurular)"
+msgid "&Enable extended screen reader compatibility"
+msgstr "&Genişletilmiş ekran okuyucu uyumluluğunu etkinleştir"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
@@ -3302,14 +3297,8 @@ msgstr "&Geri"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "background_updates_label"
-msgid ""
-"&Download updates and transcription downloads in the background, without the"
-" progress window (WinZapp tells you before installing an update and when a "
-"download finishes)"
-msgstr ""
-"Güncellemeleri &ve yazıya döküm indirmelerini ilerleme penceresi olmadan "
-"arka planda indir (WinZapp bir güncellemeyi yüklemeden önce ve bir indirme "
-"bittiğinde haber verir)"
+msgid "&Download updates and transcription files in the background"
+msgstr "G&üncellemeleri ve döküm dosyalarını arka planda indir"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
@@ -15240,12 +15229,8 @@ msgstr "Tepkiler listesi"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "reactions_fixed_label"
-msgid ""
-"&Use fixed quick reactions: choose the emoji for each of the 12 positions "
-"instead of sorting by most used"
-msgstr ""
-"&Sabit hızlı tepkiler kullan: tepkileri en çok kullanılana göre sıralamak "
-"yerine 12 konumun her biri için emojiyi seç"
+msgid "&Use fixed quick reactions"
+msgstr "&Sabit hızlı tepkiler kullan"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/message_list.py
@@ -15630,12 +15615,8 @@ msgstr "Bu sohbet yeniden eşitleniyor"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "retain_group_temporary_messages_label"
-msgid ""
-"Retain disappearing messages of &groups (otherwise they are deleted, with "
-"their media files, when they expire)"
-msgstr ""
-"Gruplardaki &kaybolan mesajları sakla (aksi halde süreleri dolunca medya "
-"dosyalarıyla birlikte silinir)"
+msgid "&Keep disappearing messages of groups"
+msgstr "G&rupların kaybolan mesajlarını sakla"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/calls_panel.py
 #: client/ui/conversation_panel/message_menu.py client/ui/conversations.py
@@ -21704,14 +21685,8 @@ msgstr ""
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_options.py
 msgctxt "transcription_auto_any_age_check"
-msgid ""
-"Also transcribe the ones that arrive late, however long ago they were sent "
-"(for e&xample, all those received at once when the computer comes back on or"
-" online)"
-msgstr ""
-"Ne kadar &önce gönderilmiş olursa olsun, geç gelenleri de yazıya dök "
-"(örneğin bilgisayar yeniden açıldığında veya internete bağlandığında bir "
-"anda gelenlerin tümü)"
+msgid "Also transcri&be late arrivals, however old"
+msgstr "G&eç gelenleri de, ne kadar eski olursa olsun, dök"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_options.py
@@ -24948,12 +24923,8 @@ msgstr "Sesli &mesajları otomatik olarak sırayla çal"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_away_enabled"
-msgid ""
-"Consider &me away after a period without using WinZapp: show me offline and "
-"stop marking messages as read"
-msgstr ""
-"WinZapp kullanılmadan belirli bir süre geçtikten sonra beni uzakta say: "
-"&çevrimdışı görün ve mesajları okundu olarak işaretlemeyi bırak"
+msgid "Consider &me away after a while without using WinZapp"
+msgstr "Bir &süre WinZapp kullanmazsam beni uzakta say"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
@@ -25062,12 +25033,8 @@ msgstr "Esc, etkin sohbetteki a&ramayı temizler"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_escape_clears_selection"
-msgid ""
-"&Esc deselects the selected messages before closing the chat, and the "
-"selected chats in a list of chats"
-msgstr ""
-"Esc sohbeti kapatmadan önce seçili mesajların, sohbet &listesinde ise seçili"
-" sohbetlerin seçimini kaldırır"
+msgid "&Esc clears the selection before closing"
+msgstr "&Esc kapatmadan önce seçimi kaldırır"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
@@ -25473,12 +25440,8 @@ msgstr "Mesaj &listesinde bağlantı önizlemelerini göster"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_show_listbox_item_count"
-msgid ""
-"Display item position and count when using List bo&x mode (Only applies when"
-" List box mode is selected)"
-msgstr ""
-"Liste &kutusu modu kullanılırken öğe konumunu ve sayısını göster (Yalnızca "
-"Liste kutusu modu seçildiğinde geçerlidir)"
+msgid "Show item position and count in List bo&x mode"
+msgstr "Liste kutusu modunda &öğe konumunu ve sayısını göster"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ui_show_typing_row"
@@ -25512,12 +25475,8 @@ msgstr "Durumları ayrı bir &oynatıcıda göster (yeni bir iletişim kutusu a�
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_stay_online_in_background"
-msgid ""
-"Sta&y online even when WinZapp is closed (mark messages in all chats as read"
-" while I use the computer)"
-msgstr ""
-"Win&Zapp kapalıyken bile çevrimiçi kal (bilgisayarı kullanırken tüm "
-"sohbetlerdeki iletileri okundu olarak işaretle)"
+msgid "Sta&y online when WinZapp is closed"
+msgstr "W&inZapp kapalıyken de çevrimiçi kal"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/tray_restore_focus_options.py
@@ -26005,13 +25964,8 @@ msgstr ""
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "update_on_exit_label"
-msgid ""
-"Download updates automatically and install them when I e&xit WinZapp, "
-"without asking (closing the window to the tray does not count, and WinZapp "
-"does not open again afterwards)"
-msgstr ""
-"Güncellemeleri otomatik indir ve WinZapp'tan çıktığımda &sormadan yükle "
-"(pencereyi tepsiye kapatmak sayılmaz ve WinZapp sonrasında yeniden açılmaz)"
+msgid "I&nstall updates on exit (not when closing to tray)"
+msgstr "&Çıkışta güncellemeleri kur (tepsiye kapatırken değil)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/core/update_exit_notice.py
 #, python-brace-format
