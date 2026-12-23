@@ -54,6 +54,9 @@ you open a matching file; the reasoning is in `docs/traps/` and
    is a plain function with a direct test. A feature over ~150 lines is its
    own module. Delete dead helpers with the feature. Size budgets
    (`tests/test_god_file_split_structure.py`): split, don't raise.
+   **One rule, one place:** search for an existing implementation before writing
+   one, and let every entry point call the common code
+   (`docs/development/reuse-and-single-source-of-truth.md`).
 7. **Local sessions: one agent at a time, one serial test run at a time.**
    A local session runs on the maintainer's own machine, next to a live
    WinZapp (Chrome + Node). Several agents, or any agent running
@@ -96,6 +99,8 @@ The full standard is imported below and applies to every change. In short:
   and say which checks could not be run.
 
 @docs/development/performance-and-resource-management.md
+
+@docs/development/reuse-and-single-source-of-truth.md
 
 ## Testing by risk (standing rules)
 
