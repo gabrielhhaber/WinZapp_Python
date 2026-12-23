@@ -66,6 +66,19 @@ Agents and docs that run a tool through `uvx` name its version: `ruff@0.17.7` an
   largest source of wakeups while minimised. Changing them is a behaviour
   decision.
 
+### A closed loopback port is slow to answer on Windows
+
+Windows tries a refused connection again for about 2 s before it reports it, so
+a probe of a closed local port lasts its whole timeout: 0.5 s with a 0.5 s
+timeout. A listening one answered in 11 ms (median) and 15 ms (longest of 150
+probes). Starting the Neonize bridge made four closed probes of 0.5 s and then
+polled about once a second; a real start log showed 3.5 s. The probes that may
+be wrong without harm now last 0.15 s, the one that decides whether to start a
+bridge is confirmed with 0.5 s, and the poll is every 0.1 s: about 1.1 s of
+closed probes instead of 2 s, read from the code. The real start was not timed
+again. Do not shorten the confirming probe: a missed listener is a second bridge
+on the same session.
+
 ## Measuring memory
 
 Warm up first. Then repeat one action 100, 1000 and 3000 times and look at

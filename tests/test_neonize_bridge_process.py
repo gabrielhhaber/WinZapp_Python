@@ -708,3 +708,120 @@ def test_off_windows_the_creation_time_comes_from_psutil():
 
     assert nb._posix_created(900, _Psutil) == "1764000000.25"
     assert nb._posix_created(901, _Psutil) == ""
+
+
+class TestTheStartDoesNotWaitOnClosedPorts:
+    def test_the_probe_of_the_start_is_short_and_the_poll_is_quick(self, monkeypatch):
+        from core import neonize_bridge_process as nbp
+        seen = []
+        monkeypatch.setattr(nbp, "port_open", lambda port, host="127.0.0.1", timeout=0.5: seen.append(timeout) or False)
+        assert nbp.port_open_quick(6300) is False
+        assert seen == [nbp.QUICK_PROBE_SECONDS] and nbp.QUICK_PROBE_SECONDS <= 0.2
+        assert nbp.NeonizeBridge.__init__.__kwdefaults__["is_open"] is nbp.port_open_quick
+        assert nbp.START_POLL_SECONDS <= 0.1
+
+    def test_a_listening_port_is_found_by_the_quick_probe(self):
+        import socket
+        from core import neonize_bridge_process as nbp
+        with socket.socket() as server:
+            server.bind(("127.0.0.1", 0))
+            server.listen()
+            assert nbp.port_open_quick(server.getsockname()[1]) is True
+
+
+class TestAClosedPortWhereItMattersIsConfirmed:
+    def test_a_listener_that_missed_the_quick_probe_is_found_by_the_full_one(self):
+        from core import neonize_bridge_process as nbp
+        bridge = nbp.NeonizeBridge(port=6300, is_open=lambda port: False, confirm_open=lambda port: True)
+        assert bridge._confirmed_open() is True
+
+    def test_the_quick_default_confirms_with_the_full_probe(self):
+        from core import neonize_bridge_process as nbp
+        assert nbp.NeonizeBridge(port=6300)._confirm_open is nbp.port_open
+
+    def test_an_injected_probe_is_taken_as_it_is(self):
+        from core import neonize_bridge_process as nbp
+        bridge = nbp.NeonizeBridge(port=6300, is_open=lambda port: False)
+        assert bridge._confirmed_open() is False
+
+
+def test_a_running_bridge_that_missed_the_quick_probe_is_not_started_twice(tmp_path):
+    """The start-lock re-check confirms "closed" with the full probe: a listener
+    that was slow to answer is adopted, not raced by a second spawn."""
+    spawned = []
+    handle = _handle(_with_secret(_bridge(tmp_path)), port_open=False, spawned=spawned)
+    handle._confirm_open = lambda port: True
+    assert handle.start() is True
+    assert spawned == []
+
+
+class TestAMissedNodeIsStillRecovered:
+    """Switching to Neonize while a WPPConnect Node holds the port, on a machine
+    slow enough for the quick probe to miss it: the full probe finds it inside
+    the start lock, and it gets the wait it would have had if seen at once."""
+
+    def _start(self, tmp_path, *, users=(), listeners=(4242,), node_leaves=False):
+        killed, spawned, inside, waited_inside = [], [], [], []
+        gone = lambda: bool(killed) or (node_leaves and len(spawned) == 0 and slept[0] > 2)
+        slept = [0]
+        handle = _handle(
+            _bridge(tmp_path), port_open=lambda: bool(spawned), killed=killed, spawned=spawned,
+            proc=_Proc(pid=900), node_listeners=lambda port: list(listeners),
+            node_users=lambda pid: list(users),
+            identity=lambda port: _bridge_says()(port) if spawned else NODE_SAYS(port))
+        handle._confirm_open = lambda port: bool(spawned) or not gone()
+        real_sleep, real_lock = handle._sleep, handle._lock
+
+        def sleep(seconds):
+            slept[0] += 1
+            if inside and not spawned:
+                waited_inside.append(seconds)
+            return real_sleep(seconds)
+
+        class Lock:
+            def __init__(self, run):
+                self._lock = real_lock(run)
+
+            def __enter__(self):
+                inside.append(1)
+                return self._lock.__enter__()
+
+            def __exit__(self, *exc):
+                inside.pop()
+                return self._lock.__exit__(*exc)
+
+        handle._sleep, handle._lock = sleep, Lock
+        return handle.start(), killed, spawned, waited_inside
+
+    def test_a_leftover_node_is_stopped_and_the_bridge_starts(self, tmp_path):
+        ok, killed, spawned, waited_inside = self._start(tmp_path)
+        assert ok is True and killed == [4242] and len(spawned) == 1
+        assert waited_inside == [], "the other clients' lock was held during the wait"
+
+    def test_a_node_that_leaves_by_itself_is_waited_for(self, tmp_path):
+        ok, killed, spawned, _ = self._start(tmp_path, node_leaves=True)
+        assert ok is True and killed == [] and len(spawned) == 1
+
+    def test_a_node_in_use_by_another_account_stays(self, tmp_path):
+        ok, killed, spawned, _ = self._start(tmp_path, users=[{"account_id": "b", "pid": 5}])
+        assert ok is False and killed == [] and spawned == []
+
+
+def test_the_wait_for_the_port_polls_quickly(tmp_path):
+    """Once every 0.5 s added up to a second to a bridge that was already up."""
+    slept = []
+    opened = iter([False, False, False, False, True])   # start, lock, then three polls
+    handle = _handle(_bridge(tmp_path), port_open=lambda: next(opened, True), proc=_Proc(pid=900))
+    handle._sleep = slept.append
+    assert handle.start() is True
+    assert slept == [nb.START_POLL_SECONDS] * 2
+
+
+def test_the_port_is_free_only_when_the_full_probe_agrees(tmp_path):
+    """A Node the quick probe missed still holds the port: starting now would
+    fail to bind."""
+    asked = []
+    handle = _handle(_bridge(tmp_path), port_open=False)
+    handle._confirm_open = lambda port: asked.append(port) or len(asked) < 3
+    assert handle._waited_port_free() is True
+    assert len(asked) == 3
