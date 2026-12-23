@@ -23,6 +23,7 @@ What waits longer:
 
 import logging
 
+from core.remote_deletions import message_timestamp_seconds
 from main_window.message_rules import _MAX_RESIDENT_MESSAGES_PER_CHAT
 
 RELEASE_AFTER_MS = 60_000
@@ -97,12 +98,15 @@ def _trim_records(panel, jid) -> bool:
     """Cut the chat's records to the newest ones. False: ask again later."""
     if panel.conversation is not None and panel.conversation.get("remoteJid") == jid:
         return True             # open again; closing it asks again
-    chat = getattr(panel.main_window, "chats", {}).get(jid) or {}
+    chat = panel.main_window.get_chat(jid) or {}      # also under its other identifier
     records = ((chat.get("messages") or {}).get("messages") or {}).get("records")
     if not records or len(records) <= _MAX_RESIDENT_MESSAGES_PER_CHAT:
         return True
     if _being_sent(records):
         return False
+    # A page of older messages is merged in front as it came, and one kept under
+    # the chat's other identifier can be newer than what was loaded.
+    records.sort(key=message_timestamp_seconds)
     del records[:len(records) - _MAX_RESIDENT_MESSAGES_PER_CHAT]
     return True
 

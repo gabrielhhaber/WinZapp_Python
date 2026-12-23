@@ -44,7 +44,7 @@ class _Panel:
     and in the chat's records, the same objects, as history_loading leaves them."""
 
     def __init__(self, rows=5000):
-        messages = [_Msg(key={"id": f"M{i}"}) for i in range(rows)]
+        messages = [_Msg(key={"id": f"M{i}"}, messageTimestamp=1000 + i) for i in range(rows)]
         self.conversation = None
         self._sorted_messages = list(messages)
         self._all_sorted_messages = list(messages)
@@ -54,6 +54,7 @@ class _Panel:
         self._current_audio_id = None
         self._typing_row_list, self._typing_row_text = object(), "typing"
         self.main_window = SimpleNamespace(chats={JID: _chat(messages)})
+        self.main_window.get_chat = self.main_window.chats.get
         self.timers = []
 
     def closed(self, jid=JID):
@@ -74,6 +75,17 @@ class _Panel:
 
 def _chat(messages):
     return {"messages": {"messages": {"records": list(messages), "total": len(messages)}}}
+
+
+def test_a_newer_page_merged_in_front_is_not_what_goes():
+    """_merge_history_into_records() puts a page in front without sorting, and
+    the page of the chat's other identifier can be the newer one."""
+    panel = _Panel()
+    records = panel.records()
+    records[:] = records[4000:] + records[:4000]
+    panel.closed()
+    panel.fire()
+    assert [m["key"]["id"] for m in panel.records()] == [f"M{i}" for i in range(5000 - CAP, 5000)]
 
 
 def test_the_rows_and_the_older_records_go_after_the_wait():
