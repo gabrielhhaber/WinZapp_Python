@@ -129,6 +129,17 @@ class TestWhatChangedWhileTheDialogWasOpen:
         assert not still_valid_for(True, before, after)
         assert still_valid_for(False, before, after)    # "for me" is unaffected
 
+    def test_a_message_that_gained_everyone_is_never_revoked_unasked(self):
+        msgs = [msg(), msg(mine=False)]
+        before = plan_delete(msgs, ctx(group=True))
+        after = plan_delete(msgs, ctx(group=True, admin=True))
+        assert not still_valid_for(True, before, after)
+        assert still_valid_for(False, before, after)
+
+    def test_a_mixed_selection_with_an_unconfirmed_send_has_the_note(self):
+        plan = plan_delete([msg(), msg(_local_id="v", _send_unconfirmed=True)], ctx())
+        assert delete_texts(plan, _T()).note == "delete_not_everyone_note"
+
     def test_a_lost_admin_role_stops_the_everyone_answer(self):
         theirs = msg(mine=False)
         before = plan_delete([theirs], ctx(group=True, admin=True))

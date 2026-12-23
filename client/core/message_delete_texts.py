@@ -35,7 +35,7 @@ def delete_texts(plan: DeletePlan, translate) -> DeleteTexts:
                     translate("delete_msg_confirm_bulk").format(count=plan.count))
     notes = []
     if plan.can_choose_scope:
-        if DeleteKind.LOCAL in plan.kinds:
+        if {DeleteKind.LOCAL, DeleteKind.DISCARD_UNSENT} & set(plan.kinds):
             notes.append(translate("delete_not_everyone_note"))
         if plan.sending_count:
             notes.append(translate("delete_unsent_note"))

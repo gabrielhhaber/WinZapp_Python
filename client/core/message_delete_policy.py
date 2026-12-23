@@ -126,12 +126,13 @@ def still_valid_for(chosen_everyone: bool, before: DeletePlan,
 
     The dialog runs its own event loop, so a message may have been sent, taken
     back, or lost the sender's right to be deleted for everyone by the time the
-    user answers. With a "for everyone" answer every message that allowed it
-    must still allow it, and a message the user asked to stop sending must still
+    user answers. With a "for everyone" answer the messages that allow it must be
+    exactly the ones that did (a revoke cannot be undone, so none is added
+    either), and a message the user asked to stop sending must still
     be unsent: once it is on its way there is nothing to cancel. Nothing is ever
     turned into a different deletion without asking."""
     if chosen_everyone and any(
-            was is DeleteKind.EVERYONE and now is not DeleteKind.EVERYONE
+            (was is DeleteKind.EVERYONE) != (now is DeleteKind.EVERYONE)
             for was, now in zip(before.kinds, after.kinds)):
         return False
     for was, now in zip(before.kinds, after.kinds):
