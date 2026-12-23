@@ -214,12 +214,14 @@ class TestSyncMessageRows:
 class TestNothingElseClearsTheList:
     def test_only_the_resync_fallback_calls_delete_all_on_the_message_list(self):
         """Structural guard: a new DeleteAllItems() on messages_list anywhere in
-        the panel's modules brings the re-announcement bug back."""
+        the panel's modules brings the re-announcement bug back. The rows of
+        a closed conversation are no refresh: the list is hidden and no row is
+        being read (closed_release.py checks that none is open)."""
         offenders = []
         files = [ROOT / "client" / "ui" / "conversations.py"]
         files += sorted((ROOT / "client" / "ui" / "conversation_panel").glob("*.py"))
         for path in files:
-            if path.name == "message_rows.py":
+            if path.name in ("message_rows.py", "closed_release.py"):
                 continue
             lines = path.read_text(encoding="utf-8").splitlines()
             for number, line in enumerate(lines, 1):
