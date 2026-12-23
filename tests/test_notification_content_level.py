@@ -128,7 +128,12 @@ class TestWiring:
         src = main_window_method_source("on_new_message")
         assert "notification_content_level(self.settings)" in src
         assert "self.notification_manager.send_sound_only(remote_jid)" in src
-        assert 'self.i18n.t("notif_hidden_message")' in src
+        # The level decides inside the helper, which holds the neutral line.
+        assert "background_message_content(" in src
+        from core import notification_manager
+        import inspect
+        assert 'i18n.t("notif_hidden_message")' in inspect.getsource(
+            notification_manager.background_message_content)
         # Only after the on/off switch: off still means nothing at all.
         assert src.index('"notifications_enabled"') < src.index("notification_content_level(")
         # Sound only is decided before a locked chat's private wording.

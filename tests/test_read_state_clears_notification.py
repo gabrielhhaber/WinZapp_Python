@@ -13,7 +13,7 @@ class _Manager:
     def __init__(self):
         self.cleared = []
 
-    def clear_for_chat(self, jid):
+    def clear_for_chat(self, jid, seq=0, force=False, only_tracked=False):
         self.cleared.append(jid)
 
 

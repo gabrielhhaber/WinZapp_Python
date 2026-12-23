@@ -176,6 +176,9 @@ uv run translations-check               # release-ready catalog validation
   `neonize_bridge/neonize_upstream.json`; CI: `.github/workflows/neonize-dll.yml`.
 - `macos/` is a Mac-only layer the Windows build never runs; what it asks of
   a Windows change: `docs/reference/macos.md`.
+  A change to behaviour both platforms have covers both, with one shared rule and
+  a thin adapter each; a system notification defines its whole life
+  (`docs/development/system-notifications-and-platforms.md`).
 
 ## Architecture
 

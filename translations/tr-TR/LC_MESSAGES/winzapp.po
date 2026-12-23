@@ -9193,7 +9193,7 @@ msgid "Message from {name} edited"
 msgstr "{name} kişisinin mesajı düzenlendi"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/core/notification_manager.py client/main_window/message_events.py
+#: client/core/notification_manager.py
 #, python-brace-format
 msgctxt "fg_new_msg"
 msgid "New message from {name}"
@@ -13899,7 +13899,7 @@ msgid "Message edited"
 msgstr "Mesaj düzenlendi"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/core/notification_manager.py client/main_window/message_events.py
+#: client/core/notification_manager.py
 msgctxt "notif_hidden_message"
 msgid "New message"
 msgstr "Yeni mesaj"
@@ -13986,9 +13986,17 @@ msgstr "Mesajınıza {emoji} ile tepki verdi: {text}"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/core/notification_manager.py
+#, python-brace-format
 msgctxt "notif_replied_to_you"
-msgid "Replied to you"
-msgstr "Sizi yanıtladı"
+msgid "{name} replied to you"
+msgstr "{name} sizi yanıtladı"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/core/notification_manager.py
+#, python-brace-format
+msgctxt "notif_replied_to_you_text"
+msgid "{name} replied to you: {text}"
+msgstr "{name} sizi yanıtladı: {text}"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/core/notification_manager.py

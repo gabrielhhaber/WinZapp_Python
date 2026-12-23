@@ -331,3 +331,10 @@ Tier 0 first (always present, see "What Tier 0 reports"). Then Tier 1, each
 with file:line, the failure scenario, and the fix. Then Tier 2. Then one
 grouped list of nits. Then a one-line verdict: safe to merge, or what blocks
 it. A Tier 0 block overrides every other verdict.
+
+A change that posts, updates or removes a system notification, or that changes
+behaviour both platforms have, is checked against
+`docs/development/system-notifications-and-platforms.md`: a notification
+without a defined life (creation, update, removal, duplicates, sync,
+resources), a rule written separately for Windows and for macOS, or a change
+that reaches one platform and not the other without a documented limit is a finding.

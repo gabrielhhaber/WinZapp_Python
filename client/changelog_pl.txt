@@ -304,6 +304,7 @@ POPRAWKI
 - Schowek: odszyfrowane kopie, które WinZapp tworzy podczas kopiowania pliku lub wklejania obrazu, są teraz usuwane z folderu tymczasowego po tygodniu, nigdy gdy schowek jeszcze je zawiera, a wklejony obraz usunięty przed wysłaniem jest kasowany od razu. Kopie, które wcześniejsze wersje tworzyły przy kopiowaniu pliku, są czyszczone w ten sam sposób.
 - Bezpieczeństwo: requests, urllib3, certifi, idna, anyio, cryptography i Pillow zaktualizowano do wersji usuwających znane luki bezpieczeństwa.
 - Lista wiadomości: w wierszu wiadomości z reakcjami nie ma już zbędnej spacji przed kropką poprzedzającą reakcje ani powtórzonej kropki.
+- Powiadomienia: powiadomienie czatu znika teraz, gdy tylko czat zostanie przeczytany, także na telefonie lub innym urządzeniu, oraz gdy pokazana wiadomość zostanie usunięta. Każdy czat ma własne powiadomienie, również po ponownym uruchomieniu WinZapp, a odpowiedź jest czytana jako "Odpowiedź od Gustavo do Ciebie: tekst" (PR 1370, tareh7z).
 
 V3.0.1.0
 

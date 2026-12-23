@@ -104,7 +104,15 @@ def test_only_the_toast_paths_ask_for_the_toast_order():
 
     src = (Path(__file__).resolve().parents[1] / "client" / "main_window"
            / "message_events.py").read_text(encoding="utf-8")
-    assert src.count("format_notification_title(msg, self, self.i18n, toast=True)") == 2
-    # Three spoken ones: fg_new_msg, reaction speech and the virtual buffer's
-    # "New message from <name>" announcement.
-    assert src.count("format_notification_title(msg, self, self.i18n)") == 3
+    # The message toast is built by background_message_content (toast=True
+    # inside it); the reaction toast asks for it itself.
+    assert src.count("format_notification_title(msg, self, self.i18n, toast=True)") == 1
+    assert "background_message_content(" in src
+    from core import notification_manager
+    import inspect
+    helper = inspect.getsource(notification_manager.background_message_content)
+    assert helper.count("toast=True") == 2
+    # Spoken ones never ask for it: fg_new_msg and reaction speech here, and
+    # the other-conversation line (spoken_other_conversation).
+    assert src.count("format_notification_title(msg, self, self.i18n)") == 2
+    assert "toast=True" not in inspect.getsource(notification_manager.spoken_other_conversation)

@@ -9151,7 +9151,7 @@ msgid "Message from {name} edited"
 msgstr "Zpráva od: {name} byla upravena"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/core/notification_manager.py client/main_window/message_events.py
+#: client/core/notification_manager.py
 #, python-brace-format
 msgctxt "fg_new_msg"
 msgid "New message from {name}"
@@ -13846,7 +13846,7 @@ msgid "Message edited"
 msgstr "Zpráva upravena"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/core/notification_manager.py client/main_window/message_events.py
+#: client/core/notification_manager.py
 msgctxt "notif_hidden_message"
 msgid "New message"
 msgstr "Nová zpráva"
@@ -13933,9 +13933,17 @@ msgstr "reakce {emoji} na: {text}"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/core/notification_manager.py
+#, python-brace-format
 msgctxt "notif_replied_to_you"
-msgid "Replied to you"
-msgstr "Odpověděl vám"
+msgid "{name} replied to you"
+msgstr "Odpověď od {name} pro vás"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/core/notification_manager.py
+#, python-brace-format
+msgctxt "notif_replied_to_you_text"
+msgid "{name} replied to you: {text}"
+msgstr "Odpověď od {name} pro vás: {text}"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/core/notification_manager.py

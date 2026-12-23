@@ -38,7 +38,7 @@ def clear_open_conversation_toast(window) -> None:
             return
         jid = (panel.conversation or {}).get("remoteJid", "")
         if jid:
-            manager.clear_for_chat(jid)
+            manager.clear_for_chat(jid, force=True)
     except Exception:
         logging.exception("[notify] clearing the open chat's toast failed")
 

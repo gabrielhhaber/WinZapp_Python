@@ -129,3 +129,10 @@ what you tested and what you left out. Commit only when the user asks.
 
 Ask, or implement the smallest version and state what you assumed. Never
 invent a name, setting key or API — grep for it.
+
+A change that posts, updates or removes a system notification, or that changes
+behaviour both platforms have, must follow
+`docs/development/system-notifications-and-platforms.md`: a notification
+without a defined life (creation, update, removal, duplicates, sync,
+resources), a rule written separately for Windows and for macOS, or a change
+that reaches one platform and not the other without a documented limit is a defect before you hand it over.

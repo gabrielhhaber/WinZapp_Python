@@ -29,6 +29,7 @@ from core.utils import (
     is_phone_like,
 )
 from core.transcription import stored as stored_transcription
+from core.notification_sync import rename_chat_notification
 
 
 
@@ -91,6 +92,7 @@ class IdentityMixin:
             return
         if lid_jid not in self.chats:
             return
+        rename_chat_notification(self, lid_jid, phone_jid, merged=phone_jid in self.chats)
         if phone_jid in self.chats:
             dst_records = (
                 self.chats[phone_jid]
