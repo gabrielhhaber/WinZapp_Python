@@ -38,7 +38,7 @@ def test_each_group_is_in_its_window_and_off_the_tab():
         assert not keys & tab, window
     # What stays on the tab: the model, where it runs, the language.
     assert {"transcription_model_label", "transcription_device_label",
-            "transcription_language_label", "transcription_auto_transcribe_check"} <= tab
+            "transcription_language_label", "transcription_auto_mode_label"} <= tab
 
 
 def test_the_two_reuse_rows_are_never_in_one_window():

@@ -21651,6 +21651,12 @@ msgstr ""
 "vypněte: v Místním přepisu nebo v Online AI: přepisy a popisy."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/transcription_options.py
+msgctxt "transcription_auto_mode_label"
+msgid "Auto&matic transcription of received voice messages and videos:"
+msgstr "&Automatický přepis přijatých hlasových zpráv a videí:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/main_window/auto_transcription.py
 #, python-brace-format
 msgctxt "transcription_auto_paused"
@@ -21667,12 +21673,6 @@ msgstr ""
 "Zapnutím se vypne automatický přepis pomocí online poskytovatelů (karta "
 "Online AI: přepisy a popisy), aby se hlasová zpráva nepřepisovala dvakrát. "
 "Pokračovat?"
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/transcription_options.py
-msgctxt "transcription_auto_transcribe_check"
-msgid "Auto&matically transcribe received voice messages and videos"
-msgstr "&Automaticky přepisovat přijaté hlasové zprávy a videa"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "transcription_backend_faster_whisper"
