@@ -938,7 +938,9 @@ class ConversationDataDialog(ConversationStarredTabMixin, CommonGroupsTabMixin, 
         # The API wraps the contact under "response"; the top-level "status" is
         # the request result ("success"), not profile data — read from response.
         cdata = data.get("response") if isinstance(data.get("response"), dict) else {}
-        name  = cdata.get("name") or cdata.get("formattedName") or data.get("name") or self._name
+        name  = bot_chat_rename.overview_name(
+            self._jid, self._name,
+            cdata.get("name") or cdata.get("formattedName") or data.get("name"))
 
         # Resolve phone number: @lid JIDs are opaque device IDs, not phone
         # numbers — bridge them to the real phone JID via the reverse cache.

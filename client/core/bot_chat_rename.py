@@ -18,6 +18,14 @@ def can_rename(jid: str) -> bool:
     return is_meta_ai_jid(jid)
 
 
+def overview_name(jid: str, shown: str, fetched: str) -> str:
+    """The name Chat info reads. A renamed bot chat keeps the name the app
+    shows: the server still answers with the original one."""
+    if can_rename(jid):
+        return shown or fetched
+    return fetched or shown
+
+
 def apply_name(mw, jid: str, text: str) -> str:
     """Give the bot chat *jid* the name *text*; blank returns the original one.
 

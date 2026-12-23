@@ -66,6 +66,7 @@ class _Window:
     save_local_contact = MainWindow.save_local_contact
     _lid_for_local_contact = MainWindow._lid_for_local_contact
     _refresh_views_after_contact_change = MainWindow._refresh_views_after_contact_change
+    _retitle_open_conversation = MainWindow._retitle_open_conversation
     _get_contact_tolerant = MainWindow._get_contact_tolerant
     _phone_digits_equivalent = staticmethod(MainWindow._phone_digits_equivalent)
     _is_bad_contact_name = staticmethod(MainWindow._is_bad_contact_name)
