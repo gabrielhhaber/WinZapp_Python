@@ -1177,6 +1177,14 @@ class WindowChromeMixin:
         showed the server logging back in the same second the client wiped)."""
         old_token = self._get_wa_token()
         pi = self.settings.setdefault("privateinfo", {})
+        # This account's notifications must not outlive its confirmed logout.
+        # (Only this account's: they carry its own group, so other accounts and
+        # unrelated notices such as an update are left alone. A session that
+        # merely could not be resumed keeps them; the next sync's sweep retires
+        # whatever turns out to be read.)
+        manager = getattr(self, "notification_manager", None)
+        if manager is not None and wipe:
+            manager.clear_all()
         self._set_wa_token("")
         pi.pop("WA_phone_number", None)
         pi.pop("paired", None)

@@ -304,6 +304,7 @@ CORECTĂRI
 - Clipboard: copiile decriptate pe care WinZapp le face când copiezi un fișier sau lipești o imagine sunt acum șterse din folderul temporar după o săptămână, niciodată cât timp clipboardul le conține încă, iar o imagine lipită pe care o elimini înainte de trimitere este ștearsă imediat. Copiile făcute de versiunile anterioare la copierea unui fișier sunt curățate la fel.
 - Securitate: requests, urllib3, certifi, idna, anyio, cryptography și Pillow au fost actualizate la versiuni care remediază avertismente de securitate cunoscute.
 - Lista de mesaje: pe rândul unui mesaj cu reacții nu mai există un spațiu în plus înaintea punctului care precedă reacțiile și nici un punct repetat.
+- Notificări: notificarea unei conversații dispare acum imediat ce este citită, chiar și pe telefon sau pe alt dispozitiv, și când mesajul afișat este șters. Fiecare conversație are propria notificare, și după repornirea WinZapp, iar un răspuns se citește ca "Nume v-a răspuns: text" (PR 1370, de la tareh7z).
 
 V3.0.1.0
 

@@ -304,6 +304,7 @@ OPRAVY
 - Schránka: dešifrované kopie, které WinZapp vytvoří při kopírování souboru nebo vkládání obrázku, se nyní po týdnu odstraní z dočasné složky, nikdy dokud je schránka ještě obsahuje, a vložený obrázek, který před odesláním odeberete, se odstraní hned. Kopie, které dřívější verze vytvořily při kopírování souboru, se čistí stejně.
 - Zabezpečení: requests, urllib3, certifi, idna, anyio, cryptography a Pillow byly aktualizovány na verze, které opravují známé bezpečnostní problémy.
 - Seznam zpráv: na řádku zprávy s reakcemi už není přebytečná mezera před tečkou, která předchází reakcím, ani zdvojená tečka.
+- Oznámení: oznámení chatu nyní zmizí, jakmile je chat přečten, i na telefonu nebo jiném zařízení, a také když je zobrazená zpráva smazána. Každý chat má vlastní oznámení, i po restartu WinZappu, a odpověď se čte jako "Odpověď od Gustavo pro vás: text" (PR 1370, od tareh7z).
 
 V3.0.1.0
 

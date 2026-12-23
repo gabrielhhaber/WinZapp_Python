@@ -9288,7 +9288,7 @@ msgid "Message from {name} edited"
 msgstr "Messaggio da {name} modificato"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/core/notification_manager.py client/main_window/message_events.py
+#: client/core/notification_manager.py
 #, python-brace-format
 msgctxt "fg_new_msg"
 msgid "New message from {name}"
@@ -14081,7 +14081,7 @@ msgid "Message edited"
 msgstr "Messaggio modificato"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/core/notification_manager.py client/main_window/message_events.py
+#: client/core/notification_manager.py
 msgctxt "notif_hidden_message"
 msgid "New message"
 msgstr "Nuovo messaggio"
@@ -14168,9 +14168,17 @@ msgstr "ha reagito con {emoji} a: {text}"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/core/notification_manager.py
+#, python-brace-format
 msgctxt "notif_replied_to_you"
-msgid "Replied to you"
-msgstr "Ti ha risposto"
+msgid "{name} replied to you"
+msgstr "{name} ti ha risposto"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/core/notification_manager.py
+#, python-brace-format
+msgctxt "notif_replied_to_you_text"
+msgid "{name} replied to you: {text}"
+msgstr "{name} ti ha risposto: {text}"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/core/notification_manager.py

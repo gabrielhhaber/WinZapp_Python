@@ -26,6 +26,7 @@ from ui.conversation_panel.list_bulk import write_rows_deleted
 from ui.conversation_panel.media_paths import (
     discard_nr_pending_resend)
 from core.utils import to_editor_line_endings
+from core.notification_sync import retire_message_notifications
 from core.ordered_db_writes import submit_db_write
 from core.remote_message_state import chat_aliases
 from core.server_event_journal import op_delete_messages
@@ -173,6 +174,9 @@ class MessageActionsMixin:
         """
         if not msg_ids:
             return
+        # A notification that shows one of these messages must not outlive it.
+        retire_message_notifications(
+            self.main_window, (self.conversation or {}).get("remoteJid", ""), msg_ids)
         # A fourth-option note (neural reduction failed, user chose to keep
         # it pending) leaves voice_messages/<id>.resend.enc behind; every
         # row-removal path (delete, successful resend) ends its need for it.

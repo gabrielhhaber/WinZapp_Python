@@ -13,6 +13,7 @@ from app_paths import resource_path
 from core import (bind_census, channel_invites, gc_pauses, group_invites,
                   stall_diagnostics, ui_census, ui_latency)
 from core.chat_row_text import name_with_unread, unread_position
+from core.notification_sync import reconcile_notifications
 from core.conversation_view import ARCHIVED
 from core.listed_chats import channels_listed, is_listed_chat
 from core.revoked_record import is_revoke_protocol, is_revoked_record
@@ -504,6 +505,9 @@ class ChatListMixin:
             # Drawn there, not in the row's text: a chat muted or blocked.
             for panel in (self.archived_conversations_panel, self.locked_conversations_panel):
                 panel.conversations_list.Refresh()
+        # A chat read elsewhere (the phone, another linked device) is read here
+        # too: its notification must not stay in the notification area.
+        reconcile_notifications(self)
         # Refresh title whenever chat list / unread counts change.
         # Tray tooltip is only refreshed while the window is hidden — when
         # visible the title already shows unread counts, and RemoveIcon/SetIcon

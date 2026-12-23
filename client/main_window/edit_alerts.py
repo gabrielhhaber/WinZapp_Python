@@ -133,7 +133,7 @@ class EditAlertsMixin:
                     return
                 self._play_edit_sound(remote_jid, edit_alerts.FOREGROUND)
                 if edit_alerts.toggle_on(self.settings, jid, edit_alerts.SPEAK_FOREGROUND):
-                    title = format_notification_title(record, self, self.i18n)
+                    title = format_notification_title(record, self, self.i18n, relation=False)
                     self.output(self.i18n.t("fg_edited_msg").format(name=title) + f": {body}")
                 return
 
@@ -158,7 +158,7 @@ class EditAlertsMixin:
             )
             content = background_notification_content(
                 notification_content_level(self.settings),
-                format_notification_title(record, self, self.i18n, toast=True),
+                format_notification_title(record, self, self.i18n, toast=True, relation=False),
                 self.i18n.t("notif_edited_message").format(text=body),
                 self.i18n.t("notif_hidden_edit"),
             )

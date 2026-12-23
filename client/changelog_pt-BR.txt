@@ -304,6 +304,7 @@ CORREÇÕES
 - Área de transferência: as cópias descriptografadas que o WinZapp faz ao copiar um arquivo ou colar uma imagem agora são apagadas da pasta temporária depois de uma semana, nunca enquanto a área de transferência ainda as contém, e uma imagem colada que você remove antes de enviar é apagada na hora. As cópias que versões anteriores fizeram ao copiar um arquivo são limpas do mesmo modo.
 - Segurança: requests, urllib3, certifi, idna, anyio, cryptography e Pillow foram atualizados para versões que corrigem avisos de segurança conhecidos.
 - Lista de mensagens: na linha de uma mensagem com reações, não há mais um espaço sobrando antes do ponto que vem antes das reações, nem um ponto repetido.
+- Notificações: a notificação de uma conversa agora some assim que ela é lida, mesmo no celular ou em outro aparelho, e quando a mensagem mostrada é apagada. Cada conversa tem a sua notificação, inclusive depois de reiniciar o WinZapp, e uma resposta é lida como "Fulano respondeu a você: texto" (PR 1370, de tareh7z).
 
 V3.0.1.0
 

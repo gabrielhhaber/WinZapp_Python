@@ -61,6 +61,7 @@ from core.utils import (
 )
 from core.remote_message_state import chat_aliases
 from core.transcription import stored as stored_transcription
+from core.notification_sync import retire_message_notifications
 from core.ordered_db_writes import submit_db_write
 from core.pending_delete_reads import stored_message
 from core.server_event_journal import op_edit_events
@@ -114,6 +115,8 @@ class MessageEventsMixin:
                 logging.error(f"[_apply_remote_revoke] Failed to persist revoked message: {e}")
         self._msg_bg_executor.submit(_bg_persist)
         self._revoke_stored_copies(remote_jid, msg_id, existing["message"])
+        # The revoked text must not stay readable in a notification.
+        retire_message_notifications(self, remote_jid, msg_id)
 
         if hasattr(self, "conversations_panel"):
             wx.CallAfter(self.conversations_panel.on_message_revoked, msg_id)
@@ -1339,7 +1342,7 @@ class MessageEventsMixin:
             return
 
         from core.notification_manager import (
-            SILENT_SOUND_EVENT, format_notification_title, format_notification_body,
+            SILENT_SOUND_EVENT, format_notification_body,
             format_locked_notification,
         )
 
@@ -1420,7 +1423,7 @@ class MessageEventsMixin:
             log_background_skip("burst limit")
             return
         from core.notification_manager import (
-            background_notification_content, notification_content_level,
+            background_message_content, notification_content_level,
         )
         # How much the notification says (issue #258). A locked chat keeps its
         # own private wording at every level but "sound only".
@@ -1434,10 +1437,9 @@ class MessageEventsMixin:
                 effective_unread_count(chat), self.i18n, self.app_name
             )
         else:
-            title, body = background_notification_content(
-                level, format_notification_title(msg, self, self.i18n, toast=True), body,
-                self.i18n.t("notif_hidden_message"),
-            )
+            # Only "full" carries the text; a reply is one sentence with it.
+            title, body = background_message_content(
+                level, msg, self, self.i18n, body)
 
         # The toast is the ONLY announcement a backgrounded message gets.
         # Speaking it through AO2 here as well used to make every background
@@ -1527,7 +1529,7 @@ class MessageEventsMixin:
         )
         from core.notification_manager import (
             format_foreground_message, format_locked_notification,
-            format_notification_title,
+            format_notification_title, spoken_new_message, spoken_other_conversation,
         )
         speech = self.settings.get("speech_content", {})
         if locked and not is_current_conv:
@@ -1542,14 +1544,12 @@ class MessageEventsMixin:
             play_foreground_message_sound(self, SCOPE_ACTIVE, remote_jid)
             if speech.get("speak_active_conv_messages", True):
                 speak(format_foreground_message(msg, self, self.i18n, body) if show_body
-                      else self.i18n.t("fg_new_msg").format(
-                          name=format_notification_title(msg, self, self.i18n)))
+                      else spoken_new_message(
+                          self.i18n, format_notification_title(msg, self, self.i18n)))
             return
         play_foreground_message_sound(self, SCOPE_OTHER, remote_jid)
         if speech.get("speak_other_conv_messages", True):
-            title = format_notification_title(msg, self, self.i18n)
-            said = self.i18n.t("fg_new_msg").format(name=title)
-            speak(f"{said}: {body}" if show_body else said)
+            speak(spoken_other_conversation(msg, self, self.i18n, body, show_body))
 
     def _learn_sender_name(self, msg: dict, live: bool = False) -> bool:
         """Remember the pushName a message carries for its sender JID.

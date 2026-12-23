@@ -30,7 +30,8 @@ def actual(path, cls, method):
     fn.decorator_list = []
     ns = {"logging": logging, "link_alias": link_alias, "lid_phone_pair_allowed": lid_phone_pair_allowed,
           "retire_cross_self_aliases": retire_cross_self_aliases,
-          "other_brazilian_mobile_jid": other_brazilian_mobile_jid}
+          "other_brazilian_mobile_jid": other_brazilian_mobile_jid,
+          "rename_chat_notification": lambda *args, **kwargs: None}
     exec(compile(ast.Module(body=[fn], type_ignores=[]), str(ROOT / path), "exec"), ns)
     return ns[method]
 

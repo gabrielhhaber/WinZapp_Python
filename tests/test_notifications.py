@@ -18,11 +18,13 @@ attributes those methods use.
 """
 
 import queue
+from types import SimpleNamespace
 import time
 
 import pytest
 import wx
 
+from core.notification_ledger import NotificationLedger
 from core.notification_manager import (
     NotificationManager,
     format_locked_notification,
@@ -94,7 +96,6 @@ def _chat(unread=0, records=1):
 class _Stub:
     """Minimal stand-in for NotificationManager."""
 
-    TOAST_TAG = NotificationManager.TOAST_TAG
     TOAST_GRP = NotificationManager.TOAST_GRP
     _TOAST_LIKELY_GONE_SECONDS = NotificationManager._TOAST_LIKELY_GONE_SECONDS
     _TOAST_REACTIONS = NotificationManager._TOAST_REACTIONS
@@ -105,7 +106,11 @@ class _Stub:
 
     _coalesce_pending     = NotificationManager._coalesce_pending
     _chat_key             = NotificationManager._chat_key
-    _clear_active_toasts  = NotificationManager._clear_active_toasts
+    _hide_active_banners = NotificationManager._hide_active_banners
+    _toast_tag = NotificationManager._toast_tag
+    _toast_group = NotificationManager._toast_group
+    _toast_tags = NotificationManager._toast_tags
+    _history_items = lambda self: []
     _dispatch             = NotificationManager._dispatch
     _do_reply             = NotificationManager._do_reply
 
@@ -114,8 +119,9 @@ class _Stub:
 
     def __init__(self, toaster=None, interactable=False, chats=None, locked_jids=None):
         self._queue = queue.Queue()
+        self._ledger = NotificationLedger()
+        self._secret = b"test-secret-0123456789abcdef"
         self._toaster = toaster
-        self._last_toast = None
         self._last_shown_at = None
         self._interactable = interactable
         self.i18n = _FakeI18n()
@@ -245,54 +251,70 @@ class TestCoalesceSettleWindow:
         assert elapsed < 0.30 * 2
 
 
-class TestClearActiveToasts:
-    def test_removes_the_whole_group(self):
+class _History:
+    """The toast history WinRT would return, with a notifier that records hides."""
+
+    def __init__(self, items):
+        self.items = items
+        self.hidden = []
+        self.toastNotifier = self
+
+    def hide(self, item):
+        self.hidden.append(item)
+
+
+class _Item:
+    def __init__(self, tag, group):
+        self.tag, self.group = tag, group
+
+
+class TestHideActiveBanners:
+    def test_the_banner_is_dismissed_but_nothing_leaves_the_notification_area(self):
         toaster = _FakeToaster()
         mgr = _Stub(toaster)
-        mgr._clear_active_toasts()
-        assert toaster.removed_groups == [NotificationManager.TOAST_GRP]
-
-    def test_falls_back_to_removing_the_last_toast(self):
-        """Basic (non-interactable) toasters may not support group removal."""
-        toaster = _FakeToaster(fail_group_removal=True)
-        mgr = _Stub(toaster)
-        sentinel = object()
-        mgr._last_toast = sentinel
-        mgr._clear_active_toasts()
-        assert toaster.removed_toasts == [sentinel]
+        mine = _Item("t1", mgr._toast_group())
+        other = _Item("x", "someone else's group")
+        history = _History([mine, other])
+        toaster.toastNotifier = history
+        mgr._history_items = lambda: history.items
+        mgr._banner = ("1@s.whatsapp.net", SimpleNamespace(tag="t1"))
+        mgr._hide_active_banners()
+        assert history.hidden == [mine]
+        assert toaster.removed_groups == [] and toaster.removed_toasts == []
 
     def test_no_toaster_is_a_no_op(self):
-        mgr = _Stub(None)
-        mgr._clear_active_toasts()  # must not raise
+        _Stub(None)._hide_active_banners()      # must not raise
 
-    def test_nothing_to_remove_is_a_no_op(self):
-        toaster = _FakeToaster(fail_group_removal=True)
-        mgr = _Stub(toaster)
-        mgr._clear_active_toasts()  # no _last_toast yet
-        assert toaster.removed_toasts == []
+    def test_a_failing_history_never_propagates(self):
+        mgr = _Stub(_FakeToaster())
 
-    def test_removal_failure_never_propagates(self):
-        """A failed cleanup must never stop the new notification from showing."""
+        def boom():
+            raise RuntimeError("winrt unavailable")
 
-        class _Broken:
-            def remove_toast_group(self, group):
-                raise RuntimeError("winrt unavailable")
-
-            def remove_toast(self, toast):
-                raise RuntimeError("winrt unavailable")
-
-        mgr = _Stub(_Broken())
-        mgr._last_toast = object()
-        mgr._clear_active_toasts()  # must not raise
+        mgr._history_items = boom
+        mgr._banner = ("1@s.whatsapp.net", SimpleNamespace(tag="t1"))
+        mgr._hide_active_banners()              # must not raise
 
 
 class TestToastIdentity:
-    def test_tag_and_group_are_stable_constants(self):
-        """A per-notification tag is what let banners stack up; the whole fix
-        depends on every toast reusing one identity."""
-        assert isinstance(NotificationManager.TOAST_TAG, str)
-        assert isinstance(NotificationManager.TOAST_GRP, str)
-        assert NotificationManager.TOAST_TAG
+    def test_each_chat_has_its_own_tag_and_the_account_one_group(self):
+        mgr = _Stub(_FakeToaster())
+        a, b = mgr._toast_tag("1@s.whatsapp.net"), mgr._toast_tag("2@s.whatsapp.net")
+        assert a != b and a == mgr._toast_tag("1@s.whatsapp.net")
+        assert len(a) <= 64 and len(mgr._toast_group()) <= 64
+
+    def test_the_identifiers_carry_no_chat_data(self):
+        mgr = _Stub(_FakeToaster())
+        tag = mgr._toast_tag("5511999999999@s.whatsapp.net")
+        assert "5511999999999" not in tag and "whatsapp" not in tag
+
+    def test_another_account_has_other_identifiers(self):
+        one, two = _Stub(_FakeToaster()), _Stub(_FakeToaster())
+        two._secret = b"another-account-secret-0123456789"
+        assert one._toast_group() != two._toast_group()
+        assert one._toast_tag("1@s.whatsapp.net") != two._toast_tag("1@s.whatsapp.net")
+
+    def test_the_old_versions_group_remains_only_to_find_its_toast(self):
         assert NotificationManager.TOAST_GRP
 
 
@@ -479,11 +501,13 @@ class TestDispatchLatency:
         monkeypatch.setattr(wx, "CallAfter", lambda fn, *a, **kw: None)
         toaster = _FakeToaster()
         mgr = _Stub(toaster)
+        hidden = []
+        mgr._hide_active_banners = lambda new_tag="": hidden.append(1)
         assert mgr._last_shown_at is None
 
         mgr._dispatch("title", "body", "j@g.us")
 
-        assert toaster.removed_groups == [NotificationManager.TOAST_GRP]
+        assert hidden == [1]
         assert mgr._last_shown_at is not None  # recorded after showing
 
     def test_recent_toast_still_clears(self, monkeypatch):
@@ -493,10 +517,12 @@ class TestDispatchLatency:
         toaster = _FakeToaster()
         mgr = _Stub(toaster)
         mgr._last_shown_at = time.monotonic()  # "just shown"
+        hidden = []
+        mgr._hide_active_banners = lambda new_tag="": hidden.append(1)
 
         mgr._dispatch("title", "body", "j@g.us")
 
-        assert toaster.removed_groups == [NotificationManager.TOAST_GRP]
+        assert hidden == [1]
 
     def test_stale_toast_skips_the_clear(self, monkeypatch):
         """Once the previous toast has almost certainly auto-dismissed,
@@ -505,10 +531,12 @@ class TestDispatchLatency:
         toaster = _FakeToaster()
         mgr = _Stub(toaster)
         mgr._last_shown_at = time.monotonic() - (mgr._TOAST_LIKELY_GONE_SECONDS + 1)
+        hidden = []
+        mgr._hide_active_banners = lambda new_tag="": hidden.append(1)
 
         mgr._dispatch("title", "body", "j@g.us")
 
-        assert toaster.removed_groups == []
+        assert hidden == []
         assert len(toaster.shown_toasts) == 1  # the new toast is still shown
 
     def test_last_shown_at_updates_after_each_dispatch(self, monkeypatch):
@@ -838,26 +866,31 @@ class TestClearForChat:
     class _Mgr(_Stub):
         _chat_key = NotificationManager._chat_key
         _note_clear = NotificationManager._note_clear
+        _run_request = NotificationManager._run_request
         _remove_toast_for_chat = NotificationManager._remove_toast_for_chat
+        _remove_tag = lambda self, tag, group: self.removed.append((tag, group))
         clear_for_chat = NotificationManager.clear_for_chat
 
         def __init__(self):
             super().__init__(toaster=_FakeToaster())
-            self._last_toast_jid = None
+            self._toaster.toastNotifier = _History([])
+            self.removed = []
 
-    def test_removes_toast_of_the_read_chat(self):
+    def test_removes_only_the_tag_of_the_read_chat(self):
         mgr = self._Mgr()
-        mgr._last_toast, mgr._last_toast_jid = object(), "a@s.whatsapp.net"
         mgr._remove_toast_for_chat("a@s.whatsapp.net")
-        assert mgr._toaster.removed_groups == [mgr.TOAST_GRP]
-        assert mgr._last_toast_jid is None
+        assert mgr.removed == [(mgr._toast_tag("a@s.whatsapp.net"), mgr._toast_group())]
 
-    def test_keeps_toast_of_another_chat(self):
+    def test_it_works_without_any_toast_shown_in_this_run(self):
+        """After a restart nothing was shown yet; the tag is still found."""
         mgr = self._Mgr()
-        mgr._last_toast, mgr._last_toast_jid = object(), "b@s.whatsapp.net"
+        mgr._remove_toast_for_chat("b@s.whatsapp.net")
+        assert len(mgr.removed) == 1
+
+    def test_another_chats_toast_is_not_touched(self):
+        mgr = self._Mgr()
         mgr._remove_toast_for_chat("a@s.whatsapp.net")
-        assert mgr._toaster.removed_groups == []
-        assert mgr._last_toast_jid == "b@s.whatsapp.net"
+        assert mgr._toast_tag("b@s.whatsapp.net") not in [t for t, _g in mgr.removed]
 
     def test_clear_request_is_queued_and_never_replaces_a_toast(self):
         mgr = self._Mgr()
@@ -869,6 +902,7 @@ class TestClearForChat:
     def test_pending_toast_of_the_read_chat_is_skipped(self):
         mgr = self._Mgr()
         mgr._skip_jids = set()
+        mgr._ledger.register("a@s.whatsapp.net")      # its toast is queued, so the ledger knows it
         mgr.clear_for_chat("a@s.whatsapp.net")
         mgr._coalesce_pending(("Ana", "oi", "a@s.whatsapp.net"))
         assert "a@s.whatsapp.net" in mgr._skip_jids

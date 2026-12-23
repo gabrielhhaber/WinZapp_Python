@@ -232,6 +232,7 @@
     "9f4522121bc5": "Mensagens de vídeo: a cópia temporária de uma mensagem de vídeo agora é apagada ",
     "c7b8d00d620d": "Área de transferência: as cópias descriptografadas que o WinZapp faz ao copiar u",
     "f3dbab8f91a6": "Segurança: requests, urllib3, certifi, idna, anyio, cryptography e Pillow foram ",
-    "01f525fb7401": "Lista de mensagens: na linha de uma mensagem com reações, não há mais um espaço "
+    "01f525fb7401": "Lista de mensagens: na linha de uma mensagem com reações, não há mais um espaço ",
+    "d8583e6afc8f": "Notificações: a notificação de uma conversa agora some assim que ela é lida, mes"
   }
 }
