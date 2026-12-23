@@ -88,6 +88,19 @@ def test_a_newer_page_merged_in_front_is_not_what_goes():
     assert [m["key"]["id"] for m in panel.records()] == [f"M{i}" for i in range(5000 - CAP, 5000)]
 
 
+def test_a_chat_open_again_under_its_phone_number_is_left_alone():
+    """Closed as @lid, merged into its phone JID and opened again meanwhile."""
+    lid = "1@lid"
+    panel = _Panel()
+    panel.closed(lid)
+    chat = panel.main_window.chats[JID]
+    chat["remoteJid"] = JID
+    panel.main_window.get_chat = {lid: chat, JID: chat}.get
+    panel.conversation = chat
+    panel.fire()
+    assert len(panel.records()) == 5000
+
+
 def test_the_rows_and_the_older_records_go_after_the_wait():
     panel = _Panel()
     panel.closed()

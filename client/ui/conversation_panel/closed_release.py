@@ -96,9 +96,10 @@ def release_closed_messages(panel, schedule=None) -> bool:
 
 def _trim_records(panel, jid) -> bool:
     """Cut the chat's records to the newest ones. False: ask again later."""
-    if panel.conversation is not None and panel.conversation.get("remoteJid") == jid:
-        return True             # open again; closing it asks again
     chat = panel.main_window.get_chat(jid) or {}      # also under its other identifier
+    shown = panel.conversation
+    if shown is not None and shown.get("remoteJid") in (jid, chat.get("remoteJid")):
+        return True             # open again; closing it asks again
     records = ((chat.get("messages") or {}).get("messages") or {}).get("records")
     if not records or len(records) <= _MAX_RESIDENT_MESSAGES_PER_CHAT:
         return True
