@@ -2466,13 +2466,16 @@ def warm_search_indexes() -> None:
             try:
                 _search_indexes()
             except Exception:
-                # Nothing is kept half built: the first search builds it again
-                # and reports the error where the user can see it.
+                # Nothing is kept half built: the first search builds it again.
                 logging.exception("[emoji_picker] background index build failed")
             finally:
                 global _WARMING
                 _WARMING = False
-        threading.Thread(target=build, name="emoji-index", daemon=True).start()
+        try:
+            threading.Thread(target=build, name="emoji-index", daemon=True).start()
+        except RuntimeError:        # no thread to be had: the first search builds it
+            _WARMING = False
+            logging.exception("[emoji_picker] could not start the index build")
 
 
 def _closeness(query_words: list[str], candidates: tuple[str, ...]) -> float:
@@ -2595,6 +2598,7 @@ class EmojiPickerDialog(wx.Dialog):
         warm_search_indexes()
         self._waiting_for_index = False
         self._index_failed = False
+        self._enter_when_ready = False      # Enter was pressed before the index was ready
         self._selected_emoji = ""
         self._queued_emojis: list[str] = []
         main_window = getattr(parent, "main_window", None)
@@ -2674,6 +2678,13 @@ class EmojiPickerDialog(wx.Dialog):
         self._search.SelectAll()
 
     def _populate(self):
+        self._list.Freeze()
+        try:
+            self._refill()
+        finally:
+            self._list.Thaw()
+
+    def _refill(self):
         query = self._search.GetValue()
         if query.strip() and not search_indexes_ready() and not self._index_failed:
             # The index is still being built: the window thread does not wait for
@@ -2686,7 +2697,7 @@ class EmojiPickerDialog(wx.Dialog):
             return
         self._list.DeleteAllItems()
         labels = [self._i18n.t(key) for key, _ in EMOJI_CATEGORIES]
-        if query.strip() and self._index_failed:
+        if query.strip() and not search_indexes_ready():
             emojis = []         # the build failed and was logged: no result, not an error per keystroke
         else:
             emojis = filter_emojis(query, self._category.GetSelection(), labels)
@@ -2728,22 +2739,50 @@ class EmojiPickerDialog(wx.Dialog):
             except Exception:
                 pass
 
-        threading.Thread(target=wait, name="emoji-index-wait", daemon=True).start()
+        try:
+            threading.Thread(target=wait, name="emoji-index-wait", daemon=True).start()
+        except RuntimeError:
+            logging.exception("[emoji_picker] could not wait for the search index")
+            self._waiting_for_index = False
 
     def _index_ready(self, failed: bool):
         self._waiting_for_index = False
         if not self:            # the dialog was closed meanwhile
             return
         self._index_failed = failed
+        enter, self._enter_when_ready = self._enter_when_ready, False
+        if not self._search.GetValue().strip():
+            return              # the category's own rows are listed, and may be being read
         self._populate()
+        if enter and self._search_has_focus():
+            self._go_to_results()
+
+    def _search_has_focus(self) -> bool:
+        """Whether the person is still in the search field (on Windows the
+        focus is on the edit box inside it)."""
+        window = wx.Window.FindFocus()
+        while window is not None and window is not self:
+            if window is self._search:
+                return True
+            window = window.GetParent()
+        return False
 
     def _on_category_changed(self, event):
+        self._enter_when_ready = False
         self._populate()
 
     def _on_search_changed(self, event):
+        self._enter_when_ready = False
         self._populate()
 
     def _on_search_enter(self, event):
+        if self._waiting_for_index and self._search.GetValue().strip():
+            # Not "no results": there are none yet. Done by _index_ready().
+            self._enter_when_ready = True
+            return
+        self._go_to_results()
+
+    def _go_to_results(self):
         if self._list.GetItemCount() > 0:
             self._list.Focus(0)
             self._list.Select(0)
