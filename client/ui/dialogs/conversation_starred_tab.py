@@ -30,7 +30,7 @@ from core.starred_list import matching, without
 from ui.debounced_search import bind_debounced_search
 from ui.dialogs.labelled_control import add_labelled
 from ui.dialogs.starred_messages import (
-    LIMIT, chat_forms, entries_for, jump_in_view, open_starred_message,
+    LIMIT, chat_forms, entries_for, jump_in_view, open_starred_message, read_starred,
 )
 from ui.dialogs.starred_row_actions import StarredRowActions
 
@@ -99,11 +99,11 @@ class ConversationStarredTabMixin:
     def _load_starred(self):
         """The chat's starred messages, read off the main thread."""
         self._starred_status.SetLabel(self._i18n.t("loading"))
-        db, forms, closed = self._mw.db, chat_forms(self._mw, self._jid), self._closed
+        mw, forms, closed = self._mw, chat_forms(self._mw, self._jid), self._closed
 
         def run():
             try:
-                rows = db.get_starred_messages(LIMIT, remote_jids=forms)
+                rows = read_starred(mw, LIMIT, forms)
             except Exception:
                 logging.exception("[starred] tab read failed")
                 rows = None

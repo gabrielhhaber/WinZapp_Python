@@ -24,12 +24,22 @@ import threading
 import time
 
 
+# Ids deleted per database call: a long list is several short holds of the
+# write lock, so a message arriving meanwhile is not kept waiting for all of it.
+DELETE_CHUNK = 500
+
+
 def apply_op(db, op) -> None:
     """Run one change against *db* (a DatabaseBridge). Raises on failure."""
     kind = op["k"]
     if kind == "delete_message":
         for alias in op["aliases"]:
             db.delete_message(alias, op["mid"])
+    elif kind == "delete_messages":
+        ids = list(op["ids"])
+        for alias in op["aliases"]:
+            for start in range(0, len(ids), DELETE_CHUNK):
+                db.delete_messages(alias, ids[start:start + DELETE_CHUNK])
     elif kind == "clear":
         db.delete_chat_messages_through(op["jid"], op["before"], op["ids"], op["keep"])
     elif kind == "edit_events":
@@ -44,6 +54,7 @@ def apply_op(db, op) -> None:
 
 _REQUIRED = {
     "delete_message": ("aliases", "mid"),
+    "delete_messages": ("aliases", "ids"),
     "clear": ("jid", "before", "ids", "keep"),
     "edit_events": ("events",),
     "delete_chat": ("jid", "before"),
@@ -60,6 +71,15 @@ def is_valid_op(op) -> bool:
 
 def op_delete_message(aliases, mid):
     return {"k": "delete_message", "aliases": list(aliases), "mid": mid}
+
+
+def op_delete_messages(aliases, ids):
+    """Delete the messages *ids* of one chat (a selection, a batch mirrored from
+    the phone), in as few database calls as it takes. *aliases* are the chat's
+    address forms (remote_message_state.chat_aliases): while the change waits,
+    a chat kept under its @lid can be merged into its phone JID, and a delete
+    that named only the first form would find nothing and be marked done."""
+    return {"k": "delete_messages", "aliases": sorted(aliases), "ids": list(ids)}
 
 
 def op_clear(jid, before, ids, keep):
@@ -86,6 +106,8 @@ def tombstone_for(op):
     kind = op.get("k")
     if kind == "delete_message":
         return Tombstone(op["aliases"], [op["mid"]])
+    if kind == "delete_messages":
+        return Tombstone(op["aliases"], op["ids"])
     if kind == "clear":
         return Tombstone([op["jid"]], op["ids"], before=op["before"], keep=op["keep"])
     if kind == "delete_chat":

@@ -17,7 +17,7 @@ def window(shown=GROUP, **extra):
         remove_messages_by_id=lambda mids, **kw: calls.append(("remove", mids, kw)))
     mw = N(chats={GROUP: chat, "other@g.us": {"messages": {"messages": {"records": [record("M")]}}}},
         conversations_panel=panel, db=N(delete_message=lambda *a: calls.append(("delete", *a))),
-        _recompute_chat_last_message=lambda jid: calls.append(("preview", jid)),
+        _recompute_chat_last_message=lambda jid, persist=True: calls.append(("preview", jid, persist)),
         _schedule_save=lambda **kw: calls.append(("save", kw)),
         _schedule_set_chats=lambda: calls.append("chats"), **extra)
     return mw, chat, calls
@@ -29,6 +29,9 @@ def test_explicit_delete_removes_one_message_without_touching_same_id_in_another
     assert [r["key"]["id"] for r in chat["messages"]["messages"]["records"]] == ["KEEP"]
     assert mw.chats["other@g.us"]["messages"]["messages"]["records"][0]["key"]["id"] == "M"
     assert ("delete", GROUP, "M") in calls and chat["unreadCount"] == 4
+    # The chat row is left to the debounced save: writing it here would wait for
+    # the database on the window's thread.
+    assert ("preview", GROUP, False) in calls and ("save", {"dirty_jid": GROUP}) in calls
     assert calls[:3] == ["freeze", ("remove", {"M"}, {"focus_previous": True}), "thaw"]
 
 

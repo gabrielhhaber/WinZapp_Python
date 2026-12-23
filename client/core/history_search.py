@@ -217,7 +217,8 @@ def _timestamp(msg) -> int:
 
 def scan_history(read_page, decrypt, words, *, mode="nfd", is_hidden, chat_name=None,
                  self_label="", limit=RESULT_LIMIT, cancelled=lambda: False,
-                 on_hits=None, batch_size=BATCH_SIZE, kind="all") -> ScanResult:
+                 on_hits=None, batch_size=BATCH_SIZE, kind="all",
+                 is_deleted=lambda _jid, _msg: False) -> ScanResult:
     """Walk the history newest row first and report what matches *words*.
 
     read_page(before_rowid, size) -> [(rowid, jid, token)] (before_rowid None
@@ -227,7 +228,8 @@ def scan_history(read_page, decrypt, words, *, mode="nfd", is_hidden, chat_name=
     called after each page that had any. Stops at *limit* hits (LIMIT_REACHED)
     or when cancelled() turns true (CANCELLED); *kind* (one of KINDS) leaves
     out every message that is not of that kind; a message found under two
-    addresses of a chat is reported once.
+    addresses of a chat is reported once. is_deleted(jid, message) -> True for
+    a row whose delete has not reached the database yet.
     """
     chat_name = chat_name or (lambda _jid: "")
     seen, found, before = set(), 0, None
@@ -248,7 +250,7 @@ def scan_history(read_page, decrypt, words, *, mode="nfd", is_hidden, chat_name=
             if hidden[jid]:
                 continue
             msg = decrypt(token)
-            if not isinstance(msg, dict):
+            if not isinstance(msg, dict) or is_deleted(jid, msg):
                 continue
             if not message_is_kind(msg, kind):
                 continue
@@ -273,7 +275,7 @@ def scan_history(read_page, decrypt, words, *, mode="nfd", is_hidden, chat_name=
 
 
 def scan_chat(read_page, decrypt, words, *, mode="nfd", cancelled=lambda: False,
-              batch_size=BATCH_SIZE) -> list:
+              batch_size=BATCH_SIZE, is_deleted=lambda _jid, _msg: False) -> list:
     """Every stored message of ONE chat that matches *words*, oldest first.
 
     read_page(before_rowid, size) must already be narrowed to the chat. No
@@ -283,7 +285,7 @@ def scan_chat(read_page, decrypt, words, *, mode="nfd", cancelled=lambda: False,
     hits = []
     scan_history(read_page, decrypt, words, mode=mode, is_hidden=lambda _jid: False,
                  limit=1 << 60, cancelled=cancelled, on_hits=hits.extend,
-                 batch_size=batch_size)
+                 batch_size=batch_size, is_deleted=is_deleted)
     hits.sort(key=lambda hit: hit.timestamp)
     return hits
 

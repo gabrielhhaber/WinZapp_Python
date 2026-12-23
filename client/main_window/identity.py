@@ -159,6 +159,12 @@ class IdentityMixin:
                         "[merge_lid] insert still pending for %s after waiting: %s",
                         lid_jid, e,
                     )
+            # The same for a delete still waiting: asked for before the phone
+            # number was known, it names the rows by the @lid alone and would
+            # not find them after the move (core/ordered_db_writes.py).
+            writes = getattr(self, "_server_event_writes", None)
+            if writes is not None and not writes.wait_for_pending(30):
+                logging.warning("[merge_lid] changes still waiting for the database; merging anyway")
             try:
                 self.db.merge_or_rename_chat(lid_jid, phone_jid)
                 logging.info("[merge_lid] moved %s -> %s in the database", lid_jid, phone_jid)

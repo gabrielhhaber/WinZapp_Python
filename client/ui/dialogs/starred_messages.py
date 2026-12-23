@@ -19,6 +19,8 @@ import wx
 from ui.optional_button import OptionalButton
 
 from core.conversation_view import conversation_in_view
+from core.ordered_db_writes import pending_snapshot
+from core.pending_delete_reads import hide_pending_pairs
 from core.starred_list import StarredEntry, matching, row_text, without
 from ui.debounced_search import bind_debounced_search
 from ui.dialogs.background_work import BackgroundWork
@@ -56,6 +58,13 @@ def entries_for(mw, rows, in_chat=False):
     exists, would be read with no PIN asked)."""
     hidden = getattr(mw, "is_chat_hidden_by_vault", lambda _jid: False)
     return [entry_for(mw, jid, msg, in_chat) for jid, msg in rows if not hidden(jid)]
+
+
+def read_starred(mw, limit, remote_jids=None):
+    """The stored starred messages, without the ones about to be deleted.
+    Waits for the database: for a worker thread."""
+    queued = pending_snapshot(mw)
+    return hide_pending_pairs(queued, mw.db.get_starred_messages(limit, remote_jids=remote_jids))
 
 
 def chat_forms(mw, jid):
@@ -123,8 +132,7 @@ class StarredMessagesDialog(BackgroundWork, wx.Dialog):
         if not self._current():
             return
         self._status.SetLabel(self._i18n.t("loading"))
-        db = self._mw.db
-        self._run_async(lambda: db.get_starred_messages(LIMIT), self._finish_load)
+        self._run_async(lambda: read_starred(self._mw, LIMIT), self._finish_load)
 
     def _finish_load(self, rows):
         if not self._current():
