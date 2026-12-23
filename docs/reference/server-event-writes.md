@@ -51,11 +51,14 @@ The chat row (preview, order) is saved by the debounced save, not by the delete.
   that chat, up to 1000 (`MAX_EXTRA_ROWS`): it is read on the window's thread.
   With more than that waiting, a page can still come short or empty until the
   database has the change.
-- The address forms are the ones known when the message was deleted. If the
-  phone number of an `@lid` chat is learned and merged while the delete waits,
-  the row moved to the new form is not found.
+- The address forms are the ones known when the message was deleted. When the
+  phone number of an `@lid` chat is learned later, the merge waits up to 30 s
+  for the queue before it moves the rows (`_merge_lid_into_phone`). A delete the
+  database refused, or a longer wait, still leaves the moved row in place.
 - A crash before the debounced save keeps the old preview in the chat row. At
-  the next start it is recomputed if the change is still in the journal.
+  the next start it is recomputed only if the replayed change is still waiting
+  when the chats are loaded, which is not the usual case: normally the preview
+  follows the next message or sync of that chat.
 - Cleaning up media files and the backup read the database as it is: they may
   still count a message that is waiting to be deleted.
 

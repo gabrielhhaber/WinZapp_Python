@@ -255,3 +255,131 @@ class TestAPageIsNotLeftEmpty:
         chat = {"remoteJid": JID}
         self._panel(mw, 2, monkeypatch)(chat)
         assert _ids(chat["messages"]["messages"]["records"]) == ["M2", "M4"]
+
+    def _older(self, mw, loaded, limit, jids=(JID,)):
+        """What _load_older_messages() shows: the page, or "server" when it
+        found nothing here and asked the server."""
+        from ui.conversation_panel.history_loading import HistoryLoadingMixin as H
+        shown = []
+        mw.settings = {"user_interface": {"messages_page_size": limit}}
+        quiet = SimpleNamespace(**{name: lambda *a: None for name in (
+            "Freeze", "Thaw", "Focus", "Select", "EnsureVisible")})
+        panel = SimpleNamespace(
+            conversation={"remoteJid": JID}, main_window=mw, messages_list=quiet,
+            _all_sorted_messages=loaded, _sorted_messages=list(loaded), _messages_offset=0,
+            _is_loading_more=False, _pinned_extra_history_ids=set(), _unread_sep_idx=-1,
+            _history_storage_jid=lambda j: jids[0], _history_storage_jids=lambda j: list(jids),
+            _is_separator=lambda m: False, _is_displayable_message=lambda m: True,
+            _deduplicate_messages=lambda msgs: list({m["key"]["id"]: m for m in msgs}.values()),
+            _merge_history_into_records=lambda msgs: shown.append(_ids(msgs)),
+            _remember_expanded_window=lambda: None, _recompute_unread_sep_idx=lambda: None,
+            _sync_message_rows=lambda old, new, **kw: None,
+            _extract_timestamp=lambda m: m.get("messageTimestamp", 0),
+            _load_older_messages_from_server=lambda: shown.append("server"))
+        H._load_older_messages(panel)
+        return shown
+
+    @pytest.fixture
+    def _small_pages(self, monkeypatch):
+        from ui.conversation_panel import history_loading
+        monkeypatch.setattr(history_loading, "messages_page_size",
+                            lambda settings: settings["user_interface"]["messages_page_size"])
+
+    def test_scrolling_up_reads_past_the_rows_waiting_to_go(self, mw, _small_pages):
+        # M3 is hidden, so M4 is the only one loaded; the page of one row after
+        # it is M3 itself, and nothing would be shown.
+        assert self._older(mw, [_msg("M4", 1004)], 1) == [["M2"]]
+
+    def test_scrolling_up_does_not_bring_a_deleted_row_back(self, mw, _small_pages):
+        assert self._older(mw, [_msg("M4", 1004)], 10) == [["M0", "M2"]]
+
+    def test_the_other_identifier_of_the_chat_is_read_the_same_way(self, mw, inline, _small_pages):
+        lid = "152345678901234@lid"
+        assert self._older(mw, [], 10, jids=(lid, JID)) == [["M0", "M2", "M4"]]
+
+
+class TestADeleteNamesEveryFormOfTheChat:
+    """Only the forms the change names are deleted: a chat merged from its @lid
+    has rows under either."""
+    LID = "152345678901234@lid"
+
+    def _window(self, asked):
+        return SimpleNamespace(
+            _server_event_writes=SimpleNamespace(submit_op=asked.append),
+            _lid_to_phone={self.LID: JID}, _phone_to_lid={JID: self.LID}, chats={}, db=None,
+            conversations_panel=None,
+            _recompute_chat_last_message=lambda jid, persist=True: None,
+            _schedule_set_chats=lambda: None, _schedule_save=lambda dirty_jid=None: None)
+
+    def _jids(self, asked):
+        assert len(asked) == 1
+        return set(asked[0]["aliases"])
+
+    @pytest.mark.parametrize("shown_as", ["LID", "phone"])
+    def test_from_the_open_conversation(self, shown_as, monkeypatch, tmp_path):
+        from ui.conversation_panel import message_actions
+        from ui.conversation_panel.message_actions import MessageActionsMixin
+        monkeypatch.setattr(message_actions, "data_path", lambda *parts: str(tmp_path.joinpath(*parts)))
+        asked = []
+        jid = self.LID if shown_as == "LID" else JID
+        panel = SimpleNamespace(
+            main_window=self._window(asked), selected_messages=set(), _sorted_messages=[],
+            _all_sorted_messages=[], _messages_offset=0, _unread_sep_idx=-1,
+            conversation={"remoteJid": jid, "messages": {"messages": {"records": [_msg("M1")]}}},
+            messages_list=SimpleNamespace(GetFocusedItem=lambda: -1),
+            _stop_playback_for_removed_messages=lambda ids: None)
+        MessageActionsMixin.remove_messages_by_id(panel, {"M1"})
+        assert self._jids(asked) == {self.LID, JID}
+
+    def test_from_the_expired_messages_sweep(self):
+        from main_window.expired_messages import ExpiredMessagesMixin
+        asked = []
+        ExpiredMessagesMixin._remove_expired_group_messages(self._window(asked), self.LID, {"M1"})
+        assert self._jids(asked) == {self.LID, JID}
+
+
+def test_the_media_tab_leaves_out_what_is_waiting_to_go(mw, inline, monkeypatch):
+    from ui.dialogs import conversation_data_dialog as module
+    monkeypatch.setattr(module, "load_media_records",
+                        lambda db, jid: [_msg("M1"), _msg("M2")])
+    tab = SimpleNamespace(_mw=mw, _jid=JID, _on_media_history_loaded=lambda: None,
+                          _scan_downloaded_media=lambda records: set())
+    module.ConversationDataDialog._load_media_history(tab)
+    assert _ids(tab._media_history) == ["M2"]
+
+
+def test_a_delete_asked_before_the_phone_number_was_known_survives_the_merge(tmp_path, monkeypatch):
+    """The delete names the rows by the @lid, and the message that brings the
+    phone number merges the chat while it waits."""
+    import main
+    lid = "152345678901234@lid"
+    db = DatabaseBridge(str(tmp_path / "t.db"), Fernet.generate_key())
+    try:
+        db.upsert_chat(lid, {"remoteJid": lid, "t": 1})
+        db.insert_messages_batch(lid, [_msg("M1", 1001, lid), _msg("M2", 1002, lid)])
+        may_write, order = threading.Event(), []
+
+        class Slow:
+            def delete_messages(self, jid, ids):
+                assert may_write.wait(10)
+                db.delete_messages(jid, ids)
+                order.append("delete")
+
+        class Writer(OrderedDbWrites):
+            def wait_for_pending(self, timeout):
+                may_write.set()         # the merge has come as far as waiting
+                return super().wait_for_pending(timeout)
+
+        writer = Writer(get_db=lambda: Slow())
+        writer.submit_op(op_delete_messages([lid], ["M1"]))
+        window = SimpleNamespace(
+            chats={lid: {"remoteJid": lid, "messages": {"messages": {"records": []}}}},
+            _pending_lid_inserts={}, _server_event_writes=writer,
+            db=SimpleNamespace(merge_or_rename_chat=lambda a, b: (
+                order.append("merge"), db.merge_or_rename_chat(a, b))))
+        monkeypatch.setattr(main.threading, "Thread", _Inline)
+        main.MainWindow._merge_lid_into_phone(window, lid, JID)
+        assert order == ["delete", "merge"]
+        assert _ids(db.get_messages(JID, limit=10, offset=0)) == ["M2"]
+    finally:
+        db.close()
