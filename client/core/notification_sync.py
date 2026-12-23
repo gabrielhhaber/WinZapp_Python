@@ -27,6 +27,18 @@ def reconcile_notifications(window) -> int:
         return 0
 
 
+def rename_chat_notification(window, old_jid: str, new_jid: str, merged: bool = False) -> None:
+    """A chat moved from one key to another (@lid to phone number): call before
+    the next reconcile, or its notification looks like a deleted chat's."""
+    manager = getattr(window, "notification_manager", None)
+    if manager is None:
+        return
+    try:
+        manager.chat_renamed(old_jid, new_jid, merged)
+    except Exception:
+        logging.exception("[notify] moving a renamed chat's notification failed")
+
+
 def sweep_system_notifications(window) -> bool:
     """Once a sync round has settled: remove what the system still holds for
     chats that are read now (toasts an earlier run left, or ones the ledger no

@@ -169,7 +169,8 @@ def _dispatch(self, title, body, remote_jid, msg_key=None, *, sound_event=None):
 
 def _remove_for_chat(self, jid):
     from . import notify_center
-    notify_center.remove_chat(_center, self._toast_tag(jid))
+    for identifier in self._toast_tags(jid):
+        notify_center.remove_chat(_center, identifier)
 
 
 def _remove_everything(self):

@@ -94,6 +94,21 @@ class NotificationLedger:
                     self._evicted.popitem(last=False)
             return self._seq
 
+    def rename(self, old_key: str, new_key: str, merged: bool = False) -> None:
+        """The chat moved to another key (@lid to phone). The newer of the two
+        notifications is kept. *merged*: it joined a chat that already existed,
+        whose count does not include this message, so a zero there says nothing
+        and only an explicit read retires it."""
+        with self._lock:
+            entry = self._entries.pop(old_key, None)
+            if entry is None:
+                return
+            if merged:
+                entry[1] = False
+            held = self._entries.get(new_key)
+            if held is None or held[3] < entry[3]:
+                self._entries[new_key] = entry
+
     def is_active(self, chat_key: str) -> bool:
         return chat_key in self._entries
 

@@ -18,6 +18,7 @@ attributes those methods use.
 """
 
 import queue
+from types import SimpleNamespace
 import time
 
 import pytest
@@ -108,6 +109,7 @@ class _Stub:
     _hide_active_banners = NotificationManager._hide_active_banners
     _toast_tag = NotificationManager._toast_tag
     _toast_group = NotificationManager._toast_group
+    _toast_tags = NotificationManager._toast_tags
     _history_items = lambda self: []
     _dispatch             = NotificationManager._dispatch
     _do_reply             = NotificationManager._do_reply
@@ -275,6 +277,7 @@ class TestHideActiveBanners:
         history = _History([mine, other])
         toaster.toastNotifier = history
         mgr._history_items = lambda: history.items
+        mgr._banner = ("1@s.whatsapp.net", SimpleNamespace(tag="t1"))
         mgr._hide_active_banners()
         assert history.hidden == [mine]
         assert toaster.removed_groups == [] and toaster.removed_toasts == []
@@ -289,6 +292,7 @@ class TestHideActiveBanners:
             raise RuntimeError("winrt unavailable")
 
         mgr._history_items = boom
+        mgr._banner = ("1@s.whatsapp.net", SimpleNamespace(tag="t1"))
         mgr._hide_active_banners()              # must not raise
 
 

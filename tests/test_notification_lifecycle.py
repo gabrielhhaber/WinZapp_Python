@@ -30,6 +30,8 @@ class Manager:
     _run_request = NotificationManager._run_request
     _toast_tag = NotificationManager._toast_tag
     _toast_group = NotificationManager._toast_group
+    _toast_tags = NotificationManager._toast_tags
+    chat_renamed = NotificationManager.chat_renamed
     _chat_key = staticmethod(lambda jid: jid)
     TOAST_GRP = NotificationManager.TOAST_GRP
 
@@ -763,3 +765,90 @@ def test_an_empty_chat_dictionary_does_not_count_as_nothing_unread():
     m = Manager()
     sweep_system_notifications(window({}, m))
     assert m.run_queue() == [("sweep", frozenset(), False)]
+
+
+# ── a chat that moves to another key, and the banner before the next toast ────
+
+LID = "999@lid"
+
+
+class _Renamable(RealWindowsSide):
+    _chat_key = NotificationManager._chat_key
+
+
+def _made_under_lid(area):
+    manager = _Renamable(area)
+    manager.send("t", "b", LID, {"id": "M1"})
+    show(manager, area, LID)
+    manager.run_queue()
+    return manager
+
+
+class TestAChatMovedFromLidToPhone:
+    def test_an_unread_notification_is_not_retired_as_a_deleted_chat(self):
+        area = _Area()
+        m = _made_under_lid(area)
+        m.chat_renamed(LID, A)
+        assert m.retire_stale({A: unread(1)}) == 0
+        m.run_queue()
+        assert len(area.items) == 1 and m._ledger.is_active(A)
+
+    def test_reading_the_phone_chat_removes_the_toast_made_under_the_lid(self):
+        area = _Area()
+        m = _made_under_lid(area)
+        m.chat_renamed(LID, A)
+        m.clear_for_chat(A)
+        m.run_queue()
+        assert area.items == {}
+
+    def test_merged_into_a_chat_counting_zero_only_an_explicit_read_removes_it(self):
+        area = _Area()
+        m = _made_under_lid(area)
+        m.chat_renamed(LID, A, merged=True)
+        assert m.retire_stale({A: unread(0)}) == 0
+
+
+class _Toaster:
+    def __init__(self, area):
+        self.toastNotifier = area
+        self.shown = []
+
+    def show_toast(self, toast):
+        self.shown.append(toast)
+
+
+class _Banner(_Renamable):
+    _hide_active_banners = NotificationManager._hide_active_banners
+
+
+def _banner_over_history(area, chat=A):
+    m = _Banner(area)
+    m._toaster = _Toaster(area)
+    m.send("t", "b", chat, {"id": "M1"})
+    show(m, area, B)                                  # an older toast, no banner
+    show(m, area, chat)
+    toast = SimpleNamespace(tag=m._toast_tag(chat), suppress_popup=False)
+    m._banner = (chat, toast)
+    return m, toast
+
+
+class TestTheBannerBeforeTheNextToast:
+    def test_only_the_last_banner_is_hidden_and_it_stays_in_the_area(self):
+        area = _Area()
+        m, toast = _banner_over_history(area)
+        m._hide_active_banners(m._toast_tag(C))
+        assert [item.tag for item in area.hidden] == [toast.tag]
+        assert m._toaster.shown == [toast] and toast.suppress_popup
+
+    def test_the_same_chat_is_not_shown_again(self):
+        area = _Area()
+        m, toast = _banner_over_history(area)
+        m._hide_active_banners(toast.tag)
+        assert m._toaster.shown == []
+
+    def test_a_chat_read_meanwhile_is_not_brought_back(self):
+        area = _Area()
+        m, _toast = _banner_over_history(area)
+        m.clear_for_chat(A)
+        m._hide_active_banners(m._toast_tag(C))
+        assert m._toaster.shown == []

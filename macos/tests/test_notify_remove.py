@@ -23,6 +23,6 @@ def test_notify_mac_delegates_to_the_shared_notification_logic(monkeypatch):
     seen = []
     monkeypatch.setattr(notify_mac, "_center", "center")
     monkeypatch.setattr(notify_center, "remove_chat", lambda center, key: seen.append((center, key)))
-    mgr = SimpleNamespace(_chat_key=lambda jid: "key:" + jid)
+    mgr = SimpleNamespace(_toast_tags=lambda jid: ["key:" + jid])
     notify_mac._remove_for_chat(mgr, "a")
     assert seen == [("center", "key:a")]

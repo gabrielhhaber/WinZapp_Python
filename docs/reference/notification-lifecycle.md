@@ -192,9 +192,15 @@ hand (`rucno-testiranje`, tests 20 to 32).
 ## Other limits that are intended
 
 - A notification of a chat that disappears from the chat dictionary for good
-  (deleted, left) is removed; a chat renamed between its `@lid` and phone
-  identities is handled on the window's thread in one step, so it is never seen
-  missing.
+  (deleted, left) is removed. A chat that moves between its `@lid` and phone
+  keys is reported by the merge paths (`rename_chat_notification`), so the
+  notification follows it, and a toast made under the old key is still removed.
+  The moves are remembered for this run only: after a restart, a toast made
+  under a key the chat no longer has stays until the user dismisses it.
+- Only the banner of the last toast shown is dismissed before the next one.
+  Another chat's unread toast is then shown again without a banner, in case
+  Windows drops a dismissed banner from the notification area too (to be
+  confirmed on a real machine).
 - Late and reordered events: each registration has a sequence number and an
   older removal only removes the registration it was decided for, so a read
   event can never remove the toast of a message that arrived after it. A count

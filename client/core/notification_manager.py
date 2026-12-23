@@ -876,6 +876,8 @@ def toaster_aumid_candidates(app_id: str, fallback: str, packaged_aumid: str = "
     return candidates
 
 
+#: Chat keys remembered as moved (each only a pair of keys), oldest dropped.
+MAX_RENAMED = 512
 _LAST_SEQUENCE = 0
 
 
@@ -964,6 +966,11 @@ class NotificationManager:
         # on the phone or in the app take it away, and keeps one that was read
         # while still queued from being shown (core/notification_ledger.py).
         self._ledger = NotificationLedger()
+        # Chat keys that moved (@lid to phone): old -> current. A toast made
+        # before the move still carries the tag of the old key.
+        self._renamed = {}
+        # The toast whose banner may still be on screen (worker thread only).
+        self._banner = None
         self._sweep_lock = threading.Lock()
         self._sweep_pending = False
         # Identifiers of this account's toasts: stable across restarts, private
@@ -1186,9 +1193,26 @@ class NotificationManager:
     def _chat_key(self, jid) -> str:
         normalize = getattr(self.main_window, "_normalize_jid", None)
         try:
-            return normalize(jid) if normalize and jid else (jid or "")
+            key = normalize(jid) if normalize and jid else (jid or "")
         except Exception:
-            return jid or ""
+            key = jid or ""
+        return getattr(self, "_renamed", {}).get(key, key)
+
+    def chat_renamed(self, old_jid: str, new_jid: str, merged: bool = False) -> None:
+        """A chat moved to another key: its notification follows, instead of
+        looking like the notification of a deleted chat."""
+        old, new = self._chat_key(old_jid), self._chat_key(new_jid)
+        if not old or not new or old == new:
+            return
+        renamed = dict(getattr(self, "_renamed", {}))      # replaced whole: the worker reads it
+        for key, target in renamed.items():
+            if target == old:
+                renamed[key] = new
+        renamed[old] = new
+        while len(renamed) > MAX_RENAMED:
+            del renamed[next(iter(renamed))]
+        self._renamed = renamed
+        self._ledger.rename(old, new, merged)
 
     def _note_clear(self, held_item, request: "_ClearRequest"):
         """A chat was read while ``held_item`` is still waiting to be shown:
@@ -1225,6 +1249,13 @@ class NotificationManager:
         nothing about the chat (core/notification_ids.py)."""
         return chat_tag(self._secret, self._chat_key(jid))
 
+    def _toast_tags(self, jid) -> list:
+        """The chat's tag, then those of the keys it had before."""
+        key = self._chat_key(jid)
+        return [self._toast_tag(jid)] + [
+            chat_tag(self._secret, old)
+            for old, new in getattr(self, "_renamed", {}).items() if new == key]
+
     def _toast_group(self) -> str:
         return account_group(self._secret)
 
@@ -1246,12 +1277,14 @@ class NotificationManager:
         """
         if self._toaster is None:
             return
-        try:
-            tag, group = self._toast_tag(jid), self._toast_group()
-            hide_banners_with_tag(self._history_items(), self._toaster.toastNotifier, group, tag)
-            self._remove_tag(tag, group)
-        except Exception:
-            logging.debug("[NotificationManager] removing a chat toast failed", exc_info=True)
+        for tag in self._toast_tags(jid):
+            try:
+                group = self._toast_group()
+                hide_banners_with_tag(
+                    self._history_items(), self._toaster.toastNotifier, group, tag)
+                self._remove_tag(tag, group)
+            except Exception:
+                logging.debug("[NotificationManager] removing a chat toast failed", exc_info=True)
 
     def _remove_all_toasts(self):
         """Worker thread: every toast of this account goes: its own group only.
@@ -1329,15 +1362,26 @@ class NotificationManager:
         _LAST_SEQUENCE = max(_LAST_SEQUENCE + 1, int(time.time()) - 1767225600)
         return _LAST_SEQUENCE
 
-    def _hide_active_banners(self):
-        """Dismiss the banner still on screen (the popup only; the toast stays in
-        the notification area) so the next toast is not queued behind it. See
-        hide_banners_with_tag. Worker thread only, best effort."""
+    def _hide_active_banners(self, new_tag: str = ""):
+        """Dismiss the banner still on screen so the next toast is not queued
+        behind it. Only the last toast shown can have one, so the other chats'
+        toasts are never touched. ``ToastNotifier.hide`` on a visible banner may
+        also keep it out of the notification area, so another chat's toast that
+        is still unread is shown again without a banner. Worker thread only,
+        best effort."""
         toaster = self._toaster
-        if toaster is None:
+        banner = getattr(self, "_banner", None)
+        if toaster is None or banner is None:
             return
+        key, toast = banner
+        self._banner = None
         try:
-            hide_banners_with_tag(self._history_items(), toaster.toastNotifier, self._toast_group())
+            group = self._toast_group()
+            hidden = hide_banners_with_tag(
+                self._history_items(), toaster.toastNotifier, group, toast.tag)
+            if hidden and toast.tag != new_tag and self._ledger.is_active(self._chat_key(key)):
+                toast.suppress_popup = True
+                toaster.show_toast(toast)
         except Exception:
             logging.debug("[NotificationManager] hiding the banner failed", exc_info=True)
 
@@ -1489,7 +1533,7 @@ class NotificationManager:
                 else time.monotonic() - self._last_shown_at
             )
             if since_last is None or since_last < self._TOAST_LIKELY_GONE_SECONDS:
-                self._hide_active_banners()
+                self._hide_active_banners(self._toast_tag(remote_jid))
 
             toast          = Toast()
             # One toast per chat (a new one for the same chat replaces the old),
@@ -1581,8 +1625,16 @@ class NotificationManager:
 
                 toast.on_activated = _after_shutdown_safe(on_activated)
 
+            # A toast this chat got under an earlier key is replaced too.
+            for old_tag in self._toast_tags(remote_jid)[1:]:
+                try:
+                    self._remove_tag(old_tag, self._toast_group())
+                except Exception:
+                    logging.debug("[NotificationManager] removing an old toast failed",
+                                  exc_info=True)
             self._toaster.show_toast(toast)
             self._last_shown_at = time.monotonic()
+            self._banner = (remote_jid, toast)
             if unread_suffix and chat is not None:
                 self._ledger.note_shown_unread(
                     self._chat_key(remote_jid), effective_unread_count(chat), suffix_field)
@@ -1712,12 +1764,14 @@ class NotificationManager:
         untracked = self._ledger.untracked_keys()
         read = frozenset(key for key, chat in list(chats.items())
                          if chat_is_read(chat) and key not in untracked)
+        fully_read = bool(chats) and len(read) == len(chats)
+        read |= {old for old, new in getattr(self, "_renamed", {}).items() if new in read}
         with self._sweep_lock:
             if self._sweep_pending:
                 return
             self._sweep_pending = True
         try:
-            self._queue.put(_ClearRequest("", sweep=(read, bool(chats) and len(read) == len(chats))))
+            self._queue.put(_ClearRequest("", sweep=(read, fully_read)))
         except Exception:
             self._sweep_pending = False
             raise
