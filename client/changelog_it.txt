@@ -175,6 +175,7 @@ WHAT'S NEW
 
 FIXES
 
+- Invio a contatti con un vecchio account: quando un contatto si era registrato di nuovo su WhatsApp, un messaggio inviato o inoltrato da WinZapp poteva andare all'indirizzo del vecchio account, aprire una seconda conversazione e restare con una sola spunta. Prima di inviare, ora WinZapp verifica con WhatsApp qual è l'indirizzo attuale del numero.
 - Eliminazione dei messaggi: quando "Elimina per me" non riesce a eliminare il messaggio sul telefono (senza connessione, per esempio), WinZapp ora lo segnala. Prima il messaggio spariva da WinZapp e restava sul telefono senza alcun avviso (issue 1185).
 - Navigazione con Tab: nella finestra principale, passare tra i controlli con Tab e Maiusc+Tab ora è più veloce con lo screen reader. I pulsanti, il campo di ricerca e l'elenco dei messaggi comunicano la scorciatoia o il nome tramite annotazioni di Windows, e ciò che viene annunciato resta invariato.
 - Neonize: when you open WinZapp after some time offline, the messages that arrived in the meantime now come in batches of 200, requested from WhatsApp the way WhatsApp Web does, instead of a few at a time. Before, about 6,000 waiting messages took around 7 minutes to arrive. The Neonize bridge also writes each received message and receipt to disk once, instead of two to four times.

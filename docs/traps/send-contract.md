@@ -46,3 +46,14 @@
   `quotedMessagePreflight.ts` is shipped through all patch lists; without a
   rebuilt API an older Node still returns the existing ambiguous response.
 - **`linkPreview`: a forwarded link keeps its card (forward dialog box, Settings > Interface > Messages `forward_keep_link_preview`, on by default)**: WhatsApp Web's own forward of a text message drops the preview card. Python sends `linkPreview` ({title, description, canonicalUrl, matchedText}, read from the stored `extendedTextMessage` by `core/link_preview.message_link_preview()`) only when the box is ticked AND the message has one; absent, the request is byte-for-byte the old one. WPPConnect: `forwardRuntime.ts` sends that one text through `WPP.chat.sendTextMessage` with the preview as an object (wa-js fetches nothing for an object, same as ordinary sends), so the copy is a **new text message without the "Forwarded" label** (not measured live yet: verify over CDP that the card arrives and whether wa-js can carry `isForwarded`); anything that is not a plain `chat` message with a body still goes through the real forward. Neonize: `forwarding.plain_forward(original, keep_preview)` writes title/description/`matchedText` on the `ExtendedTextMessage` from the stored record, still marked forwarded; the thumbnail is not stored, so the card has none. `linkPreview` is part of the in-flight key (`|preview`).
+
+## A cached @lid can be an old account's
+
+A number that was registered again has two @lids, and WhatsApp Web answers
+the number for both. Learning from a @lid (history, list snapshot, lookup, the
+echo of our own message) can therefore point the number back at the old one:
+the send opens a second chat ("belongs to the old account") and stays at one
+tick. Only number -> @lid (`/contact/pn-lid/<number>`) says which is current,
+so `core/send_lid.py` asks it before a send, off the window's thread. Not
+covered: the business cart and order dialogs, which take
+`commerce_chat_id()` on the window's thread.

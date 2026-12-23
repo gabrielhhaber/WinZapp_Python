@@ -5,6 +5,7 @@ MainWindow instance, so every attribute set in MainWindow.__init__ is
 available here.
 """
 
+from core.send_lid import confirmed_send_jid
 from core.revoke_outcome import RevokeOutcome, classify_revoke_response
 import logging
 import requests
@@ -355,6 +356,8 @@ class MessageActionsMixin:
         target_lid = getattr(self, "_phone_to_lid", {}).get(target_jid, "")
         if target_lid:
             target_jid = target_lid
+        # Never an old account's @lid, as in every other send (core/send_lid.py).
+        target_jid = confirmed_send_jid(self, target_jid)
         target_phone = target_jid.replace("@s.whatsapp.net", "@c.us")
 
         url = (
