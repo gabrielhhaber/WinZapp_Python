@@ -1596,6 +1596,7 @@ class MainWindow(
         # of waiting for the next poll cycle.
         self.Bind(wx.EVT_POWER_SUSPENDED, self._on_power_suspended)
         self.Bind(wx.EVT_POWER_RESUME, self._on_power_resume)
+        self.install_visual_layout()
 
         # In background mode the window is intentionally hidden; it can be
         # restored later by a second instance or a future tray-icon action.
@@ -2123,7 +2124,7 @@ if __name__ == "__main__":
             logging.exception("[startup] connecting all accounts failed")
         logging.info("Creating wx.App...")
         app = wx.App()
-        accessible_ab.apply(wx, enabled_by_setting=accessible_ab.setting_enabled_in(gd))
+        accessible_ab.apply(wx)
         # WinZapp only ever exits on purpose (real_exit(), the tray, Windows
         # ending the session). wx's default is to end the main loop when the
         # last VISIBLE top-level window goes away — and with the main window

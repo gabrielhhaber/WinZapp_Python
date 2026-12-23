@@ -67,6 +67,15 @@ def message_field_wraps(settings) -> bool:
     return isinstance(ui, dict) and ui.get("message_field_wrap", False) is True
 
 
+def wrapped_field_width(field, settings) -> int:
+    """The width, in the field's own font, of a line of the chosen length."""
+    columns = message_field_columns(settings)
+    sample_width = field.GetTextExtent(_WIDTH_SAMPLE)[0]
+    text_width = int(sample_width * columns / len(_WIDTH_SAMPLE))
+    chrome = wx.SystemSettings.GetMetric(wx.SYS_VSCROLL_X, field) + 12
+    return field_max_width(text_width, columns, max(chrome, 0))
+
+
 def add_message_field(sizer, field, settings) -> None:
     """Put the message field in the conversation sizer. When it wraps, the
     field is given the width of about ``message_field_wrap_columns``
@@ -77,11 +86,7 @@ def add_message_field(sizer, field, settings) -> None:
     if not message_field_wraps(settings):
         sizer.Add(field, 0, wx.EXPAND | wx.ALL, 5)
         return
-    columns = message_field_columns(settings)
-    sample_width = field.GetTextExtent(_WIDTH_SAMPLE)[0]
-    text_width = int(sample_width * columns / len(_WIDTH_SAMPLE))
-    chrome = wx.SystemSettings.GetMetric(wx.SYS_VSCROLL_X, field) + 12
-    field.SetMinSize((field_max_width(text_width, columns, max(chrome, 0)), -1))
+    field.SetMinSize((wrapped_field_width(field, settings), -1))
     row = wx.BoxSizer(wx.HORIZONTAL)
     row.Add(field, 0, wx.EXPAND)
     sizer.Add(row, 0, wx.EXPAND | wx.ALL, 5)

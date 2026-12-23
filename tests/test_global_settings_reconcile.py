@@ -496,7 +496,6 @@ _ANOTHER_VALUE = {
     "update_on_exit": True,
     "start_hidden": True,
     "close_action": "ask",
-    "remove_button_shortcuts": True,
     "update_ready_action": "notify",
     "wpp_all_updates": True,
     "show_tray_icon": False,
@@ -540,7 +539,6 @@ class _SettingsDialog(_Dialog):
         self._tray_icon_check = _Radio()
         # greyed out with the tray icon off (_update_tray_fields_state)
         self._hide_tray_unread_check = _Check()
-        self._remove_shortcuts_check = _Radio()
         self._custom_api_check = _Radio()
         self._engine_choice = _Combo()
         self._server_field = _Radio("")
@@ -616,7 +614,6 @@ def _set_control(dialog, key, value):
             "start_hidden": dialog._start_hidden_check,
             "wpp_all_updates": dialog._wpp_all_updates_check,
             "show_tray_icon": dialog._tray_icon_check,
-            "remove_button_shortcuts": dialog._remove_shortcuts_check,
             "wpp_custom_api": dialog._custom_api_check,
             "wpp_server": dialog._server_field,
             "wpp_ws_server": dialog._ws_server_field,

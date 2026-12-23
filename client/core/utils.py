@@ -1125,8 +1125,6 @@ DEFAULT_SETTINGS = {
         "background_on_close": True,
         # "background", "exit" or "ask"; "" = not chosen, background_on_close decides.
         "close_action": "",
-        # Settings > Interface: run without wx.Accessible objects (core/accessible_ab.py).
-        "remove_button_shortcuts": False,
         # "ask" or "notify" (update_replace.py).
         "update_ready_action": "ask",
         # Offer every WPPConnect Server release, not only the approved ones
@@ -1259,6 +1257,7 @@ DEFAULT_SETTINGS = {
         "page_jump_size": 15,
         "font_scale_percent": 100,
         "appearance": "light",
+        "visual_layout": False,
         "focus_on_open": "message_field",
         "tray_restore_focus": "last_focused",
         "message_list_open_position": "unread_or_last",
