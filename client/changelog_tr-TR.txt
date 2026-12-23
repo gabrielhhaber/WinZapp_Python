@@ -4,6 +4,7 @@ Bu sürüm 3.0.0.0 üzerine düzeltmeler getirir.
 
 YENİLİKLER
 
+- Ayarlar (issue 1203): Kilitli sohbetlerde ayrı giriş metni düğmenin içine alındı; düğme artık neyi açtığını söylüyor: görünürlük, süre, PIN ve kod.
 - Ayarlar (issue 1203): Ayarlar > Aramalar içindeki "Canlı çeviri" düğmesi artık varsayılan dilleri taslak olarak tutar: yalnızca Ayarlar'da Tamam veya Uygula'ya bastığınızda kaydedilir, İptal değişikliği atar.
 - Ayarlar (issue 1203): Ayarlar'dan açılan "Arama ses ve görüntü ayarları" penceresi artık seçimlerinizi taslak olarak tutar: mikrofon, hoparlör, kamera ve efektler yalnızca Ayarlar'da Tamam veya Uygula'ya bastığınızda kaydedilir ve sürmekte olan aramayı değiştirir, İptal onları atar. Arama sırasında açılan pencere değişiklikleri hemen kaydetmeye ve uygulamaya devam eder.
 - Ayarlar (issue 1203): arama için ses ve görüntü olmak üzere iki düğme tek bir "Arama ses ve görüntü ayarları" düğmesi oldu; mikrofonu, hoparlörü ve kamerayı seçer. Kamera listesi artık arka planda yüklenir, bu yüzden pencere hemen açılır ve tam liste arama bitince görünür.
