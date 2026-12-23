@@ -4,6 +4,7 @@ This release brings fixes on top of 3.0.0.0.
 
 WHAT'S NEW
 
+- Chat con bot (Meta AI e altri): in Informazioni chat, il pulsante "Rinomina chat" (Alt+M) dà alla chat il nome che preferisci. Il nome resta solo su questo computer; sul telefono non cambia nulla. Lascia il campo vuoto per tornare al nome originale.
 - Impostazioni (issue 1203): nella scheda Trascrizione, la trascrizione automatica dei messaggi vocali è ora un unico elenco con tre scelte: Nessuna, Locale con Whisper oppure Online con i provider IA. Sceglierne una disattiva l'altra e la trascrizione di messaggi di qualsiasi età resta solo locale.
 - Impostazioni (issue 1203): il gruppo "Cosa fare quando si passa da un account all'altro" ora indica "(tutti gli account)", perché vale per tutta l'installazione di WinZapp, non solo per l'account aperto.
 - Eliminare messaggi: il tasto Canc, il menu contestuale, i messaggi importanti e la selezione di più messaggi usano ora la stessa finestra e le stesse regole, e Alt+D elimina al suo interno. In una selezione mista, "Elimina per tutti" elimina per tutti i messaggi che lo consentono e gli altri solo per te, e la finestra lo dice. Mentre la richiesta è in corso il messaggio mostra "Eliminazione per tutti in corso"; una richiesta rifiutata o senza risposta viene annunciata e il messaggio resta com'era (PR 1361, di tareh7z).
