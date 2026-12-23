@@ -78,9 +78,9 @@ class TestOneMessage:
         m["key"]["id"] = ""
         assert classify_message(m, ctx()) is DeleteKind.LOCAL
 
-    def test_a_mixed_selection_gets_only_the_action_that_fits_all_of_it(self):
+    def test_a_mixed_selection_offers_everyone_for_the_messages_that_allow_it(self):
         plan = plan_delete([msg(), msg(mine=False)], ctx())
-        assert plan.dialog is DialogKind.CONFIRM
+        assert plan.dialog is DialogKind.CHOOSE_SCOPE
         assert plan.partial_everyone and plan.everyone_count == 1
 
     def test_hundred_of_my_messages_of_every_age_keep_both_options(self):
@@ -94,7 +94,7 @@ class TestOneMessage:
 
     def test_unsent_and_sent_together_are_one_plain_question_that_says_so(self):
         plan = plan_delete([msg(_local_id="a", _local_pending=True), msg()], ctx())
-        assert plan.dialog is DialogKind.CONFIRM and plan.sending_count == 1
+        assert plan.can_choose_scope and plan.sending_count == 1
         assert plan.partial_everyone
 
     def test_a_chat_with_myself_never_has_two_choices(self):
@@ -105,7 +105,7 @@ class TestOneMessage:
         left = msg(messageType="protocolMessage",
                    message={"protocolMessage": {"type": 3}})
         plan = plan_delete([left, msg()], ctx())
-        assert plan.dialog is DialogKind.CONFIRM and plan.partial_everyone
+        assert plan.can_choose_scope and plan.partial_everyone
 
     def test_every_combination_has_one_dialog_and_never_two_scopes(self):
         pool = [msg(), msg(mine=False), msg(mine=False),
@@ -115,7 +115,7 @@ class TestOneMessage:
             for combo in itertools.product(pool, repeat=size):
                 plan = plan_delete(list(combo), ctx(group=True))
                 if plan.can_choose_scope:
-                    assert plan.everyone_count == plan.count
+                    assert plan.everyone_count >= 1
                 assert plan.count == size and len(plan.kinds) == size
 
     def test_an_empty_selection_has_nothing_to_choose(self):
@@ -179,6 +179,10 @@ class TestTheWordsFollowThePlan:
         assert texts.question == "delete_mixed_sending_confirm 2"
         partial = delete_texts(plan_delete([msg(), msg(mine=False)], ctx()), _T())
         assert partial.note == "delete_not_everyone_note"
+        unsent = delete_texts(
+            plan_delete([msg(), msg(_local_id="a", _local_pending=True)], ctx()), _T())
+        assert unsent.note == "delete_unsent_note"
+        assert unsent.question == "delete_msg_confirm_bulk 2"
 
     def test_the_buttons_keep_their_accelerator_labels(self):
         texts = delete_texts(plan_delete([msg()], ctx()), _T())

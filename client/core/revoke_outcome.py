@@ -11,8 +11,8 @@ WhatsApp does not tell a sender that a revoke failed. What can be told apart:
 - UNKNOWN: no answer (timeout, connection lost): the request may or may not
   have gone out. It is never repeated on its own.
 
-Deleting for everyone is *confirmed* only by the revoke arriving back as an
-event or in a sync; until then ACCEPTED is shown as "requested".
+ACCEPTED turns the message into "message deleted": the revoke of our own
+request is not certain to come back as an event.
 """
 
 import json

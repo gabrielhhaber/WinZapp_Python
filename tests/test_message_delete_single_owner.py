@@ -29,7 +29,7 @@ def test_the_scope_choices_exist_in_one_dialog_only():
 
 def test_the_delete_question_is_chosen_in_one_place():
     for key in ("delete_cancel_sending_confirm", "delete_cancel_sending_confirm_bulk",
-                "delete_mixed_sending_confirm", "delete_not_everyone_note"):
+                "delete_mixed_sending_confirm", "delete_not_everyone_note", "delete_unsent_note"):
         assert not _users_of(key) - {"client/core/message_delete_texts.py"}, key
 
 

@@ -72,7 +72,7 @@ class TestTheDeleteIsAddressedAtTheChat:
 
 
 class TestDeleteForEveryoneKeepsTheRow:
-    def test_an_accepted_request_keeps_the_content_and_says_it_was_requested(self, monkeypatch):
+    def test_an_accepted_request_turns_the_row_into_deleted(self, monkeypatch):
         m = message("m1")
         panel = _panel(m, self_chat=False, jid=m["key"]["remoteJid"])
         run_delete(panel, monkeypatch, lambda: panel._on_menu_delete_message(0),
@@ -80,20 +80,5 @@ class TestDeleteForEveryoneKeepsTheRow:
 
         assert [i for _, i, _ in panel.main_window.everyone] == ["m1"]
         assert panel.main_window.local == [] and panel.removed == []
-        assert m["messageType"] == "conversation"        # content kept
-        assert m["_delete_requested"] == "sent"
-        assert panel.main_window.spoken == ["delete_request_sent"]
-        assert panel.main_window.applied == []          # nothing claims it is deleted
-
-    def test_the_revoke_coming_back_is_what_confirms_it(self, monkeypatch):
-        from core.message_stage import message_stage
-        m = message("m1", jid="group@g.us")
-        panel = FlowPanel("group@g.us", messages=[m])
-        run_delete(panel, monkeypatch, lambda: panel._on_menu_delete_message(0),
-                   answer=DeleteDecision(True, True, True))
-        assert message_stage(m) == "delete_requested"
-        incoming = {"key": dict(m["key"]), "messageType": "protocolMessage",
-                    "message": {"protocolMessage": {"type": 3, "key": "m1"}}}
-        panel.main_window._apply_remote_revoke(m, incoming, "group@g.us")
-        assert "_delete_requested" not in m
-        assert message_stage(m) != "delete_requested"
+        assert panel.main_window.applied == ["m1"]
+        assert panel.main_window.spoken == []

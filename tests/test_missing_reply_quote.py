@@ -409,14 +409,14 @@ def test_bulk_delete_removes_failed_reply_locally_and_keeps_real_message_scope(m
     stub._apply_confirmed_revoke = lambda *a: None
     stub._delete_target_jid = lambda key: key['remoteJid']
     ConversationsPanel._on_mass_delete_messages(stub, None)
-    # A failed reply next to a real message: "for everyone" is never offered for
-    # the set, so the real message goes only from here, whatever was answered.
-    expected = {'local', 'REAL'} if mixed else {'local'}
-    assert set().union(*stub.removed_ids) == expected
+    # The failed reply is only a local record; the real message of a mixed
+    # selection follows the answer.
+    revoked = mixed and for_everyone
+    assert set().union(*stub.removed_ids) == ({'local', 'REAL'} if mixed and not for_everyone else {'local'})
     every = stub.main_window.everyone_calls
     local = stub.main_window.for_me_calls
-    assert len(every) == 0
-    assert len(local) == int(mixed)
+    assert len(every) == int(revoked)
+    assert len(local) == int(mixed and not for_everyone)
     assert all(key['id'] == 'REAL' for jid, key in every + local)
     assert not stub.selected_messages
 

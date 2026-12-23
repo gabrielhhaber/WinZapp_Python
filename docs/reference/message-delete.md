@@ -36,14 +36,14 @@ bridges phone and `@lid` forms), never by the message being mine.
 
 ## The dialog
 
-- Every message allows "for everyone": the question, the two radio buttons
-  ("Delete for me" selected) and Delete / Cancel.
+- At least one message allows "for everyone": the question, the two radio
+  buttons ("Delete for me" selected) and Delete / Cancel. "For everyone" takes
+  back the messages that allow it and deletes the others only here, and a note
+  says so; unsent ones are cancelled, and the note says that too.
 - Otherwise a plain question and Delete / Cancel, Cancel being the default.
-  When some, not all, of a selection could go to everyone a note says all of it
-  is deleted only for the user. One message is never taken back from everyone
-  while another of the same selection only disappears here.
 - Only unsent messages: "Cancel sending and delete this message?". Unsent and
-  sent together: one plain question that says the unsent ones will not be sent.
+  sent together with no choice of scope: one plain question that says the unsent
+  ones will not be sent.
 - A "also delete the media from your phone" box appears only when a message has
   media. With "Ask for confirmation before deleting messages" off and nothing
   to choose, nothing is asked.
@@ -67,8 +67,9 @@ deletion, and a second Delete while one is open does nothing.
   No other control of the dialog may use the letter D in any language
   (tests/test_message_delete_single_owner.py).
 - Rows that go "for me" leave the list together, once. A message taken back for
-  everyone keeps its row and becomes "message deleted" only when WhatsApp
-  confirms (`_apply_confirmed_revoke`).
+  everyone keeps its row, reads "Deleting for everyone" while the request is on
+  its way and becomes "message deleted" when it is accepted
+  (`_apply_confirmed_revoke`).
 - All requests of one delete run in one background thread. A refused revoke is
   not turned into a local delete.
 - The result is spoken from the real counts: a failed revoke, how many of a
@@ -104,17 +105,15 @@ What an answer means (`core/revoke_outcome.py`). Neither bridge can say that
 the other devices deleted the message, and WhatsApp does not tell a sender that
 a revoke failed. The states a delete for everyone goes through:
 
-- **In progress** (`_delete_requested = "pending"`, "Deleting for everyone"):
-  the request is on its way. A second request for the same message is not
-  offered meanwhile (the policy answers "only me" for it).
-- **Sent** (`"sent"`, "Delete requested, not confirmed"): the bridge accepted
-  the request. WPPConnect answers `isRevoked: true` with `sendMsgResult: OK`;
-  Neonize's request was acknowledged by the server. The message keeps its
-  content, nothing is called deleted, and the user hears "Delete request sent.
-  Deletion for everyone could not be confirmed."
-- **Confirmed**: the revoke arrives back as an event or in a sync
-  (`MainWindow._apply_remote_revoke`). Only then the row becomes "message
-  deleted" and the flag goes.
+- **In progress** (`_delete_requested`, "Deleting for everyone"): the request
+  is on its way. A second request for the same message is not offered meanwhile
+  (the policy answers "only me" for it). The flag is never stored
+  (`database._build_message_values()` drops it).
+- **Accepted**: WPPConnect answers `isRevoked: true` with `sendMsgResult: OK`;
+  Neonize's request was acknowledged by the server. The row becomes "message
+  deleted" at once, because neither engine is certain to send the revoke back
+  for our own request: Neonize does not, and waiting would leave the content on
+  screen. An accepted request is not proof that the other devices applied it.
 - **Refused**: an error status, or WPPConnect answering 200 for what it could
   only delete for the account (`isRevoked: false`, which it does for a message
   that is not the account's own when the account is not an admin), or a
@@ -125,12 +124,7 @@ a revoke failed. The states a delete for everyone goes through:
 
 The state is shown the same way everywhere: the row text, its status in the
 WhatsApp-style layout and what the screen reader reads all come from
-`core.message_stage` (`status_delete_pending`, `status_delete_requested`). The
-"sent" state is stored with the message, so it survives reopening the
-conversation and a restart; a sync that brings the original message back
-without the flag shows it as an ordinary message again, which is the truth the
-server gave. No timer or poll is involved: an unconfirmed request waits for the
-revoke to come back, or for the user to look.
+`core.message_stage` (`status_delete_pending`). No timer or poll is involved.
 
 ## Admin deleting another member's message
 

@@ -89,12 +89,13 @@ class TestWhatTheDialogOffersEverywhere:
 
 
 class TestWhatLeaves:
-    def test_everyone_sends_a_revoke_and_keeps_the_row(self, monkeypatch):
+    def test_an_accepted_revoke_keeps_the_row_and_shows_it_deleted(self, monkeypatch):
         panel, m = _case("private", True, False, 60)
         run_delete(panel, monkeypatch, lambda: panel._on_menu_delete_message(0), answer=EVERYONE)
         assert [i for _, i, _ in panel.main_window.everyone] == ["m1"]
         assert panel.main_window.local == [] and panel.removed == []
-        assert m["messageType"] == "conversation" and m["_delete_requested"] == "sent"
+        assert panel.main_window.applied == ["m1"] and m["messageType"] == "protocolMessage"
+        assert "_delete_requested" not in m and panel.main_window.spoken == []
 
     def test_for_me_sends_a_local_delete_and_removes_the_row(self, monkeypatch):
         panel, _ = _case("private", True, False, 60)
@@ -141,9 +142,9 @@ class TestAFailureIsNeverHidden:
             key + " {sent} {refused} {unknown}" if key.endswith("summary") else key)
         run_delete(panel, monkeypatch, lambda: panel._delete_messages(msgs), answer=EVERYONE)
         assert panel.asked == ["delete_everyone_summary 3 2 1"]
-        # only the accepted ones say a delete was requested; the others are untouched
-        assert [m.get("_delete_requested") for m in msgs] == [
-            "sent", None, "sent", None, "sent", None]
+        # only the accepted ones become "message deleted"; the others are untouched
+        assert panel.main_window.applied == ["0", "2", "4"]
+        assert not any("_delete_requested" in m for m in msgs)
 
     def test_an_unanswered_request_is_not_called_a_failure(self, monkeypatch):
         from core.revoke_outcome import RevokeOutcome
@@ -233,16 +234,16 @@ class TestMessagesNotSentYet:
         assert panel.cancelled == [("loc", False)]
         assert panel.main_window.local == [] and panel.main_window.everyone == []
 
-    def test_a_selection_of_sent_and_unsent_messages_is_one_safe_action(self, monkeypatch):
+    def test_a_selection_of_sent_and_unsent_messages_follows_the_chosen_scope(self, monkeypatch):
         sent = message("real", mine=True)
         panel = FlowPanel(CHAT, messages=[self._pending(), sent])
         _, shown = run_delete(panel, monkeypatch,
                               lambda: panel._delete_messages(list(panel._sorted_messages)),
                               answer=EVERYONE)
-        assert not shown[0].can_choose_scope and shown[0].sending_count == 1
+        assert shown[0].can_choose_scope and shown[0].sending_count == 1
         assert panel.cancelled == [("loc", True)]
-        assert [i for _, i, _ in panel.main_window.local] == ["real"]
-        assert panel.main_window.everyone == []
+        assert [i for _, i, _ in panel.main_window.everyone] == ["real"]
+        assert panel.main_window.local == []
 
     def test_a_message_sent_while_the_dialog_was_open_is_not_deleted_locally(self, monkeypatch):
         m = self._pending()
@@ -259,20 +260,32 @@ class TestMessagesNotSentYet:
 
 
 class TestEveryCombinationHasOneActionPerMessage:
-    def test_nothing_is_both_revoked_and_deleted_locally(self, monkeypatch):
+    def test_each_message_is_revoked_when_it_allows_it_else_deleted_here(self, monkeypatch):
         pool = [("a", dict(mine=True)), ("b", dict(mine=False)),
                 ("c", dict(mine=True, age_seconds=400 * 86400)),
                 ("d", dict(mine=True, **REVOKED))]
+        allowed = {"a", "c"}
         for size in (2, 3):
             for combo in itertools.combinations(pool, size):
                 msgs = [message(name, **extra) for name, extra in combo]
+                names = {name for name, _ in combo}
                 panel = FlowPanel(GROUP, messages=msgs, admin=False)
-                run_delete(panel, monkeypatch, lambda: panel._delete_messages(list(msgs)),
-                           answer=EVERYONE)
+                _, shown = run_delete(
+                    panel, monkeypatch, lambda: panel._delete_messages(list(msgs)),
+                    answer=EVERYONE)
                 revoked = {i for _, i, _ in panel.main_window.everyone}
                 local = {i for _, i, _ in panel.main_window.local}
-                assert revoked.isdisjoint(local)
-                assert revoked in (set(), {m["key"]["id"] for m in msgs})
+                assert shown[0].can_choose_scope is bool(names & allowed)
+                assert revoked == names & allowed
+                assert local == names - allowed
+
+    def test_confirmation_off_still_asks_when_something_can_go_to_everyone(self, monkeypatch):
+        msgs = [message("a"), message("b", mine=False)]
+        panel = FlowPanel(CHAT, messages=msgs,
+                          ui={"confirm_delete_message": False})
+        _, shown = run_delete(panel, monkeypatch, lambda: panel._delete_messages(msgs),
+                              answer=ME)
+        assert len(shown) == 1 and shown[0].can_choose_scope
 
 
 class TestARevokeStillOnItsWayWhenTheUserDeletesForMe:
@@ -337,20 +350,21 @@ class TestARowWithoutAnIdLeavesEveryList:
 
 
 class TestFinishRevokeAndEmptyJid:
-    def test_a_stale_copy_is_never_written_back_over_the_stored_row(self):
+    def test_a_rebuilt_row_is_the_one_turned_into_deleted(self):
         live = message("m1")
         stale = message("m1")
         panel = FlowPanel(CHAT, messages=[live])
         panel._pending_revokes().add("m1")
         panel._finish_revoke(stale, CHAT, RevokeOutcome.ACCEPTED)
-        assert getattr(panel, "persisted", []) == []
+        assert live["messageType"] == "protocolMessage"
+        assert stale["messageType"] == "conversation"
 
-    def test_the_live_record_is_persisted_once(self):
-        live = message("m1")
-        panel = FlowPanel(CHAT, messages=[live])
+    def test_an_answer_after_leaving_the_chat_is_still_applied(self):
+        m = message("m1")
+        panel = FlowPanel(CHAT, messages=[])
         panel._pending_revokes().add("m1")
-        panel._finish_revoke(live, CHAT, RevokeOutcome.ACCEPTED)
-        assert len(panel.persisted) == 1 and live["_delete_requested"] == "sent"
+        panel._finish_revoke(m, CHAT, RevokeOutcome.ACCEPTED)
+        assert panel.main_window.applied == ["m1"]
 
     def test_a_revoke_without_a_chat_is_counted_as_refused(self):
         panel = FlowPanel(CHAT, messages=[message("m1")])
@@ -367,28 +381,8 @@ class TestFinishRevokeAndEmptyJid:
         assert seen[0][:3] == (0, 1, 0)
 
 
-class TestARequestThatStaysUnconfirmed:
-    """Whatever the length of the silence, the message stays the user's: it can
-    be deleted for me, and for everyone can be asked again by hand."""
-
-    def _sent(self):
-        m = message("m1")
-        m["_delete_requested"] = "sent"
-        return m
-
-    def test_delete_for_me_still_works(self, monkeypatch):
-        m = self._sent()
-        panel = FlowPanel(CHAT, messages=[m])
-        run_delete(panel, monkeypatch, lambda: panel._delete_messages([m]), answer=ME)
-        assert [i for _j, i, _d in panel.main_window.local] == ["m1"]
-        assert panel.main_window.everyone == []
-
-    def test_a_second_request_for_everyone_is_offered_and_sent_only_when_chosen(self, monkeypatch):
-        m = self._sent()
-        panel = FlowPanel(CHAT, messages=[m])
-        _, shown = run_delete(panel, monkeypatch, lambda: panel._delete_messages([m]), answer=EVERYONE)
-        assert shown[0].can_choose_scope
-        assert [i for _j, i, _d in panel.main_window.everyone] == ["m1"]
+class TestARequestThatGotNoAnswer:
+    """The message stays the user's: it can still be deleted either way."""
 
     def test_an_unknown_outcome_leaves_a_message_that_can_be_asked_again(self):
         m = message("m1")

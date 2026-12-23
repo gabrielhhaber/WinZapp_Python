@@ -8,12 +8,11 @@ the deletion out only read the answer; they do not decide it again.
 A message is one of five kinds (`DeleteKind`):
 
 - ``EVERYONE``: its sender may take it back from everyone's chat, so the user
-  may choose between "for me" and "for everyone". My own message that is not
-  too old, or another member's message when I am an admin of the group.
+  may choose between "for me" and "for everyone". My own message of any age, or
+  another member's message when I am an admin of the group.
 - ``LOCAL``: only "for me" exists. Another person's message in a private chat,
   another member's message when I am not an admin, any message of my own chat
-  with myself (WhatsApp's revoke is a no-op there, issue #73), a message that
-  is too old, a group notice, and what is left of a message that was already
+  with myself (WhatsApp's revoke is a no-op there, issue #73), a group notice, and what is left of a message that was already
   taken back (a second revoke would only fail).
 - ``CANCEL_SENDING``: still waiting in the send queue or being sent. Nothing
   exists on WhatsApp to take back; the send is stopped (or, when a worker
@@ -71,7 +70,7 @@ class DeletePlan:
     count: int
     everyone_count: int          # messages that could be deleted for everyone
     sending_count: int           # messages still waiting or being sent
-    partial_everyone: bool       # some, not all: "for everyone" is not offered
+    partial_everyone: bool       # some, not all, can go to everyone
 
     @property
     def can_choose_scope(self) -> bool:
@@ -101,15 +100,14 @@ def classify_message(msg: dict, ctx: DeleteContext) -> DeleteKind:
 def plan_delete(msgs, ctx: DeleteContext) -> DeletePlan:
     """The dialog and the action for deleting *msgs* together.
 
-    "For everyone" is offered only when it applies to every message: one
-    message is never taken back from everyone while another of the same
-    selection is only removed here. A mixed selection gets the action that
-    fits all of it ("for me", with unsent messages cancelled) and says so."""
+    "For everyone" is offered when at least one message allows it: the ones
+    that do are taken back from everyone and the others are deleted only here
+    (unsent ones are cancelled), which the dialog says."""
     kinds = tuple(classify_message(m, ctx) for m in msgs)
     count = len(kinds)
     everyone = sum(k is DeleteKind.EVERYONE for k in kinds)
     sending = sum(k is DeleteKind.CANCEL_SENDING for k in kinds)
-    if count and everyone == count:
+    if everyone:
         dialog = DialogKind.CHOOSE_SCOPE
     elif count and sending == count:
         dialog = DialogKind.CANCEL_SENDING
@@ -128,11 +126,13 @@ def still_valid_for(chosen_everyone: bool, before: DeletePlan,
 
     The dialog runs its own event loop, so a message may have been sent, taken
     back, or lost the sender's right to be deleted for everyone by the time the
-    user answers. A "for everyone" answer needs every message to still allow
-    it, and a message the user asked to stop sending must still be unsent:
-    once it is on its way there is nothing to cancel. Nothing is ever turned
-    into a different deletion without asking."""
-    if chosen_everyone and after.everyone_count != after.count:
+    user answers. With a "for everyone" answer every message that allowed it
+    must still allow it, and a message the user asked to stop sending must still
+    be unsent: once it is on its way there is nothing to cancel. Nothing is ever
+    turned into a different deletion without asking."""
+    if chosen_everyone and any(
+            was is DeleteKind.EVERYONE and now is not DeleteKind.EVERYONE
+            for was, now in zip(before.kinds, after.kinds)):
         return False
     for was, now in zip(before.kinds, after.kinds):
         if was is DeleteKind.CANCEL_SENDING and now is not DeleteKind.CANCEL_SENDING:

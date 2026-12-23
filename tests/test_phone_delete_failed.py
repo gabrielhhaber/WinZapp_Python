@@ -73,8 +73,8 @@ def test_a_group_notice_is_not_reported_as_failed(monkeypatch):
     (0, 0, 0, 0, ["success_delete"], []),
     (0, 0, 0, 1, ["delete_for_me_failed"], []),
     (0, 0, 0, 3, ["delete_for_me_bulk_failed 3"], []),
-    (1, 0, 0, 0, ["delete_request_sent"], []),
-    (3, 0, 0, 0, ["delete_requests_sent 3"], []),
+    (1, 0, 0, 0, ["success_delete"], []),
+    (3, 0, 0, 0, ["success_delete"], []),
     (0, 1, 0, 0, [], ["delete_for_everyone_failed"]),
     (0, 0, 1, 0, ["delete_request_unknown"], []),
     (0, 2, 0, 0, [], ["delete_everyone_summary 0 2 0"]),
@@ -87,7 +87,7 @@ def test_the_outcome_says_what_really_happened(sent, refused, unknown, failed_fo
     monkeypatch.setattr(wx, "MessageBox", lambda *args: boxes.append(args[0]))
     panel = _panel(accepted=True)
     panel.main_window.i18n = SimpleNamespace(t=lambda key: (
-        key + " {count}" if key.endswith(("bulk_failed", "requests_sent"))
+        key + " {count}" if key.endswith("bulk_failed")
         else key + " {sent} {refused} {unknown}" if key.endswith("summary") else key))
     panel._report_delete_outcome(sent, refused, failed_for_me, True, unknown)
     assert panel.main_window.spoken == spoken

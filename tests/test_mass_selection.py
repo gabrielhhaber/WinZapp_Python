@@ -214,6 +214,7 @@ class _Panel(PinnedMessagesMixin):
     _live_index = ConversationsPanel._live_index
     _pending_revokes = ConversationsPanel._pending_revokes
     _finish_revoke = ConversationsPanel._finish_revoke
+    _apply_confirmed_revoke = ConversationsPanel._apply_confirmed_revoke
     _remove_keyless_row = ConversationsPanel._remove_keyless_row
     _send_delete_requests = ConversationsPanel._send_delete_requests
     _report_delete_outcome = ConversationsPanel._report_delete_outcome
@@ -1040,16 +1041,16 @@ class TestMassMessageActions:
         panel._on_mass_delete_messages(None)
         assert not fake_delete_dialog["plans"][0].can_choose_scope
 
-    def test_delete_for_everyone_is_offered_only_when_it_applies_to_every_message(
+    def test_a_mixed_selection_offers_both_scopes_and_says_who_gets_what(
         self, fake_delete_dialog, run_threads_inline
     ):
-        """One message of mine and one of someone else's: no choice between
-        scopes, because one would go to everyone and the other only here."""
+        """One message of mine and one of someone else's: "for everyone" takes
+        back mine and deletes the other only here, which the dialog says."""
         panel = _Panel(messages=[_msg("m1", from_me=True), _msg("m2", from_me=False)])
         panel.selected_messages = {"m1", "m2"}
         panel._on_mass_delete_messages(None)
         plan = fake_delete_dialog["plans"][0]
-        assert not plan.can_choose_scope and plan.partial_everyone
+        assert plan.can_choose_scope and plan.partial_everyone
         assert fake_delete_dialog["texts"][0].note == "delete_not_everyone_note"
 
     def test_my_own_messages_alone_get_the_choice(self, fake_delete_dialog, run_threads_inline):
@@ -1058,20 +1059,17 @@ class TestMassMessageActions:
         panel._on_mass_delete_messages(None)
         assert fake_delete_dialog["plans"][0].can_choose_scope
 
-    def test_a_mixed_selection_is_deleted_for_me_as_a_whole(
+    def test_a_mixed_selection_takes_back_what_it_can_and_deletes_the_rest_here(
         self, fake_delete_dialog, run_threads_inline
     ):
-        """The answer asked for "everyone", but it was never offered for this
-        selection: nothing is revoked, and every message goes only from here,
-        so no message of the selection is treated differently."""
         fake_delete_dialog["everyone"] = True
         panel = _Panel(messages=[_msg("m1", from_me=True), _msg("m2", from_me=False)])
         panel.selected_messages = {"m1", "m2"}
         panel._on_mass_delete_messages(None)
-        assert panel.main_window.deleted_for_everyone == []
-        assert sorted(k["id"] for _jid, k in panel.main_window.deleted_messages) == ["m1", "m2"]
+        assert [k["id"] for _jid, k in panel.main_window.deleted_for_everyone] == ["m1"]
+        assert [k["id"] for _jid, k in panel.main_window.deleted_messages] == ["m2"]
         (removed, _focus), = panel.removed_locally
-        assert removed == {"m1", "m2"}
+        assert removed == {"m2"}
 
     def test_rows_that_stay_on_screen_lose_their_selected_marker(
         self, fake_delete_dialog, run_threads_inline

@@ -112,14 +112,13 @@ class DeleteFlowMixin:
         for msg, kind in zip(msgs, plan.kinds):
             if kind in (DeleteKind.CANCEL_SENDING, DeleteKind.DISCARD_UNSENT):
                 self._cancel_unsent_message(msg, kind)
-            elif everyone:
+            elif everyone and kind is DeleteKind.EVERYONE:
                 revokes.append(msg)
             else:
                 locals_.append(msg)
         # Only what goes "for me" leaves the list now. A message asked to be
-        # taken back for everyone stays with its content, marked as requested,
-        # and turns into "message deleted" only when the revoke comes back
-        # (MainWindow._apply_remote_revoke): never on the request alone.
+        # taken back for everyone stays, marked as being deleted, until the
+        # request is answered (_finish_revoke).
         ids = {(m.get("key") or {}).get("id", "") for m in locals_} - {""}
         # A "for everyone" still waiting for its answer is cancelled by a later
         # "for me" on the same message: its confirmation must not write the
@@ -160,44 +159,51 @@ class DeleteFlowMixin:
         """The answer to a revoke, on the window's thread. A message the user
         removed here meanwhile (a later "for me") is left alone.
 
-        An accepted request is only "requested": the message keeps its content
-        and shows that a delete was requested, until the revoke itself comes
-        back as an event or in a sync (MainWindow._apply_remote_revoke), which
-        is what confirms it. A refused or unanswered request leaves the message
-        exactly as it was."""
+        An accepted request turns the message into "message deleted": neither
+        engine is certain to send the revoke back for our own request. A refused
+        or unanswered one leaves the message as it was."""
         msg_id = (msg.get("key") or {}).get("id")
         still_wanted = msg_id in self._pending_revokes()
         self._pending_revokes().discard(msg_id)
+        msg.pop("_delete_requested", None)
         if not still_wanted or is_revoked_record(msg):
             return
+        # The row the list holds now, if it was rebuilt meanwhile.
+        live = self._live_record(msg) or msg
+        live.pop("_delete_requested", None)
         if as_outcome(outcome) is RevokeOutcome.ACCEPTED:
-            msg["_delete_requested"] = "sent"
-            # Only the live record is written back: a stale copy (the row left
-            # the list or was rebuilt meanwhile) would bring old content back.
-            if self._live_record(msg) is msg:
-                self._persist_message_local_flag(jid, msg)
+            self._apply_confirmed_revoke(live, jid)
         else:
-            msg.pop("_delete_requested", None)
-        self._refresh_message_rows_by_ids({msg_id})
+            self._refresh_message_rows_by_ids({msg_id})
+
+    def _apply_confirmed_revoke(self, msg: dict, jid: str):
+        """Apply the tombstone after our own request is accepted, as the live
+        revoke event would (MainWindow._apply_remote_revoke is idempotent)."""
+        msg_id = (msg.get("key") or {}).get("id", "")
+        incoming = {
+            "key": dict(msg.get("key") or {}),
+            "messageType": "protocolMessage",
+            "message": {"protocolMessage": {"type": 3, "key": msg_id}},
+        }
+        self.main_window._apply_remote_revoke(msg, incoming, jid)
 
     def _remove_keyless_row(self, msg: dict):
         """A record without an id cannot be found by id, and the database never
         stores one (it would collide with every other id-less record), so it
         lives only in memory: remove it by identity from every list that holds
         it and keep the unread separator and the paging offset in step."""
-        for i, row in enumerate(self._sorted_messages):
-            if row is msg:
-                self._sorted_messages.pop(i)
-                self.messages_list.DeleteItem(i)
-                count = self.messages_list.GetItemCount()
-                if count:
-                    near = min(max(i - 1, 0), count - 1)
-                    self.messages_list.Select(near)
-                    self.messages_list.Focus(near)
-                    self.messages_list.EnsureVisible(near)
-                if getattr(self, "_unread_sep_idx", -1) >= 0 and i < self._unread_sep_idx:
-                    self._unread_sep_idx -= 1
-                break
+        i = next((n for n, row in enumerate(self._sorted_messages) if row is msg), None)
+        if i is not None:
+            self._sorted_messages.pop(i)
+            self.messages_list.DeleteItem(i)
+            count = self.messages_list.GetItemCount()
+            if count:
+                near = min(max(i - 1, 0), count - 1)
+                self.messages_list.Select(near)
+                self.messages_list.Focus(near)
+                self.messages_list.EnsureVisible(near)
+            if getattr(self, "_unread_sep_idx", -1) >= 0 and i < self._unread_sep_idx:
+                self._unread_sep_idx -= 1
         everything = getattr(self, "_all_sorted_messages", [])
         for i, row in enumerate(everything):
             if row is msg:
@@ -250,10 +256,9 @@ class DeleteFlowMixin:
                                announce_success: bool = True, unknown: int = 0):
         """Say what really happened, never an unconditional success.
 
-        For "everyone" the words are those of the request: sent, refused, or not
-        known, because only the revoke coming back confirms it. A single local
-        delete that went through says nothing (the row leaving is the answer);
-        a selection says so once."""
+        A refused or unanswered request is said. A single delete that went
+        through says nothing (the row is the answer); a selection says so
+        once."""
         i18n = self.main_window.i18n
         revokes = sent + refused + unknown
         if refused or unknown:
@@ -267,14 +272,9 @@ class DeleteFlowMixin:
                     i18n.t("delete_everyone_summary").format(
                         sent=sent, refused=refused, unknown=unknown),
                     i18n.t("delete_message"), wx.OK | wx.ICON_WARNING)
-        elif sent == 1:
-            self.main_window.output(i18n.t("delete_request_sent"), interrupt=True)
-        elif sent:
-            self.main_window.output(
-                i18n.t("delete_requests_sent").format(count=sent), interrupt=True)
         if failed_local:
             self._announce_phone_delete_failed(failed_local)
-        elif not revokes and announce_success:
+        elif not (refused or unknown) and announce_success:
             self.main_window.output(i18n.t("success_delete"), interrupt=True)
 
     def _cancel_unsent_message(self, msg: dict, kind: DeleteKind):

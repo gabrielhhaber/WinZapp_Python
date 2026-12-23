@@ -7833,14 +7833,8 @@ msgstr ""
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "delete_not_everyone_note"
 msgid ""
-"Not all of these messages can be deleted for everyone, so they will be "
-"deleted only for you."
-msgstr ""
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/conversation_panel/delete_flow.py
-msgctxt "delete_request_sent"
-msgid "Delete request sent. Deletion for everyone could not be confirmed."
+"\"Delete for everyone\" applies only to the messages that allow it. The "
+"others are deleted only for you."
 msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -7852,15 +7846,6 @@ msgid ""
 msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/conversation_panel/delete_flow.py
-#, python-brace-format
-msgctxt "delete_requests_sent"
-msgid ""
-"Delete requests sent (count: {count}). Deletion for everyone could not be "
-"confirmed."
-msgstr ""
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/message_menu.py
 msgctxt "delete_selected"
 msgid "Delete selected"
@@ -7869,6 +7854,11 @@ msgstr ""
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "delete_selected_chats"
 msgid "Delete selected chats"
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "delete_unsent_note"
+msgid "Messages that are not sent yet will not be sent."
 msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -18472,11 +18462,6 @@ msgstr ""
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "status_delete_pending"
 msgid "Deleting for everyone"
-msgstr ""
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
-msgctxt "status_delete_requested"
-msgid "Delete requested, not confirmed"
 msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po

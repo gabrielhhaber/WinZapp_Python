@@ -9,7 +9,7 @@ word for "messages", so the catalogs need no plural forms. Pure logic, no wx.
 
 from dataclasses import dataclass
 
-from core.message_delete_policy import DeletePlan, DialogKind
+from core.message_delete_policy import DeleteKind, DeletePlan, DialogKind
 
 
 @dataclass(frozen=True)
@@ -28,12 +28,18 @@ def delete_texts(plan: DeletePlan, translate) -> DeleteTexts:
     if plan.dialog is DialogKind.CANCEL_SENDING:
         question = (translate("delete_cancel_sending_confirm") if single else
                     translate("delete_cancel_sending_confirm_bulk").format(count=plan.count))
-    elif plan.sending_count:
+    elif plan.sending_count and not plan.can_choose_scope:
         question = translate("delete_mixed_sending_confirm").format(count=plan.count)
     else:
         question = (translate("delete_msg_confirm") if single else
                     translate("delete_msg_confirm_bulk").format(count=plan.count))
-    note = translate("delete_not_everyone_note") if plan.partial_everyone else ""
+    notes = []
+    if plan.can_choose_scope:
+        if DeleteKind.LOCAL in plan.kinds:
+            notes.append(translate("delete_not_everyone_note"))
+        if plan.sending_count:
+            notes.append(translate("delete_unsent_note"))
+    note = " ".join(notes)
     return DeleteTexts(
         title=title, question=question, note=note,
         delete_label=translate("delete_msg_confirm_yes"),

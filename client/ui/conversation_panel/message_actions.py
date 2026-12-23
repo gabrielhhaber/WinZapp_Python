@@ -72,9 +72,7 @@ class MessageActionsMixin:
         db = getattr(self.main_window, "db", None)
         if db is None or not msgs:
             return
-        # "Deleting for everyone" is only a state of this session: never stored.
-        records = [{k: v for k, v in m.items()
-                    if not (k == "_delete_requested" and v == "pending")} for m in msgs]
+        records = [dict(m) for m in msgs]
 
         def _do(j=jid, records=records):
             for record in records:

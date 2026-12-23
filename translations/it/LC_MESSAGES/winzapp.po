@@ -8444,19 +8444,11 @@ msgstr "&Elimina"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "delete_not_everyone_note"
 msgid ""
-"Not all of these messages can be deleted for everyone, so they will be "
-"deleted only for you."
+"\"Delete for everyone\" applies only to the messages that allow it. The "
+"others are deleted only for you."
 msgstr ""
-"Non tutti questi messaggi possono essere eliminati per tutti, quindi "
-"verranno eliminati solo per te."
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/conversation_panel/delete_flow.py
-msgctxt "delete_request_sent"
-msgid "Delete request sent. Deletion for everyone could not be confirmed."
-msgstr ""
-"Richiesta di eliminazione inviata. Non è stato possibile confermare "
-"l'eliminazione per tutti."
+"\"Elimina per tutti\" vale solo per i messaggi che lo consentono. Gli altri "
+"vengono eliminati solo per te."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/delete_flow.py
@@ -8470,17 +8462,6 @@ msgstr ""
 "riprovare."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/conversation_panel/delete_flow.py
-#, python-brace-format
-msgctxt "delete_requests_sent"
-msgid ""
-"Delete requests sent (count: {count}). Deletion for everyone could not be "
-"confirmed."
-msgstr ""
-"Richieste di eliminazione inviate (quantità: {count}). Non è stato possibile"
-" confermare l'eliminazione per tutti."
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/message_menu.py
 msgctxt "delete_selected"
 msgid "Delete selected"
@@ -8490,6 +8471,11 @@ msgstr "Elimina selezionati"
 msgctxt "delete_selected_chats"
 msgid "Delete selected chats"
 msgstr "Elimina le chat selezionate"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "delete_unsent_note"
+msgid "Messages that are not sent yet will not be sent."
+msgstr "I messaggi non ancora inviati non verranno inviati."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/conversation_data_dialog.py
@@ -19879,11 +19865,6 @@ msgid "Deleting for everyone"
 msgstr "Eliminazione per tutti in corso"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-msgctxt "status_delete_requested"
-msgid "Delete requested, not confirmed"
-msgstr "Eliminazione richiesta, non confermata"
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/status_tab/status_dialogs.py
 msgctxt "status_deleted"
 msgid "Status deleted."
@@ -28390,6 +28371,25 @@ msgstr "&Sì"
 msgctxt "yesterday_at"
 msgid "Yesterday at {time}"
 msgstr "Ieri alle {time}"
+
+#~ msgctxt "delete_request_sent"
+#~ msgid "Delete request sent. Deletion for everyone could not be confirmed."
+#~ msgstr ""
+#~ "Richiesta di eliminazione inviata. Non è stato possibile confermare "
+#~ "l'eliminazione per tutti."
+
+#, python-brace-format
+#~ msgctxt "delete_requests_sent"
+#~ msgid ""
+#~ "Delete requests sent (count: {count}). Deletion for everyone could not be "
+#~ "confirmed."
+#~ msgstr ""
+#~ "Richieste di eliminazione inviate (quantità: {count}). Non è stato possibile"
+#~ " confermare l'eliminazione per tutti."
+
+#~ msgctxt "status_delete_requested"
+#~ msgid "Delete requested, not confirmed"
+#~ msgstr "Eliminazione richiesta, non confermata"
 
 #~ msgctxt "local_import_secret_label"
 #~ msgid "&Password or 64-digit key:"

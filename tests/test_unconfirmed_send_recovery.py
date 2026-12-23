@@ -130,6 +130,7 @@ class _DeleteStub:
     _live_index                = ConversationsPanel._live_index
     _pending_revokes = ConversationsPanel._pending_revokes
     _finish_revoke = ConversationsPanel._finish_revoke
+    _apply_confirmed_revoke = ConversationsPanel._apply_confirmed_revoke
     _remove_keyless_row = ConversationsPanel._remove_keyless_row
     _send_delete_requests       = ConversationsPanel._send_delete_requests
     _report_delete_outcome      = ConversationsPanel._report_delete_outcome

@@ -18,7 +18,7 @@ GROUP = "120363000000000000@g.us"
 SELF_JID = "5511999999999@s.whatsapp.net"
 
 _REAL = (
-    "_delete_messages", "_live_record", "_live_index", "_pending_revokes", "_finish_revoke", "_remove_keyless_row", "_carry_out_delete", "_send_delete_requests",
+    "_delete_messages", "_apply_confirmed_revoke", "_live_record", "_live_index", "_pending_revokes", "_finish_revoke", "_remove_keyless_row", "_carry_out_delete", "_send_delete_requests",
     "_report_delete_outcome", "_cancel_unsent_message", "_delete_context",
     "_delete_target_jid", "_announce_phone_delete_failed",
     "_delete_media_default", "_is_separator", "_on_menu_delete_message",

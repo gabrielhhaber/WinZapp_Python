@@ -12,7 +12,7 @@ from ui.conversation_panel.typing_row import message_row_count
 from ui.wa_views.bubble_layout import Content, tame
 
 #: Written out next to the time: their tick alone would be easy to miss.
-_STAGES_IN_WORDS = ("failed", "unconfirmed", "played", "delete_pending", "delete_requested")
+_STAGES_IN_WORDS = ("failed", "unconfirmed", "played", "delete_pending")
 
 
 def content_from_parts(parts, kind, stage="", group=False, chosen=False) -> Content:

@@ -937,6 +937,7 @@ class _DeletePanel:
     _live_index = df.DeleteFlowMixin._live_index
     _pending_revokes = df.DeleteFlowMixin._pending_revokes
     _finish_revoke = df.DeleteFlowMixin._finish_revoke
+    _apply_confirmed_revoke = df.DeleteFlowMixin._apply_confirmed_revoke
     _remove_keyless_row = df.DeleteFlowMixin._remove_keyless_row
     _send_delete_requests = df.DeleteFlowMixin._send_delete_requests
     _report_delete_outcome = df.DeleteFlowMixin._report_delete_outcome

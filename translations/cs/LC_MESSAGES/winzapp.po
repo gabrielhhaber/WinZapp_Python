@@ -8316,17 +8316,11 @@ msgstr "&Smazat"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "delete_not_everyone_note"
 msgid ""
-"Not all of these messages can be deleted for everyone, so they will be "
-"deleted only for you."
+"\"Delete for everyone\" applies only to the messages that allow it. The "
+"others are deleted only for you."
 msgstr ""
-"Ne všechny tyto zprávy lze smazat pro všechny, proto se smažou jen pro vás."
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/conversation_panel/delete_flow.py
-msgctxt "delete_request_sent"
-msgid "Delete request sent. Deletion for everyone could not be confirmed."
-msgstr ""
-"Žádost o smazání byla odeslána. Smazání pro všechny se nepodařilo potvrdit."
+"„Smazat pro všechny“ platí jen pro zprávy, které to umožňují. Ostatní se "
+"smažou jen pro vás."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/delete_flow.py
@@ -8339,17 +8333,6 @@ msgstr ""
 "smazána pro všechny. Před dalším pokusem zkontrolujte chat."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/conversation_panel/delete_flow.py
-#, python-brace-format
-msgctxt "delete_requests_sent"
-msgid ""
-"Delete requests sent (count: {count}). Deletion for everyone could not be "
-"confirmed."
-msgstr ""
-"Odeslané žádosti o smazání (počet: {count}). Smazání pro všechny se "
-"nepodařilo potvrdit."
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/message_menu.py
 msgctxt "delete_selected"
 msgid "Delete selected"
@@ -8359,6 +8342,11 @@ msgstr "Smazat vybrané"
 msgctxt "delete_selected_chats"
 msgid "Delete selected chats"
 msgstr "Smazat vybrané chaty"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "delete_unsent_note"
+msgid "Messages that are not sent yet will not be sent."
+msgstr "Zprávy, které ještě nebyly odeslány, se neodešlou."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/conversation_data_dialog.py
@@ -19530,11 +19518,6 @@ msgid "Deleting for everyone"
 msgstr "Mazání pro všechny"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-msgctxt "status_delete_requested"
-msgid "Delete requested, not confirmed"
-msgstr "Smazání vyžádáno, nepotvrzeno"
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/status_tab/status_dialogs.py
 msgctxt "status_deleted"
 msgid "Status deleted."
@@ -27796,6 +27779,24 @@ msgstr "&Ano"
 msgctxt "yesterday_at"
 msgid "Yesterday at {time}"
 msgstr "Včera v {time}"
+
+#~ msgctxt "delete_request_sent"
+#~ msgid "Delete request sent. Deletion for everyone could not be confirmed."
+#~ msgstr ""
+#~ "Žádost o smazání byla odeslána. Smazání pro všechny se nepodařilo potvrdit."
+
+#, python-brace-format
+#~ msgctxt "delete_requests_sent"
+#~ msgid ""
+#~ "Delete requests sent (count: {count}). Deletion for everyone could not be "
+#~ "confirmed."
+#~ msgstr ""
+#~ "Odeslané žádosti o smazání (počet: {count}). Smazání pro všechny se "
+#~ "nepodařilo potvrdit."
+
+#~ msgctxt "status_delete_requested"
+#~ msgid "Delete requested, not confirmed"
+#~ msgstr "Smazání vyžádáno, nepotvrzeno"
 
 #~ msgctxt "local_import_secret_label"
 #~ msgid "&Password or 64-digit key:"
