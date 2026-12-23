@@ -53,8 +53,8 @@ bridges phone and `@lid` forms), never by the message being mine.
 ## Checked again before it is carried out
 
 The dialog runs its own event loop. When it closes the flow reads the rules
-again (`still_valid_for()`): an answer for everyone needs every message to
-still allow it, and a message the user asked to stop sending must still be
+again (`still_valid_for()`): with an answer for everyone, the messages that
+allow it must be the same ones as when the dialog opened, and a message the user asked to stop sending must still be
 unsent. Otherwise nothing is deleted and the user is told
 (`delete_changed_meanwhile`). A request is never turned into a different
 deletion, and a second Delete while one is open does nothing.

@@ -2,7 +2,7 @@
 
 What it contains comes from the plan (`core.message_delete_policy`) and its
 words from `core.message_delete_texts`: a question, the two radio buttons only
-when "for everyone" applies to every message, the "also delete the media from
+when "for everyone" applies to at least one message, the "also delete the media from
 your phone" box only when a message has media, then Delete and Cancel.
 """
 
