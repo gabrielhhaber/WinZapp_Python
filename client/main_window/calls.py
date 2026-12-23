@@ -1806,10 +1806,16 @@ class CallsMixin:
                     # Taken after the audio start, which is what installs the
                     # record this attempt owns.
                     call_record = getattr(self, "_active_voice_call", None)
-                    dial_jid = (
-                        peer_jid if is_group
-                        else self._resolve_jid_for_send(peer_jid) or peer_jid
-                    )
+
+                # Outside the lock too: it can ask WhatsApp for the number's
+                # current @lid (core/send_lid.py). A hang-up meanwhile means
+                # the offer is not sent at all.
+                dial_jid = (
+                    peer_jid if is_group
+                    else self._resolve_jid_for_send(peer_jid) or peer_jid
+                )
+                if attempt['cancelled'] or getattr(self, '_active_voice_call', None) is not call_record:
+                    return
 
                 # The offer POST runs OUTSIDE _call_action_lock, for the same
                 # reason as the camera below: it blocks for up to 75 seconds
