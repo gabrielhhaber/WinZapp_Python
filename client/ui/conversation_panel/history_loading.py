@@ -14,6 +14,7 @@ from core.page_size import messages_page_size
 from core.phone_variants import other_brazilian_mobile_jid
 from core.utils import history_window
 from ui.conversation_panel.message_rows import announce_row_focus
+from ui.conversation_panel.prepend_steps import PREPEND_STEP_ROWS, run_prepend_steps, steps_pay_off
 from main_window import history_boundary
 
 
@@ -55,6 +56,11 @@ def read_off_ui_thread(name, read, deliver):
         wx.CallAfter(deliver, result)
 
     threading.Thread(target=_run, daemon=True, name=name).start()
+
+
+def _row_ids(rows) -> list:
+    """The message id of each row (``None`` for a row without one)."""
+    return [(m.get("key") or {}).get("id") if isinstance(m, dict) else None for m in rows]
 
 
 class HistoryLoadingMixin:
@@ -409,6 +415,23 @@ class HistoryLoadingMixin:
                                     reordered = True
                             except Exception:
                                 pass
+                        # A big page goes in as steps, with the event loop
+                        # running between them (prepend_steps.py). Only a plain
+                        # prepend can: the rows already shown unchanged and in
+                        # order, the whole list the same as the shown one.
+                        if (
+                            not reordered
+                            and old_count > 0
+                            and n_new > PREPEND_STEP_ROWS
+                            and steps_pay_off(self, _old_rows)
+                            and self._messages_offset == 0
+                            and len(self._all_sorted_messages) == old_count
+                            and _row_ids(merged_vis[n_new:]) == _row_ids(_old_rows)
+                            and _row_ids(merged_all) == _row_ids(merged_vis)
+                        ):
+                            self._merge_history_into_records(displayable)
+                            run_prepend_steps(self, merged_vis[:n_new])
+                            return True
                         self._all_sorted_messages = merged_all
                         self._sorted_messages     = merged_vis
                         self._messages_offset     = 0
@@ -416,7 +439,8 @@ class HistoryLoadingMixin:
                         self._remember_expanded_window()
                         self._recompute_unread_sep_idx()
 
-                        self._sync_message_rows(_old_rows, self._sorted_messages)
+                        self._sync_message_rows(
+                            _old_rows, self._sorted_messages, older_page=not reordered)
 
                         focus_idx = n_new if old_count > 0 else max(0, len(self._sorted_messages) - 1)
                         if reordered and prev_focus_id:
@@ -448,7 +472,8 @@ class HistoryLoadingMixin:
                 self._all_sorted_messages, limit)
             logging.info(f"[_load_older_messages] Local DB returned {len(local_msgs) if local_msgs else 0} messages")
             if _try_prepend_local_chunk(local_msgs, from_alt_jid=False):
-                self._is_loading_more = False
+                if not getattr(self, "_prepend_steps_pending", False):
+                    self._is_loading_more = False
                 return
 
             alt_candidates = [j for j in candidate_jids if j and j != storage_jid]
@@ -467,7 +492,8 @@ class HistoryLoadingMixin:
                             alt_msgs = older_page(
                                 queued, _alt_jid, alt_msgs, self._all_sorted_messages, limit)
                             if _try_prepend_local_chunk(alt_msgs, from_alt_jid=True):
-                                self._is_loading_more = False
+                                if not getattr(self, "_prepend_steps_pending", False):
+                                    self._is_loading_more = False
                                 return
                         self._load_older_messages_from_server()
                     except Exception:
@@ -647,7 +673,7 @@ class HistoryLoadingMixin:
             
             self._recompute_unread_sep_idx()
 
-            self._sync_message_rows(_old_rows, self._sorted_messages)
+            self._sync_message_rows(_old_rows, self._sorted_messages, older_page=True)
 
             focus_idx = n_new if old_count > 0 else max(0, len(self._sorted_messages) - 1)
             self.messages_list.Focus(focus_idx)
@@ -685,7 +711,7 @@ class HistoryLoadingMixin:
                 self._unread_sep_idx += n_new
 
             # Insert only the older page above what is already listed.
-            self._sync_message_rows(_old_rows, self._sorted_messages)
+            self._sync_message_rows(_old_rows, self._sorted_messages, older_page=True)
 
             # Keep the previously-first item in view (now at index n_new)
             self.messages_list.Focus(n_new)

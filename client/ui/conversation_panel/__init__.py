@@ -28,6 +28,8 @@ Where to look (and where new code goes):
     message_list             moving in the message list: select, activate, jump
     message_rendering        a message record -> its row text
     message_rows             writing rows into the list one by one, never clearing it
+    list_bulk                deleting many rows at once, for either list control
+    prepend_steps            a big page of older messages goes in as steps, keys answered between them
     unread_separator         the unread-messages separator row
     typing_row               the temporary "X is typing..." last row (not a message)
     history_loading          loading older history into the open conversation

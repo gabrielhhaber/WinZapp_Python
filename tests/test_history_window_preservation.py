@@ -162,7 +162,8 @@ class _Stub(ReadingPositionMixin):
         self._server_history_anchor = {}
         self.server_fetch_calls = 0
 
-    def _sync_message_rows(self, old_rows, new_rows, *, switching_chat=False):
+    def _sync_message_rows(self, old_rows, new_rows, *, switching_chat=False, older_page=False,
+                           quiet=False):
         # Stand-in for the per-row write (tests/test_message_rows_in_place.py
         # covers the real one): the fake list just ends up holding new_rows.
         self.messages_list.rows = [(self._render_message_line(m),) for m in new_rows]
