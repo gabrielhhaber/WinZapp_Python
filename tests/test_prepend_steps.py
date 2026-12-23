@@ -8,7 +8,7 @@ import pytest
 from tests.test_history_window_preservation import (
     JID, _FakeDB, _FakeMainWindow, _Stub, _chat, _msg)
 from ui.conversation_panel.prepend_steps import (
-    FIRST_STEP_ROWS, PREPEND_STEP_ROWS, next_step_size as _real_next_step_size, run_prepend_steps, step_sizes)
+    FIRST_STEP_ROWS, PREPEND_STEP_ROWS, next_step_size as _real_next_step_size, run_prepend_steps)
 
 
 @pytest.fixture(autouse=True)
@@ -19,12 +19,24 @@ def _fixed_step_size(monkeypatch):
     monkeypatch.setattr(steps, "next_step_size", lambda size, elapsed, target=0: size)
 
 
-class TestStepSizes:
-    def test_a_page_is_cut_into_full_steps_and_a_rest(self):
-        assert step_sizes(400, 150) == [150, 150, 100]
-        assert step_sizes(300, 150) == [150, 150]
-        assert step_sizes(10, 150) == [10]
-        assert step_sizes(0, 150) == []
+@pytest.fixture(autouse=True)
+def told(monkeypatch):
+    """The rows the screen reader was told about."""
+    import ui.conversation_panel.prepend_steps as steps
+    rows = []
+    monkeypatch.setattr(steps, "announce_row_focus", lambda lst, index: rows.append(index))
+    return rows
+
+
+def _records(panel):
+    return panel.conversation["messages"]["messages"]["records"]
+
+
+def _opened_another(panel):
+    """What navigate_to_conversation() resets for another chat."""
+    panel.conversation = _chat(records=[_msg("x0")])
+    panel._prepend_chain = None
+    panel._prepend_steps_pending = False
 
 
 class _List:
@@ -54,7 +66,7 @@ class _List:
 
 class _Panel:
     def __init__(self, resident):
-        self.conversation = object()
+        self.conversation = _chat(records=list(resident))
         self.messages_list = _List(0)
         self._sorted_messages = list(resident)
         self._all_sorted_messages = list(resident)
@@ -69,7 +81,8 @@ class _Panel:
     def _remember_expanded_window(self):
         self.windows.append(len(self._sorted_messages))
 
-    def _sync_message_rows(self, old, new, *, switching_chat=False):
+    def _sync_message_rows(self, old, new, *, older_page=False, quiet=False):
+        assert older_page and quiet
         assert new is self._sorted_messages, "the rows are published before they are written"
         self.synced.append((len(old), len(new)))
 
@@ -80,7 +93,7 @@ def _ids(rows):
 
 def _run(panel, fresh, size=150):
     queued = []
-    run_prepend_steps(panel, fresh, panel.conversation, size=size, schedule=queued.append)
+    run_prepend_steps(panel, fresh, size=size, schedule=queued.append)
     return queued
 
 
@@ -134,11 +147,87 @@ class TestRunPrependSteps:
     def test_a_closed_conversation_stops_the_steps_and_keeps_the_flag_of_the_new_one(self):
         panel = _Panel([_msg("r0")])
         queued = _run(panel, [_msg(f"f{i:03d}") for i in range(450)])
-        panel.conversation = object()          # another chat opened
+        _opened_another(panel)
         panel._is_loading_more = True          # its own load
         _drain(queued)
         assert len(panel._sorted_messages) == 151 and panel._is_loading_more
         assert not panel._prepend_steps_pending
+
+    def test_a_sync_that_replaces_the_dict_of_the_open_chat_does_not_stop_the_steps(self):
+        fresh = [_msg(f"f{i:03d}") for i in range(450)]
+        panel = _Panel([_msg("r0")])
+        _records(panel)[:0] = fresh
+        queued = _run(panel, fresh)
+        newer = [dict(m) for m in _records(panel)]
+        panel.conversation = _chat(records=newer)       # _refresh_open_conversation_after_sync
+        _drain(queued)
+        assert _ids(panel._sorted_messages) == _ids(fresh) + ["r0"]
+        assert panel._sorted_messages[0] is newer[0], "the record a later edit will change"
+        assert not panel._is_loading_more and not panel._prepend_steps_pending
+
+    def test_a_replaced_dict_and_a_rebuilt_list_still_free_the_next_page(self):
+        panel = _Panel([_msg("r0")])
+        queued = _run(panel, [_msg(f"f{i:03d}") for i in range(450)])
+        panel.conversation = _chat(records=list(panel._sorted_messages))
+        panel._sorted_messages = list(panel._sorted_messages)
+        _drain(queued)
+        assert not panel._is_loading_more and not panel._prepend_steps_pending
+
+    @pytest.mark.parametrize("gone", [{"f000", "f200", "f299"}, {f"f{i:03d}" for i in range(300)}])
+    def test_a_message_deleted_between_steps_does_not_come_back(self, gone):
+        fresh = [_msg(f"f{i:03d}") for i in range(450)]
+        panel = _Panel([_msg("r0")])
+        _records(panel)[:0] = fresh
+        queued = _run(panel, fresh)
+        # remove_messages_by_id(): none of them is on screen yet
+        panel.conversation["messages"]["messages"]["records"] = [
+            m for m in _records(panel) if m["key"]["id"] not in gone]
+        _drain(queued)
+        assert _ids(panel._sorted_messages) == [
+            i for i in _ids(fresh) if i not in gone] + ["r0"]
+        assert not panel._is_loading_more
+
+    def test_rows_that_never_were_in_the_records_are_shown(self):
+        # _merge_history_into_records() leaves out what is not this chat's
+        fresh = [_msg(f"f{i:03d}") for i in range(300)]
+        panel = _Panel([_msg("r0")])
+        _drain(_run(panel, fresh))
+        assert len(panel._sorted_messages) == 301
+
+    def test_the_screen_reader_is_told_once_when_the_page_is_complete(self, told):
+        panel = _Panel([_msg("r0"), _msg("r1")])
+        queued = _run(panel, [_msg(f"f{i:03d}") for i in range(450)])
+        assert told == []
+        _drain(queued)
+        assert told == [450]
+
+    def test_the_screen_reader_is_not_told_when_the_user_moved_or_left_the_list(self, told):
+        for leave in (lambda lst: setattr(lst, "focused", 7),
+                      lambda lst: setattr(lst, "HasFocus", lambda: False)):
+            panel = _Panel([_msg("r0"), _msg("r1")])
+            queued = _run(panel, [_msg(f"f{i:03d}") for i in range(450)])
+            leave(panel.messages_list)
+            _drain(queued)
+        assert told == []
+
+    @pytest.mark.parametrize("focused, expected", [(150, [150]), (149, [])],
+                             ids=["on the same message", "on another"])
+    def test_a_list_rebuilt_in_between(self, told, focused, expected):
+        """The rebuild keeps the focus of the message being read without an
+        event, and the quiet steps before it had moved that row."""
+        panel = _Panel([_msg("r0")])
+        queued = _run(panel, [_msg(f"f{i:03d}") for i in range(450)])
+        panel._sorted_messages = list(panel._sorted_messages)
+        panel.messages_list.focused = focused
+        _drain(queued)
+        assert told == expected
+
+    def test_a_timer_that_cannot_start_does_not_block_the_next_page(self):
+        def no_timer(_fn):
+            raise RuntimeError("no timer")
+        panel = _Panel([_msg("r0")])
+        run_prepend_steps(panel, [_msg(f"f{i:03d}") for i in range(450)], size=150, schedule=no_timer)
+        assert not panel._is_loading_more and not panel._prepend_steps_pending
 
     def test_the_focus_follows_the_row_the_user_was_on(self):
         panel = _Panel([_msg("r0"), _msg("r1")])
@@ -177,6 +266,7 @@ class TestTheLoaderUsesTheSteps:
         mw = _FakeMainWindow(db=db, page_size=page_n)
         stub = _Stub(conversation=_chat(records=list(resident)), main_window=mw,
                      sorted_messages=resident)
+        stub._message_list_mode = "listbox"
         return stub, page, resident
 
     def test_a_big_page_is_not_written_in_one_call_and_ends_complete(self):
@@ -217,7 +307,7 @@ class TestAFailedOrStaleChainNeverBlocksLoading:
         panel = _Panel([_msg("r0")])
         old_conversation = panel.conversation
         stale = _run(panel, [_msg(f"a{i:03d}") for i in range(450)])
-        panel.conversation = object()                      # another chat opened ...
+        _opened_another(panel)                             # another chat opened ...
         panel._sorted_messages = [_msg("x0")]
         panel._all_sorted_messages = list(panel._sorted_messages)
         panel._is_loading_more = True
@@ -272,7 +362,26 @@ class TestEventsRaisedForTheScreenReader:
     """Selection and focus changes are what a screen reader hears. These count
     the calls on a real list box; they do not replace a test with NVDA."""
 
-    def test_a_step_restores_the_selection_once_and_does_not_set_it_again(self, wx_app):
+    @pytest.mark.parametrize("quiet, selections", [(False, 1), (True, 0)])
+    def test_a_block_above_the_selected_row(self, wx_app, quiet, selections):
+        from tests.conftest import hidden_frame
+        from ui.accessible import CompatListBoxMessagesCtrl
+        frame = hidden_frame()
+        try:
+            box = CompatListBoxMessagesCtrl(frame)
+            box.InsertItems(["a", "b", "c"], 0)
+            box.SetSelection(1)
+            calls = []
+            real = box.SetSelection
+            box.SetSelection = lambda row: (calls.append(row), real(row))
+            box.insert_rows(0, ["x", "y"], quiet=quiet)
+            assert box.GetSelection() == 3 and len(calls) == selections
+            box.insert_rows(5, ["z"], quiet=quiet)
+            assert box.GetSelection() == 3
+        finally:
+            frame.Destroy()
+
+    def test_the_list_box_keeps_its_row_by_itself_and_no_step_selects_it(self, wx_app, told):
         from tests.conftest import hidden_frame
         from ui.accessible import CompatListBoxMessagesCtrl
         from ui.conversations import ConversationsPanel
@@ -312,7 +421,8 @@ class TestEventsRaisedForTheScreenReader:
             _drain(queued)
             steps = len(written)
             assert steps == 4
-            assert calls["select"] == steps, "one restore per step, and no second one from Focus/Select"
+            assert calls["select"] == 0, "each one would read the row again"
+            assert told == [600] or not box.HasFocus()
             assert calls["focus"] == 0
             assert box.GetSelection() == 600 and box.GetString(600) == "r0"
         finally:
@@ -348,11 +458,11 @@ class TestStepsOnlyWhenMostRowsCanBeKept:
 
 class TestStepsThatCannotPayOff:
     def test_the_classic_list_and_the_position_in_the_text_mean_one_write(self, monkeypatch):
-        import ui.conversation_panel.message_rows as message_rows
+        import ui.conversation_panel.prepend_steps as steps
         from ui.conversation_panel.prepend_steps import steps_pay_off
         classic = type("P", (), {"_message_list_mode": "classic"})()
         assert not steps_pay_off(classic, [_msg("r0")])
-        monkeypatch.setattr(message_rows, "_position_suffix_state", lambda panel: True)
+        monkeypatch.setattr(steps, "_position_suffix_state", lambda panel: True)
         assert not steps_pay_off(type("P", (), {"_message_list_mode": "listbox"})(), [_msg("r0")])
 
     def test_steps_that_stay_tiny_finish_the_rest_at_once(self, monkeypatch):
@@ -381,7 +491,7 @@ class TestTheStepsReturnToTheMessageLoop:
         monkeypatch.setattr(wx, "CallLater", lambda ms, fn, *a: later.append((ms, fn)))
         monkeypatch.setattr(wx, "CallAfter", lambda fn, *a: after.append(fn))
         panel = _Panel([_msg("r0")])
-        run_prepend_steps(panel, [_msg(f"f{i:03d}") for i in range(300)], panel.conversation, size=100)
+        run_prepend_steps(panel, [_msg(f"f{i:03d}") for i in range(300)], size=100)
         assert len(later) == 1 and later[0][0] >= 1 and not after
 
 

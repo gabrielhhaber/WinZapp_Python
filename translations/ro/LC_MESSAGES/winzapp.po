@@ -14154,6 +14154,7 @@ msgstr "Trimite fără reducerea zgomotului"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/main_window/vb_chat_text.py
 #: client/ui/conversation_panel/message_rendering.py
+#: client/ui/conversation_panel/message_rows.py
 msgctxt "of"
 msgid "of"
 msgstr "din"

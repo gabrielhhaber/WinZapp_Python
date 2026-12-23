@@ -57,7 +57,6 @@ def read_off_ui_thread(name, read, deliver):
     threading.Thread(target=_run, daemon=True, name=name).start()
 
 
-
 def _row_ids(rows) -> list:
     """The message id of each row (``None`` for a row without one)."""
     return [(m.get("key") or {}).get("id") if isinstance(m, dict) else None for m in rows]
@@ -430,7 +429,7 @@ class HistoryLoadingMixin:
                             and _row_ids(merged_all) == _row_ids(merged_vis)
                         ):
                             self._merge_history_into_records(displayable)
-                            run_prepend_steps(self, merged_vis[:n_new], self.conversation)
+                            run_prepend_steps(self, merged_vis[:n_new])
                             return True
                         self._all_sorted_messages = merged_all
                         self._sorted_messages     = merged_vis
@@ -439,7 +438,8 @@ class HistoryLoadingMixin:
                         self._remember_expanded_window()
                         self._recompute_unread_sep_idx()
 
-                        self._sync_message_rows(_old_rows, self._sorted_messages)
+                        self._sync_message_rows(
+                            _old_rows, self._sorted_messages, older_page=not reordered)
 
                         focus_idx = n_new if old_count > 0 else max(0, len(self._sorted_messages) - 1)
                         if reordered and prev_focus_id:
@@ -665,7 +665,7 @@ class HistoryLoadingMixin:
             
             self._recompute_unread_sep_idx()
 
-            self._sync_message_rows(_old_rows, self._sorted_messages)
+            self._sync_message_rows(_old_rows, self._sorted_messages, older_page=True)
 
             focus_idx = n_new if old_count > 0 else max(0, len(self._sorted_messages) - 1)
             self.messages_list.Focus(focus_idx)
@@ -703,7 +703,7 @@ class HistoryLoadingMixin:
                 self._unread_sep_idx += n_new
 
             # Insert only the older page above what is already listed.
-            self._sync_message_rows(_old_rows, self._sorted_messages)
+            self._sync_message_rows(_old_rows, self._sorted_messages, older_page=True)
 
             # Keep the previously-first item in view (now at index n_new)
             self.messages_list.Focus(n_new)

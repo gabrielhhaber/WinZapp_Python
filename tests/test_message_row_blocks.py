@@ -122,7 +122,7 @@ class _BlockList:
         self.log.append("delete_item")
         del self.rows[index]
 
-    def insert_rows(self, pos, texts):
+    def insert_rows(self, pos, texts, quiet=False):
         self.log.append(("insert_rows", pos, len(texts)))
         self.rows[pos:pos] = texts
 
@@ -231,7 +231,7 @@ class TestNoNewPerRowWritesInTheMessagePanel:
     each one raised events for the screen reader. The fallbacks that remain are
     for the other control (a plain list view) and for small lists."""
 
-    BASELINE = {"list_bulk.py": 4, "message_actions.py": 1, "message_rows.py": 3, "poll_inline.py": 1}
+    BASELINE = {"list_bulk.py": 1, "message_actions.py": 1, "message_rows.py": 3, "poll_inline.py": 1}
 
     def test_the_count_of_per_row_list_writes_does_not_grow(self):
         import ast
@@ -293,8 +293,19 @@ class TestAPageAboveIsNotRenderedAgain:
         stub = self._loaded(old)
         new = _rows(500, 1000) + old
         stub._sorted_messages = new
-        stub._sync_message_rows(old, new)
+        stub._sync_message_rows(old, new, older_page=True)
         assert sorted(stub.rendered) == sorted(m["key"]["id"] for m in new[:500])
+        assert stub.messages_list.rows == [m["_text"] for m in new]
+
+    def test_a_refresh_with_a_new_first_row_shows_an_edited_message_again(self):
+        """The diff of ids is the one of an older page, but only the caller
+        knows whether another row changed too."""
+        old = _rows(1000, 1100)
+        stub = self._loaded(old)
+        edited = {**old[7], "_text": "edited"}
+        new = _rows(999, 1000) + old[:7] + [edited] + old[8:]
+        stub._sorted_messages = new
+        stub._sync_message_rows(old, new)
         assert stub.messages_list.rows == [m["_text"] for m in new]
 
     def test_a_reply_whose_original_arrives_is_rendered_again(self):
@@ -304,7 +315,7 @@ class TestAPageAboveIsNotRenderedAgain:
         stub = self._loaded(old)
         new = _rows(500, 1000) + old
         stub._sorted_messages = new
-        stub._sync_message_rows(old, new)
+        stub._sync_message_rows(old, new, older_page=True)
         assert "m1005" in stub.rendered and "m1006" not in stub.rendered
 
     def test_a_row_that_read_the_list_is_always_rendered_again(self):
@@ -313,7 +324,7 @@ class TestAPageAboveIsNotRenderedAgain:
         stub = self._loaded(old)
         new = _rows(900, 1000) + old
         stub._sorted_messages = new
-        stub._sync_message_rows(old, new)
+        stub._sync_message_rows(old, new, older_page=True)
         assert "m1003" in stub.rendered and "m1004" not in stub.rendered
 
     def test_every_row_is_rendered_when_rows_were_deleted_too(self):
@@ -321,7 +332,7 @@ class TestAPageAboveIsNotRenderedAgain:
         stub = self._loaded(old)
         new = _rows(900, 1000) + old[1:]
         stub._sorted_messages = new
-        stub._sync_message_rows(old, new)
+        stub._sync_message_rows(old, new, older_page=True)
         assert len(stub.rendered) == len(new)
 
     def test_every_row_is_rendered_when_the_text_carries_its_position(self):
@@ -331,7 +342,7 @@ class TestAPageAboveIsNotRenderedAgain:
         stub._message_list_mode = "listbox"
         new = _rows(900, 1000) + old
         stub._sorted_messages = new
-        stub._sync_message_rows(old, new)
+        stub._sync_message_rows(old, new, older_page=True)
         assert len(stub.rendered) == len(new)
 
     def test_a_panel_that_cannot_say_renders_everything(self):
@@ -340,7 +351,7 @@ class TestAPageAboveIsNotRenderedAgain:
         stub.main_window = None                      # settings unreadable
         new = _rows(900, 1000) + old
         stub._sorted_messages = new
-        stub._sync_message_rows(old, new)
+        stub._sync_message_rows(old, new, older_page=True)
         assert len(stub.rendered) == len(new)
 
     def test_rows_never_rendered_by_the_tracking_pass_are_rendered(self):
@@ -348,7 +359,7 @@ class TestAPageAboveIsNotRenderedAgain:
         stub = _RenderStub([m["_text"] and m for m in old])      # shown, never rendered here
         stub.messages_list.rows = [m["_text"] for m in old]
         stub._sorted_messages = _rows(900, 1000) + old
-        stub._sync_message_rows(old, stub._sorted_messages)
+        stub._sync_message_rows(old, stub._sorted_messages, older_page=True)
         assert len(stub.rendered) == len(stub._sorted_messages)
 
 
@@ -365,7 +376,7 @@ class TestARowThatDependsOnTheDayIsRenderedAgain:
         monkeypatch.setattr(message_rows, "_today", lambda: datetime.date(2026, 12, 22))
         new = _rows(900, 1000) + old
         stub._sorted_messages = new
-        stub._sync_message_rows(old, new)
+        stub._sync_message_rows(old, new, older_page=True)
         assert len(stub.rendered) == len(new)
 
 
@@ -427,168 +438,67 @@ class TestTheRealRendererReportsWhatItReads:
         panel._sorted_messages = rows
         panel.main_window._is_bad_contact_name = lambda name: False
         assert newest_push_name(panel, ["7@s.whatsapp.net"]) == "newest"
-        # The caller (_get_participant_name) notes the read before it scans;
-        # that call is what makes the row render again.
-        import inspect
+
+    def test_the_name_lookup_says_so_when_it_had_to_search_the_rows(self):
         from ui.conversation_panel.message_rendering import MessageRenderingMixin
-        source = inspect.getsource(MessageRenderingMixin._get_participant_name)
-        assert source.index("note_list_read(self)") < source.index("newest_push_name(self")
+        who = "5511900000007@s.whatsapp.net"
+        panel = self._panel()
+        panel._sorted_messages = [{"key": {"participant": who}, "pushName": "newest"}]
+        name_of = MessageRenderingMixin._get_participant_name
+        panel.main_window.contacts[who] = {"name": "Saved"}
+        panel._render_read_the_list = False
+        assert name_of(panel, who) == "Saved" and not panel._render_read_the_list
+        panel.main_window.contacts.clear()
+        assert name_of(panel, who) == "newest" and panel._render_read_the_list
 
     def test_a_reply_is_rendered_again_only_when_its_original_is_in_the_new_page(self):
         panel = self._panel()
         old = [self._group_msg("b", quotes="a"), self._group_msg("c", quotes="z"), self._group_msg("d")]
         panel._sorted_messages = old
         panel._sync_message_rows([], old)
-        panel.messages_list.log.clear()
+        rendered = []
+        render = panel._render_message_line
+        panel._render_message_line = lambda msg, **kw: (
+            rendered.append(msg["key"]["id"]), render(msg, **kw))[1]
         new = [self._group_msg("a")] + old
         panel._sorted_messages = new
-        panel._sync_message_rows(old, new)
-        # Only the row whose quoted original appeared was written again.
-        assert [e for e in panel.messages_list.log if isinstance(e, tuple) and e[0] == "set"] \
-            in ([], [("set", 1)]) and panel.messages_list.rows[0].endswith("text a")
+        panel._sync_message_rows(old, new, older_page=True)
+        assert rendered == ["a", "b"], "the new row, and the reply whose original it is"
+        assert panel.messages_list.rows[0].endswith("text a")
 
 
-class TestClassicListBulkDelete:
-    def _list(self, frame, rows, focus):
-        import wx
-        lst = wx.ListCtrl(frame, style=wx.LC_REPORT | wx.LC_SINGLE_SEL)
-        lst.InsertColumn(0, "m", width=100)
-        for index, text in enumerate(rows):
-            lst.InsertItem(index, text)
-        if focus is not None:
-            lst.Focus(focus)
-            lst.Select(focus)
-        return lst
+class TestTheClassicListIsNeverEmptiedToDeletePartOfIt:
+    """Emptying it reads the focused row again and lets the focus events load
+    another page into a list half written."""
 
-    @pytest.mark.parametrize("limit", [10**6, 1], ids=["row_by_row", "replace_content"])
-    def test_rows_and_focus_match_deleting_one_by_one(self, wx_app, monkeypatch, limit):
-        from tests.conftest import hidden_frame
-        from ui.conversation_panel import list_bulk
-        monkeypatch.setattr(list_bulk, "BULK_DELETE_ROWS", limit)
-        frame = hidden_frame()
-        try:
-            rng = random.Random(5)
-            for _ in range(40):
-                n = rng.randint(1, 30)
-                rows = [f"r{i}" for i in range(n)]
-                gone = sorted(rng.sample(range(n), rng.randint(0, n - 1)), reverse=True)
-                focus = rng.randrange(n)
-                single = self._list(frame, rows, focus)
-                for row in gone:
-                    single.DeleteItem(row)
-                bulk = self._list(frame, rows, focus)
-                list_bulk.delete_rows_classic(bulk, gone)
-                texts = lambda c: [c.GetItemText(i) for i in range(c.GetItemCount())]
-                assert texts(bulk) == texts(single)
-                assert bulk.GetFocusedItem() == single.GetFocusedItem()
-                single.Destroy()
-                bulk.Destroy()
-        finally:
-            frame.Destroy()
+    class _Classic:
+        def __init__(self, n):
+            self.rows = [f"r{i}" for i in range(n)]
+            self.calls = []
 
-    def test_a_large_delete_is_one_rebuild_not_a_call_per_row(self):
-        from ui.conversation_panel.list_bulk import BULK_DELETE_ROWS, delete_rows_classic
+        def GetItemCount(self):
+            return len(self.rows)
 
-        class Fake:
-            def __init__(self, n):
-                self.rows = [f"r{i}" for i in range(n)]
-                self.calls = []
+        def DeleteItem(self, index):
+            self.calls.append("delete")
+            del self.rows[index]
 
-            def GetItemCount(self):
-                return len(self.rows)
+        def DeleteAllItems(self):
+            self.calls.append("clear")
+            self.rows = []
 
-            def GetFocusedItem(self):
-                return 0
+    def test_thousands_of_rows_go_one_by_one_and_the_others_are_not_touched(self):
+        from ui.conversation_panel.list_bulk import write_rows_deleted
+        lst = self._Classic(5000)
+        write_rows_deleted(lst, range(4199, -1, -1))
+        assert lst.calls == ["delete"] * 4200
+        assert lst.rows == [f"r{i}" for i in range(4200, 5000)]
 
-            def GetItemText(self, i):
-                return self.rows[i]
-
-            def DeleteItem(self, i):
-                self.calls.append("delete")
-
-            def DeleteAllItems(self):
-                self.calls.append("clear")
-                self.rows = []
-
-            def InsertItem(self, i, text):
-                self.rows.insert(i, text)
-
-            def Focus(self, i):
-                self.calls.append("focus")
-
-            def Select(self, i, on=True):
-                self.calls.append("select")
-
-            def EnsureVisible(self, i):
-                self.calls.append("visible")
-
-        lst = Fake(5000)
-        delete_rows_classic(lst, list(range(BULK_DELETE_ROWS + 4000, -1, -1))[:4200])
-        assert "delete" not in lst.calls and lst.calls.count("clear") == 1
-        assert lst.calls.count("focus") == 1
-
-
-
-class TestALongRowIsNeverReadBackAndWrittenAgain:
-    def test_a_kept_row_near_the_read_limit_makes_the_delete_row_by_row(self):
-        from ui.conversation_panel.list_bulk import delete_rows_classic
-
-        class Fake:
-            def __init__(self):
-                self.rows = ["a" * 505] + [f"r{i}" for i in range(300)]
-                self.calls = []
-
-            def GetItemCount(self):
-                return len(self.rows)
-
-            def GetFocusedItem(self):
-                return 0
-
-            def GetItemText(self, i):
-                return self.rows[i]
-
-            def DeleteItem(self, i):
-                self.calls.append("delete")
-                del self.rows[i]
-
-            def DeleteAllItems(self):
-                self.calls.append("clear")
-
-        lst = Fake()
-        delete_rows_classic(lst, list(range(300, 0, -1)))
-        assert "clear" not in lst.calls and lst.rows == ["a" * 505] + [], lst.rows[:2]
-
-    def test_a_row_of_fewer_than_500_characters_but_over_500_units_is_also_kept_whole(self):
-        from ui.conversation_panel.list_bulk import delete_rows_classic
-
-        class Fake:
-            def __init__(self):
-                self.rows = ["\U0001F600" * 300] + [f"r{i}" for i in range(300)]
-                self.cleared = False
-
-            def GetItemCount(self):
-                return len(self.rows)
-
-            def GetFocusedItem(self):
-                return 0
-
-            def GetItemText(self, i):
-                return self.rows[i]
-
-            def DeleteItem(self, i):
-                del self.rows[i]
-
-            def DeleteAllItems(self):
-                self.cleared = True
-
-        lst = Fake()
-        delete_rows_classic(lst, list(range(300, 0, -1)))
-        assert not lst.cleared and lst.rows == ["\U0001F600" * 300]
-
-
-    def test_a_row_of_emoji_counts_in_utf16_units(self):
-        from ui.conversation_panel.list_bulk import _utf16_units
-        assert _utf16_units("a" * 3) == 3 and _utf16_units("\U0001F600" * 300) == 600
+    def test_nothing_to_delete_is_no_call(self):
+        from ui.conversation_panel.list_bulk import write_rows_deleted
+        lst = self._Classic(5)
+        write_rows_deleted(lst, [])
+        assert lst.calls == []
 
 
 class TestReusedTextEqualsTextRenderedFromScratch:
@@ -634,7 +544,7 @@ class TestReusedTextEqualsTextRenderedFromScratch:
         panel._sync_message_rows([], old)
         panel.messages_list.log.clear()
         panel._sorted_messages = new
-        panel._sync_message_rows(old, new)
+        panel._sync_message_rows(old, new, older_page=True)
         shown = list(panel.messages_list.rows)
         fresh = make()
         fresh._sorted_messages = new
@@ -671,7 +581,7 @@ class TestReusedTextEqualsTextRenderedFromScratch:
         panel._sync_message_rows([], old)
         rendered.clear()
         panel._sorted_messages = page + old
-        panel._sync_message_rows(old, page + old)
+        panel._sync_message_rows(old, page + old, older_page=True)
         assert len(rendered) == 50, "only the new rows; the others only got a new position"
         assert panel.messages_list.rows[50].endswith(", 51 " + mw.i18n.t("of") + " 250")
 
@@ -737,7 +647,7 @@ class TestAPositionRewriteKeepsWhatWasWrittenInPlace:
         panel.messages_list.rows[3] = panel.messages_list.rows[3].replace(", 4 ", " REACTED, 4 ", 1)
         page = [message(i) for i in range(90, 100)]
         panel._sorted_messages = page + old
-        panel._sync_message_rows(old, page + old)
+        panel._sync_message_rows(old, page + old, older_page=True)
         assert "REACTED" in panel.messages_list.rows[13]
         assert panel.messages_list.rows[13].endswith(", 14 " + mw.i18n.t("of") + " 40")
 

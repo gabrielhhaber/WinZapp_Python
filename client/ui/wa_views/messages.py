@@ -39,12 +39,45 @@ def follow_list(lst, inserted, deleted, cleared, changed):
 
         def method(*args, **kwargs):
             result = original(*args, **kwargs)
-            if before is not None:
+            if before is not None and not in_block:
                 before(*args)
             changed()
             return result
         setattr(lst, name, method)
 
+    def wrap_block(name, tell):
+        """A method that writes many rows (the list box has three). What it
+        calls on the list is not told row by row: *tell* says it once."""
+        original = getattr(lst, name, None)
+        if original is None:
+            return
+
+        def method(rows_or_pos, *args, **kwargs):
+            count = lst.GetItemCount()
+            in_block.append(name)
+            try:
+                result = original(rows_or_pos, *args, **kwargs)
+            finally:
+                in_block.pop()
+            tell(count, rows_or_pos, *args)
+            changed()
+            return result
+        setattr(lst, name, method)
+
+    def rows_inserted(count, pos, *_rest):
+        for index in range(pos, pos + lst.GetItemCount() - count):
+            inserted(index)
+
+    def rows_deleted(count, rows):
+        for index in rows:                  # highest first, so none moves another
+            if 0 <= index < count:
+                deleted(index)
+
+    def rows_replaced(count, _texts):
+        if lst.GetItemCount() != count:     # else the same rows, with other texts
+            cleared()
+
+    in_block = []
     in_insert = []
 
     def append(*args, **kwargs):
@@ -63,6 +96,9 @@ def follow_list(lst, inserted, deleted, cleared, changed):
     wrap("DeleteItem", lambda index: deleted(index))
     wrap("DeleteAllItems", lambda: cleared())
     wrap("SetItems", lambda _items: cleared())
+    wrap_block("insert_rows", rows_inserted)
+    wrap_block("delete_rows", rows_deleted)
+    wrap_block("replace_rows", rows_replaced)
     for name in ("SetItemText", "SetItem", "RefreshItem", "SetSelection", "Thaw"):
         wrap(name)
 

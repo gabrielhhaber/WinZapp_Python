@@ -91,7 +91,7 @@ The cost sat in the path after the query:
   events for the screen reader per page;
 - the whole list was read back one row at a time to find rows to rewrite.
 
-The fix, in four parts:
+The fix, as first written (the paragraphs below say what changed since):
 
 - one id map per pass for the lookups of replies and of unresolved sender names;
 - rows written to the list box in blocks (`insert_rows`, `delete_rows`), and the
@@ -101,15 +101,17 @@ The fix, in four parts:
   without wx (5718 rows, 4794 deleted: 649 ms row by row, 13 ms replaced);
 - a page added above the shown rows does not render again the rows that only
   depend on their own message: the render reports, through `note_list_read`,
-  when it read the list (a position, the concise profile, a selection, an upload,
-  a name searched in the rows), and a reply is rendered again only if the
+  when it read the list (a selection, an upload, a name searched in the rows; the
+  position and the concise profile are handled apart, see below), and a reply is rendered again only if the
   message it quotes is among the new rows. The page goes in as steps of 150
   rows (`prepend_steps.py`), with the event loop running between them. The first
   step is a probe of 40 rows; each next step is sized from the time the last one
   took (target 40 ms, at most double or half, 10 to 450 rows), so long rows on a
   slow computer cost one short hold before the size is corrected;
-- the classic list control deletes from 200 rows by rebuilding its content, and
-  its first fill is frozen (3000 rows: 821 to 302 ms).
+- the first fill of the classic list control is frozen (3000 rows: 821 to 302
+  ms). Its deletes stay row by row, although writing the rows that stay into an
+  emptied list is faster (4794 of 5718 rows: about 1000 against 43 ms): emptying
+  the list under a refresh reads the focused row again (`list_bulk.py`).
 
 Synthetic, five pages of 900 into a list box that starts with 974 rows, with
 30 percent replies: each page 322, 592, 906, 1310 and 1796 ms before, in one
@@ -154,6 +156,15 @@ the real control. The first fill and `replace_rows` are frozen now; first open
 of 1000 rows went from P50 180 to 46 ms, of 5000 rows to 248 ms (classic list
 80 and 390 ms). Any new full write to a list control goes between Freeze and
 Thaw.
+
+A page is reused only where the caller says it is one (`older_page=True`). A
+refresh that finds new rows at the top may carry an edited or starred message
+below them, and its diff of ids looks the same.
+
+The steps raise no event of their own: the Windows list box moves its selected
+row when rows are inserted above it, so nothing is selected again, and the last
+step raises one focus event for the row the user is on. How NVDA and JAWS read
+that was not tested.
 
 Steps are merged into one only when a prediction from the last two steps says
 the rest holds the window no longer than a step already did (`merge_is_no_worse`);

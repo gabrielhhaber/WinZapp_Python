@@ -104,12 +104,22 @@ class MessageRowsMixin:
                 return ("id", mid)
         return ("object", id(msg))
 
-    def _sync_message_rows(self, old_rows: list, new_rows: list, *, switching_chat=False) -> None:
+    def _sync_message_rows(self, old_rows: list, new_rows: list, *, switching_chat=False,
+                           older_page=False, quiet=False) -> None:
         """Make ``messages_list`` show *new_rows*, given that it now shows
         *old_rows*, touching only the rows that differ.
 
         ``self._sorted_messages`` must already be *new_rows*: rendering a row
         (the unread separator's position, the ", N de M" suffix) reads it.
+
+        *older_page* says that *new_rows* is *old_rows* with a page of older
+        messages above and nothing else changed, so a row that depends only on
+        its own message is not rendered again. Only the caller knows: a refresh
+        that finds new rows at the top may also carry an edited or starred
+        message below them, and the diff of ids looks the same.
+
+        *quiet* inserts without raising an event for the row the user is on;
+        the caller raises one when it is done (prepend_steps.py).
 
         On Windows a different chat has no native row identity to preserve.
         The fallback for a refresh is a control that does not match *old_rows* — a count
@@ -121,7 +131,7 @@ class MessageRowsMixin:
         # whole pass instead of a scan of every row per reply.
         self._row_id_index = build_id_index(new_rows)
         try:
-            _write_message_rows(self, old_rows, new_rows, switching_chat)
+            _write_message_rows(self, old_rows, new_rows, switching_chat, older_page, quiet)
         finally:
             self._row_id_index = None
             self._row_push_index = None
@@ -241,7 +251,8 @@ def _rows_to_reuse(panel, new_keys, n_added, total):
     return frozenset(skip), again
 
 
-def _write_message_rows(self, old_rows: list, new_rows: list, switching_chat) -> None:
+def _write_message_rows(self, old_rows: list, new_rows: list, switching_chat,
+                        older_page=False, quiet=False) -> None:
     """The writes of _sync_message_rows(), with the id map already built."""
     lst = self.messages_list
     started = time.monotonic()
@@ -296,7 +307,8 @@ def _write_message_rows(self, old_rows: list, new_rows: list, switching_chat) ->
 
     new_keys = [self._message_row_key(m) for m in new_rows]
     deletes, inserts = plan_row_diff([self._message_row_key(m) for m in old_rows], new_keys)
-    # A page of older messages added above what is shown changes nothing of
+    # A page of older messages added above what is shown (the caller says so,
+    # see _sync_message_rows()) changes nothing of
     # the rows below it that only depend on their own message: they are not
     # rendered again. That was the cost that grew with every page, 4500 rows
     # rendered to add 900. A row that read other rows (a reply, the concise
@@ -304,7 +316,7 @@ def _write_message_rows(self, old_rows: list, new_rows: list, switching_chat) ->
     skip, again = frozenset(), {}
     if getattr(self, "_independent_day", _today()) != _today():
         self._independent_row_keys = {}
-    if inserts and not deletes and inserts == list(range(len(inserts))):
+    if older_page and inserts and not deletes and inserts == list(range(len(inserts))):
         skip, again = _rows_to_reuse(self, new_keys, len(inserts), total)
     texts = _render_rows(self, new_rows, skip | again.keys())
     rendered = time.monotonic()
@@ -322,7 +334,7 @@ def _write_message_rows(self, old_rows: list, new_rows: list, switching_chat) ->
         insert_rows = getattr(lst, "insert_rows", None)
         for first, count in consecutive_runs(inserts):
             if insert_rows is not None:
-                insert_rows(first, texts[first:first + count])
+                insert_rows(first, texts[first:first + count], quiet=quiet)
             else:
                 for index in range(first, first + count):
                     lst.InsertItem(index, texts[index])

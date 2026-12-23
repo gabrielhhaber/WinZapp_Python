@@ -11,11 +11,19 @@ Each step is a complete, consistent state of the panel (the rows, the full
 list, the unread separator, the expanded window), so a handler that runs
 between two steps sees nothing half done. If something else rebuilt the list
 meanwhile, or the conversation was closed, the steps stop: the rows not yet
-shown are already in the chat's records and come with the next page.
+shown are already in the chat's records and come with the next page. A message
+deleted meanwhile leaves the records, and is not shown by a later step.
+
+The screen reader is told nothing during the steps: the list box moves its
+selected row down by itself when rows are added above it. Its object for the
+row then has an old index, so the last step raises one focus event for the row,
+if the user is still on it.
 """
 
 import logging
 import time
+
+from ui.conversation_panel.message_rows import _position_suffix_state, announce_row_focus
 
 PREPEND_STEP_ROWS = 150        # a page above this many rows goes in steps
 FIRST_STEP_ROWS = 40           # the first step is a probe: its time sizes the next
@@ -42,8 +50,7 @@ def steps_pay_off(panel, shown_rows) -> bool:
     # whole list, and the classic list control pays for an insert at the top
     # in proportion to its length, so there steps cost more than the page did
     # (900 rows into 5000: 93 to 181 ms at once, tens of seconds in steps).
-    from ui.conversation_panel.message_rows import _position_suffix_state
-    if getattr(panel, "_message_list_mode", "listbox") != "listbox" \
+    if getattr(panel, "_message_list_mode", "classic") != "listbox" \
             or _position_suffix_state(panel) is True:
         return False
     independent = getattr(panel, "_independent_row_keys", None)
@@ -52,14 +59,6 @@ def steps_pay_off(panel, shown_rows) -> bool:
         return True
     reusable = sum(1 for row in shown_rows if key_of(row) in independent)
     return reusable * 2 >= len(shown_rows)
-
-
-def step_sizes(count: int, size: int = PREPEND_STEP_ROWS) -> "list[int]":
-    """How many rows each step takes for a page of *count* rows."""
-    if count <= 0:
-        return []
-    full, rest = divmod(count, size)
-    return [size] * full + ([rest] if rest else [])
 
 
 def next_step_size(size: int, elapsed: float, target: float = STEP_TARGET_SECONDS) -> int:
@@ -99,13 +98,17 @@ def merge_is_no_worse(history: list, remaining: int) -> bool:
     return predicted <= MERGE_MARGIN * max(secs_a, secs_b)
 
 
-def run_prepend_steps(panel, fresh: list, conversation, *, size: int = FIRST_STEP_ROWS,
+def run_prepend_steps(panel, fresh: list, *, size: int = FIRST_STEP_ROWS,
                       schedule=None) -> None:
     """Show *fresh* (oldest first) above the rows the panel shows now.
 
     The first step runs now; each next one is scheduled on the event loop.
     ``panel._prepend_steps_pending`` is set until the last step, and
     ``panel._is_loading_more`` is cleared by the last one.
+
+    Opening or closing a conversation replaces ``panel._prepend_chain``, and
+    that is what ends the steps of the one left. ``panel.conversation`` says
+    nothing about it: a sync replaces that dict while the same chat stays open.
     """
     if schedule is None:
         import wx
@@ -118,13 +121,15 @@ def run_prepend_steps(panel, fresh: list, conversation, *, size: int = FIRST_STE
             # short timer returns to the message loop first.
             wx.CallLater(STEP_PAUSE_MS, fn)
     remaining = list(fresh)
-    state = {"expected": panel._sorted_messages, "tracked": None, "size": size, "history": []}
     lst = panel.messages_list
+    recorded = _records_by_id(panel)
+    state = {"expected": panel._sorted_messages, "tracked": _focused(lst), "size": size,
+             "history": [], "stored": {i for i in map(_id, fresh) if i in recorded}}
+    reading = _focused_id(panel, lst)
     # One token per chain: a stale step of an earlier chain (another
     # conversation, or a list rebuilt meanwhile) must not clear the flags of
     # the chain that runs now.
     token = panel._prepend_chain = object()
-    state["tracked"] = _focused(lst)
     panel._prepend_steps_pending = True
 
     def finish():
@@ -132,13 +137,18 @@ def run_prepend_steps(panel, fresh: list, conversation, *, size: int = FIRST_STE
             return
         panel._prepend_chain = None
         panel._prepend_steps_pending = False
-        if panel.conversation is conversation:
-            panel._is_loading_more = False
+        panel._is_loading_more = False
+        _announce_the_row_that_moved(lst, state["tracked"])
 
     def step():
         try:
-            if (panel._prepend_chain is not token or panel.conversation is not conversation
-                    or panel._sorted_messages is not state["expected"]):
+            if panel._prepend_chain is not token:
+                return              # another chain, or another conversation: not ours to clear
+            if panel._sorted_messages is not state["expected"]:
+                # A rebuild that finds the focus on the right row leaves it there
+                # without an event, so it still has to be said where it is now.
+                same = state["tracked"] is not None and reading == _focused_id(panel, lst)
+                state["tracked"] = _focused(lst) if same else None
                 finish()
                 return
             started = _clock()
@@ -151,21 +161,61 @@ def run_prepend_steps(panel, fresh: list, conversation, *, size: int = FIRST_STE
             if remaining and len(remaining) > state["size"] \
                     and merge_is_no_worse(history, len(remaining)):
                 state["size"] = len(remaining)      # the rest in one step
+            if remaining:
+                schedule(step)
+                return
         except Exception as error:
             # Never leave loading blocked: the rows not shown are in the
             # records and come with the next page.
             logging.error("[prepend_steps] a step failed (%s)", type(error).__name__)
-            finish()
-            return
-        if remaining:
-            schedule(step)
-        else:
-            finish()
+        finish()
 
     step()
 
 
+def _id(row):
+    return (row.get("key") or {}).get("id") if isinstance(row, dict) else None
+
+
+def _focused_id(panel, lst):
+    """The message id of the row with the focus (None: no such message)."""
+    index = _focused(lst)
+    rows = panel._sorted_messages
+    return _id(rows[index]) if index is not None and index < len(rows) else None
+
+
+def _records_by_id(panel) -> dict:
+    """The records of the open chat, by message id."""
+    conversation = getattr(panel, "conversation", None)
+    if not isinstance(conversation, dict):
+        return {}
+    inner = (conversation.get("messages") or {}).get("messages") or {}
+    return {_id(m): m for m in inner.get("records") or () if _id(m)}
+
+
+def _drop_deleted(panel, remaining: list, stored: set) -> None:
+    """Take out of *remaining* the messages deleted since the page was read:
+    they were in the chat's records (*stored*) and no longer are. The others
+    become the record of now, which a sync may have replaced."""
+    records = _records_by_id(panel)
+    remaining[:] = [records.get(_id(row), row) for row in remaining
+                    if _id(row) in records or _id(row) not in stored]
+
+
+def _announce_the_row_that_moved(lst, index) -> None:
+    """Tell the screen reader, once, where the row the user is on went. *index*
+    is None when the user moved meanwhile, which raised its own event."""
+    if index is None or index != _focused(lst):
+        return
+    has_focus = getattr(lst, "HasFocus", None)
+    if has_focus is None or has_focus():
+        announce_row_focus(lst, index)
+
+
 def _one_step(panel, lst, remaining: list, size: int, state: dict) -> None:
+    _drop_deleted(panel, remaining, state["stored"])
+    if not remaining:
+        return
     take = remaining[-size:]
     del remaining[-size:]
     old = panel._sorted_messages
@@ -178,7 +228,7 @@ def _one_step(panel, lst, remaining: list, size: int, state: dict) -> None:
     focused = _focused(lst)
     lst.Freeze()
     try:
-        panel._sync_message_rows(old, new)
+        panel._sync_message_rows(old, new, older_page=True, quiet=True)
     finally:
         lst.Thaw()
     panel._remember_expanded_window()

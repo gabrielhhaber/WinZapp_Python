@@ -738,12 +738,16 @@ class CompatListBoxMessagesCtrl(wx.ListBox):  # no type-ahead: rows are message 
         if had_focus:
             self.SetFocus()
 
-    def insert_rows(self, pos, texts):
+    def insert_rows(self, pos, texts, quiet=False):
         """Insert *texts* as one block at *pos*. Same result as calling
         InsertItem() for each, but the selected row and the focus are restored
         once: per row, SetSelection() and SetFocus() each raised an event for
         the screen reader, and a block of 900 older messages stalled the window
-        for seconds."""
+        for seconds.
+
+        *quiet* raises no event at all when the control moved its selected row
+        by itself, as the Windows list box does. The screen reader then has an
+        old index for that row: the caller tells it when it is done."""
         texts = list(texts)
         if not texts:
             return
@@ -753,8 +757,10 @@ class CompatListBoxMessagesCtrl(wx.ListBox):  # no type-ahead: rows are message 
             self.InsertItems(texts, pos)
         finally:
             if selected != wx.NOT_FOUND:
-                self.SetSelection(selected + len(texts) if pos <= selected else selected)
-            if had_focus:
+                wanted = selected + len(texts) if pos <= selected else selected
+                if not quiet or self.GetSelection() != wanted:
+                    self.SetSelection(wanted)
+            if had_focus and not (quiet and self.HasFocus()):
                 self.SetFocus()
 
     def delete_rows(self, rows):

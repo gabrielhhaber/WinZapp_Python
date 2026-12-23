@@ -36,7 +36,8 @@ CPU time of a few statements: a busy database, a disk, a peer, a child process.
 - A change that loads, pages or refreshes many items is checked along the whole
   path, from the source to the screen reader: query, decoding, rendering, the
   diff, the writes into the control and the events they raise. Count the work
-  per pass on the GUI thread, and it must not grow with the rows already shown.
+  per pass on the GUI thread: renders, control calls and scans must not grow
+  with the rows already shown (building one map of them per pass may).
   A lookup per row is a map built once per pass; a control call that raises a
   screen reader event (selection, focus) never sits in a per-row loop, rows go
   in as a block; the whole list is read back in one call. Measure at 100, 1000
