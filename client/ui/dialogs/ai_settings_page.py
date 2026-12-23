@@ -433,6 +433,9 @@ class AISettingsPage(AILocalSettingsMixin, ScrolledPanel):
         #: Set by SettingsDialog: asks before this replaces the local
         #: automatic transcription; True when it may go ahead.
         self.confirm_replaces_local = None
+        # Called after a row of the automatic list changed (the Transcription
+        # tab's choice follows the transcribe row).
+        self.on_auto_transcribe_changed = None
         self._auto_consent = set()  # providers consented to by turning an option on
         self._label("ai_settings_help")
         self.notice = wx.TextCtrl(self, style=wx.TE_MULTILINE | wx.TE_READONLY, size=(-1, 155))
@@ -690,12 +693,18 @@ class AISettingsPage(AILocalSettingsMixin, ScrolledPanel):
         self._auto_before = after
         if not turned_on:
             self._on_change()
+            self._auto_transcribe_changed()
             return
         for key in turned_on:
             switch = self.auto_transcribe if key == "transcribe" else self.auto_describe
             self._on_auto_toggle(SimpleNamespace(GetEventObject=lambda switch=switch: switch,
                                                  Skip=lambda: None))
         self._auto_before = set(self.auto_list.get_checked())
+        self._auto_transcribe_changed()
+
+    def _auto_transcribe_changed(self):
+        if callable(self.on_auto_transcribe_changed):
+            self.on_auto_transcribe_changed()
 
     def _on_auto_toggle(self, event):
         """Turning an automatic option on: replace the local automatic

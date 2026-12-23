@@ -10,12 +10,43 @@ is written the way tests/test_settings_checkboxes_wiring.py can follow (a
 literal section and key on both the load and the save side).
 """
 
+from types import SimpleNamespace
+
 import wx
 
+from core import auto_transcription_mode as auto_mode
 from core.checklist_control import ChecklistCtrl, RowSwitch
 from core.transcription import residency, vocabulary
 from core.transcription import stored as stored_transcription
+from core.type_ahead_controls import TypeAheadChoice
 from ui.dialogs.settings_pages import dialog_owner
+
+#: i18n keys of the automatic transcription choice, in auto_mode.MODES order.
+AUTO_MODE_LABELS = ("conversation_auto_transcribe_none",
+                    "conversation_auto_transcribe_local",
+                    "conversation_auto_transcribe_online")
+
+
+class AutoTranscriptionSwitch:
+    """The local automatic transcription as a switch (GetValue/SetValue), over
+    the three-way choice: on is the "this computer" entry. Turning it off
+    while another entry is shown changes nothing."""
+
+    def __init__(self, choice):
+        self.choice = choice
+
+    def GetValue(self) -> bool:
+        return self.choice.GetSelection() == auto_mode.MODES.index(auto_mode.MODE_LOCAL)
+
+    def SetValue(self, value) -> None:
+        local = auto_mode.MODES.index(auto_mode.MODE_LOCAL)
+        if value:
+            self.choice.SetSelection(local)
+        elif self.GetValue():
+            self.choice.SetSelection(auto_mode.MODES.index(auto_mode.MODE_NONE))
+
+    def SetFocus(self) -> None:
+        self.choice.SetFocus()
 
 
 #: (row key, i18n key of its sentence) of the advanced options checklist.
@@ -72,14 +103,22 @@ class TranscriptionOptionsMixin:
 
     def _build_transcription_options(self, page, sizer) -> None:
         i18n = self.main_window.i18n
-        self._transcription_auto_check = wx.CheckBox(
-            page, label=i18n.t("transcription_auto_transcribe_check")
-        )
-        sizer.Add(self._transcription_auto_check, 0, wx.ALL, 8)
+        # Off / on this computer / with the AI providers: one choice for the
+        # two stored switches, which are never both on.
+        self._transcription_auto_label = wx.StaticText(
+            page, label=i18n.t("transcription_auto_mode_label"))
+        sizer.Add(self._transcription_auto_label, 0, wx.LEFT | wx.TOP | wx.RIGHT, 8)
+        self._transcription_auto_choice = TypeAheadChoice(
+            page, choices=[i18n.t(key) for key in AUTO_MODE_LABELS])
+        self._transcription_auto_choice.SetSelection(0)
+        sizer.Add(self._transcription_auto_choice, 0, wx.ALL, 8)
+        self._transcription_auto_check = AutoTranscriptionSwitch(
+            self._transcription_auto_choice)
+        self._auto_mode_before = auto_mode.MODE_NONE
         # Automatic transcription with the online providers (Settings >
         # Transcriptions & Descriptions) and this one would write two texts for
         # the same message: turning either on turns the other off, after asking.
-        self._transcription_auto_check.Bind(wx.EVT_CHECKBOX, self._on_local_auto_toggle)
+        self._transcription_auto_choice.Bind(wx.EVT_CHOICE, self._on_local_auto_toggle)
         # However old the messages are: only while the box above is ticked
         # (shown and hidden with it, _sync_any_age_box).
         self._transcription_any_age_check = wx.CheckBox(
@@ -91,6 +130,7 @@ class TranscriptionOptionsMixin:
         ai_page = vars(self).get("_ai_page")
         if ai_page is not None:
             ai_page.confirm_replaces_local = self._confirm_online_replaces_local
+            ai_page.on_auto_transcribe_changed = self._refresh_auto_choice
 
     def _build_transcription_status_options(self, page, sizer) -> None:
         """Status updates: three switches as a checklist, on the tab, with the
@@ -123,17 +163,59 @@ class TranscriptionOptionsMixin:
         ) == wx.YES
 
     def _on_local_auto_toggle(self, event) -> None:
-        """Turning on the local automatic transcription while the online one is
-        on: ask, then turn the online one off (or leave this one off)."""
-        if self._transcription_auto_check.GetValue() and self._automatic_transcriptions()[1]:
+        """An entry of the automatic transcription choice was picked. "On this
+        computer" while the online one is on asks, then turns the online one
+        off; "with AI" turns the online one on (after its consent question)
+        and the local one off with it; "off" turns off whichever was on."""
+        choice = self._transcription_auto_choice
+        new = auto_mode.MODES[choice.GetSelection()]
+        before = getattr(self, "_auto_mode_before", auto_mode.MODE_NONE)
+        if new == before:
+            event.Skip()
+            return
+        if new == auto_mode.MODE_LOCAL and self._automatic_transcriptions()[1]:
             if not self._ask_replace_automatic("transcription_auto_replaces_online"):
-                self._transcription_auto_check.SetValue(False)
+                choice.SetSelection(auto_mode.MODES.index(before))
                 self._sync_any_age_box()
                 return
             # The AI page saves that choice: built now if it never was.
             self._ai_page.auto_transcribe.SetValue(False)
+        elif new == auto_mode.MODE_ONLINE:
+            if not self._turn_online_automatic_on():
+                choice.SetSelection(auto_mode.MODES.index(before))
+                self._sync_any_age_box()
+                return
+        elif before == auto_mode.MODE_ONLINE:
+            self._ai_page.auto_transcribe.SetValue(False)
+        self._auto_mode_before = new
         self._sync_any_age_box()
+        self._mark_dirty()
         event.Skip()
+
+    def _turn_online_automatic_on(self) -> bool:
+        """The AI page's own question (the providers that will receive every
+        voice message), as if its row had been ticked. False when declined."""
+        ai_page = self._ai_page
+        ai_page.auto_transcribe.SetValue(True)
+        control = ai_page.auto_transcribe
+        # The choice already left the local entry: nothing to replace here.
+        ai_page._on_auto_toggle(SimpleNamespace(
+            GetEventObject=lambda: control, Skip=lambda: None))
+        ai_page._auto_before = set(ai_page.auto_list.get_checked())
+        return control.GetValue()
+
+    def _refresh_auto_choice(self) -> None:
+        """Show what the two stored switches say, after the AI page's row
+        changed or a value was loaded."""
+        choice = vars(self).get("_transcription_auto_choice")
+        if choice is None:
+            return
+        local, online = self._automatic_transcriptions()
+        index = auto_mode.index_of(local, online)
+        if choice.GetSelection() != index:
+            choice.SetSelection(index)
+        self._auto_mode_before = auto_mode.MODES[index]
+        self._sync_any_age_box()
 
     def _sync_any_age_box(self) -> None:
         """"However old" means something only while the automatic
@@ -244,7 +326,7 @@ class TranscriptionOptionsMixin:
         self._transcription_any_age_check.SetValue(
             bool(section.get("auto_any_age", False))
         )
-        self._sync_any_age_box()
+        self._refresh_auto_choice()
         self._transcription_no_dialog_check.SetValue(
             bool(section.get("run_without_dialog", False))
         )
@@ -286,9 +368,11 @@ class TranscriptionOptionsMixin:
         self._transcription_advanced_caption.SetLabel(i18n.t("transcription_advanced_caption"))
         for index, (_key, text) in enumerate(ADVANCED_ROWS):
             self._transcription_advanced_list.set_label(index, i18n.t(text).replace("&", ""))
-        self._transcription_auto_check.SetLabel(
-            i18n.t("transcription_auto_transcribe_check")
-        )
+        self._transcription_auto_label.SetLabel(i18n.t("transcription_auto_mode_label"))
+        selected = self._transcription_auto_choice.GetSelection()
+        for index, key in enumerate(AUTO_MODE_LABELS):
+            self._transcription_auto_choice.SetString(index, i18n.t(key))
+        self._transcription_auto_choice.SetSelection(selected)
         self._transcription_any_age_check.SetLabel(
             i18n.t("transcription_auto_any_age_check")
         )

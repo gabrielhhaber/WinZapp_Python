@@ -4,6 +4,7 @@ Esta versão traz correções sobre a 3.0.0.0.
 
 NOVIDADES
 
+- Definições (issue 1203): no separador Transcrição, a transcrição automática de mensagens de voz passa a ser uma única lista com três opções: Nenhuma, Local com o Whisper ou Online com os fornecedores de IA. Escolher uma desliga a outra (com a mesma pergunta de antes) e a opção de transcrever mensagens de qualquer idade continua só para a local.
 - Definições (issue 1203): o grupo "Ao mudar de conta, o que fazer" passa a indicar "(todas as contas)", porque vale para toda a instalação do WinZapp, não só para a conta aberta.
 - Eliminar mensagens: o Delete, o menu de contexto, as mensagens favoritas e a seleção de várias usam agora a mesma janela e as mesmas regras, e Alt+D elimina dentro dela. Numa seleção misturada, "Eliminar para todos" elimina para todos as mensagens que o permitem e as restantes só para si, com um aviso na janela. Enquanto o pedido está a caminho a mensagem mostra "A eliminar para todos"; um pedido recusado ou sem resposta é avisado e a mensagem fica como estava (PR 1361, de tareh7z).
 - Definições (issue 1203): em Conversas trancadas, o texto de introdução separado foi fundido no botão, que agora diz o que ele liberta: visibilidade, inatividade, PIN e código.

@@ -83,18 +83,37 @@ class _Box:
         self.value = value
 
 
-def _options(local_on, answer, monkeypatch):
+class _Choice:
+    def __init__(self, selection):
+        self.selection = selection
+
+    def GetSelection(self):
+        return self.selection
+
+    def SetSelection(self, index):
+        self.selection = index
+
+
+def _options(local_on, answer, monkeypatch, online_on=False):
+    """The dialog right after the person picked "on this computer" (`local_on`)
+    or "off" in the choice, which was showing "off" before the pick."""
     import wx
     from types import SimpleNamespace
-    from ui.dialogs.transcription_options import TranscriptionOptionsMixin
+    from core import auto_transcription_mode as mode
+    from ui.dialogs.transcription_options import (AutoTranscriptionSwitch,
+                                                  TranscriptionOptionsMixin)
 
     asked = []
     monkeypatch.setattr(wx, "MessageBox",
                         lambda text, *a, **k: asked.append(text) or (wx.YES if answer else wx.NO))
     dialog = TranscriptionOptionsMixin()
     dialog.main_window = SimpleNamespace(i18n=SimpleNamespace(t=lambda key: key))
-    dialog._transcription_auto_check = _Box(local_on)
-    dialog._ai_page = SimpleNamespace(auto_transcribe=_Box(False))
+    choice = _Choice(mode.MODES.index(mode.MODE_LOCAL if local_on else mode.MODE_NONE))
+    dialog._transcription_auto_choice = choice
+    dialog._transcription_auto_check = AutoTranscriptionSwitch(choice)
+    dialog._auto_mode_before = mode.MODE_ONLINE if online_on else mode.MODE_NONE
+    dialog._ai_page = SimpleNamespace(auto_transcribe=_Box(online_on))
+    dialog._mark_dirty = lambda event=None: None
     return dialog, asked
 
 
@@ -237,3 +256,53 @@ def test_only_failures_that_repeat_pause_the_queue():
     assert not auto.pauses(ChainFailed([("gemini", "quota"), ("openai", "network")]))
     assert not auto.pauses(DescriptionError("timeout"))
     assert auto.pauses(DescriptionError("quota"))
+
+
+def test_picking_with_ai_turns_the_online_option_on_and_asks_for_its_consent(monkeypatch):
+    from types import SimpleNamespace
+    from core import auto_transcription_mode as mode
+
+    dialog, asked = _options(local_on=False, answer=True, monkeypatch=monkeypatch)
+    dialog._transcription_auto_choice.SetSelection(mode.MODES.index(mode.MODE_ONLINE))
+    consents = []
+    ai = dialog._ai_page
+    ai.auto_list = SimpleNamespace(get_checked=lambda: ["transcribe"])
+    ai._on_auto_toggle = lambda event: consents.append(event.GetEventObject().GetValue())
+    dialog._on_local_auto_toggle(SimpleNamespace(Skip=lambda: None))
+    assert ai.auto_transcribe.GetValue() is True and consents == [True]
+    assert dialog._auto_mode_before == mode.MODE_ONLINE and asked == []
+
+
+def test_declining_the_ai_consent_puts_the_choice_back(monkeypatch):
+    from types import SimpleNamespace
+    from core import auto_transcription_mode as mode
+
+    dialog, asked = _options(local_on=False, answer=True, monkeypatch=monkeypatch)
+    dialog._transcription_auto_choice.SetSelection(mode.MODES.index(mode.MODE_ONLINE))
+    ai = dialog._ai_page
+    ai.auto_list = SimpleNamespace(get_checked=lambda: [])
+    ai._on_auto_toggle = lambda event: event.GetEventObject().SetValue(False)
+    dialog._on_local_auto_toggle(SimpleNamespace(Skip=lambda: None))
+    assert dialog._transcription_auto_choice.GetSelection() == mode.MODES.index(mode.MODE_NONE)
+    assert ai.auto_transcribe.GetValue() is False
+
+
+def test_picking_off_turns_the_online_option_off(monkeypatch):
+    from types import SimpleNamespace
+
+    dialog, asked = _options(local_on=False, answer=True, monkeypatch=monkeypatch,
+                             online_on=True)
+    dialog._on_local_auto_toggle(SimpleNamespace(Skip=lambda: None))
+    assert dialog._ai_page.auto_transcribe.GetValue() is False and asked == []
+
+
+def test_the_choice_follows_the_ai_row(monkeypatch):
+    from core import auto_transcription_mode as mode
+
+    dialog, _ = _options(local_on=False, answer=True, monkeypatch=monkeypatch, online_on=True)
+    dialog._sync_any_age_box = lambda: None
+    dialog._refresh_auto_choice()
+    assert dialog._transcription_auto_choice.GetSelection() == mode.MODES.index(mode.MODE_ONLINE)
+    dialog._ai_page.auto_transcribe.SetValue(False)
+    dialog._refresh_auto_choice()
+    assert dialog._transcription_auto_choice.GetSelection() == mode.MODES.index(mode.MODE_NONE)
