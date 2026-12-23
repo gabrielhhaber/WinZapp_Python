@@ -309,8 +309,9 @@ msgstr ""
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "acc_switch_behavior_label"
-msgid "When switching accounts, what to do:"
-msgstr "Cosa fare quando si passa da un account all'altro:"
+msgid "When switching accounts, what to do (all accounts):"
+msgstr ""
+"Cosa fare quando si passa da un account all'altro (tutti gli account):"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py

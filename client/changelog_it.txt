@@ -4,6 +4,7 @@ This release brings fixes on top of 3.0.0.0.
 
 WHAT'S NEW
 
+- Impostazioni (issue 1203): il gruppo "Cosa fare quando si passa da un account all'altro" ora indica "(tutti gli account)", perché vale per tutta l'installazione di WinZapp, non solo per l'account aperto.
 - Eliminare messaggi: il tasto Canc, il menu contestuale, i messaggi importanti e la selezione di più messaggi usano ora la stessa finestra e le stesse regole, e Alt+D elimina al suo interno. In una selezione mista, "Elimina per tutti" elimina per tutti i messaggi che lo consentono e gli altri solo per te, e la finestra lo dice. Mentre la richiesta è in corso il messaggio mostra "Eliminazione per tutti in corso"; una richiesta rifiutata o senza risposta viene annunciata e il messaggio resta com'era (PR 1361, di tareh7z).
 - Impostazioni (issue 1203): nelle Chat bloccate, il testo introduttivo separato è stato unito al suo pulsante, che ora dice cosa sblocca: visibilità, timeout, PIN e codice.
 - Impostazioni (issue 1203): il pulsante "Traduzione dal vivo" in Impostazioni > Chiamate ora conserva le lingue predefinite come bozza: vengono salvate solo premendo OK o Applica nelle Impostazioni, e Annulla scarta la modifica.

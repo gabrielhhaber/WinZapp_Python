@@ -312,8 +312,8 @@ msgstr "Zachowaj okna &wszystkich kont otwarte na ekranie i w zasobniku"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "acc_switch_behavior_label"
-msgid "When switching accounts, what to do:"
-msgstr "Co zrobić podczas przełączania kont:"
+msgid "When switching accounts, what to do (all accounts):"
+msgstr "Co zrobić podczas przełączania kont (wszystkie konta):"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py

@@ -302,8 +302,8 @@ msgstr "Tüm hesapların &pencerelerini ekranda ve sistem tepsisinde açık tut"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "acc_switch_behavior_label"
-msgid "When switching accounts, what to do:"
-msgstr "Hesap değiştirirken yapılacak işlem:"
+msgid "When switching accounts, what to do (all accounts):"
+msgstr "Hesap değiştirirken yapılacak işlem (tüm hesaplar):"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py

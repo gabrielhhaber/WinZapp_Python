@@ -297,8 +297,8 @@ msgstr "&إبقاء نوافذ جميع الحسابات مفتوحة على ا�
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "acc_switch_behavior_label"
-msgid "When switching accounts, what to do:"
-msgstr "عند التبديل بين الحسابات، ماذا تفعل:"
+msgid "When switching accounts, what to do (all accounts):"
+msgstr "عند التبديل بين الحسابات، ماذا تفعل (كل الحسابات):"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py

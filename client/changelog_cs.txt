@@ -4,6 +4,7 @@ Toto vydání přináší opravy oproti verzi 3.0.0.0.
 
 NOVINKY
 
+- Nastavení (issue 1203): skupina „Co dělat při přepnutí účtu“ nyní uvádí „(všechny účty)“, protože platí pro celou instalaci WinZappu, ne jen pro otevřený účet.
 - Mazání zpráv: klávesa Delete, místní nabídka, zprávy s hvězdičkou i výběr více zpráv nyní používají stejné okno a stejná pravidla a Alt+D v něm maže. Při smíšeném výběru „Smazat pro všechny“ smaže pro všechny zprávy, které to umožňují, a ostatní jen pro vás, a okno to oznámí. Dokud je požadavek na cestě, zpráva ukazuje „Mazání pro všechny“; odmítnutý nebo nezodpovězený požadavek se oznámí a zpráva zůstane, jak byla (PR 1361, autor tareh7z).
 - Nastavení (issue 1203): v Zamčených chatech byl samostatný úvodní text sloučen s tlačítkem, které nyní říká, co odemyká: viditelnost, limit, PIN a kód.
 - Nastavení (issue 1203): tlačítko „Živý překlad“ v Nastavení > Hovory nyní uchovává výchozí jazyky jako koncept: uloží se až po OK nebo Použít v Nastavení a Storno změnu zahodí.
