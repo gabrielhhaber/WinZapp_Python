@@ -171,7 +171,7 @@ def _wx():
     return wx
 
 
-def _relabel_stock_buttons(dlg, i18n):
+def relabel_stock_buttons(dlg, i18n):
     """wx.TextEntryDialog (and other stock wx.GenericValidationDialog-style
     dialogs) build their own OK/Cancel buttons internally with no way to pass
     a label at construction time — they always show wx's own built-in stock
@@ -536,7 +536,7 @@ class AccountManagerDialog:
         wx = _wx()
         dlg = wx.TextEntryDialog(self.dlg, self.i18n.t("acc_add_prompt"),
                                  self.i18n.t("acc_btn_add").replace("&", ""))
-        _relabel_stock_buttons(dlg, self.i18n)
+        relabel_stock_buttons(dlg, self.i18n)
         try:
             if dlg.ShowModal() == wx.ID_OK:
                 name = dlg.GetValue().strip()
@@ -574,7 +574,7 @@ class AccountManagerDialog:
             return
         dlg = wx.TextEntryDialog(self.dlg, self.i18n.t("acc_rename_prompt"),
                                  self.i18n.t("acc_btn_rename").replace("&", ""), acc.get("name", ""))
-        _relabel_stock_buttons(dlg, self.i18n)
+        relabel_stock_buttons(dlg, self.i18n)
         try:
             if dlg.ShowModal() == wx.ID_OK:
                 name = dlg.GetValue().strip()

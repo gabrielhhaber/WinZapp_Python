@@ -4,6 +4,7 @@ Bu sürüm 3.0.0.0 üzerine düzeltmeler getirir.
 
 YENİLİKLER
 
+- Botlarla sohbetler (Meta AI ve diğerleri): Sohbet bilgisi içindeki "Sohbeti yeniden adlandır" (Alt+A) düğmesi sohbete istediğiniz adı verir. Ad yalnızca bu bilgisayarda kalır; telefonda hiçbir şey değişmez. Özgün ada dönmek için alanı boş bırakın.
 - Ayarlar (issue 1203): Döküm sekmesinde sesli mesajların otomatik dökümü artık üç seçenekli tek bir liste: Yok, Whisper ile yerel veya yapay zekâ sağlayıcılarıyla çevrimiçi. Birini seçmek diğerini kapatır ve her yaştaki mesajı dökme seçeneği yalnızca yerel için kalır.
 - Ayarlar (issue 1203): "Hesap değiştirirken yapılacak işlem" grubu artık "(tüm hesaplar)" ibaresini taşıyor; çünkü yalnızca açık hesabı değil, tüm WinZapp kurulumunu etkiler.
 - Mesaj silme: Delete tuşu, bağlam menüsü, yıldızlı mesajlar ve birden çok mesaj seçimi artık aynı pencereyi ve aynı kuralları kullanıyor; Alt+D pencerede silme yapar. Karışık bir seçimde "Herkesten sil" buna izin veren mesajları herkesten, diğerlerini yalnızca sizden siler ve pencere bunu belirtir. İstek yoldayken mesajda "Herkesten siliniyor" görünür; reddedilen veya yanıtsız kalan istek duyurulur ve mesaj olduğu gibi kalır (PR 1361, tareh7z).

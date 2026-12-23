@@ -15270,6 +15270,25 @@ msgid "Remove quoted message"
 msgstr "إزالة الرسالة المقتبسة"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/conversation_data_dialog.py
+#: client/ui/dialogs/rename_bot_chat.py
+msgctxt "rename_chat"
+msgid "&Rename chat"
+msgstr "إعادة تسمية الدرد&شة"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/rename_bot_chat.py
+msgctxt "rename_chat_invalid"
+msgid "Use a name with letters. Numbers alone are not accepted."
+msgstr "استخدم اسمًا يحتوي على حروف. لا تُقبل الأرقام وحدها."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/rename_bot_chat.py
+msgctxt "rename_chat_prompt"
+msgid "Chat name (leave blank to restore the original name):"
+msgstr "اسم الدردشة (اتركه فارغًا لاستعادة الاسم الأصلي):"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/message_menu.py
 msgctxt "reply_message"
 msgid "Reply"
