@@ -42,5 +42,5 @@ def test_the_agents_that_write_review_and_clean_point_at_it(agent):
 
 def test_the_standard_names_no_tool_and_carries_no_private_path():
     text = STANDARD.read_text(encoding="utf-8").replace("CLAUDE.md", "")
-    assert not re.search(r"[A-Za-z]:\\\\Users|/Users/|/home/", text)
+    assert not re.search(r"[A-Za-z]:\\Users|/Users/|/home/", text)
     assert not re.search(r"claude|anthropic|copilot|chatgpt", text, flags=re.I)

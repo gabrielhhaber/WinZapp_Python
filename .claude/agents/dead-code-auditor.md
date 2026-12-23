@@ -14,8 +14,9 @@ The standing rules this work is judged by are in
 `CLAUDE.md`); follow them and cite the section when you apply one.
 
 Duplicated code counts as obsolete once a common implementation exists. Compare
-what an old and a new path do before removing one, move the callers, and judge
-by `docs/development/reuse-and-single-source-of-truth.md`: two places deciding
+what an old and a new path do before removing one. Move the callers only when
+both paths behave identically; if they differ, report it and change nothing.
+Judge by `docs/development/reuse-and-single-source-of-truth.md`: two places deciding
 the same rule, a wrapper nothing calls, a key or test kept for a removed copy.
 Two functions that only look alike and change for different reasons are not
 duplicates.

@@ -62,8 +62,9 @@ imported by `CLAUDE.md`; the checklist is section 8.
 - Do not unify code that only looks the same. Two functions with the same body
   and different reasons to change stay apart; a shared helper that grows a
   flag per caller has become two functions.
-- Do not add a layer, class hierarchy or registry to share three lines. The
-  third copy is the signal, as in the implementer's own rule.
+- Do not add a layer, class hierarchy or registry to share three lines. For
+  incidental code that decides no rule, the third copy is the signal. A
+  business rule, permission or validation (section 2) is merged at the second.
 - No module collects everything shared. A shared piece goes in the package
   that owns its responsibility; a module that keeps growing is split by
   responsibility (the size budgets of `tests/test_god_file_split_structure.py`

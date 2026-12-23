@@ -57,7 +57,7 @@ def test_the_standard_keeps_the_sections_others_refer_to(heading):
 def test_the_standard_carries_no_private_paths_or_names():
     text = STANDARD.read_text(encoding="utf-8") + (
         ROOT / "docs" / "development" / "performance-reference.md").read_text(encoding="utf-8")
-    assert not re.search(r"[A-Za-z]:\\\\Users|/Users/|/home/", text)
+    assert not re.search(r"[A-Za-z]:\\Users|/Users/|/home/", text)
     assert "@gmail" not in text
 
 
