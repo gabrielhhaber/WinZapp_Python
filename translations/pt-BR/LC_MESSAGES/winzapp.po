@@ -4655,10 +4655,8 @@ msgstr "Em andamento"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/account_ui.py
 #: client/main_window/calls.py client/main_window/local_history_import_ui.py
-#: client/ui/chat_lock.py client/ui/conversation_panel/bulk_messages.py
-#: client/ui/conversation_panel/chat_menu.py
+#: client/ui/chat_lock.py client/ui/conversation_panel/chat_menu.py
 #: client/ui/conversation_panel/forwarding.py
-#: client/ui/conversation_panel/message_actions.py
 #: client/ui/conversation_panel/reactions.py
 #: client/ui/dialogs/add_member_dialog.py
 #: client/ui/dialogs/ai_result_dialog.py
@@ -8186,6 +8184,28 @@ msgid "voice_message"
 msgstr "mensagem_de_voz"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "delete_cancel_sending_confirm"
+msgid "Cancel sending and delete this message?"
+msgstr "Cancelar o envio e apagar esta mensagem?"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "delete_cancel_sending_confirm_bulk"
+msgid "Cancel sending and delete the selected messages (count: {count})?"
+msgstr ""
+"Cancelar o envio e apagar as mensagens selecionadas (quantidade: {count})?"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/conversation_panel/delete_flow.py
+msgctxt "delete_changed_meanwhile"
+msgid ""
+"The messages changed while you were deciding, so nothing was deleted. Try "
+"again."
+msgstr ""
+"As mensagens mudaram enquanto você decidia, então nada foi apagado. Tente "
+"novamente."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/archived_panel.py
 #: client/ui/conversation_panel/chat_menu.py
 msgctxt "delete_chat"
@@ -8257,42 +8277,41 @@ msgid "Removing contact…"
 msgstr "Removendo contato…"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/conversation_panel/bulk_messages.py
-#: client/ui/conversation_panel/message_actions.py
+#: client/ui/conversation_panel/delete_flow.py
+#, python-brace-format
+msgctxt "delete_everyone_summary"
+msgid ""
+"Delete requests sent: {sent}. Refused: {refused}. Not known: {unknown}. "
+"Messages that were not deleted stay in the chat."
+msgstr ""
+"Pedidos de apagar enviados: {sent}. Recusados: {refused}. Sem resultado "
+"conhecido: {unknown}. As mensagens que não foram apagadas continuam na "
+"conversa."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/conversation_panel/delete_dialog.py
 msgctxt "delete_for_everyone"
 msgid "Delete for everyone"
 msgstr "Apagar para todos"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/conversation_panel/bulk_messages.py
-#, python-brace-format
-msgctxt "delete_for_everyone_bulk_failed"
-msgid ""
-"Messages that could not be deleted for everyone: {count}. They may be too "
-"old or you may not have permission."
-msgstr ""
-"Mensagens que não puderam ser apagadas para todos: {count}. Elas podem ser "
-"muito antigas ou você não tem permissão."
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/conversation_panel/message_actions.py
+#: client/ui/conversation_panel/delete_flow.py
 msgctxt "delete_for_everyone_failed"
 msgid ""
-"The message could not be deleted for everyone. It may be too old or you may "
-"not have permission."
+"The message could not be deleted for everyone. WhatsApp refused the request "
+"or you do not have permission."
 msgstr ""
-"Não foi possível apagar a mensagem para todos. Ela pode ser muito antiga ou "
-"você não tem permissão."
+"Não foi possível apagar a mensagem para todos. O WhatsApp recusou o pedido "
+"ou você não tem permissão."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/conversation_panel/bulk_messages.py
-#: client/ui/conversation_panel/message_actions.py
+#: client/ui/conversation_panel/delete_dialog.py
 msgctxt "delete_for_me"
 msgid "Delete for me"
 msgstr "Apagar para mim"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/conversation_panel/message_actions.py
+#: client/ui/conversation_panel/delete_flow.py
 #, python-brace-format
 msgctxt "delete_for_me_bulk_failed"
 msgid ""
@@ -8303,7 +8322,7 @@ msgstr ""
 "{count}. Elas ainda podem estar lá."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/conversation_panel/message_actions.py
+#: client/ui/conversation_panel/delete_flow.py
 msgctxt "delete_for_me_failed"
 msgid ""
 "The message was removed from WinZapp, but it could not be deleted on your "
@@ -8324,14 +8343,13 @@ msgstr ""
 " grupo, use a opção Sair do grupo."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/conversation_panel/message_actions.py
+#: client/ui/conversation_panel/delete_dialog.py
 msgctxt "delete_media_from_phone"
 msgid "Also delete the &media from your phone"
 msgstr "Apagar também a &mídia do celular"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/conversation_panel/bulk_messages.py
-#: client/ui/conversation_panel/message_actions.py
+#: client/ui/conversation_panel/delete_flow.py
 #: client/ui/conversation_panel/message_menu.py
 #: client/ui/dialogs/conversation_data_dialog.py
 msgctxt "delete_message"
@@ -8339,30 +8357,54 @@ msgid "Delete message"
 msgstr "Apagar mensagem"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/conversation_panel/bulk_messages.py
-#: client/ui/conversation_panel/message_actions.py
 msgctxt "delete_messages_bulk_title"
 msgid "Delete selected messages"
 msgstr "Apagar mensagens selecionadas"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/conversation_panel/message_actions.py
+#, python-brace-format
+msgctxt "delete_mixed_sending_confirm"
+msgid ""
+"Delete the selected messages for you (count: {count})? Messages that are not"
+" sent yet will not be sent."
+msgstr ""
+"Apagar para você as mensagens selecionadas (quantidade: {count})? As "
+"mensagens que ainda não foram enviadas não serão enviadas."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "delete_msg_confirm"
 msgid "Are you sure you want to delete this message?"
 msgstr "Tem certeza de que deseja apagar esta mensagem?"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/conversation_panel/message_actions.py
 #, python-brace-format
 msgctxt "delete_msg_confirm_bulk"
 msgid "Are you sure you want to delete the {count} selected messages?"
 msgstr "Tem certeza de que deseja apagar as {count} mensagens selecionadas?"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/conversation_panel/message_actions.py
 msgctxt "delete_msg_confirm_yes"
 msgid "&Delete"
 msgstr "&Apagar"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "delete_not_everyone_note"
+msgid ""
+"\"Delete for everyone\" applies only to the messages that allow it. The "
+"others are deleted only for you."
+msgstr ""
+"\"Apagar para todos\" vale só para as mensagens que permitem isso. As outras"
+" são apagadas só para você."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/conversation_panel/delete_flow.py
+msgctxt "delete_request_unknown"
+msgid ""
+"The delete request may not have gone through, so it is not known whether the"
+" message was deleted for everyone. Check the chat before trying again."
+msgstr ""
+"O pedido de apagar pode não ter sido enviado, então não se sabe se a "
+"mensagem foi apagada para todos. Confira a conversa antes de tentar de novo."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/message_menu.py
@@ -8374,6 +8416,11 @@ msgstr "Apagar selecionadas"
 msgctxt "delete_selected_chats"
 msgid "Delete selected chats"
 msgstr "Apagar conversas selecionadas"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "delete_unsent_note"
+msgid "Messages that are not sent yet will not be sent."
+msgstr "As mensagens que ainda não foram enviadas não serão enviadas."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/conversation_data_dialog.py
@@ -19677,6 +19724,11 @@ msgstr ""
 "Este status não está mais entre os seus: ele expirou ou já foi apagado."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "status_delete_pending"
+msgid "Deleting for everyone"
+msgstr "Apagando para todos"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/status_tab/status_dialogs.py
 msgctxt "status_deleted"
 msgid "Status deleted."
@@ -21404,8 +21456,8 @@ msgid "Chats cleared."
 msgstr "Conversas limpas."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/conversation_panel/bulk_messages.py
 #: client/ui/conversation_panel/chat_list_selection.py
+#: client/ui/conversation_panel/delete_flow.py
 msgctxt "success_delete"
 msgid "Deleted successfully."
 msgstr "Apagado com sucesso."
@@ -28082,6 +28134,25 @@ msgstr "&Sim"
 msgctxt "yesterday_at"
 msgid "Yesterday at {time}"
 msgstr "Ontem às {time}"
+
+#~ msgctxt "delete_request_sent"
+#~ msgid "Delete request sent. Deletion for everyone could not be confirmed."
+#~ msgstr ""
+#~ "Pedido de apagar enviado. Não foi possível confirmar o apagamento para "
+#~ "todos."
+
+#, python-brace-format
+#~ msgctxt "delete_requests_sent"
+#~ msgid ""
+#~ "Delete requests sent (count: {count}). Deletion for everyone could not be "
+#~ "confirmed."
+#~ msgstr ""
+#~ "Pedidos de apagar enviados (quantidade: {count}). Não foi possível confirmar"
+#~ " o apagamento para todos."
+
+#~ msgctxt "status_delete_requested"
+#~ msgid "Delete requested, not confirmed"
+#~ msgstr "Pedido de apagar enviado, não confirmado"
 
 #~ msgctxt "local_import_secret_label"
 #~ msgid "&Password or 64-digit key:"

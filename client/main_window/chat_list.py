@@ -15,6 +15,7 @@ from core import (bind_census, channel_invites, gc_pauses, group_invites,
 from core.chat_row_text import name_with_unread, unread_position
 from core.conversation_view import ARCHIVED
 from core.listed_chats import channels_listed, is_listed_chat
+from core.revoked_record import is_revoke_protocol, is_revoked_record
 from core.unread_badge import covered_by_lid
 from core.unsaved_contact_marker import marked_chat_name
 from core.pinned_chat_order import canonical_pin_jid, keep_pinned_order, pinned_chat_ranks
@@ -970,8 +971,7 @@ class ChatListMixin:
         if m_type not in cls._PREVIEW_MESSAGE_TYPES:
             return False
         if m_type == "protocolMessage":
-            protocol = (m.get("message") or {}).get("protocolMessage") or {}
-            return protocol.get("type") in (3, "REVOKE", "revoke")
+            return is_revoked_record(m)
         return True
 
     def _recompute_chat_last_message(self, jid: str, persist: bool = True):
@@ -1326,9 +1326,7 @@ class ChatListMixin:
             # the conversation shows, not "unsupported message"
             content = channel_invites.row_text(i18n, last)
         elif msg_type == "protocolMessage":
-            protocol = msg_obj.get("protocolMessage") or {}
-            p_type = protocol.get("type")
-            if p_type in (3, "REVOKE", "revoke"):
+            if is_revoke_protocol(msg_obj):
                 content = i18n.t("notif_deleted")
             else:
                 content = i18n.t("notif_system_message")

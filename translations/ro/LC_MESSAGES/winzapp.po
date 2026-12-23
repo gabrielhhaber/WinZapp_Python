@@ -4649,10 +4649,8 @@ msgstr "În desfășurare"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/account_ui.py
 #: client/main_window/calls.py client/main_window/local_history_import_ui.py
-#: client/ui/chat_lock.py client/ui/conversation_panel/bulk_messages.py
-#: client/ui/conversation_panel/chat_menu.py
+#: client/ui/chat_lock.py client/ui/conversation_panel/chat_menu.py
 #: client/ui/conversation_panel/forwarding.py
-#: client/ui/conversation_panel/message_actions.py
 #: client/ui/conversation_panel/reactions.py
 #: client/ui/dialogs/add_member_dialog.py
 #: client/ui/dialogs/ai_result_dialog.py
@@ -8183,6 +8181,27 @@ msgid "voice_message"
 msgstr "mesaj_vocal"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "delete_cancel_sending_confirm"
+msgid "Cancel sending and delete this message?"
+msgstr "Anulați trimiterea și ștergeți acest mesaj?"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "delete_cancel_sending_confirm_bulk"
+msgid "Cancel sending and delete the selected messages (count: {count})?"
+msgstr "Anulați trimiterea și ștergeți mesajele selectate (număr: {count})?"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/conversation_panel/delete_flow.py
+msgctxt "delete_changed_meanwhile"
+msgid ""
+"The messages changed while you were deciding, so nothing was deleted. Try "
+"again."
+msgstr ""
+"Mesajele s-au schimbat cât ați decis, așa că nu s-a șters nimic. Încercați "
+"din nou."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/archived_panel.py
 #: client/ui/conversation_panel/chat_menu.py
 msgctxt "delete_chat"
@@ -8254,42 +8273,40 @@ msgid "Removing contact…"
 msgstr "Se elimină contactul…"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/conversation_panel/bulk_messages.py
-#: client/ui/conversation_panel/message_actions.py
+#: client/ui/conversation_panel/delete_flow.py
+#, python-brace-format
+msgctxt "delete_everyone_summary"
+msgid ""
+"Delete requests sent: {sent}. Refused: {refused}. Not known: {unknown}. "
+"Messages that were not deleted stay in the chat."
+msgstr ""
+"Cereri de ștergere trimise: {sent}. Respinse: {refused}. Rezultat "
+"necunoscut: {unknown}. Mesajele care nu au fost șterse rămân în conversație."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/conversation_panel/delete_dialog.py
 msgctxt "delete_for_everyone"
 msgid "Delete for everyone"
 msgstr "Șterge pentru toată lumea"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/conversation_panel/bulk_messages.py
-#, python-brace-format
-msgctxt "delete_for_everyone_bulk_failed"
-msgid ""
-"Messages that could not be deleted for everyone: {count}. They may be too "
-"old or you may not have permission."
-msgstr ""
-"Mesaje care nu au putut fi șterse pentru toată lumea: {count}. Este posibil "
-"să fie prea vechi sau să nu aveți permisiunea necesară."
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/conversation_panel/message_actions.py
+#: client/ui/conversation_panel/delete_flow.py
 msgctxt "delete_for_everyone_failed"
 msgid ""
-"The message could not be deleted for everyone. It may be too old or you may "
-"not have permission."
+"The message could not be deleted for everyone. WhatsApp refused the request "
+"or you do not have permission."
 msgstr ""
-"Mesajul nu a putut fi șters pentru toată lumea. Poate fi prea vechi sau nu "
-"aveți permisiunea."
+"Mesajul nu a putut fi șters pentru toată lumea. WhatsApp a respins cererea "
+"sau nu aveți permisiunea."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/conversation_panel/bulk_messages.py
-#: client/ui/conversation_panel/message_actions.py
+#: client/ui/conversation_panel/delete_dialog.py
 msgctxt "delete_for_me"
 msgid "Delete for me"
 msgstr "Șterge pentru mine"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/conversation_panel/message_actions.py
+#: client/ui/conversation_panel/delete_flow.py
 #, python-brace-format
 msgctxt "delete_for_me_bulk_failed"
 msgid ""
@@ -8300,7 +8317,7 @@ msgstr ""
 "{count}. Este posibil să fie încă acolo."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/conversation_panel/message_actions.py
+#: client/ui/conversation_panel/delete_flow.py
 msgctxt "delete_for_me_failed"
 msgid ""
 "The message was removed from WinZapp, but it could not be deleted on your "
@@ -8321,14 +8338,13 @@ msgstr ""
 "utilizați opțiunea Părăsește grupul."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/conversation_panel/message_actions.py
+#: client/ui/conversation_panel/delete_dialog.py
 msgctxt "delete_media_from_phone"
 msgid "Also delete the &media from your phone"
 msgstr "Șterge și conținutul &media din telefon"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/conversation_panel/bulk_messages.py
-#: client/ui/conversation_panel/message_actions.py
+#: client/ui/conversation_panel/delete_flow.py
 #: client/ui/conversation_panel/message_menu.py
 #: client/ui/dialogs/conversation_data_dialog.py
 msgctxt "delete_message"
@@ -8336,30 +8352,55 @@ msgid "Delete message"
 msgstr "Ștergeți mesajul"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/conversation_panel/bulk_messages.py
-#: client/ui/conversation_panel/message_actions.py
 msgctxt "delete_messages_bulk_title"
 msgid "Delete selected messages"
 msgstr "Ștergeți mesajele selectate"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/conversation_panel/message_actions.py
+#, python-brace-format
+msgctxt "delete_mixed_sending_confirm"
+msgid ""
+"Delete the selected messages for you (count: {count})? Messages that are not"
+" sent yet will not be sent."
+msgstr ""
+"Ștergeți pentru dvs. mesajele selectate (număr: {count})? Mesajele care nu "
+"au fost încă trimise nu vor fi trimise."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "delete_msg_confirm"
 msgid "Are you sure you want to delete this message?"
 msgstr "Sigur doriți să ștergeți acest mesaj?"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/conversation_panel/message_actions.py
 #, python-brace-format
 msgctxt "delete_msg_confirm_bulk"
 msgid "Are you sure you want to delete the {count} selected messages?"
 msgstr "Sigur doriți să ștergeți cele {count} mesaje selectate?"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/conversation_panel/message_actions.py
 msgctxt "delete_msg_confirm_yes"
 msgid "&Delete"
 msgstr "&Ștergeți"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "delete_not_everyone_note"
+msgid ""
+"\"Delete for everyone\" applies only to the messages that allow it. The "
+"others are deleted only for you."
+msgstr ""
+"„Șterge pentru toată lumea” se aplică doar mesajelor care permit acest "
+"lucru. Celelalte sunt șterse doar pentru dvs."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/conversation_panel/delete_flow.py
+msgctxt "delete_request_unknown"
+msgid ""
+"The delete request may not have gone through, so it is not known whether the"
+" message was deleted for everyone. Check the chat before trying again."
+msgstr ""
+"Este posibil ca cererea de ștergere să nu fi plecat, așa că nu se știe dacă "
+"mesajul a fost șters pentru toată lumea. Verificați conversația înainte de a"
+" încerca din nou."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/message_menu.py
@@ -8371,6 +8412,11 @@ msgstr "Șterge selecția"
 msgctxt "delete_selected_chats"
 msgid "Delete selected chats"
 msgstr "Ștergeți conversațiile selectate"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "delete_unsent_note"
+msgid "Messages that are not sent yet will not be sent."
+msgstr "Mesajele care nu au fost încă trimise nu vor fi trimise."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/conversation_data_dialog.py
@@ -19715,6 +19761,11 @@ msgstr ""
 "ștearsă."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "status_delete_pending"
+msgid "Deleting for everyone"
+msgstr "Se șterge pentru toată lumea"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/status_tab/status_dialogs.py
 msgctxt "status_deleted"
 msgid "Status deleted."
@@ -21439,8 +21490,8 @@ msgid "Chats cleared."
 msgstr "Conversațiile au fost golite."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/conversation_panel/bulk_messages.py
 #: client/ui/conversation_panel/chat_list_selection.py
+#: client/ui/conversation_panel/delete_flow.py
 msgctxt "success_delete"
 msgid "Deleted successfully."
 msgstr "Șters cu succes."
@@ -28135,6 +28186,25 @@ msgstr "&Da"
 msgctxt "yesterday_at"
 msgid "Yesterday at {time}"
 msgstr "Ieri la {time}"
+
+#~ msgctxt "delete_request_sent"
+#~ msgid "Delete request sent. Deletion for everyone could not be confirmed."
+#~ msgstr ""
+#~ "Cererea de ștergere a fost trimisă. Ștergerea pentru toată lumea nu a putut "
+#~ "fi confirmată."
+
+#, python-brace-format
+#~ msgctxt "delete_requests_sent"
+#~ msgid ""
+#~ "Delete requests sent (count: {count}). Deletion for everyone could not be "
+#~ "confirmed."
+#~ msgstr ""
+#~ "Cereri de ștergere trimise (număr: {count}). Ștergerea pentru toată lumea nu"
+#~ " a putut fi confirmată."
+
+#~ msgctxt "status_delete_requested"
+#~ msgid "Delete requested, not confirmed"
+#~ msgstr "Ștergere cerută, neconfirmată"
 
 #~ msgctxt "local_import_secret_label"
 #~ msgid "&Password or 64-digit key:"

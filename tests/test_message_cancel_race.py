@@ -1301,22 +1301,46 @@ class TestCompletingACancellationThatLost:
         assert main_window.spoken == ["cancelled_message_still_sent"]
 
 
-class TestTheDeleteDialogReadsTheIdItActsOn:
-    """_on_menu_delete_message() cannot be called headlessly (it runs its own
-    ShowModal), so this checks the one line that has to come after it: the
-    dialog's nested event loop is where the worker's wx.CallAfter(
-    _on_message_sent) is dispatched, so a message that was pending when the
-    menu opened can already carry its real WhatsApp id by the time the dialog
-    closes. Removing the row by the id captured before ShowModal() matches
-    nothing and leaves a just-revoked message on screen."""
+class TestAMessageThatChangesWhileTheDialogIsOpen:
+    """The dialog runs its own event loop, which is where the worker's
+    wx.CallAfter(_on_message_sent) is dispatched: a message that was still
+    pending when the menu opened can already carry its real WhatsApp id when
+    the user answers. Cancelling it is then impossible and a local delete
+    would leave a delivered message looking cancelled, so nothing is deleted
+    and the user is told."""
 
-    def test_the_id_is_re_read_after_the_dialog_closes(self):
-        import inspect
+    def _panel(self, monkeypatch):
+        from tests.delete_flow_stub import FlowPanel, message, run_delete
+        from ui.conversation_panel.delete_dialog import DeleteDecision
+        pending = message("loc-1", _local_id="loc-1", _local_pending=True)
+        panel = FlowPanel(messages=[pending])
 
-        source = inspect.getsource(ConversationsPanel._on_menu_delete_message)
-        after_dialog = source.split("dlg.Destroy()", 1)[1]
+        def answer_after_it_was_sent(parent, i18n, plan, msgs, media_default):
+            pending["_local_pending"] = False
+            pending["key"]["id"] = "REAL_1"
+            pending.pop("_local_id", None)
+            return DeleteDecision(True, False, True)
 
-        assert 'msg_id = msg.get("key", {}).get("id", "")' in after_dialog
+        monkeypatch.setattr(
+            "ui.conversation_panel.delete_flow.show_delete_dialog", answer_after_it_was_sent)
+        return panel, pending, run_delete
+
+    def test_a_message_sent_meanwhile_is_not_deleted_behind_the_users_back(self, monkeypatch):
+        panel, pending, _ = self._panel(monkeypatch)
+        panel._on_menu_delete_message(0)
+        assert panel.cancelled == [] and panel.removed == []
+        assert panel.main_window.local == [] and panel.main_window.everyone == []
+        assert panel.main_window.spoken == ["delete_changed_meanwhile"]
+        assert pending in panel._sorted_messages
+
+    def test_a_message_that_stays_pending_is_cancelled_by_the_id_it_has_then(self, monkeypatch):
+        from tests.delete_flow_stub import FlowPanel, message, run_delete
+        from ui.conversation_panel.delete_dialog import DeleteDecision
+        pending = message("loc-1", _local_id="loc-1", _local_pending=True)
+        panel = FlowPanel(messages=[pending])
+        run_delete(panel, monkeypatch, lambda: panel._on_menu_delete_message(0),
+                   answer=DeleteDecision(True, False, True))
+        assert panel.cancelled == [("loc-1", True)]
 
 
 class TestTheLocalMediaCache:

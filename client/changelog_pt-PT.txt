@@ -5,6 +5,7 @@ Esta versão traz correções sobre a 3.0.0.0.
 NOVIDADES
 
 - Definições (issue 1203): o grupo "Ao mudar de conta, o que fazer" passa a indicar "(todas as contas)", porque vale para toda a instalação do WinZapp, não só para a conta aberta.
+- Eliminar mensagens: o Delete, o menu de contexto, as mensagens favoritas e a seleção de várias usam agora a mesma janela e as mesmas regras, e Alt+D elimina dentro dela. Numa seleção misturada, "Eliminar para todos" elimina para todos as mensagens que o permitem e as restantes só para si, com um aviso na janela. Enquanto o pedido está a caminho a mensagem mostra "A eliminar para todos"; um pedido recusado ou sem resposta é avisado e a mensagem fica como estava (PR 1361, de tareh7z).
 - Definições (issue 1203): em Conversas trancadas, o texto de introdução separado foi fundido no botão, que agora diz o que ele liberta: visibilidade, inatividade, PIN e código.
 - Definições (issue 1203): o botão "Tradução em direto" das Definições > Chamadas passa a guardar as línguas predefinidas como rascunho: só são guardadas ao clicar em OK ou Aplicar nas Definições, e Cancelar descarta a alteração.
 - Definições (issue 1203): a janela "Definições de áudio e vídeo da chamada", aberta pelas Definições, passa a guardar o que escolhe como rascunho: microfone, altifalante, câmara e efeitos só são guardados, e só mudam uma chamada em curso, ao clicar em OK ou Aplicar nas Definições, e Cancelar descarta. A janela aberta de dentro da chamada continua a guardar e aplicar logo.

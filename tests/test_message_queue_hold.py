@@ -252,3 +252,25 @@ class TestHasWork:
         finally:
             main_window.release_send.set()
             queue.stop()
+
+
+class TestACancelledMessageStaysCancelled:
+    def test_it_is_not_sent_when_the_queue_is_released_or_the_connection_returns(self):
+        main_window = _MainWindow()
+        queue = _queue(main_window)
+        try:
+            queue.hold()
+            queue.enqueue(_message("m1"))
+            assert queue.cancel("m1") is True
+            assert not queue.has_work()
+
+            queue.release()
+            main_window._wa_connected = False
+            time.sleep(0.2)
+            main_window._wa_connected = True      # the connection comes back
+            time.sleep(0.3)                       # several retry cycles
+
+            assert main_window.sends == []
+            assert main_window.failed == [] and main_window.unconfirmed == []
+        finally:
+            queue.stop()

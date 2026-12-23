@@ -624,7 +624,7 @@ class MessageMenuMixin:
         del_item = menu.Append(wx.ID_ANY, f"{i18n.t('delete_message')}\tDelete")
         self.Bind(
             wx.EVT_MENU,
-            lambda e, i=index: self._on_menu_delete_message(i),
+            lambda e, m=msg: self._delete_messages([m]),
             del_item,
         )
 
