@@ -3,6 +3,8 @@
 from __future__ import annotations
 from ui.shortcut_bindings import command_key_event
 
+import logging
+import threading
 import unicodedata
 from difflib import SequenceMatcher
 
@@ -2372,7 +2374,7 @@ def _word_matches(needle: str, candidate: str) -> bool:
 
 def _build_search_index() -> tuple[dict[str, tuple[str, ...]],
                                    dict[str, tuple[str, ...]]]:
-    """Pre-normalized word buckets per displayed row, built once at import.
+    """Pre-normalized word buckets per displayed row, built on first use.
 
     Every row's bucket also absorbs its family members' names and keywords,
     so hidden spellings (skin tones, gender forms, family compositions)
@@ -2431,7 +2433,49 @@ def _build_search_index() -> tuple[dict[str, tuple[str, ...]],
     )
 
 
-_SEARCH_INDEX, _NAME_INDEX = _build_search_index()
+_SEARCH_INDEXES = None
+_SEARCH_INDEXES_LOCK = threading.Lock()
+_WARMING = False
+
+
+def _search_indexes():
+    """The two search indexes, built on first use. Building them took 140 ms of
+    every start of the app, for a search most sessions never make."""
+    global _SEARCH_INDEXES
+    indexes = _SEARCH_INDEXES
+    if indexes is None:
+        with _SEARCH_INDEXES_LOCK:
+            if _SEARCH_INDEXES is None:
+                _SEARCH_INDEXES = _build_search_index()
+            indexes = _SEARCH_INDEXES
+    return indexes
+
+
+def search_indexes_ready() -> bool:
+    return _SEARCH_INDEXES is not None
+
+
+def warm_search_indexes() -> None:
+    """Build the indexes in the background; the picker calls it when it opens,
+    well before anyone has typed a query."""
+    global _WARMING
+    if _SEARCH_INDEXES is None and not _WARMING:
+        _WARMING = True
+
+        def build():
+            try:
+                _search_indexes()
+            except Exception:
+                # Nothing is kept half built: the first search builds it again.
+                logging.exception("[emoji_picker] background index build failed")
+            finally:
+                global _WARMING
+                _WARMING = False
+        try:
+            threading.Thread(target=build, name="emoji-index", daemon=True).start()
+        except RuntimeError:        # no thread to be had: the first search builds it
+            _WARMING = False
+            logging.exception("[emoji_picker] could not start the index build")
 
 
 def _closeness(query_words: list[str], candidates: tuple[str, ...]) -> float:
@@ -2481,6 +2525,7 @@ def filter_emojis(query: str, category_index: int, category_labels) -> list[str]
     named: list[str] = []       # the query IS this row's name or alias
     associated: list[str] = []  # verbatim match, but only among CLDR keywords
     fuzzy: list[tuple[float, int, str]] = []  # typo/inflection, best first
+    search_index, name_index = _search_indexes()
     seen = set()
     for index, (_key, values) in enumerate(EMOJI_CATEGORIES):
         label_words = tuple(_search_text(category_labels[index]).split())
@@ -2488,7 +2533,7 @@ def filter_emojis(query: str, category_index: int, category_labels) -> list[str]
             if _is_variant_row(emoji) or emoji in seen:
                 continue
             seen.add(emoji)
-            words = _SEARCH_INDEX.get(emoji, ()) + label_words
+            words = search_index.get(emoji, ()) + label_words
             if needle == _search_text(emoji):
                 # The row the user pasted: nothing can outrank it.
                 named.insert(0, emoji)
@@ -2497,7 +2542,7 @@ def filter_emojis(query: str, category_index: int, category_labels) -> list[str]
             # Rows containing every query word verbatim outrank rows that only
             # matched through typo/inflection tolerance.
             if all(word in word_set for word in query_words):
-                name_set = frozenset(_NAME_INDEX.get(emoji, ()))
+                name_set = frozenset(name_index.get(emoji, ()))
                 if all(word in name_set for word in query_words):
                     named.append(emoji)
                 else:
@@ -2517,7 +2562,7 @@ def filter_emojis(query: str, category_index: int, category_labels) -> list[str]
             # Negated so the plain tuple sort puts the closest first; the index
             # keeps rows of equal closeness in their original category order.
             fuzzy.append((
-                -_closeness(query_words, _NAME_INDEX.get(emoji, ())),
+                -_closeness(query_words, name_index.get(emoji, ())),
                 -_closeness(query_words, words),
                 len(fuzzy),
                 emoji,
@@ -2550,6 +2595,10 @@ class EmojiPickerDialog(wx.Dialog):
         super().__init__(parent, title=title or i18n.t(default_title), size=(420, 480))
         self._i18n = i18n
         self._reaction_mode = reaction_mode
+        warm_search_indexes()
+        self._waiting_for_index = False
+        self._index_failed = False
+        self._enter_when_ready = False      # Enter was pressed before the index was ready
         self._selected_emoji = ""
         self._queued_emojis: list[str] = []
         main_window = getattr(parent, "main_window", None)
@@ -2629,10 +2678,29 @@ class EmojiPickerDialog(wx.Dialog):
         self._search.SelectAll()
 
     def _populate(self):
+        self._list.Freeze()
+        try:
+            self._refill()
+        finally:
+            self._list.Thaw()
+
+    def _refill(self):
         query = self._search.GetValue()
+        if query.strip() and not search_indexes_ready() and not self._index_failed:
+            # The index is still being built: the window thread does not wait for
+            # it. The query is read again when it is ready, so what was typed
+            # meanwhile is what is searched, and nothing stale is shown.
+            self._list.DeleteAllItems()         # no result of an older query to press Enter on
+            self._selected_emoji = ""
+            self._result_status.SetLabel("")      # not the count of the previous query
+            self._populate_when_index_ready()
+            return
         self._list.DeleteAllItems()
         labels = [self._i18n.t(key) for key, _ in EMOJI_CATEGORIES]
-        emojis = filter_emojis(query, self._category.GetSelection(), labels)
+        if query.strip() and not search_indexes_ready():
+            emojis = []         # the build failed and was logged: no result, not an error per keystroke
+        else:
+            emojis = filter_emojis(query, self._category.GetSelection(), labels)
         for emoji in emojis:
             self._list.Append((emoji,))
         self._selected_emoji = emojis[0] if emojis else ""
@@ -2654,13 +2722,67 @@ class EmojiPickerDialog(wx.Dialog):
                 self._list.Focus(0)
                 self._list.Select(0)
 
+    def _populate_when_index_ready(self):
+        if self._waiting_for_index:
+            return
+        self._waiting_for_index = True
+
+        def wait():
+            failed = False
+            try:
+                _search_indexes()
+            except Exception:
+                logging.exception("[emoji_picker] building the search index failed")
+                failed = True
+            try:
+                wx.CallAfter(self._index_ready, failed)
+            except Exception:
+                pass
+
+        try:
+            threading.Thread(target=wait, name="emoji-index-wait", daemon=True).start()
+        except RuntimeError:
+            logging.exception("[emoji_picker] could not wait for the search index")
+            self._waiting_for_index = False
+
+    def _index_ready(self, failed: bool):
+        self._waiting_for_index = False
+        if not self:            # the dialog was closed meanwhile
+            return
+        self._index_failed = failed
+        enter, self._enter_when_ready = self._enter_when_ready, False
+        if not self._search.GetValue().strip():
+            return              # the category's own rows are listed, and may be being read
+        self._populate()
+        if enter and self._search_has_focus():
+            self._go_to_results()
+
+    def _search_has_focus(self) -> bool:
+        """Whether the person is still in the search field (on Windows the
+        focus is on the edit box inside it)."""
+        window = wx.Window.FindFocus()
+        while window is not None and window is not self:
+            if window is self._search:
+                return True
+            window = window.GetParent()
+        return False
+
     def _on_category_changed(self, event):
+        self._enter_when_ready = False
         self._populate()
 
     def _on_search_changed(self, event):
+        self._enter_when_ready = False
         self._populate()
 
     def _on_search_enter(self, event):
+        if self._waiting_for_index and self._search.GetValue().strip():
+            # Not "no results": there are none yet. Done by _index_ready().
+            self._enter_when_ready = True
+            return
+        self._go_to_results()
+
+    def _go_to_results(self):
         if self._list.GetItemCount() > 0:
             self._list.Focus(0)
             self._list.Select(0)

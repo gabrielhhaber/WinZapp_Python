@@ -14,6 +14,8 @@ from core.failure_notice import FailureNotice
 from core.jid_device import strip_device_suffix
 from core.sync_lifecycle import capture_sync_context, sync_context_is_current, schedule_backfill
 from core.database_bridge import DatabaseBridge
+from core.ordered_db_writes import pending_snapshot
+from core.pending_delete_reads import hide_pending_in_chats
 from core.remote_reconcile import (
     MAX_MIRRORED_DELETIONS,
     outside_rollback_gaps as _outside_rollback_gaps,
@@ -634,7 +636,11 @@ class SyncMixin:
         from core import misfiled_group_repair
         returned = misfiled_group_repair.run_at_startup(self)
         #Get Local Chats
+        queued_deletes = pending_snapshot(self)
         self.chats = self.get_chats()
+        # A delete an earlier run did not finish writing stays deleted here too.
+        for jid in hide_pending_in_chats(queued_deletes, self.chats):
+            self._recompute_chat_last_message(jid, persist=False)
         misfiled_group_repair.refresh_after_return(self, *returned)
         self._reconstruct_last_reactions_from_records()
         logging.info("[prepare_sync] local chats loaded (%d) — loading LID cache", len(self.chats))

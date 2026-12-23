@@ -14,6 +14,7 @@ from core import history_search
 from core.debounce import SEARCH_DEBOUNCE_MS, Debouncer
 from core.call_log import is_call_log
 from core.message_labels import message_label
+from core.pending_delete_reads import PendingDeleteGuard
 from core.utils import normalize_for_search
 from ui.conversation_panel.chat_list_selection import is_inside
 
@@ -187,6 +188,9 @@ class MessageSearchMixin:
         cancel = threading.Event()
         self._stored_search_cancel = cancel
 
+        guard = PendingDeleteGuard(self.main_window)
+
+        @guard.reading
         def read_page(before, size):
             return db.get_message_rows_page(before, size, storage_target)
 
@@ -194,7 +198,7 @@ class MessageSearchMixin:
             try:
                 hits = history_search.scan_chat(
                     read_page, db.decrypt_message_json, words, mode=fold,
-                    cancelled=cancel.is_set)
+                    cancelled=cancel.is_set, is_deleted=guard.hides)
             except Exception as exc:
                 logging.warning("[message_search] stored scan failed: %s", type(exc).__name__)
                 return

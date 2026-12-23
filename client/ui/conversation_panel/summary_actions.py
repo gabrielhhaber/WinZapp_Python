@@ -38,6 +38,7 @@ from core.ai_media.summary_visual import MAX_VISUAL_DESCRIPTIONS
 from core.ai_media.summary_parts import MAX_CALLS, MAX_PARTS, may_need_parts, plan_parts
 from core.ai_media.summary_voice_choice import MODE_LOCAL, MODE_ONLINE
 from core.message_copy_format import format_copied_message
+from core.ordered_db_writes import hide_pending_deletes, pending_snapshot
 from core.utils import format_number, is_phone_like
 from ui.shortcut_bindings import popup_item_label
 
@@ -215,7 +216,9 @@ class SummaryActionsMixin:
             return
         unread = int(chat.get("unreadCount") or 0)
         try:
-            stored = mw.db.get_messages(jid, limit=unread_fetch_limit(unread))
+            queued = pending_snapshot(mw)
+            stored = hide_pending_deletes(
+                queued, jid, mw.db.get_messages(jid, limit=unread_fetch_limit(unread)))
         except Exception:
             stored = []
         stored.reverse()  # newest-first from the database; oldest first here

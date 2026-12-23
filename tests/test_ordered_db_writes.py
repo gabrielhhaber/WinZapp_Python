@@ -341,7 +341,7 @@ def _window(db, writer=None):
         chats={JID: chat}, settings={}, db=db, calls=calls, contacts={},
         _server_event_writes=writer or _writer(db),
         _normalize_jid=lambda j: j.replace("@c.us", "@s.whatsapp.net"),
-        save_settings=lambda: None, _recompute_chat_last_message=lambda j: None,
+        save_settings=lambda: None, _recompute_chat_last_message=lambda j, persist=True: None,
         _schedule_save=lambda dirty_jid=None: calls.append(("save", dirty_jid)),
         _schedule_set_chats=lambda: calls.append("set_chats"),
         _refresh_open_conversation_after_sync=lambda j, c: None,

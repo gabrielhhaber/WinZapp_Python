@@ -496,3 +496,77 @@ class TestRowScroller:
         s.to_bottom()
         start, length = s.thumb()
         assert start + length == pytest.approx(1) and 0 < length < 1
+
+
+class TestTheViewFollowsBlocksOfRows:
+    """The list box writes a page of rows in one call. The bubbles over it have
+    to hear about them, or they stay on other messages than the one read."""
+
+    class _Box:
+        def __init__(self, n):
+            self.rows = [f"r{i}" for i in range(n)]
+
+        def GetItemCount(self):
+            return len(self.rows)
+
+        def Append(self, entry):
+            self.rows.append(entry[0])
+
+        def InsertItem(self, index, text):
+            self.rows.insert(index, text)
+
+        def DeleteItem(self, index):
+            del self.rows[index]
+
+        def DeleteAllItems(self):
+            self.rows = []
+
+        def SetItems(self, texts):
+            self.rows = list(texts)
+
+        def insert_rows(self, pos, texts, quiet=False):
+            self.rows[pos:pos] = texts
+
+        def delete_rows(self, rows):
+            self.SetItems([t for i, t in enumerate(self.rows) if i not in set(rows)])
+
+        def replace_rows(self, texts):
+            self.SetItems(texts)
+
+    def _followed(self, n=100, at=600):
+        from ui.wa_views.messages import follow_list
+        box, heights = self._Box(n), [20] * 2000
+        s = scroller(heights)
+        s.reset(n)
+        s.scroll(at)
+        cleared, changed = [], []
+        follow_list(box, s.inserted, s.deleted, lambda: cleared.append(1), lambda: changed.append(1))
+        return box, s, cleared, changed
+
+    def _top(self, box, s):
+        return box.rows[s.rows()[0][0]]
+
+    def test_a_page_above_leaves_the_same_messages_on_screen(self):
+        box, s, cleared, changed = self._followed()
+        assert self._top(box, s) == "r30"
+        box.insert_rows(0, [f"o{i}" for i in range(400)], quiet=True)
+        assert s.count == 500 and self._top(box, s) == "r30"
+        assert changed and not cleared
+
+    def test_rows_deleted_above_leave_the_same_messages_on_screen(self):
+        box, s, cleared, _changed = self._followed()
+        box.delete_rows([99, 12, 11, 3])
+        assert s.count == 96 and self._top(box, s) == "r30"
+        assert not cleared, "SetItems inside the block is not another chat"
+
+    def test_new_texts_for_the_same_rows_move_nothing(self):
+        box, s, cleared, changed = self._followed()
+        box.replace_rows([t + "!" for t in box.rows])
+        assert self._top(box, s) == "r30!" and changed and not cleared
+
+    def test_another_number_of_rows_starts_over(self):
+        box, _s, cleared, _changed = self._followed()
+        box.replace_rows(["only"])
+        assert cleared
+        box.SetItems(["another", "chat"])       # outside a block, as before
+        assert len(cleared) == 2

@@ -138,7 +138,7 @@ def test_listbox_offers_shift_enter_to_translation_before_native_activation(hand
                             ControlDown=lambda: False, ShiftDown=lambda: True,
                             AltDown=lambda: False, GetSkipped=lambda: False,
                             Skip=lambda: calls.append("skipped"))
-    box = SimpleNamespace(HasFocus=lambda: True, GetSelection=lambda: 0,
+    box = SimpleNamespace(HasFocus=lambda: True, settle_row=lambda: None, GetSelection=lambda: 0,
                           _shortcut_handler=translate,
                           _key_down_handler=lambda _: calls.append("key down"),
                           _activated_handler=lambda _: calls.append("open"))

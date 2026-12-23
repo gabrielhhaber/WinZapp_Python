@@ -23,9 +23,13 @@ from core.message_resend import resend_request
 from core.reply_failure import is_missing_quote_failure
 from ui.conversation_panel.typing_row import append_message_row, message_row_count
 from app_paths import data_path
+from ui.conversation_panel.list_bulk import write_rows_deleted
 from ui.conversation_panel.media_paths import (
     any_phone_media, discard_local_media_cache, discard_nr_pending_resend)
 from core.utils import to_editor_line_endings
+from core.ordered_db_writes import submit_db_write
+from core.remote_message_state import chat_aliases
+from core.server_event_journal import op_delete_messages
 from ui.conversation_panel.delete_dialog_keys import (
     bind_enter_confirms_delete, delete_needs_dialog)
 from ui.dialogs.confirmation_prefs import (
@@ -709,11 +713,19 @@ class MessageActionsMixin:
         # deleted above the separator — and _load_more_messages()/
         # _load_older_messages() could re-introduce a just-deleted message
         # from the still-stale _all_sorted_messages on the next scroll-to-top.
+        removed_rows = []
+        # The classic list raises focus events while its rows go, and their
+        # handlers read _sorted_messages: a row and its message go together.
+        in_block = hasattr(self.messages_list, "delete_rows")
         for idx in reversed(indices):
             self._sorted_messages.pop(idx)
-            self.messages_list.DeleteItem(idx)
+            if in_block:
+                removed_rows.append(idx)
+            else:
+                self.messages_list.DeleteItem(idx)
             if self._unread_sep_idx >= 0 and idx < self._unread_sep_idx:
                 self._unread_sep_idx -= 1
+        write_rows_deleted(self.messages_list, removed_rows)
         for i in range(len(self._all_sorted_messages) - 1, -1, -1):
             m = self._all_sorted_messages[i]
             if isinstance(m, dict) and m.get("key", {}).get("id") in msg_ids:
@@ -730,13 +742,11 @@ class MessageActionsMixin:
                 m for m in records
                 if m.get("key", {}).get("id") not in msg_ids
             ]
-            for mid in msg_ids:
-                try:
-                    self.main_window.db.delete_message(
-                        self.conversation.get("remoteJid", ""), mid
-                    )
-                except Exception:
-                    logging.exception("[conversations] delete_message failed for %s", mid)
+            # One change for all the ids, off the window's thread: durable,
+            # in order, and hidden from reads until the database has it
+            # (core/ordered_db_writes.py). It used to be one blocking call per id.
+            submit_db_write(self.main_window, op_delete_messages(
+                chat_aliases(self.main_window, self.conversation.get("remoteJid", "")), msg_ids))
 
             # The chat list's preview text and sort position both fall back to
             # chat["lastMessage"]/["t"] — without recomputing them here, a
@@ -744,7 +754,10 @@ class MessageActionsMixin:
             # pinned at its old (now stale) position until the next full sync.
             jid = self.conversation.get("remoteJid", "")
             if jid:
-                self.main_window._recompute_chat_last_message(jid)
+                # The chat row is written by the debounced save, not here on
+                # the window's thread (the same as clearing a chat).
+                self.main_window._recompute_chat_last_message(jid, persist=False)
+                self.main_window._schedule_save(dirty_jid=jid)
                 self.main_window._schedule_set_chats()
 
         if focus_previous and indices:

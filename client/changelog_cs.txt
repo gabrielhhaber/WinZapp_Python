@@ -4,6 +4,8 @@ Toto vydání přináší opravy oproti verzi 3.0.0.0.
 
 NOVINKY
 
+- Nastavení (issue 1203): tlačítko „Živý překlad“ v Nastavení > Hovory nyní uchovává výchozí jazyky jako koncept: uloží se až po OK nebo Použít v Nastavení a Storno změnu zahodí.
+- Nastavení (issue 1203): okno „Nastavení zvuku a videa hovoru“ otevřené z Nastavení nyní uchovává vaši volbu jako koncept: mikrofon, reproduktor, kamera a efekty se uloží, a změní probíhající hovor, až po OK nebo Použít v Nastavení a Storno je zahodí. Okno otevřené během hovoru stále ukládá a používá změny ihned.
 - Nastavení (issue 1203): dvě tlačítka hovorů, zvuk a video, se spojila v jedno, „Nastavení zvuku a videa hovoru“, které vybírá mikrofon, reproduktor a kameru. Seznam kamer se nyní načítá na pozadí, takže se okno otevře ihned a úplný seznam se objeví po dokončení hledání.
 - Nastavení (issue 1203): tlačítko Formát kopírování nyní funguje jako zbytek nastavení: volba z jeho okna se uloží až po OK nebo Použít v Nastavení a Storno ji zahodí. Dříve se ukládala hned po zavření okna.
 - Nastavení (issue 1203): když pozici rychlé reakce přiřadíte emoji, které už je na jiné pozici, čtečka obrazovky nyní oznámí, s jakou pozicí se prohodilo. Spuštění přepisu na pozadí nyní připomene, že dalším stiskem stejné zkratky se zruší. Popisky pozic rychlých reakcí a Enteru a mezerníku přepisujících hlasové zprávy jsou kratší.

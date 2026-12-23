@@ -267,6 +267,7 @@ def test_listbox_ctrl_enter_uses_shortcut_instead_of_plain_activation():
     activation_calls = []
     control = type("_CompatStub", (), {})()
     control.HasFocus = lambda: True
+    control.settle_row = lambda: None
     control.GetSelection = lambda: 0
     control._key_down_handler = lambda event: shortcut_calls.append(event)
     control._activated_handler = lambda event: activation_calls.append(event)

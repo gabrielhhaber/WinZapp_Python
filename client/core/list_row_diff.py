@@ -59,3 +59,19 @@ def plan_row_diff(old_keys: list, new_keys: list) -> "tuple[list[int], list[int]
     deletes = [i for i in range(old_n - 1, -1, -1) if i not in matched_old]
     inserts = [j for j in range(new_n) if j not in matched_new]
     return deletes, inserts
+
+
+def consecutive_runs(indexes: list) -> "list[tuple[int, int]]":
+    """Group ascending *indexes* into ``(first, count)`` runs of neighbours.
+
+    The inserts of a prepended page are one run of several hundred rows, so a
+    control that can take a block takes it in one call instead of one call, one
+    selection restore and one focus event per row.
+    """
+    runs: list = []
+    for index in indexes:
+        if runs and index == runs[-1][0] + runs[-1][1]:
+            runs[-1] = (runs[-1][0], runs[-1][1] + 1)
+        else:
+            runs.append((index, 1))
+    return runs

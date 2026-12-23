@@ -1,3 +1,4 @@
+import functools
 import os
 import re
 import sys
@@ -1968,6 +1969,23 @@ def _known_country_codes() -> list[str]:
     return _CC_SORTED
 
 def format_number(string_number):
+    """Format a raw digit string (or JID) as a human-readable phone number.
+
+    A pure function of its argument, so what was formatted is remembered
+    (bounded): rendering a long group chat formats the same few numbers once
+    per row, a third of the time of the first render of 1000 rows.
+    """
+    if isinstance(string_number, str):
+        return _format_number_cached(string_number)
+    return _format_number(string_number)
+
+
+@functools.lru_cache(maxsize=4096)
+def _format_number_cached(string_number):
+    return _format_number(string_number)
+
+
+def _format_number(string_number):
     """Format a raw digit string (or JID) as a human-readable phone number.
 
     Brazil (+55): +55 DD XXXXX-XXXX or +55 DD XXXX-XXXX
