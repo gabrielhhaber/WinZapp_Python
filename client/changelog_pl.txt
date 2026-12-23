@@ -4,6 +4,7 @@ W tej wersji dodano tłumaczenie wiadomości głosowych, dyktowanie, napisy na �
 
 NOWOŚCI
 
+- Usuwanie wiadomości: klawisz Delete, menu kontekstowe, wiadomości oznaczone gwiazdką i zaznaczenie wielu wiadomości korzystają teraz z tego samego okna i tych samych zasad, a Alt+D usuwa w tym oknie. Przy mieszanym zaznaczeniu „Usuń u wszystkich” usuwa u wszystkich wiadomości, które na to pozwalają, a pozostałe tylko u Ciebie, i okno o tym informuje. Gdy żądanie jest w drodze, wiadomość pokazuje „Usuwanie u wszystkich”; odrzucone lub pozostawione bez odpowiedzi żądanie jest ogłaszane, a wiadomość pozostaje bez zmian (PR 1361, autor: tareh7z).
 - Ustawienia (issue 1203): przycisk „Tłumaczenie na żywo” w Ustawienia > Połączenia zachowuje teraz domyślne języki jako szkic: są zapisywane dopiero po OK lub Zastosuj w Ustawieniach, a Anuluj odrzuca zmianę.
 - Ustawienia (issue 1203): okno „Ustawienia dźwięku i kamery połączeń”, otwierane z Ustawień, zachowuje teraz wybór jako szkic: mikrofon, głośnik, kamera i efekty są zapisywane, i zmieniają trwające połączenie, dopiero po OK lub Zastosuj w Ustawieniach, a Anuluj je odrzuca. Okno otwarte w trakcie połączenia nadal zapisuje i stosuje od razu.
 - Ustawienia (issue 1203): dwa przyciski połączeń, dźwięku i wideo, stają się jednym, „Ustawienia dźwięku i kamery połączeń”, który wybiera mikrofon, głośnik i kamerę. Lista kamer ładuje się teraz w tle, więc okno otwiera się od razu, a pełna lista pojawia się po zakończeniu wyszukiwania.
