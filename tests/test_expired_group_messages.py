@@ -78,8 +78,8 @@ class FakeDb:
     def get_messages(self, jid, limit, offset):
         return self.records[offset:offset + limit]
 
-    def delete_message(self, jid, mid):
-        self.deleted.append((jid, mid))
+    def delete_messages(self, jid, ids):
+        self.deleted.extend((jid, mid) for mid in ids)
 
 
 def test_the_sweep_finds_expired_records_in_the_database():
@@ -96,10 +96,11 @@ def test_removal_drops_memory_rows_and_database_rows():
     calls = []
     stub = types.SimpleNamespace(
         db=db, chats={"1@g.us": chat}, conversations_panel=None,
-        _recompute_chat_last_message=lambda jid, persist=True: calls.append("last"),
+        _recompute_chat_last_message=lambda jid, persist=True: calls.append(("last", persist)),
         _schedule_set_chats=lambda: calls.append("list"),
-        _schedule_save=lambda dirty_jid=None: calls.append("save"))
+        _schedule_save=lambda dirty_jid=None: calls.append(("save", dirty_jid)))
     ExpiredMessagesMixin._remove_expired_group_messages(stub, "1@g.us", {"old"})
     assert [m["key"]["id"] for m in chat["messages"]["messages"]["records"]] == ["keep"]
     assert db.deleted == [("1@g.us", "old")]
-    assert calls == ["last", "list", "save"]
+    # Not persisted here: that would wait for the database on the window's thread.
+    assert calls == [("last", False), "list", ("save", "1@g.us")]

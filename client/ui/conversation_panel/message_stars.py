@@ -5,6 +5,7 @@ import threading
 import wx
 
 from core.dialog_foreground import message_box
+from core.ordered_db_writes import hide_pending_deletes, pending_snapshot
 from core.message_stars import (
     STAR_FIELDS, confirmed_star_state, is_local_star, local_unstar_state, merge_star_state,
 )
@@ -155,8 +156,9 @@ class StarActionsMixin:
         messages, seen, offset = [], set(), 0
         try:
             while self._star_job_valid(jid, job):
+                queued = pending_snapshot(self.main_window)
                 page = self.main_window.db.get_messages(jid, limit=500, offset=offset)
-                for message in page:
+                for message in hide_pending_deletes(queued, jid, page):
                     mid = (message.get("key") or {}).get("id")
                     if (mid and mid not in seen and is_local_star(message)
                             and not self._is_system_event(message)):

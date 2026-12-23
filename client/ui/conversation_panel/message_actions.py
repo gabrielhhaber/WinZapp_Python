@@ -27,6 +27,7 @@ from ui.conversation_panel.media_paths import (
     any_phone_media, discard_local_media_cache, discard_nr_pending_resend)
 from core.utils import to_editor_line_endings
 from core.ordered_db_writes import submit_db_write
+from core.remote_message_state import chat_aliases
 from core.server_event_journal import op_delete_messages
 from ui.conversation_panel.delete_dialog_keys import (
     bind_enter_confirms_delete, delete_needs_dialog)
@@ -736,7 +737,7 @@ class MessageActionsMixin:
             # in order, and hidden from reads until the database has it
             # (core/ordered_db_writes.py). It used to be one blocking call per id.
             submit_db_write(self.main_window, op_delete_messages(
-                self.conversation.get("remoteJid", ""), msg_ids))
+                chat_aliases(self.main_window, self.conversation.get("remoteJid", "")), msg_ids))
 
             # The chat list's preview text and sort position both fall back to
             # chat["lastMessage"]/["t"] — without recomputing them here, a

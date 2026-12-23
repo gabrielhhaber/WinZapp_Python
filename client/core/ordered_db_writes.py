@@ -1,4 +1,5 @@
-"""Database changes a server event asks for, off the window's thread, durable.
+"""Message deletes, off the window's thread, durable: the ones a server event
+asks for, the ones the person makes, and expired temporary messages.
 
 A server event (a chat cleared on the phone, a message deleted there) used to
 write to the database from the handler running on the GUI thread. The bridge
@@ -16,8 +17,9 @@ the order it arrived. What makes that safe:
   running finish for a limited time, and returns. It never waits longer: what
   is left stays in the journal. After close() a change is only journaled; it
   never touches the closed database and never runs on the caller.
-* NEVER WAITS ON THE GUI THREAD. A read that fills memory (opening a
-  conversation, older messages) takes snapshot() BEFORE it reads and passes
+* NEVER WAITS ON THE GUI THREAD. A read of stored messages (opening a
+  conversation, older messages, search, starred, calls: the helpers are in
+  pending_delete_reads.py) takes snapshot() BEFORE it reads and passes
   the result through hide_pending(): a row an unfinished change is about to
   remove is dropped from what was read. A change that failed keeps hiding its
   rows for the rest of the session, so the person never sees a deleted message

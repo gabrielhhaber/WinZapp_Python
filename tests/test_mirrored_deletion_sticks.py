@@ -76,8 +76,8 @@ class _DB:
     def __init__(self):
         self.deleted = []
 
-    def delete_message(self, jid, mid):
-        self.deleted.append((jid, mid))
+    def delete_messages(self, jid, ids):
+        self.deleted.extend((jid, mid) for mid in ids)
 
 
 class _Main:

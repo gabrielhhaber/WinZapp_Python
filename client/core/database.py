@@ -1514,11 +1514,15 @@ class DatabaseManager:
         """Delete a single message by remote_jid + message_id."""
         async with self._write_lock:
             conn = await self._ensure_conn()
-            await conn.execute(
-                "DELETE FROM messages WHERE remote_jid=? AND message_id=?",
-                (remote_jid, message_id),
-            )
-            await conn.commit()
+            try:
+                await conn.execute(
+                    "DELETE FROM messages WHERE remote_jid=? AND message_id=?",
+                    (remote_jid, message_id),
+                )
+                await conn.commit()
+            except Exception:
+                await conn.rollback()
+                raise
 
     async def delete_messages(self, remote_jid: str, message_ids) -> None:
         """Delete several messages of one chat: one hold of the write lock and
@@ -1530,10 +1534,16 @@ class DatabaseManager:
             return
         async with self._write_lock:
             conn = await self._ensure_conn()
-            await conn.executemany(
-                "DELETE FROM messages WHERE remote_jid=? AND message_id=?", ids
-            )
-            await conn.commit()
+            try:
+                await conn.executemany(
+                    "DELETE FROM messages WHERE remote_jid=? AND message_id=?", ids
+                )
+                await conn.commit()
+            except Exception:
+                # A transaction left open would make the next batch insert
+                # fail, and lose the message it was storing.
+                await conn.rollback()
+                raise
 
     async def delete_chat_messages(self, remote_jid: str) -> None:
         """Remove all messages for a chat."""

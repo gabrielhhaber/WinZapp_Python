@@ -1,8 +1,26 @@
 # Server-event database writes
 
-A chat cleared or a message deleted on another device changes memory at once
-and the database later (`core/ordered_db_writes.py`), so the window thread never
-waits for SQLite. Tests: `tests/test_ordered_db_writes.py`.
+A message delete changes memory at once and the database later
+(`core/ordered_db_writes.py`), so the window thread never waits for SQLite.
+Tests: `tests/test_ordered_db_writes.py`, `tests/test_batch_delete_messages.py`,
+`tests/test_batch_delete_integrity.py`, `tests/test_pending_delete_reads.py`.
+
+## What goes through it
+
+| Change | Asked for by |
+|---|---|
+| `clear`, `delete_chat`, `delete_message` | another device |
+| `delete_messages` | the person (one message or a selection), deletions mirrored from the phone, expired temporary group messages |
+| `edit_events` | rows an edit event had been stored as |
+
+`delete_messages` is one change however many ids it has. It is applied in
+groups of 500 (`DELETE_CHUNK`), each its own transaction, so a message arriving
+meanwhile does not wait for all of them; a group that fails is rolled back and
+the whole change is run again. It names every address form of the chat
+(`chat_aliases`): while it waits, a chat kept under its `@lid` can be merged into
+its phone JID, and a delete naming only the first form would find nothing.
+
+The chat row (preview, order) is saved by the debounced save, not by the delete.
 
 ## Guarantees
 
@@ -14,14 +32,32 @@ waits for SQLite. Tests: `tests/test_ordered_db_writes.py`.
 - **Bounded exit.** `close(5)` stops running queued work after 5 seconds and
   returns. What is left is in the journal; nothing is dropped and nothing is
   run against the closing database. After `close()` a change is only journaled.
-- **No waiting on the window thread.** Reads that fill memory take
-  `pending_snapshot()` before reading and pass the result through
-  `hide_pending_deletes()`. A failed change keeps its tombstone for the session
+- **No waiting on the window thread, and nothing comes back.** A row stays
+  stored until its delete is written, so every read of stored messages that is
+  shown or put back in memory takes `pending_snapshot()` before reading and
+  filters the result: opening a conversation and loading older messages, the
+  chats loaded at start, search (one chat and all), bookmarks, starred messages
+  (window and tab), the local stars scan, the calls tab, the media tab, the
+  summary of a closed chat, the quote recovery and the expired messages sweep.
+  The helpers are in `core/pending_delete_reads.py`; **a new reader uses them**.
+  A failed change keeps its tombstone for the session
   and is retried before the next change (5 attempts per run), then at next start.
 - **Order.** One writer thread, first in first out.
 - **Logs.** Exception type only.
 
 ## Known limits and options
+
+- A page of messages reads as many rows more as are waiting to be deleted in
+  that chat, up to 1000 (`MAX_EXTRA_ROWS`): it is read on the window's thread.
+  With more than that waiting, a page can still come short or empty until the
+  database has the change.
+- The address forms are the ones known when the message was deleted. If the
+  phone number of an `@lid` chat is learned and merged while the delete waits,
+  the row moved to the new form is not found.
+- A crash before the debounced save keeps the old preview in the chat row. At
+  the next start it is recomputed if the change is still in the journal.
+- Cleaning up media files and the backup read the database as it is: they may
+  still count a message that is waiting to be deleted.
 
 - A crash (not an orderly exit) after the append but before the write is
   covered by the journal; a power cut before the OS flushes the journal is not

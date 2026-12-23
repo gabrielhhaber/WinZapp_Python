@@ -70,7 +70,7 @@ class _FakeMessagesList:
 
 
 class _FakeDB:
-    def delete_message(self, jid, msg_id):
+    def delete_messages(self, jid, ids):
         pass
 
 

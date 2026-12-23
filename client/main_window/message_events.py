@@ -61,6 +61,7 @@ from core.utils import (
 from core.remote_message_state import chat_aliases
 from core.transcription import stored as stored_transcription
 from core.ordered_db_writes import submit_db_write
+from core.pending_delete_reads import stored_message
 from core.server_event_journal import op_edit_events
 
 
@@ -245,16 +246,17 @@ class MessageEventsMixin:
 
         def _from_database():
             try:
-                stored = self.db.get_message_by_id(remote_jid, quoted_id)
+                stored = stored_message(self, remote_jid, quoted_id)
                 if not stored:
                     return
                 if fill_placeholders_from_replies(
                         [stored], self._chat_jids_equivalent, [reply]):
                     # The decrypted copy may have landed since the read above
                     # (the executor runs several writes at once): never write
-                    # a reply's quote over the real message.
-                    current = self.db.get_message_by_id(remote_jid, quoted_id)
-                    if current and not awaits_real_copy(current):
+                    # a reply's quote over the real message, nor bring back
+                    # one that was deleted meanwhile.
+                    current = stored_message(self, remote_jid, quoted_id)
+                    if not current or not awaits_real_copy(current):
                         return
                     self.db.insert_message(remote_jid, stored)
                     logging.info("[quote-recovery] %s: stored message %s recovered "

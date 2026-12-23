@@ -35,35 +35,30 @@ class _Db:
 class TestTheChange:
     def test_a_long_list_is_applied_in_chunks(self):
         db = _Db()
-        apply_op(db, op_delete_messages(JID, [f"M{i}" for i in range(DELETE_CHUNK * 2 + 200)]))
+        apply_op(db, op_delete_messages([JID], [f"M{i}" for i in range(DELETE_CHUNK * 2 + 200)]))
         assert [len(ids) for _, ids in db.calls] == [DELETE_CHUNK, DELETE_CHUNK, 200]
         assert {jid for jid, _ in db.calls} == {JID}
 
     def test_it_is_a_valid_change_and_hides_exactly_its_ids(self):
-        op = op_delete_messages(JID, ["a", "b"])
+        op = op_delete_messages([JID], ["a", "b"])
         assert is_valid_op(op)
         tomb = tombstone_for(op)
         assert tomb.hides(JID, {"key": {"id": "a"}}) and tomb.hides(JID, {"key": {"id": "b"}})
         assert not tomb.hides(JID, {"key": {"id": "c"}})
         assert not tomb.hides("other@s.whatsapp.net", {"key": {"id": "a"}})
 
-    def test_a_database_without_the_batch_call_is_deleted_from_one_by_one(self):
-        class Old:
-            def __init__(self):
-                self.done = []
-
-            def delete_message(self, jid, mid):
-                self.done.append(mid)
-
-        db = Old()
-        apply_op(db, op_delete_messages(JID, ["a", "b"]))
-        assert db.done == ["a", "b"]
+    def test_every_address_form_of_the_chat_is_deleted_from_and_hidden(self):
+        db, lid = _Db(), "999999999999@lid"
+        op = op_delete_messages({JID, lid}, ["a"])
+        apply_op(db, op)
+        assert sorted(jid for jid, _ in db.calls) == sorted([JID, lid])
+        assert tombstone_for(op).hides(lid, {"key": {"id": "a"}})
 
     def test_no_id_means_no_call_and_a_missing_field_is_unusable(self):
         db = _Db()
-        apply_op(db, op_delete_messages(JID, []))
+        apply_op(db, op_delete_messages([JID], []))
         assert db.calls == []
-        assert not is_valid_op({"k": "delete_messages", "jid": JID})
+        assert not is_valid_op({"k": "delete_messages", "aliases": [JID]})
 
 
 class TestOnARealDatabase:
@@ -90,32 +85,54 @@ class TestOnARealDatabase:
 
     def test_more_ids_than_sqlite_has_variables_for(self, db):
         self._fill(db, 1200)
-        apply_op(db, op_delete_messages(JID, [f"M{i}" for i in range(1200)]))
+        apply_op(db, op_delete_messages([JID], [f"M{i}" for i in range(1200)]))
         assert db.get_messages(JID, limit=2000) == []
+
+    def test_a_batch_that_fails_half_way_leaves_no_transaction_open(self, db):
+        """An open one makes the next batch insert fail and lose its message."""
+        self._fill(db, 5)
+
+        async def trap():
+            conn = await db._db._ensure_conn()
+            await conn.execute(
+                "CREATE TRIGGER t BEFORE DELETE ON messages WHEN old.message_id='M2' "
+                "BEGIN SELECT RAISE(ABORT, 'no'); END")
+            await conn.commit()
+
+        db._call(trap())
+        for failing in (lambda: db.delete_messages(JID, ["M0", "M1", "M2"]),
+                        lambda: db.delete_message(JID, "M2")):
+            with pytest.raises(Exception):
+                failing()
+            assert not db._call(_in_transaction(db))
+        assert db.has_message(JID, "M0"), "all or nothing"
+        db.insert_messages_batch(JID, [_record(9)])
+        assert db.has_message(JID, "M9")
 
     def test_deleting_twice_or_an_unknown_id_is_harmless(self, db):
         self._fill(db, 3)
-        apply_op(db, op_delete_messages(JID, ["M0", "nope"]))
-        apply_op(db, op_delete_messages(JID, ["M0"]))
+        apply_op(db, op_delete_messages([JID], ["M0", "nope"]))
+        apply_op(db, op_delete_messages([JID], ["M0"]))
         assert {m["key"]["id"] for m in db.get_messages(JID, limit=10)} == {"M1", "M2"}
 
     def test_a_locked_database_does_not_hold_the_window_thread(self, db):
         import asyncio
         self._fill(db, 50)
-        release = threading.Event()
+        release, held = threading.Event(), threading.Event()
 
         async def hold():
             async with db._db._write_lock:
+                held.set()
                 while not release.is_set():
                     await asyncio.sleep(0.01)
 
         asyncio.run_coroutine_threadsafe(hold(), db._loop)
-        time.sleep(0.1)
+        assert held.wait(10)
         mw = type("W", (), {})()
         mw.db = db
         mw._server_event_writes = writer = OrderedDbWrites(get_db=lambda: db)
         started = time.monotonic()
-        submit_db_write(mw, op_delete_messages(JID, [f"M{i}" for i in range(50)]))
+        submit_db_write(mw, op_delete_messages([JID], [f"M{i}" for i in range(50)]))
         assert time.monotonic() - started < 1.0, "the window thread waited for the lock"
         # While it waits, a read that takes its snapshot first never shows the rows.
         shown = OrderedDbWrites.hide_pending(writer.snapshot(), JID, _read_unlocked(db))
@@ -124,6 +141,10 @@ class TestOnARealDatabase:
         assert writer.wait_for_pending(10)
         assert db.get_messages(JID, limit=100) == []
         assert writer.unfinished() == 0
+
+
+async def _in_transaction(db):
+    return (await db._db._ensure_conn()).in_transaction
 
 
 def _read_unlocked(db):
@@ -137,7 +158,7 @@ class TestAFailureIsRetriedNotLost:
                 raise RuntimeError("locked")
 
         writer = OrderedDbWrites(get_db=lambda: Failing())
-        writer.submit_op(op_delete_messages(JID, ["a", "b"]))
+        writer.submit_op(op_delete_messages([JID], ["a", "b"]))
         assert writer.wait_for_pending(5)
         assert writer.failures >= 1
         assert writer.unfinished() == 1, "kept for the next change and the next start"
@@ -158,7 +179,7 @@ class TestAFailureIsRetriedNotLost:
         mw = type("W", (), {})()
         mw.db = Failing()
         mw._server_event_writes = writer = OrderedDbWrites(get_db=lambda: mw.db)
-        submit_db_write(mw, op_delete_messages(JID, [f"M{i}" for i in range(300)]))
+        submit_db_write(mw, op_delete_messages([JID], [f"M{i}" for i in range(300)]))
         writer.wait_for_pending(5)
         assert all(not c.startswith("single") for c in calls)
         assert all(c != threading.current_thread().name for c in calls)
@@ -187,7 +208,7 @@ class TestThePanelHandsTheIdsOverOnce:
         panel.remove_messages_by_id({f"id{i}" for i in range(0, 300, 2)}, focus_previous=True)
         assert ("last", False) in seen and ("save", "j@g.us") in seen, \
             "the chat row is saved by the debounced save, not by a blocking upsert"
-        assert len(ops) == 1 and ops[0]["k"] == "delete_messages" and ops[0]["jid"] == "j@g.us"
+        assert len(ops) == 1 and ops[0]["k"] == "delete_messages" and ops[0]["aliases"] == ["j@g.us"]
         assert set(ops[0]["ids"]) == {f"id{i}" for i in range(0, 300, 2)}
         assert panel.db.deleted == [], "nothing was deleted from the database on the window thread"
         remaining = panel.conversation["messages"]["messages"]["records"]

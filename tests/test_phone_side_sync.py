@@ -77,8 +77,8 @@ class _FakeDB:
     def __init__(self):
         self.deleted = []
 
-    def delete_message(self, jid, msg_id):
-        self.deleted.append((jid, msg_id))
+    def delete_messages(self, jid, ids):
+        self.deleted.extend((jid, mid) for mid in ids)
 
 
 class _FakeMainWindowForRemoval:

@@ -27,6 +27,7 @@ from ui.optional_button import OptionalButton
 
 from core import history_search as search
 from core import people_search
+from core.pending_delete_reads import PendingDeleteGuard
 from core.starred_list import StarredEntry, one_line
 from ui.dialogs.background_work import BackgroundWork
 from ui.dialogs.labelled_control import add_labelled
@@ -54,11 +55,12 @@ def chat_names_snapshot(mw) -> dict:
 
 def run_scan(mw, words, mode, names, self_label, cancelled, on_hits, kind="all") -> search.ScanResult:
     """The scan over the account's database; blocking, for a worker thread."""
-    db = mw.db
+    db, guard = mw.db, PendingDeleteGuard(mw)
     return search.scan_history(
-        db.get_message_rows_page, db.decrypt_message_json, words, mode=mode,
+        guard.reading(db.get_message_rows_page), db.decrypt_message_json, words, mode=mode,
         is_hidden=_hidden_check(mw), chat_name=lambda jid: names.get(jid, ""),
-        self_label=self_label, cancelled=cancelled, on_hits=on_hits, kind=kind)
+        self_label=self_label, cancelled=cancelled, on_hits=on_hits, kind=kind,
+        is_deleted=guard.hides)
 
 
 def sender_label(mw, hit) -> str:

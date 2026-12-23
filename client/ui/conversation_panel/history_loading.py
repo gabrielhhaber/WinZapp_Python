@@ -5,7 +5,8 @@ the ConversationsPanel instance, so every attribute set in
 ConversationsPanel.__init__/init_UI is available here.
 """
 
-from core.ordered_db_writes import hide_pending_deletes, pending_snapshot
+from core.ordered_db_writes import pending_snapshot
+from core.pending_delete_reads import extra_rows, older_page
 import logging
 import threading
 import wx
@@ -435,10 +436,16 @@ class HistoryLoadingMixin:
             # Fetch from local DB (primary storage JID first, then canonical/alias counterparts).
             # What queued server-event deletes are about to remove is taken
             # BEFORE any read and hidden from every page read below.
+            # The offset counts the rows in memory, which the hidden ones are
+            # not among: each read goes that many rows further.
             queued = pending_snapshot(self.main_window)
-            local_msgs = hide_pending_deletes(
+            page_limit = limit + max(
+                (extra_rows(queued, j) for j in (storage_jid, *candidate_jids)), default=0)
+            local_msgs = older_page(
                 queued, storage_jid,
-                self.main_window.db.get_messages(storage_jid, limit=limit, offset=loaded_db_count))
+                self.main_window.db.get_messages(
+                    storage_jid, limit=page_limit, offset=loaded_db_count),
+                self._all_sorted_messages, limit)
             logging.info(f"[_load_older_messages] Local DB returned {len(local_msgs) if local_msgs else 0} messages")
             if _try_prepend_local_chunk(local_msgs, from_alt_jid=False):
                 self._is_loading_more = False
@@ -457,7 +464,8 @@ class HistoryLoadingMixin:
                         return  # another chat opened; it reset the flag
                     try:
                         for _alt_jid, alt_msgs in pages or ():
-                            alt_msgs = hide_pending_deletes(queued, _alt_jid, alt_msgs or [])
+                            alt_msgs = older_page(
+                                queued, _alt_jid, alt_msgs, self._all_sorted_messages, limit)
                             if _try_prepend_local_chunk(alt_msgs, from_alt_jid=True):
                                 self._is_loading_more = False
                                 return
@@ -469,7 +477,7 @@ class HistoryLoadingMixin:
                 read_off_ui_thread(
                     "history_loading-alias_pages",
                     lambda: read_alias_history_pages(
-                        db, storage_jid, alt_candidates, loaded_db_count, limit),
+                        db, storage_jid, alt_candidates, loaded_db_count, page_limit),
                     _deliver,
                 )
                 return

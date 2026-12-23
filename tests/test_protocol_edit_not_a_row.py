@@ -207,14 +207,15 @@ class _Stub:
             {"remoteJid": GROUP} if open_conversation else None)
         self._lid_to_phone = {}
         self._phone_to_lid = {}
-        self.recomputed = []
+        self.recomputed, self.persisted, self.saved = [], [], []
         self.set_chats_calls = 0
 
     def _schedule_save(self, dirty_jid=None):
-        pass
+        self.saved.append(dirty_jid)
 
     def _recompute_chat_last_message(self, jid, persist=True):
         self.recomputed.append(jid)
+        self.persisted.append(persist)
 
     def _schedule_set_chats(self):
         self.set_chats_calls += 1
@@ -255,6 +256,8 @@ class TestDropProtocolEdit:
         assert [r["key"]["id"] for r in stub.records] == [ORIGINAL]
         assert stub.db.deleted == [(GROUP, EDIT_ID)]
         assert stub.recomputed == [GROUP]
+        # By the debounced save, never by a write the window's thread waits for.
+        assert stub.persisted == [False] and stub.saved == [GROUP]
         assert stub.set_chats_calls == 1
 
     def test_an_ordinary_message_is_left_alone(self):

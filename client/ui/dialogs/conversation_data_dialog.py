@@ -39,6 +39,7 @@ from ui.dialogs.conversation_starred_tab import ConversationStarredTabMixin
 from ui.dialogs.conversation_media_search import search_media
 from core.media_tab_status import is_repeat, media_status_key
 from core.group_media_history import load_media_records
+from core.ordered_db_writes import hide_pending_deletes, pending_snapshot
 from core.media_tab_order import (
     DEFAULT_MEDIA_SORT, MEDIA_SORT_ORDERS, media_file_size, sort_media_messages,
 )
@@ -1483,7 +1484,9 @@ class ConversationDataDialog(ConversationStarredTabMixin, CommonGroupsTabMixin, 
             wx.CallAfter(self._on_media_history_loaded)
             return
         try:
-            history = load_media_records(db, self._jid)
+            queued = pending_snapshot(self._mw)
+            history = hide_pending_deletes(
+                queued, self._jid, load_media_records(db, self._jid))
         except Exception:
             logging.exception("[conversation_data] media history load failed")
             # Settled, not loading: the tab falls back to the in-memory records.
