@@ -2096,6 +2096,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         # Turning the online automatic transcription on asks to turn the
         # local one off, whichever of the two pages was built first.
         self._ai_page.confirm_replaces_local = self._confirm_online_replaces_local
+        self._ai_page.on_auto_transcribe_changed = self._refresh_auto_choice
         sizer.Add(self._ai_page, 1, wx.EXPAND)
         self._ai_holder.SetSizer(sizer)
 

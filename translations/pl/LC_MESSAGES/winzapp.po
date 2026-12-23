@@ -312,8 +312,8 @@ msgstr "Zachowaj okna &wszystkich kont otwarte na ekranie i w zasobniku"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "acc_switch_behavior_label"
-msgid "When switching accounts, what to do:"
-msgstr "Co zrobić podczas przełączania kont:"
+msgid "When switching accounts, what to do (all accounts):"
+msgstr "Co zrobić podczas przełączania kont (wszystkie konta):"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
@@ -14048,7 +14048,7 @@ msgid "Message edited"
 msgstr "Wiadomość edytowana"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/core/notification_manager.py client/main_window/message_events.py
+#: client/core/notification_manager.py
 msgctxt "notif_hidden_message"
 msgid "New message"
 msgstr "Nowa wiadomość"
@@ -22016,6 +22016,12 @@ msgstr ""
 "transkrypcje i opisy”."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/transcription_options.py
+msgctxt "transcription_auto_mode_label"
+msgid "Auto&matic transcription of received voice messages and videos:"
+msgstr "Automaty&czna transkrypcja odebranych wiadomości głosowych i filmów:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/main_window/auto_transcription.py
 #, python-brace-format
 msgctxt "transcription_auto_paused"
@@ -22032,12 +22038,6 @@ msgstr ""
 "Włączenie tej opcji wyłączy automatyczną transkrypcję za pomocą usług AI "
 "online (sekcja „AI online: transkrypcje i opisy”), aby wiadomość głosowa nie"
 " była transkrybowana dwa razy. Kontynuować?"
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/transcription_options.py
-msgctxt "transcription_auto_transcribe_check"
-msgid "Auto&matically transcribe received voice messages and videos"
-msgstr "Automaty&cznie transkrybuj odebrane wiadomości głosowe i filmy"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "transcription_backend_faster_whisper"

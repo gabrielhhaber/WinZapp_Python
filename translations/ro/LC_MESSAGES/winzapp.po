@@ -306,8 +306,8 @@ msgstr ""
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "acc_switch_behavior_label"
-msgid "When switching accounts, what to do:"
-msgstr "Când schimbați conturile, ce trebuie să faceți:"
+msgid "When switching accounts, what to do (all accounts):"
+msgstr "Când schimbați conturile, ce trebuie să faceți (toate conturile):"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
@@ -14007,7 +14007,7 @@ msgid "Message edited"
 msgstr "Mesaj editat"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/core/notification_manager.py client/main_window/message_events.py
+#: client/core/notification_manager.py
 msgctxt "notif_hidden_message"
 msgid "New message"
 msgstr "Mesaj nou"
@@ -21936,6 +21936,13 @@ msgstr ""
 "descrieri."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/transcription_options.py
+msgctxt "transcription_auto_mode_label"
+msgid "Auto&matic transcription of received voice messages and videos:"
+msgstr ""
+"Transcriere automată a mesa&jelor vocale și a videoclipurilor primite:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/main_window/auto_transcription.py
 #, python-brace-format
 msgctxt "transcription_auto_paused"
@@ -21952,12 +21959,6 @@ msgstr ""
 "Activarea acesteia dezactivează transcrierea automată cu furnizorii online "
 "(fila Transcrieri și descrieri), ca un mesaj vocal să nu fie transcris de "
 "două ori. Continui?"
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/transcription_options.py
-msgctxt "transcription_auto_transcribe_check"
-msgid "Auto&matically transcribe received voice messages and videos"
-msgstr "Transcrie automat mesa&jele vocale și videoclipurile primite"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "transcription_backend_faster_whisper"

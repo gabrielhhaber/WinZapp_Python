@@ -4,6 +4,8 @@
   "commit": "4b8a5c6a",
   "data": "14/10/2026",
   "itens": {
+    "c18d9aaef360": "Configurações (issue 1203): na aba Transcrição, a transcrição automática de mens",
+    "d20a8786c774": "Configurações (issue 1203): o grupo \"Ao trocar de conta, o que fazer\" agora indi",
     "3c5cfb525ba3": "Apagar mensagens: o Delete, o menu de contexto, as mensagens favoritas e a seleç",
     "327ec2f98d2c": "Configurações (issue 1203): em Conversas trancadas, o texto de introdução separa",
     "3b584ede4baf": "Configurações (issue 1203): o botão \"Tradução ao vivo\" das Configurações > Chama",
@@ -229,6 +231,7 @@
     "9f4522121bc5": "Mensagens de vídeo: a cópia temporária de uma mensagem de vídeo agora é apagada ",
     "c7b8d00d620d": "Área de transferência: as cópias descriptografadas que o WinZapp faz ao copiar u",
     "f3dbab8f91a6": "Segurança: requests, urllib3, certifi, idna, anyio, cryptography e Pillow foram ",
-    "01f525fb7401": "Lista de mensagens: na linha de uma mensagem com reações, não há mais um espaço "
+    "01f525fb7401": "Lista de mensagens: na linha de uma mensagem com reações, não há mais um espaço ",
+    "d8583e6afc8f": "Notificações: a notificação de uma conversa agora some assim que ela é lida, mes"
   }
 }

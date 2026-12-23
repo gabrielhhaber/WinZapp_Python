@@ -4,6 +4,8 @@ Esta versión trae correcciones sobre la 3.0.0.0.
 
 NOVEDADES
 
+- Ajustes (issue 1203): en la pestaña Transcripción, la transcripción automática de mensajes de voz es ahora una única lista con tres opciones: Ninguna, Local con Whisper u Online con los proveedores de IA. Elegir una desactiva la otra y transcribir mensajes de cualquier antigüedad sigue siendo solo local.
+- Ajustes (issue 1203): el grupo "Al cambiar de cuenta, qué hacer" ahora indica "(todas las cuentas)", porque vale para toda la instalación de WinZapp y no solo para la cuenta abierta.
 - Eliminar mensajes: la tecla Suprimir, el menú contextual, los mensajes destacados y la selección de varios usan ahora la misma ventana y las mismas reglas, y Alt+D elimina dentro de ella. En una selección mixta, "Eliminar para todos" elimina para todos los mensajes que lo permiten y los demás solo para ti, y la ventana lo avisa. Mientras la petición está en camino el mensaje muestra "Eliminando para todos"; una petición rechazada o sin respuesta se anuncia y el mensaje queda como estaba (PR 1361, de tareh7z).
 - Ajustes (issue 1203): en Chats bloqueados, el texto de introducción separado se integró en su botón, que ahora dice qué desbloquea: visibilidad, inactividad, PIN y código.
 - Ajustes (issue 1203): el botón "Traducción en directo" de Ajustes > Llamadas ahora guarda los idiomas predeterminados como borrador: solo se guardan al pulsar Aceptar o Aplicar en Ajustes, y Cancelar descarta el cambio.
@@ -301,6 +303,7 @@ CORRECCIONES
 - Portapapeles: las copias descifradas que WinZapp crea al copiar un archivo o pegar una imagen ahora se eliminan de la carpeta temporal pasada una semana, nunca mientras el portapapeles aún las contiene, y una imagen pegada que quitas antes de enviar se elimina de inmediato. Las copias que hicieron versiones anteriores al copiar un archivo se limpian del mismo modo.
 - Seguridad: requests, urllib3, certifi, idna, anyio, cryptography y Pillow se han actualizado a versiones que corrigen avisos de seguridad conocidos.
 - Lista de mensajes: en la fila de un mensaje con reacciones, ya no sobra un espacio antes del punto que precede a las reacciones, ni se repite el punto.
+- Notificaciones: la notificación de un chat desaparece ahora en cuanto se lee, también en el teléfono u otro dispositivo, y cuando se elimina el mensaje que muestra. Cada chat tiene su propia notificación, incluso tras reiniciar WinZapp, y una respuesta se lee como "Nombre te ha respondido: texto" (PR 1370, de tareh7z).
 
 V3.0.1.0
 

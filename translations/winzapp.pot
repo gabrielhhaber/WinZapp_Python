@@ -287,7 +287,7 @@ msgstr ""
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "acc_switch_behavior_label"
-msgid "When switching accounts, what to do:"
+msgid "When switching accounts, what to do (all accounts):"
 msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -13029,7 +13029,7 @@ msgid "Message edited"
 msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/core/notification_manager.py client/main_window/message_events.py
+#: client/core/notification_manager.py
 msgctxt "notif_hidden_message"
 msgid "New message"
 msgstr ""
@@ -20474,6 +20474,12 @@ msgid ""
 msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/transcription_options.py
+msgctxt "transcription_auto_mode_label"
+msgid "Auto&matic transcription of received voice messages and videos:"
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/main_window/auto_transcription.py
 #, python-brace-format
 msgctxt "transcription_auto_paused"
@@ -20486,12 +20492,6 @@ msgid ""
 "Turning this on turns off the automatic transcription with the online "
 "providers (Transcriptions && Descriptions tab), so a voice message is not "
 "transcribed twice. Continue?"
-msgstr ""
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/transcription_options.py
-msgctxt "transcription_auto_transcribe_check"
-msgid "Auto&matically transcribe received voice messages and videos"
 msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po

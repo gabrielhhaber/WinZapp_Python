@@ -309,8 +309,8 @@ msgstr ""
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "acc_switch_behavior_label"
-msgid "When switching accounts, what to do:"
-msgstr "Ao mudar de conta, o que fazer:"
+msgid "When switching accounts, what to do (all accounts):"
+msgstr "Ao mudar de conta, o que fazer (todas as contas):"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
@@ -14037,7 +14037,7 @@ msgid "Message edited"
 msgstr "Mensagem editada"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/core/notification_manager.py client/main_window/message_events.py
+#: client/core/notification_manager.py
 msgctxt "notif_hidden_message"
 msgid "New message"
 msgstr "Nova mensagem"
@@ -21949,6 +21949,12 @@ msgstr ""
 " delas: em Transcrição local ou em IA online: Transcrições e Descrições."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/transcription_options.py
+msgctxt "transcription_auto_mode_label"
+msgid "Auto&matic transcription of received voice messages and videos:"
+msgstr "Transcrição automática de mensa&gens de voz e vídeos recebidos:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/main_window/auto_transcription.py
 #, python-brace-format
 msgctxt "transcription_auto_paused"
@@ -21965,12 +21971,6 @@ msgstr ""
 "Ativar isto desativa a transcrição automática com os fornecedores online "
 "(separador Transcrições e Descrições), para que uma mensagem de voz não seja"
 " transcrita duas vezes. Continuar?"
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/transcription_options.py
-msgctxt "transcription_auto_transcribe_check"
-msgid "Auto&matically transcribe received voice messages and videos"
-msgstr "Transcrever automaticamente mensa&gens de voz e vídeos recebidos"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "transcription_backend_faster_whisper"
