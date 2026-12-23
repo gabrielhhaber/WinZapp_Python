@@ -69,6 +69,17 @@ class WindowsNative:
         except Exception:
             logging.debug("[appearance] SetPreferredAppMode unavailable", exc_info=True)
 
+    def light_colours(self, window):
+        """Windows' own (background, text) for a list or tree view, None for
+        the rest: wxMSW hands the null colour to these two as black, so going
+        back to light left their rows black on black."""
+        if not _IS_WINDOWS or not any(
+                cls.__name__ in ("ListCtrl", "TreeCtrl") for cls in type(window).__mro__):
+            return None
+        import wx
+        return (wx.SystemSettings.GetColour(wx.SYS_COLOUR_WINDOW),
+                wx.SystemSettings.GetColour(wx.SYS_COLOUR_WINDOWTEXT))
+
     def control(self, window, dark):
         if not _IS_WINDOWS:
             return

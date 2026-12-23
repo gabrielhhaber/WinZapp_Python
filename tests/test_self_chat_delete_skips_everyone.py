@@ -276,7 +276,7 @@ class TestDeleteForEveryoneKeepsTheRow:
         source = inspect.getsource(ConversationsPanel._on_mass_delete_messages)
         assert "failed = 0" in source
         assert "failed += 1" in source
-        assert "wx.CallAfter(self._on_bulk_delete_for_everyone_done, failed)" in source
+        assert "wx.CallAfter(self._on_bulk_delete_for_everyone_done, failed, failed_for_me)" in source
         # The old unconditional announcement must be gone from this method;
         # _on_bulk_delete_for_everyone_done is the only place left that
         # speaks success, and only once failures are known to be zero.

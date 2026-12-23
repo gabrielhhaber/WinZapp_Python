@@ -1276,7 +1276,8 @@ class SettingsMixin:
             self._announce_settings_transfer(error, error=True)
             return
         self._announce_settings_transfer("settings_import_done", count=applied)
-        if getattr(self, "_engine_restart_pending", False):
+        if (getattr(self, "_engine_restart_pending", False)
+                or self.visual_layout_off_needs_restart()):
             self._announce_settings_transfer("restart_required_message")
 
     def _confirm_imported_api(self, change: dict) -> bool:
