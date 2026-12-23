@@ -362,7 +362,10 @@ class ChatsStoreMixin:
         # already-empty media/voice_messages (a per-file no-op, each entry
         # already missing) before reaching the key drop again. Nothing is
         # ever orphaned; at worst one redundant pass runs on the next launch.
-        for subdir in ("media", "voice_messages"):
+        avatars = getattr(self, "_wa_avatars", None)
+        if avatars is not None:
+            avatars.clear()     # before its folder goes, so nothing is written back
+        for subdir in ("media", "voice_messages", "avatars"):
             path = data_path(subdir)
             if not os.path.exists(path):
                 continue

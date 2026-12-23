@@ -108,3 +108,12 @@ class TestTheCatalogue:
 def test_each_command_is_bound_to_its_handler():
     source = (CLIENT / "ui/conversation_panel/accelerators.py").read_text(encoding="utf-8")
     assert re.search(r"self\._on_accel_quick_reaction\(d\),\s*id=self\.ID_QUICK_REACTION\[_d\]", source)
+
+
+def test_swapped_position_names_the_row_the_emoji_left():
+    from core.reaction_shortcuts import swapped_position
+    slots = list(DEFAULT_QUICK_REACTIONS)
+    assert swapped_position(slots, 0, slots[3]) == 3
+    assert swapped_position(slots, 2, slots[2]) is None
+    assert swapped_position(slots, 0, "\U0001F9FF") is None
+    assert swapped_position(slots, 99, slots[1]) is None

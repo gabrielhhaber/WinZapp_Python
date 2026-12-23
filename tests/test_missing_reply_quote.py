@@ -407,7 +407,7 @@ def test_bulk_delete_removes_failed_reply_locally_and_keeps_real_message_scope(m
     stub.selected_messages = {m['key']['id'] for m in stub._sorted_messages}
     stub._group_admin_delete_override = lambda: False
     stub._refresh_message_rows_by_ids = lambda ids: None
-    stub._on_bulk_delete_for_everyone_done = lambda failed: None
+    stub._on_bulk_delete_for_everyone_done = lambda *failed: None
     stub._apply_confirmed_revoke = lambda *a: None
     stub._delete_target_jid = lambda key: key['remoteJid']
     ConversationsPanel._on_mass_delete_messages(stub, None)

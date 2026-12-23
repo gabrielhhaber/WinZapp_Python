@@ -3,6 +3,8 @@
 
 Light is the default and means "never touched": the walk must not change a
 control that was never painted dark."""
+import sys
+
 import pytest
 
 from core import appearance
@@ -120,6 +122,31 @@ def test_light_after_dark_resets_only_what_was_painted():
     assert untouched.calls == 0
 
 
+def test_going_back_to_light_gives_a_list_real_colours():
+    """wx hands the null colour to a list as black: its rows were black on
+    black after dark mode was turned off."""
+    lst, field = Window(), TextCtrl()
+    native = Native()
+    native.light_colours = lambda window: ("white", "black") if window is lst else None
+    root = Panel([lst, field])
+    appearance.apply_appearance(root, True, colour, NULL, native)
+    appearance.apply_appearance(root, False, colour, NULL, native)
+    assert (lst.bg, lst.fg) == ("white", "black")
+    assert (field.bg, field.fg) == (NULL, NULL) and root.bg == NULL
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows colours")
+def test_only_lists_and_trees_need_windows_colours_by_name(wx_app):
+    import wx
+    from core.appearance_windows import WindowsNative
+    native = WindowsNative()
+    pair = (wx.SystemSettings.GetColour(wx.SYS_COLOUR_WINDOW),
+            wx.SystemSettings.GetColour(wx.SYS_COLOUR_WINDOWTEXT))
+    for name in ("ListCtrl", "TreeCtrl"):
+        assert native.light_colours(type("Mine", (type(name, (), {}),), {})()) == pair
+    assert native.light_colours(type("Panel", (), {})()) is None
+
+
 def test_light_when_never_dark_touches_nothing():
     child = TextCtrl()
     root = Panel([child])
@@ -168,3 +195,198 @@ def test_check_boxes_and_radio_buttons_keep_their_own_text_colour():
     assert (box, True) in native.controls and (radio, True) in native.controls
     appearance.apply_appearance(root, False, colour, NULL, native)
     assert box.bg == NULL and box.fg is None
+
+
+# ── WhatsApp-style layout ────────────────────────────────────────────────────
+
+@pytest.mark.parametrize("settings,expected", [
+    ({"user_interface": {"visual_layout": True}}, True),
+    ({"user_interface": {"visual_layout": False}}, False),
+    ({"user_interface": {"visual_layout": "yes"}}, False),
+    ({"user_interface": "oops"}, False),
+    ({}, False),
+    (None, False),
+])
+def test_wants_visual_layout(settings, expected):
+    assert appearance.wants_visual_layout(settings) is expected
+
+
+def test_the_visual_layout_is_off_in_the_shipped_settings():
+    assert DEFAULT_SETTINGS["user_interface"]["visual_layout"] is False
+
+
+@pytest.mark.parametrize("dark,high_contrast,expected", [
+    (True, False, "dark"), (False, False, "light"),
+    (True, True, "system"), (False, True, "system"),
+])
+def test_visual_theme(dark, high_contrast, expected):
+    assert appearance.visual_theme(dark, high_contrast) == expected
+
+
+class _MainWindow:
+    """What AppearanceMixin reads of the main window; no wx object."""
+
+    def __init__(self, visual, mode="dark"):
+        self.settings = {"user_interface": {"visual_layout": visual, "appearance": mode}}
+
+
+@pytest.fixture
+def layout_calls(monkeypatch):
+    from core import appearance_windows
+    from main_window import appearance as mixin
+    from ui import theme, whatsapp_layout
+    calls = []
+    monkeypatch.setattr(mixin.sys, "platform", "win32")
+    monkeypatch.setattr(mixin.wx, "GetTopLevelWindows", lambda: [])
+    monkeypatch.setattr(appearance_windows, "high_contrast_on", lambda: False)
+    monkeypatch.setattr(appearance_windows, "system_is_dark", lambda: False)
+    monkeypatch.setattr(theme, "current_theme", lambda: "system")
+    monkeypatch.setattr(theme, "set_theme", lambda value: calls.append(value))
+    monkeypatch.setattr(whatsapp_layout, "apply_for_current_theme",
+                        lambda window: calls.append("layout"))
+    window_class = type("Window", (_MainWindow, mixin.AppearanceMixin), {})
+    return calls, window_class
+
+
+def test_the_layout_is_not_touched_when_it_is_off(layout_calls):
+    calls, window_class = layout_calls
+    window = window_class(False, "light")
+    window.install_visual_layout()
+    window.apply_appearance()
+    assert calls == [] and not getattr(window, "_visual_layout_active", False)
+
+
+def test_the_layout_waits_until_the_window_is_built(layout_calls):
+    calls, window_class = layout_calls
+    window = window_class(True)
+    window.apply_appearance()
+    assert calls == []
+    window.install_visual_layout()
+    assert calls == ["dark", "layout"]
+
+
+def test_the_layout_follows_the_mode_and_stays_until_a_restart(layout_calls):
+    calls, window_class = layout_calls
+    window = window_class(True)
+    window.install_visual_layout()
+    window.settings["user_interface"].update(visual_layout=False, appearance="light")
+    window.apply_appearance()
+    assert calls == ["dark", "layout", "light", "layout"]
+
+
+def test_one_high_contrast_theme_after_another_recolours_the_lists(layout_calls, monkeypatch):
+    from core import appearance_windows
+    calls, window_class = layout_calls
+    monkeypatch.setattr(appearance_windows, "high_contrast_on", lambda: True)
+    window = window_class(True)
+    window.install_visual_layout()
+    window.apply_appearance()       # Windows said its colours changed
+    assert calls == ["system", "layout", "system", "layout"]
+
+
+# ── When the layout cannot be drawn, and when it is turned off ───────────────
+
+@pytest.fixture
+def broken_layout(layout_calls, monkeypatch):
+    from main_window import appearance as mixin
+    from ui import theme, whatsapp_layout
+    current = ["system"]
+    monkeypatch.setattr(theme, "current_theme", lambda: current[0])
+    monkeypatch.setattr(theme, "set_theme", lambda value: current.__setitem__(0, value))
+    monkeypatch.setattr(mixin.wx, "GetTopLevelWindows", lambda: ["gone", "main"])
+
+    def fail(_window):
+        raise RuntimeError("no room")
+    monkeypatch.setattr(whatsapp_layout, "apply_for_current_theme", fail)
+    painted = []
+
+    def paint(_self, window, dark):
+        if window == "gone":
+            raise RuntimeError("deleted")
+        painted.append(dark)
+    window_class = type("Window", (_MainWindow, mixin.AppearanceMixin), {"_paint_window": paint})
+    return window_class, painted, current
+
+
+def test_a_layout_that_fails_leaves_the_plain_dark_window(broken_layout):
+    window_class, painted, current = broken_layout
+    window = window_class(True, "dark")
+    window.apply_appearance()
+    window.install_visual_layout()
+    assert window._visual_layout_active is False
+    assert current == ["system"] and painted == [True]
+
+
+def test_a_layout_that_failed_is_not_tried_again(broken_layout):
+    window_class, painted, current = broken_layout
+    window = window_class(True, "light")
+    window.install_visual_layout()
+    window.settings["user_interface"]["appearance"] = "dark"
+    window.apply_appearance()
+    assert painted == [True] and current == ["system"]
+
+
+def test_dark_mode_hands_the_windows_over_to_the_layout(layout_calls, monkeypatch):
+    calls, window_class = layout_calls
+    window = window_class(True, "dark")
+    window._appearance_active = True
+    window._paint_all_windows = lambda dark: calls.append(("paint", dark))
+    window.install_visual_layout()
+    assert calls == [("paint", False), "dark", "layout"]
+    assert window._appearance_active is False
+
+
+def test_a_new_font_size_or_language_only_redraws_a_layout_that_is_on(layout_calls):
+    calls, window_class = layout_calls
+    window = window_class(False)
+    window.refresh_visual_layout()
+    assert calls == []
+    window = window_class(True)
+    window.install_visual_layout()
+    del calls[:]
+    window.refresh_visual_layout()
+    assert calls[-1] == "layout"
+
+
+@pytest.mark.parametrize("active,ticked,restart", [
+    (True, False, True), (True, True, False), (False, False, False), (False, True, False),
+])
+def test_turning_the_layout_off_asks_for_a_restart(layout_calls, active, ticked, restart):
+    from types import SimpleNamespace
+    from ui.dialogs.appearance_options import AppearanceOptionsMixin
+    _calls, window_class = layout_calls
+    window = window_class(active)
+    window._visual_layout_active = active
+    window.apply_appearance = lambda: None
+    options = SimpleNamespace(
+        main_window=window, _restart_required=False,
+        _appearance_choice=SimpleNamespace(GetSelection=lambda: 0),
+        _visual_layout_cb=SimpleNamespace(GetValue=lambda: ticked))
+    AppearanceOptionsMixin._save_appearance_options(options)
+    assert window.settings["user_interface"]["visual_layout"] is ticked
+    assert options._restart_required is restart
+
+
+def test_a_layout_that_fails_on_a_font_change_leaves_the_plain_dark_window(broken_layout, monkeypatch):
+    window_class = broken_layout[0]
+    window = window_class(True)
+    window._visual_layout_ready = window._visual_layout_active = True
+    plain = []
+    monkeypatch.setattr(window_class, "apply_appearance", lambda self: plain.append(1), raising=False)
+    window.refresh_visual_layout()
+    assert plain == [1] and window._visual_layout_failed
+
+
+def test_the_restart_is_asked_for_once():
+    from types import SimpleNamespace
+    from ui.dialogs.appearance_options import AppearanceOptionsMixin
+    window = _MainWindow(True)
+    window.visual_layout_off_needs_restart = lambda: not window.settings["user_interface"]["visual_layout"]
+    page = SimpleNamespace(main_window=window, _restart_required=False,
+                           _appearance_choice=SimpleNamespace(GetSelection=lambda: 0),
+                           _visual_layout_cb=SimpleNamespace(GetValue=lambda: False))
+    AppearanceOptionsMixin._save_appearance_options(page)
+    assert page._restart_required
+    page._restart_required = False
+    AppearanceOptionsMixin._save_appearance_options(page)       # OK again, before restarting
+    assert not page._restart_required

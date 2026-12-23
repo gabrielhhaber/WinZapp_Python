@@ -221,3 +221,18 @@ def test_the_field_shows_the_file_that_will_play(PACK):
     assert shown_on == ss.resolve_classic_sound_path(pack, "message_current")
     assert shown_off == ss.resolve_sound_event_path(pack, pack, "message_current", "")
     assert shown_on != shown_off
+
+
+def test_a_hidden_old_sounds_box_never_counts_as_ticked():
+    """WhatsApp-only installs hide the box; a stored "on" must not show classic files."""
+    from types import SimpleNamespace
+    from ui.dialogs.settings_dialog import SettingsDialog
+
+    def box(shown, enabled=True, value=True):
+        return SimpleNamespace(IsShown=lambda: shown, IsEnabled=lambda: enabled,
+                               GetValue=lambda: value)
+
+    stub = SimpleNamespace(_classic_sounds_cb=box(shown=False))
+    assert SettingsDialog._classic_sounds_ticked(stub) is False
+    stub = SimpleNamespace(_classic_sounds_cb=box(shown=True))
+    assert SettingsDialog._classic_sounds_ticked(stub) is True
