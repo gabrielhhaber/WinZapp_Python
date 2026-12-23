@@ -4,7 +4,7 @@ W tej wersji dodano tłumaczenie wiadomości głosowych, dyktowanie, napisy na �
 
 NOWOŚCI
 
-- Ustawienia (issue 1203): na karcie Transkrypcja automatyczna transkrypcja wiadomości głosowych jest teraz jedną listą z trzema wyborami: Brak, Lokalnie za pomocą Whispera lub Online za pomocą usług AI. Wybór jednej wyłącza drugą (z tym samym pytaniem co wcześniej), a transkrypcja wiadomości w dowolnym wieku pozostaje tylko lokalna.
+- Ustawienia (issue 1203): na karcie Transkrypcja automatyczna transkrypcja wiadomości głosowych jest teraz jedną listą z trzema wyborami: Brak, Lokalnie za pomocą Whispera lub Online za pomocą usług AI. Wybór jednej wyłącza drugą, a transkrypcja wiadomości w dowolnym wieku pozostaje tylko lokalna.
 - Ustawienia (issue 1203): grupa „Co zrobić podczas przełączania kont” ma teraz dopisek „(wszystkie konta)”, bo dotyczy całej instalacji WinZapp, a nie tylko otwartego konta.
 - Usuwanie wiadomości: klawisz Delete, menu kontekstowe, wiadomości oznaczone gwiazdką i zaznaczenie wielu wiadomości korzystają teraz z tego samego okna i tych samych zasad, a Alt+D usuwa w tym oknie. Przy mieszanym zaznaczeniu „Usuń u wszystkich” usuwa u wszystkich wiadomości, które na to pozwalają, a pozostałe tylko u Ciebie, i okno o tym informuje. Gdy żądanie jest w drodze, wiadomość pokazuje „Usuwanie u wszystkich”; odrzucone lub pozostawione bez odpowiedzi żądanie jest ogłaszane, a wiadomość pozostaje bez zmian (PR 1361, autor: tareh7z).
 - Ustawienia (issue 1203): w Zabezpieczonych czatach osobny tekst wprowadzenia został połączony z przyciskiem, który teraz mówi, co odblokowuje: widoczność, limit, PIN i kod.

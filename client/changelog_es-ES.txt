@@ -4,7 +4,7 @@ Esta versión trae correcciones sobre la 3.0.0.0.
 
 NOVEDADES
 
-- Ajustes (issue 1203): en la pestaña Transcripción, la transcripción automática de mensajes de voz es ahora una única lista con tres opciones: Ninguna, Local con Whisper u Online con los proveedores de IA. Elegir una desactiva la otra (con la misma pregunta de antes) y transcribir mensajes de cualquier antigüedad sigue siendo solo local.
+- Ajustes (issue 1203): en la pestaña Transcripción, la transcripción automática de mensajes de voz es ahora una única lista con tres opciones: Ninguna, Local con Whisper u Online con los proveedores de IA. Elegir una desactiva la otra y transcribir mensajes de cualquier antigüedad sigue siendo solo local.
 - Ajustes (issue 1203): el grupo "Al cambiar de cuenta, qué hacer" ahora indica "(todas las cuentas)", porque vale para toda la instalación de WinZapp y no solo para la cuenta abierta.
 - Eliminar mensajes: la tecla Suprimir, el menú contextual, los mensajes destacados y la selección de varios usan ahora la misma ventana y las mismas reglas, y Alt+D elimina dentro de ella. En una selección mixta, "Eliminar para todos" elimina para todos los mensajes que lo permiten y los demás solo para ti, y la ventana lo avisa. Mientras la petición está en camino el mensaje muestra "Eliminando para todos"; una petición rechazada o sin respuesta se anuncia y el mensaje queda como estaba (PR 1361, de tareh7z).
 - Ajustes (issue 1203): en Chats bloqueados, el texto de introducción separado se integró en su botón, que ahora dice qué desbloquea: visibilidad, inactividad, PIN y código.

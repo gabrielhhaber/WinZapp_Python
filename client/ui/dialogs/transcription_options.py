@@ -163,34 +163,32 @@ class TranscriptionOptionsMixin:
         ) == wx.YES
 
     def _on_local_auto_toggle(self, event) -> None:
-        """An entry of the automatic transcription choice was picked. "On this
-        computer" while the online one is on asks, then turns the online one
-        off; "with AI" turns the online one on (after its consent question)
-        and the local one off with it; "off" turns off whichever was on."""
+        """An entry of the automatic transcription choice was picked. The
+        entries exclude each other, so no question is asked when one replaces
+        another (the arrow keys pass through the entries between two).
+        "Online" asks the AI page's own consent question; the other entries
+        turn the online switch off, whatever the entry shown before."""
         choice = self._transcription_auto_choice
         new = auto_mode.MODES[choice.GetSelection()]
         before = getattr(self, "_auto_mode_before", auto_mode.MODE_NONE)
-        if new == before:
-            event.Skip()
-            return
-        if new == auto_mode.MODE_LOCAL and self._automatic_transcriptions()[1]:
-            if not self._ask_replace_automatic("transcription_auto_replaces_online"):
+        online_stored_on = self._automatic_transcriptions()[1]
+        if new == auto_mode.MODE_ONLINE:
+            if not online_stored_on and not self._turn_online_automatic_on():
                 choice.SetSelection(auto_mode.MODES.index(before))
                 self._sync_any_age_box()
                 return
-            # The AI page saves that choice: built now if it never was.
-            self._ai_page.auto_transcribe.SetValue(False)
-        elif new == auto_mode.MODE_ONLINE:
-            if not self._turn_online_automatic_on():
-                choice.SetSelection(auto_mode.MODES.index(before))
-                self._sync_any_age_box()
-                return
-        elif before == auto_mode.MODE_ONLINE:
-            self._ai_page.auto_transcribe.SetValue(False)
+        elif online_stored_on:
+            self._set_online_automatic(False)
         self._auto_mode_before = new
         self._sync_any_age_box()
-        self._mark_dirty()
         event.Skip()
+
+    def _set_online_automatic(self, value) -> None:
+        """The AI page's transcribe row, written like a person would; the
+        page remembers the new state, so a later tick there is a change."""
+        ai_page = self._ai_page
+        ai_page.auto_transcribe.SetValue(value)
+        ai_page._auto_before = set(ai_page.auto_list.get_checked())
 
     def _turn_online_automatic_on(self) -> bool:
         """The AI page's own question (the providers that will receive every

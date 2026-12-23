@@ -24,9 +24,3 @@ def mode_of(local: bool, online: bool) -> str:
 
 def index_of(local: bool, online: bool) -> int:
     return MODES.index(mode_of(local, online))
-
-
-def switches_of(index: int) -> tuple:
-    """(local on, online on) for the choice's entry `index`."""
-    mode = MODES[index]
-    return mode == MODE_LOCAL, mode == MODE_ONLINE

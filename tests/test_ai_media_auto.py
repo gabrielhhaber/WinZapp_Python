@@ -145,22 +145,34 @@ def test_turning_the_online_option_on_asks_before_turning_the_local_one_off(monk
     assert dialog._confirm_online_replaces_local() is True and asked == []
 
 
-def test_turning_the_local_option_on_asks_before_turning_the_online_one_off(monkeypatch):
+def test_picking_the_local_entry_turns_the_online_one_off_without_a_question(monkeypatch):
     from types import SimpleNamespace
 
-    dialog, asked = _options(local_on=True, answer=True, monkeypatch=monkeypatch)
-    dialog._ai_page.auto_transcribe.SetValue(True)
-    event = SimpleNamespace(Skip=lambda: None)
-    dialog._on_local_auto_toggle(event)
-    assert dialog._ai_page.auto_transcribe.GetValue() is False
+    dialog, asked = _options(local_on=True, answer=True, monkeypatch=monkeypatch,
+                             online_on=True)
+    ai = dialog._ai_page
+    ai.auto_list = SimpleNamespace(get_checked=lambda: [])
+    dialog._on_local_auto_toggle(SimpleNamespace(Skip=lambda: None))
+    assert ai.auto_transcribe.GetValue() is False
     assert dialog._transcription_auto_check.GetValue() is True
-    assert asked == ["transcription_auto_replaces_online"]
+    # Arrow keys pass through entries: nothing is asked on the way.
+    assert asked == []
+    assert ai._auto_before == set()
 
-    dialog, asked = _options(local_on=True, answer=False, monkeypatch=monkeypatch)
-    dialog._ai_page.auto_transcribe.SetValue(True)
-    dialog._on_local_auto_toggle(event)
-    assert dialog._transcription_auto_check.GetValue() is False
-    assert dialog._ai_page.auto_transcribe.GetValue() is True
+
+def test_picking_off_from_both_stored_on_turns_the_online_one_off(monkeypatch):
+    """An old file with both on shows "this computer"; picking "off" must not
+    leave the online switch on behind it."""
+    from types import SimpleNamespace
+    from core import auto_transcription_mode as mode
+
+    dialog, asked = _options(local_on=False, answer=True, monkeypatch=monkeypatch,
+                             online_on=True)
+    dialog._auto_mode_before = mode.MODE_LOCAL
+    ai = dialog._ai_page
+    ai.auto_list = SimpleNamespace(get_checked=lambda: [])
+    dialog._on_local_auto_toggle(SimpleNamespace(Skip=lambda: None))
+    assert ai.auto_transcribe.GetValue() is False
 
 
 def test_conversation_boxes_only_record_what_differs_from_the_scope():
@@ -292,6 +304,7 @@ def test_picking_off_turns_the_online_option_off(monkeypatch):
 
     dialog, asked = _options(local_on=False, answer=True, monkeypatch=monkeypatch,
                              online_on=True)
+    dialog._ai_page.auto_list = SimpleNamespace(get_checked=lambda: [])
     dialog._on_local_auto_toggle(SimpleNamespace(Skip=lambda: None))
     assert dialog._ai_page.auto_transcribe.GetValue() is False and asked == []
 
