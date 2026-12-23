@@ -222,8 +222,9 @@ def test_enter_before_the_index_is_ready_goes_to_the_results_when_they_arrive(bu
     dialog._on_search_enter(None)
     assert not building and "take focus" not in dialog._list.calls
     _ready(monkeypatch)
+    assert dialog._list.frozen == 0, "waiting must not leave the list frozen"
     dialog._index_ready(False)
-    assert dialog._list.rows and not building
+    assert dialog._list.rows and not building and dialog._list.frozen == 0
     assert dialog._list.calls[-3:] == [("focus", 0), ("select", 0), "take focus"]
 
 
@@ -274,6 +275,16 @@ def test_an_index_ready_after_the_query_was_erased_leaves_the_list_alone(buildin
     _ready(monkeypatch)
     dialog._index_ready(False)
     assert dialog._list.calls == before, "the row being read would jump back to the first"
+
+
+def test_enter_on_an_erased_query_acts_at_once_while_the_index_builds(building):
+    dialog = _Dialog("d")
+    dialog._populate()
+    dialog._search.text = ""
+    dialog._on_search_changed(None)
+    dialog._on_search_enter(None)
+    assert not dialog._enter_when_ready
+    assert building == [1] or "take focus" in dialog._list.calls
 
 
 def test_no_thread_for_the_build_does_not_break_the_picker(monkeypatch):
