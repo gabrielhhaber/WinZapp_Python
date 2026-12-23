@@ -180,7 +180,7 @@ def _remove_everything(self):
 
 def _sweep(self, read_keys, nothing_unread):
     from . import notify_center
-    notify_center.sweep(_center, {self._toast_tag(k) for k in read_keys}, self._toast_group())
+    notify_center.sweep(_center, {tag for k in read_keys for tag in self._toast_tags(k)}, self._toast_group())
 
 
 def _update_text(self, jid, count):

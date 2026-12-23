@@ -142,6 +142,7 @@ class _Stub:
     _hide_active_banners = NotificationManager._hide_active_banners
     _toast_tag = NotificationManager._toast_tag
     _toast_group = NotificationManager._toast_group
+    _toast_tags = NotificationManager._toast_tags
     _history_items = lambda self: []
 
     def _play_sound(self, remote_jid=""):

@@ -502,7 +502,7 @@ class TestDispatchLatency:
         toaster = _FakeToaster()
         mgr = _Stub(toaster)
         hidden = []
-        mgr._hide_active_banners = lambda: hidden.append(1)
+        mgr._hide_active_banners = lambda new_tag="": hidden.append(1)
         assert mgr._last_shown_at is None
 
         mgr._dispatch("title", "body", "j@g.us")
@@ -518,7 +518,7 @@ class TestDispatchLatency:
         mgr = _Stub(toaster)
         mgr._last_shown_at = time.monotonic()  # "just shown"
         hidden = []
-        mgr._hide_active_banners = lambda: hidden.append(1)
+        mgr._hide_active_banners = lambda new_tag="": hidden.append(1)
 
         mgr._dispatch("title", "body", "j@g.us")
 
@@ -532,7 +532,7 @@ class TestDispatchLatency:
         mgr = _Stub(toaster)
         mgr._last_shown_at = time.monotonic() - (mgr._TOAST_LIKELY_GONE_SECONDS + 1)
         hidden = []
-        mgr._hide_active_banners = lambda: hidden.append(1)
+        mgr._hide_active_banners = lambda new_tag="": hidden.append(1)
 
         mgr._dispatch("title", "body", "j@g.us")
 

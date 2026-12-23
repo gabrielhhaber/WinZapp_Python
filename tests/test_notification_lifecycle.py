@@ -793,6 +793,14 @@ class TestAChatMovedFromLidToPhone:
         m.run_queue()
         assert len(area.items) == 1 and m._ledger.is_active(A)
 
+    def test_a_chat_that_moves_back_keeps_its_notification(self):
+        area = _Area()
+        m = _made_under_lid(area)
+        m.chat_renamed(LID, A)
+        m.chat_renamed(A, LID)
+        assert m.retire_stale({LID: unread(1)}) == 0
+        assert m._ledger.is_active(LID)
+
     def test_reading_the_phone_chat_removes_the_toast_made_under_the_lid(self):
         area = _Area()
         m = _made_under_lid(area)

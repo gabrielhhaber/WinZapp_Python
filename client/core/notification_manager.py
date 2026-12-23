@@ -1201,6 +1201,13 @@ class NotificationManager:
     def chat_renamed(self, old_jid: str, new_jid: str, merged: bool = False) -> None:
         """A chat moved to another key: its notification follows, instead of
         looking like the notification of a deleted chat."""
+        # A chat moving back to a key it had: forget that earlier move first,
+        # or both ends would resolve to the same key and nothing would follow.
+        normalize = getattr(self.main_window, "_normalize_jid", None)
+        target = normalize(new_jid) if normalize else new_jid
+        earlier = getattr(self, "_renamed", {})
+        if target in earlier:
+            self._renamed = {k: v for k, v in earlier.items() if k != target}
         old, new = self._chat_key(old_jid), self._chat_key(new_jid)
         if not old or not new or old == new:
             return
