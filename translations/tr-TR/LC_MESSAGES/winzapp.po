@@ -4627,10 +4627,8 @@ msgstr "Devam eden"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/account_ui.py
 #: client/main_window/calls.py client/main_window/local_history_import_ui.py
-#: client/ui/chat_lock.py client/ui/conversation_panel/bulk_messages.py
-#: client/ui/conversation_panel/chat_menu.py
+#: client/ui/chat_lock.py client/ui/conversation_panel/chat_menu.py
 #: client/ui/conversation_panel/forwarding.py
-#: client/ui/conversation_panel/message_actions.py
 #: client/ui/conversation_panel/reactions.py
 #: client/ui/dialogs/add_member_dialog.py
 #: client/ui/dialogs/ai_result_dialog.py
@@ -8156,6 +8154,29 @@ msgid "voice_message"
 msgstr "sesli_mesaj"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "delete_cancel_sending_confirm"
+msgid "Cancel sending and delete this message?"
+msgstr "Göndermeyi iptal edip bu mesajı silmek istiyor musunuz?"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "delete_cancel_sending_confirm_bulk"
+msgid "Cancel sending and delete the selected messages (count: {count})?"
+msgstr ""
+"Göndermeyi iptal edip seçili mesajları silmek istiyor musunuz (sayı: "
+"{count})?"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/conversation_panel/delete_flow.py
+msgctxt "delete_changed_meanwhile"
+msgid ""
+"The messages changed while you were deciding, so nothing was deleted. Try "
+"again."
+msgstr ""
+"Siz karar verirken mesajlar değişti, bu nedenle hiçbir şey silinmedi. Tekrar"
+" deneyin."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/archived_panel.py
 #: client/ui/conversation_panel/chat_menu.py
 msgctxt "delete_chat"
@@ -8226,42 +8247,39 @@ msgid "Removing contact…"
 msgstr "Kişi kaldırılıyor…"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/conversation_panel/bulk_messages.py
-#: client/ui/conversation_panel/message_actions.py
+#: client/ui/conversation_panel/delete_flow.py
+#, python-brace-format
+msgctxt "delete_everyone_summary"
+msgid ""
+"Delete requests sent: {sent}. Refused: {refused}. Not known: {unknown}. "
+"Messages that were not deleted stay in the chat."
+msgstr ""
+"Gönderilen silme istekleri: {sent}. Reddedilen: {refused}. Sonucu "
+"bilinmeyen: {unknown}. Silinmeyen mesajlar sohbette kalır."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/conversation_panel/delete_dialog.py
 msgctxt "delete_for_everyone"
 msgid "Delete for everyone"
 msgstr "Herkesten sil"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/conversation_panel/bulk_messages.py
-#, python-brace-format
-msgctxt "delete_for_everyone_bulk_failed"
-msgid ""
-"Messages that could not be deleted for everyone: {count}. They may be too "
-"old or you may not have permission."
-msgstr ""
-"Herkesten silinemeyen mesaj sayısı: {count}. Mesajlar çok eski olabilir veya"
-" yetkiniz olmayabilir."
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/conversation_panel/message_actions.py
+#: client/ui/conversation_panel/delete_flow.py
 msgctxt "delete_for_everyone_failed"
 msgid ""
-"The message could not be deleted for everyone. It may be too old or you may "
-"not have permission."
+"The message could not be deleted for everyone. WhatsApp refused the request "
+"or you do not have permission."
 msgstr ""
-"Mesaj herkesten silinemedi. Mesaj çok eski olabilir veya yetkiniz "
-"olmayabilir."
+"Mesaj herkesten silinemedi. WhatsApp isteği reddetti veya yetkiniz yok."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/conversation_panel/bulk_messages.py
-#: client/ui/conversation_panel/message_actions.py
+#: client/ui/conversation_panel/delete_dialog.py
 msgctxt "delete_for_me"
 msgid "Delete for me"
 msgstr "Benden sil"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/conversation_panel/message_actions.py
+#: client/ui/conversation_panel/delete_flow.py
 #, python-brace-format
 msgctxt "delete_for_me_bulk_failed"
 msgid ""
@@ -8272,7 +8290,7 @@ msgstr ""
 "{count}. Hâlâ orada olabilirler."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/conversation_panel/message_actions.py
+#: client/ui/conversation_panel/delete_flow.py
 msgctxt "delete_for_me_failed"
 msgid ""
 "The message was removed from WinZapp, but it could not be deleted on your "
@@ -8293,14 +8311,13 @@ msgstr ""
 "ayrılmak için Gruptan ayrıl seçeneğini kullanın."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/conversation_panel/message_actions.py
+#: client/ui/conversation_panel/delete_dialog.py
 msgctxt "delete_media_from_phone"
 msgid "Also delete the &media from your phone"
 msgstr "&Medyayı telefondan da sil"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/conversation_panel/bulk_messages.py
-#: client/ui/conversation_panel/message_actions.py
+#: client/ui/conversation_panel/delete_flow.py
 #: client/ui/conversation_panel/message_menu.py
 #: client/ui/dialogs/conversation_data_dialog.py
 msgctxt "delete_message"
@@ -8308,30 +8325,70 @@ msgid "Delete message"
 msgstr "Mesajı sil"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/conversation_panel/bulk_messages.py
-#: client/ui/conversation_panel/message_actions.py
 msgctxt "delete_messages_bulk_title"
 msgid "Delete selected messages"
 msgstr "Seçili mesajları sil"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/conversation_panel/message_actions.py
+#, python-brace-format
+msgctxt "delete_mixed_sending_confirm"
+msgid ""
+"Delete the selected messages for you (count: {count})? Messages that are not"
+" sent yet will not be sent."
+msgstr ""
+"Seçili mesajlar sizden silinsin mi (sayı: {count})? Henüz gönderilmemiş "
+"mesajlar gönderilmeyecek."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "delete_msg_confirm"
 msgid "Are you sure you want to delete this message?"
 msgstr "Bu mesajı silmek istediğinizden emin misiniz?"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/conversation_panel/message_actions.py
 #, python-brace-format
 msgctxt "delete_msg_confirm_bulk"
 msgid "Are you sure you want to delete the {count} selected messages?"
 msgstr "Seçili {count} mesajı silmek istediğinizden emin misiniz?"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/conversation_panel/message_actions.py
 msgctxt "delete_msg_confirm_yes"
 msgid "&Delete"
 msgstr "&Sil"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "delete_not_everyone_note"
+msgid ""
+"Not all of these messages can be deleted for everyone, so they will be "
+"deleted only for you."
+msgstr ""
+"Bu mesajların hepsi herkesten silinemez, bu yüzden yalnızca sizden "
+"silinecek."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/conversation_panel/delete_flow.py
+msgctxt "delete_request_sent"
+msgid "Delete request sent. Deletion for everyone could not be confirmed."
+msgstr "Silme isteği gönderildi. Herkesten silme doğrulanamadı."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/conversation_panel/delete_flow.py
+msgctxt "delete_request_unknown"
+msgid ""
+"The delete request may not have gone through, so it is not known whether the"
+" message was deleted for everyone. Check the chat before trying again."
+msgstr ""
+"Silme isteği gitmemiş olabilir, bu yüzden mesajın herkesten silinip "
+"silinmediği bilinmiyor. Tekrar denemeden önce sohbeti kontrol edin."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/conversation_panel/delete_flow.py
+#, python-brace-format
+msgctxt "delete_requests_sent"
+msgid ""
+"Delete requests sent (count: {count}). Deletion for everyone could not be "
+"confirmed."
+msgstr ""
+"Gönderilen silme istekleri (adet: {count}). Herkesten silme doğrulanamadı."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/message_menu.py
@@ -19537,6 +19594,16 @@ msgstr ""
 "Bu durum artık sizinkiler arasında değil: süresi doldu veya zaten silindi."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "status_delete_pending"
+msgid "Deleting for everyone"
+msgstr "Herkesten siliniyor"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "status_delete_requested"
+msgid "Delete requested, not confirmed"
+msgstr "Silme istendi, doğrulanmadı"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/status_tab/status_dialogs.py
 msgctxt "status_deleted"
 msgid "Status deleted."
@@ -21244,8 +21311,8 @@ msgid "Chats cleared."
 msgstr "Sohbetler temizlendi."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/conversation_panel/bulk_messages.py
 #: client/ui/conversation_panel/chat_list_selection.py
+#: client/ui/conversation_panel/delete_flow.py
 msgctxt "success_delete"
 msgid "Deleted successfully."
 msgstr "Başarıyla silindi."

@@ -5,6 +5,7 @@ MainWindow instance, so every attribute set in MainWindow.__init__ is
 available here.
 """
 
+from core.revoke_outcome import RevokeOutcome, classify_revoke_response
 import logging
 import requests
 import threading
@@ -129,7 +130,8 @@ class MessageActionsMixin:
         the phone's own storage. It is always sent: left out, the library
         underneath defaults it to true.
 
-        Returns True only when the server confirms the revoke. WPP.chat.delete-
+        Returns a RevokeOutcome (truthy only when the request was accepted, see
+        core/revoke_outcome.py: accepted is not confirmed). WPP.chat.delete-
         Message resolves the target through getMessageById, which needs the FULL
         serialized id (`<fromMe>_<chatId>_<id>[_<participant>]`) — a hardcoded
         `true_` prefix made it fail to find (and therefore not revoke) messages
@@ -163,14 +165,14 @@ class MessageActionsMixin:
         }
         try:
             r = api_post(url, json=payload, headers=headers, timeout=15)
-            if r.status_code in (200, 201):
-                return True
-            logging.error("[delete_for_everyone] HTTP %s for %s: %s",
-                          r.status_code, full_id, r.text[:300])
-            return False
+            outcome = classify_revoke_response(r.status_code, r.text)
+            if outcome is not RevokeOutcome.ACCEPTED:
+                logging.error("[delete_for_everyone] %s (HTTP %s) for %s: %s",
+                              outcome.value, r.status_code, full_id, r.text[:300])
+            return outcome
         except Exception as exc:
             logging.error("[delete_for_everyone] exception for %s: %s", full_id, exc)
-            return False
+            return RevokeOutcome.UNKNOWN
 
     def delete_message_for_me(self, remote_jid: str, msg_key: dict,
                               delete_media: bool = True) -> bool:

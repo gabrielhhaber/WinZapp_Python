@@ -189,6 +189,7 @@ class _Panel(PinnedMessagesMixin):
     """Stub carrying exactly what the handlers under test touch."""
 
     _is_separator = ConversationsPanel._is_separator
+    _persist_message_local_flag = lambda self, jid, msg: None
     _on_messages_list_key_down = ConversationsPanel._on_messages_list_key_down
     _on_conv_list_key_down = ConversationsPanel._on_conv_list_key_down
     _handle_chat_selection_key = ConversationsPanel._handle_chat_selection_key
@@ -205,13 +206,20 @@ class _Panel(PinnedMessagesMixin):
     _on_mass_forward_messages = ConversationsPanel._on_mass_forward_messages
     _on_mass_save_messages = ConversationsPanel._on_mass_save_messages
     _on_mass_delete_messages = ConversationsPanel._on_mass_delete_messages
-    _apply_confirmed_revoke = ConversationsPanel._apply_confirmed_revoke
-    _on_bulk_delete_for_everyone_done = ConversationsPanel._on_bulk_delete_for_everyone_done
     _announce_phone_delete_failed = ConversationsPanel._announce_phone_delete_failed
-    _confirm_local_only_delete = ConversationsPanel._confirm_local_only_delete
-    _confirm_local_delete = ConversationsPanel._confirm_local_delete
-    _add_delete_media_checkbox = ConversationsPanel._add_delete_media_checkbox
     _delete_target_jid = ConversationsPanel._delete_target_jid
+    _delete_messages = ConversationsPanel._delete_messages
+    _carry_out_delete = ConversationsPanel._carry_out_delete
+    _live_record = ConversationsPanel._live_record
+    _live_index = ConversationsPanel._live_index
+    _pending_revokes = ConversationsPanel._pending_revokes
+    _finish_revoke = ConversationsPanel._finish_revoke
+    _remove_keyless_row = ConversationsPanel._remove_keyless_row
+    _send_delete_requests = ConversationsPanel._send_delete_requests
+    _report_delete_outcome = ConversationsPanel._report_delete_outcome
+    _cancel_unsent_message = ConversationsPanel._cancel_unsent_message
+    _delete_context = ConversationsPanel._delete_context
+    _delete_media_default = ConversationsPanel._delete_media_default
     _on_mass_copy_messages = ConversationsPanel._on_mass_copy_messages
     _message_text_with_names = ConversationsPanel._message_text_with_names
     _message_mentioned_jids = staticmethod(ConversationsPanel._message_mentioned_jids)
@@ -228,7 +236,6 @@ class _Panel(PinnedMessagesMixin):
     _focused_link_url      = ConversationsPanel._focused_link_url
     _link_url_for          = ConversationsPanel._link_url_for
     _bulk_shortcuts_enabled = ConversationsPanel._bulk_shortcuts_enabled
-    _group_admin_delete_override = ConversationsPanel._group_admin_delete_override
     _is_system_event = staticmethod(ConversationsPanel._is_system_event)
 
     _select_message_at = ConversationsPanel._select_message_at
@@ -753,125 +760,28 @@ def run_threads_inline(monkeypatch):
 
 @pytest.fixture
 def fake_delete_dialog(monkeypatch):
-    """Fakes the wx.Dialog/Panel/RadioButton/Button/sizer chain
-    _on_mass_delete_messages() builds (mirroring _on_menu_delete_message()'s
-    single-message dialog) — no running wx.App needed. Returns a dict the
-    test sets before calling the handler: result (wx.ID_OK/wx.ID_CANCEL,
-    default OK) and everyone (whether the "delete for everyone" radio ends
-    up selected when that radio was even offered).
-    """
-    radios = []
+    """Answers the one delete dialog (delete_dialog.show_delete_dialog) without
+    a window. The test sets ``result`` (wx.ID_OK / wx.ID_CANCEL) and
+    ``everyone`` (whether "for everyone" is picked when it was offered), and
+    reads back what the dialog was built from: ``plans`` and ``texts``."""
+    from core.message_delete_texts import delete_texts
+    from ui.conversation_panel.delete_dialog import DeleteDecision
 
-    class _FakeRadioButton:
-        def __init__(self, parent, label="", style=0):
-            self.label = label
-            self.style = style
-            self._value = False
-            radios.append(self)
+    state = {"result": wx.ID_OK, "everyone": False, "plans": [], "texts": []}
 
-        def SetValue(self, v):
-            self._value = v
+    def _show(parent, i18n, plan, msgs, media_default):
+        state["plans"].append(plan)
+        state["texts"].append(delete_texts(plan, i18n.t))
+        if state["result"] != wx.ID_OK:
+            return DeleteDecision(False)
+        return DeleteDecision(True, bool(state["everyone"] and plan.can_choose_scope),
+                              media_default)
 
-        def GetValue(self):
-            return self._value
-
-    class _FakeSizer:
-        def __init__(self, *a, **k):
-            pass
-
-        def Add(self, *a, **k):
-            pass
-
-    class _FakePanel:
-        def __init__(self, *a, **k):
-            pass
-
-        def SetSizer(self, *a, **k):
-            pass
-
-    class _FakeButton:
-        def __init__(self, parent, id=None, label=""):
-            self.id = id
-            self.label = label
-
-    class _FakeBtnSizer:
-        def __init__(self, *a, **k):
-            pass
-
-        def AddButton(self, *a, **k):
-            pass
-
-        def Realize(self):
-            pass
-
-    state = {"result": wx.ID_OK, "everyone": False}
-
-    class _FakeDialog:
-        def __init__(self, *a, **k):
-            pass
-
-        def SetSizer(self, *a, **k):
-            pass
-
-        def Fit(self):
-            pass
-
-        def CentreOnParent(self):
-            pass
-
-        def Bind(self, *a, **k):
-            pass
-
-        def ShowModal(self):
-            # radios[0] is always "delete for me" (RB_GROUP, defaulted True
-            # by the handler itself); radios[1], if present, is "delete for
-            # everyone" — only offered when eligible.
-            if len(radios) > 1 and state["everyone"]:
-                radios[1].SetValue(True)
-                radios[0].SetValue(False)
-            return state["result"]
-
-        def Destroy(self):
-            pass
-
-    monkeypatch.setattr(wx, "Dialog", _FakeDialog)
-    monkeypatch.setattr(wx, "Panel", _FakePanel)
-    monkeypatch.setattr(wx, "BoxSizer", _FakeSizer)
-    monkeypatch.setattr(wx, "RadioButton", _FakeRadioButton)
-    monkeypatch.setattr(wx, "Button", _FakeButton)
-    monkeypatch.setattr(wx, "StdDialogButtonSizer", _FakeBtnSizer)
-
-    state["radios"] = radios
+    monkeypatch.setattr("ui.conversation_panel.delete_flow.show_delete_dialog", _show)
     return state
 
 
-@pytest.fixture
-def fake_confirm_dialog(monkeypatch):
-    """Fakes the wx.MessageDialog _confirm_local_only_delete() builds (the
-    plain Delete/Cancel prompt for the "Me" chat's local-only delete — no
-    running wx.App needed). Returns a dict the test sets before calling the
-    handler: result (wx.ID_OK/wx.ID_CANCEL, default OK) and captures the
-    prompt/title/labels/style actually passed in."""
-    state = {"result": wx.ID_OK, "prompt": None, "title": None,
-             "labels": None, "style": None}
-
-    class _FakeMessageDialog:
-        def __init__(self, parent, message, caption, style):
-            state["prompt"] = message
-            state["title"] = caption
-            state["style"] = style
-
-        def SetOKCancelLabels(self, ok, cancel):
-            state["labels"] = (ok, cancel)
-
-        def ShowModal(self):
-            return state["result"]
-
-        def Destroy(self):
-            pass
-
-    monkeypatch.setattr(wx, "MessageDialog", _FakeMessageDialog)
-    return state
+fake_confirm_dialog = fake_delete_dialog
 
 
 class TestMassChatActions:
@@ -1128,34 +1038,40 @@ class TestMassMessageActions:
         panel = _Panel(messages=[_msg("m1", from_me=False), _msg("m2", from_me=False)])
         panel.selected_messages = {"m1", "m2"}
         panel._on_mass_delete_messages(None)
-        assert len(fake_delete_dialog["radios"]) == 1
+        assert not fake_delete_dialog["plans"][0].can_choose_scope
 
-    def test_delete_for_everyone_is_offered_when_at_least_one_message_is_from_me(
+    def test_delete_for_everyone_is_offered_only_when_it_applies_to_every_message(
         self, fake_delete_dialog, run_threads_inline
     ):
+        """One message of mine and one of someone else's: no choice between
+        scopes, because one would go to everyone and the other only here."""
         panel = _Panel(messages=[_msg("m1", from_me=True), _msg("m2", from_me=False)])
         panel.selected_messages = {"m1", "m2"}
         panel._on_mass_delete_messages(None)
-        assert len(fake_delete_dialog["radios"]) == 2
+        plan = fake_delete_dialog["plans"][0]
+        assert not plan.can_choose_scope and plan.partial_everyone
+        assert fake_delete_dialog["texts"][0].note == "delete_not_everyone_note"
 
-    def test_delete_for_everyone_revokes_eligible_messages_and_locally_removes_the_rest(
+    def test_my_own_messages_alone_get_the_choice(self, fake_delete_dialog, run_threads_inline):
+        panel = _Panel(messages=[_msg("m1", from_me=True), _msg("m2", from_me=True)])
+        panel.selected_messages = {"m1", "m2"}
+        panel._on_mass_delete_messages(None)
+        assert fake_delete_dialog["plans"][0].can_choose_scope
+
+    def test_a_mixed_selection_is_deleted_for_me_as_a_whole(
         self, fake_delete_dialog, run_threads_inline
     ):
-        """A mixed selection with "delete for everyone" chosen: only the
-        eligible (fromMe) messages get a real revoke — the other member's
-        message the user has no right to revoke is still removed from the
-        user's own view, just without calling delete_message_for_everyone
-        for it. A successful revoke keeps its own row (tombstoned in place by
-        the live/confirmed-revoke path) rather than being removed locally —
-        see test_bulk_delete_only_removes_effective_local_only_ids."""
+        """The answer asked for "everyone", but it was never offered for this
+        selection: nothing is revoked, and every message goes only from here,
+        so no message of the selection is treated differently."""
         fake_delete_dialog["everyone"] = True
         panel = _Panel(messages=[_msg("m1", from_me=True), _msg("m2", from_me=False)])
         panel.selected_messages = {"m1", "m2"}
         panel._on_mass_delete_messages(None)
-        assert [k["id"] for _jid, k in panel.main_window.deleted_for_everyone] == ["m1"]
-        assert [k["id"] for _jid, k in panel.main_window.deleted_messages] == ["m2"]
+        assert panel.main_window.deleted_for_everyone == []
+        assert sorted(k["id"] for _jid, k in panel.main_window.deleted_messages) == ["m1", "m2"]
         (removed, _focus), = panel.removed_locally
-        assert removed == {"m2"}
+        assert removed == {"m1", "m2"}
 
     def test_rows_that_stay_on_screen_lose_their_selected_marker(
         self, fake_delete_dialog, run_threads_inline
@@ -1163,7 +1079,7 @@ class TestMassMessageActions:
         """REGRESSION: the ", selected" suffix lives in the ROW TEXT
         (append_selected_marker()), so clearing selected_messages does not
         rewrite it. Only rows whose revoke SUCCEEDED were repainted, by the
-        protocolMessage coming back through _apply_confirmed_revoke(); a row
+        revoke coming back as an event; a row
         whose revoke failed stayed on screen still reading ", selected" while
         selected_messages was empty. A screen reader then announced it as
         selected and every mass-action shortcut answered "nothing selected".
@@ -1179,12 +1095,12 @@ class TestMassMessageActions:
         # The failure report is its own wx.MessageBox and its own concern
         # (test_bulk_delete_reports_partial_failure covers it); stub it out so
         # this test does not need a wx.App.
-        panel._on_bulk_delete_for_everyone_done = lambda *failed: None
+        panel._report_delete_outcome = lambda *counts: None
 
         panel._on_mass_delete_messages(None)
 
         assert panel.selected_messages == set()
-        assert sorted(refreshed) == ["m1", "m2"]
+        assert sorted(set(refreshed)) == ["m1", "m2"]
 
     def test_a_failed_delete_for_me_is_announced_instead_of_success(
         self, fake_delete_dialog, run_threads_inline
@@ -1201,7 +1117,7 @@ class TestMassMessageActions:
     ):
         panel = _Panel(messages=[_msg("m1", from_me=False)])
         panel.selected_messages = {"m1"}
-        panel._group_admin_delete_override = lambda: True
+        panel.main_window._am_group_admin = lambda chat: True
         fake_delete_dialog["everyone"] = True
         panel._on_mass_delete_messages(None)
         assert [k["id"] for _jid, k in panel.main_window.deleted_for_everyone] == ["m1"]
@@ -1216,12 +1132,11 @@ class TestMassMessageActions:
         notice["messageType"] = "groupNotification"
         panel = _Panel(messages=[notice])
         panel.selected_messages = {"m1"}
-        panel._group_admin_delete_override = lambda: True
+        panel.main_window._am_group_admin = lambda chat: True
         panel._on_mass_delete_messages(None)
         # Not even offered: fromMe is true but it's a system event, and the
-        # admin override doesn't change that — same as a lone system event
-        # in the selection, nothing makes "for everyone" eligible.
-        assert len(fake_delete_dialog["radios"]) == 1
+        # admin role doesn't change that: nothing makes "for everyone" eligible.
+        assert not fake_delete_dialog["plans"][0].can_choose_scope
 
     @pytest.mark.parametrize("handler", [
         "_on_mass_forward_messages", "_on_mass_save_messages", "_on_mass_delete_messages",
@@ -1273,14 +1188,11 @@ class TestSelfChatBulkDelete:
 
         panel._on_mass_delete_messages(None)
 
-        assert fake_confirm_dialog["prompt"] == "Delete 2 selected messages?"
-        assert fake_confirm_dialog["title"] == "delete_messages_bulk_title"
-        assert fake_confirm_dialog["labels"] == ("delete_msg_confirm_yes", "cancel")
-        # Escape must dismiss it (wxMSW only allows that when wx.CANCEL is
-        # present) and the destructive button must not be the default —
-        # this dialog is one keystroke away from a focused message.
-        assert fake_confirm_dialog["style"] & wx.CANCEL
-        assert fake_confirm_dialog["style"] & wx.CANCEL_DEFAULT
+        texts = fake_confirm_dialog["texts"][0]
+        assert texts.question == "Delete 2 selected messages?"
+        assert texts.title == "delete_messages_bulk_title"
+        assert (texts.delete_label, texts.cancel_label) == ("delete_msg_confirm_yes", "cancel")
+        assert not fake_confirm_dialog["plans"][0].can_choose_scope
 
     def test_an_unrewritten_artifact_key_is_deleted_against_the_chat(
         self, fake_confirm_dialog, run_threads_inline

@@ -34,7 +34,10 @@ Where to look (and where new code goes):
     typing_row               the temporary "X is typing..." last row (not a message)
     history_loading          loading older history into the open conversation
     message_menu             message context menu and read-only actions
-    message_actions          star, pin, delete, cancel, edit, resend
+    message_actions          star, pin, edit, resend, removing rows by id
+    delete_flow              deleting one or many messages: ask, check again, carry out, report
+    delete_dialog            the one delete dialog
+    pending_cancel           cancelling a message that is still being sent
     message_stars            sequential star jobs, explicit old-star migration
     message_labels           the user's own label on a message (set, edit, remove)
     message_accels           accelerator handlers for messages

@@ -51,96 +51,22 @@ def _call_after_runs_now(monkeypatch):
     import wx
     monkeypatch.setattr(wx, "CallAfter", lambda fn, *a, **k: fn(*a, **k))
 
-class _FakeRadioButton:
-    _all = []
-
-    def __init__(self, parent, label="", style=0):
-        self._value = False
-        _FakeRadioButton._all.append(self)
-
-    def SetValue(self, v):
-        self._value = v
-
-    def GetValue(self):
-        return self._value
-
-
-class _FakeSizer:
-    def __init__(self, *a, **k):
-        pass
-
-    def Add(self, *a, **k):
-        pass
-
-
-class _FakePanel:
-    def __init__(self, *a, **k):
-        pass
-
-    def SetSizer(self, *a, **k):
-        pass
-
-
-class _FakeButton:
-    def __init__(self, parent, id=None, label=""):
-        pass
-
-
-class _FakeBtnSizer:
-    def __init__(self, *a, **k):
-        pass
-
-    def AddButton(self, *a, **k):
-        pass
-
-    def Realize(self):
-        pass
-
-
-def _make_fake_dialog(result, everyone_selected):
-    class _FakeDialog:
-        def __init__(self, *a, **k):
-            pass
-
-        def SetSizer(self, *a, **k):
-            pass
-
-        def Fit(self):
-            pass
-
-        def CentreOnParent(self):
-            pass
-
-        def Bind(self, *a, **k):
-            pass
-
-        def ShowModal(self):
-            if len(_FakeRadioButton._all) > 1 and everyone_selected:
-                _FakeRadioButton._all[1].SetValue(True)
-                _FakeRadioButton._all[0].SetValue(False)
-            return result
-
-        def Destroy(self):
-            pass
-
-    return _FakeDialog
-
-
 def _patch_delete_dialog(monkeypatch, result=wx.ID_OK, everyone_selected=False,
                          tmp_path=None):
-    _FakeRadioButton._all = []
+    """Answer the one delete dialog without a window."""
+    from ui.conversation_panel.delete_dialog import DeleteDecision
     if tmp_path is not None:
         # _cancel_pending_message() drops the pre-cached copies of a send that
         # was genuinely stopped, and data_path() refuses to answer without an
         # active account — same redirect tests/test_message_cancel_race.py uses.
-        import ui.conversations as conversations
         patch_conversations_global(monkeypatch, "data_path", lambda name: str(tmp_path / name))
-    monkeypatch.setattr(wx, "Dialog", _make_fake_dialog(result, everyone_selected))
-    monkeypatch.setattr(wx, "Panel", _FakePanel)
-    monkeypatch.setattr(wx, "BoxSizer", _FakeSizer)
-    monkeypatch.setattr(wx, "RadioButton", _FakeRadioButton)
-    monkeypatch.setattr(wx, "Button", _FakeButton)
-    monkeypatch.setattr(wx, "StdDialogButtonSizer", _FakeBtnSizer)
+
+    def _show(parent, i18n, plan, msgs, media_default):
+        if result != wx.ID_OK:
+            return DeleteDecision(False)
+        return DeleteDecision(True, bool(everyone_selected and plan.can_choose_scope), True)
+
+    monkeypatch.setattr("ui.conversation_panel.delete_flow.show_delete_dialog", _show)
 
 
 class _I18n:
@@ -154,10 +80,17 @@ class _FakeMainWindow:
         self.for_me_calls = []
         self.cancel_calls = []
         self.i18n = _I18n()
+        self.settings = {"user_interface": {}}
         self.message_queue = self
 
     def _is_self_jid(self, jid):
         return False
+
+    def _am_group_admin(self, chat):
+        return False
+
+    def output(self, text, interrupt=False):
+        pass
 
     def delete_message_for_everyone(self, jid, key, delete_media=True):
         self.everyone_calls.append((jid, key))
@@ -191,11 +124,19 @@ class _FakeMainWindow:
 
 class _DeleteStub:
     _on_menu_delete_message     = ConversationsPanel._on_menu_delete_message
-    _confirm_local_delete = ConversationsPanel._confirm_local_delete
-    _add_delete_media_checkbox = ConversationsPanel._add_delete_media_checkbox
-    _delete_message_for_me_only = ConversationsPanel._delete_message_for_me_only
-    _delete_message_for_everyone_keep_row = ConversationsPanel._delete_message_for_everyone_keep_row
-    _apply_confirmed_revoke     = ConversationsPanel._apply_confirmed_revoke
+    _delete_messages            = ConversationsPanel._delete_messages
+    _carry_out_delete           = ConversationsPanel._carry_out_delete
+    _live_record                = ConversationsPanel._live_record
+    _live_index                = ConversationsPanel._live_index
+    _pending_revokes = ConversationsPanel._pending_revokes
+    _finish_revoke = ConversationsPanel._finish_revoke
+    _remove_keyless_row = ConversationsPanel._remove_keyless_row
+    _send_delete_requests       = ConversationsPanel._send_delete_requests
+    _report_delete_outcome      = ConversationsPanel._report_delete_outcome
+    _cancel_unsent_message      = ConversationsPanel._cancel_unsent_message
+    _delete_context             = ConversationsPanel._delete_context
+    _delete_media_default       = ConversationsPanel._delete_media_default
+    _announce_phone_delete_failed = ConversationsPanel._announce_phone_delete_failed
     _delete_target_jid          = ConversationsPanel._delete_target_jid
     # The real helper, not a stand-in: the cancelled_pending branch delegates
     # to it, and what it does with a cancel() that could not stop the send is
@@ -217,6 +158,12 @@ class _DeleteStub:
 
     def remove_messages_by_id(self, ids, focus_previous=False):
         self.removed_ids.append(set(ids))
+
+    def _refresh_message_rows_by_ids(self, ids):
+        pass
+
+    def _persist_message_local_flag(self, jid, msg):
+        pass
 
     def _hide_media_transfer_gauge(self):
         self.gauge_hidden += 1

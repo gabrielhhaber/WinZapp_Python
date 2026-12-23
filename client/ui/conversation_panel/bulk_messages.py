@@ -17,12 +17,6 @@ from core.message_copy_format import (
     copy_asks_first, copy_fields_from_settings,
     format_copy_line)
 from core.call_log import is_call_log
-from core.phone_delete import has_phone_copy
-from core.reply_failure import is_missing_quote_failure
-from ui.conversation_panel.delete_dialog_keys import (
-    bind_enter_confirms_delete, delete_needs_dialog)
-from ui.dialogs.confirmation_prefs import (
-    CONFIRM_DELETE_MESSAGE, confirmation_enabled)
 from core.copied_count import copied_messages_text
 from core.save_location import resolve_save_dialog_folder
 
@@ -301,196 +295,33 @@ class BulkMessagesMixin:
         self.selected_messages.clear()
         self._refresh_message_rows_by_ids(saved_ids)
 
-    def _group_admin_delete_override(self) -> bool:
-        """True when the user is an admin of the currently open group — same
-        check _on_menu_delete_message() does for a single message, pulled
-        out so the bulk delete dialog can compute it once instead of once
-        per selected message (it doesn't depend on which message: an admin
-        can revoke ANY message in their own group, not just their own)."""
-        if not self.conversation:
-            return False
-        conv_jid = self.conversation.get("remoteJid", "")
-        if not conv_jid.endswith("@g.us"):
-            return False
-        return self.main_window._am_group_admin(self.conversation)
-
     def _on_mass_delete_messages(self, event):
-        """Same delete-scope dialog _on_menu_delete_message() shows for a
-        single message — radio buttons for "delete for me"/"delete for
-        everyone" plus Apagar/Cancelar — applied to every selected message
-        instead of the old plain Yes/No "apagar N mensagens?" confirmation.
-        In the "Me" chat that scope dialog is replaced by a plain Delete/
-        Cancel confirmation, since "for everyone" is a no-op there."""
+        """Delete the selected messages with the common flow (delete_flow.py):
+        one dialog for the whole selection."""
         i18n = self.main_window.i18n
-        if not self.selected_messages: return
-
-        msgs_to_delete = []
-        skipped_calls = 0
-        for msg_id in self.selected_messages:
-            msg = next((m for m in self._sorted_messages if not self._is_separator(m) and m.get("key", {}).get("id") == msg_id), None)
-            # A selected call record takes no part in a mass action (it can
-            # still be deleted on its own from its context menu); the delete
-            # dialog below counts only what it will actually remove.
-            if msg and is_call_log(msg):
-                skipped_calls += 1
-            elif msg:
-                msgs_to_delete.append(msg)
-        if not msgs_to_delete:
+        if not self.selected_messages:
+            return
+        by_id = {m.get("key", {}).get("id"): m for m in self._sorted_messages
+                 if not self._is_separator(m)}
+        msgs = [by_id[i] for i in self.selected_messages if i in by_id]
+        # A selected call record takes no part in a mass action (it can still
+        # be deleted on its own from its context menu).
+        skipped_calls = sum(1 for m in msgs if is_call_log(m))
+        msgs = [m for m in msgs if not is_call_log(m)]
+        if not msgs:
             self.selected_messages.clear()
             if skipped_calls:
                 # Never a silent no-op for a screen-reader user.
                 self.main_window.output(i18n.t("call_log_action_unavailable"), interrupt=True)
             return
-
-        conv_jid = self.conversation.get("remoteJid", "") if self.conversation else ""
-        is_self_chat = bool(conv_jid) and self.main_window._is_self_jid(conv_jid)
-
-        admin_override = self._group_admin_delete_override()
-
-        def _can_delete_for_all(msg):
-            if self._is_system_event(msg) or is_missing_quote_failure(msg):
-                return False
-            return admin_override or msg.get("key", {}).get("fromMe", False)
-
-        # The "Me" chat has only one participant, so "delete for everyone" is
-        # a no-op there for every message in the selection — same reasoning
-        # _on_menu_delete_message() applies to a single message (issue #73).
-        # Skip the for-me/for-everyone dialog entirely and go straight to a
-        # plain Delete/Cancel confirmation (issue #95). Only the scope choice
-        # is skipped: the delete itself goes through the same worker and the
-        # same local-removal tail as every other bulk delete.
-        if is_self_chat:
-            confirmed, delete_media = self._confirm_local_delete(msgs_to_delete)
-            if not confirmed:
-                return
-            for_everyone = False
-        else:
-            any_eligible = any(_can_delete_for_all(m) for m in msgs_to_delete)
-
-            # Only "for me" possible and the confirmation off: nothing to ask
-            # (issue #1045); the media follows the Settings default.
-            if not delete_needs_dialog(
-                any_eligible,
-                confirmation_enabled(self.main_window, CONFIRM_DELETE_MESSAGE),
-            ):
-                for_everyone = False
-                delete_media = self._delete_media_default()
-            else:
-
-                dlg = wx.Dialog(
-                    self,
-                    title=i18n.t("delete_messages_bulk_title"),
-                    style=wx.DEFAULT_DIALOG_STYLE,
-                )
-                panel = wx.Panel(dlg)
-                sizer = wx.BoxSizer(wx.VERTICAL)
-
-                rb_me = wx.RadioButton(panel, label=i18n.t("delete_for_me"), style=wx.RB_GROUP)
-                rb_me.SetValue(True)
-                sizer.Add(rb_me, 0, wx.ALL, 8)
-
-                rb_all = None
-                if any_eligible:
-                    rb_all = wx.RadioButton(panel, label=i18n.t("delete_for_everyone"))
-                    sizer.Add(rb_all, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
-
-                media_box = self._add_delete_media_checkbox(panel, sizer, msgs_to_delete)
-
-                btn_sizer  = wx.StdDialogButtonSizer()
-                ok_btn     = wx.Button(panel, wx.ID_OK,     label=i18n.t("delete_messages_bulk_title"))
-                cancel_btn = wx.Button(panel, wx.ID_CANCEL, label=i18n.t("cancel"))
-                btn_sizer.AddButton(ok_btn)
-                btn_sizer.AddButton(cancel_btn)
-                btn_sizer.Realize()
-                sizer.Add(btn_sizer, 0, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
-
-                panel.SetSizer(sizer)
-                dlg_sizer = wx.BoxSizer(wx.VERTICAL)
-                dlg_sizer.Add(panel, 1, wx.EXPAND)
-                dlg.SetSizer(dlg_sizer)
-                dlg.Fit()
-                dlg.CentreOnParent()
-                bind_enter_confirms_delete(dlg)
-
-                result       = dlg.ShowModal()
-                for_everyone = rb_all.GetValue() if rb_all else False
-                delete_media = media_box.GetValue() if media_box else True
-                dlg.Destroy()
-
-                if result != wx.ID_OK:
-                    return
-
-        # Only messages whose effective scope is "for me" disappear from
-        # WinZapp. A successful revoke-for-everyone must keep its row so the
-        # live protocolMessage can repaint it as "message deleted" in place.
-        local_delete_ids = {
-            msg.get("key", {}).get("id", "")
-            for msg in msgs_to_delete
-            if not (for_everyone and _can_delete_for_all(msg))
-        }
-        local_delete_ids.discard("")
-
-        def _delete_bg():
-            failed = 0
-            failed_for_me = 0
-            for msg in msgs_to_delete:
-                if is_missing_quote_failure(msg):
-                    continue  # Local UUID only: there is no WhatsApp message to delete.
-                msg_key = dict(msg.get("key", {}))
-                jid = self._delete_target_jid(msg_key)
-                if not jid:
-                    continue
-                # Per message, never once for the batch: a mixed selection
-                # can contain items that cannot be revoked for everyone. Those
-                # still use the local-only API and are the only rows removed.
-                if for_everyone and _can_delete_for_all(msg):
-                    ok = self.main_window.delete_message_for_everyone(
-                        jid, msg_key, delete_media=delete_media)
-                    if ok:
-                        wx.CallAfter(self._apply_confirmed_revoke, msg, jid)
-                    else:
-                        failed += 1
-                else:
-                    ok = self.main_window.delete_message_for_me(
-                        jid, msg_key, delete_media=delete_media)
-                    if not ok and has_phone_copy(msg):
-                        failed_for_me += 1
-            wx.CallAfter(self._on_bulk_delete_for_everyone_done, failed, failed_for_me)
-
-        threading.Thread(target=_delete_bg, daemon=True, name="bulk_messages-delete_bg").start()
-
-        if local_delete_ids:
-            self.remove_messages_by_id(local_delete_ids, focus_previous=True)
-        # The whole selection, not just the rows that go away: the ", selected"
+        if not self._delete_messages(msgs):
+            return
+        # The whole selection, not just the rows that went away: the ", selected"
         # suffix lives in the ROW TEXT (append_selected_marker()), and clearing
-        # selected_messages below does not rewrite it. Only rows whose revoke
-        # succeeded get repainted, by the protocolMessage coming back through
-        # _apply_confirmed_revoke(); a row whose revoke FAILED stayed on screen
-        # reading ", selected" forever while selected_messages was empty -- so
-        # a screen reader announced it as selected and every mass-action
-        # shortcut answered "nothing selected". Same reasoning, and the same
-        # fix, as the note in _on_mass_star_messages().
+        # selected_messages does not rewrite it. A row that stayed (its revoke
+        # is pending or failed) would otherwise read ", selected" forever while
+        # every mass-action shortcut answered "nothing selected".
         still_marked = list(self.selected_messages)
         self.selected_messages.clear()
         if still_marked:
             self._refresh_message_rows_by_ids(still_marked)
-
-    def _on_bulk_delete_for_everyone_done(self, failed_count: int, failed_for_me: int = 0):
-        """Report the batch's real outcome instead of an unconditional
-        "success" (issue: a screen-reader user was told a delete succeeded
-        while one or more messages silently stayed on everyone else's copy).
-        *failed_count* counts the "delete for everyone" revokes, whose rows
-        stay; *failed_for_me* the rows already removed here whose message may
-        still be on the phone (issue #1185).
-        """
-        i18n = self.main_window.i18n
-        if failed_count:
-            wx.MessageBox(
-                i18n.t("delete_for_everyone_bulk_failed").format(count=failed_count),
-                i18n.t("delete_message"),
-                wx.OK | wx.ICON_WARNING,
-            )
-        if failed_for_me:
-            self._announce_phone_delete_failed(failed_for_me)
-        elif not failed_count:
-            self.main_window.output(i18n.t("success_delete"), interrupt=True)

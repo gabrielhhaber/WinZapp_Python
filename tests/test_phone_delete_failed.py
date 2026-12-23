@@ -8,7 +8,6 @@ import pytest
 import wx
 
 from core.phone_delete import has_phone_copy
-from ui.conversations import ConversationsPanel
 
 JID = "5511999999999@s.whatsapp.net"
 
@@ -34,68 +33,62 @@ def test_only_a_real_whatsapp_message_has_a_phone_copy(message, expected):
     assert has_phone_copy(message) is expected
 
 
-class _Panel:
-    _delete_message_for_me_only = ConversationsPanel._delete_message_for_me_only
-    _announce_phone_delete_failed = ConversationsPanel._announce_phone_delete_failed
-    _on_bulk_delete_for_everyone_done = ConversationsPanel._on_bulk_delete_for_everyone_done
-    _delete_target_jid = ConversationsPanel._delete_target_jid
-
-    def __init__(self, accepted):
-        self.spoken, self.removed = [], []
-        self.conversation = {"remoteJid": JID}
-        self.main_window = SimpleNamespace(
-            i18n=SimpleNamespace(
-                t=lambda key: key + " {count}" if key.endswith("bulk_failed") else key),
-            _is_self_jid=lambda jid: False,
-            delete_message_for_me=lambda jid, key, delete_media=True: accepted,
-            output=lambda text, interrupt=False: self.spoken.append(text))
-
-    def remove_messages_by_id(self, ids, focus_previous=False):
-        self.removed.append(ids)
+def _panel(*, accepted):
+    from tests.delete_flow_stub import FlowPanel
+    panel = FlowPanel(JID, messages=[_msg()], accept_local=accepted)
+    panel.main_window.i18n = SimpleNamespace(
+        t=lambda key: key + " {count}" if key.endswith("bulk_failed") else key)
+    return panel
 
 
-@pytest.fixture(autouse=True)
-def _call_after_runs_now(monkeypatch):
-    monkeypatch.setattr(wx, "CallAfter", lambda fn, *args: fn(*args))
+def _delete(panel, monkeypatch, message):
+    from tests.delete_flow_stub import run_delete
+    panel._sorted_messages = [message]
+    # Not mine, in a private chat: only "for me" exists, as in the original report.
+    message["key"]["fromMe"] = False
+    run_delete(panel, monkeypatch, lambda: panel._on_menu_delete_message(0))
 
 
-def _delete(panel, message):
-    before = set(threading.enumerate())
-    panel._delete_message_for_me_only(message, message["key"]["id"], 0)
-    for thread in set(threading.enumerate()) - before:
-        thread.join(timeout=2)
-
-
-def test_a_failed_delete_is_spoken_and_the_row_still_goes():
-    panel = _Panel(accepted=False)
-    _delete(panel, _msg())
+def test_a_failed_delete_is_spoken_and_the_row_still_goes(monkeypatch):
+    panel = _panel(accepted=False)
+    _delete(panel, monkeypatch, _msg())
     assert panel.removed == [{"3EB0AA"}]
-    assert panel.spoken == ["delete_for_me_failed"]
+    assert panel.main_window.spoken == ["delete_for_me_failed"]
 
 
-def test_an_accepted_delete_says_nothing():
-    panel = _Panel(accepted=True)
-    _delete(panel, _msg())
+def test_an_accepted_single_delete_says_nothing(monkeypatch):
+    panel = _panel(accepted=True)
+    _delete(panel, monkeypatch, _msg())
     assert panel.removed == [{"3EB0AA"}]
-    assert panel.spoken == []
+    assert panel.main_window.spoken == []
 
 
-def test_a_group_notice_is_not_reported():
-    panel = _Panel(accepted=False)
-    _delete(panel, _msg(messageType="groupNotification"))
-    assert panel.spoken == []
+def test_a_group_notice_is_not_reported_as_failed(monkeypatch):
+    panel = _panel(accepted=False)
+    _delete(panel, monkeypatch, _msg(messageType="groupNotification"))
+    assert "delete_for_me_failed" not in panel.main_window.spoken
 
 
-def test_the_batch_does_not_claim_success_for_what_stayed_on_the_phone(monkeypatch):
+@pytest.mark.parametrize("sent, refused, unknown, failed_for_me, spoken, box", [
+    (0, 0, 0, 0, ["success_delete"], []),
+    (0, 0, 0, 1, ["delete_for_me_failed"], []),
+    (0, 0, 0, 3, ["delete_for_me_bulk_failed 3"], []),
+    (1, 0, 0, 0, ["delete_request_sent"], []),
+    (3, 0, 0, 0, ["delete_requests_sent 3"], []),
+    (0, 1, 0, 0, [], ["delete_for_everyone_failed"]),
+    (0, 0, 1, 0, ["delete_request_unknown"], []),
+    (0, 2, 0, 0, [], ["delete_everyone_summary 0 2 0"]),
+    (0, 2, 0, 3, ["delete_for_me_bulk_failed 3"], ["delete_everyone_summary 0 2 0"]),
+    (3, 2, 1, 0, [], ["delete_everyone_summary 3 2 1"]),
+])
+def test_the_outcome_says_what_really_happened(sent, refused, unknown, failed_for_me, spoken,
+                                               box, monkeypatch):
     boxes = []
     monkeypatch.setattr(wx, "MessageBox", lambda *args: boxes.append(args[0]))
-    for failed, failed_for_me, spoken, box in (
-            (0, 0, ["success_delete"], []),
-            (0, 1, ["delete_for_me_failed"], []),
-            (0, 3, ["delete_for_me_bulk_failed 3"], []),
-            (2, 0, [], ["delete_for_everyone_bulk_failed 2"]),
-            (2, 3, ["delete_for_me_bulk_failed 3"], ["delete_for_everyone_bulk_failed 2"])):
-        panel = _Panel(accepted=True)
-        boxes.clear()
-        panel._on_bulk_delete_for_everyone_done(failed, failed_for_me)
-        assert (panel.spoken, boxes) == (spoken, box)
+    panel = _panel(accepted=True)
+    panel.main_window.i18n = SimpleNamespace(t=lambda key: (
+        key + " {count}" if key.endswith(("bulk_failed", "requests_sent"))
+        else key + " {sent} {refused} {unknown}" if key.endswith("summary") else key))
+    panel._report_delete_outcome(sent, refused, failed_for_me, True, unknown)
+    assert panel.main_window.spoken == spoken
+    assert boxes == box

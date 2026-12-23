@@ -6,11 +6,15 @@ layout draws (ui/wa_views/), so that the two can never disagree. No wx, no
 catalog.
 """
 
+from core.revoked_record import is_revoked_record
+
 #: Catalog key of each stage.
 STAGE_KEYS = {
     "pending": "status_pending",
     "failed": "status_failed",
     "unconfirmed": "status_unconfirmed",
+    "delete_pending": "status_delete_pending",
+    "delete_requested": "status_delete_requested",
     "sent": "status_sent",
     "delivered": "status_delivered",
     "read": "status_read",
@@ -25,6 +29,11 @@ def message_stage(msg, receipts_meaningless=lambda: False) -> str:
     "Me" chat has no second person to deliver to, so only pending and failed
     mean anything there (issue #95). It is a call because it costs a lookup the
     first answers do not need."""
+    # A delete for everyone that was asked for and not confirmed by the revoke
+    # coming back: the content is still here, and saying so is the honest word.
+    delete = msg.get("_delete_requested")
+    if delete and not is_revoked_record(msg):
+        return "delete_pending" if delete == "pending" else "delete_requested"
     # Locally-queued messages have their own pending status.
     if msg.get("_local_pending"):
         return "pending"

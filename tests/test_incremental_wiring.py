@@ -463,6 +463,8 @@ import wave  # noqa: E402
 
 from main_window import message_events as me  # noqa: E402
 from ui.conversation_panel import message_actions as ma  # noqa: E402
+from ui.conversation_panel import delete_flow as df  # noqa: E402
+from ui.conversation_panel import pending_cancel as pc  # noqa: E402
 
 
 class _FakeQueue:
@@ -529,7 +531,7 @@ class _FakeSendMW:
 
 
 class _SendPanel:
-    _record_position = staticmethod(ma.MessageActionsMixin._record_position)
+    _record_position = staticmethod(pc.PendingCancelMixin._record_position)
 
     """Fake conversation panel exposing the REAL mixin methods the send
     path calls on self."""
@@ -911,87 +913,45 @@ def test_send_finish_timeout_falls_back_and_late_result_is_discarded(send_env, m
 # fake selves — same headless pattern as the send harness above.
 
 from ui.conversation_panel import message_actions as ma  # noqa: E402
+from ui.conversation_panel import delete_flow as df  # noqa: E402
+from ui.conversation_panel import pending_cancel as pc  # noqa: E402
 from main_window import message_events as me  # noqa: E402
 import threading  # noqa: E402
 
 
-class _FakeWxDialog:
-    """Stands in for wx.Dialog: always confirmed (ID_OK)."""
-
-    def __init__(self, parent, title=None, style=None):
-        pass
-
-    def ShowModal(self):
-        return 5100  # wx.ID_OK
-
-    def Destroy(self):
-        pass
-
-    def SetSizer(self, sizer):
-        pass
-
-    def Fit(self):
-        pass
-
-    def CentreOnParent(self):
-        pass
-
-    def Bind(self, *args, **kwargs):
-        pass
-
-
-class _FakeWxWidget:
-    def __init__(self, *a, **k):
-        self._value = False
-
-    def SetValue(self, v):
-        self._value = v
-
-    def GetValue(self):
-        return self._value
-
-    def SetSizer(self, sizer):
-        pass
-
-    def Add(self, *a, **k):
-        pass
-
-    def AddButton(self, *a, **k):
-        pass
-
-    def Realize(self):
-        pass
-
-
 @pytest.fixture
 def delete_wx(monkeypatch):
-    """Real dialog classes on the wx stub: the stub's classes cannot be
-    instantiated with args, so the delete dialog gets plain fakes."""
-    monkeypatch.setattr(ma.wx, "Dialog", _FakeWxDialog)
-    monkeypatch.setattr(ma.wx, "Panel", _FakeWxWidget)
-    monkeypatch.setattr(ma.wx, "BoxSizer", _FakeWxWidget)
-    monkeypatch.setattr(ma.wx, "RadioButton", _FakeWxWidget)
-    monkeypatch.setattr(ma.wx, "StdDialogButtonSizer", _FakeWxWidget)
-    monkeypatch.setattr(ma.wx, "Button", _FakeWxWidget)
-    monkeypatch.setattr(ma.wx, "DEFAULT_DIALOG_STYLE", 0, raising=False)
-    monkeypatch.setattr(ma.wx, "VERTICAL", 1, raising=False)
-    monkeypatch.setattr(ma.wx, "ALL", 2, raising=False)
-    monkeypatch.setattr(ma.wx, "LEFT", 4, raising=False)
-    monkeypatch.setattr(ma.wx, "RIGHT", 8, raising=False)
-    monkeypatch.setattr(ma.wx, "BOTTOM", 16, raising=False)
-    monkeypatch.setattr(ma.wx, "EXPAND", 32, raising=False)
-    monkeypatch.setattr(ma.wx, "RB_GROUP", 64, raising=False)
-    monkeypatch.setattr(ma.wx, "ID_OK", 5100, raising=False)
-    monkeypatch.setattr(ma.wx, "ID_CANCEL", 5101, raising=False)
+    """The one delete dialog answers "Delete" without a window."""
+    from ui.conversation_panel.delete_dialog import DeleteDecision
+    monkeypatch.setattr(df, "show_delete_dialog",
+                        lambda parent, i18n, plan, msgs, media_default:
+                        DeleteDecision(True, False, True))
 
 
 class _DeletePanel:
-    """Fake conversation panel for the REAL _on_menu_delete_message."""
+    """Fake conversation panel running the REAL delete flow."""
+
+    _delete_messages = df.DeleteFlowMixin._delete_messages
+    _carry_out_delete = df.DeleteFlowMixin._carry_out_delete
+    _live_record = df.DeleteFlowMixin._live_record
+    _live_index = df.DeleteFlowMixin._live_index
+    _pending_revokes = df.DeleteFlowMixin._pending_revokes
+    _finish_revoke = df.DeleteFlowMixin._finish_revoke
+    _remove_keyless_row = df.DeleteFlowMixin._remove_keyless_row
+    _send_delete_requests = df.DeleteFlowMixin._send_delete_requests
+    _report_delete_outcome = df.DeleteFlowMixin._report_delete_outcome
+    _cancel_unsent_message = df.DeleteFlowMixin._cancel_unsent_message
+    _delete_context = df.DeleteFlowMixin._delete_context
+    _delete_target_jid = df.DeleteFlowMixin._delete_target_jid
+    _delete_media_default = df.DeleteFlowMixin._delete_media_default
+    _on_menu_delete_message = df.DeleteFlowMixin._on_menu_delete_message
 
     def __init__(self, controller, msg):
         self.main_window = types.SimpleNamespace(
             i18n=_FakeI18n(),
+            settings={"user_interface": {}},
             _is_self_jid=lambda jid: False,
+            _am_group_admin=lambda chat: False,
             _incremental_controller=controller,
         )
         self.conversation = {"remoteJid": "peer@s.whatsapp.net"}
@@ -1008,9 +968,6 @@ class _DeletePanel:
     def _is_system_event(self, msg):
         return False
 
-    def _add_delete_media_checkbox(self, panel, sizer, msgs):
-        return None
-
     def remove_messages_by_id(self, ids, focus_previous=False):
         self.calls.append(("remove_messages_by_id", set(ids), focus_previous))
 
@@ -1019,16 +976,6 @@ class _DeletePanel:
 
     def _cancel_pending_message(self, msg, local_id, hold_for_echo=True):
         self.calls.append(("cancel_pending", local_id, hold_for_echo))
-
-    def _delete_message_for_me_only(self, *a, **k):
-        self.calls.append(("for_me_only",))
-
-    def _delete_message_for_everyone_keep_row(self, *a, **k):
-        self.calls.append(("for_everyone",))
-
-    def _confirm_local_delete(self, msgs):
-        self.calls.append(("confirm_local",))
-        return True, True
 
 
 def _pending_voice_msg(local_id):
@@ -1045,16 +992,16 @@ def test_delete_handler_revoke_wins_removes_incremental_note(delete_wx, monkeypa
     """H1: real delete handler, incremental branch — the note is still held
     by the NR machinery (PREPARING), revoke() wins, plain local removal."""
     discarded = []
-    monkeypatch.setattr(ma, "discard_local_media_cache",
+    monkeypatch.setattr(df, "discard_local_media_cache",
                         lambda *a: discarded.append(a))
-    monkeypatch.setattr(ma, "data_path", lambda name: "/tmp/dp/" + name)
+    monkeypatch.setattr(df, "data_path", lambda name: "/tmp/dp/" + name)
     controller = IncrementalDenoiseController()
     session = {"revoked": False, "cancel": False}
     controller.register("LID1", session)
     msg = _pending_voice_msg("LID1")
     panel = _DeletePanel(controller, msg)
 
-    ma.MessageActionsMixin._on_menu_delete_message(panel, 0)
+    panel._on_menu_delete_message(0)
 
     # Revocation reached the session flags atomically.
     assert session["revoked"] and session["cancel"]
@@ -1066,21 +1013,20 @@ def test_delete_handler_revoke_wins_removes_incremental_note(delete_wx, monkeypa
     assert panel._media_transfer_started == set()
     assert discarded == [("/tmp/dp/voice_messages", "/tmp/dp/media", "LID1")]
     # NOT the queue-cancel path and NOT a normal delete.
-    assert not any(c[0] in ("cancel_pending", "for_me_only", "for_everyone")
-                   for c in panel.calls)
+    assert not any(c[0] == "cancel_pending" for c in panel.calls)
 
 
 def test_delete_handler_revoke_lost_falls_to_queue_cancel(delete_wx, monkeypatch):
     """H1: same handler, but the send thread already transferred the note
     (or never registered it): revoke() is False and the existing
     _cancel_pending_message path applies, holding the record for the echo."""
-    monkeypatch.setattr(ma, "discard_local_media_cache", lambda *a: None)
-    monkeypatch.setattr(ma, "data_path", lambda name: "/tmp/dp/" + name)
+    monkeypatch.setattr(df, "discard_local_media_cache", lambda *a: None)
+    monkeypatch.setattr(df, "data_path", lambda name: "/tmp/dp/" + name)
     controller = IncrementalDenoiseController()
     msg = _pending_voice_msg("LID2")
     panel = _DeletePanel(controller, msg)
 
-    ma.MessageActionsMixin._on_menu_delete_message(panel, 0)
+    panel._on_menu_delete_message(0)
 
     assert panel.calls == [("cancel_pending", "LID2", True)]
 
@@ -2599,7 +2545,7 @@ def _kept_note(send_env, raw, local_id="m9"):
 
 
 class _RetryPanel:
-    _record_position = staticmethod(ma.MessageActionsMixin._record_position)
+    _record_position = staticmethod(pc.PendingCancelMixin._record_position)
 
     """Fake panel for the REAL _retry_nr_pending (voice-note handoff)."""
 
