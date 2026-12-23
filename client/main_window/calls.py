@@ -1814,7 +1814,7 @@ class CallsMixin:
                     peer_jid if is_group
                     else self._resolve_jid_for_send(peer_jid) or peer_jid
                 )
-                if attempt['cancelled']:
+                if attempt['cancelled'] or getattr(self, '_active_voice_call', None) is not call_record:
                     return
 
                 # The offer POST runs OUTSIDE _call_action_lock, for the same
