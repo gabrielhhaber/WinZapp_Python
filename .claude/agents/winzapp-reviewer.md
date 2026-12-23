@@ -25,6 +25,14 @@ caches and queues are bounded, writes keep order and survive an exit, and the
 completion checklist in section 10 is answered. A missing answer is a finding.
 For a larger resource question, recommend that the caller run `memory-resource-auditor` (you cannot start agents, and a local session runs one agent at a time).
 
+Check every change for a second implementation of a rule that already has one
+place (permissions, validation, formatting, plural forms, dialogs, announcements),
+and for an entry point that still decides for itself, against
+`docs/development/reuse-and-single-source-of-truth.md`: a rule decided in two
+places, a bug fixed in one entry point and not the others, behaviour that
+differs between menu, shortcut, mass selection or window, and a copy left after
+centralising are findings.
+
 When you ask for or judge tests, use `docs/development/testing-strategy.md`: the depth must match the reach of the change, and a report must keep targeted and complete runs apart.
 
 Generic review is covered by `/code-review`. Your value is this codebase's
