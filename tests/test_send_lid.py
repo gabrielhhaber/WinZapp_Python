@@ -8,7 +8,10 @@ import threading
 import pytest
 
 from core import send_lid
+from main_window import message_actions
 from main_window.chat_aliases import link_alias
+from main_window.message_actions import MessageActionsMixin
+from main_window.sending import SendingMixin
 
 PHONE = "5511900000001@s.whatsapp.net"
 OLD = "111@lid"
@@ -39,10 +42,13 @@ class _Response:
 def answers(monkeypatch):
     """WhatsApp's number -> @lid answer, from a worker thread's point of view."""
     calls = []
-    answer = {"response": _Response({"lid": {"_serialized": NEW}})}
+    answer = {"response": _Response({"lid": {"_serialized": NEW}}),
+              "numbers": {OLD: {"phoneNumber": "5511900000001@c.us"}}}
 
     def get(url, **_kwargs):
         calls.append(url)
+        if url.endswith("@lid"):
+            return _Response(answer["numbers"].get(url.rsplit("/", 1)[1], {}))
         if isinstance(answer["response"], Exception):
             raise answer["response"]
         return answer["response"]
@@ -66,7 +72,17 @@ def test_a_confirmed_pair_is_asked_once(answers):
     owner = _Owner()
     send_lid.confirmed_send_jid(owner, OLD)
     assert send_lid.confirmed_send_jid(owner, NEW) == NEW
+    assert send_lid.confirmed_send_jid(owner, OLD) == NEW
     assert len(calls) == 1
+
+
+def test_a_conversation_filed_under_the_old_lid_after_a_restart(answers):
+    """The new pair is already cached and the old one has no number."""
+    calls, _ = answers
+    owner = _Owner(lid=NEW)
+    assert send_lid.confirmed_send_jid(owner, OLD) == NEW
+    assert send_lid.confirmed_send_jid(owner, OLD) == NEW
+    assert len(calls) == 2  # its number, then the number's current @lid
 
 
 def test_the_old_lid_learned_again_is_checked_again(answers):
@@ -91,12 +107,18 @@ def test_without_an_answer_the_cache_is_kept_and_asked_again(answers, failure):
 
 
 @pytest.mark.parametrize("destination", [
-    "", "5511900000001@c.us", "120363000000000000@g.us", "999@lid",
+    "", "5511900000001@c.us", "120363000000000000@g.us",
 ])
 def test_nothing_else_is_asked_about(answers, destination):
     calls, _ = answers
     assert send_lid.confirmed_send_jid(_Owner(), destination) == destination
     assert not calls
+
+
+def test_a_lid_without_a_known_number_is_left_alone(answers):
+    owner = _Owner()
+    assert send_lid.confirmed_send_jid(owner, "999@lid") == "999@lid"
+    assert not owner.registered
 
 
 def test_the_window_thread_never_asks(monkeypatch):
@@ -106,7 +128,7 @@ def test_the_window_thread_never_asks(monkeypatch):
 
 
 def test_the_confirmed_pairs_are_bounded(answers, monkeypatch):
-    monkeypatch.setattr(send_lid, "MAX_CONFIRMED", 2)
+    monkeypatch.setattr(send_lid, "MAX_REMEMBERED", 2)
     owner = _Owner()
     for n in range(4):
         phone, lid = f"55119{n}@s.whatsapp.net", f"{n}@lid"
@@ -121,3 +143,21 @@ def test_the_confirmed_pairs_are_bounded(answers, monkeypatch):
 ])
 def test_the_answer_forms(body):
     assert send_lid.lid_from_pn_lid(body) == NEW
+
+
+def test_every_send_resolves_through_the_rule(answers):
+    owner = _Owner()
+    owner._resolve_jid_for_chat_state = lambda jid: owner._phone_to_lid.get(jid, jid)
+    assert SendingMixin._resolve_jid_for_send(owner, PHONE) == NEW
+
+
+def test_a_forward_goes_to_the_current_lid(answers, monkeypatch):
+    posted = []
+    monkeypatch.setattr(message_actions, "api_post", lambda url, json, **k: (
+        posted.append(json), _Response({}))[1])
+    owner = _Owner()
+    owner._serialize_msg_id = lambda jid, key: "id"
+    owner._keep_voice_on_forward = lambda msg: False
+    owner._expect_forwarded_duration = lambda jid, msg: None
+    assert MessageActionsMixin.forward_message(owner, "x@g.us", {}, PHONE) is True
+    assert posted[0]["phone"] == [NEW]

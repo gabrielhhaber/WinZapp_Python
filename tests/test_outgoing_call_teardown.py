@@ -490,3 +490,19 @@ def test_a_failed_call_link_join_leaves_no_call_behind():
     assert stub.posted == ["link/join"]
     assert stub._active_voice_call is None
     assert "group_call_join_failed" in stub.announcements
+
+
+def test_the_destination_lookup_does_not_hold_the_call_lock():
+    """It can ask WhatsApp (core/send_lid.py), and hang-up needs the lock."""
+    stub = _MainStub()
+    free = []
+
+    def resolve(jid):
+        free.append(not stub._call_action_lock.locked())
+        return jid
+
+    stub._resolve_jid_for_send = resolve
+    stub._start_individual_call(PEER, "Fulano", is_video=False)
+
+    assert free == [True]
+    assert stub.posted == ["offer"]

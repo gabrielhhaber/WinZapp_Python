@@ -54,6 +54,8 @@ the number for both. Learning from a @lid (history, list snapshot, lookup, the
 echo of our own message) can therefore point the number back at the old one:
 the send opens a second chat ("belongs to the old account") and stays at one
 tick. Only number -> @lid (`/contact/pn-lid/<number>`) says which is current,
-so `core/send_lid.py` asks it before a send, off the window's thread. Not
+so `core/send_lid.py` asks it before a send, off the window's thread. A
+conversation still filed under the old @lid asks for that number first. Keep
+the lookup outside `_call_action_lock`. Not
 covered: the business cart and order dialogs, which take
 `commerce_chat_id()` on the window's thread.

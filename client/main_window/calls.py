@@ -1798,6 +1798,12 @@ class CallsMixin:
             # call must not be torn down by this attempt's failure.
             call_record = initial_record
             try:
+                # Before the lock: it can ask WhatsApp for the number's current
+                # @lid, and end_active_call() needs the lock (#275).
+                dial_jid = (
+                    peer_jid if is_group
+                    else self._resolve_jid_for_send(peer_jid) or peer_jid
+                )
                 with self._call_action_lock:
                     if (attempt['cancelled'] or getattr(self, '_active_voice_call', None) is not call_record):
                         return
@@ -1806,10 +1812,6 @@ class CallsMixin:
                     # Taken after the audio start, which is what installs the
                     # record this attempt owns.
                     call_record = getattr(self, "_active_voice_call", None)
-                    dial_jid = (
-                        peer_jid if is_group
-                        else self._resolve_jid_for_send(peer_jid) or peer_jid
-                    )
 
                 # The offer POST runs OUTSIDE _call_action_lock, for the same
                 # reason as the camera below: it blocks for up to 75 seconds
