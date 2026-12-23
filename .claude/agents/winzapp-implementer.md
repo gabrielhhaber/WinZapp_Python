@@ -30,6 +30,15 @@ Read-only unless the user asked for the action.
    loads its short form when you open the files.
 4. **Read the surrounding code**, not only the function you change.
 
+## One rule, one place
+
+Follow `docs/development/reuse-and-single-source-of-truth.md` (imported by
+`CLAUDE.md`). Search for an existing implementation of what you are about to
+write, by behaviour and by the user's words. Put a business rule in one pure
+function and let every menu, shortcut, list mode and window call it. When you fix
+a bug, check every other entry point of the same behaviour; when you
+centralise, delete the old copies in the same change.
+
 ## Where code goes
 
 - A `MainWindow` method goes in the `client/main_window/` mixin that owns the
