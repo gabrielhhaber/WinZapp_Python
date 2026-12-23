@@ -66,25 +66,18 @@ Agents and docs that run a tool through `uvx` name its version: `ruff@0.17.7` an
   largest source of wakeups while minimised. Changing them is a behaviour
   decision.
 
-### Startup reads and decrypts 200 messages of every chat (not changed)
+### A closed loopback port is slow to answer on Windows
 
-`DatabaseManager.get_chats()` reads the newest `_CHAT_PAGE_SIZE` (200) messages
-of every chat and decrypts each one, whatever `messages_page_size` is. It is
-linear: 10 chats 77 ms, 50 chats 539 ms, 100 chats 981 ms, 500 chats 3371 ms
-(3 SQL statements and 200 decrypts per chat; 77 chats were 518 to 537 ms, the
-real log showed 637 ms). The decrypt and JSON parse is the whole cost, about 31
-microseconds a message: four threads gave no gain (the GIL), and the SQL is not
-the cost.
-
-Why not fewer: the records of every chat are read at startup, not when the chat
-opens. The chat list builds its rows and previews from them
-(`chat_list.py`: has_content, technical-only records, newest displayable
-record), the last reactions and reply placeholders are rebuilt from them
-(`_reconstruct_last_reactions_from_records`, `_recover_placeholders_from_replies`),
-the rollback-gap check and the unread discount read them
-(`records_cover_snapshot`). A lazy read would be paid at the first of those, which
-runs for every chat in `prepare_sync`; a smaller page changes what they see.
-Dropping them needs those derived values persisted first.
+Windows tries a refused connection again for about 2 s before it reports it, so
+a probe of a closed local port lasts its whole timeout: 0.5 s with a 0.5 s
+timeout. A listening one answered in 11 ms (median) and 15 ms (longest of 150
+probes). Starting the Neonize bridge made four closed probes of 0.5 s and then
+polled about once a second; a real start log showed 3.5 s. The probes that may
+be wrong without harm now last 0.15 s, the one that decides whether to start a
+bridge is confirmed with 0.5 s, and the poll is every 0.1 s: about 1.1 s of
+closed probes instead of 2 s, read from the code. The real start was not timed
+again. Do not shorten the confirming probe: a missed listener is a second bridge
+on the same session.
 
 ## Measuring memory
 

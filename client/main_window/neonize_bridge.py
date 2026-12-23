@@ -127,7 +127,7 @@ class NeonizeBridgeMixin:
         way it does when the custom server is down."""
         if not self._uses_neonize():
             return
-        from core.neonize_bridge_process import NeonizeBridge, port_open_quick as port_open
+        from core.neonize_bridge_process import NeonizeBridge, port_open_quick
         try:
             # a previous run that never closed explains a port still taken
             from app_paths import log_path
@@ -142,7 +142,7 @@ class NeonizeBridgeMixin:
         # used to write one. _stop_wpp_server() releases it at shutdown.
         self._register_node_lease()
         self.neonize_bridge = NeonizeBridge(port=self.wpp_port)
-        if not getattr(self, "background_mode", False) and not port_open(self.wpp_port):
+        if not getattr(self, "background_mode", False) and not port_open_quick(self.wpp_port):
             # Starting a bridge takes up to a minute on this thread (the window
             # is not up yet): say so, like the WPPConnect start does.
             self.output(self.i18n.t("starting_api"), interrupt=True)

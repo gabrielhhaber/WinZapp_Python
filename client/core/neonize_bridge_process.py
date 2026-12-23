@@ -154,15 +154,18 @@ def port_open(port: int = PORT, host: str = "127.0.0.1", timeout=0.5) -> bool:
         return False
 
 
-QUICK_PROBE_SECONDS = 0.15      # a listening loopback port answers in under a millisecond
+# A listening loopback port answered in 11 ms (median) and 15 ms (longest of
+# 150 probes): about ten times shorter than this, so it cannot be cut much more.
+QUICK_PROBE_SECONDS = 0.15
 START_POLL_SECONDS = 0.1
 
 
 def port_open_quick(port: int = PORT, host: str = "127.0.0.1") -> bool:
-    """port_open() for the start of the bridge. On a machine where a closed
-    loopback port is never refused (a firewall drops it) a probe lasts its whole
-    timeout, and the start made four of them plus a poll every second:
-    measured on the real start log, 3.5 s to a bridge that was up much sooner."""
+    """port_open() for the start of the bridge. Windows tries a refused
+    connection again for about 2 s before it reports it, so a probe of a closed
+    port lasts its whole timeout, and the start makes several plus one per
+    poll. A machine under load can miss a listener with it: where a wrong
+    "closed" does harm, NeonizeBridge._confirmed_open() asks again."""
     return port_open(port, host, timeout=QUICK_PROBE_SECONDS)
 
 
@@ -651,7 +654,7 @@ class NeonizeBridge:
             return False
         # Before anything is written: an install with no bridge (a packaged
         # build without one) must not leave client files behind.
-        if cmd is None and not self._open_after_retries():
+        if cmd is None and not self._confirmed_open():
             log.error("no neonize bridge to start in %s", self.bridge)
             return False
         self._register()
@@ -677,15 +680,22 @@ class NeonizeBridge:
         # closed and spawn: the loser fails to bind, bridge.pid may name the dead
         # one, and the last client out then never stops the real bridge.
         try:
-            with self._lock(run_dir(self.bridge)):
-                if self._open_after_retries():     # the other client got there first
-                    return self._listener_is_the_bridge()
-                return self._spawn_and_wait(cmd)
+            for attempt in (1, 2):
+                with self._lock(run_dir(self.bridge)):
+                    if not self._confirmed_open():
+                        return self._spawn_and_wait(cmd)
+                    if self._listener_is_the_bridge():  # the other client got there first
+                        return True
+                # Something else holds the port and the quick probe above missed
+                # it. A Node that is closing gets the same wait as when it is
+                # seen at once, outside the lock, and then one more try.
+                if attempt == 2 or not self._port_frees_up():
+                    return False
         except LockTimeout:
             log.error("neonize bridge start: another client held the start lock too long")
-            return False
+        return False
 
-    def _open_after_retries(self) -> bool:
+    def _confirmed_open(self) -> bool:
         """Whether the port is open, where a wrong "closed" costs a second bridge
         (or a start while the Node still holds the port): the quick probe can
         miss a listener that is slow to answer, so "closed" is confirmed with the
@@ -712,7 +722,7 @@ class NeonizeBridge:
     def _waited_port_free(self) -> bool:
         deadline = self._clock() + PORT_FREE_WAIT
         while self._clock() < deadline:
-            if not self._open_after_retries():
+            if not self._confirmed_open():
                 return True
             self._sleep(0.5)
         return False
