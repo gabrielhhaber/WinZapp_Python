@@ -17,6 +17,7 @@ and proper label association — no visual-only information is presented.
 """
 
 from ui.dialogs.contact_removal import delete_contact_with_confirmation
+from ui.dialogs.rename_bot_chat import ask_bot_chat_name
 from ui.shortcut_bindings import command_key_event
 from ui.shortcut_bindings import refresh_popup_shortcuts
 import logging
@@ -28,7 +29,7 @@ import wx
 
 from ui.optional_button import OptionalButton
 import wx.adv
-from core import conversation_auto_ai, phone_contacts
+from core import bot_chat_rename, conversation_auto_ai, phone_contacts
 from core.transcription import auto_queue
 from core.chat_notices import encryption_lines
 from core.chat_settings import chat_settings_lines
@@ -1917,7 +1918,11 @@ class ConversationDataDialog(ConversationStarredTabMixin, CommonGroupsTabMixin, 
         panel = self._contact_panel
         i18n  = self._i18n
 
-        if self._contact_entry() is not None:
+        if bot_chat_rename.can_rename(self._jid):
+            rename_btn = wx.Button(panel, label=i18n.t("rename_chat"))
+            rename_btn.Bind(wx.EVT_BUTTON, self._on_rename_bot_chat)
+            sizer.Add(rename_btn, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
+        elif self._contact_entry() is not None:
             edit_btn = wx.Button(panel, label=i18n.t("edit_contact_local"))
             edit_btn.Bind(wx.EVT_BUTTON, self._on_edit_contact)
             sizer.Add(edit_btn, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
@@ -1931,6 +1936,14 @@ class ConversationDataDialog(ConversationStarredTabMixin, CommonGroupsTabMixin, 
             sizer.Add(add_btn, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
 
         panel.Layout()
+
+    def _on_rename_bot_chat(self, event):
+        """A bot chat takes only a name: no phone, nothing to sync."""
+        if not ask_bot_chat_name(self, self._mw, self._jid, self._name):
+            return
+        self._name = self._mw.chat_display_name(self._jid)
+        self.SetTitle(self._dialog_title(self._name))
+        threading.Thread(target=self._fetch_data, daemon=True, name="conversation_data_dialog-fetch_data").start()
 
     def _on_add_contact(self, event):
         """Open NewContactDialog pre-filled with phone and name from this chat."""
