@@ -506,3 +506,18 @@ def test_the_destination_lookup_does_not_hold_the_call_lock():
 
     assert free == [True]
     assert stub.posted == ["offer"]
+
+
+def test_a_hang_up_during_the_destination_lookup_sends_no_offer():
+    stub = _MainStub()
+
+    def resolve(jid):
+        stub.end_active_call()
+        return jid
+
+    stub._resolve_jid_for_send = resolve
+    stub._start_individual_call(PEER, "Fulano", is_video=False)
+
+    assert "offer" not in stub.posted
+    assert stub._active_voice_call is None
+    assert stub._outgoing_call_attempt is None
