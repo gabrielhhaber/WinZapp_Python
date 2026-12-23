@@ -12,6 +12,9 @@ def apply_picture_changed(mw, jid, context=None):
         return
     if context is not None and not sync_context_is_current(mw, context):
         return
+    avatars = getattr(mw, "_wa_avatars", None)      # the WhatsApp-style layout's
+    if avatars is not None:
+        avatars.forget(jid)
     changed, previous = {}, {}
     contacts = mw.contacts
     for alias in chat_aliases(mw, jid):

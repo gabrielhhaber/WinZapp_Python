@@ -129,6 +129,11 @@ SCENARIOS = {
         set=lambda d, t: d._appearance_choice.SetSelection(2),
         shows=lambda d, t: d._appearance_choice.GetSelection() == 2,
     ),
+    "visual_layout": dict(
+        saves={("user_interface", "visual_layout"): True},
+        set=lambda d, t: d._visual_layout_cb.SetValue(True),
+        shows=lambda d, t: d._visual_layout_cb.GetValue(),
+    ),
     # Settings > Accessibility > Spoken content (ui/dialogs/message_reading_options.py).
     "message_reading_profile": dict(
         saves={("user_interface", "message_reading_profile"): "content_first"},

@@ -137,7 +137,6 @@
   "settings": [
     "call_translation_options",
     "calls_audio_settings_button",
-    "calls_video_settings_button",
     "cleanup_open_button",
     "status_bar_button",
     "storage_manager_open",

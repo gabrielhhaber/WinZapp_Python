@@ -18,6 +18,7 @@ from core.message_edit import (
 )
 from core.message_queue import PendingMessage
 from core.pending_timestamp import pending_send_timestamp
+from core.phone_delete import has_phone_copy
 from core.message_resend import resend_request
 from core.reply_failure import is_missing_quote_failure
 from ui.conversation_panel.typing_row import append_message_row, message_row_count
@@ -603,12 +604,17 @@ class MessageActionsMixin:
         the dialog's own choice and the self-chat shortcut in
         _on_menu_delete_message() that skips the dialog entirely (issue #73:
         "delete for everyone" is a no-op there, since the "Me" chat has no
-        one else to delete it for)."""
+        one else to delete it for).
+
+        The row goes at once, so a request that fails has to be spoken: the
+        message is still on the phone (issue #1185)."""
         msg_key = msg.get("key", {})
         jid = self._delete_target_jid(msg_key)
 
-        def _delete_for_me(k=dict(msg_key), j=jid):
-            self.main_window.delete_message_for_me(j, k, delete_media=delete_media)
+        def _delete_for_me(k=dict(msg_key), j=jid, on_phone=has_phone_copy(msg)):
+            ok = self.main_window.delete_message_for_me(j, k, delete_media=delete_media)
+            if not ok and on_phone:
+                wx.CallAfter(self._announce_phone_delete_failed, 1)
         threading.Thread(target=_delete_for_me, daemon=True, name="message_actions-delete_for_me").start()
 
         if msg_id:
@@ -616,6 +622,15 @@ class MessageActionsMixin:
         else:
             self._sorted_messages.pop(index)
             self.messages_list.DeleteItem(index)
+
+    def _announce_phone_delete_failed(self, count: int):
+        """Say that *count* messages left WinZapp but may still be on the phone."""
+        i18n = self.main_window.i18n
+        if count == 1:
+            text = i18n.t("delete_for_me_failed")
+        else:
+            text = i18n.t("delete_for_me_bulk_failed").format(count=count)
+        self.main_window.output(text, interrupt=False)
 
     def remove_messages_by_id(self, msg_ids: set, focus_previous: bool = False):
         """Remove every row whose key.id is in msg_ids from messages_list,

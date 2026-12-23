@@ -50,6 +50,9 @@ class _CallSettingsMainWindow:
     open_call_audio_settings = MainWindow.open_call_audio_settings
     call_audio_device = MainWindow.call_audio_device
     _session_call_audio_device = MainWindow._session_call_audio_device
+    _call_device_shown = MainWindow._call_device_shown
+    _reopen_call_camera_if_running = MainWindow._reopen_call_camera_if_running
+    commit_call_device_draft = MainWindow.commit_call_device_draft
 
     def __init__(self):
         self.settings = {}
@@ -63,6 +66,9 @@ class _CallSettingsMainWindow:
 
     def _find_api_ffmpeg(self):
         return "ffmpeg.exe"
+
+    def end_session_audio_devices(self, **kwargs):
+        self.ended_sessions = getattr(self, "ended_sessions", []) + [kwargs]
 
     def save_settings(self):
         self.save_calls += 1
@@ -110,6 +116,8 @@ def _stub_device_enumeration(monkeypatch):
         "main.threading.Thread",
         lambda target=None, args=(), kwargs=None, daemon=None, name=None: _InlineThread(target),
     )
+    # The camera scan reports back with wx.CallAfter: here it lands at once.
+    monkeypatch.setattr("wx.CallAfter", lambda function, *args: function(*args))
 
 
 class _InlineThread:
@@ -183,6 +191,8 @@ def test_camera_apply_restarts_a_running_capture_live(wx_app):
     stub._call_camera_capture = object()  # a call's camera is already running
 
     def fake_show_modal(self):
+        combo = next(c for c in self.GetChildren() if isinstance(c, wx.ComboBox))
+        combo.SetStringSelection("Cam B")
         return _click_apply_and_close(self)
 
     orig_show_modal = wx.Dialog.ShowModal
@@ -195,6 +205,24 @@ def test_camera_apply_restarts_a_running_capture_live(wx_app):
 
     assert stub.camera_stops == 1
     assert stub.camera_starts == 1
+
+
+@pytest.mark.wxgui
+def test_apply_without_a_new_camera_leaves_a_running_capture_alone(wx_app):
+    frame = hidden_frame()
+    stub = _CallSettingsMainWindow()
+    stub._call_camera_capture = object()
+
+    orig_show_modal = wx.Dialog.ShowModal
+    wx.Dialog.ShowModal = lambda self: _click_apply_and_close(self)
+    try:
+        stub.open_call_audio_settings(parent=frame, include_audio=True, include_camera=True)
+    finally:
+        wx.Dialog.ShowModal = orig_show_modal
+        frame.Destroy()
+
+    assert stub.camera_stops == 0
+    assert stub.camera_starts == 0
 
 
 @pytest.mark.wxgui
@@ -216,3 +244,126 @@ def test_audio_only_apply_never_touches_a_running_camera(wx_app):
 
     assert stub.camera_stops == 0
     assert stub.camera_starts == 0
+
+
+@pytest.mark.wxgui
+def test_the_camera_box_is_filled_when_the_scan_ends_not_before(wx_app, monkeypatch):
+    frame = hidden_frame()
+    stub = _CallSettingsMainWindow()
+    pending = []
+    monkeypatch.setattr("wx.CallAfter", lambda function, *args: pending.append((function, args)))
+    seen = {}
+
+    def fake_show_modal(self):
+        combo = [c for c in self.GetChildren() if isinstance(c, wx.ComboBox)][0]
+        seen["before"] = combo.GetCount()
+        for function, args in pending:
+            function(*args)
+        seen["after"] = [combo.GetString(i) for i in range(combo.GetCount())]
+        return _click_apply_and_close(self)
+
+    orig_show_modal = wx.Dialog.ShowModal
+    wx.Dialog.ShowModal = fake_show_modal
+    try:
+        stub.open_call_audio_settings(parent=frame, include_audio=False, include_camera=True)
+    finally:
+        wx.Dialog.ShowModal = orig_show_modal
+        frame.Destroy()
+
+    assert seen["before"] == 1  # only "Default" while the scan runs
+    assert seen["after"][1:] == ["Cam A", "Cam B"]
+
+
+@pytest.mark.wxgui
+def test_a_scan_that_ends_after_the_dialog_closed_changes_nothing(wx_app, monkeypatch):
+    frame = hidden_frame()
+    stub = _CallSettingsMainWindow()
+    pending = []
+    monkeypatch.setattr("wx.CallAfter", lambda function, *args: pending.append((function, args)))
+
+    orig_show_modal = wx.Dialog.ShowModal
+    wx.Dialog.ShowModal = lambda self: _click_apply_and_close(self)
+    try:
+        stub.open_call_audio_settings(parent=frame, include_audio=False, include_camera=True)
+    finally:
+        wx.Dialog.ShowModal = orig_show_modal
+        frame.Destroy()
+
+    for function, args in pending:
+        function(*args)  # must not touch the destroyed box
+
+
+def _open_in_draft_mode(stub, frame, draft, *, change):
+    def fake_show_modal(self):
+        combos = [c for c in self.GetChildren() if isinstance(c, wx.ComboBox)]
+        change(combos)
+        return _click_apply_and_close(self)
+
+    orig_show_modal = wx.Dialog.ShowModal
+    wx.Dialog.ShowModal = fake_show_modal
+    try:
+        return stub.open_call_audio_settings(
+            parent=frame, include_audio=True, include_camera=True, draft=draft)
+    finally:
+        wx.Dialog.ShowModal = orig_show_modal
+        frame.Destroy()
+
+
+@pytest.mark.wxgui
+def test_with_a_draft_nothing_is_saved_and_a_running_call_is_untouched(wx_app):
+    frame = hidden_frame()
+    stub = _CallSettingsMainWindow()
+    stub._call_audio_session = object()
+    stub._call_camera_capture = object()
+    draft = {}
+    stored = _open_in_draft_mode(
+        stub, frame, draft, change=lambda combos: combos[-1].SetStringSelection("Cam B"))
+
+    assert stored is True
+    assert draft["video"]["camera_name"] == "Cam B"
+    assert "call_audio_devices" not in stub.settings or not stub.settings["call_audio_devices"]
+    assert "call_video_devices" not in stub.settings or not stub.settings["call_video_devices"]
+    assert stub.save_calls == 0
+    assert stub.audio_restarts == 0
+    assert stub.camera_stops == 0
+    assert getattr(stub, "ended_sessions", []) == []
+
+
+@pytest.mark.wxgui
+def test_with_a_draft_pressing_ok_without_a_change_stores_nothing(wx_app):
+    frame = hidden_frame()
+    stub = _CallSettingsMainWindow()
+    stored = _open_in_draft_mode(stub, frame, {}, change=lambda combos: None)
+    assert stored is False
+
+
+def test_committing_a_draft_saves_it_and_a_running_call_follows():
+    stub = _CallSettingsMainWindow()
+    stub._call_audio_session = object()
+    stub._call_camera_capture = object()
+    stub.settings = {"call_video_devices": {"camera_name": "Cam A"}}
+    stub.commit_call_device_draft({
+        "audio": {"input_device_name": "Mic B", "echo_cancellation": False},
+        "video": {"camera_name": "Cam B"},
+    })
+    assert stub.settings["call_audio_devices"]["input_device_name"] == "Mic B"
+    assert stub.settings["call_audio_devices"]["echo_cancellation"] is False
+    assert stub.settings["call_video_devices"]["camera_name"] == "Cam B"
+    assert stub.ended_sessions == [{"call": True, "kinds": ("input",)}]
+    assert stub.audio_restarts == 1
+    assert stub.camera_stops == 1
+
+
+def test_committing_an_unchanged_camera_leaves_a_running_capture_alone():
+    stub = _CallSettingsMainWindow()
+    stub._call_camera_capture = object()
+    stub.settings = {"call_video_devices": {"camera_name": "Cam A"}}
+    stub.commit_call_device_draft({"video": {"camera_name": "Cam A"}})
+    assert stub.camera_stops == 0
+
+
+def test_committing_an_empty_draft_changes_nothing():
+    stub = _CallSettingsMainWindow()
+    stub.commit_call_device_draft({"audio": {}, "video": {}})
+    assert stub.settings == {}
+    assert stub.audio_restarts == 0
