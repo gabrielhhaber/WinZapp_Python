@@ -15,9 +15,9 @@ shown are already in the chat's records and come with the next page. A message
 deleted meanwhile leaves the records, and is not shown by a later step.
 
 The screen reader is told nothing during the steps: the list box moves its
-selected row down by itself when rows are added above it. Its object for the
-row then has an old index, so the last step raises one focus event for the row,
-if the user is still on it.
+selected row down by itself when rows are added above it. The index it was last
+told for the row is then old, so the last step raises one focus event for the
+row the user is on, unless the user moved after that step.
 """
 
 import logging
@@ -124,8 +124,8 @@ def run_prepend_steps(panel, fresh: list, *, size: int = FIRST_STEP_ROWS,
     lst = panel.messages_list
     recorded = _records_by_id(panel)
     state = {"expected": panel._sorted_messages, "tracked": _focused(lst), "size": size,
-             "history": [], "stored": {i for i in map(_id, fresh) if i in recorded}}
-    reading = _focused_id(panel, lst)
+             "history": [], "reading": None,
+             "stored": {i for i in map(_id, fresh) if i in recorded}}
     # One token per chain: a stale step of an earlier chain (another
     # conversation, or a list rebuilt meanwhile) must not clear the flags of
     # the chain that runs now.
@@ -138,7 +138,10 @@ def run_prepend_steps(panel, fresh: list, *, size: int = FIRST_STEP_ROWS,
         panel._prepend_chain = None
         panel._prepend_steps_pending = False
         panel._is_loading_more = False
-        _announce_the_row_that_moved(lst, state["tracked"])
+        try:
+            _announce_the_row_that_moved(lst, state["tracked"])
+        except Exception as error:      # the list was destroyed meanwhile
+            logging.debug("[prepend_steps] nothing to announce (%s)", type(error).__name__)
 
     def step():
         try:
@@ -147,7 +150,8 @@ def run_prepend_steps(panel, fresh: list, *, size: int = FIRST_STEP_ROWS,
             if panel._sorted_messages is not state["expected"]:
                 # A rebuild that finds the focus on the right row leaves it there
                 # without an event, so it still has to be said where it is now.
-                same = state["tracked"] is not None and reading == _focused_id(panel, lst)
+                same = (state["tracked"] is not None
+                        and state["reading"] == _focused_id(panel, lst))
                 state["tracked"] = _focused(lst) if same else None
                 finish()
                 return
@@ -203,8 +207,11 @@ def _drop_deleted(panel, remaining: list, stored: set) -> None:
 
 
 def _announce_the_row_that_moved(lst, index) -> None:
-    """Tell the screen reader, once, where the row the user is on went. *index*
-    is None when the user moved meanwhile, which raised its own event."""
+    """Tell the screen reader, once, where the row the user is on went. A move
+    after the last step raised its own event, with the right index."""
+    settle = getattr(lst, "settle_row", None)
+    if settle is not None:
+        settle()
     if index is None or index != _focused(lst):
         return
     has_focus = getattr(lst, "HasFocus", None)
@@ -226,6 +233,7 @@ def _one_step(panel, lst, remaining: list, size: int, state: dict) -> None:
     state["expected"] = new
     panel._recompute_unread_sep_idx()
     focused = _focused(lst)
+    state["reading"] = _id(old[focused]) if focused is not None and focused < len(old) else None
     lst.Freeze()
     try:
         panel._sync_message_rows(old, new, older_page=True, quiet=True)
@@ -233,14 +241,17 @@ def _one_step(panel, lst, remaining: list, size: int, state: dict) -> None:
         lst.Thaw()
     panel._remember_expanded_window()
     tracked = state["tracked"]
-    if tracked is None or focused != tracked:
-        state["tracked"] = None         # the user went elsewhere: leave the focus alone
+    if focused is None:
+        state["tracked"] = None
         return
-    target = tracked + len(take)
+    target = focused + len(take)
     now = _focused(lst)
     if now == target:
-        state["tracked"] = target       # the control followed its row by itself: no call, no event
-    elif now == tracked:
+        # The control followed its row by itself: no call, no event. The row is
+        # another one when the user moved between two steps, and it is followed
+        # from there: this step moved it again.
+        state["tracked"] = target
+    elif now == tracked == focused:
         # A control whose focus does not move with its row when rows are added
         # above it: put it on the row the user was on. This raises the events
         # for a move, so it is done only when the control did not do it itself.

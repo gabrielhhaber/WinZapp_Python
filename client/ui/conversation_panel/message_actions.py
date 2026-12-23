@@ -711,19 +711,18 @@ class MessageActionsMixin:
         # _load_older_messages() could re-introduce a just-deleted message
         # from the still-stale _all_sorted_messages on the next scroll-to-top.
         removed_rows = []
+        # The classic list raises focus events while its rows go, and their
+        # handlers read _sorted_messages: a row and its message go together.
+        in_block = hasattr(self.messages_list, "delete_rows")
         for idx in reversed(indices):
             self._sorted_messages.pop(idx)
-            removed_rows.append(idx)
+            if in_block:
+                removed_rows.append(idx)
+            else:
+                self.messages_list.DeleteItem(idx)
             if self._unread_sep_idx >= 0 and idx < self._unread_sep_idx:
                 self._unread_sep_idx -= 1
-        frozen = hasattr(self.messages_list, "Freeze") and len(removed_rows) > 1
-        if frozen:
-            self.messages_list.Freeze()
-        try:
-            write_rows_deleted(self.messages_list, removed_rows)
-        finally:
-            if frozen:
-                self.messages_list.Thaw()
+        write_rows_deleted(self.messages_list, removed_rows)
         for i in range(len(self._all_sorted_messages) - 1, -1, -1):
             m = self._all_sorted_messages[i]
             if isinstance(m, dict) and m.get("key", {}).get("id") in msg_ids:

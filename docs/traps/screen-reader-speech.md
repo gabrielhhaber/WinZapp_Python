@@ -43,6 +43,10 @@ list has no such call and is written row by row, however many
 (`list_bulk.py`). A page of older messages goes in as quiet steps
 (`prepend_steps.py`): the Windows list box moves its selected row by itself, so
 no step raises an event, and the last one raises one focus event for the row.
+Only the selection moves by itself: the native caret stays on the old index
+(measured, `LB_GETCARETINDEX`), and the arrow keys start from it. After a quiet
+insert `settle_row()` brings it along, before a key or the focus reaches the
+list and at the end of the page.
 
 The control may hold one row past `_sorted_messages`: the temporary
 "X is typing..." row (`ui/conversation_panel/typing_row.py`), always last and

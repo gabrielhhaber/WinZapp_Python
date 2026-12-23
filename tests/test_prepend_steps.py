@@ -201,14 +201,42 @@ class TestRunPrependSteps:
         _drain(queued)
         assert told == [450]
 
-    def test_the_screen_reader_is_not_told_when_the_user_moved_or_left_the_list(self, told):
-        for leave in (lambda lst: setattr(lst, "focused", 7),
-                      lambda lst: setattr(lst, "HasFocus", lambda: False)):
-            panel = _Panel([_msg("r0"), _msg("r1")])
-            queued = _run(panel, [_msg(f"f{i:03d}") for i in range(450)])
-            leave(panel.messages_list)
-            _drain(queued)
+    def test_the_screen_reader_is_not_told_when_the_user_left_the_list(self, told):
+        panel = _Panel([_msg("r0"), _msg("r1")])
+        queued = _run(panel, [_msg(f"f{i:03d}") for i in range(450)])
+        panel.messages_list.HasFocus = lambda: False
+        _drain(queued)
         assert told == []
+
+    @pytest.mark.parametrize("moved_to, ends_on", [(151, 451), (149, 449)], ids=["down", "up"])
+    def test_a_user_who_moved_between_two_steps_is_followed_from_there(self, told, moved_to, ends_on):
+        """The move raised its own event, and the next quiet steps moved that
+        row again: without the last event the reader stays on another message."""
+        panel = _Panel([_msg("r0"), _msg("r1")])
+        lst = panel.messages_list
+        sync = panel._sync_message_rows
+
+        def following(old, new, **kw):              # as the Windows list box does
+            sync(old, new, **kw)
+            lst.focused += len(new) - len(old)
+        panel._sync_message_rows = following
+        queued = _run(panel, [_msg(f"f{i:03d}") for i in range(450)])
+        reading = panel._sorted_messages[moved_to]
+        lst.focused = moved_to
+        lst.log.clear()
+        _drain(queued)
+        assert told == [ends_on] and panel._sorted_messages[ends_on] is reading
+        assert not any(isinstance(e, tuple) for e in lst.log), "the focus is never forced"
+
+    def test_a_list_destroyed_meanwhile_ends_the_chain_quietly(self):
+        panel = _Panel([_msg("r0")])
+        queued = _run(panel, [_msg(f"f{i:03d}") for i in range(450)])
+
+        def dead(*_args):
+            raise RuntimeError("wrapped C/C++ object has been deleted")
+        panel.messages_list.GetFocusedItem = panel.messages_list.Freeze = dead
+        _drain(queued)
+        assert not panel._is_loading_more and not panel._prepend_steps_pending
 
     @pytest.mark.parametrize("focused, expected", [(150, [150]), (149, [])],
                              ids=["on the same message", "on another"])
@@ -358,9 +386,49 @@ class TestTheStepFollowsTheTime:
         assert sum(sizes) == 900 and len(sizes) > 10
 
 
+def _caret(box):
+    import ctypes
+    return ctypes.windll.user32.SendMessageW(box.GetHandle(), 0x019F, 0, 0)
+
+
 class TestEventsRaisedForTheScreenReader:
     """Selection and focus changes are what a screen reader hears. These count
     the calls on a real list box; they do not replace a test with NVDA."""
+
+    @pytest.mark.parametrize("selected, top", [(0, 0), (30, 25)])
+    def test_a_quiet_block_keeps_the_same_rows_on_screen(self, wx_app, selected, top):
+        from tests.conftest import hidden_frame
+        from ui.accessible import CompatListBoxMessagesCtrl
+        frame = hidden_frame()
+        try:
+            box = CompatListBoxMessagesCtrl(frame)
+            box.SetSize((300, 200))
+            box.InsertItems([f"r{i}" for i in range(100)], 0)
+            box.SetSelection(selected)
+            box.SetFirstItem(top)
+            box.insert_rows(0, [f"n{i}" for i in range(50)], quiet=True)
+            assert box.GetTopItem() == top + 50 and box.GetSelection() == selected + 50
+        finally:
+            frame.Destroy()
+
+    @pytest.mark.parametrize("arrives", ["_on_char_hook", "_on_set_focus"])
+    def test_a_key_or_the_focus_finds_the_caret_on_the_selected_row(self, wx_app, arrives):
+        from tests.conftest import hidden_frame
+        from ui.accessible import CompatListBoxMessagesCtrl
+        frame = hidden_frame()
+        try:
+            box = CompatListBoxMessagesCtrl(frame)
+            box.InsertItems(["a", "b", "c"], 0)
+            box.SetSelection(1)
+            box.insert_rows(0, ["x", "y"], quiet=True)
+            assert _caret(box) == 1, "Windows moves it now: settle_row() is not needed"
+            box.HasFocus = lambda: True
+            event = type("E", (), {"GetKeyCode": lambda s: 317, "ControlDown": lambda s: False,
+                                   "Skip": lambda s: None})()
+            getattr(box, arrives)(event)
+            assert _caret(box) == 3
+        finally:
+            frame.Destroy()
 
     @pytest.mark.parametrize("quiet, selections", [(False, 1), (True, 0)])
     def test_a_block_above_the_selected_row(self, wx_app, quiet, selections):
@@ -378,10 +446,12 @@ class TestEventsRaisedForTheScreenReader:
             assert box.GetSelection() == 3 and len(calls) == selections
             box.insert_rows(5, ["z"], quiet=quiet)
             assert box.GetSelection() == 3
+            box.settle_row()
+            assert _caret(box) == 3 and len(calls) == (1 if quiet else 2)
         finally:
             frame.Destroy()
 
-    def test_the_list_box_keeps_its_row_by_itself_and_no_step_selects_it(self, wx_app, told):
+    def test_the_row_is_selected_once_for_the_whole_page(self, wx_app, told):
         from tests.conftest import hidden_frame
         from ui.accessible import CompatListBoxMessagesCtrl
         from ui.conversations import ConversationsPanel
@@ -421,8 +491,9 @@ class TestEventsRaisedForTheScreenReader:
             _drain(queued)
             steps = len(written)
             assert steps == 4
-            assert calls["select"] == 0, "each one would read the row again"
-            assert told == [600] or not box.HasFocus()
+            assert calls["select"] == 1, "one for the page: each one reads the row again"
+            assert told == [], "a list without the focus says nothing"
+            assert _caret(box) == 600, "the arrow keys start from the caret"
             assert calls["focus"] == 0
             assert box.GetSelection() == 600 and box.GetString(600) == "r0"
         finally:
