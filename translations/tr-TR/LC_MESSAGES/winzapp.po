@@ -5887,16 +5887,6 @@ msgid "&Locked chats"
 msgstr "&Kilitli sohbetler"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
-msgctxt "chat_lock_settings_intro"
-msgid ""
-"Open these settings before changing the vault's visibility, inactivity "
-"timeout, PIN, or secret code."
-msgstr ""
-"Kasanın görünürlüğünü, işlem yapılmama süresini, PIN'ini veya gizli kodunu "
-"değiştirmeden önce bu ayarları açın."
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "chat_lock_settings_ready"
 msgid "Locked-chat settings are open"
 msgstr "Kilitli sohbet ayarları açık"
@@ -5904,8 +5894,8 @@ msgstr "Kilitli sohbet ayarları açık"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "chat_lock_settings_unlock"
-msgid "O&pen locked-chat settings"
-msgstr "Kilitli sohbet ayarlarını &aç"
+msgid "O&pen to change vault visibility, timeout, PIN or code"
+msgstr "Görünürlüğü, süreyi, PIN'i veya kodu değiştirmek için &aç"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/ui/chat_lock.py
 msgctxt "chat_lock_setup_pin_label"

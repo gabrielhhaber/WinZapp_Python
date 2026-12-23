@@ -5796,16 +5796,6 @@ msgid "&Locked chats"
 msgstr "الدرد&شات المقفلة"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
-msgctxt "chat_lock_settings_intro"
-msgid ""
-"Open these settings before changing the vault's visibility, inactivity "
-"timeout, PIN, or secret code."
-msgstr ""
-"افتح هذه الإعدادات قبل تغيير ظهور الخزنة، أو مهلة عدم النشاط، أو رقم "
-"التعريف، أو الرمز السري."
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "chat_lock_settings_ready"
 msgid "Locked-chat settings are open"
 msgstr "إعدادات الدردشة المقفلة مفتوحة"
@@ -5813,8 +5803,8 @@ msgstr "إعدادات الدردشة المقفلة مفتوحة"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "chat_lock_settings_unlock"
-msgid "O&pen locked-chat settings"
-msgstr "&فتح إعدادات الدردشة المقفلة"
+msgid "O&pen to change vault visibility, timeout, PIN or code"
+msgstr "&فتح لتغيير ظهور الخزنة أو المهلة أو الرقم أو الرمز"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/ui/chat_lock.py
 msgctxt "chat_lock_setup_pin_label"
