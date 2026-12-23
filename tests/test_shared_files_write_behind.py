@@ -237,7 +237,9 @@ def test_saving_a_key_returns_at_once_and_is_seen_before_it_is_written(
     assert timed(lambda: CredentialStore(tmp_path).get("gemini")) == "key-1"
     assert not store.data_path.exists()
     let_go()
-    wait_until(store.data_path.exists)
+    # Not data_path.exists: on Windows the file is seen while it is still being
+    # renamed into place, and opening it then is refused.
+    wait_until(lambda: not store._queue().items())
     assert stored_keys(tmp_path) == {"gemini": "key-1"}
 
 
