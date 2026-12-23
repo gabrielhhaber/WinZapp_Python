@@ -143,7 +143,7 @@ class ReadStateMixin:
 
         manager = getattr(self, "notification_manager", None)
         if manager is not None:
-            manager.clear_for_chat(remote_jid)
+            manager.clear_for_chat(remote_jid, force=True)
         normalized = self._normalize_jid(remote_jid)
         read_timestamp = int(chat.get("t", 0) or 0)
         activity = read_state_activity(chat)

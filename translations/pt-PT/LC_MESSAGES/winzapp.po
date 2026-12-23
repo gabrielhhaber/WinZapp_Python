@@ -9263,7 +9263,7 @@ msgid "Message from {name} edited"
 msgstr "Mensagem de {name} editada"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/core/notification_manager.py client/main_window/message_events.py
+#: client/core/notification_manager.py
 #, python-brace-format
 msgctxt "fg_new_msg"
 msgid "New message from {name}"
@@ -14124,9 +14124,17 @@ msgstr "reagiu com {emoji} a: {text}"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/core/notification_manager.py
+#, python-brace-format
 msgctxt "notif_replied_to_you"
-msgid "Replied to you"
-msgstr "Respondeu-te"
+msgid "{name} replied to you"
+msgstr "{name} respondeu-te"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/core/notification_manager.py
+#, python-brace-format
+msgctxt "notif_replied_to_you_text"
+msgid "{name} replied to you: {text}"
+msgstr "{name} respondeu-te: {text}"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/core/notification_manager.py

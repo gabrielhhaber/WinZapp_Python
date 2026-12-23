@@ -984,6 +984,10 @@ class ChatEventsMixin:
             chat["unreadCount"] = unread_count
             note_unread_discount_state(chat, discounted)
             self._schedule_save(dirty_jid=normalized)
+            if unread_count == 0:
+                manager = getattr(self, "notification_manager", None)
+                if manager is not None:
+                    manager.clear_for_chat(normalized, only_tracked=not _remote_read)
             if not defer_list_update(self):
                 self._schedule_set_chats()
             return
@@ -1051,6 +1055,12 @@ class ChatEventsMixin:
         chat["unreadCount"] = unread_count
         note_unread_discount_state(chat, discounted)
         self._schedule_save(dirty_jid=normalized)
+        if unread_count == 0:
+            # Read on the phone or another device: the notification goes now,
+            # not when the list is next rebuilt (that may be held during a flood).
+            manager = getattr(self, "notification_manager", None)
+            if manager is not None:
+                manager.clear_for_chat(normalized, only_tracked=not _remote_read)
         # A backlog flood holds the list; it is rebuilt once when it ends.
         if not defer_list_update(self):
             self._schedule_set_chats()

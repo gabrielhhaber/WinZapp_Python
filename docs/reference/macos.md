@@ -12,6 +12,9 @@ What it asks of a Windows change:
   or tell its maintainer).
 - A string that names Windows may get a `<key>_macos` variant beside it,
   kept in every locale like any key.
+- A change to something both platforms do (notifications, for one) covers the
+  Mac too, through the shared rule and the Mac adapter; see
+  `docs/development/system-notifications-and-platforms.md`.
 - Nothing else is constrained, and a Windows change never needs a Mac.
 
 ## Commit provenance

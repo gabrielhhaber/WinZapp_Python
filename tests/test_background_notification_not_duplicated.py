@@ -30,6 +30,7 @@ import queue
 import pytest
 import wx
 
+from core.notification_ledger import NotificationLedger
 from core.notification_manager import (
     NotificationManager,
     announce_background_message,
@@ -130,24 +131,27 @@ class _Toaster:
 
 
 class _Stub:
-    TOAST_TAG = NotificationManager.TOAST_TAG
     TOAST_GRP = NotificationManager.TOAST_GRP
     _TOAST_LIKELY_GONE_SECONDS = NotificationManager._TOAST_LIKELY_GONE_SECONDS
     _TOAST_REACTIONS = NotificationManager._TOAST_REACTIONS
 
     _dispatch            = NotificationManager._dispatch
     _chat_key            = NotificationManager._chat_key
+    _is_message_item     = staticmethod(NotificationManager._is_message_item)
     _announce_unshown    = NotificationManager._announce_unshown
-    _clear_active_toasts = NotificationManager._clear_active_toasts
+    _hide_active_banners = NotificationManager._hide_active_banners
+    _toast_tag = NotificationManager._toast_tag
+    _toast_group = NotificationManager._toast_group
+    _history_items = lambda self: []
 
     def _play_sound(self, remote_jid=""):
         pass
 
     def __init__(self, toaster=None):
         self._queue = queue.Queue()
+        self._ledger = NotificationLedger()
+        self._secret = b"test-secret-0123456789abcdef"
         self._toaster = toaster
-        self._last_toast = None
-        self._last_toast_jid = None
         self._last_shown_at = None
         self._interactable = False
         self.i18n = _FakeI18n()

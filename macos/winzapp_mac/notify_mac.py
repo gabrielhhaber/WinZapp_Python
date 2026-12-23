@@ -148,18 +148,46 @@ def _dispatch(self, title, body, remote_jid, msg_key=None, *, sound_event=None):
         content = UN.UNMutableNotificationContent.alloc().init()
         content.setTitle_(str(title))
         content.setBody_(f"{body}\n{suffix}".strip() if suffix else str(body))
-        content.setThreadIdentifier_(remote_jid)
+        chat_key = self._chat_key(remote_jid)
+        identifier = self._toast_tag(remote_jid)       # private, account-scoped
+        content.setThreadIdentifier_(identifier)
         content.setCategoryIdentifier_(CAT_PLAIN if locked else CAT_INTERACTIVE)
-        content.setUserInfo_({"jid": remote_jid, "key": json.dumps(msg_key if not locked else None)})
+        content.setUserInfo_({"jid": remote_jid, "key": json.dumps(msg_key if not locked else None),
+                              "wz_acct": self._toast_group()})
         # Silent: WinZapp plays its own per-chat sound (above).
         req = UN.UNNotificationRequest.requestWithIdentifier_content_trigger_(
-            remote_jid, content, None)
+            identifier, content, None)
         center.addNotificationRequest_withCompletionHandler_(req, None)
         self._last_shown_at = time.monotonic()
+        if suffix and chat is not None:
+            self._ledger.note_shown_unread(chat_key, effective_unread_count(chat))
     except Exception:
         logging.exception("[notify_mac] could not post a notification")
         if not quiet:
             self._announce_unshown(title, body)
+
+
+def _remove_for_chat(self, jid):
+    from . import notify_center
+    notify_center.remove_chat(_center, self._toast_tag(jid))
+
+
+def _remove_everything(self):
+    from . import notify_center
+    notify_center.remove_all_chats(_center, self._toast_group())
+
+
+def _sweep(self, read_keys, nothing_unread):
+    from . import notify_center
+    notify_center.sweep(_center, {self._toast_tag(k) for k in read_keys}, self._toast_group())
+
+
+def _update_text(self, jid, count):
+    """A partly read chat on the Mac: nothing is done. Posting the notification
+    again under its identifier can show a banner, play a sound or be announced
+    by VoiceOver, and a quiet update cannot be guaranteed, so the count line
+    stays as it was until the chat is read or its next message replaces it."""
+    return
 
 
 def post_plain(identifier, title, body, on_open=None):
@@ -215,5 +243,9 @@ def install():
 
     cls.__init__ = init
     cls._setup_toaster = lambda self: None
-    cls._clear_active_toasts = lambda self: None
+    cls._hide_active_banners = lambda self: None
+    cls._remove_toast_for_chat = _remove_for_chat
+    cls._remove_all_toasts = _remove_everything
+    cls._sweep_system_notifications = _sweep
+    cls._update_unread_text = _update_text
     cls._dispatch = _dispatch
