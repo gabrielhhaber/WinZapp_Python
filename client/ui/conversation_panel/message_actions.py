@@ -26,6 +26,9 @@ from app_paths import data_path
 from ui.conversation_panel.media_paths import (
     any_phone_media, discard_local_media_cache, discard_nr_pending_resend)
 from core.utils import to_editor_line_endings
+from core.ordered_db_writes import submit_db_write
+from core.remote_message_state import chat_aliases
+from core.server_event_journal import op_delete_messages
 from ui.conversation_panel.delete_dialog_keys import (
     bind_enter_confirms_delete, delete_needs_dialog)
 from ui.dialogs.confirmation_prefs import (
@@ -730,13 +733,11 @@ class MessageActionsMixin:
                 m for m in records
                 if m.get("key", {}).get("id") not in msg_ids
             ]
-            for mid in msg_ids:
-                try:
-                    self.main_window.db.delete_message(
-                        self.conversation.get("remoteJid", ""), mid
-                    )
-                except Exception:
-                    logging.exception("[conversations] delete_message failed for %s", mid)
+            # One change for all the ids, off the window's thread: durable,
+            # in order, and hidden from reads until the database has it
+            # (core/ordered_db_writes.py). It used to be one blocking call per id.
+            submit_db_write(self.main_window, op_delete_messages(
+                chat_aliases(self.main_window, self.conversation.get("remoteJid", "")), msg_ids))
 
             # The chat list's preview text and sort position both fall back to
             # chat["lastMessage"]/["t"] — without recomputing them here, a
@@ -744,7 +745,10 @@ class MessageActionsMixin:
             # pinned at its old (now stale) position until the next full sync.
             jid = self.conversation.get("remoteJid", "")
             if jid:
-                self.main_window._recompute_chat_last_message(jid)
+                # The chat row is written by the debounced save, not here on
+                # the window's thread (the same as clearing a chat).
+                self.main_window._recompute_chat_last_message(jid, persist=False)
+                self.main_window._schedule_save(dirty_jid=jid)
                 self.main_window._schedule_set_chats()
 
         if focus_previous and indices:

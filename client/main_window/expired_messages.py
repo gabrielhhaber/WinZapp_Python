@@ -17,6 +17,9 @@ import time
 import wx
 
 from app_paths import data_path
+from core.ordered_db_writes import hide_pending_deletes, pending_snapshot, submit_db_write
+from core.remote_message_state import chat_aliases
+from core.server_event_journal import op_delete_messages
 from core.expired_group_messages import (
     expired_messages, group_timer, remove_files, retain_setting, seconds,
 )
@@ -55,10 +58,14 @@ class ExpiredMessagesMixin:
         found, offset = [], 0
         stamp = (group_timer(chat) or (0, 0))[1]
         while offset < _MAX_SCANNED:
+            queued = pending_snapshot(self)
             page = self.db.get_messages(jid, _PAGE, offset)
             if not page:
                 break
-            found.extend(expired_messages(chat, page, now))
+            # One already waiting to be deleted is not asked for again: with a
+            # database that keeps refusing, each sweep would queue it once more.
+            found.extend(expired_messages(
+                chat, hide_pending_deletes(queued, jid, page), now))
             offset += len(page)
             oldest = min((seconds(m.get("messageTimestamp") or m.get("timestamp"))
                           for m in page if isinstance(m, dict)), default=0)
@@ -103,11 +110,8 @@ class ExpiredMessagesMixin:
             if isinstance(wrapper, dict):
                 wrapper["records"] = [m for m in wrapper.get("records", [])
                                       if (m.get("key") or {}).get("id") not in ids]
-        for msg_id in ids:
-            try:
-                self.db.delete_message(jid, msg_id)
-            except Exception:
-                logging.exception("[expired_messages] delete_message failed")
-        self._recompute_chat_last_message(jid)
+        # One durable change off the window's thread, not one blocking call per id.
+        submit_db_write(self, op_delete_messages(chat_aliases(self, jid), ids))
+        self._recompute_chat_last_message(jid, persist=False)
         self._schedule_set_chats()
         self._schedule_save(dirty_jid=jid)

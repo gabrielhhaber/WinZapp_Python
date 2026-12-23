@@ -47,6 +47,8 @@ from core.call_log import (
     list_update_plan,
 )
 from core.list_row_diff import plan_row_diff
+from core.ordered_db_writes import pending_snapshot
+from core.pending_delete_reads import hide_pending_pairs
 from ui.accessible import (
     AccessibleAltShortcutButton,
     AccessibleReturnCallButton,
@@ -264,7 +266,8 @@ class CallsPanel(OngoingCallsMixin, wx.Panel):
         db = getattr(mw, "db", None)
         if db is not None:
             try:
-                stored = db.get_call_logs(CALLS_TAB_LIMIT)
+                queued = pending_snapshot(mw)
+                stored = hide_pending_pairs(queued, db.get_call_logs(CALLS_TAB_LIMIT))
             except Exception:
                 logging.exception("[calls_tab] reading call records failed")
         entries = collect_call_logs(stored, getattr(mw, "chats", {}))

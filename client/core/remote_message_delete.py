@@ -31,7 +31,7 @@ def apply_message_deleted(mw, jid, mid):
             last_id = ((chat.get("lastMessage") or {}).get("key") or {}).get("id")
             if len(kept) != len(records) or last_id == mid:
                 box["records"] = kept
-                mw._recompute_chat_last_message(alias)
+                mw._recompute_chat_last_message(alias, persist=False)
                 mw._schedule_save(dirty_jid=alias)
     if db is not None:
         submit_db_write(mw, op_delete_message(aliases, mid))

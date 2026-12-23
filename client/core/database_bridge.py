@@ -484,6 +484,9 @@ class DatabaseBridge(EventWritesMixin):
     def delete_message(self, remote_jid: str, message_id: str) -> None:
         return self._call(self._db.delete_message(remote_jid, message_id))
 
+    def delete_messages(self, remote_jid: str, message_ids) -> None:
+        return self._call(self._db.delete_messages(remote_jid, list(message_ids)))
+
     def delete_chat_messages(self, remote_jid: str) -> None:
         return self._call(self._db.delete_chat_messages(remote_jid))
 
