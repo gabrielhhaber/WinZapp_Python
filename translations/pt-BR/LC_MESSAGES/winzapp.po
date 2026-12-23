@@ -5920,16 +5920,6 @@ msgid "&Locked chats"
 msgstr "Co&nversas trancadas"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
-msgctxt "chat_lock_settings_intro"
-msgid ""
-"Open these settings before changing the vault's visibility, inactivity "
-"timeout, PIN, or secret code."
-msgstr ""
-"Abra estas configurações antes de alterar a visibilidade, o tempo de "
-"inatividade, o PIN ou o código secreto do cofre."
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "chat_lock_settings_ready"
 msgid "Locked-chat settings are open"
 msgstr "As configurações de conversas trancadas estão abertas"
@@ -5937,8 +5927,8 @@ msgstr "As configurações de conversas trancadas estão abertas"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "chat_lock_settings_unlock"
-msgid "O&pen locked-chat settings"
-msgstr "&Abrir configurações de conversas trancadas"
+msgid "O&pen to change vault visibility, timeout, PIN or code"
+msgstr "&Abrir para alterar visibilidade, inatividade, PIN ou código"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/ui/chat_lock.py
 msgctxt "chat_lock_setup_pin_label"

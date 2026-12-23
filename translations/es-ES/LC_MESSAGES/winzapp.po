@@ -5937,16 +5937,6 @@ msgid "&Locked chats"
 msgstr "Chat&s bloqueados"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
-msgctxt "chat_lock_settings_intro"
-msgid ""
-"Open these settings before changing the vault's visibility, inactivity "
-"timeout, PIN, or secret code."
-msgstr ""
-"Abre estos ajustes antes de cambiar la visibilidad, el tiempo de "
-"inactividad, el PIN o el código secreto de la caja fuerte."
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "chat_lock_settings_ready"
 msgid "Locked-chat settings are open"
 msgstr "Los ajustes de chats bloqueados están abiertos"
@@ -5954,8 +5944,8 @@ msgstr "Los ajustes de chats bloqueados están abiertos"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "chat_lock_settings_unlock"
-msgid "O&pen locked-chat settings"
-msgstr "&Abrir los ajustes de chats bloqueados"
+msgid "O&pen to change vault visibility, timeout, PIN or code"
+msgstr "&Abrir para cambiar visibilidad, inactividad, PIN o código"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/ui/chat_lock.py
 msgctxt "chat_lock_setup_pin_label"

@@ -5857,16 +5857,6 @@ msgid "&Locked chats"
 msgstr "Zam&čené chaty"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
-msgctxt "chat_lock_settings_intro"
-msgid ""
-"Open these settings before changing the vault's visibility, inactivity "
-"timeout, PIN, or secret code."
-msgstr ""
-"Než změníte viditelnost trezoru, časový limit nečinnosti, PIN nebo tajný "
-"kód, otevřete tato nastavení."
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "chat_lock_settings_ready"
 msgid "Locked-chat settings are open"
 msgstr "Nastavení zamčených chatů je otevřené"
@@ -5874,8 +5864,8 @@ msgstr "Nastavení zamčených chatů je otevřené"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "chat_lock_settings_unlock"
-msgid "O&pen locked-chat settings"
-msgstr "Otevřít &nastavení zamčených chatů"
+msgid "O&pen to change vault visibility, timeout, PIN or code"
+msgstr "Otevřít pro změnu &nastavení zamčených chatů"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/ui/chat_lock.py
 msgctxt "chat_lock_setup_pin_label"
