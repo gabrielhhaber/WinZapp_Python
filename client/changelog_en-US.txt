@@ -4,6 +4,7 @@ This release brings fixes on top of 3.0.0.0.
 
 WHAT'S NEW
 
+- Settings (issue 1203): the "When switching accounts, what to do" group now says "(all accounts)", because it applies to the whole WinZapp install, not only the open account.
 - Settings (issue 1203): in Locked chats, the separate introduction text is folded into its button, which now says what it unlocks: visibility, timeout, PIN and code.
 - Settings (issue 1203): the "Live translation" button in Settings > Calls now keeps the default languages as a draft: they are saved only when you press OK or Apply in Settings, and Cancel drops the change.
 - Settings (issue 1203): the "Call audio and video settings" window, opened from Settings, now keeps what you choose as a draft: microphone, speaker, camera and effects are saved, and change a call in progress, only when you press OK or Apply in Settings, and Cancel drops them. The window opened from inside a call still saves and applies at once.

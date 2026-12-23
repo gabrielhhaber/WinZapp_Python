@@ -306,8 +306,8 @@ msgstr ""
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "acc_switch_behavior_label"
-msgid "When switching accounts, what to do:"
-msgstr "Când schimbați conturile, ce trebuie să faceți:"
+msgid "When switching accounts, what to do (all accounts):"
+msgstr "Când schimbați conturile, ce trebuie să faceți (toate conturile):"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py

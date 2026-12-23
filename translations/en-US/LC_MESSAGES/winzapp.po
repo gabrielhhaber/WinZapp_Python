@@ -303,8 +303,8 @@ msgstr "&Keep windows of all accounts open on screen and system tray"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "acc_switch_behavior_label"
-msgid "When switching accounts, what to do:"
-msgstr "When switching accounts, what to do:"
+msgid "When switching accounts, what to do (all accounts):"
+msgstr "When switching accounts, what to do (all accounts):"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py

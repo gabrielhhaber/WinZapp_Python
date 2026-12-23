@@ -47,7 +47,7 @@
   "acc_state_paired": "connected",
   "acc_state_pending": "awaiting pairing",
   "acc_switch_behavior_keep_open": "&Keep windows of all accounts open on screen and system tray",
-  "acc_switch_behavior_label": "When switching accounts, what to do:",
+  "acc_switch_behavior_label": "When switching accounts, what to do (all accounts):",
   "acc_switch_behavior_single": "Hide current account window to system tray (single &visible window)",
   "acc_switch_label": "Select the account you want to open:",
   "acc_switch_title": "Switch account",

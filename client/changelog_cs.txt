@@ -4,6 +4,7 @@ Toto vydání přináší opravy oproti verzi 3.0.0.0.
 
 NOVINKY
 
+- Nastavení (issue 1203): skupina „Co dělat při přepnutí účtu“ nyní uvádí „(všechny účty)“, protože platí pro celou instalaci WinZappu, ne jen pro otevřený účet.
 - Nastavení (issue 1203): v Zamčených chatech byl samostatný úvodní text sloučen s tlačítkem, které nyní říká, co odemyká: viditelnost, limit, PIN a kód.
 - Nastavení (issue 1203): tlačítko „Živý překlad“ v Nastavení > Hovory nyní uchovává výchozí jazyky jako koncept: uloží se až po OK nebo Použít v Nastavení a Storno změnu zahodí.
 - Nastavení (issue 1203): okno „Nastavení zvuku a videa hovoru“ otevřené z Nastavení nyní uchovává vaši volbu jako koncept: mikrofon, reproduktor, kamera a efekty se uloží, a změní probíhající hovor, až po OK nebo Použít v Nastavení a Storno je zahodí. Okno otevřené během hovoru stále ukládá a používá změny ihned.
