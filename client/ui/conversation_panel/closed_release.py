@@ -1,16 +1,29 @@
-"""Letting go of the rows of a conversation that was closed and stayed closed.
+"""Letting go of the messages of a conversation that was closed and stayed closed.
 
-Closing a conversation hides the panel and keeps its window of messages, so
-that opening the same chat again is a diff of rows and not a full fill
-(measured, 5000 rows: 203 ms kept, 248 ms refilled; classic list at 20000 rows:
-833 ms against 1928 ms). A window of 20000 messages also holds about 66 MB of
-process memory for as long as no other chat replaces it. So the window is kept
-for a while and let go of only when it is large and the conversation is still
-closed: the state after is the one the panel starts in, which every reader of
-these lists already handles, and the next open fills the list again.
+Closing a conversation hides the panel and keeps its window of messages, so that
+opening the same chat again soon is a diff of rows and not a full fill. Someone
+who read far back leaves every message they went through in memory, held twice:
+by the panel's rows and by the chat's own ``records``, where each page of older
+messages is merged (history_loading.py). So after a while both are let go of:
+
+* the rows, when no conversation is open: the panel is left in the state it
+  starts in, and the next open reads a page from the database, as for any chat;
+* the chat's ``records``, cut to the newest _MAX_RESIDENT_MESSAGES_PER_CHAT, the
+  bound a new message already puts on them (message_events.py). Never fewer: the
+  unread count, the preview and the sync read them.
+
+What waits longer:
+
+* a message still being sent. The result of the send is written on the row it
+  finds in the list (text_sending.py); without it a failed send would stay
+  "sending" and the echo of another message could be taken for it;
+* an audio that is playing or paused. Its end looks its message up in the rows to
+  tell WhatsApp that it was played (audio_playback.py).
 """
 
 import logging
+
+from main_window.message_rules import _MAX_RESIDENT_MESSAGES_PER_CHAT
 
 RELEASE_AFTER_MS = 60_000
 RELEASE_MIN_ROWS = 2000
@@ -20,11 +33,24 @@ def _holds_a_lot(panel) -> bool:
     return len(getattr(panel, "_sorted_messages", ()) or ()) >= RELEASE_MIN_ROWS
 
 
-def schedule_release_of_closed_messages(panel, schedule=None) -> None:
-    """Called when a conversation was closed."""
+def _being_sent(messages) -> bool:
+    return any(isinstance(m, dict) and m.get("_local_pending") for m in messages)
+
+
+def schedule_release_of_closed_messages(panel, jid="", schedule=None) -> None:
+    """Called when the conversation *jid* was closed. A chat closed before it
+    and still waiting for its turn is not forgotten."""
     cancel_scheduled_release(panel)
-    if not _holds_a_lot(panel):
+    waiting = panel.__dict__.setdefault("_closed_release_jids", set())
+    if _holds_a_lot(panel):
+        if jid:
+            waiting.add(jid)
+    elif not waiting:
         return
+    _arm(panel, schedule)
+
+
+def _arm(panel, schedule) -> None:
     if schedule is None:
         import wx
         schedule = wx.CallLater
@@ -43,48 +69,55 @@ def cancel_scheduled_release(panel) -> None:
 
 
 def release_closed_messages(panel, schedule=None) -> bool:
-    """Drop the rows if the conversation is still closed and nothing plays from
-    them. Returns whether it did. While audio plays or rows are still being
-    added, it asks again after another wait (and stops asking once a
-    conversation is open: closing it schedules again)."""
-    panel._closed_release_timer = None
+    """Let go of what can go now, and ask again after another wait for what
+    cannot. Returns whether the rows went."""
     try:
         if not panel:           # the panel was destroyed while the timer ran
             return False
-        if panel.conversation is not None or not _holds_a_lot(panel):
-            return False
-        # The audio chain walks _sorted_messages to the next voice message.
-        if getattr(panel, "_is_audio_playing", False) or getattr(panel, "_is_in_audio_chain", False):
-            schedule_release_of_closed_messages(panel, schedule)
-            return False
-        # Rows added in steps (the paging branch) are not let go of mid-chain.
-        if getattr(panel, "_prepend_steps_pending", False):
-            schedule_release_of_closed_messages(panel, schedule)
-            return False
-        rows = len(panel._sorted_messages)
-        if hasattr(panel, "_prepend_chain"):
-            panel._prepend_chain = None
-        panel._sorted_messages = []
-        panel._all_sorted_messages = []
-        panel._messages_offset = 0
-        if hasattr(panel, "_independent_row_keys"):
-            panel._independent_row_keys = {}
-        # None means "no rows pass is running" to the readers of these two
-        # indexes: an empty dict would read as a pass that finds nothing.
-        for name in ("_row_id_index", "_row_push_index"):
-            if hasattr(panel, name):
-                setattr(panel, name, None)
-        lst = panel.messages_list
-        clear = getattr(lst, "Clear", None) if getattr(panel, "_message_list_mode", "classic") == "listbox" \
-            else getattr(lst, "DeleteAllItems", None)
-        if clear is not None:
-            clear()
-        # The typing row was a row of the control just emptied: left as shown,
-        # the next open would count one row too few.
-        panel._typing_row_list = None
-        panel._typing_row_text = ""
-        logging.info("[closed_release] released %d rows of the closed conversation", rows)
-        return True
+        panel._closed_release_timer = None
+        waiting = panel.__dict__.setdefault("_closed_release_jids", set())
+        for jid in list(waiting):
+            if _trim_records(panel, jid):
+                waiting.discard(jid)
+        released = False
+        rows_wait = panel.conversation is None and _holds_a_lot(panel)
+        if rows_wait and getattr(panel, "_current_audio_id", None) is None \
+                and not _being_sent(panel._sorted_messages):
+            _drop_rows(panel)
+            released, rows_wait = True, False
+        if waiting or rows_wait:
+            _arm(panel, schedule)
+        return released
     except Exception:
         logging.exception("[closed_release] could not release the closed conversation")
         return False
+
+
+def _trim_records(panel, jid) -> bool:
+    """Cut the chat's records to the newest ones. False: ask again later."""
+    if panel.conversation is not None and panel.conversation.get("remoteJid") == jid:
+        return True             # open again; closing it asks again
+    chat = getattr(panel.main_window, "chats", {}).get(jid) or {}
+    records = ((chat.get("messages") or {}).get("messages") or {}).get("records")
+    if not records or len(records) <= _MAX_RESIDENT_MESSAGES_PER_CHAT:
+        return True
+    if _being_sent(records):
+        return False
+    del records[:len(records) - _MAX_RESIDENT_MESSAGES_PER_CHAT]
+    return True
+
+
+def _drop_rows(panel) -> None:
+    rows = len(panel._sorted_messages)
+    panel._sorted_messages = []
+    panel._all_sorted_messages = []
+    panel._messages_offset = 0
+    panel._messages_signature_cache = None      # one entry per message
+    # Not Clear(), in either kind of list: this is the call the WhatsApp-style
+    # layout listens to (wa_views/messages.py).
+    panel.messages_list.DeleteAllItems()
+    # The typing row was a row of the control just emptied: left as shown,
+    # the next open would count one row too few.
+    panel._typing_row_list = None
+    panel._typing_row_text = ""
+    logging.info("[closed_release] released %d rows of the closed conversation", rows)

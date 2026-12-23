@@ -749,7 +749,7 @@ class ConversationNavigationMixin:
         self._voice_call_btn.Hide()
         self.conversation_panel.Hide()
         self.Layout()
-        schedule_release_of_closed_messages(self)
+        schedule_release_of_closed_messages(self, closed_jid)
         return True, closed_jid
 
     def _on_ctrl_w_conversation(self, event=None):
