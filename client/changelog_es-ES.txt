@@ -4,6 +4,7 @@ Esta versión trae correcciones sobre la 3.0.0.0.
 
 NOVEDADES
 
+- Eliminar mensajes: la tecla Suprimir, el menú contextual, los mensajes destacados y la selección de varios usan ahora la misma ventana y las mismas reglas, y Alt+D elimina dentro de ella. En una selección mixta, "Eliminar para todos" elimina para todos los mensajes que lo permiten y los demás solo para ti, y la ventana lo avisa. Mientras la petición está en camino el mensaje muestra "Eliminando para todos"; una petición rechazada o sin respuesta se anuncia y el mensaje queda como estaba (PR 1361, de tareh7z).
 - Ajustes (issue 1203): en Chats bloqueados, el texto de introducción separado se integró en su botón, que ahora dice qué desbloquea: visibilidad, inactividad, PIN y código.
 - Ajustes (issue 1203): el botón "Traducción en directo" de Ajustes > Llamadas ahora guarda los idiomas predeterminados como borrador: solo se guardan al pulsar Aceptar o Aplicar en Ajustes, y Cancelar descarta el cambio.
 - Ajustes (issue 1203): la ventana "Configuración de audio y vídeo de la llamada", abierta desde Ajustes, ahora guarda lo que eliges como borrador: micrófono, altavoz, cámara y efectos solo se guardan, y solo cambian una llamada en curso, al pulsar Aceptar o Aplicar en Ajustes, y Cancelar los descarta. La ventana abierta desde dentro de la llamada sigue guardando y aplicando al instante.

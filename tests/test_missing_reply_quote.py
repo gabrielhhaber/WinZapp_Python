@@ -384,7 +384,6 @@ def test_self_chat_quote_failure_deletes_without_a_remote_uuid_request(monkeypat
     _patch_delete_dialog(monkeypatch, tmp_path=tmp_path)
     stub = _DeleteStub(record)
     stub.main_window._is_self_jid = lambda jid: True
-    stub._confirm_local_only_delete = lambda count: True
     stub._on_menu_delete_message(0)
     assert stub.removed_ids == [{'local'}]
     assert stub.main_window.everyone_calls == []
@@ -398,24 +397,25 @@ def test_bulk_delete_removes_failed_reply_locally_and_keeps_real_message_scope(m
     import ui.conversation_panel.bulk_messages as module
     _patch_delete_dialog(monkeypatch, everyone_selected=for_everyone, tmp_path=tmp_path)
     monkeypatch.setattr(module.wx, 'CallAfter', lambda fn, *a: fn(*a))
-    monkeypatch.setattr(module.threading, 'Thread', lambda target, **kw: types.SimpleNamespace(start=target))
+    monkeypatch.setattr(module.threading, 'Thread', lambda target, args=(), **kw: types.SimpleNamespace(start=lambda: target(*args)))
     record = message()
     mark_missing_reply_quote(chats(record), 'local')
     stub = _DeleteStub(record)
     real = {'key': {'id': 'REAL', 'remoteJid': GROUP, 'fromMe': True}, 'messageType': 'conversation'}
     stub._sorted_messages = [record, real] if mixed else [record]
     stub.selected_messages = {m['key']['id'] for m in stub._sorted_messages}
-    stub._group_admin_delete_override = lambda: False
     stub._refresh_message_rows_by_ids = lambda ids: None
-    stub._on_bulk_delete_for_everyone_done = lambda *failed: None
+    stub._report_delete_outcome = lambda *counts: None
     stub._apply_confirmed_revoke = lambda *a: None
     stub._delete_target_jid = lambda key: key['remoteJid']
     ConversationsPanel._on_mass_delete_messages(stub, None)
-    expected = {'local', 'REAL'} if mixed and not for_everyone else {'local'}
-    assert stub.removed_ids == [expected]
+    # The failed reply is only a local record; the real message of a mixed
+    # selection follows the answer.
+    revoked = mixed and for_everyone
+    assert set().union(*stub.removed_ids) == ({'local', 'REAL'} if mixed and not for_everyone else {'local'})
     every = stub.main_window.everyone_calls
     local = stub.main_window.for_me_calls
-    assert len(every) == int(mixed and for_everyone)
+    assert len(every) == int(revoked)
     assert len(local) == int(mixed and not for_everyone)
     assert all(key['id'] == 'REAL' for jid, key in every + local)
     assert not stub.selected_messages

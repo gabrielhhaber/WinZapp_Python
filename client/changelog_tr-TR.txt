@@ -4,6 +4,7 @@ Bu sürüm 3.0.0.0 üzerine düzeltmeler getirir.
 
 YENİLİKLER
 
+- Mesaj silme: Delete tuşu, bağlam menüsü, yıldızlı mesajlar ve birden çok mesaj seçimi artık aynı pencereyi ve aynı kuralları kullanıyor; Alt+D pencerede silme yapar. Karışık bir seçimde "Herkesten sil" buna izin veren mesajları herkesten, diğerlerini yalnızca sizden siler ve pencere bunu belirtir. İstek yoldayken mesajda "Herkesten siliniyor" görünür; reddedilen veya yanıtsız kalan istek duyurulur ve mesaj olduğu gibi kalır (PR 1361, tareh7z).
 - Ayarlar (issue 1203): Kilitli sohbetlerde ayrı giriş metni düğmenin içine alındı; düğme artık neyi açtığını söylüyor: görünürlük, süre, PIN ve kod.
 - Ayarlar (issue 1203): Ayarlar > Aramalar içindeki "Canlı çeviri" düğmesi artık varsayılan dilleri taslak olarak tutar: yalnızca Ayarlar'da Tamam veya Uygula'ya bastığınızda kaydedilir, İptal değişikliği atar.
 - Ayarlar (issue 1203): Ayarlar'dan açılan "Arama ses ve görüntü ayarları" penceresi artık seçimlerinizi taslak olarak tutar: mikrofon, hoparlör, kamera ve efektler yalnızca Ayarlar'da Tamam veya Uygula'ya bastığınızda kaydedilir ve sürmekte olan aramayı değiştirir, İptal onları atar. Arama sırasında açılan pencere değişiklikleri hemen kaydetmeye ve uygulamaya devam eder.

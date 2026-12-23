@@ -8,6 +8,8 @@ ConversationsPanel.__init__/init_UI is available here.
 import logging
 import threading
 import time
+from core.system_record import is_system_record
+from core.revoked_record import is_revoke_protocol, is_revoked_record
 from core.reaction_rows import is_reaction_row, panel_reaction_rows_enabled, reaction_row_text
 from core.chat_notices import conversation_start_text, empty_conversation_key
 from core.community_comments import comment_count
@@ -516,9 +518,7 @@ class MessageRenderingMixin:
 
         # ── Revoked / Protocol Message ───────────────────────────────────────
         if msg_type == "protocolMessage":
-            protocol = msg_obj.get("protocolMessage") or {}
-            p_type = protocol.get("type")
-            if p_type in (3, "REVOKE", "revoke"):
+            if is_revoke_protocol(msg_obj):
                 return i18n.t("notif_deleted")
             return i18n.t("notif_system_message")
 
@@ -757,9 +757,7 @@ class MessageRenderingMixin:
 
         if msg_type == "protocolMessage":
             # Only display if it's a revoke/delete message
-            protocol = (m.get("message") or {}).get("protocolMessage") or {}
-            p_type = protocol.get("type")
-            return p_type in (3, "REVOKE", "revoke")
+            return is_revoked_record(m)
         if msg_type == "groupNotification":
             # Pure protocol/device-resync housekeeping WhatsApp exchanges
             # between clients to keep a group's participant hash in sync —
@@ -1265,13 +1263,11 @@ class MessageRenderingMixin:
         These render as a complete sentence that already contains the name of
         whoever triggered them, so they must not be prefixed with a sender.
         """
-        if not isinstance(msg, dict):
-            return False
         # A call record is WhatsApp's too: it cannot be replied to, reacted
         # to, forwarded, starred or pinned. Unlike a group notice its sentence
         # does not say who called, so it keeps its sender prefix (see
         # _render_message_line()).
-        return msg.get("messageType") == "groupNotification" or is_call_log(msg)
+        return is_system_record(msg)
 
     def _reject_system_event_action(self, msg) -> bool:
         """Announce and refuse a message action that cannot apply to a system event.

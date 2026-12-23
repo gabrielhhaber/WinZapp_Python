@@ -172,7 +172,7 @@ def draw_stage(pen, x, middle, line_height, stage, colour, read, failed):
         pen.line((x + size / 2, middle - size / 4), (x + size / 2, middle),
                  (x + size * 0.7, middle), colour=colour)
         return space
-    if stage in ("failed", "unconfirmed"):
+    if stage in ("failed", "unconfirmed", "delete_pending"):
         ink = failed if stage == "failed" else colour
         size = 3 * u
         pen.circle(x, middle - size / 2, size, line=ink, thick=max(1, int(u / 3)))

@@ -11,6 +11,7 @@ import wx
 from core import deleted_chats, ui_latency
 from main_window.identity import write_off_ui_thread
 from core.own_sent_ids import OwnSentIds
+from core.revoked_record import is_revoked_record
 from core.away_mode import away_enabled, away_minutes, should_mark_open_chat_read, stay_online_enabled
 from core.system_idle import system_idle_seconds
 from main_window.typing_feedback import dismiss_typing_message
@@ -86,10 +87,7 @@ class MessageEventsMixin:
         Returns True if `incoming` was a revoke (handled or already
         applied), so the caller's edit-detection logic is skipped either way.
         """
-        if incoming.get("messageType") != "protocolMessage":
-            return False
-        protocol = (incoming.get("message") or {}).get("protocolMessage") or {}
-        if protocol.get("type") not in (3, "REVOKE", "revoke"):
+        if not is_revoked_record(incoming):
             return False
         if existing.get("messageType") == "protocolMessage":
             return True  # already applied (e.g. re-delivered echo) — nothing to do
@@ -98,6 +96,7 @@ class MessageEventsMixin:
         existing["message"]     = incoming.get("message")
         existing["messageType"] = "protocolMessage"
         existing.pop("_edited", None)
+        existing.pop("_delete_requested", None)    # the revoke is what confirms it
         # The transcription is the withdrawn content in another form. The
         # database drops it on its own for a record that is no longer audio
         # (core.transcription.stored), but this dict is the one on screen.
