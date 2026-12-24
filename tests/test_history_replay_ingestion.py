@@ -128,7 +128,9 @@ def test_old_replay_cannot_evict_newer_messages_at_the_resident_limit(monkeypatc
     window._msg_bg_executor = SimpleNamespace(submit=lambda fn: fn())
     incoming = _message("yesterday", NOW - 86400)
     window.on_new_message(incoming)
-    assert [m["key"]["id"] for m in records] == [f"recent-{n}" for n in range(held)]
+    newest = [f"recent-{n}" for n in range(held)]
+    assert len(records) >= held - 1
+    assert [m["key"]["id"] for m in records] == newest[-len(records):]
     # Evicting an old resident row is not deleting history from storage.
     window.db.insert_message.assert_called_once_with(JID, incoming)
 

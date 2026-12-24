@@ -121,6 +121,11 @@ The fix, as first written (the paragraphs below say what changed since):
   step is a probe of 40 rows; each next step is sized from the time the last one
   took (target 40 ms, at most double or half, 10 to 450 rows), so long rows on a
   slow computer cost one short hold before the size is corrected;
+- an open conversation past five times the resident cap lets go of a block of
+  its oldest rows (`head_release.py`): only those are deleted and at most the
+  new first row is rendered, whatever the number of rows that stay (tested at
+  100, 1000 and 5000; before, all of them were rendered). By the measure below, 500 deletes
+  in the classic list are about 100 ms (not measured on their own);
 - the first fill of the classic list control is frozen (3000 rows: 821 to 302
   ms). Its deletes stay row by row, although writing the rows that stay into an
   emptied list is faster (4794 of 5718 rows: about 1000 against 43 ms): emptying

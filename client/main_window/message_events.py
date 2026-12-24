@@ -39,6 +39,7 @@ from main_window.message_rules import (
     is_countable_message,
     own_message_marks_chat_read,
 )
+from ui.conversation_panel.head_release import messages_in_use
 from core.meta_ai import RICH_REPLY_FLAG, is_meta_ai_jid
 from main_window.meta_ai_replies import MetaAiRepliesMixin
 from core.reply_audio import replace_message, take_reply_audio
@@ -1151,7 +1152,8 @@ class MessageEventsMixin:
                 < message_timestamp_seconds(records[-2])):
             records.sort(key=message_timestamp_seconds)
         trim_resident_records(records, conversation_on_screen(self, remote_jid),
-                              _MAX_RESIDENT_MESSAGES_PER_CHAT)
+                              _MAX_RESIDENT_MESSAGES_PER_CHAT,
+                              lambda: messages_in_use(self.conversations_panel))
 
         def _bg_insert_msg():
             try:
@@ -1840,7 +1842,8 @@ class MessageEventsMixin:
         # doing this before the sort could drop a just-arrived message that
         # happened to land at the front of the (still unsorted) list.
         trim_resident_records(records, conversation_on_screen(self, remote_jid),
-                              _MAX_RESIDENT_MESSAGES_PER_CHAT)
+                              _MAX_RESIDENT_MESSAGES_PER_CHAT,
+                              lambda: messages_in_use(self.conversations_panel))
 
         # Update lastMessage and 't' (timestamp) if this message is newer.
         # System events never count — see is_countable_message() — otherwise

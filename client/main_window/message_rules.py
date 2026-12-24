@@ -36,7 +36,7 @@ _MAX_RESIDENT_MESSAGES_PER_CHAT = 1000
 _OPEN_CONVERSATION_CAPS = 5
 
 
-def trim_resident_records(records, on_screen, cap):
+def trim_resident_records(records, on_screen, cap, in_use=None):
     """Drop the oldest records past *cap*, after one record was added.
 
     With the conversation on screen nothing is cut up to _OPEN_CONVERSATION_CAPS
@@ -44,15 +44,25 @@ def trim_resident_records(records, on_screen, cap):
     with them (1,404 rows, half a second of frozen window, on a message sent);
     cut one by one, every message changes the head of the list, and the next
     refresh rebuilds all of its rows instead of adding one
-    (_append_new_tail_rows()). Past that size it goes in blocks, so a rebuild
-    comes once every few hundred messages.
+    (_append_new_tail_rows()). Past that size it goes in blocks, whose rows are
+    deleted without a rebuild (ui/conversation_panel/head_release.py). A block
+    with a message of *in_use* (called for the ids the user reads, plays or
+    selected), or just above one, waits until the conversation is twice that size.
 
     Closed, the next message brings the conversation back to *cap*; one that
     held many rows is cut without waiting for it
     (ui/conversation_panel/closed_release.py)."""
     if on_screen:
-        if len(records) > cap * _OPEN_CONVERSATION_CAPS:
-            del records[:max(1, cap // 2)]
+        limit = cap * _OPEN_CONVERSATION_CAPS
+        if len(records) <= limit:
+            return
+        block = len(records) - (limit - cap // 2)
+        if in_use is not None and len(records) <= 2 * limit:
+            ids = in_use()
+            if any((m.get("key") or {}).get("id") in ids
+                   for m in records[:block + 1] if isinstance(m, dict)):
+                return
+        del records[:block]
     elif len(records) > cap:
         del records[:len(records) - cap]
 
