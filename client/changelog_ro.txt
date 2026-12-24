@@ -185,7 +185,7 @@ NOUTĂȚI
 CORECTĂRI
 
 - Securitate: cu WPPConnect, fotografiile, videoclipurile, fișierele audio și celelalte fișiere primite sunt descărcate acum numai de pe serverele WhatsApp. Înainte, un mesaj pregătit special putea face WinZapp să se conecteze la o adresă aleasă de expeditor.
-- Apeluri (Neonize): închiderea WinZapp sau deconectarea contului în timpul unui apel încheie acum mai întâi apelul. Înainte, cealaltă persoană putea rămâne într-un apel mut până când WhatsApp îl încheia.
+- Apeluri (Neonize): închiderea WinZapp sau deconectarea contului în timpul unui apel încheie acum mai întâi apelul. Înainte, cealaltă persoană putea rămâne într-un apel mut până când WhatsApp îl încheia. Deconectarea contului, cu oricare dintre motoare, închide și fereastra apelului și microfonul.
 - Redirecționare: o conversație selectată înainte de căutare primește acum mesajul chiar dacă rezultatele căutării o ascund. Înainte era lăsată deoparte fără niciun avertisment. WinZapp spune numele conversațiilor selectate pe care căutarea nu le afișează.
 - Media: când un fișier nu poate fi descărcat cu butonul "Descarcă", WinZapp spune acum motivul. Înainte butonul reapărea și nu se spunea nimic.
 - Pachete de autocolante partajate (WPPConnect): pachetele primite cu versiuni anterioare ale WinZapp, care apăreau doar ca text, sunt acum recunoscute: arată numele, autorul și numărul de autocolante și oferă "Vezi autocolantele". WinZapp le citește din nou când deschideți conversația, dacă WhatsApp Web mai are mesajul. Cu Neonize, acest lucru este posibil doar pentru pachetele primite începând cu această versiune.

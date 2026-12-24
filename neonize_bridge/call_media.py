@@ -261,7 +261,8 @@ class CallMedia(CallIngressMixin, CallNativeAudioMixin):
         self._participants = {}
         # called with the facts of each call that ended (finished_info), for
         # the session to write its call_log: WhatsApp Web writes no record of
-        # a call this engine placed or hung up itself
+        # a call this engine placed or hung up itself. It may return the thread
+        # that writes it, which a closing session waits for (hang_up_ours)
         self.on_finished = lambda info: None
         # id -> {"groupJid", "isVideo", "at"} of the group calls placed here,
         # for the end event the native layer sends without the group
@@ -428,11 +429,13 @@ class CallMedia(CallIngressMixin, CallNativeAudioMixin):
                     counters(call).report(force=True)
                 self._unowned_audio.report(force=True)
                 self.emit("callstate", {"session": self.name, "data": data})
+                recording = None
                 try:
-                    self.on_finished(finished_info(call, state, time.time(),
-                                                   self.participants_of(call_id)))
+                    recording = self.on_finished(finished_info(
+                        call, state, time.time(), self.participants_of(call_id)))
                 except Exception:
                     log.exception("call finished")
+                self._call_ended(call, recording)
 
     def _group_member_joined(self, call_id):
         """A group call placed here has no answer to wait for (nobody sends us
@@ -993,6 +996,8 @@ class CallMedia(CallIngressMixin, CallNativeAudioMixin):
                 if state == "ACTIVE":
                     state = "CONNECTING"  # relay readiness is not peer consent
         self._set_state(call_id, state, expected=call)
+        if self._placed_while_closing(call_id):
+            return call_id
         if call.get("connected"):
             self._ensure_audio(call_id, call)
         return call_id

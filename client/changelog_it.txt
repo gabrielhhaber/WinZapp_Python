@@ -185,7 +185,7 @@ WHAT'S NEW
 FIXES
 
 - Sicurezza: con WPPConnect, foto, video, audio e altri file ricevuti vengono ora scaricati solo dai server di WhatsApp. Prima, un messaggio preparato appositamente poteva far connettere WinZapp a un indirizzo scelto da chi lo inviava.
-- Chiamate (Neonize): chiudere WinZapp o disconnettere l'account durante una chiamata ora riaggancia prima la chiamata. Prima, l'altra persona poteva restare in una chiamata muta finché WhatsApp non la terminava.
+- Chiamate (Neonize): chiudere WinZapp o disconnettere l'account durante una chiamata ora riaggancia prima la chiamata. Prima, l'altra persona poteva restare in una chiamata muta finché WhatsApp non la terminava. Disconnettere l'account, con entrambi i motori, chiude anche la finestra della chiamata e il microfono.
 - Inoltro: una chat selezionata prima di cercare ora riceve il messaggio anche quando la ricerca la nasconde. Prima veniva esclusa senza alcun avviso. WinZapp dice i nomi delle chat selezionate che la ricerca non mostra.
 - File multimediali: quando un file non può essere scaricato con il pulsante "Scarica", ora WinZapp dice il motivo. Prima il pulsante tornava disponibile e non veniva detto nulla.
 - Pacchetti di adesivi condivisi (WPPConnect): i pacchetti ricevuti con versioni precedenti di WinZapp, che apparivano solo come testo, ora vengono riconosciuti: mostrano il nome, l'autore e il numero di adesivi e offrono "Vedi gli adesivi". WinZapp li legge di nuovo quando apri la chat, se WhatsApp Web ha ancora il messaggio. Con Neonize questo è possibile solo per i pacchetti ricevuti da questa versione in poi.

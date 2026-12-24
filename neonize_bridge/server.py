@@ -940,9 +940,7 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
                 groups.user_of(self.me or ""), groups.user_of(self.lid or "")} - {""}
             # the record of the calls placed here and of those hung up here
             # (on a thread: the store must not hold up the next call event)
-            self.call_media.on_finished = lambda info: threading.Thread(
-                target=calls.record_finished, args=(self, info, time.time()),
-                daemon=True, name="call-record").start()
+            self.call_media.on_finished = self._record_call
         # every message to a chat with temporary messages carries its timer
         chat_timers.install(cli, self.chat_timer)
         # a message to Muse whose secret this session lacks brings it (muse.py)
@@ -2273,10 +2271,18 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
         log.info("read %d message(s) in %s", len(to_read), redact(conversation))
         return len(to_read), sent
 
+    def _record_call(self, info):
+        """Writes a finished call's record; returns the thread doing it."""
+        thread = threading.Thread(target=calls.record_finished, args=(self, info, time.time()),
+                                  daemon=True, name="call-record")
+        thread.start()
+        return thread
+
     def stop(self, status=None):
-        """Closes the session: disconnect() closes the socket and stop() cancels
-        Go's context, the only way for the thread's connect() to return. The
-        thread finishes on its own; begin() waits for it. Idempotent."""
+        """Closes the session: the calls this client is in are hung up first
+        (hang_up_ours, 2 s at most), then disconnect() closes the socket and
+        stop() cancels Go's context, the only way for the thread's connect() to
+        return. The thread finishes on its own; begin() waits for it. Idempotent."""
         call_media.hang_up_before_closing(self)
         with self._lifecycle_lock:
             self.lifecycle.end(status)

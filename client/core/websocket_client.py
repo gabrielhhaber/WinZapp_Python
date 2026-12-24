@@ -27,6 +27,7 @@ from core.community_comments import comment_count, parse_reply_count_event, pars
 from core.api_client import api_get, api_post
 from core.connection_lifecycle import socket_client_is_current
 from core.call_log import CALL_LOG_MESSAGE_TYPE, call_log_creator, call_log_payload
+from core.call_teardown import end_call_without_connection
 from core.business_buttons import business_buttons
 from core.channels import server_id_of
 from core.chat_contact_names import find_contact_key
@@ -737,6 +738,7 @@ class WebSocketClient:
         self._logout_handled = True
 
         mw = self.main_window
+        end_call_without_connection(mw, "the account was unlinked")
         mw._wa_connected = False
         mw._pairing_in_progress = False
         mw.error_sound.play()
