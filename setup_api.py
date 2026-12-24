@@ -118,6 +118,20 @@ CUSTOM_ROOT_FILES = [
     "jest.config.js",
 ]
 CUSTOM_SRC_FILES = [
+    # Upstream's own tests of what WinZapp replaces, describing WinZapp's
+    # version, so that the whole Jest suite passes (CI runs it).
+    "src/config.test.ts",
+    "src/middleware/statusConnection.test.ts",
+    "src/tests/middleware/statusConnection.test.ts",
+    "src/tests/middleware/statusConnectionDedup.test.ts",
+    "src/tests/util/contactToArray.test.ts",
+    "src/tests/util/createSessionUtil.test.ts",
+    "src/tests/controller/checkConnectionState.test.ts",
+    "src/tests/controller/deviceController.test.ts",
+    "src/tests/controller/errorResponseGuards.test.ts",
+    "src/tests/controller/mediaCachePrivacy.test.ts",
+    "src/tests/controller/responseMiddleware.test.ts",
+    "src/tests/controller/sessionLifecycle.test.ts",
     "src/config.ts",
     "src/index.ts",
     "src/util/callMediaBridge.ts",

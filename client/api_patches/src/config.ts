@@ -25,13 +25,8 @@ import { ServerOptions } from './types/ServerOptions';
 // wpp_minimum_version.txt's own history), so installs upgraded from older
 // builds can still have one on disk.
 //
-// Consequence to know about: upstream's src/config.test.ts (added in the same
-// commit) asserts secretKey 'THISISMYSECURETOKEN' from a .env and port '21465'
-// by default. Against this file all three of its cases fail, by design.
-// Nothing in WinZapp runs jest — setup_api.py and build.py only ever run
-// `npm run build` — and tsconfig.json's `src*` include does compile it, which
-// type-checks fine. So it costs nothing today; it is written down here so a
-// future rebase does not "fix" the failure by merging the dotenv call in.
+// src/config.test.ts, upstream's test of that loading, is replaced by one that
+// holds this file to the rule above.
 
 // customUserDataDir is used as `customUserDataDir + session` (string
 // concatenation, not path.join) to build each session's Puppeteer/Chrome
