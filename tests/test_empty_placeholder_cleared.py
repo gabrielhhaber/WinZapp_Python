@@ -194,3 +194,18 @@ class TestTheChatOpenWhenTheWindowWas:
         assert pending.jid == "1@s.whatsapp.net" and pending.quoted is reply
         assert rows == ([] if moved else ["row"])
         assert panel._on_cancel_reply.called is not moved
+
+    @pytest.mark.parametrize("open_chat,dismissed", [("1@s.whatsapp.net", True),
+                                                     ("2@s.whatsapp.net", False)])
+    def test_only_the_chat_written_to_loses_its_unread_separator(self, open_chat, dismissed):
+        from types import SimpleNamespace
+        from unittest.mock import Mock
+
+        panel = SimpleNamespace(
+            _unread_sep_idx=3, _dismiss_unread_separator=Mock(), _first_unread_msg_id="F",
+            _first_unread_count=2, conversation={"remoteJid": open_chat},
+            main_window=SimpleNamespace(get_chat=lambda jid: None))
+        ConversationsPanel._register_virtual_msg(
+            panel, {"key": {"remoteJid": "1@s.whatsapp.net"}, "_local_id": "L"})
+        assert panel._dismiss_unread_separator.called is dismissed
+        assert panel._first_unread_msg_id == (None if dismissed else "F")

@@ -436,7 +436,12 @@ class TextSendingMixin:
         _sorted_messages, clearing _local_pending later (in _mark_message_sent)
         automatically updates the records entry too.
         """
-        if self._unread_sep_idx >= 0:
+        remote_jid = virtual_msg.get("key", {}).get("remoteJid", "")
+        # sent from a window behind which another chat was opened: the
+        # separator on screen is that other chat's
+        elsewhere = bool(remote_jid) and (self.conversation or {}).get(
+            "remoteJid", remote_jid) != remote_jid
+        if self._unread_sep_idx >= 0 and not elsewhere:
             self._dismiss_unread_separator()
         # Fora do if de propósito: _dismiss_unread_separator() era o único
         # ponto do caminho de envio que largava a âncora, e ela deixou de ser
@@ -447,9 +452,9 @@ class TextSendingMixin:
         # limpava nada e o rebuild seguinte RESSUSCITAVA o separador acima da
         # mensagem que o usuário acabou de mandar. Enviar apaga o separador,
         # sempre; é também o que mantém o Alt+2 pousando na mensagem certa.
-        self._first_unread_msg_id = None
-        self._first_unread_count = 0
-        remote_jid = virtual_msg.get("key", {}).get("remoteJid", "")
+        if not elsewhere:
+            self._first_unread_msg_id = None
+            self._first_unread_count = 0
         if not remote_jid:
             return
         chat = self.main_window.get_chat(remote_jid)

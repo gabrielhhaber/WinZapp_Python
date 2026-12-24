@@ -442,6 +442,7 @@ class TestSendingDismissesTheSeparator:
 
         def __init__(self):
             super().__init__()
+            self.conversation = {}
             # get_chat devolvendo None faz _register_virtual_msg() retornar
             # logo depois da parte que interessa aqui (largar o separador).
             self.main_window = type("_MW", (), {"get_chat": lambda self, jid: None})()

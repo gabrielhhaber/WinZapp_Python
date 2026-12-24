@@ -69,6 +69,7 @@ class Picker:
         self._loaded, self._errors, self._loading = {}, {}, set()
         self._stickers, self._favorites, self._shown = [], None, None
         self._changing, self._pack_timer, self.chosen = set(), None, None
+        self._choosing = False
         self._source, self._list = _Rows(), _Rows()
         self._source.row = FAVORITES
         for name in ("_send_button", "_add_button", "_remove_button", "_forget_button"):
@@ -224,7 +225,16 @@ def test_a_button_about_to_be_disabled_gives_its_focus_to_the_list(source, butto
     assert picker._list.focused == 1 and not getattr(picker, button).enabled
 
 
-def test_enter_on_the_source_list_goes_to_the_stickers_and_sends_nothing():
+def test_another_source_starts_at_its_first_sticker():
+    picker = Picker().opened(RECENT)
+    picker._list.SetSelection(2)
+    picker.choose(FAVORITES)                            # already loaded
+    assert picker.selected == "A"
+
+
+def test_enter_on_the_source_list_goes_to_the_stickers_and_sends_nothing(monkeypatch):
+    later = []
+    monkeypatch.setattr(module.wx, "CallAfter", later.append)
     picker = Picker().opened()
     picker._list.SetSelection(3)
     picker.choose(RECENT)
@@ -236,6 +246,11 @@ def test_enter_on_the_source_list_goes_to_the_stickers_and_sends_nothing():
     picker._source.dropped = True                       # open: Enter only chooses
     picker._on_source_key(event)
     assert picker._list.focused == 1 and event.skipped == 1
+    picker._send()                                      # the default button got it too
+    assert picker.chosen is None
+    later.pop()()
+    picker._send()
+    assert picker.chosen["filehash"] == "X"
     other = _key(wx.WXK_DOWN)
     picker._source.dropped = False
     picker._on_source_key(other)
@@ -248,8 +263,11 @@ def test_arrowing_over_the_packs_loads_only_where_it_stops(timers):
         picker.choose(source)
     assert picker.jobs == [] and len(timers.waiting) == 1
     assert picker._list.rows == ["loading"]
+    writes = []
+    write = picker._list.Set
+    picker._list.Set = lambda rows: (writes.append(rows), write(rows))
     timers()
-    assert len(picker.jobs) == 1
+    assert len(picker.jobs) == 1 and writes == []       # "loading" is not read twice
     picker.finish()
     assert picker.selected == "p49"
 

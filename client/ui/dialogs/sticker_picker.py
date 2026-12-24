@@ -47,6 +47,7 @@ class StickerPickerDialog(wx.Dialog):
         self._shown = None         # source key of what the list shows
         self._changing = set()     # filehashes with a change on its way
         self._pack_timer = None
+        self._choosing = False     # Enter is closing the dropped-down source list
         self.chosen = None
         super().__init__(parent, title=i18n.t("sticker_picker_title"), size=(560, 460),
                          style=wx.DEFAULT_DIALOG_STYLE | wx.RESIZE_BORDER)
@@ -159,16 +160,23 @@ class StickerPickerDialog(wx.Dialog):
         wait = isinstance(source, dict) and source_key(source) not in self._loaded
         self._show_source(load=not wait)
         if wait:
-            self._pack_timer = wx.CallLater(PACK_DELAY_MS, lambda: self and self._show_source())
+            self._pack_timer = wx.CallLater(PACK_DELAY_MS, lambda: self and self._load(self._current_source()))
 
     def _on_source_key(self, event):
         """Enter on the source list goes to its stickers: the default button
-        would send the selected one. With the list dropped down it only chooses."""
-        if event.GetKeyCode() in (wx.WXK_RETURN, wx.WXK_NUMPAD_ENTER) \
-                and not self._source.is_dropped_down():
-            self._list.SetFocus()
-            return
+        would send the selected one. With the list dropped down it only chooses,
+        even if the key reaches that button too."""
+        if event.GetKeyCode() in (wx.WXK_RETURN, wx.WXK_NUMPAD_ENTER):
+            if not self._source.is_dropped_down():
+                self._list.SetFocus()
+                return
+            self._choosing = True
+            wx.CallAfter(self._chosen)
         event.Skip()
+
+    def _chosen(self):
+        if self:
+            self._choosing = False
 
     def _show_source(self, load=True):
         source = self._current_source()
@@ -221,7 +229,7 @@ class StickerPickerDialog(wx.Dialog):
 
     def _send(self):
         sticker = self._selected()
-        if sticker is None:
+        if sticker is None or self._choosing:
             return
         self.chosen = sticker
         self.EndModal(wx.ID_OK)

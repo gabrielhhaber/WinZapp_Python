@@ -90,11 +90,19 @@ class StickerSendingMixin:
 
     def _sticker_send_ended(self, said, remote_jid, lost_reply):
         """Say how it went; a sticker that was not sent gives its reply back,
-        unless the user went on to another chat or reply."""
-        self.main_window.output(said)
-        if lost_reply is not None and self._quoted_message is None \
-                and self._open_chat_jid() == remote_jid:
+        and says so: what is written next will quote that message."""
+        if lost_reply is not None and self._can_take_reply_back(remote_jid):
             self._enter_reply_mode(lost_reply)
+            said = f"{said.rstrip('.')}. {self._reply_label(lost_reply)}"
+        self.main_window.output(said)
+
+    def _can_take_reply_back(self, remote_jid) -> bool:
+        """Whether the user went on to nothing else since: another chat or
+        reply, a message being written or edited, a chat closed to them."""
+        return (self._open_chat_jid() == remote_jid and self._quoted_message is None
+                and not getattr(self, "_editing_message_id", None)
+                and not getattr(self, "_send_block", None)
+                and not self.message_field.GetValue().strip())
 
     def _sticker_chat(self, msg_key) -> str:
         """The chat of a sticker message; an own one may not say its own."""

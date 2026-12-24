@@ -269,6 +269,8 @@ class Panel(StickerSendingMixin):
         self._quoted_message = reply
         self._refuse_when_send_blocked = Mock(return_value=False)
         self._focus_composer = Mock()
+        self._reply_label = lambda msg: "reply to X"
+        self.message_field = SimpleNamespace(GetValue=lambda: "")
         self.main_window = SimpleNamespace(i18n=I18N, output=Mock(), send_sticker=Mock(),
                                            sticker_is_favorite=Mock(return_value=False),
                                            set_sticker_favorite=Mock())
@@ -360,8 +362,26 @@ def test_a_refused_send_says_why_and_gives_the_reply_back(inline, error, key, ke
     panel = Panel()
     panel.main_window.send_sticker.side_effect = error
     panel._send_sticker_again({"key": {"id": "M", "remoteJid": BRUNO}})
-    panel.main_window.output.assert_called_once_with(key)
+    panel.main_window.output.assert_called_once_with(f"{key}. reply to X" if kept else key)
     assert panel._quoted_message is (REPLY if kept else None)
+
+
+@pytest.mark.parametrize("state", [
+    {"message_field": SimpleNamespace(GetValue=lambda: "something else")},
+    {"_editing_message_id": "E"},
+    {"_send_block": "admins"},
+    {"conversation": {"remoteJid": BRUNO}},
+])
+def test_the_reply_does_not_come_back_over_what_the_user_went_on_to(inline, state):
+    panel = Panel()
+
+    def fails(*_args, **_kwargs):
+        vars(panel).update(state)
+        raise StickerError("sticker_not_sendable")
+    panel.main_window.send_sticker.side_effect = fails
+    panel._send_sticker_again({"key": {"id": "M"}})
+    panel.main_window.output.assert_called_once_with("sticker_error_not_sendable")
+    assert panel._quoted_message is None
 
 
 def test_a_reply_started_meanwhile_is_not_replaced(inline):
