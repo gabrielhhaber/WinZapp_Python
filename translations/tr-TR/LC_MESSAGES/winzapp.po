@@ -1264,6 +1264,17 @@ msgstr ""
 "\"Modeli indir\" düğmesiyle indirin."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "ai_error_translation_url"
+msgid ""
+"The server address is not valid. Use http:// for this computer or another "
+"one on your network, or an https:// address, without a user name, password "
+"or parameters."
+msgstr ""
+"Sunucu adresi geçerli değil. Bu bilgisayar veya ağınızdaki başka bir "
+"bilgisayar için http:// ya da https:// ile başlayan bir adres kullanın; "
+"kullanıcı adı, parola veya parametre olmasın."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_fast"
 msgid "Quick"
 msgstr "Hızlı"
@@ -9363,6 +9374,13 @@ msgstr "Mesaj iletilemedi"
 msgctxt "forward_failed_multiple"
 msgid "Could not forward the message to: {names}"
 msgstr "Mesaj şu kişilere iletilemedi: {names}"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/conversation_panel/forwarding.py
+#, python-brace-format
+msgctxt "forward_hidden_selected"
+msgid "Also selected, outside this search: {names}"
+msgstr "Bu aramanın dışında ayrıca seçili: {names}"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/forwarding.py

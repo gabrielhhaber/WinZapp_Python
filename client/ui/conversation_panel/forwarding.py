@@ -21,6 +21,7 @@ from ui.conversation_panel.forward_limit import (
     can_toggle,
     targets_within_limit,
 )
+from ui.conversation_panel.forward_targets import chosen_targets, hidden_names
 from ui.conversation_panel.selection_rules import (
     toggle_jid_selection,
     visible_jid_selected,
@@ -431,6 +432,20 @@ class ForwardingMixin:
         _filtered_chats = list(all_chats)
         _filtered_names = list(all_names)
 
+        # Every chat of the dialog, whatever the search shows.
+        all_rows = [(c.get("remoteJid", ""), n) for c, n in zip(all_chats, all_names)]
+        _told_hidden = []
+
+        def _tell_hidden_selection():
+            """Says which marked chats the search is not showing, once per
+            change: they still receive the message."""
+            nonlocal _told_hidden
+            hidden = hidden_names(all_rows, selected_jids,
+                                  (_jid_at(i) for i in range(len(_filtered_chats))))
+            if hidden and hidden != _told_hidden:
+                mw.output(i18n.t("forward_hidden_selected").format(names=", ".join(hidden)))
+            _told_hidden = hidden
+
         def _on_search(event):
             nonlocal _filtered_chats, _filtered_names
             q = search_field.GetValue().strip().lower()
@@ -453,6 +468,7 @@ class ForwardingMixin:
                 # item" behavior below rather than silently forwarding to
                 # whatever the search happened to focus first.
                 lst.SetSelection(0)
+            _tell_hidden_selection()
 
         _search_debouncer = bind_debounced_search(
             search_field, lambda: _on_search(None))
@@ -471,32 +487,13 @@ class ForwardingMixin:
             dlg.Destroy()
             return
 
-        if selected_jids:
-            sels = [i for i in range(len(_filtered_chats)) if _jid_at(i) in selected_jids]
-        else:
-            # No explicit multi-selection was made (Ctrl+Space never
-            # pressed) — forward to whichever contact is currently focused,
-            # same as this dialog's original single-target behavior.
-            focus = lst.GetSelection()
-            sels = [focus] if focus >= 0 else []
+        targets = chosen_targets(all_rows, selected_jids, _jid_at(lst.GetSelection()))
         dlg.Destroy()
-        if not sels:
-            return
-
-        target_jids = []
-        target_names = []
-        for i in sels:
-            if i >= len(_filtered_chats):
-                continue
-            jid = _filtered_chats[i].get("remoteJid", "")
-            if jid:
-                target_jids.append(jid)
-                target_names.append(_filtered_names[i])
-        if not target_jids:
+        if not targets:
             return
         # The dialog never lets more than the limit be selected; this is the
         # second lock, in case any path to the list ever lets one through.
-        if not targets_within_limit(zip(target_jids, target_names)):
+        if not targets_within_limit(targets):
             wx.MessageBox(
                 i18n.t("forward_limit_reached").format(count=FORWARD_MAX_TARGETS),
                 i18n.t("forward_message"), wx.OK | wx.ICON_WARNING, self)
@@ -507,7 +504,6 @@ class ForwardingMixin:
         # audio, captions, etc. all come through, unlike re-extracting the text
         # and sending it as a brand-new message. The forwarded copy arrives back
         # through the normal WebSocket echo, same as any other outgoing message.
-        targets = list(zip(target_jids, target_names))
         keep_captions = chk_keep_caption.GetValue() if chk_keep_caption else False
         keep_previews = chk_keep_preview.GetValue() if chk_keep_preview else False
 

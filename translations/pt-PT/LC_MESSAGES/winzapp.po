@@ -1279,6 +1279,17 @@ msgstr ""
 "modelo\" nas definições de \"Tradução de mensagens\"."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "ai_error_translation_url"
+msgid ""
+"The server address is not valid. Use http:// for this computer or another "
+"one on your network, or an https:// address, without a user name, password "
+"or parameters."
+msgstr ""
+"O endereço do servidor não é válido. Utilize http:// para este computador ou"
+" outro da sua rede, ou um endereço https://, sem nome de utilizador, "
+"palavra-passe nem parâmetros."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_fast"
 msgid "Quick"
 msgstr "Rápida"
@@ -9440,6 +9451,13 @@ msgstr "Não foi possível reencaminhar a mensagem"
 msgctxt "forward_failed_multiple"
 msgid "Could not forward the message to: {names}"
 msgstr "Não foi possível reencaminhar a mensagem para: {names}"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/conversation_panel/forwarding.py
+#, python-brace-format
+msgctxt "forward_hidden_selected"
+msgid "Also selected, outside this search: {names}"
+msgstr "Também selecionadas, fora desta pesquisa: {names}"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/forwarding.py

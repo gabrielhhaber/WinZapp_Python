@@ -1269,6 +1269,17 @@ msgstr ""
 "modelul\" în setările \"Traducerea mesajelor\"."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "ai_error_translation_url"
+msgid ""
+"The server address is not valid. Use http:// for this computer or another "
+"one on your network, or an https:// address, without a user name, password "
+"or parameters."
+msgstr ""
+"Adresa serverului nu este validă. Folosește http:// pentru acest computer "
+"sau altul din rețeaua ta, ori o adresă https://, fără nume de utilizator, "
+"parolă sau parametri."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_fast"
 msgid "Quick"
 msgstr "Rapid"
@@ -9415,6 +9426,13 @@ msgstr "Nu s-a putut redirecționa mesajul"
 msgctxt "forward_failed_multiple"
 msgid "Could not forward the message to: {names}"
 msgstr "Nu s-a putut redirecționa mesajul către: {names}"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/conversation_panel/forwarding.py
+#, python-brace-format
+msgctxt "forward_hidden_selected"
+msgid "Also selected, outside this search: {names}"
+msgstr "Selectate și în afara acestei căutări: {names}"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/forwarding.py

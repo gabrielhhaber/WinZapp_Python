@@ -92,20 +92,20 @@ def _local_host(host):
 
 
 def service_base(value):
-    """A LibreTranslate address, normalised; DescriptionError("request") when
-    it is not one WinZapp sends text to."""
+    """A LibreTranslate address, normalised; DescriptionError("translation_url")
+    when it is not one WinZapp sends text to."""
     value = str(value or "").strip()
     try:
         parts = urlsplit(value)
         host = parts.hostname
         port = parts.port
     except (AttributeError, ValueError):
-        raise DescriptionError("request") from None
+        raise DescriptionError("translation_url") from None
     if (not host or parts.username is not None or parts.password is not None
             or parts.query or parts.fragment or "\\" in value
             or any(char.isspace() or ord(char) < 32 for char in value)
             or not (parts.scheme == "https" or (parts.scheme == "http" and _local_host(host)))):
-        raise DescriptionError("request")
+        raise DescriptionError("translation_url")
     authority = f"[{host}]" if ":" in host else host
     if port is not None:
         authority += f":{port}"
