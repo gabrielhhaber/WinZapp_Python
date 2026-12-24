@@ -466,3 +466,18 @@ class TestHostApiFallback:
         assert 9 in stub._recording_pa.opened_indices
         assert [b[0] for b in _BOXES] == ["voice_recording_device_failed"]
         assert stub._is_recording is False
+
+
+def test_a_busy_portaudio_is_reported_and_no_open_is_started(monkeypatch):
+    from core import portaudio_session
+
+    def busy(_module):
+        raise portaudio_session.PortAudioBusy("busy")
+    monkeypatch.setattr(portaudio_session, "start", busy)
+    patch_conversations_global(monkeypatch, "pyaudio", types.SimpleNamespace(paContinue=0))
+    stub = _Stub()
+    stub._recording_pa = None
+    said = []
+    stub._start_voice_recording(report=said.append)
+    assert said == ["voice_recording_device_failed"]
+    assert not stub._recording_starting and stub._recording_open_token == 0

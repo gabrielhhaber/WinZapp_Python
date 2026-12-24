@@ -41,17 +41,20 @@ def changed_cloud_models(saved, staged):
             if ai_config.is_local(p) and ai_config.is_cloud_model(saved.get(p, "")) != ai_config.is_cloud_model(model)}
 
 
-def stage_key(drafts, deleted, provider, opened, draft):
+def stage_key(drafts, deleted, moved, provider, opened, draft):
     """Stage what the window did to the server's key: saved under the address it
     was typed for; removed when it was cleared or the address moved away."""
     old, new = (local_credential(provider, state["url"]) for state in (opened, draft))
     if opened["key"] and (old != new or not draft["key"]):
         drafts.pop(old, None)
         deleted.add(old)
-    if old != new and not draft["key"]:
-        # back to an address whose removal was only staged: its field is never
-        # filled, so keep the key it has
+        # only a removal staged by a move of the address may be taken back:
+        # a key the user cleared stays removed
+        (moved.add if old != new else moved.discard)(old)
+    if old != new and not draft["key"] and new in moved:
+        # back to that address: its field is never filled, so keep the key
         deleted.discard(new)
+        moved.discard(new)
     if draft["key"] and (old != new or draft["key"] != opened["key"]):
         drafts[new] = draft["key"]
         deleted.discard(new)
@@ -82,7 +85,8 @@ class AILocalSettingsMixin:
             draft = dialog.values()
         finally:
             dialog.Destroy()
-        stage_key(self._drafts, self._deleted, provider, state, draft)
+        moved = self.__dict__.setdefault("_keys_of_moved_addresses", set())
+        stage_key(self._drafts, self._deleted, moved, provider, state, draft)
         self._local_urls[provider] = draft["url"]
         self._models[provider] = draft["model"]
         (self._disabled.discard if draft["enabled"] else self._disabled.add)(provider)

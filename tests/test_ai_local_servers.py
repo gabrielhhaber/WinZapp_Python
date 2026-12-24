@@ -142,7 +142,7 @@ def test_local_keys_stay_out_of_the_vaults_older_builds_read(tmp_path):
 def staged(opened, draft):
     from ui.dialogs.ai_local_settings import stage_key
     drafts, deleted = {}, set()
-    stage_key(drafts, deleted, JAN, opened, draft)
+    stage_key(drafts, deleted, set(), JAN, opened, draft)
     return drafts, deleted
 
 
@@ -156,11 +156,20 @@ def test_what_the_window_did_to_the_key_is_staged():
     assert staged(old, none) == ({}, {here})
     assert staged(old, {"url": "http://localhost:2/v1", "key": ""}) == ({}, {here})
     assert staged(old, {"url": "http://localhost:2/v1", "key": "new"}) == ({there: "new"}, {here})
-    # the address put back after its key's removal was only staged
-    drafts, deleted = {}, {here}
+
+
+@pytest.mark.parametrize("cleared_by_hand", [False, True])
+def test_an_address_put_back_keeps_the_key_unless_the_user_cleared_it(cleared_by_hand):
     from ui.dialogs.ai_local_settings import stage_key
-    stage_key(drafts, deleted, JAN, {"url": "http://localhost:2/v1", "key": ""}, none)
-    assert deleted == set()
+    here = local_credential(JAN, JAN_URL)
+    away = {"url": "http://localhost:2/v1", "key": ""}
+    none, old = {"url": JAN_URL, "key": ""}, {"url": JAN_URL, "key": "old"}
+    drafts, deleted, moved = {}, set(), set()
+    stage_key(drafts, deleted, moved, JAN, old, none if cleared_by_hand else away)
+    if cleared_by_hand:
+        stage_key(drafts, deleted, moved, JAN, none, away)
+    stage_key(drafts, deleted, moved, JAN, away, none)
+    assert deleted == ({here} if cleared_by_hand else set())
 
 
 def test_a_saved_key_leaves_the_field_when_the_address_changes_and_a_typed_one_stays():

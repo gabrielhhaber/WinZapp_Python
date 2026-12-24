@@ -169,6 +169,24 @@ def test_a_call_placed_while_closing_is_ended():
     assert layer.hung == ["OUT1"] and not m.knows("OUT1")
 
 
+@pytest.mark.parametrize("enter", ["answer", "join_ongoing", "join_link"])
+def test_a_call_answered_or_joined_while_closing_is_ended_without_audio(enter):
+    m, layer = layered()
+    layer.join_ongoing = lambda call_id, creator, video=False: {"call": call_id}
+    layer.join_link = lambda link, video=False: {"call": "L1", "waiting": False, "admin": True}
+    started = []
+    m._start_audio = lambda call_id, claim: started.append(call_id)
+    m.hang_up_ours()
+    if enter == "answer":
+        m.remember_offer({"id": "IN1", "peerJid": "5511999990000@c.us"})
+        assert m.answer("IN1")
+    elif enter == "join_ongoing":
+        m.join_ongoing("G1", "100:27@lid", "1203@g.us")
+    else:
+        m.join_link("https://call.whatsapp.com/voice/T")
+    assert len(layer.hung) == 1 and not m.knows(layer.hung[0]) and started == []
+
+
 def test_every_call_is_ended_even_when_one_fails():
     m, layer = layered()
     first, second = answered(m), outgoing(m)
