@@ -18,13 +18,15 @@ group way, since nobody accepts it there.
 ---
  engine.go                      |   4 ++
  engine_call_link.go            |  59 ++++++++++++++-
- engine_group_control.go        |  18 +++--
+ engine_call_link_test.go       |  25 +++++++
+ engine_group_api.go            |   1 +
+ engine_group_control.go        |  25 +++++--
  engine_group_heartbeat_test.go | 128 ++++++++++++++++++++++++++++++++-
  engine_media.go                |  16 ++---
  engine_ongoing_group.go        |   1 +
  relay_traffic.go               |   7 +-
  relay_traffic_test.go          |  19 ++++-
- 8 files changed, 231 insertions(+), 21 deletions(-)
+ 10 files changed, 264 insertions(+), 21 deletions(-)
 
 diff --git a/engine.go b/engine.go
 index 94d99bf..a141d30 100644
@@ -120,11 +122,59 @@ index c3fca30..44a0020 100644
  func (e *engine) sendCallLinkHeartbeat(ctx context.Context, callID string) {
  	// Source of truth: datasheets/voip-call-link-join.md (heartbeat every 10 s, the whole call)
  	e.mu.Lock()
+diff --git a/engine_call_link_test.go b/engine_call_link_test.go
+index 5a66951..916a322 100644
+--- a/engine_call_link_test.go
++++ b/engine_call_link_test.go
+@@ -121,6 +121,31 @@ func TestJoiningACallLinkSendsOneJoinAndNoAccept(t *testing.T) {
+ 	}
+ }
+ 
++// The heartbeat of a link call starts with the join, so a media failure that left the
++// call open would leave the user in it, in silence.
++func TestACallLinkCallWhoseMediaFailsEnds(t *testing.T) {
++	eng, sent := linkTestEngine(linkJoinAck(false))
++	call, err := eng.joinPublicCallLink(context.Background(), "TOKEN", CallLinkOptions{})
++	if err != nil {
++		t.Fatalf("join: %v", err)
++	}
++	reason := ""
++	call.OnEnd(func(r string) { reason = r })
++	if !eng.inGroupCall("LCID") {
++		t.Fatal("a call joined through its link counts as still ringing")
++	}
++	eng.mu.Lock()
++	eng.calls["LCID"].started = true
++	eng.mu.Unlock()
++	eng.groupMediaFailed("LCID", call)
++	if reason != "media_failed" || eng.lookup("LCID") != nil {
++		t.Fatalf("reason %q, call still held: %v", reason, eng.lookup("LCID") != nil)
++	}
++	if tags := sent.tags(); tags[len(tags)-1] != "terminate:" {
++		t.Fatalf("sent %v, want a terminate last", tags)
++	}
++}
++
+ // waitForTags waits (up to a generous deadline, so a loaded machine does not
+ // fail the test) until at least n stanzas went out, and returns their tags.
+ func waitForTags(t *testing.T, sent *linkTestSent, n int) []string {
+diff --git a/engine_group_api.go b/engine_group_api.go
+index cfb6e78..b2907a9 100644
+--- a/engine_group_api.go
++++ b/engine_group_api.go
+@@ -430,6 +430,7 @@ func (e *engine) joinPublicCallLink(
+ 	m.creator = result.CallCreator
+ 	m.from = types.NewJID(result.CallID, "call")
+ 	m.direction = CallDirectionIncoming
++	m.localAnswered = true // the user asked to join it
+ 	m.localVideo = false
+ 	m.remoteVideo = result.Media == callLinkMediaVideo
+ 	m.inviteSelfDevice = groupCallDevice{
 diff --git a/engine_group_control.go b/engine_group_control.go
-index 93e6e30..228eecb 100644
+index 93e6e30..c61130e 100644
 --- a/engine_group_control.go
 +++ b/engine_group_control.go
-@@ -221,12 +221,20 @@ func (e *engine) applyGroupUpdate(update groupCallUpdate) bool {
+@@ -221,12 +221,27 @@ func (e *engine) applyGroupUpdate(update groupCallUpdate) bool {
  	call := m.call
  	waitingRoomCancel := m.waitingRoomCancel
  	m.waitingRoomCancel = nil
@@ -142,6 +192,13 @@ index 93e6e30..228eecb 100644
 +		// Our switch to video was waiting for the other person's acceptance, which
 +		// nobody sends in a group call: ask again the group way, which does not wait.
 +		go func() {
++			e.mu.Lock()
++			current := e.calls[update.CallID]
++			wanted := current != nil && current.localVideo && current.videoGate
++			e.mu.Unlock()
++			if !wanted {
++				return // the user turned the camera off meanwhile
++			}
 +			if err := e.transitionVideo(update.CallID, signaling.VideoStateUpgradeRequestV2); err != nil {
 +				e.c.log.Warn().Err(err).Str("call_id", update.CallID).
 +					Msg("video switch pending when the call became a group call failed")
