@@ -9,9 +9,9 @@ const read = path => stripTypeScriptTypes(fs.readFileSync(path, 'utf8'),
   .replace(/^export default /gm, '').replace(/^export /gm, '');
 const listeners = {}, emitted = [], posts = [];
 let downloads = 0;
-const via = [];
+const via = [], asked = [];
 const client = {session: 'synthetic', config: {},
-  decryptFile: async () => { downloads++; via.push('decryptFile'); return Buffer.from('synthetic media'); },
+  decryptFile: async media => { downloads++; via.push('decryptFile'); asked.push(media.clientUrl); return Buffer.from('synthetic media'); },
   downloadMedia: async () => { downloads++; via.push('downloadMedia'); return 'data:application/pdf;base64,' + Buffer.from('synthetic media').toString('base64'); },
   onMessage: async fn => {listeners.message = fn;},
   onAnyMessage: async fn => {listeners.any = fn;},
@@ -23,13 +23,13 @@ const req = {serverOptions: {
   mapper: {enable: false}},
   io: {emit: (event, data) => emitted.push({event, data: JSON.parse(JSON.stringify(data))})},
   logger: {info() {}, warn() {}, error(error) {throw error;}}};
-const sandbox = {Buffer, Date, Map, Set, Promise, setTimeout, clearTimeout,
+const sandbox = {Buffer, URL, Date, Map, Set, Promise, setTimeout, clearTimeout,
   fs: {unlink() {}}, promisify: () => () => Promise.resolve(),
   config: {webhook: {uploadS3: false}},
   process, eventEmitter: {emit() {}},
   api: {post: async (_url, data) => posts.push(JSON.parse(JSON.stringify(data)))}};
 vm.createContext(sandbox);
-vm.runInContext(read(process.argv[2]) + '\n' + read(process.argv[3]) +
+vm.runInContext(process.argv.slice(2).map(read).join('\n') +
   '\nglobalThis.listener = new CreateSessionUtil();', sandbox);
 (async () => {
   await sandbox.listener.listenMessages(client, req);
@@ -41,5 +41,5 @@ vm.runInContext(read(process.argv[2]) + '\n' + read(process.argv[3]) +
   if (!message.fromMe) await listeners.message(message);
   // callWebHook is deliberately fire-and-forget in the listener.
   await new Promise(resolve => setImmediate(resolve));
-  console.log(JSON.stringify({downloads, via, posts, emitted}));
+  console.log(JSON.stringify({downloads, via, asked, posts, emitted}));
 })().catch(error => {console.error(error); process.exitCode = 1;});

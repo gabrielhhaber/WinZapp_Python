@@ -20,6 +20,7 @@ def run(**options):
         pytest.skip("Node.js is unavailable")
     result = subprocess.run([
         node, str(ROOT / "tests/media_event_payload_runtime.cjs"),
+        str(ROOT / "client/api_patches/src/util/mediaAddress.ts"),
         str(ROOT / "client/api_patches/src/util/functions.ts"),
         str(ROOT / "client/api_patches/src/util/createSessionUtil.ts"),
     ], input=json.dumps(options), capture_output=True, text=True,
@@ -60,3 +61,5 @@ def test_media_without_a_url_is_downloaded_by_message_id():
 def test_media_with_a_url_still_goes_through_decrypt_file():
     result = run(websocket=True, clientUrl=True)
     assert result["via"] == ["decryptFile"]
+    # the address came with the message: only its path is kept, on WhatsApp's host
+    assert result["asked"] == ["https://mmg.whatsapp.net/file"]
