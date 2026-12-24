@@ -74,7 +74,7 @@ def test_received_to_read_only_the_last_unread(tmp_path):
         a.message("c", w)
     a.chat("c", unread=3)
     found = a.received_to_read("c")
-    assert [i for i, _, _ in found] == ["m6", "m7", "m8"]     # m9 is mine
+    assert [i for i, _, _, _ in found] == ["m6", "m7", "m8"]     # m9 is mine
     assert a.chats()[0]["unread"] == 0
     assert a.received_to_read("c") == []                          # already read
 

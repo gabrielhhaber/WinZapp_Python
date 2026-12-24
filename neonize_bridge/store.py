@@ -934,7 +934,8 @@ class Store:
     def received_to_read(self, chat, limit=3000):
         """The last received messages that count as unread: as many as the chat's
         counter says (the history ones and the live ones).
-        Returns [(id, sender_wpp, ts)] and zeroes the chat."""
+        Returns [(id, sender_wpp, ts, broadcast_list_or_empty)] and zeroes the
+        chat."""
         with self._lock:
             r = self._conn.execute("SELECT unread FROM chats WHERE jid=?", (chat,)).fetchone()
             n = min(int(r["unread"] or 0), limit) if r else 0
@@ -946,7 +947,9 @@ class Store:
                 for row in rows:
                     w = json.loads(row["data"])
                     if not w.get("fromMe") and w.get("type") not in SYSTEM_TYPES:
-                        found.append((w["id"]["id"], w.get("author") or w.get("from") or chat, w["t"]))
+                        found.append((w["id"]["id"], w.get("broadcastSender") or w.get("author")
+                                      or w.get("from") or chat, w["t"],
+                                      w.get("broadcastList", "")))
                         if len(found) == n:
                             break
                 found.reverse()
