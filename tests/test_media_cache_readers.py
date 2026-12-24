@@ -10,6 +10,7 @@ empty file: it must download, and then read what it downloaded. The voice
 message player is in tests/test_audio_prepare.py.
 """
 
+import os
 import threading
 import types
 
@@ -24,6 +25,7 @@ from core.media_save import has_cache_entry, is_usable_cache_file, write_file_at
 from core.transcription import errors, message_run
 from core.utils import encrypt
 from main_window import auto_transcription, message_actions
+from main_window.message_rules import MediaExpiredError
 from ui.conversation_panel import ai_actions, bulk_copy_files, media_files
 
 KEY = Fernet.generate_key()
@@ -177,6 +179,32 @@ def test_forwarding_with_a_caption(stale):
 
     assert forward(main_window, _msg(), "y") is True
     assert sent == [FETCHED] and main_window.fetched == 1
+
+
+def test_forwarding_with_a_caption_a_file_that_expired_is_a_failure(stale):
+    """The exception ended the whole batch in silence."""
+    main_window = _Main(stale)
+
+    def expired(msg):
+        raise MediaExpiredError(410)
+
+    main_window.handle_media_message = expired
+    forward = message_actions.MessageActionsMixin.resend_media_message_with_caption
+    assert forward(main_window, _msg(), "y") is False
+
+
+def test_a_forward_that_fails_leaves_no_decrypted_copy(stale, tmp_path):
+    main_window = _Main(stale)
+    seen = []
+
+    def send(jid, path, kind, **kwargs):
+        seen.append(path)
+        raise RuntimeError("refused")
+
+    main_window.send_media_attachment = send
+    forward = message_actions.MessageActionsMixin.resend_media_message_with_caption
+    assert forward(main_window, _msg(), "y") is False
+    assert seen and not os.path.exists(seen[0])
 
 
 def test_forwarding_offers_no_copy_it_cannot_read(stale, monkeypatch):

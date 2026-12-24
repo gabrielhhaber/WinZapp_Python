@@ -9398,6 +9398,12 @@ msgid "Forward selected messages"
 msgstr "Forward selected messages"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/conversation_panel/forwarding.py
+msgctxt "forward_still_running"
+msgid "Still forwarding. Please wait."
+msgstr "Still forwarding. Please wait."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "general_notifications_button"
 msgid "&Notifications"
 msgstr "&Notifications"

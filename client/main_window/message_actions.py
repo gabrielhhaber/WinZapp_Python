@@ -27,6 +27,8 @@ from app_paths import data_path
 #: seconds the engine may take to forward a media: it may have to ask the
 #: phone for the file and upload it again first (neonize_bridge/media_links.py)
 FORWARD_MEDIA_TIMEOUT = 120
+#: the same for a text, and for WPPConnect, whose forward never asks the phone
+FORWARD_TIMEOUT = 20
 
 
 class MessageActionsMixin:
@@ -405,7 +407,7 @@ class MessageActionsMixin:
         # actually wrong — reported live as forwarding several messages at
         # once failing where forwarding one at a time never does. One retry
         # after a short pause clears this in practice; a failure that
-        # survives the retry is treated as real. A retry after the 20 s
+        # survives the retry is treated as real. A retry after the
         # timeout overlaps the first request while its page.evaluate still
         # runs; the page body holds an in-flight guard keyed on chat + ids, so
         # the overlapping retry waits for the first result instead of sending
@@ -414,7 +416,8 @@ class MessageActionsMixin:
         # A file WhatsApp's server no longer has is asked from the phone first
         # (Neonize, up to 55 s, then the upload): giving up before the engine
         # does would say "not forwarded" of a message that then goes out.
-        timeout = 20 if described else FORWARD_MEDIA_TIMEOUT
+        asks_phone = not described and self._uses_neonize()
+        timeout = FORWARD_MEDIA_TIMEOUT if asks_phone else FORWARD_TIMEOUT
         msg_id = msg_key.get("id", "")
         for attempt in range(2):
             try:
@@ -478,11 +481,16 @@ class MessageActionsMixin:
         media_path = data_path("media", f"{msg_id}.wzmedia")
         if not is_usable_cache_file(media_path):
             self.output(self.i18n.t("downloading_media"))
-            success = self.handle_media_message(msg)
+            try:
+                success = self.handle_media_message(msg)
+            except Exception as exc:    # MediaExpiredError: the reason is noted
+                logging.warning("[resend_media] download failed (%s)", type(exc).__name__)
+                success = False
             if not success and not is_usable_cache_file(media_path):
                 logging.error(f"[resend_media] Failed to download media for {msg_id}")
                 return False
 
+        temp_path = ""
         try:
             with open(media_path, "rb") as f:
                 encrypted_data = f.read()
@@ -525,16 +533,17 @@ class MessageActionsMixin:
                 custom_filename=custom_filename,
                 announce=True,
             )
-
-            try:
-                os.remove(temp_path)
-            except Exception:
-                pass
-
             return success
         except Exception as exc:
             logging.error("[resend_media] Error decrypting or sending %s: %s", msg_id, type(exc).__name__)
             return False
+        finally:
+            # the decrypted copy goes whatever happened to the send
+            if temp_path:
+                try:
+                    os.remove(temp_path)
+                except OSError:
+                    pass
 
     def mark_audio_message_played(self, msg: dict, skip_panel_refresh: bool = False):
         """Mark a received voice message as played, both locally (the

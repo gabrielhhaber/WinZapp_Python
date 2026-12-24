@@ -784,8 +784,8 @@ function sendMediaBuffer(
  * answered. The codes are the ones the client words the failure by
  * (core/media_failure.py).
  */
-async function answerFromPhone(req: Request, res: Response, client: any, messageId: string, message: any) {
-  const again: any = await recoverMediaFromPhone(client, messageId, message, req.logger);
+async function answerFromPhone(req: Request, res: Response, client: any, messageId: string, message: any, startedAt: number) {
+  const again: any = await recoverMediaFromPhone(client, messageId, message, req.logger, Date.now() - startedAt);
   if (again.buffer) {
     sendMediaBuffer(req, res, again.buffer, message.mimetype);
     return true;
@@ -802,6 +802,7 @@ async function answerFromPhone(req: Request, res: Response, client: any, message
 }
 
 export async function getMediaByMessage(req: Request, res: Response) {
+  const startedAt = Date.now();
   /**
    * #swagger.tags = ["Messages"]
      #swagger.autoBody=false
@@ -960,7 +961,7 @@ export async function getMediaByMessage(req: Request, res: Response) {
             `Error in client.downloadMedia fallback: ${downloadErr}`
           );
         }
-        if (await answerFromPhone(req, res, client, messageId, message)) return;
+        if (await answerFromPhone(req, res, client, messageId, message, startedAt)) return;
       }
       return res.status(400).json({
         status: 'error',
@@ -1095,7 +1096,7 @@ export async function getMediaByMessage(req: Request, res: Response) {
             `Error in browser-side downloadMedia recovery: ${downloadErr}`
           );
         }
-        if (await answerFromPhone(req, res, client, messageId, message)) return;
+        if (await answerFromPhone(req, res, client, messageId, message, startedAt)) return;
       }
       throw decryptErr; // rethrow to trigger the 500 block if all recovery attempts failed
     }

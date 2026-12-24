@@ -31,6 +31,7 @@ class _FakeMainWindow:
         self.resend_calls = []
         self.source_msgs = []
         self.keep_link_previews = []
+        self.refusal = ""
 
     def forward_message(self, source_jid, msg_key, target_jid, source_msg=None,
                         keep_link_preview=False):
@@ -38,6 +39,8 @@ class _FakeMainWindow:
         # be grafted onto the forwarded copy (issue #43) — mirrored here so the
         # fake keeps matching the real signature.
         self.calls.append((source_jid, msg_key, target_jid))
+        if self.refusal:
+            media_failure.note(msg_key["id"], self.refusal)
         self.source_msgs.append(source_msg)
         self.keep_link_previews.append(keep_link_preview)
         return target_jid not in self._failing_jids
@@ -175,9 +178,35 @@ def test_a_file_nobody_has_is_not_asked_again_for_each_target():
     """Each request makes the phone look for the file, for up to a minute."""
     targets = [("a@s.whatsapp.net", "Alice"), ("b@s.whatsapp.net", "Bob")]
     stub = _Stub(failing_jids=["a@s.whatsapp.net"])
-    media_failure.note("ABC123", '{"code": "media_gone_from_phone"}')
+    stub.main_window.refusal = '{"code": "media_gone_from_phone"}'
     try:
         assert stub._forward_message_to_targets(MSG, targets) == ["Alice", "Bob"]
         assert len(stub.main_window.calls) == 1
     finally:
         media_failure.failure_key(MSG)
+
+
+def test_a_reason_left_by_an_earlier_try_does_not_skip_the_other_targets():
+    """The photo opened since then: this forward failed for something else."""
+    stub = _Stub(failing_jids=["a@s.whatsapp.net"])
+    media_failure.note("ABC123", '{"code": "media_gone_from_phone"}')
+    targets = [("a@s.whatsapp.net", "Alice"), ("b@s.whatsapp.net", "Bob")]
+    for keep_caption in (False, True):
+        assert stub._forward_message_to_targets(MSG, targets, keep_caption) == ["Alice"]
+    assert len(stub.main_window.calls) == len(stub.main_window.resend_calls) == 2
+    assert not media_failure.noted(MSG)
+
+
+def test_an_unforeseen_error_is_a_failed_target_and_not_the_end_of_the_batch():
+    stub = _Stub()
+    sent = []
+
+    def forward(source_jid, msg_key, jid, **options):
+        if jid.startswith("a@"):
+            raise RuntimeError("unforeseen")
+        sent.append(jid)
+        return True
+    stub.main_window.forward_message = forward
+    targets = [("a@s.whatsapp.net", "Alice"), ("b@s.whatsapp.net", "Bob")]
+    assert stub._forward_message_to_targets(MSG, targets) == ["Alice"]
+    assert sent == ["b@s.whatsapp.net"]

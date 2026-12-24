@@ -838,7 +838,7 @@ async def test_forwarding_a_photo_whose_file_is_gone_uploads_the_phones_copy(
 
     async def from_phone(*_):
         return b"from the phone"
-    monkeypatch.setattr(media_retry, "download_async", from_phone)
+    monkeypatch.setattr(media_retry, "recover_async", from_phone)
     bridge = await _open(tmp_path, sessions)
     try:
         bridge.fake.download_error = "download failed with status code 403"
@@ -890,7 +890,7 @@ async def test_forwarding_a_file_nobody_has_sends_nothing_and_says_why(
 
     async def refuses(*_):
         raise getattr(media_retry, name)("404 not found")
-    monkeypatch.setattr(media_retry, "download_async", refuses)
+    monkeypatch.setattr(media_retry, "recover_async", refuses)
     bridge = await _open(tmp_path, sessions)
     try:
         bridge.fake.download_error = "download failed with status code 403"

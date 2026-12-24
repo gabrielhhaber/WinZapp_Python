@@ -1,7 +1,7 @@
 """One forward at a time per (account, destination, messages, options).
 
-The client's forward_message gives up after 20 s and posts the same forward
-again. aiohttp keeps running the first request (handler_cancellation is off),
+The client's forward_message gives up after 20 s (120 s for a media) and posts
+the same forward again. aiohttp keeps running the first request (handler_cancellation is off),
 so before a channel post's media was re-uploaded on the way out -- a download,
 an ffmpeg thumbnail and an upload, easily past 20 s -- the retry sent a second
 copy. The WPPConnect route dedupes the same way in the page

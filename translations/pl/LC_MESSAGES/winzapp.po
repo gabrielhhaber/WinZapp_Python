@@ -9520,6 +9520,12 @@ msgid "Forward selected messages"
 msgstr "Przekaż zaznaczone wiadomości"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/conversation_panel/forwarding.py
+msgctxt "forward_still_running"
+msgid "Still forwarding. Please wait."
+msgstr "Przekazywanie nadal trwa. Poczekaj."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "general_notifications_button"
 msgid "&Notifications"
 msgstr "Powia&domienia"

@@ -301,7 +301,9 @@ def fetch_retried(client, message, direct_path: str) -> bytes:
 
 class Answers:
     """The phone's answers by message id: `expect` before asking, `deliver` from
-    neonize's thread (`MediaRetryEv`), read on a worker thread."""
+    neonize's thread (`MediaRetryEv`), read on a worker thread. Several may wait
+    for the same message (one forward per target, a download at the same time):
+    an answer is for all of them, and each forgets only its own wait."""
 
     def __init__(self):
         self._lock = threading.Lock()
@@ -310,19 +312,22 @@ class Answers:
     def expect(self, msg_id):
         slot = {"event": threading.Event(), "answer": None}
         with self._lock:
-            self._waiting[msg_id] = slot
+            self._waiting.setdefault(msg_id, []).append(slot)
         return slot
 
     def deliver(self, msg_id, answer):
         with self._lock:
-            slot = self._waiting.get(msg_id)
-        if slot is not None:
-            slot["answer"] = answer
-            slot["event"].set()
+            slots = [slot for slot in self._waiting.get(msg_id, ())
+                     if not slot["event"].is_set()]
+            for slot in slots:
+                slot["answer"] = answer
+                slot["event"].set()
 
-    def forget(self, msg_id):
+    def forget(self, msg_id, slot):
         with self._lock:
-            self._waiting.pop(msg_id, None)
+            left = [other for other in self._waiting.pop(msg_id, ()) if other is not slot]
+            if left:
+                self._waiting[msg_id] = left
 
     def waiting(self, msg_id):
         with self._lock:
@@ -343,7 +348,7 @@ def ask_phone(client, answers, parsed, media, timeout=TIMEOUT):
             raise PhoneDidNotAnswer("the phone did not answer the media retry")
         opened = client.decrypt_media_retry(decrypt_request(slot["answer"], media_key))
     finally:
-        answers.forget(parsed[2])
+        answers.forget(parsed[2], slot)
     if opened.get("error"):
         raise RuntimeError("media retry answer could not be opened")
     result = opened.get("result")
@@ -380,38 +385,44 @@ async def download_async(s, message, msgid, download):
     try:
         return await download(message)
     except Exception as error:
-        answers = getattr(s, "media_retries", None)
-        parsed = parse_serialized(msgid)
-        media = media_of(message)
-        if (answers is None or parsed is None or media is None
-                or not is_expired_error(error) or not has_retry(s.client)):
-            raise
-        log.info("media retry: asking the phone")
-        started = _clock()
-        loop = asyncio.get_running_loop()
-        path = await _ask(loop, s, answers, parsed, media, error, TIMEOUT)
-        if has_retried_download(s.client):
-            try:
-                return await loop.run_in_executor(
-                    None, fetch_retried, s.client, message, path)
-            except RetriedUnreadable as unreadable:
-                if unreadable.whole:
-                    log.info("media retry: the re-upload has the right size but not "
-                             "the message's key; not asking again")
-                    raise
-                # WhatsApp Web asks once more when the re-upload does not match
-                # (WAWebMediaMmsV4Download, isFinalRmrRetry): the phone may
-                # have served a copy it was still writing. Then it gives up.
-                left = BUDGET - (_clock() - started)
-                if left < MIN_SECOND_ASK:
-                    log.info("media retry: the re-upload could not be opened; "
-                             "no time left to ask once more")
-                    raise
-                log.info("media retry: the re-upload could not be opened; asking once more")
-                path = await _ask(loop, s, answers, parsed, media, error, min(TIMEOUT, left))
-                return await loop.run_in_executor(
-                    None, fetch_retried, s.client, message, path)
-        return await download(with_new_path(message, path))
+        return await recover_async(s, message, msgid, download, error)
+
+
+async def recover_async(s, message, msgid, download, error):
+    """The part of `download_async` after a download that failed with `error`:
+    raises it when the phone cannot be asked."""
+    answers = getattr(s, "media_retries", None)
+    parsed = parse_serialized(msgid)
+    media = media_of(message)
+    if (answers is None or parsed is None or media is None
+            or not is_expired_error(error) or not has_retry(s.client)):
+        raise error
+    log.info("media retry: asking the phone")
+    started = _clock()
+    loop = asyncio.get_running_loop()
+    path = await _ask(loop, s, answers, parsed, media, error, TIMEOUT)
+    if has_retried_download(s.client):
+        try:
+            return await loop.run_in_executor(
+                None, fetch_retried, s.client, message, path)
+        except RetriedUnreadable as unreadable:
+            if unreadable.whole:
+                log.info("media retry: the re-upload has the right size but not "
+                         "the message's key; not asking again")
+                raise
+            # WhatsApp Web asks once more when the re-upload does not match
+            # (WAWebMediaMmsV4Download, isFinalRmrRetry): the phone may
+            # have served a copy it was still writing. Then it gives up.
+            left = BUDGET - (_clock() - started)
+            if left < MIN_SECOND_ASK:
+                log.info("media retry: the re-upload could not be opened; "
+                         "no time left to ask once more")
+                raise
+            log.info("media retry: the re-upload could not be opened; asking once more")
+            path = await _ask(loop, s, answers, parsed, media, error, min(TIMEOUT, left))
+            return await loop.run_in_executor(
+                None, fetch_retried, s.client, message, path)
+    return await download(with_new_path(message, path))
 
 
 def register_events(cli, s):

@@ -52,7 +52,7 @@ export function installMediaReuploadInPage() {
  * hold every message the client does. Asking here depends on neither: a message
  * the page does not hold is stood in for by its id and the client's media key.
  */
-export async function askPhoneForMediaInPage({ ids, mediaKey, type }) {
+export async function askPhoneForMediaInPage({ ids, mediaKey, type, waitMs }) {
   const win = globalThis['window'];
   const load = win['require'];
   let msg: any = null;
@@ -71,7 +71,7 @@ export async function askPhoneForMediaInPage({ ids, mediaKey, type }) {
   }
   const manager = load('WAWebRequestMediaReuploadManager').RequestMediaReuploadManager;
   let timer;
-  const silence = new Promise(resolve => { timer = setTimeout(() => resolve(null), 30000); });
+  const silence = new Promise(resolve => { timer = setTimeout(() => resolve(null), waitMs); });
   let answer: any;
   try {
     answer = await Promise.race([manager.requestMediaReupload(msg), silence]);

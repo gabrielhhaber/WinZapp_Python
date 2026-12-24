@@ -158,6 +158,7 @@ def test_a_forward_goes_to_the_current_lid(answers, monkeypatch):
     owner = _Owner()
     owner._serialize_msg_id = lambda jid, key: "id"
     owner._keep_voice_on_forward = lambda msg: False
+    owner._uses_neonize = lambda: False
     owner._expect_forwarded_duration = lambda jid, msg: None
     assert MessageActionsMixin.forward_message(owner, "x@g.us", {}, PHONE) is True
     assert posted[0]["phone"] == [NEW]

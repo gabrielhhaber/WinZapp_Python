@@ -26,10 +26,18 @@ export function openUploaded(encrypted, mediaKey, type) {
 }
 
 /**
+ * How long the phone may take to answer a request `elapsedMs` old: the client
+ * reads for 60 s (main_window/media.py) and the file is still to be downloaded.
+ */
+export function phoneWait(elapsedMs) {
+  return Math.min(30000, Math.max(5000, 50000 - elapsedMs));
+}
+
+/**
  * {buffer} of a message's file from the phone, or {reason}. `media` is what the
  * caller knows of it (mediaKey, type). Never throws, never logs an id.
  */
-export async function recoverMediaFromPhone(client, messageId, media, logger) {
+export async function recoverMediaFromPhone(client, messageId, media, logger, elapsedMs = 0) {
   const done = (answer) => {
     logger?.info?.(`[media-reupload] ${answer.buffer ? 'recovered' : answer.reason}`);
     return answer;
@@ -41,8 +49,10 @@ export async function recoverMediaFromPhone(client, messageId, media, logger) {
     await client.page.evaluate(installMediaReuploadInPage);
     const asked = await client.page.evaluate(askPhoneForMediaInPage, {
       ids, mediaKey: key && typeof key !== 'string' ? Buffer.from(key).toString('base64') : key || null,
-      type: String(media?.type || '').replace(/Message$/, '') });
+      type: String(media?.type || '').replace(/Message$/, ''), waitMs: phoneWait(elapsedMs) });
     if (!asked?.directPath) return done({ reason: asked?.reason || 'failed' });
+    // without the slash it would become part of the host's name
+    if (!String(asked.directPath).startsWith('/')) return done({ reason: 'failed' });
     const response = await axios.get(`https://mmg.whatsapp.net${asked.directPath}`,
       { responseType: 'arraybuffer', timeout: 120000, headers: { origin: 'https://web.whatsapp.com/' } });
     const buffer = openUploaded(Buffer.from(response.data), asked.mediaKey, asked.type);

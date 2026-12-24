@@ -355,10 +355,10 @@ def test_an_expired_sticker_of_a_message_is_asked_to_the_phone_and_uploaded(
     import media_retry
     asked = []
 
-    async def from_phone(s, message, serialized, download):
+    async def from_phone(s, message, serialized, download, error):
         asked.append(serialized)
         return STILL
-    monkeypatch.setattr(media_retry, "download_async", from_phone)
+    monkeypatch.setattr(media_retry, "recover_async", from_phone)
     bridge = _Bridge(tmp_path, GONE)
     serialized = bridge.store(_descriptor(emojis=["😀"]))
     status, _ = bridge.post("send", {"phone": "1@g.us", "messageId": serialized})
@@ -376,7 +376,7 @@ def test_the_phone_without_the_file_or_silent_sends_nothing(tmp_path, monkeypatc
     async def refuses(*_):
         raise getattr(media_retry, name)("404 not found: the phone no longer has this media"
                                          if name == "MediaGone" else "no answer")
-    monkeypatch.setattr(media_retry, "download_async", refuses)
+    monkeypatch.setattr(media_retry, "recover_async", refuses)
     bridge = _Bridge(tmp_path, GONE)
     status, body = bridge.post("send", {"phone": "1@g.us",
                                         "messageId": bridge.store(_descriptor())})

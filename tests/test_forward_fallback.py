@@ -58,7 +58,7 @@ def test_the_forward_request_carries_it(monkeypatch):
     assert "fallback" not in posted[1]
 
 
-def _forward_photo(monkeypatch, answers):
+def _forward_photo(monkeypatch, answers, neonize=True):
     """Forwards a photo against `answers` (the engine's replies, in order)."""
     from tests.god_modules import patch_main_global
     from tests.test_forward_keep_link_preview import SOURCE, TARGET, _Window
@@ -75,7 +75,8 @@ def _forward_photo(monkeypatch, answers):
     patch_main_global(monkeypatch, "api_post", _post)
     media = {"key": {"id": "IMG1", "remoteJid": SOURCE, "fromMe": False},
              "message": {"imageMessage": {}}}
-    return _Window().forward_message(SOURCE, media["key"], TARGET, source_msg=media), timeouts, media
+    done = _Window(neonize).forward_message(SOURCE, media["key"], TARGET, source_msg=media)
+    return done, timeouts, media
 
 
 def _refusal(status, text):
@@ -86,6 +87,11 @@ def _refusal(status, text):
 def test_a_media_gives_the_engine_time_to_ask_the_phone(monkeypatch):
     done, timeouts, _ = _forward_photo(monkeypatch, [_refusal(200, "{}")])
     assert done and timeouts[0] > 55
+
+
+def test_wppconnect_never_asks_the_phone_and_is_not_waited_for(monkeypatch):
+    done, timeouts, _ = _forward_photo(monkeypatch, [_refusal(200, "{}")], neonize=False)
+    assert done and timeouts == [20]
 
 
 def test_a_file_that_cannot_be_had_is_asked_once_and_the_reason_kept(monkeypatch):

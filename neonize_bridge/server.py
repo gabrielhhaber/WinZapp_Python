@@ -3479,7 +3479,7 @@ def create_app(folder, fixed=""):
         ids = ids if isinstance(ids, list) else [ids]
         keep_voice = bool(body.get("keepVoice"))
         keep_preview = isinstance(body.get("linkPreview"), dict)
-        # The client retries after 20 s while a slow re-upload is still
+        # The client retries after its timeout while a slow re-upload is still
         # running: the retry shares this answer instead of sending again
         # (forward_inflight.py, docs/traps/send-contract.md).
         key = forward_inflight.forward_key(

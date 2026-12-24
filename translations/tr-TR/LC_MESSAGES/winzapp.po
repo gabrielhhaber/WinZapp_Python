@@ -9424,6 +9424,12 @@ msgid "Forward selected messages"
 msgstr "Seçili mesajları ilet"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/conversation_panel/forwarding.py
+msgctxt "forward_still_running"
+msgid "Still forwarding. Please wait."
+msgstr "Hâlâ iletiliyor. Lütfen bekleyin."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "general_notifications_button"
 msgid "&Notifications"
 msgstr "B&ildirimler"

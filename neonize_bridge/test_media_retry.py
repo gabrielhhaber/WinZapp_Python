@@ -187,9 +187,26 @@ def test_answers_deliver_only_to_who_is_waiting():
     assert not slot["event"].is_set()
     answers.deliver("M1", "answer")
     assert slot["event"].is_set() and slot["answer"] == "answer"
-    answers.forget("M1")
+    answers.forget("M1", slot)
     answers.deliver("M1", "late")
-    assert slot["answer"] == "answer"
+    assert slot["answer"] == "answer" and not answers.waiting("M1")
+
+
+@pytest.mark.parametrize("leaves", [0, 1])
+def test_two_that_wait_for_the_same_message_both_get_the_answer(leaves):
+    """Forwards of one photo to two chats: neither takes the other's place."""
+    answers = media_retry.Answers()
+    slots = [answers.expect("M1"), answers.expect("M1")]
+    answers.deliver("M1", "answer")
+    assert [slot["answer"] for slot in slots] == ["answer", "answer"]
+
+    slots = [answers.expect("M2"), answers.expect("M2")]
+    answers.forget("M2", slots[leaves])         # one gave up: the other still waits
+    assert answers.waiting("M2")
+    answers.deliver("M2", "answer")
+    assert slots[1 - leaves]["answer"] == "answer" and slots[leaves]["answer"] is None
+    answers.forget("M2", slots[1 - leaves])
+    assert not answers.waiting("M2")
 
 
 def test_register_events_hands_the_phone_answer_to_the_waiting_download():

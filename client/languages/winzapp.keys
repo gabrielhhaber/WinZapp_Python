@@ -1483,6 +1483,7 @@
   "forward_search_label": "&Search",
   "forward_selected": "Forward selected",
   "forward_selected_messages_title": "Forward selected messages",
+  "forward_still_running": "Still forwarding. Please wait.",
   "general_notifications_button": "&Notifications",
   "global_hotkey_hint": "Press a shortcut (Delete or Backspace to remove)",
   "global_hotkey_label": "&Global hotkey to open WinZapp or hide it to the system tray",

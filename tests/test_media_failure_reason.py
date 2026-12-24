@@ -53,3 +53,27 @@ def test_every_sentence_exists_in_every_locale(code):
     strings = _locale(code)
     for key in media_failure.REASON_KEYS.values():
         assert strings.get(key), (code, key)
+
+
+@pytest.mark.parametrize("answer", ["the file", "the network"])
+@pytest.mark.parametrize("progress", [None, lambda done: None])
+def test_a_new_download_forgets_why_the_last_one_failed(monkeypatch, answer, progress):
+    """A reason left behind was given for a later forward that failed for another."""
+    from types import SimpleNamespace
+
+    from main_window import media
+
+    def post(*args, **kwargs):
+        if answer == "the network":
+            raise OSError("reset")
+        return SimpleNamespace(status_code=200, headers={}, json=lambda: {"base64": "eA=="},
+                               iter_content=lambda chunk_size: [b'{"base64": "eA=="}'])
+    monkeypatch.setattr(media, "api_post", post)
+    monkeypatch.setattr(media.time, "sleep", lambda seconds: None)
+    window = SimpleNamespace(
+        wpp_server="http://127.0.0.1", wpp_port=6300, token="s", _phone_to_lid={},
+        _normalize_jid=lambda jid: jid, _serialize_msg_id=lambda jid, key, full_msg=None: "id")
+    media_failure.note("M1", json.dumps({"code": "media_gone_from_phone"}))
+    got = media.MediaMixin.get_base64_from_media(window, _msg(), progress_callback=progress)
+    assert got == ("eA==" if answer == "the file" else "")
+    assert not media_failure.noted(_msg())

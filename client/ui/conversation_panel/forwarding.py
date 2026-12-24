@@ -519,6 +519,9 @@ class ForwardingMixin:
 
     #: Pause between two messages of one batch — see _forward_batch().
     _FORWARD_GAP_SECONDS = 0.4
+    #: A batch still running after this long says so once: a file WhatsApp no
+    #: longer has is asked from the phone, which can take a minute.
+    _FORWARD_SLOW_SECONDS = 8
 
     def _forward_keep_link_preview_default(self) -> bool:
         """How the "keep link previews" box starts: Settings > Interface >
@@ -541,6 +544,36 @@ class ForwardingMixin:
             wx.CallAfter(mw.output, mw.i18n.t("forward_limit_reached").format(
                 count=FORWARD_MAX_TARGETS))
             return
+        slow = threading.Timer(self._FORWARD_SLOW_SECONDS, lambda: wx.CallAfter(
+            mw.output, mw.i18n.t("forward_still_running")))
+        slow.daemon = True
+        slow.start()
+        try:
+            forwarded, failed_names, reasons = self._forward_each(
+                msgs_to_forward, targets, keep_captions, keep_previews)
+        finally:
+            slow.cancel()
+
+        # one reason for everything that failed, or none is said
+        reason = reasons.pop() if len(reasons) == 1 else ""
+        kind, text = forward_outcome(
+            mw.i18n, forwarded, failed_names, len(targets),
+            "" if reason == media_failure.GENERIC_KEY else reason)
+        if kind == "failed":
+            wx.CallAfter(mw.error_sound.play)
+            wx.CallAfter(mw.output, text)
+        elif kind == "done":
+            # Spoken, not shown: no window to dismiss. It works with WinZapp in
+            # the tray too, since speech does not depend on a focused window.
+            # Not interrupting: the user has gone on to something else by the
+            # time a batch of several messages ends, and cutting off what they
+            # are listening to for "sent" is worse than waiting for it.
+            wx.CallAfter(mw.output, text)
+
+    def _forward_each(self, msgs_to_forward: list, targets: list, keep_captions: bool,
+                      keep_previews: bool):
+        """Send every message to every target: (messages tried, names that
+        failed, why they failed)."""
         failed_names = set()
         reasons = set()
         forwarded = 0
@@ -569,22 +602,7 @@ class ForwardingMixin:
             if f_names:
                 reasons.add(media_failure.failure_key(m))
             forwarded += 1
-
-        # one reason for everything that failed, or none is said
-        reason = reasons.pop() if len(reasons) == 1 else ""
-        kind, text = forward_outcome(
-            mw.i18n, forwarded, failed_names, len(targets),
-            "" if reason == media_failure.GENERIC_KEY else reason)
-        if kind == "failed":
-            wx.CallAfter(mw.error_sound.play)
-            wx.CallAfter(mw.output, text)
-        elif kind == "done":
-            # Spoken, not shown: no window to dismiss. It works with WinZapp in
-            # the tray too, since speech does not depend on a focused window.
-            # Not interrupting: the user has gone on to something else by the
-            # time a batch of several messages ends, and cutting off what they
-            # are listening to for "sent" is worse than waiting for it.
-            wx.CallAfter(mw.output, text)
+        return forwarded, failed_names, reasons
 
     def _forward_message_to_targets(self, msg: dict, targets: list, keep_caption: bool = False,
                                     source_jid_override: str = "", keep_link_preview: bool = False) -> list:
@@ -601,14 +619,22 @@ class ForwardingMixin:
         failed = []
         msg_key = msg.get("key", {}) or {}
         source_jid = source_jid_override or msg_key.get("remoteJid") or ""
+        # what is read below is why THIS forward failed, not an earlier try
+        media_failure.note(msg_key.get("id", ""), "")
 
         for position, (jid, name) in enumerate(targets):
-            if keep_caption:
-                success = mw.resend_media_message_with_caption(msg, jid)
-            else:
-                success = mw.forward_message(
-                    source_jid, msg_key, jid, source_msg=msg,
-                    keep_link_preview=keep_link_preview)
+            try:
+                if keep_caption:
+                    success = mw.resend_media_message_with_caption(msg, jid)
+                else:
+                    success = mw.forward_message(
+                        source_jid, msg_key, jid, source_msg=msg,
+                        keep_link_preview=keep_link_preview)
+            except Exception as exc:
+                # an end nobody foresaw is a failure to announce, never a
+                # silent end of the whole batch
+                logging.error("[forward] failed with %s", type(exc).__name__)
+                success = False
             if not success:
                 failed.append(name)
                 if media_failure.noted(msg):

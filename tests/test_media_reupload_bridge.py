@@ -11,7 +11,7 @@ SOURCES = [str(UTIL / name) for name in ("mediaReuploadBridge.ts", "mediaReuploa
 
 PAGE = r"""
 const fs=require('fs'),vm=require('vm'),assert=require('assert');
-const encoded=[],asked=[],downloads=[];const {createCipheriv,createHmac,hkdfSync}=require('crypto');let pending=new Map(),answer={result:1,directPath:'/v/new'},ready=true;
+const encoded=[],asked=[],downloads=[],waits=[];const {createCipheriv,createHmac,hkdfSync}=require('crypto');let pending=new Map(),answer={result:1,directPath:'/v/new'},ready=true;
 const retry={encryptServerErrorReceipt:async()=>'original'};
 const modules={WAWebCryptoMediaRetry:retry,
  'WAWebProtobufsMmsRetry.pb':{ServerErrorReceiptSpec:'SPEC',MediaRetryNotification$ResultType:{SUCCESS:1,NOT_FOUND:2}},
@@ -29,7 +29,7 @@ const seal=(text,key,kind)=>{const k=Buffer.from(hkdfSync('sha256',Buffer.from(k
  return Buffer.concat([body,createHmac('sha256',k.subarray(48,80)).update(k.subarray(0,16)).update(body).digest().subarray(0,10)])};
 let served=seal('0123456789abcdef',KEY,'Audio');
 const msg={id:{id:'M'},mediaKey:KEY,encFilehash:'E',filehash:'F',mimetype:'audio/ogg',type:'ptt',directPath:'/v/poisoned'};
-const ctx=vm.createContext({setTimeout:(f,ms)=>{assert.equal(ms,30000);return setTimeout(f,answer===null?1:1e6)},clearTimeout,
+const ctx=vm.createContext({setTimeout:(f,ms)=>{waits.push(ms);return setTimeout(f,answer===null?1:1e6)},clearTimeout,
  crypto,Buffer,...require('crypto'),axios:{get:async url=>{downloads.push(url);return{data:served}}},window:{require:n=>{if(!ready)throw Error('module not loaded');return modules[n]},
  WPP:{whatsapp:{MsgModel:class{constructor(o){Object.assign(this,o)}}},
   chat:{getMessageById:async id=>{if(id!=='true_1@g.us_M_2@lid')throw Error('none');return msg}}}}});
@@ -108,5 +108,22 @@ answer={result:2};assert.equal(await why(),'gone');
 answer={result:0};assert.equal(await why(),'failed');
 pending.clear();answer=null;assert.equal(await why(),'no_answer');assert.equal(pending.size,0);
 assert.match((await ctx.recoverMediaFromPhone({page:{evaluate:async()=>{throw Error('closed')}}},'x',{},null)).reason,/^failed/);
+assert.equal(downloads.length,0);
+""")
+
+
+def test_the_phone_gets_what_is_left_of_the_clients_wait():
+    _run("""
+assert.deepEqual([0,20000,30000,41000,90000].map(ctx.phoneWait),[30000,30000,20000,9000,5000]);
+await ctx.recoverMediaFromPhone({page},'true_1@g.us_M_2@lid',{},null);
+await ctx.recoverMediaFromPhone({page},'true_1@g.us_M_2@lid',{},null,30000);
+assert.deepEqual(waits,[30000,20000]);
+""")
+
+
+def test_an_answer_that_is_not_a_path_never_names_another_host():
+    _run("""
+answer={result:1,directPath:'.example.org/v/new'};
+assert.equal((await ctx.recoverMediaFromPhone({page},'true_1@g.us_M_2@lid',{},null)).reason,'failed');
 assert.equal(downloads.length,0);
 """)

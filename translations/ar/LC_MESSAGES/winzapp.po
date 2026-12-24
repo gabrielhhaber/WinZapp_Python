@@ -9297,6 +9297,12 @@ msgid "Forward selected messages"
 msgstr "إعادة توجيه الرسائل المحددة"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/conversation_panel/forwarding.py
+msgctxt "forward_still_running"
+msgid "Still forwarding. Please wait."
+msgstr "ما زالت إعادة التوجيه جارية. الرجاء الانتظار."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "general_notifications_button"
 msgid "&Notifications"
 msgstr "الإ&شعارات"

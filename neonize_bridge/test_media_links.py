@@ -46,12 +46,12 @@ def phone(monkeypatch):
     """The account's phone: `answer` is the file, or why there is none."""
     phone = N(asked=[], answer=b"from the phone")
 
-    async def ask(s, message, serialized, download):
+    async def ask(s, message, serialized, download, error):
         phone.asked.append(serialized)
         if isinstance(phone.answer, Exception):
             raise phone.answer
         return phone.answer
-    monkeypatch.setattr(media_retry, "download_async", ask)
+    monkeypatch.setattr(media_retry, "recover_async", ask)
     return phone
 
 
@@ -249,3 +249,32 @@ def test_a_server_out_of_reach_is_not_an_answer():
 
 def test_every_kind_of_media_the_bridge_knows_can_be_checked():
     assert set(media_links.MMS) == set(msgmap.MEDIA_KINDS)
+
+
+def test_a_dead_link_is_downloaded_once_before_the_phone_is_asked(monkeypatch):
+    """The real media retry: it does not try the dead link a second time."""
+    _server(monkeypatch, False)
+    monkeypatch.setattr(media_retry, "has_retry", lambda client: True)
+    monkeypatch.setattr(media_retry, "has_retried_download", lambda client: True)
+    monkeypatch.setattr(media_retry, "ask_phone", lambda *a: "/v/again")
+    monkeypatch.setattr(media_retry, "fetch_retried", lambda *a: b"from the phone")
+    s = N(client=_Client(), media_retries=media_retry.Answers())
+    _ready(s, _media())
+    assert s.client.downloads == 1 and s.client.uploads[0][0] == b"from the phone"
+
+
+def test_the_other_targets_of_a_sticker_reuse_its_upload(monkeypatch, phone):
+    """One that expired woke the phone once for each target."""
+    phone.answer = b"RIFF\0\0\0\0WEBPVP8X\0\0\0\0\x02"
+    s = N(client=_Client())
+    first = _ready(s, _media("stickerMessage")).stickerMessage
+    second = _ready(s, _media("stickerMessage")).stickerMessage
+    assert len(phone.asked) == len(s.client.uploads) == 1
+    for sticker in (first, second):
+        assert sticker.directPath == "/v/new.enc" and sticker.isAnimated
+
+
+def test_a_sticker_whose_link_works_is_not_remembered(monkeypatch, phone):
+    s = N(client=_Client(download=b"still there"))
+    _ready(s, _media("stickerMessage"))
+    assert phone.asked == [] and not s.media_uploaded_again

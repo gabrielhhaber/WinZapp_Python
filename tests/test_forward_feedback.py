@@ -11,6 +11,10 @@ out of reach of a test; it is ConversationsPanel._forward_batch() now, and the
 choice of what to say is the pure forward_outcome().
 """
 
+import threading
+
+import pytest
+
 from ui.conversation_panel import forwarding
 from core import media_failure
 from ui.conversation_panel.forwarding import forward_outcome
@@ -68,7 +72,9 @@ class _MainWindow:
 
 class _Panel:
     _forward_batch = ConversationsPanel._forward_batch
+    _forward_each = ConversationsPanel._forward_each
     _FORWARD_GAP_SECONDS = 0
+    _FORWARD_SLOW_SECONDS = 60
 
     def __init__(self, failing=()):
         self.main_window = _MainWindow()
@@ -186,3 +192,34 @@ class TestTheBatch:
                   keep_captions=True)
 
         assert [(mid, keep) for mid, _src, keep in panel.sent] == [("PIC", True), ("TXT", False)]
+
+
+def test_a_batch_that_takes_long_says_so_once_and_then_how_it_ended(monkeypatch):
+    """A file WhatsApp no longer has is asked from the phone, for up to a minute."""
+    monkeypatch.setattr(forwarding.wx, "CallAfter", lambda fn, *a, **kw: fn(*a, **kw))
+    said = threading.Event()
+    panel = _Panel()
+    panel._FORWARD_SLOW_SECONDS = 0
+    speak = panel.main_window.output
+    panel.main_window.output = lambda text: (speak(text), said.set())
+    panel._forward_message_to_targets = lambda *a, **kw: [] if said.wait(5) else ["never said"]
+
+    panel._forward_batch([_msg("A"), _msg("B")], TARGETS, False)
+
+    assert panel.main_window.spoken == ["forward_still_running", "done 2"]
+
+
+def test_a_quick_batch_leaves_no_timer_behind(monkeypatch):
+    monkeypatch.setattr(forwarding.wx, "CallAfter", lambda fn, *a, **kw: fn(*a, **kw))
+    timers = []
+    real = threading.Timer
+    monkeypatch.setattr(forwarding.threading, "Timer",
+                        lambda *a: timers.append(real(*a)) or timers[-1])
+    panel = _Panel()
+    panel._forward_batch([_msg("A")], TARGETS, False)
+    panel._forward_message_to_targets = lambda *a, **kw: 1 / 0
+    with pytest.raises(ZeroDivisionError):
+        panel._forward_batch([_msg("A")], TARGETS, False)
+    for timer in timers:
+        timer.join(5)
+    assert len(timers) == 2 and not any(timer.is_alive() for timer in timers)

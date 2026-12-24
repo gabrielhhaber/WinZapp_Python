@@ -673,6 +673,8 @@ class MediaMixin:
             msg_id, redact_api_url(url), has_media_key, has_client_url, media_type
         )
 
+        # a reason left by an earlier try says nothing about this one
+        media_failure.note(_key.get("id", ""), "")
         max_attempts = 3
         for attempt in range(max_attempts):
             if progress_callback is None:

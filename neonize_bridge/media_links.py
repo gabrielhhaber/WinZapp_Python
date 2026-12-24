@@ -124,7 +124,8 @@ async def fetch(s, message, serialized, in_thread):
     except Exception as error:
         if not serialized or not is_gone(error):
             raise
-    return await media_retry.download_async(s, message, serialized, download), True
+        return await media_retry.recover_async(
+            s, message, serialized, download, error), True
 
 
 def _remembered(s):
@@ -152,14 +153,17 @@ async def ready_to_forward(s, message, serialized, in_thread, offered=False, cop
     media = getattr(message, field) if field in MMS else None
     if media is None or not media.mediaKey or "@newsletter" in serialized:
         return message      # no file, or a channel's: plain, or uploaded just now
-    if field == "stickerMessage":
-        import sticker_files
-        await sticker_files.ready_to_send(s, media, serialized, in_thread)
-        return message
     kept, now = _remembered(s), time.monotonic()
     again = kept.get(serialized)
     if again is not None and now - again[0] < KEPT_SECONDS:
         _take_file(media, again[1])
+        return message
+    if field == "stickerMessage":
+        import sticker_files
+        old_path = media.directPath
+        await sticker_files.ready_to_send(s, media, serialized, in_thread)
+        if media.directPath != old_path:
+            _remember(kept, serialized, now, media)
         return message
     if await in_thread(served, s.client, field, media):
         return message
@@ -176,13 +180,18 @@ async def ready_to_forward(s, message, serialized, in_thread, offered=False, cop
             return message
     await in_thread(upload_again, s.client, field, media, data)
     log.info("media link: %s was gone; uploaded again from the %s", MMS[field], source)
+    _remember(kept, serialized, now, media)
+    return message
+
+
+def _remember(kept, serialized, now, media) -> None:
+    """Keeps the new upload of a stored message's file for its other targets."""
     renewed = type(media)()
     renewed.CopyFrom(media)
     kept[serialized] = (now, renewed)
     kept.move_to_end(serialized)
     while len(kept) > KEPT:
         kept.popitem(last=False)
-    return message
 
 
 def _take_file(media, source) -> None:
@@ -190,6 +199,8 @@ def _take_file(media, source) -> None:
     for name in ("URL", "directPath", "mediaKey", "fileEncSHA256", "fileSHA256",
                  "fileLength", "mediaKeyTimestamp"):
         setattr(media, name, getattr(source, name))
+    if getattr(source, "isAnimated", False):    # read from the sticker's file
+        media.isAnimated = True
     for name in KEYED_FIELDS:
         if name in media.DESCRIPTOR.fields_by_name:
             media.ClearField(name)

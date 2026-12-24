@@ -33,7 +33,7 @@ def test_expected_only_while_waiting():
     assert media_placeholder.expected(s, "A1")
     media_placeholder.answers_of(s).deliver("A1", object())
     assert slot["event"].is_set()
-    media_placeholder.answers_of(s).forget("A1")
+    media_placeholder.answers_of(s).forget("A1", slot)
     assert not media_placeholder.expected(s, "A1")
 
 
