@@ -127,19 +127,13 @@ class TestAMessageOutsideThePanelsListStillActivates:
         panel.activate_message(msg)
         assert panel.viewed == [(msg, None)]
 
-    def test_a_link_still_opens_its_text_handling(self):
+    def test_a_link_still_opens_its_text_handling(self, monkeypatch):
         """Links are one of the tab's categories too."""
         panel = _Panel(in_list=[])
         opened = []
         panel._extract_links = lambda rendered: ["https://exemplo.com"]
-        import ui.conversations as mod
-        original = mod.os.startfile if hasattr(mod.os, "startfile") else None
-        mod.os.startfile = lambda url: opened.append(url)
-        try:
-            panel.activate_message(_text())
-        finally:
-            if original is not None:
-                mod.os.startfile = original
+        monkeypatch.setattr("ui.conversation_panel.message_list.open_link", opened.append)
+        panel.activate_message(_text())
         assert opened == ["https://exemplo.com"]
 
 

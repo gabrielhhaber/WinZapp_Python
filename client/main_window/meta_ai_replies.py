@@ -14,6 +14,7 @@ import wx
 
 from core.api_client import api_get
 from core.meta_ai import REPLY_REFRESH_DELAYS, RICH_REPLY_FLAG, fuller_reply, is_meta_ai_jid
+from core.reply_audio import reply_audio, take_reply_audio
 
 
 class MetaAiRepliesMixin:
@@ -91,11 +92,69 @@ class MetaAiRepliesMixin:
             old = ""
         new = ((fetched.get("message") or {}).get("conversation"))
         if not fuller_reply(old, new):
-            return False
+            return take_reply_audio(existing, fetched)
         existing["message"] = {"conversation": new}
+        take_reply_audio(existing, fetched)
         existing["messageType"] = "conversation"
         existing[RICH_REPLY_FLAG] = True
         return True
+
+    #: Most stored replies one opening of the chat asks the audio of.
+    _SPOKEN_REPLY_REFRESH_MAX = 60
+
+    def _refresh_spoken_replies(self, remote_jid: str) -> None:
+        """Ask the server for the audio of Muse's stored replies that have none:
+        those kept before WinZapp read it (core/reply_audio.py). Each reply is
+        asked for once per session, off the GUI thread, and all that came back
+        is written and painted at once."""
+        tried = self.__dict__.setdefault("_spoken_replies_tried", set())
+        pending = [
+            (record.get("key") or {}).get("id")
+            for record in self._reply_records(remote_jid)
+            if record.get(RICH_REPLY_FLAG) and record.get("message") and not reply_audio(record)]
+        pending = [message_id for message_id in pending if message_id and message_id not in tried]
+        pending = pending[-self._SPOKEN_REPLY_REFRESH_MAX:]
+        ws = getattr(self, "ws", None)
+        if not pending or ws is None:
+            return
+
+        def _worker():
+            try:
+                found = {}
+                for message_id in pending:
+                    if getattr(self, "_shutting_down", False):
+                        return
+                    raw = self._fetch_meta_ai_reply(f"false_{remote_jid}_{message_id}")
+                    if raw is None:
+                        continue        # no answer: asked again next time
+                    tried.add(message_id)
+                    fetched = ws._normalize_wpp_message(raw)
+                    if fetched and reply_audio(fetched):
+                        found[message_id] = fetched
+                if found:
+                    wx.CallAfter(self._apply_spoken_replies, remote_jid, found)
+            except Exception:
+                logging.exception("[meta_ai] spoken reply refresh failed")
+
+        threading.Thread(target=_worker, daemon=True, name="meta-ai-spoken").start()
+
+    def _reply_records(self, remote_jid: str) -> list:
+        chat = getattr(self, "chats", {}).get(remote_jid) or {}
+        records = ((chat.get("messages") or {}).get("messages") or {}).get("records") or []
+        return [record for record in records if isinstance(record, dict)]
+
+    def _apply_spoken_replies(self, remote_jid: str, found: dict) -> None:
+        """Main thread: give the stored replies their audio, with one repaint."""
+        changed = [
+            record for record in self._reply_records(remote_jid)
+            if (record.get("key") or {}).get("id") in found
+            and take_reply_audio(record, found[record["key"]["id"]])]
+        if not changed:
+            return
+        self._msg_bg_executor.submit(self.db.insert_messages_batch, remote_jid, changed)
+        logging.info("[meta_ai] %d stored replies got their audio", len(changed))
+        if hasattr(self, "conversations_panel"):
+            self.conversations_panel.refresh_active_conversation_messages()
 
     #: Most stored replies without text one refresh reads again (one request each).
     _TEXTLESS_REPLY_REFRESH_MAX = 40

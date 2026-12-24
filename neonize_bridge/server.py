@@ -70,6 +70,7 @@ import chat_aliases
 import chat_archive
 import chat_actions
 import chat_timers
+import muse
 import read_receipts
 import phone_chat_delete
 import chat_remaining
@@ -930,6 +931,8 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
                 daemon=True, name="call-record").start()
         # every message to a chat with temporary messages carries its timer
         chat_timers.install(cli, self.chat_timer)
+        # a message to Muse whose secret this session lacks brings it (muse.py)
+        muse.install(cli, lambda name: cli.fetch_app_state(name, full_sync=True))
         # never two app-state operations at once (app_state_recovery.serialize)
         app_state_recovery.serialize(cli, self._app_state_lock)
         calls.register_events(cli, self)
@@ -2587,7 +2590,9 @@ def create_app(folder, fixed=""):
             resp, destination = await asyncio.get_running_loop().run_in_executor(None, send)
         except Exception as error:
             log.exception("send-message")
-            return web.json_response({"status": "error", "message": str(error)}, status=500)
+            # 409: refused before leaving. A 500 reads as "may be on its way".
+            status = 409 if muse.is_missing_secret(error) else 500
+            return web.json_response({"status": "error", "message": str(error)}, status=status)
         return store_sent(s, destination, resp)
 
     async def health(req):
@@ -2742,7 +2747,8 @@ def create_app(folder, fixed=""):
         s = session(req)
         parts = req.match_info["msgid"].split("_")
         msg_id = parts[2] if len(parts) > 2 else parts[-1]
-        record = s.db.media_record(msg_id)
+        # the audio of a spoken Muse reply is named inside the reply itself
+        record = s.db.media_record(msg_id) or muse.audio_record(s.db.wpp_message(msg_id))
         if record is None and s.client is not None and s.status == "CONNECTED" \
                 and media_placeholder.worth_asking(s.db.wpp_message(msg_id)):
             # an old message the store holds without its media details, or does

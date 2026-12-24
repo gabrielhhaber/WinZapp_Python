@@ -31,6 +31,19 @@ class MediaExpiredError(Exception):
 _MAX_RESIDENT_MESSAGES_PER_CHAT = 1000
 
 
+def trim_resident_records(records, on_screen, cap):
+    """Drop the oldest records past *cap*, after one record was added.
+
+    With the conversation on screen, the older pages its user loaded stay: cut
+    at once they take their rows with them (1,404 rows, half a second of frozen
+    window, on a message sent). Each new message then pushes out one old one, so
+    the list never grows by itself, and closing the conversation lets the rest go
+    (ui/conversation_panel/closed_release.py)."""
+    limit = max(cap, len(records) - 1) if on_screen else cap
+    if len(records) > limit:
+        del records[:len(records) - limit]
+
+
 # Message types that are WhatsApp/system-generated rather than something a
 # person actually sent, even though they ARE worth showing as the chat-list
 # preview text once you're already looking at the list (a revoke reads

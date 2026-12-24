@@ -11,7 +11,7 @@ import time
 import wx
 from app_paths import resource_path
 from core import (bind_census, channel_invites, gc_pauses, group_invites,
-                  stall_diagnostics, ui_census, ui_latency)
+                  short_stalls, stall_diagnostics, ui_census, ui_latency)
 from core.chat_row_text import name_with_unread, unread_position
 from core.notification_sync import reconcile_notifications
 from core.conversation_view import ARCHIVED
@@ -50,6 +50,8 @@ from core.locale_format import (
     preview_time_text,
 )
 from main_window.message_rules import is_countable_message
+from main_window.chat_row_position import (
+    group_start as first_row_of_group, still_in_place, update_archived_row)
 from main_window.content_panels import hide_side_panels
 
 
@@ -444,6 +446,7 @@ class ChatListMixin:
             locked_chats, locked_names,
         )
 
+    @ui_latency.timed_event_handler("chat list rebuild")
     def _apply_chat_lists(
         self, main_chats, main_names, arch_chats, arch_names,
         locked_chats, locked_names,
@@ -651,6 +654,8 @@ class ChatListMixin:
                      self._UI_WATCHDOG_INTERVAL, self._UI_WATCHDOG_STALL_SECONDS)
         # A count of windows and handles every ten minutes (#992): a number
         # that climbs with the hours names what leaks.
+        short_stalls.start_if_enabled(
+            wx.CallAfter, lambda: getattr(self, "_shutting_down", False))
         bind_census.install(wx)
         ui_census.start_census(
             lambda: getattr(self, "_shutting_down", False),
@@ -849,6 +854,25 @@ class ChatListMixin:
             # Same latch as _schedule_refresh_messages(): left set with no
             # timer behind it, the chat list would stop reordering.
             self._set_chats_pending = False
+            raise
+
+    def _schedule_title_refresh(self):
+        """Bring the unread counts of the title and of the archived item up to
+        date after a message moved one row only. A burst counts once."""
+        if getattr(self, "_title_refresh_pending", False):
+            return
+        self._title_refresh_pending = True
+
+        def _refresh():
+            self._title_refresh_pending = False
+            self._update_title()
+
+        try:
+            _start_debounce_timer(
+                300, _refresh,
+                on_failure=lambda: setattr(self, "_title_refresh_pending", False))
+        except Exception:
+            self._title_refresh_pending = False
             raise
 
     def _do_scheduled_set_chats(self):
@@ -1436,6 +1460,23 @@ class ChatListMixin:
             displayed_names.append(name)
         return displayed_chats, displayed_names
 
+    def _build_archived_item_text(self, chat: dict, name: str) -> str:
+        """Render one row of the archived conversations list."""
+        unread = effective_unread_count(chat)
+        preview = self._last_msg_preview(chat)
+        item_text = name_with_unread(marked_chat_name(self, chat, name), unread, self.i18n,
+                                     unread_position(self.settings))
+        if item_text and preview:
+            item_text += f" {preview}"
+        # Same "selecionado" marker, in the same configured position, as
+        # _build_chat_item_text() gives the conversations list.
+        return append_selected_marker(
+            item_text, self.i18n.t("selected_suffix"),
+            self.settings.get("user_interface", {}).get("selected_announcement_position", "end"),
+            bool(chat.get("remoteJid"))
+            and chat.get("remoteJid") in self.archived_conversations_panel.selected_chats,
+        )
+
     def _refresh_archived_chats_in_ui(self, arch_focused_jid: "str | None" = None):
         """Update the archived conversations list using SetItem when possible.
 
@@ -1461,25 +1502,10 @@ class ChatListMixin:
         new_arch_chats: list = []
         new_arch_names: list = []
         new_arch_texts: list = []
-        _marker_position = self.settings.get("user_interface", {}).get(
-            "selected_announcement_position", "end"
-        )
         for chat, name in zip(filtered_chats, filtered_names):
-            unread = effective_unread_count(chat)
-            preview = self._last_msg_preview(chat)
-            item_text = name_with_unread(marked_chat_name(self, chat, name), unread, self.i18n,
-                                         unread_position(self.settings))
-            if item_text and preview:
-                item_text += f" {preview}"
-            # Same "selecionado" marker, in the same configured position, as
-            # _build_chat_item_text() gives the conversations list.
-            item_text = append_selected_marker(
-                item_text, self.i18n.t("selected_suffix"), _marker_position,
-                bool(chat.get("remoteJid")) and chat.get("remoteJid") in panel.selected_chats,
-            )
             new_arch_chats.append(chat)
             new_arch_names.append(name)
-            new_arch_texts.append(item_text)
+            new_arch_texts.append(self._build_archived_item_text(chat, name))
 
         new_arch_jids = [c.get("remoteJid", "") for c in new_arch_chats]
         _arch_displayed_jids = getattr(panel, '_displayed_jids', None)
@@ -1656,6 +1682,8 @@ class ChatListMixin:
             wanted.add(stored["remoteJid"])
         idx = next((i for i, j in enumerate(displayed) if j in wanted), None)
         if idx is None:
+            if update_archived_row(self, chat_jid):
+                return True
             logging.info("[move_chat_row_to_top] %s: not rendered — full path", chat_jid)
             return False        # not rendered yet — a brand-new chat needs the full path
 
@@ -1669,15 +1697,7 @@ class ChatListMixin:
 
         # Where this chat's group starts: pinned chats occupy the head of the
         # list, so an unpinned chat can only rise to just below them.
-        is_pinned = (chat.get("remoteJid", "") in pinned)
-        if is_pinned:
-            group_start = 0
-        else:
-            group_start = 0
-            while group_start < len(chats_list) and (
-                chats_list[group_start].get("remoteJid", "") in pinned
-            ):
-                group_start += 1
+        group_start = first_row_of_group(self, chats_list, chat)
 
         if idx == group_start:
             # Already at the top of its group — only the text can have changed.
@@ -1686,6 +1706,9 @@ class ChatListMixin:
             return self.refresh_chat_row_text(chat_jid)
 
         incumbent_key = self._chat_sort_key(chats_list[group_start], names[group_start], pinned)
+        if key >= incumbent_key and still_in_place(self, chats_list, names, idx):
+            # A receipt for a chat further down: the text changed, the order did not.
+            return self.refresh_chat_row_text(chat_jid)
         if key >= incumbent_key:
             # Doesn't actually belong at the top (an older message arriving
             # late, a clock skew, an alphabetical tie) — don't guess.

@@ -31,13 +31,16 @@ from core.quote_recovery import (
     fill_placeholders_from_replies,
     reply_context,
 )
+from main_window.chat_row_position import conversation_on_screen, refresh_unread_counts
 from main_window.message_rules import (
     _MAX_RESIDENT_MESSAGES_PER_CHAT,
+    trim_resident_records,
     is_countable_message,
     own_message_marks_chat_read,
 )
 from core.meta_ai import RICH_REPLY_FLAG, is_meta_ai_jid
 from main_window.meta_ai_replies import MetaAiRepliesMixin
+from core.reply_audio import take_reply_audio
 from core.message_edit import (
     apply_caption_edit,
     is_edit_event,
@@ -498,6 +501,8 @@ class MessageEventsMixin:
         old_text = _text_of(existing)
         new_text = _text_of(incoming)
         if old_text is not None and old_text == new_text:
+            if take_reply_audio(existing, incoming):
+                self._persist_and_repaint_edit(existing, remote_jid)
             # Same text, but WhatsApp now says it was edited: a sync applied the
             # new text before the marker existed (every install that synced
             # before server_marks_edited() was read), and this echo is the
@@ -1144,8 +1149,8 @@ class MessageEventsMixin:
         if (len(records) > 1 and message_timestamp_seconds(msg)
                 < message_timestamp_seconds(records[-2])):
             records.sort(key=message_timestamp_seconds)
-        if len(records) > _MAX_RESIDENT_MESSAGES_PER_CHAT:
-            del records[:len(records) - _MAX_RESIDENT_MESSAGES_PER_CHAT]
+        trim_resident_records(records, conversation_on_screen(self, remote_jid),
+                              _MAX_RESIDENT_MESSAGES_PER_CHAT)
 
         def _bg_insert_msg():
             try:
@@ -1258,7 +1263,9 @@ class MessageEventsMixin:
         # A late message during a backlog flood leaves the list alone; it is
         # rebuilt once when the flood ends.
         if not (late and defer_list_update(self)):
-            if not self.move_chat_row_to_top(remote_jid):
+            if self.move_chat_row_to_top(remote_jid):
+                refresh_unread_counts(self)
+            else:
                 self._schedule_set_chats()
 
         # ── Add message to the open conversation panel (if visible) ──────────
@@ -1833,8 +1840,8 @@ class MessageEventsMixin:
         # Trim oldest-first now that the list is actually chronological —
         # doing this before the sort could drop a just-arrived message that
         # happened to land at the front of the (still unsorted) list.
-        if len(records) > _MAX_RESIDENT_MESSAGES_PER_CHAT:
-            del records[:len(records) - _MAX_RESIDENT_MESSAGES_PER_CHAT]
+        trim_resident_records(records, conversation_on_screen(self, remote_jid),
+                              _MAX_RESIDENT_MESSAGES_PER_CHAT)
 
         # Update lastMessage and 't' (timestamp) if this message is newer.
         # System events never count — see is_countable_message() — otherwise

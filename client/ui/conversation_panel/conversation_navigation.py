@@ -469,6 +469,9 @@ class ConversationNavigationMixin:
         # Load up to 200 messages from local DB when opening conversation to support fast startup
         try:
             self._load_conversation_page_from_db(conversation)
+            if conversation.get("remoteJid", "").endswith("@bot"):
+                # Spoken replies stored before WinZapp kept their audio.
+                self.main_window._refresh_spoken_replies(conversation["remoteJid"])
         except Exception as e:
             logging.error(f"[navigate_to_conversation] Failed to load messages from DB: {e}")
 

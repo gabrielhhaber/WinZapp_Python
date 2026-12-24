@@ -6,6 +6,7 @@ ConversationsPanel.__init__/init_UI is available here.
 """
 
 from core.message_translation import message_text
+from core.reply_audio import reply_as_audio_message
 from core.sticker_sound import sound_as_audio_message
 from core.voice_translation import is_translatable_voice
 from ui.shortcut_bindings import command_key_event, matches
@@ -15,6 +16,7 @@ import os
 import threading
 import wx
 from core.group_invitation_link import invitation_code
+from core.open_link import open_link
 from core.polls import POLL_MESSAGE_TYPES
 from core import channel_invites, group_invites, ui_latency
 from ui.conversation_panel.media_paths import _SAVEABLE_MESSAGE_TYPES, cached_media_path
@@ -73,6 +75,16 @@ def activate_audio_message(panel, msg: dict) -> None:
         panel._on_menu_transcribe_inline(msg)
         return
     panel._toggle_audio_message_playback(msg)
+
+
+def play_reply_audio(panel, msg: dict) -> bool:
+    """Play/pause the audio of a spoken Muse reply (core/reply_audio.py); False
+    for any other text. A function for the reason given above."""
+    audio_row = reply_as_audio_message(msg)
+    if not audio_row:
+        return False
+    panel._toggle_audio_message_playback(audio_row)
+    return True
 
 
 def handle_translation_shortcut(self, event):
@@ -285,6 +297,8 @@ class MessageListMixin:
         # For text-based messages: open the first link if one is present,
         # otherwise show the full message text popup (same as Alt+C).
         if msg_type in ("conversation", "extendedTextMessage", ""):
+            if play_reply_audio(self, msg):
+                return      # Muse's spoken reply plays; Alt+C still shows its text
             # Full untruncated text — see the matching comment in
             # _on_message_focused() for why GetItemText(index) is wrong here.
             links = self._message_own_links(msg)
@@ -294,10 +308,7 @@ class MessageListMixin:
                 if invitation_code(links[0]):
                     self._join_group_from_link(links[0])
                     return
-                try:
-                    os.startfile(links[0])
-                except Exception:
-                    wx.LaunchDefaultBrowser(links[0])
+                open_link(links[0])
                 return
             self._show_message_text_popup(msg)
             return
@@ -441,6 +452,8 @@ class MessageListMixin:
             return True
         if msg_type == "stickerMessage":
             return self._play_sticker_sound(msg)
+        if msg_type in ("conversation", "extendedTextMessage"):
+            return play_reply_audio(self, msg)
         if msg_type in ("videoMessage", "documentMessage") and enter_transcribes(self, msg):
             # Transcribing puts no window on screen, so Space may do it on a
             # file too; opening one stays Enter's (Alt+Shift+N's) alone.

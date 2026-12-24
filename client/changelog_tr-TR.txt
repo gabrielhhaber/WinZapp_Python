@@ -176,6 +176,8 @@ YENİLİKLER
 DÜZELTMELER
 
 - Eski hesabı olan kişilere gönderim: bir kişi WhatsApp'a yeniden kaydolduysa, WinZapp'ten gönderilen veya iletilen mesaj eski hesabın adresine gidebiliyor, ikinci bir sohbet açıyor ve tek tikte kalıyordu. WinZapp artık göndermeden önce numaranın güncel adresini WhatsApp'tan doğruluyor.
+- Neonize'de Meta AI'nin sohbeti Muse: ona yazdığınız mesajlar gönderilir ve sesli yanıtları oynatılır. Sesli bir yanıtın satırı ses ve süresiyle başlar, ardından metin gelir; Enter veya Boşluk oynatır ve duraklatır, Alt+C metni gösterir.
+- Daha az donma: büyük dosyalar, bağlantı açma ve arşivlenmiş sohbetlere gelen mesajlar artık pencereyi kilitlemez; uzun bir sohbette mesaj göndermek de artık listeden birçok eski mesajı bir anda kaldırmaz.
 - Mesaj silme: "Benden sil" mesajı telefonunuzdan silemediğinde (örneğin bağlantı yokken) WinZapp artık bunu bildiriyor. Önceden mesaj WinZapp'tan kayboluyor ve hiçbir uyarı olmadan telefonda kalıyordu (issue 1185).
 - Tab ile gezinme: ana pencerede Tab ve Shift+Tab ile denetimler arasında geçiş yapmak artık ekran okuyucuyla daha hızlı. Düğmeler, arama alanı ve mesaj listesi kısayolunu veya adını Windows'un kendi ek açıklamalarıyla bildiriyor; duyurulanlar ise aynı kalıyor.
 - Neonize: WinZapp'i bir süre çevrimdışı kaldıktan sonra açtığınızda, bu arada gelen mesajlar artık birkaçar birkaçar değil, WhatsApp Web'in yaptığı gibi WhatsApp'tan 200'lük gruplar hâlinde istenerek geliyor. Önceden bekleyen yaklaşık 6.000 mesajın gelmesi 7 dakika kadar sürüyordu. Neonize köprüsü de alınan her mesajı ve onayı diske iki ila dört kez yerine bir kez yazıyor.

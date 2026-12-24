@@ -143,7 +143,7 @@ class _ActivationStub(_Stub):
 class TestEnterDoesNotOpenTheQuotedLink:
     def test_a_link_only_in_the_quote_shows_the_text_instead(self, monkeypatch):
         opened = []
-        monkeypatch.setattr("ui.conversations.os.startfile", lambda url: opened.append(url))
+        monkeypatch.setattr("ui.conversation_panel.message_list.open_link", opened.append)
         stub = _ActivationStub("sem link aqui", quoted_preview="veja https://citada.com")
         msg = _reply()
 
@@ -154,7 +154,7 @@ class TestEnterDoesNotOpenTheQuotedLink:
 
     def test_the_replys_own_link_is_still_opened(self, monkeypatch):
         opened = []
-        monkeypatch.setattr("ui.conversations.os.startfile", lambda url: opened.append(url))
+        monkeypatch.setattr("ui.conversation_panel.message_list.open_link", opened.append)
         stub = _ActivationStub(
             "olha https://minha.com", quoted_preview="veja https://citada.com"
         )

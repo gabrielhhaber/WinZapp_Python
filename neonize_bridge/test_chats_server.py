@@ -670,6 +670,20 @@ async def test_send_message_carries_the_link_card_the_client_built(tmp_path, ses
 
 
 @pytest.mark.asyncio
+async def test_a_message_muse_cannot_take_yet_reads_as_not_sent(tmp_path, sessions, monkeypatch):
+    bridge = await _open(tmp_path, sessions)
+    try:
+        for text, expected in (("no active WASA root secret for 1@bot", 409), ("timed out", 500)):
+            def refuse(*args, _text=text, **kwargs):
+                raise RuntimeError(_text)
+            monkeypatch.setattr(bridge.s.client, "send_message", refuse)
+            status, _ = await bridge.post("send-message", {"phone": ["1@bot"], "message": "oi"})
+            assert status == expected
+    finally:
+        await bridge.http.close()
+
+
+@pytest.mark.asyncio
 async def test_send_message_without_a_preview_goes_as_plain_text(tmp_path, sessions):
     bridge = await _open(tmp_path, sessions)
     try:

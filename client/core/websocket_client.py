@@ -5,6 +5,7 @@ import logging
 import threading
 import time
 import socketio
+from core.reply_audio import KEY as REPLY_AUDIO, reply_audio_from_wpp
 from core.sticker_sound import sticker_audio_from_wpp
 from core.media_tab_order import MEDIA_SIZE_KEY, wpp_media_size
 from core.poll_events import on_poll_response
@@ -3677,5 +3678,11 @@ class WebSocketClient:
                 ):
                     if sub_key in normalized["message"] and isinstance(normalized["message"][sub_key], dict):
                         normalized["message"][sub_key]["contextInfo"] = context_info
+
+        # Last: a reply that quotes had its message rebuilt just above.
+        if _is_rich_reply and normalized["message"]:
+            spoken = reply_audio_from_wpp(wpp_msg)
+            if spoken:
+                normalized["message"][REPLY_AUDIO] = spoken
 
         return normalized

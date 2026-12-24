@@ -5,6 +5,7 @@ import sys
 import copy
 import unicodedata
 from cryptography.fernet import Fernet
+from core import chunked_fernet
 from core.reaction_shortcuts import DEFAULT_QUICK_REACTIONS
 
 
@@ -1628,6 +1629,8 @@ def encrypt(data, key):
     #Encode only if data is string
     if isinstance(data, str):
         data = data.encode()
+    if len(data) >= chunked_fernet.LARGE:
+        return chunked_fernet.encrypt(data, key)
     encrypted_data = fernet.encrypt(data)
     return encrypted_data
 
@@ -1637,6 +1640,8 @@ def decrypt(encrypted_data, key):
     return decrypted_data.decode()
 
 def decrypt_bytes(encrypted_data, key):
+    if len(encrypted_data) >= chunked_fernet.LARGE:
+        return chunked_fernet.decrypt(encrypted_data, key)
     fernet = Fernet(key)
     return fernet.decrypt(encrypted_data)
 
