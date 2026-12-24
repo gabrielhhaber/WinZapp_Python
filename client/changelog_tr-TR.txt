@@ -185,7 +185,7 @@ YENİLİKLER
 DÜZELTMELER
 
 - Güvenlik: WPPConnect ile alınan fotoğraflar, videolar, sesler ve diğer dosyalar artık yalnızca WhatsApp'ın kendi sunucularından indiriliyor. Önceden özel olarak hazırlanmış bir mesaj, WinZapp'in gönderenin seçtiği bir adrese bağlanmasına yol açabiliyordu.
-- Aramalar (Neonize): arama sırasında WinZapp'i kapatmak veya hesabın bağlantısını kesmek artık önce aramayı sonlandırıyor. Önceden karşıdaki kişi, WhatsApp aramayı bitirene kadar sessiz bir aramada kalabiliyordu. Hesabın bağlantısını kesmek, her iki motorda da, arama penceresini ve mikrofonu da kapatır.
+- Aramalar (Neonize): arama sırasında WinZapp'i kapatmak veya hesabın bağlantısını kesmek artık önce aramayı sonlandırıyor. Önceden karşıdaki kişi, WhatsApp aramayı bitirene kadar sessiz bir aramada kalabiliyordu. Hesabın bağlantısını kesmek, her iki motorda da, arama penceresini ve mikrofonu da kapatır, hâlâ çalan bir aramayı da susturur.
 - İletme: aramadan önce seçtiğiniz bir sohbet, arama onu gizlese de artık mesajı alıyor. Önceden hiçbir uyarı olmadan dışarıda kalıyordu. WinZapp, aramanın göstermediği seçili sohbetlerin adlarını söyler.
 - Medya: bir dosya "İndir" düğmesiyle indirilemediğinde WinZapp artık nedenini söylüyor. Önceden düğme geri geliyor, hiçbir şey söylenmiyordu.
 - Paylaşılan çıkartma paketleri (WPPConnect): WinZapp'ın önceki sürümleriyle alınan ve yalnızca metin olarak görünen paketler artık tanınıyor: paketin adını, yayıncısını ve çıkartma sayısını gösteriyor ve "Çıkartmaları gör" seçeneğini sunuyor. WhatsApp Web mesajı hâlâ tutuyorsa WinZapp, sohbeti açtığınızda bunları yeniden okur. Neonize ile bu yalnızca bu sürümden itibaren alınan paketler için mümkündür.

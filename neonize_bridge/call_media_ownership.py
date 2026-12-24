@@ -154,15 +154,11 @@ class CallIngressMixin:
                 self._hangups = {}
                 self._hangup_deadline = time.monotonic() + (
                     self.HANGUP_LIMIT if limit is None else limit)
-            started = []
             for call in self._calls.values():
                 if (call.get("outgoing") or call.get("connected")) and call["id"] not in self._hangups:
-                    hangup = _Hangup(self.calls, call)
-                    self._hangups[call["id"]] = hangup
-                    started.append(hangup)
+                    hangup = self._hangups[call["id"]] = _Hangup(self.calls, call)
+                    hangup.start()          # under the lock: another close may join it
             hangups, deadline = list(self._hangups.values()), self._hangup_deadline
-        for hangup in started:
-            hangup.start()
         for hangup in hangups:
             hangup.wait(deadline)
 

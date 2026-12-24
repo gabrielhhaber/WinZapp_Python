@@ -185,7 +185,7 @@ NOVIDADES
 CORREÇÕES
 
 - Segurança: com o WPPConnect, fotos, vídeos, áudios e outros arquivos recebidos agora só são baixados dos servidores do próprio WhatsApp. Antes, uma mensagem preparada de propósito podia fazer o WinZapp se conectar a um endereço escolhido por quem a enviou.
-- Ligações (Neonize): fechar o WinZapp ou desconectar a conta durante uma ligação agora desliga a ligação primeiro. Antes, a outra pessoa podia ficar numa ligação muda até o WhatsApp encerrá-la. Desconectar a conta, em qualquer um dos motores, também fecha a janela da ligação e o microfone.
+- Ligações (Neonize): fechar o WinZapp ou desconectar a conta durante uma ligação agora desliga a ligação primeiro. Antes, a outra pessoa podia ficar numa ligação muda até o WhatsApp encerrá-la. Desconectar a conta, em qualquer um dos motores, também fecha a janela da ligação e o microfone, e para uma ligação que ainda esteja tocando.
 - Encaminhar: uma conversa que você marcou antes de pesquisar agora recebe a mensagem mesmo quando a pesquisa a esconde. Antes, ela ficava de fora sem nenhum aviso. O WinZapp fala os nomes das conversas marcadas que a pesquisa não está mostrando.
 - Mídias: quando um arquivo não pode ser baixado pelo botão "Baixar", o WinZapp agora diz o motivo. Antes, o botão voltava e nada era dito.
 - Pacotes de figurinhas compartilhados (WPPConnect): os pacotes recebidos com versões anteriores do WinZapp, que apareciam só como texto, agora são reconhecidos: mostram o nome, o autor e a quantidade de figurinhas e oferecem "Ver as figurinhas". O WinZapp os lê de novo quando você abre a conversa, desde que o WhatsApp Web ainda tenha a mensagem. Com o Neonize, isso só é possível para os pacotes recebidos a partir desta versão.
