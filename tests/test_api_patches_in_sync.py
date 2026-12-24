@@ -64,6 +64,8 @@ MIRRORED_FILES = [
     "src/tests/middleware/statusConnectionDedup.test.ts",
     "src/tests/util/contactToArray.test.ts",
     "src/tests/util/createSessionUtil.test.ts",
+    "src/tests/fetchablePorts.cjs",
+    "src/tests/util/fetchablePorts.test.ts",
     "src/tests/controller/checkConnectionState.test.ts",
     "src/tests/controller/deviceController.test.ts",
     "src/tests/controller/errorResponseGuards.test.ts",
