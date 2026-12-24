@@ -31,7 +31,7 @@ from typing import Any
 import aiosqlite
 from cryptography.fernet import Fernet
 
-from core.old_sticker_packs import recognise
+from core.old_sticker_packs import recognise, settle_rows
 from core.phone_contacts import SYNCED_KEY, is_phone_synced
 from core.wpp_message_time import GUESSED_TIMESTAMP, keep_known_timestamp
 from core.quote_recovery import is_undecrypted_placeholder, keep_known_content, knows_content
@@ -1248,6 +1248,19 @@ class DatabaseManager:
                 (status, message_id, remote_jid),
             )
             await conn.commit()
+
+    async def settle_old_sticker_packs(self, remote_jids, found: dict) -> int:
+        """What the engine said of sticker packs stored as text, put into their
+        rows (core/old_sticker_packs.py). All of them or none."""
+        async with self._write_lock:
+            conn = await self._ensure_conn()
+            try:
+                written = await settle_rows(self, conn, remote_jids, found)
+                await conn.commit()
+                return written
+            except Exception:
+                await conn.rollback()
+                raise
 
     async def set_message_transcription(
         self, remote_jids, message_id: str, value: dict

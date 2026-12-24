@@ -9,6 +9,7 @@ content of a private conversation.
 """
 from core.ai_media.saved import saved_description
 from core.polls import poll_content, poll_options
+from core.utils import CONTEXT_SUB_KEYS
 
 #: Longest excerpt of a quoted message, and longest saved description, sent.
 QUOTE_CHARS = 160
@@ -16,9 +17,6 @@ DESCRIPTION_CHARS = 600
 
 _VISUAL = {"imageMessage": ("image", "Image"), "videoMessage": ("video", "Video"),
            "stickerMessage": ("sticker", "Sticker")}
-
-_QUOTE_SUBS = ("extendedTextMessage", "audioMessage", "imageMessage", "videoMessage",
-               "documentMessage", "stickerMessage", "locationMessage", "contactMessage")
 
 
 def _clip(text, limit) -> str:
@@ -33,7 +31,7 @@ def _context_info(msg):
     body = msg.get("message")
     if not isinstance(body, dict):
         return None
-    for key in _QUOTE_SUBS:
+    for key in CONTEXT_SUB_KEYS:
         sub = body.get(key)
         ctx = sub.get("contextInfo") if isinstance(sub, dict) else None
         if isinstance(ctx, dict) and isinstance(ctx.get("quotedMessage"), dict):

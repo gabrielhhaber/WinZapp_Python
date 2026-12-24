@@ -8,7 +8,7 @@ available here.
 import logging
 import time
 import wx
-from core import deleted_chats, ui_latency
+from core import deleted_chats, old_sticker_packs, ui_latency
 from main_window.identity import write_off_ui_thread
 from core.own_sent_ids import OwnSentIds
 from core.revoked_record import is_revoked_record
@@ -102,6 +102,7 @@ class MessageEventsMixin:
         # database drops it on its own for a record that is no longer audio
         # (core.transcription.stored), but this dict is the one on screen.
         existing.pop(stored_transcription.TRANSCRIPTION_KEY, None)
+        existing.pop(old_sticker_packs.FLAG, None)
 
         aliases = set(chat_aliases(self, remote_jid))
         record_jid = (existing.get("key") or {}).get("remoteJid")
@@ -140,7 +141,7 @@ class MessageEventsMixin:
         candidates = [remote_jid, self._normalize_jid(remote_jid),
                       getattr(self, "_lid_to_phone", {}).get(remote_jid, ""),
                       getattr(self, "_phone_to_lid", {}).get(self._normalize_jid(remote_jid), "")]
-        drop = (stored_transcription.TRANSCRIPTION_KEY,)
+        drop = (stored_transcription.TRANSCRIPTION_KEY, old_sticker_packs.FLAG)
         for jid in dict.fromkeys(j for j in candidates if j):
             chat = chats.get(jid)
             if not chat:

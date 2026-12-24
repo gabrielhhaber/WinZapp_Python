@@ -298,9 +298,11 @@ def to_editor_line_endings(text) -> str:
     return normalize_line_separators(text).replace("\n", "\r\n")
 
 
-_FORWARDABLE_SUB_KEYS = (
+#: The contents that carry a contextInfo (what is answered, forwarded). Stored
+#: there by WebSocketClient._normalize_wpp_message(), read by everything else.
+CONTEXT_SUB_KEYS = (
     "extendedTextMessage", "audioMessage", "imageMessage",
-    "videoMessage", "documentMessage", "stickerMessage",
+    "videoMessage", "documentMessage", "stickerMessage", "stickerPackMessage",
     "locationMessage", "contactMessage", "buttonsMessage",
     "listMessage", "templateMessage", "interactiveMessage",
 )
@@ -325,7 +327,7 @@ def is_message_forwarded(msg) -> bool:
     msg_obj = msg.get("message") or {}
     if not isinstance(msg_obj, dict):
         return False
-    for sub_key in _FORWARDABLE_SUB_KEYS:
+    for sub_key in CONTEXT_SUB_KEYS:
         sub = msg_obj.get(sub_key)
         if isinstance(sub, dict) and isinstance(sub.get("contextInfo"), dict):
             if sub["contextInfo"].get("isForwarded"):

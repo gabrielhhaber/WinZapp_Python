@@ -46,7 +46,8 @@ from core.sync_contracts import observe_payload
 from core.vcard_payload import contact_message_payload
 from core.wpp_message_time import GUESSED_TIMESTAMP, wpp_message_seconds, wpp_time_is_real
 from core.view_once import VIEW_ONCE_UNAVAILABLE_TYPE, is_view_once_unavailable
-from core.utils import looks_like_binary_blob, looks_like_jid, _slim_quoted_message, parse_bool_flag as _parse_bool_flag
+from core import old_sticker_packs
+from core.utils import CONTEXT_SUB_KEYS, looks_like_binary_blob, looks_like_jid, _slim_quoted_message, parse_bool_flag as _parse_bool_flag
 
 # ── Message delivery status ──────────────────────────────────────────────────
 # The app's own scale (Baileys-shaped, what messages.status stores and what
@@ -3473,6 +3474,7 @@ class WebSocketClient:
             normalized["_edited"] = True
         if _is_rich_reply:
             normalized[RICH_REPLY_FLAG] = True
+        old_sticker_packs.confirm_text(normalized, wpp_msg.get("type"))
         normalized.update(remote_star_state(wpp_msg))
         buttons = business_buttons(wpp_msg)
         if wpp_msg.get("businessTemplateIncomplete") is True:
@@ -3678,11 +3680,7 @@ class WebSocketClient:
                 }
             else:
                 # Put under specific sub-keys (e.g. imageMessage, videoMessage) if they exist
-                for sub_key in (
-                    "extendedTextMessage", "imageMessage", "videoMessage", "audioMessage",
-                    "documentMessage", "stickerMessage", "stickerPackMessage",
-                    "locationMessage", "contactMessage", "templateMessage", "interactiveMessage", "buttonsMessage", "listMessage"
-                ):
+                for sub_key in CONTEXT_SUB_KEYS:
                     if sub_key in normalized["message"] and isinstance(normalized["message"][sub_key], dict):
                         normalized["message"][sub_key]["contextInfo"] = context_info
 

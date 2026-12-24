@@ -38,6 +38,7 @@ from core.message_sender_labels import (
     hide_unnamed_sender_numbers_enabled, message_sender_label, quoted_sender_label,
 )
 from core.utils import (
+    CONTEXT_SUB_KEYS,
     parse_bool_flag as _parse_bool_flag,
     append_selected_marker,
     format_number,
@@ -1124,12 +1125,7 @@ class MessageRenderingMixin:
         msg_obj = msg.get("message") or {}
         if not isinstance(msg_obj, dict):
             return None
-        for sub_key in (
-            "extendedTextMessage", "audioMessage", "imageMessage",
-            "videoMessage", "documentMessage", "stickerMessage",
-            "locationMessage", "contactMessage", "buttonsMessage",
-            "listMessage", "templateMessage", "interactiveMessage",
-        ):
+        for sub_key in CONTEXT_SUB_KEYS:
             sub = msg_obj.get(sub_key)
             if isinstance(sub, dict):
                 ctx = sub.get("contextInfo")

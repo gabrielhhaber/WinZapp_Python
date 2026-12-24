@@ -52,7 +52,8 @@ from core.commerce import message_label as commerce_message_label
 from core.message_queue import PendingMessage
 from core.notification_ids import account_group, chat_tag, load_secret, stale_tags
 from core.notification_ledger import NotificationLedger
-from core.utils import has_binary_signature, link_preview_text, is_voice_message, video_label
+from core.utils import (
+    CONTEXT_SUB_KEYS, has_binary_signature, link_preview_text, is_voice_message, video_label)
 
 
 def _notif_duration(seconds) -> str:
@@ -90,9 +91,7 @@ def _extract_context_info(msg: dict) -> dict:
     if ctx and isinstance(ctx, dict):
         return ctx
     msg_obj = msg.get("message") or {}
-    for sub_key in ("extendedTextMessage", "audioMessage", "imageMessage",
-                    "videoMessage", "documentMessage", "stickerMessage",
-                    "contactMessage", "locationMessage"):
+    for sub_key in CONTEXT_SUB_KEYS:
         sub = msg_obj.get(sub_key)
         if sub and isinstance(sub, dict):
             ctx = sub.get("contextInfo")

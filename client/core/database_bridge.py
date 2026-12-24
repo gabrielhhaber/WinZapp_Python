@@ -434,6 +434,9 @@ class DatabaseBridge(EventWritesMixin):
         )
 
 
+    def settle_old_sticker_packs(self, remote_jids, found: dict) -> int:
+        return self._call(self._db.settle_old_sticker_packs(remote_jids, found))
+
     def set_message_transcription(
         self, remote_jids, message_id: str, value: dict
     ) -> bool:

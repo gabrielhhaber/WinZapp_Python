@@ -53,16 +53,21 @@ class MetaAiRepliesMixin:
 
     def _fetch_message_by_id(self, serialized: str):
         """The raw WPPConnect message for *serialized*, or None."""
+        try:
+            return self._request_message_by_id(serialized)
+        except Exception as e:
+            logging.info("[message-by-id] unavailable: %s", type(e).__name__)
+            return None
+
+    def _request_message_by_id(self, serialized: str):
+        """The same, None being the engine's answer that it has none: a request
+        that got no answer raises."""
         url = (f"{self.wpp_server}:{self.wpp_port}/api/{self.token}"
                f"/message-by-id/{_url_quote(serialized, safe='@_.:')}")
-        try:
-            response = api_get(url, token=self.token, timeout=10)
-            if response.status_code >= 400:
-                return None
-            body = response.json()
-        except Exception as e:
-            logging.info("[meta_ai] message-by-id unavailable: %s", type(e).__name__)
+        response = api_get(url, token=self.token, timeout=10)
+        if response.status_code >= 400:
             return None
+        body = response.json()
         data = ((body or {}).get("response") or {}).get("data") if isinstance(body, dict) else None
         return data if isinstance(data, dict) else None
 
