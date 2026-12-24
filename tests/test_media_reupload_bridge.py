@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 UTIL = Path(__file__).resolve().parents[1] / "client/api_patches/src/util"
-SOURCES = [str(UTIL / name) for name in ("mediaReuploadBridge.ts", "mediaReupload.ts")]
+SOURCES = [str(UTIL / name) for name in ("mediaAddress.ts", "mediaReuploadBridge.ts", "mediaReupload.ts")]
 
 PAGE = r"""
 const fs=require('fs'),vm=require('vm'),assert=require('assert');
@@ -29,11 +29,11 @@ const seal=(text,key,kind)=>{const k=Buffer.from(hkdfSync('sha256',Buffer.from(k
  return Buffer.concat([body,createHmac('sha256',k.subarray(48,80)).update(k.subarray(0,16)).update(body).digest().subarray(0,10)])};
 let served=seal('0123456789abcdef',KEY,'Audio');
 const msg={id:{id:'M'},mediaKey:KEY,encFilehash:'E',filehash:'F',mimetype:'audio/ogg',type:'ptt',directPath:'/v/poisoned'};
-const ctx=vm.createContext({setTimeout:(f,ms)=>{waits.push(ms);return setTimeout(f,answer===null?1:1e6)},clearTimeout,
+const ctx=vm.createContext({URL,setTimeout:(f,ms)=>{waits.push(ms);return setTimeout(f,answer===null?1:1e6)},clearTimeout,
  crypto,Buffer,...require('crypto'),axios:{get:async url=>{downloads.push(url);return{data:served}}},window:{require:n=>{if(!ready)throw Error('module not loaded');return modules[n]},
  WPP:{whatsapp:{MsgModel:class{constructor(o){Object.assign(this,o)}}},
   chat:{getMessageById:async id=>{if(id!=='true_1@g.us_M_2@lid')throw Error('none');return msg}}}}});
-for(const file of process.argv.slice(1))vm.runInContext(fs.readFileSync(file,'utf8').replaceAll('export ','').replaceAll(': any','').replace(/^import .*$/mg,''),ctx);
+for(const file of process.argv.slice(1))vm.runInContext(fs.readFileSync(file,'utf8').replaceAll('export ','').replaceAll(': any','').replaceAll(': unknown','').replaceAll('): string',')').replace(/^import .*$/mg,''),ctx);
 const page={evaluate:(f,a)=>f(a)};
 (async()=>{
 %s
