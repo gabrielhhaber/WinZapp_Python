@@ -114,8 +114,8 @@ def test_copying_several_files(stale, tmp_path, monkeypatch):
     panel = types.SimpleNamespace(
         main_window=main_window, _resolve_media_filename=lambda msg: "foto.jpg",
         _finish_bulk_copy=lambda paths, text, failed: done.append((paths, failed)))
-    panel._download_media_to_disk = types.MethodType(
-        media_files.MediaFilesMixin._download_media_to_disk, panel)
+    for name in ("_download_media_to_disk", "_attempt_media_download"):
+        setattr(panel, name, types.MethodType(getattr(media_files.MediaFilesMixin, name), panel))
     bulk_copy_files.BulkCopyFilesMixin._stage_files_for_bulk_copy(panel, "", [_msg()])
 
     (paths, failed), = done

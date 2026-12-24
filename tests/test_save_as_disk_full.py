@@ -168,7 +168,8 @@ def cache_path(tmp_path, monkeypatch):
 
 def _stub(main_window):
     stub = types.SimpleNamespace(main_window=main_window, saved=[])
-    for name in ("_save_message_media", "_download_media_for_save", "_save_failure_text"):
+    for name in ("_save_message_media", "_download_media_for_save", "_save_failure_text",
+                 "_report_media_failure"):
         setattr(stub, name, types.MethodType(getattr(ConversationsPanel, name), stub))
     stub._on_media_saved_as = lambda msg: stub.saved.append(msg)
     return stub

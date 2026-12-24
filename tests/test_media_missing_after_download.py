@@ -19,6 +19,7 @@ running wx.App, so _ensure_media_on_disk() is exercised as an unbound
 method against a stub — same approach as tests/test_media_failed_ids.py.
 """
 
+import errno
 import types
 
 import pytest
@@ -84,9 +85,8 @@ def _stub(main_window):
     )
     # The download half, split out so the transcription can use it without
     # the report; bound under its real name because the method calls it.
-    stub._download_media_to_disk = types.MethodType(
-        ConversationsPanel._download_media_to_disk, stub
-    )
+    for name in ("_download_media_to_disk", "_attempt_media_download", "_report_media_failure"):
+        setattr(stub, name, types.MethodType(getattr(ConversationsPanel, name), stub))
     return stub
 
 
@@ -154,6 +154,15 @@ class TestDownloadFails:
 
         assert _stub(mw)._ensure_media_on_disk(_msg(), str(path)) is False
         assert direct_callafter[0][0] == "media_download_failed"
+
+    def test_a_full_disk_is_named_instead_of_blaming_the_link(self, tmp_path, direct_callafter):
+        mw = _FakeMainWindow(downloads_to=None)
+
+        def full(msg, **kwargs):
+            raise OSError(errno.ENOSPC, "No space left on device")
+        mw.handle_media_message = full
+        _stub(mw)._ensure_media_on_disk(_msg(), str(tmp_path / "x.wzmedia"))
+        assert [box[0] for box in direct_callafter] == ["save_as_disk_full"]
 
 
 class TestOffline:

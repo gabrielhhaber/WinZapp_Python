@@ -272,7 +272,8 @@ def worker(tmp_path, monkeypatch):
     def _run(enabled, save_path, as_mp3=False, msg_type="documentMessage", **marks):
         main_window = _FakeMainWindow(enabled)
         stub = types.SimpleNamespace(main_window=main_window)
-        for name in ("_save_message_media", "_download_media_for_save", "_save_failure_text"):
+        for name in ("_save_message_media", "_download_media_for_save", "_save_failure_text",
+                 "_report_media_failure"):
             setattr(stub, name, types.MethodType(getattr(ConversationsPanel, name), stub))
         stub._on_media_saved_as = lambda msg: None
         msg = {"key": {"id": "3EB0C738487CFDF32AC1E9"}, "messageType": msg_type, **marks}
@@ -301,7 +302,8 @@ class TestSaveAsLinksTheCache:
         main_window = _FakeMainWindow(True)
         main_window.key = key_holder.key
         stub = types.SimpleNamespace(main_window=main_window, _on_media_saved_as=lambda m: None)
-        for name in ("_save_message_media", "_download_media_for_save", "_save_failure_text"):
+        for name in ("_save_message_media", "_download_media_for_save", "_save_failure_text",
+                 "_report_media_failure"):
             setattr(stub, name, types.MethodType(getattr(ConversationsPanel, name), stub))
         target = tmp_path / "sounds.rar"
         stub._save_message_media({"key": {"id": "3EB0C738487CFDF32AC1E9"},
