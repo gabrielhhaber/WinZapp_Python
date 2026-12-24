@@ -72,7 +72,7 @@ class _Panel:
         # Deliberately NOT the messages under test: the whole point is that
         # activation works for a message this panel has never heard of.
         self._sorted_messages = list(in_list)
-        self.main_window = types.SimpleNamespace(loaded_engine="wppconnect")
+        self.main_window = types.SimpleNamespace(wpp_engine="wppconnect")
         self.played = []
         self.opened = []
         self.viewed = []

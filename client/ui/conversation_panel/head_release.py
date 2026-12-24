@@ -20,8 +20,9 @@ def _id(row):
 
 
 def messages_in_use(panel) -> set:
-    """The ids of the messages the user is on, listens to or has selected: the
-    block that holds one of them waits (trim_resident_records())."""
+    """The ids of the messages the user is on, listens to or has selected, and
+    of the oldest one while a page is being loaded above it: the block that
+    holds one of them waits (trim_resident_records())."""
     ids = set(getattr(panel, "selected_messages", None) or ())
     ids.add(getattr(panel, "_current_audio_id", None))
     rows = getattr(panel, "_sorted_messages", None) or ()
@@ -29,6 +30,8 @@ def messages_in_use(panel) -> set:
     index = lst.GetFocusedItem() if lst is not None else -1
     if 0 <= index < len(rows):
         ids.add(_id(rows[index]))
+    if getattr(panel, "_is_loading_more", False):
+        ids.add(next(filter(None, map(_id, rows)), None))
     return ids - {None, ""}
 
 

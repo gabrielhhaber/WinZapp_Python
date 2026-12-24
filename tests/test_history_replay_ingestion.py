@@ -220,3 +220,26 @@ def test_unresolved_history_keeps_its_pending_insert_without_new_resolution(monk
     window._queue_lid_resolutions.assert_not_called()
     assert window._pending_lid_inserts[LID] is futures[-1]
     assert window.db.insert_message.call_args.args[0] == LID
+
+
+@pytest.mark.parametrize("held, refreshed", [(9, False), (10, True)])
+@pytest.mark.parametrize("arrive", ["on_new_message", "on_historical_message"])
+def test_the_rows_go_in_the_same_turn_as_their_records(monkeypatch, arrive, held, refreshed):
+    """A page of older messages asked for in between would join records that no
+    longer have the rows still shown, and leave a hole in the history."""
+    monkeypatch.setattr("main_window.message_events._MAX_RESIDENT_MESSAGES_PER_CHAT", 2)
+    records = [_message(f"recent-{n}", NOW - held + n) for n in range(held)]
+    window = _window(records)
+    seen = []
+    panel = window.conversations_panel
+    panel.on_incoming_message = lambda jid, msg: seen.append("shown")
+    panel.refresh_messages_if_changed = lambda: seen.append(len(records))
+    window._schedule_refresh_messages = lambda: seen.append("later")
+    getattr(MessageEventsMixin, arrive)(window, _message("new", NOW + 1))
+    first = "shown" if arrive == "on_new_message" else "later"
+    if not refreshed:
+        assert seen == [first] and len(records) == held + 1
+    elif arrive == "on_new_message":
+        assert seen == ["shown", len(records)] and len(records) < held + 1
+    else:
+        assert seen == [len(records)] and len(records) < held + 1

@@ -96,6 +96,9 @@ class _FakeConversationsPanel:
     def on_incoming_message(self, remote_jid, msg):
         pass
 
+    def refresh_messages_if_changed(self):
+        pass
+
     def _matches_open_conversation(self, remote_jid):
         if not self.conversation:
             return False

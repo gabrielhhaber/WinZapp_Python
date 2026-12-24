@@ -59,6 +59,14 @@ def test_a_block_with_a_message_in_use_waits_but_not_for_ever():
     assert len(records) == 45
 
 
+def test_a_newer_page_merged_in_front_does_not_make_a_cut_in_the_middle():
+    """A page kept under the chat's other identifier comes in front as it is."""
+    for on_screen, kept in ((True, 45), (False, 10)):
+        records = [_msg(f"m{n}", ts=n) for n in (*range(40, 51), *range(40))]
+        assert trim_resident_records(records, on_screen, 10) is on_screen
+        assert [m["messageTimestamp"] for m in records] == list(range(51 - kept, 51))
+
+
 # ── the rows of the block that went ──────────────────────────────────────────
 
 class _List(_FakeList):
@@ -219,6 +227,9 @@ def test_what_the_user_is_on_plays_or_selected_is_in_use():
     panel.messages_list.focus = -1
     panel._current_audio_id = None
     panel.selected_messages = set()
+    panel._is_loading_more = True
+    assert head_release.messages_in_use(panel) == {"m0"}
+    panel._is_loading_more = False
     assert head_release.messages_in_use(panel) == set()
 
 

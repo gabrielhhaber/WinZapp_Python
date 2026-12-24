@@ -1151,9 +1151,9 @@ class MessageEventsMixin:
         if (len(records) > 1 and message_timestamp_seconds(msg)
                 < message_timestamp_seconds(records[-2])):
             records.sort(key=message_timestamp_seconds)
-        trim_resident_records(records, conversation_on_screen(self, remote_jid),
-                              _MAX_RESIDENT_MESSAGES_PER_CHAT,
-                              lambda: messages_in_use(self.conversations_panel))
+        rows_went = trim_resident_records(
+            records, conversation_on_screen(self, remote_jid), _MAX_RESIDENT_MESSAGES_PER_CHAT,
+            lambda: messages_in_use(self.conversations_panel))
 
         def _bg_insert_msg():
             try:
@@ -1272,6 +1272,8 @@ class MessageEventsMixin:
         # ── Add message to the open conversation panel (if visible) ──────────
         if hasattr(self, "conversations_panel"):
             self.conversations_panel.on_incoming_message(remote_jid, msg)
+            if rows_went:
+                self.conversations_panel.refresh_messages_if_changed()
 
         # ── Download media in background ──────────────────────────────────────
         media_types = {"audioMessage", "imageMessage", "videoMessage",
@@ -1841,9 +1843,9 @@ class MessageEventsMixin:
         # Trim oldest-first now that the list is actually chronological —
         # doing this before the sort could drop a just-arrived message that
         # happened to land at the front of the (still unsorted) list.
-        trim_resident_records(records, conversation_on_screen(self, remote_jid),
-                              _MAX_RESIDENT_MESSAGES_PER_CHAT,
-                              lambda: messages_in_use(self.conversations_panel))
+        rows_went = trim_resident_records(
+            records, conversation_on_screen(self, remote_jid), _MAX_RESIDENT_MESSAGES_PER_CHAT,
+            lambda: messages_in_use(self.conversations_panel))
 
         # Update lastMessage and 't' (timestamp) if this message is newer.
         # System events never count — see is_countable_message() — otherwise
@@ -1901,7 +1903,9 @@ class MessageEventsMixin:
 
         # Add message to the open conversation panel if it's currently selected
         cp = getattr(self, "conversations_panel", None)
-        if cp and cp.conversation and cp.conversation.get("remoteJid") == remote_jid:
+        if rows_went:
+            cp.refresh_messages_if_changed()        # not later: trim_resident_records()
+        elif cp and cp.conversation and cp.conversation.get("remoteJid") == remote_jid:
             # History backfill delivers messages one at a time, most of them
             # already on screen. refresh_messages_if_changed() collapses the
             # no-op ones into nothing instead of rebuilding (and re-placing
