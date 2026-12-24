@@ -2,14 +2,14 @@
 import { createServer } from 'http';
 import { Server } from 'net';
 
-it('a server given a port fetch() refuses asks for another, and starts once', async () => {
+it.each([[0], ['0']])('a server that asks for port %p never keeps one fetch() refuses, and starts once', async (any) => {
   const server = createServer((_req, res) => res.end('ok'));
   const given: number[] = [];
   const address = jest.spyOn(Server.prototype, 'address');
   address.mockImplementationOnce(() => { given.push(6667); return { port: 6667 } as any; });
   const started = jest.fn();
   try {
-    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', () => { started(); resolve(); }));
+    await new Promise<void>((resolve) => server.listen(any as number, '127.0.0.1', () => { started(); resolve(); }));
     expect(given).toEqual([6667]);
     const { port } = server.address() as any;
     expect(port).not.toBe(6667);

@@ -1,7 +1,8 @@
 // WinZapp patch: fetch() refuses some ports ("bad port"). A Windows whose
 // dynamic range starts at 1024 can give one of them to a test server that asks
 // for any port, and its tests then fail at random. Such a server asks again.
-// Loaded by jest.config.js before every test file.
+// Loaded by jest.config.js before every test file; listen({ port: 0 }) is not
+// covered, no test uses it.
 const net = require('net');
 
 // https://fetch.spec.whatwg.org/#port-blocking, from 1024 on
@@ -14,7 +15,7 @@ if (!proto[DONE]) {
   proto[DONE] = true;
   const { listen, close } = proto;
   proto.listen = function (...args) {
-    if (args[0] !== 0) return listen.apply(this, args);
+    if (String(args[0]) !== '0') return listen.apply(this, args);
     const { emit } = this;
     this.emit = function (event, ...rest) {
       if (event === 'listening' && REFUSED.has(this.address()?.port)) {

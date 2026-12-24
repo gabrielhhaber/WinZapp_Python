@@ -69,8 +69,8 @@ beforeAll(async () => {
   process.env.MANAGER_ENABLED = 'false';
   initServer({ port: 0, startAllSession: false });
   http = (createServer as jest.Mock).mock.results[0].value;
-  if (!http.listening)
-    await new Promise<void>((resolve) => http.once('listening', resolve));
+  // even when http.listening: the port can still change (fetchablePorts.cjs)
+  await new Promise<void>((resolve) => http.once('listening', resolve));
   base = `http://127.0.0.1:${(http.address() as AddressInfo).port}`;
 });
 
