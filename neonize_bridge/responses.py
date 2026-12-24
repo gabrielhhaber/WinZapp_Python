@@ -60,8 +60,9 @@ def missing_quote():
 
 
 def send_failure(error):
-    """(HTTP status, JSON body) of a send that raised `error`, for every route
-    that sends: 409 when the message was refused before anything left (Muse's
+    """(HTTP status, JSON body) of a send that raised `error`, for the routes
+    whose client tells the two apart (text, media, voice, polls, statuses,
+    forwards): 409 when the message was refused before anything left (Muse's
     missing secret, muse.py), 500 when it may be on its way."""
     body = {"status": "error", "message": str(error)}
     if muse.is_missing_secret(error):

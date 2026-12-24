@@ -28,7 +28,8 @@ _MODAL_CALLS = ("ShowModal(", "MessageBox(", "ShowWindowModal(", "PopupMenu(")
 
 def is_modal_wait(main_stack):
     """True when the innermost frame of *main_stack* opened a modal dialog or a
-    menu: native calls, so only their source line names them."""
+    menu: native calls, so only their source line names them. An installed
+    build ships no source, and there it is always False."""
     lines = [line for line in (main_stack or "").splitlines() if line.strip()]
     if not lines:
         return False

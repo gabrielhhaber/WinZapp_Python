@@ -72,6 +72,7 @@ class _Panel:
         # Deliberately NOT the messages under test: the whole point is that
         # activation works for a message this panel has never heard of.
         self._sorted_messages = list(in_list)
+        self.main_window = types.SimpleNamespace(loaded_engine="wppconnect")
         self.played = []
         self.opened = []
         self.viewed = []
@@ -92,6 +93,9 @@ class _Panel:
 
     def _use_conversation_video_media_viewer_dialog(self):
         return True
+
+    _activate_link = ConversationsPanel._activate_link
+    _open_link = staticmethod(ConversationsPanel._open_link)
 
     def _show_message_text_popup(self, msg):
         self.popups.append(msg)
@@ -132,7 +136,7 @@ class TestAMessageOutsideThePanelsListStillActivates:
         panel = _Panel(in_list=[])
         opened = []
         panel._extract_links = lambda rendered: ["https://exemplo.com"]
-        monkeypatch.setattr("ui.conversation_panel.message_list.open_link", opened.append)
+        monkeypatch.setattr("ui.conversation_panel.links.open_link", opened.append)
         panel.activate_message(_text())
         assert opened == ["https://exemplo.com"]
 
