@@ -4,6 +4,11 @@
   "commit": "4b8a5c6a",
   "data": "14/10/2026",
   "itens": {
+    "1be191c8decb": "Conversas com robôs (Meta AI e outros): nos Dados da conversa, o botão \"Renomear",
+    "c18d9aaef360": "Configurações (issue 1203): na aba Transcrição, a transcrição automática de mens",
+    "d20a8786c774": "Configurações (issue 1203): o grupo \"Ao trocar de conta, o que fazer\" agora indi",
+    "3c5cfb525ba3": "Apagar mensagens: o Delete, o menu de contexto, as mensagens favoritas e a seleç",
+    "327ec2f98d2c": "Configurações (issue 1203): em Conversas trancadas, o texto de introdução separa",
     "3b584ede4baf": "Configurações (issue 1203): o botão \"Tradução ao vivo\" das Configurações > Chama",
     "26e335167cfc": "Configurações (issue 1203): a janela \"Configurações de áudio e vídeo da chamada\"",
     "5e733cb8bbb3": "Configurações (issue 1203): os dois botões de chamada, de áudio e de vídeo, vira",
@@ -132,6 +137,7 @@
     "309aeda14da7": "Bandeja do sistema: em Configurações > Notificações, a nova opção \"Ocultar a con",
     "18f59a773ce6": "Saída: ao sair do WinZapp com mensagens ainda à espera de envio, ele agora pergu",
     "23dd6cd01522": "Copiar mensagens: depois de copiar várias mensagens de texto selecionadas, o Win",
+    "f4c4e345f6c1": "Envio para contatos com conta antiga: quando o contato tinha refeito o cadastro ",
     "2bc50eb573c5": "Apagar mensagens: quando \"Apagar para mim\" não consegue apagar a mensagem no seu",
     "3001afdca26d": "Navegação com Tab: na janela principal, passar pelos controles com Tab e Shift+T",
     "9e5d11275767": "Neonize: ao abrir o WinZapp depois de um tempo desconectado, as mensagens que ch",
@@ -238,6 +244,7 @@
     "9f4522121bc5": "Mensagens de vídeo: a cópia temporária de uma mensagem de vídeo agora é apagada ",
     "c7b8d00d620d": "Área de transferência: as cópias descriptografadas que o WinZapp faz ao copiar u",
     "f3dbab8f91a6": "Segurança: requests, urllib3, certifi, idna, anyio, cryptography e Pillow foram ",
-    "01f525fb7401": "Lista de mensagens: na linha de uma mensagem com reações, não há mais um espaço "
+    "01f525fb7401": "Lista de mensagens: na linha de uma mensagem com reações, não há mais um espaço ",
+    "d8583e6afc8f": "Notificações: a notificação de uma conversa agora some assim que ela é lida, mes"
   }
 }

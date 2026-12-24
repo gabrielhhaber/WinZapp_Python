@@ -9,14 +9,17 @@ Design decisions:
     so the default Windows notification sound is suppressed.
   - Uses InteractableWindowsToaster so the quick-reply TextBox works and
     activations (click / reply) call back into the running Python process.
-  - Only ever ONE WinZapp toast exists at a time: every notification uses the
-    same tag/group and the previous one is explicitly removed before the new
-    one is shown.  Windows otherwise *queues* banners it could not display —
-    with the screen off or during Focus Assist they all pop in sequence the
-    moment the machine wakes, which is what users hit as "a pile of
-    notifications appears at once when I touch the keyboard".  The worker also
-    coalesces anything still waiting in its own queue, so a burst of messages
-    produces one current banner rather than a backlog to sit through.
+  - One toast per chat, side by side in the notification area: the tag is a
+    keyed hash of the chat and the group a keyed hash of the account
+    (core/notification_ids.py), so a new message of a chat replaces that chat's
+    toast, a read removes just that one, and both still work after a restart.
+    The old design kept a single toast for the whole app (one tag, one group,
+    the previous one removed before each new one) so that Windows would not
+    queue banners it could not display (screen off, Focus Assist) and pop them
+    all at once on wake.  That is still avoided, without removing anything from
+    the notification area: the banner still on screen is dismissed (popup only)
+    before the next one, and the worker coalesces whatever waits in its own
+    queue, so a burst of messages produces one current banner.
   - SetCurrentProcessExplicitAppUserModelID("WinZapp") (called in main.py)
     ensures that Windows displays "WinZapp" — not the exe filename — as the
     sender inside the notification.
@@ -47,6 +50,8 @@ from core.view_once import VIEW_ONCE_UNAVAILABLE_TYPE
 from core.sticker_sound import label_key
 from core.commerce import message_label as commerce_message_label
 from core.message_queue import PendingMessage
+from core.notification_ids import account_group, chat_tag, load_secret, stale_tags
+from core.notification_ledger import NotificationLedger
 from core.utils import has_binary_signature, link_preview_text, is_voice_message, video_label
 
 
@@ -107,40 +112,61 @@ def _extract_msg_text(msg: dict) -> str:
     return text
 
 
-def _build_notif_prefix(msg: dict, main_window, i18n) -> str:
-    """
-    Return the appropriate context prefix for a toast notification title:
-      notif_replied_to_you  — this message quotes one of the user's own messages
-      notif_mentioned_you   — the user is directly @mentioned
-      notif_mentioned_all   — @all / @todos / @everyone was used
-      ''                    — no special context
-    Only the first matching condition is returned (reply takes priority).
-    """
+def _after_shutdown_safe(callback):
+    """A toast can be clicked after the window is gone (a late callback from
+    Windows): the handler then finds no wx application, and that must end quietly
+    on the notification thread instead of raising into WinRT."""
+    def wrapper(event):
+        try:
+            callback(event)
+        except Exception:
+            logging.debug("[NotificationManager] a late toast activation was ignored", exc_info=True)
+    return wrapper
+
+
+class ReplyTitle(str):
+    """A notification title that is already a whole sentence ("Danijela replied
+    to you", or with the text after a colon), not a sender name: whoever wraps a
+    title in "New message from {name}" must say it as it is."""
+
+
+def is_reply_to_me(msg: dict, main_window) -> bool:
+    """True when this message quotes one of the user's own messages."""
     ctx = _extract_context_info(msg)
     if not ctx:
-        return ""
+        return False
+    my_jid = getattr(main_window, "my_jid", "")
+    stanza_id = ctx.get("stanzaId", "")
+    if not (stanza_id and my_jid):
+        return False
+    my_phone = my_jid.split("@")[0]
+    # participant = JID of whoever sent the quoted message
+    participant = (ctx.get("participant") or ctx.get("quotedParticipant") or "")
+    is_group = msg.get("key", {}).get("remoteJid", "").endswith("@g.us")
+    p_phone = participant.split("@")[0] if participant else ""
+    return bool(
+        participant == my_jid                       # exact JID match
+        or (p_phone and p_phone == my_phone)        # phone prefix match
+        # In a private chat, participant may be absent — any reply comes from them to us
+        or (not participant and not is_group)
+    )
 
+
+def _build_notif_prefix(msg: dict, main_window, i18n) -> str:
+    """
+    Return the context prefix of a notification title for a mention:
+      notif_mentioned_you   — the user is directly @mentioned
+      notif_mentioned_all   — @all / @todos / @everyone was used
+      ''                    — no special context, or a reply (a reply is not a
+                              prefix: the whole sentence is built by
+                              format_notification_title)
+    Only the first matching condition applies (reply takes priority).
+    """
+    ctx = _extract_context_info(msg)
+    if not ctx or is_reply_to_me(msg, main_window):
+        return ""
     my_jid   = getattr(main_window, "my_jid", "")
     my_phone = my_jid.split("@")[0] if my_jid else ""
-
-    # ── Reply to me? ──────────────────────────────────────────────────────────
-    stanza_id = ctx.get("stanzaId", "")
-    if stanza_id:
-        # participant = JID of whoever sent the quoted message
-        participant = (ctx.get("participant") or ctx.get("quotedParticipant") or "")
-        remote_jid  = msg.get("key", {}).get("remoteJid", "")
-        is_group    = remote_jid.endswith("@g.us")
-
-        if my_jid:
-            p_phone = participant.split("@")[0] if participant else ""
-            replied_to_me = (
-                participant == my_jid               # exact JID match
-                or (p_phone and p_phone == my_phone)  # phone prefix match
-                # In a private chat, participant may be absent — any reply comes from them to us
-                or (not participant and not is_group)
-            )
-            if replied_to_me:
-                return i18n.t("notif_replied_to_you")
 
     # ── Mentions ──────────────────────────────────────────────────────────────
     mentioned = ctx.get("mentionedJid") or []
@@ -466,6 +492,12 @@ def format_foreground_sender(msg: dict, main_window, i18n) -> str:
     return message_sender_label(label, msg, main_window, i18n)
 
 
+def spoken_new_message(i18n, title: str) -> str:
+    """"New message from {name}", or the title as it is when it already is a
+    sentence about the message (a reply: "Danijela replied to you")."""
+    return str(title) if isinstance(title, ReplyTitle) else i18n.t("fg_new_msg").format(name=title)
+
+
 def format_foreground_message(msg: dict, main_window, i18n, body: str) -> str:
     """Open-chat announcement, without punctuation for a hidden sender."""
     sender = format_foreground_sender(msg, main_window, i18n)
@@ -565,19 +597,19 @@ def format_group_notification_base(participant: str, group: str, order: str,
     return template.format(participant=participant, group=group)
 
 
-def format_notification_title(msg: dict, main_window, i18n,
-                              toast: bool = False) -> str:
-    """
-    Build the notification title for a toast notification.
+def _account_prefix(main_window) -> str:
+    """"[Account] " in front of an alert when several accounts are connected."""
+    acc_name = getattr(main_window, "account_name", None)
+    if (acc_name and acc_name != "WinZapp"
+            and getattr(main_window, "_is_multi_account", lambda: False)()):
+        return f"[{acc_name}] "
+    return ""
 
-    Private chat  → [prefix] sender name
-    Group message → [prefix] 'Participant em GroupName' (or 'GroupName,
-    Participant' when *toast* is True and the user picked group first; the
-    spoken announcement of a message never changes order).
 
-    prefix is one of notif_replied_to_you / notif_mentioned_you /
-    notif_mentioned_all, or absent when none of those conditions apply.
-    """
+def _sender_name(msg: dict, main_window, i18n, toast: bool) -> str:
+    """The chat or participant name a notification starts with: the contact in
+    a private chat, 'Participant em GroupName' in a group (group first when
+    *toast* and the user picked it)."""
     from core.utils import format_number
 
     key        = msg.get("key", {})
@@ -636,20 +668,58 @@ def format_notification_title(msg: dict, main_window, i18n,
             or (format_number(remote_jid) if can_format_as_phone else "")
             or i18n.t("unknown_contact")
         )
+    return base
 
-    prefix = _build_notif_prefix(msg, main_window, i18n)
-    title = f"{prefix} {base}" if prefix else base
+
+def format_notification_title(msg: dict, main_window, i18n,
+                              toast: bool = False, relation: bool = True) -> str:
+    """
+    Build the notification title for a toast notification.
+
+    Private chat  → [prefix] sender name
+    Group message → [prefix] 'Participant em GroupName' (or 'GroupName,
+    Participant' when *toast* is True and the user picked group first; the
+    spoken announcement of a message never changes order).
+
+    prefix is notif_mentioned_you / notif_mentioned_all, or absent when none of
+    those conditions apply. A reply to the user's message is a whole sentence
+    instead ("Danijela replied to you", notif_replied_to_you, with the name in
+    its own placeholder so each language orders the words naturally), returned
+    as a ReplyTitle; format_notification_message adds the text after it.
+    *relation* False leaves the reply and the mention out (edits, reactions).
+    """
+    base = _sender_name(msg, main_window, i18n, toast)
+    reply = relation and is_reply_to_me(msg, main_window)
+    if reply:
+        title = ReplyTitle(i18n.t("notif_replied_to_you").format(name=base))
+    else:
+        prefix = _build_notif_prefix(msg, main_window, i18n) if relation else ""
+        title = f"{prefix} {base}" if prefix else base
 
     # Multi-account: a toast is an ASYNC alert whose source (which account) is
     # otherwise ambiguous, so lead with the account name (plan Zad 4.4 / GPT r4
     # #10 — prefix async alerts, NOT every message). Single/legacy account has
     # account_name == "WinZapp" (or unset) → no prefix. With a single connected
     # account the name is redundant → no prefix either.
-    acc_name = getattr(main_window, "account_name", None)
-    if (acc_name and acc_name != "WinZapp"
-            and getattr(main_window, "_is_multi_account", lambda: False)()):
-        title = f"[{acc_name}] {title}"
-    return title
+    return type(title)(f"{_account_prefix(main_window)}{title}")
+
+
+def format_notification_message(msg: dict, main_window, i18n, body: str,
+                                toast: bool = False) -> tuple:
+    """(title, body) of a message notification at the "full" level.
+
+    A reply to the user's message is one sentence, "Danijela replied to you:
+    text" (notif_replied_to_you_text), in the title with an empty body, so a
+    screen reader says it as written instead of joining the title and the text
+    with a full stop. Anything else is the title and the body as they are.
+    """
+    title = format_notification_title(msg, main_window, i18n, toast=toast)
+    text = (body or "").strip()
+    if not isinstance(title, ReplyTitle) or not text:
+        return title, body
+    base = _sender_name(msg, main_window, i18n, toast)
+    sentence = i18n.t("notif_replied_to_you_text").format(name=base, text=text)
+    return ReplyTitle(f"{_account_prefix(main_window)}{sentence}"), ""
 
 
 #: How much a background notification says (Settings > General, issue #258):
@@ -677,6 +747,28 @@ def background_notification_content(level: str, title: str, body: str,
     if level == "name":
         return title, hidden_body
     return title, body
+
+
+def background_message_content(level: str, msg: dict, main_window, i18n, body: str):
+    """The (title, body) of a background message notification at *level*, or
+    None for sound only. Only the "full" level carries the message text: at
+    "name" a reply is the sentence without the text and the body is the neutral
+    line, so the text appears in no title, body or spoken fallback."""
+    if level == "full":
+        title, text = format_notification_message(msg, main_window, i18n, body, toast=True)
+    else:
+        title, text = format_notification_title(msg, main_window, i18n, toast=True), body
+    return background_notification_content(level, title, text, i18n.t("notif_hidden_message"))
+
+
+def spoken_other_conversation(msg: dict, main_window, i18n, body: str, show_body: bool) -> str:
+    """What is said for a message in a conversation that is not open: with
+    *show_body* False only who it is from, never the text."""
+    if not show_body:
+        return spoken_new_message(i18n, format_notification_title(msg, main_window, i18n))
+    title, text = format_notification_message(msg, main_window, i18n, body)
+    said = spoken_new_message(i18n, title)
+    return f"{said}: {text}" if text else said
 
 
 def should_speak_background_message(settings, has_notification_manager: bool) -> bool:
@@ -736,7 +828,7 @@ def announce_background_message(main_window, i18n, title: str, body: str) -> Non
         speech = getattr(main_window, "settings", {}).get("speech_content", {})
         if not speech.get("speak_other_conv_messages", True):
             return
-        spoken = i18n.t("fg_new_msg").format(name=title)
+        spoken = spoken_new_message(i18n, title)
         if body:
             spoken += f": {body}"
         wx.CallAfter(main_window.output, spoken)
@@ -789,20 +881,26 @@ def toaster_aumid_candidates(app_id: str, fallback: str, packaged_aumid: str = "
     return candidates
 
 
-def hide_group_banners(history_items, notifier, group: str) -> int:
-    """Dismiss the on-screen banner of every toast of ``group``.
+#: Chat keys remembered as moved (each only a pair of keys), oldest dropped.
+MAX_RENAMED = 512
+_LAST_SEQUENCE = 0
 
-    Removing a toast from the notification history takes it out of the
-    notification area but does not reliably dismiss a banner still showing:
-    the next toast then waited, queued behind that banner, until it timed
-    out (several seconds). ``ToastNotifier.hide`` is what dismisses it.
-    Best effort: a failure on one toast never stops the others. Returns how
-    many were hidden.
+
+def hide_banners_with_tag(history_items, notifier, group: str, tag=None) -> int:
+    """Dismiss the on-screen banner of the toasts of ``group`` (only the one with
+    ``tag`` when given). The popup only: ``ToastNotifier.hide`` leaves the
+    notification area alone on desktop Windows, and Removing a toast from the
+    history does not reliably dismiss a banner still showing; the next toast
+    then waited, queued behind that banner, until it timed out (several
+    seconds). Best effort: a failure on one toast never stops the others.
+    Returns how many were hidden.
     """
     hidden = 0
     for item in list(history_items or ()):
         try:
             if getattr(item, "group", None) != group:
+                continue
+            if tag is not None and getattr(item, "tag", None) != tag:
                 continue
             notifier.hide(item)
             hidden += 1
@@ -812,19 +910,33 @@ def hide_group_banners(history_items, notifier, group: str) -> int:
 
 
 class _ClearRequest:
-    """Queue item: remove the toast shown for ``jid`` (its chat was read)."""
+    """Queue item for the worker thread, in the order things happened.
 
-    __slots__ = ("jid",)
+    By default: remove the toast shown for ``jid`` (its chat was read). The
+    other kinds: ``everything`` (every WinZapp toast), ``sweep`` (remove, among
+    the toasts the system still holds, those of read chats; see
+    NotificationManager.sweep_system_notifications) and ``update`` (the unread
+    count in the text of ``jid``'s toast changed; refresh it quietly).
+    """
 
-    def __init__(self, jid: str):
+    __slots__ = ("jid", "everything", "sweep", "update")
+
+    def __init__(self, jid: str, everything: bool = False, sweep=None, update=None):
         self.jid = jid
+        self.everything = everything
+        self.sweep = sweep          # (set of read chat keys, nothing_unread)
+        self.update = update        # the new unread count
 
 
 class NotificationManager:
     """Manages Windows 11 toast notifications for incoming WinZapp messages."""
 
     APP_ID    = "WinZapp"
-    TOAST_TAG = "winzapp_active"
+    # The group of the single toast earlier versions kept (its tag was
+    # "winzapp_active"): only used to
+    # find and remove what such a version left behind (see
+    # _sweep_system_notifications). Current toasts have a tag per chat and a
+    # group per account (core/notification_ids.py).
     TOAST_GRP = "winzapp_msgs"
     # ToastDuration.Short keeps a banner on screen for ~5s. A little safety
     # margin past that (Windows' own dismiss timing isn't perfectly exact)
@@ -853,17 +965,25 @@ class NotificationManager:
         self.i18n.get_language()
         self._toaster      = None
         self._interactable = False
-        # Last toast handed to Windows, kept so it can be removed before the
-        # next one is shown (see _clear_active_toasts).  Touched only by the
-        # worker thread.
-        self._last_toast   = None
-        # Chat the toast above was shown for, so reading that chat in the app
-        # can take its banner out of the notification area (clear_for_chat).
-        self._last_toast_jid = None
         # Chats read while their toast still waited in the queue (worker only).
         self._skip_jids = set()
+        # Chats that have a notification queued or on screen: what lets a read
+        # on the phone or in the app take it away, and keeps one that was read
+        # while still queued from being shown (core/notification_ledger.py).
+        self._ledger = NotificationLedger()
+        # Chat keys that moved (@lid to phone): old -> current. A toast made
+        # before the move still carries the tag of the old key.
+        self._renamed = {}
+        # The toast whose banner may still be on screen (worker thread only).
+        self._banner = None
+        self._sweep_lock = threading.Lock()
+        self._sweep_pending = False
+        # Identifiers of this account's toasts: stable across restarts, private
+        # (core/notification_ids.py).
+        from app_paths import data_path
+        self._secret = load_secret(data_path("notification_secret"))
         # monotonic() timestamp of the last show_toast() call, or None.  Lets
-        # _dispatch() skip _clear_active_toasts()'s blocking WinRT/COM
+        # _dispatch() skip _hide_active_banners()'s blocking WinRT/COM
         # round-trip when the previous toast has almost certainly already
         # auto-dismissed on its own (see _TOAST_LIKELY_GONE_SECONDS) — that
         # round-trip was sitting in front of every single show_toast() call
@@ -891,7 +1011,10 @@ class NotificationManager:
             if item is None:
                 break
             if isinstance(item, _ClearRequest):
-                self._remove_toast_for_chat(item.jid)
+                try:
+                    self._run_request(item)
+                except Exception:
+                    logging.exception("[NotificationManager] a notification request failed")
                 continue
             self._skip_jids = set()
             item, dropped = self._coalesce_pending(item)
@@ -899,6 +1022,12 @@ class NotificationManager:
                 break
             if self._chat_key(item[2]) in self._skip_jids:
                 # Its chat was read while it waited in the queue.
+                continue
+            if (item[0] is not None and self._is_message_item(item)
+                    and not self._ledger.is_active(self._chat_key(item[2]))):
+                # A message notification (no sound event of its own): its chat
+                # was read, here or on another device, before it was shown.
+                # Reactions and edits are about something else and stay.
                 continue
             if dropped:
                 print(f"[NotificationManager] coalesced {dropped} queued toast(s)")
@@ -913,6 +1042,12 @@ class NotificationManager:
                 remote_jid, waited * 1000, (time.monotonic() - started) * 1000,
                 (time.monotonic() - queued_at) * 1000,
             )
+
+    @staticmethod
+    def _is_message_item(item) -> bool:
+        """A toast for an incoming message (also the silent one the virtual
+        buffer asks for), not a reaction or an edit."""
+        return len(item) <= 5 or item[5] == SILENT_SOUND_EVENT
 
     def _coalesce_pending(self, item):
         """Collapse everything already queued (plus anything that arrives in
@@ -1063,15 +1198,41 @@ class NotificationManager:
     def _chat_key(self, jid) -> str:
         normalize = getattr(self.main_window, "_normalize_jid", None)
         try:
-            return normalize(jid) if normalize and jid else (jid or "")
+            key = normalize(jid) if normalize and jid else (jid or "")
         except Exception:
-            return jid or ""
+            key = jid or ""
+        return getattr(self, "_renamed", {}).get(key, key)
+
+    def chat_renamed(self, old_jid: str, new_jid: str, merged: bool = False) -> None:
+        """A chat moved to another key: its notification follows, instead of
+        looking like the notification of a deleted chat."""
+        # A chat moving back to a key it had: forget that earlier move first,
+        # or both ends would resolve to the same key and nothing would follow.
+        normalize = getattr(self.main_window, "_normalize_jid", None)
+        target = normalize(new_jid) if normalize else new_jid
+        earlier = getattr(self, "_renamed", {})
+        if target in earlier:
+            self._renamed = {k: v for k, v in earlier.items() if k != target}
+        old, new = self._chat_key(old_jid), self._chat_key(new_jid)
+        if not old or not new or old == new:
+            return
+        renamed = dict(getattr(self, "_renamed", {}))      # replaced whole: the worker reads it
+        for key, target in renamed.items():
+            if target == old:
+                renamed[key] = new
+        renamed[old] = new
+        while len(renamed) > MAX_RENAMED:
+            del renamed[next(iter(renamed))]
+        self._renamed = renamed
+        self._ledger.rename(old, new, merged)
 
     def _note_clear(self, held_item, request: "_ClearRequest"):
         """A chat was read while ``held_item`` is still waiting to be shown:
         remove what is on screen for it now and drop the held toast if it is
         for that same chat (called from _coalesce_pending, worker thread)."""
-        self._remove_toast_for_chat(request.jid)
+        self._run_request(request)
+        if request.everything or request.sweep is not None or request.update is not None:
+            return
         skip = getattr(self, "_skip_jids", None)
         if skip is None:
             skip = self._skip_jids = set()
@@ -1079,53 +1240,162 @@ class NotificationManager:
         if self._chat_key(held_item[2]) == key:
             skip.add(key)
 
+    def _run_request(self, request: "_ClearRequest"):
+        """Worker thread: carry out one request, whatever its kind."""
+        if request.everything:
+            self._remove_all_toasts()
+        elif request.sweep is not None:
+            with self._sweep_lock:
+                self._sweep_pending = False
+            self._sweep_system_notifications(*request.sweep)
+            self._ledger.forget_evicted(request.sweep[0])      # that sweep covered them
+        elif request.update is not None:
+            self._update_unread_text(request.jid, request.update)
+        else:
+            self._remove_toast_for_chat(request.jid)
+
+    # ── Windows identifiers: a tag per chat, a group per account ──────────────
+
+    def _toast_tag(self, jid) -> str:
+        """The chat's toast tag: a keyed hash, so it survives a restart and says
+        nothing about the chat (core/notification_ids.py)."""
+        return chat_tag(self._secret, self._chat_key(jid))
+
+    def _toast_tags(self, jid) -> list:
+        """The chat's tag, then those of the keys it had before."""
+        key = self._chat_key(jid)
+        return [self._toast_tag(jid)] + [
+            chat_tag(self._secret, old)
+            for old, new in getattr(self, "_renamed", {}).items() if new == key]
+
+    def _toast_group(self) -> str:
+        return account_group(self._secret)
+
+    def _history_items(self):
+        """The toasts the system still holds for this app (worker thread)."""
+        from winrt.windows.ui.notifications import ToastNotificationManager
+        return list(ToastNotificationManager.history.get_history_with_id(self._toaster._AUMID))
+
+    def _remove_tag(self, tag: str, group: str):
+        from winrt.windows.ui.notifications import ToastNotificationManager
+        ToastNotificationManager.history.remove_grouped_tag_with_id(
+            tag, group, self._toaster._AUMID)
+
     def _remove_toast_for_chat(self, jid: str):
-        """Take the banner shown for ``jid`` out of the notification area.
+        """Take the chat's toast out of the notification area, by its own tag.
 
-        Worker thread only. Does nothing when the last toast belongs to another
-        chat, so reading one chat never discards a different chat's alert.
+        Worker thread only. The tag is a function of the chat, so this works for
+        a toast made before a restart too, and never touches another chat's.
         """
-        last_jid = self._last_toast_jid
-        if last_jid is None or self._chat_key(last_jid) != self._chat_key(jid):
+        if self._toaster is None:
             return
-        self._clear_active_toasts()
-        self._last_toast = None
-        self._last_toast_jid = None
+        for tag in self._toast_tags(jid):
+            try:
+                group = self._toast_group()
+                hide_banners_with_tag(
+                    self._history_items(), self._toaster.toastNotifier, group, tag)
+                self._remove_tag(tag, group)
+            except Exception:
+                logging.debug("[NotificationManager] removing a chat toast failed", exc_info=True)
 
-    def _clear_active_toasts(self):
-        """Remove any WinZapp toast currently displayed or pending.
-
-        Called from the worker thread only, right before showing a new toast,
-        so exactly one notification of ours exists at any moment.  Every step is
-        best-effort: the WinRT history calls raise when there is nothing to
-        remove (or when the notification platform is unavailable), and that must
-        never stop the new notification from being shown.
-        """
+    def _remove_all_toasts(self):
+        """Worker thread: every toast of this account goes: its own group only.
+        The single toast of earlier versions is not touched here, because it
+        carries no account and may belong to another one."""
         toaster = self._toaster
-        if toaster is None:
+        if toaster is not None:
+            try:
+                toaster.remove_toast_group(self._toast_group())
+            except Exception:
+                logging.debug("[NotificationManager] removing a toast group failed", exc_info=True)
+
+    def _sweep_system_notifications(self, read_keys, nothing_unread: bool):
+        """Worker thread: remove, among the toasts the system holds, those of
+        chats that are read now. Selective: it does not depend on the other chats.
+        A toast of the old single-toast design carries no chat, so it goes only
+        when nothing at all is unread."""
+        if self._toaster is None:
             return
-        # Dismiss a banner that is still on screen first; see hide_group_banners.
         try:
-            from winrt.windows.ui.notifications import ToastNotificationManager
-            hide_group_banners(
-                ToastNotificationManager.history.get_history_with_id(toaster._AUMID),
-                toaster.toastNotifier, self.TOAST_GRP,
-            )
+            items = self._history_items()
+        except Exception:
+            logging.debug("[NotificationManager] reading the toast history failed", exc_info=True)
+            return
+        group = self._toast_group()
+        mine = [item for item in items if getattr(item, "group", None) == group]
+        for tag in stale_tags([getattr(item, "tag", "") for item in mine], self._secret, read_keys):
+            try:
+                self._remove_tag(tag, group)
+            except Exception:
+                logging.debug("[NotificationManager] removing a stale toast failed", exc_info=True)
+        if nothing_unread and any(getattr(i, "group", None) == self.TOAST_GRP for i in items):
+            try:
+                self._toaster.remove_toast_group(self.TOAST_GRP)
+            except Exception:
+                logging.debug("[NotificationManager] removing the legacy toast failed", exc_info=True)
+
+    def _update_unread_text(self, jid: str, count: int):
+        """Worker thread: the chat was partly read, so the count in its toast is
+        out of date. Bound text fields can be replaced in place, without a new
+        banner, a sound or a screen-reader announcement (ToastNotifier.Update).
+        Only the line that holds the count is sent; the message text is never
+        read back or kept."""
+        if self._toaster is None:
+            return
+        try:
+            from winrt.windows.ui.notifications import NotificationData
+            texts = self._unread_update_texts(jid, count)
+            data = NotificationData()
+            data.sequence_number = self._next_sequence()
+            if texts[0] == "locked":
+                data.values["text1"], data.values["text2"] = texts[1], texts[2]
+            else:
+                data.values[f"text{self._ledger.suffix_field(self._chat_key(jid))}"] = texts[1]
+            self._toaster.toastNotifier.update_with_tag_and_group(
+                data, self._toast_tag(jid), self._toast_group())
+        except Exception:
+            logging.debug("[NotificationManager] updating a toast failed", exc_info=True)
+
+    def _unread_update_texts(self, jid: str, count: int):
+        """What a partly read chat's notification must say now: for a locked chat
+        a whole new title and body (they hold only the count), otherwise only the
+        line with the count. Never the message text."""
+        if bool(getattr(self.main_window, "is_chat_locked", lambda _j: False)(jid)):
+            title, body = format_locked_notification(
+                count, self.i18n, getattr(self.main_window, "app_name", "WinZapp"))
+            return ("locked", title, body)
+        return ("suffix", format_toast_unread_suffix(count, self.i18n))
+
+    @staticmethod
+    def _next_sequence() -> int:
+        """Increasing across restarts (an update with a lower number is ignored):
+        seconds since 2026-01-01, never below the last one handed out."""
+        global _LAST_SEQUENCE
+        _LAST_SEQUENCE = max(_LAST_SEQUENCE + 1, int(time.time()) - 1767225600)
+        return _LAST_SEQUENCE
+
+    def _hide_active_banners(self, new_tag: str = ""):
+        """Dismiss the banner still on screen so the next toast is not queued
+        behind it. Only the last toast shown can have one, so the other chats'
+        toasts are never touched. ``ToastNotifier.hide`` on a visible banner may
+        also keep it out of the notification area, so another chat's toast that
+        is still unread is shown again without a banner. Worker thread only,
+        best effort."""
+        toaster = self._toaster
+        banner = getattr(self, "_banner", None)
+        if toaster is None or banner is None:
+            return
+        key, toast = banner
+        self._banner = None
+        try:
+            group = self._toast_group()
+            hidden = hide_banners_with_tag(
+                self._history_items(), toaster.toastNotifier, group, toast.tag)
+            if hidden and toast.tag != new_tag and self._ledger.is_active(self._chat_key(key)):
+                toast.suppress_popup = True
+                toaster.show_toast(toast)
         except Exception:
             logging.debug("[NotificationManager] hiding the banner failed", exc_info=True)
-        try:
-            toaster.remove_toast_group(self.TOAST_GRP)
-            return
-        except Exception:
-            pass
-        # Older/basic toasters may not expose group removal — fall back to
-        # removing the single tag we always reuse.
-        try:
-            last = self._last_toast
-            if last is not None:
-                toaster.remove_toast(last)
-        except Exception:
-            pass
 
     # Curated quick-reaction set for the toast's "Reagir" action — mirrors
     # the emojis WhatsApp's own official client offers from a notification
@@ -1275,11 +1545,14 @@ class NotificationManager:
                 else time.monotonic() - self._last_shown_at
             )
             if since_last is None or since_last < self._TOAST_LIKELY_GONE_SECONDS:
-                self._clear_active_toasts()
+                self._hide_active_banners(self._toast_tag(remote_jid))
 
             toast          = Toast()
-            toast.tag      = self.TOAST_TAG
-            toast.group    = self.TOAST_GRP
+            # One toast per chat (a new one for the same chat replaces the old),
+            # all in the account's group: the chats' toasts live side by side in
+            # the notification area and each can be removed on its own.
+            toast.tag      = self._toast_tag(remote_jid)
+            toast.group    = self._toast_group()
             toast.duration = ToastDuration.Short   # ~5 seconds on screen
             # Each toast.text_fields entry becomes its own <text> element in
             # the notification's XML — an embedded "\n" inside a single entry
@@ -1287,7 +1560,11 @@ class NotificationManager:
             # it), which is why the "✉️ N não lidas" line used to run
             # straight into the message body instead of appearing below it.
             # A separate list entry is a real second line.
-            toast.text_fields = [title, body, unread_suffix] if unread_suffix else [title, body]
+            # A reply to the user is one sentence in the title (the text comes
+            # after its colon), so its body is empty and gets no element: an
+            # empty one is read as a stray pause.
+            toast.text_fields = [title] + ([body] if body else []) + ([unread_suffix] if unread_suffix else [])
+            suffix_field = len(toast.text_fields) if unread_suffix else 0
             toast.audio    = ToastAudio(silent=True)  # suppress Windows sound
 
             jid_snapshot = remote_jid
@@ -1353,17 +1630,26 @@ class NotificationManager:
                     else:
                         wx.CallAfter(self._do_open, jid_snapshot)
 
-                toast.on_activated = on_activated
+                toast.on_activated = _after_shutdown_safe(on_activated)
             else:
                 def on_activated(event):
                     wx.CallAfter(self._do_open, jid_snapshot)
 
-                toast.on_activated = on_activated
+                toast.on_activated = _after_shutdown_safe(on_activated)
 
+            # A toast this chat got under an earlier key is replaced too.
+            for old_tag in self._toast_tags(remote_jid)[1:]:
+                try:
+                    self._remove_tag(old_tag, self._toast_group())
+                except Exception:
+                    logging.debug("[NotificationManager] removing an old toast failed",
+                                  exc_info=True)
             self._toaster.show_toast(toast)
-            self._last_toast    = toast
-            self._last_toast_jid = remote_jid
             self._last_shown_at = time.monotonic()
+            self._banner = (remote_jid, toast)
+            if unread_suffix and chat is not None:
+                self._ledger.note_shown_unread(
+                    self._chat_key(remote_jid), effective_unread_count(chat), suffix_field)
 
         except Exception as e:
             # Anything raised here happened at or before show_toast() (only
@@ -1392,18 +1678,115 @@ class NotificationManager:
         # tell our own queue from the Windows notification pipeline from the
         # screen reader's own queue — three suspects, no evidence.
         item = (title, body, remote_jid, msg_key, time.monotonic())
+        if title is not None and sound_event in (None, SILENT_SOUND_EVENT):
+            key = self._chat_key(remote_jid)
+            get_chat = getattr(self.main_window, "get_chat", None)
+            chat = get_chat(remote_jid) if callable(get_chat) else getattr(
+                self.main_window, "chats", {}).get(key)
+            try:
+                tracked = int((chat or {}).get("unreadCount") or 0) > 0
+            except (TypeError, ValueError, AttributeError):
+                tracked = False
+            self._ledger.register(key, (msg_key or {}).get("id", ""), tracked)
         if sound_event is not None:
             item += (sound_event,)
         self._queue.put(item)
 
-    def clear_for_chat(self, remote_jid: str):
+    def clear_for_chat(self, remote_jid: str, seq: int = 0, force: bool = False,
+                       only_tracked: bool = False):
         """Remove this chat's toast from the notification area (non-blocking).
 
-        Called when the chat is read inside WinZapp, so a notification the user
-        no longer needs does not linger, as in the official WhatsApp.
+        Called when the chat is read, in WinZapp or elsewhere, so a notification
+        the user no longer needs does not linger, as in the official WhatsApp.
+        With *seq*, only the notification registered under that number: one made
+        since (a newer message) is left alone and still shown. Without *force*, a
+        chat the ledger does not know costs nothing (a count of zero is reported
+        for many chats during a sync, and each removal is a system round trip on
+        the worker); what an earlier run left is found by the sweep after a sync.
+        A read the user does here passes force=True.
         """
-        if remote_jid:
-            self._queue.put(_ClearRequest(remote_jid))
+        if not remote_jid:
+            return
+        key = self._chat_key(remote_jid)
+        if seq:
+            if not self._ledger.discard(key, seq):
+                return
+        elif only_tracked:
+            # A count of zero reported for a chat: it retires only what the
+            # count made (an open, unfocused chat's toast stays).
+            if not self._ledger.discard(key, only_tracked=True):
+                return
+        elif not self._ledger.discard(key) and not (force or self._ledger.was_evicted(key)):
+            # (A chat the cap pushed out of the ledger may still have a toast:
+            # its read is carried out, once, until a sweep has covered it.)
+            return
+        self._queue.put(_ClearRequest(remote_jid))
+
+    def retire_stale(self, chats) -> int:
+        """Bring the notifications in step with the chats' unread state.
+
+        *chats* is the window's chat dictionary. Removes the notifications of
+        chats that are read (or gone), refreshes the count in those partly read,
+        and, when the ledger's cap once dropped an entry, rebuilds from the
+        system's own identifiers. One lookup per live notification; nothing is
+        queued when there is none. Returns how many were removed.
+        """
+        if self._ledger.take_overflow():
+            self.sweep_system_notifications(chats)
+        if not len(self._ledger):
+            return 0
+        stale = self._ledger.stale(chats.get)
+        removed = 0
+        for key, seq in stale:
+            before = len(self._ledger)
+            self.clear_for_chat(key, seq)
+            removed += before != len(self._ledger)
+        for key, count in self._ledger.shrunk(chats.get):
+            self._ledger.note_shown_unread(key, count)
+            self._queue.put(_ClearRequest(key, update=count))
+        return removed
+
+    def retire_message(self, remote_jid: str, message_id: str) -> bool:
+        """The message a notification shows was revoked, deleted or expired: its
+        text must not stay in the notification area, whatever else is unread."""
+        key = self._chat_key(remote_jid)
+        hits = self._ledger.with_message(message_id, key)
+        for chat_key, seq in hits:
+            self.clear_for_chat(chat_key, seq)
+        return bool(hits)
+
+    def clear_all(self):
+        """Every notification of this account goes (logout, shutdown)."""
+        self._ledger.clear()
+        self._queue.put(_ClearRequest("", everything=True))
+
+    def sweep_system_notifications(self, chats) -> None:
+        """Remove what the system still holds for chats that are read: the
+        toasts of an earlier run, or of a chat the ledger no longer knows.
+
+        The Windows toasts and the Mac notifications both carry an identifier
+        that is a function of the chat, so this needs no record of the earlier
+        run and does not depend on the other chats. A snapshot of which chats
+        are read is taken here, on the caller's thread; the system is asked on
+        the worker.
+        """
+        from core.notification_ledger import chat_is_read
+        if self._sweep_pending:
+            return                  # one is queued and has not run yet
+        untracked = self._ledger.untracked_keys()
+        read = frozenset(key for key, chat in list(chats.items())
+                         if chat_is_read(chat) and key not in untracked)
+        fully_read = bool(chats) and len(read) == len(chats)
+        read |= {old for old, new in getattr(self, "_renamed", {}).items() if new in read}
+        with self._sweep_lock:
+            if self._sweep_pending:
+                return
+            self._sweep_pending = True
+        try:
+            self._queue.put(_ClearRequest("", sweep=(read, fully_read)))
+        except Exception:
+            self._sweep_pending = False
+            raise
 
     def send_sound_only(self, remote_jid: str, *, sound_event: str = None):
         """The "sound only" notification level: the background sound, and no

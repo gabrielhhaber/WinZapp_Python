@@ -149,6 +149,8 @@ class _AppSettings:
         self.unreadable = None
 
     def get(self, key):
+        if key == "ai_media":      # the AI preferences: none stored here
+            return {}
         if key not in self._values:
             raise KeyError(key)
         if self.unreadable is not None and key == external_models.EXTERNAL_MODELS_SETTING:

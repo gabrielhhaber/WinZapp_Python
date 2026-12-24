@@ -13,8 +13,10 @@ from app_paths import resource_path
 from core import (bind_census, channel_invites, gc_pauses, group_invites,
                   stall_diagnostics, ui_census, ui_latency)
 from core.chat_row_text import name_with_unread, unread_position
+from core.notification_sync import reconcile_notifications
 from core.conversation_view import ARCHIVED
 from core.listed_chats import channels_listed, is_listed_chat
+from core.revoked_record import is_revoke_protocol, is_revoked_record
 from core.unread_badge import covered_by_lid
 from core.unsaved_contact_marker import marked_chat_name
 from core.pinned_chat_order import canonical_pin_jid, keep_pinned_order, pinned_chat_ranks
@@ -504,6 +506,9 @@ class ChatListMixin:
             # Drawn there, not in the row's text: a chat muted or blocked.
             for panel in (self.archived_conversations_panel, self.locked_conversations_panel):
                 panel.conversations_list.Refresh()
+        # A chat read elsewhere (the phone, another linked device) is read here
+        # too: its notification must not stay in the notification area.
+        reconcile_notifications(self)
         # Refresh title whenever chat list / unread counts change.
         # Tray tooltip is only refreshed while the window is hidden — when
         # visible the title already shows unread counts, and RemoveIcon/SetIcon
@@ -971,8 +976,7 @@ class ChatListMixin:
         if m_type not in cls._PREVIEW_MESSAGE_TYPES:
             return False
         if m_type == "protocolMessage":
-            protocol = (m.get("message") or {}).get("protocolMessage") or {}
-            return protocol.get("type") in (3, "REVOKE", "revoke")
+            return is_revoked_record(m)
         return True
 
     def _recompute_chat_last_message(self, jid: str, persist: bool = True):
@@ -1329,9 +1333,7 @@ class ChatListMixin:
             # the conversation shows, not "unsupported message"
             content = channel_invites.row_text(i18n, last)
         elif msg_type == "protocolMessage":
-            protocol = msg_obj.get("protocolMessage") or {}
-            p_type = protocol.get("type")
-            if p_type in (3, "REVOKE", "revoke"):
+            if is_revoke_protocol(msg_obj):
                 content = i18n.t("notif_deleted")
             else:
                 content = i18n.t("notif_system_message")

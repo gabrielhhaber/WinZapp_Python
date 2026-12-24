@@ -16,6 +16,7 @@ import threading
 import time
 import wx
 from ui.conversation_panel.call_capabilities import refresh_call_controls
+from core.send_lid import confirmed_send_jid
 from core.message_queue import MessageCancelled
 from core.channels import channel_post_kinds
 from core.quote_fallback import quote_fallback
@@ -417,8 +418,12 @@ class SendingMixin:
         (the pre-LID behaviour, which existed because a @lid chat that
         Puppeteer has not loaded yet answers 400 "o número não existe"); see
         _legacy_phone_for_send.
+
+        Off the window's thread, a cached @lid is also confirmed as the
+        number's current one (core/send_lid.py): an old account's @lid must
+        not receive the message.
         """
-        return self._resolve_jid_for_chat_state(jid)
+        return confirmed_send_jid(self, self._resolve_jid_for_chat_state(jid))
 
     def _legacy_phone_for_send(self, jid: str) -> str:
         """Legacy @c.us address to retry a failed send on, or '' when there is none.

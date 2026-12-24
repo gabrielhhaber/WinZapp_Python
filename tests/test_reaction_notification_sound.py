@@ -12,6 +12,7 @@ from unittest.mock import Mock
 import pytest
 import wx
 
+from core.notification_ledger import NotificationLedger
 from core.notification_manager import (
     REACTION_SOUND_EVENT, NotificationManager, reaction_notifications_enabled,
     reaction_silenced_now,
@@ -105,7 +106,8 @@ def test_own_other_message_and_removed_reactions_are_silent(payload):
 def test_background_reaction_keeps_sound_identity_and_notification_content(level):
     window = _StubMainWindow(window_active=False)
     window.settings["general"]["notification_content"] = level
-    window.notification_manager = SimpleNamespace(_queue=queue.Queue())
+    window.notification_manager = SimpleNamespace(
+        _queue=queue.Queue(), _ledger=NotificationLedger(), _chat_key=lambda jid: jid)
     window.notification_manager.send = lambda *a, **kw: NotificationManager.send(window.notification_manager, *a, **kw)
     window.notification_manager.send_sound_only = lambda *a, **kw: NotificationManager.send_sound_only(window.notification_manager, *a, **kw)
     window._maybe_notify_reaction(JID, reaction())

@@ -17,6 +17,7 @@ import time
 import wx
 
 from app_paths import data_path
+from core.notification_sync import retire_message_notifications
 from core.ordered_db_writes import hide_pending_deletes, pending_snapshot, submit_db_write
 from core.remote_message_state import chat_aliases
 from core.server_event_journal import op_delete_messages
@@ -100,6 +101,7 @@ class ExpiredMessagesMixin:
         """Drop the rows of *ids* from screen, memory and database (main thread)."""
         if getattr(self, "_shutting_down", False) or not ids:
             return
+        retire_message_notifications(self, jid, ids)
         panel = getattr(self, "conversations_panel", None)
         shown = getattr(panel, "conversation", None)
         if panel is not None and isinstance(shown, dict) and shown.get("remoteJid") == jid:

@@ -20,6 +20,8 @@ from pathlib import Path
 
 import pytest
 
+from tests.client_sources import client_sources
+
 ROOT = Path(__file__).resolve().parents[1]
 CLIENT = ROOT / "client"
 
@@ -118,10 +120,8 @@ def test_nothing_under_client_imports_main():
     DLL path) and handing back a different MainWindow class. The helpers that
     used to be reached that way live in client/main_window/ now."""
     offenders = []
-    for path in CLIENT.rglob("*.py"):
+    for path in client_sources():
         rel = path.relative_to(CLIENT).as_posix()
-        if rel.startswith(("api/", "node/", "lib/")) or "__pycache__" in rel:
-            continue
         if any(name == "main" for name in _imports_of(path)):
             offenders.append(rel)
     assert offenders == []

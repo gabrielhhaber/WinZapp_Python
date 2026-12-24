@@ -51,6 +51,7 @@ from app_paths import data_path
 from traceback import format_exc
 from core.sync_contracts import observe_payload
 from core.transcription import stored as stored_transcription
+from core.notification_sync import rename_chat_notification
 from main_window.chat_list import ChatListMixin
 
 #: Guards the background fallback save's running / run-again flags.
@@ -1625,6 +1626,7 @@ class ChatsStoreMixin:
                             "[deduplicate_chats] Failed to merge/rename self-chat artifact in DB (%s)",
                             type(db_err).__name__,
                         )
+                rename_chat_notification(self, cand_jid, my_jid, merged=my_jid in chats)
                 if my_jid in chats:
                     dst_records = (
                         chats[my_jid]
@@ -1656,6 +1658,7 @@ class ChatsStoreMixin:
                 if other_chat is None:
                     continue
                 records = other_chat.get("messages", {}).get("messages", {}).get("records", [])
+                rename_chat_notification(self, other_jid, my_jid, merged=my_jid in chats)
                 if my_jid in chats:
                     dst_records = (
                         chats[my_jid]
@@ -1684,6 +1687,7 @@ class ChatsStoreMixin:
                 except Exception as db_err:
                     logging.error(f"[deduplicate_chats] Failed to merge/rename {cus_jid} to {normalized} in DB: {db_err}")
 
+            rename_chat_notification(self, cus_jid, normalized, merged=normalized in chats)
             if normalized in chats:
                 # Both exist — merge messages into the @s.whatsapp.net entry
                 dst_records = (
@@ -1741,6 +1745,7 @@ class ChatsStoreMixin:
                 .get("messages", {})
                 .get("records", [])
             )
+            rename_chat_notification(self, lid_jid, alt_jid, merged=alt_jid in chats)
             if alt_jid in chats:
                 # Both exist — merge @lid messages into the @s.whatsapp.net entry
                 dst_records = (

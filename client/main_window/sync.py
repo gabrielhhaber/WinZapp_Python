@@ -62,6 +62,13 @@ class SyncMixin:
     completion.md).
     """
 
+    def _after_sync_notifications(self):
+        """Main thread, once a sync round has settled."""
+        from core.notification_sync import (
+            reconcile_notifications, sweep_system_notifications)
+        reconcile_notifications(self)
+        sweep_system_notifications(self)
+
     def _on_menu_toggle_offline(self, event=None):
         """Sincronização menu / Ctrl+Alt+Shift+O: toggle offline mode."""
         self.toggle_offline_mode()
@@ -2059,6 +2066,10 @@ class SyncMixin:
         elif (len(self.chats) > 0 and getattr(self, "_wa_connected", False)
                 and chat_list_ok and chat_list_settled and message_sync_ok):
             self._sync_completed = True
+            # What the phone read while WinZapp was off or offline is known now:
+            # notifications of read chats go, and with nothing unread the ones
+            # an earlier run left behind (core/notification_sync.py).
+            wx.CallAfter(self._after_sync_notifications)
             self._sync_retry_count = 0
             self._force_full_sync = False
             self._persist_successful_sync_state(

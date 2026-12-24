@@ -144,6 +144,8 @@ from ui.conversation_panel.event_messages import EventMessagesMixin
 from ui.conversation_panel.scheduled_messages import ScheduledMessagesMixin
 from ui.conversation_panel.contact_messages import ContactMessagesMixin
 from ui.conversation_panel.bulk_messages import BulkMessagesMixin
+from ui.conversation_panel.delete_flow import DeleteFlowMixin
+from ui.conversation_panel.pending_cancel import PendingCancelMixin
 from ui.conversation_panel.bulk_copy_files import BulkCopyFilesMixin
 from ui.conversation_panel.bulk_transcription import BulkTranscriptionMixin
 from ui.conversation_panel.transcription_delete import TranscriptionDeleteMixin
@@ -194,6 +196,7 @@ class ConversationsPanel(
     ContactPresencePanelMixin,
     ForwardingMixin,
     MessageActionsMixin,
+    PendingCancelMixin,
     StarActionsMixin,
     MessageLabelsMixin,
     MessageAccelsMixin,
@@ -218,6 +221,7 @@ class ConversationsPanel(
     PollInlineMixin,
     ContactMessagesMixin,
     BulkMessagesMixin,
+    DeleteFlowMixin,
     BulkCopyFilesMixin,
     BulkTranscriptionMixin,
     TranscriptionDeleteMixin,

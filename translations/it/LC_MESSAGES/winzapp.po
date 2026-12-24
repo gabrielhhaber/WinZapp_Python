@@ -309,8 +309,9 @@ msgstr ""
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "acc_switch_behavior_label"
-msgid "When switching accounts, what to do:"
-msgstr "Cosa fare quando si passa da un account all'altro:"
+msgid "When switching accounts, what to do (all accounts):"
+msgstr ""
+"Cosa fare quando si passa da un account all'altro (tutti gli account):"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
@@ -4739,10 +4740,8 @@ msgstr "In corso"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/account_ui.py
 #: client/main_window/calls.py client/main_window/local_history_import_ui.py
-#: client/ui/chat_lock.py client/ui/conversation_panel/bulk_messages.py
-#: client/ui/conversation_panel/chat_menu.py
+#: client/ui/chat_lock.py client/ui/conversation_panel/chat_menu.py
 #: client/ui/conversation_panel/forwarding.py
-#: client/ui/conversation_panel/message_actions.py
 #: client/ui/conversation_panel/reactions.py
 #: client/ui/dialogs/add_member_dialog.py
 #: client/ui/dialogs/ai_result_dialog.py
@@ -6004,16 +6003,6 @@ msgid "&Locked chats"
 msgstr "chat &bloccate"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
-msgctxt "chat_lock_settings_intro"
-msgid ""
-"Open these settings before changing the vault's visibility, inactivity "
-"timeout, PIN, or secret code."
-msgstr ""
-"Apri queste impostazioni prima di modificare la visibilità del vault, il "
-"timeout di inattività, il PIN o il codice segreto."
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "chat_lock_settings_ready"
 msgid "Locked-chat settings are open"
 msgstr "Le impostazioni della chat bloccata sono aperte"
@@ -6021,8 +6010,8 @@ msgstr "Le impostazioni della chat bloccata sono aperte"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "chat_lock_settings_unlock"
-msgid "O&pen locked-chat settings"
-msgstr "A&pri le impostazioni della chat bloccata"
+msgid "O&pen to change vault visibility, timeout, PIN or code"
+msgstr "A&pri per cambiare visibilità, timeout, PIN o codice segreto"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/ui/chat_lock.py
 msgctxt "chat_lock_setup_pin_label"
@@ -8285,6 +8274,28 @@ msgid "voice_message"
 msgstr "messaggio vocale"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "delete_cancel_sending_confirm"
+msgid "Cancel sending and delete this message?"
+msgstr "Annullare l'invio ed eliminare questo messaggio?"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "delete_cancel_sending_confirm_bulk"
+msgid "Cancel sending and delete the selected messages (count: {count})?"
+msgstr ""
+"Annullare l'invio ed eliminare i messaggi selezionati (numero: {count})?"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/conversation_panel/delete_flow.py
+msgctxt "delete_changed_meanwhile"
+msgid ""
+"The messages changed while you were deciding, so nothing was deleted. Try "
+"again."
+msgstr ""
+"I messaggi sono cambiati mentre decidevi, quindi non è stato eliminato "
+"nulla. Riprova."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/archived_panel.py
 #: client/ui/conversation_panel/chat_menu.py
 msgctxt "delete_chat"
@@ -8356,42 +8367,40 @@ msgid "Removing contact…"
 msgstr "Rimozione contatto…"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/conversation_panel/bulk_messages.py
-#: client/ui/conversation_panel/message_actions.py
+#: client/ui/conversation_panel/delete_flow.py
+#, python-brace-format
+msgctxt "delete_everyone_summary"
+msgid ""
+"Delete requests sent: {sent}. Refused: {refused}. Not known: {unknown}. "
+"Messages that were not deleted stay in the chat."
+msgstr ""
+"Richieste di eliminazione inviate: {sent}. Rifiutate: {refused}. Esito non "
+"noto: {unknown}. I messaggi non eliminati restano nella chat."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/conversation_panel/delete_dialog.py
 msgctxt "delete_for_everyone"
 msgid "Delete for everyone"
 msgstr "Elimina per tutti"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/conversation_panel/bulk_messages.py
-#, python-brace-format
-msgctxt "delete_for_everyone_bulk_failed"
-msgid ""
-"Messages that could not be deleted for everyone: {count}. They may be too "
-"old or you may not have permission."
-msgstr ""
-"Messaggi che non è stato possibile eliminare per tutti: {count}. Potrebbero "
-"essere troppo vecchi o potresti non avere l'autorizzazione."
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/conversation_panel/message_actions.py
+#: client/ui/conversation_panel/delete_flow.py
 msgctxt "delete_for_everyone_failed"
 msgid ""
-"The message could not be deleted for everyone. It may be too old or you may "
-"not have permission."
+"The message could not be deleted for everyone. WhatsApp refused the request "
+"or you do not have permission."
 msgstr ""
-"Non è stato possibile eliminare il messaggio per tutti. Potrebbe essere "
-"troppo vecchio o potresti non avere l'autorizzazione."
+"Non è stato possibile eliminare il messaggio per tutti. WhatsApp ha "
+"rifiutato la richiesta oppure non hai il permesso."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/conversation_panel/bulk_messages.py
-#: client/ui/conversation_panel/message_actions.py
+#: client/ui/conversation_panel/delete_dialog.py
 msgctxt "delete_for_me"
 msgid "Delete for me"
 msgstr "Elimina per me"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/conversation_panel/message_actions.py
+#: client/ui/conversation_panel/delete_flow.py
 #, python-brace-format
 msgctxt "delete_for_me_bulk_failed"
 msgid ""
@@ -8402,7 +8411,7 @@ msgstr ""
 "telefono: {count}. Potrebbero essere ancora lì."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/conversation_panel/message_actions.py
+#: client/ui/conversation_panel/delete_flow.py
 msgctxt "delete_for_me_failed"
 msgid ""
 "The message was removed from WinZapp, but it could not be deleted on your "
@@ -8423,14 +8432,13 @@ msgstr ""
 "gruppo, utilizza l'opzione Esci dal gruppo."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/conversation_panel/message_actions.py
+#: client/ui/conversation_panel/delete_dialog.py
 msgctxt "delete_media_from_phone"
 msgid "Also delete the &media from your phone"
 msgstr "Elimina anche i &media dal tuo telefono"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/conversation_panel/bulk_messages.py
-#: client/ui/conversation_panel/message_actions.py
+#: client/ui/conversation_panel/delete_flow.py
 #: client/ui/conversation_panel/message_menu.py
 #: client/ui/dialogs/conversation_data_dialog.py
 msgctxt "delete_message"
@@ -8438,30 +8446,55 @@ msgid "Delete message"
 msgstr "Elimina messaggio"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/conversation_panel/bulk_messages.py
-#: client/ui/conversation_panel/message_actions.py
 msgctxt "delete_messages_bulk_title"
 msgid "Delete selected messages"
 msgstr "Elimina i messaggi selezionati"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/conversation_panel/message_actions.py
+#, python-brace-format
+msgctxt "delete_mixed_sending_confirm"
+msgid ""
+"Delete the selected messages for you (count: {count})? Messages that are not"
+" sent yet will not be sent."
+msgstr ""
+"Eliminare per te i messaggi selezionati (numero: {count})? I messaggi non "
+"ancora inviati non verranno inviati."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "delete_msg_confirm"
 msgid "Are you sure you want to delete this message?"
 msgstr "Sei sicuro di voler cancellare questo messaggio?"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/conversation_panel/message_actions.py
 #, python-brace-format
 msgctxt "delete_msg_confirm_bulk"
 msgid "Are you sure you want to delete the {count} selected messages?"
 msgstr "Desideri davvero eliminare i {count} messaggi selezionati?"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/conversation_panel/message_actions.py
 msgctxt "delete_msg_confirm_yes"
 msgid "&Delete"
 msgstr "&Elimina"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "delete_not_everyone_note"
+msgid ""
+"\"Delete for everyone\" applies only to the messages that allow it. The "
+"others are deleted only for you."
+msgstr ""
+"\"Elimina per tutti\" vale solo per i messaggi che lo consentono. Gli altri "
+"vengono eliminati solo per te."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/conversation_panel/delete_flow.py
+msgctxt "delete_request_unknown"
+msgid ""
+"The delete request may not have gone through, so it is not known whether the"
+" message was deleted for everyone. Check the chat before trying again."
+msgstr ""
+"La richiesta di eliminazione potrebbe non essere partita, quindi non si sa "
+"se il messaggio è stato eliminato per tutti. Controlla la chat prima di "
+"riprovare."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/message_menu.py
@@ -8473,6 +8506,11 @@ msgstr "Elimina selezionati"
 msgctxt "delete_selected_chats"
 msgid "Delete selected chats"
 msgstr "Elimina le chat selezionate"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "delete_unsent_note"
+msgid "Messages that are not sent yet will not be sent."
+msgstr "I messaggi non ancora inviati non verranno inviati."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/conversation_data_dialog.py
@@ -9294,7 +9332,7 @@ msgid "Message from {name} edited"
 msgstr "Messaggio da {name} modificato"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/core/notification_manager.py client/main_window/message_events.py
+#: client/core/notification_manager.py
 #, python-brace-format
 msgctxt "fg_new_msg"
 msgid "New message from {name}"
@@ -14129,7 +14167,7 @@ msgid "Message edited"
 msgstr "Messaggio modificato"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/core/notification_manager.py client/main_window/message_events.py
+#: client/core/notification_manager.py
 msgctxt "notif_hidden_message"
 msgid "New message"
 msgstr "Nuovo messaggio"
@@ -14216,9 +14254,17 @@ msgstr "ha reagito con {emoji} a: {text}"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/core/notification_manager.py
+#, python-brace-format
 msgctxt "notif_replied_to_you"
-msgid "Replied to you"
-msgstr "Ti ha risposto"
+msgid "{name} replied to you"
+msgstr "{name} ti ha risposto"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/core/notification_manager.py
+#, python-brace-format
+msgctxt "notif_replied_to_you_text"
+msgid "{name} replied to you: {text}"
+msgstr "{name} ti ha risposto: {text}"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/core/notification_manager.py
@@ -15702,6 +15748,25 @@ msgstr "Rimuovi la menzione a @{name}"
 msgctxt "remove_quote"
 msgid "Remove quoted message"
 msgstr "Rimuovi messaggio citato"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/conversation_data_dialog.py
+#: client/ui/dialogs/rename_bot_chat.py
+msgctxt "rename_chat"
+msgid "&Rename chat"
+msgstr "Rino&mina chat"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/rename_bot_chat.py
+msgctxt "rename_chat_invalid"
+msgid "Use a name with letters. Numbers alone are not accepted."
+msgstr "Usa un nome con delle lettere. I soli numeri non sono accettati."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/rename_bot_chat.py
+msgctxt "rename_chat_prompt"
+msgid "Chat name (leave blank to restore the original name):"
+msgstr "Nome della chat (lascia vuoto per ripristinare il nome originale):"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/message_menu.py
@@ -19911,6 +19976,11 @@ msgid ""
 msgstr "Questo stato non è più tra i tuoi: è scaduto o è già stato eliminato."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "status_delete_pending"
+msgid "Deleting for everyone"
+msgstr "Eliminazione per tutti in corso"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/status_tab/status_dialogs.py
 msgctxt "status_deleted"
 msgid "Status deleted."
@@ -21856,8 +21926,8 @@ msgid "Chats cleared."
 msgstr "Chat pulite."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/conversation_panel/bulk_messages.py
 #: client/ui/conversation_panel/chat_list_selection.py
+#: client/ui/conversation_panel/delete_flow.py
 msgctxt "success_delete"
 msgid "Deleted successfully."
 msgstr "Eliminato con successo."
@@ -22297,6 +22367,12 @@ msgstr ""
 "trascrizioni e descrizioni."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/transcription_options.py
+msgctxt "transcription_auto_mode_label"
+msgid "Auto&matic transcription of received voice messages and videos:"
+msgstr "Trascrizione auto&matica di messaggi vocali e video ricevuti:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/main_window/auto_transcription.py
 #, python-brace-format
 msgctxt "transcription_auto_paused"
@@ -22314,12 +22390,6 @@ msgstr ""
 "L'attivazione di questa opzione disattiva la trascrizione automatica con i "
 "provider online (scheda Trascrizioni e descrizioni), in modo che un "
 "messaggio vocale non venga trascritto due volte. Continuare?"
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/transcription_options.py
-msgctxt "transcription_auto_transcribe_check"
-msgid "Auto&matically transcribe received voice messages and videos"
-msgstr "Trascrivi auto&maticamente messaggi vocali e video ricevuti"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "transcription_backend_faster_whisper"
@@ -28621,6 +28691,25 @@ msgstr "&Sì"
 msgctxt "yesterday_at"
 msgid "Yesterday at {time}"
 msgstr "Ieri alle {time}"
+
+#~ msgctxt "delete_request_sent"
+#~ msgid "Delete request sent. Deletion for everyone could not be confirmed."
+#~ msgstr ""
+#~ "Richiesta di eliminazione inviata. Non è stato possibile confermare "
+#~ "l'eliminazione per tutti."
+
+#, python-brace-format
+#~ msgctxt "delete_requests_sent"
+#~ msgid ""
+#~ "Delete requests sent (count: {count}). Deletion for everyone could not be "
+#~ "confirmed."
+#~ msgstr ""
+#~ "Richieste di eliminazione inviate (quantità: {count}). Non è stato possibile"
+#~ " confermare l'eliminazione per tutti."
+
+#~ msgctxt "status_delete_requested"
+#~ msgid "Delete requested, not confirmed"
+#~ msgstr "Eliminazione richiesta, non confermata"
 
 #~ msgctxt "local_import_secret_label"
 #~ msgid "&Password or 64-digit key:"

@@ -4,6 +4,11 @@ This release brings fixes on top of 3.0.0.0.
 
 WHAT'S NEW
 
+- Chat con bot (Meta AI e altri): in Informazioni chat, il pulsante "Rinomina chat" (Alt+M) dà alla chat il nome che preferisci. Il nome resta solo su questo computer; sul telefono non cambia nulla. Lascia il campo vuoto per tornare al nome originale.
+- Impostazioni (issue 1203): nella scheda Trascrizione, la trascrizione automatica dei messaggi vocali è ora un unico elenco con tre scelte: Nessuna, Locale con Whisper oppure Online con i provider IA. Sceglierne una disattiva l'altra e la trascrizione di messaggi di qualsiasi età resta solo locale.
+- Impostazioni (issue 1203): il gruppo "Cosa fare quando si passa da un account all'altro" ora indica "(tutti gli account)", perché vale per tutta l'installazione di WinZapp, non solo per l'account aperto.
+- Eliminare messaggi: il tasto Canc, il menu contestuale, i messaggi importanti e la selezione di più messaggi usano ora la stessa finestra e le stesse regole, e Alt+D elimina al suo interno. In una selezione mista, "Elimina per tutti" elimina per tutti i messaggi che lo consentono e gli altri solo per te, e la finestra lo dice. Mentre la richiesta è in corso il messaggio mostra "Eliminazione per tutti in corso"; una richiesta rifiutata o senza risposta viene annunciata e il messaggio resta com'era (PR 1361, di tareh7z).
+- Impostazioni (issue 1203): nelle Chat bloccate, il testo introduttivo separato è stato unito al suo pulsante, che ora dice cosa sblocca: visibilità, timeout, PIN e codice.
 - Impostazioni (issue 1203): il pulsante "Traduzione dal vivo" in Impostazioni > Chiamate ora conserva le lingue predefinite come bozza: vengono salvate solo premendo OK o Applica nelle Impostazioni, e Annulla scarta la modifica.
 - Impostazioni (issue 1203): la finestra "Impostazioni audio e video per le chiamate", aperta dalle Impostazioni, ora conserva ciò che scegli come bozza: microfono, altoparlante, fotocamera ed effetti vengono salvati, e cambiano una chiamata in corso, solo premendo OK o Applica nelle Impostazioni, e Annulla li scarta. La finestra aperta durante una chiamata continua a salvare e applicare subito.
 - Impostazioni (issue 1203): i due pulsanti delle chiamate, audio e video, diventano uno solo, "Impostazioni audio e video per le chiamate", che sceglie microfono, altoparlante e fotocamera. L'elenco delle fotocamere si carica ora in background, quindi la finestra si apre subito e l'elenco completo compare al termine della ricerca.
@@ -179,6 +184,7 @@ WHAT'S NEW
 
 FIXES
 
+- Invio a contatti con un vecchio account: quando un contatto si era registrato di nuovo su WhatsApp, un messaggio inviato o inoltrato da WinZapp poteva andare all'indirizzo del vecchio account, aprire una seconda conversazione e restare con una sola spunta. Prima di inviare, ora WinZapp verifica con WhatsApp qual è l'indirizzo attuale del numero.
 - Eliminazione dei messaggi: quando "Elimina per me" non riesce a eliminare il messaggio sul telefono (senza connessione, per esempio), WinZapp ora lo segnala. Prima il messaggio spariva da WinZapp e restava sul telefono senza alcun avviso (issue 1185).
 - Navigazione con Tab: nella finestra principale, passare tra i controlli con Tab e Maiusc+Tab ora è più veloce con lo screen reader. I pulsanti, il campo di ricerca e l'elenco dei messaggi comunicano la scorciatoia o il nome tramite annotazioni di Windows, e ciò che viene annunciato resta invariato.
 - Neonize: when you open WinZapp after some time offline, the messages that arrived in the meantime now come in batches of 200, requested from WhatsApp the way WhatsApp Web does, instead of a few at a time. Before, about 6,000 waiting messages took around 7 minutes to arrive. The Neonize bridge also writes each received message and receipt to disk once, instead of two to four times.
@@ -310,6 +316,7 @@ FIXES
 - Appunti: le copie decifrate che WinZapp crea quando copi un file o incolli un'immagine ora vengono eliminate dalla cartella temporanea dopo una settimana, mai finché gli appunti le contengono ancora, e un'immagine incollata che rimuovi prima dell'invio viene eliminata subito. Le copie fatte dalle versioni precedenti quando copiavi un file vengono pulite allo stesso modo.
 - Sicurezza: requests, urllib3, certifi, idna, anyio, cryptography e Pillow sono stati aggiornati a versioni che correggono avvisi di sicurezza noti.
 - Elenco dei messaggi: nella riga di un messaggio con reazioni non c'è più uno spazio di troppo prima del punto che precede le reazioni, né un punto ripetuto.
+- Notifiche: la notifica di una chat ora scompare appena la chat viene letta, anche sul telefono o su un altro dispositivo, e quando il messaggio mostrato viene eliminato. Ogni chat ha la propria notifica, anche dopo il riavvio di WinZapp, e una risposta viene letta come "Nome ti ha risposto: testo" (PR 1370, di tareh7z).
 
 V3.0.1.0
 

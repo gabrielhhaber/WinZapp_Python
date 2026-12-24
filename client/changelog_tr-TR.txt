@@ -4,6 +4,11 @@ Bu sürüm 3.0.0.0 üzerine düzeltmeler getirir.
 
 YENİLİKLER
 
+- Botlarla sohbetler (Meta AI ve diğerleri): Sohbet bilgisi içindeki "Sohbeti yeniden adlandır" (Alt+A) düğmesi sohbete istediğiniz adı verir. Ad yalnızca bu bilgisayarda kalır; telefonda hiçbir şey değişmez. Özgün ada dönmek için alanı boş bırakın.
+- Ayarlar (issue 1203): Döküm sekmesinde sesli mesajların otomatik dökümü artık üç seçenekli tek bir liste: Yok, Whisper ile yerel veya yapay zekâ sağlayıcılarıyla çevrimiçi. Birini seçmek diğerini kapatır ve her yaştaki mesajı dökme seçeneği yalnızca yerel için kalır.
+- Ayarlar (issue 1203): "Hesap değiştirirken yapılacak işlem" grubu artık "(tüm hesaplar)" ibaresini taşıyor; çünkü yalnızca açık hesabı değil, tüm WinZapp kurulumunu etkiler.
+- Mesaj silme: Delete tuşu, bağlam menüsü, yıldızlı mesajlar ve birden çok mesaj seçimi artık aynı pencereyi ve aynı kuralları kullanıyor; Alt+D pencerede silme yapar. Karışık bir seçimde "Herkesten sil" buna izin veren mesajları herkesten, diğerlerini yalnızca sizden siler ve pencere bunu belirtir. İstek yoldayken mesajda "Herkesten siliniyor" görünür; reddedilen veya yanıtsız kalan istek duyurulur ve mesaj olduğu gibi kalır (PR 1361, tareh7z).
+- Ayarlar (issue 1203): Kilitli sohbetlerde ayrı giriş metni düğmenin içine alındı; düğme artık neyi açtığını söylüyor: görünürlük, süre, PIN ve kod.
 - Ayarlar (issue 1203): Ayarlar > Aramalar içindeki "Canlı çeviri" düğmesi artık varsayılan dilleri taslak olarak tutar: yalnızca Ayarlar'da Tamam veya Uygula'ya bastığınızda kaydedilir, İptal değişikliği atar.
 - Ayarlar (issue 1203): Ayarlar'dan açılan "Arama ses ve görüntü ayarları" penceresi artık seçimlerinizi taslak olarak tutar: mikrofon, hoparlör, kamera ve efektler yalnızca Ayarlar'da Tamam veya Uygula'ya bastığınızda kaydedilir ve sürmekte olan aramayı değiştirir, İptal onları atar. Arama sırasında açılan pencere değişiklikleri hemen kaydetmeye ve uygulamaya devam eder.
 - Ayarlar (issue 1203): arama için ses ve görüntü olmak üzere iki düğme tek bir "Arama ses ve görüntü ayarları" düğmesi oldu; mikrofonu, hoparlörü ve kamerayı seçer. Kamera listesi artık arka planda yüklenir, bu yüzden pencere hemen açılır ve tam liste arama bitince görünür.
@@ -179,6 +184,7 @@ YENİLİKLER
 
 DÜZELTMELER
 
+- Eski hesabı olan kişilere gönderim: bir kişi WhatsApp'a yeniden kaydolduysa, WinZapp'ten gönderilen veya iletilen mesaj eski hesabın adresine gidebiliyor, ikinci bir sohbet açıyor ve tek tikte kalıyordu. WinZapp artık göndermeden önce numaranın güncel adresini WhatsApp'tan doğruluyor.
 - Mesaj silme: "Benden sil" mesajı telefonunuzdan silemediğinde (örneğin bağlantı yokken) WinZapp artık bunu bildiriyor. Önceden mesaj WinZapp'tan kayboluyor ve hiçbir uyarı olmadan telefonda kalıyordu (issue 1185).
 - Tab ile gezinme: ana pencerede Tab ve Shift+Tab ile denetimler arasında geçiş yapmak artık ekran okuyucuyla daha hızlı. Düğmeler, arama alanı ve mesaj listesi kısayolunu veya adını Windows'un kendi ek açıklamalarıyla bildiriyor; duyurulanlar ise aynı kalıyor.
 - Neonize: WinZapp'i bir süre çevrimdışı kaldıktan sonra açtığınızda, bu arada gelen mesajlar artık birkaçar birkaçar değil, WhatsApp Web'in yaptığı gibi WhatsApp'tan 200'lük gruplar hâlinde istenerek geliyor. Önceden bekleyen yaklaşık 6.000 mesajın gelmesi 7 dakika kadar sürüyordu. Neonize köprüsü de alınan her mesajı ve onayı diske iki ila dört kez yerine bir kez yazıyor.
@@ -310,6 +316,7 @@ DÜZELTMELER
 - Pano: bir dosyayı kopyalarken veya bir görüntüyü yapıştırırken WinZapp'ın oluşturduğu şifresi çözülmüş kopyalar artık bir hafta sonra geçici klasörden siliniyor, pano onları hâlâ içerirken asla silinmiyor, göndermeden önce kaldırdığınız yapıştırılmış görüntü ise hemen siliniyor. Önceki sürümlerin bir dosyayı kopyalarken oluşturduğu kopyalar da aynı şekilde temizleniyor.
 - Güvenlik: requests, urllib3, certifi, idna, anyio, cryptography ve Pillow, bilinen güvenlik uyarılarını gideren sürümlere güncellendi.
 - İleti listesi: tepki almış bir iletinin satırında, tepkilerden önce gelen noktanın önünde artık fazladan bir boşluk ya da yinelenen bir nokta yok.
+- Bildirimler: bir sohbetin bildirimi artık sohbet okunur okunmaz (telefonda veya başka bir cihazda bile) ve gösterilen ileti silindiğinde kaybolur. WinZapp yeniden başlatıldıktan sonra da her sohbetin kendi bildirimi vardır ve bir yanıt "Ad size yanıt verdi: metin" biçiminde okunur (PR 1370, tareh7z).
 
 V3.0.1.0
 

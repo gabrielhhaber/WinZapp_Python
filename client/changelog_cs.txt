@@ -4,6 +4,11 @@ Toto vydání přináší opravy oproti verzi 3.0.0.0.
 
 NOVINKY
 
+- Chaty s boty (Meta AI a dalšími): v Informacích o chatu tlačítko "Přejmenovat chat" (Alt+E) dá chatu libovolný název. Název zůstává jen v tomto počítači; v telefonu se nic nemění. Ponecháte-li pole prázdné, vrátí se původní název.
+- Nastavení (issue 1203): na kartě Přepis je automatický přepis hlasových zpráv nyní jeden seznam se třemi volbami: Žádný, Místně s Whisperem nebo Online s poskytovateli AI. Výběr jedné vypne druhou a přepis zpráv libovolného stáří zůstává jen místní.
+- Nastavení (issue 1203): skupina „Co dělat při přepnutí účtu“ nyní uvádí „(všechny účty)“, protože platí pro celou instalaci WinZappu, ne jen pro otevřený účet.
+- Mazání zpráv: klávesa Delete, místní nabídka, zprávy s hvězdičkou i výběr více zpráv nyní používají stejné okno a stejná pravidla a Alt+D v něm maže. Při smíšeném výběru „Smazat pro všechny“ smaže pro všechny zprávy, které to umožňují, a ostatní jen pro vás, a okno to oznámí. Dokud je požadavek na cestě, zpráva ukazuje „Mazání pro všechny“; odmítnutý nebo nezodpovězený požadavek se oznámí a zpráva zůstane, jak byla (PR 1361, autor tareh7z).
+- Nastavení (issue 1203): v Zamčených chatech byl samostatný úvodní text sloučen s tlačítkem, které nyní říká, co odemyká: viditelnost, limit, PIN a kód.
 - Nastavení (issue 1203): tlačítko „Živý překlad“ v Nastavení > Hovory nyní uchovává výchozí jazyky jako koncept: uloží se až po OK nebo Použít v Nastavení a Storno změnu zahodí.
 - Nastavení (issue 1203): okno „Nastavení zvuku a videa hovoru“ otevřené z Nastavení nyní uchovává vaši volbu jako koncept: mikrofon, reproduktor, kamera a efekty se uloží, a změní probíhající hovor, až po OK nebo Použít v Nastavení a Storno je zahodí. Okno otevřené během hovoru stále ukládá a používá změny ihned.
 - Nastavení (issue 1203): dvě tlačítka hovorů, zvuk a video, se spojila v jedno, „Nastavení zvuku a videa hovoru“, které vybírá mikrofon, reproduktor a kameru. Seznam kamer se nyní načítá na pozadí, takže se okno otevře ihned a úplný seznam se objeví po dokončení hledání.
@@ -179,6 +184,7 @@ NOVINKY
 
 OPRAVY
 
+- Odesílání kontaktům se starým účtem: když se kontakt na WhatsAppu zaregistroval znovu, zpráva odeslaná nebo přeposlaná z WinZapp mohla jít na adresu starého účtu, otevřít druhý chat a zůstat s jednou fajfkou. Před odesláním si nyní WinZapp u WhatsAppu ověří, která adresa čísla je aktuální.
 - Mazání zpráv: když volba „Smazat pro mě“ nemůže zprávu smazat v telefonu (například bez připojení), WinZapp to nyní oznámí. Dříve zpráva z WinZapp zmizela a v telefonu zůstala bez jakéhokoli upozornění (issue 1185).
 - Navigace klávesou Tab: v hlavním okně je procházení ovládacích prvků klávesami Tab a Shift+Tab se čtečkou obrazovky rychlejší. Tlačítka, vyhledávací pole a seznam zpráv sdělují klávesovou zkratku nebo název pomocí anotací systému Windows a oznamované informace zůstávají stejné.
 - Neonize: když WinZapp otevřete po nějaké době offline, zprávy, které mezitím přišly, teď chodí po dávkách 200, vyžádaných od WhatsAppu stejně jako to dělá WhatsApp Web, místo po několika najednou. Dříve trvalo asi 6 000 čekajících zpráv kolem 7 minut. Most Neonize také zapisuje každou přijatou zprávu a potvrzení na disk jen jednou, místo dvakrát až čtyřikrát.
@@ -310,6 +316,7 @@ OPRAVY
 - Schránka: dešifrované kopie, které WinZapp vytvoří při kopírování souboru nebo vkládání obrázku, se nyní po týdnu odstraní z dočasné složky, nikdy dokud je schránka ještě obsahuje, a vložený obrázek, který před odesláním odeberete, se odstraní hned. Kopie, které dřívější verze vytvořily při kopírování souboru, se čistí stejně.
 - Zabezpečení: requests, urllib3, certifi, idna, anyio, cryptography a Pillow byly aktualizovány na verze, které opravují známé bezpečnostní problémy.
 - Seznam zpráv: na řádku zprávy s reakcemi už není přebytečná mezera před tečkou, která předchází reakcím, ani zdvojená tečka.
+- Oznámení: oznámení chatu nyní zmizí, jakmile je chat přečten, i na telefonu nebo jiném zařízení, a také když je zobrazená zpráva smazána. Každý chat má vlastní oznámení, i po restartu WinZappu, a odpověď se čte jako "Odpověď od Gustavo pro vás: text" (PR 1370, od tareh7z).
 
 V3.0.1.0
 

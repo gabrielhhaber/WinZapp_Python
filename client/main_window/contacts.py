@@ -203,12 +203,22 @@ class ContactsMixin:
         return ""
 
     def _refresh_views_after_contact_change(self, jid: str, lid: str = "") -> None:
-        """Redraw what shows this person's name: the chat list, and the open
-        conversation's rows that touch them — through
+        """Redraw what shows this person's name: the chat list, the open
+        conversation's own title, and its rows that touch them — through
         _schedule_refresh_active_messages(), which repaints only those rows,
         inside Freeze()/Thaw(), debounced, and never rebuilds the list."""
         self._schedule_set_chats()
         wx.CallAfter(self._schedule_refresh_active_messages, {j for j in (jid, lid) if j})
+        wx.CallAfter(self._retitle_open_conversation, [j for j in (jid, lid) if j])
+
+    def _retitle_open_conversation(self, jids) -> None:
+        """The open conversation keeps the name it was opened with (message
+        field label, Chat info note): give it the current one."""
+        panel = getattr(self, "conversations_panel", None)
+        chat = getattr(panel, "conversation", None) if panel else None
+        jid = chat.get("remoteJid") if chat else None
+        if jid and jid in jids:
+            panel.update_conversation_name(jid, self.chat_display_name(jid))
 
     @staticmethod
     def _is_bad_contact_name(name: str) -> bool:

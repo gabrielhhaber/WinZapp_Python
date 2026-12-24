@@ -1659,13 +1659,6 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         i18n = self.main_window.i18n
         self._chat_lock_page = wx.Panel(self._chat_lock_dialog)
         chat_lock_sizer = wx.BoxSizer(wx.VERTICAL)
-        self._chat_lock_intro = wx.StaticText(
-            self._chat_lock_page,
-            label=i18n.t("chat_lock_settings_intro"),
-        )
-        chat_lock_sizer.Add(
-            self._chat_lock_intro, 0, wx.EXPAND | wx.ALL, 8
-        )
         self._chat_lock_unlock_btn = wx.Button(
             self._chat_lock_page,
             label=i18n.t("chat_lock_settings_unlock"),
@@ -2134,6 +2127,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         # Turning the online automatic transcription on asks to turn the
         # local one off, whichever of the two pages was built first.
         self._ai_page.confirm_replaces_local = self._confirm_online_replaces_local
+        self._ai_page.on_auto_transcribe_changed = self._refresh_auto_choice
         sizer.Add(self._ai_page, 1, wx.EXPAND)
         self._ai_holder.SetSizer(sizer)
 
@@ -5166,7 +5160,6 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         self._notebook.SetPageText(
             self._notebook.FindPage(self._whisper_holder), i18n.t("tab_whisper"))
         if ready(self, "chat_lock"):
-            self._chat_lock_intro.SetLabel(i18n.t("chat_lock_settings_intro"))
             self._chat_lock_unlock_btn.SetLabel(
                 i18n.t("chat_lock_settings_unlock")
             )

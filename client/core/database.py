@@ -956,6 +956,8 @@ class DatabaseManager:
         participant = key.get("participant", "") or ""
         mtype = _message_type(msg)
         ts = _timestamp(msg)
+        if "_delete_requested" in msg:   # "deleting for everyone": this session only
+            msg = {k: v for k, v in msg.items() if k != "_delete_requested"}
         msg_enc = self._encrypt_json(msg)
         # starred in clear (core/star_storage.py): the starred messages
         # window lists them without decrypting every row

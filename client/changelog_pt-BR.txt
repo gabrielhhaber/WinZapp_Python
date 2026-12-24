@@ -4,6 +4,11 @@ Esta versão traz correções sobre a 3.0.0.0.
 
 NOVIDADES
 
+- Conversas com robôs (Meta AI e outros): nos Dados da conversa, o botão "Renomear conversa" (Alt+M) dá à conversa o nome que você quiser. O nome vale só neste computador; no celular nada muda. Deixe o campo em branco para voltar ao nome original.
+- Configurações (issue 1203): na aba Transcrição, a transcrição automática de mensagens de voz agora é uma única lista com três opções: Nenhuma, Local com o Whisper ou Online com os provedores de IA. Escolher uma desliga a outra e a opção de transcrever mensagens de qualquer idade continua só para a local.
+- Configurações (issue 1203): o grupo "Ao trocar de conta, o que fazer" agora indica "(todas as contas)", porque vale para toda a instalação do WinZapp, não só para a conta aberta.
+- Apagar mensagens: o Delete, o menu de contexto, as mensagens favoritas e a seleção de várias agora usam a mesma janela e as mesmas regras, e Alt+D apaga dentro dela. Numa seleção misturada, "Apagar para todos" apaga para todos as mensagens que permitem isso e as demais só para você, com um aviso na janela. Enquanto o pedido está a caminho a mensagem mostra "Apagando para todos"; um pedido recusado ou sem resposta é avisado e a mensagem continua como estava (PR 1361, de tareh7z).
+- Configurações (issue 1203): em Conversas trancadas, o texto de introdução separado foi fundido ao botão, que agora diz o que ele libera: visibilidade, inatividade, PIN e código.
 - Configurações (issue 1203): o botão "Tradução ao vivo" das Configurações > Chamadas agora guarda os idiomas padrão como rascunho: só são salvos ao clicar em OK ou Aplicar nas Configurações, e Cancelar descarta a mudança.
 - Configurações (issue 1203): a janela "Configurações de áudio e vídeo da chamada", aberta pelas Configurações, agora guarda o que você escolhe como rascunho: microfone, alto-falante, câmera e efeitos só são salvos, e só mudam uma chamada em andamento, ao clicar em OK ou Aplicar nas Configurações, e Cancelar descarta. A janela aberta de dentro da chamada continua salvando e aplicando na hora.
 - Configurações (issue 1203): os dois botões de chamada, de áudio e de vídeo, viram um só, "Configurações de áudio e vídeo da chamada", que escolhe microfone, alto-falante e câmera. A lista de câmeras agora carrega em segundo plano, então a janela abre na hora e a lista completa aparece quando a busca termina.
@@ -179,6 +184,7 @@ NOVIDADES
 
 CORREÇÕES
 
+- Envio para contatos com conta antiga: quando o contato tinha refeito o cadastro no WhatsApp, a mensagem enviada ou encaminhada pelo WinZapp podia ir para o endereço da conta antiga, abrir uma segunda conversa e ficar com um só tique. Antes de enviar, o WinZapp agora confirma com o WhatsApp qual é o endereço atual do número.
 - Apagar mensagens: quando "Apagar para mim" não consegue apagar a mensagem no seu celular (sem conexão, por exemplo), o WinZapp agora avisa. Antes, a mensagem sumia do WinZapp e continuava no celular sem nenhum aviso (issue 1185).
 - Navegação com Tab: na janela principal, passar pelos controles com Tab e Shift+Tab ficou mais rápido com o leitor de tela. Os botões, o campo de pesquisa e a lista de mensagens passaram a informar o atalho ou o nome por anotações do próprio Windows, e o que é anunciado continua o mesmo.
 - Neonize: ao abrir o WinZapp depois de um tempo desconectado, as mensagens que chegaram nesse meio-tempo agora vêm em lotes de 200, pedidos ao WhatsApp como o WhatsApp Web faz, em vez de poucas por vez. Antes, umas 6 mil mensagens acumuladas levavam cerca de 7 minutos para chegar. A ponte do Neonize também passou a gravar cada mensagem e cada confirmação recebida no disco de uma vez só, em vez de duas a quatro.
@@ -310,6 +316,7 @@ CORREÇÕES
 - Área de transferência: as cópias descriptografadas que o WinZapp faz ao copiar um arquivo ou colar uma imagem agora são apagadas da pasta temporária depois de uma semana, nunca enquanto a área de transferência ainda as contém, e uma imagem colada que você remove antes de enviar é apagada na hora. As cópias que versões anteriores fizeram ao copiar um arquivo são limpas do mesmo modo.
 - Segurança: requests, urllib3, certifi, idna, anyio, cryptography e Pillow foram atualizados para versões que corrigem avisos de segurança conhecidos.
 - Lista de mensagens: na linha de uma mensagem com reações, não há mais um espaço sobrando antes do ponto que vem antes das reações, nem um ponto repetido.
+- Notificações: a notificação de uma conversa agora some assim que ela é lida, mesmo no celular ou em outro aparelho, e quando a mensagem mostrada é apagada. Cada conversa tem a sua notificação, inclusive depois de reiniciar o WinZapp, e uma resposta é lida como "Fulano respondeu a você: texto" (PR 1370, de tareh7z).
 
 V3.0.1.0
 

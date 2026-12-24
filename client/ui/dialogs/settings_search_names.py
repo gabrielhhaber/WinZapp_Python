@@ -266,7 +266,7 @@ NAMES = {
         'save_folder_browse_btn',
     ),
     '_transcription_holder': (
-        'transcription_auto_transcribe_check',
+        'transcription_auto_mode_label',
         'transcription_auto_any_age_check',
         'transcription_status_caption',
         'transcription_status_clear_btn',

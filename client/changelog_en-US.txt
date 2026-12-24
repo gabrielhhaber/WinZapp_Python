@@ -4,6 +4,11 @@ This release brings fixes on top of 3.0.0.0.
 
 WHAT'S NEW
 
+- Chats with bots (Meta AI and others): in Chat info, the "Rename chat" button (Alt+R) gives the chat any name you like. The name stays on this computer only; nothing changes on your phone. Leave the field blank to go back to the original name.
+- Settings (issue 1203): on the Transcription tab, the automatic transcription of voice messages is now a single list with three choices: None, Local with Whisper, or Online with the AI providers. Picking one turns the other off, and transcribing messages of any age stays local-only.
+- Settings (issue 1203): the "When switching accounts, what to do" group now says "(all accounts)", because it applies to the whole WinZapp install, not only the open account.
+- Deleting messages: the Delete key, the context menu, starred messages and a selection of several now use the same window and the same rules, and Alt+D deletes inside it. In a mixed selection, "Delete for everyone" takes back the messages that allow it and deletes the others only for you, and the window says so. While the request is on its way the message shows "Deleting for everyone"; a refused or unanswered request is announced and the message stays as it was (PR 1361, by tareh7z).
+- Settings (issue 1203): in Locked chats, the separate introduction text is folded into its button, which now says what it unlocks: visibility, timeout, PIN and code.
 - Settings (issue 1203): the "Live translation" button in Settings > Calls now keeps the default languages as a draft: they are saved only when you press OK or Apply in Settings, and Cancel drops the change.
 - Settings (issue 1203): the "Call audio and video settings" window, opened from Settings, now keeps what you choose as a draft: microphone, speaker, camera and effects are saved, and change a call in progress, only when you press OK or Apply in Settings, and Cancel drops them. The window opened from inside a call still saves and applies at once.
 - Settings (issue 1203): the two call buttons, audio and video, become one, "Call audio and video settings", which chooses the microphone, speaker and camera. The camera list now loads in the background, so the window opens at once and the full list appears when the search ends.
@@ -179,6 +184,7 @@ WHAT'S NEW
 
 FIXES
 
+- Sending to contacts with an old account: when a contact had registered on WhatsApp again, a message sent or forwarded from WinZapp could go to the old account's address, open a second conversation and stay at one check mark. Before sending, WinZapp now confirms with WhatsApp which address is the number's current one.
 - Deleting messages: when "Delete for me" cannot delete the message on your phone (no connection, for example), WinZapp now says so. Before, the message disappeared from WinZapp and stayed on the phone without any warning (issue 1185).
 - Tab navigation: in the main window, moving through the controls with Tab and Shift+Tab is now faster with a screen reader. The buttons, the search field and the message list now give their shortcut or name through annotations built into Windows, and what is announced stays the same.
 - Neonize: when you open WinZapp after some time offline, the messages that arrived in the meantime now come in batches of 200, requested from WhatsApp the way WhatsApp Web does, instead of a few at a time. Before, about 6,000 waiting messages took around 7 minutes to arrive. The Neonize bridge also writes each received message and receipt to disk once, instead of two to four times.
@@ -310,6 +316,7 @@ FIXES
 - Clipboard: the decrypted copies WinZapp makes when you copy a file or paste an image are now deleted from the temporary folder after a week, never while the clipboard still holds them, and a pasted image you remove before sending is deleted at once. The copies that earlier versions made when you copied a file are cleaned up the same way.
 - Security: requests, urllib3, certifi, idna, anyio, cryptography and Pillow are updated to releases that fix known security advisories.
 - Message list: in the row of a message with reactions, there is no longer a stray space before the full stop that comes before the reactions, nor a repeated full stop.
+- Notifications: a chat's notification now goes as soon as the chat is read, even on the phone or another device, and when the message it shows is deleted. Each chat has its own notification, also after WinZapp restarts, and a reply reads as "Name replied to you: text" (PR 1370, by tareh7z).
 
 V3.0.1.0
 

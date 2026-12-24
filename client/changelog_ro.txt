@@ -4,6 +4,11 @@ Această versiune aduce corectări față de 3.0.0.0.
 
 NOUTĂȚI
 
+- Conversații cu boți (Meta AI și alții): în Informații despre conversație, butonul "Redenumiți conversația" (Alt+M) dă conversației numele dorit. Numele rămâne doar pe acest computer; pe telefon nu se schimbă nimic. Lăsați câmpul gol pentru a reveni la numele inițial.
+- Setări (issue 1203): în fila Transcriere, transcrierea automată a mesajelor vocale este acum o singură listă cu trei opțiuni: Niciuna, Local cu Whisper sau Online cu furnizorii de IA. Alegerea uneia o dezactivează pe cealaltă, iar transcrierea mesajelor de orice vechime rămâne doar locală.
+- Setări (issue 1203): grupul „Când schimbați conturile, ce trebuie să faceți” indică acum „(toate conturile)”, deoarece se aplică întregii instalări WinZapp, nu doar contului deschis.
+- Ștergerea mesajelor: tasta Delete, meniul contextual, mesajele cu stea și selecția mai multor mesaje folosesc acum aceeași fereastră și aceleași reguli, iar Alt+D șterge din ea. Într-o selecție mixtă, „Șterge pentru toată lumea” șterge pentru toți mesajele care permit acest lucru, iar celelalte doar pentru tine, și fereastra spune asta. Cât timp cererea este în curs, mesajul arată „Se șterge pentru toată lumea”; o cerere refuzată sau fără răspuns este anunțată, iar mesajul rămâne cum era (PR 1361, de tareh7z).
+- Setări (issue 1203): la Conversații blocate, textul introductiv separat a fost integrat în buton, care spune acum ce deblochează: vizibilitatea, inactivitatea, PIN-ul și codul.
 - Setări (issue 1203): butonul „Traducere în timp real” din Setări > Apeluri păstrează acum limbile implicite ca ciornă: se salvează doar la OK sau Aplică în Setări, iar Anulare renunță la modificare.
 - Setări (issue 1203): fereastra „Setări audio și video pentru apeluri”, deschisă din Setări, păstrează acum alegerea ca ciornă: microfonul, difuzorul, camera și efectele se salvează, și schimbă un apel în curs, doar la OK sau Aplică în Setări, iar Anulare le renunță. Fereastra deschisă în timpul unui apel continuă să salveze și să aplice imediat.
 - Setări (issue 1203): cele două butoane pentru apeluri, audio și video, devin unul singur, „Setări audio și video pentru apeluri”, care alege microfonul, difuzorul și camera. Lista camerelor se încarcă acum în fundal, deci fereastra se deschide imediat, iar lista completă apare când se termină căutarea.
@@ -179,6 +184,7 @@ NOUTĂȚI
 
 CORECTĂRI
 
+- Trimiterea către contacte cu un cont vechi: când un contact se înregistrase din nou pe WhatsApp, un mesaj trimis sau redirecționat din WinZapp putea ajunge la adresa contului vechi, deschidea o a doua conversație și rămânea cu o singură bifă. Înainte de trimitere, WinZapp confirmă acum cu WhatsApp care este adresa actuală a numărului.
 - Ștergerea mesajelor: când „Șterge pentru mine” nu poate șterge mesajul de pe telefon (fără conexiune, de exemplu), WinZapp anunță acum acest lucru. Înainte, mesajul dispărea din WinZapp și rămânea pe telefon fără niciun avertisment (issue 1185).
 - Navigarea cu Tab: în fereastra principală, trecerea prin controale cu Tab și Shift+Tab este acum mai rapidă cu cititorul de ecran. Butoanele, câmpul de căutare și lista de mesaje își comunică scurtătura sau numele prin adnotări ale sistemului Windows, iar ceea ce se anunță rămâne neschimbat.
 - Neonize: când deschideți WinZapp după un timp deconectat, mesajele sosite între timp vin acum în loturi de câte 200, cerute de la WhatsApp așa cum face WhatsApp Web, în loc de câteva o dată. Înainte, aproximativ 6.000 de mesaje în așteptare ajungeau în circa 7 minute. Puntea Neonize scrie acum și fiecare mesaj și confirmare primite pe disc o singură dată, în loc de două până la patru ori.
@@ -310,6 +316,7 @@ CORECTĂRI
 - Clipboard: copiile decriptate pe care WinZapp le face când copiezi un fișier sau lipești o imagine sunt acum șterse din folderul temporar după o săptămână, niciodată cât timp clipboardul le conține încă, iar o imagine lipită pe care o elimini înainte de trimitere este ștearsă imediat. Copiile făcute de versiunile anterioare la copierea unui fișier sunt curățate la fel.
 - Securitate: requests, urllib3, certifi, idna, anyio, cryptography și Pillow au fost actualizate la versiuni care remediază avertismente de securitate cunoscute.
 - Lista de mesaje: pe rândul unui mesaj cu reacții nu mai există un spațiu în plus înaintea punctului care precedă reacțiile și nici un punct repetat.
+- Notificări: notificarea unei conversații dispare acum imediat ce este citită, chiar și pe telefon sau pe alt dispozitiv, și când mesajul afișat este șters. Fiecare conversație are propria notificare, și după repornirea WinZapp, iar un răspuns se citește ca "Nume v-a răspuns: text" (PR 1370, de la tareh7z).
 
 V3.0.1.0
 
