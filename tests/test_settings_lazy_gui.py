@@ -141,12 +141,13 @@ def test_choosing_a_result_found_by_name_builds_its_page_and_finds_the_control(m
 def test_an_option_in_a_window_is_found_and_its_window_built_on_choosing(make_dialog):
     dialog = make_dialog()
     book = dialog._notebook
-    label = dialog.main_window.i18n.t("reactions_reset_button").replace("&", "")
+    # one that is always shown: a hidden option is not given back (find_control)
+    label = dialog.main_window.i18n.t("reactions_fixed_label").replace("&", "")
     book.search_field.SetValue(label)
     book._search_debouncer.flush()
     entry = next(e for e in book._found if e.label == label)
     assert "reactions" not in dialog._built_units
-    assert book._locate(entry) is dialog._reset_quick_reactions_btn
+    assert book._locate(entry) is dialog._fixed_quick_reactions_cb
     assert "reactions" in dialog._built_units
     book.search_field.SetValue("")
 
