@@ -62,7 +62,7 @@ def catalogue_supports_calls(catalogue, minimum: str = CALLS_MINIMUM_BUILD) -> b
     """True when the catalogue already reaches the calls build, False when it
     does not, None when it cannot tell (unreadable, empty). Callers treat None
     like False: the notice it gates is the safe side to err on."""
-    newest = newest_build(catalogue)
+    newest = newest_listed_build(catalogue)
     if newest is None:
         return None
     return build_key(newest) >= build_key(minimum)

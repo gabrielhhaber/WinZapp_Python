@@ -61,6 +61,8 @@ def test_supports_calls():
     fresh = {"versions": [{"version": "2.3000.1047835881-alpha"}]}
     assert catalogue_supports_calls(stale) is False
     assert catalogue_supports_calls(fresh) is True
+    # a pointer ahead of the list is not a build the package brought
+    assert catalogue_supports_calls({**stale, "currentVersion": "2.3000.1060671616"}) is False
 
 
 def test_cannot_tell_is_none_not_false_or_true():

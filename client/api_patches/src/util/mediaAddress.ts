@@ -32,11 +32,16 @@ export function onWhatsappHost(address: unknown): string {
   }
 }
 
-/** The address of a message's file, always on WhatsApp's servers; '' without one. */
+/**
+ * The address of a message's file, always on WhatsApp's servers; '' without one.
+ * After a re-upload WhatsApp Web renews `directPath` and leaves the dead link in
+ * `deprecatedMms3Url`, so the path is asked first.
+ */
 export function mediaAddress(media: any): string {
-  const given = [media?.clientUrl, media?.url, media?.deprecatedMms3Url];
-  return given.map(ofWhatsapp).find(Boolean)
-    || [media?.directPath, ...given].map(onWhatsappHost).find(Boolean) || '';
+  const { clientUrl, url, deprecatedMms3Url, directPath } = media || {};
+  return ofWhatsapp(clientUrl) || ofWhatsapp(url) || onWhatsappHost(directPath)
+    || ofWhatsapp(deprecatedMms3Url)
+    || [clientUrl, url, deprecatedMms3Url].map(onWhatsappHost).find(Boolean) || '';
 }
 
 /** `media` with that address in `clientUrl`, the first field decryptFile() reads. */
