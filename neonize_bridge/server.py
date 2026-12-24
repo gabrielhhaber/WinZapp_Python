@@ -100,6 +100,7 @@ import presence
 import pairing_history
 import key_health
 import pairing_repair
+import broadcast_lists
 import group_receipts
 import message_rules
 import message_state_events
@@ -1036,10 +1037,18 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
                     chat = jid_text(o.Chat)
                     if message_rules.is_channel_chat(chat):
                         return      # channel posts are not conversations
-                    try:
-                        self.observe_timer(chat, e.Message)
-                    except Exception:
-                        log.exception("temporary messages timer")
+                    via_list = ""
+                    if not o.IsFromMe and broadcast_lists.is_list(chat):
+                        # a contact's broadcast list: the message belongs to our
+                        # conversation with them (broadcast_lists.py)
+                        via_list, chat = chat, broadcast_lists.sender_chat(
+                            self.db.chat_exists, jid_text(o.Sender),
+                            jid_text(getattr(o, "SenderAlt", None))) or chat
+                    else:       # a list's message says nothing of the chat's timer
+                        try:
+                            self.observe_timer(chat, e.Message)
+                        except Exception:
+                            log.exception("temporary messages timer")
                     if self._reaction_received(chat, o, e):
                         return
                     if self._vote_received(o, e):
@@ -1058,6 +1067,8 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
                         message=e.Message, sender_name=e.Info.Pushname)
                     if w is None:
                         return
+                    if via_list:
+                        w["broadcastList"] = msgmap.jid_wpp(via_list)
                     if w.get("type") == "revoked" and w.get("protocolMessageKey"):
                         original = self.db.wpp_message(w["protocolMessageKey"]["id"])
                         if original and original.get("id"):
@@ -1130,7 +1141,8 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
 
         def read_on_another_device(c, e):
             """Read receipt that comes from myself: I read those messages on the phone."""
-            jid = local_chat(c, e.MessageSource.Chat)
+            jid = broadcast_lists.chat_of_receipt(
+                self.db, local_chat(c, e.MessageSource.Chat), e.MessageIDs)
             before = self.db.unread(jid)
             ids = set(e.MessageIDs)
             last = self.db.last_received(jid)
@@ -1143,7 +1155,8 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
 
         def played_on_another_device(c, e):
             """I played a received voice note on the phone: the app shows 'Played' (onack 4)."""
-            jid = local_chat(c, e.MessageSource.Chat)
+            jid = broadcast_lists.chat_of_receipt(
+                self.db, local_chat(c, e.MessageSource.Chat), e.MessageIDs)
             chat_w = msgmap.jid_wpp(jid)
             for mid in e.MessageIDs:
                 self.db.change_message(mid, played=True)
@@ -2209,7 +2222,8 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
             return False
         original = self.db.wpp_message(mid) or {}
         who = author or msgmap.jid_whatsmeow(original.get("author") or original.get("from") or conversation)
-        cu, _, csrv = conversation.partition("@")
+        receipt_chat = msgmap.jid_whatsmeow(original.get("broadcastList") or conversation)
+        cu, _, csrv = receipt_chat.partition("@")
         qu, _, qsrv = who.partition("@")
         try:
             self.client.mark_read(mid, chat=build_jid(cu, csrv), sender=build_jid(qu, qsrv),
@@ -2248,14 +2262,15 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
             return build_jid(u, srv)
 
         by_author = {}
-        for mid, author, ts in to_read:
-            by_author.setdefault(author, []).append(mid)
+        for mid, author, ts, via_list in to_read:
+            # a message from a contact's broadcast list is confirmed to the list
+            by_author.setdefault((via_list or conversation, author), []).append(mid)
         sent = True
         # read-self when the account hides its read receipts (read_receipts.py)
         receipt = self.receipt_for(conversation, "READ")
-        for author, ids in by_author.items():
+        for (chat, author), ids in by_author.items():
             try:
-                self.client.mark_read(*ids, chat=jid_of(conversation), sender=jid_of(author),
+                self.client.mark_read(*ids, chat=jid_of(chat), sender=jid_of(author),
                                       receipt=receipt)
             except Exception:
                 log.exception("mark_read")
