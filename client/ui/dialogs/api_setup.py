@@ -178,6 +178,18 @@ _KEEP_RUNTIME = {"tokens", "wppconnect_tokens", "userDataDir", "wppconnect.log",
 # restoration step. _run_setup() now stashes their content before the clean
 # step and restores it after extraction, mirroring setup_api.py's approach.
 _CUSTOM_SRC_FILES = [
+    "src/config.test.ts",
+    "src/middleware/statusConnection.test.ts",
+    "src/tests/middleware/statusConnection.test.ts",
+    "src/tests/middleware/statusConnectionDedup.test.ts",
+    "src/tests/util/contactToArray.test.ts",
+    "src/tests/util/createSessionUtil.test.ts",
+    "src/tests/controller/checkConnectionState.test.ts",
+    "src/tests/controller/deviceController.test.ts",
+    "src/tests/controller/errorResponseGuards.test.ts",
+    "src/tests/controller/mediaCachePrivacy.test.ts",
+    "src/tests/controller/responseMiddleware.test.ts",
+    "src/tests/controller/sessionLifecycle.test.ts",
     "src/config.ts",
     "src/index.ts",
     "src/util/callMediaBridge.ts",
