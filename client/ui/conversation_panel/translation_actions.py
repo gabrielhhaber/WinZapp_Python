@@ -125,6 +125,11 @@ class TranslationActionsMixin:
         key = self._translation_chat_key(jid)
         if mw.is_chat_locked(jid):
             return
+        try:
+            engine = credential_id(config)
+        except DescriptionError as error:  # a saved address no longer accepted
+            mw.output(t(str(error)))
+            return
         saved = dict(self._translation_chats())
         enabled = self._automatic_translation_enabled(jid, config)
         if not enabled and sends_text_out(config.provider):
@@ -133,7 +138,7 @@ class TranslationActionsMixin:
                 return
         for address in (key, jid, getattr(mw, "_phone_to_lid", {}).get(key)):
             saved.pop(address, None)
-        saved[key] = {"provider": credential_id(config), "enabled": not enabled}
+        saved[key] = {"provider": engine, "enabled": not enabled}
         mw.db.set_metadata_json(_OPT_IN, saved)
         self._translation_opt_in = saved
         mw.output(t("translation_auto_chat_enabled" if not enabled else "translation_auto_chat_disabled"))
