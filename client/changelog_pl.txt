@@ -184,6 +184,8 @@ NOWOŚCI
 
 POPRAWKI
 
+- Bezpieczeństwo: w WPPConnect odebrane zdjęcia, filmy, pliki audio i inne pliki są teraz pobierane wyłącznie z serwerów WhatsApp. Wcześniej specjalnie przygotowana wiadomość mogła sprawić, że WinZapp łączył się z adresem wybranym przez nadawcę.
+- Połączenia (Neonize): zamknięcie WinZapp lub rozłączenie konta podczas rozmowy najpierw kończy teraz połączenie. Wcześniej druga osoba mogła pozostać w niemym połączeniu, dopóki WhatsApp go nie zakończył.
 - Przekazywanie: czat zaznaczony przed wyszukiwaniem otrzymuje teraz wiadomość także wtedy, gdy wyszukiwanie go ukrywa. Wcześniej był pomijany bez żadnego ostrzeżenia. WinZapp odczytuje nazwy zaznaczonych czatów, których wyszukiwanie nie pokazuje.
 - Multimedia: gdy pliku nie da się pobrać przyciskiem „Pobierz”, WinZapp podaje teraz przyczynę. Wcześniej przycisk wracał bez żadnej informacji.
 - Udostępnione pakiety naklejek (WPPConnect): pakiety otrzymane w starszych wersjach WinZappa, widoczne dotąd tylko jako tekst, są teraz rozpoznawane: pokazują nazwę, autora i liczbę naklejek oraz polecenie „Pokaż naklejki”. WinZapp odczytuje je ponownie po otwarciu czatu, o ile WhatsApp Web ma jeszcze tę wiadomość. W Neonize jest to możliwe tylko dla pakietów otrzymanych od tej wersji.

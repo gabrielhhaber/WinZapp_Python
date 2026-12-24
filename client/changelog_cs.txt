@@ -184,6 +184,8 @@ NOVINKY
 
 OPRAVY
 
+- Zabezpečení: s WPPConnectem se přijaté fotky, videa, zvuky a další soubory teď stahují jen ze serverů samotného WhatsAppu. Dříve mohla záměrně připravená zpráva přimět WinZapp připojit se na adresu, kterou zvolil odesílatel.
+- Hovory (Neonize): zavření WinZappu nebo odpojení účtu během hovoru teď hovor nejdřív zavěsí. Dříve mohl druhý člověk zůstat v němém hovoru, dokud ho WhatsApp neukončil.
 - Přeposílání: chat vybraný před hledáním teď zprávu dostane, i když ho hledání skryje. Dříve byl bez jakéhokoli upozornění vynechán. WinZapp řekne názvy vybraných chatů, které hledání nezobrazuje.
 - Média: když soubor nelze stáhnout tlačítkem „Stáhnout“, WinZapp teď řekne důvod. Dříve se tlačítko jen vrátilo a WinZapp nic neoznámil.
 - Sdílené balíčky samolepek (WPPConnect): balíčky přijaté ve starších verzích WinZappu, které se zobrazovaly jen jako text, se teď rozpoznají: ukazují název, autora a počet samolepek a nabízejí „Zobrazit samolepky“. WinZapp je znovu načte, když chat otevřete, pokud WhatsApp Web zprávu ještě má. S Neonize je to možné jen u balíčků přijatých od této verze.
