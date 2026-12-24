@@ -37,7 +37,8 @@ describe('getMediaByMessage, file gone from the server', () => {
   it.each(['https://mmg.whatsapp.net/v/old', ''])('serves what the phone uploaded again (link %p)', async link => {
     const res = await run({ buffer: Buffer.from('hi') }, link);
     // the whole id: a group message is not found without its participant
-    expect(recover).toHaveBeenCalledWith(expect.anything(), ID, expect.objectContaining({ mediaKey: 'K' }), expect.anything());
+    expect(recover).toHaveBeenCalledWith(expect.anything(), ID, expect.objectContaining({ mediaKey: 'K' }), expect.anything(),
+      expect.any(Number)); // how long the client has been waiting already
     expect([res.statusCode, res.body]).toEqual([200, { base64: 'aGk=', mimetype: 'audio/ogg' }]);
   });
 

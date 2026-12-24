@@ -13,8 +13,6 @@ choice of what to say is the pure forward_outcome().
 
 import threading
 
-import pytest
-
 from ui.conversation_panel import forwarding
 from core import media_failure
 from ui.conversation_panel.forwarding import forward_outcome
@@ -218,8 +216,9 @@ def test_a_quick_batch_leaves_no_timer_behind(monkeypatch):
     panel = _Panel()
     panel._forward_batch([_msg("A")], TARGETS, False)
     panel._forward_message_to_targets = lambda *a, **kw: 1 / 0
-    with pytest.raises(ZeroDivisionError):
-        panel._forward_batch([_msg("A")], TARGETS, False)
+    panel._forward_batch([_msg("A")], TARGETS, False)
+    assert panel.main_window.spoken == ["forward_done", "forward_failed"]
+    assert panel.main_window.error_sound.played == 1
     for timer in timers:
         timer.join(5)
     assert len(timers) == 2 and not any(timer.is_alive() for timer in timers)

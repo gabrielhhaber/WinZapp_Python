@@ -551,6 +551,12 @@ class ForwardingMixin:
         try:
             forwarded, failed_names, reasons = self._forward_each(
                 msgs_to_forward, targets, keep_captions, keep_previews)
+        except Exception as exc:
+            # whatever it was, the user is told that the batch did not finish
+            logging.error("[forward] batch ended by %s", type(exc).__name__)
+            wx.CallAfter(mw.error_sound.play)
+            wx.CallAfter(mw.output, mw.i18n.t("forward_failed"))
+            return
         finally:
             slow.cancel()
 
