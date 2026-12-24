@@ -226,6 +226,24 @@ def test_stop_hangs_up_before_it_disconnects():
     assert order == [("hangup", "OUT1"), ("end", None), "disconnect", "stop"]
 
 
+def test_a_second_close_never_finds_a_hang_up_that_has_not_started(monkeypatch):
+    """Let in just before the first close starts the hang-up, it used to join a
+    thread not started yet, give up waiting and disconnect first."""
+    order, start = [], ownership._Hangup.start
+    m, _ = layered(order)
+    outgoing(m)
+    second = threading.Thread(target=session(order, m).stop, daemon=True)
+
+    def start_late(hangup):
+        second.start()
+        second.join(0.2)                    # it can only wait for the lock here
+        start(hangup)
+    monkeypatch.setattr(ownership._Hangup, "start", start_late)
+    session(order, m).stop()
+    second.join(10)
+    assert order[0] == ("hangup", "OUT1") and order.count("disconnect") == 2
+
+
 def test_logging_out_hangs_up_before_the_account_is_unlinked():
     order = []
     m, _ = layered(order)
