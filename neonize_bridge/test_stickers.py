@@ -478,6 +478,7 @@ def test_a_reply_never_loses_its_quote_in_silence(tmp_path):
     ("websocket disconnected before info query returned response", "sticker_unconfirmed"),
     ("server returned error 479", "sticker_send_failed"),
     ("websocket not connected", "sticker_send_failed"),
+    ("no active WASA root secret", "sticker_send_failed"),      # Muse, see muse.py
 ])
 def test_a_send_nobody_knows_about_is_not_said_to_have_failed(tmp_path, error, code):
     bridge = _Bridge(tmp_path, STILL)

@@ -36,6 +36,7 @@ import time
 
 from aiohttp import web
 
+import muse
 import responses
 import sticker_files
 
@@ -69,6 +70,8 @@ def _bytes(text) -> bytes:
 
 def send_failure_code(error) -> str:
     """The code of a send that raised `error`: refused, or nobody knows."""
+    if muse.is_missing_secret(error):       # refused before anything left
+        return "sticker_send_failed"
     text = str(error).lower()
     return ("sticker_send_failed" if any(mark in text for mark in _NOT_SENT)
             else "sticker_unconfirmed")
