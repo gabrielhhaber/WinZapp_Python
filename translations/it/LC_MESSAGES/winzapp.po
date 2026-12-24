@@ -15475,7 +15475,7 @@ msgstr "La chat rapida {digit} non è disponibile."
 #: client/ui/conversation_panel/chat_menu.py
 msgctxt "quick_chats_menu"
 msgid "Quick chats"
-msgstr "Chat veloci chat"
+msgstr "Chat veloci"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/main_window/settings.py
 msgctxt "quick_tip_message"
