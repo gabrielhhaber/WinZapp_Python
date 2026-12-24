@@ -1,19 +1,19 @@
 <!--nav: 💾 Backups and logs-->
-<h3>Profile backup</h3>
-<p>The internal browser's profile is where your WhatsApp connection lives. In Settings &gt; Storage &gt; Profile backup:</p>
+<h3>Backup del profilo</h3>
+<p>Nel profilo del browser interno si trova la tua connessione a WhatsApp. In Impostazioni &gt; Conservazione &gt; Backup del profilo:</p>
 <ul>
-  <li>Set how often WinZapp renews the backup when closed (default: 24 hours; 0 does it on every close).</li>
-  <li>Turn on the backup also while WinZapp is open, at the interval you choose. WhatsApp stays disconnected while it is made, which can take a few minutes, and WinZapp can ask before each time. The new backup only replaces the previous one after WhatsApp connects again with it.</li>
-  <li>"Don't keep profile backups" saves space but, if the profile gets damaged, you will have to pair again. When you check it, WinZapp says how much space the backups take and asks whether you want to delete them.</li>
+  <li>Imposta ogni quanto WinZapp rinnova il backup alla chiusura (24 ore per impostazione predefinita; 0 lo fa a ogni chiusura).</li>
+  <li>Attiva il backup anche mentre WinZapp è aperto, all'intervallo che scegli. WhatsApp resta disconnesso mentre viene eseguito, cosa che può richiedere qualche minuto, e WinZapp può chiedere conferma ogni volta. Il nuovo backup sostituisce il precedente solo dopo che WhatsApp si è riconnesso con esso.</li>
+  <li>"Non conservare i backup del profilo (potrebbe servire un nuovo abbinamento)" risparmia spazio ma, se il profilo si danneggia, dovrai eseguire di nuovo l'abbinamento. Quando la selezioni, WinZapp dice quanto spazio occupano i backup e chiede se vuoi eliminarli.</li>
 </ul>
-<p>With the Neonize engine, which has no internal browser, there is no profile to back up: the profile backup is not shown in Settings &gt; Storage or in the storage manager.</p>
-<p>These backups are what WinZapp uses to recover by itself (see the Accounts, tray and sync section). To keep your message and media history, copy the <code>data</code> folder.</p>
+<p>Con il motore Neonize, che non ha un browser interno, non c'è alcun profilo di cui fare il backup: il backup del profilo non compare in Impostazioni &gt; Conservazione né nella gestione archiviazione.</p>
+<p>Questi backup sono ciò che WinZapp usa per ripristinarsi da solo (vedi la sezione Account, area di notifica e sincronizzazione). Per conservare la cronologia di messaggi e media, copia la cartella <code>data</code>.</p>
 
-<h3>Logs</h3>
-<p>The logs of WinZapp (<code>log.log</code>) and of the local server (<code>wppconnect.log</code>) mask phone numbers, WhatsApp identifiers and contact names, so they can be sent when reporting a problem without exposing your contacts. They are in <code>data\accounts\&lt;account id&gt;\logs</code>, inside the WinZapp folder. <code>log.log</code> is the current run's log, and the previous run's is kept as <code>log.log.1</code>; when a problem ended in a restart, send both. For problems with being asked to pair again or losing the session, also send <code>shutdown_audit.log</code>.</p>
-<p>In Advanced, the "Export this account's logs..." button saves, in the background, a .zip file with the current account's logs and the Neonize bridge's, and announces when it finishes.</p>
+<h3>Registri</h3>
+<p>I registri di WinZapp (<code>log.log</code>) e del server locale (<code>wppconnect.log</code>) mascherano i numeri di telefono, gli identificativi di WhatsApp e i nomi dei contatti, così si possono inviare per segnalare un problema senza esporre i tuoi contatti. Si trovano in <code>data\accounts\&lt;account id&gt;\logs</code>, nella cartella di WinZapp. <code>log.log</code> è il registro dell'esecuzione corrente, e quello della precedente viene conservato come <code>log.log.1</code>; quando un problema è finito con un riavvio, invia entrambi. Per i problemi di richieste di un nuovo abbinamento o di perdita della sessione, invia anche <code>shutdown_audit.log</code>.</p>
+<p>In Avanzata, il pulsante "Esporta registro di questo account…" salva in background un file .zip con i registri dell'account corrente e quelli del ponte Neonize, e annuncia quando ha finito.</p>
 <p>Se WhatsApp non riesce molte volte di seguito a decifrare i messaggi dell'account nel motore Neonize (errori di MAC, di sessione o di chiave), WinZapp lo segnala una volta, al massimo ogni sei ore, e suggerisce di esportare il registro in Avanzata per inviarlo allo sviluppatore. L'avviso informa soltanto; non viene eliminato nulla.</p>
-<p>Report problems and request features in the repository's Issues (<code>github.com/gabrielhhaber/WinZapp_Python/issues</code>). Help &gt; About the program shows the version, which the bug form asks for.</p>
+<p>Segnala i problemi e richiedi funzionalità nelle Issues del repository (<code>github.com/gabrielhhaber/WinZapp_Python/issues</code>). Guida &gt; Informazioni sul programma mostra la versione, che il modulo di segnalazione richiede.</p>
 <h3>Importazione locale delle chat</h3>
 <p>In Impostazioni &gt; Avanzata, "Importa chat locali..." porta cronologia precedente e file multimediali direttamente su questo computer senza modificare i messaggi già presenti nel database di WinZapp. Scegli l'origine del tuo backup:</p>
 <ul>

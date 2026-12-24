@@ -1,71 +1,71 @@
 <!--nav: 🔌 Getting started-->
-<p class="lead">WinZapp is a WhatsApp client for Windows built for people who use a screen reader (NVDA, JAWS or Narrator). It works like WhatsApp Web: your phone stays the main device and WinZapp joins as a linked device.</p>
+<p class="lead">WinZapp è un client WhatsApp per Windows pensato per chi usa uno screen reader (NVDA, JAWS o Assistente vocale). Funziona come WhatsApp Web: il telefono resta il dispositivo principale e WinZapp si aggiunge come dispositivo collegato.</p>
 
-<h3>Install</h3>
-<p>Always download from the official repository's Releases page (<code>github.com/gabrielhhaber/WinZapp_Python/releases</code>). Copies on other sites are not from the project. Every release has these files:</p>
+<h3>Installare</h3>
+<p>Scarica sempre dalla pagina Releases del repository ufficiale (<code>github.com/gabrielhhaber/WinZapp_Python/releases</code>). Le copie su altri siti non sono del progetto. Ogni versione contiene questi file:</p>
 <table class="field-table">
-  <tr><th>File</th><th>What it is for</th></tr>
-  <tr><td class="field-name">WinZappInstaller.exe</td><td>The installer. The right choice for most people. It installs to <code>%LOCALAPPDATA%\WinZapp</code> (no administrator rights needed), can create desktop and Start menu shortcuts, and registers an uninstaller in Windows Settings &gt; Apps.</td></tr>
-  <tr><td class="field-name">WinZapp.zip</td><td>The same program as a portable version. Extract it to a folder on a local disk and run <code>WinZapp.exe</code>.</td></tr>
-  <tr><td class="field-name">SHA256SUMS.txt</td><td>Checksums to verify the download.</td></tr>
+  <tr><th>File</th><th>A cosa serve</th></tr>
+  <tr><td class="field-name">WinZappInstaller.exe</td><td>Il programma di installazione, la scelta giusta per la maggior parte delle persone. Installa in <code>%LOCALAPPDATA%\WinZapp</code> (senza diritti di amministratore), può creare collegamenti sul desktop e nel menu Start e registra un programma di disinstallazione in Impostazioni di Windows &gt; App.</td></tr>
+  <tr><td class="field-name">WinZapp.zip</td><td>Lo stesso programma in versione portatile. Estrailo in una cartella su un disco locale ed esegui <code>WinZapp.exe</code>.</td></tr>
+  <tr><td class="field-name">SHA256SUMS.txt</td><td>Le somme di controllo per verificare il download.</td></tr>
 </table>
 <div class="callout warn">
-  <div class="callout-title">⚠️ Local disk</div>
-  WinZapp does not work from a network folder (such as <code>\\server\folder</code>, or the Downloads folder of a virtual machine). If that happens, it tells you and explains what to do: install with WinZappInstaller or move the folder to a disk on your own computer.
+  <div class="callout-title">⚠️ Disco locale</div>
+  WinZapp non funziona da una cartella di rete (come <code>\\server\folder</code> o la cartella Download di una macchina virtuale). In quel caso te lo dice e spiega cosa fare: installare con WinZappInstaller o spostare la cartella su un disco del tuo computer.
 </div>
-<p>Requirements: 64-bit Windows 10 or 11, an internet connection and a WhatsApp account on your phone.</p>
+<p>Requisiti: Windows 10 o 11 a 64 bit, una connessione a Internet e un account WhatsApp sul telefono.</p>
 
-<h3>Stable or alpha</h3>
+<h3>Stabile o alpha</h3>
 <ul>
-  <li><strong>Stable:</strong> made by hand and recommended. It is the one marked "Latest" on the Releases page.</li>
-  <li><strong>Alpha:</strong> marked "Pre-release". It is built automatically for every change on the main line, without long testing, so it may have defects. The number ends in "alpha" (for example, <code>2.1.0.4397alpha</code>; the last digits count the changes made to the project).</li>
+  <li><strong>Stabile:</strong> preparata a mano e consigliata. È quella contrassegnata "Latest" nella pagina Releases.</li>
+  <li><strong>Alpha:</strong> contrassegnata "Pre-release". Viene generata automaticamente a ogni modifica della linea principale, senza test prolungati, quindi può avere difetti. Il numero termina con "alpha" (per esempio <code>2.1.0.4397alpha</code>; le ultime cifre contano le modifiche fatte al progetto).</li>
 </ul>
-<p>By default you only receive stable versions. To receive alphas too, check "Check for alpha updates (unstable)" in Settings &gt; General.</p>
+<p>Per impostazione predefinita ricevi solo le versioni stabili. Per ricevere anche le alpha, seleziona "Controlla gli aggiornamenti alpha (non stabili)" in Impostazioni &gt; Generale.</p>
 
-<h3>First start</h3>
-<p>The first time, WinZapp downloads and sets up by itself the components that talk to WhatsApp Web (the WPPConnect server and an internal Chromium browser). This needs internet and shows a progress window titled "Starting WPPConnect, please wait...". On later starts, with the account already connected, the main window and your chats appear right away and WhatsApp connects in the background. Messages you send in the meantime wait and go out as soon as the connection is ready. The window title shows "starting WPPConnect..." until everything is ready.</p>
+<h3>Primo avvio</h3>
+<p>La prima volta, WinZapp scarica e configura da solo i componenti che comunicano con WhatsApp Web (il server WPPConnect e un browser Chromium interno). Serve Internet, e una finestra di avanzamento intitolata "Avvio di WPPConnect in corso, attendi…" mostra a che punto è. Negli avvii successivi, con l'account già collegato, la finestra principale e le tue chat compaiono subito e WhatsApp si connette in background. I messaggi che invii nel frattempo aspettano e partono appena la connessione è pronta. Il titolo della finestra mostra "avvio di WPPConnect in corso…" finché non è tutto pronto.</p>
 
-<h3>Connect your account</h3>
-<p>The connection screen offers two ways to pair:</p>
+<h3>Collegare il tuo account</h3>
+<p>La schermata di connessione offre due modi per eseguire l'abbinamento:</p>
 <ol class="steps">
-  <li><span class="step-num">1</span><div><strong>Phone number:</strong> If you have not paired yet, the "Connection engine" list before the country lets you choose between Neonize and WPPConnect (alternative) without opening Settings; when you choose, WinZapp asks for confirmation and restarts with the chosen engine. choose the country (the list is alphabetical, uses the country and language of Windows, and accepts typing several letters to search), type the number and continue. WinZapp shows a code. On your phone, open WhatsApp, go to Linked devices &gt; Link a device and choose to link with a phone number.</div></li>
-  <li><span class="step-num">2</span><div><strong>QR code:</strong> scan the code on the screen with WhatsApp on your phone, under Linked devices.</div></li>
+  <li><span class="step-num">1</span><div><strong>Numero di telefono:</strong> se non hai ancora eseguito l'abbinamento, l'elenco "Motore di connessione", prima del paese, ti permette di scegliere tra Neonize e WPPConnect (alternativo) senza aprire le Impostazioni; quando scegli, WinZapp chiede conferma e si riavvia con il motore scelto. Scegli il paese (l'elenco è in ordine alfabetico, usa il paese e la lingua di Windows e permette di digitare più lettere per cercare), digita il numero e continua. WinZapp mostra un codice. Sul telefono apri WhatsApp, vai a Dispositivi collegati &gt; Collega un dispositivo e scegli di collegare con il numero di telefono.</div></li>
+  <li><span class="step-num">2</span><div><strong>Codice QR:</strong> inquadra il codice sullo schermo con WhatsApp sul telefono, in Dispositivi collegati.</div></li>
 </ol>
-<p>WinZapp announces when the code is being generated, when it actually appears, when it expires and when it could not be generated. If WhatsApp refuses the code, the message explains why.</p>
+<p>WinZapp annuncia quando il codice è in fase di generazione, quando compare davvero, quando scade e quando non è stato possibile generarlo. Se WhatsApp rifiuta il codice, il messaggio spiega il motivo.</p>
 <div class="callout tip">
-  <div class="callout-title">💡 Connecting a different number</div>
-  Closing or cancelling the pairing screen does not delete your chats. History is only erased when a different phone number is actually connected, and in that case WinZapp warns you.
+  <div class="callout-title">💡 Collegare un numero diverso</div>
+  Chiudere o annullare la schermata di abbinamento non elimina le tue chat. La cronologia viene cancellata solo quando colleghi davvero un numero di telefono diverso, e in quel caso WinZapp ti avvisa.
 </div>
 
-<h3>Where your data lives</h3>
-<p>Everything is in a <code>data</code> folder next to the program: accounts, message history, downloaded media and logs. With the installer, it is <code>%LOCALAPPDATA%\WinZapp\data</code>. Back up that folder if you want to take your history to another computer. Message content and the session token are stored encrypted.</p>
+<h3>Dove si trovano i tuoi dati</h3>
+<p>Tutto sta in una cartella <code>data</code> accanto al programma: account, cronologia dei messaggi, media scaricati e registri. Con il programma di installazione è <code>%LOCALAPPDATA%\WinZapp\data</code>. Fai una copia di quella cartella se vuoi portare la cronologia su un altro computer. Il contenuto dei messaggi e il token di sessione sono salvati in forma cifrata.</p>
 
-<h3>Updates</h3>
-<p>WinZapp looks for new versions by itself and offers to download and install them. To check right now, use Help &gt; Check for updates (if the update server cannot be reached, it tells you). A few useful things:</p>
+<h3>Aggiornamenti</h3>
+<p>WinZapp cerca da solo le nuove versioni e ti propone di scaricarle e installarle. Per controllare subito, usa Guida &gt; Cerca aggiornamenti (se il server degli aggiornamenti non è raggiungibile, te lo dice). Alcune cose utili:</p>
 <ul>
-  <li>With "Download updates and transcription downloads in the background, without the progress window" (Settings &gt; General), you keep using the program, connected, while the update downloads; only when it is ready does WinZapp say it is going to install. If you are on a call, the notice waits until it ends.</li>
+  <li>Con "Scarica aggiornamenti e file di trascrizione in background" (Impostazioni &gt; Generale), continui a usare il programma, connesso, mentre l'aggiornamento si scarica; solo quando è pronto WinZapp dice che sta per installarlo. Se sei in chiamata, l'avviso aspetta che finisca.</li>
   <li>Guida &gt; Installa l'aggiornamento scaricato installa subito un aggiornamento già scaricato, sia quello lasciato per dopo sia quello trattenuto dall'opzione di installazione all'uscita. Installato così, WinZapp si riavvia alla fine; uscire continua a installare senza riavviare.</li>
   <li>Aggiornamento scaricato in attesa: se esce una versione più recente del canale scelto mentre WinZapp resta aperto, l'aggiornamento già scaricato che aspetta l'uscita (Impostazioni &gt; Generale, installa all'uscita) o che hai lasciato per dopo viene sostituito da essa, senza chiedere e senza installare nulla. WinZapp scarica e controlla la nuova versione e solo allora cambia il pacchetto; se il download o il controllo fallisce, l'ultimo pacchetto verificato resta in attesa. Il canale e i controlli di integrità non cambiano. Un controllo avviato da te con Guida &gt; "Cerca aggiornamenti" fa subito lo stesso e avvisa quando la versione più recente inizia a essere scaricata.</li>
   <li>Impostazioni &gt; Generale, "Quando un aggiornamento di WinZapp finisce di scaricarsi in background": "Chiedi se installarlo adesso" apre la domanda di installazione appena il download termina; "Avvisami soltanto che è pronto, lo installo dal menu Guida" avvisa soltanto, e lo installi quando vuoi da Guida &gt; Installa l'aggiornamento scaricato. Nessuna delle due scelte richiede di attivare l'installazione all'uscita.</li>
-  <li>Cancelling the progress window before the installation starts stops the update safely.</li>
-  <li>The downloaded package is kept while it waits to install. Once WinZapp closes, wait for the installer to finish before opening it again. If installation does not finish, reaching the wait limit does not automatically reopen WinZapp. An incomplete copy is a failure; a later successful update clears the earlier failure warning. If copying fails or its completion cannot be confirmed, WinZapp stays closed and opens recovery instructions in Notepad. Wait for the installer to finish before repairing. Back up your existing data folder, repair the program files using the official installer or ZIP, and keep your data folder. The note shows the installation folder and update log location.</li>
-  <li>With more than one account open, the update opens a single window and closes the other accounts before installing.</li>
-  <li>Help &gt; Force reinstall WPPConnect and Force reinstall from ZIP file are there for when something in the local server gets out of shape.</li>
-  <li>Help &gt; What's New shows what changed in each version, and Help &gt; "What's New Since You Last Looked..." summarizes only what is new for you, in plain sentences. The "What's new?" button in the update window shows what the offered version changes; on an alpha, it also lists the changes of each alpha since yours.</li>
+  <li>Annullare la finestra di avanzamento prima che inizi l'installazione interrompe l'aggiornamento senza rischi.</li>
+  <li>Il pacchetto scaricato viene conservato mentre aspetta di essere installato. Quando WinZapp si chiude, aspetta che il programma di installazione finisca prima di riaprirlo. Se l'installazione non termina, il raggiungimento del limite di attesa non riapre WinZapp automaticamente. Una copia incompleta è un errore; un aggiornamento successivo riuscito cancella l'avviso di errore precedente. Se la copia fallisce o non è possibile confermare che sia terminata, WinZapp resta chiuso e apre nel Blocco note le istruzioni di ripristino. Aspetta che il programma di installazione finisca prima di riparare. Fai una copia della cartella data esistente, ripara i file del programma con il programma di installazione o lo ZIP ufficiali e conserva la cartella data. La nota indica la cartella di installazione e la posizione del registro dell'aggiornamento.</li>
+  <li>Con più account aperti, l'aggiornamento apre una sola finestra e chiude gli altri account prima di installare.</li>
+  <li>Guida &gt; Forza la reinstallazione di WPPConnect e Forza la reinstallazione dal file ZIP servono quando qualcosa nel server locale non è più a posto.</li>
+  <li>Guida &gt; Novità mostra cosa è cambiato in ogni versione, e Guida &gt; "Cosa c'è di nuovo dall'ultima volta che hai controllato…" riassume solo ciò che è nuovo per te, in frasi semplici. Il pulsante "Novità?" nella finestra di aggiornamento mostra cosa cambia nella versione proposta; su una alpha elenca anche le modifiche di ogni alpha successiva alla tua.</li>
   <li>Guida &gt; "Pagina ufficiale" apre il sito di WinZapp (https://blind-center.com.br/projects/winzapp/) nel browser.</li>
 </ul>
 
-<h3>Check the download</h3>
-<p>Every release has a <code>SHA256SUMS.txt</code>. To check in CMD:</p>
+<h3>Verificare il download</h3>
+<p>Ogni versione ha un file <code>SHA256SUMS.txt</code>. Per verificare dal prompt dei comandi (CMD):</p>
 <p><code>certutil -hashfile WinZappInstaller.exe SHA256</code></p>
-<p>The value must match the one on the file's line. If it differs, delete the file and download it again. WinZapp's updater also checks the checksum (and, on newer versions, the signature) before installing.</p>
+<p>Il valore deve coincidere con quello della riga del file. Se è diverso, elimina il file e scaricalo di nuovo. Anche il programma di aggiornamento di WinZapp verifica la somma di controllo (e, nelle versioni più recenti, la firma) prima di installare.</p>
 
-<p>On the Neonize engine, the connection window asks how much history to bring when connecting: recent messages only, 30 days, 6 months, 1 year, all the history or a custom period (days, months or years, typed in the field that appears below). The phone sends the history once, when connecting; messages older than about a year only arrive this way. Changing the choice with the QR code on screen makes a new QR code that carries it.</p>
+<p>Con il motore Neonize, la finestra di connessione chiede quanta cronologia portare durante il collegamento: solo i messaggi recenti, 30 giorni, 6 mesi, 1 anno, tutta la cronologia o un periodo personalizzato (giorni, mesi o anni, da digitare nel campo che compare sotto). Il telefono invia la cronologia una sola volta, al momento del collegamento; i messaggi più vecchi di circa un anno arrivano solo in questo modo. Se cambi la scelta con il codice QR sullo schermo, viene creato un nuovo codice QR che la contiene.</p>
 
 <h3>Suoni da installare</h3>
 <p>Programma di installazione: un nuovo gruppo "Suoni da installare" permette di scegliere tra "Tutti i suoni di WinZapp" (predefinito) e "Solo i suoni originali di WhatsApp". Con la seconda opzione gli altri suoni non restano nell'installazione e gli aggiornamenti continuano a lasciarli fuori.</p>
 <p>Aggiornamento: la finestra di aggiornamento ha il pulsante "Altre impostazioni" (Alt+A), dopo "Sì", "No" e "Novità?". Apre una finestra con "Tutti i suoni di WinZapp" e "Solo i suoni originali di WhatsApp", con la scelta attuale indicata, e i pulsanti "OK" e "Annulla". La scelta vale quando l'aggiornamento viene installato: con i soli suoni originali i suoni extra di WinZapp vengono rimossi; scegliendo di nuovo tutti, tornano con l'aggiornamento. I pacchetti di suoni importati, i tuoi file audio e le tue preferenze non cambiano.</p>
 
 <h3>Versione portatile con un account già installato</h3>
-<p>Versione portatile: al primo avvio, quando il WinZapp installato sul computer ha account collegati, WinZapp chiede se vuoi usarne una copia invece di collegare un altro dispositivo. L'installazione viene solo letta; se è in esecuzione, WinZapp ti chiede di chiuderla e scegliere Riprova, e se la copia fallisce non cambia nulla e viene collegato un nuovo dispositivo. Portable copy of the installed accounts: the first-start question now says that the two copies keep separate message histories. The new File &gt; Merge messages from another copy... adds to this copy, the next time this account starts, the messages that only the other copy has, with their downloaded files. A portable copied from the installed one also offers the merge by itself when the installed copy has messages it lacks. Close the other WinZapp first; nothing in it is changed. The copied account is the same linked device as the installed one: while the other WinZapp is open, the copy does not open and asks you to close it first. The copy does not start with Windows.</p>
+<p>Versione portatile: al primo avvio, quando il WinZapp installato sul computer ha account collegati, WinZapp chiede se vuoi usarne una copia invece di collegare un altro dispositivo. L'installazione viene solo letta; se è in esecuzione, WinZapp ti chiede di chiuderla e scegliere Riprova, e se la copia fallisce non cambia nulla e viene collegato un nuovo dispositivo. Copia portatile degli account installati: la domanda del primo avvio ora dice che le due copie tengono cronologie dei messaggi separate. Il nuovo File &gt; Unisci i messaggi di un'altra copia... aggiunge a questa copia, al prossimo avvio di questo account, i messaggi che solo l'altra copia ha, con i loro file scaricati. Una copia portatile creata da quella installata propone l'unione anche da sola, quando la copia installata ha messaggi che le mancano. Chiudi prima l'altro WinZapp; in esso non cambia nulla. L'account copiato è lo stesso dispositivo collegato di quello installato: mentre l'altro WinZapp è aperto, la copia non si apre e ti chiede di chiuderlo prima. La copia non si avvia con Windows.</p>
 <p>Versione portatile: al primo avvio, quando il WinZapp installato sul computer ha account collegati, WinZapp chiede se vuoi usarne una copia invece di collegare un altro dispositivo. L'installazione viene solo letta; se è in esecuzione, WinZapp ti chiede di chiuderla e scegliere Riprova, e se la copia fallisce non cambia nulla e viene collegato un nuovo dispositivo. Se il portatile non ha ancora scelto una lingua, l'offerta appare nella lingua della copia installata.</p>
