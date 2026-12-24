@@ -12763,7 +12763,7 @@ msgstr ""
 #: client/ui/conversation_panel/message_menu.py
 msgctxt "message_data"
 msgid "Message info"
-msgstr "Testo messaggio"
+msgstr "Dati del messaggio"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/message_data.py
@@ -17335,8 +17335,8 @@ msgstr ""
 "Alt+Shift+N: su un messaggio vocale o un video, esegui ciò che Invio e "
 "Spazio non fanno: trascrivilo localmente con Whisper nella sua riga "
 "nell'elenco oppure riproducilo, mettilo in pausa o aprilo quando Invio e "
-"Spazio sono impostati per la trascrizione (Impostazioni > Interfaccia "
-"utente)"
+"Spazio sono impostati per la trascrizione (Impostazioni > "
+"Interfaccia)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
@@ -17458,7 +17458,7 @@ msgid ""
 "save, clear and delete act on the whole selection whenever one exists."
 msgstr ""
 "Con l'opzione \"Sostituisci le scorciatoie con azioni in blocco quando si "
-"selezionano chat e messaggi\" abilitata (Impostazioni > Interfaccia utente),"
+"selezionano chat e messaggi\" abilitata (Impostazioni > Interfaccia),"
 " le scorciatoie come \"Inoltra\", \"Salva\", \"Cancella\" ed \"Elimina\" "
 "agiscono sull'intera selezione, se presente."
 
@@ -17998,7 +17998,7 @@ msgid ""
 msgstr ""
 "Esc / Ctrl+W: chiudi la chat. Con i messaggi selezionati, la prima pressione"
 " di Esc deseleziona solo tutti i messaggi e solo la seconda chiude la chat, "
-"se l'opzione è abilitata in Impostazioni, Interfaccia utente"
+"se l'opzione è abilitata in Impostazioni, Interfaccia"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
@@ -18564,8 +18564,8 @@ msgid ""
 msgstr ""
 "Barra spaziatrice: riproduci/metti in pausa l'audio o il video selezionato. "
 "Quando è già presente una selezione, seleziona/deseleziona invece la chat o "
-"il messaggio attivo, se l'opzione è abilitata in Impostazioni, Interfaccia "
-"utente"
+"il messaggio attivo, se l'opzione è abilitata in Impostazioni, "
+"Interfaccia"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "shortcut_status_delete_label"
