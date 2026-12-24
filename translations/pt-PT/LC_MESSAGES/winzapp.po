@@ -25820,7 +25820,7 @@ msgstr "Cima e &Baixo movem por linha na caixa de mensagem (requer reinício)"
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_message_field_wrap_columns_label"
 msgid "Characters per line in the message box, when mo&ving by line:"
-msgstr "Caracteres por linha no campo de men&sagem, ao mover por linha:"
+msgstr "Caracteres por linha no campo de mensagem, &quando move por linha:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
