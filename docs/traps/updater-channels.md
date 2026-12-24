@@ -79,7 +79,8 @@ running an older updater do not gain these safeguards retroactively.
 A guardian that cannot start keeps the original application running (no
 grant). When the installed copy of the program is gone (an antivirus removed
 it) or never existed (a onefile build), the one in the verified package just
-extracted is used (`update_guard_process.find_guard`). With neither, the
+extracted is used (`update_guard_process.find_guard`). It is looked for before
+the other accounts are asked to quit, so a refusal closes nobody. With neither, the
 update is refused with the usual coordination error: never fall back to an
 unguarded install, which leaves the start gate open during the copy and says
 nothing after an install on exit. The release workflow fails a zip that lacks
