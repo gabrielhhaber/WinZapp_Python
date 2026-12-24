@@ -368,6 +368,48 @@ describe('sticker page runtime', () => {
     expect(sendStickerToChat.mock.calls[0][1].directPath).toBe('/v/f');
   });
 
+  it('a held copy of another upload never brings its dead link back', async () => {
+    const { sendStickerToChat, modules } = install();
+    // one media object per file; the entry is of the upload that was downloaded
+    const OTHER = HASH.replace('l7', 'x9');
+    let entry: any = { directPath: '/v/dead', encFilehash: OTHER, mediaKey: 'OTHER' };
+    const shared: any = { downloadStage: 'NEED_POKE', entries: { getDownloadEntry: () => entry } };
+    const held = modules.WAWebFavoriteStickerCollection.FavoriteStickerCollection.get(HASH).sticker;
+    Object.assign(held, { mediaObject: shared, directPath: '/v/dead', encFilehash: OTHER, mediaKey: 'OTHER',
+      stickerAudio: { directPath: '/v/copy', mediaKey: KEY } });
+    modules.WAWebStickerModel.StickerModel = class extends FakeModel {
+      mediaObject = shared;
+      async downloadMedia() {
+        entry = { directPath: this.directPath, encFilehash: this.encFilehash, mediaKey: this.mediaKey };
+        shared.downloadStage = 'RESOLVED';
+      }
+    };
+    const send = { action: 'send', chatId: '1@c.us', sticker: { filehash: HASH, encFilehash: HASH,
+      mediaKey: KEY, directPath: '/v/live', stickerAudio: { directPath: '/v/asked', mediaKey: KEY } } };
+    const first = await stickersRuntime(send);
+    expect(first).toEqual({ soundPaths: ['/v/asked', '/v/copy'], mayBeMute: false });
+    for (const soundPath of first.soundPaths) await stickersRuntime({ ...send, soundPath });
+    for (const [, model] of sendStickerToChat.mock.calls) {
+      expect([model.directPath, model.encFilehash, model.mediaKey]).toEqual(['/v/live', HASH, KEY]);
+    }
+    expect(sendStickerToChat.mock.calls.map((call) => call[1].stickerAudio.directPath))
+      .toEqual(['/v/asked', '/v/copy']);
+  });
+
+  it('an expired picture lists the held copy’s sound too', async () => {
+    const { modules } = install();
+    const held = modules.WAWebFavoriteStickerCollection.FavoriteStickerCollection.get(HASH).sticker;
+    held.mediaObject = { downloadStage: 'NEED_POKE' };
+    modules.WAWebStickerModel.StickerModel = class extends FakeModel {
+      mediaObject = { downloadStage: 'NEED_POKE' };
+    };
+    const send = { action: 'send', chatId: '1@c.us', sticker: { filehash: HASH, mediaKey: KEY, directPath: '/v/x' } };
+    expect(await stickersRuntime(send)).toEqual({ fileGone: true, soundPaths: [] });
+    expect(await stickersRuntime({ ...send, sticker: { ...send.sticker,
+      stickerAudio: { directPath: '/v/asked', mediaKey: KEY } } }))
+      .toEqual({ fileGone: true, soundPaths: ['/v/asked', '/v/s'] });
+  });
+
   it('a sound the sticker asked for never had is left out when it is gone', async () => {
     const { sendStickerToChat } = install();
     expect(await stickersRuntime({ action: 'send', chatId: '1@c.us', messageId: 'false_1@c.us_A',

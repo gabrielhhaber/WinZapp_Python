@@ -149,9 +149,10 @@ export async function stickersRuntime(request) {
   // The StickerModel to send or favourite: the one WhatsApp Web already holds
   // when it is a favourite or a recent sticker, else one built from the
   // descriptor (a store sticker) or from the sticker message.
+  const heldCopy = (id) => favorites.get?.(id)?.sticker || recents.get?.(id)?.sticker;
   const modelFrom = (descriptor: any, fresh = false) => {
     const id = text(descriptor.filehash) || text(descriptor.id);
-    const held = fresh ? null : favorites.get?.(id)?.sticker || recents.get?.(id)?.sticker;
+    const held = fresh ? null : heldCopy(id);
     // A held copy without a sound must not drop the one the descriptor brings
     // (a sticker sent before without it sits among the recent ones).
     const wanted = sound(descriptor.stickerAudio);
@@ -213,16 +214,22 @@ export async function stickersRuntime(request) {
     entry?.markWhetherOnServer?.(true);
   };
 
-  // A file renewed before is at hand, but its message still has the dead link:
-  // the model sent takes the one the file came from. Only of the same upload,
-  // since another one has another key.
-  const withCurrentLink = (model) => {
+  // The model sent takes the link its file came from. A file renewed before is
+  // at hand while its message still has the dead link; and the copy WhatsApp
+  // Web holds can be of another upload, with another key and a dead link of its
+  // own, while the file at hand is the one `wanted` points to.
+  const withCurrentLink = (model, wanted) => {
     const entry = downloadEntry(model);
     const link = text(prop(entry, 'directPath'));
-    const known = describe(model);
-    if (!link || link === known.directPath || !known.encFilehash
-        || prop(entry, 'encFilehash') !== known.encFilehash
-        || prop(entry, 'mediaKey') !== known.mediaKey) return model;
+    const isOf = (sticker) => Boolean(text(sticker.encFilehash))
+      && prop(entry, 'encFilehash') === sticker.encFilehash
+      && prop(entry, 'mediaKey') === sticker.mediaKey;
+    let known = describe(model);
+    if (!isOf(known) && isOf(wanted)) {
+      model = modelFrom(wanted, true);
+      known = describe(model);
+    }
+    if (!link || link === known.directPath || !isOf(known)) return model;
     return modelFrom({ ...known, directPath: link,
       deprecatedMms3Url: text(prop(entry, 'deprecatedMms3Url')) }, true);
   };
@@ -305,17 +312,22 @@ export async function stickersRuntime(request) {
       atHand = await fetchFile(model);
     }
     const address = (audio) => audio.directPath || audio.deprecatedMms3Url;
+    const addresses = (list) => [...new Set(list.map(address))];
     const asked = sound(wanted.stickerAudio);
-    if (!atHand) return { fileGone: true, soundPaths: asked ? [address(asked)] : [] };
-    model = withCurrentLink(model);
-    const held = describe(model).stickerAudio;
-    const sounds = [held, asked].filter(Boolean);
+    const copy = heldCopy(model.filehash);
+    const copied = copy ? describe(copy).stickerAudio : null;
+    if (!atHand) {
+      return { fileGone: true, soundPaths: asked ? addresses([asked, copied].filter(Boolean)) : [] };
+    }
+    model = withCurrentLink(model, wanted);
+    const own = describe(model).stickerAudio;
+    const sounds = [own, asked, copied].filter(Boolean);
     if (sounds.length) {
       const chosen = sounds.find((audio) => address(audio) === request.soundPath);
       if (!chosen && request.soundPath !== '') {
-        return { soundPaths: [...new Set(sounds.map(address))], mayBeMute: !asked };
+        return { soundPaths: addresses(sounds), mayBeMute: !asked };
       }
-      if (chosen !== held) {
+      if (chosen !== own) {
         model = modelFrom({ ...describe(model), stickerAudio: chosen }, true);
         if (!(await fetchFile(model))) fail('sticker_send_failed');
       }
