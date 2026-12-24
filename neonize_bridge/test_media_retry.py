@@ -84,6 +84,7 @@ def test_a_number_in_the_address_of_a_network_fault_is_not_an_expired_link():
                          'dial tcp: lookup mmg.whatsapp.net: no such host')
     assert not media_retry.is_expired_error(fault)
     assert not media_retry.is_expired_error(RuntimeError("read tcp 10.0.0.2:54041: reset"))
+    assert not media_retry.is_expired_error(RuntimeError("client not found for the given uuid"))
     assert media_retry.is_expired_error(RuntimeError("download failed with status code 404"))
 
 

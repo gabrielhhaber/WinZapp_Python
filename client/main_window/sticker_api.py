@@ -18,7 +18,8 @@ from core.send_contract import send_failure_is_ambiguous
 from core.sticker_picker import UNCONFIRMED, answer_list
 
 
-#: seconds: above the engine's own budget for finding the file and sending it
+#: seconds: above what the engine may take to find the file; a send that
+#: takes longer still is told as not confirmed, never as not sent
 SEND_TIMEOUT = 90
 
 

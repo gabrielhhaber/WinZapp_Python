@@ -121,6 +121,11 @@ class Mirror:
                      int(time.time())))
             self._conn.commit()
 
+    def full_sync_starting(self, collection):
+        """Forgets what a full sync that never completed had re-sent."""
+        with self._lock:
+            self._full_seen.pop(collection, None)
+
     def full_sync_completed(self, collection):
         """A full sync of `collection` finished: drop what it did not re-send."""
         keys = [seed_key(collection), *(seed_key(collection, name) for name in INDEXES)]
@@ -201,6 +206,7 @@ class _Download:
 
     def run(self):
         try:
+            mirror_of(self._s).full_sync_starting(self._collection)
             self.ok = bool(self._s.repair_collection(self._collection, force=True))
         except Exception:
             log.exception("app state: download of %s", self._collection)

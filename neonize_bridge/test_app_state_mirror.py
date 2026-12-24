@@ -80,6 +80,19 @@ def test_a_change_that_arrives_during_a_full_sync_is_not_dropped_with_the_stale(
     assert len(m.entries("label_edit")) == 2
 
 
+def test_a_download_forgets_the_one_that_never_completed(tmp_path):
+    from types import SimpleNamespace as N
+    m = asm.Mirror(str(tmp_path / "a.db"))
+    m.apply("regular", ["label_edit", "1"], 3, False, b"gone since", full_sync=True)
+
+    def repair(collection, force):
+        m.apply("regular", ["label_edit", "2"], 3, False, b"kept", full_sync=True)
+        m.full_sync_completed("regular")
+        return True
+    asm._Download(N(app_state=m, app_state_downloads={}, repair_collection=repair), "regular").run()
+    assert m.entries("label_edit") == [(["label_edit", "2"], 3, b"kept")]
+
+
 def test_a_full_sync_with_nothing_of_ours_empties_that_collection(tmp_path):
     m = asm.Mirror(str(tmp_path / "a.db"))
     m.apply("regular", ["label_edit", "1"], 3, False, b"gone")
