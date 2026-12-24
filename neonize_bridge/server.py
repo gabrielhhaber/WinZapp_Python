@@ -2274,6 +2274,7 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
         """Closes the session: disconnect() closes the socket and stop() cancels
         Go's context, the only way for the thread's connect() to return. The
         thread finishes on its own; begin() waits for it. Idempotent."""
+        call_media.hang_up_before_closing(self)
         with self._lifecycle_lock:
             self.lifecycle.end(status)
             media = getattr(self, 'call_media', None)
@@ -2288,6 +2289,7 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
                         log.exception("stop session")
 
     def leave(self):
+        call_media.hang_up_before_closing(self)
         c = self.client
         if c is not None:
             try:

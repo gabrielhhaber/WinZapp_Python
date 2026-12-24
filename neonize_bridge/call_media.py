@@ -43,7 +43,7 @@ from call_placement_state import PlacementReplacedError, PlacementStateError, pl
 from call_audio_delivery import AudioDelivery, counters
 from call_video import VIDEO_ACCEPT, VIDEO_REQUEST
 from call_media_ingress import MediaIngress
-from call_media_ownership import CallIngressMixin
+from call_media_ownership import CallIngressMixin, hang_up_before_closing  # noqa: F401 (server.py)
 from call_audio_native import CallNativeAudioMixin
 
 log = logging.getLogger("bridge")

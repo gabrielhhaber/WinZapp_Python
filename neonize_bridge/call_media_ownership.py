@@ -1,6 +1,21 @@
 """Call-bound ingress and media controls, separate from native lifecycle."""
 
+import logging
+import threading
 import time
+
+log = logging.getLogger("bridge")
+
+
+def hang_up_before_closing(session):
+    """`session`'s calls end while there is still a connection to say so. Never
+    raises: the session closes whatever its calls do."""
+    media = getattr(session, "call_media", None)
+    if media is not None:
+        try:
+            media.hang_up_ours()
+        except Exception:
+            log.exception("hang up before closing")
 
 
 class CallIngressMixin:
@@ -77,6 +92,35 @@ class CallIngressMixin:
         elif kind == 'camera_start':
             self.camera_start(data, expected=owner)
         return True
+
+    #: how long closing a session waits for its hang-ups, in seconds
+    HANGUP_LIMIT = 2.0
+
+    def hang_up_ours(self, limit=None):
+        """Ends the calls this client placed or answered, before the session
+        disconnects: otherwise the others stay in a call with somebody who is
+        gone. One that only rings here is left to the account's other devices.
+        Each end is waited for (it writes the call's record), all together for
+        `limit` seconds: a connection that does not answer holds nothing."""
+        with self._lock:
+            calls = [call for call in self._calls.values() if not self._closed
+                     and (call.get("outgoing") or call["id"] in self._answered)
+                     and not call.get("hanging_up")]
+            for call in calls:
+                call["hanging_up"] = True       # a second close asks nothing again
+        ours = [call["id"] for call in calls]
+        deadline = time.monotonic() + (self.HANGUP_LIMIT if limit is None else limit)
+        for call_id in ours:
+            threading.Thread(target=self._hang_up_quietly, args=(call_id,),
+                             daemon=True, name="call-hangup").start()
+        while time.monotonic() < deadline and any(self.knows(call_id) for call_id in ours):
+            time.sleep(0.02)
+
+    def _hang_up_quietly(self, call_id):
+        try:
+            self.calls.hangup(call_id)
+        except Exception as error:
+            log.warning("call not hung up while closing (%s)", type(error).__name__)
 
     def close(self):
         self._closed = True
