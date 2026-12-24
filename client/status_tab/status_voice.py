@@ -30,6 +30,15 @@ except ImportError:
     pyaudio = None
 
 
+def _say_recording_failed(panel):
+    """No microphone could be opened: the sound, then the reason."""
+    if hasattr(panel.main_window, "voicemsg_errorrecording_sound"):
+        panel.main_window.voicemsg_errorrecording_sound.play()
+    wx.MessageBox(
+        panel.main_window.i18n.t("voice_recording_device_failed"),
+        panel.main_window.app_name, wx.OK | wx.ICON_WARNING, panel)
+
+
 class StatusVoiceMixin:
     """Recording, previewing and posting a voice status.
     """
@@ -91,6 +100,7 @@ class StatusVoiceMixin:
                 self._recording_pa = portaudio_session.start(pyaudio)
             except Exception as exc:
                 logging.error("[status audio] Failed to initialize PyAudio: %s", exc)
+                _say_recording_failed(self)
                 return
         pa = self._recording_pa
 
@@ -186,13 +196,7 @@ class StatusVoiceMixin:
                 logging.warning(
                     "[status audio] No input stream could be opened — recording not started."
                 )
-                if hasattr(self.main_window, "voicemsg_errorrecording_sound"):
-                    self.main_window.voicemsg_errorrecording_sound.play()
-                wx.MessageBox(
-                    self.main_window.i18n.t("voice_recording_device_failed"),
-                    self.main_window.app_name,
-                    wx.OK | wx.ICON_WARNING, self,
-                )
+                _say_recording_failed(self)
                 return
 
             self._recording_stream   = stream

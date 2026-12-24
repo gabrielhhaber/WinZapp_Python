@@ -25,7 +25,9 @@ class PortAudioBusy(RuntimeError):
 
 
 @contextlib.contextmanager
-def _own_turn():
+def own_turn():
+    """For whoever has to end PortAudio and start it again as one step
+    (macos/winzapp_mac/audio_mac.py); start(), stop() and session() take it."""
     main = threading.current_thread() is threading.main_thread()
     if not _turn.acquire(timeout=MAIN_THREAD_WAIT_SECONDS if main else -1):
         raise PortAudioBusy("another thread is using PortAudio")
@@ -37,14 +39,14 @@ def _own_turn():
 
 def start(module):
     """A `module.PyAudio()` to keep, for a recording. End it with stop()."""
-    with _own_turn():
+    with own_turn():
         return module.PyAudio()
 
 
 def stop(pa):
     """End what start() returned. Never raises."""
     try:
-        with _own_turn():
+        with own_turn():
             pa.terminate()
     except Exception:
         pass
@@ -54,7 +56,7 @@ def stop(pa):
 def session(module):
     """A `module.PyAudio()` for a question asked at once (a list, a test): no
     other thread starts or stops PortAudio meanwhile."""
-    with _own_turn():
+    with own_turn():
         pa = module.PyAudio()
         try:
             yield pa

@@ -13,6 +13,7 @@ import pytest
 from core import audio_devices, portaudio_session
 
 CLIENT = pathlib.Path(__file__).resolve().parents[1] / "client"
+MACOS = CLIENT.parent / "macos" / "winzapp_mac"
 
 
 class _Module:
@@ -134,14 +135,44 @@ def test_stopping_never_raises():
     portaudio_session.stop(types.SimpleNamespace(terminate=lambda: 1 / 0))
 
 
-def test_nobody_else_starts_portaudio():
-    """A `PyAudio()` of its own is outside the turn, and the crash is back."""
-    folders = ("core", "ui", "main_window", "status_tab")
-    paths = [p for folder in folders for p in (CLIENT / folder).rglob("*.py")]
-    paths += CLIENT.glob("*.py")
-    offenders = [
-        f"{path.relative_to(CLIENT).as_posix()}:{node.lineno}" for path in paths
-        if path.name != "portaudio_session.py"
-        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8-sig")))
-        if isinstance(node, ast.Call) and getattr(node.func, "attr", "") == "PyAudio"]
+def _sources():
+    folders = [CLIENT / name for name in ("core", "ui", "main_window", "status_tab")]
+    folders.append(MACOS)
+    return [*CLIENT.glob("*.py"), *(p for folder in folders for p in folder.rglob("*.py"))]
+
+
+def test_nobody_else_starts_or_ends_portaudio():
+    """A `PyAudio()` of its own is outside the turn, and the crash is back. So
+    is the class kept to be called later; and a module that uses PyAudio may
+    not `terminate()` it on its own. audio_mac.py is the class itself."""
+    offenders = []
+    for path in _sources():
+        if path.name in ("portaudio_session.py", "audio_mac.py"):
+            continue
+        text = path.read_text(encoding="utf-8-sig")
+        if "pyaudio" not in text.lower():
+            continue
+        for node in ast.walk(ast.parse(text)):
+            if isinstance(node, ast.Attribute) and node.attr in ("PyAudio", "terminate"):
+                offenders.append(f"{path.name}:{node.lineno}")
     assert offenders == []
+
+
+def test_the_mac_rebuild_is_one_step(monkeypatch):
+    """audio_mac.HealingPyAudio ends PortAudio and starts it again: another
+    thread between the two would be the overlap."""
+    pytest.importorskip("pyaudio")
+    monkeypatch.syspath_prepend(str(MACOS.parent))
+    from winzapp_mac import audio_mac
+    held = []
+
+    def note(self):
+        other = _in_thread(lambda: held.append(not portaudio_session._turn.acquire(blocking=False)))
+        other.join(10)
+
+    monkeypatch.setattr(audio_mac._OrigPyAudio, "terminate", note)
+    monkeypatch.setattr(audio_mac._OrigPyAudio, "__init__", note)
+    monkeypatch.setattr(audio_mac._OrigPyAudio, "get_device_count", lambda self: 0)
+    pa = audio_mac.HealingPyAudio.__new__(audio_mac.HealingPyAudio)
+    pa._reinitialise()
+    assert held == [True, True]

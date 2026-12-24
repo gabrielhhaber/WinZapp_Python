@@ -695,6 +695,19 @@ class _CapturedThread:
         self.started = True
 
 
+def test_a_portaudio_that_does_not_start_is_said(monkeypatch):
+    """It returned with a line in the log: the user pressed Record and heard
+    nothing at all."""
+    said = []
+    stub = _RecordingStub()
+    stub._recording_pa = None
+    patch_status_panel_global(monkeypatch, "pyaudio", types.SimpleNamespace(
+        PyAudio=lambda: (_ for _ in ()).throw(OSError("no audio service"))))
+    patch_status_panel_global(monkeypatch, "_say_recording_failed", said.append)
+    stub._start_voice_recording()
+    assert said == [stub] and not stub._recording_starting
+
+
 class TestVoiceStatusRecordingOpensOffTheUiThread:
     """find_input_device_index() and pa.open() both negotiate with the audio
     driver and can block for seconds. In StatusPanel they ran directly on the
