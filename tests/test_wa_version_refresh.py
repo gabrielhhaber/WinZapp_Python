@@ -352,15 +352,16 @@ class TestStage:
         assert _stage(tree, fetch=_fetcher(no_html, None)) == "rejected"
         assert not os.path.isdir(_staged(tree))
 
-    def test_a_current_alpha_pointer_ahead_of_the_shipped_html_is_accepted(self, tree):
-        """wa-version 1.5.5267: currentAlpha named a build with no html yet, while
-        the list and currentVersion matched the html that shipped."""
+    @pytest.mark.parametrize("pointer", ["currentAlpha", "currentBeta", "currentVersion"])
+    def test_a_pointer_ahead_of_the_shipped_html_is_accepted(self, tree, pointer):
+        """wa-version 1.5.5267 (currentAlpha) and 1.5.5328 (currentVersion) named a
+        build with no html yet, while the list matched the html that shipped."""
         ahead = _tgz([
             ("package/package.json", json.dumps(_package_json("1.5.4964")).encode()),
             ("package/versions.json", json.dumps({
                 "versions": [{"version": "2.3000.1-alpha"}],
                 "currentVersion": "2.3000.1-alpha",
-                "currentAlpha": "2.3000.2-alpha"}).encode()),
+                pointer: "2.3000.2-alpha"}).encode()),
             ("package/dist/index.js", b""),
             ("package/html/2.3000.1-alpha.html", b"<html></html>"),
         ])
