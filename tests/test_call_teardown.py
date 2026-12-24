@@ -4,7 +4,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from core.call_teardown import end_call_without_connection
+from core.call_teardown import drop_calls, end_call_without_connection
 from core.websocket_client import WebSocketClient
 from main import MainWindow
 
@@ -12,8 +12,9 @@ from main import MainWindow
 class _Window:
     """In a call; `order` is what happened, up to the pairing dialog."""
 
-    def __init__(self, call=True, error=None):
+    def __init__(self, call=True, error=None, ringing=False):
         self._active_voice_call = {"call_id": "C1"} if call else None
+        self._active_incoming_calls = {"IN1": {}} if ringing else {}
         self.error = error
         self.order = []
         self.settings = {"privateinfo": {}}
@@ -30,6 +31,12 @@ class _Window:
     def _stop_voice_call_audio(self):
         self.order.append("call")
         self._active_voice_call = None
+        if self.error:
+            raise self.error
+
+    def stop_all_incoming_call_alerts(self):
+        self.order.append("ring")
+        self._active_incoming_calls.clear()
         if self.error:
             raise self.error
 
@@ -70,6 +77,17 @@ def test_an_account_unlinked_on_the_phone_ends_the_call_before_the_message(monke
                              i18n=SimpleNamespace(t=lambda key: key))
     WebSocketClient._reset_credentials_and_show_pairing(client, "logged_out")
     assert window.order == ["call", "message", "token", "socket", "dialog"]
+
+
+def test_a_ringing_call_stops_when_the_account_goes_and_only_then():
+    leaving, broken = _Window(ringing=True), _Window(ringing=True, error=RuntimeError("x"))
+    drop_calls(leaving, "x")
+    drop_calls(broken, "x")
+    assert leaving.order == broken.order == ["call", "ring"]
+    ringing = _Window(call=False, ringing=True)
+    assert not end_call_without_connection(ringing, "a drop") and ringing.order == []
+    MainWindow._on_disconnect(ringing)
+    assert ringing.order == ["ring", "token", "socket", "dialog"]
 
 
 def test_going_offline_ends_the_call():

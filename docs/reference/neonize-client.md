@@ -81,7 +81,8 @@ calls and closes there are. A call that only rings here is left to the account's
 other devices. A process that is killed (Task Manager, a crash) hangs up nothing.
 
 The client's half does not depend on the engine: whoever gives up the connection
-calls `core/call_teardown.py`, which closes the call window and the microphone.
+calls `core/call_teardown.py`, which closes the call window and the microphone, and
+stops a call still ringing when the account itself is leaving.
 
 ## The phone's call history
 

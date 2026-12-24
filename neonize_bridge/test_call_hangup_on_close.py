@@ -6,6 +6,7 @@ from types import SimpleNamespace
 
 import pytest
 
+import call_media_ownership as ownership
 import server
 import session_lifecycle as sl
 from test_call_media import FakeCalls, media
@@ -85,10 +86,16 @@ def test_a_hang_up_still_being_sent_and_its_record_hold_the_disconnection():
     """The end event comes first; the socket must outlive the hang-up itself and
     the record of the call, which the phone's history gets over it."""
     order, sent, recorded = [], threading.Event(), threading.Event()
+    sending, recording = threading.Event(), threading.Event()
     m, layer = layered(order)
-    layer.sending = lambda call_id: sent.wait(10)
+
+    def send(call_id):
+        sending.set()
+        sent.wait(10)
+    layer.sending = send
 
     def record():
+        recording.set()
         recorded.wait(10)
         order.append("record")
 
@@ -101,13 +108,13 @@ def test_a_hang_up_still_being_sent_and_its_record_hold_the_disconnection():
     outgoing(m)
     closing = threading.Thread(target=session(order, m).stop, daemon=True)
     closing.start()
-    closing.join(0.1)
+    assert sending.wait(10) and recording.wait(10)
     assert order == [] and not m.knows("OUT1")          # ended here, not told yet
     second = threading.Thread(target=session(order, m).stop, daemon=True)
     second.start()                                      # nor does another close cut it
     sent.set()
-    second.join(0.1)
-    assert order == [("hangup", "OUT1")]
+    m._hangups["OUT1"]._thread.join(10)
+    assert order == [("hangup", "OUT1")]                # the record is still going out
     recorded.set()
     closing.join(10)
     second.join(10)
@@ -127,6 +134,32 @@ def test_a_call_the_layer_no_longer_has_costs_no_wait(refusal):
     started = time.monotonic()
     m.hang_up_ours(limit=30)
     assert time.monotonic() - started < 10
+
+
+@pytest.mark.parametrize("refusal", [False, RuntimeError("no socket")])
+def test_a_hang_up_that_could_not_be_sent_still_records_the_call(refusal, monkeypatch):
+    """With the network down the call layer refuses the hang-up, but it has
+    ended the call: its event, which comes on another thread, writes the record."""
+    monkeypatch.setattr(ownership._Hangup, "REFUSED_WAIT", 10)
+    m, layer = layered()
+    outgoing(m)
+    asked = threading.Event()
+
+    def hangup(call_id):
+        asked.set()
+        if isinstance(refusal, Exception):
+            raise refusal
+        return refusal
+    layer.hangup = hangup
+
+    def pump():
+        asked.wait(10)
+        m._hangups["OUT1"]._thread.join(10)             # refused, and only then the event
+        m.handle({"ev": "end", "call": "OUT1", "reason": "hangup"})
+    threading.Thread(target=pump, daemon=True).start()
+    m.hang_up_ours(limit=30)
+    m.close()
+    assert [info["id"] for info in m.finished] == ["OUT1"]
 
 
 def test_a_call_placed_while_closing_is_ended():

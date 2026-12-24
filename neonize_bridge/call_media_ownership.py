@@ -21,9 +21,15 @@ def hang_up_before_closing(session):
 class _Hangup:
     """One call ended by a closing session."""
 
+    #: how long the end event is waited for after a refused hang-up, in seconds:
+    #: it comes when only the sending failed (the network is down), and it is
+    #: what writes the call's record; it does not when the call is unknown
+    REFUSED_WAIT = 0.3
+
     def __init__(self, calls, call):
         self.calls, self.call = calls, call
         self.ended = threading.Event()      # its end was handled (CallMedia._call_ended)
+        self._refused = False
         self._thread = threading.Thread(target=self._run, daemon=True, name="call-hangup")
 
     def start(self):
@@ -35,8 +41,7 @@ class _Hangup:
         except Exception as error:
             log.warning("call not hung up while closing (%s)", type(error).__name__)
             asked = False
-        if not asked:
-            self.ended.set()                # no end event is coming
+        self._refused = not asked
 
     def wait(self, deadline):
         # The call layer reports the end before it sends the hang-up to the
@@ -44,7 +49,7 @@ class _Hangup:
         def left():
             return max(0.0, deadline - time.monotonic())
         self._thread.join(left())
-        self.ended.wait(left())
+        self.ended.wait(min(left(), self.REFUSED_WAIT) if self._refused else left())
         recording = self.call.get("recording")
         if recording is not None:
             recording.join(left())

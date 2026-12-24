@@ -24,7 +24,7 @@ from core.utils import (
 from window_title import format_window_title
 from main_window.backlog_flood import held_status
 from main_window.close_action import confirm_exit_with_unsent
-from core.call_teardown import end_call_without_connection
+from core.call_teardown import drop_calls
 from core.profile_recovery import profile_is_local
 from core.unread_badge import (
     counts_toward_badge, listed_chat_entries, title_unread_first,
@@ -1176,7 +1176,7 @@ class WindowChromeMixin:
         run): the user needs the pairing dialog, but their history must survive,
         because a failed resume is NOT proof the device was unlinked (a real log
         showed the server logging back in the same second the client wiped)."""
-        end_call_without_connection(self, "the account was disconnected")
+        drop_calls(self, "the account was disconnected")
         old_token = self._get_wa_token()
         pi = self.settings.setdefault("privateinfo", {})
         # This account's notifications must not outlive its confirmed logout.
