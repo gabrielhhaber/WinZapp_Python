@@ -10,6 +10,7 @@ from core.pending_delete_reads import extra_rows, older_page
 import logging
 import threading
 import wx
+from core.meta_ai import is_meta_ai_jid
 from core.page_size import messages_page_size
 from core.phone_variants import other_brazilian_mobile_jid
 from core.utils import history_window
@@ -320,6 +321,8 @@ class HistoryLoadingMixin:
                 "nos records (total agora %d)",
                 len(new_records), container["total"],
             )
+            if is_meta_ai_jid(jid):
+                self.main_window._refresh_spoken_replies(jid)
         except Exception:
             logging.exception(
                 "[_merge_history_into_records] falha ao mesclar o histórico carregado"

@@ -176,6 +176,9 @@ NOWOŚCI
 POPRAWKI
 
 - Wysyłanie do kontaktów ze starym kontem: gdy kontakt ponownie zarejestrował się w WhatsApp, wiadomość wysłana lub przekazana z WinZapp mogła trafić na adres starego konta, otworzyć drugi czat i pozostać z jednym znacznikiem. Przed wysłaniem WinZapp sprawdza teraz w WhatsApp, który adres numeru jest aktualny.
+- Muse, czat Meta AI, w Neonize: Twoje wiadomości są wysyłane, a jej odpowiedzi głosowe są odtwarzane. Wiersz odpowiedzi głosowej zaczyna się od dźwięku i czasu trwania, a po nich następuje tekst; Enter lub Spacja odtwarza i wstrzymuje, a Alt+C pokazuje tekst.
+- Mniej zawieszeń: duże pliki, otwieranie linku i wiadomości przychodzące do zarchiwizowanych czatów nie blokują już okna, a wysłanie wiadomości w długim czacie nie usuwa już z listy wielu starych wiadomości naraz.
+- Status głosowy w Neonize: status głosowy opublikowany z WinZapp jest teraz wysyłany z kolorem tła, tak jak statusy nagrane na telefonie.
 - Usuwanie wiadomości: gdy opcja „Usuń u mnie” nie może usunąć wiadomości w telefonie (na przykład bez połączenia), WinZapp teraz o tym informuje. Wcześniej wiadomość znikała z WinZapp i zostawała w telefonie bez żadnego ostrzeżenia (issue 1185).
 - Nawigacja klawiszem Tab: w oknie głównym przechodzenie między kontrolkami klawiszami Tab i Shift+Tab jest teraz szybsze z czytnikiem ekranu. Przyciski, pole wyszukiwania i lista wiadomości podają skrót lub nazwę za pomocą adnotacji systemu Windows, a odczytywane informacje pozostają takie same.
 - Neonize: po otwarciu WinZapp po pewnym czasie offline wiadomości, które w tym czasie przyszły, przychodzą teraz w paczkach po 200, o które WinZapp prosi WhatsApp tak jak WhatsApp Web, zamiast po kilka naraz. Wcześniej około 6000 oczekujących wiadomości docierało przez mniej więcej 7 minut. Mostek Neonize zapisuje też każdą odebraną wiadomość i każde potwierdzenie na dysku raz, a nie od dwóch do czterech razy.

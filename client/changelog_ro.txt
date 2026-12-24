@@ -176,6 +176,9 @@ NOUTĂȚI
 CORECTĂRI
 
 - Trimiterea către contacte cu un cont vechi: când un contact se înregistrase din nou pe WhatsApp, un mesaj trimis sau redirecționat din WinZapp putea ajunge la adresa contului vechi, deschidea o a doua conversație și rămânea cu o singură bifă. Înainte de trimitere, WinZapp confirmă acum cu WhatsApp care este adresa actuală a numărului.
+- Muse, conversația Meta AI, pe Neonize: mesajele dvs. sunt trimise, iar răspunsurile ei vocale sunt redate. Rândul unui răspuns vocal începe cu audio și durata, urmate de text; Enter sau Spațiu îl redă și îl pune pe pauză, iar Alt+C afișează textul.
+- Mai puține blocaje: fișierele mari, deschiderea unui link și mesajele primite în conversațiile arhivate nu mai blochează fereastra, iar trimiterea unui mesaj într-o conversație lungă nu mai elimină deodată multe mesaje vechi din listă.
+- Stare vocală pe Neonize: o stare vocală publicată din WinZapp este acum trimisă cu o culoare de fundal, ca cele înregistrate pe telefon.
 - Ștergerea mesajelor: când „Șterge pentru mine” nu poate șterge mesajul de pe telefon (fără conexiune, de exemplu), WinZapp anunță acum acest lucru. Înainte, mesajul dispărea din WinZapp și rămânea pe telefon fără niciun avertisment (issue 1185).
 - Navigarea cu Tab: în fereastra principală, trecerea prin controale cu Tab și Shift+Tab este acum mai rapidă cu cititorul de ecran. Butoanele, câmpul de căutare și lista de mesaje își comunică scurtătura sau numele prin adnotări ale sistemului Windows, iar ceea ce se anunță rămâne neschimbat.
 - Neonize: când deschideți WinZapp după un timp deconectat, mesajele sosite între timp vin acum în loturi de câte 200, cerute de la WhatsApp așa cum face WhatsApp Web, în loc de câteva o dată. Înainte, aproximativ 6.000 de mesaje în așteptare ajungeau în circa 7 minute. Puntea Neonize scrie acum și fiecare mesaj și confirmare primite pe disc o singură dată, în loc de două până la patru ori.

@@ -6,13 +6,13 @@ ConversationsPanel.__init__/init_UI is available here.
 """
 
 from ui.shortcut_bindings import command_key_event
-import os
 import pyperclip
 import wx
 from core.menu_binds import releases_menu_binds
 import wx.adv
 from core.call_links import parse_call_link
 from core.group_invitation_link import invitation_code
+from core.open_link import open_link
 from ui.conversation_panel.text_helpers import _URL_RE
 
 
@@ -220,10 +220,7 @@ class LinksMixin:
     @staticmethod
     def _open_link(url: str):
         """Open a link URL in the system's default application."""
-        try:
-            os.startfile(url)
-        except Exception:
-            wx.LaunchDefaultBrowser(url)
+        open_link(url)
 
     def _join_group_from_link(self, url: str):
         """Preview the group a WhatsApp invitation link leads to; the user

@@ -17,6 +17,7 @@ from ui.conversation_panel.typing_row import (
     message_row_count,
     sync_typing_row,
 )
+from ui.conversation_panel.head_release import drop_released_head
 from core.meta_ai import shows_edited_marker
 
 
@@ -1142,6 +1143,13 @@ class ListRefreshMixin:
         if sig == getattr(self, "_messages_signature_cache", None):
             return
         cached = getattr(self, "_messages_signature_cache", None)
+        try:
+            cached = drop_released_head(self, cached, sig)
+            if cached == sig:
+                return
+        except Exception:
+            logging.exception("[refresh_messages_if_changed] releasing the head failed — full path")
+            cached = None
         try:
             if self._append_new_tail_rows(cached, sig):
                 return

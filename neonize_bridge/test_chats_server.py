@@ -670,6 +670,35 @@ async def test_send_message_carries_the_link_card_the_client_built(tmp_path, ses
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("route, body", [
+    ("send-message", {"phone": ["1@bot"], "message": "oi"}),
+    ("send-mentioned", {"phone": "1@bot", "message": "oi", "mentioned": []}),
+    ("send-reply", {"phone": "1@bot", "message": "oi", "messageId": "false_1@bot_Q",
+                    "quotedMessage": {"type": "chat", "body": "q", "from": "1@bot"}}),
+    ("send-voice-base64", {"phone": "1@bot", "base64Ptt": "eA=="}),
+    ("send-poll-message", {"phone": "1@bot", "name": "p", "choices": ["a", "b"]}),
+    ("forward-messages", {"phone": "1@bot", "messageId": ["true_5511@c.us_X"]}),
+])
+async def test_a_message_muse_cannot_take_yet_reads_as_not_sent(
+        tmp_path, sessions, monkeypatch, route, body):
+    bridge = await _open(tmp_path, sessions)
+    monkeypatch.setattr(bridge.s, "message_to_forward", lambda *a: Message(conversation="x"))
+    monkeypatch.setattr(server.audio_message, "build", lambda *a, **kw: Message())
+    monkeypatch.setattr(bridge.s.client, "build_poll_vote_creation",
+                        lambda *a: Message(), raising=False)
+    monkeypatch.setattr(bridge.s.db, "wpp_message", lambda mid: _msg("Q", 1, "1@bot"))
+    try:
+        for text, expected in (("no active WASA root secret for 1@bot", 409), ("timed out", 500)):
+            def refuse(*args, _text=text, **kwargs):
+                raise RuntimeError(_text)
+            monkeypatch.setattr(bridge.s.client, "send_message", refuse)
+            status, _ = await bridge.post(route, body)
+            assert status == expected
+    finally:
+        await bridge.http.close()
+
+
+@pytest.mark.asyncio
 async def test_send_message_without_a_preview_goes_as_plain_text(tmp_path, sessions):
     bridge = await _open(tmp_path, sessions)
     try:

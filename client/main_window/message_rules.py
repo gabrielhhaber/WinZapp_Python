@@ -31,6 +31,55 @@ class MediaExpiredError(Exception):
 _MAX_RESIDENT_MESSAGES_PER_CHAT = 1000
 
 
+#: The open conversation keeps up to this many times the cap, and then lets go
+#: of half a cap at a time.
+_OPEN_CONVERSATION_CAPS = 5
+
+
+def trim_resident_records(records, on_screen, cap, in_use=None) -> bool:
+    """Drop the oldest records past *cap*, after one record was added.
+
+    True when the conversation on screen lost some: its rows have to go in the
+    same turn (refresh_messages_if_changed()). A page of older messages read in
+    between counts the rows still shown, and joins records that no longer have
+    them: the ones that went would be missing from the middle until the chat is
+    opened again.
+
+    With the conversation on screen nothing is cut up to _OPEN_CONVERSATION_CAPS
+    times the cap. Cut at once, the older pages its user loaded take their rows
+    with them (1,404 rows, half a second of frozen window, on a message sent);
+    cut one by one, every message changes the head of the list, and the next
+    refresh rebuilds all of its rows instead of adding one
+    (_append_new_tail_rows()). Past that size it goes in blocks, whose rows are
+    deleted without a rebuild (ui/conversation_panel/head_release.py). A block
+    with a message of *in_use* (called for the ids the user reads, plays or
+    selected), or just above one, waits until the conversation is twice that size.
+
+    Closed, the next message brings the conversation back to *cap*; one that
+    held many rows is cut without waiting for it
+    (ui/conversation_panel/closed_release.py).
+
+    Sorted before a cut: a page kept under the chat's other identifier is merged
+    in front and can be newer than what was loaded."""
+    if on_screen:
+        limit = cap * _OPEN_CONVERSATION_CAPS
+        if len(records) <= limit:
+            return False
+        records.sort(key=message_timestamp_seconds)
+        block = len(records) - (limit - cap // 2)
+        if in_use is not None and len(records) <= 2 * limit:
+            ids = in_use()
+            if any((m.get("key") or {}).get("id") in ids
+                   for m in records[:block + 1] if isinstance(m, dict)):
+                return False
+        del records[:block]
+        return True
+    if len(records) > cap:
+        records.sort(key=message_timestamp_seconds)
+        del records[:len(records) - cap]
+    return False
+
+
 # Message types that are WhatsApp/system-generated rather than something a
 # person actually sent, even though they ARE worth showing as the chat-list
 # preview text once you're already looking at the list (a revoke reads

@@ -20,6 +20,7 @@ from core.utils import (
 from core.audio_prepare import (
     Cancelled, audio_executor, convert_after_failed_open, discard_prepared, prepare_audio)
 from core import playback_controls
+from core.reply_audio import reply_audio
 from core.spoken_duration import spoken_progress
 
 
@@ -70,6 +71,13 @@ def answer_as_buffer_key(main_window, func, *args, **kwargs):
 
 def _run(func, *args, **kwargs):
     return func(*args, **kwargs)
+
+
+def end_marks_played(msg) -> bool:
+    """Whether hearing *msg* to the end marks it played, with a receipt to its
+    sender. A sticker's sound and the audio of a spoken Muse reply play under the
+    id of a message that is no voice message: their end sends nothing."""
+    return msg.get("messageType") != "stickerMessage" and not reply_audio(msg)
 
 
 def audio_in_open_chat(panel) -> bool:
@@ -739,9 +747,7 @@ class AudioPlaybackMixin:
                         # the hold is what catches it. See
                         # _release_chain_held_repaints().
                         self._hold_status_repaints_until_chain_ends()
-                    # A sticker's sound plays under the sticker's own id: its
-                    # end is no voice message played, and must send no receipt.
-                    if finished_msg is not None and finished_msg.get("messageType") != "stickerMessage":
+                    if finished_msg is not None and end_marks_played(finished_msg):
                         self.main_window.mark_audio_message_played(
                             finished_msg,
                             # See mark_audio_message_played()'s own docstring:

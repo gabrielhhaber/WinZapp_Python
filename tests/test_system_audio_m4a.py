@@ -285,7 +285,9 @@ class TestMixedComposer(unittest.TestCase):
         self.p._register_virtual_msg = lambda msg: self.p._outgoing_virtual_messages.update({msg['_local_id']: msg})
         self.p._is_cancelled_pending = lambda local: local in self.p._cancelled_pending_messages
         self.p._stop_system_audio_recording.side_effect = lambda: setattr(self.p, '_recording_system_audio', False)
-        encrypt = functions(ROOT / 'client/core/utils.py', ['encrypt'], {'Fernet': Fernet})['encrypt']
+        from core import chunked_fernet
+        encrypt = functions(ROOT / 'client/core/utils.py', ['encrypt'],
+                            {'Fernet': Fernet, 'chunked_fernet': chunked_fernet})['encrypt']
         from core.voice_stereo import (  # pure; no wx
             STEREO_MIMETYPE, bitrate_arg, drop_empty_side, encode_as_stereo,
             stereo_voice_bitrate_kbps, voice_bitrate_kbps,

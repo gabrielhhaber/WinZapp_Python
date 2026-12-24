@@ -42,6 +42,15 @@ def test_newest_listed_build_ignores_a_pointer_ahead_of_the_list():
     assert newest_listed_build(cat) == "2.3000.1056908692-alpha"
 
 
+def test_newest_listed_build_ignores_a_current_version_ahead_of_the_list():
+    """wa-version 1.5.5328 did it with currentVersion, and every new install of
+    WPPConnect was refused."""
+    cat = {"versions": [{"version": "2.3000.1060671616-alpha"}],
+           "currentVersion": "2.3000.1060679621-alpha",
+           "currentAlpha": "2.3000.1060671616-alpha"}
+    assert newest_listed_build(cat) == "2.3000.1060671616-alpha"
+
+
 def test_newest_listed_build_of_something_unreadable_is_none():
     assert newest_listed_build(None) is None
     assert newest_listed_build({"versions": "x"}) is None

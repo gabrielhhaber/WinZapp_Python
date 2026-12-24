@@ -402,6 +402,7 @@ class _ArchivedRefreshWindow:
 def _bind_refresh():
     from main import MainWindow
     _ArchivedRefreshWindow._refresh_archived_chats_in_ui = MainWindow._refresh_archived_chats_in_ui
+    _ArchivedRefreshWindow._build_archived_item_text = MainWindow._build_archived_item_text
     _ArchivedRefreshWindow._filter_archived_chats = staticmethod(MainWindow._filter_archived_chats)
 
 

@@ -139,3 +139,35 @@ async def test_send_voice_base64_goes_out_without_ffprobe(tmp_path, sessions, mo
         assert sent.waveform == b"\x64" * 64 and sent.mediaKeyTimestamp > 0
     finally:
         await http.close()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("route, phone, color", [
+    ("send-status-voice-base64", None, am.STATUS_BACKGROUND),
+    ("send-voice-base64", "5511999990000@c.us", 0),
+])
+async def test_only_a_voice_status_carries_a_background_color(
+        tmp_path, sessions, monkeypatch, route, phone, color):
+    """The iPhone that owns the account did not list a voice status without it."""
+    monkeypatch.setattr(media_probe, "mimetype", lambda data: "audio/ogg")
+    monkeypatch.setattr(am, "_decoded_pcm", lambda data: b"")
+    http = TestClient(TestServer(server.create_app(str(tmp_path))))
+    await http.start_server()
+    try:
+        secret = (tmp_path / auth.SECRET_FILE).read_text(encoding="utf-8")
+        token = f"account1:{auth.session_token(secret, 'account1')}"
+        await http.get(f"/api/{token}/status-session")
+        client, s = Client(), sessions[0]
+        s.client, s.status, s.me = client, "CONNECTED", "5500000000@s.whatsapp.net"
+        body = {"base64Ptt": "data:audio/ogg;base64,"
+                             + base64.b64encode(opus(48000 * 5 + 312)).decode()}
+        if phone:
+            body["phone"] = phone
+        response = await http.post(f"/api/{token}/{route}", json=body)
+        assert response.status == 200
+        destination, message = client.sent[0]
+        assert am.is_status(destination) is (phone is None)
+        assert message.audioMessage.backgroundArgb == color
+        assert message.audioMessage.PTT is True
+    finally:
+        await http.close()

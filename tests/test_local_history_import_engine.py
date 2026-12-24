@@ -1362,3 +1362,19 @@ class TestImportPeriodAndChatFilters:
         assert MediaMixin._media_sync_candidate(stub, imported_msg) is None
         assert MediaMixin._media_sync_candidate(stub, live_msg) == "imageMessage"
 
+
+def test_a_large_imported_media_is_encrypted_in_pieces(tmp_path, fernet_key, monkeypatch):
+    """One native call over the whole file held the window (core/chunked_fernet.py)."""
+    from core import chunked_fernet
+    from core.local_history_import import importer
+    sizes, real = [], chunked_fernet.encrypt
+    monkeypatch.setattr(chunked_fernet, "encrypt",
+                        lambda data, key: sizes.append(len(data)) or real(data, key))
+    raw = b"v" * (chunked_fernet.LARGE + 7)
+    created = []
+    index = type("Index", (), {"contains": lambda self, media_id: False})()
+    assert importer._store_imported_media(
+        str(tmp_path), fernet_key, index, "M1", "videoMessage", lambda: raw, created) == (1, 0)
+    assert sizes == [len(raw)]
+    with open(created[0], "rb") as stream:
+        assert Fernet(fernet_key).decrypt(stream.read()) == raw
