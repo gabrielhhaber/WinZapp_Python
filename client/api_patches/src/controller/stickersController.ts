@@ -108,11 +108,10 @@ async function soundState(address: string): Promise<string> {
 }
 
 /** {directPath} of a received sticker's file, uploaded again by the phone, or
- * {reason}. The phone answers for the picture only: with its sound gone the
- * sticker would go out mute, so it is not even asked. */
-async function freshLink(req: Request, request: Record<string, unknown>, soundPath: string, started: number) {
+ * {reason}. The phone answers for the picture only: unless its sound is there
+ * the sticker would go out mute, so it is not even asked. */
+async function freshLink(req: Request, request: Record<string, unknown>, sound: string, started: number) {
   if (!request.messageId) return { reason: 'no_message' };
-  const sound = soundPath ? await soundState(soundPath) : 'there';
   if (sound !== 'there') return { reason: sound };
   const asked: any = await askPhoneForMedia(req.client, String(request.messageId),
     { type: 'sticker' }, Date.now() - started).catch(() => ({ reason: 'failed' }));
@@ -120,15 +119,27 @@ async function freshLink(req: Request, request: Record<string, unknown>, soundPa
 }
 
 /**
- * One action in the page. A received sticker whose file left the server is sent
- * once more with the link the phone answers: the page said so before anything
- * left ({fileGone}), so no sticker goes twice.
+ * One action in the page. A send stops there, before anything leaves, to have
+ * its sound looked at ({soundPath}) and when its file left the server
+ * ({fileGone}): it is then asked for again, a received sticker's file with the
+ * link the phone answers. So no sticker goes twice.
  */
 async function inPage(req: Request, target: any, request: Record<string, unknown>) {
   const started = Date.now();
-  const first = await target.evaluate(stickersRuntime, request);
-  if (!first?.fileGone) return first;
-  const asked: any = await freshLink(req, request, text(first.soundPath, 2048), started);
+  let answer = await target.evaluate(stickersRuntime, request);
+  let sound = 'there';
+  if (answer?.soundPath) {
+    sound = await soundState(text(answer.soundPath, 2048));
+    request = { ...request, soundChecked: true };
+    if (!answer.fileGone) {
+      if (sound === 'sound_gone') throw new Error('sticker_not_sendable');
+      // the server did not say (a proxy only the browser goes through, say):
+      // that is no reason to refuse what has always been sent
+      answer = await target.evaluate(stickersRuntime, request);
+    }
+  }
+  if (!answer?.fileGone) return answer;
+  const asked: any = await freshLink(req, request, sound, started);
   (req as any).logger?.info?.(`[stickers] expired file: ${asked.directPath ? 'recovered' : asked.reason}`);
   if (!asked.directPath) {
     throw new Error(FOR_GOOD.has(asked.reason) ? 'sticker_not_sendable' : 'sticker_send_failed');

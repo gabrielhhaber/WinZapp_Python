@@ -12,6 +12,12 @@
 // soundPath}. The route then asks the phone for the file of a received one and
 // sends it again with the new link (`freshPath`), as the Neonize bridge does
 // (neonize_bridge/sticker_files.py).
+//
+// Nor is one with sound sent before the route knows its sound is still there:
+// the answer is {soundPath}, and the route asks again with `soundChecked`.
+// WhatsApp Web looks at the picture only, and the two do not leave the server
+// together (measured on 31 received ones, 2026-12-24: the picture alone was
+// there for 2, the sound alone for 2).
 export async function stickersRuntime(request) {
   const wpp = globalThis['WPP'];
   const load = (name) => {
@@ -296,12 +302,12 @@ export async function stickersRuntime(request) {
       model = modelFrom(wanted, true);
       atHand = await fetchFile(model);
     }
-    if (!atHand) {
-      const audio = sound(wanted.stickerAudio);
-      return { fileGone: true, soundPath: audio?.directPath || audio?.deprecatedMms3Url || '' };
-    }
+    const soundPath = (audio) => audio?.directPath || audio?.deprecatedMms3Url || '';
+    if (!atHand) return { fileGone: true, soundPath: soundPath(sound(wanted.stickerAudio)) };
     model = withCurrentLink(model);
-    const withSound = Boolean(describe(model).stickerAudio);
+    const audio = describe(model).stickerAudio;
+    if (audio && !request.soundChecked) return { soundPath: soundPath(audio) };
+    const withSound = Boolean(audio);
     let sentId = '';
     const options: any = {
       stickerSendOrigin: 1,
