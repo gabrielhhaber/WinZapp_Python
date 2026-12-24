@@ -1762,7 +1762,7 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
         before = self.db.state_counts()
         for name in names:
             try:
-                self.client.request_app_state_recovery(name)
+                self._request_phone_copy(name)
             except Exception as error:
                 log.info("state copy request %s: %s", name, error)
                 continue
@@ -1894,10 +1894,15 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
             self.flush_pending_reads()
         return recovered
 
+    def _request_phone_copy(self, name):
+        """The one place that asks the phone for its copy of a collection."""
+        app_state_mirror.mirror_of(self).copy_asked(name)
+        self.client.request_app_state_recovery(name)
+
     def _ask_phone_for_collection(self, name):
         log.warning("state %s: asking the phone for a fresh copy", name)
         try:
-            self.client.request_app_state_recovery(name)
+            self._request_phone_copy(name)
         except Exception as error:
             log.warning("could not request the state copy: %s", error)
             return False

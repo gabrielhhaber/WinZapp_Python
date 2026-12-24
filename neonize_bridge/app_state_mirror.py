@@ -81,6 +81,7 @@ class Mirror:
         self._conn = sqlite3.connect(path, check_same_thread=False)
         self._lock = threading.RLock()
         self._full_seen = {}         # collection -> keys re-sent by the running full sync
+        self._copy_asked = set()     # collections whose copy the phone may still send
         self._seeded = {}            # seed_key -> threading.Event
         self._logged = set()
         with self._lock:
@@ -124,9 +125,20 @@ class Mirror:
     def full_sync_failed(self, collection):
         """Forgets what a full sync that did not complete had re-sent. Called when
         whatsmeow says one failed, and before a download asked for here: one that
-        lacked an app state key ends without saying anything."""
+        lacked an app state key ends without saying anything.
+
+        Not once the phone was asked for its copy: that copy arrives as a full
+        sync of its own, at any time and beside the failing ones, and what it
+        already re-sent would then be deleted when it completes. An entry kept
+        by mistake goes with the next full sync; a deleted one does not return."""
         with self._lock:
-            self._full_seen.pop(collection, None)
+            if collection not in self._copy_asked:
+                self._full_seen.pop(collection, None)
+
+    def copy_asked(self, collection):
+        """The phone is about to be asked for its copy of `collection`."""
+        with self._lock:
+            self._copy_asked.add(collection)
 
     def full_sync_completed(self, collection):
         """A full sync of `collection` finished: drop what it did not re-send."""

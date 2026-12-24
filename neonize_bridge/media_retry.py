@@ -20,7 +20,8 @@ from the new path. A phone that no longer has the file answers "not found", and
 the error then carries a 404 so `transfers.status_for_download_error` answers
 410 (the client remembers the media as expired). A request that never left (the
 session stopped meanwhile) is `PhoneNotAsked`, a 500: the media may still be on
-the phone. Any other failure is raised as it was. A build without the calls (an older neonize) never retries.
+the phone. Any other failure is raised as it was. A build without the calls (an
+older neonize) never retries.
 
 Pure functions at the top (tested in test_media_retry.py). Nothing here logs a
 JID, a name or a key.
@@ -355,7 +356,8 @@ def ask_phone(client, answers, parsed, media, timeout=TIMEOUT):
     try:
         sent = client.send_media_retry(retry_request(parsed, media_key))
         if sent.get("error"):
-            raise PhoneNotAsked("media retry not sent")
+            raise PhoneNotAsked("media retry not sent (%s)" % (
+                "session not running" if _NO_CLIENT in str(sent["error"]) else "refused"))
         if not slot["event"].wait(timeout):
             raise PhoneDidNotAnswer("the phone did not answer the media retry")
         opened = client.decrypt_media_retry(decrypt_request(slot["answer"], media_key))

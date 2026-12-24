@@ -365,6 +365,34 @@ def test_a_full_sync_that_failed_protects_nothing_from_the_next(monkeypatch, tmp
     assert [index for index, _, _ in m.entries("label_edit")] == left
 
 
+def test_a_full_sync_that_failed_beside_the_phones_copy_loses_nothing(tmp_path):
+    """The copy's entries arrive around the error of a poll that asked the
+    server again meanwhile: all of them are still on the phone."""
+    m = asm.Mirror(str(tmp_path / "state.db"))
+    m.copy_asked("regular")
+    m.apply("regular", ["label_edit", "1"], 3, False, b"x", full_sync=True)
+    m.full_sync_failed("regular")
+    m.apply("regular", ["label_edit", "2"], 3, False, b"x", full_sync=True)
+    m.full_sync_completed("regular")
+    assert [index[1] for index, _, _ in m.entries("label_edit")] == ["1", "2"]
+
+
+def test_both_requests_for_the_phones_copy_are_told_to_the_mirror(tmp_path, monkeypatch):
+    import server
+    monkeypatch.setattr(server.time, "sleep", lambda seconds: None)
+    asked = []
+
+    def request(name):
+        asked.append((name, name in asm.mirror_of(s)._copy_asked))
+        raise RuntimeError("stop here")
+    s = N(folder=str(tmp_path), status="CONNECTED", db=N(state_counts=lambda: (0, 0)),
+          client=N(request_app_state_recovery=request))
+    s._request_phone_copy = lambda name: server.Session._request_phone_copy(s, name)
+    server.Session._ask_phone_for_collection(s, "regular")
+    server.Session.request_state_copy(s, names=("regular_low",))
+    assert asked == [("regular", True), ("regular_low", True)]
+
+
 def test_an_older_build_registers_nothing(monkeypatch, tmp_path):
     events = types.ModuleType("neonize.events")
     package = types.ModuleType("neonize")
