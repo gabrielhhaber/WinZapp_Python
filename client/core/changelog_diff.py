@@ -19,6 +19,7 @@ does not have is shown whole, as the changelog shows it.
 An item reworded keeps its place as one change (paired by similarity, as a
 person would read it) instead of reading as one removal and one addition. An
 item moved to another heading of the same version, unchanged, is not news.
+Nor is a version whose English text was only translated since.
 
 Pure: no wx, no file, no network. Used by Help > "What's new since you last
 looked" (core/changelog_seen.py) and by the updater's "What's new?"
@@ -32,6 +33,9 @@ from dataclasses import dataclass
 _VERSION_RE = re.compile(r"^V(\d+(?:\.\d+)+[A-Za-z]*)\s*$")
 #: The heading of a version's opening paragraphs, which come before any heading.
 SUMMARY = ""
+#: The headings of the English changelog, which a locale's copy keeps in the
+#: versions nobody has translated yet.
+ENGLISH_HEADINGS = frozenset({"WHAT'S NEW", "IMPROVEMENTS", "FIXES"})
 
 ADDED = "added"
 CHANGED = "changed"
@@ -39,6 +43,9 @@ REMOVED = "removed"
 
 #: How alike an old and a new item must be to read as one item reworded.
 SIMILAR = 0.6
+#: The share of words from which two items are in one language (a translation of
+#: these notes shares under 0.3).
+SAME_LANGUAGE = 0.4
 
 
 @dataclass(frozen=True)
@@ -120,7 +127,37 @@ def _by_heading(version):
     return found
 
 
+def _translated(old, new) -> bool:
+    """Whether `old` is the version still in English and `new` its translation."""
+    before = {heading for heading, _items in old.sections}
+    after = {heading for heading, _items in new.sections}
+    return (len(old.sections) == len(new.sections)
+            and bool(before & ENGLISH_HEADINGS) and not after & ENGLISH_HEADINGS)
+
+
+def _in_the_new_language(old, new):
+    """`old` under the headings of `new`, its translation. In a section with as
+    many items in both, an item in the place of an unlike one is its translation,
+    so it is taken as already read."""
+    sections = []
+    for (_heading, before), (heading, after) in zip(old.sections, new.sections):
+        if len(before) == len(after):
+            before = tuple(
+                was if was in after or now in before or _same_language(was, now) else now
+                for was, now in zip(before, after))
+        sections.append((heading, before))
+    return Version(old.number, tuple(sections), old.text)
+
+
+def _same_language(one: str, other: str) -> bool:
+    """Whether one item may be the other reworded. By words, not letters: two
+    languages share names and keys only, and hundreds of items are asked."""
+    return difflib.SequenceMatcher(None, one.split(), other.split()).ratio() >= SAME_LANGUAGE
+
+
 def _compare_version(old, new) -> list:
+    if _translated(old, new):
+        old = _in_the_new_language(old, new)
     old_items, new_items = _by_heading(old), _by_heading(new)
     headings = list(new_items) + [h for h in old_items if h not in new_items]
     changes = []
