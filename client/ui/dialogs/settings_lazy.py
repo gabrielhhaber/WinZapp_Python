@@ -368,6 +368,9 @@ class LazyUnitsMixin:
             self._ensure_page_of_index(index)
         finally:
             page.Thaw()
+        # The window was centred while empty, and grows from its top-left
+        # corner: without this its bottom can end up off the screen.
+        self.Centre()
 
     def _build_ahead_later(self, index, previous):
         """Once the category list rests, build the next page the way the user

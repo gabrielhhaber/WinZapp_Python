@@ -156,6 +156,11 @@ def test_what_the_window_did_to_the_key_is_staged():
     assert staged(old, none) == ({}, {here})
     assert staged(old, {"url": "http://localhost:2/v1", "key": ""}) == ({}, {here})
     assert staged(old, {"url": "http://localhost:2/v1", "key": "new"}) == ({there: "new"}, {here})
+    # the address put back after its key's removal was only staged
+    drafts, deleted = {}, {here}
+    from ui.dialogs.ai_local_settings import stage_key
+    stage_key(drafts, deleted, JAN, {"url": "http://localhost:2/v1", "key": ""}, none)
+    assert deleted == set()
 
 
 def test_a_saved_key_leaves_the_field_when_the_address_changes_and_a_typed_one_stays():

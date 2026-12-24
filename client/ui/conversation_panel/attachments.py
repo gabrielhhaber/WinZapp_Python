@@ -12,6 +12,7 @@ import threading
 import time
 import uuid
 import wx
+from core.media_save import write_file_atomically
 from core.clipboard_files import is_pasted_image_file
 from core.menu_binds import releases_menu_binds
 from ui.conversation_panel.channel_conversation import (
@@ -208,8 +209,8 @@ class AttachmentsMixin:
                 cache_path = data_path("voice_messages", f"{local_id}.msv")
             else:
                 cache_path = data_path("media", f"{local_id}.wzmedia")
-            with open(cache_path, "wb") as fh:
-                fh.write(encrypted)
+            # a truncated copy would count as downloaded for ever
+            write_file_atomically(cache_path, encrypted)
         except Exception as e:
             logging.error(f"[_pre_cache_sent_media] failed to pre-cache {path}: {e}")
 

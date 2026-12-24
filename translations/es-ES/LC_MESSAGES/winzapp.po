@@ -20483,6 +20483,12 @@ msgstr "Enviar este sticker de nuevo"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/sticker_sending.py
+msgctxt "sticker_sending"
+msgid "Sending sticker"
+msgstr "Enviando el sticker"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/conversation_panel/sticker_sending.py
 msgctxt "sticker_sent"
 msgid "Sticker sent"
 msgstr "Sticker enviado"

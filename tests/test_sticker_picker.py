@@ -3,6 +3,7 @@ the /stickers/ calls (main_window/sticker_api) and the conversation's sticker
 actions (ui/conversation_panel/sticker_sending). No wx window is created."""
 
 import base64
+from threading import Event
 from types import SimpleNamespace
 from unittest.mock import Mock
 
@@ -260,6 +261,8 @@ class _Inline:
 def inline(monkeypatch):
     monkeypatch.setattr(sticker_sending.threading, "Thread", _Inline)
     monkeypatch.setattr(sticker_sending.wx, "CallAfter", lambda fn, *a: fn(*a))
+    monkeypatch.setattr(sticker_sending.threading, "Timer",
+                        lambda *_a: SimpleNamespace(start=lambda: None, cancel=lambda: None))
 
 
 ANA, BRUNO = "1@s.whatsapp.net", "2@s.whatsapp.net"
@@ -316,6 +319,28 @@ def test_the_chosen_sticker_goes_with_the_reply_and_back_to_the_text(inline, pic
     panel.main_window.output.assert_called_once_with("sticker_sent")
     panel._focus_composer.assert_called_once()
     assert panel._quoted_message is None
+
+
+def test_a_slow_send_is_announced_and_a_finished_one_is_not(monkeypatch):
+    monkeypatch.setattr(sticker_sending.wx, "CallAfter", lambda fn, *a: fn(*a))
+    monkeypatch.setattr(sticker_sending, "SLOW_SEND_S", 0.01)
+    panel, release, announced, ended = Panel(reply=None), Event(), Event(), Event()
+    said = []
+
+    def output(text):
+        said.append(text)
+        (announced if text == "sticker_sending" else ended).set()
+    panel.main_window.output = output
+    panel.main_window.send_sticker.side_effect = lambda *a, **k: release.wait(10)
+    panel._send_sticker(ANA, None, sticker=_sticker())
+    assert announced.wait(10)
+    release.set()
+    assert ended.wait(10)
+    assert said == ["sticker_sending", "sticker_sent"]
+    finished = Event()
+    finished.set()
+    panel._sticker_still_sending(finished)
+    assert len(said) == 2
 
 
 def test_the_sticker_goes_to_the_chat_the_picker_was_opened_from(inline, picker):

@@ -69,11 +69,13 @@ class OldStickerPacksMixin:
                 message_id = (record.get("key") or {}).get("id") if isinstance(record, dict) else ""
                 if message_id in found and old_sticker_packs.settle(record, *found[message_id]):
                     changed.add(message_id)
-        if not changed:
-            return
+        # saved even when no record is in memory any more: the id is not asked
+        # for again this session, and the database re-checks each row
         self._msg_bg_executor.submit(
             self._save_old_sticker_packs, set(chat_aliases(self, remote_jid)) | {remote_jid},
-            {i: answer for i, answer in found.items() if i in changed})
+            found)
+        if not changed:
+            return
         if opened.get("remoteJid") == remote_jid:
             panel.refresh_active_conversation_messages()
         self._schedule_set_chats()

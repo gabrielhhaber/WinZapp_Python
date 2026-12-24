@@ -54,7 +54,7 @@ class ModelSelectionMixin:
     def _model_source(self):
         """What lists the models: a function of the cancel token, made from the
         key the window holds. Raises DescriptionError when it cannot be asked.
-        The window of a local server overrides this (no key, an address)."""
+        The window of a local server overrides this (an address and an optional key)."""
         provider, key = self._provider, self._current_key()
         if not key:
             raise DescriptionError("credentials")

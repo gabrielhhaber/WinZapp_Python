@@ -17335,8 +17335,7 @@ msgstr ""
 "Alt+Shift+N: su un messaggio vocale o un video, esegui ciò che Invio e "
 "Spazio non fanno: trascrivilo localmente con Whisper nella sua riga "
 "nell'elenco oppure riproducilo, mettilo in pausa o aprilo quando Invio e "
-"Spazio sono impostati per la trascrizione (Impostazioni > "
-"Interfaccia)"
+"Spazio sono impostati per la trascrizione (Impostazioni > Interfaccia)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
@@ -17458,8 +17457,8 @@ msgid ""
 "save, clear and delete act on the whole selection whenever one exists."
 msgstr ""
 "Con l'opzione \"Sostituisci le scorciatoie con azioni in blocco quando si "
-"selezionano chat e messaggi\" abilitata (Impostazioni > Interfaccia),"
-" le scorciatoie come \"Inoltra\", \"Salva\", \"Cancella\" ed \"Elimina\" "
+"selezionano chat e messaggi\" abilitata (Impostazioni > Interfaccia), le "
+"scorciatoie come \"Inoltra\", \"Salva\", \"Cancella\" ed \"Elimina\" "
 "agiscono sull'intera selezione, se presente."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -18564,8 +18563,7 @@ msgid ""
 msgstr ""
 "Barra spaziatrice: riproduci/metti in pausa l'audio o il video selezionato. "
 "Quando è già presente una selezione, seleziona/deseleziona invece la chat o "
-"il messaggio attivo, se l'opzione è abilitata in Impostazioni, "
-"Interfaccia"
+"il messaggio attivo, se l'opzione è abilitata in Impostazioni, Interfaccia"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "shortcut_status_delete_label"
@@ -20575,6 +20573,12 @@ msgstr "&Invia"
 msgctxt "sticker_send_again"
 msgid "Send this sticker again"
 msgstr "Invia di nuovo questo adesivo"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/conversation_panel/sticker_sending.py
+msgctxt "sticker_sending"
+msgid "Sending sticker"
+msgstr "Invio dell'adesivo"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/sticker_sending.py

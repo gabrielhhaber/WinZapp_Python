@@ -1016,7 +1016,8 @@ class CallMedia(CallIngressMixin, CallNativeAudioMixin):
             call["connected"] = True
         self._note_answered(call_id)
         self._set_state(call_id, "ACTIVE", expected=expected)
-        self._ensure_audio(call_id, expected)
+        if not self._placed_while_closing(call_id):
+            self._ensure_audio(call_id, expected)
         return True
 
     # ---------------------------------------------------------- ongoing calls
@@ -1055,7 +1056,8 @@ class CallMedia(CallIngressMixin, CallNativeAudioMixin):
                                    "group": chat if chat.endswith("@g.us") else ""}
         self._note_answered(joined)
         self._set_state(joined, "ACTIVE")
-        self._ensure_audio(joined)
+        if not self._placed_while_closing(joined):
+            self._ensure_audio(joined)
         return joined
 
     # ------------------------------------------------------------ call links
@@ -1097,7 +1099,8 @@ class CallMedia(CallIngressMixin, CallNativeAudioMixin):
         # someone waiting for an admin is not in the call yet: meowcaller's
         # phase 4 brings ACTIVE (and the start of its duration) on admission
         self._set_state(joined, "CONNECTING" if answer.get("waiting") else "ACTIVE")
-        self._ensure_audio(joined)
+        if not self._placed_while_closing(joined):
+            self._ensure_audio(joined)
         return joined, answer
 
     def waiting_room(self, call_id):

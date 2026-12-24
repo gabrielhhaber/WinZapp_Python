@@ -21,6 +21,7 @@ from core.pending_timestamp import pending_send_timestamp
 from ui.conversation_panel.channel_conversation import refuse_in_channel
 from ui.conversation_panel.audio_playback import pause_voice_for_recording
 from main_window.typing_feedback import stop_typing_for_capture
+from core.media_save import write_file_atomically
 from core.message_queue import PendingMessage
 from core.message_resend import RESEND_PATH_KEY
 from ui.conversation_panel.typing_row import append_message_row, message_row_count
@@ -254,6 +255,15 @@ class VoiceRecordingMixin:
         if self._recording_pa is None and pyaudio is not None:
             try:
                 self._recording_pa = portaudio_session.start(pyaudio)
+            except portaudio_session.PortAudioBusy as exc:
+                # going on would wait for the same turn with no limit
+                logging.error("[audio] PortAudio is busy: %s", exc)
+                sound = getattr(self.main_window, "voicemsg_errorrecording_sound", None)
+                if sound is not None:
+                    sound.play()
+                (report or self.main_window.output)(
+                    self.main_window.i18n.t("voice_recording_device_failed"))
+                return
             except Exception as exc:
                 logging.error("[audio] Failed to initialize PyAudio: %s", exc)
 
@@ -1328,17 +1338,11 @@ class VoiceRecordingMixin:
         try:
             msv_path = os.path.join(
                 data_path("voice_messages"), new_local_id + ".msv")
-            with open(msv_path, "wb") as f_out:
-                f_out.write(encrypt(ogg_bytes or pcm_bytes, mw.key))
+            write_file_atomically(msv_path, encrypt(ogg_bytes or pcm_bytes, mw.key))
         except Exception as exc:
             logging.warning("[noise_reduction] could not save the local "
                             "copy of the pending handoff: %s", exc)
-            if msv_path is not None:
-                try:
-                    os.unlink(msv_path)
-                except OSError:
-                    pass
-                msv_path = None
+            msv_path = None
         # Fingerprint of the PROCESSED copy: its own later resend
         # validates it with the same single-stable-read rule. Skipped
         # quietly when unreadable — never claimed mandatory.
@@ -2574,8 +2578,8 @@ class VoiceRecordingMixin:
                 voice_messages_dir = data_path("voice_messages")
                 os.makedirs(voice_messages_dir, exist_ok=True)
                 local_audio_path = os.path.join(voice_messages_dir, f"{local_id}.msv")
-                with open(local_audio_path, "wb") as f_out:
-                    f_out.write(encrypt(ogg_bytes or audio_data, enc_key))
+                write_file_atomically(local_audio_path,
+                                      encrypt(ogg_bytes or audio_data, enc_key))
                 logging.info("[VOICE_TIMING] T+%.3fs — .msv saved in %.3fs",
                              _time.perf_counter() - _t0,
                              _time.perf_counter() - _t_msv)

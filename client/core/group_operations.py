@@ -108,8 +108,8 @@ def _names(jid, aliases):
     return {_canonical(k) for k in [jid, *(aliases or {}).get(jid, [])]}
 
 
-#: Longest the lookups of one unconfirmed add may take together: each may wait
-#: 5 s for the engine, and the dialog's buttons stay disabled meanwhile.
+#: No lookup of one unconfirmed add starts after this long: each may wait 5 s
+#: for the engine, and the dialog's buttons stay disabled meanwhile.
 LOOKUP_DEADLINE = 15.0
 
 

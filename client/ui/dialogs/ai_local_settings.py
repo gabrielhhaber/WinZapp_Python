@@ -48,6 +48,10 @@ def stage_key(drafts, deleted, provider, opened, draft):
     if opened["key"] and (old != new or not draft["key"]):
         drafts.pop(old, None)
         deleted.add(old)
+    if old != new and not draft["key"]:
+        # back to an address whose removal was only staged: its field is never
+        # filled, so keep the key it has
+        deleted.discard(new)
     if draft["key"] and (old != new or draft["key"] != opened["key"]):
         drafts[new] = draft["key"]
         deleted.discard(new)

@@ -944,7 +944,8 @@ class MediaFilesMixin:
         and nothing was said.
 
         It also saves a media the user has cleaned from WinZapp: the clean-up
-        is about what WinZapp keeps, and this keeps nothing.
+        is about what WinZapp keeps, and this keeps no copy of its own (with
+        "use the saved copy" on, only a link to the file the user chose).
         """
         msg_type = msg.get("messageType", "")
         msg_id   = msg.get("key", {}).get("id", "")

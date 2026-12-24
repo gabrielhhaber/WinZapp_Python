@@ -34,6 +34,10 @@ def sticker_menu_keys(msg) -> list:
 #: it, or its message is what was not found.
 REPLY_DONE = (UNCONFIRMED, "quoted_message_not_found")
 
+#: A send still going after this is announced: the phone may take 50 s to
+#: upload an expired sticker again, and silence invites a second send.
+SLOW_SEND_S = 2.0
+
 
 class StickerSendingMixin:
     """Choosing, sending and favouriting stickers."""
@@ -78,6 +82,10 @@ class StickerSendingMixin:
         source_key = (source_msg or {}).get("key") or None
         source_jid = self._sticker_chat(source_key) if source_key else ""
 
+        done = threading.Event()
+        slow = threading.Timer(SLOW_SEND_S, lambda: wx.CallAfter(self._sticker_still_sending, done))
+        slow.daemon = True
+
         def run():
             lost = None
             try:
@@ -88,8 +96,16 @@ class StickerSendingMixin:
                 code = getattr(exc, "code", "")
                 said = window.i18n.t(error_key(code, "sticker_error_send"))
                 lost = None if code in REPLY_DONE else quoted
+            done.set()
+            slow.cancel()
             wx.CallAfter(self._sticker_send_ended, said, remote_jid, lost)
+        slow.start()
         threading.Thread(target=run, daemon=True, name="sticker-send").start()
+
+    def _sticker_still_sending(self, done):
+        """GUI thread: say that the send goes on, unless it has ended."""
+        if not done.is_set():
+            self.main_window.output(self.main_window.i18n.t("sticker_sending"))
 
     def _sticker_send_ended(self, said, remote_jid, lost_reply):
         """Say how it went; a sticker that was not sent gives its reply back,

@@ -20286,6 +20286,12 @@ msgstr "Bu çıkartmayı yeniden gönder"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/sticker_sending.py
+msgctxt "sticker_sending"
+msgid "Sending sticker"
+msgstr "Çıkartma gönderiliyor"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/conversation_panel/sticker_sending.py
 msgctxt "sticker_sent"
 msgid "Sticker sent"
 msgstr "Çıkartma gönderildi"

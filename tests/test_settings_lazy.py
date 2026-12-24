@@ -229,6 +229,9 @@ class _Dialog(LazyUnitsMixin):
     def _load_values(self, unit):
         self.loaded.append((unit, self._loading_values))
 
+    def Centre(self):
+        pass
+
 
 @pytest.fixture
 def units(monkeypatch):
@@ -633,6 +636,7 @@ class TestThePageTheWindowOpensOn:
         dialog = _Dialog()
         dialog._fitted_pages = set()
         dialog._fit_page = lambda page: calls.append("fit")
+        dialog.Centre = lambda: calls.append("centre")
         dialog._general_page = page = _Page(calls)
         dialog._notebook = types.SimpleNamespace(
             GetPage=lambda index: page, GetSelection=lambda: selection)
@@ -649,7 +653,8 @@ class TestThePageTheWindowOpensOn:
         dialog = self._dialog(calls)
         dialog._build_shown_page()
         assert dialog.built == ["general"]
-        assert calls == ["freeze", "fit", "thaw"]
+        # centred again once it has grown, or its bottom can be off screen
+        assert calls == ["freeze", "fit", "thaw", "centre"]
 
     def test_a_window_already_closed_builds_nothing(self, units, monkeypatch):
         dialog = self._dialog([])
