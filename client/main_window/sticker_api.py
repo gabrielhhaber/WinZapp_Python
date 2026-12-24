@@ -97,7 +97,7 @@ class StickerApiMixin:
 
     def _post_sticker(self, payload: dict) -> dict:
         # The engine may ask the phone for an expired file first (up to 55 s on
-        # Neonize, media_retry.BUDGET, and 58 s on WPPConnect, LAST_START_MS in
+        # Neonize, media_retry.BUDGET, and 48 s on WPPConnect, LAST_START_MS in
         # stickersController.ts): giving up before it does would say
         # "not sent" of a sticker that then goes out.
         try:

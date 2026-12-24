@@ -23,10 +23,10 @@ const KNOWN_ERRORS = new Set([
 
 /** Why an expired file cannot be had at all; any other reason may pass. */
 const FOR_GOOD = new Set(['gone', 'not_found', 'no_message', 'sound_gone']);
-/** The client waits 90 s (SEND_TIMEOUT) and the second try can take 30 s to
- * download the file: later than this, the sticker could leave after the client
- * gave up on it. */
-const LAST_START_MS = 58000;
+/** The client waits 90 s (SEND_TIMEOUT); the connection check before the route
+ * can take 8 s and the second try 30 s to download the file: later than this,
+ * the sticker could leave after the client gave up on it. */
+const LAST_START_MS = 48000;
 
 function text(value: unknown, max = 512): string {
   return typeof value === 'string' ? value.slice(0, max) : '';
