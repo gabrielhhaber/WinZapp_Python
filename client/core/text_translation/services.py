@@ -29,6 +29,7 @@ import re
 from urllib.parse import quote, urlsplit
 
 from core.ai_media.errors import DescriptionError
+from core.ai_media.local_url import is_loopback_host
 from core.ai_media.providers import Request
 from core.ai_media.service import post_answer
 
@@ -137,7 +138,9 @@ def build_request(service, key, text, target, source=None, base_url="", region="
         body = {"q": text, "source": origin or "auto", "target": to, "format": "text"}
         if key:
             body["api_key"] = key
-        return (Request(service_base(base_url) + "/translate", {}, body),
+        base = service_base(base_url)
+        return (Request(base + "/translate", {}, body,
+                        loopback=is_loopback_host(urlsplit(base).hostname)),
                 lambda answer: _first(answer, "translatedText"))
     if service == DEEPL:
         host = "api-free.deepl.com" if key.endswith(":fx") else "api.deepl.com"

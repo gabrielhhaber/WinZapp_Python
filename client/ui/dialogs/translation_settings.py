@@ -19,8 +19,8 @@ from core.i18n import LANGUAGE_NAMES
 from core.message_translation import (
     AGE_CHOICES_MINUTES, CUSTOM, DISPLAY_MODES, LOCAL, LOCAL_LLM_URLS, PROVIDER_NAMES, SCOPE_ALL,
     SCOPE_SELECTED, TranslationSettings, check_request, credential_id, default_model, default_url,
-    is_ai, list_models, model_test_identity, needs_key, sends_text_out, translate,
-    translation_model_ready, uses_key,
+    is_ai, list_models, model_test_identity, needs_key, saved_identity, sends_text_out,
+    translate, translation_model_ready, uses_key,
 )
 from core.text_translation import languages, services
 from ui.dialogs.translation_local_models import TranslationLocalModelsMixin
@@ -62,7 +62,8 @@ class TranslationSettingsDialog(TranslationLocalModelsMixin, wx.Dialog):
         self._i18n, self._t, self._get_key = i18n, i18n.t, get_key
         self._speak_output = speak_output
         self._initial = config
-        self._tested_model = model_test_identity(config) if config.model_tested else None
+        self._initial_identity = saved_identity(config)
+        self._tested_model = self._initial_identity if config.model_tested else None
         self._token = None
         self._alive = True
         self._labels = {}
@@ -262,7 +263,7 @@ class TranslationSettingsDialog(TranslationLocalModelsMixin, wx.Dialog):
         if config.automatic and config.scope == SCOPE_ALL and sends_text_out(config.provider) and (
                 not self._initial.automatic or not self._initial.all_accounts_confirmed
                 or self._initial.scope != SCOPE_ALL
-                or credential_id(self._initial) != credential_id(config)):
+                or self._initial_identity[0] != credential_id(config)):
             prompt = self._t("translation_auto_all_confirm").format(
                 provider=provider_label(self._t, config.provider))
             if wx.MessageBox(prompt, self.GetTitle(), wx.YES_NO | wx.NO_DEFAULT, self) != wx.YES:

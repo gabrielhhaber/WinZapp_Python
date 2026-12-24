@@ -280,6 +280,23 @@ def test_translation_reaches_a_server_on_this_computer_without_a_proxy(monkeypat
     assert http.trust_env is not direct
 
 
+@pytest.mark.parametrize("url, direct", [
+    ("http://localhost:5000", True), ("http://[::1]:5000", True),
+    ("http://192.168.0.9:5000", False), ("https://translate.example.org", False)])
+def test_libretranslate_on_this_computer_is_reached_without_a_proxy_too(url, direct):
+    from core.text_translation import services
+    request, _ = services.build_request("libretranslate", "key", "hi", "pt", base_url=url)
+    assert request.loopback is direct
+
+
+def test_a_saved_address_no_longer_accepted_can_still_be_corrected():
+    """The window compares with it: raising there left it unable to open."""
+    saved = mt.TranslationSettings("custom_openai", "m", "Portuguese", "https://a.test/x%20y")
+    usable = mt.TranslationSettings("custom_openai", "m", "Portuguese", "https://a.test/v1")
+    assert mt.saved_identity(saved) == (None, "m")
+    assert mt.saved_identity(usable) == mt.model_test_identity(usable) != mt.saved_identity(saved)
+
+
 def translation_window(url, provider="custom_openai"):
     """TranslationSettingsDialog's own request on plain fields: what it said."""
     from types import SimpleNamespace

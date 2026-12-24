@@ -252,6 +252,15 @@ def model_test_identity(config):
     return credential_id(config), config.model
 
 
+def saved_identity(config):
+    """``model_test_identity`` of saved settings, or (None, model) when their
+    address is one no longer accepted: it is then equal to no usable one."""
+    try:
+        return model_test_identity(config)
+    except DescriptionError:
+        return None, config.model
+
+
 def translation_model_ready(config):
     if config.provider == LOCAL:
         return local_store.is_installed(local_catalog.get_model(config.model))
