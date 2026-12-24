@@ -15,7 +15,11 @@ import time
 import wx
 from core import media_failure
 from core.audio_transcode import export_audio_as_mp3
-from core.media_link import link_cache_to_saved_copy, use_saved_copy_enabled
+from core.media_link import (
+    can_be_fetched_again,
+    link_cache_to_saved_copy,
+    use_saved_copy_enabled,
+)
 from core.media_save import (
     drive_label,
     is_disk_full,
@@ -210,10 +214,10 @@ class MediaFilesMixin:
             suffix = ".jpg" if kind == "image" else ".mp4"
 
         def _loader():
-            if not os.path.isfile(media_path):
+            if not is_usable_cache_file(media_path):
                 wx.CallAfter(self.main_window.output, self.main_window.i18n.t("downloading"))
                 self.main_window.handle_media_message(msg)
-            if not os.path.isfile(media_path):
+            if not is_usable_cache_file(media_path):
                 raise FileNotFoundError(media_path)
             with open(media_path, "rb") as fh:
                 return decrypt_bytes(fh.read(), self.main_window.key)
@@ -342,7 +346,7 @@ class MediaFilesMixin:
                 (msg.get("key") or {}).get("id", ""), exc,
             )
 
-        if os.path.isfile(media_path):
+        if is_usable_cache_file(media_path):
             return True
 
         logging.info(
@@ -762,7 +766,7 @@ class MediaFilesMixin:
             )
             return False
         except OSError as exc:
-            logging.warning("[Show in folder] could not reveal %s: %s", path, exc)
+            logging.warning("[Show in folder] could not reveal the file: %s", type(exc).__name__)
             self.main_window.output(
                 self.main_window.i18n.t("show_in_folder_failed"), interrupt=True
             )
@@ -913,6 +917,9 @@ class MediaFilesMixin:
         first put a full encrypted copy on C: too. That is how a 424 MB
         document saved to D:\\ was lost — C: was full, the cache write failed
         and nothing was said.
+
+        It also saves a media the user has cleaned from WinZapp: the clean-up
+        is about what WinZapp keeps, and this keeps nothing.
         """
         msg_type = msg.get("messageType", "")
         msg_id   = msg.get("key", {}).get("id", "")
@@ -923,20 +930,22 @@ class MediaFilesMixin:
             content = self._download_media_for_save(msg)
             if content is None:
                 return
+        # An MP3 export is a converted file, not the message's own: it can never
+        # stand in for the cache.
+        link = (not as_mp3 and can_be_fetched_again(msg)
+                and use_saved_copy_enabled(getattr(self.main_window, "settings", None)))
         try:
             if as_mp3:
                 export_audio_as_mp3(self.main_window._find_api_ffmpeg(), content, save_path)
             else:
-                write_file_atomically(save_path, content)
+                written_at = write_file_atomically(save_path, content, durable=link)
             # Show in folder follows the copy the user explicitly chose, not
             # the encrypted .wzmedia/.msv cache that supplied its contents.
             msg["_saved_media_path"] = os.path.abspath(save_path)
             wx.CallAfter(self._on_media_saved_as, msg)
-            # An MP3 export is a converted file, not the message's own: it can
-            # never stand in for the cache.
-            if not as_mp3 and use_saved_copy_enabled(getattr(self.main_window, "settings", None)):
-                if not link_cache_to_saved_copy(cached_media_path(msg_type, msg_id), save_path):
-                    logging.info("[Save As] %s: cache not linked to the saved copy", msg_id)
+            if link and not link_cache_to_saved_copy(
+                    cached_media_path(msg_type, msg_id), save_path, content, written_at):
+                logging.info("[Save As] %s: cache not linked to the saved copy", msg_id)
         except Exception as exc:
             logging.warning("[Save As] %s not written (%s)", msg_id, type(exc).__name__)
             wx.CallAfter(
@@ -982,7 +991,10 @@ class MediaFilesMixin:
         is a raw Python error naming a path."""
         i18n = self.main_window.i18n
         if is_disk_full(exc):
-            return i18n.t("save_as_disk_full").format(drive=drive_label(save_path))
+            # An MP3 export is out of room on its working copy's disk: FFmpeg
+            # writes the rest and never says why it failed.
+            full = tempfile.gettempdir() if as_mp3 else save_path
+            return i18n.t("save_as_disk_full").format(drive=drive_label(full))
         if as_mp3:
             return i18n.t("save_mp3_failed")
         folder = os.path.dirname(os.path.abspath(save_path))

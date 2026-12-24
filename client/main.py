@@ -54,6 +54,7 @@ from core.utils import generate_and_save_key, retrieve_key
 from ui.shortcut_bindings import make_shortcut_table
 from core.transcription import cuda_runtime, temp_sweep
 import update_temp_sweep
+from core.media_save import start_partial_sweep
 from app_paths import resource_path, data_path, global_dir as _global_dir
 from core.message_queue import MessageQueue
 import wx
@@ -494,6 +495,7 @@ class MainWindow(
         # What past updates left in %TEMP% (a full copy of every release
         # installed so far), off the startup path.
         update_temp_sweep.start_background_sweep()
+        start_partial_sweep((data_path("media"), data_path("voice_messages")))
 
         #Initialize sound system
         logging.info("MainWindow: Initializing sound system...")

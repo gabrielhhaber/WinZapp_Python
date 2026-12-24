@@ -35,6 +35,7 @@ from core.ai_media.errors import DescriptionError
 from core.ai_media import usage as ai_usage
 from core.ai_media.service import Operation, run_chain
 from core.ai_media.transcript import spoken_answer
+from core.media_link import linked_size
 from core.transcription import auto_queue
 from core.transcription import stored as stored_transcription
 from core.utils import decrypt_bytes
@@ -172,7 +173,7 @@ class AutoAIMediaMixin:
             cap = limit * 4 // 3 + 1024
             with open(path, "rb") as stream:
                 encrypted = stream.read(cap + 1)
-            if len(encrypted) > cap:
+            if len(encrypted) > cap or linked_size(encrypted) > limit:
                 return
             info = (msg.get("message") or {}).get(msg_type) or {}
             mime = str(info.get("mimetype") or "") if isinstance(info, dict) else ""

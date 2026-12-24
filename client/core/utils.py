@@ -1648,8 +1648,8 @@ def decrypt_bytes(encrypted_data, key):
     # A media cache file may be a link to the user's Save As copy instead of
     # an encrypted copy (core/media_link.py): every cache reader comes
     # through here, so this is the one place that has to know.
-    from core.media_link import LINK_MAGIC, read_linked
-    if isinstance(encrypted_data, (bytes, bytearray)) and encrypted_data.startswith(LINK_MAGIC):
+    from core.media_link import is_link, read_linked
+    if is_link(encrypted_data):
         return read_linked(encrypted_data)
     fernet = Fernet(key)
     return fernet.decrypt(encrypted_data)

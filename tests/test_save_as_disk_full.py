@@ -63,7 +63,7 @@ class TestWriteFileAtomically:
         target = tmp_path / "sounds.rar"
         write_file_atomically(str(target), b"conteudo")
         assert target.read_bytes() == b"conteudo"
-        assert not (tmp_path / "sounds.rar.part").exists()
+        assert [p.name for p in tmp_path.iterdir()] == ["sounds.rar"]
 
     def test_a_failed_write_leaves_nothing_behind(self, tmp_path, monkeypatch):
         target = tmp_path / "sounds.rar"
@@ -82,7 +82,7 @@ class TestWriteFileAtomically:
         with pytest.raises(TypeError):
             write_file_atomically(str(target), "not bytes")
         assert target.read_bytes() == b"antigo"
-        assert not (tmp_path / "sounds.rar.part").exists()
+        assert [p.name for p in tmp_path.iterdir()] == ["sounds.rar"]
 
 
 class TestIsUsableCacheFile:
@@ -245,7 +245,7 @@ class TestTheUserIsTold:
         assert len(ui_calls) == 1
 
     def test_a_full_disk_is_named(self, tmp_path, cache_path, ui_calls, monkeypatch):
-        def _full(path, data):
+        def _full(path, data, **kwargs):
             raise _disk_full()
 
         monkeypatch.setattr(media_files_module, "write_file_atomically", _full)
@@ -259,7 +259,7 @@ class TestTheUserIsTold:
     def test_any_other_write_failure_is_a_sentence_not_a_python_error(
         self, tmp_path, cache_path, ui_calls, monkeypatch
     ):
-        def _denied(path, data):
+        def _denied(path, data, **kwargs):
             raise PermissionError(errno.EACCES, "Permission denied", path)
 
         monkeypatch.setattr(media_files_module, "write_file_atomically", _denied)
@@ -267,6 +267,15 @@ class TestTheUserIsTold:
         _stub(_FakeMainWindow())._save_message_media(_msg(), str(tmp_path / "sounds.rar"))
 
         assert ui_calls == ["save_as_write_failed"]
+
+    def test_an_mp3_export_out_of_room_names_the_temporary_folders_disk(self, monkeypatch):
+        monkeypatch.setattr(media_files_module.tempfile, "gettempdir", lambda: "T:\\tmp")
+        monkeypatch.setattr(media_files_module, "drive_label", lambda path: path)
+        stub = _stub(_FakeMainWindow())
+        stub.main_window.i18n = types.SimpleNamespace(
+            t=lambda key: "{drive}" if key == "save_as_disk_full" else key)
+        assert stub._save_failure_text(_disk_full(), "D:\\a.mp3", True) == "T:\\tmp"
+        assert stub._save_failure_text(_disk_full(), "D:\\a.ogg", False) == "D:\\a.ogg"
 
     def test_offline_says_so_without_an_error_box(self, tmp_path, cache_path, ui_calls):
         main_window = _FakeMainWindow(connected=False)

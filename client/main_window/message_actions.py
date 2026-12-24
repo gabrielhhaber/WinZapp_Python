@@ -20,6 +20,7 @@ from core.message_edit import (
 from core.forward_copy import post_forward
 from core.forward_fallback import forward_fallback
 from core.link_preview import message_link_preview
+from core.media_save import is_usable_cache_file
 from core.utils import is_voice_message
 from app_paths import data_path
 
@@ -475,10 +476,10 @@ class MessageActionsMixin:
             return self.forward_message(msg_key.get("remoteJid", ""), msg_key, target_jid)
 
         media_path = data_path("media", f"{msg_id}.wzmedia")
-        if not os.path.isfile(media_path):
+        if not is_usable_cache_file(media_path):
             self.output(self.i18n.t("downloading_media"))
             success = self.handle_media_message(msg)
-            if not success and not os.path.isfile(media_path):
+            if not success and not is_usable_cache_file(media_path):
                 logging.error(f"[resend_media] Failed to download media for {msg_id}")
                 return False
 
@@ -532,7 +533,7 @@ class MessageActionsMixin:
 
             return success
         except Exception as exc:
-            logging.error(f"[resend_media] Error decrypting or sending {msg_id}: {exc}")
+            logging.error("[resend_media] Error decrypting or sending %s: %s", msg_id, type(exc).__name__)
             return False
 
     def mark_audio_message_played(self, msg: dict, skip_panel_refresh: bool = False):

@@ -16,6 +16,7 @@ import base64
 import logging
 import os
 
+from core.media_link import linked_size, read_link_file
 from core.media_on_disk import stored_path
 from core.media_save import is_usable_cache_file
 from core.utils import decrypt_bytes
@@ -49,7 +50,9 @@ def copy_path(msg) -> str:
     except RuntimeError:        # no active account
         return ""
     # Fernet's text is 4/3 of the file
-    if path and is_usable_cache_file(path) and os.path.getsize(path) <= MAX_BYTES * 4 // 3 + 1024:
+    if (path and is_usable_cache_file(path)
+            and os.path.getsize(path) <= MAX_BYTES * 4 // 3 + 1024
+            and linked_size(read_link_file(path)) <= MAX_BYTES):
         return path
     return ""
 
