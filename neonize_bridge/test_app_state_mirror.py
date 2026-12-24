@@ -84,6 +84,38 @@ def test_seeded_survives_a_restart(tmp_path):
     assert again.seeded("regular") and again.wait_seeded("regular", 0)
 
 
+def test_an_index_added_later_needs_a_full_sync_of_its_own(tmp_path):
+    """An account linked before favoriteSticker was kept has regular_low marked
+    complete: its older favourites come only with another full sync."""
+    path = str(tmp_path / "a.db")
+    old = asm.Mirror(path)
+    old._conn.execute("INSERT INTO seeded(collection, at) VALUES('regular_low', 1)")
+    old._conn.commit()
+    old.close()
+    m = asm.Mirror(path)
+    assert m.seeded("regular_low") and not m.seeded("regular_low", "favoriteSticker")
+    m.full_sync_completed("regular_low")
+    assert m.seeded("regular_low", "favoriteSticker")
+    assert asm.Mirror(path).seeded("regular_low", "favoriteSticker")
+    assert not m.seeded("regular", "favoriteSticker")
+
+
+def test_seeding_an_index_downloads_a_collection_already_complete_without_it(tmp_path):
+    s = session(tmp_path)
+    mirror = asm.mirror_of(s)
+    mirror._event("regular_low").set()
+
+    def repair(name, force=True):
+        s.repairs.append((name, force))
+        threading.Timer(0.05, mirror.full_sync_completed, (name,)).start()
+        return True
+    s.repair_collection = repair
+    assert asm.ensure_seeded(s, "regular_low") and s.repairs == []
+    for _ in range(2):
+        assert asm.ensure_seeded(s, "regular_low", timeout=2, name="favoriteSticker")
+    assert s.repairs == [("regular_low", True)]
+
+
 class FakeClient:
     def __init__(self, refuse_first=None):
         self.patches = []

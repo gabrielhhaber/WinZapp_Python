@@ -13,6 +13,10 @@ from core.api_client import api_get, api_post
 from core.sticker_picker import answer_list
 
 
+#: seconds: above the engine's own budget for finding the file and sending it
+SEND_TIMEOUT = 90
+
+
 class StickerError(Exception):
     def __init__(self, code=""):
         super().__init__(code or "sticker_error")
@@ -68,7 +72,10 @@ class StickerApiMixin:
         if quoted_key and quoted_key.get("id"):
             payload["quotedMessageId"] = self._serialize_msg_id(
                 payload["phone"], quoted_key, quoted)
-        return self._stickers_call("send", payload, timeout=40).get("response") or {}
+        # The engine may ask the phone for an expired file first (up to 55 s on
+        # Neonize, media_retry.BUDGET): giving up before it does would say
+        # "not sent" of a sticker that then goes out.
+        return self._stickers_call("send", payload, timeout=SEND_TIMEOUT).get("response") or {}
 
     def set_sticker_favorite(self, favorite: bool, sticker: dict = None,
                              source_jid: str = "", msg_key: dict = None) -> None:

@@ -19,6 +19,12 @@ AudioMessage does, so one is copied into the other through its bytes.
 Recent stickers are the ones this account sent, from any of its devices,
 kept by the store (store.py, recent_stickers).
 
+A favourite's entry has only the file's fields. What it shows (emojis, label,
+animated) comes from the store, which remembers it for every sticker seen in a
+chat or favourited here (`sticker_words`): without it the list reads "sticker 1,
+sticker 2", and a favourite sent from it would lose those words for everyone.
+The file itself is checked before a send (sticker_files.py).
+
 The pure functions are at the top (tested in test_stickers.py);
 `register_routes` wires the routes to the server.
 """
@@ -31,6 +37,7 @@ import time
 from aiohttp import web
 
 import responses
+import sticker_files
 
 log = logging.getLogger("bridge")
 
@@ -251,6 +258,26 @@ def favorite_mutation(descriptor, favorite, now_ms, device=0):
             favorite_value(descriptor, favorite, now_ms, device), False)
 
 
+def with_words(descriptor, words) -> dict:
+    """`descriptor` plus the `words` ({filehash: what the sticker shows}) it does
+    not say itself."""
+    return {**words.get(descriptor.get("filehash") or descriptor.get("id"), {}), **descriptor}
+
+
+def known_words(db, filehashes) -> dict:
+    """What the store knows the stickers `filehashes` show: the words it
+    remembers, else those of the recent stickers (kept before it did)."""
+    from store import sticker_words_of
+    wanted = set(filehashes)
+    found = db.sticker_words(wanted)
+    if wanted - set(found):
+        for recent in recents_of(db.recent_stickers(RECENT_LIMIT)):
+            words = sticker_words_of(recent)
+            if words and recent["filehash"] in wanted:
+                found.setdefault(recent["filehash"], words)
+    return found
+
+
 def favorites_of(entries) -> list:
     """The mirror's favoriteSticker entries -> descriptors, newest first."""
     rows = []
@@ -326,9 +353,16 @@ def register_routes(r, *, session, ok, destination_of, store_sent, announce_copy
     def favorites(s):
         if not app_state_mirror.supported():
             raise RuntimeError("this neonize build does not mirror the app state")
-        if not app_state_mirror.ensure_seeded(s, FAVORITE_COLLECTION):
+        # by name: an account linked before the bridge kept this index has the
+        # collection marked complete, without its older favourites
+        if not app_state_mirror.ensure_seeded(s, FAVORITE_COLLECTION, name=FAVORITE_INDEX):
             raise RuntimeError("favourite stickers not synced yet")
         return favorites_of(app_state_mirror.mirror_of(s).entries(FAVORITE_INDEX))
+
+    def named_favorites(s):
+        listed = favorites(s)
+        words = known_words(s.db, [d["filehash"] for d in listed])
+        return [with_words(d, words) for d in listed]
 
     def message_sticker(s, serialized):
         sticker = stored_sticker(s.db.media_record(message_id_of(serialized)))
@@ -341,7 +375,7 @@ def register_routes(r, *, session, ok, destination_of, store_sent, announce_copy
         if not connected(s):
             return responses.disconnected()
         try:
-            return ok(status="success", response=await in_thread(favorites, s))
+            return ok(status="success", response=await in_thread(named_favorites, s))
         except Exception as e:
             log.exception("stickers/favorites")
             return error(e, 503, "stickers_unavailable")
@@ -355,13 +389,14 @@ def register_routes(r, *, session, ok, destination_of, store_sent, announce_copy
         s = session(req)
         try:
             body = await req.json()
-            destination = destination_of(body["phone"])
+            destination, descriptor = destination_of(body["phone"]), None
             if body.get("messageId"):
                 sticker = await in_thread(message_sticker, s, body["messageId"])
                 if sticker.HasField("contextInfo"):
                     sticker.ClearField("contextInfo")
             else:
-                sticker = sticker_message(body.get("sticker"))
+                descriptor = body.get("sticker")
+                sticker = sticker_message(descriptor)
         except LookupError as e:
             return error(e, 404, "sticker_message_not_found")
         except (KeyError, ValueError, TypeError) as e:
@@ -371,6 +406,18 @@ def register_routes(r, *, session, ok, destination_of, store_sent, announce_copy
             return error("stickers are not sent to channels from here", 422, "sticker_not_sendable")
         if not connected(s):
             return responses.disconnected()
+        try:
+            if descriptor is not None:
+                words = await in_thread(known_words, s.db, [_b64(sticker.fileSHA256)])
+                sticker = sticker_message(with_words(descriptor, words))
+            await sticker_files.ready_to_send(
+                s, sticker, str(body.get("messageId") or ""), in_thread)
+        except sticker_files.Unsendable as e:
+            log.info("sticker not sent: its file is gone")
+            return error(e, 422, "sticker_not_sendable")
+        except Exception as e:
+            log.exception("stickers/send: file")
+            return error(e, 503, "sticker_send_failed")
         context = None
         if body.get("quotedMessageId"):
             context = quoted_context(s, str(body["quotedMessageId"]))
@@ -411,6 +458,8 @@ def register_routes(r, *, session, ok, destination_of, store_sent, announce_copy
         except Exception as e:
             log.exception("stickers/favorite")
             return error(e, 503, "stickers_unavailable")
+        if want:
+            await in_thread(s.db.keep_sticker_words, mutation[0][1], time.time(), descriptor)
         return ok(status="success", response={"favorite": want})
 
     async def favorite_state(req):

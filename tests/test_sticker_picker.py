@@ -247,3 +247,15 @@ def test_toggling_a_favorite_turns_the_state_around(inline):
     panel._toggle_sticker_favorite({"key": key})
     assert panel.main_window.set_sticker_favorite.call_args.args == (False,)
     assert panel.main_window.output.call_args.args == ("sticker_favorite_removed",)
+
+
+def test_a_send_outlasts_the_engine_asking_the_phone_for_the_file():
+    """Giving up first would say "not sent" of a sticker that then goes out."""
+    import re
+    from pathlib import Path
+
+    from main_window.sticker_api import SEND_TIMEOUT
+    source = (Path(__file__).resolve().parents[1] / "neonize_bridge" / "media_retry.py"
+              ).read_text(encoding="utf-8")
+    budget = float(re.search(r"^BUDGET = ([\d.]+)", source, re.M)[1])
+    assert SEND_TIMEOUT >= budget + 30

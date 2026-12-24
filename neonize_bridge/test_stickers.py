@@ -205,3 +205,201 @@ def test_the_send_route_takes_a_recipient_given_as_a_list():
     send = next(h for p, h in routes.items() if p.endswith("send"))
     asyncio.run(send(Request()))
     assert seen == [["1203@g.us"]]
+
+
+# ── what a favourite shows ───────────────────────────────────────────────────
+
+def _message(id_, ts, filehash=HASH, **extra):
+    return {"id": {"id": id_}, "t": ts, "type": "sticker", "fromMe": False,
+            "filehash": filehash, **extra}
+
+
+def test_the_store_remembers_what_every_sticker_shows(tmp_path):
+    db = Store(str(tmp_path / "bridge.db"))
+    db.message("1@g.us", _message("A", 1, emojis=["😀"], isAnimated=True), b"")
+    db.message("1@g.us", _message("B", 2), b"")           # says nothing: forgets nothing
+    db.message("1@g.us", {**_message("C", 3, "other", emojis=["🎉"]), "type": "image"}, b"")
+    assert db.sticker_words([HASH, "other"]) == {HASH: {"emojis": ["😀"], "isAnimated": True}}
+
+
+def test_the_remembered_words_are_bounded_oldest_first(tmp_path, monkeypatch):
+    import store
+    monkeypatch.setattr(store, "STICKER_WORDS_KEPT", 3)
+    db = Store(str(tmp_path / "bridge.db"))
+    for n in range(5):
+        db.message("1@g.us", _message(f"M{n}", n, f"h{n}", emojis=["😀"]), b"")
+    assert set(db.sticker_words([f"h{n}" for n in range(5)])) == {"h2", "h3", "h4"}
+
+
+def test_words_fill_only_what_the_descriptor_does_not_say():
+    words = {HASH: {"emojis": ["😀"], "isAnimated": True}}
+    assert stickers.with_words(_descriptor(), words)["emojis"] == ["😀"]
+    assert stickers.with_words(_descriptor(emojis=["🎉"]), words)["emojis"] == ["🎉"]
+    assert stickers.with_words(_descriptor(), {}) == _descriptor()
+
+
+def test_words_come_from_the_recent_stickers_kept_before_them(tmp_path):
+    db = Store(str(tmp_path / "bridge.db"))
+    db._conn.execute("INSERT INTO recent_stickers VALUES (?,?,?)",
+                     (HASH, 1, _raw(_descriptor(emojis=["😀"]))))
+    assert stickers.known_words(db, [HASH]) == {HASH: {"emojis": ["😀"]}}
+
+
+# ── the send and favourite routes, over a fake client ────────────────────────
+
+ANIMATED = b"RIFF\x00\x00\x00\x00WEBPVP8X\x0a\x00\x00\x00\x02" + b"\x00" * 9
+STILL = ANIMATED.replace(b"\x0a\x00\x00\x00\x02", b"\x0a\x00\x00\x00\x10")
+
+
+class _Bridge:
+    """The sticker routes wired to a session whose downloads answer `files`:
+    bytes, or an exception to raise, in order (the last one repeats)."""
+
+    def __init__(self, tmp_path, *files, sound=b"sound"):
+        from types import SimpleNamespace as N
+        self.sent, self.uploads, self.routes = [], [], {}
+        files = list(files)
+
+        def download_any(message):
+            answer = sound if message.HasField("audioMessage") else (
+                files.pop(0) if len(files) > 1 else files[0])
+            if isinstance(answer, Exception):
+                raise answer
+            return answer
+
+        def upload(data, kind):
+            self.uploads.append(data)
+            return N(url="https://mmg.whatsapp.net/new", DirectPath="/v/new.enc",
+                     MediaKey=b"n" * 32, FileEncSHA256=b"N" * 32,
+                     FileSHA256=b"h" * 32, FileLength=len(data))
+
+        def send_message(destination, message):
+            self.sent.append(message)
+            return N(ID="3EB0SENT", Message=message)
+
+        self.s = N(client=N(download_any=download_any, upload=upload,
+                            send_message=send_message),
+                   status="CONNECTED", db=Store(str(tmp_path / "bridge.db")),
+                   folder=str(tmp_path))
+        bridge = self
+
+        class Router:
+            def add_get(self, path, handler):
+                bridge.routes[path.rsplit("stickers/", 1)[1]] = handler
+            add_post = add_get
+        from aiohttp import web
+        stickers.register_routes(
+            Router(), session=lambda req: self.s,
+            ok=lambda **body: web.json_response(body),
+            destination_of=lambda phone: N(Server="g.us"),
+            store_sent=lambda s, d, r: web.json_response({"status": "success"}),
+            announce_copy=lambda s, i: None, quoted_context=lambda s, q: None)
+
+    def post(self, route, body):
+        import asyncio
+        import json
+
+        class Request:
+            async def json(self):
+                return body
+        answer = asyncio.run(self.routes[route](Request()))
+        return answer.status, json.loads(answer.body)
+
+    def store(self, descriptor):
+        self.s.db.message("1@g.us", _message("ABC", 5), _raw(descriptor))
+        return "false_1@g.us_ABC_2@lid"
+
+
+GONE = RuntimeError("download failed with status code 403")
+
+
+def test_a_favourite_sent_keeps_the_words_and_the_animation(tmp_path):
+    bridge = _Bridge(tmp_path, ANIMATED)
+    bridge.s.db.keep_sticker_words(HASH, 1, {"emojis": ["😀"], "accessibilityLabel": "A cat"})
+    status, _ = bridge.post("send", {"phone": "1@g.us", "sticker": _descriptor()})
+    (message,) = bridge.sent
+    assert status == 200 and bridge.uploads == []
+    assert message.stickerMessage.emojis == "😀"
+    assert message.stickerMessage.accessibilityLabel == "A cat"
+    assert message.stickerMessage.isAnimated
+
+
+def test_a_still_sticker_is_not_called_animated(tmp_path):
+    bridge = _Bridge(tmp_path, STILL)
+    bridge.post("send", {"phone": "1@g.us", "sticker": _descriptor()})
+    assert not bridge.sent[0].stickerMessage.isAnimated
+
+
+def test_a_sticker_whose_file_is_gone_is_refused_not_sent(tmp_path):
+    bridge = _Bridge(tmp_path, GONE)
+    status, body = bridge.post("send", {"phone": "1@g.us", "sticker": _descriptor()})
+    assert (status, body["code"]) == (422, "sticker_not_sendable")
+    assert bridge.sent == []
+
+
+def test_a_sticker_whose_sound_is_gone_is_refused_not_sent_mute(tmp_path):
+    bridge = _Bridge(tmp_path, STILL, sound=GONE)
+    status, body = bridge.post("send", {"phone": "1@g.us",
+                                        "sticker": _descriptor(stickerAudio=_sound())})
+    assert (status, body["code"]) == (422, "sticker_not_sendable") and bridge.sent == []
+
+
+def test_a_network_failure_is_not_said_to_be_a_missing_file(tmp_path):
+    bridge = _Bridge(tmp_path, RuntimeError("i/o timeout"))
+    status, body = bridge.post("send", {"phone": "1@g.us", "sticker": _descriptor()})
+    assert (status, body["code"]) == (503, "sticker_send_failed") and bridge.sent == []
+
+
+def test_an_expired_sticker_of_a_message_is_asked_to_the_phone_and_uploaded(
+        tmp_path, monkeypatch):
+    import media_retry
+    asked = []
+
+    async def from_phone(s, message, serialized, download):
+        asked.append(serialized)
+        return STILL
+    monkeypatch.setattr(media_retry, "download_async", from_phone)
+    bridge = _Bridge(tmp_path, GONE)
+    serialized = bridge.store(_descriptor(emojis=["😀"]))
+    status, _ = bridge.post("send", {"phone": "1@g.us", "messageId": serialized})
+    assert status == 200 and asked == [serialized] and bridge.uploads == [STILL]
+    sent = bridge.sent[0].stickerMessage
+    assert sent.directPath == "/v/new.enc" and sent.mediaKey == b"n" * 32
+    assert sent.fileSHA256 == b"h" * 32 and sent.emojis == "😀"
+
+
+@pytest.mark.parametrize("name,answer", [("MediaGone", (422, "sticker_not_sendable")),
+                                         ("PhoneDidNotAnswer", (503, "sticker_send_failed"))])
+def test_the_phone_without_the_file_or_silent_sends_nothing(tmp_path, monkeypatch, name, answer):
+    import media_retry
+
+    async def refuses(*_):
+        raise getattr(media_retry, name)("404 not found: the phone no longer has this media"
+                                         if name == "MediaGone" else "no answer")
+    monkeypatch.setattr(media_retry, "download_async", refuses)
+    bridge = _Bridge(tmp_path, GONE)
+    status, body = bridge.post("send", {"phone": "1@g.us",
+                                        "messageId": bridge.store(_descriptor())})
+    assert (status, body["code"]) == answer and bridge.sent == []
+
+
+def test_favourites_are_listed_with_their_words_after_a_full_sync(tmp_path, monkeypatch):
+    import asyncio
+    import json
+
+    import app_state_mirror
+    monkeypatch.setattr(app_state_mirror, "supported", lambda: True)
+    monkeypatch.setattr(app_state_mirror, "send", lambda s, c, m: [
+        app_state_mirror.mirror_of(s).apply(c, i, v, r, value.SerializeToString())
+        for i, v, value, r in m])
+    bridge = _Bridge(tmp_path, STILL)
+    asked = []
+    monkeypatch.setattr(app_state_mirror, "ensure_seeded",
+                        lambda s, c, name="": asked.append((c, name)) or True)
+    status, _ = bridge.post("favorite", {"favorite": True,
+                                         "sticker": _descriptor(emojis=["😀"], isAnimated=True)})
+    assert status == 200
+    answer = asyncio.run(bridge.routes["favorites"](None))
+    (listed,) = json.loads(answer.body)["response"]
+    assert listed["emojis"] == ["😀"] and listed["isAnimated"] is True
+    assert asked == [("regular_low", "favoriteSticker")]
