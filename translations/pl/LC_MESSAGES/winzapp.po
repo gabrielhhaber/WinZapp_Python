@@ -9474,8 +9474,8 @@ msgstr "Nie udało się przekazać wiadomości do: {names}"
 #: client/ui/conversation_panel/forwarding.py
 #, python-brace-format
 msgctxt "forward_hidden_selected"
-msgid "Also selected, outside this search: {names}"
-msgstr "Zaznaczone także poza tym wyszukiwaniem: {names}"
+msgid "Selected outside this search: {names}"
+msgstr "Zaznaczone poza tym wyszukiwaniem: {names}"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/forwarding.py

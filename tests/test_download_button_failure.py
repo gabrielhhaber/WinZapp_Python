@@ -102,3 +102,25 @@ def test_the_buttons_of_another_message_are_left_alone(monkeypatch, tmp_path):
     boxes, panel = _press(monkeypatch, tmp_path, lambda path: False, selected_later=False)
     assert boxes == ["media_download_failed"]
     assert panel._action_download_btn.shown is False
+
+
+def test_a_second_press_while_the_file_is_on_its_way_starts_nothing(monkeypatch, tmp_path):
+    """The button is back after the user left the row and returned. Two
+    downloads told two different reasons for the same file."""
+    tries = []
+
+    def download(path):
+        tries.append(path)
+        if len(tries) == 1:
+            MediaFilesMixin._on_action_download(panels[0], None)
+        return False
+    panels = []
+    real = MediaFilesMixin._on_action_download
+    monkeypatch.setattr(MediaFilesMixin, "_on_action_download",
+                        lambda panel, event: (panels.append(panel), real(panel, event)))
+    boxes, panel = _press(monkeypatch, tmp_path, download)
+    assert (len(tries), boxes) == (1, ["media_download_failed"])
+    # and it can be tried again afterwards
+    assert panel._downloading_media_ids == set()
+    MediaFilesMixin._on_action_download(panel, None)
+    assert len(tries) == 2

@@ -187,3 +187,12 @@ class TestOffline:
 
         assert mw.spoken == ["media_download_offline"]
         assert direct_callafter == []
+
+
+def test_a_file_the_cleanup_removed_is_not_blamed_on_the_link(tmp_path, direct_callafter):
+    mw = _FakeMainWindow()
+    mw.is_media_cleaned = lambda msg_id: True
+    mw._say_media_cleaned = lambda: mw.spoken.append("media_cleaned_not_restored")
+    assert _stub(mw)._ensure_media_on_disk(_msg(), str(tmp_path / "gone.wzmedia")) is False
+    assert mw.spoken == ["media_cleaned_not_restored"]
+    assert (mw.media_calls, direct_callafter) == ([], [])

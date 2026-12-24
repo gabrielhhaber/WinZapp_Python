@@ -1477,7 +1477,7 @@
   "forward_done_multiple": "{count} messages forwarded.",
   "forward_failed": "Could not forward the message",
   "forward_failed_multiple": "Could not forward the message to: {names}",
-  "forward_hidden_selected": "Also selected, outside this search: {names}",
+  "forward_hidden_selected": "Selected outside this search: {names}",
   "forward_keep_caption": "Keep media caption",
   "forward_keep_link_preview": "Keep link preview",
   "forward_limit_reached": "You can forward to at most {count} chats at a time. Deselect one to choose another.",

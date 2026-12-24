@@ -306,6 +306,13 @@ class MediaFilesMixin:
             wx.CallAfter(self.main_window.output, i18n.t("media_download_offline"))
             return False
 
+        cleaned = getattr(self.main_window, "is_media_cleaned", None)
+        if callable(cleaned) and cleaned((msg.get("key") or {}).get("id", "")):
+            # refused by the download itself, which would then be reported as
+            # an expired link
+            self.main_window._say_media_cleaned()
+            return False
+
         wx.CallAfter(self.main_window.output, i18n.t("downloading"))
         ready, error = self._attempt_media_download(msg, media_path)
         if not ready:
@@ -1062,6 +1069,16 @@ class MediaFilesMixin:
             mw.output(i18n.t("media_download_offline"))
             return
 
+        # The button is back for a row that was left and returned to while its
+        # file is still on the way: that download answers for this press too.
+        running = self.__dict__.setdefault("_downloading_media_ids", set())
+        if msg_id in running:
+            mw.output(i18n.t("downloading"))
+            self._action_download_btn.Hide()
+            self._show_media_transfer_gauge()
+            self.conversation_panel.Layout()
+            return
+
         restore_cleaned = False
         cleaned = getattr(mw, "is_media_cleaned", None)
         if callable(cleaned) and cleaned(msg_id):
@@ -1073,6 +1090,7 @@ class MediaFilesMixin:
             # it still prevents future automatic refetches if the copy is lost.
             restore_cleaned = True
 
+        running.add(msg_id)
         mw.output(i18n.t("downloading"))
         self._action_download_btn.Hide()
         # The gauge only moves forward now (see
@@ -1100,6 +1118,7 @@ class MediaFilesMixin:
                 msg, media_path, progress_callback=_update_download_progress, **extra)
 
             def _done():
+                running.discard(msg_id)
                 # The buttons and the bar are those of the selected row, which
                 # may be another message by now (on_message_selected shows
                 # this one's again when the user comes back to it).

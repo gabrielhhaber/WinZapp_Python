@@ -9450,8 +9450,8 @@ msgstr "No se pudo reenviar el mensaje a: {names}"
 #: client/ui/conversation_panel/forwarding.py
 #, python-brace-format
 msgctxt "forward_hidden_selected"
-msgid "Also selected, outside this search: {names}"
-msgstr "También seleccionados, fuera de esta búsqueda: {names}"
+msgid "Selected outside this search: {names}"
+msgstr "Seleccionados fuera de esta búsqueda: {names}"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/forwarding.py

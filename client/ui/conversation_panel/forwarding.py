@@ -21,7 +21,8 @@ from ui.conversation_panel.forward_limit import (
     can_toggle,
     targets_within_limit,
 )
-from ui.conversation_panel.forward_targets import chosen_targets, hidden_names
+from ui.conversation_panel.forward_targets import (
+    chosen_targets, dialog_rows, hidden_names, rows_matching)
 from ui.conversation_panel.selection_rules import (
     toggle_jid_selection,
     visible_jid_selected,
@@ -232,12 +233,10 @@ class ForwardingMixin:
         selected_jids = set()
 
         def _jid_at(idx):
-            if 0 <= idx < len(_filtered_chats):
-                return _filtered_chats[idx].get("remoteJid", "")
-            return ""
+            return _listed[idx][0] if 0 <= idx < len(_listed) else ""
 
         def _row_text(idx):
-            name = _filtered_names[idx] if idx < len(_filtered_names) else ""
+            name = _listed[idx][1] if idx < len(_listed) else ""
             jid = _jid_at(idx)
             is_selected = bool(jid) and jid in selected_jids
             position = mw.settings.get("user_interface", {}).get(
@@ -277,7 +276,7 @@ class ForwardingMixin:
 
         def _selection_visible():
             """Whether any selected contact is among the rows listed right
-            now — this dialog's search box rebinds _filtered_chats, and
+            now — this dialog's search box rebinds _listed, and
             selected_jids survives it. Everything here derives the selection
             mode from this, gate and announcement alike."""
             return visible_jid_selected(
@@ -428,12 +427,9 @@ class ForwardingMixin:
         dlg.SetSizer(dlg_sz)
         dlg.Layout()
 
-        # Filter list as user types
-        _filtered_chats = list(all_chats)
-        _filtered_names = list(all_names)
-
-        # Every chat of the dialog, whatever the search shows.
-        all_rows = [(c.get("remoteJid", ""), n) for c, n in zip(all_chats, all_names)]
+        # Every chat of the dialog, and the ones the search is showing.
+        all_rows = dialog_rows(all_chats, all_names)
+        _listed = all_rows
         _told_hidden = []
 
         def _tell_hidden_selection():
@@ -441,27 +437,20 @@ class ForwardingMixin:
             change: they still receive the message."""
             nonlocal _told_hidden
             hidden = hidden_names(all_rows, selected_jids,
-                                  (_jid_at(i) for i in range(len(_filtered_chats))))
+                                  (jid for jid, _name in _listed))
             if hidden and hidden != _told_hidden:
                 mw.output(i18n.t("forward_hidden_selected").format(names=", ".join(hidden)))
             _told_hidden = hidden
 
         def _on_search(event):
-            nonlocal _filtered_chats, _filtered_names
-            q = search_field.GetValue().strip().lower()
-            if q:
-                pairs = [(c, n) for c, n in zip(all_chats, all_names)
-                         if q in n.lower()]
-            else:
-                pairs = list(zip(all_chats, all_names))
-            _filtered_chats = [c for c, _ in pairs]
-            _filtered_names = [n for _, n in pairs]
+            nonlocal _listed
+            _listed = rows_matching(all_rows, search_field.GetValue())
             # Re-rendered with the "selected" marker for whichever of these
             # are still in selected_jids — that set is keyed by identity, so
             # a search that narrows/widens the visible rows doesn't reset it
             # the way it would if selection lived in the native widget.
-            lst.Set([_row_text(i) for i in range(len(_filtered_names))])
-            if _filtered_names:
+            lst.Set([_row_text(i) for i in range(len(_listed))])
+            if _listed:
                 # Focus only — does not itself add to selected_jids, so
                 # confirming right away without ever pressing Ctrl+Space
                 # falls through to the "nothing selected -> use the focused

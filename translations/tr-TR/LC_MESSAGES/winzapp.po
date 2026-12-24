@@ -9379,8 +9379,8 @@ msgstr "Mesaj şu kişilere iletilemedi: {names}"
 #: client/ui/conversation_panel/forwarding.py
 #, python-brace-format
 msgctxt "forward_hidden_selected"
-msgid "Also selected, outside this search: {names}"
-msgstr "Bu aramanın dışında ayrıca seçili: {names}"
+msgid "Selected outside this search: {names}"
+msgstr "Bu aramanın dışında seçili: {names}"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/forwarding.py

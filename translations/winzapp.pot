@@ -8819,7 +8819,7 @@ msgstr ""
 #: client/ui/conversation_panel/forwarding.py
 #, python-brace-format
 msgctxt "forward_hidden_selected"
-msgid "Also selected, outside this search: {names}"
+msgid "Selected outside this search: {names}"
 msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po

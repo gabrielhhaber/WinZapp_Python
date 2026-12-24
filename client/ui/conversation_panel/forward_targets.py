@@ -10,6 +10,19 @@ recipient nobody was reminded of is the costliest surprise it can give.
 """
 
 
+def dialog_rows(chats, names) -> list:
+    """The dialog's (jid, name) rows, fixed when it opens: a message arriving
+    meanwhile may rewrite a chat's `remoteJid` in place (an @lid linked to its
+    number), and a chat marked under one address must be found under it."""
+    return [(chat.get("remoteJid", ""), name) for chat, name in zip(chats, names)]
+
+
+def rows_matching(rows, query) -> list:
+    """The rows whose name holds *query*, or all of them without one."""
+    wanted = query.strip().lower()
+    return [row for row in rows if wanted in row[1].lower()]
+
+
 def chosen_targets(rows, marked, focused_jid="") -> list:
     """The (jid, name) list a forward goes to, in the order of *rows* (every
     chat of the dialog, shown by the search or not). With nothing marked it is

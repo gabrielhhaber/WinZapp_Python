@@ -9356,8 +9356,8 @@ msgstr "Could not forward the message to: {names}"
 #: client/ui/conversation_panel/forwarding.py
 #, python-brace-format
 msgctxt "forward_hidden_selected"
-msgid "Also selected, outside this search: {names}"
-msgstr "Also selected, outside this search: {names}"
+msgid "Selected outside this search: {names}"
+msgstr "Selected outside this search: {names}"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/forwarding.py

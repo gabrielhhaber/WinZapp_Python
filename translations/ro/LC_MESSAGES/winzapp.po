@@ -9431,8 +9431,8 @@ msgstr "Nu s-a putut redirecționa mesajul către: {names}"
 #: client/ui/conversation_panel/forwarding.py
 #, python-brace-format
 msgctxt "forward_hidden_selected"
-msgid "Also selected, outside this search: {names}"
-msgstr "Selectate și în afara acestei căutări: {names}"
+msgid "Selected outside this search: {names}"
+msgstr "Selectate în afara acestei căutări: {names}"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/forwarding.py
