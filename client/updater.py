@@ -1313,6 +1313,17 @@ class UpdateProgressDialog(UpdateProgressLifecycle, wx.Dialog):
             exe_name    = os.path.basename(sys.argv[0]) if sys.argv else "WinZapp.exe"
             pid         = os.getpid()
 
+            # Before any other account is asked to quit: without a guardian the
+            # update is refused, and they would have closed for nothing.
+            from core.update_guard_process import GUARD_EXE, find_guard
+            guard_source = find_guard(extract_dir)
+            if guard_source is None:
+                logging.error("Auto-updater: %s is in neither the install nor the "
+                              "package; not installing", GUARD_EXE)
+                self._error_msg = self._main_window.i18n.t("update_coordination_failed")
+                result = wx.ID_ABORT
+                return
+
             # ── Other accounts ────────────────────────────────────────────────
             # Every account is its own process on the same install dir, so
             # any other one still running keeps WinZapp.exe and its DLLs
@@ -1334,11 +1345,9 @@ class UpdateProgressDialog(UpdateProgressLifecycle, wx.Dialog):
             logging.info("Auto-updater: Launching batch installer from %s (PID %d, also waiting on %s)",
                          install_dir, pid, other_pids or "no other account")
             from core.update_guard_launch import prepare_guard
-            from core.update_guard_process import find_guard
-            guard_source = find_guard(extract_dir)
             install_guard = prepare_guard(getattr(self._main_window, "global_dir", None),
-                                          update_token, guard_source)
-            launched = install_guard is not None and _run_batch_installer(extract_dir, install_dir, exe_name, pid,
+                                          update_token)
+            launched = _run_batch_installer(extract_dir, install_dir, exe_name, pid,
                                             api_port=getattr(self._main_window, "wpp_port", 6300),
                                             extra_pids=other_pids, install_guard=install_guard,
                                             recovery_text=self._main_window.i18n.t("update_recovery_instructions"),

@@ -24,6 +24,10 @@
  *     Shows the message box of core/update_exit_notice.py. <file> is UTF-8:
  *     "information" or "warning", the title and the text, one per line. The
  *     file is deleted once read.
+ *
+ * Both command lines are a contract between versions: a WinZapp that lost its
+ * own copy runs the one inside the newer package it is installing
+ * (update_guard_process.find_guard). Add arguments at the end, optional.
  */
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>

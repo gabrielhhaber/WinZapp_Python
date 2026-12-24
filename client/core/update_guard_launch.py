@@ -12,16 +12,7 @@ from core.update_guard_diagnostics import diagnostic_summary
 from core.update_exit_notice import notice_lines
 
 
-def prepare_guard(global_dir, token, guard_source):
-    """The guarded install's paths, or None when there is no guardian program
-    (update_guard_process.find_guard). The caller must then refuse: without it
-    another account could open WinZapp in the middle of the copy, a dead
-    installer would leave no receipt, and an install on exit would say
-    nothing."""
-    if guard_source is None:
-        logging.error("Auto-updater: %s is in neither the install nor the package; "
-                      "not installing", GUARD_EXE)
-        return None
+def prepare_guard(global_dir, token):
     if global_dir and token:
         import update_coord
         return update_coord.arm_installer_guard(global_dir, token)

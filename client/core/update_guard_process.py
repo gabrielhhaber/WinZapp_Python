@@ -39,7 +39,10 @@ def bundled_guard(base_dir=None):
 def find_guard(extracted_dir):
     """The guardian to install *extracted_dir* with: this WinZapp's own, or the
     one the verified package brings when the installed copy is gone (removed by
-    an antivirus) or never existed (a onefile build). None when neither does."""
+    an antivirus) or never existed (a onefile build). None when neither does:
+    the caller must then refuse. Without the guardian another account could
+    open WinZapp in the middle of the copy, a dead installer would leave no
+    receipt, and an install on exit would say nothing."""
     return (bundled_guard() or bundled_guard(os.path.join(extracted_dir, "WinZapp"))
             or bundled_guard(extracted_dir))
 

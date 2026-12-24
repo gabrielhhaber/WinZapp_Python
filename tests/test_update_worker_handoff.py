@@ -149,9 +149,11 @@ class TestWorkerHandoff:
 
     def test_no_guardian_anywhere_refuses_instead_of_installing_unguarded(self, worker, monkeypatch):
         monkeypatch.setattr("core.update_guard_process.find_guard", lambda package: None)
+        asked = []
+        worker.dialog._quit_other_accounts = lambda: asked.append("quit") or []
         _run(worker)
-        assert worker.launched == []
-        assert worker.released == [worker.token]
+        assert worker.launched == [] and worker.released == []
+        assert asked == [], "the other accounts are not closed for a refused update"
         assert not worker.dialog._install_ok
         assert worker.dialog._error_msg == "update_coordination_failed"
 

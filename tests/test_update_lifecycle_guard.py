@@ -342,9 +342,6 @@ class TestGuardedProcessPreparation:
             guard_source=None if failure == "no_guard" else _guard_program(tmp_path))
         assert not os.path.exists(paths["commit"])
 
-    def test_without_a_guardian_program_there_is_no_guarded_install(self):
-        assert launch.prepare_guard(None, None, None) is None
-
     @pytest.mark.parametrize("folder", ["WinZapp", ""])
     def test_the_package_brings_the_guardian_the_install_lost(self, tmp_path, monkeypatch, folder):
         # An antivirus removed the installed copy, or a onefile build never had one.
