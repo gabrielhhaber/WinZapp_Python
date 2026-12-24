@@ -346,9 +346,9 @@ def sanity_check(new_dir: str, expected_version: str) -> bool:
     if not (isinstance(main, str) and os.path.isfile(os.path.join(new_dir, *main.split("/")))):
         return False
     # start.js serves html/<newest listed build>.html; a package without it would
-    # pin a build it cannot assemble. "Listed" leaves out the currentAlpha and
-    # currentBeta pointers, which can run one step ahead of the shipped html/
-    # (wa-version 1.5.5267 did) without the package being broken.
+    # pin a build it cannot assemble. "Listed" leaves out the current* pointers,
+    # which can run one step ahead of the shipped html/ (newest_listed_build)
+    # without the package being broken.
     catalogue = _read_json(os.path.join(new_dir, "versions.json"))
     newest = newest_listed_build(catalogue) or newest_build(catalogue)
     html = os.path.join(new_dir, "html", f"{newest}.html")

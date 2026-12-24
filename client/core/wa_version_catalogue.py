@@ -48,22 +48,14 @@ def newest_build(catalogue) -> str | None:
 
 
 def newest_listed_build(catalogue) -> str | None:
-    """The newest build the catalogue actually lists: the `versions` entries and
-    `currentVersion`, not the `currentAlpha`/`currentBeta` pointers.
+    """The newest build in the catalogue's `versions` list, None when it has none.
 
-    wa-version 1.5.5267 (2026-12-02) pointed `currentAlpha` at a build that has
-    no html/ file yet, one step ahead of `versions` and `currentVersion`. The
-    pointers say what upstream announced; the list is what it shipped and what
-    start.js serves from, so a package check must look at the list."""
-    if not isinstance(catalogue, dict):
-        return None
-    entries = catalogue.get("versions")
-    names = []
-    if isinstance(entries, list):
-        names = [e.get("version") for e in entries if isinstance(e, dict)]
-    names.append(catalogue.get("currentVersion"))
-    keyed = [(build_key(n), n) for n in names if build_key(n)]
-    return max(keyed)[1] if keyed else None
+    The `current*` fields are pointers and can name a build that has no html/
+    file yet: `currentAlpha` in wa-version 1.5.5267 (2026-12-02), and
+    `currentVersion` in 1.5.5328 (2026-12-24). They say what upstream announced;
+    the list is what it shipped, so a package check must look at the list."""
+    entries = catalogue.get("versions") if isinstance(catalogue, dict) else None
+    return newest_build({"versions": entries})
 
 
 def catalogue_supports_calls(catalogue, minimum: str = CALLS_MINIMUM_BUILD) -> bool | None:
