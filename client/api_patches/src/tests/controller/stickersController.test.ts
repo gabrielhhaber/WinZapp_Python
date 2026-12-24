@@ -1,8 +1,12 @@
+import axios from 'axios';
+
 import {
   cleanDescriptor, listFavoriteStickers, removeRecentSticker, sendStickerRoute,
   setStickerFavorite, stickerFavoriteState,
 } from '../../controller/stickersController';
 import { stickersRuntime } from '../../util/stickersRuntime';
+
+jest.mock('axios');
 
 const KEY = 'a2tra2tra2tra2tra2tra2tra2tra2tra2tra2tra2s=';
 const HASH = 'l7Hhf6SsjopT9uek4eyeZsqM7m9l9q8B0plwMcm3VqE=';
@@ -120,7 +124,10 @@ describe('a received sticker whose file left the server', () => {
       ? evaluate.mockRejectedValueOnce(a) : evaluate.mockResolvedValueOnce(a)));
     return evaluate;
   };
-  const gone = () => new Error('sticker_file_gone');
+  const gone = (soundPath = '') => ({ fileGone: true, soundPath });
+  const get = axios.get as jest.Mock;
+
+  beforeEach(() => get.mockReset());
 
   it('is asked for on the phone and sent once with the new link', async () => {
     const evaluate = page(gone(), true, { directPath: '/v/new', mediaKey: KEY, type: 'sticker' },
@@ -134,14 +141,63 @@ describe('a received sticker whose file left the server', () => {
   });
 
   it.each([
-    [{ reason: 'gone' }], [{ reason: 'no_answer' }], [null], [new Error('page error')],
-    [{ directPath: '.evil.example/x' }],
-  ])('is not sent when the phone answers %p', async (answer) => {
+    [{ reason: 'gone' }, 422, 'sticker_not_sendable'],
+    [{ reason: 'not_found' }, 422, 'sticker_not_sendable'],
+    // it may work later: the phone is off, or said nothing of the file
+    [{ reason: 'no_answer' }, 503, 'sticker_send_failed'],
+    [{ reason: 'failed' }, 503, 'sticker_send_failed'],
+    [null, 503, 'sticker_send_failed'],
+    [new Error('page error'), 503, 'sticker_send_failed'],
+    [{ directPath: '.evil.example/x' }, 503, 'sticker_send_failed'],
+  ])('is not sent when the phone answers %p', async (answer, status, code) => {
     const evaluate = page(gone(), true, answer);
     const res = response();
     await sendStickerRoute(request(body, evaluate), res);
-    expect([res.statusCode, res.body.code]).toEqual([422, 'sticker_not_sendable']);
+    expect([res.statusCode, res.body.code]).toEqual([status, code]);
     expect(evaluate).toHaveBeenCalledTimes(3);
+  });
+
+  it.each([
+    [{ status: 404 }, 422, 'sticker_not_sendable'],
+    [{ status: 403 }, 422, 'sticker_not_sendable'],
+    [{ status: 500 }, 503, 'sticker_send_failed'],
+    [new Error('timeout'), 503, 'sticker_send_failed'],
+  ])('with a sound the server answers %p is not sent mute, nor asked for', async (answer, status, code) => {
+    if (answer instanceof Error) get.mockRejectedValue(answer);
+    else get.mockResolvedValue(answer);
+    const evaluate = page(gone('/v/s?oe=1'));
+    const res = response();
+    await sendStickerRoute(request(body, evaluate), res);
+    expect([res.statusCode, res.body.code]).toEqual([status, code]);
+    expect(evaluate).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(['/v/s?oe=1', 'https://evil.example/v/s?oe=1', '//evil.example/v/s?oe=1'])(
+    'with its sound still there (%p) is sent, WhatsApp’s own host asked', async (address) => {
+      const destroy = jest.fn();
+      get.mockResolvedValue({ status: 200, data: { destroy } });
+      const evaluate = page(gone(address), true, { directPath: '/v/new' }, { id: 'X', withSound: true });
+      const res = response();
+      await sendStickerRoute(request(body, evaluate), res);
+      expect(res.statusCode).toBe(200);
+      expect(get.mock.calls[0][0]).toBe('https://mmg.whatsapp.net/v/s?oe=1');
+      expect(destroy).toHaveBeenCalled();
+    });
+
+  it('is not sent when the client could have given up meanwhile', async () => {
+    const now = jest.spyOn(Date, 'now');
+    try {
+      let clock = 0;
+      now.mockImplementation(() => clock);
+      const evaluate = page(gone(), true, { directPath: '/v/new' });
+      const late = jest.fn((...args) => { clock += 30000; return evaluate(...args); });
+      const res = response();
+      await sendStickerRoute(request(body, late), res);
+      expect([res.statusCode, res.body.code]).toEqual([503, 'sticker_send_failed']);
+      expect(evaluate).toHaveBeenCalledTimes(3);
+    } finally {
+      now.mockRestore();
+    }
   });
 
   it.each([
@@ -263,29 +319,44 @@ describe('sticker page runtime', () => {
       mediaObject = { downloadStage: 'NEED_POKE' };
     };
     await expect(stickersRuntime({ action: 'send', chatId: '1@c.us', sticker: gone }))
-      .rejects.toThrow('sticker_file_gone');
+      .resolves.toEqual({ fileGone: true, soundPath: '' });
+    await expect(stickersRuntime({ action: 'send', chatId: '1@c.us',
+      sticker: { ...gone, stickerAudio: { directPath: '/v/s', mediaKey: KEY } } }))
+      .resolves.toEqual({ fileGone: true, soundPath: '/v/s' });
     expect(sendStickerToChat).not.toHaveBeenCalled();
   });
 
   it('the phone’s link clears the mark WhatsApp Web left on the file', async () => {
     const { sendStickerToChat, modules } = install();
     // as WhatsApp Web's: one media object per file, whatever the model
-    const entry = { onServer: false, directPath: '/v/m',
+    const entry = { onServer: false, directPath: '/v/m', encFilehash: HASH, mediaKey: KEY,
       markWhetherOnServer(on: boolean) { this.onServer = on; } };
     const shared: any = { downloadStage: 'NEED_POKE', entries: {
+      getDownloadEntry: () => entry,
       updateEntry: jest.fn((link: any) => { entry.directPath = link.directPath; return entry; }) } };
     modules.WAWebFavoriteStickerCollection.FavoriteStickerCollection.get = () => undefined;
     modules.WAWebStickerModel.StickerModel = class extends FakeModel {
       mediaObject = shared;
       async downloadMedia() { if (entry.onServer) shared.downloadStage = 'RESOLVED'; }
     };
+    (globalThis as any).WPP.chat.getMessageById.mockResolvedValue({ type: 'sticker', filehash: HASH,
+      encFilehash: HASH, mediaKey: KEY, directPath: '/v/m', deprecatedMms3Url: 'https://old.example/m' });
     const send = { action: 'send', chatId: '1@c.us', messageId: 'false_1@c.us_A' };
-    await expect(stickersRuntime(send)).rejects.toThrow('sticker_file_gone');
+    expect(await stickersRuntime(send)).toEqual({ fileGone: true, soundPath: '' });
     expect(await stickersRuntime({ ...send, freshPath: '/v/new' })).toEqual({
       id: 'true_1@c.us_NEW', withSound: false });
     expect(entry.directPath).toBe('/v/new');
     expect(sendStickerToChat).toHaveBeenCalledTimes(1);
     expect(sendStickerToChat.mock.calls[0][1].directPath).toBe('/v/new');
+    expect(sendStickerToChat.mock.calls[0][1].deprecatedMms3Url).toBeUndefined();
+    // sent again, the file is at hand and the message still has the old link
+    await stickersRuntime({ ...send, chatId: '2@c.us' });
+    expect(sendStickerToChat.mock.calls[1][1].directPath).toBe('/v/new');
+    expect(sendStickerToChat.mock.calls[1][1].deprecatedMms3Url).toBeUndefined();
+    // another upload of the same picture has another key: its link is not taken
+    entry.mediaKey = 'OTHER';
+    await stickersRuntime({ ...send, chatId: '3@c.us' });
+    expect(sendStickerToChat.mock.calls[2][1].directPath).toBe('/v/m');
   });
 
   it('a recent sticker takes its address from its media object', async () => {

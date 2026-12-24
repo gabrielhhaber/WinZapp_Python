@@ -8,10 +8,10 @@
 // ones its sticker panel uses: WAWebSendStickerAction.sendStickerToChat keeps
 // a sticker's sound (stickerAudio) and uploads nothing it does not have to.
 //
-// A sticker whose file left the server is refused before anything is sent
-// ('sticker_file_gone'). The route then asks the phone for the file of a
-// received one and sends it again with the new link (`freshPath`), as the
-// Neonize bridge does (neonize_bridge/sticker_files.py).
+// A sticker whose file left the server is not sent: the answer is {fileGone,
+// soundPath}. The route then asks the phone for the file of a received one and
+// sends it again with the new link (`freshPath`), as the Neonize bridge does
+// (neonize_bridge/sticker_files.py).
 export async function stickersRuntime(request) {
   const wpp = globalThis['WPP'];
   const load = (name) => {
@@ -72,19 +72,22 @@ export async function stickersRuntime(request) {
     return (out.directPath || out.deprecatedMms3Url) && out.mediaKey ? out : null;
   };
 
+  // The link WhatsApp Web downloads a model's file from. A recent sticker keeps
+  // its address only here, not on the model.
+  const downloadEntry = (sticker) => {
+    try {
+      return prop(sticker, 'mediaObject')?.entries?.getDownloadEntry?.(true) || null;
+    } catch (_) {
+      return null;
+    }
+  };
+
   // A StickerModel (or a sticker message) as WinZapp's descriptor.
   const describe = (sticker) => {
     const media = prop(sticker, 'mediaData') || {};
     const flag = (name) => Boolean(prop(sticker, name) || prop(media, name));
     const emojis = prop(sticker, 'emojis') || prop(media, 'emojis');
-    // A recent sticker keeps its address only in its media object's download
-    // entry, not on the model.
-    let entry: any = null;
-    try {
-      entry = prop(sticker, 'mediaObject')?.entries?.getDownloadEntry?.(true) || null;
-    } catch (e) {
-      entry = null;
-    }
+    const entry = downloadEntry(sticker);
     const field = (name) => text(prop(sticker, name)) || text(prop(entry, name));
     const out: any = {
       id: text(prop(sticker, 'filehash')) || text(prop(sticker, 'id')),
@@ -195,11 +198,25 @@ export async function stickersRuntime(request) {
   // WhatsApp Web holds one media object per file and marks the link that failed
   // as off the server, for every model of that file. Its own answer from the
   // phone (WAWebMediaObject.rmr) changes the link and the mark; so does this.
-  const renewLink = (model, wanted, directPath) => {
+  const renewLink = (model, wanted, oldUrl) => {
     const entry = prop(model, 'mediaObject')?.entries?.updateEntry?.({
-      deprecatedMms3Url: text(wanted.deprecatedMms3Url) || undefined,
-      encFilehash: text(wanted.encFilehash), directPath });
+      deprecatedMms3Url: oldUrl || undefined,
+      encFilehash: text(wanted.encFilehash), directPath: wanted.directPath });
     entry?.markWhetherOnServer?.(true);
+  };
+
+  // A file renewed before is at hand, but its message still has the dead link:
+  // the model sent takes the one the file came from. Only of the same upload,
+  // since another one has another key.
+  const withCurrentLink = (model) => {
+    const entry = downloadEntry(model);
+    const link = text(prop(entry, 'directPath'));
+    const known = describe(model);
+    if (!link || link === known.directPath || !known.encFilehash
+        || prop(entry, 'encFilehash') !== known.encFilehash
+        || prop(entry, 'mediaKey') !== known.mediaKey) return model;
+    return modelFrom({ ...known, directPath: link,
+      deprecatedMms3Url: text(prop(entry, 'deprecatedMms3Url')) }, true);
   };
 
   const action = request?.action;
@@ -260,9 +277,13 @@ export async function stickersRuntime(request) {
     }
     const wanted = request.messageId
       ? describe(await message(request.messageId)) : request.sticker || {};
-    if (request.freshPath) wanted.directPath = request.freshPath;
+    const oldUrl = text(wanted.deprecatedMms3Url);
+    if (request.freshPath) {
+      wanted.directPath = request.freshPath;
+      wanted.deprecatedMms3Url = '';
+    }
     let model = modelFrom(wanted, Boolean(request.freshPath));
-    if (request.freshPath) renewLink(model, wanted, request.freshPath);
+    if (request.freshPath) renewLink(model, wanted, oldUrl);
     if (!text(model.filehash) || !text(model.mediaKey)) fail('sticker_invalid');
     // The file must be at hand: WhatsApp Web uploads it again when its keys
     // are old (the panel downloads what it shows). A file the server no
@@ -275,7 +296,11 @@ export async function stickersRuntime(request) {
       model = modelFrom(wanted, true);
       atHand = await fetchFile(model);
     }
-    if (!atHand) fail('sticker_file_gone');
+    if (!atHand) {
+      const audio = sound(wanted.stickerAudio);
+      return { fileGone: true, soundPath: audio?.directPath || audio?.deprecatedMms3Url || '' };
+    }
+    model = withCurrentLink(model);
     const withSound = Boolean(describe(model).stickerAudio);
     let sentId = '';
     const options: any = {

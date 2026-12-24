@@ -1,4 +1,6 @@
+import axios from 'axios';
 import type { Request, Response } from 'express';
+
 import { askPhoneForMedia } from '../util/mediaReupload';
 import { missingReplyQuoteResponse } from '../util/quotedMessagePreflight';
 import { stickersRuntime } from '../util/stickersRuntime';
@@ -19,8 +21,12 @@ const KNOWN_ERRORS = new Set([
   'sticker_unconfirmed', 'quoted_message_not_found',
 ]);
 
-/** The page's answer when nothing was sent because the file is not at hand. */
-const FILE_GONE = 'sticker_file_gone';
+/** Why an expired file cannot be had at all; any other reason may pass. */
+const FOR_GOOD = new Set(['gone', 'not_found', 'no_message', 'sound_gone']);
+/** The client waits 90 s (SEND_TIMEOUT) and the second try can take 30 s to
+ * download the file: later than this, the sticker could leave after the client
+ * gave up on it. */
+const LAST_START_MS = 58000;
 
 function text(value: unknown, max = 512): string {
   return typeof value === 'string' ? value.slice(0, max) : '';
@@ -84,25 +90,52 @@ function page(req: Request) {
   return value && !value.isClosed() ? value : null;
 }
 
+/** Is a sticker's sound still on the server: 'there', 'sound_gone', or
+ * 'sound_unknown' when the server did not say. */
+async function soundState(address: string): Promise<string> {
+  try {
+    // always WhatsApp's own host: the address was written by who sent it
+    const { pathname, search } = new URL(address, 'https://mmg.whatsapp.net');
+    const answer = await axios.get(`https://mmg.whatsapp.net${pathname}${search}`, {
+      responseType: 'stream', timeout: 10000, signal: AbortSignal.timeout(10000),
+      validateStatus: () => true, headers: { origin: 'https://web.whatsapp.com/' } });
+    answer.data?.destroy?.();
+    if (answer.status === 200) return 'there';
+    return [403, 404, 410].includes(answer.status) ? 'sound_gone' : 'sound_unknown';
+  } catch (_) {
+    return 'sound_unknown';
+  }
+}
+
+/** {directPath} of a received sticker's file, uploaded again by the phone, or
+ * {reason}. The phone answers for the picture only: with its sound gone the
+ * sticker would go out mute, so it is not even asked. */
+async function freshLink(req: Request, request: Record<string, unknown>, soundPath: string, started: number) {
+  if (!request.messageId) return { reason: 'no_message' };
+  const sound = soundPath ? await soundState(soundPath) : 'there';
+  if (sound !== 'there') return { reason: sound };
+  const asked: any = await askPhoneForMedia(req.client, String(request.messageId),
+    { type: 'sticker' }, Date.now() - started).catch(() => ({ reason: 'failed' }));
+  return asked.directPath && Date.now() - started > LAST_START_MS ? { reason: 'too_late' } : asked;
+}
+
 /**
  * One action in the page. A received sticker whose file left the server is sent
- * once more with the link the phone answers: the page refuses it before anything
- * leaves ('sticker_file_gone'), so no sticker goes twice.
+ * once more with the link the phone answers: the page said so before anything
+ * left ({fileGone}), so no sticker goes twice.
  */
 async function inPage(req: Request, target: any, request: Record<string, unknown>) {
   const started = Date.now();
-  try {
-    return await target.evaluate(stickersRuntime, request);
-  } catch (error: any) {
-    if (!String(error?.message || '').includes(FILE_GONE)) throw error;
-    const asked: any = request.messageId
-      ? await askPhoneForMedia(req.client, String(request.messageId), { type: 'sticker' },
-        Date.now() - started).catch(() => ({ reason: 'failed' }))
-      : { reason: 'no message' };
-    (req as any).logger?.info?.(`[stickers] expired file: ${asked.directPath ? 'recovered' : asked.reason}`);
-    if (!asked.directPath) throw new Error('sticker_not_sendable');
-    return target.evaluate(stickersRuntime, { ...request, freshPath: asked.directPath });
+  const first = await target.evaluate(stickersRuntime, request);
+  if (!first?.fileGone) return first;
+  const asked: any = await freshLink(req, request, text(first.soundPath, 2048), started);
+  (req as any).logger?.info?.(`[stickers] expired file: ${asked.directPath ? 'recovered' : asked.reason}`);
+  if (!asked.directPath) {
+    throw new Error(FOR_GOOD.has(asked.reason) ? 'sticker_not_sendable' : 'sticker_send_failed');
   }
+  const second = await target.evaluate(stickersRuntime, { ...request, freshPath: asked.directPath });
+  if (second?.fileGone) throw new Error('sticker_not_sendable');
+  return second;
 }
 
 async function run(req: Request, res: Response, request: Record<string, unknown>) {
@@ -113,7 +146,7 @@ async function run(req: Request, res: Response, request: Record<string, unknown>
     return res.status(200).json({ status: 'success', response });
   } catch (error: any) {
     // Native errors can carry numbers and names: only our own codes go out.
-    const message = String(error?.message || '').replace(FILE_GONE, 'sticker_not_sendable');
+    const message = String(error?.message || '');
     // Anything else during a send (the page went away, say) may have come after
     // the sticker left: nobody knows, and saying "not sent" makes two of it.
     const code = [...KNOWN_ERRORS].find((known) => message.includes(known))
