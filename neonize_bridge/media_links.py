@@ -13,9 +13,8 @@ the server is asked.
 - it does not: the copy the client kept, when it has one, is uploaded again
   under a new key (`CopyWanted` asks for it; client/core/forward_copy.py);
 - there is no such copy: the account's phone is asked for the file
-  (media_retry.py), which is uploaded the same way. What the phone sends is
-  often encrypted under a key it tells no linked device: 12 of 12 on that
-  account, and WhatsApp Web fails too (issue #1254). Hence the copy first;
+  (media_retry.py), which is uploaded the same way. The copy comes first
+  because it needs neither the phone online nor the wait;
 - nobody can give it: the error is raised and nothing is sent.
 
 The stored original keeps its own key and link: the phone encrypts its answer to

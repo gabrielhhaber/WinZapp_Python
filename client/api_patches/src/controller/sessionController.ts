@@ -37,6 +37,7 @@ import {
   probeIsConnected,
 } from '../util/functions';
 import getAllTokens from '../util/getAllTokens';
+import { recoverMediaFromPhone } from '../util/mediaReupload';
 import { beginOnlinePresenceDiagnostic, finishOnlinePresenceDiagnostic } from '../util/onlinePresenceDiagnostics';
 import { isSessionMaintenanceActive } from '../util/sessionMaintenance';
 import { cleanupSession, clientsArray } from '../util/sessionUtil';
@@ -777,6 +778,29 @@ function sendMediaBuffer(
   });
 }
 
+/**
+ * WinZapp patch: the last way to a media whose link is gone, the file asked from
+ * the phone again (util/mediaReupload.ts). True when the request was
+ * answered. The codes are the ones the client words the failure by
+ * (core/media_failure.py).
+ */
+async function answerFromPhone(req: Request, res: Response, client: any, messageId: string, message: any) {
+  const again: any = await recoverMediaFromPhone(client, messageId, message, req.logger);
+  if (again.buffer) {
+    sendMediaBuffer(req, res, again.buffer, message.mimetype);
+    return true;
+  }
+  const failure: any = {
+    gone: [410, 'media_gone_from_phone', 'The phone no longer has this media'],
+    no_answer: [504, 'media_retry_no_answer', 'The phone did not answer'],
+    unreadable: [502, 'media_retry_unreadable', 'What the phone uploaded could not be opened'],
+  };
+  if (!failure[again.reason]) return false;
+  const [status, code, text] = failure[again.reason];
+  res.status(status).json({ status: 'error', code, message: text });
+  return true;
+}
+
 export async function getMediaByMessage(req: Request, res: Response) {
   /**
    * #swagger.tags = ["Messages"]
@@ -936,6 +960,7 @@ export async function getMediaByMessage(req: Request, res: Response) {
             `Error in client.downloadMedia fallback: ${downloadErr}`
           );
         }
+        if (await answerFromPhone(req, res, client, messageId, message)) return;
       }
       return res.status(400).json({
         status: 'error',
@@ -1070,6 +1095,7 @@ export async function getMediaByMessage(req: Request, res: Response) {
             `Error in browser-side downloadMedia recovery: ${downloadErr}`
           );
         }
+        if (await answerFromPhone(req, res, client, messageId, message)) return;
       }
       throw decryptErr; // rethrow to trigger the 500 block if all recovery attempts failed
     }

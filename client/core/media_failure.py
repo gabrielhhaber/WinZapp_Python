@@ -1,8 +1,9 @@
 """Why a media download failed, when the engine said so (issue #766).
 
-A media whose link expired is asked again from the phone (Neonize engine,
-neonize_bridge/media_retry.py). That can fail in three ways the user can act
-on differently, and the bridge answers each with a `code`:
+A media whose link expired is asked again from the phone (Neonize engine:
+neonize_bridge/media_retry.py; WPPConnect: api_patches/src/util/mediaReupload.ts).
+That can fail in three ways the user can act on differently, and the engine
+answers each with a `code`:
 
 - the phone did not answer in time: try again (the phone may be busy);
 - the phone sent the file again but it could not be opened;
@@ -12,7 +13,7 @@ Every one of them used to end in the same "the link may have expired or the
 WhatsApp connection may be unavailable", even with the phone connected and
 answering. The download (main_window/media.py) notes the code by message id;
 the window that tells the user picks the matching sentence with
-`failure_key()`. An answer without a code (WPPConnect, any other fault)
+`failure_key()`. An answer without a code (any other fault)
 keeps the old sentence.
 
 A forward of such a media fails for the same reasons (the bridge never sends a

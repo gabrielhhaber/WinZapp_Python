@@ -1,5 +1,5 @@
 """A forward offers this computer's copy of a media and sends it when asked
-(core/forward_copy.py): the phone can often no longer give the file back."""
+(core/forward_copy.py), so the phone need not be online."""
 
 import base64
 import json

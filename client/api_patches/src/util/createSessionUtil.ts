@@ -36,6 +36,7 @@ import { installMessageStarBridge } from './messageStarBridge';
 import { installMessageDeleteBridge } from './messageDeleteBridge';
 import { installChatSettingsBridge } from './chatSettingsBridge';
 import { installChatTimerBridge } from './chatTimerBridge';
+import { installMediaReuploadBridge } from './mediaReuploadBridge';
 import { installMessagePinBridge } from './messagePinBridge';
 import { installChatDeletedBridge } from './chatDeletedBridge';
 import { installGroupMetadataBridge } from './groupMetadataBridge';
@@ -1675,6 +1676,7 @@ export default class CreateSessionUtil {
     await installMessageDeleteBridge(client, req.io, req.logger);
     await installChatSettingsBridge(client, req.io, req.logger);
     await installChatTimerBridge(client, req.io, req.logger);
+    await installMediaReuploadBridge(client, req.io, req.logger);
     await installMessagePinBridge(client, req.io, req.logger);
     await installChatDeletedBridge(client, req.io, req.logger);
     await installGroupMetadataBridge(client, req.io, req.logger);

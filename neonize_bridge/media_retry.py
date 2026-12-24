@@ -7,6 +7,12 @@ notification, encrypted with the media key, carrying the new `directPath`.
 whatsmeow has both halves; WinZapp's neonize build exports them
 (`send_media_retry`, `decrypt_media_retry`, `MediaRetryEv`; patch neonize 0021).
 
+The request asks the phone to keep the media key (whatsmeow patch 0020): without
+it the phone encrypts the new upload under a random key its answer does not
+carry, and the file has the right size but fails the HMAC (issues #766, #1254;
+`right_size_wrong_mac`). Seeing that again means the DLL is an older one, or the
+phone's WhatsApp ignores the field.
+
 `download_async` is what `GET /message/get-media` (server.py) calls: it tries the
 download as before and, only when it failed with an expired-link answer,
 asks the phone, waits for its answer (`TIMEOUT`), opens it and downloads again

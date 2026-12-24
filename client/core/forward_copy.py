@@ -1,10 +1,9 @@
 """This computer's copy of a media, offered to the engine for a forward.
 
 A forward sends no file, it points to the one on WhatsApp's servers, which goes
-away after some weeks. The Neonize bridge then asks the phone, but what the
-phone uploads again often opens for no linked device, WhatsApp Web included
-(issue #1254). A media opened once in WinZapp is still stored here, so the
-forward says so (`localCopy`), and only an engine whose server lost the file
+away after some weeks. The Neonize bridge can then ask the phone, which has to
+be online and still hold it. A media opened once in WinZapp is stored here too,
+so the forward says so (`localCopy`), and only an engine whose server lost the file
 answers that it wants the copy (neonize_bridge/media_links.py): the request is
 then made again with the file in it. Nothing is read or sent before that.
 WPPConnect ignores the field.

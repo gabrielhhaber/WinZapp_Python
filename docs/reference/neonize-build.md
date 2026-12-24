@@ -383,6 +383,20 @@ What the patches carry today:
   handler (the handler queue holds 2048 nodes), the request waits for them.
   The `offline` completion and a disconnect stop the requests. The bridge's
   `offline delivery completed` line in `bridge.log` says how long it took.
+- **whatsmeow 0020**: the media retry receipt carries
+  `ServerErrorReceipt.keepMediaKey = true` (field 2, written as an unknown field
+  because whatsmeow's schema lacks it; `mediaretry_keep_key_test.go`). The phone
+  otherwise encrypts what it uploads again under a new random key that its
+  answer does not carry: right size, `invalid media hmac` (issues #766, #1254).
+  Measured on a live account on 2026-12-23, the same 15 files each time: 0
+  opened without the field, 13 with it (three runs), byte for byte the original
+  upload; the phone no longer had the other 2. WhatsApp Web has the field in its
+  schema and does not send it, so it fails too: on WPPConnect the page's request
+  is patched the same way (`client/api_patches/src/util/mediaReuploadBridge.ts`), and
+  the media route asks the phone itself when everything else failed
+  (`mediaReupload.ts`): that also recovers what WhatsApp Web gave up on after a
+  failed try and messages its page does not hold (23 of 27 files; the phone no
+  longer had the other 4).
 
 - **meowcaller 0026**: `go.mod` / `go.sum` follow neonize's whatsmeow pin
   (`neonize_upstream.json` `whatsmeow.version`), as meowcaller 0001 did for the
