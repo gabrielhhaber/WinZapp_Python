@@ -413,16 +413,21 @@ def _labels_from_elsewhere():
     from core import whatsapp_privacy
     typing = "typing_feedback_controls.py:TypingFeedbackControls"
     files = "sound_event_files.py:SoundEventFiles"
+    front = "foreground_sound_choice.py:ForegroundSoundChoice"
     return {
         "page self._whatsapp_page": [
             (field.label_key, "StaticText", "core/whatsapp_privacy.py:PRIVACY_FIELDS")
             for field in whatsapp_privacy.PRIVACY_FIELDS],
+        "page self._ai_holder": [
+            ("ai_auto_daily_limit_used", "StaticText", "ai_settings_page.py:_auto_limit_text")],
         "page self._conn_page": [
             ("connection_engine_label", "StaticText", "engine_picker.py:build_row")],
         "page self._sound_events_page": [
             ("sound_event_browse", "Button", files),
             ("sound_event_reset", "Button", files),
             ("sound_event_preview", "Button", files),
+            ("foreground_sound_active_label", "StaticText", front),
+            ("foreground_sound_other_label", "StaticText", front),
             ("typing_feedback_label", "StaticText", typing),
             ("typing_feedback_interval", "StaticText", typing),
             ("typing_feedback_silence_capture", "CheckBox", typing)],

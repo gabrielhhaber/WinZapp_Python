@@ -29,6 +29,9 @@ SUBPAGES = {
     "window self._shortcuts_dialog": "_shortcuts_page",
     "window AISettingsPage:self.usage_dialog": "_ai_page.usage_panel",
     "window AISettingsPage:self.routes_dialog": "_ai_page.routes_panel",
+    "window self._transcription_folders_dialog": "_transcription_folders_panel",
+    "window self._transcription_cuda_dialog": "_transcription_cuda_panel",
+    "window self._transcription_whisper_dialog": "_transcription_whisper_panel",
 }
 
 #: Named by SetName() alone, with no text on screen to read: place -> keys.

@@ -17,6 +17,8 @@ import re
 CAPTION_TRAILING = " :\u00a0\uff1a"
 
 _PLACEHOLDER = re.compile(r"\{[^{}]*\}")
+#: "(0 for no limit; {used} made today)": what it says now, not a name.
+_STATE = re.compile(r"\([^()]*\{[^{}]*\}[^()]*\)")
 
 
 def clean_caption(text):
@@ -28,9 +30,10 @@ def clean_caption(text):
 def label_text(text):
     """What a control labelled `text` (as i18n gives it) is called in the
     search: no Alt letter ("&&" stays one "&", as wx shows it), no
-    "{placeholder}" the code fills in, no trailing colon."""
+    "{placeholder}" the code fills in nor the parenthesis around one, no
+    trailing colon."""
     text = (text or "").replace("&&", "\0").replace("&", "").replace("\0", "&")
-    text = _PLACEHOLDER.sub("", text)
+    text = _PLACEHOLDER.sub("", _STATE.sub("", text))
     return clean_caption(" ".join(text.split()))
 
 

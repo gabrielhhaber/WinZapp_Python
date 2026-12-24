@@ -46,7 +46,8 @@ from core.sound_system import (
 from core.sound_selection import MODE_WHATSAPP, current_mode
 from app_paths import _outer_exe_dir
 from core.audio_devices import (
-    enumerate_output_devices, enumerate_input_devices, test_input_device,
+    enumerate_output_devices, enumerate_input_devices, find_input_device_index,
+    test_input_device,
 )
 from core.spell_checker import SPELL_CHECK_MODES, spell_check_mode
 from core.emoticons import emoticon_setting_enabled
@@ -486,6 +487,8 @@ class SettingsDialog(LazyUnitsMixin, InputDeviceChoicesMixin, ShortcutsTabMixin,
         add(index_of(self._ui_page),
             i18n.t('tab_shortcuts').replace('&', ''), "_shortcuts_page",
             lambda control=None: self._shortcuts_dialog.open(control))
+
+        self._register_transcription_windows()
 
         # ── Button row ───────────────────────────────────────────────────────
         btn_sizer = wx.StdDialogButtonSizer()
@@ -2149,7 +2152,6 @@ class SettingsDialog(LazyUnitsMixin, InputDeviceChoicesMixin, ShortcutsTabMixin,
         whisper_sizer = wx.BoxSizer(wx.VERTICAL)
         whisper_sizer.Add(self._whisper_page, 1, wx.EXPAND)
         self._whisper_holder.SetSizer(whisper_sizer)
-        self._register_transcription_windows()
 
     def _build_whatsapp_controls(self):
         """The WhatsApp privacy and profile pages: their panels sit on the
@@ -4250,13 +4252,12 @@ class SettingsDialog(LazyUnitsMixin, InputDeviceChoicesMixin, ShortcutsTabMixin,
                 return False
 
             input_sel = self._audio_input_combo.GetSelection()
-            if input_sel > 0:
-                input_name = self._audio_input_device_names[input_sel - 1]
-                input_index = None
-                for idx, name in enumerate_input_devices():
-                    if name == input_name:
-                        input_index = idx
-                        break
+            input_name = self._audio_input_device_names[input_sel - 1] if input_sel > 0 else ""
+            # Only a microphone chosen now is tried: the one already saved may
+            # be unplugged, and starting PortAudio holds the window.
+            stored = self.main_window.settings.get("audio_devices", {}).get("input_device_name", "")
+            if input_name and input_name != stored:
+                input_index = find_input_device_index(input_name)
                 if input_index is None or not test_input_device(input_index):
                     self._notebook.SetSelection(self._notebook.FindPage(self._audio_devices_page))
                     self._audio_input_combo.SetFocus()

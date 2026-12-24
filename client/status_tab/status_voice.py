@@ -13,6 +13,7 @@ import tempfile
 import threading
 import wave
 import wx
+from core import portaudio_session
 from core.audio_devices import (
     RECORDING_SAMPLE_CONFIGS,
     fallback_input_device_indices,
@@ -87,7 +88,7 @@ class StatusVoiceMixin:
 
         if self._recording_pa is None:
             try:
-                self._recording_pa = pyaudio.PyAudio()
+                self._recording_pa = portaudio_session.start(pyaudio)
             except Exception as exc:
                 logging.error("[status audio] Failed to initialize PyAudio: %s", exc)
                 return

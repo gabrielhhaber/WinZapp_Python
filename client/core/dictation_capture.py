@@ -18,7 +18,7 @@ from __future__ import annotations
 import logging
 import threading
 
-from core import dictation
+from core import dictation, portaudio_session
 from core.audio_devices import (
     fallback_input_device_indices,
     find_input_device_index,
@@ -60,7 +60,7 @@ class MicCapture:
         if self._audio is None:
             return False
         try:
-            self._pa = self._audio.PyAudio()
+            self._pa = portaudio_session.start(self._audio)
             index = (find_input_device_index(self._device_name, self._pa)
                      if self._device_name else None)
             if self._try_open(index):
@@ -138,7 +138,4 @@ class MicCapture:
             except Exception:
                 pass
         if pa is not None:
-            try:
-                pa.terminate()
-            except Exception:
-                pass
+            portaudio_session.stop(pa)

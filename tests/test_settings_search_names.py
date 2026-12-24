@@ -16,14 +16,14 @@ import pytest
 import wx
 
 from tests.mnemonics import load_strings
-from tests.settings_controls import FILES, LABELLED
+from tests.settings_controls import FILES, LABELLED, collect
 from ui.dialogs import settings_search_names
 from ui.dialogs.settings_lazy import PAGE_UNITS
 from ui.dialogs.settings_name_search import (
     label_text, option_labels, options_not_offered, same_label,
 )
 from ui.dialogs.settings_pages import SearchEntry, SettingsPages, _fold, find_control
-from ui.dialogs.settings_search_names import NAMES
+from ui.dialogs.transcription_windows import SEARCHED_WINDOWS
 from winzapp_tools import settings_search_names as generator
 
 DIALOGS = pathlib.Path(__file__).resolve().parents[1] / "client" / "ui" / "dialogs"
@@ -47,12 +47,23 @@ def test_every_place_is_a_category_or_a_window_the_dialog_registers():
     pages = {attribute for attribute, _unit in PAGE_UNITS}
     source = (DIALOGS / "settings_dialog.py").read_text(encoding="utf-8")
     registered = set(re.findall(r'"(_[\w.]+)",\s*\n?\s*lambda control=None', source))
+    registered |= {panel for panel, _window, _key in SEARCHED_WINDOWS}
     assert set(generator.SUBPAGES.values()) == registered
     assert set(NAMES) <= pages | registered
 
 
+def test_no_window_of_the_settings_is_left_out():
+    """REGRESSION: the three windows of the Whisper page were read and then
+    dropped, so nothing in them was found before the page was opened."""
+    windows = {name for name in collect() if name.startswith("window self._")
+               or name.startswith("window AISettingsPage:")}
+    assert windows == set(generator.SUBPAGES)
+
+
 def test_the_main_categories_have_names():
-    for place in ("_general_page", "_calls_page", "_conn_page", "_reactions_page"):
+    for place in ("_general_page", "_calls_page", "_conn_page", "_reactions_page",
+                  "_transcription_folders_panel", "_transcription_cuda_panel",
+                  "_transcription_whisper_panel"):
         assert NAMES.get(place), place
 
 
@@ -102,6 +113,12 @@ class TestLabels:
 
     def test_a_placeholder_goes(self):
         assert label_text("Keep {count} messages") == "Keep messages"
+
+    def test_what_a_parenthesis_counts_now_goes(self):
+        assert label_text("Daily limit (0 for no limit; {used} made today):") == "Daily limit"
+
+    def test_a_fixed_parenthesis_stays(self):
+        assert label_text("Bitrate (kbps)") == "Bitrate (kbps)"
 
     def test_nothing_is_nothing(self):
         assert label_text(None) == "" and label_text("&:") == ""
@@ -201,14 +218,14 @@ class TestWhatTheWindowDoesNotOffer:
 @pytest.mark.parametrize("key", [
     "connection_engine_label", "wpp_port_label", "media_max_days_label",
     "typing_feedback_label", "speech_announce_caption", "customization_confirmations",
-    "shortcut_settings_list", "audio_hidden_controls_caption"])
+    "shortcut_settings_list", "audio_hidden_controls_caption", "foreground_sound_active_label",
+    "ai_auto_daily_limit_used", "transcription_reuse_cuda_label"])
 def test_options_made_by_a_helper_are_in_the_table(key):
     """REGRESSION: number fields, checklists and the rows another module builds
     were left out, so the search did not find them before their page opened."""
     assert any(key in keys for keys in NAMES.values())
 
 
-DIALOGS = pathlib.Path(settings_search_names.__file__).parent
 #: Imported by the settings, but a window apart, opened from a button and not searched.
 WINDOWS_OF_THEIR_OWN = {"emoji_picker", "media_cleanup_dialog", "storage_manager_dialog"}
 #: Notes under a control, never searched for.

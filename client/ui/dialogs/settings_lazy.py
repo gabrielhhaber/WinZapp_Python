@@ -19,9 +19,10 @@ What a unit that was never built means, everywhere:
 
 A unit built ahead of being shown (_build_ahead) counts as never opened when
 saving: validating a page nobody saw could refuse OK over an unplugged device.
-`to_save()` is the test for that, and `ready()` the one for what exists, and `wanted()` the one for loading, where a unit loads
-only itself. Both answer yes on an object with no `_built_units`, which is every
-test stub that binds these methods: there, everything exists, as it always did.
+`to_save()` is the test for that, `ready()` the one for what exists and
+`wanted()` the one for loading, where a unit loads only itself. All answer yes
+on an object with no `_built_units`, which is every test stub that binds these
+methods: there, everything exists, as it always did.
 
 No control can be missing. A method that reaches one before its unit is built
 gets here, through `__getattr__`, and the unit is built on the spot: the worst a

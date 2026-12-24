@@ -120,7 +120,7 @@ def test_reset_clears_override_without_mutating_account_settings():
 
 
 def test_new_control_access_keys_do_not_conflict_with_the_existing_sounds_page():
-    from tests.test_settings_mnemonics import TOGETHER
+    from tests.test_settings_mnemonics import NO_LETTER_LEFT, TOGETHER
     from tests.mnemonics import load_strings, mnemonic
     from tests.locales import registered_locale_codes
     new = ("typing_feedback_label", "typing_feedback_interval", "sound_event_browse",
@@ -128,7 +128,7 @@ def test_new_control_access_keys_do_not_conflict_with_the_existing_sounds_page()
     for locale in registered_locale_codes():
         strings = load_strings(locale)
         keys = list(dict.fromkeys([*TOGETHER["page self._sound_events_page"], *new]))
-        letters = [mnemonic(strings[key]) for key in keys]
+        letters = [mnemonic(strings[key]) for key in keys if key not in NO_LETTER_LEFT]
         assert None not in letters, locale
         assert len(letters) == len(set(letters)), locale
         assert mnemonic(strings["sound_event_preview_stop"]) == mnemonic(strings["sound_event_preview"])

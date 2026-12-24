@@ -76,7 +76,7 @@ def test_every_window_is_offered_to_the_settings_search_and_opens_on_the_option(
     assert len(calls) == 3
     index, caption, panel, opener = calls[0].args
     # All three windows are on the Whisper page.
-    assert (index, caption, panel) == (9, "Folders", windows._transcription_folders_panel)
+    assert (index, caption, panel) == (9, "Folders", "_transcription_folders_panel")
     assert [call.args[0] for call in calls] == [9, 9, 9]
     control = object()
     opener(control)

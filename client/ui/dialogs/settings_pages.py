@@ -246,7 +246,9 @@ def find_control(window, label):
     entries, or else any control with that text of its own (one inside a
     control that is an entry itself, which the walk does not enter)."""
     for entry in collect_entries(window, 0, ""):
-        if same_label(entry.label, label, _fold):
+        # By its accessible name too: a caption may carry a count of now.
+        if same_label(entry.label, label, _fold) or same_label(
+                _name_of(entry.control), label, _fold):
             return entry.control
 
     def walk(parent):
@@ -509,8 +511,8 @@ class SettingsPages(wx.Simplebook):
         """What the search finds on a page not built yet: `names` is
         {place: i18n keys} (settings_search_names.NAMES), `translate` gives a
         key's text, `page_built(index)` whether page `index` has its controls
-        and `offered(key)` whether this window has that option. A place is the attribute of a page on the dialog, or a
-        subpage's path (add_subpage)."""
+        and `offered(key)` whether this window has that option. A place is the
+        attribute of a page on the dialog, or a subpage's path (add_subpage)."""
         self._option_names = names
         self._translate = translate
         self._page_built = page_built

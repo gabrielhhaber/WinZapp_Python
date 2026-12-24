@@ -229,7 +229,7 @@ class TestRegroupedSettings:
     def test_the_search_reaches_options_inside_the_buttons(self, make_dialog):
         dialog = make_dialog()
         nb = dialog._notebook
-        # A search builds every page first (settings_lazy), around the typing.
+        # Built, a page is searched through its controls.
         for unit in UNITS:
             dialog._ensure_unit(unit)
         nb._rebuild_index()

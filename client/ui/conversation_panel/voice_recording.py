@@ -35,7 +35,7 @@ from core.voice_nr_send_plan import plan_send_reduction
 from core.voice_nr_options import (
     CLASSIC_ENGINES, effective_nr_on_failure, nr_local_id, voice_nr_engine,
     voice_nr_moment)
-from core import dictation
+from core import dictation, portaudio_session
 from core.focus_cloak import cloak_panel_focus_fallback
 from app_paths import data_path
 from core.utils import decrypt_bytes, encrypt
@@ -253,7 +253,7 @@ class VoiceRecordingMixin:
         # (core/voice_stereo.py).
         if self._recording_pa is None and pyaudio is not None:
             try:
-                self._recording_pa = pyaudio.PyAudio()
+                self._recording_pa = portaudio_session.start(pyaudio)
             except Exception as exc:
                 logging.error("[audio] Failed to initialize PyAudio: %s", exc)
 
@@ -808,10 +808,7 @@ class VoiceRecordingMixin:
         # 18:47, contract 2).
         self._nr_invalidate_attempts()
         if self._recording_pa is not None:
-            try:
-                self._recording_pa.terminate()
-            except Exception:
-                pass
+            portaudio_session.stop(self._recording_pa)
             self._recording_pa = None
         if getattr(self, "_video_player", None) is not None:
             self._video_player.stop()

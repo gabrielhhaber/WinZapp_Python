@@ -14,6 +14,7 @@ name is resolved back to the current index each time it's needed.
 import ctypes
 import logging
 
+from core import portaudio_session
 from core.voice_stereo import recording_configs_preferring
 
 try:
@@ -250,10 +251,10 @@ def enumerate_input_devices(pa: "pyaudio.PyAudio | None" = None) -> list:
             return sounddevice_devices(sd, input_device=True)
         except Exception:
             return []
-    owns_pa = pa is None
-    if owns_pa:
+    if pa is None:
         try:
-            pa = pyaudio.PyAudio()
+            with portaudio_session.session(pyaudio) as own:
+                return enumerate_input_devices(own)
         except Exception:
             # Constructing PyAudio initialises PortAudio, which fails outright
             # when the Windows Audio service is stopped or no endpoint exists.
@@ -274,12 +275,6 @@ def enumerate_input_devices(pa: "pyaudio.PyAudio | None" = None) -> list:
         # daemon thread where an escaping exception dies unseen.
         logging.warning("[audio] Failed to enumerate input devices.", exc_info=True)
         return []
-    finally:
-        if owns_pa:
-            try:
-                pa.terminate()
-            except Exception:
-                pass
 
 
 def find_output_device_index(name: str):
@@ -401,11 +396,12 @@ def recording_configs_for(device_index, pa=None, prefer_stereo: bool = False) ->
 def _recording_configs_for(device_index, pa=None) -> list:
     if pyaudio is None:
         return list(RECORDING_SAMPLE_CONFIGS)
-    owns_pa = pa is None
     try:
-        if owns_pa:
-            pa = pyaudio.PyAudio()
-        info = pa.get_device_info_by_index(int(device_index))
+        if pa is None:
+            with portaudio_session.session(pyaudio) as own:
+                info = own.get_device_info_by_index(int(device_index))
+        else:
+            info = pa.get_device_info_by_index(int(device_index))
         native = int(round(float(info.get("defaultSampleRate") or 0)))
         max_channels = int(info.get("maxInputChannels") or 0)
     except Exception:
@@ -414,12 +410,6 @@ def _recording_configs_for(device_index, pa=None) -> list:
             "— falling back to the fixed combinations.", device_index,
         )
         return list(RECORDING_SAMPLE_CONFIGS)
-    finally:
-        if owns_pa and pa is not None:
-            try:
-                pa.terminate()
-            except Exception:
-                pass
 
     configs = []
     if native > 0:
@@ -445,30 +435,28 @@ def test_input_device(device_index: int) -> bool:
     file)."""
     if pyaudio is None:
         return False
-    pa = pyaudio.PyAudio()
     try:
-        for rate, channels in recording_configs_for(device_index, pa):
-            try:
-                stream = pa.open(
-                    rate=rate,
-                    channels=channels,
-                    format=pyaudio.paInt16,
-                    input=True,
-                    input_device_index=device_index,
-                    frames_per_buffer=1024,
-                    start=False,
-                )
-                stream.close()
-                return True
-            except Exception:
-                continue
-        logging.warning(
-            "[audio_devices] Input device test failed for every sample-rate/channel combo (index=%s)",
-            device_index,
-        )
+        with portaudio_session.session(pyaudio) as pa:
+            for rate, channels in recording_configs_for(device_index, pa):
+                try:
+                    stream = pa.open(
+                        rate=rate,
+                        channels=channels,
+                        format=pyaudio.paInt16,
+                        input=True,
+                        input_device_index=device_index,
+                        frames_per_buffer=1024,
+                        start=False,
+                    )
+                    stream.close()
+                    return True
+                except Exception:
+                    continue
+    except portaudio_session.PortAudioBusy:
+        logging.warning("[audio_devices] PortAudio busy: input device not tested.")
         return False
-    finally:
-        try:
-            pa.terminate()
-        except Exception:
-            pass
+    logging.warning(
+        "[audio_devices] Input device test failed for every sample-rate/channel combo (index=%s)",
+        device_index,
+    )
+    return False
