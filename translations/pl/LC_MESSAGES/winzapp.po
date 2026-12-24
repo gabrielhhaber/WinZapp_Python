@@ -9403,10 +9403,8 @@ msgstr "Wymuś ponowną instalację"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "foreground_sound_active_label"
-msgid ""
-"Sound for messages in the open chat while WinZapp is in the foreground:"
-msgstr ""
-"Dźwięk wiadomości w otwartym czacie, gdy WinZapp jest na pierwszym planie:"
+msgid "Sound for open chat messages while WinZapp is in the foreground:"
+msgstr "Dźwięk wiadomości w otwartym czacie z WinZappem na pierwszym planie:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "foreground_sound_active_label_virtual_buffer"
@@ -15040,12 +15038,10 @@ msgstr "&Ustal długość filmów zaraz po pobraniu"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "profile_backup_close_hours_label"
-msgid ""
-"&Minimum time between profile backups taken when closing WinZapp (hours, 0 ="
-" on every close)"
+msgid "&Minimum hours between profile backups on closing (0 = every time)"
 msgstr ""
-"M&inimalny odstęp między kopiami zapasowymi profilu tworzonymi przy "
-"zamykaniu WinZappa (godziny, 0 = przy każdym zamknięciu)"
+"M&inimalny odstęp między kopiami profilu przy zamykaniu (godziny, 0 = "
+"zawsze)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/main_window/session_lifecycle.py
@@ -26014,12 +26010,8 @@ msgstr "G&óra i Dół przesuwają o wiersz w polu wiadomości (wymaga restartu)
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_message_field_wrap_columns_label"
-msgid ""
-"Characters per line in the message box, when mo&ving by line (requires a "
-"restart):"
-msgstr ""
-"Li&czba znaków w wierszu pola wiadomości przy nawigacji wierszami (po "
-"ponownym uruchomieniu):"
+msgid "Characters per line in the message box, when mo&ving by line:"
+msgstr "Li&czba znaków w wierszu pola wiadomości przy nawigacji wierszami:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py

@@ -184,6 +184,10 @@ WHAT'S NEW
 
 FIXES
 
+- Calls with the WPPConnect engine: calls could stop ringing after a session was reopened, because WinZapp had stopped updating its copy of WhatsApp Web when a newer one needed a component this installation did not have. WinZapp now downloads that component too.
+- Settings: OK no longer refuses to save because the microphone already saved in the Audio category is unplugged. Only a microphone you choose now is tested.
+- Sending a contact: the contact now always goes to the chat its window was opened from, even if a notification opened another chat meanwhile.
+- Voice status: when recording cannot start, WinZapp now says why. In some cases it said nothing.
 - Adding people to a group: when WhatsApp refuses a person, WinZapp now says why, if WhatsApp tells: their privacy settings do not allow it, they left recently, an admin removed them before, or the group or the community is full. A request that is waiting for an admin's approval is now announced as such, instead of as a result that could not be confirmed.
 - New chat (Neonize): typing a Brazilian number with the 9th digit now opens the chat you already have with that person, even when WhatsApp keeps the number without that digit. Before, a second, empty chat could open next to it.
 - Group calls (Neonize, issue 1052): you are no longer dropped from the call after about 20 seconds. Turning on the camera in a group call now works, a call between two people that became a group call can be joined again after you leave it, and a group call whose sound cannot start or stops for good ends instead of staying open in silence.
@@ -324,6 +328,8 @@ FIXES
 - Security: requests, urllib3, certifi, idna, anyio, cryptography and Pillow are updated to releases that fix known security advisories.
 - Message list: in the row of a message with reactions, there is no longer a stray space before the full stop that comes before the reactions, nor a repeated full stop.
 - Notifications: a chat's notification now goes as soon as the chat is read, even on the phone or another device, and when the message it shows is deleted. Each chat has its own notification, also after WinZapp restarts, and a reply reads as "Name replied to you: text" (PR 1370, by tareh7z).
+- Neonize: after the session restarted, the connection could drop on its own a few minutes later, and WinZapp kept refreshing the chats every few minutes. The new session is no longer brought down by the one that was closed.
+- Updates: Windows Defender could report a Trojan while WinZapp was installing an update, because the installation and the notice of an update installed on exit ran hidden PowerShell scripts. Both are now done by a small program of WinZapp's own, without PowerShell.
 
 V3.0.1.0
 
@@ -332,9 +338,6 @@ This release brings fixes on top of 3.0.0.0.
 FIXES
 
 - Forward: the forward window had no limit on recipients, and Ctrl+Shift+Space selected every contact at once, which has already led WhatsApp to block a user's account for mass messaging. Now, as in WhatsApp, you can forward to at most 5 chats at a time. Trying to select a sixth (with Ctrl+Space, Space, Shift+Down Arrow, Shift+Home, Shift+End or Ctrl+Shift+Space) shows a message about the limit and selects nothing; deselect a chat to choose another.
-
-- Neonize: after the session restarted, the connection could drop on its own a few minutes later, and WinZapp kept refreshing the chats every few minutes. The new session is no longer brought down by the one that was closed.
-- Updates: Windows Defender could report a Trojan while WinZapp was installing an update, because the installation and the notice of an update installed on exit ran hidden PowerShell scripts. Both are now done by a small program of WinZapp's own, without PowerShell.
 
 V3.0.0.0
 

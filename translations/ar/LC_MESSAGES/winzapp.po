@@ -638,7 +638,7 @@ msgstr "تحذيرات وأخطاء"
 #: client/ui/dialogs/unnamed_contacts_options.py
 msgctxt "advanced_unnamed_cache_check"
 msgid "&Do not ask WhatsApp again, for a while, about people without a name"
-msgstr "&عدم سؤال WhatsApp مجددًا لفترة عن الأشخاص الذين ليس لديه اسم لهم"
+msgstr "&عدم سؤال واتساب مجددًا لفترة عن الأشخاص الذين ليس لديه اسم لهم"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/unnamed_contacts_options.py
@@ -9183,8 +9183,7 @@ msgstr "إعادة التثبيت القسري"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "foreground_sound_active_label"
-msgid ""
-"Sound for messages in the open chat while WinZapp is in the foreground:"
+msgid "Sound for open chat messages while WinZapp is in the foreground:"
 msgstr "صوت الرسائل في الدردشة المفتوحة بينما WinZapp في المقدمة:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -14693,12 +14692,9 @@ msgstr "مع&رفة مدة الفيديو فور تنزيله"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "profile_backup_close_hours_label"
-msgid ""
-"&Minimum time between profile backups taken when closing WinZapp (hours, 0 ="
-" on every close)"
+msgid "&Minimum hours between profile backups on closing (0 = every time)"
 msgstr ""
-"ال&حد الأدنى للوقت بين نسخ الملف الشخصي الاحتياطية عند إغلاق WinZapp (ساعات،"
-" 0 = في كل إغلاق)"
+"ال&حد الأدنى للوقت بين نسخ الملف الشخصي عند الإغلاق (ساعات، 0 = دائمًا)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/main_window/session_lifecycle.py
@@ -20010,7 +20006,7 @@ msgstr "مميز"
 #: translations/en-US/LC_MESSAGES/winzapp.po client/core/stickers.py
 msgctxt "sticker_part_reaction"
 msgid "as a reaction to a message"
-msgstr "كتفاعل مع رسالة"
+msgstr "كرد فعل على رسالة"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/core/stickers.py
 msgctxt "sticker_part_sound"
@@ -25221,12 +25217,8 @@ msgstr ""
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_message_field_wrap_columns_label"
-msgid ""
-"Characters per line in the message box, when mo&ving by line (requires a "
-"restart):"
-msgstr ""
-"عدد الأح&رف في كل سطر في مربع الرسالة عند التنقل بسطر بسطر (بعد إعادة "
-"التشغيل):"
+msgid "Characters per line in the message box, when mo&ving by line:"
+msgstr "عدد الأح&رف في كل سطر في مربع الرسالة عند التنقل بسطر بسطر:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py

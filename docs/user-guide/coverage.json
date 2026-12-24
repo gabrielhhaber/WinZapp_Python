@@ -137,6 +137,10 @@
     "309aeda14da7": "Bandeja do sistema: em Configurações > Notificações, a nova opção \"Ocultar a con",
     "18f59a773ce6": "Saída: ao sair do WinZapp com mensagens ainda à espera de envio, ele agora pergu",
     "23dd6cd01522": "Copiar mensagens: depois de copiar várias mensagens de texto selecionadas, o Win",
+    "316122e3d54c": "Ligações com o motor WPPConnect: as ligações podiam parar de tocar depois que um",
+    "c085c2a6c5c5": "Configurações: o OK não se recusa mais a salvar porque o microfone já salvo na c",
+    "8bbb30bfe2dc": "Enviar um contato: o contato agora vai sempre para a conversa de onde a janela f",
+    "ebde73db0c59": "Status de voz: quando a gravação não consegue começar, o WinZapp agora diz o mot",
     "c7ed7d3e4a9f": "Adicionar pessoas a um grupo: quando o WhatsApp recusa uma pessoa, o WinZapp ago",
     "58221374e9a3": "Nova conversa (Neonize): digitar um número brasileiro com o nono dígito agora ab",
     "9601b84becd4": "Ligações em grupo (Neonize, issue 1052): você não é mais desconectado da ligação",
@@ -252,6 +256,8 @@
     "c7b8d00d620d": "Área de transferência: as cópias descriptografadas que o WinZapp faz ao copiar u",
     "f3dbab8f91a6": "Segurança: requests, urllib3, certifi, idna, anyio, cryptography e Pillow foram ",
     "01f525fb7401": "Lista de mensagens: na linha de uma mensagem com reações, não há mais um espaço ",
-    "d8583e6afc8f": "Notificações: a notificação de uma conversa agora some assim que ela é lida, mes"
+    "d8583e6afc8f": "Notificações: a notificação de uma conversa agora some assim que ela é lida, mes",
+    "995903b2120c": "Neonize: depois de a sessão ser reiniciada, a conexão podia cair sozinha alguns ",
+    "fbdb88eb0d8a": "Atualizações: o Windows Defender podia acusar um cavalo de Troia enquanto o WinZ"
   }
 }

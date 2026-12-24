@@ -9362,8 +9362,7 @@ msgstr "Forçar reinstalação"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "foreground_sound_active_label"
-msgid ""
-"Sound for messages in the open chat while WinZapp is in the foreground:"
+msgid "Sound for open chat messages while WinZapp is in the foreground:"
 msgstr "Som das mensagens da conversa aberta com o WinZapp em primeiro plano:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -14989,12 +14988,8 @@ msgstr "&Descobrir a duração dos vídeos assim que baixam"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "profile_backup_close_hours_label"
-msgid ""
-"&Minimum time between profile backups taken when closing WinZapp (hours, 0 ="
-" on every close)"
-msgstr ""
-"&Tempo mínimo entre as cópias de segurança do perfil feitas ao fechar o "
-"WinZapp (horas, 0 = a cada fechamento)"
+msgid "&Minimum hours between profile backups on closing (0 = every time)"
+msgstr "&Tempo mínimo entre cópias do perfil ao fechar (horas, 0 = sempre)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/main_window/session_lifecycle.py
@@ -25764,12 +25759,8 @@ msgstr "Cima e Baixo movem por linha na caixa de mensagem (re&quer reinício)"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_message_field_wrap_columns_label"
-msgid ""
-"Characters per line in the message box, when mo&ving by line (requires a "
-"restart):"
-msgstr ""
-"Caracteres por linha no campo de mensagem, ao andar por linha (vale ap&ós "
-"reiniciar):"
+msgid "Characters per line in the message box, when mo&ving by line:"
+msgstr "Caracteres por linha no ca&mpo de mensagem, ao andar por linha:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py

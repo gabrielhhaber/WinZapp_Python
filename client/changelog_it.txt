@@ -184,13 +184,17 @@ WHAT'S NEW
 
 FIXES
 
+- Chiamate con il motore WPPConnect: le chiamate potevano smettere di squillare dopo la riapertura di una sessione, perché WinZapp non aggiornava più la copia di WhatsApp Web che usa quando una più recente richiedeva un componente che questa installazione non aveva. Ora WinZapp scarica anche quel componente.
+- Impostazioni: OK non si rifiuta più di salvare perché il microfono già salvato nella categoria Audio è scollegato. Viene provato solo un microfono che scegli adesso.
+- Invio di un contatto: il contatto ora va sempre nella chat da cui è stata aperta la finestra, anche se nel frattempo una notifica ha aperto un'altra chat.
+- Stato vocale: quando la registrazione non può iniziare, WinZapp ora dice il motivo. In alcuni casi non diceva nulla.
 - Aggiungere persone a un gruppo: quando WhatsApp rifiuta una persona, WinZapp ora dice il motivo, se WhatsApp lo comunica: la sua privacy non lo consente, ha lasciato il gruppo da poco, un amministratore l'ha già rimossa, oppure il gruppo o la community è pieno. Una richiesta in attesa dell'approvazione di un amministratore viene ora annunciata come tale, e non come un risultato che non è stato possibile confermare.
 - Nuova chat (Neonize): scrivere un numero brasiliano con la nona cifra apre ora la chat che hai già con quella persona, anche quando WhatsApp conserva il numero senza quella cifra. Prima poteva aprirsi accanto una seconda chat, vuota.
 - Chiamate di gruppo (Neonize, issue 1052): non vieni più disconnesso dalla chiamata dopo circa 20 secondi. Attivare la fotocamera in una chiamata di gruppo ora funziona, puoi rientrare in una chiamata tra due persone diventata di gruppo dopo averla lasciata, e una chiamata di gruppo il cui audio non riesce ad avviarsi o si interrompe del tutto termina, invece di restare aperta in silenzio.
 - Nomi (Neonize): le persone cercate mentre WinZapp era disconnesso da WhatsApp non restano più senza nome, come se WhatsApp avesse risposto. WinZapp lo chiede di nuovo quando è connesso, e anche F5 chiede di nuovo di chi è senza nome.
 - Traduzione dei messaggi e IA online: il risultato di "Ottieni modelli" e delle prove, o ciò che le ha impedite, ora viene annunciato, e un indirizzo del server mancante è distinto da uno non valido. La traduzione dei messaggi con un server di modelli su questo computer non passa più dal proxy di sistema.
 - Invio a contatti con un vecchio account: quando un contatto si era registrato di nuovo su WhatsApp, un messaggio inviato o inoltrato da WinZapp poteva andare all'indirizzo del vecchio account, aprire una seconda conversazione e restare con una sola spunta. Prima di inviare, ora WinZapp verifica con WhatsApp qual è l'indirizzo attuale del numero.
-- Inoltro di file multimediali vecchi (Neonize): una foto, un video, un audio, un documento o uno sticker il cui file non era più sui server di WhatsApp veniva inoltrato lo stesso, WinZapp diceva che era stato inoltrato e il file non si apriva per nessuno. Ora, se hai già aperto il file in WinZapp, viene caricata di nuovo la copia conservata su questo computer; altrimenti WinZapp chiede il file al tuo telefono, il che può richiedere fino a circa un minuto. Se non è possibile ottenere il file, non viene inviato nulla e WinZapp dice il motivo quando lo conosce.
+- Inoltro di file multimediali vecchi (Neonize): una foto, un video, un audio, un documento o un adesivo il cui file non era più sui server di WhatsApp veniva inoltrato lo stesso, WinZapp diceva che era stato inoltrato e il file non si apriva per nessuno. Ora, se hai già aperto il file in WinZapp, viene caricata di nuovo la copia conservata su questo computer; altrimenti WinZapp chiede il file al tuo telefono, il che può richiedere fino a circa un minuto. Se non è possibile ottenere il file, non viene inviato nulla e WinZapp dice il motivo quando lo conosce.
 - File multimediali vecchi (issue 1254): foto, video, audio e documenti che non erano più sui server di WhatsApp si aprono di nuovo con entrambi i motori. WinZapp chiede il file al tuo telefono, come prima, ma il telefono lo inviava in un modo che nessun dispositivo collegato riusciva ad aprire. Il file deve essere ancora sul telefono e il telefono deve essere connesso.
 - Eliminazione dei messaggi: quando "Elimina per me" non riesce a eliminare il messaggio sul telefono (senza connessione, per esempio), WinZapp ora lo segnala. Prima il messaggio spariva da WinZapp e restava sul telefono senza alcun avviso (issue 1185).
 - Navigazione con Tab: nella finestra principale, passare tra i controlli con Tab e Maiusc+Tab ora è più veloce con lo screen reader. I pulsanti, il campo di ricerca e l'elenco dei messaggi comunicano la scorciatoia o il nome tramite annotazioni di Windows, e ciò che viene annunciato resta invariato.
@@ -324,6 +328,8 @@ FIXES
 - Sicurezza: requests, urllib3, certifi, idna, anyio, cryptography e Pillow sono stati aggiornati a versioni che correggono avvisi di sicurezza noti.
 - Elenco dei messaggi: nella riga di un messaggio con reazioni non c'è più uno spazio di troppo prima del punto che precede le reazioni, né un punto ripetuto.
 - Notifiche: la notifica di una chat ora scompare appena la chat viene letta, anche sul telefono o su un altro dispositivo, e quando il messaggio mostrato viene eliminato. Ogni chat ha la propria notifica, anche dopo il riavvio di WinZapp, e una risposta viene letta come "Nome ti ha risposto: testo" (PR 1370, di tareh7z).
+- Neonize: dopo il riavvio della sessione, la connessione poteva cadere da sola qualche minuto dopo e WinZapp continuava ad aggiornare le chat ogni pochi minuti. La nuova sessione non viene più chiusa da quella terminata.
+- Aggiornamenti: Windows Defender poteva segnalare un trojan mentre WinZapp installava un aggiornamento, perché l'installazione e l'avviso di aggiornamento installato all'uscita usavano script nascosti di PowerShell. Ora entrambi sono svolti da un piccolo programma di WinZapp, senza PowerShell.
 
 V3.0.1.0
 
@@ -332,9 +338,6 @@ This release brings fixes on top of 3.0.0.0.
 FIXES
 
 - Inoltra: la finestra di inoltro non aveva alcun limite di destinatari, e Ctrl+Shift+Spazio selezionava tutti i contatti in una volta, cosa che ha già portato WhatsApp a bloccare l'account di un utente per invio di massa. Ora, come in WhatsApp, si può inoltrare a un massimo di 5 chat alla volta. Quando si prova a selezionare la sesta (con Ctrl+Spazio, Spazio, Maiusc+Freccia giù, Maiusc+Home, Maiusc+Fine o Ctrl+Shift+Spazio), una finestra avvisa del limite e non viene selezionato nulla; deseleziona una chat per sceglierne un'altra.
-
-- Neonize: dopo il riavvio della sessione, la connessione poteva cadere da sola qualche minuto dopo e WinZapp continuava ad aggiornare le chat ogni pochi minuti. La nuova sessione non viene più chiusa da quella terminata.
-- Aggiornamenti: Windows Defender poteva segnalare un trojan mentre WinZapp installava un aggiornamento, perché l'installazione e l'avviso di aggiornamento installato all'uscita usavano script nascosti di PowerShell. Ora entrambi sono svolti da un piccolo programma di WinZapp, senza PowerShell.
 
 V3.0.0.0
 

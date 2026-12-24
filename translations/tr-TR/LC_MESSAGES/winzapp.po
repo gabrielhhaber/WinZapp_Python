@@ -9310,8 +9310,7 @@ msgstr "Yeniden yüklemeye zorla"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "foreground_sound_active_label"
-msgid ""
-"Sound for messages in the open chat while WinZapp is in the foreground:"
+msgid "Sound for open chat messages while WinZapp is in the foreground:"
 msgstr "WinZapp ön plandayken açık sohbetteki mesajların sesi:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -14872,12 +14871,9 @@ msgstr "Videolar&ın süresini iner inmez bul"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "profile_backup_close_hours_label"
-msgid ""
-"&Minimum time between profile backups taken when closing WinZapp (hours, 0 ="
-" on every close)"
+msgid "&Minimum hours between profile backups on closing (0 = every time)"
 msgstr ""
-"Wi&nZapp kapatılırken alınan profil yedeklemeleri arasındaki en kısa süre "
-"(saat, 0 = her kapanışta)"
+"Kapa&nışta profil yedekleri arasındaki en kısa süre (saat, 0 = her zaman)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/main_window/session_lifecycle.py
@@ -25532,12 +25528,9 @@ msgstr ""
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_message_field_wrap_columns_label"
-msgid ""
-"Characters per line in the message box, when mo&ving by line (requires a "
-"restart):"
+msgid "Characters per line in the message box, when mo&ving by line:"
 msgstr ""
-"Mesaj kutusun&da satır başına karakter sayısı, satır satır gezinirken "
-"(yeniden başlatınca geçerli):"
+"Mesaj kutusun&da satır başına karakter sayısı, satır satır gezinirken:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py

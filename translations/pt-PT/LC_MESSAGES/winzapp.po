@@ -1569,8 +1569,8 @@ msgstr ""
 "pedir. Nada é enviado a um fornecedor online enquanto o endereço for este "
 "computador. Escolha um modelo que instalou (um modelo de visão para "
 "descrever imagens). Aceita texto e, quando o servidor e o modelo o permitem,"
-" fotos, autocolantes e fotogramas de vídeo, não mensagens de voz nem PDF. "
-"Sem um modelo escolhido, o WinZapp não o utiliza."
+" fotos, stickers e fotogramas de vídeo, não mensagens de voz nem PDF. Sem um"
+" modelo escolhido, o WinZapp não o utiliza."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_local_remote_notice"
@@ -1864,7 +1864,7 @@ msgstr "Configurar {provider}"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_provider_configure_button"
 msgid "Set u&p selected provider"
-msgstr "Confi&gurar provedor selecionado"
+msgstr "Confi&gurar fornecedor selecionado"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_provider_enabled_checkbox"
@@ -2559,7 +2559,7 @@ msgstr "Contadores de uso repostos."
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_usage_label"
 msgid "&Usage by provider"
-msgstr "&Uso por provedor"
+msgstr "&Uso por fornecedor"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
@@ -9384,8 +9384,7 @@ msgstr "Forçar reinstalação"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "foreground_sound_active_label"
-msgid ""
-"Sound for messages in the open chat while WinZapp is in the foreground:"
+msgid "Sound for open chat messages while WinZapp is in the foreground:"
 msgstr "Som das mensagens da conversa aberta com o WinZapp em primeiro plano:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -15021,12 +15020,8 @@ msgstr "&Descobrir a duração dos vídeos assim que são transferidos"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "profile_backup_close_hours_label"
-msgid ""
-"&Minimum time between profile backups taken when closing WinZapp (hours, 0 ="
-" on every close)"
-msgstr ""
-"&Tempo mínimo entre as cópias de segurança do perfil feitas ao fechar o "
-"WinZapp (horas, 0 = sempre que fechar)"
+msgid "&Minimum hours between profile backups on closing (0 = every time)"
+msgstr "&Tempo mínimo entre cópias do perfil ao fechar (horas, 0 = sempre)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/main_window/session_lifecycle.py
@@ -25824,12 +25819,8 @@ msgstr "Cima e &Baixo movem por linha na caixa de mensagem (requer reinício)"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_message_field_wrap_columns_label"
-msgid ""
-"Characters per line in the message box, when mo&ving by line (requires a "
-"restart):"
-msgstr ""
-"Caracteres por linha no campo de mensagem, ao mover por linha (aplica-se "
-"ap&ós reiniciar):"
+msgid "Characters per line in the message box, when mo&ving by line:"
+msgstr "Caracteres por linha no campo de men&sagem, ao mover por linha:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py

@@ -184,6 +184,10 @@ NOVIDADES
 
 CORREÇÕES
 
+- Ligações com o motor WPPConnect: as ligações podiam parar de tocar depois que uma sessão era reaberta, porque o WinZapp deixava de atualizar a cópia que usa do WhatsApp Web quando uma mais nova precisava de um componente que esta instalação não tinha. Agora o WinZapp baixa esse componente também.
+- Configurações: o OK não se recusa mais a salvar porque o microfone já salvo na categoria Áudio está desconectado. Só um microfone que você escolher agora é testado.
+- Enviar um contato: o contato agora vai sempre para a conversa de onde a janela foi aberta, mesmo que uma notificação tenha aberto outra conversa nesse meio-tempo.
+- Status de voz: quando a gravação não consegue começar, o WinZapp agora diz o motivo. Em alguns casos, não dizia nada.
 - Adicionar pessoas a um grupo: quando o WhatsApp recusa uma pessoa, o WinZapp agora diz o motivo, se o WhatsApp o informar: a privacidade dela não permite, ela saiu do grupo há pouco, um administrador já a removeu, ou o grupo ou a comunidade está cheia. Um pedido que aguarda a aprovação de um administrador agora é anunciado assim, e não mais como um resultado que não pôde ser confirmado.
 - Nova conversa (Neonize): digitar um número brasileiro com o nono dígito agora abre a conversa que você já tem com a pessoa, mesmo quando o WhatsApp guarda o número sem esse dígito. Antes, uma segunda conversa, vazia, podia abrir ao lado dela.
 - Ligações em grupo (Neonize, issue 1052): você não é mais desconectado da ligação depois de cerca de 20 segundos. Ligar a câmera numa ligação em grupo agora funciona, uma ligação entre duas pessoas que virou ligação em grupo pode ser retomada depois que você sai dela, e uma ligação em grupo cujo som não consegue começar ou para de vez é encerrada, em vez de continuar aberta em silêncio.
@@ -324,6 +328,8 @@ CORREÇÕES
 - Segurança: requests, urllib3, certifi, idna, anyio, cryptography e Pillow foram atualizados para versões que corrigem avisos de segurança conhecidos.
 - Lista de mensagens: na linha de uma mensagem com reações, não há mais um espaço sobrando antes do ponto que vem antes das reações, nem um ponto repetido.
 - Notificações: a notificação de uma conversa agora some assim que ela é lida, mesmo no celular ou em outro aparelho, e quando a mensagem mostrada é apagada. Cada conversa tem a sua notificação, inclusive depois de reiniciar o WinZapp, e uma resposta é lida como "Fulano respondeu a você: texto" (PR 1370, de tareh7z).
+- Neonize: depois de a sessão ser reiniciada, a conexão podia cair sozinha alguns minutos depois, e o WinZapp voltava a atualizar as conversas a cada poucos minutos. A sessão nova não é mais derrubada pela que foi encerrada.
+- Atualizações: o Windows Defender podia acusar um cavalo de Troia enquanto o WinZapp instalava uma atualização, porque a instalação e o aviso de atualização instalada ao sair usavam scripts ocultos do PowerShell. Agora os dois são feitos por um pequeno programa do próprio WinZapp, sem PowerShell.
 
 V3.0.1.0
 
@@ -332,9 +338,6 @@ Esta versão traz correções sobre a 3.0.0.0.
 CORREÇÕES
 
 - Encaminhar: a janela de encaminhamento não tinha limite de destinos, e Ctrl+Shift+Espaço marcava todos os contatos de uma vez, o que já levou o WhatsApp a bloquear a conta de um usuário por envio em massa. Agora, como no WhatsApp, só dá para encaminhar para no máximo 5 conversas por vez. Ao tentar marcar a sexta (com Ctrl+Espaço, Espaço, Shift+Seta para baixo, Shift+Home, Shift+End ou Ctrl+Shift+Espaço), uma janela avisa do limite e nada é marcado; desmarque uma conversa para poder escolher outra.
-
-- Neonize: depois de a sessão ser reiniciada, a conexão podia cair sozinha alguns minutos depois, e o WinZapp voltava a atualizar as conversas a cada poucos minutos. A sessão nova não é mais derrubada pela que foi encerrada.
-- Atualizações: o Windows Defender podia acusar um cavalo de Troia enquanto o WinZapp instalava uma atualização, porque a instalação e o aviso de atualização instalada ao sair usavam scripts ocultos do PowerShell. Agora os dois são feitos por um pequeno programa do próprio WinZapp, sem PowerShell.
 
 V3.0.0.0
 
