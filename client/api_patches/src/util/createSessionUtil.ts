@@ -1371,7 +1371,7 @@ export default class CreateSessionUtil {
       // Registering a listener is local to this process: none of them asks the
       // page anything. An isConnected() before each, as upstream once had, threw
       // while the page was reloading and left the session without every listener
-      // after it: no reactions, deletions or poll votes until the next start.
+      // after it: no reactions, poll votes or list changes until the next start.
       if (req.serverOptions.webhook.onParticipantsChanged) {
         await this.onParticipantsChanged(req, client);
       }

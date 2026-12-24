@@ -9480,7 +9480,7 @@ msgstr "Impossibile inoltrare il messaggio a: {names}"
 #, python-brace-format
 msgctxt "forward_hidden_selected"
 msgid "Selected outside this search: {names}"
-msgstr "Selezionati fuori da questa ricerca: {names}"
+msgstr "Selezionate fuori da questa ricerca: {names}"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/forwarding.py
