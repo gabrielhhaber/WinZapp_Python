@@ -1438,8 +1438,10 @@ export default class CreateSessionUtil {
           // closed the status stays, so no other start opens the same profile.
           // What is left is a session never started (getClient()): one with a
           // status and no page makes closeAllSessions() refuse a backup.
+          failed._startAttempt += 1;       // what it still shows is nobody's
           await closeFailedBrowser(failed, req.logger);
-          if (clientsArray[session] !== failed) return;
+          // closed meanwhile, for good or not (ERROR, see isOver())
+          if (clientsArray[session] !== failed || failed.status === 'ERROR') return;
           clientsArray[session] = { status: null, session } as any;
         } else {
           failed.status = 'CLOSED';

@@ -276,6 +276,22 @@ describe('CreateSessionUtil initialization ownership', () => {
     expect(first.close).toHaveBeenCalledTimes(1);
   });
 
+  it('a failed browser shows no QR code while closing, and a failed clean-up keeps its ERROR', async () => {
+    const { create, req, util } = setup();
+    util.exportQR = jest.fn();
+    let options: any;
+    const first = browser(jest.fn(async () => {
+      options.catchQR('qr', '', 1, 'code');
+      (clientsArray as any).stale.status = 'ERROR';
+    }) as any);
+    create.mockImplementation(async (given: any) => { options = given; return first; });
+    (util.start as jest.Mock).mockRejectedValueOnce(new Error('Listener setup failed'));
+    await util.createSessionUtil(req, clientsArray, 'stale');
+    expect(first.close).toHaveBeenCalledTimes(1);
+    expect(util.exportQR).not.toHaveBeenCalled();
+    expect((clientsArray as any).stale.status).toBe('ERROR');
+  });
+
   it('no other start opens the profile while a failed browser is closing', async () => {
     const { create, req, util } = setup();
     let closed: any;
