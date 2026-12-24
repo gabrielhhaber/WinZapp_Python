@@ -31,8 +31,11 @@ MISSING_SECRET = "no active WASA root secret"
 #: every app-state collection, the ones that carry chat and account actions first
 COLLECTIONS = ("regular_low", "regular_high", "regular",
                "critical_unblock_low", "critical_block")
-#: the client gives a send 25 s: no other download starts after this many
-BUDGET = 15.0
+#: the client gives a send 25 s: the bridge has sent or refused before that
+DEADLINE = 22.0
+#: a download starts only with this much time left (and never with less than the
+#: slowest one of the same walk took)
+DOWNLOAD_ROOM = 5.0
 #: seconds before the state is downloaded again after a walk that found nothing
 COOLDOWN = 600.0
 
@@ -46,25 +49,38 @@ class SecretRecovery:
     one that did not bring the secret."""
 
     def __init__(self, fetch, clock=time.monotonic):
-        self._fetch, self._clock = fetch, clock
+        self._fetch, self.clock = fetch, clock
         self._lock = threading.Lock()
         self._failed_at = None
-        self._next = 0          # where a walk the budget cut short goes on
+        self._next = 0          # where a walk the deadline cut short goes on
 
-    def retry(self, send, refusal):
+    def retry(self, send, refusal, started=None):
         """The answer of `send()` once the secret is here; raises `refusal` when
-        no collection brought it, and any other error of `send` as it is."""
-        with self._lock:
+        no collection brought it, and any other error of `send` as it is.
+
+        `started` is when the message was handed over: the wait for another
+        message's walk counts too. Nothing is sent past DEADLINE, when the client
+        has already told the user that the message was not confirmed."""
+        start = self.clock() if started is None else started
+
+        def left():
+            return DEADLINE - (self.clock() - start)
+        if not self._lock.acquire(timeout=max(0.0, left())):
+            raise refusal
+        try:
+            if left() <= 0:
+                raise refusal
             try:
                 return send()       # another send may have recovered it meanwhile
             except Exception as error:
                 if not is_missing_secret(error):
                     raise
-            start = self._clock()
-            if self._failed_at is not None and start - self._failed_at < COOLDOWN:
+            if self._failed_at is not None and self.clock() - self._failed_at < COOLDOWN:
                 raise refusal
+            room = DOWNLOAD_ROOM    # grows to the slowest download of this walk
             while self._next < len(COLLECTIONS):
-                if self._clock() - start > BUDGET:
+                before = left()
+                if before < room:
                     log.info("muse: secret not found yet, the next message looks further")
                     raise refusal
                 name = COLLECTIONS[self._next]
@@ -73,7 +89,12 @@ class SecretRecovery:
                     self._fetch(name)
                 except Exception as error:
                     log.warning("muse: state %s not downloaded: %s", name, type(error).__name__)
+                    room = max(room, before - left())
                     continue
+                room = max(room, before - left())
+                if left() <= 0:
+                    log.info("muse: state %s took too long, the next message tries it", name)
+                    raise refusal
                 try:
                     response = send()
                 except Exception as error:
@@ -83,9 +104,11 @@ class SecretRecovery:
                 self._next = 0
                 log.info("muse: secret recovered from state %s", name)
                 return response
-            self._next, self._failed_at = 0, self._clock()
+            self._next, self._failed_at = 0, self.clock()
             log.warning("muse: no state collection brought the secret")
             raise refusal
+        finally:
+            self._lock.release()
 
 
 def install(client, repair):
@@ -97,50 +120,61 @@ def install(client, repair):
     recovery = SecretRecovery(repair)
 
     def send_message(*args, **kwargs):
+        started = recovery.clock()
         try:
             return original(*args, **kwargs)
         except Exception as error:
             if not is_missing_secret(error):
                 raise
-            return recovery.retry(lambda: original(*args, **kwargs), error)
+            return recovery.retry(lambda: original(*args, **kwargs), error, started)
 
     client.send_message = send_message
 
 
-def _audio_of(wpp):
-    """The `encrypted_media` of the first audio in a stored reply, or None."""
+def _files_of(wpp):
+    """The `encrypted_media` of every file a stored reply names."""
     unified = (wpp or {}).get("unifiedResponse")
     payload = unified.get("passthrough_payload") if isinstance(unified, dict) else None
     envelope = payload.get("jarvis_envelope") if isinstance(payload, dict) else None
     try:
         files = json.loads(envelope).get("file_metadata")
     except (TypeError, ValueError, AttributeError):
-        return None
-    for item in files.values() if isinstance(files, dict) else ():
-        media = item.get("encrypted_media") if isinstance(item, dict) else None
-        if isinstance(media, dict) and media.get("media_type") == "audio":
-            return media
-    return None
+        return []
+    media = [item.get("encrypted_media") for item in
+             (files.values() if isinstance(files, dict) else ()) if isinstance(item, dict)]
+    return [item for item in media if isinstance(item, dict)]
 
 
 def audio_record(wpp):
-    """The media record (serialized Message) of the audio of a stored Muse
-    reply `wpp`, or None when it has none that can be downloaded."""
-    media = _audio_of(wpp)
-    if media is None:
-        return None
+    """The media record (serialized Message) of the first complete audio of a
+    stored Muse reply `wpp`, or None when it has none that can be downloaded.
+    The client picks the same one (client/core/reply_audio.py): a row that says
+    it has audio must be able to play it."""
+    for media in _files_of(wpp):
+        if media.get("media_type") != "audio":
+            continue
+        try:
+            return _audio_message(media).SerializeToString()
+        except (KeyError, TypeError, ValueError):
+            continue
+    return None
+
+
+def _audio_message(media):
+    """The audio Message of `media`; raises when a part of it is missing."""
     from neonize.proto.waE2E.WAWebProtobufsE2E_pb2 import AudioMessage, Message
-    try:
-        audio = AudioMessage(
-            directPath=media["direct_path"], mimetype=media.get("mime_type") or "audio/mpeg",
-            mediaKey=base64.b64decode(media["media_key_b64"], validate=True),
-            fileSHA256=base64.b64decode(media["file_sha256_b64"], validate=True),
-            fileEncSHA256=base64.b64decode(media["file_enc_sha256_b64"], validate=True),
-            fileLength=int(media.get("file_length") or 0),
-            seconds=int(media.get("seconds") or 0),
-            mediaKeyTimestamp=int(media.get("media_key_timestamp_ms") or 0) // 1000)
-    except (KeyError, TypeError, ValueError):
-        return None
-    if not (audio.directPath and audio.mediaKey):
-        return None
-    return Message(audioMessage=audio).SerializeToString()
+
+    def key(name):
+        value = base64.b64decode(media[name], validate=True)
+        if not value:
+            raise ValueError(name)
+        return value
+    if not media["direct_path"]:
+        raise ValueError("direct_path")
+    return Message(audioMessage=AudioMessage(
+        directPath=media["direct_path"], mimetype=media.get("mime_type") or "audio/mpeg",
+        mediaKey=key("media_key_b64"), fileSHA256=key("file_sha256_b64"),
+        fileEncSHA256=key("file_enc_sha256_b64"),
+        fileLength=int(media.get("file_length") or 0),
+        seconds=int(media.get("seconds") or 0),
+        mediaKeyTimestamp=int(media.get("media_key_timestamp_ms") or 0) // 1000))

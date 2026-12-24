@@ -95,6 +95,55 @@ def test_no_download_starts_when_the_client_is_about_to_give_up():
     assert fetched == list(muse.COLLECTIONS)
 
 
+def _walk(seconds, before=0.0, holder=None):
+    """One message with downloads of `seconds`; (collections, outcome, clock)."""
+    now, fetched = [0.0], []
+
+    def fetch(name):
+        fetched.append(name)
+        now[0] += seconds
+
+    def send():
+        if holder in fetched:
+            return "sent"
+        raise RuntimeError(REFUSED)
+    recovery = muse.SecretRecovery(fetch, clock=lambda: now[0])
+    now[0] += before
+    try:
+        outcome = recovery.retry(send, RuntimeError(REFUSED), started=0.0)
+    except RuntimeError:
+        outcome = "refused"
+    return fetched, outcome, now[0]
+
+
+def test_a_slow_download_is_not_followed_by_one_that_would_end_too_late():
+    fetched, outcome, now = _walk(14)
+    assert outcome == "refused" and len(fetched) == 1 and now < 25
+
+
+def test_nothing_is_sent_after_the_client_gave_up():
+    """It has told the user the message was not confirmed: sent now, and again
+    by the user, it would arrive twice."""
+    fetched, outcome, _ = _walk(30, holder="regular_low")
+    assert fetched == ["regular_low"] and outcome == "refused"
+
+
+def test_the_time_before_the_walk_counts():
+    assert _walk(4, before=18)[0] == []
+    assert _walk(4, before=10, holder="regular_low")[1] == "sent"
+
+
+def test_a_message_does_not_wait_for_ever_behind_another_ones_walk(monkeypatch):
+    monkeypatch.setattr(muse, "DEADLINE", 0.05)
+    sent = []
+    recovery = muse.SecretRecovery(lambda name: None)
+    with recovery._lock:        # the other message's walk
+        with pytest.raises(RuntimeError, match="WASA"):
+            recovery.retry(lambda: sent.append(1), RuntimeError(REFUSED))
+    assert sent == []
+    assert recovery._lock.acquire(blocking=False)       # and it holds nothing after
+
+
 def _reply(**changes):
     media = {"media_type": "audio", "mime_type": "audio/mpeg", "direct_path": "/v/t62/x",
              "media_key_b64": base64.b64encode(b"k" * 32).decode(),
@@ -117,6 +166,7 @@ def test_a_spoken_reply_has_the_record_of_an_audio():
     None, {}, {"unifiedResponse": None}, {"unifiedResponse": {"passthrough_payload": {}}},
     {"unifiedResponse": {"passthrough_payload": {"jarvis_envelope": "not json"}}},
     {"unifiedResponse": {"passthrough_payload": {"jarvis_envelope": "[]"}}},
-    _reply(media_type="image"), _reply(media_key_b64="*"), _reply(direct_path="")])
+    _reply(media_type="image"), _reply(media_key_b64="*"), _reply(direct_path=""),
+    _reply(media_key_b64=""), _reply(file_sha256_b64=None)])
 def test_a_reply_without_a_usable_audio_has_no_record(wpp):
     assert muse.audio_record(wpp) is None

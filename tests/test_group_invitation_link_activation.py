@@ -139,11 +139,12 @@ def test_the_context_menu_of_an_invitation_link_offers_join_first_and_keeps_the_
 
 
 def test_enter_on_the_message_row_takes_the_same_path():
-    from ui.conversation_panel import message_list
-
-    source = inspect.getsource(message_list)
-    assert "if invitation_code(links[0]):" in source
-    assert "self._join_group_from_link(links[0])" in source
+    stub = _Stub()
+    stub._is_separator = lambda msg: False
+    stub._message_own_links = lambda msg: [INVITE]
+    ConversationsPanel.activate_message(
+        stub, {"messageType": "conversation", "message": {"conversation": INVITE}})
+    assert stub.joined == [INVITE] and stub.opened == []
 
 
 # ── the dialog, opened with a link ───────────────────────────────────────────

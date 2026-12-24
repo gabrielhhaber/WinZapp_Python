@@ -31,6 +31,7 @@ from core.meta_ai import (
 from core.send_contract import (
     accepted_message_id,
     quote_is_status,
+    muse_secret_missing,
     send_failure_is_ambiguous,
     size_limit_mb,
 )
@@ -688,6 +689,7 @@ class SendingMixin:
                 #    the same message sent twice.
                 if (response.status_code not in (200, 201) and quoted_id
                         and not is_status_reply
+                        and not muse_secret_missing(response)
                         and not send_failure_is_ambiguous(response.status_code)):
                     logging.warning("[send_text_message] Quoted send failed (HTTP %s). Retrying without quote on %s...",
                                     response.status_code, active_dest)

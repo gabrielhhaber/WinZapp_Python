@@ -23,11 +23,12 @@ MAX_DUMPS_PER_STALL = 2
 #: A main stack whose innermost call is one of these is a modal dialog
 #: running its own event loop, not a freeze. Dumping every thread for each
 #: dialog left open would bury real stalls in noise.
-_MODAL_CALLS = ("ShowModal(", "MessageBox(", "ShowWindowModal(")
+_MODAL_CALLS = ("ShowModal(", "MessageBox(", "ShowWindowModal(", "PopupMenu(")
 
 
 def is_modal_wait(main_stack):
-    """True when the innermost frame of *main_stack* opened a modal dialog."""
+    """True when the innermost frame of *main_stack* opened a modal dialog or a
+    menu: native calls, so only their source line names them."""
     lines = [line for line in (main_stack or "").splitlines() if line.strip()]
     if not lines:
         return False

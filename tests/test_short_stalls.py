@@ -54,8 +54,20 @@ def test_reports_are_spaced_and_the_skipped_ones_counted():
 
 
 def test_an_open_menu_is_not_a_stall():
-    lines = []
-    _probe(None, lines)._report(1.5, False, ["links.py:210 PopupMenu < main.py:1 x"], [])
+    """wx's PopupMenu is native: only the source line of its caller names it."""
+    lines, held = [], threading.Lock()
+    held.acquire()
+
+    def on_context_menu(PopupMenu):
+        PopupMenu(True, 5)      # a lock's acquire: native too, so it adds no frame
+
+    holder = threading.Thread(target=on_context_menu, args=(held.acquire,))
+    holder.start()
+    try:
+        _probe(lambda fn: threading.Timer(0.35, fn).start(), lines, main_id=holder.ident).ping()
+    finally:
+        held.release()
+        holder.join(5)
     assert lines == []
 
 

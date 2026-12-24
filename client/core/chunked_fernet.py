@@ -9,7 +9,9 @@ and a download of that size froze WinZapp and the screen reader for 4.6 s.
 Here the same steps run in pieces of CHUNK bytes, and the other threads run
 between them. The token is a normal Fernet token (version, time, IV,
 AES-128-CBC with PKCS7, HMAC-SHA256, URL-safe base64): what one side writes the
-other reads, so files already on disk need nothing.
+other reads, so files already on disk need nothing. Only the exact text a writer
+produces is read: a token with line breaks or stray padding, which Fernet lets
+through, is refused here.
 """
 
 import base64

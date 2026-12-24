@@ -31,7 +31,8 @@ from core.quote_recovery import (
     fill_placeholders_from_replies,
     reply_context,
 )
-from main_window.chat_row_position import conversation_on_screen, refresh_unread_counts
+from main_window.chat_row_position import (
+    conversation_on_screen, place_chat_row, refresh_unread_counts)
 from main_window.message_rules import (
     _MAX_RESIDENT_MESSAGES_PER_CHAT,
     trim_resident_records,
@@ -40,7 +41,7 @@ from main_window.message_rules import (
 )
 from core.meta_ai import RICH_REPLY_FLAG, is_meta_ai_jid
 from main_window.meta_ai_replies import MetaAiRepliesMixin
-from core.reply_audio import take_reply_audio
+from core.reply_audio import replace_message, take_reply_audio
 from core.message_edit import (
     apply_caption_edit,
     is_edit_event,
@@ -493,7 +494,7 @@ class MessageEventsMixin:
         if (existing.get("messageType") == "rich_response"
                 and not (existing.get("message") or {})
                 and _text_of(incoming)):
-            existing["message"] = incoming.get("message")
+            replace_message(existing, incoming.get("message"))
             existing["messageType"] = incoming.get("messageType", "conversation")
             self._persist_and_repaint_edit(existing, remote_jid)
             return
@@ -514,7 +515,7 @@ class MessageEventsMixin:
         if old_text is None or new_text is None:
             return
 
-        existing["message"]     = incoming.get("message")
+        replace_message(existing, incoming.get("message"))
         existing["messageType"] = incoming.get("messageType", existing.get("messageType"))
         if not (is_meta_ai_jid(remote_jid) or existing.get(RICH_REPLY_FLAG)
                 or incoming.get(RICH_REPLY_FLAG)):
@@ -1263,10 +1264,8 @@ class MessageEventsMixin:
         # A late message during a backlog flood leaves the list alone; it is
         # rebuilt once when the flood ends.
         if not (late and defer_list_update(self)):
-            if self.move_chat_row_to_top(remote_jid):
+            if place_chat_row(self, remote_jid):
                 refresh_unread_counts(self)
-            else:
-                self._schedule_set_chats()
 
         # ── Add message to the open conversation panel (if visible) ──────────
         if hasattr(self, "conversations_panel"):

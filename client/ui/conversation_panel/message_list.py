@@ -6,7 +6,7 @@ ConversationsPanel.__init__/init_UI is available here.
 """
 
 from core.message_translation import message_text
-from core.reply_audio import reply_as_audio_message
+from core.reply_audio import playable_reply_audio, reply_as_audio_message
 from core.sticker_sound import sound_as_audio_message
 from core.voice_translation import is_translatable_voice
 from ui.shortcut_bindings import command_key_event, matches
@@ -15,8 +15,6 @@ import logging
 import os
 import threading
 import wx
-from core.group_invitation_link import invitation_code
-from core.open_link import open_link
 from core.polls import POLL_MESSAGE_TYPES
 from core import channel_invites, group_invites, ui_latency
 from ui.conversation_panel.media_paths import _SAVEABLE_MESSAGE_TYPES, cached_media_path
@@ -80,10 +78,9 @@ def activate_audio_message(panel, msg: dict) -> None:
 def play_reply_audio(panel, msg: dict) -> bool:
     """Play/pause the audio of a spoken Muse reply (core/reply_audio.py); False
     for any other text. A function for the reason given above."""
-    audio_row = reply_as_audio_message(msg)
-    if not audio_row:
+    if not playable_reply_audio(panel.main_window, msg):
         return False
-    panel._toggle_audio_message_playback(audio_row)
+    panel._toggle_audio_message_playback(reply_as_audio_message(msg))
     return True
 
 
@@ -303,12 +300,9 @@ class MessageListMixin:
             # _on_message_focused() for why GetItemText(index) is wrong here.
             links = self._message_own_links(msg)
             if links:
-                # A WhatsApp group invitation is answered in WinZapp, as it is
-                # from the link control itself (LinksMixin._activate_link()).
-                if invitation_code(links[0]):
-                    self._join_group_from_link(links[0])
-                    return
-                open_link(links[0])
+                # As from the link control itself: a group invitation or a call
+                # link is answered in WinZapp.
+                self._activate_link(links[0])
                 return
             self._show_message_text_popup(msg)
             return

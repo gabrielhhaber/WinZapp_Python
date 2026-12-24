@@ -17,11 +17,11 @@ import sys
 import time
 
 import media_probe
+from msgmap import STATUS_BACKGROUND      # the text status's default
 
 WAVEFORM_SAMPLES = 64
 WAVEFORM_RATE = 8000        # the decode rate; enough to draw 64 bars
 M4A_MIMETYPES = ("audio/x-m4a", "audio/m4a")
-STATUS_BACKGROUND = 0xFF1B8755      # opaque ARGB, the text status's default
 
 
 def is_status(destination):

@@ -31,17 +31,30 @@ class MediaExpiredError(Exception):
 _MAX_RESIDENT_MESSAGES_PER_CHAT = 1000
 
 
+#: The open conversation keeps up to this many times the cap, and then lets go
+#: of half a cap at a time.
+_OPEN_CONVERSATION_CAPS = 5
+
+
 def trim_resident_records(records, on_screen, cap):
     """Drop the oldest records past *cap*, after one record was added.
 
-    With the conversation on screen, the older pages its user loaded stay: cut
-    at once they take their rows with them (1,404 rows, half a second of frozen
-    window, on a message sent). Each new message then pushes out one old one, so
-    the list never grows by itself, and closing the conversation lets the rest go
+    With the conversation on screen nothing is cut up to _OPEN_CONVERSATION_CAPS
+    times the cap. Cut at once, the older pages its user loaded take their rows
+    with them (1,404 rows, half a second of frozen window, on a message sent);
+    cut one by one, every message changes the head of the list, and the next
+    refresh rebuilds all of its rows instead of adding one
+    (_append_new_tail_rows()). Past that size it goes in blocks, so a rebuild
+    comes once every few hundred messages.
+
+    Closed, the next message brings the conversation back to *cap*; one that
+    held many rows is cut without waiting for it
     (ui/conversation_panel/closed_release.py)."""
-    limit = max(cap, len(records) - 1) if on_screen else cap
-    if len(records) > limit:
-        del records[:len(records) - limit]
+    if on_screen:
+        if len(records) > cap * _OPEN_CONVERSATION_CAPS:
+            del records[:max(1, cap // 2)]
+    elif len(records) > cap:
+        del records[:len(records) - cap]
 
 
 # Message types that are WhatsApp/system-generated rather than something a

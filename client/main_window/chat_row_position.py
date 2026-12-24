@@ -5,6 +5,7 @@ archived) are sorted already, so that chat's place is settled by comparing it
 with a neighbour or two instead of sorting and naming every chat again.
 """
 
+import bisect
 import logging
 
 from core.pinned_chat_order import keep_pinned_order
@@ -23,6 +24,48 @@ def refresh_unread_counts(window) -> None:
     schedule = getattr(window, "_schedule_title_refresh", None)
     if schedule is not None:
         schedule()
+
+
+def place_chat_row(window, jid) -> bool:
+    """Move one chat's row to its place after its chat changed; False when the
+    lists have to be rebuilt instead, which is asked for here."""
+    if not window.move_chat_row_to_top(jid):
+        window._schedule_set_chats()
+        return False
+    if getattr(window, "_chat_list_generation", 0) != getattr(window, "_chat_list_settled", 0):
+        # A rebuild sorted before this change is still to be applied, and would
+        # put the row back: with_rows_placed_meanwhile() corrects it.
+        window.__dict__.setdefault("_rows_placed_meanwhile", set()).add(jid)
+    return True
+
+
+def settle_rebuild(window, generation) -> bool:
+    """The rebuild *generation* came back, or failed. False: a newer one is on its
+    way, and what moved meanwhile waits for that one."""
+    if generation != window._chat_list_generation:
+        return False
+    window._chat_list_settled = generation
+    window.__dict__.pop("_rows_placed_meanwhile", None)
+    return True
+
+
+def with_rows_placed_meanwhile(window, chats, names):
+    """The sorted (*chats*, *names*) of a rebuild, with the chats whose rows moved
+    while it was being computed taken to their places. Only those are compared
+    again, a few times each: every other one is already in order."""
+    jids = set(window.__dict__.get("_rows_placed_meanwhile", ()))
+    jids |= {(window.chats.get(jid) or {}).get("remoteJid") for jid in jids}
+    rows = list(zip(chats, names))
+    moved = [row for row in rows if row[0].get("remoteJid") in jids]
+    if not moved:
+        return chats, names
+
+    def key(row):
+        return window._chat_sort_key(*row)
+    rows = [row for row in rows if row[0].get("remoteJid") not in jids]
+    for row in moved:
+        bisect.insort(rows, row, key=key)
+    return [chat for chat, _ in rows], [name for _, name in rows]
 
 
 def group_start(window, chats, chat) -> int:

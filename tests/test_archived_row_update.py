@@ -149,6 +149,63 @@ def test_the_place_found_is_the_one_a_full_sort_gives():
                 assert order[target][0] is chats[row]
 
 
+class _RebuildingWin(_ArchiveWin):
+    """A rebuild sorted before the message is still on its way."""
+    _apply_chat_lists_if_current = MainWindow._apply_chat_lists_if_current
+
+    def __init__(self, order):
+        super().__init__(order)
+        self._chat_list_generation, self.scheduled = 1, 0
+
+    def _computed(self):
+        """What the worker sorted before the messages came."""
+        return [], [], [self.chats[j] for j, _ in ORDER], [j[0] for j, _ in ORDER], [], []
+
+    def _apply_chat_lists(self, main, main_names, archived, names, locked, locked_names):
+        assert [c["remoteJid"][0] for c in archived] == names
+        self.archived_conversations_panel._displayed_jids = [c["remoteJid"] for c in archived]
+
+    def _schedule_set_chats(self):
+        self.scheduled += 1
+
+
+def test_a_rebuild_already_on_its_way_does_not_undo_the_move():
+    win = _RebuildingWin(ORDER)
+    for jid, ts in (("c@g.us", 998), ("b@g.us", 999)):
+        win.chats[jid]["t"] = ts
+        assert chat_row_position.place_chat_row(win, jid) is True
+    assert win.shown == ["b@g.us", "c@g.us", "a@g.us"]
+    win._apply_chat_lists_if_current(1, *win._computed())
+    assert win.shown == ["b@g.us", "c@g.us", "a@g.us"]
+    assert win.scheduled == 0                       # and no rebuild is asked for
+
+
+def test_the_rows_wait_for_the_newest_rebuild():
+    win = _RebuildingWin(ORDER)
+    win.chats["c@g.us"]["t"] = 999
+    chat_row_position.place_chat_row(win, "c@g.us")
+    win._chat_list_generation = 2
+    win._apply_chat_lists_if_current(1, *win._computed())      # stale: dropped
+    assert win._rows_placed_meanwhile == {"c@g.us"}
+    win._apply_chat_lists_if_current(2, *win._computed())
+    assert win.shown[0] == "c@g.us" and "_rows_placed_meanwhile" not in vars(win)
+
+
+def test_nothing_is_remembered_with_no_rebuild_on_its_way():
+    win = _RebuildingWin(ORDER)
+    chat_row_position.settle_rebuild(win, 1)        # also what a failed one does
+    win.chats["c@g.us"]["t"] = 999
+    chat_row_position.place_chat_row(win, "c@g.us")
+    assert "_rows_placed_meanwhile" not in vars(win)
+
+
+def test_a_row_that_cannot_be_placed_asks_for_the_rebuild():
+    win = _RebuildingWin(ORDER)
+    win.chats["c@g.us"]["t"] = 250
+    assert chat_row_position.place_chat_row(win, "c@g.us") is False
+    assert win.scheduled == 1
+
+
 def test_the_real_window_has_what_the_module_calls():
     for name in ("_build_archived_item_text", "is_chat_archived", "is_chat_locked",
                  "_apply_chat_rows_incrementally", "_chat_sort_key", "_schedule_title_refresh"):

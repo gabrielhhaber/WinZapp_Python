@@ -8,6 +8,7 @@ ConversationsPanel.__init__/init_UI is available here.
 from ui.conversation_panel.closed_release import schedule_release_of_closed_messages
 from core.ordered_db_writes import hide_pending_deletes, pending_snapshot
 from core.pending_delete_reads import extra_rows
+from core.meta_ai import is_meta_ai_jid
 from core.page_size import messages_page_size
 from ui.shortcut_bindings import set_shortcut_label
 import logging
@@ -469,7 +470,7 @@ class ConversationNavigationMixin:
         # Load up to 200 messages from local DB when opening conversation to support fast startup
         try:
             self._load_conversation_page_from_db(conversation)
-            if conversation.get("remoteJid", "").endswith("@bot"):
+            if is_meta_ai_jid(conversation.get("remoteJid", "")):
                 # Spoken replies stored before WinZapp kept their audio.
                 self.main_window._refresh_spoken_replies(conversation["remoteJid"])
         except Exception as e:

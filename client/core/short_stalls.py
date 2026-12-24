@@ -19,6 +19,9 @@ import os
 import sys
 import threading
 import time
+import traceback
+
+from core.stall_diagnostics import is_modal_wait
 
 ENVIRONMENT_VARIABLE = "WINZAPP_SHORT_STALLS"
 INTERVAL_SECONDS = 0.25
@@ -32,7 +35,6 @@ MAIN_FRAMES = 7
 _WAITING_FILES = frozenset({
     "threading.py", "queue.py", "selectors.py", "socket.py", "ssl.py", "thread.py",
     "base_events.py", "windows_events.py", "subprocess.py", "connection.py", "short_stalls.py"})
-_MODAL = frozenset({"ShowModal", "PopupMenu", "MessageBox"})
 
 
 def enabled(environ=None) -> bool:
@@ -86,7 +88,7 @@ class ShortStallProbe:
             answered.set()
 
         self._call_after(answer)
-        main, busy, process_held = [], [], False
+        main, busy, process_held, modal = [], [], False, False
         samples = 0
         asked = started
         while not answered.wait(LATE_SECONDS):
@@ -99,20 +101,20 @@ class ShortStallProbe:
                 frames = sys._current_frames()
                 if self._main_id in frames:
                     _add(main, describe(frames[self._main_id]))
+                    modal = modal or is_modal_wait(
+                        "".join(traceback.format_stack(frames[self._main_id], 1)))
                 for text in busy_threads(frames, (self._main_id, threading.get_ident())):
                     _add(busy, text)
                 del frames
             asked = self._clock()
         late = when[0] - started
-        if late >= LATE_SECONDS:
+        if late >= LATE_SECONDS and not modal:      # an open menu or dialog is no stall
             # The lock came back to the window first: this thread was held too.
             process_held = process_held or not samples
             self._report(late, process_held, main, busy)
         return late
 
     def _report(self, late, process_held, main, busy):
-        if any(call.split(" ")[-1] in _MODAL for text in main for call in text.split(" < ")):
-            return              # an open menu or dialog, not a stall
         now = self._clock()
         if self._last_report is not None and now - self._last_report < REPORT_GAP_SECONDS:
             self._unreported += 1

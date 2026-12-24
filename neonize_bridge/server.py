@@ -2590,9 +2590,7 @@ def create_app(folder, fixed=""):
             resp, destination = await asyncio.get_running_loop().run_in_executor(None, send)
         except Exception as error:
             log.exception("send-message")
-            # 409: refused before leaving. A 500 reads as "may be on its way".
-            status = 409 if muse.is_missing_secret(error) else 500
-            return web.json_response({"status": "error", "message": str(error)}, status=status)
+            return responses.send_failed(error)
         return store_sent(s, destination, resp)
 
     async def health(req):
@@ -2954,7 +2952,7 @@ def create_app(folder, fixed=""):
             return answer
         except Exception as error:
             log.exception("send-file")
-            return web.json_response({"status": "error", "message": str(error)}, status=500)
+            return responses.send_failed(error)
         finally:
             if path:
                 try:
@@ -2976,7 +2974,7 @@ def create_app(folder, fixed=""):
                 None, send_media, s, destination, "audio", data, "", "", "", True, ctx)
         except Exception as error:
             log.exception("send-voice-base64")
-            return web.json_response({"status": "error", "message": str(error)}, status=500)
+            return responses.send_failed(error)
         return store_sent(s, destination, resp)
 
     async def publish_status(req, build_and_send):
@@ -2991,7 +2989,7 @@ def create_app(folder, fixed=""):
             resp = await in_thread(build_and_send, s, destination, body)
         except Exception as failure:
             log.exception("publish status")
-            return web.json_response({"status": "error", "message": str(failure)}, status=500)
+            return responses.send_failed(failure)
         chat = jid_text(destination)
         w = msgmap.build(chat=chat, from_me=True, id=resp.ID, sender=s.me,
                          ts=resp.Timestamp or time.time(), message=resp.Message)
@@ -3246,7 +3244,7 @@ def create_app(folder, fixed=""):
                 None, s.client.send_message, destination, message)
         except Exception as error:
             log.exception("send-reply")
-            return web.json_response({"status": "error", "message": str(error)}, status=500)
+            return responses.send_failed(error)
         return store_sent(s, destination, resp)
 
     async def send_reply(req):
@@ -3382,8 +3380,7 @@ def create_app(folder, fixed=""):
             resp = await in_thread(send)
         except Exception as send_error:
             log.exception("send-poll-message")
-            return web.json_response({"status": "error", "message": str(send_error)},
-                                     status=500)
+            return responses.send_failed(send_error)
         return store_sent(s, destination, resp)
 
     async def poll_votes(req):
@@ -3495,7 +3492,7 @@ def create_app(folder, fixed=""):
                 resp = await in_thread(s.client.send_message, destination, msg)
             except Exception as send_error:
                 log.exception("forward")
-                return 500, {"status": "error", "message": str(send_error)}
+                return responses.send_failure(send_error)
             sent.append(store_sent(s, destination, resp))
             new_ids.append(resp.ID)
             # Announced like the real server does (received-message): the client

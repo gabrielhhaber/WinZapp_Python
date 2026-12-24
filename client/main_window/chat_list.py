@@ -51,7 +51,8 @@ from core.locale_format import (
 )
 from main_window.message_rules import is_countable_message
 from main_window.chat_row_position import (
-    group_start as first_row_of_group, still_in_place, update_archived_row)
+    group_start as first_row_of_group, settle_rebuild, still_in_place,
+    update_archived_row, with_rows_placed_meanwhile)
 from main_window.content_panels import hide_side_panels
 
 
@@ -529,7 +530,11 @@ class ChatListMixin:
                 generation, self._chat_list_generation,
             )
             return
-        self._apply_chat_lists(*args)
+        lists = []
+        for chats, names in zip(args[::2], args[1::2]):
+            lists += with_rows_placed_meanwhile(self, chats, names)
+        settle_rebuild(self, generation)
+        self._apply_chat_lists(*lists)
 
     def set_chats(self):
         # NOTE: _build_lid_to_phone_cache() is intentionally NOT called here.
@@ -545,6 +550,7 @@ class ChatListMixin:
                 wx.CallAfter(self._apply_chat_lists_if_current, generation, *result)
             except Exception:
                 logging.exception("[set_chats] Unhandled error during bg set_chats")
+                wx.CallAfter(settle_rebuild, self, generation)
         threading.Thread(target=_bg, daemon=True, name="chat_list-set_chats").start()
 
     # How often the watchdog pings the wx main loop, and how long a ping may
@@ -652,10 +658,10 @@ class ChatListMixin:
         threading.Thread(target=_loop, daemon=True, name="ui-watchdog").start()
         logging.info("[ui-watchdog] started (ping every %.0fs, stall threshold %.0fs).",
                      self._UI_WATCHDOG_INTERVAL, self._UI_WATCHDOG_STALL_SECONDS)
-        # A count of windows and handles every ten minutes (#992): a number
-        # that climbs with the hours names what leaks.
         short_stalls.start_if_enabled(
             wx.CallAfter, lambda: getattr(self, "_shutting_down", False))
+        # A count of windows and handles every ten minutes (#992): a number
+        # that climbs with the hours names what leaks.
         bind_census.install(wx)
         ui_census.start_census(
             lambda: getattr(self, "_shutting_down", False),
@@ -891,6 +897,7 @@ class ChatListMixin:
                 wx.CallAfter(self._apply_chat_lists_if_current, generation, *result)
             except Exception:
                 logging.exception("[_do_scheduled_set_chats] Unhandled error during scheduled set_chats")
+                wx.CallAfter(settle_rebuild, self, generation)
         threading.Thread(target=_bg, daemon=True, name="chat_list-do_scheduled_set_chats").start()
 
     def _preview_sender_from_jid(self, jid: str) -> str:
