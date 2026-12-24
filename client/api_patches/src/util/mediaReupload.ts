@@ -2,6 +2,7 @@
 import axios from 'axios';
 import { createDecipheriv, createHmac, hkdfSync } from 'crypto';
 
+import { onWhatsappHost } from './mediaAddress';
 import { askPhoneForMediaInPage, installMediaReuploadInPage } from './mediaReuploadBridge';
 
 const KINDS = { image: 'Image', sticker: 'Image', video: 'Video', ptv: 'Video', gif: 'Video',
@@ -62,7 +63,7 @@ export async function recoverMediaFromPhone(client, messageId, media, logger, el
   try {
     const asked: any = await askPhoneForMedia(client, messageId, media, elapsedMs);
     if (!asked.directPath) return done({ reason: asked.reason });
-    const response = await axios.get(`https://mmg.whatsapp.net${asked.directPath}`,
+    const response = await axios.get(onWhatsappHost(asked.directPath),
       { responseType: 'arraybuffer', timeout: 120000, headers: { origin: 'https://web.whatsapp.com/' } });
     const buffer = openUploaded(Buffer.from(response.data), asked.mediaKey, asked.type);
     return done(buffer ? { buffer } : { reason: 'unreadable' });

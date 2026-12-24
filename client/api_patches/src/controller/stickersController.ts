@@ -1,6 +1,7 @@
 import axios from 'axios';
 import type { Request, Response } from 'express';
 
+import { onWhatsappHost } from '../util/mediaAddress';
 import { askPhoneForMedia } from '../util/mediaReupload';
 import { missingReplyQuoteResponse } from '../util/quotedMessagePreflight';
 import { stickersRuntime } from '../util/stickersRuntime';
@@ -94,9 +95,7 @@ function page(req: Request) {
  * 'sound_unknown' when the server did not say. */
 async function soundState(address: string): Promise<string> {
   try {
-    // always WhatsApp's own host: the address was written by who sent it
-    const { pathname, search } = new URL(address, 'https://mmg.whatsapp.net');
-    const answer = await axios.get(`https://mmg.whatsapp.net${pathname}${search}`, {
+    const answer = await axios.get(onWhatsappHost(address), {
       responseType: 'stream', timeout: 10000, signal: AbortSignal.timeout(10000),
       validateStatus: () => true, headers: { origin: 'https://web.whatsapp.com/' } });
     answer.data?.destroy?.();

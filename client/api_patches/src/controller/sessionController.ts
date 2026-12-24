@@ -37,6 +37,7 @@ import {
   probeIsConnected,
 } from '../util/functions';
 import getAllTokens from '../util/getAllTokens';
+import { mediaAddress, withMediaAddress } from '../util/mediaAddress';
 import { recoverMediaFromPhone } from '../util/mediaReupload';
 import { beginOnlinePresenceDiagnostic, finishOnlinePresenceDiagnostic } from '../util/onlinePresenceDiagnostics';
 import { isSessionMaintenanceActive } from '../util/sessionMaintenance';
@@ -59,7 +60,7 @@ async function downloadFileFunction(
   logger: Logger
 ) {
   try {
-    const buffer = await client.decryptFile(message);
+    const buffer = await client.decryptFile(withMediaAddress(message));
 
     const filename = `./WhatsAppImages/file${message.t}`;
     if (!fs.existsSync(filename)) {
@@ -637,7 +638,7 @@ export async function downloadMediaByMessage(req: Request, res: Response) {
         message: 'Message does not contain media',
       });
 
-    const buffer = await client.decryptFile(message);
+    const buffer = await client.decryptFile(withMediaAddress(message));
 
     res
       .status(200)
@@ -677,7 +678,7 @@ async function downloadMediaWithProgress(
   message: any
 ): Promise<Buffer> {
   const progressId = req.body?.progressId;
-  const mediaUrl = message.clientUrl || message.deprecatedMms3Url;
+  const mediaUrl = mediaAddress(withMediaAddress(message));
   if (!mediaUrl) return await client.decryptFile(message);
 
   try {
@@ -718,7 +719,7 @@ async function downloadMediaWithProgress(
       };
     }
 
-    const response = await axios.get(String(mediaUrl).trim(), options);
+    const response = await axios.get(mediaUrl, options);
     if (response.status !== 200) return await client.decryptFile(message);
     const buffer = Buffer.from(response.data, 'binary');
     return decrypt.magix(buffer, message.mediaKey, message.type, message.size);
@@ -863,22 +864,6 @@ export async function getMediaByMessage(req: Request, res: Response) {
       });
     }
 
-    // Normalise clientUrl and directPath from body fields if present
-    if (message) {
-      if (!message.clientUrl && message.url) {
-        message.clientUrl = message.url;
-      }
-      if (!message.clientUrl && message.directPath) {
-        const path = message.directPath.startsWith('/')
-          ? message.directPath
-          : `/${message.directPath}`;
-        message.clientUrl = `https://mmg.whatsapp.net${path}`;
-        req.logger.info(
-          `Reconstructed clientUrl using directPath for message ${cleanMsgId}: ${message.clientUrl}`
-        );
-      }
-    }
-
     if (!message) {
       return res.status(400).json({
         status: 'error',
@@ -897,19 +882,8 @@ export async function getMediaByMessage(req: Request, res: Response) {
       });
     }
 
-    // Reconstruct clientUrl from directPath if clientUrl is missing
-    if (!message.clientUrl && message.directPath) {
-      const path = message.directPath.startsWith('/')
-        ? message.directPath
-        : `/${message.directPath}`;
-      message.clientUrl = `https://mmg.whatsapp.net${path}`;
-      req.logger.info(
-        `Reconstructed clientUrl using directPath for message ${cleanMsgId}: ${message.clientUrl}`
-      );
-    }
-
-    // Ensure it contains media properties or has mimetype
-    const mediaUrl = message.clientUrl || message.deprecatedMms3Url;
+    // The file's address, from whichever field has it (util/mediaAddress.ts)
+    const mediaUrl = mediaAddress(message);
     if (!mediaUrl) {
       if (
         typeof (client as any).downloadMedia === 'function' &&
@@ -1000,12 +974,6 @@ export async function getMediaByMessage(req: Request, res: Response) {
 
       if (freshMessage) {
         try {
-          if (!freshMessage.clientUrl && freshMessage.directPath) {
-            const path = freshMessage.directPath.startsWith('/')
-              ? freshMessage.directPath
-              : `/${freshMessage.directPath}`;
-            freshMessage.clientUrl = `https://mmg.whatsapp.net${path}`;
-          }
           req.logger.info(
             `Found fresh message in browser for ${cleanMsgId}, attempting decryption...`
           );

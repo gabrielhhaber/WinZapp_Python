@@ -26,6 +26,7 @@ import config from '../config';
 import { convert } from '../mapper/index';
 import { ServerOptions } from '../types/ServerOptions';
 import { WhatsAppServer } from '../types/WhatsAppServer';
+import { mediaAddress, withMediaAddress } from './mediaAddress';
 
 let mime: any, crypto: any; //, aws: any;
 if (config.webhook.uploadS3) {
@@ -252,10 +253,10 @@ export async function autoDownload(client: any, req: any, message: any) {
         message.autoDownloadSkipped = true;
         return;
       }
-      const mediaUrl = message.clientUrl || message.deprecatedMms3Url;
+      const mediaUrl = mediaAddress(message);
       let buffer: Buffer;
       if (mediaUrl) {
-        buffer = await client.decryptFile(message);
+        buffer = await client.decryptFile(withMediaAddress(message));
       } else {
         if (typeof message.id !== 'string' || !message.id) {
           throw new Error('Cannot download media without a URL or message ID.');

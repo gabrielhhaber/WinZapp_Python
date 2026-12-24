@@ -379,6 +379,7 @@ API_CUSTOM_SRC_FILES = [
     "src/util/messageDeleteBridge.ts",
     "src/util/chatSettingsBridge.ts",
     "src/util/chatTimerBridge.ts",
+    "src/util/mediaAddress.ts",
     "src/util/mediaReuploadBridge.ts",
     "src/util/mediaReupload.ts",
     "src/util/stickersRuntime.ts",
