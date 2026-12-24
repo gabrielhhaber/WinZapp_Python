@@ -310,9 +310,10 @@ def dependencies_satisfied(package_json: dict, new_dir: str, node_modules: str, 
     installed at a version that meets its range.
 
     Resolution mirrors Node's: the package's own nested node_modules first
-    (carried over from the old copy), then the shared one. No install can run
-    from here, so a missing or too-old dependency, or a range this module
-    cannot read, means "leave it to the in-app reinstall".
+    (carried over from the old copy), then the shared one. When this says no,
+    the stage asks the registry for what is missing or too old
+    (core/wa_version_dependencies.py); a range this module cannot read never
+    matches, and is left to the in-app reinstall.
     """
     deps = package_json.get("dependencies") or {}
     if not isinstance(deps, dict):
@@ -624,6 +625,11 @@ def _stage(node_modules, target, old_version, fetch, now, *, identity=None) -> s
         needed = wa_version_dependencies.plan(doc, target, node_modules, fetch)
         if isinstance(needed, str):
             return needed
+        # Before the 43 MB, not after: a refused request for these few KB
+        # would throw the whole package away.
+        needed = wa_version_dependencies.download(needed, fetch)
+        if isinstance(needed, str):
+            return needed
     try:
         data = fetch(dist["tarball"], MAX_TARBALL_BYTES, TARBALL_DEADLINE_SECONDS)
     except (OSError, ValueError):
@@ -647,7 +653,7 @@ def _stage(node_modules, target, old_version, fetch, now, *, identity=None) -> s
             return "rejected"
         if needed:
             from core import wa_version_dependencies
-            failed = wa_version_dependencies.fetch_into(needed, staging, fetch)
+            failed = wa_version_dependencies.extract_into(needed, staging)
             if failed:
                 return failed
         with tree_lock(os.path.dirname(node_modules)) as held:
@@ -780,7 +786,8 @@ def _apply_one(node_modules, target, staged_dir, version, old_version, now, *,
     # The old copy's own node_modules (semver) rides along, filling in only
     # what the stage did not fetch: a fetched dependency is the version the new
     # package asked for, the carried one may be the copy that was too old.
-    # Safe to redo after a failed swap, which leaves the staged dir behind.
+    # Safe to redo after a failed swap or a copy cut short, which leave the
+    # staged dir behind: each module lands whole or not at all.
     old_nested = os.path.join(target, "node_modules")
     new_nested = os.path.join(staged_dir, "node_modules")
     if carry_dependencies and os.path.isdir(filesystem_path(old_nested)):

@@ -74,6 +74,46 @@ def test_the_apply_still_carries_what_the_stage_did_not_fetch(tree):
     assert os.path.isfile(os.path.join(tree.target, "node_modules", "@scope", "kept", "package.json"))
 
 
+def test_a_carry_cut_short_is_done_again_and_never_installed_half(tree, monkeypatch):
+    """A killed process or a full disk halfway through copying semver: the
+    second apply used to take the half copy for a module the stage brought,
+    and Node then died loading it."""
+    old = os.path.join(tree.target, "node_modules", "kept")
+    os.makedirs(os.path.join(old, "ranges"))
+    for name in ("package.json", "index.js", os.path.join("ranges", "gtr.js")):
+        open(os.path.join(old, name), "w").write("{}")
+    assert _stage(tree, fetch=_registry()) == "staged"
+    real = wd.shutil.copytree
+
+    def killed(source, destination, *args, **kwargs):
+        os.makedirs(destination)
+        open(os.path.join(destination, "package.json"), "w").write("{}")
+        raise OSError("disk full")
+
+    monkeypatch.setattr(wd.shutil, "copytree", killed)
+    monkeypatch.setattr(wd, "_remove", lambda path: None)  # a killed process cleans nothing
+    assert wr.apply_staged(tree.nm, tree.state) == "error"
+    assert not os.path.lexists(os.path.join(_staged(tree), "node_modules", "kept"))
+    monkeypatch.undo()
+    assert wd.shutil.copytree is real
+    assert wr.apply_staged(tree.nm, tree.state) == "updated"
+    nested = os.path.join(tree.target, "node_modules")
+    assert os.path.isfile(os.path.join(nested, "kept", "ranges", "gtr.js"))
+    assert not [name for name in os.listdir(nested) if name.startswith(".carry-")]
+
+
+def test_the_dependency_arrives_before_the_large_download(tree):
+    calls = []
+    assert _stage(tree, fetch=_registry(calls=calls)) == "staged"
+    assert calls.index(SEMVER_TARBALL) < calls.index(TARBALL)
+
+
+def test_an_unreachable_dependency_tarball_never_costs_the_large_download(tree):
+    calls = []
+    assert _stage(tree, fetch=_registry(calls=calls, offline=("semver-7.8.6.tgz",))) == "offline"
+    assert TARBALL not in calls
+
+
 def test_the_dependency_is_planned_before_the_large_download(tree):
     calls = []
     assert _stage(tree, fetch=_registry(semver_doc={"name": "semver", "version": "8.0.0"},

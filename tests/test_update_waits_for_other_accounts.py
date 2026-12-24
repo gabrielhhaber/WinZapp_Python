@@ -329,6 +329,7 @@ class TestWorkerReleasesFailedInstallClaim:
         monkeypatch.setattr(updater, "_verify_sha256sums", lambda *args, **kwargs: (True, ""))
         monkeypatch.setattr(updater, "_run_batch_installer",
                             lambda *args, **kwargs: (_ for _ in ()).throw(RuntimeError("launch failed")))
+        monkeypatch.setattr("core.update_guard_process.find_guard", lambda package: "guard.exe")
         monkeypatch.setattr(updater.wx, "CallAfter", lambda callback, *args: callback(*args))
 
         dialog._worker()

@@ -126,7 +126,7 @@ def build_relaunch_waiter_script(installer_pid: int, exe_path: str, log_path: st
                                  notice=None) -> str:
     """The waiter's batch text. Pure — every path is already console-safe.
     *notice* (an ExitNotice) is shown by the guarded waiter of an install on
-    exit; the legacy script shows its own."""
+    exit; the legacy script, which the updater no longer reaches, only logs."""
     done_path = handoff_path + ".done"
     abort_path = handoff_path + ".abort"
     from core.update_guard_process import GUARD_EXE

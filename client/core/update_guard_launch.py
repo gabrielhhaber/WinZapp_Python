@@ -5,19 +5,22 @@ import tempfile
 import uuid
 
 from core.update_file_lease import package_lock_path
-from core.update_guard_process import GUARD_EXE, bundled_guard, launcher_script, stage_guard
+from core.update_guard_process import GUARD_EXE, launcher_script, stage_guard
 from core.update_install_guard import await_ready, guard_paths, write_signal
 from core.update_recovery import write_recovery_note
 from core.update_guard_diagnostics import diagnostic_summary
 from core.update_exit_notice import notice_lines
 
 
-def prepare_guard(global_dir, token, guard_source=None):
-    """The guarded install's paths, or None when this WinZapp has no guardian
-    program (a source run, a build without gcc): the unguarded script then
-    installs as it did before the guardian existed."""
-    if (guard_source or bundled_guard()) is None:
-        logging.warning("Auto-updater: %s is missing; installing without the guardian", GUARD_EXE)
+def prepare_guard(global_dir, token, guard_source):
+    """The guarded install's paths, or None when there is no guardian program
+    (update_guard_process.find_guard). The caller must then refuse: without it
+    another account could open WinZapp in the middle of the copy, a dead
+    installer would leave no receipt, and an install on exit would say
+    nothing."""
+    if guard_source is None:
+        logging.error("Auto-updater: %s is in neither the install nor the package; "
+                      "not installing", GUARD_EXE)
         return None
     if global_dir and token:
         import update_coord
@@ -43,10 +46,9 @@ def launch_guarded(batch, paths, package_root, handoff, exe, log, parent_pid,
         recovery_path = handoff + ".recovery.txt"
         write_recovery_note(recovery_path, recovery_text, os.path.dirname(exe), log)
         phase = "guardian_copy"
-        source = guard_source or bundled_guard()
-        if source is None:
+        if guard_source is None:
             raise OSError("installer guardian missing")
-        guard_exe = _console_path(stage_guard(source, batch), console_safe)
+        guard_exe = _console_path(stage_guard(guard_source, batch), console_safe)
         notice = None
         if exit_notice is not None:
             phase = "exit_notice"

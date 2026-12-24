@@ -36,6 +36,14 @@ def bundled_guard(base_dir=None):
     return path if os.path.isfile(path) else None
 
 
+def find_guard(extracted_dir):
+    """The guardian to install *extracted_dir* with: this WinZapp's own, or the
+    one the verified package brings when the installed copy is gone (removed by
+    an antivirus) or never existed (a onefile build). None when neither does."""
+    return (bundled_guard() or bundled_guard(os.path.join(extracted_dir, "WinZapp"))
+            or bundled_guard(extracted_dir))
+
+
 def stage_guard(source, batch_path):
     """Copy the guardian beside the batch, in a folder of its own so its
     image name stays GUARD_EXE. Returns the copy's path."""

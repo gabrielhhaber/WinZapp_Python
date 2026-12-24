@@ -68,9 +68,11 @@ def plan(doc, target: str, node_modules: str, fetch):
     return needed
 
 
-def fetch_into(needed, package_dir: str, fetch):
-    """Download, verify and extract each planned dependency into
-    ``package_dir``/node_modules; None when all landed, else the outcome."""
+def download(needed, fetch):
+    """[(name, version, verified tarball)] for each planned dependency, or the
+    outcome string that stopped it. Nothing touches the disk yet, so a caller
+    can ask for these few KB before the 43 MB catalogue."""
+    packages = []
     for name, version, dist in needed:
         try:
             data = fetch(dist["tarball"], MAX_DEPENDENCY_TARBALL_BYTES,
@@ -79,6 +81,14 @@ def fetch_into(needed, package_dir: str, fetch):
             return "offline"
         if not wr.verify_integrity(data, dist.get("integrity"), dist.get("shasum")):
             return "rejected"
+        packages.append((name, version, data))
+    return packages
+
+
+def extract_into(packages, package_dir: str):
+    """Extract what ``download`` returned into ``package_dir``/node_modules;
+    None when all landed, else the outcome."""
+    for name, version, data in packages:
         destination = os.path.join(package_dir, "node_modules", *name.split("/"))
         try:
             wr.safe_extract(data, destination)
@@ -110,9 +120,28 @@ def carry_missing(old_nested: str, new_nested: str) -> None:
 
 
 def _copy_absent(source: str, destination: str) -> None:
+    """Whole or not at all: a copy cut short (a full disk, a killed process)
+    must not sit under the final name, where the next apply would take it for
+    a module the stage brought and install it broken. The temporary name is
+    fixed, so that next apply (alone, under its lock) finds and replaces it."""
     if os.path.lexists(destination):
         return
-    if os.path.isdir(source):
-        shutil.copytree(source, destination)
-    else:
-        shutil.copy2(source, destination)
+    folder, name = os.path.split(destination)
+    partial = os.path.join(folder, f".carry-{name}")
+    _remove(partial)
+    try:
+        if os.path.isdir(source):
+            shutil.copytree(source, partial)
+        else:
+            shutil.copy2(source, partial)
+        os.rename(partial, destination)
+    except BaseException:
+        _remove(partial)
+        raise
+
+
+def _remove(path: str) -> None:
+    if os.path.isdir(path):
+        shutil.rmtree(path, ignore_errors=True)
+    elif os.path.lexists(path):
+        os.remove(path)

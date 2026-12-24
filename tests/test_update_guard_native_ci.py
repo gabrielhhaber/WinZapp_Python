@@ -4,8 +4,8 @@ Real process/lock tests deliberately run only on GitHub's Windows runner.
 The local default skips before any native call or process creation. Polling
 here is bounded integration synchronization, not a unit-test timeout delay.
 
-The guardian is installer/update_guard.c, compiled here with gcc (skipped when
-the runner has none, like tests/test_installer_zip_extract.py). Only its
+The guardian is installer/update_guard.c, compiled here with gcc (a runner
+without it fails: nothing else runs this C code). Only its
 ``guard`` mode runs: ``notice`` shows a message box, and tests open no window.
 """
 import contextlib
@@ -57,7 +57,7 @@ def guard_exe(tmp_path_factory):
     if not _on_runner():
         raise RuntimeError("native helper is restricted to GitHub Windows CI")
     if shutil.which("gcc") is None:
-        pytest.skip("gcc not installed")
+        pytest.fail("gcc is not on the runner: the guardian's C code would go untested")
     exe = tmp_path_factory.mktemp("guard") / GUARD_EXE
     result = subprocess.run(["gcc", "-Wall", "-O2", "-municode", "-mwindows", str(SOURCE),
                              "-o", str(exe), "-lshell32"],
@@ -87,6 +87,27 @@ def _guardian(guard_exe, root, body, package=""):
         if proc.poll() is None:
             proc.kill()
         proc.wait(timeout=10)
+
+
+def test_the_guardian_takes_paths_with_spaces_and_accents(guard_exe, tmp_path):
+    # The updater hands over 8.3 paths where it can, but a space always gets
+    # through, and an accent does on a volume without short names.
+    root = tmp_path / "João da Silva"
+    root.mkdir()
+    home = root / "guard folder"
+    home.mkdir()
+    exe = shutil.copy(guard_exe, home / GUARD_EXE)
+    # The batch stays ASCII (its own paths are 8.3 in production): only what
+    # the program receives on its command line is under test.
+    paths = guard_paths(str(root), "a" * 32)
+    batch = root / "the installer.bat"
+    batch.write_text("@exit /b 7\n", encoding="ascii")
+    proc = subprocess.run([exe, "guard", str(batch), paths["lock"], paths["ready"],
+                           paths["diagnostic"]],
+                          creationflags=subprocess.CREATE_NO_WINDOW, timeout=60)
+    assert proc.returncode == 7, read_signal(paths["diagnostic"])
+    assert read_signal(paths["ready"]).startswith("ready:")
+    assert read_signal(paths["diagnostic"]) == "completed:7"
 
 
 @pytest.mark.parametrize("decision", ["commit", "abort"])

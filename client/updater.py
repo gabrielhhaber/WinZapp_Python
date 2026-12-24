@@ -950,7 +950,7 @@ def _stage_sound_selection(source_dir: str, install_dir: str) -> list:
 def _run_batch_installer(extracted_dir: str, install_dir: str, exe_name: str, pid: int, api_port: int = 6300,
                          extra_pids: "list[int] | tuple" = (), install_guard=None,
                          recovery_text: str = "", relaunch_app: bool = True,
-                         exit_notice=None) -> bool:
+                         exit_notice=None, guard_source=None) -> bool:
     """
     Write a batch script that:
       1. Waits for PID (and every other account's PID in extra_pids) to exit.
@@ -1094,7 +1094,7 @@ def _run_batch_installer(extracted_dir: str, install_dir: str, exe_name: str, pi
             run_elevated, subprocess.Popen, start_relaunch_waiter,
             relaunch_environment(os.environ), recovery_text=recovery_text,
             relaunch=relaunch_app, exit_notice=None if relaunch_app else exit_notice,
-            console_safe=_console_safe_path)
+            guard_source=guard_source, console_safe=_console_safe_path)
 
     if sys.platform == "win32":
         if needs_admin:
@@ -1334,12 +1334,15 @@ class UpdateProgressDialog(UpdateProgressLifecycle, wx.Dialog):
             logging.info("Auto-updater: Launching batch installer from %s (PID %d, also waiting on %s)",
                          install_dir, pid, other_pids or "no other account")
             from core.update_guard_launch import prepare_guard
+            from core.update_guard_process import find_guard
+            guard_source = find_guard(extract_dir)
             install_guard = prepare_guard(getattr(self._main_window, "global_dir", None),
-                                          update_token)
-            launched = _run_batch_installer(extract_dir, install_dir, exe_name, pid,
+                                          update_token, guard_source)
+            launched = install_guard is not None and _run_batch_installer(extract_dir, install_dir, exe_name, pid,
                                             api_port=getattr(self._main_window, "wpp_port", 6300),
                                             extra_pids=other_pids, install_guard=install_guard,
                                             recovery_text=self._main_window.i18n.t("update_recovery_instructions"),
+                                            guard_source=guard_source,
                                             relaunch_app=self._relaunch_app,
                                             exit_notice=None if self._relaunch_app else exit_notice(
                                                 self._main_window.i18n, self._new_version))

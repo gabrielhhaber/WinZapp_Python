@@ -77,9 +77,13 @@ Manual launching after a partial install is not an atomic repair gate. The Pytho
 cannot prevent Windows loader access before Python starts. Versions already
 running an older updater do not gain these safeguards retroactively.
 A guardian that cannot start keeps the original application running (no
-grant). A WinZapp without the program (a source run, a build made without
-gcc) installs through the legacy unguarded script; the release workflow
-fails a zip that lacks it.
+grant). When the installed copy of the program is gone (an antivirus removed
+it) or never existed (a onefile build), the one in the verified package just
+extracted is used (`update_guard_process.find_guard`). With neither, the
+update is refused with the usual coordination error: never fall back to an
+unguarded install, which leaves the start gate open during the copy and says
+nothing after an install on exit. The release workflow fails a zip that lacks
+the program.
 
 **Never put the guardian back in a script (issue #968).** Until 2026-12 it
 was a PowerShell file in %TEMP%, started with `-ExecutionPolicy Bypass` by a
@@ -391,7 +395,9 @@ because no single one is enough:
 - **`update_temp_sweep.py`**, at startup on a thread of its own, removes what is
   left: folders and ZIPs older than two days (a package another account staged
   in the background is younger — `update_background.may_interrupt_now()` can
-  make it wait for a quiet moment), scripts and markers older than a week.
+  make it wait for a quiet moment), scripts and markers older than a week. That
+  covers the guardian's copy (`winzapp_upd_*_guard/`) and the exit notice's
+  files, which nothing deletes earlier: their names start the same way.
 
 ## "What's new?" describes the release on offer, not the installed one (#488)
 

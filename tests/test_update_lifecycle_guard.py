@@ -334,7 +334,6 @@ class TestGuardedProcessPreparation:
         paths = guard.guard_paths(str(tmp_path), "a" * 32)
         monkeypatch.setattr(launch, "await_ready", lambda paths, before_commit:
                             failure != "ready" and before_commit(333))
-        monkeypatch.setattr(launch, "bundled_guard", lambda: None)
         assert not launch.launch_guarded(
             str(tmp_path / "run.bat"), paths, "", str(tmp_path / "handoff"), "exe", "log", 111,
             True, lambda *args: True,
@@ -343,9 +342,45 @@ class TestGuardedProcessPreparation:
             guard_source=None if failure == "no_guard" else _guard_program(tmp_path))
         assert not os.path.exists(paths["commit"])
 
-    def test_without_a_guardian_program_the_install_is_unguarded(self, monkeypatch):
-        monkeypatch.setattr(launch, "bundled_guard", lambda: None)
-        assert launch.prepare_guard(None, None) is None
+    def test_without_a_guardian_program_there_is_no_guarded_install(self):
+        assert launch.prepare_guard(None, None, None) is None
+
+    @pytest.mark.parametrize("folder", ["WinZapp", ""])
+    def test_the_package_brings_the_guardian_the_install_lost(self, tmp_path, monkeypatch, folder):
+        # An antivirus removed the installed copy, or a onefile build never had one.
+        own = tmp_path / "install"
+        package = tmp_path / "package"
+        (package / folder).mkdir(parents=True)
+        own.mkdir()
+        import app_paths
+        monkeypatch.setattr(app_paths, "resource_path", lambda *parts: str(own.joinpath(*parts)))
+        assert process.find_guard(str(package)) is None
+        shipped = package / folder / process.GUARD_EXE
+        shipped.write_bytes(b"MZ")
+        assert process.find_guard(str(package)) == str(shipped)
+        (own / process.GUARD_EXE).write_bytes(b"MZ")
+        assert process.find_guard(str(package)) == str(own / process.GUARD_EXE)
+
+    def test_every_folder_of_the_launcher_is_made_console_safe(self, tmp_path, monkeypatch):
+        # A Windows account named "Paweł" (issue #83): each path in its own folder.
+        folders = {name: f"{tmp_path}\\{name}" for name in ("lock", "ready", "diagnostic")}
+        paths = guard.guard_paths(str(tmp_path), "a" * 32)
+        for key, folder in folders.items():
+            paths[key] = os.path.join(folder, key)
+        monkeypatch.setattr(launch, "await_ready", lambda paths, before_commit: True)
+        texts, asked = [], []
+
+        def safe(folder):
+            asked.append(folder)
+            return "SAFE" + str(len(asked))
+        assert launch.launch_guarded(
+            str(tmp_path / "run.bat"), paths, str(tmp_path / "winzapp_ext_x"),
+            str(tmp_path / "handoff"), "exe", "log", 111, False,
+            lambda path, text: texts.append(text) or True, None,
+            lambda *args, **kwargs: types.SimpleNamespace(pid=222), None, {},
+            recovery_text="Recovery", guard_source=_guard_program(tmp_path), console_safe=safe)
+        assert str(tmp_path) not in texts[0]
+        assert texts[0].count("SAFE") == 6    # guardian, batch, three signals, package lease
 
     def test_the_bundled_guardian_is_found_only_when_shipped(self, tmp_path):
         assert process.bundled_guard(str(tmp_path)) is None
