@@ -73,7 +73,7 @@ class OldStickerPacksMixin:
             return
         self._msg_bg_executor.submit(
             self._save_old_sticker_packs, set(chat_aliases(self, remote_jid)) | {remote_jid},
-            {message_id: found[message_id] for message_id in changed})
+            {i: answer for i, answer in found.items() if i in changed})
         if opened.get("remoteJid") == remote_jid:
             panel.refresh_active_conversation_messages()
         self._schedule_set_chats()
