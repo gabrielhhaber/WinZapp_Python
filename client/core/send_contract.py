@@ -106,6 +106,18 @@ def size_limit_mb(exc) -> str:
     return f"{amount:g}"
 
 
+def muse_secret_missing(response) -> bool:
+    """The Neonize bridge refused a message to Muse before it left, for want of
+    the chat's secret: no other form of the same message would pass."""
+    if response.status_code != 409:
+        return False
+    try:
+        body = response.json()
+    except (ValueError, TypeError):
+        return False
+    return isinstance(body, dict) and body.get("code") == "muse_secret_missing"
+
+
 def send_failure_is_ambiguous(status_code) -> bool:
     """Whether a failed send might nevertheless have reached WhatsApp.
 

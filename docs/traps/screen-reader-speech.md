@@ -48,6 +48,11 @@ Only the selection moves by itself: the native caret stays on the old index
 insert `settle_row()` brings it along, before a key or the focus reaches the
 list and at the end of the page.
 
+The oldest rows of a very long open conversation leave in a block, deleted
+without a rebuild (`head_release.py`), and the row the user is on is announced
+once at its new index. The block waits while the user is on one of its rows,
+plays one or has one selected; at twice the size it goes, by a rebuild.
+
 The control may hold one row past `_sorted_messages`: the temporary
 "X is typing..." row (`ui/conversation_panel/typing_row.py`), always last and
 never a message. Count the control's message rows with `message_row_count()`

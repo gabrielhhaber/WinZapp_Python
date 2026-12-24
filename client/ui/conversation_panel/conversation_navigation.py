@@ -8,6 +8,7 @@ ConversationsPanel.__init__/init_UI is available here.
 from ui.conversation_panel.closed_release import schedule_release_of_closed_messages
 from core.ordered_db_writes import hide_pending_deletes, pending_snapshot
 from core.pending_delete_reads import extra_rows
+from core.meta_ai import is_meta_ai_jid
 from core.page_size import messages_page_size
 from ui.shortcut_bindings import set_shortcut_label
 import logging
@@ -472,6 +473,9 @@ class ConversationNavigationMixin:
             self.main_window.refresh_old_sticker_packs(
                 conversation.get("remoteJid", ""),
                 ((conversation.get("messages") or {}).get("messages") or {}).get("records"))
+            if is_meta_ai_jid(conversation.get("remoteJid", "")):
+                # Spoken replies stored before WinZapp kept their audio.
+                self.main_window._refresh_spoken_replies(conversation["remoteJid"])
         except Exception as e:
             logging.error(f"[navigate_to_conversation] Failed to load messages from DB: {e}")
 

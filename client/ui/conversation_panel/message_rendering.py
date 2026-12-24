@@ -17,6 +17,7 @@ from core.message_labels import message_label
 from core.message_stage import STAGE_KEYS, message_stage
 from core.view_once import VIEW_ONCE_UNAVAILABLE_TYPE
 from core.stickers import sticker_line, sticker_pack_line
+from core.reply_audio import KEY as REPLY_AUDIO, playable_reply_audio
 from core.polls import POLL_MESSAGE_TYPES, poll_content, poll_row_text
 from core import channel_invites, group_invites
 from core import events
@@ -385,6 +386,17 @@ class MessageRenderingMixin:
             unmarked = {k: v for k, v in msg.items() if k != RECOVERED_FROM_QUOTE}
             return (f"{i18n.t('message_recovered_from_quote_label')} "
                     f"{self._get_message_content(unmarked)}")
+
+        # A spoken Muse reply says it has audio before its text: a classic row
+        # is cut at 511 characters, so a trailing mark would be lost.
+        spoken = playable_reply_audio(self.main_window, msg)
+        if spoken:
+            written = {**msg, "message": {k: v for k, v in msg_obj.items() if k != REPLY_AUDIO}}
+            dur = self._format_duration(spoken.get("seconds"))
+            label = i18n.t("message_type_audio")
+            if dur:
+                label = f"{label}, {i18n.t('duration')}: {dur}"
+            return f"{label}, {self._get_message_content(written)}"
 
         # ── Text ────────────────────────────────────────────────────────────
         if msg_type == "conversation":

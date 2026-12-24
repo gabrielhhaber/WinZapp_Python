@@ -606,7 +606,10 @@ def link_preview(options):
             "matchedText": url}
 
 
-def argb_color(text, default=0xFF1B8755):
+STATUS_BACKGROUND = 0xFF1B8755      # opaque ARGB
+
+
+def argb_color(text, default=STATUS_BACKGROUND):
     """'#25D366' -> 0xFF25D366 (background color of the text status)."""
     t = (text or "").lstrip("#")
     try:

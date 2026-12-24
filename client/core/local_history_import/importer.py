@@ -69,6 +69,7 @@ from core.local_history_import.models import (
 from core.local_history_import.txt_export_reader import open_txt_export_source
 from core.media_cleaned import CleanedMediaIndex
 from core.media_on_disk import stored_id
+from core.utils import encrypt
 
 DB_NAME = "messages.db"
 BACKUP_PREFIX = "messages.db.before-import-"
@@ -1083,7 +1084,7 @@ def run_import(
                             item, storage_chat, resolved_part
                         )["messageType"]
                     copied, skipped = _store_imported_media(
-                        own_dir, fernet, cleaned_index, stored_msg_id, media_mtype,
+                        own_dir, key, cleaned_index, stored_msg_id, media_mtype,
                         item.media.loader, created_media,
                     )
                     copied_media += copied
@@ -1130,7 +1131,7 @@ def run_import(
                     and media_matches_direction(item.from_me, request.media_direction)
                 ):
                     copied, skipped = _store_imported_media(
-                        own_dir, fernet, cleaned_index, item.msg_id, mtype,
+                        own_dir, key, cleaned_index, item.msg_id, mtype,
                         item.media.loader, created_media,
                     )
                     copied_media += copied
@@ -1248,7 +1249,7 @@ def run_import(
 
 def _store_imported_media(
     own_dir: str,
-    fernet: Fernet,
+    key: bytes,
     cleaned_index: CleanedMediaIndex,
     msg_id: str,
     message_type: str,
@@ -1278,7 +1279,7 @@ def _store_imported_media(
 
     os.makedirs(target_dir, exist_ok=True)
     tmp = target + ".tmp"
-    encrypted = fernet.encrypt(raw)
+    encrypted = encrypt(raw, key)      # a large file without holding the window
     try:
         with open(tmp, "wb") as stream:
             stream.write(encrypted)

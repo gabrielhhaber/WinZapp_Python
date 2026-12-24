@@ -131,6 +131,8 @@ class _ActivationStub(_Stub):
     """
 
     activate_message = ConversationsPanel.activate_message
+    _activate_link = ConversationsPanel._activate_link
+    _open_link = staticmethod(ConversationsPanel._open_link)
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -140,10 +142,20 @@ class _ActivationStub(_Stub):
         self.popups.append(msg)
 
 
+def test_enter_on_a_row_with_a_call_link_joins_the_call(monkeypatch):
+    """The row answers a link as the link control does."""
+    monkeypatch.setattr("ui.conversation_panel.links.open_link", lambda url: 1 / 0)
+    link = "https://call.whatsapp.com/voice/AbCdEfGhIjKlMnOpQrStUv"
+    stub, joined = _ActivationStub(link), []
+    stub._join_call_from_link = joined.append
+    stub.activate_message(_reply())
+    assert joined == [link]
+
+
 class TestEnterDoesNotOpenTheQuotedLink:
     def test_a_link_only_in_the_quote_shows_the_text_instead(self, monkeypatch):
         opened = []
-        monkeypatch.setattr("ui.conversations.os.startfile", lambda url: opened.append(url))
+        monkeypatch.setattr("ui.conversation_panel.links.open_link", opened.append)
         stub = _ActivationStub("sem link aqui", quoted_preview="veja https://citada.com")
         msg = _reply()
 
@@ -154,7 +166,7 @@ class TestEnterDoesNotOpenTheQuotedLink:
 
     def test_the_replys_own_link_is_still_opened(self, monkeypatch):
         opened = []
-        monkeypatch.setattr("ui.conversations.os.startfile", lambda url: opened.append(url))
+        monkeypatch.setattr("ui.conversation_panel.links.open_link", opened.append)
         stub = _ActivationStub(
             "olha https://minha.com", quoted_preview="veja https://citada.com"
         )

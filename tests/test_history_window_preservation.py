@@ -211,6 +211,16 @@ class TestMergeHistoryIntoRecords:
         assert [r["key"]["id"] for r in container["records"]] == ["old-1", "old-2", "new-1"]
         assert container["total"] == 3
 
+    def test_a_merged_page_is_not_what_was_painted(self):
+        """A head that then leaves with exactly this page would look like no
+        change against the signature from before it, and its rows would stay."""
+        stub = _Stub(conversation=_chat(records=[_msg("new-1", 20)]))
+        stub._messages_signature_cache = painted = ("before",)
+        stub._merge_history_into_records([_msg("new-1", 20)])       # nothing new
+        assert stub._messages_signature_cache is painted
+        stub._merge_history_into_records([_msg("old-1", 5)])
+        assert stub._messages_signature_cache is None
+
     def test_merge_is_idempotent(self):
         """self.conversation is usually the same dict as main_window.chats[jid],
         and both paths (local DB and server) can merge the same page."""

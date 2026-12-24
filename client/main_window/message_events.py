@@ -31,13 +31,18 @@ from core.quote_recovery import (
     fill_placeholders_from_replies,
     reply_context,
 )
+from main_window.chat_row_position import (
+    conversation_on_screen, place_chat_row, refresh_unread_counts)
 from main_window.message_rules import (
     _MAX_RESIDENT_MESSAGES_PER_CHAT,
+    trim_resident_records,
     is_countable_message,
     own_message_marks_chat_read,
 )
+from ui.conversation_panel.head_release import messages_in_use
 from core.meta_ai import RICH_REPLY_FLAG, is_meta_ai_jid
 from main_window.meta_ai_replies import MetaAiRepliesMixin
+from core.reply_audio import replace_message, take_reply_audio
 from core.message_edit import (
     apply_caption_edit,
     is_edit_event,
@@ -491,7 +496,7 @@ class MessageEventsMixin:
         if (existing.get("messageType") == "rich_response"
                 and not (existing.get("message") or {})
                 and _text_of(incoming)):
-            existing["message"] = incoming.get("message")
+            replace_message(existing, incoming.get("message"))
             existing["messageType"] = incoming.get("messageType", "conversation")
             self._persist_and_repaint_edit(existing, remote_jid)
             return
@@ -499,6 +504,8 @@ class MessageEventsMixin:
         old_text = _text_of(existing)
         new_text = _text_of(incoming)
         if old_text is not None and old_text == new_text:
+            if take_reply_audio(existing, incoming):
+                self._persist_and_repaint_edit(existing, remote_jid)
             # Same text, but WhatsApp now says it was edited: a sync applied the
             # new text before the marker existed (every install that synced
             # before server_marks_edited() was read), and this echo is the
@@ -510,7 +517,7 @@ class MessageEventsMixin:
         if old_text is None or new_text is None:
             return
 
-        existing["message"]     = incoming.get("message")
+        replace_message(existing, incoming.get("message"))
         existing["messageType"] = incoming.get("messageType", existing.get("messageType"))
         if not (is_meta_ai_jid(remote_jid) or existing.get(RICH_REPLY_FLAG)
                 or incoming.get(RICH_REPLY_FLAG)):
@@ -1145,8 +1152,9 @@ class MessageEventsMixin:
         if (len(records) > 1 and message_timestamp_seconds(msg)
                 < message_timestamp_seconds(records[-2])):
             records.sort(key=message_timestamp_seconds)
-        if len(records) > _MAX_RESIDENT_MESSAGES_PER_CHAT:
-            del records[:len(records) - _MAX_RESIDENT_MESSAGES_PER_CHAT]
+        rows_went = trim_resident_records(
+            records, conversation_on_screen(self, remote_jid), _MAX_RESIDENT_MESSAGES_PER_CHAT,
+            lambda: messages_in_use(self.conversations_panel))
 
         def _bg_insert_msg():
             try:
@@ -1259,12 +1267,14 @@ class MessageEventsMixin:
         # A late message during a backlog flood leaves the list alone; it is
         # rebuilt once when the flood ends.
         if not (late and defer_list_update(self)):
-            if not self.move_chat_row_to_top(remote_jid):
-                self._schedule_set_chats()
+            if place_chat_row(self, remote_jid):
+                refresh_unread_counts(self)
 
         # ── Add message to the open conversation panel (if visible) ──────────
         if hasattr(self, "conversations_panel"):
             self.conversations_panel.on_incoming_message(remote_jid, msg)
+            if rows_went:
+                self.conversations_panel.refresh_messages_if_changed()
 
         # ── Download media in background ──────────────────────────────────────
         media_types = {"audioMessage", "imageMessage", "videoMessage",
@@ -1834,8 +1844,9 @@ class MessageEventsMixin:
         # Trim oldest-first now that the list is actually chronological —
         # doing this before the sort could drop a just-arrived message that
         # happened to land at the front of the (still unsorted) list.
-        if len(records) > _MAX_RESIDENT_MESSAGES_PER_CHAT:
-            del records[:len(records) - _MAX_RESIDENT_MESSAGES_PER_CHAT]
+        rows_went = trim_resident_records(
+            records, conversation_on_screen(self, remote_jid), _MAX_RESIDENT_MESSAGES_PER_CHAT,
+            lambda: messages_in_use(self.conversations_panel))
 
         # Update lastMessage and 't' (timestamp) if this message is newer.
         # System events never count — see is_countable_message() — otherwise
@@ -1893,7 +1904,9 @@ class MessageEventsMixin:
 
         # Add message to the open conversation panel if it's currently selected
         cp = getattr(self, "conversations_panel", None)
-        if cp and cp.conversation and cp.conversation.get("remoteJid") == remote_jid:
+        if rows_went:
+            cp.refresh_messages_if_changed()        # not later: trim_resident_records()
+        elif cp and cp.conversation and cp.conversation.get("remoteJid") == remote_jid:
             # History backfill delivers messages one at a time, most of them
             # already on screen. refresh_messages_if_changed() collapses the
             # no-op ones into nothing instead of rebuilding (and re-placing

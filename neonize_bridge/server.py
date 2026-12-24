@@ -72,6 +72,7 @@ import chat_aliases
 import chat_archive
 import chat_actions
 import chat_timers
+import muse
 import read_receipts
 import phone_chat_delete
 import chat_remaining
@@ -944,6 +945,8 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
                 daemon=True, name="call-record").start()
         # every message to a chat with temporary messages carries its timer
         chat_timers.install(cli, self.chat_timer)
+        # a message to Muse whose secret this session lacks brings it (muse.py)
+        muse.install(cli, lambda name: cli.fetch_app_state(name, full_sync=True))
         # never two app-state operations at once (app_state_recovery.serialize)
         app_state_recovery.serialize(cli, self._app_state_lock)
         calls.register_events(cli, self)
@@ -2617,7 +2620,7 @@ def create_app(folder, fixed=""):
             resp, destination = await asyncio.get_running_loop().run_in_executor(None, send)
         except Exception as error:
             log.exception("send-message")
-            return web.json_response({"status": "error", "message": str(error)}, status=500)
+            return responses.send_failed(error)
         return store_sent(s, destination, resp)
 
     async def health(req):
@@ -2772,7 +2775,8 @@ def create_app(folder, fixed=""):
         s = session(req)
         parts = req.match_info["msgid"].split("_")
         msg_id = parts[2] if len(parts) > 2 else parts[-1]
-        record = s.db.media_record(msg_id)
+        # the audio of a spoken Muse reply is named inside the reply itself
+        record = s.db.media_record(msg_id) or muse.audio_record(s.db.wpp_message(msg_id))
         if record is None and s.client is not None and s.status == "CONNECTED" \
                 and media_placeholder.worth_asking(s.db.wpp_message(msg_id)):
             # an old message the store holds without its media details, or does
@@ -2908,6 +2912,8 @@ def create_app(folder, fixed=""):
         if kind in ("audio", "video"):
             if kind == "audio":
                 m, field = audio_message.build(c, file, ptt), "audioMessage"
+                if ptt and audio_message.is_status(destination):
+                    audio_message.paint_status(m)
             else:
                 m, field = video_message.build(c, file, caption or None), "videoMessage"
             if ctx is not None:
@@ -2976,7 +2982,7 @@ def create_app(folder, fixed=""):
             return answer
         except Exception as error:
             log.exception("send-file")
-            return web.json_response({"status": "error", "message": str(error)}, status=500)
+            return responses.send_failed(error)
         finally:
             if path:
                 try:
@@ -2998,7 +3004,7 @@ def create_app(folder, fixed=""):
                 None, send_media, s, destination, "audio", data, "", "", "", True, ctx)
         except Exception as error:
             log.exception("send-voice-base64")
-            return web.json_response({"status": "error", "message": str(error)}, status=500)
+            return responses.send_failed(error)
         return store_sent(s, destination, resp)
 
     async def publish_status(req, build_and_send):
@@ -3013,7 +3019,7 @@ def create_app(folder, fixed=""):
             resp = await in_thread(build_and_send, s, destination, body)
         except Exception as failure:
             log.exception("publish status")
-            return web.json_response({"status": "error", "message": str(failure)}, status=500)
+            return responses.send_failed(failure)
         chat = jid_text(destination)
         w = msgmap.build(chat=chat, from_me=True, id=resp.ID, sender=s.me,
                          ts=resp.Timestamp or time.time(), message=resp.Message)
@@ -3276,7 +3282,7 @@ def create_app(folder, fixed=""):
                 None, s.client.send_message, destination, message)
         except Exception as error:
             log.exception("send-reply")
-            return web.json_response({"status": "error", "message": str(error)}, status=500)
+            return responses.send_failed(error)
         return store_sent(s, destination, resp)
 
     async def send_reply(req):
@@ -3412,8 +3418,7 @@ def create_app(folder, fixed=""):
             resp = await in_thread(send)
         except Exception as send_error:
             log.exception("send-poll-message")
-            return web.json_response({"status": "error", "message": str(send_error)},
-                                     status=500)
+            return responses.send_failed(send_error)
         return store_sent(s, destination, resp)
 
     async def poll_votes(req):
@@ -3534,7 +3539,7 @@ def create_app(folder, fixed=""):
                 resp = await in_thread(s.client.send_message, destination, msg)
             except Exception as send_error:
                 log.exception("forward")
-                return 500, {"status": "error", "message": str(send_error)}
+                return responses.send_failure(send_error)
             sent.append(store_sent(s, destination, resp))
             new_ids.append(resp.ID)
             # Announced like the real server does (received-message): the client

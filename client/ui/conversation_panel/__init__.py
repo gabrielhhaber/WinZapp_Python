@@ -29,6 +29,7 @@ Where to look (and where new code goes):
     message_rendering        a message record -> its row text
     message_rows             writing rows into the list one by one, never clearing it
     list_bulk                deleting many rows at once, for either list control
+    head_release             the oldest rows of a very long open conversation go without a rebuild
     prepend_steps            a big page of older messages goes in as steps, keys answered between them
     unread_separator         the unread-messages separator row
     typing_row               the temporary "X is typing..." last row (not a message)

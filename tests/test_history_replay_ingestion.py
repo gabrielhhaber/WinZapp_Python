@@ -12,6 +12,7 @@ import pytest
 from core.websocket_client import WebSocketClient
 from main_window.message_events import MessageEventsMixin
 from main_window.identity import IdentityMixin
+from main_window.message_rules import _OPEN_CONVERSATION_CAPS
 from tests.test_archived_chat_sound_tts import _StubMainWindow
 from tests.test_lid_merge_keeps_messages import _SyncThread
 
@@ -103,8 +104,8 @@ def test_a_foreign_session_history_replay_is_still_rejected(inline_callbacks):
     socket.main_window.on_historical_message.assert_not_called()
 
 
-def _window(records):
-    window = _StubMainWindow(open_jid=JID)
+def _window(records, open_jid=JID):
+    window = _StubMainWindow(open_jid=open_jid)
     window.ws._connect_time = NOW
     window.chats[JID] = {"remoteJid": JID, "unreadCount": 0, "t": NOW,
                          "messages": {"messages": {"records": records}}}
@@ -118,14 +119,18 @@ def test_unflagged_late_delivery_is_stored_in_chronological_order():
     assert [m["key"]["id"] for m in records] == ["yesterday", "recent"]
 
 
-def test_old_replay_cannot_evict_newer_messages_at_the_resident_limit(monkeypatch):
+@pytest.mark.parametrize("open_jid, held", [("", 2), (JID, 2 * _OPEN_CONVERSATION_CAPS)])
+def test_old_replay_cannot_evict_newer_messages_at_the_resident_limit(monkeypatch, open_jid, held):
+    """An open conversation holds more before it lets go, and of the same end."""
     monkeypatch.setattr("main_window.message_events._MAX_RESIDENT_MESSAGES_PER_CHAT", 2)
-    records = [_message("recent-1", NOW - 1), _message("recent-2", NOW)]
-    window = _window(records)
+    records = [_message(f"recent-{n}", NOW - held + n) for n in range(held)]
+    window = _window(records, open_jid)
     window._msg_bg_executor = SimpleNamespace(submit=lambda fn: fn())
     incoming = _message("yesterday", NOW - 86400)
     window.on_new_message(incoming)
-    assert [m["key"]["id"] for m in records] == ["recent-1", "recent-2"]
+    newest = [f"recent-{n}" for n in range(held)]
+    assert len(records) >= held - 1
+    assert [m["key"]["id"] for m in records] == newest[-len(records):]
     # Evicting an old resident row is not deleting history from storage.
     window.db.insert_message.assert_called_once_with(JID, incoming)
 
@@ -215,3 +220,26 @@ def test_unresolved_history_keeps_its_pending_insert_without_new_resolution(monk
     window._queue_lid_resolutions.assert_not_called()
     assert window._pending_lid_inserts[LID] is futures[-1]
     assert window.db.insert_message.call_args.args[0] == LID
+
+
+@pytest.mark.parametrize("held, refreshed", [(9, False), (10, True)])
+@pytest.mark.parametrize("arrive", ["on_new_message", "on_historical_message"])
+def test_the_rows_go_in_the_same_turn_as_their_records(monkeypatch, arrive, held, refreshed):
+    """A page of older messages asked for in between would join records that no
+    longer have the rows still shown, and leave a hole in the history."""
+    monkeypatch.setattr("main_window.message_events._MAX_RESIDENT_MESSAGES_PER_CHAT", 2)
+    records = [_message(f"recent-{n}", NOW - held + n) for n in range(held)]
+    window = _window(records)
+    seen = []
+    panel = window.conversations_panel
+    panel.on_incoming_message = lambda jid, msg: seen.append("shown")
+    panel.refresh_messages_if_changed = lambda: seen.append(len(records))
+    window._schedule_refresh_messages = lambda: seen.append("later")
+    getattr(MessageEventsMixin, arrive)(window, _message("new", NOW + 1))
+    first = "shown" if arrive == "on_new_message" else "later"
+    if not refreshed:
+        assert seen == [first] and len(records) == held + 1
+    elif arrive == "on_new_message":
+        assert seen == ["shown", len(records)] and len(records) < held + 1
+    else:
+        assert seen == [len(records)] and len(records) < held + 1

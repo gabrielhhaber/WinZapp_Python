@@ -22,6 +22,7 @@ from core.conversation_view import conversation_in_view
 from core.unsaved_contact_marker import marked_chat_name
 from core.pinned_chat_order import sync_pinned_order
 from main_window.backlog_flood import defer_list_update
+from main_window.chat_row_position import place_chat_row
 from main_window.message_rules import (
     _discount_non_countable_unread,
     note_unread_discount_state,
@@ -208,8 +209,7 @@ class ChatEventsMixin:
         if found_msg and self.settings.get("user_interface", {}).get(
             "show_delivery_status_in_chat_list", True
         ):
-            if not self.move_chat_row_to_top(found_chat_jid):
-                self._schedule_set_chats()
+            place_chat_row(self, found_chat_jid)
 
     def _presence_label_for_chat(
         self,

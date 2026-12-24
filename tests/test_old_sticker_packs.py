@@ -228,11 +228,11 @@ def _inline(monkeypatch):
 
 
 def test_opening_a_conversation_reads_its_old_packs_once_and_saves_them_together():
-    records = [packs.recognise(_old(i)) for i in ("P1", "P2", "P3")] + [_old("T", "hi")]
+    records = [packs.recognise(_old(i)) for i in ("P1", "P2", "P3", "P4")] + [_old("T", "hi")]
     window = _Window(records, {"P1": RAW, "P2": {**RAW, "filename": "Dogs"},
-                               "P3": None})
+                               "P3": {}, "P4": None})
     window.refresh_old_sticker_packs(JID, records)
-    assert window.asked == ["P1", "P2", "P3"]
+    assert window.asked == ["P1", "P2", "P3", "P4"]
     (jids, saved), = window.saved
     assert JID in jids
     assert [fetched["message"]["stickerPackMessage"]["name"]
@@ -242,7 +242,7 @@ def test_opening_a_conversation_reads_its_old_packs_once_and_saves_them_together
     shown = window.conversations_panel.conversation["messages"]["messages"]["records"]
     assert shown[0]["message"]["stickerPackMessage"]["name"] == "Cats"
     window.refresh_old_sticker_packs(JID, records)
-    assert len(window.asked) == 3
+    assert len(window.asked) == 4
 
 
 def test_offline_asks_for_nothing_and_tries_again_later():

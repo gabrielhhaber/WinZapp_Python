@@ -76,7 +76,7 @@ class TestWhenToDumpEveryThread:
         assert not stall_diagnostics.should_dump_all(2, 600.0, self.stack)
 
     @pytest.mark.parametrize("call", ["dlg.ShowModal()", "wx.MessageBox(msg)",
-                                      "frame.ShowWindowModal()"])
+                                      "frame.ShowWindowModal()", "self.PopupMenu(menu)"])
     def test_a_modal_dialog_is_not_a_freeze(self, call):
         stack = f'  File "x.py", line 1, in f\n    {call}\n'
         assert stall_diagnostics.is_modal_wait(stack)

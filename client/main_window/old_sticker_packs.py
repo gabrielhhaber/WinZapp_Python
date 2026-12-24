@@ -44,7 +44,7 @@ class OldStickerPacksMixin:
             try:
                 raw = self._request_message_by_id(
                     self._sticker_source(remote_jid, key)["messageId"])
-                if raw is not None:
+                if raw:
                     found[key.get("id")] = (raw.get("type"), self.ws._normalize_wpp_message(raw))
             except Exception as exc:
                 unanswered.add(key.get("id"))

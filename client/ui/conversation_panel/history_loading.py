@@ -10,6 +10,7 @@ from core.pending_delete_reads import extra_rows, older_page
 import logging
 import threading
 import wx
+from core.meta_ai import is_meta_ai_jid
 from core.page_size import messages_page_size
 from core.phone_variants import other_brazilian_mobile_jid
 from core.utils import history_window
@@ -309,6 +310,10 @@ class HistoryLoadingMixin:
             if not new_records:
                 return
             container["records"] = new_records + records
+            # Not what was painted any more. Compared with it, a head that then
+            # leaves with exactly these records would look like no change, and
+            # its rows would stay (head_release.py).
+            self._messages_signature_cache = None
             # "total" pode ser a contagem real do chat (db.get_message_count()),
             # maior do que o que está carregado, então aqui só sobe. Vale até o
             # próximo sync_chat_messages(), que reescreve com len(all_messages).
@@ -321,6 +326,8 @@ class HistoryLoadingMixin:
                 len(new_records), container["total"],
             )
             self.main_window.refresh_old_sticker_packs(jid, new_records)
+            if is_meta_ai_jid(jid):
+                self.main_window._refresh_spoken_replies(jid)
         except Exception:
             logging.exception(
                 "[_merge_history_into_records] falha ao mesclar o histórico carregado"

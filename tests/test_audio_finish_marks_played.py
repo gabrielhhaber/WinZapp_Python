@@ -18,6 +18,8 @@ import sys
 import types
 from unittest.mock import MagicMock
 
+import pytest
+
 try:
     import wx
     import wx.adv
@@ -442,3 +444,18 @@ class TestTheMarkPlayedSettingGatesTheLocalHalf:
                         "fromMe": True}}
         stub.mark_audio_message_played(mine)
         assert stub.status_updates == [] and stub.receipts == []
+
+
+@pytest.mark.parametrize("message, marks", [
+    ({"messageType": "audioMessage", "message": {"audioMessage": {}}}, True),
+    ({"messageType": "stickerMessage", "message": {"stickerMessage": {}}}, False),
+    ({"messageType": "conversation",
+      "message": {"conversation": "hi", "replyAudio": {"seconds": 3}}}, False),
+])
+def test_only_a_voice_message_heard_to_the_end_sends_a_played_receipt(message, marks):
+    """A sticker's sound and Muse's spoken reply play under the id of a message
+    that is no voice message."""
+    row = {"key": {"id": "a1", "fromMe": False}, **message}
+    stub = _Stub([row], "a1", 10, 10)
+    stub.on_audio_timer(None)
+    assert stub.main_window.mark_played_calls == ([row] if marks else [])
