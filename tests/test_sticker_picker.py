@@ -269,7 +269,7 @@ class Panel(StickerSendingMixin):
         self._quoted_message = reply
         self._refuse_when_send_blocked = Mock(return_value=False)
         self._focus_composer = Mock()
-        self._reply_label = lambda msg: "reply to X"
+        self._reply_label = lambda msg: "re&ply to X"
         self.message_field = SimpleNamespace(GetValue=lambda: "")
         self.main_window = SimpleNamespace(i18n=I18N, output=Mock(), send_sticker=Mock(),
                                            sticker_is_favorite=Mock(return_value=False),

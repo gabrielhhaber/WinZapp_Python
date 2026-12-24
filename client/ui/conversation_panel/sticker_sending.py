@@ -12,6 +12,7 @@ import threading
 import wx
 
 from core.sticker_picker import UNCONFIRMED, error_key
+from ui.accessible import split_mnemonic
 from ui.conversation_panel.channel_conversation import refuse_in_channel
 
 
@@ -93,7 +94,9 @@ class StickerSendingMixin:
         and says so: what is written next will quote that message."""
         if lost_reply is not None and self._can_take_reply_back(remote_jid):
             self._enter_reply_mode(lost_reply)
-            said = f"{said.rstrip('.')}. {self._reply_label(lost_reply)}"
+            # a field label: its Alt letter is not spoken
+            reply_to = split_mnemonic(self._reply_label(lost_reply))[0]
+            said = f"{said.rstrip('.')}. {reply_to}"
         self.main_window.output(said)
 
     def _can_take_reply_back(self, remote_jid) -> bool:
