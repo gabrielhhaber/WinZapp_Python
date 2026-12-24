@@ -12,6 +12,7 @@ choice of what to say is the pure forward_outcome().
 """
 
 from ui.conversation_panel import forwarding
+from core import media_failure
 from ui.conversation_panel.forwarding import forward_outcome
 from ui.conversations import ConversationsPanel
 
@@ -108,6 +109,23 @@ class TestTheBatch:
         assert len(panel.sent) == 2
         assert panel.main_window.spoken == ["done 2"]
         assert panel.main_window.error_sound.played == 0
+
+    def test_one_known_reason_is_said_after_the_failure(self, monkeypatch):
+        """The engine never sends a link to a file that is gone, and says why."""
+        media_failure.note("A", '{"code": "media_gone_from_phone"}')
+        panel = _Panel(failing=["a@s.whatsapp.net", "b@s.whatsapp.net"])
+
+        self._run(monkeypatch, panel, [_msg("A")])
+
+        assert panel.main_window.spoken == ["failed Alice, Bob. media_download_gone_from_phone"]
+
+    def test_failures_with_different_reasons_name_none(self, monkeypatch):
+        media_failure.note("A", '{"code": "media_gone_from_phone"}')
+        panel = _Panel(failing=["a@s.whatsapp.net"])
+
+        self._run(monkeypatch, panel, [_msg("A"), _msg("B")])
+
+        assert panel.main_window.spoken == ["failed Alice"]
 
     def test_success_opens_no_window(self, monkeypatch):
         panel = _Panel()

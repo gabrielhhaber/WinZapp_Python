@@ -174,23 +174,63 @@ def ensure_seeded(s, collection, timeout=SEED_TIMEOUT, name="") -> bool:
     """Makes the copy of `collection` complete (for the index `name`, when it was
     added to INDEXES after the first release that kept the collection): on the
     first call a full sync of it (the same download repair_collection does).
-    Runs on a thread."""
+    Runs on a thread, and never longer than `timeout`: a collection out of sync
+    waits for the phone's copy, up to 90 s and more, and goes on without the
+    caller, who finds it ready the next time."""
     mirror = mirror_of(s)
     if mirror.seeded(collection, name):
         return True
     if s.client is None or s.status != "CONNECTED":
         return False
-    lock = getattr(s, "_app_state_seed_lock", None)
-    if lock is None:
-        lock = s._app_state_seed_lock = threading.Lock()
-    with lock:
-        if mirror.seeded(collection, name):
-            return True
-        log.info("app state: downloading %s once to learn its lists and labels", collection)
-        if not s.repair_collection(collection, force=True):
-            return False
+    until = time.monotonic() + timeout
+    download = _download_of(s, collection)
+    if not download.done.wait(timeout) or not download.ok:
+        # its events may have arrived while it was still returning
+        return mirror.seeded(collection, name)
     # the events of the download reach the mirror on neonize's thread
-    return mirror.wait_seeded(collection, timeout, name)
+    return mirror.wait_seeded(collection, max(0.0, until - time.monotonic()), name)
+
+
+class _Download:
+    """A full sync of one collection, running on its own thread."""
+
+    def __init__(self, s, collection):
+        self.done, self.ok = threading.Event(), False
+        self._s, self._collection = s, collection
+
+    def run(self):
+        try:
+            self.ok = bool(self._s.repair_collection(self._collection, force=True))
+        except Exception:
+            log.exception("app state: download of %s", self._collection)
+        finally:
+            with _downloads_guard:
+                self._s.app_state_downloads.pop(self._collection, None)
+            self.done.set()
+
+
+_downloads_guard = threading.Lock()
+
+
+def _download_of(s, collection) -> _Download:
+    """The running download of `collection`, started when there is none: callers
+    that come meanwhile share it."""
+    with _downloads_guard:
+        running = getattr(s, "app_state_downloads", None)
+        if running is None:
+            running = s.app_state_downloads = {}
+        download = running.get(collection)
+        if download is None:
+            log.info("app state: downloading %s once to learn its lists and labels", collection)
+            download = running[collection] = _Download(s, collection)
+            threading.Thread(target=download.run, daemon=True, name="app-state-seed").start()
+    return download
+
+
+def learn(s, collection, name) -> None:
+    """Starts, without waiting, the download that completes `name`, if needed."""
+    if supported():
+        ensure_seeded(s, collection, timeout=0, name=name)
 
 
 def send(s, collection, mutations) -> None:

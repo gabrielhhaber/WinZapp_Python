@@ -9,6 +9,7 @@ import logging
 import threading
 import time
 import wx
+from core import media_failure
 from core.utils import append_selected_marker, contact_dedup_key
 from ui.dialogs.contact_list_picker import build_own_contact_rows
 from ui.debounced_search import bind_debounced_search
@@ -42,7 +43,8 @@ def focus_first_result(event, lst) -> bool:
     return True
 
 
-def forward_outcome(i18n, forwarded: int, failed_names, target_count: int):
+def forward_outcome(i18n, forwarded: int, failed_names, target_count: int,
+                    reason_key: str = ""):
     """What to tell the user once a forward is over: (kind, text).
 
     "failed" names what did not go through and is spoken with the error
@@ -51,14 +53,14 @@ def forward_outcome(i18n, forwarded: int, failed_names, target_count: int):
     background and its copy lands in another chat, so without it nothing at
     all told the user it had worked — but a box with an OK button for good
     news is a window to dismiss before getting on with the conversation. None
-    when nothing was attempted (every message was skipped).
+    when nothing was attempted (every message was skipped). `reason_key`: the
+    sentence that says why, when the engine told (core/media_failure.py).
     """
     failed_names = sorted(failed_names or ())
     if failed_names:
-        if target_count == 1:
-            return "failed", i18n.t("forward_failed")
-        return "failed", i18n.t("forward_failed_multiple").format(
-            names=", ".join(failed_names))
+        text = i18n.t("forward_failed") if target_count == 1 else i18n.t(
+            "forward_failed_multiple").format(names=", ".join(failed_names))
+        return "failed", f"{text}. {i18n.t(reason_key)}" if reason_key else text
     if forwarded <= 0:
         return None, ""
     if forwarded == 1:
@@ -540,6 +542,7 @@ class ForwardingMixin:
                 count=FORWARD_MAX_TARGETS))
             return
         failed_names = set()
+        reasons = set()
         forwarded = 0
         for i, m in enumerate(msgs_to_forward):
             # A short gap between messages when forwarding several at
@@ -563,9 +566,15 @@ class ForwardingMixin:
                 keep_link_preview=keep_previews,
             )
             failed_names.update(f_names)
+            if f_names:
+                reasons.add(media_failure.failure_key(m))
             forwarded += 1
 
-        kind, text = forward_outcome(mw.i18n, forwarded, failed_names, len(targets))
+        # one reason for everything that failed, or none is said
+        reason = reasons.pop() if len(reasons) == 1 else ""
+        kind, text = forward_outcome(
+            mw.i18n, forwarded, failed_names, len(targets),
+            "" if reason == media_failure.GENERIC_KEY else reason)
         if kind == "failed":
             wx.CallAfter(mw.error_sound.play)
             wx.CallAfter(mw.output, text)
@@ -593,7 +602,7 @@ class ForwardingMixin:
         msg_key = msg.get("key", {}) or {}
         source_jid = source_jid_override or msg_key.get("remoteJid") or ""
 
-        for jid, name in targets:
+        for position, (jid, name) in enumerate(targets):
             if keep_caption:
                 success = mw.resend_media_message_with_caption(msg, jid)
             else:
@@ -602,4 +611,9 @@ class ForwardingMixin:
                     keep_link_preview=keep_link_preview)
             if not success:
                 failed.append(name)
+                if media_failure.noted(msg):
+                    # the file itself cannot be had: the phone would be asked
+                    # again, for half a minute, for each of the others
+                    failed.extend(other for _, other in targets[position + 1:])
+                    break
         return failed

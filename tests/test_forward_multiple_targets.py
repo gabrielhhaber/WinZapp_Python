@@ -20,6 +20,7 @@ running wx.App, so the method under test is bound onto a plain stub —
 same approach as tests/test_conversation_video_playback.py.
 """
 
+from core import media_failure
 from ui.conversations import ConversationsPanel
 
 
@@ -168,3 +169,15 @@ class TestKeepLinkPreviewReachesTheForwardCall:
         stub._forward_message_to_targets(MSG, [("a@s.whatsapp.net", "Alice")])
 
         assert stub.main_window.keep_link_previews == [False]
+
+
+def test_a_file_nobody_has_is_not_asked_again_for_each_target():
+    """Each request makes the phone look for the file, for up to a minute."""
+    targets = [("a@s.whatsapp.net", "Alice"), ("b@s.whatsapp.net", "Bob")]
+    stub = _Stub(failing_jids=["a@s.whatsapp.net"])
+    media_failure.note("ABC123", '{"code": "media_gone_from_phone"}')
+    try:
+        assert stub._forward_message_to_targets(MSG, targets) == ["Alice", "Bob"]
+        assert len(stub.main_window.calls) == 1
+    finally:
+        media_failure.failure_key(MSG)

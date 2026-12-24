@@ -57,6 +57,7 @@ import scheduled_messages
 import contact_events
 import block_events
 import privacy_events
+import media_links
 import media_placeholder
 import media_retry
 import offline_sync
@@ -1718,6 +1719,9 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
         for name in self.COLLECTIONS:
             self.repair_collection(name, force=False)
         self.reload_names()     # critical_unblock_low carries the saved names
+        # an account linked before the bridge kept the favourite stickers
+        # learns the older ones now: the download can outlast the picker's wait
+        app_state_mirror.learn(self, stickers.FAVORITE_COLLECTION, stickers.FAVORITE_INDEX)
 
     def _check_always(self):
         """Every minute fetches the app state changes that the phone made and the
@@ -3486,12 +3490,15 @@ def create_app(folder, fixed=""):
                 msg = await in_thread(
                     s.message_to_forward, serial, keep_voice, keep_preview, fallback,
                     channel_media.is_channel(destination))
+                if msg is not None and not channel_media.is_channel(destination):
+                    msg = await media_links.ready_to_forward(s, msg, serial, in_thread)
             except Exception as error:
                 # plaintext media is downloaded and re-uploaded on the way
-                # out; a failure there is an answer, not "not forwardable"
+                # out, and so is a file WhatsApp's server no longer has; a
+                # failure there is an answer, not "not forwardable"
                 log.exception("forward")
-                return (transfers.status_for_download_error(error),
-                        {"status": "error", "message": str(error)})
+                status, code = media_links.refusal(error)
+                return status, {"status": "error", "message": str(error), "code": code}
             if msg is None:
                 return 501, {"status": "error", "message": "message type not yet forwardable"}
             try:

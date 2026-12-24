@@ -11,6 +11,7 @@ import logging
 import requests
 import threading
 import time
+from core import media_failure
 from core.api_client import api_post
 from core.message_edit import (
     connection_refused,
@@ -20,6 +21,10 @@ from core.forward_fallback import forward_fallback
 from core.link_preview import message_link_preview
 from core.utils import is_voice_message
 from app_paths import data_path
+
+#: seconds the engine may take to forward a media: it may have to ask the
+#: phone for the file and upload it again first (neonize_bridge/media_links.py)
+FORWARD_MEDIA_TIMEOUT = 120
 
 
 class MessageActionsMixin:
@@ -403,9 +408,15 @@ class MessageActionsMixin:
         # runs; the page body holds an in-flight guard keyed on chat + ids, so
         # the overlapping retry waits for the first result instead of sending
         # (docs/traps/send-contract.md).
+        #
+        # A file WhatsApp's server no longer has is asked from the phone first
+        # (Neonize, up to 55 s, then the upload): giving up before the engine
+        # does would say "not forwarded" of a message that then goes out.
+        timeout = 20 if described else FORWARD_MEDIA_TIMEOUT
+        msg_id = msg_key.get("id", "")
         for attempt in range(2):
             try:
-                r = api_post(url, json=payload, headers=headers, timeout=20)
+                r = api_post(url, json=payload, headers=headers, timeout=timeout)
                 if r.status_code in (200, 201):
                     logging.info("[forward_message] forwarded %s -> %s (duration expected: %s)%s",
                                  full_id, target_phone, duration_token is not None,
@@ -413,8 +424,12 @@ class MessageActionsMixin:
                     return True
                 logging.error("[forward_message] HTTP %s for %s -> %s: %s",
                               r.status_code, full_id, target_phone, r.text[:300])
+                media_failure.note(msg_id, r.text)
+                if media_failure.code_of(r.text):
+                    break       # the file cannot be had: asking again changes nothing
             except Exception as exc:
                 logging.error("[forward_message] exception for %s -> %s: %s", full_id, target_phone, exc)
+                media_failure.note(msg_id, "")
             if attempt == 0:
                 time.sleep(0.6)
         self._forget_forwarded_duration(duration_token)

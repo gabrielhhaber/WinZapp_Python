@@ -185,6 +185,7 @@ NOVINKY
 OPRAVY
 
 - Odesílání kontaktům se starým účtem: když se kontakt na WhatsAppu zaregistroval znovu, zpráva odeslaná nebo přeposlaná z WinZapp mohla jít na adresu starého účtu, otevřít druhý chat a zůstat s jednou fajfkou. Před odesláním si nyní WinZapp u WhatsAppu ověří, která adresa čísla je aktuální.
+- Přeposílání starých médií (Neonize): fotka, video, zvuk, dokument nebo nálepka, jejichž soubor už na serverech WhatsAppu nebyl, se přesto přeposlaly, WinZapp oznámil přeposlání a soubor se nikomu neotevřel. WinZapp teď o soubor požádá váš telefon a před přeposláním ho znovu nahraje, což může trvat až asi minutu. Pokud soubor nelze získat, nic se neodešle a WinZapp řekne důvod, pokud ho zná.
 - Mazání zpráv: když volba „Smazat pro mě“ nemůže zprávu smazat v telefonu (například bez připojení), WinZapp to nyní oznámí. Dříve zpráva z WinZapp zmizela a v telefonu zůstala bez jakéhokoli upozornění (issue 1185).
 - Navigace klávesou Tab: v hlavním okně je procházení ovládacích prvků klávesami Tab a Shift+Tab se čtečkou obrazovky rychlejší. Tlačítka, vyhledávací pole a seznam zpráv sdělují klávesovou zkratku nebo název pomocí anotací systému Windows a oznamované informace zůstávají stejné.
 - Neonize: když WinZapp otevřete po nějaké době offline, zprávy, které mezitím přišly, teď chodí po dávkách 200, vyžádaných od WhatsAppu stejně jako to dělá WhatsApp Web, místo po několika najednou. Dříve trvalo asi 6 000 čekajících zpráv kolem 7 minut. Most Neonize také zapisuje každou přijatou zprávu a potvrzení na disk jen jednou, místo dvakrát až čtyřikrát.

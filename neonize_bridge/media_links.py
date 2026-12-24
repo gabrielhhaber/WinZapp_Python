@@ -1,0 +1,166 @@
+"""Sending again a file that is already on WhatsApp's servers: a forward
+(server.py, `_forward`) or a sticker (sticker_files.py).
+
+Such a message uploads nothing, it points to the old file. WhatsApp accepts it
+whether or not the file is still there, so a dead link used to go out as a photo
+or a voice message that opens for nobody, and was announced as forwarded.
+Measured on a live account (2026-12-23): every sampled link past its date (`oe`
+in the path) answered 403, and more than half of the videos, documents and
+received stickers *within* it answered 404 or 410. The date decides nothing;
+the server is asked.
+
+- the server has the file: the message goes as it is, nothing is downloaded;
+- it does not: the account's phone is asked for it (media_retry.py) and it is
+  uploaded again, under a new key;
+- the phone cannot give it: the error is raised and nothing is sent.
+
+The stored original keeps its own key and link: the phone encrypts its answer to
+a later request with that key. The new upload is remembered in memory for a
+while instead, for the other targets of the same forward.
+"""
+import base64
+import logging
+import time
+from collections import OrderedDict
+
+import media_retry
+import msgmap
+import transfers
+
+log = logging.getLogger("bridge")
+
+PROBE_TIMEOUT = 8
+ORIGIN = "https://web.whatsapp.com"
+DEFAULT_HOST = "mmg.whatsapp.net"
+#: message field -> the CDN's name of the kind (whatsmeow's mediaTypeToMMSType)
+MMS = {"imageMessage": "image", "stickerMessage": "image", "videoMessage": "video",
+       "audioMessage": "audio", "documentMessage": "document"}
+#: what is computed from the encrypted file or its key: wrong after an upload
+#: under another key (a video would stop while playing, a thumbnail not open)
+KEYED_FIELDS = (
+    "streamingSidecar", "firstScanSidecar", "firstScanLength", "scansSidecar",
+    "scanLengths", "midQualityFileSHA256", "midQualityFileEncSHA256",
+    "thumbnailDirectPath", "thumbnailSHA256", "thumbnailEncSHA256",
+    "firstFrameSidecar", "firstFrameLength", "processedVideos",
+    "staticURL", "metadataURL", "dashManifestURL")
+
+#: re-uploads remembered per session, and for how long
+KEPT, KEPT_SECONDS = 32, 3600
+
+
+def is_gone(error) -> bool:
+    """Is it the file that is missing, not the network or a silent phone?"""
+    return (not isinstance(error, media_retry.PhoneDidNotAnswer)
+            and transfers.status_for_download_error(error) == 410)
+
+
+def refusal(error):
+    """(HTTP status, code) of a send given up because of its file. The code is
+    "" when the phone could not even be asked: nothing is known about its copy."""
+    code = media_retry.failure_code(error) or media_retry.failure_code(error.__cause__)
+    if isinstance(error, media_retry.PhoneDidNotAnswer):
+        return 504, code
+    return transfers.status_for_download_error(error), code
+
+
+def probe_url(host, path, enc_hash, mms) -> str:
+    """The address whatsmeow downloads `path` from (download.go)."""
+    return (f"https://{host}{path}&hash={base64.urlsafe_b64encode(enc_hash).decode()}"
+            f"&mms-type={mms}&__wa-mms=")
+
+
+def served(client, field, media, get=None) -> bool:
+    """Does WhatsApp's server still have this file? Reads only the answer's
+    headers. False also when it could not be asked: the download that follows
+    then has the last word. Runs on a thread."""
+    if get is None:
+        import requests
+        get = requests.get
+    if not media.directPath.startswith("/"):
+        return False
+    try:
+        hosts = client.media_conn().get("hosts") if hasattr(client, "media_conn") else None
+        url = probe_url((hosts or [DEFAULT_HOST])[0], media.directPath,
+                        media.fileEncSHA256, MMS[field])
+        with get(url, stream=True, timeout=PROBE_TIMEOUT,
+                 headers={"Origin": ORIGIN, "Referer": ORIGIN + "/"}) as response:
+            return response.status_code == 200
+    except Exception as error:
+        log.info("media link: not checked (%s)", type(error).__name__)
+        return False
+
+
+def upload_again(client, field, media, data) -> None:
+    """Uploads `data` and points `media` (changed in place) at it."""
+    from neonize.utils.enum import MediaType
+
+    import forwarding
+    kind = {"image": MediaType.MediaImage, "video": MediaType.MediaVideo,
+            "audio": MediaType.MediaAudio, "document": MediaType.MediaDocument}[MMS[field]]
+    forwarding.uploaded(media, client.upload(data, kind))
+    for name in KEYED_FIELDS:
+        if name in media.DESCRIPTOR.fields_by_name:
+            media.ClearField(name)
+
+
+async def fetch(s, message, serialized, in_thread):
+    """(bytes of `message`'s file, True when it had to come from the phone).
+    `serialized`: the id of the stored message it belongs to, or "" (the phone
+    is then never asked). Raises what made it impossible."""
+    async def download(m):
+        return await in_thread(s.client.download_any, m)
+    try:
+        return await download(message), False
+    except Exception as error:
+        if not serialized or not is_gone(error):
+            raise
+    return await media_retry.download_async(s, message, serialized, download), True
+
+
+def _remembered(s):
+    kept = getattr(s, "media_uploaded_again", None)
+    if kept is None:
+        kept = s.media_uploaded_again = OrderedDict()
+    return kept
+
+
+async def ready_to_forward(s, message, serialized, in_thread):
+    """`message` (changed in place), the forward of the stored message
+    `serialized`, pointing to a file that can be downloaded."""
+    field = msgmap.media_field(message)
+    media = getattr(message, field) if field in MMS else None
+    if media is None or not media.mediaKey or "@newsletter" in serialized:
+        return message      # no file, or a channel's: plain, or uploaded just now
+    if field == "stickerMessage":
+        import sticker_files
+        await sticker_files.ready_to_send(s, media, serialized, in_thread)
+        return message
+    kept, now = _remembered(s), time.monotonic()
+    again = kept.get(serialized)
+    if again is not None and now - again[0] < KEPT_SECONDS:
+        _take_file(media, again[1])
+        return message
+    if await in_thread(served, s.client, field, media):
+        return message
+    data, from_phone = await fetch(s, message, serialized, in_thread)
+    if not from_phone:
+        return message
+    await in_thread(upload_again, s.client, field, media, data)
+    log.info("media link: %s was gone; uploaded again", MMS[field])
+    copy = type(media)()
+    copy.CopyFrom(media)
+    kept[serialized] = (now, copy)
+    kept.move_to_end(serialized)
+    while len(kept) > KEPT:
+        kept.popitem(last=False)
+    return message
+
+
+def _take_file(media, source) -> None:
+    """Points `media` at the file of `source`, keeping its own caption, marks..."""
+    for name in ("URL", "directPath", "mediaKey", "fileEncSHA256", "fileSHA256",
+                 "fileLength", "mediaKeyTimestamp"):
+        setattr(media, name, getattr(source, name))
+    for name in KEYED_FIELDS:
+        if name in media.DESCRIPTOR.fields_by_name:
+            media.ClearField(name)

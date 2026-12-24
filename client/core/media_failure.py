@@ -14,6 +14,10 @@ answering. The download (main_window/media.py) notes the code by message id;
 the window that tells the user picks the matching sentence with
 `failure_key()`. An answer without a code (WPPConnect, any other fault)
 keeps the old sentence.
+
+A forward of such a media fails for the same reasons (the bridge never sends a
+link to a file that is gone, neonize_bridge/media_links.py) and is noted here
+too (main_window/message_actions.py, forward_message).
 """
 
 import json
@@ -55,6 +59,12 @@ def note(message_id, body) -> None:
             _reasons[message_id] = code
             while len(_reasons) > _KEEP:
                 _reasons.popitem(last=False)
+
+
+def noted(msg) -> bool:
+    """Did the engine say why *msg*'s file cannot be had? (Keeps the note.)"""
+    with _lock:
+        return ((msg or {}).get("key") or {}).get("id", "") in _reasons
 
 
 def failure_key(msg) -> str:

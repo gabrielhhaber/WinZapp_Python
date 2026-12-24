@@ -1,6 +1,7 @@
 """The bridge's copy of the app state entries whatsmeow has no event for."""
 import sys
 import threading
+import time
 import types
 from types import SimpleNamespace as N
 
@@ -192,6 +193,53 @@ def test_seeding_downloads_the_collection_once_and_waits_for_its_events(tmp_path
     assert asm.ensure_seeded(s, "regular", timeout=2)
     assert asm.ensure_seeded(s, "regular", timeout=2)
     assert s.repairs == [("regular", True)]
+
+
+def test_a_slow_download_does_not_hold_the_caller_and_is_shared(tmp_path):
+    """A collection out of sync waits for the phone's copy, past the client's
+    20 s: the picker is answered in time and finds it complete the next time."""
+    s = session(tmp_path)
+    mirror, go = asm.mirror_of(s), threading.Event()
+
+    def repair(name, force=True):
+        s.repairs.append(name)
+        assert go.wait(10)
+        mirror.full_sync_completed(name)
+        return True
+    s.repair_collection = repair
+    assert not asm.ensure_seeded(s, "regular", timeout=0.05)
+    assert not asm.ensure_seeded(s, "regular", timeout=0.05)
+    running = s.app_state_downloads["regular"]
+    go.set()
+    assert running.done.wait(10) and s.app_state_downloads == {}
+    assert asm.ensure_seeded(s, "regular", timeout=0) and s.repairs == ["regular"]
+
+
+@pytest.mark.parametrize("fails", [lambda *a, **k: False, lambda *a, **k: 1 / 0])
+def test_a_failed_download_answers_at_once_and_can_be_tried_again(tmp_path, fails):
+    s = session(tmp_path)
+    s.repair_collection = fails
+    # a minute of patience it must not use
+    began = time.monotonic()
+    assert not asm.ensure_seeded(s, "regular", timeout=60)
+    assert time.monotonic() - began < 30 and s.app_state_downloads == {}
+
+
+def test_learning_starts_the_download_without_waiting(tmp_path, monkeypatch):
+    monkeypatch.setattr(asm, "supported", lambda: True)
+    s = session(tmp_path)
+    go, done = threading.Event(), threading.Event()
+
+    def repair(name, force=True):
+        assert go.wait(10)
+        asm.mirror_of(s).full_sync_completed(name)
+        done.set()
+        return True
+    s.repair_collection = repair
+    asm.learn(s, "regular_low", "favoriteSticker")
+    assert not done.is_set()
+    go.set()
+    assert done.wait(10) and asm.mirror_of(s).seeded("regular_low", "favoriteSticker")
 
 
 def test_seeding_needs_a_connection(tmp_path):
