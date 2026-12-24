@@ -100,7 +100,7 @@ def test_entering_a_whatsapp_page_reads_its_panel_from_whatsapp():
         _notebook=types.SimpleNamespace(
             GetPageCount=lambda: 3,
             GetPage=lambda i: (privacy_page, profile_page, other)[i]),
-        _transcription_holder=object(), _whisper_holder=object(),
+        _transcription_holder=object(), _whisper_holder=object(), _audio_devices_page=object(),
         _whatsapp_page=privacy_page, _whatsapp_profile_holder=profile_page,
         _whatsapp_privacy_panel=types.SimpleNamespace(load=lambda: loaded.append("privacy")),
         _whatsapp_profile_panel=types.SimpleNamespace(load=lambda: loaded.append("profile")),

@@ -127,7 +127,7 @@ def test_new_control_access_keys_do_not_conflict_with_the_existing_sounds_page()
            "sound_event_reset", "sound_event_preview", "typing_feedback_silence_capture")
     for locale in registered_locale_codes():
         strings = load_strings(locale)
-        keys = list(dict.fromkeys(TOGETHER["page self._sound_events_page"])) + list(new)
+        keys = list(dict.fromkeys([*TOGETHER["page self._sound_events_page"], *new]))
         letters = [mnemonic(strings[key]) for key in keys]
         assert None not in letters, locale
         assert len(letters) == len(set(letters)), locale

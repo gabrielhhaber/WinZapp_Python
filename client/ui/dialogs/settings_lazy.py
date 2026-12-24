@@ -2,8 +2,9 @@
 
 Ctrl+, took 4 to 5 seconds: every control of every page and of every window
 behind a button was created, filled and given its device lists before the
-window showed. Now only the General page is. Each of the others is a *unit*,
-built the first time it is shown (a category chosen, a button pressed).
+window showed. Now none is: each page is a *unit*, built the first time it is
+shown (right after the window for the one it opens on, then a category chosen,
+a button pressed).
 
 The search builds nothing: on a page not built yet it finds the options by
 their names (settings_name_search.py), and the page is built when a result on
@@ -16,7 +17,9 @@ What a unit that was never built means, everywhere:
   untouched control would have done.
 * Its labels need no translating: it reads the language when it is built.
 
-`ready()` is that test, and `wanted()` the one for loading, where a unit loads
+A unit built ahead of being shown (_build_ahead) counts as never opened when
+saving: validating a page nobody saw could refuse OK over an unplugged device.
+`to_save()` is the test for that, and `ready()` the one for what exists, and `wanted()` the one for loading, where a unit loads
 only itself. Both answer yes on an object with no `_built_units`, which is every
 test stub that binds these methods: there, everything exists, as it always did.
 
@@ -66,6 +69,16 @@ NEEDS = {
     "sounds": ("accessibility",),
 }
 
+#: unit -> the units whose controls a handler of it may change: opening it opens
+#: them too, for saving. tests/test_settings_lazy.py reads them off the code.
+CHANGES = {
+    "sounds": ("accessibility",),
+    "ai": ("transcription",),
+    "transcription": ("ai",),
+    "connection": ("advanced",),
+    "shortcuts": ("general",),
+}
+
 #: The windows opened from a button, made when first asked for
 #: (SettingsDialog._make_window), not with the dialog.
 WINDOWS = frozenset((
@@ -98,6 +111,16 @@ def ready(owner, unit) -> bool:
     """Whether `unit` has controls to read. Yes on a stub (see the module's docstring)."""
     built = getattr(owner, "_built_units", None)
     return built is None or unit in built
+
+
+def to_save(owner, unit) -> bool:
+    """Whether what `unit` shows may differ from what is stored: it was built,
+    and the user has been to it or to one that changes it. A page only built
+    ahead is left as it is stored."""
+    if not ready(owner, unit):
+        return False
+    seen = getattr(owner, "_seen_units", None)
+    return seen is None or unit in seen or any(unit in CHANGES.get(other, ()) for other in seen)
 
 
 def wanted(loading, unit) -> bool:
@@ -270,7 +293,10 @@ class LazyUnitsMixin:
         return self.__dict__[name]
 
     def _ensure_unit(self, unit):
-        """Build `unit` and show the current settings in it, once."""
+        """Build `unit` and show the current settings in it, once. Anything but
+        _build_ahead() asks because the unit is being used."""
+        if not self.__dict__.get("_building_ahead"):
+            self._seen_units.add(unit)
         if (unit in self._built_units or unit in self._building_units
                 or unit in self._failed_units_so_far()):
             return
@@ -317,8 +343,7 @@ class LazyUnitsMixin:
         page = self._notebook.GetPage(index)
         for attribute, unit in PAGE_UNITS:
             if self.__dict__.get(attribute) is page:
-                if unit not in self._built_units and unit not in self._failed_units_so_far():
-                    self._ensure_unit(unit)
+                self._ensure_unit(unit)
                 # Once for each page, whenever it was built: one the search
                 # built has not been fitted yet.
                 if attribute not in self._fitted_pages:
@@ -340,16 +365,15 @@ class LazyUnitsMixin:
         page.Freeze()
         try:
             self._ensure_page_of_index(index)
-            self._build_ahead_later(index, wx.NOT_FOUND)
         finally:
             page.Thaw()
 
     def _build_ahead_later(self, index, previous):
         """Once the category list rests, build the next page the way the user
         is going (down, unless they just went up), so the arrow key that
-        reaches it does not wait for it. One page at a time, only after a
-        category is shown, and only while the focus is still on the list or
-        the search field: a Tab into the page cancels it.
+        reaches it does not wait for it. One page at a time, and only while
+        the focus is on the list: a Tab into the page cancels it, and in the
+        search field it would hold up typing for a page nobody asked for.
 
         A page costs 20-800 ms of the UI thread, nearly all of it inside the
         native controls themselves (what accessibility asks of each one)."""
@@ -359,25 +383,33 @@ class LazyUnitsMixin:
         step = -1 if previous != wx.NOT_FOUND and index < previous else 1
         self._ahead_timer = wx.CallLater(BUILD_AHEAD_DELAY_MS, self._build_ahead, index + step)
 
+    def _on_category_list_focus(self, event):
+        """Tab from the search field to the list: the arrow key comes next."""
+        event.Skip()
+        if self.__dict__.get("_ahead_timer") is None:
+            index = self._notebook.GetSelection()
+            if index != wx.NOT_FOUND:
+                self._build_ahead_later(index, wx.NOT_FOUND)
+
     def _build_ahead(self, index):
         self._ahead_timer = None
         if not self or not 0 <= index < self._notebook.GetPageCount():
             return
-        if not self._resting_outside_pages():
-            # Tabbed into a page (or left the window): the next key would wait
-            # for a page the user is not heading for.
+        if wx.Window.FindFocus() is not self._notebook.category_list:
+            # Gone to a page, to the search field or out of the window: the
+            # next key would wait for a page the user is not heading for.
             return
         page = self._notebook.GetPage(index)
         for attribute, unit in PAGE_UNITS:
             if self.__dict__.get(attribute) is page:
-                # Only the controls: the page is fitted when it is shown.
-                self._ensure_unit(unit)
+                # Only the controls: the page is fitted when it is shown, and
+                # saved only once it has been (to_save).
+                self._building_ahead = True
+                try:
+                    self._ensure_unit(unit)
+                finally:
+                    self._building_ahead = False
                 return
-
-    def _resting_outside_pages(self):
-        """Whether the focus is on the category list or the search field."""
-        notebook = self._notebook
-        return wx.Window.FindFocus() in (notebook.category_list, notebook.search_field)
 
     def _size_like_last_time(self):
         """The size the window grew to the last time, so a page built after it
@@ -405,15 +437,6 @@ class LazyUnitsMixin:
             self.SetSize(wanted_size)
         self.Layout()
         type(self)._last_size = self.GetSize()
-
-    def _missing_units(self):
-        return [u for u in UNITS if u not in self._built_units
-                and u not in self._failed_units_so_far()]
-
-    def _ensure_all_units(self):
-        """Everything at once."""
-        for unit in self._missing_units():
-            self._ensure_unit(unit)
 
     def _page_index_built(self, index):
         """Whether category `index` has its controls (failed counts as not)."""

@@ -68,7 +68,8 @@ LABELLED = {"Button", "CheckBox", "RadioButton", "ToggleButton", "RadioBox", "St
 #: own search reads them the same way). A StaticText before anything else is a
 #: note or a status line, not a label.
 CAPTIONED = {"TextCtrl", "Choice", "ComboBox", "SpinCtrl", "SpinCtrlDouble", "ListBox",
-             "ListCtrl", "ChecklistCtrl", "Slider", "CheckListBox", "TreeCtrl", "_HotkeyCapture"}
+             "ListCtrl", "ChecklistCtrl", "Slider", "CheckListBox", "TreeCtrl", "_HotkeyCapture",
+             "make_number_field"}      # ui/dialogs/numeric_fields.py: a wx.SpinCtrl
 CONTROLS = CAPTIONED | {"Button", "CheckBox", "RadioButton", "ToggleButton", "RadioBox",
                         "StaticText", "StaticBox", "BitmapButton", "Gauge", "HyperlinkCtrl",
                         "OptionalButton"}
@@ -104,6 +105,9 @@ def _ctor(node):
     if isinstance(node, ast.Call):
         func = node.func
         name = func.attr if isinstance(func, ast.Attribute) else getattr(func, "id", "")
+        module = getattr(func.value, "id", "") if isinstance(func, ast.Attribute) else ""
+        if name == "build" and module.endswith(("checklist", "checklists")):
+            return "ChecklistCtrl"      # spoken_content_checklists.build(...) and the like
         # core/type_ahead_controls.py: the same control as its wx base.
         return name.removeprefix("TypeAhead")
     return ""
@@ -400,14 +404,29 @@ class _Source:
         return found
 
 
-def _labels_from_data():
-    """{window: [(key, ctor, where)]} for labels a window reads from data
-    rather than from its own source: Privacy's dropdowns, one per
-    core.whatsapp_privacy.PRIVACY_FIELDS entry."""
+def _labels_from_elsewhere():
+    """{window: [(key, ctor, where)]} for labels a window does not take from its
+    own source: Privacy's dropdowns, one per core.whatsapp_privacy.PRIVACY_FIELDS
+    entry, and the rows made by a module that gets the page as an argument and
+    is no class of the dialog's. The second kind is hand-kept;
+    tests/test_settings_search_names.py finds one missing."""
     from core import whatsapp_privacy
-    return {"page self._whatsapp_page": [
-        (field.label_key, "StaticText", "core/whatsapp_privacy.py:PRIVACY_FIELDS")
-        for field in whatsapp_privacy.PRIVACY_FIELDS]}
+    typing = "typing_feedback_controls.py:TypingFeedbackControls"
+    files = "sound_event_files.py:SoundEventFiles"
+    return {
+        "page self._whatsapp_page": [
+            (field.label_key, "StaticText", "core/whatsapp_privacy.py:PRIVACY_FIELDS")
+            for field in whatsapp_privacy.PRIVACY_FIELDS],
+        "page self._conn_page": [
+            ("connection_engine_label", "StaticText", "engine_picker.py:build_row")],
+        "page self._sound_events_page": [
+            ("sound_event_browse", "Button", files),
+            ("sound_event_reset", "Button", files),
+            ("sound_event_preview", "Button", files),
+            ("typing_feedback_label", "StaticText", typing),
+            ("typing_feedback_interval", "StaticText", typing),
+            ("typing_feedback_silence_capture", "CheckBox", typing)],
+    }
 
 
 def collect():
@@ -419,7 +438,7 @@ def collect():
         for window, keys in source.windows(parent, spec):
             for key in keys:
                 windows[window].append((key, ctor, where))
-    for window, items in _labels_from_data().items():
+    for window, items in _labels_from_elsewhere().items():
         windows[window].extend(items)
     return dict(windows)
 

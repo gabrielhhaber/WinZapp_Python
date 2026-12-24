@@ -31,6 +31,9 @@ SUBPAGES = {
     "window AISettingsPage:self.routes_dialog": "_ai_page.routes_panel",
 }
 
+#: Named by SetName() alone, with no text on screen to read: place -> keys.
+NAMED_ONLY = {"_shortcuts_page": ("shortcut_settings_list",)}
+
 #: The buttons every window has: no option of its own.
 NOT_OPTIONS = frozenset(("ok", "cancel", "close", "apply"))
 
@@ -90,7 +93,7 @@ def names_by_place(windows, rows=checklist_keys) -> dict:
             if key not in NOT_OPTIONS and key not in keys:
                 keys.append(key)
     for place, keys in places.items():
-        keys += [key for key in rows(place) if key not in keys]
+        keys += [key for key in (*rows(place), *NAMED_ONLY.get(place, ())) if key not in keys]
     return {place: tuple(keys) for place, keys in sorted(places.items()) if keys}
 
 

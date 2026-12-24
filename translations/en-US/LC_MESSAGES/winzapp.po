@@ -380,8 +380,8 @@ msgstr "Ena&ble the virtual buffer (global reading keys)"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "accessibility_virtual_buffer_toasts_label"
-msgid "Show Wi&ndows notifications while the virtual buffer is on"
-msgstr "Show Wi&ndows notifications while the virtual buffer is on"
+msgid "Show &Windows notifications while the virtual buffer is on"
+msgstr "Show &Windows notifications while the virtual buffer is on"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/new_poll_dialog.py
@@ -3088,7 +3088,7 @@ msgid "Could not convert the audio to a format accepted by WhatsApp."
 msgstr "Could not convert the audio to a format accepted by WhatsApp."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
+#: client/ui/dialogs/input_device_choices.py
 msgctxt "audio_default_input_device"
 msgid "Default recording device"
 msgstr "Default recording device"
@@ -3204,8 +3204,8 @@ msgstr "Could not play this audio."
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "audio_playback_options_caption"
-msgid "Pl&ayback:"
-msgstr "Pl&ayback:"
+msgid "Playbac&k:"
+msgstr "Playbac&k:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/ui/accessible.py
 #: client/ui/conversations.py
@@ -7585,8 +7585,8 @@ msgstr ""
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/connect_engine.py client/ui/dialogs/engine_picker.py
 msgctxt "connection_engine_label"
-msgid "Connection &engine:"
-msgstr "Connection &engine:"
+msgid "Co&nnection engine:"
+msgstr "Co&nnection engine:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "connection_engine_neonize"
@@ -12142,8 +12142,8 @@ msgstr "Go to original message"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "media_max_days_label"
-msgid "Do&wnload media from up to (days): 0 = unlimited"
-msgstr "Do&wnload media from up to (days): 0 = unlimited"
+msgid "Download media from up &to (days): 0 = unlimited"
+msgstr "Download media from up &to (days): 0 = unlimited"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
@@ -18747,8 +18747,8 @@ msgstr "Sound pack imported successfully."
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "speech_announce_caption"
-msgid "&Announce:"
-msgstr "&Announce:"
+msgid "A&nnounce:"
+msgstr "A&nnounce:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "speech_announce_conversations_update_label"
@@ -18820,8 +18820,8 @@ msgstr "Automatically &speak messages in the active chat"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "speech_speak_caption"
-msgid "Read messages a&utomatically:"
-msgstr "Read messages a&utomatically:"
+msgid "Read &messages automatically:"
+msgstr "Read &messages automatically:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "speech_speak_other_conv_label"

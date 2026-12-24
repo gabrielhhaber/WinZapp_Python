@@ -363,7 +363,7 @@ msgstr "Act&ivează compatibilitatea extinsă cu cititoarele de ecran"
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "accessibility_sapi_fallback_label"
 msgid "&Use SAPI voice when the screen reader is not available"
-msgstr "&Utilizați vocea SAPI când cititorul de ecran nu este disponibil"
+msgstr "Utilizați vocea &SAPI când cititorul de ecran nu este disponibil"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "accessibility_sapi_fallback_label_macos"
@@ -385,7 +385,7 @@ msgstr "Acti&vează bufferul virtual (taste globale de citire)"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "accessibility_virtual_buffer_toasts_label"
-msgid "Show Wi&ndows notifications while the virtual buffer is on"
+msgid "Show &Windows notifications while the virtual buffer is on"
 msgstr "Afișați &notificările Windows cât timp bufferul virtual este activat"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -3112,7 +3112,7 @@ msgid "Could not convert the audio to a format accepted by WhatsApp."
 msgstr "Nu s-a putut converti audio într-un format acceptat de WhatsApp."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
+#: client/ui/dialogs/input_device_choices.py
 msgctxt "audio_default_input_device"
 msgid "Default recording device"
 msgstr "Dispozitiv de înregistrare implicit"
@@ -3232,7 +3232,7 @@ msgstr "Nu s-a putut reda acest audio."
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "audio_playback_options_caption"
-msgid "Pl&ayback:"
+msgid "Playbac&k:"
 msgstr "&Redare:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/ui/accessible.py
@@ -7649,8 +7649,8 @@ msgstr ""
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/connect_engine.py client/ui/dialogs/engine_picker.py
 msgctxt "connection_engine_label"
-msgid "Connection &engine:"
-msgstr "&Motor de conectare:"
+msgid "Co&nnection engine:"
+msgstr "Motor &de conectare:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "connection_engine_neonize"
@@ -12289,7 +12289,7 @@ msgstr "Mergi la mesajul original"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "media_max_days_label"
-msgid "Do&wnload media from up to (days): 0 = unlimited"
+msgid "Download media from up &to (days): 0 = unlimited"
 msgstr "Descărcați conținut media din &ultimele (zile): 0 = nelimitat"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -18987,8 +18987,8 @@ msgstr "Pachetul de sunet a fost importat cu succes."
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "speech_announce_caption"
-msgid "&Announce:"
-msgstr "&Anunță:"
+msgid "A&nnounce:"
+msgstr "An&unță:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "speech_announce_conversations_update_label"
@@ -19063,8 +19063,8 @@ msgstr "Rostiți &automat mesajele în conversația activă"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "speech_speak_caption"
-msgid "Read messages a&utomatically:"
-msgstr "Citește mesajele a&utomat:"
+msgid "Read &messages automatically:"
+msgstr "Citește &mesajele automat:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "speech_speak_other_conv_label"
@@ -27503,7 +27503,7 @@ msgstr "Rata &de biți a mesajelor vocale (kbps)"
 #: client/ui/dialogs/voice_recording_options.py
 msgctxt "voice_recording_bitrate_stereo_label"
 msgid "Stereo &voice message bitrate (kbps)"
-msgstr "&Rata de biți a mesajelor vocale stereo (kbps)"
+msgstr "Rata de biți a mesajelor vocale stereo (&kbps)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/voice_recording_options.py
@@ -27515,7 +27515,7 @@ msgstr "Automat (folosește canalele dispozitivului)"
 #: client/ui/dialogs/voice_recording_options.py
 msgctxt "voice_recording_channels_label"
 msgid "Voice message &recording channels"
-msgstr "Canalele de &înregistrare a mesajelor vocale"
+msgstr "Canalele de înre&gistrare a mesajelor vocale"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/voice_recording_options.py

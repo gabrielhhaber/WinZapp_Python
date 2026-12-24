@@ -374,7 +374,7 @@ msgstr "ت&فعيل المخزن المؤقت الافتراضي (مفاتيح �
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "accessibility_virtual_buffer_toasts_label"
-msgid "Show Wi&ndows notifications while the virtual buffer is on"
+msgid "Show &Windows notifications while the virtual buffer is on"
 msgstr "إظهار إ&شعارات Windows أثناء تشغيل المخزن المؤقت الافتراضي"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -3040,7 +3040,7 @@ msgid "Could not convert the audio to a format accepted by WhatsApp."
 msgstr "لم يمكن تحويل الصوت إلى تنسيق يقبله واتساب."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
+#: client/ui/dialogs/input_device_choices.py
 msgctxt "audio_default_input_device"
 msgid "Default recording device"
 msgstr "جهاز التسجيل الافتراضي"
@@ -3155,8 +3155,8 @@ msgstr "تعذر تشغيل هذا المقطع الصوتي."
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "audio_playback_options_caption"
-msgid "Pl&ayback:"
-msgstr "&التشغيل:"
+msgid "Playbac&k:"
+msgstr "الت&شغيل:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/ui/accessible.py
 #: client/ui/conversations.py
@@ -7498,7 +7498,7 @@ msgstr ""
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/connect_engine.py client/ui/dialogs/engine_picker.py
 msgctxt "connection_engine_label"
-msgid "Connection &engine:"
+msgid "Co&nnection engine:"
 msgstr "محرك الات&صال:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -12038,7 +12038,7 @@ msgstr "انتقال إلى الرسالة الأصلية"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "media_max_days_label"
-msgid "Do&wnload media from up to (days): 0 = unlimited"
+msgid "Download media from up &to (days): 0 = unlimited"
 msgstr "تنزيل الوسائط من &حتى (أيام): 0 = غير محدود"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -14763,7 +14763,7 @@ msgstr ""
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "profile_backup_live_hours_label"
 msgid "&Time between backups while WinZapp is open (hours)"
-msgstr "الوقت &بين النسخ الاحتياطية أثناء فتح WinZapp (ساعات)"
+msgstr "الوقت بين النسخ الاحتياطية &أثناء فتح WinZapp (ساعات)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
@@ -18595,8 +18595,8 @@ msgstr "تم استيراد حزمة الصوت بنجاح."
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "speech_announce_caption"
-msgid "&Announce:"
-msgstr "&الإعلان عن:"
+msgid "A&nnounce:"
+msgstr "الإعلان &عن:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "speech_announce_conversations_update_label"
@@ -18666,8 +18666,8 @@ msgstr "تحدث تلقائيًا بالرسائل في الدر&دشة النش
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "speech_speak_caption"
-msgid "Read messages a&utomatically:"
-msgstr "قراءة الرسائل &تلقائيا:"
+msgid "Read &messages automatically:"
+msgstr "&قراءة الرسائل تلقائيا:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "speech_speak_other_conv_label"

@@ -7,6 +7,7 @@ generated from the sources (winzapp_tools/settings_search_names.py), and builds
 the page when a result on it is chosen.
 """
 
+import ast
 import pathlib
 import re
 import types
@@ -15,10 +16,14 @@ import pytest
 import wx
 
 from tests.mnemonics import load_strings
+from tests.settings_controls import FILES, LABELLED
 from ui.dialogs import settings_search_names
 from ui.dialogs.settings_lazy import PAGE_UNITS
-from ui.dialogs.settings_name_search import label_text, option_labels, same_label
+from ui.dialogs.settings_name_search import (
+    label_text, option_labels, options_not_offered, same_label,
+)
 from ui.dialogs.settings_pages import SearchEntry, SettingsPages, _fold, find_control
+from ui.dialogs.settings_search_names import NAMES
 from winzapp_tools import settings_search_names as generator
 
 DIALOGS = pathlib.Path(__file__).resolve().parents[1] / "client" / "ui" / "dialogs"
@@ -117,7 +122,7 @@ class _Book:
     _unbuilt_entries = SettingsPages._unbuilt_entries
     _subpage_window = SettingsPages._subpage_window
 
-    def __init__(self, built=(), built_windows=None):
+    def __init__(self, built=(), built_windows=None, not_offered=()):
         self.dialog = types.SimpleNamespace(_calls_page="calls", _ui_page="ui",
                                             **(built_windows or {}))
         self._titles = ["Calls", "Interface"]
@@ -129,6 +134,7 @@ class _Book:
         self._translate = {"alerts": "&Alerts", "popup": "Pop-&up", "hidden": "Start hidden",
                            "reset": "&Reset"}.get
         self._page_built = lambda index: index in built
+        self._option_offered = lambda key: key not in not_offered
 
     def GetParent(self):
         return self.dialog
@@ -158,6 +164,84 @@ def test_a_built_page_is_left_to_its_controls():
 def test_a_built_window_is_left_to_its_controls():
     book = _Book(built_windows={"_reactions_page": object()})
     assert "Reset" not in [e.label for e in book._unbuilt_entries()]
+
+
+def test_an_option_this_window_does_not_have_is_not_found_by_name():
+    labels = [e.label for e in _Book(not_offered={"alerts"})._unbuilt_entries()]
+    assert "Alerts" not in labels and "Pop-up" in labels
+
+
+class TestWhatTheWindowDoesNotOffer:
+    ALL = dict(windows=True, vault_button=True, profile_backup=True, all_sounds=True)
+
+    def test_a_hidden_vault_is_never_named(self):
+        """REGRESSION: typing "locked" gave away a vault the user had hidden."""
+        assert "chat_lock_settings_button" in options_not_offered(**{**self.ALL, "vault_button": False})
+
+    @pytest.mark.parametrize("reason,key", [
+        ("windows", "whatsapp_links_label"), ("windows", "ui_visual_layout"),
+        ("vault_button", "chat_lock_settings_button"),
+        ("profile_backup", "profile_backup_disabled_label"),
+        ("profile_backup", "profile_backup_live_hours_label"),
+        ("all_sounds", "sound_classic_2016_label")])
+    def test_each_is_left_out_for_its_own_reason(self, reason, key):
+        assert key not in options_not_offered(**self.ALL)
+        assert key in options_not_offered(**{**self.ALL, reason: False})
+
+    def test_the_switch_behind_the_engine_is_never_offered(self):
+        assert options_not_offered(**self.ALL) == {"connection_custom_api_label"}
+
+    def test_every_key_is_an_option_of_the_settings(self):
+        """A key renamed in the page and not here would bring the option back."""
+        known = {key for keys in NAMES.values() for key in keys}
+        assert options_not_offered(windows=False, vault_button=False,
+                                   profile_backup=False, all_sounds=False) <= known
+
+
+@pytest.mark.parametrize("key", [
+    "connection_engine_label", "wpp_port_label", "media_max_days_label",
+    "typing_feedback_label", "speech_announce_caption", "customization_confirmations",
+    "shortcut_settings_list", "audio_hidden_controls_caption"])
+def test_options_made_by_a_helper_are_in_the_table(key):
+    """REGRESSION: number fields, checklists and the rows another module builds
+    were left out, so the search did not find them before their page opened."""
+    assert any(key in keys for keys in NAMES.values())
+
+
+DIALOGS = pathlib.Path(settings_search_names.__file__).parent
+#: Imported by the settings, but a window apart, opened from a button and not searched.
+WINDOWS_OF_THEIR_OWN = {"emoji_picker", "media_cleanup_dialog", "storage_manager_dialog"}
+#: Notes under a control, never searched for.
+NOTES = {"connection_engine_hint", "typing_feedback_hint"}
+
+
+def _labels_made_by(module):
+    """The literal label keys of the controls a module of ui/dialogs creates."""
+    tree = ast.parse((DIALOGS / f"{module}.py").read_text(encoding="utf-8"))
+    for call in ast.walk(tree):
+        if not isinstance(call, ast.Call) or getattr(call.func, "attr", "") not in LABELLED:
+            continue
+        for keyword in call.keywords:
+            key = getattr(keyword.value, "args", None)
+            if keyword.arg == "label" and key and isinstance(key[0], ast.Constant):
+                yield key[0].value
+
+
+def test_what_a_helper_module_puts_on_a_page_is_in_the_table():
+    """A module that gets the page as an argument is not read by
+    tests/settings_controls.py: its labels are listed there by hand, and one
+    forgotten is an option the search does not find and a letter nobody checks."""
+    tree = ast.parse((DIALOGS / "settings_dialog.py").read_text(encoding="utf-8"))
+    helpers = {node.module.rpartition(".")[2] for node in ast.walk(tree)
+               if isinstance(node, ast.ImportFrom) and (node.module or "").startswith("ui.dialogs.")}
+    helpers |= {alias.name for node in ast.walk(tree)
+                if isinstance(node, ast.ImportFrom) and node.module == "ui.dialogs"
+                for alias in node.names}
+    helpers -= {name.removesuffix(".py") for name in FILES} | WINDOWS_OF_THEIR_OWN
+    known = {key for keys in NAMES.values() for key in keys} | NOTES
+    missing = {(module, key) for module in helpers for key in _labels_made_by(module)
+               if key not in known}
+    assert missing == set()
 
 
 def test_a_name_found_carries_no_control_until_chosen():

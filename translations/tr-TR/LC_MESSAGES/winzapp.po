@@ -380,7 +380,7 @@ msgstr "&Sanal arabelleği etkinleştir (genel okuma tuşları)"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "accessibility_virtual_buffer_toasts_label"
-msgid "Show Wi&ndows notifications while the virtual buffer is on"
+msgid "Show &Windows notifications while the virtual buffer is on"
 msgstr "Sanal ara&bellek açıkken Windows bildirimlerini göster"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -3099,7 +3099,7 @@ msgid "Could not convert the audio to a format accepted by WhatsApp."
 msgstr "Ses, WhatsApp tarafından kabul edilen bir biçime dönüştürülemedi."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
+#: client/ui/dialogs/input_device_choices.py
 msgctxt "audio_default_input_device"
 msgid "Default recording device"
 msgstr "Varsayılan kayıt cihazı"
@@ -3166,7 +3166,7 @@ msgstr "Efekt &çıkış cihazı (uyarılar / sesler)"
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "audio_hidden_controls_caption"
 msgid "&Hide while media plays:"
-msgstr "Oyn&atırken gizle:"
+msgstr "Oynat&ırken gizle:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "audio_hide_progress_bar"
@@ -3218,7 +3218,7 @@ msgstr "Bu ses oynatılamadı."
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "audio_playback_options_caption"
-msgid "Pl&ayback:"
+msgid "Playbac&k:"
 msgstr "&Oynatma:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/ui/accessible.py
@@ -7610,7 +7610,7 @@ msgstr ""
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/connect_engine.py client/ui/dialogs/engine_picker.py
 msgctxt "connection_engine_label"
-msgid "Connection &engine:"
+msgid "Co&nnection engine:"
 msgstr "Bağlantı &motoru:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -12193,7 +12193,7 @@ msgstr "Özgün mesaja git"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "media_max_days_label"
-msgid "Do&wnload media from up to (days): 0 = unlimited"
+msgid "Download media from up &to (days): 0 = unlimited"
 msgstr "En &fazla şu güne kadar olan medyaları indir (gün): 0 = sınırsız"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -14940,7 +14940,7 @@ msgstr "Profil şu anda yedeklenemedi. Önceki yedek korundu."
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "profile_backup_live_hours_label"
 msgid "&Time between backups while WinZapp is open (hours)"
-msgstr "WinZapp &açıkken yedeklemeler arasındaki süre (saat)"
+msgstr "WinZapp açıkken &yedeklemeler arasındaki süre (saat)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
@@ -18810,8 +18810,8 @@ msgstr "Ses paketi başarıyla içe aktarıldı."
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "speech_announce_caption"
-msgid "&Announce:"
-msgstr "&Duyur:"
+msgid "A&nnounce:"
+msgstr "Du&yur:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "speech_announce_conversations_update_label"
@@ -18883,8 +18883,8 @@ msgstr "&Etkin sohbetteki mesajları otomatik olarak seslendir"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "speech_speak_caption"
-msgid "Read messages a&utomatically:"
-msgstr "Mesajları o&tomatik oku:"
+msgid "Read &messages automatically:"
+msgstr "&Mesajları otomatik oku:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "speech_speak_other_conv_label"

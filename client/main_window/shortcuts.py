@@ -225,11 +225,12 @@ class ShortcutsMixin:
             dlg.show_whatsapp_settings()
         elif shortcuts:
             dlg.show_shortcut_settings()
-        # Runs once the window is up: how long Ctrl+, took, for a report.
+        # Runs once the window is up and the page it opens on is built: how
+        # long Ctrl+, took, for a report.
         # (No wx.App: a test driving this method on a stub.)
         if wx.GetApp() is not None:
             wx.CallAfter(lambda: logging.info(
-                "[settings] opened in %.0f ms (window built in %.0f ms).",
+                "[settings] opened with its first page in %.0f ms (window built in %.0f ms).",
                 (time.perf_counter() - started) * 1000, (built - started) * 1000))
         dlg.ShowModal()
         dlg.Destroy()

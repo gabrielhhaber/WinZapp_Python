@@ -389,7 +389,7 @@ msgstr "Atti&va il buffer virtuale (tasti globali di lettura)"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "accessibility_virtual_buffer_toasts_label"
-msgid "Show Wi&ndows notifications while the virtual buffer is on"
+msgid "Show &Windows notifications while the virtual buffer is on"
 msgstr "Mostra le &notifiche di Windows quando il buffer virtuale è attivo"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -664,7 +664,7 @@ msgstr ""
 #: client/ui/dialogs/unnamed_contacts_options.py
 msgctxt "advanced_unnamed_cache_minutes_label"
 msgid "&Time before asking again, in minutes (1 to 1440):"
-msgstr "&Tempo prima di chiedere di nuovo, in minuti (da 1 a 1440):"
+msgstr "Tempo prima &di chiedere di nuovo, in minuti (da 1 a 1440):"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/ui/dialogs/advanced_tab.py
 msgctxt "advanced_wpp_all_updates_check"
@@ -3154,7 +3154,7 @@ msgid "Could not convert the audio to a format accepted by WhatsApp."
 msgstr "Impossibile convertire l'audio in un formato accettato da WhatsApp."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
+#: client/ui/dialogs/input_device_choices.py
 msgctxt "audio_default_input_device"
 msgid "Default recording device"
 msgstr "Dispositivo di registrazione predefinito"
@@ -3276,8 +3276,8 @@ msgstr "Impossibile riprodurre questo audio."
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "audio_playback_options_caption"
-msgid "Pl&ayback:"
-msgstr "R&iproduzione:"
+msgid "Playbac&k:"
+msgstr "Riprodu&zione:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/ui/accessible.py
 #: client/ui/conversations.py
@@ -7696,8 +7696,8 @@ msgstr ""
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/connect_engine.py client/ui/dialogs/engine_picker.py
 msgctxt "connection_engine_label"
-msgid "Connection &engine:"
-msgstr "&Motore di connessione:"
+msgid "Co&nnection engine:"
+msgstr "Motore &di connessione:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "connection_engine_neonize"
@@ -12355,7 +12355,7 @@ msgstr "Vai al messaggio originale"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "media_max_days_label"
-msgid "Do&wnload media from up to (days): 0 = unlimited"
+msgid "Download media from up &to (days): 0 = unlimited"
 msgstr "Do&wnload media da e fino a (days): 0 = unlimited"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -19077,8 +19077,8 @@ msgstr "Pacchetto sonoro importato correttamente."
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "speech_announce_caption"
-msgid "&Announce:"
-msgstr "&Annuncia:"
+msgid "A&nnounce:"
+msgstr "Annun&cia:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "speech_announce_conversations_update_label"
@@ -19143,7 +19143,8 @@ msgstr "O&rdine di lettura dell'elenco dei messaggi..."
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "speech_silence_while_recording_label"
 msgid "&Quiet announcements and the Send button while recording"
-msgstr "Silen&zia annunci e pulsante Invia durante la registrazione vocale"
+msgstr ""
+"Silenzia annunci e pulsante Invia &quando si registra un messaggio vocale"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "speech_speak_active_conv_label"
@@ -19153,8 +19154,8 @@ msgstr "&Pronuncia automaticamente i messaggi nella chat attiva"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "speech_speak_caption"
-msgid "Read messages a&utomatically:"
-msgstr "Leggi i messaggi a&utomaticamente:"
+msgid "Read &messages automatically:"
+msgstr "Leggi i &messaggi automaticamente:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "speech_speak_other_conv_label"
@@ -26027,7 +26028,7 @@ msgstr "Com'è &letto ogni messaggio nell'elenco"
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_message_viewer_wrap_columns_label"
 msgid "Characters per li&ne in the message text window (Alt+C):"
-msgstr "Caratteri per riga nella finestra del testo del messaggio (Alt+C):"
+msgstr "&Caratteri per riga nella finestra del testo del messaggio (Alt+C):"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ui_messages_button"
@@ -27668,7 +27669,7 @@ msgstr "Registrazione Audio"
 #: client/ui/dialogs/voice_recording_options.py
 msgctxt "voice_recording_bitrate_label"
 msgid "Voice &message bitrate (kbps)"
-msgstr "Bitrate &dei messaggi vocali (kbps)"
+msgstr "Bitrate dei messaggi vocali (&kbps)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/voice_recording_options.py

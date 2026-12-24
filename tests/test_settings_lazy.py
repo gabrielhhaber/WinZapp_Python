@@ -24,7 +24,8 @@ import pytest
 from ui.dialogs import settings_lazy, settings_pages
 from ui.dialogs.settings_dialog import SettingsDialog
 from ui.dialogs.settings_lazy import (
-    LazyUnitsMixin, PAGE_UNITS, UNITS, attributes_created, ready, unit_of_attribute, wanted,
+    CHANGES, LazyUnitsMixin, PAGE_UNITS, UNITS, attributes_created, ready, to_save,
+    unit_of_attribute, wanted,
 )
 from ui.dialogs.settings_pages import SettingsPages, SubPageDialog
 
@@ -52,7 +53,7 @@ def _guard_unit(node):
     """The unit an `if ready(self, "x"):` / `if wanted(unit, "x"):` protects."""
     test = node.test if isinstance(node, ast.If) else None
     if (isinstance(test, ast.Call) and isinstance(test.func, ast.Name)
-            and test.func.id in ("ready", "wanted") and len(test.args) == 2
+            and test.func.id in ("ready", "to_save", "wanted") and len(test.args) == 2
             and isinstance(test.args[1], ast.Constant)):
         return test.args[1].value
     return None
@@ -130,6 +131,66 @@ class TestWhatIsTouched:
                 assert getattr(node, "attr", "") not in ("SetTitle", "SetPageText")
 
 
+def _changed_by_handlers_of(unit):
+    """{other unit} whose controls the methods the builder of `unit` mentions
+    reach, handlers included, read off the bytecode."""
+    seen, pending, touched = set(), [UNITS[unit]], set()
+    while pending:
+        name = pending.pop()
+        code = getattr(getattr(SettingsDialog, name, None), "__code__", None)
+        if name in seen or code is None:
+            continue
+        seen.add(name)
+        for used in settings_lazy._names_called(code):
+            if callable(getattr(SettingsDialog, used, None)):
+                if used.startswith("_") and used not in (
+                        "_ensure_unit", "_apply_values", "_mark_dirty"):
+                    pending.append(used)
+            elif unit_of_attribute(SettingsDialog, used) not in (None, unit):
+                touched.add(unit_of_attribute(SettingsDialog, used))
+    return touched
+
+
+class TestWhatIsSaved:
+    """A page built ahead (the user never saw it) must not be validated: an
+    unplugged microphone on Audio refused an OK pressed on Chats."""
+
+    def _owner(self, built, seen):
+        return types.SimpleNamespace(_built_units=set(built), _seen_units=set(seen))
+
+    def test_a_page_only_built_ahead_is_not_saved(self):
+        assert not to_save(self._owner({"chats", "audio"}, {"chats"}), "audio")
+
+    def test_a_page_opened_is(self):
+        assert to_save(self._owner({"audio"}, {"audio"}), "audio")
+
+    def test_one_never_built_is_not(self):
+        assert not to_save(self._owner(set(), {"audio"}), "audio")
+
+    def test_a_stub_saves_everything(self):
+        assert to_save(types.SimpleNamespace(), "audio")
+
+    def test_a_page_another_one_changes_is_saved_with_it(self):
+        assert to_save(self._owner({"ai", "transcription"}, {"ai"}), "transcription")
+
+    #: Reached only to enable, relabel or redraw what the other page shows.
+    READ_ONLY = {("accessibility", "notifications"), ("accessibility", "sounds")}
+
+    @pytest.mark.parametrize("unit", UNITS)
+    def test_every_control_of_another_page_a_handler_reaches_is_declared(self, unit):
+        """Missing here, a change made from `unit` on the other page would be
+        shown and never saved."""
+        declared = set(CHANGES.get(unit, ()))
+        allowed = {other for by, other in self.READ_ONLY if by == unit}
+        assert _changed_by_handlers_of(unit) <= declared | allowed
+
+    @pytest.mark.parametrize("method", ["_validate", "_apply_values"])
+    def test_saving_asks_what_was_opened_not_what_exists(self, method):
+        called = {n.func.id for n in ast.walk(METHODS[method])
+                  if isinstance(n, ast.Call) and isinstance(n.func, ast.Name)}
+        assert "to_save" in called and "ready" not in called
+
+
 class TestTheGuards:
     def test_ready_only_for_what_was_built(self):
         owner = types.SimpleNamespace(_built_units={"general"})
@@ -149,6 +210,7 @@ class _Dialog(LazyUnitsMixin):
     def __init__(self):
         self._built_units = set()
         self._building_units = set()
+        self._seen_units = set()
         self._loading_values = False
         self.loaded = []
         self.built = []
@@ -201,6 +263,23 @@ class TestBuildingAUnit:
         assert "speech" not in settings_lazy.UNITS
         assert (list(settings_lazy.UNITS).index("accessibility")
                 < list(settings_lazy.UNITS).index("sounds"))
+
+    def test_a_page_built_ahead_counts_as_seen_once_shown(self, units):
+        dialog = _Dialog()
+        dialog._building_ahead = True
+        dialog._ensure_unit("general")
+        assert dialog.built == ["general"] and not to_save(dialog, "general")
+        dialog._building_ahead = False
+        dialog._ensure_unit("general")
+        assert dialog.built == ["general"] and to_save(dialog, "general")
+
+    def test_what_a_page_built_ahead_needs_is_not_seen_either(self, units, monkeypatch):
+        monkeypatch.setitem(settings_lazy.UNITS, "sounds", "_build_sound_events_controls")
+        monkeypatch.setattr(settings_lazy, "NEEDS", {"sounds": ("general",)})
+        dialog = _Dialog()
+        dialog._building_ahead = True
+        dialog._ensure_unit("sounds")
+        assert dialog._built_units == {"general", "sounds"} and dialog._seen_units == set()
 
     def test_nothing_it_sets_counts_as_a_change(self, units):
         dialog = _Dialog()
@@ -470,7 +549,7 @@ class TestWhatTheReviewFound:
         """REGRESSION: with Storage unopened and no `storage` key, OK raised
         KeyError after saving, and the window stayed open."""
         at = SOURCE.index("_on_auto_download_settings_changed(")
-        assert 'if ready(self, "storage"):' in SOURCE[at - 120:at]
+        assert 'if to_save(self, "storage"):' in SOURCE[at - 120:at]
 
     def test_a_new_global_hotkey_builds_the_shortcuts_to_be_checked(self):
         at = SOURCE.index("def _apply_values")
@@ -493,7 +572,7 @@ class TestWhatTheReviewFound:
         assert SettingsDialog._global_hotkey_changed(stub) is changed
 
     def test_both_automatic_transcriptions_are_checked_from_either_page(self):
-        assert 'if ready(self, "transcription") or ready(self, "ai"):' in SOURCE
+        assert 'if to_save(self, "transcription") or to_save(self, "ai"):' in SOURCE
 
     def test_the_ai_page_asks_before_replacing_the_local_transcription(self):
         at = SOURCE.index("def _build_ai_controls")
@@ -557,8 +636,6 @@ class TestThePageTheWindowOpensOn:
         dialog._general_page = page = _Page(calls)
         dialog._notebook = types.SimpleNamespace(
             GetPage=lambda index: page, GetSelection=lambda: selection)
-        # TestTheNextPageBuiltAhead covers what follows the build.
-        dialog._build_ahead_later = lambda index, previous: None
         return dialog
 
     def test_no_page_is_built_while_the_window_is_made(self, units):
@@ -695,7 +772,7 @@ class TestTheNextPageBuiltAhead:
         dialog._general_page, dialog._sound_events_page = holders[0], holders[1]
         dialog._notebook = types.SimpleNamespace(
             GetPageCount=lambda: pages, GetPage=lambda index: holders[index],
-            category_list="list", search_field="search")
+            GetSelection=lambda: 0, category_list="list")
         return dialog
 
     def test_going_down_it_builds_the_next_one(self, units, later):
@@ -705,6 +782,7 @@ class TestTheNextPageBuiltAhead:
         assert timer.delay == settings_lazy.BUILD_AHEAD_DELAY_MS and timer.args == (1,)
         timer.function(*timer.args)
         assert dialog.built == ["sounds"]
+        assert not to_save(dialog, "sounds"), "nobody has seen it"
 
     def test_going_up_it_builds_the_one_above(self, units, later):
         dialog = self._dialog()
@@ -736,7 +814,9 @@ class TestTheNextPageBuiltAhead:
         dialog._build_ahead(1)
         assert dialog.built == ["sounds"]
 
-    def test_the_page_the_window_opened_on_starts_it(self, units, later):
+    def test_the_page_the_window_opened_on_starts_nothing(self, units, later):
+        """The focus is on the search field then: building a page nobody asked
+        for would hold up the first letters typed."""
         calls = []
         dialog = self._dialog()
         dialog._fitted_pages = set()
@@ -746,16 +826,24 @@ class TestTheNextPageBuiltAhead:
         dialog._notebook = types.SimpleNamespace(
             GetPage=lambda index: page, GetSelection=lambda: 0, GetPageCount=lambda: 3)
         dialog._build_shown_page()
-        assert [timer.args for timer in later] == [(1,)]
+        assert later == []
 
-    def test_from_the_search_field_it_is_built_too(self, units, later):
-        self.focus[0] = "search"
+    def test_reaching_the_list_starts_it(self, units, later):
+        skipped = []
         dialog = self._dialog()
-        dialog._build_ahead(1)
-        assert dialog.built == ["sounds"]
+        dialog._on_category_list_focus(types.SimpleNamespace(Skip=lambda: skipped.append(1)))
+        assert [timer.args for timer in later] == [(1,)] and skipped == [1]
 
-    @pytest.mark.parametrize("focus", ["a control of the page", None])
-    def test_a_tab_into_the_page_cancels_it(self, units, later, focus):
+    def test_the_focus_given_back_to_the_list_keeps_the_way_up(self, units, later):
+        """Showing a category gives the focus back to the list: that must not
+        turn an "up" already waiting into a "down"."""
+        dialog = self._dialog()
+        dialog._build_ahead_later(1, 2)
+        dialog._on_category_list_focus(types.SimpleNamespace(Skip=lambda: None))
+        assert [timer.args for timer in later] == [(0,)]
+
+    @pytest.mark.parametrize("focus", ["a control of the page", "search", None])
+    def test_a_focus_anywhere_else_cancels_it(self, units, later, focus):
         """Arrived at a category and pressed Tab before the list rested: the
         next key must not wait for a page the user is not heading for."""
         self.focus[0] = focus
@@ -764,5 +852,12 @@ class TestTheNextPageBuiltAhead:
         assert dialog.built == []
 
     def test_the_dialog_starts_it_on_every_category_shown(self):
-        handler = ast.unparse(METHODS["_on_settings_page_changed"])
-        assert "self._build_ahead_later(index, event.GetOldSelection())" in handler
+        started = []
+        stub = types.SimpleNamespace(
+            _notebook=types.SimpleNamespace(GetPageCount=lambda: 5, GetPage=lambda index: "page"),
+            _build_ahead_later=lambda index, previous: started.append((index, previous)),
+            _built_units=set(), _transcription_holder="t", _whisper_holder="w",
+            _audio_devices_page="audio")
+        SettingsDialog._on_settings_page_changed(stub, types.SimpleNamespace(
+            Skip=lambda: None, GetSelection=lambda: 2, GetOldSelection=lambda: 3))
+        assert started == [(2, 3)]

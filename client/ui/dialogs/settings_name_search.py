@@ -44,6 +44,25 @@ def option_labels(keys, translate):
     return labels
 
 
+def options_not_offered(*, windows, vault_button, profile_backup, all_sounds):
+    """The i18n keys of the options this window does not offer at all, whatever
+    the user chooses in it: the page hides their controls and the search does
+    not find them by name. The vault's button matters most: a vault the user
+    chose to hide must not be found by typing "locked"."""
+    keys = {"connection_custom_api_label"}     # set by the engine picker, never shown
+    if not windows:
+        keys |= {"whatsapp_links_label", "ui_visual_layout"}
+    if not vault_button:
+        keys.add("chat_lock_settings_button")
+    if not profile_backup:
+        keys |= {"profile_backup_disabled_label", "profile_backup_close_hours_label",
+                 "profile_backup_live_label", "profile_backup_live_hours_label",
+                 "profile_backup_live_confirm_label"}
+    if not all_sounds:
+        keys.add("sound_classic_2016_label")
+    return frozenset(keys)
+
+
 def same_label(a, b, fold):
     """Whether two labels name the same option, as the search compares text."""
     return fold(clean_caption(a)) == fold(clean_caption(b))

@@ -12,7 +12,11 @@ import wx
 from core.i18n import I18n
 from core.sound_system import DEFAULT_PACK_ID
 from ui.dialogs.settings_dialog import SettingsDialog
-from ui.dialogs.settings_lazy import PAGE_UNITS, UNITS
+from core.checklist_control import ChecklistCtrl
+from ui.dialogs.settings_lazy import PAGE_UNITS, UNITS, to_save
+from ui.dialogs.settings_name_search import clean_caption, option_labels
+from ui.dialogs.settings_pages import _fold, collect_entries
+from ui.dialogs.settings_search_names import NAMES
 from tests.conftest import destroy_now, hidden_frame
 from tests.settings_dialog_frame import give_global_settings
 
@@ -64,6 +68,11 @@ def make_dialog(wx_app):
         destroy_now(dialog)
 
 
+def _open_all(dialog):
+    for unit in UNITS:
+        dialog._ensure_unit(unit)
+
+
 def test_making_the_window_builds_no_page(make_dialog):
     assert make_dialog()._built_units == set()
 
@@ -77,7 +86,7 @@ def test_once_shown_it_builds_the_general_page_and_nothing_else(make_dialog):
 def test_a_page_is_built_when_it_is_shown(make_dialog):
     dialog = make_dialog()
     dialog._notebook.SetSelection(dialog._notebook.FindPage(dialog._calls_page))
-    assert dialog._built_units == {"general", "calls"}
+    assert dialog._built_units == {"calls"}
     assert dialog._calls_page.GetChildren()
 
 
@@ -142,6 +151,44 @@ def test_an_option_in_a_window_is_found_and_its_window_built_on_choosing(make_di
     book.search_field.SetValue("")
 
 
+#: Labels made at run time, or read from what the window shows now: found once
+#: the page is built, never by name.
+FOUND_ONLY_WHEN_BUILT = set()
+
+
+def test_every_option_of_a_built_page_has_its_name_in_the_table(make_dialog):
+    """The search of a page not built yet goes by settings_search_names.NAMES:
+    what the controls of the built page say must be there. (Rows of a
+    checklist are searched one by one once built.)"""
+    dialog = make_dialog()
+    _open_all(dialog)
+    book = dialog._notebook
+    i18n = dialog.main_window.i18n
+    known = {_fold(clean_caption(label)) for keys in NAMES.values()
+             for label in option_labels(keys, i18n.t)}
+    missing = set()
+    windows = [book.GetPage(i) for i in range(book.GetPageCount())]
+    windows += [w for w in (book._subpage_window(s[2]) for s in book._subpages) if w is not None]
+    for window in windows:
+        for entry in collect_entries(window, 0, ""):
+            if isinstance(entry.control, ChecklistCtrl) and entry.label in entry.control.labels:
+                continue
+            if _fold(clean_caption(entry.label)) not in known:
+                missing.add(entry.label)
+    assert missing <= FOUND_ONLY_WHEN_BUILT
+
+
+def test_a_page_built_ahead_is_not_saved_until_it_is_shown(make_dialog):
+    dialog = make_dialog()
+    index = dialog._notebook.FindPage(dialog._audio_devices_page)
+    dialog._building_ahead = True
+    dialog._ensure_unit("audio")
+    dialog._building_ahead = False
+    assert not to_save(dialog, "audio")
+    dialog._notebook.SetSelection(index)
+    assert to_save(dialog, "audio")
+
+
 def test_a_built_page_is_searched_through_its_controls(make_dialog):
     dialog = make_dialog()
     book = dialog._notebook
@@ -155,11 +202,11 @@ def test_a_built_page_is_searched_through_its_controls(make_dialog):
 def test_opening_every_unit_changes_no_setting(make_dialog):
     """OK with everything shown and nothing touched."""
     dialog = make_dialog()
-    dialog._ensure_all_units()
+    _open_all(dialog)
     dialog._apply_values()
     baseline = copy.deepcopy(dialog.main_window.settings)
     reopened = make_dialog(copy.deepcopy(baseline))
-    reopened._ensure_all_units()
+    _open_all(reopened)
     assert reopened._apply_values() is True
     assert reopened.main_window.settings == baseline
 
@@ -167,7 +214,7 @@ def test_opening_every_unit_changes_no_setting(make_dialog):
 @pytest.mark.parametrize("unit", sorted(UNITS))
 def test_one_page_opened_never_costs_the_others_a_setting(make_dialog, unit):
     dialog = make_dialog()
-    dialog._ensure_all_units()
+    _open_all(dialog)
     dialog._apply_values()
     baseline = copy.deepcopy(dialog.main_window.settings)
     reopened = make_dialog(copy.deepcopy(baseline))

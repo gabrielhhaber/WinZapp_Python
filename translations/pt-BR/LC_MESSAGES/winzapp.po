@@ -379,12 +379,12 @@ msgstr "Anunciar &mesmo quando o WinZapp não estiver em foco"
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "accessibility_virtual_buffer_label"
 msgid "Ena&ble the virtual buffer (global reading keys)"
-msgstr "At&ivar o buffer virtual (teclas globais de leitura)"
+msgstr "Ativar o buffer &virtual (teclas globais de leitura)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "accessibility_virtual_buffer_toasts_label"
-msgid "Show Wi&ndows notifications while the virtual buffer is on"
+msgid "Show &Windows notifications while the virtual buffer is on"
 msgstr "Mostrar as &notificações do Windows com o buffer virtual ativado"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -3116,7 +3116,7 @@ msgstr ""
 "Não foi possível converter o áudio para um formato aceito pelo WhatsApp."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
+#: client/ui/dialogs/input_device_choices.py
 msgctxt "audio_default_input_device"
 msgid "Default recording device"
 msgstr "Dispositivo de gravação padrão"
@@ -3183,7 +3183,7 @@ msgstr "Dispositivo de &saída de efeitos (alertas / sons)"
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "audio_hidden_controls_caption"
 msgid "&Hide while media plays:"
-msgstr "&Ocultar enquanto toca:"
+msgstr "Ocultar en&quanto toca:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "audio_hide_progress_bar"
@@ -3237,7 +3237,7 @@ msgstr "Não foi possível tocar este áudio."
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "audio_playback_options_caption"
-msgid "Pl&ayback:"
+msgid "Playbac&k:"
 msgstr "Re&produção:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/ui/accessible.py
@@ -7652,7 +7652,7 @@ msgstr ""
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/connect_engine.py client/ui/dialogs/engine_picker.py
 msgctxt "connection_engine_label"
-msgid "Connection &engine:"
+msgid "Co&nnection engine:"
 msgstr "&Motor de conexão:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -12286,7 +12286,7 @@ msgstr "Ir à mensagem original"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "media_max_days_label"
-msgid "Do&wnload media from up to (days): 0 = unlimited"
+msgid "Download media from up &to (days): 0 = unlimited"
 msgstr "Baixar &mídias de até (dias): 0 = ilimitado"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -18953,8 +18953,8 @@ msgstr "Pacote de som importado com sucesso."
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "speech_announce_caption"
-msgid "&Announce:"
-msgstr "&Anunciar:"
+msgid "A&nnounce:"
+msgstr "Anunc&iar:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "speech_announce_conversations_update_label"
@@ -19027,8 +19027,8 @@ msgstr "Falar &mensagens automaticamente na conversa ativa"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "speech_speak_caption"
-msgid "Read messages a&utomatically:"
-msgstr "Ler mensagens a&utomaticamente:"
+msgid "Read &messages automatically:"
+msgstr "&Ler mensagens automaticamente:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "speech_speak_other_conv_label"
@@ -25828,7 +25828,7 @@ msgstr "&Mensagens"
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_messages_page_size_label"
 msgid "When opening a chat, show &up to this many messages:"
-msgstr "Ao a&brir uma conversa, mostrar número de mensagens até:"
+msgstr "Ao abrir uma conver&sa, mostrar número de mensagens até:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
@@ -25941,7 +25941,7 @@ msgstr "&Eu"
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_self_reference_label"
 msgid "How should &I be referred to?"
-msgstr "Como &se referir a mim?"
+msgstr "Como se re&ferir a mim?"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py

@@ -243,8 +243,8 @@ def collect_entries(page, page_index, category, opener=None):
 
 def find_control(window, label):
     """The control under `window` the search calls `label`: one of its
-    entries, or else any control with that text of its own (a radio box,
-    which the walk does not enter)."""
+    entries, or else any control with that text of its own (one inside a
+    control that is an entry itself, which the walk does not enter)."""
     for entry in collect_entries(window, 0, ""):
         if same_label(entry.label, label, _fold):
             return entry.control
@@ -505,15 +505,16 @@ class SettingsPages(wx.Simplebook):
 
     # ── Search ───────────────────────────────────────────────────────────────
 
-    def set_option_names(self, names, translate, page_built):
+    def set_option_names(self, names, translate, page_built, offered):
         """What the search finds on a page not built yet: `names` is
         {place: i18n keys} (settings_search_names.NAMES), `translate` gives a
-        key's text and `page_built(index)` whether page `index` has its
-        controls. A place is the attribute of a page on the dialog, or a
+        key's text, `page_built(index)` whether page `index` has its controls
+        and `offered(key)` whether this window has that option. A place is the attribute of a page on the dialog, or a
         subpage's path (add_subpage)."""
         self._option_names = names
         self._translate = translate
         self._page_built = page_built
+        self._option_offered = offered
 
     def _rebuild_index(self):
         """Every option: the controls of what is built, the names of the rest.
@@ -549,7 +550,8 @@ class SettingsPages(wx.Simplebook):
                 if i == wx.NOT_FOUND or self._page_built(i):
                     continue
                 category, opener, place = self._titles[i], None, None
-            for label in option_labels(keys, self._translate):
+            offered = [key for key in keys if self._option_offered(key)]
+            for label in option_labels(offered, self._translate):
                 entries.append(SearchEntry(i, category, label, None, opener, place))
         return entries
 

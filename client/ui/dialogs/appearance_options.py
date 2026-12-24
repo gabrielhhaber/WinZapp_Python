@@ -5,8 +5,6 @@ A plain label and drop-down on the Interface page. The default is light, which
 leaves every control as it always was; Apply paints the open windows at once
 (main_window/appearance.py)."""
 
-import sys
-
 import wx
 
 from core import appearance
@@ -33,7 +31,7 @@ class AppearanceOptionsMixin:
         sizer.Add(self._appearance_choice, 0, wx.ALL, 8)
         self._visual_layout_cb = wx.CheckBox(parent, label=i18n.t("ui_visual_layout"))
         # The layout is drawn with Windows' own calls; elsewhere it does nothing.
-        self._visual_layout_cb.Show(sys.platform == "win32")
+        self._visual_layout_cb.Show("ui_visual_layout" not in self._not_offered)
         sizer.Add(self._visual_layout_cb, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
 
     # The key is written out (not appearance.SETTING) so
