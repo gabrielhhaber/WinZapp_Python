@@ -184,6 +184,12 @@ NOVIDADES
 
 CORREÇÕES
 
+- Encaminhar: uma conversa que você marcou antes de pesquisar agora recebe a mensagem mesmo quando a pesquisa a esconde. Antes, ela ficava de fora sem nenhum aviso. O WinZapp fala os nomes das conversas marcadas que a pesquisa não está mostrando.
+- Mídias: quando um arquivo não pode ser baixado pelo botão "Baixar", o WinZapp agora diz o motivo e o botão volta. Antes, ele não dizia nada.
+- Enviar de novo uma figurinha recebida (WPPConnect): quando o arquivo da figurinha já saiu dos servidores do WhatsApp, o WinZapp agora o pede ao seu celular e depois envia a figurinha, como já fazia com o Neonize. Antes, o envio falhava.
+- Pacotes de figurinhas compartilhados (WPPConnect): os pacotes recebidos com versões anteriores do WinZapp, que apareciam só como texto, agora são reconhecidos: mostram o nome, o autor e a quantidade de figurinhas e oferecem "Ver as figurinhas". O WinZapp os lê de novo quando você abre a conversa. Com o Neonize, isso só é possível para os pacotes recebidos a partir desta versão.
+- Conversas (WPPConnect): quando o WhatsApp Web recarregava enquanto o WinZapp se conectava, reações, mensagens apagadas, votos em enquetes e mudanças em grupos podiam parar de chegar até a próxima abertura. Isso não acontece mais.
+- Abertura (WPPConnect): uma conexão que falhava no meio podia ficar em "inicializando" sem nova tentativa, e uma que era fechada enquanto ainda abria podia voltar sozinha. Os dois casos foram corrigidos.
 - Ligações com o motor WPPConnect: as ligações podiam parar de tocar depois que uma sessão era reaberta, porque o WinZapp deixava de atualizar a cópia que usa do WhatsApp Web quando uma mais nova precisava de um componente que esta instalação não tinha. Agora o WinZapp baixa esse componente também.
 - Configurações: o OK não se recusa mais a salvar porque o microfone já salvo na categoria Áudio está desconectado. Só um microfone que você escolher agora é testado.
 - Enviar um contato: o contato agora vai sempre para a conversa de onde a janela foi aberta, mesmo que uma notificação tenha aberto outra conversa nesse meio-tempo.

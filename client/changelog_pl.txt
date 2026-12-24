@@ -184,6 +184,12 @@ NOWOŚCI
 
 POPRAWKI
 
+- Przekazywanie: czat zaznaczony przed wyszukiwaniem otrzymuje teraz wiadomość także wtedy, gdy wyszukiwanie go ukrywa. Wcześniej był pomijany bez żadnego ostrzeżenia. WinZapp odczytuje nazwy zaznaczonych czatów, których wyszukiwanie nie pokazuje.
+- Multimedia: gdy pliku nie da się pobrać przyciskiem „Pobierz”, WinZapp podaje teraz przyczynę, a przycisk wraca. Wcześniej nic nie mówił.
+- Ponowne wysyłanie otrzymanej naklejki (WPPConnect): gdy pliku naklejki nie ma już na serwerach WhatsApp, WinZapp prosi teraz o niego telefon, a potem wysyła naklejkę, tak jak już robił to z Neonize. Wcześniej wysyłanie się nie udawało.
+- Udostępnione pakiety naklejek (WPPConnect): pakiety otrzymane w starszych wersjach WinZappa, widoczne dotąd tylko jako tekst, są teraz rozpoznawane: pokazują nazwę, autora i liczbę naklejek oraz polecenie „Pokaż naklejki”. WinZapp odczytuje je ponownie po otwarciu czatu. W Neonize jest to możliwe tylko dla pakietów otrzymanych od tej wersji.
+- Czaty (WPPConnect): gdy WhatsApp Web przeładowywał się w trakcie łączenia WinZappa, reakcje, usunięte wiadomości, głosy w ankietach i zmiany w grupach mogły przestać docierać aż do następnego uruchomienia. Teraz już się to nie zdarza.
+- Uruchamianie (WPPConnect): połączenie, które nie powiodło się w połowie, mogło pozostać w stanie inicjalizacji bez kolejnej próby, a zamknięte w trakcie otwierania mogło samo wrócić. Oba przypadki zostały naprawione.
 - Połączenia w silniku WPPConnect: po ponownym otwarciu sesji połączenia mogły przestać dzwonić, ponieważ WinZapp przestawał aktualizować używaną kopię WhatsApp Web, gdy nowsza wymagała składnika, którego ta instalacja nie miała. Teraz WinZapp pobiera także ten składnik.
 - Ustawienia: OK nie odmawia już zapisu z powodu odłączonego mikrofonu zapisanego wcześniej w kategorii Dźwięk. Sprawdzany jest tylko mikrofon wybrany teraz.
 - Wysyłanie kontaktu: kontakt trafia teraz zawsze do czatu, z którego otwarto okno, nawet jeśli powiadomienie otworzyło w tym czasie inny czat.

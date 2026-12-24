@@ -184,6 +184,12 @@ NOVIDADES
 
 CORREÇÕES
 
+- Reencaminhar: uma conversa que selecionou antes de pesquisar recebe agora a mensagem mesmo quando a pesquisa a esconde. Antes, ficava de fora sem qualquer aviso. O WinZapp diz os nomes das conversas selecionadas que a pesquisa não está a mostrar.
+- Multimédia: quando um ficheiro não pode ser transferido com o botão "Descarregar", o WinZapp diz agora o motivo e o botão volta a aparecer. Antes, não dizia nada.
+- Enviar novamente um sticker recebido (WPPConnect): quando o ficheiro do sticker já saiu dos servidores do WhatsApp, o WinZapp pede-o agora ao seu telemóvel e depois envia o sticker, como já fazia com o Neonize. Antes, o envio falhava.
+- Pacotes de stickers partilhados (WPPConnect): os pacotes recebidos com versões anteriores do WinZapp, que apareciam só como texto, são agora reconhecidos: mostram o nome, o autor e o número de stickers e oferecem "Ver os stickers". O WinZapp volta a lê-los quando abre a conversa. Com o Neonize, isto só é possível para os pacotes recebidos a partir desta versão.
+- Conversas (WPPConnect): quando o WhatsApp Web recarregava enquanto o WinZapp se ligava, reações, mensagens eliminadas, votos em sondagens e alterações em grupos podiam deixar de chegar até à próxima abertura. Isto já não acontece.
+- Arranque (WPPConnect): uma ligação que falhava a meio podia ficar em "a inicializar" sem nova tentativa, e uma que era fechada enquanto ainda abria podia voltar sozinha. Os dois casos foram corrigidos.
 - Chamadas com o motor WPPConnect: as chamadas podiam deixar de tocar depois de uma sessão ser reaberta, porque o WinZapp deixava de atualizar a cópia que usa do WhatsApp Web quando uma mais recente precisava de um componente que esta instalação não tinha. Agora o WinZapp transfere também esse componente.
 - Definições: o OK já não se recusa a guardar porque o microfone guardado na categoria Áudio está desligado. Só é testado um microfone que escolha agora.
 - Enviar um contacto: o contacto vai agora sempre para a conversa de onde a janela foi aberta, mesmo que uma notificação tenha aberto outra conversa entretanto.

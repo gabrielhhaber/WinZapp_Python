@@ -184,6 +184,12 @@ NOVEDADES
 
 CORRECCIONES
 
+- Reenviar: un chat que seleccionaste antes de buscar recibe ahora el mensaje aunque la búsqueda lo oculte. Antes se quedaba fuera sin ningún aviso. WinZapp dice los nombres de los chats seleccionados que la búsqueda no muestra.
+- Multimedia: cuando un archivo no se puede descargar con el botón "Descargar", WinZapp dice ahora el motivo y el botón vuelve a aparecer. Antes no decía nada.
+- Volver a enviar un sticker recibido (WPPConnect): cuando el archivo del sticker ya no está en los servidores de WhatsApp, WinZapp se lo pide ahora a tu móvil y después envía el sticker, como ya hacía con Neonize. Antes el envío fallaba.
+- Paquetes de stickers compartidos (WPPConnect): los paquetes recibidos con versiones anteriores de WinZapp, que aparecían solo como texto, ahora se reconocen: muestran el nombre, el autor y el número de stickers y ofrecen "Ver los stickers". WinZapp los vuelve a leer cuando abres el chat. Con Neonize esto solo es posible con los paquetes recibidos a partir de esta versión.
+- Chats (WPPConnect): cuando WhatsApp Web se recargaba mientras WinZapp se conectaba, las reacciones, los mensajes eliminados, los votos en encuestas y los cambios en grupos podían dejar de llegar hasta el siguiente inicio. Esto ya no ocurre.
+- Inicio (WPPConnect): una conexión que fallaba a medias podía quedarse en "inicializando" sin un nuevo intento, y una que se cerraba mientras aún se abría podía volver por sí sola. Ambos casos están corregidos.
 - Llamadas con el motor WPPConnect: las llamadas podían dejar de sonar después de reabrir una sesión, porque WinZapp dejaba de actualizar la copia que usa de WhatsApp Web cuando una más nueva necesitaba un componente que esta instalación no tenía. Ahora WinZapp también descarga ese componente.
 - Configuración: Aceptar ya no se niega a guardar porque el micrófono ya guardado en la categoría Audio esté desconectado. Solo se prueba un micrófono que elijas ahora.
 - Enviar un contacto: el contacto ahora va siempre al chat desde el que se abrió la ventana, aunque una notificación haya abierto otro chat mientras tanto.

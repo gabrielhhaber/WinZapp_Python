@@ -184,6 +184,12 @@ YENİLİKLER
 
 DÜZELTMELER
 
+- İletme: aramadan önce seçtiğiniz bir sohbet, arama onu gizlese de artık mesajı alıyor. Önceden hiçbir uyarı olmadan dışarıda kalıyordu. WinZapp, aramanın göstermediği seçili sohbetlerin adlarını söyler.
+- Medya: bir dosya "İndir" düğmesiyle indirilemediğinde WinZapp artık nedenini söylüyor ve düğme geri geliyor. Önceden hiçbir şey söylemiyordu.
+- Alınan bir çıkartmayı yeniden gönderme (WPPConnect): çıkartmanın dosyası WhatsApp sunucularından silinmişse WinZapp artık dosyayı telefonunuzdan istiyor, ardından çıkartmayı gönderiyor; Neonize ile bunu zaten yapıyordu. Önceden gönderme başarısız oluyordu.
+- Paylaşılan çıkartma paketleri (WPPConnect): WinZapp'ın önceki sürümleriyle alınan ve yalnızca metin olarak görünen paketler artık tanınıyor: paketin adını, yayıncısını ve çıkartma sayısını gösteriyor ve "Çıkartmaları gör" seçeneğini sunuyor. WinZapp, sohbeti açtığınızda bunları yeniden okur. Neonize ile bu yalnızca bu sürümden itibaren alınan paketler için mümkündür.
+- Sohbetler (WPPConnect): WinZapp bağlanırken WhatsApp Web yeniden yüklendiğinde tepkiler, silinen mesajlar, anket oyları ve grup değişiklikleri bir sonraki açılışa kadar gelmeyebiliyordu. Bu artık olmuyor.
+- Başlatma (WPPConnect): yarıda başarısız olan bir bağlantı yeni bir deneme yapılmadan başlatılıyor durumunda kalabiliyor, henüz açılırken kapatılan bir bağlantı da kendiliğinden geri gelebiliyordu. İkisi de düzeltildi.
 - WPPConnect motoruyla aramalar: bir oturum yeniden açıldıktan sonra aramalar çalmaz olabiliyordu, çünkü daha yeni bir WhatsApp Web kopyası bu kurulumda bulunmayan bir bileşen gerektirdiğinde WinZapp kullandığı kopyayı güncellemeyi bırakıyordu. WinZapp artık o bileşeni de indiriyor.
 - Ayarlar: Ses kategorisinde kayıtlı mikrofon takılı olmadığı için Tamam artık kaydetmeyi reddetmiyor. Yalnızca şimdi seçtiğiniz mikrofon deneniyor.
 - Kişi gönderme: kişi artık her zaman pencerenin açıldığı sohbete gidiyor, bu sırada bir bildirim başka bir sohbet açmış olsa bile.

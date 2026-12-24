@@ -184,6 +184,12 @@ NOVINKY
 
 OPRAVY
 
+- Přeposílání: chat vybraný před hledáním teď zprávu dostane, i když ho hledání skryje. Dříve byl bez jakéhokoli upozornění vynechán. WinZapp řekne názvy vybraných chatů, které hledání nezobrazuje.
+- Média: když soubor nelze stáhnout tlačítkem „Stáhnout“, WinZapp teď řekne důvod a tlačítko se vrátí. Dříve neřekl nic.
+- Opětovné odeslání přijaté samolepky (WPPConnect): když soubor samolepky už na serverech WhatsAppu není, WinZapp o něj teď požádá váš telefon a samolepku pak odešle, jak už to dělal s Neonize. Dříve se odeslání nezdařilo.
+- Sdílené balíčky samolepek (WPPConnect): balíčky přijaté ve starších verzích WinZappu, které se zobrazovaly jen jako text, se teď rozpoznají: ukazují název, autora a počet samolepek a nabízejí „Zobrazit samolepky“. WinZapp je znovu načte, když chat otevřete. S Neonize je to možné jen u balíčků přijatých od této verze.
+- Chaty (WPPConnect): když se WhatsApp Web znovu načítal během připojování WinZappu, mohly až do dalšího spuštění přestat přicházet reakce, smazané zprávy, hlasy v anketách a změny ve skupinách. To už se nestává.
+- Spouštění (WPPConnect): připojení, které selhalo v polovině, mohlo zůstat ve stavu inicializace bez dalšího pokusu a připojení zavřené ještě během otevírání se mohlo samo vrátit. Obojí je opraveno.
 - Hovory s enginem WPPConnect: po opětovném otevření relace mohly hovory přestat vyzvánět, protože WinZapp přestal aktualizovat svou kopii WhatsApp Web, když novější vyžadovala součást, kterou tato instalace neměla. WinZapp nyní stáhne i tuto součást.
 - Nastavení: OK už neodmítne uložení kvůli tomu, že je odpojený mikrofon dříve uložený v kategorii Zvuk. Zkouší se jen mikrofon, který vyberete nyní.
 - Odeslání kontaktu: kontakt nyní vždy odejde do chatu, ze kterého bylo okno otevřeno, i když mezitím oznámení otevřelo jiný chat.
