@@ -164,6 +164,21 @@ NOVITÀ
     def test_it_is_not_reported(self):
         assert diff.compare(self.ENGLISH, self.ITALIAN) == ([], [])
 
+    def test_nor_when_the_locale_keeps_the_english_headings(self):
+        # as the Arabic notes do
+        after = self.ITALIAN.replace("NOVITÀ", "WHAT'S NEW").replace("CORREZIONI", "FIXES")
+        assert diff.compare(self.ENGLISH, after) == ([], [])
+
+    def test_an_item_added_on_top_and_one_removed_of_the_english_notes_is_news(self):
+        # every item changes place, none changes language
+        after = self.ENGLISH.replace("- The chat list", "- Stickers open again.\n\n- The chat list").replace(
+            "- Typing an emoji no longer moves the cursor.\n\n", "")
+        _fresh, changes = diff.compare(self.ENGLISH, after)
+        assert {(c.kind, c.text) for c in changes} == {
+            (diff.ADDED, "Stickers open again."),
+            (diff.REMOVED, "Typing an emoji no longer moves the cursor."),
+        }
+
     def test_what_did_change_in_a_half_translated_version_still_is(self):
         # only the headings were in English; an item was reworded, one is new
         before = (self.ITALIAN.replace("NOVITÀ", "WHAT'S NEW").replace("CORREZIONI", "FIXES"))
