@@ -299,9 +299,11 @@ def to_editor_line_endings(text) -> str:
     return normalize_line_separators(text).replace("\n", "\r\n")
 
 
-_FORWARDABLE_SUB_KEYS = (
+#: The contents that carry a contextInfo (what is answered, forwarded). Stored
+#: there by WebSocketClient._normalize_wpp_message(), read by everything else.
+CONTEXT_SUB_KEYS = (
     "extendedTextMessage", "audioMessage", "imageMessage",
-    "videoMessage", "documentMessage", "stickerMessage",
+    "videoMessage", "documentMessage", "stickerMessage", "stickerPackMessage",
     "locationMessage", "contactMessage", "buttonsMessage",
     "listMessage", "templateMessage", "interactiveMessage",
 )
@@ -326,7 +328,7 @@ def is_message_forwarded(msg) -> bool:
     msg_obj = msg.get("message") or {}
     if not isinstance(msg_obj, dict):
         return False
-    for sub_key in _FORWARDABLE_SUB_KEYS:
+    for sub_key in CONTEXT_SUB_KEYS:
         sub = msg_obj.get(sub_key)
         if isinstance(sub, dict) and isinstance(sub.get("contextInfo"), dict):
             if sub["contextInfo"].get("isForwarded"):
@@ -1565,16 +1567,24 @@ DEFAULT_SETTINGS = {
         "media_max_days": 30,
         "media_max_mb": 100,
         "probe_video_duration_on_download": False,
+        # Off: Save As leaves WinZapp's own encrypted copy in the data folder.
+        # On: that copy is replaced by a link to the saved file
+        # (core/media_link.py), for people whose data folder's disk is small.
+        "use_saved_copy_as_cache": False,
         # Off: a temporary message of a group, and its media files, are
         # deleted here once the group's timer has run out, as on the phone.
         "retain_group_temporary_messages": False
     },
     # Settings > Advanced (ui/dialogs/advanced_tab.py). INFO is what log.log
     # always recorded (core/log_level.py); 0 is the automatic per-account
-    # port of the bundled API (core/local_api_port.py).
+    # port of the bundled API (core/local_api_port.py). The last two: how long
+    # a mentioned person WhatsApp has no name for is not asked about again
+    # (core/unnamed_contacts.py).
     "advanced": {
         "log_level": "info",
-        "local_api_port": 0
+        "local_api_port": 0,
+        "unnamed_contacts_cache_enabled": True,
+        "unnamed_contacts_cache_minutes": 10
     }
 }
 
@@ -1640,6 +1650,12 @@ def decrypt(encrypted_data, key):
     return decrypted_data.decode()
 
 def decrypt_bytes(encrypted_data, key):
+    # A media cache file may be a link to the user's Save As copy instead of
+    # an encrypted copy (core/media_link.py): every cache reader comes
+    # through here, so this is the one place that has to know.
+    from core.media_link import is_link, read_linked
+    if is_link(encrypted_data):
+        return read_linked(encrypted_data)
     if len(encrypted_data) >= chunked_fernet.LARGE:
         return chunked_fernet.decrypt(encrypted_data, key)
     fernet = Fernet(key)
@@ -1822,7 +1838,8 @@ def _slim_quoted_message(quoted):
         # No usable text — preserve a media type marker so the preview can still
         # render a localized label ("Photo", "Audio", …).
         for k in ("imageMessage", "videoMessage", "audioMessage",
-                  "documentMessage", "stickerMessage", "contactMessage"):
+                  "documentMessage", "stickerMessage", "stickerPackMessage",
+                  "contactMessage"):
             if k in quoted:
                 slim[k] = {}
                 # The one flag the label needs: without it a quoted voice note

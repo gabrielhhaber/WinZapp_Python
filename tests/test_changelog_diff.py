@@ -131,6 +131,94 @@ class TestComparing:
         assert diff.describe([], [], t) == ""
 
 
+class TestAVersionTranslatedSince:
+    """A locale's copy keeps English text until someone translates it. The
+    translation is not news: nothing changed but the language."""
+
+    ENGLISH = OLD
+    ITALIAN = """V2.1.0.0
+
+Questa versione porta la trascrizione.
+
+NOVITÀ
+
+- Le chiamate si possono registrare.
+
+- Le reazioni mostrano chi ha reagito.
+
+CORREZIONI
+
+- L'elenco delle chat non torna in cima quando arriva un messaggio.
+
+- Scrivere un'emoji non sposta più il cursore.
+
+V2.0.0.0
+
+La grande novità sono le chiamate.
+
+NOVITÀ
+
+- Chiamate vocali.
+"""
+
+    def test_it_is_not_reported(self):
+        assert diff.compare(self.ENGLISH, self.ITALIAN) == ([], [])
+
+    def test_the_english_notes_are_never_taken_for_a_translation(self):
+        # a version just opened: its only item, or all its texts, replaced
+        before = "V2.2.0.0\n\nPolls arrive.\n\nFIXES\n\n- The chat list keeps its place.\n"
+        fix = before.replace("The chat list keeps its place.", "Sounds play once again.")
+        both = fix.replace("Polls arrive.", "Several smaller corrections.")
+        for after, texts in ((fix, {"Sounds play once again."}),
+                             (both, {"Sounds play once again.", "Several smaller corrections."})):
+            _fresh, changes = diff.compare(before, after)
+            assert {c.text for c in changes if c.kind != diff.REMOVED} == texts
+
+    def test_an_item_added_on_top_and_one_removed_of_the_english_notes_is_news(self):
+        # every item changes place, none changes language
+        after = self.ENGLISH.replace("- The chat list", "- Stickers open again.\n\n- The chat list").replace(
+            "- Typing an emoji no longer moves the cursor.\n\n", "")
+        _fresh, changes = diff.compare(self.ENGLISH, after)
+        assert {(c.kind, c.text) for c in changes} == {
+            (diff.ADDED, "Stickers open again."),
+            (diff.REMOVED, "Typing an emoji no longer moves the cursor."),
+        }
+
+    def test_an_introduction_rewritten_with_new_items_in_every_list_is_news(self):
+        # the introduction is then the only section with as many items as before
+        old = diff.parse(self.ENGLISH)[0]
+        rewritten = "Highlights: polls, stickers and a new window."
+        after = self.ENGLISH.replace(old.sections[0][1][0], rewritten)
+        added = {}
+        for heading, _items in old.sections[1:]:
+            added[heading] = f"Something else that is new, in {heading.lower()}."
+            after = after.replace(f"{heading}\n", f"{heading}\n\n- {added[heading]}\n", 1)
+        _fresh, changes = diff.compare(self.ENGLISH, after)
+        assert {c.text for c in changes if c.kind != diff.REMOVED} == {rewritten, *added.values()}
+
+    def test_what_did_change_in_a_half_translated_version_still_is(self):
+        # only the headings were in English; an item was reworded, one is new
+        before = (self.ITALIAN.replace("NOVITÀ", "WHAT'S NEW").replace("CORREZIONI", "FIXES"))
+        after = self.ITALIAN.replace("non torna in cima", "non torna più in cima").replace(
+            "- Le chiamate si", "- Le community sono elencate.\n\n- Le chiamate si")
+        _fresh, changes = diff.compare(before, after)
+        assert {(c.heading, c.kind, c.text) for c in changes} == {
+            ("NOVITÀ", diff.ADDED, "Le community sono elencate."),
+            ("CORREZIONI", diff.CHANGED,
+             "L'elenco delle chat non torna più in cima quando arriva un messaggio."),
+        }
+
+    def test_a_replaced_item_of_the_same_language_is_still_news(self):
+        after = self.ITALIAN.replace("Chiamate vocali.", "Sondaggi con più risposte.")
+        _fresh, changes = diff.compare(self.ITALIAN, after)
+        assert {c.kind for c in changes} == {diff.ADDED, diff.REMOVED}
+
+    def test_the_english_headings_are_the_ones_the_english_changelog_uses(self):
+        text = (ROOT / "client/changelog_en-US.txt").read_text(encoding="utf-8")
+        used = {heading for version in diff.parse(text) for heading, _items in version.sections}
+        assert used - {diff.SUMMARY} == diff.ENGLISH_HEADINGS
+
+
 class TestSayingIt:
     def test_in_sentences_without_a_developers_diff(self):
         text = diff.describe(*diff.compare(OLD, NEW), t)

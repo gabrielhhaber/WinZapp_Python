@@ -68,10 +68,10 @@ class GlobalSettingsWriterMixin:
         app = getattr(self, "_app_settings", None)
         if app is None:
             return
-        from core.ai_credentials import CredentialStore, TranslationCredentialStore
+        from core.ai_credentials import VAULTS
         try:
             app.resume_pending()
-            for store in (CredentialStore, TranslationCredentialStore):
+            for store in VAULTS:
                 store(app.global_dir).resume_pending()
         except Exception as exc:  # reads apply them either way
             logging.error("[settings] pending changes could not be resumed: %s",

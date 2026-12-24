@@ -103,7 +103,7 @@ def is_plaintext(message):
     return bool(field) and not getattr(getattr(message, field), "mediaKey", b"")
 
 
-def _uploaded(sub, upload):
+def uploaded(sub, upload):
     """Point a media submessage at a fresh encrypted upload."""
     import time
     sub.URL = upload.url
@@ -151,7 +151,7 @@ def _sticker_forward(client, message, sub):
         # unset one would mark it present (premium=0, isLottie=false...)
         if sub.HasField(name):
             setattr(sticker, name, getattr(sub, name))
-    _uploaded(sticker, client.upload(data, MediaType.MediaImage))
+    uploaded(sticker, client.upload(data, MediaType.MediaImage))
     sound_msg = msgmap.sound_of_sticker(message)
     if sound_msg is None:
         return _mark_forwarded(Message(stickerMessage=sticker))
@@ -160,7 +160,7 @@ def _sticker_forward(client, message, sub):
     audio = AudioMessage(mimetype=old.mimetype, seconds=old.seconds, PTT=False)
     if old.waveform:
         audio.waveform = old.waveform
-    _uploaded(audio, client.upload(sound, MediaType.MediaAudio))
+    uploaded(audio, client.upload(sound, MediaType.MediaAudio))
     sticker.audioMessage.CopyFrom(audio)
     return _mark_forwarded(Message(audioStickerMessage=FutureProofMessage(
         message=Message(stickerMessage=sticker))))

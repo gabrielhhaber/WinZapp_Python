@@ -46,7 +46,7 @@ from core.sound_system import (
 )
 from core.i18n import I18n
 from core import accessible_ab, connection_engine
-from core import log_level
+from core import log_level, unnamed_contacts
 from core.websocket_client import WebSocketClient
 from core.api_client import api_post  # noqa: F401 - reached from tests/god_modules.py
 from core.pii_redaction import redact_phone
@@ -54,6 +54,7 @@ from core.utils import generate_and_save_key, retrieve_key
 from ui.shortcut_bindings import make_shortcut_table
 from core.transcription import cuda_runtime, temp_sweep
 import update_temp_sweep
+from core.media_save import start_partial_sweep
 from app_paths import resource_path, data_path, global_dir as _global_dir
 from core.message_queue import MessageQueue
 import wx
@@ -232,6 +233,8 @@ from main_window.message_stars import MessageStarsMixin
 from main_window.community_comments import CommunityCommentsMixin
 from main_window.commerce import CommerceMixin
 from main_window.message_pins import MessagePinsMixin
+from main_window.old_sticker_packs import OldStickerPacksMixin
+from main_window.sticker_api import StickerApiMixin
 from main_window.quick_audio_devices import QuickAudioDevicesMixin
 from main_window.quick_chats import QuickChatsMixin
 from main_window.font_scale import FontScaleMixin
@@ -328,6 +331,8 @@ class MainWindow(
     CommunityCommentsMixin,
     CommerceMixin,
     MessagePinsMixin,
+    OldStickerPacksMixin,
+    StickerApiMixin,
     QuickAudioDevicesMixin,
     MessageAckMixin,
     WhatsAppPrivacyMixin,
@@ -492,6 +497,7 @@ class MainWindow(
         # What past updates left in %TEMP% (a full copy of every release
         # installed so far), off the startup path.
         update_temp_sweep.start_background_sweep()
+        start_partial_sweep((data_path("media"), data_path("voice_messages")))
 
         #Initialize sound system
         logging.info("MainWindow: Initializing sound system...")
@@ -574,6 +580,9 @@ class MainWindow(
         # live API session, so it must never fire while pairing/the
         # initial sync is still settling in.
         wx.CallLater(90000, self._start_wpp_update_checker)
+        # Ctrl+, opens sooner the first time (ui/dialogs/settings_lazy.py).
+        from ui.dialogs.settings_lazy import schedule_warm_up
+        schedule_warm_up()
         if not self.background_mode:
             if getattr(self, "_previous_update_failed", False):
                 # Same delay as the checker: past the startup sound and the
@@ -710,6 +719,7 @@ class MainWindow(
         self._presence_pushname_map = {}
         self._contact_resolution_lock = threading.Lock()
         self._contact_resolution_inflight = set()
+        self._unnamed_contacts = unnamed_contacts.UnnamedContacts()
         self._lid_resolution_queue_lock = threading.Lock()
         self._lid_resolution_queue = set()
         self._lid_resolution_queue_running = False

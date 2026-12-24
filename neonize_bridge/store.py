@@ -5,6 +5,7 @@ import contextlib
 import json
 import sqlite3
 import threading
+import time
 
 
 def _is_channel(jid):
@@ -65,6 +66,17 @@ CREATE TABLE IF NOT EXISTS scheduled_messages(
     rkid TEXT PRIMARY KEY, chat TEXT NOT NULL, id TEXT NOT NULL, text TEXT NOT NULL,
     due INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'pending');
 CREATE INDEX IF NOT EXISTS scheduled_messages_by_chat ON scheduled_messages(chat, status);
+-- stickers this account sent, from any of its devices: the "Recent" list of
+-- the sticker picker (stickers.py), newest first, by the sticker's filehash.
+-- An empty `raw` is one taken out of the list at `ts`: older messages that come
+-- back from the history do not bring it back, a newer send does
+CREATE TABLE IF NOT EXISTS recent_stickers(
+    filehash TEXT PRIMARY KEY, ts INTEGER NOT NULL, raw BLOB NOT NULL);
+-- what each sticker seen shows (emojis, label, animated), as JSON, by filehash:
+-- a favourite in the app state has none of it (stickers.py)
+CREATE TABLE IF NOT EXISTS sticker_words(
+    filehash TEXT PRIMARY KEY, ts INTEGER NOT NULL, words TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS sticker_words_by_ts ON sticker_words(ts, filehash);
 """
 
 # Databases written before the bridge's names were in English use these table and
@@ -75,6 +87,41 @@ LEGACY_COLUMNS = {"pinned": {"duracao": "duration"}, "votes": {"quem": "who"},
                   "reactions": {"quem": "who"}, "receipts": {"quem": "who", "etapa": "stage"},
                   "comments": {"serial_pai": "parent_serial"}}
 LEGACY_INDEXES = ("msgs_por_data", "comentarios_por_pai")
+
+
+#: stickers whose words are kept, the oldest dropped first (~100 bytes each)
+STICKER_WORDS_KEPT = 20000
+#: recent stickers kept, the ones taken out of the list included (30 are shown)
+RECENT_STICKERS_KEPT = 200
+#: what a sticker says about itself beyond its file
+STICKER_WORDS = ("emojis", "accessibilityLabel", "isAnimated", "isAvatar", "isAiSticker")
+
+
+def sticker_words_of(sticker) -> dict:
+    """The STICKER_WORDS a sticker (stored message or descriptor) has."""
+    return {k: sticker[k] for k in STICKER_WORDS if sticker.get(k)}
+
+
+def sticker_words_rows(rows):
+    """(filehash, ts, words) of the stickers among stored rows that say
+    something about themselves, sent or received."""
+    return [(row[1]["filehash"], int(row[1].get("t") or 0), sticker_words_of(row[1]))
+            for row in rows
+            if isinstance(row[1], dict) and row[1].get("type") == "sticker"
+            and row[1].get("filehash") and sticker_words_of(row[1])]
+
+
+def recent_sticker_rows(rows):
+    """(filehash, ts, raw) of the stickers among stored rows that this account
+    sent and whose keys are kept: what the "Recent" stickers list holds."""
+    out = []
+    for row in rows:
+        wpp = row[1]
+        raw = row[2] if len(row) > 2 else None
+        if (raw and isinstance(wpp, dict) and wpp.get("type") == "sticker"
+                and wpp.get("fromMe") and wpp.get("filehash")):
+            out.append((wpp["filehash"], int(wpp.get("t") or 0), raw))
+    return out
 
 
 def migrate_legacy_schema(conn):
@@ -437,7 +484,72 @@ class Store:
                 "INSERT OR REPLACE INTO msgs(chat, id, ts, data, raw) VALUES (?,?,?,?,?)",
                 [(l[0], l[1]["id"]["id"], l[1]["t"], json.dumps(l[1]),
                   l[2] if len(l) > 2 else None) for l in rows])
+            sent = recent_sticker_rows(rows)
+            if sent:
+                self._conn.executemany(
+                    "INSERT INTO recent_stickers(filehash, ts, raw) VALUES (?,?,?) "
+                    # the history brings older messages after newer ones: their
+                    # link is the older one too
+                    "ON CONFLICT(filehash) DO UPDATE SET ts=excluded.ts, raw=excluded.raw "
+                    "WHERE excluded.ts > ts OR (excluded.ts = ts AND length(raw) > 0)",
+                    sent)
+                self._conn.execute(
+                    "DELETE FROM recent_stickers WHERE filehash IN (SELECT filehash "
+                    "FROM recent_stickers ORDER BY ts DESC, filehash LIMIT -1 OFFSET ?)",
+                    (RECENT_STICKERS_KEPT,))
+            self._keep_sticker_words(sticker_words_rows(rows))
             self._commit()
+
+    def _keep_sticker_words(self, rows):
+        """Rows (filehash, ts, words). Called with the lock held."""
+        if not rows:
+            return
+        self._conn.executemany(
+            "INSERT INTO sticker_words(filehash, ts, words) VALUES (?,?,?) "
+            "ON CONFLICT(filehash) DO UPDATE SET ts=excluded.ts, words=excluded.words "
+            "WHERE excluded.ts >= ts",
+            [(filehash, ts, json.dumps(words)) for filehash, ts, words in rows])
+        self._conn.execute(
+            "DELETE FROM sticker_words WHERE filehash IN (SELECT filehash FROM sticker_words "
+            "ORDER BY ts DESC, filehash DESC LIMIT -1 OFFSET ?)", (STICKER_WORDS_KEPT,))
+
+    def keep_sticker_words(self, filehash, ts, sticker):
+        """Remembers what `sticker` (a descriptor) shows, if it says anything."""
+        words = sticker_words_of(sticker)
+        if filehash and words:
+            with self._lock:
+                self._keep_sticker_words([(filehash, int(ts), words)])
+                self._commit()
+
+    def sticker_words(self, filehashes):
+        """{filehash: words} of the stickers among `filehashes` seen before."""
+        found = {}
+        with self._lock:
+            for filehash in filehashes:
+                r = self._conn.execute(
+                    "SELECT words FROM sticker_words WHERE filehash=?", (filehash,)).fetchone()
+                if r:
+                    found[filehash] = json.loads(r["words"])
+        return found
+
+    def recent_stickers(self, limit=30):
+        """[(filehash, raw)] of the stickers this account sent, newest first."""
+        with self._lock:
+            rows = self._conn.execute(
+                "SELECT filehash, raw FROM recent_stickers WHERE length(raw) > 0 "
+                "ORDER BY ts DESC, filehash LIMIT ?",
+                (int(limit),)).fetchall()
+        return [(r["filehash"], bytes(r["raw"])) for r in rows]
+
+    def remove_recent_sticker(self, filehash):
+        """Takes a sticker out of the recent ones; False if it was not there."""
+        with self._lock:
+            done = self._conn.execute(
+                "UPDATE recent_stickers SET raw=x'', ts=max(ts, ?) "
+                "WHERE filehash=? AND length(raw) > 0",
+                (int(time.time()), filehash)).rowcount
+            self._commit()
+        return bool(done)
 
     def change_message(self, msg_id, **fields):
         """Changes fields of a stored message's JSON (star, type...)."""

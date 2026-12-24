@@ -43,7 +43,7 @@ from call_placement_state import PlacementReplacedError, PlacementStateError, pl
 from call_audio_delivery import AudioDelivery, counters
 from call_video import VIDEO_ACCEPT, VIDEO_REQUEST
 from call_media_ingress import MediaIngress
-from call_media_ownership import CallIngressMixin
+from call_media_ownership import CallIngressMixin, hang_up_before_closing  # noqa: F401 (server.py)
 from call_audio_native import CallNativeAudioMixin
 
 log = logging.getLogger("bridge")
@@ -95,7 +95,9 @@ def end_state(reason) -> tuple:
     text = str(reason or "").lower()
     if text.startswith("server:") or text == "offer_failed":
         return "ended", "FAILED"
-    if text == "relay_no_media":        # every relay of the call tried: no media came
+    # every relay of a one-to-one call tried and no media came; a group call whose
+    # media could not start or broke off
+    if text in ("relay_no_media", "media_failed"):
         return "ended", "FAILED"
     if "timeout" in text:
         return "timeout", "NOT_ANSWERED"
@@ -259,7 +261,8 @@ class CallMedia(CallIngressMixin, CallNativeAudioMixin):
         self._participants = {}
         # called with the facts of each call that ended (finished_info), for
         # the session to write its call_log: WhatsApp Web writes no record of
-        # a call this engine placed or hung up itself
+        # a call this engine placed or hung up itself. It may return the thread
+        # that writes it, which a closing session waits for (hang_up_ours)
         self.on_finished = lambda info: None
         # id -> {"groupJid", "isVideo", "at"} of the group calls placed here,
         # for the end event the native layer sends without the group
@@ -304,12 +307,22 @@ class CallMedia(CallIngressMixin, CallNativeAudioMixin):
         """calls.py hands over each incoming offer (whatsmeow's view of it: the
         peer by number), so this call's later states carry the same peer.
         `creator`: the creator's device JID (ongoing_calls.device_jid), which
-        the lobby query of a call that becomes a group call names."""
+        the lobby query of a call that becomes a group call names.
+
+        The native "incoming" event usually files the call a moment before
+        this offer, without a creator: what it left out is filled in here, or
+        a one-to-one call that became a group call could not be joined again
+        after leaving it (_remember_promoted needs the creator; seen live
+        2026-12-04)."""
         with self._lock:
-            self._calls.setdefault(data["id"], {
+            call = self._calls.setdefault(data["id"], {
                 "id": data["id"], "peer": data.get("peerJid", ""), "outgoing": False,
                 "state": "INCOMING_RING", "video": bool(data.get("isVideo")),
                 "group": data.get("groupJid") or "", "creator": creator or ""})
+            if creator and not call.get("creator"):
+                call["creator"] = creator
+            if data.get("groupJid") and not call.get("group"):
+                call["group"] = data["groupJid"]
 
     def set_call_group(self, call_id, group):
         """A multiparty call that came without its group learned it (the lobby
@@ -416,11 +429,13 @@ class CallMedia(CallIngressMixin, CallNativeAudioMixin):
                     counters(call).report(force=True)
                 self._unowned_audio.report(force=True)
                 self.emit("callstate", {"session": self.name, "data": data})
+                recording = None
                 try:
-                    self.on_finished(finished_info(call, state, time.time(),
-                                                   self.participants_of(call_id)))
+                    recording = self.on_finished(finished_info(
+                        call, state, time.time(), self.participants_of(call_id)))
                 except Exception:
                     log.exception("call finished")
+                self._call_ended(call, recording)
 
     def _group_member_joined(self, call_id):
         """A group call placed here has no answer to wait for (nobody sends us
@@ -981,6 +996,8 @@ class CallMedia(CallIngressMixin, CallNativeAudioMixin):
                 if state == "ACTIVE":
                     state = "CONNECTING"  # relay readiness is not peer consent
         self._set_state(call_id, state, expected=call)
+        if self._placed_while_closing(call_id):
+            return call_id
         if call.get("connected"):
             self._ensure_audio(call_id, call)
         return call_id
@@ -999,7 +1016,8 @@ class CallMedia(CallIngressMixin, CallNativeAudioMixin):
             call["connected"] = True
         self._note_answered(call_id)
         self._set_state(call_id, "ACTIVE", expected=expected)
-        self._ensure_audio(call_id, expected)
+        if not self._placed_while_closing(call_id):
+            self._ensure_audio(call_id, expected)
         return True
 
     # ---------------------------------------------------------- ongoing calls
@@ -1038,7 +1056,8 @@ class CallMedia(CallIngressMixin, CallNativeAudioMixin):
                                    "group": chat if chat.endswith("@g.us") else ""}
         self._note_answered(joined)
         self._set_state(joined, "ACTIVE")
-        self._ensure_audio(joined)
+        if not self._placed_while_closing(joined):
+            self._ensure_audio(joined)
         return joined
 
     # ------------------------------------------------------------ call links
@@ -1080,7 +1099,8 @@ class CallMedia(CallIngressMixin, CallNativeAudioMixin):
         # someone waiting for an admin is not in the call yet: meowcaller's
         # phase 4 brings ACTIVE (and the start of its duration) on admission
         self._set_state(joined, "CONNECTING" if answer.get("waiting") else "ACTIVE")
-        self._ensure_audio(joined)
+        if not self._placed_while_closing(joined):
+            self._ensure_audio(joined)
         return joined, answer
 
     def waiting_room(self, call_id):

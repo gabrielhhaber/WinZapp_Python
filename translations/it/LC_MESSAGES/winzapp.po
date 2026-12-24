@@ -389,7 +389,7 @@ msgstr "Atti&va il buffer virtuale (tasti globali di lettura)"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "accessibility_virtual_buffer_toasts_label"
-msgid "Show Wi&ndows notifications while the virtual buffer is on"
+msgid "Show &Windows notifications while the virtual buffer is on"
 msgstr "Mostra le &notifiche di Windows quando il buffer virtuale è attivo"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -651,6 +651,20 @@ msgstr "&Livello di registro:"
 msgctxt "advanced_log_level_warning"
 msgid "Warnings and errors"
 msgstr "Avvisi ed errori"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/unnamed_contacts_options.py
+msgctxt "advanced_unnamed_cache_check"
+msgid "&Do not ask WhatsApp again, for a while, about people without a name"
+msgstr ""
+"&Non chiedere di nuovo a WhatsApp, per un po' di tempo, delle persone di cui"
+" non ha il nome"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/unnamed_contacts_options.py
+msgctxt "advanced_unnamed_cache_minutes_label"
+msgid "&Time before asking again, in minutes (1 to 1440):"
+msgstr "Tempo prima &di chiedere di nuovo, in minuti (da 1 a 1440):"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/ui/dialogs/advanced_tab.py
 msgctxt "advanced_wpp_all_updates_check"
@@ -1035,6 +1049,15 @@ msgstr ""
 "Chiudila prima di iniziare una nuova sessione."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "ai_error_local_no_url"
+msgid ""
+"This server has no usual address. Type the one it shows when it starts, with"
+" the port, such as http://localhost:5273/v1."
+msgstr ""
+"Questo server non ha un indirizzo abituale. Scrivi quello che mostra "
+"all'avvio, con la porta, ad esempio http://localhost:5273/v1."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_error_local_url"
 msgid ""
 "The server address is not valid. Use http://localhost or http://127.0.0.1 "
@@ -1263,6 +1286,17 @@ msgid ""
 msgstr ""
 "Il modello offline non è su questo computer. Scaricalo con \"Scarica il "
 "modello\" nelle impostazioni di \"Traduzione dei messaggi\"."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "ai_error_translation_url"
+msgid ""
+"The server address is not valid. Use http:// for this computer or another "
+"one on your network, or an https:// address, without a user name, password "
+"or parameters."
+msgstr ""
+"L'indirizzo del server non è valido. Usa http:// per questo computer o un "
+"altro della tua rete, oppure un indirizzo https://, senza nome utente, "
+"password o parametri."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_fast"
@@ -1511,14 +1545,29 @@ msgstr ""
 "leggere le immagini."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "ai_local_key"
+msgid "API &key (only if the server asks for one)"
+msgstr "&Chiave API (solo se il server la richiede)"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "ai_local_key_removed"
+msgid ""
+"The saved API key was for the previous address and is removed with it. If "
+"the new server asks for a key, type it in the API key field."
+msgstr ""
+"La chiave API salvata era dell'indirizzo precedente e verrà rimossa insieme "
+"a esso. Se il nuovo server richiede una chiave, scrivila nel campo della "
+"chiave API."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_local_models_empty"
 msgid ""
-"The server reports no installed models. Install one in Ollama or LM Studio, "
-"or type its identifier in the Model identifier field."
+"The server reports no models. Install or load one in the server's own "
+"program, or type its identifier in the Model identifier field."
 msgstr ""
-"Il server non segnala modelli installati. Installane uno in Ollama o LM "
-"Studio, oppure scrivi il suo identificatore nel campo Identificatore del "
-"modello."
+"Il server non segnala alcun modello. Installane o caricane uno nel programma"
+" del server, oppure scrivi il suo identificatore nel campo Identificatore "
+"del modello."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_local_no_model"
@@ -1532,27 +1581,30 @@ msgstr ""
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_local_provider_note"
 msgid ""
-"A language model that runs on your own computer or network. It needs no API "
-"key, and nothing is sent to an online provider while the address is this "
-"computer. Choose a model you installed (a vision model to describe "
-"pictures). It takes pictures, stickers, video frames and text, not voice "
-"messages or PDFs. Without a chosen model, WinZapp does not use it."
+"A language model that runs on your own computer or network. It usually needs"
+" no API key; fill it in only if your server asks for one. Nothing is sent to"
+" an online provider while the address is this computer. Choose a model you "
+"installed (a vision model to describe pictures). It takes text and, when the"
+" server and the model support them, pictures, stickers and video frames, not"
+" voice messages or PDFs. Without a chosen model, WinZapp does not use it."
 msgstr ""
-"Un modello linguistico che gira sul tuo computer o sulla tua rete. Non "
-"richiede una chiave API e non viene inviato nulla a un provider online "
-"finché l'indirizzo è questo computer. Scegli un modello che hai installato "
-"(un modello di visione per descrivere le immagini). Accetta immagini, "
-"sticker, fotogrammi di video e testo, non messaggi vocali né PDF. Senza un "
-"modello scelto, WinZapp non lo usa."
+"Un modello linguistico che gira sul tuo computer o sulla tua rete. Di solito"
+" non richiede una chiave API; inseriscila solo se il tuo server la richiede."
+" Non viene inviato nulla a un provider online finché l'indirizzo è questo "
+"computer. Scegli un modello che hai installato (un modello di visione per "
+"descrivere le immagini). Accetta testo e, se il server e il modello lo "
+"consentono, immagini, adesivi e fotogrammi di video, non messaggi vocali né "
+"PDF. Senza un modello scelto, WinZapp non lo usa."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_local_remote_notice"
 msgid ""
-"Ollama or LM Studio is set to an address that is not on this computer: what "
-"is sent goes to that server, and whoever runs it can read it."
+"The model server you set up has an address that is not on this computer: "
+"what is sent goes to that server, and whoever runs it can read it."
 msgstr ""
-"Ollama o LM Studio è impostato su un indirizzo che non è su questo computer:"
-" ciò che viene inviato va a quel server e chi lo gestisce può leggerlo."
+"Il server di modelli che hai configurato ha un indirizzo che non è su questo"
+" computer: ciò che viene inviato va a quel server e chi lo gestisce può "
+"leggerlo."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_local_remote_warning"
@@ -1578,6 +1630,11 @@ msgstr "modello scelto, eseguito nel cloud"
 msgctxt "ai_local_state_no_model"
 msgid "no model chosen, not used"
 msgstr "nessun modello scelto, non usato"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "ai_local_state_no_url"
+msgid "no address, not used"
+msgstr "nessun indirizzo, non usato"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_local_state_ready"
@@ -3105,6 +3162,12 @@ msgctxt "attachment_scheduled_list"
 msgid "Scheduled messages"
 msgstr "Messaggi pianificati"
 
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/conversation_panel/attachments.py
+msgctxt "attachment_sticker"
+msgid "Sticker"
+msgstr "Adesivo"
+
 #: translations/en-US/LC_MESSAGES/winzapp.po client/main_window/sending.py
 #: client/status_tab/status_voice.py
 msgctxt "audio_convert_failed"
@@ -3112,7 +3175,7 @@ msgid "Could not convert the audio to a format accepted by WhatsApp."
 msgstr "Impossibile convertire l'audio in un formato accettato da WhatsApp."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
+#: client/ui/dialogs/input_device_choices.py
 msgctxt "audio_default_input_device"
 msgid "Default recording device"
 msgstr "Dispositivo di registrazione predefinito"
@@ -3234,8 +3297,8 @@ msgstr "Impossibile riprodurre questo audio."
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "audio_playback_options_caption"
-msgid "Pl&ayback:"
-msgstr "R&iproduzione:"
+msgid "Playbac&k:"
+msgstr "Riprodu&zione:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/ui/accessible.py
 #: client/ui/conversations.py
@@ -6328,6 +6391,8 @@ msgstr "Svuota le chat selezionate"
 #: client/ui/dialogs/profile_picture_dialog.py
 #: client/ui/dialogs/reactions_dialog.py client/ui/dialogs/shortcuts_dialog.py
 #: client/ui/dialogs/starred_messages.py
+#: client/ui/dialogs/sticker_pack_dialog.py
+#: client/ui/dialogs/sticker_picker.py
 #: client/ui/dialogs/storage_manager_views.py
 #: client/ui/dialogs/transcription_result.py client/ui/media_viewer.py
 msgctxt "close"
@@ -7652,8 +7717,8 @@ msgstr ""
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/connect_engine.py client/ui/dialogs/engine_picker.py
 msgctxt "connection_engine_label"
-msgid "Connection &engine:"
-msgstr "&Motore di connessione:"
+msgid "Co&nnection engine:"
+msgstr "Motore &di connessione:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "connection_engine_neonize"
@@ -9356,8 +9421,7 @@ msgstr "Forza la reinstallazione"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "foreground_sound_active_label"
-msgid ""
-"Sound for messages in the open chat while WinZapp is in the foreground:"
+msgid "Sound for open chat messages while WinZapp is in the foreground:"
 msgstr "Suono dei messaggi della chat aperta con WinZapp in primo piano:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -9410,6 +9474,13 @@ msgstr "Impossibile inoltrare il messaggio"
 msgctxt "forward_failed_multiple"
 msgid "Could not forward the message to: {names}"
 msgstr "Impossibile inoltrare il messaggio a: {names}"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/conversation_panel/forwarding.py
+#, python-brace-format
+msgctxt "forward_hidden_selected"
+msgid "Selected outside this search: {names}"
+msgstr "Selezionate fuori da questa ricerca: {names}"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/forwarding.py
@@ -9480,6 +9551,12 @@ msgid "Forward selected messages"
 msgstr "Inoltra i messaggi selezionati"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/conversation_panel/forwarding.py
+msgctxt "forward_still_running"
+msgid "Still forwarding. Please wait."
+msgstr "Inoltro ancora in corso. Attendere prego."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "general_notifications_button"
 msgid "&Notifications"
 msgstr "&Notifiche"
@@ -9533,6 +9610,48 @@ msgstr "{first} e {second}"
 msgctxt "group_activity_comma"
 msgid "{first}, {second}"
 msgstr "{first}, {second}"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "group_add_refused_community_full"
+msgid "{names} could not be added because the community is full."
+msgstr "Impossibile aggiungere {names} perché la community è piena."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "group_add_refused_group_full"
+msgid "{names} could not be added because the group is full."
+msgstr "Impossibile aggiungere {names} perché il gruppo è pieno."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "group_add_refused_invite_blocked"
+msgid ""
+"WhatsApp did not let you add {names}: their privacy settings do not allow "
+"you to add them to groups, and WhatsApp refused to create an invitation for "
+"them. Send them the group's invite link, or ask an admin to add them."
+msgstr ""
+"WhatsApp non ti ha permesso di aggiungere {names}: le sue impostazioni sulla"
+" privacy non ti consentono di aggiungerlo ai gruppi e WhatsApp ha rifiutato "
+"di creare un invito. Inviagli il link di invito del gruppo o chiedi a un "
+"amministratore di aggiungerlo."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "group_add_refused_left_recently"
+msgid "{names} could not be added because they left the group recently."
+msgstr ""
+"Impossibile aggiungere {names} perché ha lasciato il gruppo di recente."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "group_add_refused_removed_by_admin"
+msgid ""
+"{names} could not be added because an admin removed them from the group "
+"before."
+msgstr ""
+"Impossibile aggiungere {names} perché un amministratore lo ha già rimosso "
+"dal gruppo."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/conversation_data_dialog.py
@@ -12269,7 +12388,7 @@ msgstr "Vai al messaggio originale"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "media_max_days_label"
-msgid "Do&wnload media from up to (days): 0 = unlimited"
+msgid "Download media from up &to (days): 0 = unlimited"
 msgstr "Do&wnload media da e fino a (days): 0 = unlimited"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -12644,7 +12763,7 @@ msgstr ""
 #: client/ui/conversation_panel/message_menu.py
 msgctxt "message_data"
 msgid "Message info"
-msgstr "Testo messaggio"
+msgstr "Dati del messaggio"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/message_data.py
@@ -14963,12 +15082,9 @@ msgstr "&Rileva la durata dei video appena scaricati"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "profile_backup_close_hours_label"
-msgid ""
-"&Minimum time between profile backups taken when closing WinZapp (hours, 0 ="
-" on every close)"
+msgid "&Minimum hours between profile backups on closing (0 = every time)"
 msgstr ""
-"tempo &minimo tra i backup del profilo eseguiti alla chiusura di WinZapp "
-"(ore, 0 = a ogni chiusura)"
+"Tempo &minimo tra i backup del profilo alla chiusura (ore, 0 = sempre)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/main_window/session_lifecycle.py
@@ -15359,7 +15475,7 @@ msgstr "La chat rapida {digit} non è disponibile."
 #: client/ui/conversation_panel/chat_menu.py
 msgctxt "quick_chats_menu"
 msgid "Quick chats"
-msgstr "Chat veloci chat"
+msgstr "Chat veloci"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/main_window/settings.py
 msgctxt "quick_tip_message"
@@ -15903,6 +16019,17 @@ msgstr "Salva con nome…"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/media_files.py
+#, python-brace-format
+msgctxt "save_as_disk_full"
+msgid ""
+"There is not enough free space on {drive} to save the file. Free some space "
+"and try again."
+msgstr ""
+"Non c’è abbastanza spazio libero su {drive} per salvare il file. Libera "
+"spazio e riprova."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/conversation_panel/media_files.py
 #: client/ui/dialogs/starred_row_actions.py
 msgctxt "save_as_nothing_to_save"
 msgid "This message has no file to save"
@@ -15913,6 +16040,13 @@ msgstr "Questo messaggio non contiene alcun file da salvare"
 msgctxt "save_as_nothing_to_save_bulk"
 msgid "None of the selected messages has a file to save"
 msgstr "Nessuno dei messaggi selezionati contiene un file da salvare"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/conversation_panel/media_files.py
+#, python-brace-format
+msgctxt "save_as_write_failed"
+msgid "Could not save the file in {folder}."
+msgstr "Impossibile salvare il file in {folder}."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/media_files.py
@@ -16680,12 +16814,6 @@ msgstr "&Impostazioni di ricerca"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
-msgctxt "settings_search_loading"
-msgid "Still searching the other categories..."
-msgstr "Sto ancora cercando nelle altre categorie..."
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
 msgctxt "settings_search_none"
 msgid "No setting found."
 msgstr "Impostazione non trovata."
@@ -17207,8 +17335,7 @@ msgstr ""
 "Alt+Shift+N: su un messaggio vocale o un video, esegui ciò che Invio e "
 "Spazio non fanno: trascrivilo localmente con Whisper nella sua riga "
 "nell'elenco oppure riproducilo, mettilo in pausa o aprilo quando Invio e "
-"Spazio sono impostati per la trascrizione (Impostazioni > Interfaccia "
-"utente)"
+"Spazio sono impostati per la trascrizione (Impostazioni > Interfaccia)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
@@ -17330,8 +17457,8 @@ msgid ""
 "save, clear and delete act on the whole selection whenever one exists."
 msgstr ""
 "Con l'opzione \"Sostituisci le scorciatoie con azioni in blocco quando si "
-"selezionano chat e messaggi\" abilitata (Impostazioni > Interfaccia utente),"
-" le scorciatoie come \"Inoltra\", \"Salva\", \"Cancella\" ed \"Elimina\" "
+"selezionano chat e messaggi\" abilitata (Impostazioni > Interfaccia), le "
+"scorciatoie come \"Inoltra\", \"Salva\", \"Cancella\" ed \"Elimina\" "
 "agiscono sull'intera selezione, se presente."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -17870,7 +17997,7 @@ msgid ""
 msgstr ""
 "Esc / Ctrl+W: chiudi la chat. Con i messaggi selezionati, la prima pressione"
 " di Esc deseleziona solo tutti i messaggi e solo la seconda chiude la chat, "
-"se l'opzione è abilitata in Impostazioni, Interfaccia utente"
+"se l'opzione è abilitata in Impostazioni, Interfaccia"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
@@ -18436,8 +18563,7 @@ msgid ""
 msgstr ""
 "Barra spaziatrice: riproduci/metti in pausa l'audio o il video selezionato. "
 "Quando è già presente una selezione, seleziona/deseleziona invece la chat o "
-"il messaggio attivo, se l'opzione è abilitata in Impostazioni, Interfaccia "
-"utente"
+"il messaggio attivo, se l'opzione è abilitata in Impostazioni, Interfaccia"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "shortcut_status_delete_label"
@@ -18979,8 +19105,8 @@ msgstr "Pacchetto sonoro importato correttamente."
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "speech_announce_caption"
-msgid "&Announce:"
-msgstr "&Annuncia:"
+msgid "A&nnounce:"
+msgstr "Annun&cia:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "speech_announce_conversations_update_label"
@@ -19045,7 +19171,8 @@ msgstr "O&rdine di lettura dell'elenco dei messaggi..."
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "speech_silence_while_recording_label"
 msgid "&Quiet announcements and the Send button while recording"
-msgstr "Silen&zia annunci e pulsante Invia durante la registrazione vocale"
+msgstr ""
+"Silenzia annunci e pulsante Invia &quando si registra un messaggio vocale"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "speech_speak_active_conv_label"
@@ -19055,8 +19182,8 @@ msgstr "&Pronuncia automaticamente i messaggi nella chat attiva"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "speech_speak_caption"
-msgid "Read messages a&utomatically:"
-msgstr "Leggi i messaggi a&utomaticamente:"
+msgid "Read &messages automatically:"
+msgstr "Leggi i &messaggi automaticamente:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "speech_speak_other_conv_label"
@@ -20251,6 +20378,219 @@ msgstr "Le visualizzazioni non sono disponibili al momento."
 msgctxt "sticker"
 msgid "sticker"
 msgstr "adesivo"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "sticker_animated"
+msgid "animated sticker"
+msgstr "adesivo animato"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "sticker_animated_with_sound"
+msgid "animated sticker with sound"
+msgstr "adesivo animato con suono"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "sticker_error_favorite"
+msgid "Couldn't change the favorite stickers"
+msgstr "Impossibile modificare gli adesivi preferiti"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "sticker_error_load"
+msgid "Couldn't load the stickers"
+msgstr "Impossibile caricare gli adesivi"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "sticker_error_not_found"
+msgid "The sticker's message was not found"
+msgstr "Il messaggio dell'adesivo non è stato trovato"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "sticker_error_not_sendable"
+msgid "This sticker can't be sent"
+msgstr "Questo adesivo non può essere inviato"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "sticker_error_quote_missing"
+msgid "The quoted message was not found, so the sticker was not sent"
+msgstr ""
+"Il messaggio citato non è stato trovato, quindi l'adesivo non è stato "
+"inviato"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "sticker_error_recent"
+msgid "Couldn't remove the sticker from recent"
+msgstr "Impossibile rimuovere l'adesivo dai recenti"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "sticker_error_send"
+msgid "Couldn't send the sticker"
+msgstr "Impossibile inviare l'adesivo"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "sticker_error_unavailable"
+msgid "Stickers aren't available right now"
+msgstr "Gli adesivi non sono disponibili ora"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/sticker_picker.py
+msgctxt "sticker_favorite_add"
+msgid "&Add to favorites"
+msgstr "&Aggiungi ai preferiti"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "sticker_favorite_added"
+msgid "Sticker added to favorites"
+msgstr "Adesivo aggiunto ai preferiti"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/sticker_picker.py
+msgctxt "sticker_favorite_remove"
+msgid "&Remove from favorites"
+msgstr "&Rimuovi dai preferiti"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "sticker_favorite_removed"
+msgid "Sticker removed from favorites"
+msgstr "Adesivo rimosso dai preferiti"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "sticker_favorite_toggle"
+msgid "Add to or remove from favorite stickers"
+msgstr "Aggiungi o rimuovi dagli adesivi preferiti"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/sticker_picker.py
+msgctxt "sticker_favorites"
+msgid "Favorite stickers"
+msgstr "Adesivi preferiti"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/sticker_pack_dialog.py
+#: client/ui/dialogs/sticker_picker.py
+msgctxt "sticker_list"
+msgid "Stic&kers:"
+msgstr "Ade&sivi:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/sticker_pack_dialog.py
+msgctxt "sticker_list_empty"
+msgid "No stickers"
+msgstr "Nessun adesivo"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/stickers.py
+#, python-brace-format
+msgctxt "sticker_numbered"
+msgid "sticker {number}"
+msgstr "adesivo {number}"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/sticker_picker.py
+#: client/core/stickers.py
+msgctxt "sticker_pack"
+msgid "sticker pack"
+msgstr "pacchetto di adesivi"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/sticker_picker.py
+#: client/core/stickers.py
+#, python-brace-format
+msgctxt "sticker_pack_by"
+msgid "by {publisher}"
+msgstr "di {publisher}"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/stickers.py
+#, python-brace-format
+msgctxt "sticker_pack_count"
+msgid "stickers: {count}"
+msgstr "adesivi: {count}"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/sticker_picker.py
+msgctxt "sticker_pack_part_animated"
+msgid "animated"
+msgstr "animato"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "sticker_pack_show"
+msgid "See the stickers"
+msgstr "Vedi gli adesivi"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/stickers.py
+msgctxt "sticker_part_ai"
+msgid "made with AI"
+msgstr "creato con l'IA"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/stickers.py
+msgctxt "sticker_part_animated"
+msgid "animated"
+msgstr "animato"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/stickers.py
+msgctxt "sticker_part_avatar"
+msgid "avatar"
+msgstr "avatar"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/stickers.py
+msgctxt "sticker_part_premium"
+msgid "premium"
+msgstr "premium"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/stickers.py
+msgctxt "sticker_part_reaction"
+msgid "as a reaction to a message"
+msgstr "come reazione a un messaggio"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/stickers.py
+msgctxt "sticker_part_sound"
+msgid "with sound"
+msgstr "con suono"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/sticker_picker.py
+msgctxt "sticker_picker_title"
+msgid "Stickers"
+msgstr "Adesivi"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/sticker_picker.py
+msgctxt "sticker_recent"
+msgid "Recent stickers"
+msgstr "Adesivi recenti"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/sticker_picker.py
+msgctxt "sticker_recent_remove"
+msgid "Remove from rec&ent"
+msgstr "Rimuovi dai rece&nti"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "sticker_recent_removed"
+msgid "Sticker removed from recent"
+msgstr "Adesivo rimosso dai recenti"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/sticker_picker.py
+msgctxt "sticker_send"
+msgid "Se&nd"
+msgstr "&Invia"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "sticker_send_again"
+msgid "Send this sticker again"
+msgstr "Invia di nuovo questo adesivo"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/conversation_panel/sticker_sending.py
+msgctxt "sticker_sending"
+msgid "Sending sticker"
+msgstr "Invio dell'adesivo"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/conversation_panel/sticker_sending.py
+msgctxt "sticker_sent"
+msgid "Sticker sent"
+msgstr "Adesivo inviato"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/sticker_picker.py
+msgctxt "sticker_source"
+msgid "&Show:"
+msgstr "&Mostra:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "sticker_with_sound"
@@ -25652,12 +25992,8 @@ msgstr ""
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_message_field_wrap_columns_label"
-msgid ""
-"Characters per line in the message box, when mo&ving by line (requires a "
-"restart):"
-msgstr ""
-"Caratteri per riga nel campo messaggio, spostandosi per riga (dopo il "
-"ria&vvio):"
+msgid "Characters per line in the message box, when mo&ving by line:"
+msgstr "Caratteri per riga nel ca&mpo messaggio, spostandosi per riga:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
@@ -25671,7 +26007,7 @@ msgstr ""
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_message_list_mode_label"
 msgid "Display the messa&ges list as:"
-msgstr "Visualizza l'elenco dei &messaggi come:"
+msgstr "&Visualizza l'elenco dei messaggi come:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
@@ -25733,7 +26069,7 @@ msgstr "Com'è &letto ogni messaggio nell'elenco"
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_message_viewer_wrap_columns_label"
 msgid "Characters per li&ne in the message text window (Alt+C):"
-msgstr "Caratteri per riga nella finestra del testo del messaggio (Alt+C):"
+msgstr "&Caratteri per riga nella finestra del testo del messaggio (Alt+C):"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ui_messages_button"
@@ -26602,6 +26938,14 @@ msgid "uploading, {pct}% done"
 msgstr "caricamento , {pct}% completato"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
+msgctxt "use_saved_copy_as_cache_label"
+msgid "Use the file saved &with Save As instead of the copy WinZapp keeps"
+msgstr ""
+"&Usa il file salvato con Salva con nome al posto della copia che WinZapp ne "
+"conserva"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/vb_chat_announcement_dialog.py
 msgctxt "vb_chat_announcement_button"
 msgid "Virtual buffer c&hat announcements..."
@@ -27366,7 +27710,7 @@ msgstr "Registrazione Audio"
 #: client/ui/dialogs/voice_recording_options.py
 msgctxt "voice_recording_bitrate_label"
 msgid "Voice &message bitrate (kbps)"
-msgstr "Bitrate &dei messaggi vocali (kbps)"
+msgstr "Bitrate dei messaggi vocali (&kbps)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/voice_recording_options.py

@@ -129,7 +129,8 @@ class TestAppendPathsCallIt:
         "_queue_text_message",
         "_send_voice_message",
         "_send_attachment_file",
-        "_on_attach_contact",
+        # A contact and a poll, chosen in a window.
+        "_append_pending_row",
     ])
     def test_every_append_path_clears_the_placeholder_first(self, method_name):
         """Each of these appends a row; appending onto a placeholder is the
@@ -142,3 +143,69 @@ class TestAppendPathsCallIt:
             f"{method_name} appends to the messages list without clearing the "
             f"'no messages' placeholder first"
         )
+
+
+class TestTheChatOpenWhenTheWindowWas:
+    """A notification can open another chat behind an attachment's window."""
+
+    def _panel(self):
+        from types import SimpleNamespace
+        from unittest.mock import Mock
+
+        window = SimpleNamespace(message_queue=SimpleNamespace(enqueue=Mock()),
+                                 mark_conversation_as_read=Mock(), _schedule_set_chats=Mock())
+        panel = SimpleNamespace(
+            main_window=window, conversation={"remoteJid": "1@s.whatsapp.net"},
+            _quoted_message={"key": {"id": "Q"}, "message": {"conversation": "oi"}},
+            _sorted_messages=[], _on_cancel_reply=Mock(), _register_virtual_msg=Mock(),
+            _clear_empty_placeholder=Mock(), _render_message_line=lambda m: "row",
+            messages_list=SimpleNamespace(EnsureVisible=Mock()))
+        panel._append_pending_row = lambda m: ConversationsPanel._append_pending_row(panel, m)
+        return panel
+
+    @pytest.mark.parametrize("moved", [False, True])
+    def test_a_contact_goes_to_the_chat_it_was_chosen_for(self, monkeypatch, moved):
+        import ui.conversation_panel.text_sending as text_sending
+        import ui.dialogs.attach_contact_dialog as dialogs
+        import wx
+
+        panel, rows, bruno = self._panel(), [], {"key": {"id": "BRUNO"}}
+        reply = panel._quoted_message
+        monkeypatch.setattr(text_sending, "append_message_row", lambda p, line: rows.append(line))
+        monkeypatch.setattr(text_sending, "message_row_count", lambda p: len(rows))
+
+        class Dialog:
+            selected_contact = {"pushName": "Carla", "remoteJid": "3@s.whatsapp.net"}
+
+            def __init__(self, window):
+                pass
+
+            def ShowModal(self):
+                if moved:
+                    panel.conversation = {"remoteJid": "2@s.whatsapp.net"}
+                    panel._quoted_message = bruno
+                return wx.ID_OK
+
+            def Destroy(self):
+                pass
+        monkeypatch.setattr(dialogs, "AttachContactDialog", Dialog)
+        ConversationsPanel._on_attach_contact(panel, None)
+        (pending,) = panel.main_window.message_queue.enqueue.call_args.args
+        assert pending.jid == "1@s.whatsapp.net" and pending.quoted is reply
+        assert rows == ([] if moved else ["row"])
+        assert panel._on_cancel_reply.called is not moved
+
+    @pytest.mark.parametrize("open_chat,dismissed", [("1@s.whatsapp.net", True),
+                                                     ("2@s.whatsapp.net", False)])
+    def test_only_the_chat_written_to_loses_its_unread_separator(self, open_chat, dismissed):
+        from types import SimpleNamespace
+        from unittest.mock import Mock
+
+        panel = SimpleNamespace(
+            _unread_sep_idx=3, _dismiss_unread_separator=Mock(), _first_unread_msg_id="F",
+            _first_unread_count=2, conversation={"remoteJid": open_chat},
+            main_window=SimpleNamespace(get_chat=lambda jid: None))
+        ConversationsPanel._register_virtual_msg(
+            panel, {"key": {"remoteJid": "1@s.whatsapp.net"}, "_local_id": "L"})
+        assert panel._dismiss_unread_separator.called is dismissed
+        assert panel._first_unread_msg_id == (None if dismissed else "F")

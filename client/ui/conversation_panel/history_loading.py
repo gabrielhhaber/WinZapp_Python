@@ -310,6 +310,10 @@ class HistoryLoadingMixin:
             if not new_records:
                 return
             container["records"] = new_records + records
+            # Not what was painted any more. Compared with it, a head that then
+            # leaves with exactly these records would look like no change, and
+            # its rows would stay (head_release.py).
+            self._messages_signature_cache = None
             # "total" pode ser a contagem real do chat (db.get_message_count()),
             # maior do que o que está carregado, então aqui só sobe. Vale até o
             # próximo sync_chat_messages(), que reescreve com len(all_messages).
@@ -321,6 +325,7 @@ class HistoryLoadingMixin:
                 "nos records (total agora %d)",
                 len(new_records), container["total"],
             )
+            self.main_window.refresh_old_sticker_packs(jid, new_records)
             if is_meta_ai_jid(jid):
                 self.main_window._refresh_spoken_replies(jid)
         except Exception:

@@ -363,7 +363,7 @@ msgstr "Act&ivează compatibilitatea extinsă cu cititoarele de ecran"
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "accessibility_sapi_fallback_label"
 msgid "&Use SAPI voice when the screen reader is not available"
-msgstr "&Utilizați vocea SAPI când cititorul de ecran nu este disponibil"
+msgstr "Utilizați vocea &SAPI când cititorul de ecran nu este disponibil"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "accessibility_sapi_fallback_label_macos"
@@ -385,7 +385,7 @@ msgstr "Acti&vează bufferul virtual (taste globale de citire)"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "accessibility_virtual_buffer_toasts_label"
-msgid "Show Wi&ndows notifications while the virtual buffer is on"
+msgid "Show &Windows notifications while the virtual buffer is on"
 msgstr "Afișați &notificările Windows cât timp bufferul virtual este activat"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -644,6 +644,20 @@ msgstr "Nive&l de jurnalizare:"
 msgctxt "advanced_log_level_warning"
 msgid "Warnings and errors"
 msgstr "Avertismente și erori"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/unnamed_contacts_options.py
+msgctxt "advanced_unnamed_cache_check"
+msgid "&Do not ask WhatsApp again, for a while, about people without a name"
+msgstr ""
+"&Nu întreba din nou WhatsApp, o vreme, despre persoanele pentru care nu are "
+"un nume"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/unnamed_contacts_options.py
+msgctxt "advanced_unnamed_cache_minutes_label"
+msgid "&Time before asking again, in minutes (1 to 1440):"
+msgstr "&Timp până la o nouă întrebare, în minute (de la 1 la 1440):"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/ui/dialogs/advanced_tab.py
 msgctxt "advanced_wpp_all_updates_check"
@@ -1021,6 +1035,15 @@ msgstr ""
 "de o sesiune nouă."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "ai_error_local_no_url"
+msgid ""
+"This server has no usual address. Type the one it shows when it starts, with"
+" the port, such as http://localhost:5273/v1."
+msgstr ""
+"Acest server nu are o adresă obișnuită. Scrie adresa pe care o afișează la "
+"pornire, cu portul, de exemplu http://localhost:5273/v1."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_error_local_url"
 msgid ""
 "The server address is not valid. Use http://localhost or http://127.0.0.1 "
@@ -1244,6 +1267,17 @@ msgid ""
 msgstr ""
 "Modelul offline nu este pe acest computer. Descarcă-l cu \"Descarcă "
 "modelul\" în setările \"Traducerea mesajelor\"."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "ai_error_translation_url"
+msgid ""
+"The server address is not valid. Use http:// for this computer or another "
+"one on your network, or an https:// address, without a user name, password "
+"or parameters."
+msgstr ""
+"Adresa serverului nu este validă. Folosește http:// pentru acest computer "
+"sau altul din rețeaua ta, ori o adresă https://, fără nume de utilizator, "
+"parolă sau parametri."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_fast"
@@ -1490,13 +1524,28 @@ msgstr ""
 "imagini."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "ai_local_key"
+msgid "API &key (only if the server asks for one)"
+msgstr "&Cheie API (doar dacă serverul o cere)"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "ai_local_key_removed"
+msgid ""
+"The saved API key was for the previous address and is removed with it. If "
+"the new server asks for a key, type it in the API key field."
+msgstr ""
+"Cheia API salvată era pentru adresa anterioară și va fi eliminată odată cu "
+"ea. Dacă noul server cere o cheie, scrie-o în câmpul pentru cheia API."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_local_models_empty"
 msgid ""
-"The server reports no installed models. Install one in Ollama or LM Studio, "
-"or type its identifier in the Model identifier field."
+"The server reports no models. Install or load one in the server's own "
+"program, or type its identifier in the Model identifier field."
 msgstr ""
-"Serverul nu raportează niciun model instalat. Instalează unul în Ollama sau "
-"LM Studio sau scrie identificatorul lui în câmpul Identificatorul modelului."
+"Serverul nu raportează niciun model. Instalează sau încarcă unul în "
+"programul serverului sau scrie identificatorul lui în câmpul Identificatorul"
+" modelului."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_local_no_model"
@@ -1510,27 +1559,30 @@ msgstr ""
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_local_provider_note"
 msgid ""
-"A language model that runs on your own computer or network. It needs no API "
-"key, and nothing is sent to an online provider while the address is this "
-"computer. Choose a model you installed (a vision model to describe "
-"pictures). It takes pictures, stickers, video frames and text, not voice "
-"messages or PDFs. Without a chosen model, WinZapp does not use it."
+"A language model that runs on your own computer or network. It usually needs"
+" no API key; fill it in only if your server asks for one. Nothing is sent to"
+" an online provider while the address is this computer. Choose a model you "
+"installed (a vision model to describe pictures). It takes text and, when the"
+" server and the model support them, pictures, stickers and video frames, not"
+" voice messages or PDFs. Without a chosen model, WinZapp does not use it."
 msgstr ""
 "Un model de limbaj care rulează pe propriul tău computer sau în rețeaua ta. "
-"Nu are nevoie de cheie API și nu se trimite nimic unui furnizor online cât "
-"timp adresa este acest computer. Alege un model pe care l-ai instalat (un "
-"model de viziune pentru a descrie imagini). Acceptă poze, abțibilduri, cadre"
-" video și text, nu mesaje vocale sau PDF-uri. Fără un model ales, WinZapp nu"
-" îl folosește."
+"De obicei nu are nevoie de cheie API; completeaz-o doar dacă serverul tău o "
+"cere. Nu se trimite nimic unui furnizor online cât timp adresa este acest "
+"computer. Alege un model pe care l-ai instalat (un model de viziune pentru a"
+" descrie imagini). Acceptă text și, când serverul și modelul permit, poze, "
+"abțibilduri și cadre video, nu mesaje vocale sau PDF-uri. Fără un model "
+"ales, WinZapp nu îl folosește."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_local_remote_notice"
 msgid ""
-"Ollama or LM Studio is set to an address that is not on this computer: what "
-"is sent goes to that server, and whoever runs it can read it."
+"The model server you set up has an address that is not on this computer: "
+"what is sent goes to that server, and whoever runs it can read it."
 msgstr ""
-"Ollama sau LM Studio este setat la o adresă care nu este pe acest computer: "
-"ce se trimite ajunge la acel server, iar cine îl administrează poate citi."
+"Serverul de modele pe care l-ai configurat are o adresă care nu este pe "
+"acest computer: ce se trimite ajunge la acel server, iar cine îl "
+"administrează poate citi."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_local_remote_warning"
@@ -1556,6 +1608,11 @@ msgstr "model ales, rulează în cloud"
 msgctxt "ai_local_state_no_model"
 msgid "no model chosen, not used"
 msgstr "niciun model ales, nefolosit"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "ai_local_state_no_url"
+msgid "no address, not used"
+msgstr "nicio adresă, nefolosit"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_local_state_ready"
@@ -3062,6 +3119,12 @@ msgctxt "attachment_scheduled_list"
 msgid "Scheduled messages"
 msgstr "Mesaje programate"
 
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/conversation_panel/attachments.py
+msgctxt "attachment_sticker"
+msgid "Sticker"
+msgstr "Autocolant"
+
 #: translations/en-US/LC_MESSAGES/winzapp.po client/main_window/sending.py
 #: client/status_tab/status_voice.py
 msgctxt "audio_convert_failed"
@@ -3069,7 +3132,7 @@ msgid "Could not convert the audio to a format accepted by WhatsApp."
 msgstr "Nu s-a putut converti audio într-un format acceptat de WhatsApp."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
+#: client/ui/dialogs/input_device_choices.py
 msgctxt "audio_default_input_device"
 msgid "Default recording device"
 msgstr "Dispozitiv de înregistrare implicit"
@@ -3189,7 +3252,7 @@ msgstr "Nu s-a putut reda acest audio."
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "audio_playback_options_caption"
-msgid "Pl&ayback:"
+msgid "Playbac&k:"
 msgstr "&Redare:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/ui/accessible.py
@@ -6277,6 +6340,8 @@ msgstr "Goliți conversațiile selectate"
 #: client/ui/dialogs/profile_picture_dialog.py
 #: client/ui/dialogs/reactions_dialog.py client/ui/dialogs/shortcuts_dialog.py
 #: client/ui/dialogs/starred_messages.py
+#: client/ui/dialogs/sticker_pack_dialog.py
+#: client/ui/dialogs/sticker_picker.py
 #: client/ui/dialogs/storage_manager_views.py
 #: client/ui/dialogs/transcription_result.py client/ui/media_viewer.py
 msgctxt "close"
@@ -7604,8 +7669,8 @@ msgstr ""
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/connect_engine.py client/ui/dialogs/engine_picker.py
 msgctxt "connection_engine_label"
-msgid "Connection &engine:"
-msgstr "&Motor de conectare:"
+msgid "Co&nnection engine:"
+msgstr "Motor &de conectare:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "connection_engine_neonize"
@@ -9306,8 +9371,7 @@ msgstr "Reinstalare forțată"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "foreground_sound_active_label"
-msgid ""
-"Sound for messages in the open chat while WinZapp is in the foreground:"
+msgid "Sound for open chat messages while WinZapp is in the foreground:"
 msgstr "Sunetul mesajelor din conversația deschisă cu WinZapp în prim-plan:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -9362,6 +9426,13 @@ msgstr "Nu s-a putut redirecționa mesajul"
 msgctxt "forward_failed_multiple"
 msgid "Could not forward the message to: {names}"
 msgstr "Nu s-a putut redirecționa mesajul către: {names}"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/conversation_panel/forwarding.py
+#, python-brace-format
+msgctxt "forward_hidden_selected"
+msgid "Selected outside this search: {names}"
+msgstr "Selectate în afara acestei căutări: {names}"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/forwarding.py
@@ -9432,6 +9503,12 @@ msgid "Forward selected messages"
 msgstr "Redirecționați mesajele selectate"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/conversation_panel/forwarding.py
+msgctxt "forward_still_running"
+msgid "Still forwarding. Please wait."
+msgstr "Redirecționarea este încă în curs. Așteptați."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "general_notifications_button"
 msgid "&Notifications"
 msgstr "&Notificări"
@@ -9485,6 +9562,47 @@ msgstr "{first} și {second}"
 msgctxt "group_activity_comma"
 msgid "{first}, {second}"
 msgstr "{first}, {second}"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "group_add_refused_community_full"
+msgid "{names} could not be added because the community is full."
+msgstr "{names} nu a putut fi adăugat deoarece comunitatea este plină."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "group_add_refused_group_full"
+msgid "{names} could not be added because the group is full."
+msgstr "{names} nu a putut fi adăugat deoarece grupul este plin."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "group_add_refused_invite_blocked"
+msgid ""
+"WhatsApp did not let you add {names}: their privacy settings do not allow "
+"you to add them to groups, and WhatsApp refused to create an invitation for "
+"them. Send them the group's invite link, or ask an admin to add them."
+msgstr ""
+"WhatsApp nu v-a permis să adăugați: {names}. Setările de confidențialitate "
+"ale acestei persoane nu vă permit să o adăugați în grupuri, iar WhatsApp a "
+"refuzat să creeze o invitație. Trimiteți-i linkul de invitare al grupului "
+"sau rugați un administrator să o adauge."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "group_add_refused_left_recently"
+msgid "{names} could not be added because they left the group recently."
+msgstr "{names} nu a putut fi adăugat deoarece a părăsit grupul recent."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "group_add_refused_removed_by_admin"
+msgid ""
+"{names} could not be added because an admin removed them from the group "
+"before."
+msgstr ""
+"{names} nu a putut fi adăugat deoarece un administrator l-a eliminat "
+"anterior din grup."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/conversation_data_dialog.py
@@ -12203,7 +12321,7 @@ msgstr "Mergi la mesajul original"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "media_max_days_label"
-msgid "Do&wnload media from up to (days): 0 = unlimited"
+msgid "Download media from up &to (days): 0 = unlimited"
 msgstr "Descărcați conținut media din &ultimele (zile): 0 = nelimitat"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -14889,12 +15007,9 @@ msgstr "Af&lă durata videoclipurilor imediat după descărcare"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "profile_backup_close_hours_label"
-msgid ""
-"&Minimum time between profile backups taken when closing WinZapp (hours, 0 ="
-" on every close)"
+msgid "&Minimum hours between profile backups on closing (0 = every time)"
 msgstr ""
-"Intervalul &minim dintre copiile de siguranță ale profilului create la "
-"închiderea WinZapp (ore, 0 = la fiecare închidere)"
+"Intervalul &minim dintre copiile profilului la închidere (ore, 0 = mereu)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/main_window/session_lifecycle.py
@@ -15827,6 +15942,17 @@ msgstr "Salvați ca..."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/media_files.py
+#, python-brace-format
+msgctxt "save_as_disk_full"
+msgid ""
+"There is not enough free space on {drive} to save the file. Free some space "
+"and try again."
+msgstr ""
+"Nu există suficient spațiu liber pe {drive} pentru a salva fișierul. "
+"Eliberați spațiu și încercați din nou."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/conversation_panel/media_files.py
 #: client/ui/dialogs/starred_row_actions.py
 msgctxt "save_as_nothing_to_save"
 msgid "This message has no file to save"
@@ -15837,6 +15963,13 @@ msgstr "Acest mesaj nu are niciun fișier de salvat"
 msgctxt "save_as_nothing_to_save_bulk"
 msgid "None of the selected messages has a file to save"
 msgstr "Niciunul dintre mesajele selectate nu are un fișier de salvat"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/conversation_panel/media_files.py
+#, python-brace-format
+msgctxt "save_as_write_failed"
+msgid "Could not save the file in {folder}."
+msgstr "Fișierul nu a putut fi salvat în {folder}."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/media_files.py
@@ -16596,12 +16729,6 @@ msgstr "A apărut o eroare la salvarea setărilor:"
 msgctxt "settings_search_label"
 msgid "&Search settings"
 msgstr "&Caută în setări"
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
-msgctxt "settings_search_loading"
-msgid "Still searching the other categories..."
-msgstr "Se caută în continuare în celelalte categorii..."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
@@ -18889,8 +19016,8 @@ msgstr "Pachetul de sunet a fost importat cu succes."
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "speech_announce_caption"
-msgid "&Announce:"
-msgstr "&Anunță:"
+msgid "A&nnounce:"
+msgstr "An&unță:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "speech_announce_conversations_update_label"
@@ -18965,8 +19092,8 @@ msgstr "Rostiți &automat mesajele în conversația activă"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "speech_speak_caption"
-msgid "Read messages a&utomatically:"
-msgstr "Citește mesajele a&utomat:"
+msgid "Read &messages automatically:"
+msgstr "Citește &mesajele automat:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "speech_speak_other_conv_label"
@@ -20160,6 +20287,217 @@ msgstr "Vizualizările nu sunt disponibile acum."
 msgctxt "sticker"
 msgid "sticker"
 msgstr "autocolant"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "sticker_animated"
+msgid "animated sticker"
+msgstr "autocolant animat"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "sticker_animated_with_sound"
+msgid "animated sticker with sound"
+msgstr "autocolant animat cu sunet"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "sticker_error_favorite"
+msgid "Couldn't change the favorite stickers"
+msgstr "Autocolantele favorite nu au putut fi modificate"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "sticker_error_load"
+msgid "Couldn't load the stickers"
+msgstr "Autocolantele nu au putut fi încărcate"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "sticker_error_not_found"
+msgid "The sticker's message was not found"
+msgstr "Mesajul autocolantului nu a fost găsit"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "sticker_error_not_sendable"
+msgid "This sticker can't be sent"
+msgstr "Acest autocolant nu poate fi trimis"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "sticker_error_quote_missing"
+msgid "The quoted message was not found, so the sticker was not sent"
+msgstr "Mesajul citat nu a fost găsit, deci autocolantul nu a fost trimis"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "sticker_error_recent"
+msgid "Couldn't remove the sticker from recent"
+msgstr "Autocolantul nu a putut fi eliminat din recente"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "sticker_error_send"
+msgid "Couldn't send the sticker"
+msgstr "Autocolantul nu a putut fi trimis"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "sticker_error_unavailable"
+msgid "Stickers aren't available right now"
+msgstr "Autocolantele nu sunt disponibile acum"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/sticker_picker.py
+msgctxt "sticker_favorite_add"
+msgid "&Add to favorites"
+msgstr "Adaugă la &favorite"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "sticker_favorite_added"
+msgid "Sticker added to favorites"
+msgstr "Autocolant adăugat la favorite"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/sticker_picker.py
+msgctxt "sticker_favorite_remove"
+msgid "&Remove from favorites"
+msgstr "Elimină din fa&vorite"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "sticker_favorite_removed"
+msgid "Sticker removed from favorites"
+msgstr "Autocolant eliminat din favorite"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "sticker_favorite_toggle"
+msgid "Add to or remove from favorite stickers"
+msgstr "Adaugă la autocolantele favorite sau elimină"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/sticker_picker.py
+msgctxt "sticker_favorites"
+msgid "Favorite stickers"
+msgstr "Autocolante favorite"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/sticker_pack_dialog.py
+#: client/ui/dialogs/sticker_picker.py
+msgctxt "sticker_list"
+msgid "Stic&kers:"
+msgstr "Autoc&olante:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/sticker_pack_dialog.py
+msgctxt "sticker_list_empty"
+msgid "No stickers"
+msgstr "Niciun autocolant"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/stickers.py
+#, python-brace-format
+msgctxt "sticker_numbered"
+msgid "sticker {number}"
+msgstr "autocolant {number}"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/sticker_picker.py
+#: client/core/stickers.py
+msgctxt "sticker_pack"
+msgid "sticker pack"
+msgstr "pachet de autocolante"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/sticker_picker.py
+#: client/core/stickers.py
+#, python-brace-format
+msgctxt "sticker_pack_by"
+msgid "by {publisher}"
+msgstr "de {publisher}"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/stickers.py
+#, python-brace-format
+msgctxt "sticker_pack_count"
+msgid "stickers: {count}"
+msgstr "autocolante: {count}"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/sticker_picker.py
+msgctxt "sticker_pack_part_animated"
+msgid "animated"
+msgstr "animat"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "sticker_pack_show"
+msgid "See the stickers"
+msgstr "Vezi autocolantele"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/stickers.py
+msgctxt "sticker_part_ai"
+msgid "made with AI"
+msgstr "creat cu AI"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/stickers.py
+msgctxt "sticker_part_animated"
+msgid "animated"
+msgstr "animat"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/stickers.py
+msgctxt "sticker_part_avatar"
+msgid "avatar"
+msgstr "avatar"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/stickers.py
+msgctxt "sticker_part_premium"
+msgid "premium"
+msgstr "premium"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/stickers.py
+msgctxt "sticker_part_reaction"
+msgid "as a reaction to a message"
+msgstr "ca reacție la un mesaj"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/stickers.py
+msgctxt "sticker_part_sound"
+msgid "with sound"
+msgstr "cu sunet"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/sticker_picker.py
+msgctxt "sticker_picker_title"
+msgid "Stickers"
+msgstr "Autocolante"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/sticker_picker.py
+msgctxt "sticker_recent"
+msgid "Recent stickers"
+msgstr "Autocolante recente"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/sticker_picker.py
+msgctxt "sticker_recent_remove"
+msgid "Remove from rec&ent"
+msgstr "Elimină din &recente"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "sticker_recent_removed"
+msgid "Sticker removed from recent"
+msgstr "Autocolant eliminat din recente"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/sticker_picker.py
+msgctxt "sticker_send"
+msgid "Se&nd"
+msgstr "&Trimite"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "sticker_send_again"
+msgid "Send this sticker again"
+msgstr "Trimite din nou acest autocolant"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/conversation_panel/sticker_sending.py
+msgctxt "sticker_sending"
+msgid "Sending sticker"
+msgstr "Se trimite autocolantul"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/conversation_panel/sticker_sending.py
+msgctxt "sticker_sent"
+msgid "Sticker sent"
+msgstr "Autocolant trimis"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/sticker_picker.py
+msgctxt "sticker_source"
+msgid "&Show:"
+msgstr "&Afișează:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "sticker_with_sound"
@@ -25491,11 +25829,8 @@ msgstr "Sus și Jos se &mută pe rând în caseta de mesaj (necesită repornire)
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_message_field_wrap_columns_label"
-msgid ""
-"Characters per line in the message box, when mo&ving by line (requires a "
-"restart):"
-msgstr ""
-"Caractere pe r&ând în câmpul de mesaj, la mutarea pe rând (după repornire):"
+msgid "Characters per line in the message box, when mo&ving by line:"
+msgstr "Caractere pe r&ând în câmpul de mesaj, la mutarea pe rând:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
@@ -26433,6 +26768,13 @@ msgid "uploading, {pct}% done"
 msgstr "încărcare, {pct}% finalizat"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
+msgctxt "use_saved_copy_as_cache_label"
+msgid "Use the file saved &with Save As instead of the copy WinZapp keeps"
+msgstr ""
+"Folosește fișierul &salvat cu Salvați ca în locul copiei păstrate de WinZapp"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/vb_chat_announcement_dialog.py
 msgctxt "vb_chat_announcement_button"
 msgid "Virtual buffer c&hat announcements..."
@@ -27202,7 +27544,7 @@ msgstr "Rata &de biți a mesajelor vocale (kbps)"
 #: client/ui/dialogs/voice_recording_options.py
 msgctxt "voice_recording_bitrate_stereo_label"
 msgid "Stereo &voice message bitrate (kbps)"
-msgstr "&Rata de biți a mesajelor vocale stereo (kbps)"
+msgstr "Rata de biți a mesajelor vocale stereo (&kbps)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/voice_recording_options.py
@@ -27214,7 +27556,7 @@ msgstr "Automat (folosește canalele dispozitivului)"
 #: client/ui/dialogs/voice_recording_options.py
 msgctxt "voice_recording_channels_label"
 msgid "Voice message &recording channels"
-msgstr "Canalele de &înregistrare a mesajelor vocale"
+msgstr "Canalele de înre&gistrare a mesajelor vocale"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/voice_recording_options.py

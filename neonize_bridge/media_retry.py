@@ -7,13 +7,21 @@ notification, encrypted with the media key, carrying the new `directPath`.
 whatsmeow has both halves; WinZapp's neonize build exports them
 (`send_media_retry`, `decrypt_media_retry`, `MediaRetryEv`; patch neonize 0021).
 
+The request asks the phone to keep the media key (whatsmeow patch 0020): without
+it the phone encrypts the new upload under a random key its answer does not
+carry, and the file has the right size but fails the HMAC (issues #766, #1254;
+`right_size_wrong_mac`). Seeing that again means the DLL is an older one, or the
+phone's WhatsApp ignores the field.
+
 `download_async` is what `GET /message/get-media` (server.py) calls: it tries the
 download as before and, only when it failed with an expired-link answer,
 asks the phone, waits for its answer (`TIMEOUT`), opens it and downloads again
 from the new path. A phone that no longer has the file answers "not found", and
 the error then carries a 404 so `transfers.status_for_download_error` answers
-410 (the client remembers the media as expired). Any other failure is raised
-as it was. A build without the calls (an older neonize) never retries.
+410 (the client remembers the media as expired). A request that never left (the
+session stopped meanwhile) is `PhoneNotAsked`, a 500: the media may still be on
+the phone. Any other failure is raised as it was. A build without the calls (an
+older neonize) never retries.
 
 Pure functions at the top (tested in test_media_retry.py). Nothing here logs a
 JID, a name or a key.
@@ -22,6 +30,7 @@ import asyncio
 import base64
 import logging
 import os
+import re
 import tempfile
 import threading
 import time
@@ -42,7 +51,11 @@ BUDGET = 55.0
 MIN_SECOND_ASK = 5.0
 _clock = time.monotonic
 #: the answers of a link that expired (the others are real faults)
-EXPIRED_MARKS = ("404", "410", "403", "not found", "forbidden")
+EXPIRED_MARKS = re.compile(r"\b(?:403|404|410)\b|not found|forbidden")
+#: a network fault quotes the address, whose path may hold any of those numbers
+_ADDRESS = re.compile(r"https?://\S+")
+#: neonize's error of a session that is not running: nothing about the media
+_NO_CLIENT = "client not found"
 MEDIA_FIELDS = ("imageMessage", "videoMessage", "audioMessage", "documentMessage",
                 "stickerMessage", "ptvMessage")
 
@@ -59,6 +72,12 @@ class PhoneDidNotAnswer(RuntimeError):
     the media as expired)."""
 
     code = "media_retry_no_answer"
+
+
+class PhoneNotAsked(RuntimeError):
+    """The request never left: the session stopped, or is not connected. That
+    says nothing about the media, so the route answers 500, never the 410 of
+    the expired link that led here."""
 
 
 class RetriedUnreadable(RuntimeError):
@@ -99,8 +118,8 @@ def failure_code(error) -> str:
 
 
 def is_expired_error(error) -> bool:
-    text = str(error).lower()
-    return any(mark in text for mark in EXPIRED_MARKS)
+    text = _ADDRESS.sub("", str(error).lower())
+    return _NO_CLIENT not in text and bool(EXPIRED_MARKS.search(text))
 
 
 def parse_serialized(msgid: str):
@@ -295,7 +314,9 @@ def fetch_retried(client, message, direct_path: str) -> bytes:
 
 class Answers:
     """The phone's answers by message id: `expect` before asking, `deliver` from
-    neonize's thread (`MediaRetryEv`), read on a worker thread."""
+    neonize's thread (`MediaRetryEv`), read on a worker thread. Several may wait
+    for the same message (one forward per target, a download at the same time):
+    an answer is for all of them, and each forgets only its own wait."""
 
     def __init__(self):
         self._lock = threading.Lock()
@@ -304,19 +325,22 @@ class Answers:
     def expect(self, msg_id):
         slot = {"event": threading.Event(), "answer": None}
         with self._lock:
-            self._waiting[msg_id] = slot
+            self._waiting.setdefault(msg_id, []).append(slot)
         return slot
 
     def deliver(self, msg_id, answer):
         with self._lock:
-            slot = self._waiting.get(msg_id)
-        if slot is not None:
-            slot["answer"] = answer
-            slot["event"].set()
+            slots = [slot for slot in self._waiting.get(msg_id, ())
+                     if not slot["event"].is_set()]
+            for slot in slots:
+                slot["answer"] = answer
+                slot["event"].set()
 
-    def forget(self, msg_id):
+    def forget(self, msg_id, slot):
         with self._lock:
-            self._waiting.pop(msg_id, None)
+            left = [other for other in self._waiting.pop(msg_id, ()) if other is not slot]
+            if left:
+                self._waiting[msg_id] = left
 
     def waiting(self, msg_id):
         with self._lock:
@@ -332,12 +356,13 @@ def ask_phone(client, answers, parsed, media, timeout=TIMEOUT):
     try:
         sent = client.send_media_retry(retry_request(parsed, media_key))
         if sent.get("error"):
-            raise RuntimeError("media retry not sent")
+            raise PhoneNotAsked("media retry not sent (%s)" % (
+                "session not running" if _NO_CLIENT in str(sent["error"]) else "refused"))
         if not slot["event"].wait(timeout):
             raise PhoneDidNotAnswer("the phone did not answer the media retry")
         opened = client.decrypt_media_retry(decrypt_request(slot["answer"], media_key))
     finally:
-        answers.forget(parsed[2])
+        answers.forget(parsed[2], slot)
     if opened.get("error"):
         raise RuntimeError("media retry answer could not be opened")
     result = opened.get("result")
@@ -353,17 +378,20 @@ def ask_phone(client, answers, parsed, media, timeout=TIMEOUT):
 
 async def _ask(loop, s, answers, parsed, media, error, timeout):
     """`ask_phone` on a worker thread. A failure that is not the phone's own
-    "gone" or "no answer" gives up with the download's original `error`."""
+    "gone" or "no answer", nor a session that is not there to ask, gives up with
+    the download's original `error`."""
     try:
         return await loop.run_in_executor(
             None, ask_phone, s.client, answers, parsed, media, timeout)
     except MediaGone:
         raise
-    except PhoneDidNotAnswer as retry_error:
+    except (PhoneDidNotAnswer, PhoneNotAsked) as retry_error:
         log.info("media retry gave up: %s", retry_error)
         raise
     except Exception as retry_error:
         log.info("media retry gave up: %s", retry_error)
+        if s.client is None or _NO_CLIENT in str(retry_error).lower():
+            raise PhoneNotAsked("the session stopped during the media retry") from error
         raise error
 
 
@@ -374,38 +402,47 @@ async def download_async(s, message, msgid, download):
     try:
         return await download(message)
     except Exception as error:
-        answers = getattr(s, "media_retries", None)
-        parsed = parse_serialized(msgid)
-        media = media_of(message)
-        if (answers is None or parsed is None or media is None
-                or not is_expired_error(error) or not has_retry(s.client)):
-            raise
-        log.info("media retry: asking the phone")
-        started = _clock()
-        loop = asyncio.get_running_loop()
-        path = await _ask(loop, s, answers, parsed, media, error, TIMEOUT)
-        if has_retried_download(s.client):
-            try:
-                return await loop.run_in_executor(
-                    None, fetch_retried, s.client, message, path)
-            except RetriedUnreadable as unreadable:
-                if unreadable.whole:
-                    log.info("media retry: the re-upload has the right size but not "
-                             "the message's key; not asking again")
-                    raise
-                # WhatsApp Web asks once more when the re-upload does not match
-                # (WAWebMediaMmsV4Download, isFinalRmrRetry): the phone may
-                # have served a copy it was still writing. Then it gives up.
-                left = BUDGET - (_clock() - started)
-                if left < MIN_SECOND_ASK:
-                    log.info("media retry: the re-upload could not be opened; "
-                             "no time left to ask once more")
-                    raise
-                log.info("media retry: the re-upload could not be opened; asking once more")
-                path = await _ask(loop, s, answers, parsed, media, error, min(TIMEOUT, left))
-                return await loop.run_in_executor(
-                    None, fetch_retried, s.client, message, path)
-        return await download(with_new_path(message, path))
+        return await recover_async(s, message, msgid, download, error)
+
+
+async def recover_async(s, message, msgid, download, error):
+    """The part of `download_async` after a download that failed with `error`:
+    raises it when the phone cannot be asked."""
+    answers = getattr(s, "media_retries", None)
+    parsed = parse_serialized(msgid)
+    media = media_of(message)
+    if answers is None or parsed is None or media is None or not is_expired_error(error):
+        raise error
+    if s.client is None:
+        raise PhoneNotAsked("the session stopped before the media retry") from error
+    if not has_retry(s.client):
+        raise error
+    log.info("media retry: asking the phone")
+    started = _clock()
+    loop = asyncio.get_running_loop()
+    path = await _ask(loop, s, answers, parsed, media, error, TIMEOUT)
+    if has_retried_download(s.client):
+        try:
+            return await loop.run_in_executor(
+                None, fetch_retried, s.client, message, path)
+        except RetriedUnreadable as unreadable:
+            if unreadable.whole:
+                log.info("media retry: the re-upload has the right size but not "
+                         "the message's key; not asking again")
+                raise
+            # WhatsApp Web asks once more when the re-upload does not match
+            # (WAWebMediaMmsV4Download, isFinalRmrRetry): the phone may
+            # have served a copy it was still writing. Then it gives up.
+            left = BUDGET - (_clock() - started)
+            if left < MIN_SECOND_ASK:
+                log.info("media retry: the re-upload could not be opened; "
+                         "no time left to ask once more")
+                raise
+            log.info("media retry: the re-upload could not be opened; asking once more")
+            path = await _ask(loop, s, answers, parsed, media, error, min(TIMEOUT, left))
+            return await loop.run_in_executor(
+                None, fetch_retried, s.client, message, path)
+    return await download(with_new_path(message, path))
 
 
 def register_events(cli, s):

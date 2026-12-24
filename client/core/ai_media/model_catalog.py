@@ -18,7 +18,8 @@ class ModelOption:
 
     @property
     def label(self):
-        return f"{self.name} ({self.id})"
+        # A server the person runs names its models by their id alone.
+        return self.id if self.name == self.id else f"{self.name} ({self.id})"
 
 
 # Exact IDs, not prefix guesses: the list endpoints do not expose complete

@@ -380,7 +380,7 @@ msgstr "&Sanal arabelleği etkinleştir (genel okuma tuşları)"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "accessibility_virtual_buffer_toasts_label"
-msgid "Show Wi&ndows notifications while the virtual buffer is on"
+msgid "Show &Windows notifications while the virtual buffer is on"
 msgstr "Sanal ara&bellek açıkken Windows bildirimlerini göster"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -642,6 +642,18 @@ msgstr "Günlük &düzeyi:"
 msgctxt "advanced_log_level_warning"
 msgid "Warnings and errors"
 msgstr "Uyarılar ve hatalar"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/unnamed_contacts_options.py
+msgctxt "advanced_unnamed_cache_check"
+msgid "&Do not ask WhatsApp again, for a while, about people without a name"
+msgstr "WhatsApp'ta adı olmayan &kişileri bir süre yeniden sorma"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/unnamed_contacts_options.py
+msgctxt "advanced_unnamed_cache_minutes_label"
+msgid "&Time before asking again, in minutes (1 to 1440):"
+msgstr "Yeniden sormadan önce geç&ecek süre, dakika olarak (1 - 1440):"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/ui/dialogs/advanced_tab.py
 msgctxt "advanced_wpp_all_updates_check"
@@ -1019,6 +1031,15 @@ msgstr ""
 "pencereyi kapatın."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "ai_error_local_no_url"
+msgid ""
+"This server has no usual address. Type the one it shows when it starts, with"
+" the port, such as http://localhost:5273/v1."
+msgstr ""
+"Bu sunucunun alışılmış bir adresi yok. Başlarken gösterdiği adresi bağlantı "
+"noktasıyla birlikte yazın, örneğin http://localhost:5273/v1."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_error_local_url"
 msgid ""
 "The server address is not valid. Use http://localhost or http://127.0.0.1 "
@@ -1241,6 +1262,17 @@ msgid ""
 msgstr ""
 "Çevrimdışı model bu bilgisayarda yok. \"Mesaj çevirisi\" ayarlarındaki "
 "\"Modeli indir\" düğmesiyle indirin."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "ai_error_translation_url"
+msgid ""
+"The server address is not valid. Use http:// for this computer or another "
+"one on your network, or an https:// address, without a user name, password "
+"or parameters."
+msgstr ""
+"Sunucu adresi geçerli değil. Bu bilgisayar veya ağınızdaki başka bir "
+"bilgisayar için http:// ya da https:// ile başlayan bir adres kullanın; "
+"kullanıcı adı, parola veya parametre olmasın."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_fast"
@@ -1483,13 +1515,27 @@ msgstr ""
 "doğrulamaz."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "ai_local_key"
+msgid "API &key (only if the server asks for one)"
+msgstr "API a&nahtarı (yalnızca sunucu isterse)"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "ai_local_key_removed"
+msgid ""
+"The saved API key was for the previous address and is removed with it. If "
+"the new server asks for a key, type it in the API key field."
+msgstr ""
+"Kayıtlı API anahtarı önceki adrese aitti ve onunla birlikte kaldırılır. Yeni"
+" sunucu anahtar isterse API anahtarı alanına yazın."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_local_models_empty"
 msgid ""
-"The server reports no installed models. Install one in Ollama or LM Studio, "
-"or type its identifier in the Model identifier field."
+"The server reports no models. Install or load one in the server's own "
+"program, or type its identifier in the Model identifier field."
 msgstr ""
-"Sunucu kurulu bir model bildirmiyor. Ollama veya LM Studio'da bir model "
-"kurun ya da kimliğini Model kimliği alanına yazın."
+"Sunucu hiçbir model bildirmiyor. Sunucunun kendi programında bir model kurun"
+" veya yükleyin ya da kimliğini Model kimliği alanına yazın."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_local_no_model"
@@ -1503,27 +1549,29 @@ msgstr ""
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_local_provider_note"
 msgid ""
-"A language model that runs on your own computer or network. It needs no API "
-"key, and nothing is sent to an online provider while the address is this "
-"computer. Choose a model you installed (a vision model to describe "
-"pictures). It takes pictures, stickers, video frames and text, not voice "
-"messages or PDFs. Without a chosen model, WinZapp does not use it."
+"A language model that runs on your own computer or network. It usually needs"
+" no API key; fill it in only if your server asks for one. Nothing is sent to"
+" an online provider while the address is this computer. Choose a model you "
+"installed (a vision model to describe pictures). It takes text and, when the"
+" server and the model support them, pictures, stickers and video frames, not"
+" voice messages or PDFs. Without a chosen model, WinZapp does not use it."
 msgstr ""
-"Kendi bilgisayarınızda veya ağınızda çalışan bir dil modeli. API anahtarı "
-"gerektirmez ve adres bu bilgisayar olduğu sürece çevrimiçi bir sağlayıcıya "
-"hiçbir şey gönderilmez. Kurduğunuz bir model seçin (görselleri betimlemek "
-"için bir görü modeli). Fotoğrafları, çıkartmaları, video karelerini ve metni"
-" kabul eder; sesli mesajları ve PDF'leri kabul etmez. Model seçilmezse "
-"WinZapp onu kullanmaz."
+"Kendi bilgisayarınızda veya ağınızda çalışan bir dil modeli. Genellikle API "
+"anahtarı gerektirmez; yalnızca sunucunuz isterse doldurun. Adres bu "
+"bilgisayar olduğu sürece çevrimiçi bir sağlayıcıya hiçbir şey gönderilmez. "
+"Kurduğunuz bir model seçin (görselleri betimlemek için bir görü modeli). "
+"Metni ve sunucu ile model destekliyorsa fotoğrafları, çıkartmaları ve video "
+"karelerini kabul eder; sesli mesajları ve PDF'leri kabul etmez. Model "
+"seçilmezse WinZapp onu kullanmaz."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_local_remote_notice"
 msgid ""
-"Ollama or LM Studio is set to an address that is not on this computer: what "
-"is sent goes to that server, and whoever runs it can read it."
+"The model server you set up has an address that is not on this computer: "
+"what is sent goes to that server, and whoever runs it can read it."
 msgstr ""
-"Ollama veya LM Studio, bu bilgisayarda olmayan bir adrese ayarlı: "
-"gönderilenler o sunucuya gider ve sunucuyu işleten kişi bunları okuyabilir."
+"Ayarladığınız model sunucusunun adresi bu bilgisayarda değil: gönderilenler "
+"o sunucuya gider ve sunucuyu işleten kişi bunları okuyabilir."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_local_remote_warning"
@@ -1548,6 +1596,11 @@ msgstr "model seçili, bulutta çalışıyor"
 msgctxt "ai_local_state_no_model"
 msgid "no model chosen, not used"
 msgstr "model seçilmedi, kullanılmıyor"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "ai_local_state_no_url"
+msgid "no address, not used"
+msgstr "adres yok, kullanılmıyor"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_local_state_ready"
@@ -3053,6 +3106,12 @@ msgctxt "attachment_scheduled_list"
 msgid "Scheduled messages"
 msgstr "Zamanlanmış iletiler"
 
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/conversation_panel/attachments.py
+msgctxt "attachment_sticker"
+msgid "Sticker"
+msgstr "Çıkartma"
+
 #: translations/en-US/LC_MESSAGES/winzapp.po client/main_window/sending.py
 #: client/status_tab/status_voice.py
 msgctxt "audio_convert_failed"
@@ -3060,7 +3119,7 @@ msgid "Could not convert the audio to a format accepted by WhatsApp."
 msgstr "Ses, WhatsApp tarafından kabul edilen bir biçime dönüştürülemedi."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
+#: client/ui/dialogs/input_device_choices.py
 msgctxt "audio_default_input_device"
 msgid "Default recording device"
 msgstr "Varsayılan kayıt cihazı"
@@ -3127,7 +3186,7 @@ msgstr "Efekt &çıkış cihazı (uyarılar / sesler)"
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "audio_hidden_controls_caption"
 msgid "&Hide while media plays:"
-msgstr "Oyn&atırken gizle:"
+msgstr "Oynat&ırken gizle:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "audio_hide_progress_bar"
@@ -3179,7 +3238,7 @@ msgstr "Bu ses oynatılamadı."
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "audio_playback_options_caption"
-msgid "Pl&ayback:"
+msgid "Playbac&k:"
 msgstr "&Oynatma:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/ui/accessible.py
@@ -6254,6 +6313,8 @@ msgstr "Seçili sohbetleri temizle"
 #: client/ui/dialogs/profile_picture_dialog.py
 #: client/ui/dialogs/reactions_dialog.py client/ui/dialogs/shortcuts_dialog.py
 #: client/ui/dialogs/starred_messages.py
+#: client/ui/dialogs/sticker_pack_dialog.py
+#: client/ui/dialogs/sticker_picker.py
 #: client/ui/dialogs/storage_manager_views.py
 #: client/ui/dialogs/transcription_result.py client/ui/media_viewer.py
 msgctxt "close"
@@ -7569,7 +7630,7 @@ msgstr ""
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/connect_engine.py client/ui/dialogs/engine_picker.py
 msgctxt "connection_engine_label"
-msgid "Connection &engine:"
+msgid "Co&nnection engine:"
 msgstr "Bağlantı &motoru:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -9260,8 +9321,7 @@ msgstr "Yeniden yüklemeye zorla"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "foreground_sound_active_label"
-msgid ""
-"Sound for messages in the open chat while WinZapp is in the foreground:"
+msgid "Sound for open chat messages while WinZapp is in the foreground:"
 msgstr "WinZapp ön plandayken açık sohbetteki mesajların sesi:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -9314,6 +9374,13 @@ msgstr "Mesaj iletilemedi"
 msgctxt "forward_failed_multiple"
 msgid "Could not forward the message to: {names}"
 msgstr "Mesaj şu kişilere iletilemedi: {names}"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/conversation_panel/forwarding.py
+#, python-brace-format
+msgctxt "forward_hidden_selected"
+msgid "Selected outside this search: {names}"
+msgstr "Bu aramanın dışında seçili: {names}"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/forwarding.py
@@ -9383,6 +9450,12 @@ msgid "Forward selected messages"
 msgstr "Seçili mesajları ilet"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/conversation_panel/forwarding.py
+msgctxt "forward_still_running"
+msgid "Still forwarding. Please wait."
+msgstr "Hâlâ iletiliyor. Lütfen bekleyin."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "general_notifications_button"
 msgid "&Notifications"
 msgstr "B&ildirimler"
@@ -9433,6 +9506,45 @@ msgstr "{first} ve {second}"
 msgctxt "group_activity_comma"
 msgid "{first}, {second}"
 msgstr "{first}, {second}"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "group_add_refused_community_full"
+msgid "{names} could not be added because the community is full."
+msgstr "{names} eklenemedi çünkü topluluk dolu."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "group_add_refused_group_full"
+msgid "{names} could not be added because the group is full."
+msgstr "{names} eklenemedi çünkü grup dolu."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "group_add_refused_invite_blocked"
+msgid ""
+"WhatsApp did not let you add {names}: their privacy settings do not allow "
+"you to add them to groups, and WhatsApp refused to create an invitation for "
+"them. Send them the group's invite link, or ask an admin to add them."
+msgstr ""
+"WhatsApp {names} kişisini eklemenize izin vermedi: bu kişinin gizlilik "
+"ayarları onu gruplara eklemenize izin vermiyor ve WhatsApp bir davet "
+"oluşturmayı reddetti. Ona grubun davet bağlantısını gönderin veya bir "
+"yöneticiden eklemesini isteyin."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "group_add_refused_left_recently"
+msgid "{names} could not be added because they left the group recently."
+msgstr "{names} gruptan yakın zamanda ayrıldığı için eklenemedi."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "group_add_refused_removed_by_admin"
+msgid ""
+"{names} could not be added because an admin removed them from the group "
+"before."
+msgstr "{names}, bir yönetici daha önce gruptan çıkardığı için eklenemedi."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/conversation_data_dialog.py
@@ -12113,7 +12225,7 @@ msgstr "Özgün mesaja git"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "media_max_days_label"
-msgid "Do&wnload media from up to (days): 0 = unlimited"
+msgid "Download media from up &to (days): 0 = unlimited"
 msgstr "En &fazla şu güne kadar olan medyaları indir (gün): 0 = sınırsız"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -14777,12 +14889,9 @@ msgstr "Videolar&ın süresini iner inmez bul"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "profile_backup_close_hours_label"
-msgid ""
-"&Minimum time between profile backups taken when closing WinZapp (hours, 0 ="
-" on every close)"
+msgid "&Minimum hours between profile backups on closing (0 = every time)"
 msgstr ""
-"Wi&nZapp kapatılırken alınan profil yedeklemeleri arasındaki en kısa süre "
-"(saat, 0 = her kapanışta)"
+"Kapa&nışta profil yedekleri arasındaki en kısa süre (saat, 0 = her zaman)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/main_window/session_lifecycle.py
@@ -14860,7 +14969,7 @@ msgstr "Profil şu anda yedeklenemedi. Önceki yedek korundu."
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "profile_backup_live_hours_label"
 msgid "&Time between backups while WinZapp is open (hours)"
-msgstr "WinZapp &açıkken yedeklemeler arasındaki süre (saat)"
+msgstr "WinZapp açıkken &yedeklemeler arasındaki süre (saat)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
@@ -15698,6 +15807,17 @@ msgstr "Farklı kaydet..."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/media_files.py
+#, python-brace-format
+msgctxt "save_as_disk_full"
+msgid ""
+"There is not enough free space on {drive} to save the file. Free some space "
+"and try again."
+msgstr ""
+"{drive} üzerinde dosyayı kaydetmek için yeterli boş alan yok. Biraz yer açıp"
+" yeniden deneyin."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/conversation_panel/media_files.py
 #: client/ui/dialogs/starred_row_actions.py
 msgctxt "save_as_nothing_to_save"
 msgid "This message has no file to save"
@@ -15708,6 +15828,13 @@ msgstr "Bu mesajda kaydedilecek bir dosya yok"
 msgctxt "save_as_nothing_to_save_bulk"
 msgid "None of the selected messages has a file to save"
 msgstr "Seçili mesajların hiçbirinde kaydedilecek bir dosya yok"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/conversation_panel/media_files.py
+#, python-brace-format
+msgctxt "save_as_write_failed"
+msgid "Could not save the file in {folder}."
+msgstr "Dosya {folder} klasörüne kaydedilemedi."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/media_files.py
@@ -16465,12 +16592,6 @@ msgstr "Ayarlar kaydedilirken bir hata oluştu:"
 msgctxt "settings_search_label"
 msgid "&Search settings"
 msgstr "Ayarlarda &ara"
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/dialogs/settings_dialog.py
-msgctxt "settings_search_loading"
-msgid "Still searching the other categories..."
-msgstr "Diğer kategoriler aranıyor..."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
@@ -18718,8 +18839,8 @@ msgstr "Ses paketi başarıyla içe aktarıldı."
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "speech_announce_caption"
-msgid "&Announce:"
-msgstr "&Duyur:"
+msgid "A&nnounce:"
+msgstr "Du&yur:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "speech_announce_conversations_update_label"
@@ -18791,8 +18912,8 @@ msgstr "&Etkin sohbetteki mesajları otomatik olarak seslendir"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "speech_speak_caption"
-msgid "Read messages a&utomatically:"
-msgstr "Mesajları o&tomatik oku:"
+msgid "Read &messages automatically:"
+msgstr "&Mesajları otomatik oku:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "speech_speak_other_conv_label"
@@ -19969,6 +20090,217 @@ msgstr "Görüntüleyenler şu anda kullanılamıyor."
 msgctxt "sticker"
 msgid "sticker"
 msgstr "çıkartma"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "sticker_animated"
+msgid "animated sticker"
+msgstr "hareketli çıkartma"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "sticker_animated_with_sound"
+msgid "animated sticker with sound"
+msgstr "sesli hareketli çıkartma"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "sticker_error_favorite"
+msgid "Couldn't change the favorite stickers"
+msgstr "Favori çıkartmalar değiştirilemedi"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "sticker_error_load"
+msgid "Couldn't load the stickers"
+msgstr "Çıkartmalar yüklenemedi"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "sticker_error_not_found"
+msgid "The sticker's message was not found"
+msgstr "Çıkartmanın mesajı bulunamadı"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "sticker_error_not_sendable"
+msgid "This sticker can't be sent"
+msgstr "Bu çıkartma gönderilemez"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "sticker_error_quote_missing"
+msgid "The quoted message was not found, so the sticker was not sent"
+msgstr "Alıntılanan mesaj bulunamadığından çıkartma gönderilmedi"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "sticker_error_recent"
+msgid "Couldn't remove the sticker from recent"
+msgstr "Çıkartma son kullanılanlardan kaldırılamadı"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "sticker_error_send"
+msgid "Couldn't send the sticker"
+msgstr "Çıkartma gönderilemedi"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "sticker_error_unavailable"
+msgid "Stickers aren't available right now"
+msgstr "Çıkartmalar şu anda kullanılamıyor"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/sticker_picker.py
+msgctxt "sticker_favorite_add"
+msgid "&Add to favorites"
+msgstr "&Favorilere ekle"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "sticker_favorite_added"
+msgid "Sticker added to favorites"
+msgstr "Çıkartma favorilere eklendi"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/sticker_picker.py
+msgctxt "sticker_favorite_remove"
+msgid "&Remove from favorites"
+msgstr "Favorilerden kal&dır"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "sticker_favorite_removed"
+msgid "Sticker removed from favorites"
+msgstr "Çıkartma favorilerden kaldırıldı"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "sticker_favorite_toggle"
+msgid "Add to or remove from favorite stickers"
+msgstr "Favori çıkartmalara ekle veya kaldır"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/sticker_picker.py
+msgctxt "sticker_favorites"
+msgid "Favorite stickers"
+msgstr "Favori çıkartmalar"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/sticker_pack_dialog.py
+#: client/ui/dialogs/sticker_picker.py
+msgctxt "sticker_list"
+msgid "Stic&kers:"
+msgstr "Çıkart&malar:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/sticker_pack_dialog.py
+msgctxt "sticker_list_empty"
+msgid "No stickers"
+msgstr "Çıkartma yok"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/stickers.py
+#, python-brace-format
+msgctxt "sticker_numbered"
+msgid "sticker {number}"
+msgstr "çıkartma {number}"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/sticker_picker.py
+#: client/core/stickers.py
+msgctxt "sticker_pack"
+msgid "sticker pack"
+msgstr "çıkartma paketi"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/sticker_picker.py
+#: client/core/stickers.py
+#, python-brace-format
+msgctxt "sticker_pack_by"
+msgid "by {publisher}"
+msgstr "yayıncı: {publisher}"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/stickers.py
+#, python-brace-format
+msgctxt "sticker_pack_count"
+msgid "stickers: {count}"
+msgstr "çıkartmalar: {count}"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/sticker_picker.py
+msgctxt "sticker_pack_part_animated"
+msgid "animated"
+msgstr "hareketli"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "sticker_pack_show"
+msgid "See the stickers"
+msgstr "Çıkartmaları gör"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/stickers.py
+msgctxt "sticker_part_ai"
+msgid "made with AI"
+msgstr "yapay zekâ ile yapıldı"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/stickers.py
+msgctxt "sticker_part_animated"
+msgid "animated"
+msgstr "hareketli"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/stickers.py
+msgctxt "sticker_part_avatar"
+msgid "avatar"
+msgstr "avatar"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/stickers.py
+msgctxt "sticker_part_premium"
+msgid "premium"
+msgstr "premium"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/stickers.py
+msgctxt "sticker_part_reaction"
+msgid "as a reaction to a message"
+msgstr "bir mesaja tepki olarak"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/stickers.py
+msgctxt "sticker_part_sound"
+msgid "with sound"
+msgstr "sesli"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/sticker_picker.py
+msgctxt "sticker_picker_title"
+msgid "Stickers"
+msgstr "Çıkartmalar"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/sticker_picker.py
+msgctxt "sticker_recent"
+msgid "Recent stickers"
+msgstr "Son kullanılan çıkartmalar"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/sticker_picker.py
+msgctxt "sticker_recent_remove"
+msgid "Remove from rec&ent"
+msgstr "Son kullanılanlardan kaldı&r"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "sticker_recent_removed"
+msgid "Sticker removed from recent"
+msgstr "Çıkartma son kullanılanlardan kaldırıldı"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/sticker_picker.py
+msgctxt "sticker_send"
+msgid "Se&nd"
+msgstr "Gönd&er"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "sticker_send_again"
+msgid "Send this sticker again"
+msgstr "Bu çıkartmayı yeniden gönder"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/conversation_panel/sticker_sending.py
+msgctxt "sticker_sending"
+msgid "Sending sticker"
+msgstr "Çıkartma gönderiliyor"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/conversation_panel/sticker_sending.py
+msgctxt "sticker_sent"
+msgid "Sticker sent"
+msgstr "Çıkartma gönderildi"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/sticker_picker.py
+msgctxt "sticker_source"
+msgid "&Show:"
+msgstr "&Göster:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "sticker_with_sound"
@@ -25220,12 +25552,9 @@ msgstr ""
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_message_field_wrap_columns_label"
-msgid ""
-"Characters per line in the message box, when mo&ving by line (requires a "
-"restart):"
+msgid "Characters per line in the message box, when mo&ving by line:"
 msgstr ""
-"Mesaj kutusun&da satır başına karakter sayısı, satır satır gezinirken "
-"(yeniden başlatınca geçerli):"
+"Mesaj kutusun&da satır başına karakter sayısı, satır satır gezinirken:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
@@ -26139,6 +26468,13 @@ msgstr "Sohbetler güncelleniyor"
 msgctxt "uploading_progress"
 msgid "uploading, {pct}% done"
 msgstr "yükleniyor, {pct}% tamamlandı"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
+msgctxt "use_saved_copy_as_cache_label"
+msgid "Use the file saved &with Save As instead of the copy WinZapp keeps"
+msgstr ""
+"Farklı kaydet ile kaydedilen dosyayı WinZapp'ın tuttuğu kopya &yerine kullan"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/vb_chat_announcement_dialog.py

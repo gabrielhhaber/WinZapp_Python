@@ -748,6 +748,9 @@ def test_connection_probe_has_its_own_waiting_status_and_ignores_stale_callbacks
                              model=Control("gemini-3.8-flash"), _current_key=lambda: "synthetic-key",
                              status=Control(), _t=lambda key: key,
                              _cancel_model_list=lambda: cancelled.append(True))
+    spoken = []
+    window.main_window = SimpleNamespace(output=spoken.append)
+    window._tell = lambda text: AIProviderDialog._tell(window, text)
     window._tested = lambda generation, error: AIProviderDialog._tested(window, generation, error)
     monkeypatch.setattr(module, "submit", lambda *args: queued.append(args))
     AIProviderDialog._test(window, None)
@@ -756,10 +759,10 @@ def test_connection_probe_has_its_own_waiting_status_and_ignores_stale_callbacks
     window._tested(window._probe_generation - 1, "ai_error_network")
     assert window.status.value == "ai_connection_loading"
     window._tested(window._probe_generation, error)
-    assert window.status.value == expected
+    assert window.status.value == expected and spoken == [expected]
     window._alive = False
     window._tested(window._probe_generation, "ai_error_network")
-    assert window.status.value == expected
+    assert window.status.value == expected and spoken == [expected]
 
 
 def test_settings_guidance_has_a_distinct_readable_name_and_keeps_profile_selection():

@@ -12,6 +12,7 @@ import os
 import threading
 import wx
 from core.clipboard_files import make_copy_folder
+from core.media_save import is_usable_cache_file
 from core.utils import decrypt_bytes
 from ui.conversation_panel.bulk_copy_plan import unique_copy_name
 from ui.conversation_panel.media_paths import cached_media_path
@@ -81,7 +82,7 @@ class BulkCopyFilesMixin:
             msg_id = (msg.get("key") or {}).get("id", "")
             media_path = cached_media_path(msg_type, msg_id)
             try:
-                if not os.path.isfile(media_path):
+                if not is_usable_cache_file(media_path):
                     if not getattr(mw, "_wa_connected", False):
                         failed += 1
                         continue

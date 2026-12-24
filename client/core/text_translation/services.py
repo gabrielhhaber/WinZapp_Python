@@ -29,6 +29,7 @@ import re
 from urllib.parse import quote, urlsplit
 
 from core.ai_media.errors import DescriptionError
+from core.ai_media.local_url import is_loopback_host
 from core.ai_media.providers import Request
 from core.ai_media.service import post_answer
 
@@ -91,20 +92,20 @@ def _local_host(host):
 
 
 def service_base(value):
-    """A LibreTranslate address, normalised; DescriptionError("request") when
-    it is not one WinZapp sends text to."""
+    """A LibreTranslate address, normalised; DescriptionError("translation_url")
+    when it is not one WinZapp sends text to."""
     value = str(value or "").strip()
     try:
         parts = urlsplit(value)
         host = parts.hostname
         port = parts.port
     except (AttributeError, ValueError):
-        raise DescriptionError("request") from None
+        raise DescriptionError("translation_url") from None
     if (not host or parts.username is not None or parts.password is not None
             or parts.query or parts.fragment or "\\" in value
             or any(char.isspace() or ord(char) < 32 for char in value)
             or not (parts.scheme == "https" or (parts.scheme == "http" and _local_host(host)))):
-        raise DescriptionError("request")
+        raise DescriptionError("translation_url")
     authority = f"[{host}]" if ":" in host else host
     if port is not None:
         authority += f":{port}"
@@ -137,7 +138,9 @@ def build_request(service, key, text, target, source=None, base_url="", region="
         body = {"q": text, "source": origin or "auto", "target": to, "format": "text"}
         if key:
             body["api_key"] = key
-        return (Request(service_base(base_url) + "/translate", {}, body),
+        base = service_base(base_url)
+        return (Request(base + "/translate", {}, body,
+                        loopback=is_loopback_host(urlsplit(base).hostname)),
                 lambda answer: _first(answer, "translatedText"))
     if service == DEEPL:
         host = "api-free.deepl.com" if key.endswith(":fx") else "api.deepl.com"

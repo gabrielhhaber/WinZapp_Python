@@ -62,7 +62,8 @@ def finish_catalogue_setup(api_dir, snapshot, state_dir, *, cancelled=lambda: Fa
 
     /latest outside the supported major/range is explicitly 'unsupported', not
     evidence of freshness. We do not resolve a whole changing dependency graph
-    just to refresh the HTML catalogue. Missing new dependencies likewise remain
+    just to refresh the HTML catalogue: a direct dependency the registry can
+    supply comes along (core/wa_version_dependencies.py), anything deeper stays
     an explicit skipped-deps result, with the previous working copy retained.
     """
     if cancelled():

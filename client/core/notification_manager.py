@@ -47,12 +47,13 @@ from app_paths import _is_frozen
 from core.i18n import I18n
 from core.mention_all import says_everyone
 from core.view_once import VIEW_ONCE_UNAVAILABLE_TYPE
-from core.sticker_sound import label_key
+from core.stickers import kind_key
 from core.commerce import message_label as commerce_message_label
 from core.message_queue import PendingMessage
 from core.notification_ids import account_group, chat_tag, load_secret, stale_tags
 from core.notification_ledger import NotificationLedger
-from core.utils import has_binary_signature, link_preview_text, is_voice_message, video_label
+from core.utils import (
+    CONTEXT_SUB_KEYS, has_binary_signature, link_preview_text, is_voice_message, video_label)
 
 
 def _notif_duration(seconds) -> str:
@@ -90,9 +91,7 @@ def _extract_context_info(msg: dict) -> dict:
     if ctx and isinstance(ctx, dict):
         return ctx
     msg_obj = msg.get("message") or {}
-    for sub_key in ("extendedTextMessage", "audioMessage", "imageMessage",
-                    "videoMessage", "documentMessage", "stickerMessage",
-                    "contactMessage", "locationMessage"):
+    for sub_key in CONTEXT_SUB_KEYS:
         sub = msg_obj.get(sub_key)
         if sub and isinstance(sub, dict):
             ctx = sub.get("contextInfo")
@@ -314,7 +313,12 @@ def format_notification_body(msg: dict, main_window, i18n) -> str:
 
     # ── Sticker ───────────────────────────────────────────────────────────────
     if msg_type == "stickerMessage":
-        return i18n.t(label_key(msg_obj.get("stickerMessage")))
+        return i18n.t(kind_key(msg_obj.get("stickerMessage")))
+
+    # ── Sticker pack shared in the chat ───────────────────────────────────────
+    if msg_type == "stickerPackMessage":
+        from core.stickers import sticker_pack_line
+        return sticker_pack_line(msg_obj.get("stickerPackMessage"), i18n)
 
     # ── View once (only on the phone — core/view_once.py) ─────────────────────
     if msg_type == VIEW_ONCE_UNAVAILABLE_TYPE:

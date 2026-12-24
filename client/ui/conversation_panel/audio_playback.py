@@ -19,6 +19,8 @@ from core.utils import (
 )
 from core.audio_prepare import (
     Cancelled, audio_executor, convert_after_failed_open, discard_prepared, prepare_audio)
+from core.media_link import SavedCopyMissing
+from core.media_save import has_cache_entry, is_usable_cache_file
 from core import playback_controls
 from core.reply_audio import reply_audio
 from core.spoken_duration import spoken_progress
@@ -228,80 +230,87 @@ class AudioPlaybackMixin:
             self._audio_controls_anchor_id = msg_id
 
         voice_epoch = getattr(self, "_voice_playback_epoch", 0) if is_voice_message(msg) else None
-        if os.path.isfile(file_path):
-            self._play_audio(msg_id, duration_seconds, file_path, audio_ext, voice_epoch=voice_epoch)
+        # Only the local cache is asked here. A link to a Save As copy that is
+        # gone is found out by the worker, which then downloads (*msg*).
+        if has_cache_entry(file_path):
+            self._play_audio(msg_id, duration_seconds, file_path, audio_ext,
+                             voice_epoch=voice_epoch, msg=msg)
         else:
-            if not getattr(self.main_window, "_wa_connected", False):
-                # Attempting the HTTP call while disconnected/still-connecting
-                # just burns the request timeout for a guaranteed failure —
-                # refuse up front with a message that tells the user why,
-                # instead of "baixando..." followed by a generic failure a
-                # minute later.
-                self.main_window.output(self.main_window.i18n.t("media_download_offline"))
-                return
-            if not hasattr(self, "_downloading_audio_ids"):
-                self._downloading_audio_ids = set()
+            self._download_then_play(msg_id, duration_seconds, msg, file_path, audio_ext, voice_epoch)
 
-            # A sticker's sound is tiny and lands in a blink: announcing
-            # "Baixando..." on every Enter only talked over the sticker
-            # itself, reported live. Voice/audio keep the announcement,
-            # and a failed sticker download still announces below.
-            sticker = isinstance(msg, dict) and bool(msg.get("soundSticker"))
-            if msg_id in self._downloading_audio_ids:
-                if not sticker:
-                    self.main_window.output(self.main_window.i18n.t("downloading"))
-                return
+    def _download_then_play(self, msg_id, duration_seconds, msg, file_path, audio_ext, voice_epoch):
+        """Window thread: fetch the file of *msg* on a worker, then play it."""
+        if not getattr(self.main_window, "_wa_connected", False):
+            # Attempting the HTTP call while disconnected/still-connecting
+            # just burns the request timeout for a guaranteed failure —
+            # refuse up front with a message that tells the user why,
+            # instead of "baixando..." followed by a generic failure a
+            # minute later.
+            self.main_window.output(self.main_window.i18n.t("media_download_offline"))
+            return
+        if not hasattr(self, "_downloading_audio_ids"):
+            self._downloading_audio_ids = set()
 
-            logging.info(f"[UI Audio Playback] File not found local, launching download thread. file_path={file_path}")
+        # A sticker's sound is tiny and lands in a blink: announcing
+        # "Baixando..." on every Enter only talked over the sticker
+        # itself, reported live. Voice/audio keep the announcement,
+        # and a failed sticker download still announces below.
+        sticker = isinstance(msg, dict) and bool(msg.get("soundSticker"))
+        if msg_id in self._downloading_audio_ids:
             if not sticker:
                 self.main_window.output(self.main_window.i18n.t("downloading"))
-            self._downloading_audio_ids.add(msg_id)
-            # Pressed as a virtual buffer key: "failed" must reach the other
-            # program as "downloading" did, though the key has returned by then.
-            if getattr(self.main_window, "_virtual_buffer_answering", False):
-                deliver = functools.partial(answer_as_buffer_key, self.main_window)
-            else:
-                deliver = _run
+            return
 
-            def _download_and_play():
+        logging.info(f"[UI Audio Playback] File not found local, launching download thread. file_path={file_path}")
+        if not sticker:
+            self.main_window.output(self.main_window.i18n.t("downloading"))
+        self._downloading_audio_ids.add(msg_id)
+        # Pressed as a virtual buffer key: "failed" must reach the other
+        # program as "downloading" did, though the key has returned by then.
+        if getattr(self.main_window, "_virtual_buffer_answering", False):
+            deliver = functools.partial(answer_as_buffer_key, self.main_window)
+        else:
+            deliver = _run
+
+        def _download_and_play():
+            try:
+                msg_type = msg.get("messageType", "") if msg else ""
                 try:
-                    msg_type = msg.get("messageType", "") if msg else ""
-                    try:
-                        if msg_type == "audioMessage":
-                            if msg is not None:
-                                logging.info(f"[UI Audio Playback] Calling handle_audio_message for {msg_id}")
-                                self.main_window.handle_audio_message(msg)
-                        else:
-                            if msg is not None:
-                                logging.info(f"[UI Audio Playback] Calling handle_media_message for {msg_id}")
-                                self.main_window.handle_media_message(msg)
-                    except Exception as e:
-                        logging.warning(
-                            "[_download_and_play] download failed for %s: %s", msg_id, e,
-                            exc_info=True,
-                        )
-                    # Only play if the file was actually downloaded (non-empty)
-                    exists = os.path.isfile(file_path)
-                    size = os.path.getsize(file_path) if exists else 0
-                    logging.info(f"[UI Audio Playback] Finished download try. exists={exists}, size={size}")
-                    if exists and size > 16:
-                        wx.CallAfter(
-                            deliver, self._play_audio, msg_id, duration_seconds, file_path, audio_ext,
-                            voice_epoch=voice_epoch,
-                        )
+                    if msg_type == "audioMessage":
+                        if msg is not None:
+                            logging.info(f"[UI Audio Playback] Calling handle_audio_message for {msg_id}")
+                            self.main_window.handle_audio_message(msg)
                     else:
-                        # Download silently failed (timeout, expired CDN link,
-                        # WPPConnect error) — the user's last feedback was
-                        # "baixando..." with no follow-up; tell them it failed
-                        # instead of leaving that as the final word.
-                        wx.CallAfter(
-                            deliver, self.main_window.output,
-                            self.main_window.i18n.t(media_failure.failure_key(msg)),
-                        )
-                finally:
-                    self._downloading_audio_ids.discard(msg_id)
+                        if msg is not None:
+                            logging.info(f"[UI Audio Playback] Calling handle_media_message for {msg_id}")
+                            self.main_window.handle_media_message(msg)
+                except Exception as e:
+                    logging.warning(
+                        "[_download_and_play] download failed for %s: %s", msg_id, e,
+                        exc_info=True,
+                    )
+                # Only play if the file was actually downloaded (non-empty)
+                exists = is_usable_cache_file(file_path)
+                size = os.path.getsize(file_path) if exists else 0
+                logging.info(f"[UI Audio Playback] Finished download try. exists={exists}, size={size}")
+                if exists and size > 16:
+                    wx.CallAfter(
+                        deliver, self._play_audio, msg_id, duration_seconds, file_path, audio_ext,
+                        voice_epoch=voice_epoch,
+                    )
+                else:
+                    # Download silently failed (timeout, expired CDN link,
+                    # WPPConnect error) — the user's last feedback was
+                    # "baixando..." with no follow-up; tell them it failed
+                    # instead of leaving that as the final word.
+                    wx.CallAfter(
+                        deliver, self.main_window.output,
+                        self.main_window.i18n.t(media_failure.failure_key(msg)),
+                    )
+            finally:
+                self._downloading_audio_ids.discard(msg_id)
 
-            threading.Thread(target=_download_and_play, daemon=True, name="audio_playback-download_and_play").start()
+        threading.Thread(target=_download_and_play, daemon=True, name="audio_playback-download_and_play").start()
 
     def _open_audio_stream_from_temp_file(self):
         """Open a fresh BASS stream on the already-decrypted
@@ -399,7 +408,9 @@ class AudioPlaybackMixin:
             logging.info("[UI Audio Playback] stream failed (%s); BASS was re-initialised, retrying", first)
             return self._open_audio_stream_from_temp_file()
 
-    def _play_audio(self, msg_id, duration_seconds, file_path, audio_ext=".ogg", *, voice_epoch=None):
+    def _play_audio(self, msg_id, duration_seconds, file_path, audio_ext=".ogg", *, voice_epoch=None, msg=None):
+        """With *msg*, a file that turns out to be a link to a Save As copy that is
+        gone is downloaded; without, that is a failure (it was just tried)."""
         if voice_epoch is not None and voice_epoch != getattr(self, "_voice_playback_epoch", 0):
             return
         if not os.path.isfile(file_path):
@@ -423,6 +434,7 @@ class AudioPlaybackMixin:
         # The slow part (read, decrypt, temp file, FFmpeg for M4A) runs on a
         # worker; _on_audio_prepared() continues on the window's thread.
         job = self._begin_audio_prepare(msg_id, duration_seconds, audio_ext, voice_epoch)
+        job.update(msg=msg, file_path=file_path)
         mw = self.main_window
         key, find_ffmpeg = mw.key, mw._find_api_ffmpeg
 
@@ -433,6 +445,9 @@ class AudioPlaybackMixin:
                 outcome = prepared
             except Cancelled:
                 return
+            except SavedCopyMissing as exc:
+                logging.info("[UI Audio Playback] %s", exc)
+                outcome = exc
             except Exception as exc:
                 logging.exception("[UI Audio Playback] Error decrypting or creating temp audio file: %s", exc)
                 outcome = exc
@@ -490,6 +505,11 @@ class AudioPlaybackMixin:
         self._audio_preparing_id = None
         if isinstance(outcome, Exception):
             self._stop_audio()
+            if isinstance(outcome, SavedCopyMissing) and job.get("msg"):
+                if job["voice_epoch"] in (None, getattr(self, "_voice_playback_epoch", 0)):
+                    self._download_then_play(job["msg_id"], job["duration"], job["msg"],
+                                             job["file_path"], job["ext"], job["voice_epoch"])
+                return
             self._announce_audio_failure()
             return
         if job["voice_epoch"] is not None and job["voice_epoch"] != getattr(self, "_voice_playback_epoch", 0):

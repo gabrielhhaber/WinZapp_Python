@@ -6,7 +6,7 @@ from core.ai_media.errors import DescriptionError
 from core.keyboard_shortcuts import binding_for
 from core.message_translation import (
     TranslationSettings, _model_options, cached_translation, credential_id, model_test_identity,
-    message_identity, message_text, normalized_base, translation_model_ready, translation_request,
+    message_identity, message_text, translation_model_ready, translation_request,
 )
 from core.shortcut_catalog import SHORTCUTS
 
@@ -44,7 +44,7 @@ def test_custom_credentials_are_bound_to_the_exact_api_and_protocol():
 ])
 def test_invalid_custom_base_rejected(url):
     with pytest.raises(DescriptionError):
-        normalized_base(url)
+        credential_id(TranslationSettings("custom_openai", "demo", "Arabic", url))
 
 
 def test_translation_catalog_skips_known_non_text_models():
@@ -78,7 +78,7 @@ def test_translation_shortcut_can_be_rebound_or_disabled():
 def test_custom_model_discovery_uses_the_configured_base_and_protocol(monkeypatch, provider, header, pagination):
     from core import message_translation
 
-    def fetch(request, parse, token, *, pagination):
+    def fetch(request, parse, token, session_factory, *, pagination):
         assert pagination == expected_pagination
         assert request[0] == "https://example.test/api/v1/models"
         assert request[1][header].endswith("test-key")

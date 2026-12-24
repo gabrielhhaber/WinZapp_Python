@@ -21,16 +21,43 @@ function mockRes() {
  * A page that really runs the in-page function, against a fake WPP put on a
  * global `window`. What WPP.contact.* does is the test's to decide.
  */
-function pageRunning(contact: any) {
+function pageRunning(contact: any, whatsapp?: any) {
   return {
     isClosed: () => false,
     evaluate: async (fn: any, arg: unknown) => {
-      (globalThis as any).window = { WPP: { contact } };
+      (globalThis as any).window = { WPP: { contact, whatsapp } };
       try {
         return await fn(arg);
       } finally {
         delete (globalThis as any).window;
       }
+    },
+  };
+}
+
+/**
+ * What WhatsApp Web's own save needs of the page; `phoneOf` is the number it
+ * knows for an @lid.
+ */
+function nativeSave(phoneOf?: string) {
+  const save = jest.fn();
+  return {
+    save,
+    whatsapp: {
+      Debug: { VERSION: '2.3000.1050000000' },
+      WidFactory: {
+        createWid: (id: string) => {
+          const [user, server] = id.split('@');
+          return { user, server, toString: () => id };
+        },
+      },
+      ApiContact: {
+        getAlternateUserWid: (wid: any) =>
+          wid.server === 'lid' && phoneOf
+            ? { user: phoneOf, server: 'c.us' }
+            : undefined,
+      },
+      functions: { saveContactActionV2: save },
     },
   };
 }
@@ -171,17 +198,24 @@ describe('saveContact for an @lid', () => {
   const body = { phone: '123456789012345@lid', name: 'Ana' };
 
   it('saves when WhatsApp Web knows the phone behind it', async () => {
-    const saved: any[] = [];
-    const page = pageRunning({
-      getPnLidEntry: async () => ({ phoneNumber: { _serialized: '5531999999999@c.us' } }),
-      save: async (id: string, name: string) => {
-        saved.push([id, name]);
-        return { isMyContact: true, syncToAddressbook: true };
+    const native = nativeSave('5531999999999');
+    const save = jest.fn();
+    const page = pageRunning(
+      {
+        getPnLidEntry: async () => ({ phoneNumber: { _serialized: '5531999999999@c.us' } }),
+        save,
+        get: async () => ({ isMyContact: true, syncToAddressbook: true }),
       },
-    });
+      native.whatsapp
+    );
     const res = mockRes();
     await saveContact(mockReq(body, page), res);
-    expect(saved).toEqual([['123456789012345@lid', 'Ana']]);
+    // the whole Wid, or the phone never applies the save (see the controller)
+    const [sent] = native.save.mock.calls[0];
+    expect(String(sent.lid)).toBe('123456789012345@lid');
+    expect([sent.phoneNumber, sent.firstName]).toEqual(['5531999999999', 'Ana']);
+    expect(native.save).toHaveBeenCalledTimes(1);
+    expect(save).not.toHaveBeenCalled();
     expect(res.statusCode).toBe(200);
     expect(res.body.response.id).toBe('123456789012345@lid');
   });
@@ -201,13 +235,19 @@ describe('saveContact for an @lid', () => {
 
   it('does not look a phone number up', async () => {
     const getPnLidEntry = jest.fn();
-    const page = pageRunning({
-      getPnLidEntry,
-      save: async () => ({ isMyContact: true, syncToAddressbook: true }),
-    });
+    const native = nativeSave();
+    const page = pageRunning(
+      {
+        getPnLidEntry,
+        save: jest.fn(),
+        get: async () => ({ isMyContact: true, syncToAddressbook: true }),
+      },
+      native.whatsapp
+    );
     const res = mockRes();
     await saveContact(mockReq({ phone: ['5531999999999@c.us'], name: 'Ana' }, page), res);
     expect(getPnLidEntry).not.toHaveBeenCalled();
+    expect(native.save.mock.calls[0][0].phoneNumber).toBe('5531999999999');
     expect(res.statusCode).toBe(200);
   });
 });

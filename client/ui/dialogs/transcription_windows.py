@@ -26,6 +26,15 @@ from ui.optional_button import OptionalButton
 from ui.dialogs.settings_pages import SubPageDialog
 
 
+#: (panel, window, button's key) of each window, for the settings' search.
+SEARCHED_WINDOWS = (
+    ("_transcription_folders_panel", "_transcription_folders_dialog", "transcription_folders_button"),
+    ("_transcription_cuda_panel", "_transcription_cuda_dialog", "transcription_cuda_button"),
+    ("_transcription_whisper_panel", "_transcription_whisper_dialog",
+     "transcription_whisper_cpp_button"),
+)
+
+
 def window_title(label: str) -> str:
     """A window's title from the label of the button that opens it."""
     return label.replace("&", "").rstrip(".… ").strip()
@@ -95,12 +104,13 @@ class TranscriptionWindowsMixin:
             dialog.set_body(panel)
 
     def _register_transcription_windows(self) -> None:
-        """For the settings' search, once the tab is in the category list."""
+        """For the settings' search, with the category list: by name, since the
+        windows are built with the tab. Opening one builds it."""
         whisper_index = self._notebook.FindPage(self._whisper_holder)
-        for dialog, panel, _sizer, button, key in self._transcription_windows():
+        for panel, dialog, key in SEARCHED_WINDOWS:
             self._notebook.add_subpage(
                 whisper_index, window_title(self.main_window.i18n.t(key)), panel,
-                lambda control=None, opened=dialog: opened.open(control))
+                lambda control=None, name=dialog: getattr(self, name).open(control))
 
     def _refresh_transcription_window_labels(self) -> None:
         i18n = self.main_window.i18n

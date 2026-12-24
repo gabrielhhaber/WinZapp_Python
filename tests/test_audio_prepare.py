@@ -223,6 +223,7 @@ class _Main:
 class _Panel:
     _play_audio = ConversationsPanel._play_audio
     _toggle_playback = ConversationsPanel._toggle_playback
+    _download_then_play = ConversationsPanel._download_then_play
     _begin_audio_prepare = ConversationsPanel._begin_audio_prepare
     _audio_job_is_current = ConversationsPanel._audio_job_is_current
     _deliver_audio_job = ConversationsPanel._deliver_audio_job
@@ -333,6 +334,64 @@ def test_closing_the_app_discards_a_ready_result_and_its_file(tmp_path, worker):
     panel.main_window._shutting_down = True
     worker.run_window()
     assert panel.opened == [] and panel._audio_temp_file is None
+
+
+@pytest.fixture
+def broken_link(tmp_path, monkeypatch):
+    """The cache file of a voice message, a link to a Save As copy now gone."""
+    from core import media_link, utils
+    from core.media_save import write_file_atomically
+    monkeypatch.setattr(ap, "decrypt_bytes", utils.decrypt_bytes)
+    copy, cache = tmp_path / "nota.ogg", tmp_path / "v1.msv"
+    assert media_link.link_cache_to_saved_copy(
+        str(cache), str(copy), OGG, write_file_atomically(str(copy), OGG))
+    copy.unlink()
+    return str(cache)
+
+
+def test_a_broken_link_is_found_out_by_the_worker_and_downloaded(broken_link, worker, monkeypatch):
+    """The window's thread never asks for the copy: on a network disk that is
+    off the answer takes some twenty seconds, with the screen reader waiting."""
+    from core import media_link
+    on_worker = []
+    real = media_link.read_linked
+
+    def read(data):
+        assert on_worker, "the copy was asked for on the window's thread"
+        return real(data)
+
+    monkeypatch.setattr(media_link, "read_linked", read)
+    monkeypatch.setattr(media_link, "link_is_intact", lambda data: pytest.fail("asked"))
+    panel = _Panel()
+    fetched = []
+    panel._download_then_play = lambda *args: fetched.append(args)
+    msg = {"messageType": "audioMessage"}
+    panel._toggle_playback("v1", 5, msg, broken_link, ".ogg")
+    assert fetched == []
+    on_worker.append(True)
+    worker.run_worker()
+    worker.run_window()
+    assert [call[:5] for call in fetched] == [("v1", 5, msg, broken_link, ".ogg")]
+    assert panel.main_window.spoken == [] and panel.opened == []
+
+
+def test_a_link_still_broken_after_the_download_is_said_once(broken_link, worker):
+    panel = _Panel()
+    panel._download_then_play = lambda *args: pytest.fail("a second download")
+    panel._play_audio("v1", 5, broken_link)
+    worker.run_worker()
+    worker.run_window()
+    assert len(panel.main_window.spoken) == 1
+
+
+def test_another_message_chosen_meanwhile_is_not_followed_by_a_download(broken_link, worker):
+    panel = _Panel()
+    panel._download_then_play = lambda *args: pytest.fail("nobody waits for it")
+    panel._toggle_playback("v1", 5, {"messageType": "audioMessage"}, broken_link, ".ogg")
+    worker.run_worker()
+    panel._stop_audio()
+    worker.run_window()
+    assert panel.main_window.spoken == []
 
 
 def test_a_destroyed_panel_does_not_break_the_delivery(tmp_path, worker):

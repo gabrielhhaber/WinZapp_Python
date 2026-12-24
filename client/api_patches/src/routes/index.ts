@@ -31,6 +31,7 @@ import * as GroupOperationsController from '../controller/groupOperationsControl
 import * as LabelsController from '../controller/labelsController';
 import * as MessageController from '../controller/messageController';
 import * as PinnedMessagesController from '../controller/pinnedMessagesController';
+import * as StickersController from '../controller/stickersController';
 import * as PrivacyController from '../controller/privacyController';
 import * as PollController from '../controller/pollController';
 import * as EventController from '../controller/eventController';
@@ -223,6 +224,20 @@ routes.post(
   statusConnection,
   PinnedMessagesController.readPinnedMessages
 );
+// WinZapp: favourite and recent stickers, and sending a sticker already on
+// WhatsApp's servers, sound included (stickersController.ts).
+routes.get('/api/:session/stickers/favorites', verifyToken, statusConnection,
+  StickersController.listFavoriteStickers);
+routes.get('/api/:session/stickers/recent', verifyToken, statusConnection,
+  StickersController.listRecentStickers);
+routes.post('/api/:session/stickers/send', verifyToken, statusConnection,
+  StickersController.sendStickerRoute);
+routes.post('/api/:session/stickers/favorite', verifyToken, statusConnection,
+  StickersController.setStickerFavorite);
+routes.post('/api/:session/stickers/favorite-state', verifyToken, statusConnection,
+  StickersController.stickerFavoriteState);
+routes.post('/api/:session/stickers/recent/remove', verifyToken, statusConnection,
+  StickersController.removeRecentSticker);
 routes.post(
   '/api/:session/poll-votes',
   verifyToken,

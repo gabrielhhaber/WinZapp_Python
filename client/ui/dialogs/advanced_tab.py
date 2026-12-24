@@ -11,6 +11,8 @@
   (core/wpp_upstream.py). Install-wide, like the other update switches, so
   SettingsDialog loads and writes it with them (_load_install_wide_values(),
   _apply_install_wide_values()); this page only builds the box;
+* how long a mentioned person WhatsApp has no name for is not asked about again
+  (unnamed_contacts_options.py), per account;
 * exporting the current account's logs, and the Neonize bridge's, to one zip
   for a bug report (core/log_export.py), done at once, saved nowhere else.
 """
@@ -24,6 +26,7 @@ import wx
 from core import connection_engine as engines
 from core import local_api_port, log_export, log_level
 from core.type_ahead_controls import TypeAheadChoice
+from ui.dialogs.unnamed_contacts_options import UnnamedContactsOptionsMixin
 
 #: The label key of each level, in core.log_level.LEVELS order.
 LEVEL_LABEL_KEYS = {
@@ -44,7 +47,7 @@ def level_index(settings) -> int:
     return log_level.LEVELS.index(log_level.level_name(settings))
 
 
-class AdvancedTabMixin:
+class AdvancedTabMixin(UnnamedContactsOptionsMixin):
     """The Advanced page of `SettingsDialog`."""
 
     def _build_advanced_page(self) -> None:
@@ -75,6 +78,8 @@ class AdvancedTabMixin:
         self._wpp_all_updates_check = wx.CheckBox(
             self._advanced_page, label=i18n.t("advanced_wpp_all_updates_check"))
         sizer.Add(self._wpp_all_updates_check, 0, wx.ALL, 8)
+
+        self._build_unnamed_contacts_options(self._advanced_page, sizer)
 
         self._export_logs_btn = wx.Button(
             self._advanced_page, label=i18n.t("advanced_export_logs_button"))
@@ -224,6 +229,7 @@ class AdvancedTabMixin:
         settings = self.main_window.settings
         self._log_level_choice.SetSelection(level_index(settings))
         self._set_port_slot("account", local_api_port.fixed_port(settings))
+        self._load_unnamed_contacts_options()
 
     def _validate_advanced_values(self) -> bool:
         """A ticked fixed port must be a usable one; the field is focused and
@@ -257,6 +263,7 @@ class AdvancedTabMixin:
         # the other install-wide choices (SettingsDialog._apply_install_wide_values).
         self.main_window.settings.setdefault(local_api_port.SECTION, {})[
             local_api_port.KEY] = self._port_of("account") or 0
+        self._save_unnamed_contacts_options()
         log_level.apply_log_level(self.main_window.settings)
 
     def _refresh_advanced_labels(self) -> None:
@@ -269,6 +276,7 @@ class AdvancedTabMixin:
         if self._port_key() == "neonize":
             self._fixed_port_label.SetLabel(i18n.t("advanced_fixed_port_label_neonize"))
         self._wpp_all_updates_check.SetLabel(i18n.t("advanced_wpp_all_updates_check"))
+        self._relabel_unnamed_contacts_options()
         self._export_logs_btn.SetLabel(i18n.t("advanced_export_logs_button"))
         self._import_local_history_btn.SetLabel(i18n.t("advanced_import_local_history_button"))
 

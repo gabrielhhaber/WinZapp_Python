@@ -16,8 +16,8 @@ from core.community_comments import comment_count
 from core.message_labels import message_label
 from core.message_stage import STAGE_KEYS, message_stage
 from core.view_once import VIEW_ONCE_UNAVAILABLE_TYPE
+from core.stickers import sticker_line, sticker_pack_line
 from core.reply_audio import KEY as REPLY_AUDIO, playable_reply_audio
-from core.sticker_sound import label_key
 from core.polls import POLL_MESSAGE_TYPES, poll_content, poll_row_text
 from core import channel_invites, group_invites
 from core import events
@@ -39,6 +39,7 @@ from core.message_sender_labels import (
     hide_unnamed_sender_numbers_enabled, message_sender_label, quoted_sender_label,
 )
 from core.utils import (
+    CONTEXT_SUB_KEYS,
     parse_bool_flag as _parse_bool_flag,
     append_selected_marker,
     format_number,
@@ -481,8 +482,12 @@ class MessageRenderingMixin:
 
         # ── Sticker ──────────────────────────────────────────────────────────
         if msg_type == "stickerMessage":
-            label = i18n.t(label_key(msg_obj.get("stickerMessage")))
+            label = sticker_line(msg_obj.get("stickerMessage"), i18n)
             return _with_inline_text(self.main_window, msg, label, i18n)
+
+        # ── Sticker pack shared in the chat ──────────────────────────────────
+        if msg_type == "stickerPackMessage":
+            return sticker_pack_line(msg_obj.get("stickerPackMessage"), i18n)
 
         # ── Video / GIF ──────────────────────────────────────────────────────
         if msg_type == "videoMessage":
@@ -729,6 +734,7 @@ class MessageRenderingMixin:
             "audioMessage",
             "documentMessage",
             "stickerMessage",
+            "stickerPackMessage",
             "contactMessage",
             "locationMessage",
             "liveLocationMessage",
@@ -1080,6 +1086,7 @@ class MessageRenderingMixin:
                 "video": "video",
                 "document": "document",
                 "sticker": "sticker",
+                "sticker-pack": "sticker_pack",
                 "contact": "contact_label",
             }
             if msg_type_raw in _wpp_type_map:
@@ -1105,6 +1112,7 @@ class MessageRenderingMixin:
             ("videoMessage",    "video"),
             ("documentMessage", "document"),
             ("stickerMessage",  "sticker"),
+            ("stickerPackMessage", "sticker_pack"),
             ("contactMessage",  "contact_label"),
         ]
         for key, i18n_key in _type_map:
@@ -1129,12 +1137,7 @@ class MessageRenderingMixin:
         msg_obj = msg.get("message") or {}
         if not isinstance(msg_obj, dict):
             return None
-        for sub_key in (
-            "extendedTextMessage", "audioMessage", "imageMessage",
-            "videoMessage", "documentMessage", "stickerMessage",
-            "locationMessage", "contactMessage", "buttonsMessage",
-            "listMessage", "templateMessage", "interactiveMessage",
-        ):
+        for sub_key in CONTEXT_SUB_KEYS:
             sub = msg_obj.get(sub_key)
             if isinstance(sub, dict):
                 ctx = sub.get("contextInfo")

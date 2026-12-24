@@ -9,7 +9,7 @@ import re
 from typing import NamedTuple, Optional
 
 from .config import (MAX_OUTPUT_CHARS, PROVIDERS, capability, output_tokens, supports,
-                     transcribe_model, valid_model)
+                     transcribe_model, valid_model_for)
 from . import local_url
 from .errors import DescriptionError
 from .mistral_ocr import parse_document
@@ -55,11 +55,12 @@ def is_transcription(provider, media):
 
 def _chat_target(provider, key, base_url):
     """(url, headers, loopback) of an OpenAI-compatible chat request. A local
-    server is sent no credential at all (never another provider's key); its
-    address is read strictly here, whatever the settings file says."""
+    server is sent a key only when the person saved one for it (``run_chain``
+    never hands it another provider's); its address is read strictly here,
+    whatever the settings file says."""
     if PROVIDERS[provider].local:
         base = local_url.normalize_url(base_url)
-        return f"{base}/chat/completions", {}, local_url.is_loopback_url(base)
+        return f"{base}/chat/completions", local_url.auth_headers(key), local_url.is_loopback_url(base)
     return f"{_CHAT_BASE[provider]}/chat/completions", {"Authorization": f"Bearer {key}"}, False
 
 
@@ -79,7 +80,7 @@ def build_request(provider, model, key, media, history, question, instructions, 
     # A video never leaves as a video: prepare_media sends one frame as an image.
     if provider not in PROVIDERS or media.kind == "video" or not supports(provider, media.kind):
         raise DescriptionError("request")
-    if not valid_model(model):
+    if not valid_model_for(provider, model):
         raise DescriptionError("request")
     if capability(media.kind) == "text":
         return _text_request(provider, model, key, media, history, question, instructions,

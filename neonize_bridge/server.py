@@ -48,6 +48,7 @@ import ongoing_calls
 import quote_fallback
 import receipt_ids
 import status_viewers
+import stickers
 import synthetic_ack
 import undecryptable
 import group_events
@@ -56,6 +57,7 @@ import scheduled_messages
 import contact_events
 import block_events
 import privacy_events
+import media_links
 import media_placeholder
 import media_retry
 import offline_sync
@@ -792,6 +794,11 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
 
     def _on_connect(self, generation, c, phone_number):
         if not self.lifecycle.current(generation):
+            # the stop() of this generation came before Go knew the client, so it
+            # stopped nothing; only the session's own client: a replaced one
+            # shares the uuid with the client that took its place
+            if c is self.client:
+                self._stop_in_background(c)
             return
         # The Go client only registers itself in its clients map inside
         # the FFI entry (called from connect()), so set_force_active_delivery_receipts
@@ -884,9 +891,16 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
         os.makedirs(self.folder, exist_ok=True)
         # A new NewClient per start, never reused: begin() already waited for the
         # previous thread to finish (connect() only returns after stop()).
-        # Replacing `self.client` releases the old one, and neonize calls Stop(uuid)
-        # when a NewClient is collected (weakref.finalize); that is why the swap
-        # happens here, before the new connect(), and never with the old thread still up.
+        # neonize calls Stop(uuid) when a NewClient is collected (weakref.finalize),
+        # and every client of this session shares that uuid. Dropping the old one
+        # does not collect it (it sits in a reference cycle): the cyclic collector
+        # used to run its Stop minutes later, against the new client. So the old
+        # one's Stop runs here, before the new client exists, and never again
+        # (session_lifecycle.retire_client).
+        previous_client = self.client
+        if previous_client is not None:
+            session_lifecycle.retire_client(previous_client)
+        previous_client = None
         calls_on = call_layer_on()          # before the client: the layer installs on connect
         previous_media = getattr(self, 'call_media', None)
         if previous_media is not None:
@@ -926,9 +940,7 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
                 groups.user_of(self.me or ""), groups.user_of(self.lid or "")} - {""}
             # the record of the calls placed here and of those hung up here
             # (on a thread: the store must not hold up the next call event)
-            self.call_media.on_finished = lambda info: threading.Thread(
-                target=calls.record_finished, args=(self, info, time.time()),
-                daemon=True, name="call-record").start()
+            self.call_media.on_finished = self._record_call
         # every message to a chat with temporary messages carries its timer
         chat_timers.install(cli, self.chat_timer)
         # a message to Muse whose secret this session lacks brings it (muse.py)
@@ -1411,8 +1423,14 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
             threading.Thread(target=_phone_code, daemon=True, name="server-phone_code").start()
 
         try:
-            connect_until_stopped(cli)      # blocks until stop()
+            # a stop() that came while this client was being prepared found no Go
+            # client to stop: connecting now would leave a closed session online
+            if self.lifecycle.current(generation):
+                connect_until_stopped(cli)      # blocks until stop()
         finally:
+            # whoever drops this session next (a restart, or its removal) leaves
+            # no finalizer behind that could stop another client of this uuid
+            session_lifecycle.retire_client(cli)
             pairing_repair.WATCH.remove(self, generation)
             self._apply(generation, session_lifecycle.THREAD_ENDED)
 
@@ -1713,6 +1731,9 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
         for name in self.COLLECTIONS:
             self.repair_collection(name, force=False)
         self.reload_names()     # critical_unblock_low carries the saved names
+        # an account linked before the bridge kept the favourite stickers
+        # learns the older ones now: the download can outlast the picker's wait
+        app_state_mirror.learn(self, stickers.FAVORITE_COLLECTION, stickers.FAVORITE_INDEX)
 
     def _check_always(self):
         """Every minute fetches the app state changes that the phone made and the
@@ -1742,7 +1763,7 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
         before = self.db.state_counts()
         for name in names:
             try:
-                self.client.request_app_state_recovery(name)
+                self._request_phone_copy(name)
             except Exception as error:
                 log.info("state copy request %s: %s", name, error)
                 continue
@@ -1874,10 +1895,15 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
             self.flush_pending_reads()
         return recovered
 
+    def _request_phone_copy(self, name):
+        """The one place that asks the phone for its copy of a collection."""
+        app_state_mirror.mirror_of(self).copy_asked(name)
+        self.client.request_app_state_recovery(name)
+
     def _ask_phone_for_collection(self, name):
         log.warning("state %s: asking the phone for a fresh copy", name)
         try:
-            self.client.request_app_state_recovery(name)
+            self._request_phone_copy(name)
         except Exception as error:
             log.warning("could not request the state copy: %s", error)
             return False
@@ -2245,10 +2271,19 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
         log.info("read %d message(s) in %s", len(to_read), redact(conversation))
         return len(to_read), sent
 
+    def _record_call(self, info):
+        """Writes a finished call's record; returns the thread doing it."""
+        thread = threading.Thread(target=calls.record_finished, args=(self, info, time.time()),
+                                  daemon=True, name="call-record")
+        thread.start()
+        return thread
+
     def stop(self, status=None):
-        """Closes the session: disconnect() closes the socket and stop() cancels
-        Go's context, the only way for the thread's connect() to return. The
-        thread finishes on its own; begin() waits for it. Idempotent."""
+        """Closes the session: the calls this client is in are hung up first
+        (hang_up_ours, 2 s at most), then disconnect() closes the socket and
+        stop() cancels Go's context, the only way for the thread's connect() to
+        return. The thread finishes on its own; begin() waits for it. Idempotent."""
+        call_media.hang_up_before_closing(self)
         with self._lifecycle_lock:
             self.lifecycle.end(status)
             media = getattr(self, 'call_media', None)
@@ -2263,6 +2298,7 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
                         log.exception("stop session")
 
     def leave(self):
+        call_media.hang_up_before_closing(self)
         c = self.client
         if c is not None:
             try:
@@ -3146,14 +3182,18 @@ def create_app(folder, fixed=""):
         return await group_action(req, lambda c, jid, body: c.set_group_name(jid, body["title"]))
 
     async def contact_profile(req):
-        """A contact's profile (name, nickname, business account and, for an LID, the number)."""
+        """A contact's profile (name, nickname, business account and, for an LID, the number).
+
+        Answered from this computer's database while disconnected too: `connected`
+        tells the client not to take a missing name for WhatsApp's answer."""
         s = session(req)
         jid = msgmap.jid_whatsmeow(req.match_info["jid"].replace("~", ""))
         user, _, server = jid.partition("@")
         lid = jid if server == "lid" else ""
         phone = "" if server == "lid" else jid
         verified = ""
-        if s.client is not None and s.status == "CONNECTED" and server in ("lid", "s.whatsapp.net"):
+        connected = s.client is not None and s.status == "CONNECTED"
+        if connected and server in ("lid", "s.whatsapp.net"):
             from neonize.utils import build_jid
             loop = asyncio.get_running_loop()
             if lid:
@@ -3178,7 +3218,8 @@ def create_app(folder, fixed=""):
                 except Exception:
                     verified = ""
         found = s.db.contact_of(jid, lid, *contacts.equivalent_jids(phone))
-        return ok(status="success", response=contacts.contact_body(jid, phone, found, verified))
+        return ok(status="success", connected=connected,
+                  response=contacts.contact_body(jid, phone, found, verified))
 
     r.add_get("/api/{tok}/contact/{jid}", contact_profile)
     r.add_get("/api/{tok}/group-info/{jid}", group_info)
@@ -3217,6 +3258,9 @@ def create_app(folder, fixed=""):
     chats.register_routes(r, session=session, ok=ok, wpp_id=wpp_id, destination_of=destination_of,
                           store_sent=store_sent, send_media=send_media,
                           quoted_context=quoted_context)
+    stickers.register_routes(r, session=session, ok=ok, destination_of=destination_of,
+                             store_sent=store_sent, announce_copy=announce_copy,
+                             quoted_context=quoted_context)
     chat_remaining.register_routes(r, session=session, ok=ok, destination_of=destination_of,
                                    quoted_context=quoted_context,
                                    publish_status=publish_status,
@@ -3458,7 +3502,7 @@ def create_app(folder, fixed=""):
         ids = ids if isinstance(ids, list) else [ids]
         keep_voice = bool(body.get("keepVoice"))
         keep_preview = isinstance(body.get("linkPreview"), dict)
-        # The client retries after 20 s while a slow re-upload is still
+        # The client retries after its timeout while a slow re-upload is still
         # running: the retry shares this answer instead of sending again
         # (forward_inflight.py, docs/traps/send-contract.md).
         key = forward_inflight.forward_key(
@@ -3480,12 +3524,21 @@ def create_app(folder, fixed=""):
                 msg = await in_thread(
                     s.message_to_forward, serial, keep_voice, keep_preview, fallback,
                     channel_media.is_channel(destination))
+                if msg is not None and not channel_media.is_channel(destination):
+                    alone = len(ids) == 1       # the client's copy is of one message
+                    msg = await media_links.ready_to_forward(
+                        s, msg, serial, in_thread, alone and bool(body.get("localCopy")),
+                        body.get("copy") if alone else "")
+            except media_links.CopyWanted as wanted:
+                return wanted.status, {"status": "error", "message": str(wanted),
+                                       "code": wanted.code}
             except Exception as error:
                 # plaintext media is downloaded and re-uploaded on the way
-                # out; a failure there is an answer, not "not forwardable"
+                # out, and so is a file WhatsApp's server no longer has; a
+                # failure there is an answer, not "not forwardable"
                 log.exception("forward")
-                return (transfers.status_for_download_error(error),
-                        {"status": "error", "message": str(error)})
+                status, code = media_links.refusal(error)
+                return status, {"status": "error", "message": str(error), "code": code}
             if msg is None:
                 return 501, {"status": "error", "message": "message type not yet forwardable"}
             try:

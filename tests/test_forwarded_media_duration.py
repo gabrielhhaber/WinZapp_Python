@@ -351,7 +351,7 @@ class TestTheWiringInsideForwardMessage:
         registered = src.index("_expect_forwarded_duration(")
         # api_post() since the call sites moved behind core/api_client.py —
         # same call, one door, with correlation id and a redacted log line.
-        requested = src.index("api_post(")
+        requested = src.index("post_forward(")
         assert registered < requested, (
             "the duration is put aside only after the forward request — the "
             "socket echo beats the HTTP answer back, so the copy gets stored "

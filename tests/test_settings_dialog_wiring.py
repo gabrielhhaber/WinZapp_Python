@@ -42,6 +42,8 @@ SETTINGS_DIALOG = (
 
 #: Saved in _apply_values() but loaded somewhere other than _load_values().
 READ_ELSEWHERE = {
+    ("advanced", "unnamed_contacts_cache_enabled"): "read through core.unnamed_contacts.cache_enabled()",
+    ("advanced", "unnamed_contacts_cache_minutes"): "read through core.unnamed_contacts.cache_minutes(), which keeps it in range",
     ("user_interface", "hidden_buttons"): "loaded when VisibleButtonsDialog opens; see the hidden_buttons roundtrip",
     ("general", "notification_burst_limit"): "normalized by burst_limit(settings) in _load_values(); behavior covered by test_notification_burst_setting.py",
     ("general", "voice_recording_bitrate"): "normalized by voice_bitrate_kbps(settings) in _load_voice_recording_options(); behavior covered by test_stereo_voice_messages.py",
@@ -87,11 +89,13 @@ SPLIT_HALVES = {
     "_load_values": ("_load_install_wide_values", "_load_switch_behavior", "_load_voice_recording_options",
                      "_load_open_position_options", "_load_bookmark_removal_options",
                      "_load_message_reading_options", "_load_font_scale_options",
-                     "_load_appearance_options", "_load_tray_restore_focus_options"),
+                     "_load_appearance_options", "_load_tray_restore_focus_options",
+                     "_load_advanced_values", "_load_unnamed_contacts_options"),
     "_apply_values": ("_apply_install_wide_values", "_apply_switch_behavior", "_save_voice_recording_options",
                       "_save_open_position_options", "_save_bookmark_removal_options",
                       "_save_message_reading_options", "_save_font_scale_options",
-                      "_save_appearance_options", "_save_tray_restore_focus_options"),
+                      "_save_appearance_options", "_save_tray_restore_focus_options",
+                      "_apply_advanced_values", "_save_unnamed_contacts_options"),
 }
 
 
@@ -119,6 +123,12 @@ def _class():
     tray_focus = ast.parse(SETTINGS_DIALOG.with_name("tray_restore_focus_options.py").read_text(encoding="utf-8"))
     cls.body += next(n.body for n in tray_focus.body
                      if isinstance(n, ast.ClassDef) and n.name == "TrayRestoreFocusOptionsMixin")
+    advanced = ast.parse(SETTINGS_DIALOG.with_name("advanced_tab.py").read_text(encoding="utf-8"))
+    cls.body += next(n.body for n in advanced.body
+                     if isinstance(n, ast.ClassDef) and n.name == "AdvancedTabMixin")
+    unnamed = ast.parse(SETTINGS_DIALOG.with_name("unnamed_contacts_options.py").read_text(encoding="utf-8"))
+    cls.body += next(n.body for n in unnamed.body
+                     if isinstance(n, ast.ClassDef) and n.name == "UnnamedContactsOptionsMixin")
     return cls
 
 

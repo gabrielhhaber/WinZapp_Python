@@ -170,7 +170,8 @@ PROVIDER_WINDOW = (
 #: The window of a local model server (ai_local_provider_dialog.py): the provider
 #: window's own labels it shares, and the address.
 LOCAL_WINDOW = (
-    "ai_provider_enabled_checkbox", "ai_local_url", "ai_get_models", "ai_model_choice", "ai_model",
+    "ai_provider_enabled_checkbox", "ai_local_url", "ai_local_key", "ai_key_readable", "ai_show_key",
+    "ai_get_models", "ai_model_choice", "ai_model",
     "ai_test_connection", "ai_status_label",
 )
 MNEMONIC = re.compile(r"&([^&])")

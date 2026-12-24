@@ -53,6 +53,7 @@ Where to look (and where new code goes):
     reactions                sending/applying/backfilling reactions
     attachments              attaching files and contacts
     poll_messages            attaching a poll and opening a received one
+    sticker_sending          the sticker picker, sending a sticker again, favourite stickers, shared packs
     event_messages           WhatsApp events: creating, opening, answering
     scheduled_messages       WhatsApp scheduled messages: scheduling, listing, unscheduling
     poll_inline              options list that follows a focused single-answer poll

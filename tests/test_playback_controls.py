@@ -229,6 +229,7 @@ def _download_panel(monkeypatch, tmp_path, *, downloads=True):
     panel._stop_audio = lambda: None
     panel.played = []
     panel._play_audio = lambda *args, **kwargs: panel.played.append(args[0])
+    panel._download_then_play = MethodType(AudioPlaybackMixin._download_then_play, panel)
     panel.outputs = []
     panel.main_window.output = panel.outputs.append
     panel.main_window.i18n = SimpleNamespace(t=lambda key: key)

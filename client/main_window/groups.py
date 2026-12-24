@@ -21,8 +21,12 @@ from core.api_client import (
     api_get,
     api_post,
 )
+from core.number_lookup import lookup_typed_number
 from core.group_membership import membership_from_notification
-from core.group_operations import created_group, member_outcomes
+from core.group_operations import (
+    created_group, learn_member_aliases, member_aliases, member_failure_codes, member_outcomes,
+    refusal_key)
+from main_window.identity import write_off_ui_thread
 from main_window.identity_rules import (
     group_participant_admin_flag,
     group_send_permission_from_metadata,
@@ -35,6 +39,10 @@ from main_window.identity_rules import (
 # One lock per group, so a slow answer for one group never holds up the threads
 # of another; the guard only protects the two dicts.
 _GROUP_INFO_GUARD = threading.Lock()
+
+#: Reads and writes the saved send permissions as one step
+#: (_persist_group_send_perms()).
+_GROUP_SEND_PERMS_WRITE_GUARD = threading.Lock()
 _GROUP_INFO_LOCKS: dict = {}
 _GROUP_INFO_LOCKS_MAX = 64
 
@@ -136,13 +144,21 @@ class GroupsMixin:
         db = getattr(self, "db", None)
         if db is None:
             return
-        try:
-            db.set_metadata_json(
-                "group_send_perms", dict(getattr(self, "_group_send_perms", {}))
-            )
-        except Exception as exc:
-            logging.warning(
-                "[group_send_perms] failed to persist send permissions: %s", exc)
+
+        # Off the UI thread: a live group event waited here behind a sync's
+        # contact write and froze the window for 3.2 s. What is written is read
+        # from memory when the write runs; reading and writing under one lock
+        # keeps a sync worker's older copy from landing after a newer one.
+        def _persist():
+            try:
+                with _GROUP_SEND_PERMS_WRITE_GUARD:
+                    db.set_metadata_json(
+                        "group_send_perms", dict(getattr(self, "_group_send_perms", {})))
+            except Exception as exc:
+                logging.warning(
+                    "[group_send_perms] failed to persist send permissions: %s", exc)
+
+        write_off_ui_thread(self, _persist)
 
     def _fill_group_name(self, jid: str) -> str:
         """Fetch group info from API and cache the name.
@@ -675,12 +691,18 @@ class GroupsMixin:
         try:
             r = api_post(url, json=payload, headers=headers, timeout=30)
             if r.status_code in (200, 201):
-                result = created_group(r.json(), normalized_participants)
+                result = created_group(r.json(), normalized_participants, self._group_member_aliases(normalized_participants))
                 if result:
                     return True, result
         except Exception:
             pass
         return False, self.i18n.t("group_create_unconfirmed")
+
+    def _group_member_aliases(self, requested: list) -> dict:
+        """The other known identity (LID or phone) of each requested person:
+        a group in LID addressing mode answers under the LID."""
+        return member_aliases(requested, getattr(self, "_phone_to_lid", {}),
+                              getattr(self, "_lid_to_phone", {}))
 
     def add_group_members(self, group_jid: str, participant_jids: list) -> tuple:
         """
@@ -710,14 +732,35 @@ class GroupsMixin:
             r = api_post(url, json=payload, headers=headers, timeout=15)
             if r.status_code not in (200, 201):
                 return False, f"HTTP {r.status_code}: {r.text[:200]}"
-            outcomes = member_outcomes(r.json(), payload["phone"])
+            body = r.json()
+            aliases = self._group_member_aliases(payload["phone"])
+            outcomes = member_outcomes(body, payload["phone"], aliases)
+            if any(state == "unknown" for _, state in outcomes):
+                # The LID of a number WinZapp never saw in a message is not in
+                # its maps yet: ask the engine, then read the answer again.
+                aliases = learn_member_aliases(
+                    body, payload["phone"], aliases,
+                    lambda digits: lookup_typed_number(self, digits))
+                outcomes = member_outcomes(body, payload["phone"], aliases)
+            failures = member_failure_codes(body, payload["phone"], aliases)
+            if failures:
+                logging.info("[group-add] refused, codes=%s", sorted(set(failures.values())))
+            # Message keys in display order; a refusal is explained by its code.
+            keyed = {}
+            for jid, state in outcomes:
+                key = {"pending": "group_members_pending", "invitable": "group_members_invitable",
+                       "unknown": "group_members_unconfirmed"}.get(state)
+                if state == "failed":
+                    key = refusal_key(failures.get(jid, ""))
+                if key:
+                    keyed.setdefault(key, []).append(jid)
+            order = ["group_members_pending", "group_members_invitable"]
+            order += [k for k in keyed if k not in order and k != "group_members_unconfirmed"]
+            order.append("group_members_unconfirmed")
             parts = []
-            for state, key in (("pending", "group_members_pending"), ("invitable", "group_members_invitable"),
-                               ("failed", "add_member_could_not_add"), ("unknown", "group_members_unconfirmed")):
+            for key in order:
                 names = []
-                for jid, outcome in outcomes:
-                    if outcome != state:
-                        continue
+                for jid in keyed.get(key, ()):
                     contacts = getattr(self, "contacts", {})
                     contact = contacts.get(jid) or contacts.get(jid.replace("@c.us", "@s.whatsapp.net")) or {}
                     names.append(contact.get("name") or contact.get("pushName") or (

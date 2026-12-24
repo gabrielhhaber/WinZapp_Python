@@ -272,6 +272,9 @@ def _page(settings):
         main_window=types.SimpleNamespace(settings=settings),
         _log_level_choice=_Value(), _fixed_port_check=_Value(False),
         _fixed_port_field=_Value(""),
+        # Their own tests: tests/test_unnamed_contacts.py.
+        _load_unnamed_contacts_options=lambda: None,
+        _save_unnamed_contacts_options=lambda: None,
     )
     for name in ("_load_advanced_values", "_apply_advanced_values", "_sync_fixed_port_field",
                  "_custom_api_on", "_bridge_engine_on", "_port_key", "_port_slots", "_port_of",

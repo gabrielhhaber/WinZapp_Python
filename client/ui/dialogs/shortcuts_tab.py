@@ -610,7 +610,7 @@ class ShortcutsTabMixin:
                     keys=shortcut_name(candidate, i18n), actions=names)
             else:
                 text = i18n.t('shortcut_conflict').format(actions=names)
-            parent = conflict_parent(self, getattr(self, '_shortcuts_dialog', None), saving=saving)
+            parent = conflict_parent(self, vars(self).get('_shortcuts_dialog'), saving=saving)
             wx.MessageBox(text, i18n.t('shortcut_change_title'), wx.OK | wx.ICON_WARNING, parent)
             return False
         return True

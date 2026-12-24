@@ -20,6 +20,7 @@ from core import save_location
 from core.i18n import I18n
 from core.sound_system import DEFAULT_PACK_ID
 from ui.dialogs.settings_dialog import SettingsDialog
+from ui.dialogs.settings_lazy import UNITS
 from tests.conftest import destroy_now, hidden_frame
 from tests.settings_dialog_frame import give_global_settings
 
@@ -228,8 +229,9 @@ class TestRegroupedSettings:
     def test_the_search_reaches_options_inside_the_buttons(self, make_dialog):
         dialog = make_dialog()
         nb = dialog._notebook
-        # A search builds every page first (settings_lazy), around the typing.
-        dialog._ensure_all_units()
+        # Built, a page is searched through its controls.
+        for unit in UNITS:
+            dialog._ensure_unit(unit)
         nb._rebuild_index()
         labels = {(e.category, e.label) for e in nb._index}
         assert any("tab_speech" not in c and e for c, e in labels)

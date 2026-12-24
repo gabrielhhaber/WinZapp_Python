@@ -1,0 +1,83 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: WinZapp build <build@winzapp.invalid>
+Date: Wed, 23 Dec 2026 23:47:22 -0300
+Subject: [PATCH] media retry: ask the phone to keep the media key
+
+ServerErrorReceipt.keepMediaKey (field 2). Without it the phone encrypts what it
+uploads again under a new random key its answer does not carry, and no linked
+device can open the file (WinZapp issue #1254).
+---
+ mediaretry.go               | 10 ++++++++++
+ mediaretry_keep_key_test.go | 31 +++++++++++++++++++++++++++++++
+ 2 files changed, 41 insertions(+)
+ create mode 100644 mediaretry_keep_key_test.go
+
+diff --git a/mediaretry.go b/mediaretry.go
+index b8666a1..9f56424 100644
+--- a/mediaretry.go
++++ b/mediaretry.go
+@@ -11,6 +11,7 @@ import (
+ 	"fmt"
+ 
+ 	"go.mau.fi/util/random"
++	"google.golang.org/protobuf/encoding/protowire"
+ 	"google.golang.org/protobuf/proto"
+ 
+ 	waBinary "go.mau.fi/whatsmeow/binary"
+@@ -25,10 +26,19 @@ func getMediaRetryKey(mediaKey []byte) (cipherKey []byte) {
+ 	return hkdfutil.SHA256(mediaKey, nil, []byte("WhatsApp Media Retry Notification"), 32)
+ }
+ 
++// keepMediaKey is ServerErrorReceipt.keepMediaKey = true (field 2, a bool), which
++// this copy of the schema does not have yet. Without it the phone encrypts the
++// file it uploads again under a new random key that its answer does not carry,
++// so no linked device can open it, WhatsApp Web included: 0 of 15 files opened,
++// and 13 of 13 the phone still had with it, byte for byte the original upload
++// (2026-12-23, WinZapp issue #1254).
++var keepMediaKey = protowire.AppendVarint(protowire.AppendTag(nil, 2, protowire.VarintType), 1)
++
+ func encryptMediaRetryReceipt(messageID types.MessageID, mediaKey []byte) (ciphertext, iv []byte, err error) {
+ 	receipt := &waMmsRetry.ServerErrorReceipt{
+ 		StanzaID: new(messageID),
+ 	}
++	receipt.ProtoReflect().SetUnknown(keepMediaKey)
+ 	var plaintext []byte
+ 	plaintext, err = proto.Marshal(receipt)
+ 	if err != nil {
+diff --git a/mediaretry_keep_key_test.go b/mediaretry_keep_key_test.go
+new file mode 100644
+index 0000000..7da77df
+--- /dev/null
++++ b/mediaretry_keep_key_test.go
+@@ -0,0 +1,31 @@
++package whatsmeow
++
++import (
++	"bytes"
++	"testing"
++
++	"google.golang.org/protobuf/proto"
++
++	"go.mau.fi/whatsmeow/proto/waMmsRetry"
++	"go.mau.fi/whatsmeow/util/gcmutil"
++)
++
++func TestMediaRetryReceiptAsksThePhoneToKeepTheMediaKey(t *testing.T) {
++	key := bytes.Repeat([]byte{7}, 32)
++	ciphertext, iv, err := encryptMediaRetryReceipt("ABC", key)
++	if err != nil {
++		t.Fatal(err)
++	}
++	plain, err := gcmutil.Decrypt(getMediaRetryKey(key), iv, ciphertext, []byte("ABC"))
++	if err != nil {
++		t.Fatal(err)
++	}
++	// field 1 (string) "ABC", field 2 (varint) true: what the phone reads
++	if want := []byte{0x0a, 3, 'A', 'B', 'C', 0x10, 1}; !bytes.Equal(plain, want) {
++		t.Fatalf("receipt is % x, want % x", plain, want)
++	}
++	var receipt waMmsRetry.ServerErrorReceipt
++	if err = proto.Unmarshal(plain, &receipt); err != nil || receipt.GetStanzaID() != "ABC" {
++		t.Fatalf("stanza id %q, %v", receipt.GetStanzaID(), err)
++	}
++}

@@ -171,6 +171,16 @@ SCENARIOS = {
         set=lambda d, t: d._wpp_all_updates_check.SetValue(True),
         shows=lambda d, t: d._wpp_all_updates_check.GetValue() is True,
     ),
+    # Settings > Advanced (ui/dialogs/unnamed_contacts_options.py).
+    "advanced_unnamed_cache": dict(
+        saves={("advanced", "unnamed_contacts_cache_enabled"): False,
+               ("advanced", "unnamed_contacts_cache_minutes"): 45},
+        set=lambda d, t: (d._unnamed_cache_spin.SetValue(45),
+                          d._unnamed_cache_check.SetValue(False)),
+        shows=lambda d, t: (d._unnamed_cache_check.GetValue() is False
+                            and d._unnamed_cache_spin.GetValue() == 45
+                            and not d._unnamed_cache_spin.IsShown()),
+    ),
     # The same box, as the Neonize bridge's port (install-wide): typed while the
     # engine shown is Neonize, kept aside when it is switched back.
     "advanced_neonize_port": dict(

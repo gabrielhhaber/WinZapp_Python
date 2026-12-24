@@ -13,6 +13,7 @@ import tempfile
 import threading
 import wave
 import wx
+from core import portaudio_session
 from core.audio_devices import (
     RECORDING_SAMPLE_CONFIGS,
     fallback_input_device_indices,
@@ -27,6 +28,15 @@ try:
     import pyaudio
 except ImportError:
     pyaudio = None
+
+
+def _say_recording_failed(panel):
+    """No microphone could be opened: the sound, then the reason."""
+    if hasattr(panel.main_window, "voicemsg_errorrecording_sound"):
+        panel.main_window.voicemsg_errorrecording_sound.play()
+    wx.MessageBox(
+        panel.main_window.i18n.t("voice_recording_device_failed"),
+        panel.main_window.app_name, wx.OK | wx.ICON_WARNING, panel)
 
 
 class StatusVoiceMixin:
@@ -87,9 +97,10 @@ class StatusVoiceMixin:
 
         if self._recording_pa is None:
             try:
-                self._recording_pa = pyaudio.PyAudio()
+                self._recording_pa = portaudio_session.start(pyaudio)
             except Exception as exc:
                 logging.error("[status audio] Failed to initialize PyAudio: %s", exc)
+                _say_recording_failed(self)
                 return
         pa = self._recording_pa
 
@@ -185,13 +196,7 @@ class StatusVoiceMixin:
                 logging.warning(
                     "[status audio] No input stream could be opened — recording not started."
                 )
-                if hasattr(self.main_window, "voicemsg_errorrecording_sound"):
-                    self.main_window.voicemsg_errorrecording_sound.play()
-                wx.MessageBox(
-                    self.main_window.i18n.t("voice_recording_device_failed"),
-                    self.main_window.app_name,
-                    wx.OK | wx.ICON_WARNING, self,
-                )
+                _say_recording_failed(self)
                 return
 
             self._recording_stream   = stream

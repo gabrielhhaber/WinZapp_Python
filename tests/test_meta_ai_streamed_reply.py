@@ -89,7 +89,7 @@ class _Syncer:
         self._phone_to_lid = {"5511@s.whatsapp.net": lid} if lid else {}
         self.fetched = []
 
-    def _fetch_meta_ai_reply(self, serialized):
+    def _fetch_message_by_id(self, serialized):
         self.fetched.append(serialized)
         return None
 

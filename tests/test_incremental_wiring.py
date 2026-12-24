@@ -32,17 +32,25 @@ class _WxStub(types.ModuleType):
 wx_stub = _WxStub("wx")
 WX_CALLS = []
 wx_stub.CallAfter = lambda fn, *a, **k: WX_CALLS.append((fn, a, k))
-# setdefault only wins when nothing imported the real wx first. On a Windows
-# CI shard another test module imports the installed wx earlier, the real wx
-# stays in sys.modules, the module under test binds it, and wx.CallAfter then
-# fails with "No wx.App created yet". The autouse fixture below forces the
-# recorder onto whichever wx object the module under test actually holds, and
-# monkeypatch restores it afterwards.
-sys.modules.setdefault("wx", wx_stub)
-_sound_lib = types.ModuleType("sound_lib")
-_sound_lib.stream = types.ModuleType("sound_lib.stream")
-sys.modules.setdefault("sound_lib", _sound_lib)
-sys.modules.setdefault("sound_lib.stream", _sound_lib.stream)
+# The installed wx and sound_lib win over the stand-ins, whichever test module
+# is collected first: a stub left in sys.modules breaks every module collected
+# after this one (`sound_lib.output` "is not a package"). With the real wx,
+# wx.CallAfter would fail with "No wx.App created yet": the autouse fixture
+# below forces the recorder onto whichever wx object the module under test
+# actually holds, and monkeypatch restores it afterwards.
+try:
+    import wx  # noqa: F401
+except ImportError:
+    sys.modules["wx"] = wx_stub
+try:
+    import sound_lib.stream  # noqa: F401
+except ImportError:
+    _sound_lib = types.ModuleType("sound_lib")
+    for _name in ("stream", "output", "effects"):
+        _part = types.ModuleType(f"sound_lib.{_name}")
+        setattr(_sound_lib, _name, _part)
+        sys.modules[f"sound_lib.{_name}"] = _part
+    sys.modules["sound_lib"] = _sound_lib
 
 from core.incremental_denoise import (  # noqa: E402
     CANCELLED, IncrementalDenoiseController,

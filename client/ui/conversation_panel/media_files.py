@@ -15,6 +15,17 @@ import time
 import wx
 from core import media_failure
 from core.audio_transcode import export_audio_as_mp3
+from core.media_link import (
+    can_be_fetched_again,
+    link_cache_to_saved_copy,
+    use_saved_copy_enabled,
+)
+from core.media_save import (
+    drive_label,
+    is_disk_full,
+    is_usable_cache_file,
+    write_file_atomically,
+)
 from core.utils import (
     MEASURED_SECONDS_KEY,
     decrypt_bytes,
@@ -38,6 +49,21 @@ from core.coalesced_callback import CoalescedCallback
 #: Name of the decrypted copy a video message is played from; core.transcription.
 #: temp_sweep.PREFIXES removes what a crashed run left.
 VIDEO_TEMP_PREFIX = "winzapp-video-"
+
+
+def _read_cached_media(media_path: str, key, msg_id: str):
+    """The decrypted bytes of a cached media file, or None when there is no
+    usable copy (then Save As downloads it)."""
+    if not is_usable_cache_file(media_path):
+        return None
+    try:
+        with open(media_path, "rb") as fh:
+            return decrypt_bytes(fh.read(), key)
+    except Exception as exc:
+        # A cache file that cannot be read is no reason to fail the save: the
+        # server can still supply the file.
+        logging.warning("[Save As] cached copy of %s unreadable (%s)", msg_id, type(exc).__name__)
+        return None
 
 
 class MediaFilesMixin:
@@ -188,10 +214,10 @@ class MediaFilesMixin:
             suffix = ".jpg" if kind == "image" else ".mp4"
 
         def _loader():
-            if not os.path.isfile(media_path):
+            if not is_usable_cache_file(media_path):
                 wx.CallAfter(self.main_window.output, self.main_window.i18n.t("downloading"))
                 self.main_window.handle_media_message(msg)
-            if not os.path.isfile(media_path):
+            if not is_usable_cache_file(media_path):
                 raise FileNotFoundError(media_path)
             with open(media_path, "rb") as fh:
                 return decrypt_bytes(fh.read(), self.main_window.key)
@@ -272,7 +298,7 @@ class MediaFilesMixin:
         fail, it was never attempted, and "wait for the connection" is
         actionable where "the link may have expired" would be a lie.
         """
-        if os.path.isfile(media_path):
+        if is_usable_cache_file(media_path):
             return True
 
         i18n = self.main_window.i18n
@@ -280,17 +306,31 @@ class MediaFilesMixin:
             wx.CallAfter(self.main_window.output, i18n.t("media_download_offline"))
             return False
 
-        wx.CallAfter(self.main_window.output, i18n.t("downloading"))
-        if self._download_media_to_disk(msg, media_path):
-            return True
+        cleaned = getattr(self.main_window, "is_media_cleaned", None)
+        if callable(cleaned) and cleaned((msg.get("key") or {}).get("id", "")):
+            # refused by the download itself, which would then be reported as
+            # an expired link
+            self.main_window._say_media_cleaned()
+            return False
 
-        wx.CallAfter(
-            wx.MessageBox,
-            i18n.t(media_failure.failure_key(msg)),
-            i18n.t("error").format(app_name=self.main_window.app_name),
-            wx.OK | wx.ICON_ERROR,
-        )
-        return False
+        wx.CallAfter(self.main_window.output, i18n.t("downloading"))
+        ready, error = self._attempt_media_download(msg, media_path)
+        if not ready:
+            self._report_media_failure(msg, error, media_path)
+        return ready
+
+    def _report_media_failure(self, msg: dict, error=None, path: str = "") -> None:
+        """The box that says why a media file could not be had: the engine's
+        reason when it gave one, or the full disk the file was going to
+        (`path`). From any thread. Open, Copy, Save As and Download end here."""
+        i18n = self.main_window.i18n
+        reason = media_failure.failure_key(msg)
+        text = i18n.t(reason)
+        if path and error is not None and is_disk_full(error):
+            text = i18n.t("save_as_disk_full").format(drive=drive_label(path))
+        wx.CallAfter(wx.MessageBox, text,
+                     i18n.t("error").format(app_name=self.main_window.app_name),
+                     wx.OK | wx.ICON_ERROR)
 
     def _download_media_to_disk(self, msg: dict, media_path: str) -> bool:
         """Download a message's media and answer whether the file is now there.
@@ -305,30 +345,41 @@ class MediaFilesMixin:
         ui/transcription_flow.py). Runs on a worker thread, like every caller
         of _ensure_media_on_disk().
         """
+        return self._attempt_media_download(msg, media_path)[0]
+
+    def _attempt_media_download(self, msg: dict, media_path: str,
+                                progress_callback=None, **extra) -> tuple:
+        """One download into WinZapp's cache: (is the file there now, the error
+        it raised or None). Says nothing to the user. Worker thread. Voice
+        messages have no progress to report."""
+        error = None
         try:
             if msg.get("messageType") == "audioMessage":
-                self.main_window.handle_audio_message(msg)
+                self.main_window.handle_audio_message(msg, **extra)
             else:
-                self.main_window.handle_media_message(msg)
+                if progress_callback is not None:
+                    extra["progress_callback"] = progress_callback
+                self.main_window.handle_media_message(msg, **extra)
         except Exception as exc:
+            error = exc
             # Labelled with this helper's own name, not its caller's: a
             # transcription reaches it without passing through
             # _ensure_media_on_disk(), and a log read for one should not
             # name the other.
             logging.info(
-                "[_download_media_to_disk] download raised for %s: %s",
+                "[_attempt_media_download] download raised for %s: %s",
                 (msg.get("key") or {}).get("id", ""), exc,
             )
 
-        if os.path.isfile(media_path):
-            return True
+        if is_usable_cache_file(media_path):
+            return True, None
 
         logging.info(
-            "[_download_media_to_disk] %s: still missing after download attempt "
+            "[_attempt_media_download] %s: still missing after download attempt "
             "(%s) — the caller reports it.",
             (msg.get("key") or {}).get("id", ""), media_path,
         )
-        return False
+        return False, error
 
     def open_media_message(self, msg: dict):
         """Open a message's media, given the message itself.
@@ -740,7 +791,7 @@ class MediaFilesMixin:
             )
             return False
         except OSError as exc:
-            logging.warning("[Show in folder] could not reveal %s: %s", path, exc)
+            logging.warning("[Show in folder] could not reveal the file: %s", type(exc).__name__)
             self.main_window.output(
                 self.main_window.i18n.t("show_in_folder_failed"), interrupt=True
             )
@@ -881,66 +932,94 @@ class MediaFilesMixin:
 
     def _save_message_media(self, msg, save_path, as_mp3=False):
         """
-        Background-thread worker: download the media (if not already cached),
-        decrypt it, and write it to save_path. Shared by the single "Save as"
-        flow and the bulk-save flow (_on_mass_save_messages) so both save
-        through the exact same download/decrypt/write path.
+        Background-thread worker: get the media's bytes and write them to
+        save_path. Shared by the single "Save as" flow and the bulk-save flow
+        (_on_mass_save_messages) so both save through the same path.
+
+        A file already in WinZapp's cache is decrypted from there. One that is
+        not is downloaded straight to save_path and **never cached**: the
+        user asked for the file in one place, and going through the cache
+        first put a full encrypted copy on C: too. That is how a 424 MB
+        document saved to D:\\ was lost — C: was full, the cache write failed
+        and nothing was said.
+
+        It also saves a media the user has cleaned from WinZapp: the clean-up
+        is about what WinZapp keeps, and this keeps no copy of its own (with
+        "use the saved copy" on, only a link to the file the user chose).
         """
         msg_type = msg.get("messageType", "")
         msg_id   = msg.get("key", {}).get("id", "")
-        media_path = cached_media_path(msg_type, msg_id)
-
-        if not os.path.isfile(media_path):
-            if not getattr(self.main_window, "_wa_connected", False):
-                wx.CallAfter(
-                    self.main_window.output,
-                    self.main_window.i18n.t("media_download_offline"),
-                )
+        content = _read_cached_media(
+            cached_media_path(msg_type, msg_id), self.main_window.key, msg_id
+        )
+        if content is None:
+            content = self._download_media_for_save(msg)
+            if content is None:
                 return
-            wx.CallAfter(
-                self.main_window.output, self.main_window.i18n.t("downloading")
-            )
-            try:
-                if msg_type == "audioMessage":
-                    self.main_window.handle_audio_message(msg)
-                else:
-                    self.main_window.handle_media_message(msg)
-            except Exception:
-                return
-        if not os.path.isfile(media_path):
-            # Download silently failed — nothing to save.
-            wx.CallAfter(
-                wx.MessageBox,
-                self.main_window.i18n.t(media_failure.failure_key(msg)),
-                self.main_window.i18n.t("error").format(
-                    app_name=self.main_window.app_name
-                ),
-                wx.OK | wx.ICON_ERROR,
-            )
-            return
+        # An MP3 export is a converted file, not the message's own: it can never
+        # stand in for the cache.
+        link = (not as_mp3 and can_be_fetched_again(msg)
+                and use_saved_copy_enabled(getattr(self.main_window, "settings", None)))
         try:
-            with open(media_path, "rb") as fh:
-                content = decrypt_bytes(fh.read(), self.main_window.key)
             if as_mp3:
                 export_audio_as_mp3(self.main_window._find_api_ffmpeg(), content, save_path)
             else:
-                with open(save_path, "wb") as fh:
-                    fh.write(content)
+                written_at = write_file_atomically(save_path, content, durable=link)
             # Show in folder follows the copy the user explicitly chose, not
             # the encrypted .wzmedia/.msv cache that supplied its contents.
             msg["_saved_media_path"] = os.path.abspath(save_path)
             wx.CallAfter(self._on_media_saved_as, msg)
+            if link and not link_cache_to_saved_copy(
+                    cached_media_path(msg_type, msg_id), save_path, content, written_at):
+                logging.info("[Save As] %s: cache not linked to the saved copy", msg_id)
         except Exception as exc:
-            if as_mp3:
-                logging.warning("[Save As] MP3 export failed (%s)", type(exc).__name__)
+            logging.warning("[Save As] %s not written (%s)", msg_id, type(exc).__name__)
             wx.CallAfter(
                 wx.MessageBox,
-                self.main_window.i18n.t("save_mp3_failed") if as_mp3 else str(exc),
+                self._save_failure_text(exc, save_path, as_mp3),
                 self.main_window.i18n.t("error").format(
                     app_name=self.main_window.app_name
                 ),
                 wx.OK | wx.ICON_ERROR,
             )
+
+    def _download_media_for_save(self, msg):
+        """Download a message's file for Save As, without caching it.
+        None means the user has already been told why there is nothing."""
+        main_window = self.main_window
+        i18n = main_window.i18n
+        if not getattr(main_window, "_wa_connected", False):
+            wx.CallAfter(main_window.output, i18n.t("media_download_offline"))
+            return None
+        wx.CallAfter(main_window.output, i18n.t("downloading"))
+        try:
+            content = main_window.download_media_bytes(msg)
+        except Exception as exc:
+            # Used to be a bare `return`: the user heard "baixando..." and
+            # then nothing, ever.
+            logging.info(
+                "[Save As] download raised for %s (%s)",
+                (msg.get("key") or {}).get("id", ""), type(exc).__name__,
+            )
+            content = b""
+        if content:
+            return content
+        self._report_media_failure(msg)
+        return None
+
+    def _save_failure_text(self, exc, save_path: str, as_mp3: bool) -> str:
+        """A sentence for a Save As write that failed — never str(exc), which
+        is a raw Python error naming a path."""
+        i18n = self.main_window.i18n
+        if is_disk_full(exc):
+            # An MP3 export is out of room on its working copy's disk: FFmpeg
+            # writes the rest and never says why it failed.
+            full = tempfile.gettempdir() if as_mp3 else save_path
+            return i18n.t("save_as_disk_full").format(drive=drive_label(full))
+        if as_mp3:
+            return i18n.t("save_mp3_failed")
+        folder = os.path.dirname(os.path.abspath(save_path))
+        return i18n.t("save_as_write_failed").format(folder=folder)
 
     def _on_media_saved_as(self, msg: dict) -> None:
         """Expose Show in folder immediately when Save As finishes."""
@@ -974,7 +1053,8 @@ class MediaFilesMixin:
         """
         Download the media file for the currently selected document or video.
         Announces 'baixando...' via AO2, downloads in background, then replaces
-        the Download button with Open + Save As once the file is ready.
+        the Download button with Open + Save As once the file is ready. A
+        download that fails gives the button back and says why.
         """
         index = self.messages_list.GetFirstSelected()
         if index < 0 or index >= len(self._sorted_messages):
@@ -990,6 +1070,16 @@ class MediaFilesMixin:
             mw.output(i18n.t("media_download_offline"))
             return
 
+        # The button is back for a row that was left and returned to while its
+        # file is still on the way: that download answers for this press too.
+        running = self.__dict__.setdefault("_downloading_media_ids", set())
+        if msg_id in running:
+            mw.output(i18n.t("downloading"))
+            self._action_download_btn.Hide()
+            self._show_media_transfer_gauge()
+            self.conversation_panel.Layout()
+            return
+
         restore_cleaned = False
         cleaned = getattr(mw, "is_media_cleaned", None)
         if callable(cleaned) and cleaned(msg_id):
@@ -1001,6 +1091,7 @@ class MediaFilesMixin:
             # it still prevents future automatic refetches if the copy is lost.
             restore_cleaned = True
 
+        running.add(msg_id)
         mw.output(i18n.t("downloading"))
         self._action_download_btn.Hide()
         # The gauge only moves forward now (see
@@ -1023,27 +1114,28 @@ class MediaFilesMixin:
             notify_progress(msg_id, progress)
 
         def _run():
-            try:
-                extra = {"restore_cleaned": True} if restore_cleaned else {}
-                if msg_type == "audioMessage":
-                    mw.handle_audio_message(msg, **extra)
-                else:
-                    mw.handle_media_message(msg, progress_callback=_update_download_progress,
-                                            **extra)
-            except Exception:
-                pass
+            extra = {"restore_cleaned": True} if restore_cleaned else {}
+            ready, error = self._attempt_media_download(
+                msg, media_path, progress_callback=_update_download_progress, **extra)
 
             def _done():
-                self._hide_media_transfer_gauge()
-                if os.path.isfile(media_path) and os.path.getsize(media_path) > 0:
-                    # File ready — swap Download for Open + Save As
-                    self._action_open_btn.SetLabel(i18n.t("open"))
-                    self._action_open_btn.Show()
-                    self._action_save_as_btn.Show()
-                else:
-                    self._action_download_btn.Show()
-                self._sync_media_action_slot_visibility()
-                self.conversation_panel.Layout()
+                running.discard(msg_id)
+                # The buttons and the bar are those of the selected row, which
+                # may be another message by now (on_message_selected shows
+                # this one's again when the user comes back to it).
+                if self._transfer_owns_gauge(msg_id):
+                    self._hide_media_transfer_gauge()
+                    if ready:
+                        # File ready — swap Download for Open + Save As
+                        self._action_open_btn.SetLabel(i18n.t("open"))
+                        self._action_open_btn.Show()
+                        self._action_save_as_btn.Show()
+                    else:
+                        self._action_download_btn.Show()
+                    self._sync_media_action_slot_visibility()
+                    self.conversation_panel.Layout()
+                if not ready:
+                    self._report_media_failure(msg, error, media_path)
 
             wx.CallAfter(_done)
 

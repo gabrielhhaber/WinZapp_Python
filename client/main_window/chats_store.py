@@ -223,6 +223,9 @@ class ChatsStoreMixin:
             self._unresolvable_names.clear()
         else:
             self._unresolvable_names = set()
+        unnamed = getattr(self, "_unnamed_contacts", None)
+        if unnamed is not None:
+            unnamed.clear()
         if hasattr(self, "_resolving_lids"):
             self._resolving_lids.clear()
         else:

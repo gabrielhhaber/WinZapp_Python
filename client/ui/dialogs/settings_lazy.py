@@ -2,13 +2,13 @@
 
 Ctrl+, took 4 to 5 seconds: every control of every page and of every window
 behind a button was created, filled and given its device lists before the
-window showed. Now only the General page is. Each of the others is a *unit*,
-built the first time it is shown (a category chosen, a button pressed).
+window showed. Now none is: each page is a *unit*, built the first time it is
+shown (right after the window for the one it opens on, then a category chosen,
+a button pressed).
 
-The search walks every control, so it needs what is left, and the person is
-typing: controls can only be made on the main thread, so the units go one at a
-time on a timer, with the event loop in between, and each key pushes the next one
-back. Results arrive as the pages do (SettingsPages.refresh_search()).
+The search builds nothing: on a page not built yet it finds the options by
+their names (settings_name_search.py), and the page is built when a result on
+it is chosen.
 
 What a unit that was never built means, everywhere:
 
@@ -17,9 +17,12 @@ What a unit that was never built means, everywhere:
   untouched control would have done.
 * Its labels need no translating: it reads the language when it is built.
 
-`ready()` is that test, and `wanted()` the one for loading, where a unit loads
-only itself. Both answer yes on an object with no `_built_units`, which is every
-test stub that binds these methods: there, everything exists, as it always did.
+A unit built ahead of being shown (_build_ahead) counts as never opened when
+saving: validating a page nobody saw could refuse OK over an unplugged device.
+`to_save()` is the test for that, `ready()` the one for what exists and
+`wanted()` the one for loading, where a unit loads only itself. All answer yes
+on an object with no `_built_units`, which is every test stub that binds these
+methods: there, everything exists, as it always did.
 
 No control can be missing. A method that reaches one before its unit is built
 gets here, through `__getattr__`, and the unit is built on the spot: the worst a
@@ -30,19 +33,16 @@ sources. `tests/test_settings_lazy.py` keeps that fallback a fallback: the
 always-on paths go through `ready()`.
 """
 
+import contextlib
 import dis
 import logging
+import sys
 import time
 import types
 
 import wx
 
-#: How long after the last key the next unit may start: typing goes first.
-TYPING_PAUSE_MS = 150
-#: Between two units with nobody typing: a timer, so waiting input comes first.
-BETWEEN_UNITS_MS = 15
-
-#: unit -> the method that builds it. The order is the one the search builds in.
+#: unit -> the method that builds it.
 UNITS = {
     "general": "_build_general_controls",
     "notifications": "_build_notifications_controls",
@@ -70,6 +70,22 @@ NEEDS = {
     "sounds": ("accessibility",),
 }
 
+#: unit -> the units whose controls a handler of it may change: opening it opens
+#: them too, for saving. tests/test_settings_lazy.py reads them off the code.
+CHANGES = {
+    "sounds": ("accessibility",),
+    "ai": ("transcription",),
+    "transcription": ("ai",),
+    "connection": ("advanced",),
+    "shortcuts": ("general",),
+}
+
+#: The windows opened from a button, made when first asked for
+#: (SettingsDialog._make_window), not with the dialog.
+WINDOWS = frozenset((
+    "_reactions_dialog", "_chat_lock_dialog", "_selection_dialog", "_shortcuts_dialog",
+))
+
 #: The unit of each category of the list, by the attribute of its page.
 PAGE_UNITS = (
     ("_general_page", "general"),
@@ -96,6 +112,16 @@ def ready(owner, unit) -> bool:
     """Whether `unit` has controls to read. Yes on a stub (see the module's docstring)."""
     built = getattr(owner, "_built_units", None)
     return built is None or unit in built
+
+
+def to_save(owner, unit) -> bool:
+    """Whether what `unit` shows may differ from what is stored: it was built,
+    and the user has been to it or to one that changes it. A page only built
+    ahead is left as it is stored."""
+    if not ready(owner, unit):
+        return False
+    seen = getattr(owner, "_seen_units", None)
+    return seen is None or unit in seen or any(unit in CHANGES.get(other, ()) for other in seen)
 
 
 def wanted(loading, unit) -> bool:
@@ -143,6 +169,40 @@ def attributes_created(cls, method) -> set:
 
 _owners_of_class = {}
 
+#: How long after the start the settings window is made ready to open.
+WARM_UP_DELAY_MS = 20000
+
+
+def schedule_warm_up():
+    """Ctrl+, sooner, the first time: what only has to be done once per run,
+    done while nobody waits for it. Call on the main thread, once the main
+    window exists."""
+    wx.CallLater(WARM_UP_DELAY_MS, warm_up)
+
+
+def warm_up():
+    """The settings modules imported (on the main thread: they define wx
+    classes), then the map of what each unit creates, which costs some 150 ms
+    the first time a missing attribute is asked for, in a thread: it is only
+    reading bytecode."""
+    import threading
+    try:
+        from ui.dialogs.settings_dialog import SettingsDialog
+    except Exception:
+        logging.exception("[settings] warm-up import failed")
+        return
+    threading.Thread(target=_map_units, args=(SettingsDialog,), daemon=True,
+                     name="settings_warm_up").start()
+
+
+def _map_units(cls):
+    try:
+        started = time.perf_counter()
+        unit_of_attribute(cls, "")
+        logging.info("[settings] ready to open (%.0f ms).", (time.perf_counter() - started) * 1000)
+    except Exception:
+        logging.exception("[settings] warm-up failed")
+
 
 def unit_of_attribute(cls, name):
     """The unit whose builder creates attribute `name`; None for any other name."""
@@ -158,6 +218,61 @@ def unit_of_attribute(cls, name):
     return owners.get(name)
 
 
+# How long the category list must rest before the next page is built ahead.
+BUILD_AHEAD_DELAY_MS = 400
+
+# While a page is built, how soon another thread must hand the GIL back.
+UI_SWITCH_INTERVAL = 0.0005
+
+
+@contextlib.contextmanager
+def ui_thread_first():
+    """Builds controls without queueing behind another thread for the GIL.
+
+    wxPython releases the GIL in every native call, and every event the wx
+    filter (main_window/away.py) or a handler sees comes back into Python.
+    With a sync running in another thread, each return waits for that thread
+    to give the GIL up, which CPython asks for only after the switch interval
+    (5 ms): a page of a few dozen controls took 300-900 ms, single
+    SetScrollRate() calls 22 ms. A shorter interval while building cuts every
+    such wait to a fraction of a millisecond."""
+    previous = sys.getswitchinterval()
+    if previous <= UI_SWITCH_INTERVAL:
+        yield
+        return
+    sys.setswitchinterval(UI_SWITCH_INTERVAL)
+    try:
+        yield
+    finally:
+        sys.setswitchinterval(previous)
+
+
+def call_profiled(function, what, lines=20):
+    """`function()`; with the log at DEBUG (Settings > Advanced), also where
+    its time went, so a slow page can be told apart from a slow machine.
+    On Python 3.12+ the profile counts every thread while it runs: what the
+    UI thread itself spent is the top of the "own time" list."""
+    if not logging.getLogger().isEnabledFor(logging.DEBUG):
+        return function()
+    import cProfile
+    import io
+    import pstats
+    profile = cProfile.Profile()
+    try:
+        profile.enable()
+    except ValueError:      # inside another profiled call: that one counts it
+        return function()
+    try:
+        return function()
+    finally:
+        profile.disable()
+        out = io.StringIO()
+        stats = pstats.Stats(profile, stream=out)
+        stats.sort_stats("cumulative").print_stats(lines)
+        stats.sort_stats("tottime").print_stats(lines)
+        logging.debug("[settings] where building %s went:\n%s", what, out.getvalue())
+
+
 class LazyUnitsMixin:
     """`SettingsDialog`'s units: which are built, and building them."""
 
@@ -165,6 +280,10 @@ class LazyUnitsMixin:
         # Only for names Python did not find, so a built control never gets
         # here. `__dict__` directly: asking `self` would land here again.
         built = self.__dict__.get("_built_units")
+        if name in WINDOWS and built is not None:
+            # A window opened from a button: made the first time it is needed.
+            self._make_window(name)
+            return self.__dict__[name]
         unit = unit_of_attribute(type(self), name) if built is not None else None
         if unit is None or unit in built or unit in self.__dict__["_building_units"]:
             raise AttributeError(name)
@@ -175,7 +294,10 @@ class LazyUnitsMixin:
         return self.__dict__[name]
 
     def _ensure_unit(self, unit):
-        """Build `unit` and show the current settings in it, once."""
+        """Build `unit` and show the current settings in it, once. Anything but
+        _build_ahead() asks because the unit is being used."""
+        if not self.__dict__.get("_building_ahead"):
+            self._seen_units.add(unit)
         if (unit in self._built_units or unit in self._building_units
                 or unit in self._failed_units_so_far()):
             return
@@ -183,14 +305,13 @@ class LazyUnitsMixin:
             self._ensure_unit(needed)
         self._building_units.add(unit)
         started = time.perf_counter()
+        worked = time.thread_time()
         loading = self._loading_values
         self._loading_values = True
         try:
-            getattr(self, UNITS[unit])()
-            self._built_units.add(unit)
-            self._load_values(unit)
-            if unit == "shortcuts":
-                self._refresh_shortcut_rows()
+            # Profiled whole: the values cost as much as the controls.
+            with ui_thread_first():
+                call_profiled(lambda: self._build_and_load(unit), unit)
         except Exception:
             # Not raised: this runs under a key press in the category list,
             # and the rest of the window still works. Not built again either:
@@ -201,21 +322,106 @@ class LazyUnitsMixin:
         finally:
             self._loading_values = loading
             self._building_units.discard(unit)
-        logging.info("[settings] %s built in %.0f ms.", unit, (time.perf_counter() - started) * 1000)
+        # The UI thread's own CPU time next to the clock's: the rest is waiting
+        # (for the GIL, mostly).
+        logging.info("[settings] %s built in %.0f ms (%.0f ms of it working).", unit,
+                     (time.perf_counter() - started) * 1000,
+                     (time.thread_time() - worked) * 1000)
+
+    def _build_and_load(self, unit):
+        getattr(self, UNITS[unit])()
+        self._built_units.add(unit)
+        self._load_values(unit)
+        if unit == "shortcuts":
+            self._refresh_shortcut_rows()
 
     def _ensure_page_of_index(self, index):
         """Called before a category is shown."""
+        if self.__dict__.get("_opening"):
+            # The window is being made: the page it opens on is built once it
+            # is on screen (_build_shown_page), so Ctrl+, does not wait for it.
+            return
         page = self._notebook.GetPage(index)
         for attribute, unit in PAGE_UNITS:
             if self.__dict__.get(attribute) is page:
-                if unit not in self._built_units and unit not in self._failed_units_so_far():
-                    self._ensure_unit(unit)
+                self._ensure_unit(unit)
                 # Once for each page, whenever it was built: one the search
                 # built has not been fitted yet.
                 if attribute not in self._fitted_pages:
                     self._fitted_pages.add(attribute)
                     self._fit_page(page)
                 return
+
+    def _build_shown_page(self):
+        """The page the window opened on, built right after the window shows.
+        The focus starts on the search field, so nobody waits for this page:
+        the window comes up some 170 ms sooner, and keys typed meanwhile are
+        handled once it is built."""
+        if not self:        # closed before the event loop came round
+            return
+        index = self._notebook.GetSelection()
+        if index == wx.NOT_FOUND:
+            return
+        page = self._notebook.GetPage(index)
+        page.Freeze()
+        try:
+            self._ensure_page_of_index(index)
+        finally:
+            page.Thaw()
+        # The window was centred while empty, and grows from its top-left
+        # corner: without this its bottom can end up off the screen.
+        self.Centre()
+
+    def _build_ahead_later(self, index, previous):
+        """Once the category list rests, build the next page the way the user
+        is going (down, unless they just went up), so the arrow key that
+        reaches it does not wait for it. One page at a time, and only while
+        the focus is on the list: a Tab into the page cancels it, and in the
+        search field it would hold up typing for a page nobody asked for.
+
+        A page costs 20-800 ms of the UI thread, nearly all of it inside the
+        native controls themselves (what accessibility asks of each one)."""
+        timer = self.__dict__.get("_ahead_timer")
+        if timer is not None:
+            timer.Stop()
+        step = -1 if previous != wx.NOT_FOUND and index < previous else 1
+        self._ahead_timer = wx.CallLater(BUILD_AHEAD_DELAY_MS, self._build_ahead, index + step)
+
+    def _on_category_list_focus(self, event):
+        """Tab from the search field to the list: the arrow key comes next."""
+        event.Skip()
+        if self.__dict__.get("_ahead_timer") is None:
+            index = self._notebook.GetSelection()
+            if index != wx.NOT_FOUND:
+                self._build_ahead_later(index, wx.NOT_FOUND)
+
+    def _build_ahead(self, index):
+        self._ahead_timer = None
+        if not self or not 0 <= index < self._notebook.GetPageCount():
+            return
+        if wx.Window.FindFocus() is not self._notebook.category_list:
+            # Gone to a page, to the search field or out of the window: the
+            # next key would wait for a page the user is not heading for.
+            return
+        page = self._notebook.GetPage(index)
+        for attribute, unit in PAGE_UNITS:
+            if self.__dict__.get(attribute) is page:
+                # Only the controls: the page is fitted when it is shown, and
+                # saved only once it has been (to_save).
+                self._building_ahead = True
+                try:
+                    self._ensure_unit(unit)
+                finally:
+                    self._building_ahead = False
+                return
+
+    def _size_like_last_time(self):
+        """The size the window grew to the last time, so a page built after it
+        shows does not make it jump. Per run of the program."""
+        last = getattr(type(self), "_last_size", None)
+        if last is not None:
+            current = self.GetSize()
+            self.SetSize(wx.Size(max(current.x, last.x), max(current.y, last.y)))
 
     def _failed_units_so_far(self):
         return getattr(self, "_failed_units", ())
@@ -234,49 +440,12 @@ class LazyUnitsMixin:
         if wanted_size != current:
             self.SetSize(wanted_size)
         self.Layout()
+        type(self)._last_size = self.GetSize()
 
-    def _missing_units(self):
-        return [u for u in UNITS if u not in self._built_units
-                and u not in self._failed_units_so_far()]
-
-    def _ensure_all_units(self):
-        """Everything at once."""
-        for unit in self._missing_units():
-            self._ensure_unit(unit)
-
-    def _load_units_for_search(self):
-        """A key in the search field: build what is left, around the typing."""
-        if self._missing_units():
-            self._notebook.set_search_loading(True)
-            self._schedule_next_unit(TYPING_PAUSE_MS)
-
-    def _schedule_next_unit(self, delay):
-        timer = self.__dict__.get("_unit_timer")
-        if timer is None:
-            self._unit_timer = wx.CallLater(delay, self._build_next_unit)
-        else:
-            timer.Start(delay)
-
-    def _build_next_unit(self):
-        """One unit, then back to the event loop."""
-        if not self:        # the window is gone: wx says so through its truth value
-            return
-        missing = self._missing_units()
-        if missing:
-            self._ensure_unit(missing[0])
-            self._notebook.refresh_search()
-        if len(missing) > 1:
-            self._schedule_next_unit(BETWEEN_UNITS_MS)
-        else:
-            self._notebook.set_search_loading(False)
-
-    def _stop_unit_loading(self):
-        """While saving, and for good on closing: a box shown while saving runs
-        an event loop, and a page must not be built halfway through."""
-        timer = self.__dict__.get("_unit_timer")
-        if timer is not None:
-            timer.Stop()
-
-    def _resume_unit_loading(self):
-        if self._notebook.search_loading:
-            self._schedule_next_unit(BETWEEN_UNITS_MS)
+    def _page_index_built(self, index):
+        """Whether category `index` has its controls (failed counts as not)."""
+        page = self._notebook.GetPage(index)
+        for attribute, unit in PAGE_UNITS:
+            if self.__dict__.get(attribute) is page:
+                return unit in self._built_units
+        return True

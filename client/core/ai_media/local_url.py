@@ -1,7 +1,7 @@
-"""The address of a language model server the person runs (Ollama, LM Studio).
+"""The address of a language model server the person runs (Ollama, llama.cpp...).
 
-Pure functions, no network. Ollama and LM Studio answer on this computer and
-speak the OpenAI chat protocol (``/chat/completions`` and ``/models`` under a
+Pure functions, no network. These servers answer on this computer and speak
+the OpenAI chat protocol (``/chat/completions`` and ``/models`` under a
 base such as ``http://localhost:11434/v1``). The address is typed by a person
 and later used to send private pictures and messages, so it is read strictly:
 plain ``http`` only for this computer, ``https`` for anything else, no user
@@ -14,6 +14,11 @@ from urllib.parse import urlsplit
 from .errors import DescriptionError
 
 MAX_URL_CHARS = 200
+
+
+def auth_headers(key):
+    """The credential of a local server: none, unless the person saved a key."""
+    return {"Authorization": f"Bearer {key}"} if key else {}
 
 
 def is_loopback_host(host):
@@ -51,6 +56,16 @@ def normalize_url(value):
     if port is not None:
         authority += f":{port}"
     return f"{parts.scheme}://{authority}{path or '/v1'}"
+
+
+def typed_url(value, usual=""):
+    """``normalize_url`` of what a person typed in an address field. Blank is
+    the server's ``usual`` address; when it has none,
+    ``DescriptionError("local_no_url")`` says that instead of "not valid"."""
+    text = value.strip() or usual
+    if not text:
+        raise DescriptionError("local_no_url")
+    return normalize_url(text)
 
 
 def valid_url(value):

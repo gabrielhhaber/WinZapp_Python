@@ -40,6 +40,7 @@ def test_the_assembler_makes_60_ms_frames_at_16_khz_from_20_ms_at_48_khz():
     ("accepted_elsewhere", ("ended", "HANDLED_REMOTELY")), ("hangup", ("ended", "ENDED")),
     ("", ("ended", "ENDED")), ("server:503", ("ended", "FAILED")),
     ("offer_failed", ("ended", "FAILED")), ("relay_no_media", ("ended", "FAILED")),
+    ("media_failed", ("ended", "FAILED")),
 ])
 def test_end_reasons_become_the_clients_terminal_states(reason, expected):
     assert cm.end_state(reason) == expected
@@ -720,6 +721,20 @@ def test_a_private_call_that_became_a_group_call_can_be_joined_again():
     assert (known.get("IN")["creator"], known.get("IN")["chat"]) == ("100:3@lid", "5511@c.us")
     assert (known.get("OUT")["creator"], known.get("OUT")["chat"], known.get("OUT")["video"]) == (
         "555:27@lid", "5522@c.us", True)
+
+
+def test_a_promoted_call_filed_first_by_the_native_event_keeps_its_creator():
+    """The native "incoming" event files the call before whatsmeow's offer
+    does; the offer's creator must still reach it, or the call that became a
+    group call is not offered to join again after leaving it (live 2026-12-04)."""
+    fake = RosterCalls()
+    m, _sent = media(fake)
+    m.handle({"ev": "incoming", "call": "IN", "peer": "5511@s.whatsapp.net"})
+    m.remember_offer({"id": "IN", "peerJid": "5511@s.whatsapp.net"}, "100:3@lid")
+    m._calls["IN"]["state"] = "ACTIVE"
+    fake.people = [{"jid": "1@lid", "state": "connected"}]
+    m.report_rosters()
+    assert cm.ongoing_calls.known(m).get("IN")["creator"] == "100:3@lid"
 
 
 def test_a_private_call_or_a_known_group_call_is_not_filed_again():

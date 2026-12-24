@@ -182,6 +182,30 @@ What the patches carry today:
   the reason `relay_no_media`, which the bridge reports as `FAILED`. Group
   calls move relays through their own allocations and are untouched. Reported
   live on 2026-11-30: four calls between two accounts, all mute both ways.
+- **meowcaller 0044**: every group call sends the 10 s `<heartbeat>` that
+  call-link calls already sent, from the moment its media starts, and a
+  one-to-one call whose media runs starts it when it becomes a group call.
+  Without it the server dropped WinZapp about 21 s into any group call with
+  the reason `user_invisible` (issue #1052, checked live in two calls of
+  ~170 s). The log says `call heartbeat started`; a failed heartbeat is a
+  warning.
+- **meowcaller 0046**: with that heartbeat the server no longer drops a
+  participant without media, so a group call whose media ends with an error
+  ends here with the reason `media_failed` (`FAILED` on the bridge), and one
+  whose relay never delivers anything ends after 30 s (`relay_silent`). While
+  the call still rings the media is only forgotten and answering starts it
+  again; the heartbeat, too, waits for the answer, since the key and the relay
+  can arrive before it. A one-to-one switch to video still waiting for the
+  other person when the call becomes a group call is sent again the group way.
+  Covered by Go tests, not seen live yet.
+- **meowcaller 0045**: a voice group call switches to video the way WhatsApp
+  Web does: `<video state=3 dec=H264 voip_settings=video
+  device_orientation=0 transaction-id=N/>` to `<call-id>@call` (WPPConnect
+  capture, 2026-12-05; the server then sends a `group_update` with
+  `<av_upgrade>` and a new relay). The one-to-one state 11 it sent before drew
+  a 403. Our video goes out at once in a group call: the others answer
+  state 6 (their own camera off), never the 4 or 1 a one-to-one switch waits
+  for.
 - **meowcaller 0041**: a PT 121 packet's SplitRed block gives back the frame
   of a packet lost just before it, decoded as a received frame. A block
   position is trusted only once the stream proved it unambiguously (a full
@@ -368,6 +392,20 @@ What the patches carry today:
   handler (the handler queue holds 2048 nodes), the request waits for them.
   The `offline` completion and a disconnect stop the requests. The bridge's
   `offline delivery completed` line in `bridge.log` says how long it took.
+- **whatsmeow 0020**: the media retry receipt carries
+  `ServerErrorReceipt.keepMediaKey = true` (field 2, written as an unknown field
+  because whatsmeow's schema lacks it; `mediaretry_keep_key_test.go`). The phone
+  otherwise encrypts what it uploads again under a new random key that its
+  answer does not carry: right size, `invalid media hmac` (issues #766, #1254).
+  Measured on a live account on 2026-12-23, the same 15 files each time: 0
+  opened without the field, 13 with it (three runs), byte for byte the original
+  upload; the phone no longer had the other 2. WhatsApp Web has the field in its
+  schema and does not send it, so it fails too: on WPPConnect the page's request
+  is patched the same way (`client/api_patches/src/util/mediaReuploadBridge.ts`), and
+  the media route asks the phone itself when everything else failed
+  (`mediaReupload.ts`): that also recovers what WhatsApp Web gave up on after a
+  failed try and messages its page does not hold (23 of 27 files; the phone no
+  longer had the other 4).
 
 - **meowcaller 0026**: `go.mod` / `go.sum` follow neonize's whatsmeow pin
   (`neonize_upstream.json` `whatsmeow.version`), as meowcaller 0001 did for the

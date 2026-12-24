@@ -365,6 +365,14 @@ class TestKinds:
         assert hs.message_is_kind(voice, "audio") and hs.message_is_kind(doc, "documents")
         assert all(hs.message_is_kind(m, "all") for m in (photo, voice, doc, text))
 
+    def test_a_sticker_and_a_pack_are_found_by_their_words(self):
+        rows = [(1, A, media("stickerMessage", "1", accessibilityLabel="Gato acenando")),
+                (2, A, media("stickerPackMessage", "2", name="Gatos", publisher="Ana",
+                             stickers=[])),
+                (3, A, media("stickerMessage", "3"))]
+        _, hits = scan(FakeHistory(rows), "gato")
+        assert {h.message["key"]["id"] for h in hits} == {"1", "2"}
+
     def test_links_are_urls_in_the_text_or_a_link_preview(self):
         assert hs.message_is_kind(msg("1", "veja https://exemplo.com/a"), "links")
         assert hs.message_is_kind(msg("2", "entre em WWW.exemplo.com"), "links")

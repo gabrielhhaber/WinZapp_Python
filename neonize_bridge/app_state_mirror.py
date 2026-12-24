@@ -1,7 +1,8 @@
 """The bridge's copy of the app state entries whatsmeow has no event for: labels
 and custom lists (`label_edit`, `label_jid`), who sees my Status
-(`status_privacy`) and "Keep chats archived" (`setting_unarchiveChats`, read
-by chat_archive.py).
+(`status_privacy`), "Keep chats archived" (`setting_unarchiveChats`, read
+by chat_archive.py) and the favourite stickers (`favoriteSticker`, read by
+stickers.py).
 
 WinZapp's neonize build emits `AppStateMutationEv` for every mutation, set or
 remove, with its collection and version, also during a full sync
@@ -14,6 +15,9 @@ completes (`AppStateSyncCompleteEv`, handled in contact_events.py, which calls
 `seeded(collection)` says the copy is complete: true after the first full sync
 of that collection seen by this bridge (`ensure_seeded` asks for one). Until
 then a route must not decide from it (a list not seen yet is not "no list").
+A name added to INDEXES later was skipped by the full syncs before it, and
+WhatsApp sends old entries only in a full sync: pass that `name` too, and the
+answer is about a full sync that already kept it.
 
 Every mutation's kind is logged once per (collection, index name, version,
 operation), never its JIDs: that is how a new index is found on a live account.
@@ -30,7 +34,8 @@ import time
 log = logging.getLogger("bridge")
 
 FILE = "app_state.db"
-INDEXES = ("label_edit", "label_jid", "status_privacy", "setting_unarchiveChats")
+INDEXES = ("label_edit", "label_jid", "status_privacy", "setting_unarchiveChats",
+           "favoriteSticker")
 SEED_TIMEOUT = 12.0     # the client reads lists with a 15 s budget
 
 SCHEMA = """
@@ -49,6 +54,12 @@ def wanted(index) -> bool:
 def index_key(index) -> str:
     """The stored key of an index: its JSON, as WhatsApp hashes it."""
     return json.dumps(list(index), ensure_ascii=False, separators=(",", ":"))
+
+
+def seed_key(collection, name="") -> str:
+    """What the `seeded` table calls a complete collection, or a complete
+    index `name` of it."""
+    return f"{collection}/{name}" if name else collection
 
 
 def describe(collection, index, version, remove) -> tuple:
@@ -70,20 +81,21 @@ class Mirror:
         self._conn = sqlite3.connect(path, check_same_thread=False)
         self._lock = threading.RLock()
         self._full_seen = {}         # collection -> keys re-sent by the running full sync
-        self._seeded = {}            # collection -> threading.Event
+        self._copy_asked = set()     # collections whose copy the phone may still send
+        self._seeded = {}            # seed_key -> threading.Event
         self._logged = set()
         with self._lock:
             self._conn.executescript(SCHEMA)
-            for (collection,) in self._conn.execute("SELECT collection FROM seeded"):
-                self._event(collection).set()
+            for (key,) in self._conn.execute("SELECT collection FROM seeded"):
+                self._event(key).set()
 
     def close(self):
         with self._lock:
             self._conn.close()
 
-    def _event(self, collection):
+    def _event(self, key):
         with self._lock:
-            return self._seeded.setdefault(collection, threading.Event())
+            return self._seeded.setdefault(key, threading.Event())
 
     # ------------------------------------------------------------- writes
     def apply(self, collection, index, version, remove, value_bytes, full_sync=False):
@@ -97,7 +109,8 @@ class Mirror:
             return
         key = index_key(index)
         with self._lock:
-            if full_sync:
+            if full_sync or collection in self._full_seen:
+                # a change that arrives during a full sync is newer than it
                 self._full_seen.setdefault(collection, set()).add(key)
             if remove:
                 self._conn.execute("DELETE FROM entries WHERE idx=?", (key,))
@@ -109,26 +122,46 @@ class Mirror:
                      int(time.time())))
             self._conn.commit()
 
+    def full_sync_failed(self, collection):
+        """Forgets what a full sync that did not complete had re-sent. Called when
+        whatsmeow says one failed, and before a download asked for here: one that
+        lacked an app state key ends without saying anything.
+
+        Not once the phone was asked for its copy: that copy arrives as a full
+        sync of its own, at any time and beside the failing ones, and what it
+        already re-sent would then be deleted when it completes. An entry kept
+        by mistake goes with the next full sync; a deleted one does not return."""
+        with self._lock:
+            if collection not in self._copy_asked:
+                self._full_seen.pop(collection, None)
+
+    def copy_asked(self, collection):
+        """The phone is about to be asked for its copy of `collection`."""
+        with self._lock:
+            self._copy_asked.add(collection)
+
     def full_sync_completed(self, collection):
         """A full sync of `collection` finished: drop what it did not re-send."""
+        keys = [seed_key(collection), *(seed_key(collection, name) for name in INDEXES)]
         with self._lock:
             seen = self._full_seen.pop(collection, set())
             stale = [key for (key,) in self._conn.execute(
                 "SELECT idx FROM entries WHERE collection=?", (collection,)) if key not in seen]
             self._conn.executemany("DELETE FROM entries WHERE idx=?", [(k,) for k in stale])
-            self._conn.execute("INSERT OR REPLACE INTO seeded(collection, at) VALUES(?,?)",
-                               (collection, int(time.time())))
+            self._conn.executemany("INSERT OR REPLACE INTO seeded(collection, at) VALUES(?,?)",
+                                   [(key, int(time.time())) for key in keys])
             self._conn.commit()
-        self._event(collection).set()
+        for key in keys:
+            self._event(key).set()
         if stale:
             log.info("app state: %d %s entr(ies) gone after a full sync", len(stale), collection)
 
     # -------------------------------------------------------------- reads
-    def seeded(self, collection) -> bool:
-        return self._event(collection).is_set()
+    def seeded(self, collection, name="") -> bool:
+        return self._event(seed_key(collection, name)).is_set()
 
-    def wait_seeded(self, collection, timeout) -> bool:
-        return self._event(collection).wait(timeout)
+    def wait_seeded(self, collection, timeout, name="") -> bool:
+        return self._event(seed_key(collection, name)).wait(timeout)
 
     def entries(self, name):
         """[(index list, version, value bytes)] of the index `name`."""
@@ -157,25 +190,68 @@ def supported() -> bool:
     return hasattr(nev, "AppStateMutationEv")
 
 
-def ensure_seeded(s, collection, timeout=SEED_TIMEOUT) -> bool:
-    """Makes the copy of `collection` complete: on the first call a full sync of
-    it (the same download repair_collection does). Runs on a thread."""
+def ensure_seeded(s, collection, timeout=SEED_TIMEOUT, name="") -> bool:
+    """Makes the copy of `collection` complete (for the index `name`, when it was
+    added to INDEXES after the first release that kept the collection): on the
+    first call a full sync of it (the same download repair_collection does).
+    Runs on a thread, and never longer than `timeout`: a collection out of sync
+    waits for the phone's copy, up to 90 s and more, and goes on without the
+    caller, who finds it ready the next time."""
     mirror = mirror_of(s)
-    if mirror.seeded(collection):
+    if mirror.seeded(collection, name):
         return True
     if s.client is None or s.status != "CONNECTED":
         return False
-    lock = getattr(s, "_app_state_seed_lock", None)
-    if lock is None:
-        lock = s._app_state_seed_lock = threading.Lock()
-    with lock:
-        if mirror.seeded(collection):
-            return True
-        log.info("app state: downloading %s once to learn its lists and labels", collection)
-        if not s.repair_collection(collection, force=True):
-            return False
+    until = time.monotonic() + timeout
+    download = _download_of(s, collection)
+    if not download.done.wait(timeout) or not download.ok:
+        # its events may have arrived while it was still returning
+        return mirror.seeded(collection, name)
     # the events of the download reach the mirror on neonize's thread
-    return mirror.wait_seeded(collection, timeout)
+    return mirror.wait_seeded(collection, max(0.0, until - time.monotonic()), name)
+
+
+class _Download:
+    """A full sync of one collection, running on its own thread."""
+
+    def __init__(self, s, collection):
+        self.done, self.ok = threading.Event(), False
+        self._s, self._collection = s, collection
+
+    def run(self):
+        try:
+            mirror_of(self._s).full_sync_failed(self._collection)
+            self.ok = bool(self._s.repair_collection(self._collection, force=True))
+        except Exception:
+            log.exception("app state: download of %s", self._collection)
+        finally:
+            with _downloads_guard:
+                self._s.app_state_downloads.pop(self._collection, None)
+            self.done.set()
+
+
+_downloads_guard = threading.Lock()
+
+
+def _download_of(s, collection) -> _Download:
+    """The running download of `collection`, started when there is none: callers
+    that come meanwhile share it."""
+    with _downloads_guard:
+        running = getattr(s, "app_state_downloads", None)
+        if running is None:
+            running = s.app_state_downloads = {}
+        download = running.get(collection)
+        if download is None:
+            log.info("app state: downloading %s once to learn its lists and labels", collection)
+            download = running[collection] = _Download(s, collection)
+            threading.Thread(target=download.run, daemon=True, name="app-state-seed").start()
+    return download
+
+
+def learn(s, collection, name) -> None:
+    """Starts, without waiting, the download that completes `name`, if needed."""
+    if supported():
+        ensure_seeded(s, collection, timeout=0, name=name)
 
 
 def send(s, collection, mutations) -> None:
@@ -230,6 +306,10 @@ def register_events(cli, s):
             # report of stale labels, lists or settings can be traced to it
             log.warning("app state sync error in collection %s (full sync: %s)",
                         e.Name, bool(e.FullSync))
+            # Whoever asked for it (a repair, whatsmeow itself): what it had
+            # re-sent must not protect an entry removed before the next one.
+            if e.FullSync:
+                mirror.full_sync_failed(e.Name)
 
     @cli.event(nev.AppStateMutationEv)
     def _mutation(c, e):

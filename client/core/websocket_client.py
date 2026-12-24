@@ -7,6 +7,7 @@ import time
 import socketio
 from core.reply_audio import KEY as REPLY_AUDIO, reply_audio_from_wpp
 from core.sticker_sound import sticker_audio_from_wpp
+from core.stickers import sticker_details_from_wpp, sticker_pack_from_wpp
 from core.media_tab_order import MEDIA_SIZE_KEY, wpp_media_size
 from core.poll_events import on_poll_response
 from core.remote_message_star import on_star_changed
@@ -26,6 +27,7 @@ from core.community_comments import comment_count, parse_reply_count_event, pars
 from core.api_client import api_get, api_post
 from core.connection_lifecycle import socket_client_is_current
 from core.call_log import CALL_LOG_MESSAGE_TYPE, call_log_creator, call_log_payload
+from core.call_teardown import drop_calls
 from core.business_buttons import business_buttons
 from core.channels import server_id_of
 from core.chat_contact_names import find_contact_key
@@ -46,7 +48,8 @@ from core.sync_contracts import observe_payload
 from core.vcard_payload import contact_message_payload
 from core.wpp_message_time import GUESSED_TIMESTAMP, wpp_message_seconds, wpp_time_is_real
 from core.view_once import VIEW_ONCE_UNAVAILABLE_TYPE, is_view_once_unavailable
-from core.utils import looks_like_binary_blob, looks_like_jid, _slim_quoted_message, parse_bool_flag as _parse_bool_flag
+from core import old_sticker_packs
+from core.utils import CONTEXT_SUB_KEYS, looks_like_binary_blob, looks_like_jid, _slim_quoted_message, parse_bool_flag as _parse_bool_flag
 
 # ── Message delivery status ──────────────────────────────────────────────────
 # The app's own scale (Baileys-shaped, what messages.status stores and what
@@ -735,6 +738,7 @@ class WebSocketClient:
         self._logout_handled = True
 
         mw = self.main_window
+        drop_calls(mw, "the account was unlinked")
         mw._wa_connected = False
         mw._pairing_in_progress = False
         mw.error_sound.play()
@@ -3227,6 +3231,12 @@ class WebSocketClient:
             sticker_sound = sticker_audio_from_wpp(wpp_msg)
             if sticker_sound:
                 message_content["stickerMessage"]["stickerAudio"] = sticker_sound
+            # Animated, emojis, the author's label, a reaction (core/stickers.py)
+            message_content["stickerMessage"].update(sticker_details_from_wpp(wpp_msg))
+        elif msg_type == "sticker-pack":
+            # A sticker pack shared in the chat. Unmapped, its body (the
+            # pack's thumbnail) fell through to the text fallback below.
+            message_content = {"stickerPackMessage": sticker_pack_from_wpp(wpp_msg)}
         elif msg_type in ("location", "liveLocation"):
             # main.py/conversations.py both already handle locationMessage /
             # liveLocationMessage (rendered as a static "📍 Localização" bubble
@@ -3401,6 +3411,7 @@ class WebSocketClient:
             "video": "videoMessage",
             "document": "documentMessage",
             "sticker": "stickerMessage",
+            "sticker-pack": "stickerPackMessage",
             "vcard": "contactMessage",
             "multi_vcard": "contactMessage",
             "pollCreation": "pollCreationMessage",
@@ -3466,6 +3477,7 @@ class WebSocketClient:
             normalized["_edited"] = True
         if _is_rich_reply:
             normalized[RICH_REPLY_FLAG] = True
+        old_sticker_packs.confirm_text(normalized, wpp_msg.get("type"))
         normalized.update(remote_star_state(wpp_msg))
         buttons = business_buttons(wpp_msg)
         if wpp_msg.get("businessTemplateIncomplete") is True:
@@ -3671,11 +3683,7 @@ class WebSocketClient:
                 }
             else:
                 # Put under specific sub-keys (e.g. imageMessage, videoMessage) if they exist
-                for sub_key in (
-                    "extendedTextMessage", "imageMessage", "videoMessage", "audioMessage",
-                    "documentMessage", "stickerMessage", "locationMessage", "contactMessage",
-                    "templateMessage", "interactiveMessage", "buttonsMessage", "listMessage"
-                ):
+                for sub_key in CONTEXT_SUB_KEYS:
                     if sub_key in normalized["message"] and isinstance(normalized["message"][sub_key], dict):
                         normalized["message"][sub_key]["contextInfo"] = context_info
 

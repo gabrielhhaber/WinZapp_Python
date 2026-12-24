@@ -12,6 +12,7 @@ import threading
 import time
 import uuid
 import wx
+from core.media_save import write_file_atomically
 from core.clipboard_files import is_pasted_image_file
 from core.menu_binds import releases_menu_binds
 from ui.conversation_panel.channel_conversation import (
@@ -51,6 +52,7 @@ class AttachmentsMixin:
         doc_item = menu.Append(wx.ID_ANY, i18n.t("attachment_document"))
         aud_item = menu.Append(wx.ID_ANY, i18n.t("attachment_audio_file"))
         con_item = menu.Append(wx.ID_ANY, i18n.t("attachment_contact"))
+        sticker_item = menu.Append(wx.ID_ANY, i18n.t("attachment_sticker"))
         poll_item = menu.Append(wx.ID_ANY, i18n.t("attachment_poll"))
         event_item = menu.Append(wx.ID_ANY, i18n.t("attachment_event"))
         schedule_item = menu.Append(wx.ID_ANY, i18n.t("attachment_schedule"))
@@ -59,6 +61,7 @@ class AttachmentsMixin:
         self.Bind(wx.EVT_MENU, self._on_attach_document,    doc_item)
         self.Bind(wx.EVT_MENU, self._on_attach_audio_file,  aud_item)
         self.Bind(wx.EVT_MENU, self._on_attach_contact,     con_item)
+        self.Bind(wx.EVT_MENU, self._on_attach_sticker,     sticker_item)
         self.Bind(wx.EVT_MENU, self._on_attach_poll,        poll_item)
         self.Bind(wx.EVT_MENU, self._on_attach_event,       event_item)
         self.Bind(wx.EVT_MENU, self._on_attach_schedule,    schedule_item)
@@ -133,15 +136,18 @@ class AttachmentsMixin:
         if refuse_in_channel(self):
             return
         from ui.dialogs.attach_contact_dialog import AttachContactDialog
+
+        # taken now: a notification can open another chat behind the window
+        remote_jid = (self.conversation or {}).get("remoteJid", "")
+        quoted = self._quoted_message
+        if not remote_jid:
+            return
         dlg = AttachContactDialog(self.main_window)
         if dlg.ShowModal() != wx.ID_OK or dlg.selected_contact is None:
             dlg.Destroy()
             return
         contact    = dlg.selected_contact
         dlg.Destroy()
-        remote_jid = self.conversation.get("remoteJid", "")
-        if not remote_jid:
-            return
         local_id = str(uuid.uuid4())
         name = (
             contact.get("pushName")
@@ -159,27 +165,23 @@ class AttachmentsMixin:
                 }
             },
             "messageTimestamp": pending_send_timestamp(
-                time.time(), self._sorted_messages, self._quoted_message),
+                time.time(), self._sorted_messages, quoted),
             "pushName": "",
         }
-        if self._quoted_message:
-            _qk = self._quoted_message.get("key", {})
+        if quoted:
+            _qk = quoted.get("key", {})
             virtual_msg["contextInfo"] = {
                 "stanzaId":      _qk.get("id", ""),
                 "participant":   _qk.get("participant", ""),
-                "quotedMessage": self._quoted_message.get("message") or {},
+                "quotedMessage": quoted.get("message") or {},
             }
-        
-        self._clear_empty_placeholder()
-        self._sorted_messages.append(virtual_msg)
-        append_message_row(self, self._render_message_line(virtual_msg))
-        last = message_row_count(self) - 1   # the row just sent, not the typing row
-        if last >= 0:
-            self.messages_list.EnsureVisible(last)
+
+        self._append_pending_row(virtual_msg)
         pm = PendingMessage(local_id, remote_jid, contact_info=contact,
-                            quoted=self._quoted_message)
+                            quoted=quoted)
         self.main_window.message_queue.enqueue(pm)
-        self._on_cancel_reply()  # clear quoted state after send
+        if (self.conversation or {}).get("remoteJid", "") == remote_jid:
+            self._on_cancel_reply()  # clear quoted state after send
         self.main_window.mark_conversation_as_read(remote_jid)
 
         self._register_virtual_msg(virtual_msg)
@@ -207,8 +209,8 @@ class AttachmentsMixin:
                 cache_path = data_path("voice_messages", f"{local_id}.msv")
             else:
                 cache_path = data_path("media", f"{local_id}.wzmedia")
-            with open(cache_path, "wb") as fh:
-                fh.write(encrypted)
+            # a truncated copy would count as downloaded for ever
+            write_file_atomically(cache_path, encrypted)
         except Exception as e:
             logging.error(f"[_pre_cache_sent_media] failed to pre-cache {path}: {e}")
 

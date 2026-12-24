@@ -39,6 +39,7 @@ class _Window:
 
 class _Panel:
     _toggle_playback = ConversationsPanel._toggle_playback
+    _download_then_play = ConversationsPanel._download_then_play
 
     def __init__(self):
         self.main_window = _Window()

@@ -42,7 +42,7 @@ class MetaAiRepliesMixin:
                     time.sleep(delay)
                     if getattr(self, "_shutting_down", False):
                         return
-                    raw = self._fetch_meta_ai_reply(serialized)
+                    raw = self._fetch_message_by_id(serialized)
                     ws = getattr(self, "ws", None)
                     if not raw or ws is None:
                         continue
@@ -55,21 +55,26 @@ class MetaAiRepliesMixin:
 
         threading.Thread(target=_worker, daemon=True, name="meta-ai-reply").start()
 
-    def _fetch_meta_ai_reply(self, serialized: str):
-        """The raw WPPConnect message for *serialized*, {} when the server says it
-        has none, None when it gave no answer."""
+    def _fetch_message_by_id(self, serialized: str):
+        """_request_message_by_id(), None also when nothing answered."""
+        try:
+            return self._request_message_by_id(serialized)
+        except Exception as e:
+            logging.info("[message-by-id] unavailable: %s", type(e).__name__)
+            return None
+
+    def _request_message_by_id(self, serialized: str):
+        """The engine's raw message for *serialized*, {} when it answers that it
+        has none, None when it answers with an error. Raises when nothing
+        answered."""
         url = (f"{self.wpp_server}:{self.wpp_port}/api/{self.token}"
                f"/message-by-id/{_url_quote(serialized, safe='@_.:')}")
-        try:
-            response = api_get(url, token=self.token, timeout=10)
-            if response.status_code in (404, 410):
-                return {}       # answered: the server does not have it
-            if response.status_code >= 400:
-                return None
-            body = response.json()
-        except Exception as e:
-            logging.info("[meta_ai] message-by-id unavailable: %s", type(e).__name__)
+        response = api_get(url, token=self.token, timeout=10)
+        if response.status_code in (404, 410):
+            return {}
+        if response.status_code >= 400:
             return None
+        body = response.json()
         data = ((body or {}).get("response") or {}).get("data") if isinstance(body, dict) else None
         return data if isinstance(data, dict) else {}
 
@@ -140,7 +145,7 @@ class MetaAiRepliesMixin:
                 for message_id in pending:
                     if getattr(self, "_shutting_down", False):
                         return
-                    raw = self._fetch_meta_ai_reply(f"false_{remote_jid}_{message_id}")
+                    raw = self._fetch_message_by_id(f"false_{remote_jid}_{message_id}")
                     if raw is None:
                         continue        # no answer: asked again next time
                     answered.append(message_id)
@@ -252,7 +257,7 @@ class MetaAiRepliesMixin:
                     if getattr(self, "_shutting_down", False):
                         return
                     for jid in candidates:
-                        raw = self._fetch_meta_ai_reply(
+                        raw = self._fetch_message_by_id(
                             f"{'true' if from_me else 'false'}_{jid}_{message_id}")
                         ws = getattr(self, "ws", None)
                         if not raw or ws is None:

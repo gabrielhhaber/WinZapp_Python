@@ -15,7 +15,8 @@ Steps (onedir default):
   2. Compile client with PyInstaller -> build/pyinstaller_out/
   3. Assemble staging dir -> WinZapp.exe + _internal/ + lib/ + sounds/ + languages/
                             + data/ + node/ + api/
-  4. Compile uninstaller -> build/uninstall.exe
+  4. Compile uninstaller -> build/uninstall.exe, and the updater's guardian
+     -> staging/winzapp_update_guard.exe (installer/update_guard.c)
   5. Create payload ZIP (ZIP_DEFLATED) from staging/
   6. Compile installer stub -> build/installer_stub.exe
                             (links zlib statically to inflate the payload)
@@ -150,6 +151,10 @@ INSTALLER_STUB  = os.path.join(BUILD_DIR, "installer_stub.exe")
 INSTALLER_RES   = os.path.join(BUILD_DIR, "installer_res.o")
 UNINSTALLER_RES = os.path.join(BUILD_DIR, "uninstaller_res.o")
 UNINSTALLER_EXE = os.path.join(BUILD_DIR, "uninstall.exe")
+UPDATE_GUARD_RES = os.path.join(BUILD_DIR, "update_guard_res.o")
+# The updater's guardian (client/core/update_guard_process.py). Shipped at the
+# install root in both the installer payload and the portable zip.
+UPDATE_GUARD_EXE_NAME = "winzapp_update_guard.exe"
 INSTALLER_OUT   = os.path.join(DIST_DIR,  "WinZappInstaller.exe")
 PORTABLE_ZIP    = os.path.join(DIST_DIR,  "WinZapp.zip")
 
@@ -374,6 +379,11 @@ API_CUSTOM_SRC_FILES = [
     "src/util/messageDeleteBridge.ts",
     "src/util/chatSettingsBridge.ts",
     "src/util/chatTimerBridge.ts",
+    "src/util/mediaAddress.ts",
+    "src/util/mediaReuploadBridge.ts",
+    "src/util/mediaReupload.ts",
+    "src/util/stickersRuntime.ts",
+    "src/controller/stickersController.ts",
     "src/util/messagePinBridge.ts",
     "src/util/chatDeletedBridge.ts",
     "src/util/groupMetadataBridge.ts",
@@ -1185,6 +1195,26 @@ def compile_uninstaller():
         "-lole32", "-lshell32", "-lcomctl32", "-lshlwapi", "-ladvapi32",
     ])
     print(f"  -> {UNINSTALLER_EXE}")
+    compile_update_guard()
+
+
+def compile_update_guard():
+    """The updater's guardian and exit notice, a native program instead of
+    the PowerShell + Add-Type script antivirus engines took for a trojan
+    (issue #968). Into staging, so every package of this build carries it."""
+    target = os.path.join(STAGING_DIR, UPDATE_GUARD_EXE_NAME)
+    run([
+        WINDRES_CMD, "--codepage", "65001",
+        os.path.join(INSTALLER_DIR, "update_guard.rc"),
+        "-o", UPDATE_GUARD_RES,
+        "--include-dir", INSTALLER_DIR,
+    ])
+    run([
+        GCC_CMD, "-O2", "-municode", "-mwindows",
+        os.path.join(INSTALLER_DIR, "update_guard.c"),
+        UPDATE_GUARD_RES, "-o", target, "-lshell32",
+    ])
+    print(f"  -> {target}")
 
 def create_payload_zip():
     step("5/8  Creating payload ZIP (ZIP_DEFLATED)")

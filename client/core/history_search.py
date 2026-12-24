@@ -109,6 +109,11 @@ def message_texts(msg) -> list:
         media = body.get(key)
         if isinstance(media, dict):
             texts += _strings(media.get("caption"), media.get("fileName"))
+    sticker, pack = body.get("stickerMessage"), body.get("stickerPackMessage")
+    if isinstance(sticker, dict):
+        texts += _strings(sticker.get("accessibilityLabel"))
+    if isinstance(pack, dict):
+        texts += _strings(*(pack.get(k) for k in ("name", "publisher", "caption", "description")))
     for key in ("pollCreationMessage", "pollCreationMessageV2", "pollCreationMessageV3"):
         poll = body.get(key)
         if isinstance(poll, dict):

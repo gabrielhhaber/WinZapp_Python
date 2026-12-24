@@ -31,6 +31,7 @@ from typing import Any
 import aiosqlite
 from cryptography.fernet import Fernet
 
+from core.old_sticker_packs import recognise, settle_rows
 from core.phone_contacts import SYNCED_KEY, is_phone_synced
 from core.wpp_message_time import GUESSED_TIMESTAMP, keep_known_timestamp
 from core.quote_recovery import is_undecrypted_placeholder, keep_known_content, knows_content
@@ -221,6 +222,7 @@ _TYPES_WITHOUT_LOCAL_FIELDS = (
     "conversation", "extendedTextMessage", "imageMessage", "stickerMessage",
     "contactMessage", "pollCreationMessage", "eventMessage", "buttonsMessage", "listMessage",
     "templateMessage", "protocolMessage", "chat", "image", "sticker",
+    "stickerPackMessage", "sticker-pack",
     "orderMessage", "orderUpdateMessage", "productMessage",
 )
 
@@ -466,7 +468,7 @@ class DatabaseManager:
         result: dict[str, dict] = {}
         for row in rows:
             jid = row["jid"]
-            last_msg = self._decrypt_json(row["last_message_json"])
+            last_msg = recognise(self._decrypt_json(row["last_message_json"]))
             msgs = await self._build_message_wrapper(jid, limit=limit)
             t = 0
             try:
@@ -804,7 +806,7 @@ class DatabaseManager:
         for row in rows:
             msg = self._decrypt_json(row["message_json"])
             if msg:
-                result.append(msg)
+                result.append(recognise(msg))
         return result
 
     async def get_messages(
@@ -875,7 +877,7 @@ class DatabaseManager:
             (message_id, *jids),
         )
         row = await cursor.fetchone()
-        return (self._decrypt_json(row["message_json"]) or None) if row else None
+        return (recognise(self._decrypt_json(row["message_json"])) or None) if row else None
 
     async def get_call_logs(self, limit: int = 1000) -> list[tuple[str, dict]]:
         """Every stored call record of every chat, newest first, as
@@ -1246,6 +1248,19 @@ class DatabaseManager:
                 (status, message_id, remote_jid),
             )
             await conn.commit()
+
+    async def settle_old_sticker_packs(self, remote_jids, found: dict) -> int:
+        """What the engine said of sticker packs stored as text, put into their
+        rows (core/old_sticker_packs.py). All of them or none."""
+        async with self._write_lock:
+            conn = await self._ensure_conn()
+            try:
+                written = await settle_rows(self, conn, remote_jids, found)
+                await conn.commit()
+                return written
+            except Exception:
+                await conn.rollback()
+                raise
 
     async def set_message_transcription(
         self, remote_jids, message_id: str, value: dict

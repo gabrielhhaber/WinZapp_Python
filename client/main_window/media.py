@@ -15,6 +15,7 @@ import time
 import wx
 from core.sticker_sound import looks_like_sound
 from core import media_failure
+from core.media_save import is_usable_cache_file, write_file_atomically
 from core.utils import (
     MEASURED_SECONDS_KEY,
     auto_download_allows,
@@ -383,7 +384,7 @@ class MediaMixin:
             parts = msg_id.split("_")
             msg_id = parts[2] if len(parts) > 2 else parts[-1]
         media_path = data_path("media", f"{msg_id}.wzmedia")
-        if os.path.isfile(media_path):
+        if is_usable_cache_file(media_path):
             return False
         if self.is_media_cleaned(msg_id) and restore_cleaned is not True:
             self._say_media_cleaned()
@@ -410,9 +411,9 @@ class MediaMixin:
         )
         if not content:
             return False
-        encrypted = encrypt(content, self.key)
-        with open(media_path, "wb") as f:
-            f.write(encrypted)
+        # Atomic: a write that fails (a full disk) must not leave a truncated
+        # file that every later call takes for "already downloaded".
+        write_file_atomically(media_path, encrypt(content, self.key))
         self._maybe_probe_video_duration(msg, content)
         return True
 
@@ -505,7 +506,7 @@ class MediaMixin:
             parts = msg_id.split("_")
             msg_id = parts[2] if len(parts) > 2 else parts[-1]
         audio_file_path = os.path.join(voice_messages_dir, f"{msg_id}.msv")
-        if os.path.isfile(audio_file_path):
+        if is_usable_cache_file(audio_file_path):
             return False
         if self.is_media_cleaned(msg_id) and restore_cleaned is not True:
             self._say_media_cleaned()
@@ -523,6 +524,17 @@ class MediaMixin:
             return False
         audio_content = base64.b64decode(base64_audio)
         return self.save_audio_locally(msg, audio_content)
+
+    def download_media_bytes(self, msg):
+        """A message's file as bytes, sized for its declared length, and
+        written nowhere.
+
+        For Save As, which writes where the user chose and nowhere else: going
+        through handle_media_message() first put a full encrypted copy into
+        WinZapp's media cache, so a 424 MB document saved to D:\\ failed
+        because C: was full. Returns b"" when the download fails.
+        """
+        return self.fetch_media_bytes(msg, timeout=media_fetch_timeout(msg, 60))
 
     def fetch_media_bytes(self, media, progress_callback=None, timeout=60, *, max_bytes=None, cancel_check=None):
         """The media file itself, as bytes — never as base64.
@@ -661,6 +673,8 @@ class MediaMixin:
             msg_id, redact_api_url(url), has_media_key, has_client_url, media_type
         )
 
+        # a reason left by an earlier try says nothing about this one
+        media_failure.note(_key.get("id", ""), "")
         max_attempts = 3
         for attempt in range(max_attempts):
             if progress_callback is None:
@@ -819,10 +833,11 @@ class MediaMixin:
             logging.warning("[save_audio_locally] %s: the download is not a sound", msg_id)
             return False
         try:
-            with open(audio_file_path, "wb") as audio_file:
-                encrypted_audio = encrypt(audio_content, self.key)
-                audio_file.write(encrypted_audio)
+            # Encrypt first, then write atomically: opening the file before
+            # encrypting left a 0-byte .msv behind whenever either step failed,
+            # and that empty file then passed for a downloaded voice message.
+            write_file_atomically(audio_file_path, encrypt(audio_content, self.key))
             return True
-        except Exception:
-            #Ignore audios that couldn't be saved for now
+        except Exception as exc:
+            logging.warning("[save_audio_locally] %s: not written (%s)", msg_id, type(exc).__name__)
             return False

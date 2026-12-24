@@ -226,7 +226,7 @@ class _Window(MetaAiRepliesMixin):
             _repaint_message_rows=lambda ids: self.painted.append(ids) or True,
             refresh_active_conversation_messages=lambda: self.rebuilt.append(1))
 
-    def _fetch_meta_ai_reply(self, serialized):
+    def _fetch_message_by_id(self, serialized):
         self.asked.append(serialized.rsplit("_", 1)[-1])
         return self.answers[self.asked[-1]]
 
@@ -308,4 +308,16 @@ def test_only_a_definite_answer_counts_as_one(monkeypatch, status, expected):
     monkeypatch.setattr("main_window.meta_ai_replies.api_get",
                         lambda *a, **kw: SimpleNamespace(status_code=status))
     window = SimpleNamespace(wpp_server="http://x", wpp_port=1, token="t")
-    assert MetaAiRepliesMixin._fetch_meta_ai_reply(window, "false_1@bot_A") == expected
+    window._request_message_by_id = lambda s: MetaAiRepliesMixin._request_message_by_id(window, s)
+    assert MetaAiRepliesMixin._fetch_message_by_id(window, "false_1@bot_A") == expected
+
+
+def test_no_answer_is_told_from_an_empty_one(monkeypatch):
+    def refuse(*a, **kw):
+        raise TimeoutError()
+    monkeypatch.setattr("main_window.meta_ai_replies.api_get", refuse)
+    window = SimpleNamespace(wpp_server="http://x", wpp_port=1, token="t")
+    window._request_message_by_id = lambda s: MetaAiRepliesMixin._request_message_by_id(window, s)
+    assert MetaAiRepliesMixin._fetch_message_by_id(window, "false_1@bot_A") is None
+    with pytest.raises(TimeoutError):
+        window._request_message_by_id("false_1@bot_A")

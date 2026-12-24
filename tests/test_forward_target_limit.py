@@ -101,7 +101,9 @@ class TestForwardBatchRefusesAWideSend:
 
     class _Stub:
         _forward_batch = ConversationsPanel._forward_batch
+        _forward_each = ConversationsPanel._forward_each
         _FORWARD_GAP_SECONDS = 0
+        _FORWARD_SLOW_SECONDS = 60
 
         def __init__(self, mw):
             self.main_window = mw

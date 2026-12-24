@@ -69,6 +69,21 @@ WPPConnect typed in at `127.0.0.1:6300` read as Neonize.
 | Node lease | registered when the bridge is started or joined (`_register_node_lease`), so "Quit all accounts" and the updater see the account |
 | Calls | placed and answered when `send-capabilities` says `calls: true` (WinZapp's neonize build with the call layer, `neonize_bridge/call_media.py`); video calls, upgrading to video and the camera when it also says `videoCalls: true` (neonize 0007 and an ffmpeg on the bridge's PATH, `neonize_bridge/call_video.py`), group calls with `groupCalls: true`; the others are refused up front (`core/call_logic.engine_refuses_call`); rejecting always works |
 
+## Closing during a call
+
+Closing WinZapp, disconnecting the account and logging out end the session
+through `Session.stop()`, which first hangs up the calls this client placed or
+is in (`CallMedia.hang_up_ours`, `neonize_bridge/call_media_ownership.py`). The
+call layer reports the end of a call before it sends the hang-up to the others,
+so the wait covers the hang-up itself, the end event and the record of the call
+(the phone's call history needs the connection), for 2 s in total however many
+calls and closes there are. A call that only rings here is left to the account's
+other devices. A process that is killed (Task Manager, a crash) hangs up nothing.
+
+The client's half does not depend on the engine: whoever gives up the connection
+calls `core/call_teardown.py`, which closes the call window and the microphone, and
+stops a call still ringing when the account itself is leaving.
+
 ## The phone's call history
 
 A call reaches only the devices of the person called, so the account's own

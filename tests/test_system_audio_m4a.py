@@ -10,6 +10,8 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock, patch
 
+from core.media_save import write_file_atomically
+
 ROOT = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location('audio_transcode', ROOT / 'client/core/audio_transcode.py')
 transcode = importlib.util.module_from_spec(spec)
@@ -316,6 +318,7 @@ class TestMixedComposer(unittest.TestCase):
                          drop_empty_side=drop_empty_side,
                          STEREO_MIMETYPE=STEREO_MIMETYPE,
                          encrypt=encrypt, data_path=lambda name: str(self.folder / name),
+                         write_file_atomically=write_file_atomically,
                          PendingMessage=queue_module.PendingMessage,
                          append_message_row=append_message_row,
                          message_row_count=message_row_count)

@@ -36,6 +36,7 @@ import { installMessageStarBridge } from './messageStarBridge';
 import { installMessageDeleteBridge } from './messageDeleteBridge';
 import { installChatSettingsBridge } from './chatSettingsBridge';
 import { installChatTimerBridge } from './chatTimerBridge';
+import { installMediaReuploadBridge } from './mediaReuploadBridge';
 import { installMessagePinBridge } from './messagePinBridge';
 import { installChatDeletedBridge } from './chatDeletedBridge';
 import { installGroupMetadataBridge } from './groupMetadataBridge';
@@ -126,6 +127,26 @@ function forceKillBrowserProcess(page: any, logger?: any): boolean {
       }`
     );
     return false;
+  }
+}
+
+/** Closes the browser of a start that failed after it opened. Bounded: a page
+ * that no longer answers must not keep the session from starting again. One
+ * that does not close is killed, and a leftover is found by the next start
+ * (launchWithStaleBrowserRecovery()). */
+async function closeFailedBrowser(client: any, logger?: any): Promise<void> {
+  let timer: any;
+  try {
+    await Promise.race([
+      client.close(),
+      new Promise((_, reject) => {
+        timer = setTimeout(() => reject(new Error('close timed out')), 10000);
+      }),
+    ]);
+  } catch (e) {
+    forceKillBrowserProcess(client.page, logger);
+  } finally {
+    clearTimeout(timer);
   }
 }
 
@@ -920,6 +941,16 @@ export default class CreateSessionUtil {
         return;
       }
       ownClient = client;
+      // The client object outlives a failed start, so an attempt is told from
+      // the next one by its number: a browser left over from it must not show
+      // its QR code, or its state, as the newer one's.
+      const attempt = (client._startAttempt = (client._startAttempt || 0) + 1);
+      // ERROR is what a failed cleanupSession() leaves on this same object: the
+      // session was being closed.
+      const isOver = () =>
+        client._startAttempt !== attempt ||
+        client.status === 'ERROR' ||
+        (clientsArray[session] !== undefined && clientsArray[session] !== client);
       client.status = 'INITIALIZING';
       (client as any).syncing = false;
       client.config = req.body;
@@ -1071,6 +1102,7 @@ export default class CreateSessionUtil {
                   'WPPConnect-Server'
                 : undefined,
             catchLinkCode: (code: string) => {
+              if (isOver()) return;
               if ((client as any).shouldClose) {
                 req.logger.info(
                   `[${session}] shouldClose detected in catchLinkCode. Force-killing browser.`
@@ -1098,7 +1130,7 @@ export default class CreateSessionUtil {
               stack?: string;
               details?: Record<string, string>;
             }) => {
-              if ((client as any).shouldClose) return;
+              if (isOver() || (client as any).shouldClose) return;
               this.exportPhoneCodeError(
                 req,
                 client.config.phone,
@@ -1112,6 +1144,7 @@ export default class CreateSessionUtil {
               attempt: any,
               urlCode: string
             ) => {
+              if (isOver()) return;
               if ((client as any).shouldClose) {
                 req.logger.info(
                   `[${session}] shouldClose detected in catchQR. Force-killing browser.`
@@ -1126,6 +1159,7 @@ export default class CreateSessionUtil {
               req.logger.info(`[${session}] ${percent}% - ${message}`);
             },
             statusFind: (statusFind: StatusFind) => {
+              if (isOver()) return;
               // wppconnect emits disconnectedMobile ~1s after "Session Unpaired"
               // on a fresh, never-paired page. Before the runtime is attached
               // (wppClient merged into `client` below) there is nothing to
@@ -1273,7 +1307,29 @@ export default class CreateSessionUtil {
       }
       clearInterval(shouldClosePoller);
 
+      // The session was closed, or started again, while this browser was
+      // opening: it must neither come back to life nor take the newer one's
+      // place. Its own browser is the only one closed here.
+      if (clientsArray[session] !== client || client.status === 'ERROR') {
+        req.logger?.warn?.(
+          `[${session}] this start was cancelled or superseded — closing its browser.`
+        );
+        try {
+          await wppClient.close();
+        } catch (e) {}
+        if (res && !res.headersSent) {
+          res.status(200).json({
+            status: false,
+            message: 'Session closed during initialization',
+          });
+        }
+        return;
+      }
+
       client = clientsArray[session] = Object.assign(wppClient, client);
+      // or the catch below no longer knows its own session, and leaves it at
+      // INITIALIZING for good
+      ownClient = client;
       if (client.page) {
         client.page.on('console', (msg: any) => {
           const text = msg.text();
@@ -1312,6 +1368,10 @@ export default class CreateSessionUtil {
       // accepting an incoming call does not have to win the initialization race.
       void warmCallVoipRuntime(client, req.logger);
 
+      // Registering a listener is local to this process: none of them asks the
+      // page anything. An isConnected() before each, as upstream once had, threw
+      // while the page was reloading and left the session without every listener
+      // after it: no reactions, poll votes or list changes until the next start.
       if (req.serverOptions.webhook.onParticipantsChanged) {
         await this.onParticipantsChanged(req, client);
       }
@@ -1371,11 +1431,25 @@ export default class CreateSessionUtil {
         clientsArray[session] === failed &&
         failed.status === 'INITIALIZING'
       ) {
-        failed.status = 'CLOSED';
-        failed.qrcode = null;
-        req.logger.warn(
+        if (typeof failed.close === 'function') {
+          // The browser had opened. Its object must not stay in the slot: the
+          // next start copies what is there over the new browser's, page
+          // included, and every call would go to the dead one. Until it is
+          // closed the status stays, so no other start opens the same profile.
+          // What is left is a session never started (getClient()): one with a
+          // status and no page makes closeAllSessions() refuse a backup.
+          failed._startAttempt += 1;       // what it still shows is nobody's
+          await closeFailedBrowser(failed, req.logger);
+          // closed meanwhile, for good or not (ERROR, see isOver())
+          if (clientsArray[session] !== failed || failed.status === 'ERROR') return;
+          clientsArray[session] = { status: null, session } as any;
+        } else {
+          failed.status = 'CLOSED';
+          failed.qrcode = null;
+        }
+        req.logger?.warn?.(
           `[${session}] session start failed before it reached a real state — ` +
-            `status reset to CLOSED so the next /start-session can run.`
+            `status reset so the next /start-session can run.`
         );
       }
     }
@@ -1566,7 +1640,6 @@ export default class CreateSessionUtil {
   }
 
   async onParticipantsChanged(req: any, client: any) {
-    await client.isConnected();
     await client.onParticipantsChanged((message: any) => {
       callWebHook(client, req, 'onparticipantschanged', message);
     });
@@ -1675,6 +1748,7 @@ export default class CreateSessionUtil {
     await installMessageDeleteBridge(client, req.io, req.logger);
     await installChatSettingsBridge(client, req.io, req.logger);
     await installChatTimerBridge(client, req.io, req.logger);
+    await installMediaReuploadBridge(client, req.io, req.logger);
     await installMessagePinBridge(client, req.io, req.logger);
     await installChatDeletedBridge(client, req.io, req.logger);
     await installGroupMetadataBridge(client, req.io, req.logger);
@@ -3100,7 +3174,6 @@ export default class CreateSessionUtil {
   }
 
   async onReactionMessage(client: WhatsAppServer, req: Request) {
-    await client.isConnected();
     await client.onReactionMessage(async (reaction: any) => {
       req.io.emit('onreactionmessage', {
         ...reaction,
@@ -3111,7 +3184,6 @@ export default class CreateSessionUtil {
   }
 
   async onRevokedMessage(client: WhatsAppServer, req: Request) {
-    await client.isConnected();
     await client.onRevokedMessage(async (response: any) => {
       req.io.emit('onrevokedmessage', {
         ...response,
@@ -3121,7 +3193,6 @@ export default class CreateSessionUtil {
     });
   }
   async onPollResponse(client: WhatsAppServer, req: Request) {
-    await client.isConnected();
     await client.onPollResponse(async (response: any) => {
       req.io.emit('onpollresponse', {
         ...response,
@@ -3131,7 +3202,6 @@ export default class CreateSessionUtil {
     });
   }
   async onLabelUpdated(client: WhatsAppServer, req: Request) {
-    await client.isConnected();
     await client.onUpdateLabel(async (response: any) => {
       req.io.emit('onupdatelabel', {
         ...response,

@@ -46,7 +46,8 @@ from core.sound_system import (
 from core.sound_selection import MODE_WHATSAPP, current_mode
 from app_paths import _outer_exe_dir
 from core.audio_devices import (
-    enumerate_output_devices, enumerate_input_devices, test_input_device,
+    enumerate_output_devices, enumerate_input_devices, find_input_device_index,
+    test_input_device,
 )
 from core.spell_checker import SPELL_CHECK_MODES, spell_check_mode
 from core.emoticons import emoticon_setting_enabled
@@ -87,7 +88,11 @@ from ui.dialogs.vb_chat_announcement_dialog import VbChatAnnouncementOptionsMixi
 from ui.dialogs.transcription_result_field import TranscriptionResultFieldMixin
 from ui.dialogs.transcription_precision import TranscriptionPrecisionMixin
 from ui.dialogs.shortcuts_tab import ShortcutsTabMixin
-from ui.dialogs.settings_lazy import LazyUnitsMixin, ready, wanted
+from core.device_list_prefetch import DeviceListPrefetch
+from ui.dialogs.input_device_choices import InputDeviceChoicesMixin
+from ui.dialogs.settings_lazy import LazyUnitsMixin, ready, to_save, wanted
+from ui.dialogs.settings_name_search import options_not_offered
+from ui.dialogs import settings_search_names as search_names
 from ui.dialogs import (
     audio_playback_checklists, confirmations_checklist, messages_checklists,
     spoken_content_checklists)
@@ -213,7 +218,7 @@ from core.profile_backup import (
     parse_hours_field, stored_hours,
     size_text as snapshot_size_text,
 )
-from core.type_ahead_controls import TypeAheadChoice, TypeAheadComboBox, TypeAheadListBox
+from core.type_ahead_controls import TypeAheadChoice, TypeAheadComboBox, TypeAheadListBox, set_items
 
 
 def ensure_default_settings_file():
@@ -292,7 +297,7 @@ def _virtual_buffer_selected(dialog) -> bool:
     return bool(settings.get("accessibility", {}).get("virtual_buffer_enabled", False))
 
 
-class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, ExternalModelsMixin, WhisperCppMixin,
+class SettingsDialog(LazyUnitsMixin, InputDeviceChoicesMixin, ShortcutsTabMixin, TranscriptionTabMixin, ExternalModelsMixin, WhisperCppMixin,
                      TranscriptionPrecisionMixin, TranscriptionResultFieldMixin,
                      TranscriptionBackgroundTabMixin, TranscriptionModelMarksMixin,
                      TranscriptionQueueMixin, TranscriptionCacheMixin,
@@ -323,8 +328,18 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         self._loading_values = False
         self._built_units = set()
         self._building_units = set()
+        self._seen_units = set()        # opened by the user, not only built ahead
         self._failed_units = set()
         self._fitted_pages = set()
+        # Set before anything reads it: a missing attribute goes through
+        # LazyUnitsMixin.__getattr__, whose first lookup maps every unit.
+        self._loaded_global_values = None
+        # The microphones, listed in a thread from now, so the Audio page
+        # usually has them when it is built (input_device_choices.py).
+        self._input_devices_ahead = DeviceListPrefetch(enumerate_input_devices)
+        # No page is built while the window is made: the one it opens on is
+        # built once it shows (LazyUnitsMixin._build_shown_page).
+        self._opening = True
         self._build_ui()
         self._apply_btn.Hide()
         # Catches every checkbox/radio/combo/choice/text change anywhere in the
@@ -353,7 +368,10 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         )
         self.Fit()
         self.SetMinSize((360, -1))
+        self._size_like_last_time()
         self.Centre()
+        self._opening = False
+        wx.CallAfter(self._build_shown_page)
         # Enter on the sound events list must toggle the selected event, not
         # trigger the dialog's default OK button — EVT_CHAR_HOOK fires before
         # that default-button handling, so it's the only reliable place to
@@ -382,9 +400,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         """
         i18n = self.main_window.i18n
 
-        self._notebook = SettingsPages(
-            self, before_show=self._ensure_page_of_index,
-            before_search=self._load_units_for_search)
+        self._notebook = SettingsPages(self, before_show=self._ensure_page_of_index)
 
         self._general_page = wx.Panel(self._notebook)
         self._notebook.AddPage(self._general_page, i18n.t("tab_general"))
@@ -440,21 +456,16 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         self._advanced_page = wx.Panel(self._notebook)
         self._notebook.AddPage(self._advanced_page, i18n.t("tab_advanced"))
 
-        # The windows opened from a button on a page.
-        self._reactions_dialog = SubPageDialog(
-            self, i18n.t("tab_reactions").replace("&", ""), i18n.t("ok"),
-            on_change=self._mark_dirty, build=lambda: self._ensure_unit("reactions"))
-        self._chat_lock_dialog = SubPageDialog(
-            self, i18n.t("locked_chats").replace("&", ""), i18n.t("ok"),
-            on_change=self._mark_dirty, build=lambda: self._ensure_unit("chat_lock"))
-        self._selection_dialog = SubPageDialog(
-            self, i18n.t("ui_selection_button").replace("&", ""), i18n.t("ok"),
-            on_change=self._mark_dirty, build=lambda: self._ensure_unit("chats"))
-        self._shortcuts_dialog = SubPageDialog(
-            self, i18n.t('tab_shortcuts').replace('&', ''), i18n.t('ok'),
-            on_change=self._mark_dirty, build=lambda: self._ensure_unit("shortcuts"))
-        self._shortcuts_dialog.SetMinSize((640, 460))
+        # The windows opened from a button on a page are made the first time
+        # they are asked for (_make_window), not with the dialog: each one is
+        # a top-level window of its own.
         self._chat_lock_tab_shown = chat_lock_tab_visible(self.main_window)
+        self._not_offered = options_not_offered(
+            windows=sys.platform == "win32",
+            vault_button=self._chat_lock_tab_shown,
+            profile_backup=engines.uses_profile_backup(engines.loaded_engine(self.main_window)),
+            # A WhatsApp-only sound install has none of the classic files.
+            all_sounds=current_mode(_outer_exe_dir()) != MODE_WHATSAPP)
 
         # Searched like the page's own options, once they are built.
         add = self._notebook.add_subpage
@@ -477,6 +488,8 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             i18n.t('tab_shortcuts').replace('&', ''), "_shortcuts_page",
             lambda control=None: self._shortcuts_dialog.open(control))
 
+        self._register_transcription_windows()
+
         # ── Button row ───────────────────────────────────────────────────────
         btn_sizer = wx.StdDialogButtonSizer()
         self._ok_btn = wx.Button(self, wx.ID_OK, label=i18n.t("ok"))
@@ -496,9 +509,34 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         main_sizer.Add(btn_sizer, 0, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
         self.SetSizer(main_sizer)
 
+        self._notebook.category_list.Bind(wx.EVT_SET_FOCUS, self._on_category_list_focus)
         self._ok_btn.Bind(wx.EVT_BUTTON, self._on_ok)
         self._cancel_btn.Bind(wx.EVT_BUTTON, self._on_cancel)
         self._apply_btn.Bind(wx.EVT_BUTTON, self._on_apply)
+
+    def _make_window(self, attribute):
+        """Make the window of a button, `attribute` one of settings_lazy.WINDOWS.
+        Called by LazyUnitsMixin.__getattr__ the first time it is asked for.
+        Each spelled out: tests/settings_controls.py reads which controls
+        share a window from these assignments."""
+        i18n = self.main_window.i18n
+        if attribute == "_reactions_dialog":
+            self._reactions_dialog = SubPageDialog(
+                self, i18n.t("tab_reactions").replace("&", ""), i18n.t("ok"),
+                on_change=self._mark_dirty, build=lambda: self._ensure_unit("reactions"))
+        elif attribute == "_chat_lock_dialog":
+            self._chat_lock_dialog = SubPageDialog(
+                self, i18n.t("locked_chats").replace("&", ""), i18n.t("ok"),
+                on_change=self._mark_dirty, build=lambda: self._ensure_unit("chat_lock"))
+        elif attribute == "_selection_dialog":
+            self._selection_dialog = SubPageDialog(
+                self, i18n.t("ui_selection_button").replace("&", ""), i18n.t("ok"),
+                on_change=self._mark_dirty, build=lambda: self._ensure_unit("chats"))
+        elif attribute == "_shortcuts_dialog":
+            self._shortcuts_dialog = SubPageDialog(
+                self, i18n.t('tab_shortcuts').replace('&', ''), i18n.t('ok'),
+                on_change=self._mark_dirty, build=lambda: self._ensure_unit("shortcuts"))
+            self._shortcuts_dialog.SetMinSize((640, 460))
 
     def _build_general_controls(self):
         """The General page, the one that opens first."""
@@ -579,7 +617,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         self._whatsapp_links_check = wx.CheckBox(
             self._general_page, label=i18n.t("whatsapp_links_label")
         )
-        self._whatsapp_links_check.Show(sys.platform == "win32")
+        self._whatsapp_links_check.Show("whatsapp_links_label" not in self._not_offered)
         gen_sizer.Add(self._whatsapp_links_check, 0, wx.ALL, 8)
 
         self._updates_check = wx.CheckBox(
@@ -972,7 +1010,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         self._custom_api_check = wx.CheckBox(
             self._conn_page, label=i18n.t("connection_custom_api_label")
         )
-        self._custom_api_check.Show(False)
+        self._custom_api_check.Show(False)     # options_not_offered(): the search too
         conn_sizer.Add(self._custom_api_check, 0, wx.ALL, 8)
 
         self._server_label = wx.StaticText(self._conn_page, label=i18n.t("connection_server_label"))
@@ -1210,7 +1248,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._sound_events_page, label=i18n.t("sound_classic_2016_label")
         )
         se_sizer.Add(self._classic_sounds_cb, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
-        if current_mode(_outer_exe_dir()) == MODE_WHATSAPP:
+        if "sound_classic_2016_label" in self._not_offered:
             # Only WhatsApp's own sounds are installed: nothing to switch to, so
             # the box is not offered (the stored choice is kept).
             self._classic_sounds_cb.Hide()
@@ -1396,6 +1434,12 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         )
         storage_sizer.Add(self._probe_video_duration_check, 0, wx.ALL, 8)
 
+        # Off: Save As keeps WinZapp's encrypted copy too (core/media_link.py).
+        self._use_saved_copy_check = wx.CheckBox(
+            self._storage_page, label=i18n.t("use_saved_copy_as_cache_label")
+        )
+        storage_sizer.Add(self._use_saved_copy_check, 0, wx.ALL, 8)
+
         # Off: expired temporary messages of groups are deleted (main_window/expired_messages.py).
         self._retain_group_temp_check = wx.CheckBox(
             self._storage_page, label=i18n.t("retain_group_temporary_messages_label")
@@ -1562,8 +1606,6 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
 
         self._live_snapshot_check.Bind(wx.EVT_CHECKBOX, self._on_live_snapshot_toggle)
         self._no_profile_snapshots_check.Bind(wx.EVT_CHECKBOX, self._on_live_snapshot_toggle)
-        self._profile_backup_applies = engines.uses_profile_backup(
-            engines.loaded_engine(self.main_window))
         self._update_live_snapshot_fields()
 
     def _build_reactions_controls(self):
@@ -1988,7 +2030,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         # A key of its own: "locked_chats" also names the vault's list, where
         # an Alt key would be read out.
         self._chat_lock_btn = wx.Button(self._chats_page, label=i18n.t("chat_lock_settings_button"))
-        self._chat_lock_btn.Show(self._chat_lock_tab_shown)
+        self._chat_lock_btn.Show("chat_lock_settings_button" not in self._not_offered)
         chats_sizer.Add(self._chat_lock_btn, 0, wx.ALL, 8)
         self._chat_lock_btn.Bind(wx.EVT_BUTTON, lambda e: self._chat_lock_dialog.open())
         self._chats_page.SetSizer(chats_sizer)
@@ -2110,7 +2152,6 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         whisper_sizer = wx.BoxSizer(wx.VERTICAL)
         whisper_sizer.Add(self._whisper_page, 1, wx.EXPAND)
         self._whisper_holder.SetSizer(whisper_sizer)
-        self._register_transcription_windows()
 
     def _build_whatsapp_controls(self):
         """The WhatsApp privacy and profile pages: their panels sit on the
@@ -2515,11 +2556,13 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         return language_changed
 
     def _on_settings_page_changed(self, event):
-        """Notice when the transcription tab is the one now on screen."""
+        """Notice when the transcription tab is the one now on screen, and
+        build the next category ahead (LazyUnitsMixin._build_ahead_later)."""
         event.Skip()
         index = event.GetSelection()
         if index == wx.NOT_FOUND or index >= self._notebook.GetPageCount():
             return
+        self._build_ahead_later(index, event.GetOldSelection())
         page = self._notebook.GetPage(index)
         if page in (self._transcription_holder, self._whisper_holder):
             self._enter_transcription_page()
@@ -2528,6 +2571,9 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
                 self._whatsapp_privacy_panel.load()
             elif page is self._whatsapp_profile_holder:
                 self._whatsapp_profile_panel.load()
+        if page is self._audio_devices_page and ready(self, "audio"):
+            # A microphone plugged in since the page was built.
+            self._ask_for_input_devices()
 
     # ── Helpers ──────────────────────────────────────────────────────────────
 
@@ -3053,6 +3099,9 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._retain_group_temp_check.SetValue(
                 storage.get("retain_group_temporary_messages", False)
             )
+            self._use_saved_copy_check.SetValue(
+                storage.get("use_saved_copy_as_cache", False)
+            )
             self._load_auto_download_types(storage.get("auto_download_media_types"))
             self._update_auto_download_types_state()
 
@@ -3169,8 +3218,8 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         labels = [i18n.t("alert_tone_default")] + [label for _key, label in discovered] + [
             i18n.t("alert_tone_custom")
         ]
-        self._alert_private_combo.Set(labels)
-        self._alert_group_combo.Set(labels)
+        set_items(self._alert_private_combo, labels)
+        set_items(self._alert_group_combo, labels)
         self._set_alert_combo(self._alert_private_combo, private_key)
         self._set_alert_combo(self._alert_group_combo, group_key)
 
@@ -3233,16 +3282,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         )
         self._select_device_in_combo(self._audio_effects_combo, self._audio_effects_device_names, prev_effects)
 
-        prev_input = prefer_input if prefer_input is not None else self._current_combo_device_name(
-            self._audio_input_combo, getattr(self, "_audio_input_device_names", [])
-        )
-        self._audio_input_device_names = [name for _idx, name in enumerate_input_devices()]
-        if prev_input and prev_input not in self._audio_input_device_names:
-            self._audio_input_device_names.append(prev_input)
-        self._audio_input_combo.Set(
-            [i18n.t("audio_default_input_device")] + self._audio_input_device_names
-        )
-        self._select_device_in_combo(self._audio_input_combo, self._audio_input_device_names, prev_input)
+        self._reload_input_devices(prefer_input)
 
     # ── Soundpacks (Sound Events tab) ────────────────────────────────────────
 
@@ -3260,7 +3300,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             i18n.t("sound_pack_default_label") if pid == DEFAULT_PACK_ID else packs[pid]["name"]
             for pid in self._sound_pack_ids
         ]
-        self._sound_pack_combo.Set(pack_labels)
+        set_items(self._sound_pack_combo, pack_labels)
 
         if select_pack_id and select_pack_id in self._sound_pack_ids:
             target = select_pack_id
@@ -3893,7 +3933,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         no copies" box means anything while that one is ticked. Hidden rather
         than disabled, so Tab and the screen reader do not walk through
         options that do nothing."""
-        if not self._profile_backup_applies:
+        if "profile_backup_disabled_label" in self._not_offered:
             # Neonize has no browser profile: none of the options is offered.
             for control in (self._no_profile_snapshots_check,
                             self._close_snapshot_hours_label,
@@ -3946,7 +3986,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
 
     def _validate(self) -> bool:
         """Return True if all values are valid; show an error and return False otherwise."""
-        if ready(self, "storage"):
+        if to_save(self, "storage"):
             # Custom save folder: only meaningful when that mode is the one
             # selected, and only worth refusing when the folder does not exist.
             # Saying so here beats accepting it silently — resolve_save_dialog_folder()
@@ -3972,7 +4012,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
                     self._save_folder_custom_field.SetFocus()
                     return False
 
-        if ready(self, "messages"):
+        if to_save(self, "messages"):
             page_size_str = str(read_number(self._messages_page_size_field, 1, MAX_MESSAGES_PAGE_SIZE))
             try:
                 page_size = int(page_size_str)
@@ -4004,7 +4044,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
                 self._page_jump_size_field.SetFocus()
                 return False
 
-        if ready(self, "connection"):
+        if to_save(self, "connection"):
             port_str = str(read_number(self._port_field, *PORT_RANGE))
             try:
                 port = int(port_str)
@@ -4042,7 +4082,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
                     self._ws_server_field.SetFocus()
                     return False
 
-        if ready(self, "storage"):
+        if to_save(self, "storage"):
             # Storage: media download day/size limits — 0 is the documented
             # "unlimited" sentinel, so only negative or non-integer values are
             # rejected.
@@ -4078,7 +4118,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
                 self._media_max_mb_field.SetFocus()
                 return False
 
-        if ready(self, "connection"):
+        if to_save(self, "connection"):
             # Profile backup: both hour fields must hold a whole number of hours —
             # 0 is the documented "every clean close" for the first, while the live
             # interval has no such sentinel (0 would close the session on every
@@ -4116,7 +4156,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
                 self._show_page(self._conn_page, self._live_snapshot_hours_field)
                 return False
 
-        if ready(self, "sounds"):
+        if to_save(self, "sounds"):
             # Sound events: an ENABLED event's override path, if the user set one,
             # must point to a real file. An empty override is always fine — it
             # just means "use the sound pack's own file for this event" (with a
@@ -4170,7 +4210,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
                     )
                     return False
 
-        if ready(self, "audio"):
+        if to_save(self, "audio"):
             # Audio devices: a non-default selection must actually open. Checked
             # last, since output switching happens for real right here (it's the
             # only way to test it) — on failure the device is left on the system
@@ -4212,13 +4252,12 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
                 return False
 
             input_sel = self._audio_input_combo.GetSelection()
-            if input_sel > 0:
-                input_name = self._audio_input_device_names[input_sel - 1]
-                input_index = None
-                for idx, name in enumerate_input_devices():
-                    if name == input_name:
-                        input_index = idx
-                        break
+            input_name = self._audio_input_device_names[input_sel - 1] if input_sel > 0 else ""
+            # Only a microphone chosen now is tried: the one already saved may
+            # be unplugged, and starting PortAudio holds the window.
+            stored = self.main_window.settings.get("audio_devices", {}).get("input_device_name", "")
+            if input_name and input_name != stored:
+                input_index = find_input_device_index(input_name)
                 if input_index is None or not test_input_device(input_index):
                     self._notebook.SetSelection(self._notebook.FindPage(self._audio_devices_page))
                     self._audio_input_combo.SetFocus()
@@ -4346,23 +4385,23 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         unread_position_changed = False
         reaction_rows_changed = False
         self_reference_changed = vm_mode_changed = False
-        if ready(self, "general") and self._global_hotkey_changed():
+        if to_save(self, "general") and self._global_hotkey_changed():
             # A new global hotkey is checked against every shortcut, which
             # the Shortcuts window holds.
             self._ensure_unit("shortcuts")
-        if ready(self, "shortcuts"):
+        if to_save(self, "shortcuts"):
             if not self._validate_shortcut_values():
                 return False
         if not self._validate():
             return False
-        if ready(self, "advanced"):
+        if to_save(self, "advanced"):
             if not self._validate_advanced_values():
                 return False
-        if ready(self, "transcription") or ready(self, "ai"):
+        if to_save(self, "transcription") or to_save(self, "ai"):
             if not self._validate_automatic_transcription():
                 return False
 
-        if ready(self, "ai"):
+        if to_save(self, "ai"):
             if not self._ai_page.apply():
                 self._notebook.SetSelection(self._notebook.FindPage(self._ai_page))
                 return False
@@ -4371,7 +4410,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         # install-wide, so each only when changed here.
         language_changed = self._apply_install_wide_values()
 
-        if ready(self, "messages"):
+        if to_save(self, "messages"):
             # UI: messages page size
             page_size = read_number(self._messages_page_size_field, 1, MAX_MESSAGES_PAGE_SIZE)
             self.main_window.settings.setdefault("user_interface", {})["messages_page_size"] = page_size
@@ -4388,17 +4427,17 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         # this dialog would discard the folder the user last actually saved to.
         files_section = self.main_window.settings.setdefault(
             save_location.SECTION, {})
-        if ready(self, "storage"):
+        if to_save(self, "storage"):
             files_section[save_location.MODE_KEY] = save_location.mode_from_index(
                 self._save_folder_radio.GetSelection())
             files_section[save_location.CUSTOM_KEY] = (
                 self._save_folder_custom_field.GetValue() or "").strip()
-        if ready(self, "audio"):
+        if to_save(self, "audio"):
             self.main_window.settings.setdefault("general", {})["pasted_audio_as"] = (
                 PASTED_AUDIO_MODES[self._pasted_audio_radio.GetSelection()]
             )
 
-        if ready(self, "chats"):
+        if to_save(self, "chats"):
             # UI: focus on open
             focus_on_open = (
                 "unread_or_last" if self._focus_unread_or_last_rb.GetValue()
@@ -4420,14 +4459,14 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
                 commit(call_devices)
             call_devices.clear()
 
-        if ready(self, "interface"):
+        if to_save(self, "interface"):
             self._save_font_scale_options()
             self._save_appearance_options()
             self._save_status_bar_options()
             self._save_copy_format_options()
             self._save_tray_restore_focus_options()
 
-        if ready(self, "audio"):
+        if to_save(self, "audio"):
             # UI: focus when recording a voice message
             voice_record_focus = (
                 "discard" if self._voice_focus_discard_rb.GetValue()
@@ -4437,7 +4476,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
                 "voice_record_focus"
             ] = voice_record_focus
 
-        if ready(self, "messages"):
+        if to_save(self, "messages"):
             # UI: messages list control type (ListCtrl vs ListBox). The active
             # conversation panel is replaced in-place after settings are persisted,
             # so Apply/OK takes effect immediately without an app restart.
@@ -4449,7 +4488,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         if old_message_list_mode == "dataview":
             old_message_list_mode = "listbox"
         old_show_listbox_count = bool(ui_settings.get("show_listbox_item_count", False))
-        if ready(self, "messages"):
+        if to_save(self, "messages"):
             new_show_listbox_count = self._show_listbox_count_cb.GetValue()
             ui_settings["message_list_mode"] = new_message_list_mode
             ui_settings["show_listbox_item_count"] = new_show_listbox_count
@@ -4468,7 +4507,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self.main_window.settings["user_interface"][
                 "message_viewer_wrap_columns"
             ] = read_number(self._message_viewer_columns_field, *WRAP_COLUMNS_RANGE)
-        if ready(self, "chats"):
+        if to_save(self, "chats"):
             self.main_window.settings.setdefault("user_interface", {})[
                 "show_delivery_status_in_chat_list"
             ] = self._show_delivery_status_cb.GetValue()
@@ -4476,7 +4515,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
                 "open_communities_in_panel"
             ] = self._open_communities_in_panel_cb.GetValue()
         old_keep_pinned_order = ui_settings.get("keep_pinned_chat_order", False)
-        if ready(self, "chats"):
+        if to_save(self, "chats"):
             self.main_window.settings.setdefault("user_interface", {})[
                 "keep_pinned_chat_order"
             ] = self._keep_pinned_order_cb.GetValue()
@@ -4492,15 +4531,15 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
                 "flush_message_drafts", None)
             if callable(flush_drafts):
                 flush_drafts()
-        if ready(self, "chats"):
+        if to_save(self, "chats"):
             self.main_window.settings.setdefault("user_interface", {})[
                 "bulk_action_shortcuts"
             ] = self._bulk_action_shortcuts_cb.GetValue()
-        if ready(self, "interface"):
+        if to_save(self, "interface"):
             confirmations_checklist.store(
                 self._confirmations_list,
                 self.main_window.settings.setdefault("user_interface", {}))
-        if ready(self, "chats"):
+        if to_save(self, "chats"):
             self.main_window.settings.setdefault("user_interface", {})[
                 "space_selects_in_selection_mode"
             ] = self._space_selects_cb.GetValue()
@@ -4516,7 +4555,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self.main_window.settings.setdefault("user_interface", {})[
                 "keep_search_after_open"
             ] = self._keep_search_after_open_cb.GetValue()
-        if ready(self, "chats"):
+        if to_save(self, "chats"):
             self.main_window.settings.setdefault("user_interface", {})[
                 "selected_announcement_position"
             ] = "start" if self._selected_announce_start_rb.GetValue() else "end"
@@ -4528,17 +4567,17 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self.main_window.settings.setdefault("user_interface", {})[
                 "unread_count_position"
             ] = new_unread_position
-        if ready(self, "messages"):
+        if to_save(self, "messages"):
             _position, _verbosity = link_preview_style_at(
                 self._link_preview_style_choice.GetSelection())
             _ui_settings = self.main_window.settings.setdefault("user_interface", {})
             _ui_settings["link_preview_position"] = _position
             _ui_settings["link_preview_verbosity"] = _verbosity
-        if ready(self, "audio"):
+        if to_save(self, "audio"):
             self.main_window.settings.setdefault("user_interface", {})[
                 "forward_voice_as_voice"
             ] = self._forward_voice_as_voice_cb.GetValue()
-        if ready(self, "reactions"):
+        if to_save(self, "reactions"):
             reaction_rows_changed = bool(self.main_window.settings.get(
                 "user_interface", {}).get("reaction_rows_enabled", False)
             ) != self._reaction_rows_cb.GetValue()
@@ -4551,11 +4590,11 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self.main_window.settings.setdefault("reactions", {})[
                 "quick_reaction_slots"
             ] = list(self._quick_reaction_slots)
-        if ready(self, "audio"):
+        if to_save(self, "audio"):
             # UI: reading voice messages in chats and status
             voice_message_mode = "voice_message" if self._voice_msg_mode_voice_rb.GetValue() else "audio"
         old_vm_mode = self.main_window.settings.get("user_interface", {}).get("voice_message_mode", "voice_message")
-        if ready(self, "audio"):
+        if to_save(self, "audio"):
             vm_mode_changed = (old_vm_mode != voice_message_mode)
             self.main_window.settings.setdefault("user_interface", {})[
                 "voice_message_mode"
@@ -4564,7 +4603,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
                 "enter_transcribes_voice_messages"
             ] = self._enter_transcribes_voice_cb.GetValue()
 
-        if ready(self, "messages"):
+        if to_save(self, "messages"):
             self.main_window.settings.setdefault("user_interface", {})[
                 "group_media_default_types"
             ] = self._selected_group_media_types()
@@ -4578,16 +4617,16 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
                 self_reference_mode = "eu"
             self_reference_custom_word = self._self_ref_custom_field.GetValue().strip()
         old_ui_settings = self.main_window.settings.get("user_interface", {})
-        if ready(self, "messages"):
+        if to_save(self, "messages"):
             sender_numbers_changed = (
                 old_ui_settings.get("hide_unnamed_sender_numbers", False) is True
             ) != self._hide_unnamed_sender_numbers_cb.GetValue()
-        if ready(self, "chats"):
+        if to_save(self, "chats"):
             unsaved_mark_changed = (
                 bool(old_ui_settings.get("mark_unsaved_contacts", True))
             ) != self._mark_unsaved_contacts_cb.GetValue()
             channels_changed = channels_listed(self.main_window.settings) != self._show_channels_cb.GetValue()
-        if ready(self, "messages"):
+        if to_save(self, "messages"):
             self_reference_changed = (
                 old_ui_settings.get("self_reference_mode", "eu") != self_reference_mode
                 or old_ui_settings.get("self_reference_custom_word", "") != self_reference_custom_word
@@ -4606,7 +4645,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self.main_window.settings.setdefault("user_interface", {})[
                 "hide_unnamed_sender_numbers"
             ] = self._hide_unnamed_sender_numbers_cb.GetValue()
-        if ready(self, "chats"):
+        if to_save(self, "chats"):
             self.main_window.settings.setdefault("user_interface", {})[
                 "mark_unsaved_contacts"
             ] = self._mark_unsaved_contacts_cb.GetValue()
@@ -4614,7 +4653,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
                 "show_channels_in_chat_list"
             ] = self._show_channels_cb.GetValue()
 
-        if ready(self, "accessibility"):
+        if to_save(self, "accessibility"):
             # Accessibility
             self.main_window.settings.setdefault("accessibility", {})[
                 "extended_sr_compat_enabled"
@@ -4632,10 +4671,10 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
                 "virtual_buffer_show_toasts"
             ] = self._virtual_buffer_toasts_check.GetValue()
 
-        if ready(self, "sounds"):
+        if to_save(self, "sounds"):
             self._sound_event_files.preview.stop()
             self._typing_feedback.apply(self.main_window.settings)
-        if ready(self, "accessibility"):
+        if to_save(self, "accessibility"):
             # Spoken content: the two checklists (the typing row is in the first)
             spoken_content_checklists.store(
                 self._announce_list, spoken_content_checklists.ANNOUNCE,
@@ -4645,12 +4684,12 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             # The open conversation's rows are written again, like for a
             # changed unnamed-sender setting.
             sender_numbers_changed = self._save_message_reading_options() or sender_numbers_changed
-        if ready(self, "audio"):
+        if to_save(self, "audio"):
             self.main_window.settings.setdefault("speech_content", {})[
                 "silence_while_recording"
             ] = self._silence_while_recording_check.GetValue()
 
-        if ready(self, "connection"):
+        if to_save(self, "connection"):
             # Connection: this account's own port. Server, websocket, key and the
             # custom-API switch are install-wide (_apply_install_wide_values()).
             self._flag_restart_if_engine_changed()
@@ -4658,11 +4697,11 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self.main_window.settings.setdefault("connection", {})["wpp_port"] = port
             if self._engine_takes_effect_now():
                 self.main_window.wpp_port = port
-        if ready(self, "advanced"):
+        if to_save(self, "advanced"):
             # Advanced: the log level (applied now) and the fixed local API port.
             self._apply_advanced_values()
 
-        if ready(self, "audio"):
+        if to_save(self, "audio"):
             # Audio devices — output was already switched live during _validate()
             # (that's the only way to test it); here we just persist the choice
             # and, for input, tell voice-message recording which device to use
@@ -4692,7 +4731,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._save_noise_reducer_device()
             self._save_voice_recording_options()
 
-        if ready(self, "notifications"):
+        if to_save(self, "notifications"):
             # Notifications
             self.main_window.settings.setdefault("general", {})["notifications_enabled"] = (
                 self._notifications_check.GetValue()
@@ -4741,14 +4780,14 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         # Incoming calls live in their own settings namespace so future call
         # options do not overload the unrelated General/notification settings.
         calls = self.main_window.settings.setdefault("calls", {})
-        if ready(self, "calls"):
+        if to_save(self, "calls"):
             calls["alerts_enabled"] = self._call_alerts_check.GetValue()
             calls["popup_enabled"] = self._call_popup_check.GetValue()
             calls["announce_participant_joined"] = self._call_joined_check.GetValue()
             calls["announce_participant_left"] = self._call_left_check.GetValue()
 
         profile_backup = self.main_window.settings.setdefault("profile_backup", {})
-        if ready(self, "connection"):
+        if to_save(self, "connection"):
             profile_backup["snapshots_disabled"] = self._no_profile_snapshots_check.GetValue()
             profile_backup["close_snapshot_min_hours"] = parse_hours_field(
                 str(self._close_snapshot_hours_field.GetValue()), CLOSE_HOURS_MINIMUM)
@@ -4756,7 +4795,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             profile_backup["live_snapshot_interval_hours"] = parse_hours_field(
                 str(self._live_snapshot_hours_field.GetValue()), LIVE_HOURS_MINIMUM)
             profile_backup["live_snapshot_confirm"] = self._live_snapshot_confirm_check.GetValue()
-        if ready(self, "calls"):
+        if to_save(self, "calls"):
             if not calls["alerts_enabled"]:
                 stop_alerts = getattr(self.main_window, "stop_all_incoming_call_alerts", None)
                 if stop_alerts is not None:
@@ -4765,7 +4804,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             if sync_call_bar is not None:
                 sync_call_bar()
 
-        if ready(self, "general"):
+        if to_save(self, "general"):
             # Spell checking in the message field. Read live on every keystroke by
             # ConversationsPanel, so this takes effect immediately — no restart,
             # and no need to rebuild the panel's checker here.
@@ -4798,10 +4837,10 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
 
         # Autostart
         from autostart import is_autostart_enabled
-        if ready(self, "general"):
+        if to_save(self, "general"):
             new_autostart = self._autostart_check.GetValue()
         current_autostart = is_autostart_enabled()
-        if ready(self, "general"):
+        if to_save(self, "general"):
             if new_autostart != current_autostart:
                 # Delegate to main_window so the shared logic lives in one place.
                 # _apply_autostart() saves settings and shows confirmation/error dialogs.
@@ -4816,7 +4855,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
                 self.main_window._apply_whatsapp_link_association(enable=new_links)
                 self._whatsapp_links_check.SetValue(self._whatsapp_links_registered())
 
-        if ready(self, "audio"):
+        if to_save(self, "audio"):
             # Audio playback speed
             speed_sel = self._audio_speed_combo.GetSelection()
             if speed_sel != wx.NOT_FOUND:
@@ -4834,11 +4873,11 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
                     except Exception:
                         pass
 
-        if ready(self, "general"):
+        if to_save(self, "general"):
             # Global hotkey
             self.main_window.set_global_hotkey(self._hotkey_field._vk, self._hotkey_field._mod)
 
-        if ready(self, "sounds"):
+        if to_save(self, "sounds"):
             # Sound events / active pack — enabled/path edits are already live in
             # _pack_event_settings (every toggle/keystroke writes straight there).
             self.main_window.settings["sound_events"] = self._pack_event_settings
@@ -4868,17 +4907,18 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
 
         # Storage
         old_storage = dict(self.main_window.settings.get("storage") or {})
-        if ready(self, "storage"):
+        if to_save(self, "storage"):
             self.main_window.settings.setdefault("storage", {}).update({
                 "auto_download_media": self._auto_download_media_check.GetValue(),
                 "media_max_days": read_number(self._media_max_days_field, *MEDIA_DAYS_RANGE),
                 "media_max_mb": read_number(self._media_max_mb_field, *MEDIA_MB_RANGE),
                 "probe_video_duration_on_download": self._probe_video_duration_check.GetValue(),
                 "retain_group_temporary_messages": self._retain_group_temp_check.GetValue(),
+                "use_saved_copy_as_cache": self._use_saved_copy_check.GetValue(),
                 "auto_download_media_types": self._selected_auto_download_types(),
             })
 
-        if ready(self, "audio"):
+        if to_save(self, "audio"):
             audio_playback_checklists.store(
                 self._audio_playback_list, audio_playback_checklists.PLAYBACK,
                 self.main_window.settings)
@@ -4886,18 +4926,18 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
                 self._audio_hidden_list, audio_playback_checklists.HIDDEN,
                 self.main_window.settings)
 
-        if ready(self, "transcription"):
+        if to_save(self, "transcription"):
             # Transcription — the four per-account settings plus the install-wide
             # models folder, which goes to app_settings rather than settings.json.
             self._apply_transcription_values()
 
-        if ready(self, "chat_lock"):
+        if to_save(self, "chat_lock"):
             # Vault policy is persisted inside the encrypted vault token rather
             # than settings.json. Apply it alongside the ordinary settings so
             # Cancel still discards checkbox/timeout edits.
             self._apply_chat_lock_values()
 
-        if ready(self, "shortcuts"):
+        if to_save(self, "shortcuts"):
             # Persist and propagate
             self._apply_shortcut_values()
         pending_buttons = getattr(self, "_pending_hidden_buttons", None)
@@ -4917,7 +4957,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             sync_buffer_keys()
         from core.pinned_chat_order import refresh_after_order_setting_change
         refresh_after_order_setting_change(self.main_window, old_keep_pinned_order)
-        if ready(self, "connection"):
+        if to_save(self, "connection"):
             self._offer_to_delete_profile_snapshots()
         # Reload sound objects so per-event enabled/path changes (and the new
         # alert-tone defaults) take effect immediately, without a restart.
@@ -4925,7 +4965,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         # Turning the auto-download on, or ticking another category, fetches
         # that media now rather than at the next sync. Turning it off needs
         # nothing from here: the running sweep reads the setting itself.
-        if ready(self, "storage"):
+        if to_save(self, "storage"):
             self.main_window._on_auto_download_settings_changed(
                 old_storage, self.main_window.settings["storage"])
 
@@ -4939,7 +4979,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self.main_window.apply_language_changes()
 
         cp = getattr(self.main_window, "conversations_panel", None)
-        if ready(self, "messages"):
+        if to_save(self, "messages"):
             message_list_mode_changed = new_message_list_mode != old_message_list_mode
             listbox_count_changed = new_show_listbox_count != old_show_listbox_count
             if cp is not None and (message_list_mode_changed or listbox_count_changed):
@@ -4992,7 +5032,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self.main_window._chats_ui_fp = None
             self.main_window.add_chats_to_ui()
 
-        if ready(self, "interface"):
+        if to_save(self, "interface"):
             self._apply_font_scale_live()
             self._apply_appearance_live()
             self._apply_status_bar_live()
@@ -5053,8 +5093,15 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         label = i18n.t("settings_search_label")
         self._notebook.set_search_texts(
             label, label.replace("&", ""), i18n.t("settings_search_results_list"),
-            i18n.t("settings_search_none"), i18n.t("settings_search_results"),
-            i18n.t("settings_search_loading"))
+            i18n.t("settings_search_none"), i18n.t("settings_search_results"))
+        # What the search finds on a page not built yet, by name: typing
+        # builds nothing (settings_name_search.py).
+        self._notebook.set_option_names(
+            search_names.NAMES, i18n.t, self._page_index_built, self._offered)
+
+    def _offered(self, key) -> bool:
+        """Whether this window has the option labelled `key` at all."""
+        return key not in self._not_offered
 
     def _refresh_dialog_labels(self):
         """Update this dialog's own title and notebook tab captions after a language change."""
@@ -5065,9 +5112,15 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         i18n = self.main_window.i18n
         self.SetTitle(i18n.t("settings_title"))
         self._refresh_search_texts()
-        # The category and the window exist whether or not they were opened.
+        # The category exists whether or not it was opened.
         self._notebook.SetPageText(self._notebook.FindPage(self._advanced_page), i18n.t("tab_advanced"))
-        self._shortcuts_dialog.SetTitle(i18n.t('tab_shortcuts').replace('&', ''))
+        # A window not made yet reads the language when it is.
+        for attribute, title_key in (
+                ("_shortcuts_dialog", "tab_shortcuts"), ("_chat_lock_dialog", "locked_chats"),
+                ("_reactions_dialog", "tab_reactions"), ("_selection_dialog", "ui_selection_button")):
+            window = self.__dict__.get(attribute)
+            if window is not None:
+                window.SetTitle(i18n.t(title_key).replace("&", ""))
         if ready(self, "interface"):
             self._shortcuts_btn.SetLabel(i18n.t('tab_shortcuts'))
         self._notebook.SetPageText(0, i18n.t("tab_general"))
@@ -5082,7 +5135,6 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         self._notebook.SetPageText(9, i18n.t("tab_calls"))
         if ready(self, "chats"):
             self._chat_lock_btn.SetLabel(i18n.t("chat_lock_settings_button"))
-        self._chat_lock_dialog.SetTitle(i18n.t("locked_chats").replace("&", ""))
         self._notebook.SetPageText(
             self._notebook.FindPage(self._whatsapp_page), i18n.t("tab_whatsapp_privacy"))
         self._notebook.SetPageText(
@@ -5093,10 +5145,8 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             self._visible_buttons_btn.SetLabel(i18n.t("visible_buttons_open"))
         if ready(self, "interface"):
             self._reactions_btn.SetLabel(i18n.t("tab_reactions"))
-        self._reactions_dialog.SetTitle(i18n.t("tab_reactions").replace("&", ""))
         if ready(self, "interface"):
             self._selection_btn.SetLabel(i18n.t("ui_selection_button"))
-        self._selection_dialog.SetTitle(i18n.t("ui_selection_button").replace("&", ""))
 
         if ready(self, "ai"):
             self._ai_page.refresh_labels()
@@ -5267,6 +5317,7 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
         if ready(self, "storage"):
             self._probe_video_duration_check.SetLabel(i18n.t("probe_video_duration_on_download_label"))
             self._retain_group_temp_check.SetLabel(i18n.t("retain_group_temporary_messages_label"))
+            self._use_saved_copy_check.SetLabel(i18n.t("use_saved_copy_as_cache_label"))
             self._media_cleanup_btn.SetLabel(i18n.t("cleanup_open_button"))
             self._storage_manager_btn.SetLabel(i18n.t("storage_manager_open"))
         if ready(self, "chats"):
@@ -5503,22 +5554,17 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             pending.Stop()
 
     def _on_ok(self, event):
-        self._stop_unit_loading()
         applied = self._apply_values()
         if applied:
             self._stop_alert_previews()
             self._maybe_warn_restart_required()
             self.EndModal(wx.ID_OK)
-        else:
-            self._resume_unit_loading()
 
     def _on_cancel(self, event):
-        self._stop_unit_loading()
         self._stop_alert_previews()
         self.EndModal(wx.ID_CANCEL)
 
     def _on_apply(self, event):
-        self._stop_unit_loading()
         applied = self._apply_values()
         if applied:
             # An invalid interval revealed its field even with the option
@@ -5541,7 +5587,6 @@ class SettingsDialog(LazyUnitsMixin, ShortcutsTabMixin, TranscriptionTabMixin, E
             for _page in range(self._notebook.GetPageCount()):
                 self._notebook.GetPage(_page).Layout()
             self.Layout()
-        self._resume_unit_loading()
 
     def _on_away_enabled_toggle(self, event=None):
         """The minutes only matter while away mode is on."""

@@ -414,6 +414,18 @@ class TextSendingMixin:
             normalize=getattr(mw, "_normalize_jid", lambda j: j),
             lid_to_phone=getattr(mw, "_lid_to_phone", {}))
 
+    def _append_pending_row(self, virtual_msg: dict):
+        """Show a message chosen in a window as the last row, unless a
+        notification opened another chat behind that window."""
+        if (self.conversation or {}).get("remoteJid") != virtual_msg["key"]["remoteJid"]:
+            return
+        self._clear_empty_placeholder()
+        self._sorted_messages.append(virtual_msg)
+        append_message_row(self, self._render_message_line(virtual_msg))
+        last = message_row_count(self) - 1   # the row just sent, not the typing row
+        if last >= 0:
+            self.messages_list.EnsureVisible(last)
+
     def _register_virtual_msg(self, virtual_msg: dict):
         """
         Add a just-sent virtual message to the chat's records dict so that
@@ -424,7 +436,12 @@ class TextSendingMixin:
         _sorted_messages, clearing _local_pending later (in _mark_message_sent)
         automatically updates the records entry too.
         """
-        if self._unread_sep_idx >= 0:
+        remote_jid = virtual_msg.get("key", {}).get("remoteJid", "")
+        # sent from a window behind which another chat was opened: the
+        # separator on screen is that other chat's
+        elsewhere = bool(remote_jid) and (self.conversation or {}).get(
+            "remoteJid", remote_jid) != remote_jid
+        if self._unread_sep_idx >= 0 and not elsewhere:
             self._dismiss_unread_separator()
         # Fora do if de propósito: _dismiss_unread_separator() era o único
         # ponto do caminho de envio que largava a âncora, e ela deixou de ser
@@ -435,9 +452,9 @@ class TextSendingMixin:
         # limpava nada e o rebuild seguinte RESSUSCITAVA o separador acima da
         # mensagem que o usuário acabou de mandar. Enviar apaga o separador,
         # sempre; é também o que mantém o Alt+2 pousando na mensagem certa.
-        self._first_unread_msg_id = None
-        self._first_unread_count = 0
-        remote_jid = virtual_msg.get("key", {}).get("remoteJid", "")
+        if not elsewhere:
+            self._first_unread_msg_id = None
+            self._first_unread_count = 0
         if not remote_jid:
             return
         chat = self.main_window.get_chat(remote_jid)

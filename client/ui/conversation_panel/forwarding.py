@@ -9,6 +9,7 @@ import logging
 import threading
 import time
 import wx
+from core import media_failure
 from core.utils import append_selected_marker, contact_dedup_key
 from ui.dialogs.contact_list_picker import build_own_contact_rows
 from ui.debounced_search import bind_debounced_search
@@ -20,6 +21,8 @@ from ui.conversation_panel.forward_limit import (
     can_toggle,
     targets_within_limit,
 )
+from ui.conversation_panel.forward_targets import (
+    chosen_targets, dialog_rows, hidden_names, rows_matching)
 from ui.conversation_panel.selection_rules import (
     toggle_jid_selection,
     visible_jid_selected,
@@ -42,7 +45,8 @@ def focus_first_result(event, lst) -> bool:
     return True
 
 
-def forward_outcome(i18n, forwarded: int, failed_names, target_count: int):
+def forward_outcome(i18n, forwarded: int, failed_names, target_count: int,
+                    reason_key: str = ""):
     """What to tell the user once a forward is over: (kind, text).
 
     "failed" names what did not go through and is spoken with the error
@@ -51,14 +55,14 @@ def forward_outcome(i18n, forwarded: int, failed_names, target_count: int):
     background and its copy lands in another chat, so without it nothing at
     all told the user it had worked — but a box with an OK button for good
     news is a window to dismiss before getting on with the conversation. None
-    when nothing was attempted (every message was skipped).
+    when nothing was attempted (every message was skipped). `reason_key`: the
+    sentence that says why, when the engine told (core/media_failure.py).
     """
     failed_names = sorted(failed_names or ())
     if failed_names:
-        if target_count == 1:
-            return "failed", i18n.t("forward_failed")
-        return "failed", i18n.t("forward_failed_multiple").format(
-            names=", ".join(failed_names))
+        text = i18n.t("forward_failed") if target_count == 1 else i18n.t(
+            "forward_failed_multiple").format(names=", ".join(failed_names))
+        return "failed", f"{text}. {i18n.t(reason_key)}" if reason_key else text
     if forwarded <= 0:
         return None, ""
     if forwarded == 1:
@@ -229,12 +233,10 @@ class ForwardingMixin:
         selected_jids = set()
 
         def _jid_at(idx):
-            if 0 <= idx < len(_filtered_chats):
-                return _filtered_chats[idx].get("remoteJid", "")
-            return ""
+            return _listed[idx][0] if 0 <= idx < len(_listed) else ""
 
         def _row_text(idx):
-            name = _filtered_names[idx] if idx < len(_filtered_names) else ""
+            name = _listed[idx][1] if idx < len(_listed) else ""
             jid = _jid_at(idx)
             is_selected = bool(jid) and jid in selected_jids
             position = mw.settings.get("user_interface", {}).get(
@@ -274,7 +276,7 @@ class ForwardingMixin:
 
         def _selection_visible():
             """Whether any selected contact is among the rows listed right
-            now — this dialog's search box rebinds _filtered_chats, and
+            now — this dialog's search box rebinds _listed, and
             selected_jids survives it. Everything here derives the selection
             mode from this, gate and announcement alike."""
             return visible_jid_selected(
@@ -425,32 +427,37 @@ class ForwardingMixin:
         dlg.SetSizer(dlg_sz)
         dlg.Layout()
 
-        # Filter list as user types
-        _filtered_chats = list(all_chats)
-        _filtered_names = list(all_names)
+        # Every chat of the dialog, and the ones the search is showing.
+        all_rows = dialog_rows(all_chats, all_names)
+        _listed = all_rows
+        _told_hidden = []
+
+        def _tell_hidden_selection():
+            """Says which marked chats the search is not showing, once per
+            change: they still receive the message."""
+            nonlocal _told_hidden
+            hidden = hidden_names(all_rows, selected_jids,
+                                  (jid for jid, _name in _listed))
+            if hidden and hidden != _told_hidden:
+                mw.output(i18n.t("forward_hidden_selected").format(names=", ".join(hidden)))
+            _told_hidden = hidden
 
         def _on_search(event):
-            nonlocal _filtered_chats, _filtered_names
-            q = search_field.GetValue().strip().lower()
-            if q:
-                pairs = [(c, n) for c, n in zip(all_chats, all_names)
-                         if q in n.lower()]
-            else:
-                pairs = list(zip(all_chats, all_names))
-            _filtered_chats = [c for c, _ in pairs]
-            _filtered_names = [n for _, n in pairs]
+            nonlocal _listed
+            _listed = rows_matching(all_rows, search_field.GetValue())
             # Re-rendered with the "selected" marker for whichever of these
             # are still in selected_jids — that set is keyed by identity, so
             # a search that narrows/widens the visible rows doesn't reset it
             # the way it would if selection lived in the native widget.
-            lst.Set([_row_text(i) for i in range(len(_filtered_names))])
-            if _filtered_names:
+            lst.Set([_row_text(i) for i in range(len(_listed))])
+            if _listed:
                 # Focus only — does not itself add to selected_jids, so
                 # confirming right away without ever pressing Ctrl+Space
                 # falls through to the "nothing selected -> use the focused
                 # item" behavior below rather than silently forwarding to
                 # whatever the search happened to focus first.
                 lst.SetSelection(0)
+            _tell_hidden_selection()
 
         _search_debouncer = bind_debounced_search(
             search_field, lambda: _on_search(None))
@@ -469,32 +476,13 @@ class ForwardingMixin:
             dlg.Destroy()
             return
 
-        if selected_jids:
-            sels = [i for i in range(len(_filtered_chats)) if _jid_at(i) in selected_jids]
-        else:
-            # No explicit multi-selection was made (Ctrl+Space never
-            # pressed) — forward to whichever contact is currently focused,
-            # same as this dialog's original single-target behavior.
-            focus = lst.GetSelection()
-            sels = [focus] if focus >= 0 else []
+        targets = chosen_targets(all_rows, selected_jids, _jid_at(lst.GetSelection()))
         dlg.Destroy()
-        if not sels:
-            return
-
-        target_jids = []
-        target_names = []
-        for i in sels:
-            if i >= len(_filtered_chats):
-                continue
-            jid = _filtered_chats[i].get("remoteJid", "")
-            if jid:
-                target_jids.append(jid)
-                target_names.append(_filtered_names[i])
-        if not target_jids:
+        if not targets:
             return
         # The dialog never lets more than the limit be selected; this is the
         # second lock, in case any path to the list ever lets one through.
-        if not targets_within_limit(zip(target_jids, target_names)):
+        if not targets_within_limit(targets):
             wx.MessageBox(
                 i18n.t("forward_limit_reached").format(count=FORWARD_MAX_TARGETS),
                 i18n.t("forward_message"), wx.OK | wx.ICON_WARNING, self)
@@ -505,7 +493,6 @@ class ForwardingMixin:
         # audio, captions, etc. all come through, unlike re-extracting the text
         # and sending it as a brand-new message. The forwarded copy arrives back
         # through the normal WebSocket echo, same as any other outgoing message.
-        targets = list(zip(target_jids, target_names))
         keep_captions = chk_keep_caption.GetValue() if chk_keep_caption else False
         keep_previews = chk_keep_preview.GetValue() if chk_keep_preview else False
 
@@ -517,6 +504,9 @@ class ForwardingMixin:
 
     #: Pause between two messages of one batch — see _forward_batch().
     _FORWARD_GAP_SECONDS = 0.4
+    #: A batch still running after this long says so once: a file WhatsApp no
+    #: longer has is asked from the phone, which can take a minute.
+    _FORWARD_SLOW_SECONDS = 8
 
     def _forward_keep_link_preview_default(self) -> bool:
         """How the "keep link previews" box starts: Settings > Interface >
@@ -539,7 +529,44 @@ class ForwardingMixin:
             wx.CallAfter(mw.output, mw.i18n.t("forward_limit_reached").format(
                 count=FORWARD_MAX_TARGETS))
             return
+        slow = threading.Timer(self._FORWARD_SLOW_SECONDS, lambda: wx.CallAfter(
+            mw.output, mw.i18n.t("forward_still_running")))
+        slow.daemon = True
+        slow.start()
+        try:
+            forwarded, failed_names, reasons = self._forward_each(
+                msgs_to_forward, targets, keep_captions, keep_previews)
+        except Exception as exc:
+            # whatever it was, the user is told that the batch did not finish
+            logging.error("[forward] batch ended by %s", type(exc).__name__)
+            wx.CallAfter(mw.error_sound.play)
+            wx.CallAfter(mw.output, mw.i18n.t("forward_failed"))
+            return
+        finally:
+            slow.cancel()
+
+        # one reason for everything that failed, or none is said
+        reason = reasons.pop() if len(reasons) == 1 else ""
+        kind, text = forward_outcome(
+            mw.i18n, forwarded, failed_names, len(targets),
+            "" if reason == media_failure.GENERIC_KEY else reason)
+        if kind == "failed":
+            wx.CallAfter(mw.error_sound.play)
+            wx.CallAfter(mw.output, text)
+        elif kind == "done":
+            # Spoken, not shown: no window to dismiss. It works with WinZapp in
+            # the tray too, since speech does not depend on a focused window.
+            # Not interrupting: the user has gone on to something else by the
+            # time a batch of several messages ends, and cutting off what they
+            # are listening to for "sent" is worse than waiting for it.
+            wx.CallAfter(mw.output, text)
+
+    def _forward_each(self, msgs_to_forward: list, targets: list, keep_captions: bool,
+                      keep_previews: bool):
+        """Send every message to every target: (messages tried, names that
+        failed, why they failed)."""
         failed_names = set()
+        reasons = set()
         forwarded = 0
         for i, m in enumerate(msgs_to_forward):
             # A short gap between messages when forwarding several at
@@ -563,19 +590,10 @@ class ForwardingMixin:
                 keep_link_preview=keep_previews,
             )
             failed_names.update(f_names)
+            if f_names:
+                reasons.add(media_failure.failure_key(m))
             forwarded += 1
-
-        kind, text = forward_outcome(mw.i18n, forwarded, failed_names, len(targets))
-        if kind == "failed":
-            wx.CallAfter(mw.error_sound.play)
-            wx.CallAfter(mw.output, text)
-        elif kind == "done":
-            # Spoken, not shown: no window to dismiss. It works with WinZapp in
-            # the tray too, since speech does not depend on a focused window.
-            # Not interrupting: the user has gone on to something else by the
-            # time a batch of several messages ends, and cutting off what they
-            # are listening to for "sent" is worse than waiting for it.
-            wx.CallAfter(mw.output, text)
+        return forwarded, failed_names, reasons
 
     def _forward_message_to_targets(self, msg: dict, targets: list, keep_caption: bool = False,
                                     source_jid_override: str = "", keep_link_preview: bool = False) -> list:
@@ -592,14 +610,27 @@ class ForwardingMixin:
         failed = []
         msg_key = msg.get("key", {}) or {}
         source_jid = source_jid_override or msg_key.get("remoteJid") or ""
+        # what is read below is why THIS forward failed, not an earlier try
+        media_failure.note(msg_key.get("id", ""), "")
 
-        for jid, name in targets:
-            if keep_caption:
-                success = mw.resend_media_message_with_caption(msg, jid)
-            else:
-                success = mw.forward_message(
-                    source_jid, msg_key, jid, source_msg=msg,
-                    keep_link_preview=keep_link_preview)
+        for position, (jid, name) in enumerate(targets):
+            try:
+                if keep_caption:
+                    success = mw.resend_media_message_with_caption(msg, jid)
+                else:
+                    success = mw.forward_message(
+                        source_jid, msg_key, jid, source_msg=msg,
+                        keep_link_preview=keep_link_preview)
+            except Exception as exc:
+                # an end nobody foresaw is a failure to announce, never a
+                # silent end of the whole batch
+                logging.error("[forward] failed with %s", type(exc).__name__)
+                success = False
             if not success:
                 failed.append(name)
+                if media_failure.noted(msg):
+                    # the file itself cannot be had: the phone would be asked
+                    # again, for half a minute, for each of the others
+                    failed.extend(other for _, other in targets[position + 1:])
+                    break
         return failed

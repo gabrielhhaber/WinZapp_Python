@@ -94,7 +94,8 @@ def test_local_providers_are_in_the_catalogue_with_images_and_text_only():
 
 def test_preferences_default_to_the_usual_addresses_and_no_model():
     value = prefs()
-    assert value["local_urls"] == {OLLAMA: "http://localhost:11434/v1", LM: "http://localhost:1234/v1"}
+    assert value["local_urls"] == {p: spec.default_url for p, spec in config.PROVIDERS.items() if spec.local}
+    assert value["local_urls"][OLLAMA] == "http://localhost:11434/v1"
     assert value["models"][OLLAMA] == "" and value["models"][LM] == ""
     assert OLLAMA in value["order"] and LM in value["order"]
     assert OLLAMA not in value["auto_models"]  # nothing recommended: the person picks
@@ -102,13 +103,15 @@ def test_preferences_default_to_the_usual_addresses_and_no_model():
 
 def test_a_saved_address_is_read_strictly_and_never_falls_back_to_another_host():
     value = prefs(local_urls={OLLAMA: "http://evil.example.org/v1", LM: "https://llm.example.org/v1"})
-    assert value["local_urls"] == {OLLAMA: "", LM: "https://llm.example.org/v1"}
+    assert value["local_urls"][OLLAMA] == "" and value["local_urls"][LM] == "https://llm.example.org/v1"
     assert prefs(local_urls="junk")["local_urls"][OLLAMA] == "http://localhost:11434/v1"
 
 
 def test_old_settings_without_local_keys_keep_their_order_and_choices():
     value = prefs(order=["gemini", "openai"], models={"openai": "gpt-4.1"}, disabled=["claude"])
-    assert value["order"][:2] == ["gemini", "openai"] and value["order"][-2:] == [OLLAMA, LM]
+    assert value["order"][:2] == ["gemini", "openai"]
+    local = [p for p, spec in config.PROVIDERS.items() if spec.local]
+    assert value["order"][-len(local):] == local and local[:2] == [OLLAMA, LM]
     assert value["models"]["openai"] == "gpt-4.1" and value["disabled"] == ["claude"]
 
 
@@ -229,16 +232,15 @@ def test_changing_an_address_drops_what_was_consented_for_the_old_one():
 
 # ── requests ─────────────────────────────────────────────────────────────
 
-def build(provider, media, *, key="other-providers-key", url="http://localhost:11434/v1", history=()):
+def build(provider, media, *, key="", url="http://localhost:11434/v1", history=()):
     return build_request(provider, "qwen2.5vl:7b", key, media, history, "What is this?",
                          instructions("en-US", "balanced", media.kind), "balanced", base_url=url)
 
 
-def test_a_picture_goes_to_the_chat_endpoint_with_no_credential_at_all():
-    request = build(OLLAMA, IMAGE, history=(("user", "describe"), ("assistant", "red car")))
+def test_a_picture_goes_to_the_chat_endpoint_with_no_credential_when_none_is_saved():
+    request = build(OLLAMA, IMAGE, key="", history=(("user", "describe"), ("assistant", "red car")))
     assert request.url == "http://localhost:11434/v1/chat/completions"
     assert request.headers == {} and request.loopback is True
-    assert "other-providers-key" not in json.dumps(request.json)
     body = request.json
     assert body["model"] == "qwen2.5vl:7b" and body["max_tokens"] == config.output_tokens(OLLAMA, "image")
     assert body["messages"][0]["role"] == "system" and "red car" in json.dumps(body)
@@ -267,7 +269,7 @@ def test_text_requests_carry_the_text_and_the_question():
     assert request.headers == {} and request.url.endswith("/chat/completions")
 
 
-def test_a_remote_address_is_https_and_still_gets_no_key_and_keeps_the_proxy_settings():
+def test_a_remote_address_is_https_and_gets_no_key_of_its_own_and_keeps_the_proxy_settings():
     request = build(OLLAMA, IMAGE, url="https://llm.example.org/v1")
     assert request.url == "https://llm.example.org/v1/chat/completions"
     assert request.headers == {} and request.loopback is False
@@ -340,11 +342,14 @@ def run(http, providers, *, key_for, kind="image", media=IMAGE, endpoints=None, 
                              endpoints=endpoints or {OLLAMA: "http://localhost:11434/v1"})
 
 
-def never(provider):
-    raise AssertionError("a local provider holds no key: the store must not be asked")
+def never(name):
+    """No key saved. A local server is only ever asked for by its own credential
+    name (server and address): never by a provider's, so no other key reaches it."""
+    assert name.startswith("local_") and name not in config.PROVIDERS
+    return ""
 
 
-def test_a_local_provider_runs_without_asking_for_a_key_and_ignores_proxy_variables():
+def test_a_local_provider_runs_without_a_key_and_ignores_proxy_variables():
     http = Recorder(FakeResponse(data=json.dumps(chat("A red car.")).encode()))
     assert run(http, [OLLAMA], key_for=never) == ("A red car.", OLLAMA)
     url, kwargs = http.calls[0]
@@ -372,7 +377,7 @@ def test_a_local_server_that_is_down_falls_through_to_the_next_provider():
     http = Routed()
     seen = []
     result = run(http, [OLLAMA, "groq"], key_for=lambda p: seen.append(p) or "key")
-    assert result == ("from groq", "groq") and seen == ["groq"]
+    assert result == ("from groq", "groq") and seen[1:] == ["groq"] and OLLAMA not in seen
 
 
 def test_a_local_answer_that_is_unusable_is_tried_once_more_like_the_person_would():
@@ -458,7 +463,7 @@ def test_probe_connection_reaches_a_local_server_without_a_proxy():
 
 
 def test_the_installed_models_are_listed_as_the_server_reports_them():
-    body = {"data": [{"id": "qwen2.5vl:7b"}, {"id": "llama3.2-vision:11b"}, {"id": "bad id"},
+    body = {"data": [{"id": "qwen2.5vl:7b"}, {"id": "llama3.2-vision:11b"}, {"id": "bad\nid"},
                      {"id": 5}, "junk", {"id": "hf.co/user/model:Q4_K_M"}]}
     assert [o.id for o in local_llm.installed_models(body)] == [
         "qwen2.5vl:7b", "llama3.2-vision:11b", "hf.co/user/model:Q4_K_M"]

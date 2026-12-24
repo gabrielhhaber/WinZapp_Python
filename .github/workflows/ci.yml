@@ -215,3 +215,74 @@ jobs:
 
       - name: Run the bridge's tests
         run: venv\Scripts\python.exe -m pytest neonize_bridge -q
+
+  # Whether the PR touches anything the Jest suite below depends on. The rule,
+  # and why the suite runs when in doubt: .github/scripts/wpp_tests_needed.py
+  wppconnect-changes:
+    name: Does the PR touch the WPPConnect Server
+    runs-on: ubuntu-latest
+    outputs:
+      run: ${{ steps.decide.outputs.run }}
+    steps:
+      # Two commits: the PR merged into main, and main itself.
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+
+      - name: Compare the changed files with what the server is made of
+        id: decide
+        shell: bash
+        run: |
+          git -c core.quotePath=false diff --name-only --no-renames HEAD^1 HEAD > "$RUNNER_TEMP/changed.txt"
+          python3 .github/scripts/wpp_tests_needed.py < "$RUNNER_TEMP/changed.txt" | tee -a "$GITHUB_OUTPUT"
+
+  # The local WPPConnect Server's own Jest suite, over the server WinZapp ships:
+  # the pinned upstream tag with client/api_patches/ on top, put together by
+  # setup_api.py as every build does. The pytest jobs above have no client/api/,
+  # so nothing else runs these tests, and 61 of them had been failing unseen.
+  # Only on PR CI, like neonize-bridge, and outside `Run test suite` too.
+  wppconnect-jest:
+    name: WPPConnect Server tests (Jest)
+    needs: wppconnect-changes
+    if: ${{ !cancelled() && needs.wppconnect-changes.outputs.run != 'false' }}
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Python ${{ env.PYTHON_VERSION }}
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: "0.12.13"
+
+      - name: Install Python dependencies
+        run: uv sync --locked
+
+      - name: Read the homologated Node.js version
+        id: node
+        shell: bash
+        run: |
+          version=$(python -c "import runpy; print(runpy.run_path('client/node_download_config.py')['NODE_VERSION'])")
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ steps.node.outputs.version }}
+
+      # No test opens a browser, so Chromium is not downloaded.
+      - name: Set up WPPConnect Server
+        env:
+          PUPPETEER_SKIP_DOWNLOAD: "true"
+        run: uv run python setup_api.py
+
+      - name: Run the server's tests
+        working-directory: client/api
+        run: npm test -- --ci

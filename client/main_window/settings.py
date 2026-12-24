@@ -312,12 +312,12 @@ class SettingsMixin:
         # notice offers, and was being told it may be missing calls anyway
         # (reported 2026-09-27, pinned 2.3000.1047835881-alpha of 430). Its
         # catalogue answers the question; unreadable counts as "ask".
-        from core.wa_version_catalogue import catalogue_supports_calls, newest_build, read_catalogue
+        from core.wa_version_catalogue import catalogue_supports_calls, newest_listed_build, read_catalogue
         catalogue = read_catalogue(resource_path(
             "api", "node_modules", "@wppconnect", "wa-version", "versions.json"))
         if catalogue_supports_calls(catalogue):
             logging.info("[wpp_reinstall_notice] not shown: the installed catalogue "
-                         "already reaches %s.", newest_build(catalogue))
+                         "already reaches %s.", newest_listed_build(catalogue))
             self.settings.setdefault("general", {})["wpp_reinstall_notice_pending"] = False
             self.save_settings()
             return

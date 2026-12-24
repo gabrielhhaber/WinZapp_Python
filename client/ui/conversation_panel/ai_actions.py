@@ -11,7 +11,6 @@ business; this file only drives message -> bounded download -> window.
 Methods run with ``self`` bound to the ConversationsPanel instance.
 """
 import copy
-import os
 
 import wx
 from cryptography.fernet import InvalidToken
@@ -26,6 +25,8 @@ from core.ai_media.context import context_text
 from core.ai_media.errors import DescriptionError
 from core.ai_media.local_text import offline_ocr_kind, offline_read_kind
 from core.ai_media.saved import saved_description
+from core.media_link import linked_size
+from core.media_save import is_usable_cache_file
 from core.utils import decrypt_bytes
 from ui.ai_media_launch import close_open_dialog
 from ui.conversation_panel.media_paths import cached_media_path
@@ -192,17 +193,17 @@ class AIActionsMixin:
                 size = 0
             if size > limit:
                 raise DescriptionError("media_size")
-            if not os.path.isfile(path):
+            if not is_usable_cache_file(path):
                 fetch = mw.handle_audio_message if msg_type == "audioMessage" else mw.handle_media_message
                 fetch(snapshot, max_bytes=limit, cancel_check=token.check)
             token.check()
-            if not os.path.isfile(path):
+            if not is_usable_cache_file(path):
                 raise DescriptionError("media")
             cap = encrypted_limit(limit)
             try:
                 with open(path, "rb") as stream:
                     encrypted = stream.read(cap + 1)
-                if len(encrypted) > cap:
+                if len(encrypted) > cap or linked_size(encrypted) > limit:
                     raise DescriptionError("media_size")
                 return decrypt_bytes(encrypted, key)
             except (OSError, InvalidToken, ValueError, TypeError):

@@ -682,7 +682,7 @@ def _build_installer_script(source_dir: str, install_dir: str, exe_path: str,
                             relaunch_handoff: str = "",
                             cleanup_dir: str = "", install_guard=None,
                             result_path: str = "", run_id: str = "",
-                            relaunch_app: bool = True, exit_notice=None,
+                            relaunch_app: bool = True,
                             delete_files: "list[str] | tuple" = ()) -> str:
     """The batch script text. Pure — every path is already console-safe.
 
@@ -711,15 +711,11 @@ def _build_installer_script(source_dir: str, install_dir: str, exe_path: str,
     a full copy of the release in the user's %TEMP%. A failed copy keeps it
     (like the script itself, it is evidence, and the retry may want it).
     """
-    # An install on exit says how it ended (core/update_exit_notice.py). A
-    # guarded install's waiter says it, outside the guardian's job.
-    notice = exit_notice if (exit_notice and not relaunch_app and not install_guard) else None
+    # An install on exit says how it ended (core/update_exit_notice.py)
+    # through the guarded install's waiter, outside the guardian's job; this
+    # script relaunches or stays quiet.
     relaunch = relaunch_lines(exe_path, log_path, relaunch_handoff,
-                              waiter_required=bool(install_guard), relaunch=relaunch_app,
-                              notice=notice.installed if notice else "")
-    relaunch_failed = relaunch_lines(exe_path, log_path, relaunch_handoff,
-                                     waiter_required=bool(install_guard), relaunch=relaunch_app,
-                                     notice=notice.not_installed if notice else "")
+                              waiter_required=bool(install_guard), relaunch=relaunch_app)
     source_node = os.path.join(source_dir, "node", "node.exe")
     target_node = os.path.join(install_dir, "node", "node.exe")
     # Keep the held payload beside, not inside, source_dir.  xcopy walks the
@@ -835,8 +831,7 @@ def _build_installer_script(source_dir: str, install_dir: str, exe_path: str,
         + batch_receipt(result_path, "failed", run_id, "    ")
         + batch_done(install_guard, "failed", "    ")
         + relaunch_lines(exe_path, log_path, relaunch_handoff, indent="    ",
-                         waiter_required=bool(install_guard), relaunch=relaunch_app,
-                         notice=notice.not_installed if notice else "") +
+                         waiter_required=bool(install_guard), relaunch=relaunch_app) +
         # Deliberately not deleted on failure: the script and its log are the
         # only evidence of what went wrong, and erasing them is what made the
         # original report impossible to diagnose from the user's machine.
@@ -861,7 +856,7 @@ def _build_installer_script(source_dir: str, install_dir: str, exe_path: str,
             f'echo update failed: another WinZapp account did not exit > "{marker_path}"\n'
             + batch_receipt(result_path, "failed", run_id)
             + batch_done(install_guard, "unchanged")
-            + relaunch_failed +
+            + relaunch +
             "exit /b 1\n"
             if extra_pids else ""
         )
@@ -881,7 +876,7 @@ def _build_installer_script(source_dir: str, install_dir: str, exe_path: str,
               + batch_done(install_guard, "unchanged", "    ")
               + ") else (\n" + batch_done(install_guard, "failed", "    ") + ")\n"
               if install_guard else "")
-           + relaunch_failed + "exit /b 1\n"
+           + relaunch + "exit /b 1\n"
            if result_path else "")
     )
 
@@ -955,7 +950,7 @@ def _stage_sound_selection(source_dir: str, install_dir: str) -> list:
 def _run_batch_installer(extracted_dir: str, install_dir: str, exe_name: str, pid: int, api_port: int = 6300,
                          extra_pids: "list[int] | tuple" = (), install_guard=None,
                          recovery_text: str = "", relaunch_app: bool = True,
-                         exit_notice=None) -> bool:
+                         exit_notice=None, guard_source=None) -> bool:
     """
     Write a batch script that:
       1. Waits for PID (and every other account's PID in extra_pids) to exit.
@@ -1086,7 +1081,6 @@ def _run_batch_installer(extracted_dir: str, install_dir: str, exe_name: str, pi
         result_path=os.path.join(safe_install, RESULT_NAME) if install_guard else "",
         run_id=uuid.uuid4().hex if install_guard else "",
         relaunch_app=relaunch_app,
-        exit_notice=exit_notice,
         delete_files=sounds_to_delete,
     )
     if not _write_installer_script(bat_path, script):
@@ -1099,7 +1093,8 @@ def _run_batch_installer(extracted_dir: str, install_dir: str, exe_name: str, pi
             exe_path, install_log, pid, needs_admin, _write_installer_script,
             run_elevated, subprocess.Popen, start_relaunch_waiter,
             relaunch_environment(os.environ), recovery_text=recovery_text,
-            relaunch=relaunch_app, exit_notice=None if relaunch_app else exit_notice)
+            relaunch=relaunch_app, exit_notice=None if relaunch_app else exit_notice,
+            guard_source=guard_source, console_safe=_console_safe_path)
 
     if sys.platform == "win32":
         if needs_admin:
@@ -1318,6 +1313,17 @@ class UpdateProgressDialog(UpdateProgressLifecycle, wx.Dialog):
             exe_name    = os.path.basename(sys.argv[0]) if sys.argv else "WinZapp.exe"
             pid         = os.getpid()
 
+            # Before any other account is asked to quit: without a guardian the
+            # update is refused, and they would have closed for nothing.
+            from core.update_guard_process import GUARD_EXE, find_guard
+            guard_source = find_guard(extract_dir)
+            if guard_source is None:
+                logging.error("Auto-updater: %s is in neither the install nor the "
+                              "package; not installing", GUARD_EXE)
+                self._error_msg = self._main_window.i18n.t("update_coordination_failed")
+                result = wx.ID_ABORT
+                return
+
             # ── Other accounts ────────────────────────────────────────────────
             # Every account is its own process on the same install dir, so
             # any other one still running keeps WinZapp.exe and its DLLs
@@ -1345,12 +1351,13 @@ class UpdateProgressDialog(UpdateProgressLifecycle, wx.Dialog):
                                             api_port=getattr(self._main_window, "wpp_port", 6300),
                                             extra_pids=other_pids, install_guard=install_guard,
                                             recovery_text=self._main_window.i18n.t("update_recovery_instructions"),
+                                            guard_source=guard_source,
                                             relaunch_app=self._relaunch_app,
                                             exit_notice=None if self._relaunch_app else exit_notice(
                                                 self._main_window.i18n, self._new_version))
             if not launched:
                 self._error_msg = self._main_window.i18n.t(
-                    install_guard.get("error", "update_coordination_failed"))
+                    (install_guard or {}).get("error", "update_coordination_failed"))
                 result = wx.ID_ABORT
                 return
             self._install_ok = True

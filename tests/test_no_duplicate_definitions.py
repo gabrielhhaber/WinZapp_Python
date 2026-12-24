@@ -11,7 +11,7 @@ import pytest
 
 CLIENT = Path(__file__).resolve().parents[1] / "client"
 SOURCES = sorted(p for p in CLIENT.rglob("*.py")
-                 if p.relative_to(CLIENT).parts[0] not in ("api", "api_patches", "node"))
+                 if p.relative_to(CLIENT).parts[0] not in ("api", "api_patches", "node", "venv"))
 
 
 def duplicated(tree):

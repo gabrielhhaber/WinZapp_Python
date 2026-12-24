@@ -299,10 +299,13 @@
         "media_max_days": 30,
         "media_max_mb": 100,
         "probe_video_duration_on_download": false,
+        "use_saved_copy_as_cache": false,
         "retain_group_temporary_messages": false
     },
     "advanced": {
         "log_level": "info",
-        "local_api_port": 0
+        "local_api_port": 0,
+        "unnamed_contacts_cache_enabled": true,
+        "unnamed_contacts_cache_minutes": 10
     }
 }

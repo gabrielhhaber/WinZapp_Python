@@ -157,12 +157,14 @@ def test_missing_key_and_dispatch_failure_restore_readable_status(page, monkeypa
     page.key.value = ""
     page._fetch_models(None)
     assert not jobs and page.status.value == "ai_error_credentials"
+    assert page.dirty == [("speak", "ai_error_credentials")]    # the status is read-only
     page.key.value = "synthetic"
     def fail(*args):
         raise DescriptionError("busy")
     monkeypatch.setattr(module, "submit", fail)
     page._fetch_models(None)
     assert page.get_models.enabled and page.status.value == "ai_error_busy"
+    assert page.dirty[-1] == ("speak", "ai_error_busy")
     assert page._model_list_token is None and page._model_list_timer is None
 
 

@@ -3,7 +3,8 @@
 from types import SimpleNamespace
 from unittest.mock import Mock
 import pytest
-from core.group_operations import created_group, created_group_jid, member_outcomes, group_permissions
+from core.group_operations import (created_group, created_group_jid, learn_member_aliases, member_aliases, member_failure_codes, member_outcomes,
+                                   group_permissions, refusal_key)
 from core.group_invitation import connection_identity
 from main_window.groups import GroupsMixin
 from ui.group_actions import finish_leave_group
@@ -19,6 +20,15 @@ class API(GroupsMixin):
     wpp_server, wpp_port, token = 'http://localhost', 6300, 'synthetic-token'
     i18n = SimpleNamespace(t=lambda key: key)
     _set_group_left = lambda self, jid, left: True  # membership state: tests/test_group_membership.py
+
+
+@pytest.fixture(autouse=True)
+def no_number_lookup(monkeypatch):
+    """An unconfirmed add asks the engine for the LID (check-number-status);
+    no test may reach a real server on port 6300."""
+    lookup = Mock(return_value=('', ''))
+    monkeypatch.setattr('main_window.groups.lookup_typed_number', lookup)
+    return lookup
 
 
 def response(body, status=201):
@@ -97,6 +107,89 @@ def test_leave_ui_only_closes_and_archives_confirmed_current_account(monkeypatch
 def test_member_outcomes(code,state):
     body={'response':{'result':[{PN:{'code':code,'invite_code':'synthetic'}}]}}
     assert member_outcomes(body,['111@s.whatsapp.net']) == [('111@s.whatsapp.net',state)]
+
+
+@pytest.mark.parametrize('code,key',[(451,'group_add_refused_invite_blocked'),('408','group_add_refused_left_recently'),
+    (402,'group_add_refused_removed_by_admin'),(500,'group_add_refused_group_full'),
+    (419,'group_add_refused_community_full'),(401,'add_member_could_not_add'),('','add_member_could_not_add')])
+def test_refusal_key_explains_known_codes(code,key):
+    assert refusal_key(code) == key
+
+
+def test_member_failure_codes_lists_only_refused_people_under_the_requested_jid():
+    body={'response':{'result':[{PN:{'code':451},'222@c.us':{'code':421},'333@c.us':{'code':200}}]}}
+    requested=['111@s.whatsapp.net','222@c.us','333@c.us','444@c.us']
+    assert member_failure_codes(body,requested) == {'111@s.whatsapp.net':'451'}
+
+
+def test_member_failure_codes_ignores_a_person_answered_twice_differently():
+    body={'response':{'result':[{PN:{'code':451}},{PN:{'code':200}}]}}
+    assert member_failure_codes(body,[PN]) == {}
+
+
+def test_member_aliases_come_only_from_known_maps():
+    p2l = {'111@s.whatsapp.net': '9@lid'}
+    l2p = {'8@lid': '222@s.whatsapp.net'}
+    assert member_aliases([PN, '8@lid', '333@c.us'], p2l, l2p) == {PN: ['9@lid'], '8@lid': ['222@s.whatsapp.net']}
+
+
+def test_lid_keyed_answer_is_read_through_a_known_alias():
+    body = {'response': {'result': [{'9@lid': {'code': 421}}]}}
+    assert member_outcomes(body, [PN]) == [(PN, 'unknown')]
+    assert member_outcomes(body, [PN], {PN: ['9@lid']}) == [(PN, 'pending')]
+    body = {'response': {'result': [{'9@lid': {'code': 451}}]}}
+    assert member_failure_codes(body, [PN], {PN: ['9@lid']}) == {PN: '451'}
+
+
+def test_conflicting_answers_under_number_and_alias_stay_unknown():
+    body = {'response': {'result': [{PN: {'code': 200}, '9@lid': {'code': 451}}]}}
+    assert member_outcomes(body, [PN], {PN: ['9@lid']}) == [(PN, 'unknown')]
+
+
+def test_two_answers_that_mean_added_are_added():
+    body = {'response': {'result': [{PN: {'code': 200}, '9@lid': {'code': 409}}]}}
+    assert member_outcomes(body, [PN], {PN: ['9@lid']}) == [(PN, 'added')]
+
+
+def test_two_refusals_with_different_codes_are_refused_without_a_reason():
+    body = {'response': {'result': [{PN: {'code': 451}}, {PN: {'code': 408}}]}}
+    assert member_failure_codes(body, [PN]) == {PN: ''}
+    assert refusal_key('') == 'add_member_could_not_add'
+
+
+@pytest.mark.parametrize('answered,found', [
+    ('9@lid', ('', '9@lid')),                                   # the @lid alone, no number with it
+    ('9@lid', ('110@s.whatsapp.net', '9@lid')),
+    ('110@c.us', ('110@s.whatsapp.net', '')),                   # the number's other form
+])
+def test_an_answer_under_an_identity_the_engine_knows_is_claimed(answered, found):
+    body = {'response': {'result': [{answered: {'code': 421}}]}}
+    aliases = learn_member_aliases(body, [PN], {}, lambda digits: found)
+    assert member_outcomes(body, [PN], aliases) == [(PN, 'pending')]
+
+
+@pytest.mark.parametrize('result', [[], None, [{PN: {'code': 200}}]])
+def test_nobody_is_looked_up_when_the_answer_names_no_stranger(result):
+    asked = []
+    people = [PN] + [f'{n}@c.us' for n in range(200, 240)]
+    learn_member_aliases({'response': {'result': result}}, people, {},
+                         lambda digits: asked.append(digits) or ('', ''))
+    assert asked == []
+
+
+def test_the_lookups_stop_once_every_answer_is_claimed_and_at_the_deadline():
+    body = {'response': {'result': [{'9@lid': {'code': 200}}]}}
+    people = [f'{n}@c.us' for n in range(200, 240)]
+    asked = []
+    learn_member_aliases(body, people, {}, lambda digits: asked.append(digits) or ('', '9@lid'))
+    assert asked == ['200']
+    now = [0.0]
+
+    def slow(digits):
+        now[0] += 5.0
+        return '', ''
+    learn_member_aliases(body, people, {}, slow, clock=lambda: now[0])
+    assert now[0] == 15.0
 
 
 def test_member_result_requires_every_requested_identity_and_no_alias_guess():

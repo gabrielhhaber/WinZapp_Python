@@ -102,7 +102,7 @@ class TestLandingOnAnAlreadySelectedRowStillCuesTheUser:
 
 class TestSelectionSurvivesSearchFiltering:
     def test_on_search_rebuilds_from_row_text_not_a_bare_name_list(self):
-        """lst.Set(_filtered_names) would silently drop every marker on the
+        """lst.Set() of the bare names would silently drop every marker on the
         already-selected rows the moment the user typed anything — the
         rebuild has to run each name back through _row_text() (which
         consults selected_jids) instead."""
@@ -110,4 +110,4 @@ class TestSelectionSurvivesSearchFiltering:
         start = src.index("def _on_search(event):")
         end = src.index("_search_debouncer = bind_debounced_search(")
         search_fn = src[start:end]
-        assert "lst.Set([_row_text(i) for i in range(len(_filtered_names))])" in search_fn
+        assert "lst.Set([_row_text(i) for i in range(len(_listed))])" in search_fn

@@ -92,7 +92,7 @@ def ask_phone(s, parsed, timeout=None):
             raise media_retry.PhoneDidNotAnswer(
                 "the phone did not send the message again")
     finally:
-        answers.forget(msg_id)
+        answers.forget(msg_id, slot)
     return s.db.media_record(msg_id)
 
 

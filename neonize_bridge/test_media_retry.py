@@ -78,6 +78,16 @@ def test_only_an_expired_link_error_is_retried():
     assert not media_retry.is_expired_error(RuntimeError("connection reset"))
 
 
+def test_a_number_in_the_address_of_a_network_fault_is_not_an_expired_link():
+    """It marked the media as expired for good after a DNS failure."""
+    fault = RuntimeError('Get "https://mmg.whatsapp.net/v/t62.404-24/403_410.enc?oe=404": '
+                         'dial tcp: lookup mmg.whatsapp.net: no such host')
+    assert not media_retry.is_expired_error(fault)
+    assert not media_retry.is_expired_error(RuntimeError("read tcp 10.0.0.2:54041: reset"))
+    assert not media_retry.is_expired_error(RuntimeError("client not found for the given uuid"))
+    assert media_retry.is_expired_error(RuntimeError("download failed with status code 404"))
+
+
 class RetryClient:
     """send_media_retry delivers the answer through `answers` like the event."""
 
@@ -157,6 +167,27 @@ def test_a_failed_retry_keeps_the_original_error():
         assert raised.value is original
 
 
+@pytest.mark.parametrize("stops", ["before", "raises", "answers", "during"])
+def test_a_session_that_stopped_is_not_an_expired_media(stops):
+    """The client remembers a 410 for good, and nobody asked the phone."""
+    import transfers
+    s, client = session_with({"result": "SUCCESS", "direct_path": "/new"})
+    if stops == "before":
+        s.client = None
+    elif stops == "answers":
+        client.send = {"error": "client not found"}
+    else:
+        def send(request):
+            if stops == "during":
+                s.client = None
+                raise AttributeError("no such client")
+            raise RuntimeError("client not found for the given uuid")
+        client.send_media_retry = send
+    with pytest.raises(media_retry.PhoneNotAsked) as raised:
+        run(s, image(), downloads([RuntimeError("404 not found")]))
+    assert transfers.status_for_download_error(raised.value) == 500
+
+
 def test_a_real_fault_is_not_retried():
     s, client = session_with({"result": "SUCCESS", "direct_path": "/new"})
     with pytest.raises(RuntimeError):
@@ -187,9 +218,26 @@ def test_answers_deliver_only_to_who_is_waiting():
     assert not slot["event"].is_set()
     answers.deliver("M1", "answer")
     assert slot["event"].is_set() and slot["answer"] == "answer"
-    answers.forget("M1")
+    answers.forget("M1", slot)
     answers.deliver("M1", "late")
-    assert slot["answer"] == "answer"
+    assert slot["answer"] == "answer" and not answers.waiting("M1")
+
+
+@pytest.mark.parametrize("leaves", [0, 1])
+def test_two_that_wait_for_the_same_message_both_get_the_answer(leaves):
+    """Forwards of one photo to two chats: neither takes the other's place."""
+    answers = media_retry.Answers()
+    slots = [answers.expect("M1"), answers.expect("M1")]
+    answers.deliver("M1", "answer")
+    assert [slot["answer"] for slot in slots] == ["answer", "answer"]
+
+    slots = [answers.expect("M2"), answers.expect("M2")]
+    answers.forget("M2", slots[leaves])         # one gave up: the other still waits
+    assert answers.waiting("M2")
+    answers.deliver("M2", "answer")
+    assert slots[1 - leaves]["answer"] == "answer" and slots[leaves]["answer"] is None
+    answers.forget("M2", slots[1 - leaves])
+    assert not answers.waiting("M2")
 
 
 def test_register_events_hands_the_phone_answer_to_the_waiting_download():

@@ -849,6 +849,86 @@ async def test_forward_messages_uses_the_clients_text_when_the_store_misses(tmp_
         await bridge.http.close()
 
 
+def _old_photo(bridge, mid):
+    photo = Message()
+    photo.imageMessage.directPath, photo.imageMessage.mediaKey = "/v/old.enc", b"o" * 32
+    bridge.s.db.message(PN, _msg(mid, 100, PN, type="image", caption="praia"),
+                        photo.SerializeToString())
+    return {"phone": ["5522888880000@c.us"], "messageId": [f"false_{PN}_{mid}"]}
+
+
+@pytest.mark.asyncio
+async def test_forwarding_a_photo_whose_file_is_gone_uploads_the_phones_copy(
+        tmp_path, sessions, monkeypatch):
+    """It used to go out pointing to the dead link, and was told as forwarded."""
+    import media_links
+    import media_retry
+    monkeypatch.setattr(media_links, "served", lambda *a: False)
+
+    async def from_phone(*_):
+        return b"from the phone"
+    monkeypatch.setattr(media_retry, "recover_async", from_phone)
+    bridge = await _open(tmp_path, sessions)
+    try:
+        bridge.fake.download_error = "download failed with status code 403"
+        status, _ = await bridge.post("forward-messages", _old_photo(bridge, "OLD"))
+        assert status == 200 and bridge.fake.uploads[0][0] == b"from the phone"
+        sent = bridge.fake.sent[0][1].imageMessage
+        assert (sent.directPath, sent.caption) == ("/v/upload/1", "praia")
+        assert sent.contextInfo.isForwarded
+        # the original keeps the key the phone would answer a later request with
+        assert Message.FromString(bridge.s.db.media_record("OLD")).imageMessage.mediaKey == b"o" * 32
+    finally:
+        await bridge.http.close()
+
+
+@pytest.mark.asyncio
+async def test_forwarding_a_file_that_is_gone_takes_the_copy_the_client_offered(
+        tmp_path, sessions, monkeypatch):
+    import base64
+    import hashlib
+
+    import media_links
+    monkeypatch.setattr(media_links, "served", lambda *a: False)
+    bridge = await _open(tmp_path, sessions)
+    try:
+        body = _old_photo(bridge, "OLD")
+        photo = Message.FromString(bridge.s.db.media_record("OLD"))
+        photo.imageMessage.fileSHA256 = hashlib.sha256(b"kept here").digest()
+        bridge.s.db.set_media_record("OLD", photo.SerializeToString())
+        status, answer = await bridge.post("forward-messages", {**body, "localCopy": True})
+        assert (status, answer["code"]) == (409, "media_copy_wanted")
+        assert bridge.fake.sent == []
+        status, _ = await bridge.post("forward-messages", {
+            **body, "copy": base64.b64encode(b"kept here").decode()})
+        assert status == 200 and bridge.fake.uploads[0][0] == b"kept here"
+        assert bridge.fake.sent[0][1].imageMessage.directPath == "/v/upload/1"
+        assert bridge.fake.downloads == []
+    finally:
+        await bridge.http.close()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("name,answer", [("MediaGone", (410, "media_gone_from_phone")),
+                                         ("PhoneDidNotAnswer", (504, "media_retry_no_answer"))])
+async def test_forwarding_a_file_nobody_has_sends_nothing_and_says_why(
+        tmp_path, sessions, monkeypatch, name, answer):
+    import media_links
+    import media_retry
+    monkeypatch.setattr(media_links, "served", lambda *a: False)
+
+    async def refuses(*_):
+        raise getattr(media_retry, name)("404 not found")
+    monkeypatch.setattr(media_retry, "recover_async", refuses)
+    bridge = await _open(tmp_path, sessions)
+    try:
+        bridge.fake.download_error = "download failed with status code 403"
+        status, body = await bridge.post("forward-messages", _old_photo(bridge, "OLD"))
+        assert (status, body["code"]) == answer and bridge.fake.sent == []
+    finally:
+        await bridge.http.close()
+
+
 @pytest.mark.asyncio
 async def test_get_messages_reads_the_store_off_the_event_loop(tmp_path, sessions):
     """A page of messages, each with its group ack, once held the loop for a
@@ -1150,9 +1230,11 @@ async def test_forward_messages_reuploads_a_channel_document(tmp_path, sessions)
 
 
 @pytest.mark.asyncio
-async def test_forward_messages_leaves_encrypted_media_alone(tmp_path, sessions):
+async def test_forward_messages_leaves_encrypted_media_alone(tmp_path, sessions, monkeypatch):
     """A normal chat's media already carries its key: the stored proto goes
     out as it is, with no download and no upload."""
+    import media_links
+    monkeypatch.setattr(media_links, "served", lambda *a: True)
     bridge = await _open(tmp_path, sessions)
     try:
         photo = Message()

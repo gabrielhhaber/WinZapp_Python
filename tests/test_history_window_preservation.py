@@ -125,6 +125,10 @@ class _FakeMainWindow:
         self.db = db
         self.settings = {"user_interface": {"messages_page_size": page_size}}
         self._phone_to_lid = dict(lid_map or {})
+        self.asked_packs = []
+
+    def refresh_old_sticker_packs(self, jid, records):
+        self.asked_packs.append((jid, [r["key"]["id"] for r in records]))
 
     def _chat_jids_equivalent(self, left, right):
         def _forms(jid):
@@ -206,6 +210,16 @@ class TestMergeHistoryIntoRecords:
         container = chat["messages"]["messages"]
         assert [r["key"]["id"] for r in container["records"]] == ["old-1", "old-2", "new-1"]
         assert container["total"] == 3
+
+    def test_a_merged_page_is_not_what_was_painted(self):
+        """A head that then leaves with exactly this page would look like no
+        change against the signature from before it, and its rows would stay."""
+        stub = _Stub(conversation=_chat(records=[_msg("new-1", 20)]))
+        stub._messages_signature_cache = painted = ("before",)
+        stub._merge_history_into_records([_msg("new-1", 20)])       # nothing new
+        assert stub._messages_signature_cache is painted
+        stub._merge_history_into_records([_msg("old-1", 5)])
+        assert stub._messages_signature_cache is None
 
     def test_merge_is_idempotent(self):
         """self.conversation is usually the same dict as main_window.chats[jid],
@@ -308,6 +322,9 @@ class TestLoadOlderMessagesPersistsHistory:
             "old-1", "old-2", "new-1", "new-2",
         ]
         assert chat["messages"]["messages"]["total"] == 4
+        # only the page just loaded is looked at for old sticker packs
+        (_jid, asked), = stub.main_window.asked_packs
+        assert asked == ["old-1", "old-2"]
 
     def test_the_expanded_window_is_recorded(self):
         stub, _chat_dict, _db = self._stub_with_local_history()

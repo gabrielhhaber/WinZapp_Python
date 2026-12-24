@@ -34,6 +34,7 @@ def worker(monkeypatch):
     monkeypatch.setattr(updater, "download_update_package", lambda *a, **kw: UpdatePackage("downloaded"))
     monkeypatch.setattr(updater, "_run_batch_installer",
                         lambda *a, **kw: launched.append(a) or True)
+    monkeypatch.setattr("core.update_guard_process.find_guard", lambda package: "synthetic-guard.exe")
     # A controlled UI scheduler; no wx.App or worker thread is created.
     monkeypatch.setattr(updater.wx, "CallAfter", lambda fn, *a: pending.append((fn, a)))
 
@@ -145,6 +146,23 @@ class TestWorkerHandoff:
         assert worker.dialog._error_msg == (
             "update_uac_declined" if failure == "declined" else
             "update_coordination_failed" if failure == "not_ready" else "mock launch failure")
+
+    def test_no_guardian_anywhere_refuses_instead_of_installing_unguarded(self, worker, monkeypatch):
+        monkeypatch.setattr("core.update_guard_process.find_guard", lambda package: None)
+        asked = []
+        worker.dialog._quit_other_accounts = lambda: asked.append("quit") or []
+        _run(worker)
+        assert worker.launched == [] and worker.released == []
+        assert asked == [], "the other accounts are not closed for a refused update"
+        assert not worker.dialog._install_ok
+        assert worker.dialog._error_msg == "update_coordination_failed"
+
+    def test_the_guardian_found_is_the_one_the_installer_runs(self, worker, monkeypatch):
+        seen = []
+        monkeypatch.setattr(updater, "_run_batch_installer",
+                            lambda *a, **kw: seen.append(kw["guard_source"]) or True)
+        _run(worker)
+        assert seen == ["synthetic-guard.exe"]
 
     def test_close_after_grant_does_not_undo_a_successful_spawn(self, worker, monkeypatch):
         def launch(*a, **kw):

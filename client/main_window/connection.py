@@ -15,6 +15,7 @@ import threading
 import time
 import wx
 from core import tls_trust
+from core.call_teardown import end_call_without_connection
 from main_window.http_pool import _http_session
 from core.api_client import (
     api_get,
@@ -900,16 +901,8 @@ class ConnectionMixin:
                 wx.CallAfter(self._refresh_open_contact_presence)
             else:
                 wx.CallAfter(self._invalidate_contact_presence)
-        if not connected and getattr(self, "_active_voice_call", None):
-            # A call cannot outlive its signaling. No terminal `callstate` can
-            # reach us over a dead socket, so without this the call window
-            # stayed up and CallAudioSession went on reading the microphone
-            # until the app was restarted.
-            logging.info("[call] ending the active call: WhatsApp went offline")
-            try:
-                self._stop_voice_call_audio()
-            except Exception:
-                logging.exception("[call] could not stop call audio while going offline")
+        if not connected:
+            end_call_without_connection(self, "WhatsApp went offline")
         # Nothing to do only when the flag *and* the derived offline state are
         # both already consistent with `connected`. _shutting_down already
         # returned above, so the check below can only mean still-updating or
