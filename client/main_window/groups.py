@@ -21,10 +21,11 @@ from core.api_client import (
     api_get,
     api_post,
 )
-from core.number_lookup import resolve_typed_number
+from core.number_lookup import lookup_typed_number
 from core.group_membership import membership_from_notification
 from core.group_operations import (
-    created_group, member_aliases, member_failure_codes, member_outcomes, refusal_key)
+    created_group, learn_member_aliases, member_aliases, member_failure_codes, member_outcomes,
+    refusal_key)
 from main_window.identity import write_off_ui_thread
 from main_window.identity_rules import (
     group_participant_admin_flag,
@@ -703,19 +704,6 @@ class GroupsMixin:
         return member_aliases(requested, getattr(self, "_phone_to_lid", {}),
                               getattr(self, "_lid_to_phone", {}))
 
-    def _learn_member_aliases(self, unknown: list, aliases: dict) -> dict:
-        """Add the LID of each phone in `unknown` that has none yet, asked
-        through check-number-status (resolve_typed_number keeps the mapping)."""
-        aliases = dict(aliases)
-        for jid in unknown:
-            if jid in aliases or jid.endswith("@lid"):
-                continue
-            phone = resolve_typed_number(self, jid.split("@")[0])
-            lid = getattr(self, "_phone_to_lid", {}).get(phone, "") if phone else ""
-            if lid:
-                aliases[jid] = [lid]
-        return aliases
-
     def add_group_members(self, group_jid: str, participant_jids: list) -> tuple:
         """
         Add one or more participants to a group.
@@ -750,8 +738,9 @@ class GroupsMixin:
             if any(state == "unknown" for _, state in outcomes):
                 # The LID of a number WinZapp never saw in a message is not in
                 # its maps yet: ask the engine, then read the answer again.
-                aliases = self._learn_member_aliases(
-                    [jid for jid, state in outcomes if state == "unknown"], aliases)
+                aliases = learn_member_aliases(
+                    body, payload["phone"], aliases,
+                    lambda digits: lookup_typed_number(self, digits))
                 outcomes = member_outcomes(body, payload["phone"], aliases)
             failures = member_failure_codes(body, payload["phone"], aliases)
             if failures:

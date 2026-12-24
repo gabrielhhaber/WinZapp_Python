@@ -1,6 +1,7 @@
 """Interpret provider results without turning transport success into membership."""
 
 import re
+import time
 from dataclasses import dataclass
 
 
@@ -48,8 +49,7 @@ def _canonical(jid):
 
 
 def _member_results(body):
-    """{canonical jid: (state, code)}; a person answered twice with different
-    states is ('unknown', '')."""
+    """{canonical jid: (state, code)}; a person answered twice is _agreed()."""
     found = {}
     response = body.get("response") if isinstance(body, dict) else None
     groups = response.get("result") if isinstance(response, dict) else None
@@ -65,11 +65,20 @@ def _member_results(body):
                 if state is None:
                     state = "invitable" if code == "403" and info.get("invite_code") else (
                         "failed" if code.isdigit() else "unknown")
-                if key in found and found[key][0] != state:
-                    found[key] = ("unknown", "")
-                else:
-                    found[key] = (state, code)
+                found[key] = _agreed({found.get(key, (state, code)), (state, code)})
     return found
+
+
+def _agreed(answers):
+    """One (state, code) for several answers about the same person. Different
+    states are unknown; the same state under different codes (200 and 409 are
+    both "added") keeps the state, without a code that would explain a refusal
+    by one of them."""
+    states = {state for state, _ in answers}
+    if len(states) != 1:
+        return "unknown", ""
+    codes = {code for _, code in answers}
+    return states.pop(), codes.pop() if len(codes) == 1 else ""
 
 
 def member_aliases(requested, phone_to_lid, lid_to_phone):
@@ -91,10 +100,41 @@ def member_aliases(requested, phone_to_lid, lid_to_phone):
 
 
 def _result_for(found, jid, aliases):
-    """(state, code) under the jid or one of its known aliases; two different
-    answers for the same person are unknown."""
-    hits = {found[k] for k in map(_canonical, [jid, *(aliases or {}).get(jid, [])]) if k in found}
-    return hits.pop() if len(hits) == 1 else ("unknown", "")
+    """(state, code) under the jid or one of its known aliases (see _agreed)."""
+    return _agreed({found[k] for k in _names(jid, aliases) if k in found})
+
+
+def _names(jid, aliases):
+    return {_canonical(k) for k in [jid, *(aliases or {}).get(jid, [])]}
+
+
+#: Longest the lookups of one unconfirmed add may take together: each may wait
+#: 5 s for the engine, and the dialog's buttons stay disabled meanwhile.
+LOOKUP_DEADLINE = 15.0
+
+
+def learn_member_aliases(body, requested, aliases, lookup, clock=time.monotonic):
+    """`aliases` plus what `lookup(digits)` -> (phone JID, @lid) says of the people
+    whose answer was not found. WhatsApp may answer a phone under a LID WinZapp
+    never saw, or under the number's other form (9th digit).
+
+    The engine is asked only while the answer names someone nobody requested:
+    an empty or unreadable one would cost a query per person for nothing."""
+    found = _member_results(body)
+    aliases = dict(aliases)
+    unclaimed = set(found).difference(*(_names(jid, aliases) for jid in requested))
+    deadline = clock() + LOOKUP_DEADLINE
+    for jid in requested:
+        if not unclaimed or clock() >= deadline:
+            break
+        if jid.endswith("@lid") or _names(jid, aliases) & set(found):
+            continue
+        learned = [other for other in lookup(jid.split("@")[0])
+                   if other and _canonical(other) not in _names(jid, aliases)]
+        if learned:
+            aliases[jid] = [*aliases.get(jid, []), *learned]
+            unclaimed -= _names(jid, aliases)
+    return aliases
 
 
 def member_outcomes(body, requested, aliases=None):

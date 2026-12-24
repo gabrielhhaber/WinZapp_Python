@@ -95,7 +95,9 @@ def end_state(reason) -> tuple:
     text = str(reason or "").lower()
     if text.startswith("server:") or text == "offer_failed":
         return "ended", "FAILED"
-    if text == "relay_no_media":        # every relay of the call tried: no media came
+    # every relay of a one-to-one call tried and no media came; a group call whose
+    # media could not start or broke off
+    if text in ("relay_no_media", "media_failed"):
         return "ended", "FAILED"
     if "timeout" in text:
         return "timeout", "NOT_ANSWERED"

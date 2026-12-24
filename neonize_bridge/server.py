@@ -793,6 +793,11 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
 
     def _on_connect(self, generation, c, phone_number):
         if not self.lifecycle.current(generation):
+            # the stop() of this generation came before Go knew the client, so it
+            # stopped nothing; only the session's own client: a replaced one
+            # shares the uuid with the client that took its place
+            if c is self.client:
+                self._stop_in_background(c)
             return
         # The Go client only registers itself in its clients map inside
         # the FFI entry (called from connect()), so set_force_active_delivery_receipts
@@ -1417,8 +1422,14 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
             threading.Thread(target=_phone_code, daemon=True, name="server-phone_code").start()
 
         try:
-            connect_until_stopped(cli)      # blocks until stop()
+            # a stop() that came while this client was being prepared found no Go
+            # client to stop: connecting now would leave a closed session online
+            if self.lifecycle.current(generation):
+                connect_until_stopped(cli)      # blocks until stop()
         finally:
+            # whoever drops this session next (a restart, or its removal) leaves
+            # no finalizer behind that could stop another client of this uuid
+            session_lifecycle.retire_client(cli)
             pairing_repair.WATCH.remove(self, generation)
             self._apply(generation, session_lifecycle.THREAD_ENDED)
 

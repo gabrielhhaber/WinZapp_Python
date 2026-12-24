@@ -2,7 +2,6 @@
 with a fake client (no neonize, no WhatsApp). Not tested against a real
 account: the behaviour of Go's Stop/Disconnect comes from reading neonize."""
 import gc
-import inspect
 import threading
 import time
 import types
@@ -12,6 +11,7 @@ import pytest
 
 import session_lifecycle as sl
 import server
+from test_delivery_receipts import FakeNewClient, _install_neonize_fakes
 from test_one_handler_per_event import registrations
 
 
@@ -196,11 +196,54 @@ def test_a_finalizer_that_raises_is_not_raised():
     assert not client._stop_finalizer.alive
 
 
-def test_run_retires_the_previous_client_before_creating_the_next():
-    source = inspect.getsource(server.Session._run)
-    retire = source.index("retire_client(")
-    create = source.index("NewClient(\n")
-    assert retire < create
+@pytest.fixture
+def real_run(tmp_path, monkeypatch):
+    """A Session whose real _run gets a neonize client that notes, in `.steps`,
+    when it is created, connected and released (its finalizer)."""
+    steps = []
+
+    class Client(FakeNewClient):
+        def __init__(self, *args, **kw):
+            super().__init__(*args, **kw)
+            self.number = sum(step == "created" for step, _ in steps)
+            steps.append(("created", self.number))
+            self._stop_finalizer = weakref.finalize(self, steps.append, ("released", self.number))
+
+        def connect(self):
+            steps.append(("connected", self.number))
+
+    _install_neonize_fakes(monkeypatch, Client)
+    s = server.Session("account1", str(tmp_path / "account1"), None, None)
+    s.emit = lambda event, data: None
+    s.steps = steps
+    yield s
+    s.db.close()
+
+
+def test_a_run_releases_its_client_before_the_next_one_is_created(real_run):
+    real_run._run(None, real_run.lifecycle.open())
+    real_run._run(None, real_run.lifecycle.open())
+    gc.collect()
+    assert real_run.steps == [("created", 0), ("connected", 0), ("released", 0),
+                              ("created", 1), ("connected", 1), ("released", 1)]
+
+
+def test_a_client_left_by_a_run_that_never_ended_is_released_before_the_next(real_run):
+    real_run._run(None, real_run.lifecycle.open())
+    left = real_run.client
+    left._stop_finalizer = weakref.finalize(left, real_run.steps.append, ("released", "left"))
+    del left
+    real_run.steps.clear()
+    real_run._run(None, real_run.lifecycle.open())
+    assert real_run.steps[:2] == [("released", "left"), ("created", 0)]
+
+
+def test_a_session_closed_while_its_client_was_prepared_does_not_connect(real_run):
+    generation = real_run.lifecycle.open()
+    real_run.stop()                         # Go knew no client yet: nothing was stopped
+    real_run._run(None, generation)
+    assert real_run.steps == [("created", 0), ("released", 0)]
+    assert real_run.status == "CLOSED"
 
 
 # ------------------------------------------------- Session with a fake client
@@ -379,6 +422,17 @@ def test_connecting_stores_the_identity_only_for_the_current_generation(session,
     assert session.status == "CONNECTED"
     assert session.events == [("session-logged", {"session": "account1", "status": True})]
     session.stop()
+    session.thread.join(3)
+
+
+def test_a_client_that_connects_after_its_session_closed_is_stopped(session):
+    g, cli = _connected(session)
+    session.lifecycle.end()                         # a stop() Go did not hear
+    session._on_connect(g, object(), None)          # a client already replaced: left alone
+    assert cli.calls == []
+    session._on_connect(g, cli, None)
+    assert _wait(lambda: "stop" in cli.calls)
+    assert session.status == "CLOSED"
     session.thread.join(3)
 
 

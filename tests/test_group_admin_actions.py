@@ -40,7 +40,6 @@ class _Stub:
     _group_participant_action = MainWindow._group_participant_action
     add_group_members     = MainWindow.add_group_members
     _group_member_aliases = MainWindow._group_member_aliases
-    _learn_member_aliases = MainWindow._learn_member_aliases
     remove_group_members  = MainWindow.remove_group_members
     promote_group_members = MainWindow.promote_group_members
     demote_group_members  = MainWindow.demote_group_members
@@ -61,8 +60,8 @@ class _Stub:
 def no_number_lookup(monkeypatch):
     """An unconfirmed add asks the engine for the LID (check-number-status);
     no test may reach a real server on port 6300."""
-    lookup = Mock(return_value="")
-    monkeypatch.setattr("main_window.groups.resolve_typed_number", lookup)
+    lookup = Mock(return_value=("", ""))
+    monkeypatch.setattr("main_window.groups.lookup_typed_number", lookup)
     return lookup
 
 
@@ -414,11 +413,7 @@ class TestAddGroupMembersLidAddressedAnswer:
         monkeypatch.setattr("main.requests.post", _fake_post_json(self._ANSWER))
         stub = _Stub()
         stub._phone_to_lid = {}
-
-        def learn(mw, digits):
-            mw._phone_to_lid["5511999999999@s.whatsapp.net"] = "222@lid"
-            return "5511999999999@s.whatsapp.net"
-        no_number_lookup.side_effect = learn
+        no_number_lookup.return_value = ("5511999999999@s.whatsapp.net", "222@lid")
 
         ok, err = stub.add_group_members("123-456@g.us", ["5511999999999"])
 

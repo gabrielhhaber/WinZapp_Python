@@ -81,6 +81,12 @@ def lid_only_mw(monkeypatch, chats=None, lid_to_phone=None):
     return mw, registered
 
 
+def test_the_lookup_itself_names_the_lid_alone_and_registers_nothing(monkeypatch):
+    mw, registered = lid_only_mw(monkeypatch)
+    assert number_lookup.lookup_typed_number(mw, "5555981072316") == ("", "777@lid")
+    assert registered == []
+
+
 def test_a_lid_only_answer_opens_the_number_already_bridged_to_it(monkeypatch):
     mw, registered = lid_only_mw(
         monkeypatch, lid_to_phone={"777@lid": "555581072316@s.whatsapp.net"})

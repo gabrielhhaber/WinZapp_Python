@@ -275,6 +275,22 @@ def send_with_known_address(client, destination, content, build_jid):
         return client.send_message(actual, content), actual
 
 
+def number_status(client, digits: str, jid_from_text, jid_text) -> dict:
+    """The body of a number check: what WhatsApp has for `digits` or for its other
+    form, with the number behind an @lid answer. Blocks on neonize calls; a
+    query that fails raises."""
+    if not digits.isdigit() or len(digits) < _MIN_DIGITS:
+        return number_response(digits, None)
+    found = found_in_query(client.is_on_whatsapp(*["+" + f for f in number_forms(digits)]))
+    mapped = ""
+    if found is not None and found["jid"].endswith("@lid"):
+        try:
+            mapped = jid_text(client.get_pn_from_lid(jid_from_text(found["jid"])))
+        except Exception:
+            mapped = ""     # the answer still names the person by the LID
+    return number_response(digits, found, mapped)
+
+
 def _wpp_id(user: str, server: str = "c.us") -> dict:
     return {"server": server, "user": user, "_serialized": f"{user}@{server}"}
 
@@ -462,22 +478,13 @@ def register_routes(r, *, session, ok, jid_from_text, jid_text, destination_of, 
         s = session(req)
         if not connected(s):
             return error("Disconnected", 400)
-        digits = user_of(req.match_info["phone"])
-        if not digits.isdigit() or len(digits) < _MIN_DIGITS:
-            return ok(status="success", response=number_response(digits, None))
         try:
-            found = await query_number(s, digits)
+            answer = await execute(number_status, s.client, user_of(req.match_info["phone"]),
+                                   jid_from_text, jid_text)
         except Exception:
             log.exception("check-number-status")
             return error("Error on check number status")
-        mapped = ""
-        if found is not None and found["jid"].endswith("@lid"):
-            try:
-                mapped = jid_text(await execute(s.client.get_pn_from_lid,
-                                                jid_from_text(found["jid"])))
-            except Exception:
-                mapped = ""     # the answer still names the person by the LID
-        return ok(status="success", response=number_response(digits, found, mapped))
+        return ok(status="success", response=answer)
 
     def send_to_address_book(s, phone_jid, action):
         """Writes the contact to WhatsApp's address book (and, with

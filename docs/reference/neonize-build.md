@@ -189,6 +189,15 @@ What the patches carry today:
   the reason `user_invisible` (issue #1052, checked live in two calls of
   ~170 s). The log says `call heartbeat started`; a failed heartbeat is a
   warning.
+- **meowcaller 0046**: with that heartbeat the server no longer drops a
+  participant without media, so a group call whose media ends with an error
+  ends here with the reason `media_failed` (`FAILED` on the bridge), and one
+  whose relay never delivers anything ends after 30 s (`relay_silent`). While
+  the call still rings the media is only forgotten and answering starts it
+  again; the heartbeat, too, waits for the answer, since the key and the relay
+  can arrive before it. A one-to-one switch to video still waiting for the
+  other person when the call becomes a group call is sent again the group way.
+  Covered by Go tests, not seen live yet.
 - **meowcaller 0045**: a voice group call switches to video the way WhatsApp
   Web does: `<video state=3 dec=H264 voip_settings=video
   device_orientation=0 transaction-id=N/>` to `<call-id>@call` (WPPConnect

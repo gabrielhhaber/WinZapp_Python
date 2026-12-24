@@ -57,27 +57,33 @@ def known_chat_of_lid(mw, lid: str) -> str:
     return lid if lid in (getattr(mw, "chats", None) or {}) else ""
 
 
-def resolve_typed_number(mw, digits: str) -> str:
-    """The canonical phone JID of `digits`, or '' when the engine cannot say
-    (offline, unknown number, error): the caller keeps the typed one. An @lid
-    the answer names is bridged to that number (register_jid_mapping), so the
-    chat WhatsApp opens under the @lid is this one."""
+def lookup_typed_number(mw, digits: str) -> tuple:
+    """(canonical phone JID, @lid) the engine gives `digits`, '' for what it does
+    not say (offline, unknown number, error). An @lid the answer names is
+    bridged to that number (register_jid_mapping), so the chat WhatsApp opens
+    under the @lid is this one."""
     url = (f"{mw.wpp_server}:{mw.wpp_port}/api/{mw.token}"
            f"/check-number-status/{quote(digits, safe='')}")
     try:
         response = api_get(url, token=mw.token, timeout=5)
         if response.status_code >= 400:
-            return ""
+            return "", ""
         phone, lid = typed_number_identity(response.json())
     except Exception as error:
         logging.info("[new_conversation] number lookup unavailable: %s", type(error).__name__)
-        return ""
-    if not phone:
-        return known_chat_of_lid(mw, lid)
+        return "", ""
     register = getattr(mw, "register_jid_mapping", None)
-    if lid and callable(register):
+    if phone and lid and callable(register):
         try:
             register(lid, phone)
         except Exception as error:
             logging.info("[new_conversation] number mapping not kept: %s", type(error).__name__)
-    return phone
+    return phone, lid
+
+
+def resolve_typed_number(mw, digits: str) -> str:
+    """The JID to open for `digits`: the canonical phone JID, or what
+    known_chat_of_lid() says when only the @lid came; '' when the engine cannot
+    say, and the caller keeps the typed one."""
+    phone, lid = lookup_typed_number(mw, digits)
+    return phone or known_chat_of_lid(mw, lid)

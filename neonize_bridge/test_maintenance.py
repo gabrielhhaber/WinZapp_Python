@@ -55,10 +55,14 @@ def test_chatwoot_plans():
 class Client:
     def __init__(self):
         self.sent = []
+        self.answered = ("5511999990000", "s.whatsapp.net")
 
     def is_on_whatsapp(self, *numbers):
-        return [N(IsIn=True, JID=N(User="5511999990000", Server="s.whatsapp.net"),
+        return [N(IsIn=True, JID=N(User=self.answered[0], Server=self.answered[1]),
                   HasField=lambda field: False)]
+
+    def get_pn_from_lid(self, jid):
+        return "5511999990000@s.whatsapp.net"
 
     def send_message(self, destination, message):
         self.sent.append((destination, message))
@@ -72,7 +76,8 @@ def run(s, method, path, body=None, raw_path=False):
                                     ok=lambda **kw: web.json_response(kw),
                                     destination_of=lambda p: p,
                                     store_sent=lambda s, d, r: web.json_response({}),
-                                    send_media=None)
+                                    send_media=None,
+                                    jid_from_text=lambda text: text, jid_text=lambda jid: jid)
         async with TestClient(TestServer(app)) as http:
             resp = await http.request(method, path if raw_path else "/api/tok/" + path, json=body)
             text = await resp.text()
@@ -96,6 +101,13 @@ def test_collect_page_garbage_route():
 def test_profile_is_the_number_check():
     status, text = run(session(), "GET", "profile/5511999990000")
     assert status == 200 and '"numberExists": true' in text
+
+
+def test_profile_names_the_number_behind_a_lid_like_the_number_check():
+    s = session()
+    s.client.answered = ("777", "lid")
+    status, text = run(s, "GET", "profile/5511999990000")
+    assert status == 200 and "777@lid" in text and "5511999990000@" in text
 
 
 def test_chatwoot_sends_the_text():
