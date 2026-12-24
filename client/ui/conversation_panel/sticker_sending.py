@@ -24,7 +24,9 @@ def sticker_menu_keys(msg) -> list:
     if msg_type == "stickerMessage":
         return ["sticker_send_again", "sticker_favorite_toggle"]
     if msg_type == "stickerPackMessage":
-        return ["sticker_pack_show"]
+        pack = (msg.get("message") or {}).get("stickerPackMessage") or {}
+        # none known: an old one whose details were not read (old_sticker_packs)
+        return ["sticker_pack_show"] if pack.get("stickers") else []
     return []
 
 

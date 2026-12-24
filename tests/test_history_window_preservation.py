@@ -125,6 +125,10 @@ class _FakeMainWindow:
         self.db = db
         self.settings = {"user_interface": {"messages_page_size": page_size}}
         self._phone_to_lid = dict(lid_map or {})
+        self.asked_packs = []
+
+    def refresh_old_sticker_packs(self, jid, records):
+        self.asked_packs.append((jid, [r["key"]["id"] for r in records]))
 
     def _chat_jids_equivalent(self, left, right):
         def _forms(jid):
@@ -308,6 +312,9 @@ class TestLoadOlderMessagesPersistsHistory:
             "old-1", "old-2", "new-1", "new-2",
         ]
         assert chat["messages"]["messages"]["total"] == 4
+        # only the page just loaded is looked at for old sticker packs
+        (_jid, asked), = stub.main_window.asked_packs
+        assert asked == ["old-1", "old-2"]
 
     def test_the_expanded_window_is_recorded(self):
         stub, _chat_dict, _db = self._stub_with_local_history()

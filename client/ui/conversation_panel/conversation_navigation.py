@@ -469,6 +469,9 @@ class ConversationNavigationMixin:
         # Load up to 200 messages from local DB when opening conversation to support fast startup
         try:
             self._load_conversation_page_from_db(conversation)
+            self.main_window.refresh_old_sticker_packs(
+                conversation.get("remoteJid", ""),
+                ((conversation.get("messages") or {}).get("messages") or {}).get("records"))
         except Exception as e:
             logging.error(f"[navigate_to_conversation] Failed to load messages from DB: {e}")
 

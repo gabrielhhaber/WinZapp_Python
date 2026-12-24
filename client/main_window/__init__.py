@@ -45,6 +45,7 @@ Where to look (and where new code goes):
     message_actions     edit, delete, forward, resend, mark played
     message_stars       verified WhatsApp star writes, remote star persistence
     message_pins        read the linked device pinned-message overview
+    old_sticker_packs   sticker packs stored as text by older versions, read again
     sticker_api         the /stickers/ routes: favourite and recent stickers, sending one
     commerce            business account and business chats, read in the background; cart setting
     media               media download, failed ids, base64 fetch, durations

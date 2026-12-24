@@ -238,7 +238,10 @@ def test_a_refusal_raises_with_its_code(calls, answer, code):
 def test_the_menu_items_of_sticker_messages():
     assert sticker_menu_keys({"messageType": "stickerMessage"}) == [
         "sticker_send_again", "sticker_favorite_toggle"]
-    assert sticker_menu_keys({"messageType": "stickerPackMessage"}) == ["sticker_pack_show"]
+    pack = {"messageType": "stickerPackMessage",
+            "message": {"stickerPackMessage": {"stickers": [{}]}}}
+    assert sticker_menu_keys(pack) == ["sticker_pack_show"]
+    assert sticker_menu_keys({"messageType": "stickerPackMessage"}) == []
     assert sticker_menu_keys({"messageType": "stickerMessage", "_local_pending": True}) == []
     assert sticker_menu_keys({"messageType": "conversation"}) == []
 

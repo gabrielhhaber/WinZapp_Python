@@ -320,6 +320,7 @@ class HistoryLoadingMixin:
                 "nos records (total agora %d)",
                 len(new_records), container["total"],
             )
+            self.main_window.refresh_old_sticker_packs(jid, new_records)
         except Exception:
             logging.exception(
                 "[_merge_history_into_records] falha ao mesclar o histórico carregado"

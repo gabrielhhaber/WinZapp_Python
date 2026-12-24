@@ -38,7 +38,7 @@ class MetaAiRepliesMixin:
                     time.sleep(delay)
                     if getattr(self, "_shutting_down", False):
                         return
-                    raw = self._fetch_meta_ai_reply(serialized)
+                    raw = self._fetch_message_by_id(serialized)
                     ws = getattr(self, "ws", None)
                     if raw is None or ws is None:
                         continue
@@ -51,7 +51,7 @@ class MetaAiRepliesMixin:
 
         threading.Thread(target=_worker, daemon=True, name="meta-ai-reply").start()
 
-    def _fetch_meta_ai_reply(self, serialized: str):
+    def _fetch_message_by_id(self, serialized: str):
         """The raw WPPConnect message for *serialized*, or None."""
         url = (f"{self.wpp_server}:{self.wpp_port}/api/{self.token}"
                f"/message-by-id/{_url_quote(serialized, safe='@_.:')}")
@@ -143,7 +143,7 @@ class MetaAiRepliesMixin:
                     if getattr(self, "_shutting_down", False):
                         return
                     for jid in candidates:
-                        raw = self._fetch_meta_ai_reply(
+                        raw = self._fetch_message_by_id(
                             f"{'true' if from_me else 'false'}_{jid}_{message_id}")
                         ws = getattr(self, "ws", None)
                         if raw is None or ws is None:

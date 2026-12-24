@@ -39,6 +39,7 @@ from core.database import DatabaseManager
 from core.latest_metadata import LatestMetadataWrite
 from core.event_writes import EventWritesMixin
 from core.message_drafts import METADATA_KEY
+from core.old_sticker_packs import recognise
 
 log = logging.getLogger(__name__)
 
@@ -356,7 +357,7 @@ class DatabaseBridge(EventWritesMixin):
     def decrypt_message_json(self, token: str):
         """One stored row's message, decrypted on the calling thread (Fernet
         is stateless; no event-loop round trip per row of a history scan)."""
-        return self._db._decrypt_json(token)
+        return recognise(self._db._decrypt_json(token))
 
     def get_message_count(self, remote_jid: str) -> int:
         return self._call(self._db.get_message_count(remote_jid))
