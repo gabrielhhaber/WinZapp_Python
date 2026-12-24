@@ -35,11 +35,17 @@ def _session():
     return session
 
 
+def session_factory_for(base):
+    """What opens the connections to ``base``: never through a proxy when it
+    is this computer."""
+    return _session if is_loopback_url(base) else tls_trust.create_session
+
+
 def fetch_models(base_url, token, session_factory=None, key=""):
     """The installed models of the server at ``base_url``, sorted by id.
     ``DescriptionError("local_url")`` for an unusable address."""
     base = normalize_url(base_url)
     if session_factory is None:
-        session_factory = _session if is_loopback_url(base) else tls_trust.create_session
+        session_factory = session_factory_for(base)
     found = fetch_catalog((f"{base}/models", auth_headers(key), {}), installed_models, token, session_factory)
     return tuple(sorted(found.values(), key=lambda option: option.id))

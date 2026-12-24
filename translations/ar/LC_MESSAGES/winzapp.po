@@ -1009,6 +1009,15 @@ msgid ""
 msgstr "وصلت هذه الجلسة إلى حد الطلب أو المحادثة. أغلقها قبل بدء جلسة جديدة."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "ai_error_local_no_url"
+msgid ""
+"This server has no usual address. Type the one it shows when it starts, with"
+" the port, such as http://localhost:5273/v1."
+msgstr ""
+"ليس لهذا الخادم عنوان معتاد. اكتب العنوان الذي يعرضه عند تشغيله مع المنفذ، "
+"مثل http://localhost:5273/v1."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_error_local_url"
 msgid ""
 "The server address is not valid. Use http://localhost or http://127.0.0.1 "
@@ -1466,6 +1475,15 @@ msgid "API &key (only if the server asks for one)"
 msgstr "مفتاح واج&هة برمجة التطبيقات (فقط إذا طلبه الخادم)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "ai_local_key_removed"
+msgid ""
+"The saved API key was for the previous address and is removed with it. If "
+"the new server asks for a key, type it in the API key field."
+msgstr ""
+"مفتاح واجهة برمجة التطبيقات المحفوظ كان للعنوان السابق وسيُزال معه. إذا طلب "
+"الخادم الجديد مفتاحًا، فاكتبه في حقل مفتاح واجهة برمجة التطبيقات."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_local_models_empty"
 msgid ""
 "The server reports no models. Install or load one in the server's own "
@@ -1482,15 +1500,6 @@ msgid ""
 msgstr ""
 "لم يتم اختيار نموذج، لذلك لا يستخدم WinZapp هذا الموفّر. استخدم احصل على "
 "النماذج واختر واحدًا."
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
-msgctxt "ai_local_no_url"
-msgid ""
-"This server has no usual address. Type the one it shows when it starts, with"
-" the port, such as http://localhost:5273/v1."
-msgstr ""
-"ليس لهذا الخادم عنوان معتاد. اكتب العنوان الذي يعرضه عند تشغيله مع المنفذ، "
-"مثل http://localhost:5273/v1."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_local_provider_note"

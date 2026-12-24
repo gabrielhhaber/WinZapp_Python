@@ -584,3 +584,37 @@ def test_startup_runs_it_once_contacts_and_bridge_are_both_loaded():
     assert source.index("self._load_local_lid_cache()") < step
     assert source.index("self._build_lid_to_phone_cache()") < step
     assert source.index("self.contacts = self.get_contacts()") < step
+
+
+class TestTheBridgeIsNotConnected:
+    """The Neonize bridge answers from its database while disconnected. That is
+    no proof WhatsApp has no name or number for the person, and both blacklists
+    are kept in the database."""
+
+    @staticmethod
+    def _resolve(monkeypatch, *, connected):
+        def api_get(url, **kwargs):
+            if "/pn-lid/" in url:
+                return SimpleNamespace(status_code=404 if connected else 503, text="", json=dict)
+            return SimpleNamespace(status_code=200, text="", json=lambda: {
+                "status": "success", "connected": connected, "response": {"name": None}})
+        monkeypatch.setattr(identity_module, "api_get", api_get)
+        mw = _Window()
+        mw.resolve_lid_jids_via_api([LID])
+        return mw
+
+    def test_nothing_is_given_up_on(self, monkeypatch):
+        mw = self._resolve(monkeypatch, connected=False)
+        assert mw._unresolvable_lids == set() and mw._unresolvable_names == set()
+
+    def test_a_connected_answer_still_counts(self, monkeypatch):
+        mw = self._resolve(monkeypatch, connected=True)
+        assert mw._unresolvable_lids == {LID} and mw._unresolvable_names == {LID}
+
+    def test_a_missing_number_alone_is_not_given_up_on_either(self, monkeypatch):
+        monkeypatch.setattr(identity_module, "api_get", lambda url, **kwargs: SimpleNamespace(
+            status_code=503, text="", json=dict))
+        mw = _Window()
+        mw.contacts[LID]["name"] = "Ana"
+        mw.resolve_lid_jids_via_api([LID])
+        assert mw._unresolvable_lids == set()

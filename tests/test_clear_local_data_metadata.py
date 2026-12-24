@@ -211,6 +211,16 @@ class TestAnAccountSwitchClearsTheMetadataInMemoryToo:
         assert stub._pinned_order_state is (None if wipe_metadata else state)
 
     @pytest.mark.parametrize("wipe_metadata", [False, True])
+    def test_people_without_a_name_are_asked_about_again(self, wipe_metadata):
+        """F5 included: like _unresolvable_names, or it would not retry them."""
+        from core.unnamed_contacts import UnnamedContacts
+        stub = _Stub()
+        stub._unnamed_contacts = UnnamedContacts()
+        stub._unnamed_contacts.remember("5511999999999@s.whatsapp.net")
+        stub.clear_local_data(wipe_metadata=wipe_metadata)
+        assert not stub._unnamed_contacts.is_recent("5511999999999@s.whatsapp.net", {})
+
+    @pytest.mark.parametrize("wipe_metadata", [False, True])
     def test_list_cache_is_invalidated_before_f5_or_account_wipe(self, wipe_metadata):
         stub, seen = _Stub(), []
         stub._invalidate_wa_lists = lambda: seen.append(bool(stub.chats))

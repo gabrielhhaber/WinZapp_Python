@@ -7,8 +7,10 @@ nobody read, and a person with no name was asked for again by every message
 mentioning them (core/unnamed_contacts.py).
 """
 
+import importlib.util
 import threading
 import types
+from pathlib import Path
 
 import pytest
 
@@ -37,10 +39,11 @@ def _settings(enabled=True, minutes=10):
 # ── The setting ───────────────────────────────────────────────────────────────
 
 def test_on_by_default_for_as_long_as_the_neonize_bridge_keeps_a_refusal():
-    from pathlib import Path
-    source = (Path(__file__).resolve().parents[1]
-              / "neonize_bridge" / "about_cache.py").read_text(encoding="utf-8")
-    assert f"FAILURE_TTL = {uc.DEFAULT_MINUTES} * 60" in source
+    path = Path(__file__).resolve().parents[1] / "neonize_bridge" / "about_cache.py"
+    spec = importlib.util.spec_from_file_location("bridge_about_cache", path)
+    about_cache = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(about_cache)
+    assert about_cache.FAILURE_TTL == uc.DEFAULT_MINUTES * 60
     assert DEFAULT_SETTINGS["advanced"][uc.ENABLED_KEY] is True
     assert DEFAULT_SETTINGS["advanced"][uc.MINUTES_KEY] == uc.DEFAULT_MINUTES
     for settings in ({}, None, {"advanced": None}):
@@ -130,6 +133,33 @@ def test_a_failed_or_disconnected_request_is_not_an_answer():
     owner = _owner({})      # what get_contact_profile() returns for a 404 or a timeout
     lookup_mentioned_name(owner, PHONE)
     assert not recently_unnamed(owner, PHONE)
+
+
+@pytest.mark.parametrize("connected", [True, False])
+def test_what_the_neonize_bridge_had_stored_while_disconnected_is_not_an_answer(connected):
+    owner = _owner({"status": "success", "connected": connected, "response": {"name": None}})
+    lookup_mentioned_name(owner, PHONE)
+    assert recently_unnamed(owner, PHONE) is connected
+
+
+def test_a_name_the_disconnected_bridge_had_stored_is_used():
+    owner = _owner({"connected": False, "response": {"name": "Ana"}})
+    assert lookup_mentioned_name(owner, PHONE) == "Ana"
+
+
+def test_an_answer_that_arrives_after_the_account_changed_is_not_remembered():
+    owner = _owner({"status": "success", "response": None})
+    ask = owner.get_contact_profile
+
+    def account_changes_meanwhile(jid, with_about=True):
+        owner._unnamed_contacts.clear()
+        return ask(jid, with_about)
+    owner.get_contact_profile = account_changes_meanwhile
+    lookup_mentioned_name(owner, PHONE)
+    assert not recently_unnamed(owner, PHONE)
+    owner.get_contact_profile = ask
+    lookup_mentioned_name(owner, PHONE)
+    assert recently_unnamed(owner, PHONE)
 
 
 def test_a_person_with_a_name_is_not_remembered():

@@ -9,8 +9,9 @@ Advanced says (10 minutes by default, what the Neonize bridge gives a refused
 "about": FAILURE_TTL in neonize_bridge/about_cache.py).
 
 Only a real answer counts. A request that failed, or one made while WhatsApp
-was disconnected (WPPConnect answers those 404), says nothing about the person
-and is asked again. A name that arrives by any other way (the contact list,
+was disconnected (WPPConnect answers those 404, the Neonize bridge answers from
+its own database and says so: ``answered``), says nothing about the person and
+is asked again. A name that arrives by any other way (the contact list,
 the person's own message) is read from the contacts before this cache is.
 
 Pure, with the clock passed in.
@@ -46,13 +47,28 @@ def cache_minutes(settings) -> int:
     return max(MIN_MINUTES, min(value, MAX_MINUTES))
 
 
+def answered(profile) -> bool:
+    """Whether a /contact answer is WhatsApp's: not a request that failed (an
+    empty one), nor what the Neonize bridge had stored while disconnected."""
+    return bool(profile) and profile.get("connected") is not False
+
+
 def name_in_profile(profile) -> str:
     """The name a /contact answer carries, or "" (a bare number is no name)."""
-    data = profile.get("response") if isinstance(profile, dict) else None
-    if not isinstance(data, dict):
+    return name_of(profile.get("response") if isinstance(profile, dict) else None)
+
+
+def name_candidate(contact):
+    """The first name a contact record carries, usable or not."""
+    if not isinstance(contact, dict):
         return ""
-    name = (data.get("name") or data.get("pushname") or data.get("pushName")
-            or data.get("displayName") or "")
+    return (contact.get("name") or contact.get("pushname") or contact.get("pushName")
+            or contact.get("displayName") or "")
+
+
+def name_of(contact) -> str:
+    """The name to show for a contact record, or ""."""
+    name = name_candidate(contact)
     if not isinstance(name, str) or name == "Contato sem nome" or is_phone_like(name):
         return ""
     return name
@@ -66,9 +82,13 @@ class UnnamedContacts:
         self._clock = clock
         self._lock = threading.Lock()
         self._answered_at = {}      # jid -> clock reading, oldest first
+        #: Counts the clears: a lookup that began before one is not remembered.
+        self.epoch = 0
 
-    def remember(self, jid):
+    def remember(self, jid, epoch=None):
         with self._lock:
+            if epoch is not None and epoch != self.epoch:
+                return
             self._answered_at.pop(jid, None)
             self._answered_at[jid] = self._clock()
             while len(self._answered_at) > MAX_ENTRIES:
@@ -85,4 +105,5 @@ class UnnamedContacts:
 
     def clear(self):
         with self._lock:
+            self.epoch += 1
             self._answered_at.clear()

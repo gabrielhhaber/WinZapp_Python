@@ -312,11 +312,11 @@ class AIProviderDialog(ModelSelectionMixin, wx.Dialog):
             submit(lambda: probe_connection(provider, model, key, token),
                    lambda result, error: wx.CallAfter(self._tested, generation, error))
         except (DescriptionError, CredentialError) as exc:
-            self.status.ChangeValue(self._t(str(exc)))
+            self._tell(self._t(str(exc)))
 
     def _tested(self, generation, error):
         if self._alive and generation == self._probe_generation:
-            self.status.ChangeValue(self._t(error or "ai_connection_ok"))
+            self._tell(self._t(error or "ai_connection_ok"))
 
     def _cancel_probe(self):
         self._probe_generation += 1

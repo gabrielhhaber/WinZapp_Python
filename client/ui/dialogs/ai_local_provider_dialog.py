@@ -15,23 +15,26 @@ from core.ai_media import config as ai_config
 from core.ai_media import local_llm
 from core.ai_media.config import PROVIDERS, valid_local_model
 from core.ai_media.errors import DescriptionError
-from core.ai_media.local_url import is_loopback_url, normalize_url
+from core.ai_media.local_url import is_loopback_url, typed_url
 from core.ai_media.service import RequestToken, probe_connection, submit
 from ui.optional_button import OptionalButton
 from .ai_provider_models import ModelSelectionMixin
 from core.type_ahead_controls import TypeAheadChoice
 
 
-def describe(t, config, provider):
+def describe(t, config, provider, typed=""):
     """What the window says about the draft: why the provider would not be
     used yet, and the warning that a server that is not this computer is sent
-    the data. "" when there is nothing to warn about."""
+    the data. "" when there is nothing to warn about. ``typed`` is the address
+    field: the draft holds none while what it has cannot be used."""
     lines = []
     status = ai_config.local_status(config, provider)
+    if status == "no_url" and typed:
+        status = "bad_url"
     if status == "bad_url":
         lines.append(t("ai_error_local_url"))
     elif status == "no_url":
-        lines.append(t("ai_local_no_url"))
+        lines.append(t("ai_error_local_no_url"))
     elif status == "no_model":
         lines.append(t("ai_local_no_model"))
     lines.extend(out_warnings(t, config, provider, status))
@@ -65,6 +68,12 @@ def key_after_address_change(key, saved_key, back):
     return "" if key == saved_key else key
 
 
+def key_removed_with_address(opened, url, key):
+    """Whether OK would remove the saved key only because the address is
+    another one now (``key_after_address_change``)."""
+    return bool(opened.get("key")) and not key and url != opened["url"]
+
+
 def spoken_warning(t, initial, draft, provider):
     """What pressing OK must say aloud: the warning of a draft that sends out,
     when it does so in a way the setup the window opened with did not (a new
@@ -92,6 +101,7 @@ class AILocalProviderDialog(ModelSelectionMixin, wx.Dialog):
         # What the window opened with: pressing OK speaks only what is new.
         self._initial = {"models": {provider: state["model"]},
                          "local_urls": {provider: state["url"]}}
+        self._opened = {"url": state["url"], "key": state.get("key", "")}
         self._alive = True
         self._probe = None
         self._probe_generation = 0
@@ -197,12 +207,15 @@ class AILocalProviderDialog(ModelSelectionMixin, wx.Dialog):
         return {"models": {self._provider: self.model.GetValue().strip()},
                 "local_urls": {self._provider: self._address()}}
 
+    def _checked_address(self):
+        """The normalized address typed; DescriptionError, saying which, when
+        there is none or it is not usable. Blank is the server's usual one."""
+        return typed_url(self.url.GetValue(), PROVIDERS[self._provider].default_url)
+
     def _address(self):
-        """The normalized address typed, "" when it is not usable. Blank is
-        the server's usual address."""
-        typed = self.url.GetValue().strip() or PROVIDERS[self._provider].default_url
+        """``_checked_address``, "" when it cannot be used."""
         try:
-            return normalize_url(typed)
+            return self._checked_address()
         except DescriptionError:
             return ""
 
@@ -239,13 +252,21 @@ class AILocalProviderDialog(ModelSelectionMixin, wx.Dialog):
         return key
 
     def _describe(self):
-        self.status.ChangeValue(describe(self._t, self._draft_config(), self._provider))
+        lines = [describe(self._t, self._draft_config(), self._provider, self.url.GetValue().strip()),
+                 self._key_warning()]
+        self.status.ChangeValue("\n".join(filter(None, lines)))
+
+    def _key_warning(self):
+        """That the saved key goes away with the old address, or ""."""
+        removed = key_removed_with_address(self._opened, self._address(), self.key.GetValue().strip())
+        return self._t("ai_local_key_removed") if removed else ""
 
     def _url_changed(self, event):
         self._cancel_model_list(clear=True)
         self._cancel_probe()
-        kept = key_after_address_change(self.key.GetValue(), self._saved_key,
-                                        self._address() == self._initial["local_urls"][self._provider])
+        kept = self.key.GetValue()
+        if self._opened["url"]:  # else the key was typed before any address
+            kept = key_after_address_change(kept, self._saved_key, self._address() == self._opened["url"])
         if kept != self.key.GetValue():
             self.key.ChangeValue(kept)
             self._hide_key()
@@ -261,19 +282,13 @@ class AILocalProviderDialog(ModelSelectionMixin, wx.Dialog):
         self._describe()
 
     def _model_source(self):
-        address = self._address()
-        if not address:
-            raise DescriptionError("local_url")
-        key = self._current_key()
+        address, key = self._checked_address(), self._current_key()
         return lambda token: local_llm.fetch_models(address, token, key=key)
 
     def _test(self, event):
         self._cancel_model_list()
         try:
-            address = self._address()
-            if not address:
-                raise DescriptionError("local_url")
-            key = self._current_key()
+            address, key = self._checked_address(), self._current_key()
             if self._probe:
                 self._probe.cancel()
             provider = self._provider
@@ -284,13 +299,11 @@ class AILocalProviderDialog(ModelSelectionMixin, wx.Dialog):
             submit(lambda: probe_connection(provider, "", key, token, base_url=address),
                    lambda result, error: wx.CallAfter(self._tested, generation, error))
         except DescriptionError as exc:
-            self.status.ChangeValue(self._t(str(exc)))
+            self._tell(self._t(str(exc)))
 
     def _tested(self, generation, error):
         if self._alive and generation == self._probe_generation:
-            text = self._t(error or "ai_local_connection_ok")
-            self.status.ChangeValue(text)
-            self.main_window.output(text)
+            self._tell(self._t(error or "ai_local_connection_ok"))
 
     def _cancel_probe(self):
         self._probe_generation += 1
@@ -316,12 +329,12 @@ class AILocalProviderDialog(ModelSelectionMixin, wx.Dialog):
         elif model and not valid_local_model(model):
             problem, field = "ai_error_request", self.model
         if problem:
-            text = self._t(problem)
-            self.status.ChangeValue(text)
-            self.main_window.output(text)
+            self._tell(self._t(problem))
             field.SetFocus()
             return
-        warning = spoken_warning(self._t, self._initial, self._draft_config(), self._provider)
+        warning = "\n".join(filter(None, (
+            spoken_warning(self._t, self._initial, self._draft_config(), self._provider),
+            self._key_warning())))
         if warning:
             self.main_window.output(warning)
         self._result = {"url": address, "model": model, "enabled": self.enabled.GetValue(),

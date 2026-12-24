@@ -58,6 +58,16 @@ def normalize_url(value):
     return f"{parts.scheme}://{authority}{path or '/v1'}"
 
 
+def typed_url(value, usual=""):
+    """``normalize_url`` of what a person typed in an address field. Blank is
+    the server's ``usual`` address; when it has none,
+    ``DescriptionError("local_no_url")`` says that instead of "not valid"."""
+    text = value.strip() or usual
+    if not text:
+        raise DescriptionError("local_no_url")
+    return normalize_url(text)
+
+
 def valid_url(value):
     """``normalize_url`` or "" when the address is unusable."""
     try:

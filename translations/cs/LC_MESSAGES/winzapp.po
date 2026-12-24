@@ -1026,6 +1026,15 @@ msgstr ""
 "relace ji zavřete."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "ai_error_local_no_url"
+msgid ""
+"This server has no usual address. Type the one it shows when it starts, with"
+" the port, such as http://localhost:5273/v1."
+msgstr ""
+"Tento server nemá obvyklou adresu. Zadejte tu, kterou zobrazí při spuštění, "
+"včetně portu, například http://localhost:5273/v1."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_error_local_url"
 msgid ""
 "The server address is not valid. Use http://localhost or http://127.0.0.1 "
@@ -1490,6 +1499,15 @@ msgid "API &key (only if the server asks for one)"
 msgstr "&Klíč API (jen pokud ho server vyžaduje)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "ai_local_key_removed"
+msgid ""
+"The saved API key was for the previous address and is removed with it. If "
+"the new server asks for a key, type it in the API key field."
+msgstr ""
+"Uložený klíč API patřil k předchozí adrese a odebere se spolu s ní. Pokud "
+"nový server vyžaduje klíč, napište ho do pole pro klíč API."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_local_models_empty"
 msgid ""
 "The server reports no models. Install or load one in the server's own "
@@ -1507,15 +1525,6 @@ msgid ""
 msgstr ""
 "Není zvolen žádný model, takže WinZapp tohoto poskytovatele nepoužívá. "
 "Použijte Načíst modely a nějaký vyberte."
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
-msgctxt "ai_local_no_url"
-msgid ""
-"This server has no usual address. Type the one it shows when it starts, with"
-" the port, such as http://localhost:5273/v1."
-msgstr ""
-"Tento server nemá obvyklou adresu. Zadejte tu, kterou zobrazí při spuštění, "
-"včetně portu, například http://localhost:5273/v1."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_local_provider_note"

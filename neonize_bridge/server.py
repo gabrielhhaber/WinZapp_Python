@@ -3163,14 +3163,18 @@ def create_app(folder, fixed=""):
         return await group_action(req, lambda c, jid, body: c.set_group_name(jid, body["title"]))
 
     async def contact_profile(req):
-        """A contact's profile (name, nickname, business account and, for an LID, the number)."""
+        """A contact's profile (name, nickname, business account and, for an LID, the number).
+
+        Answered from this computer's database while disconnected too: `connected`
+        tells the client not to take a missing name for WhatsApp's answer."""
         s = session(req)
         jid = msgmap.jid_whatsmeow(req.match_info["jid"].replace("~", ""))
         user, _, server = jid.partition("@")
         lid = jid if server == "lid" else ""
         phone = "" if server == "lid" else jid
         verified = ""
-        if s.client is not None and s.status == "CONNECTED" and server in ("lid", "s.whatsapp.net"):
+        connected = s.client is not None and s.status == "CONNECTED"
+        if connected and server in ("lid", "s.whatsapp.net"):
             from neonize.utils import build_jid
             loop = asyncio.get_running_loop()
             if lid:
@@ -3195,7 +3199,8 @@ def create_app(folder, fixed=""):
                 except Exception:
                     verified = ""
         found = s.db.contact_of(jid, lid, *contacts.equivalent_jids(phone))
-        return ok(status="success", response=contacts.contact_body(jid, phone, found, verified))
+        return ok(status="success", connected=connected,
+                  response=contacts.contact_body(jid, phone, found, verified))
 
     r.add_get("/api/{tok}/contact/{jid}", contact_profile)
     r.add_get("/api/{tok}/group-info/{jid}", group_info)

@@ -6,7 +6,6 @@ goes to the ordered writer, and says what memory holds when it runs.
 """
 
 import threading
-import time
 import types
 
 from core.ordered_writer import OrderedWriter
@@ -33,12 +32,11 @@ def _window(writer=None):
 def test_a_busy_database_does_not_hold_the_ui_thread_and_the_newest_state_is_saved():
     writer = OrderedWriter("identity-db-writes")
     window = _window(writer)
-    started = time.monotonic()
     # pytest runs on the main thread, which is the UI thread in the app.
     GroupsMixin._persist_group_send_perms(window)
     window._group_send_perms["2@g.us"] = {"announce": False}
     GroupsMixin._persist_group_send_perms(window)
-    assert time.monotonic() - started < 0.5
+    # Written here, the call would have waited for the database and saved.
     assert window.db.saved == []
     window.db.release.set()
     assert writer.drain(5)

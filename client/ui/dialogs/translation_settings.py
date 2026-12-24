@@ -13,12 +13,13 @@ from wx.lib.scrolledpanel import ScrolledPanel
 from core.ai_credentials import CredentialError
 from core.ai_media.config import KEYED_PROVIDERS
 from core.ai_media.errors import DescriptionError
+from core.ai_media.local_url import typed_url
 from core.ai_media.service import RequestToken, submit
 from core.i18n import LANGUAGE_NAMES
 from core.message_translation import (
     AGE_CHOICES_MINUTES, CUSTOM, DISPLAY_MODES, LOCAL, LOCAL_LLM_URLS, PROVIDER_NAMES, SCOPE_ALL,
     SCOPE_SELECTED, TranslationSettings, check_request, credential_id, default_model, default_url,
-    is_ai, list_models, model_test_identity, needs_key, normalized_base, sends_text_out, translate,
+    is_ai, list_models, model_test_identity, needs_key, sends_text_out, translate,
     translation_model_ready, uses_key,
 )
 from core.text_translation import languages, services
@@ -210,7 +211,7 @@ class TranslationSettingsDialog(TranslationLocalModelsMixin, wx.Dialog):
         if provider in services.WITH_URL:
             base = services.service_base(self.url.GetValue())
         elif provider in CUSTOM:
-            base = normalized_base(self.url.GetValue())
+            base = typed_url(self.url.GetValue(), default_url(provider))
         if provider == LOCAL:
             model = self._local_model().id
         elif is_ai(provider):
@@ -270,6 +271,11 @@ class TranslationSettingsDialog(TranslationLocalModelsMixin, wx.Dialog):
         self.result = config, draft
         self.EndModal(wx.ID_OK)
 
+    def _tell(self, text):
+        """Show *text* in the status and say it: the focus stays on the button."""
+        self.status.ChangeValue(text)
+        self._speak_output.output(text)
+
     def _get_models(self, event):
         self._run(lambda config, key, token: list_models(config, key, token), models=True)
 
@@ -289,7 +295,7 @@ class TranslationSettingsDialog(TranslationLocalModelsMixin, wx.Dialog):
                    lambda value, error: wx.CallAfter(self._complete, token, config, value, error, models))
         except (DescriptionError, CredentialError) as error:
             self._cancel()
-            self.status.ChangeValue(self._t(str(error)))
+            self._tell(self._t(str(error)))
             return
         self.status.ChangeValue(self._t("ai_models_loading") if models else self._t("translation_waiting"))
 
@@ -304,16 +310,15 @@ class TranslationSettingsDialog(TranslationLocalModelsMixin, wx.Dialog):
         if credential_id(current) != credential_id(config) or (not models and current != config):
             return
         if error:
-            self.status.ChangeValue(self._t(error))
+            self._tell(self._t(error))
         elif models:
             selected = self.model.GetValue()
             self.model.SetItems(list(value))
             self.model.SetValue(selected)
-            self.status.ChangeValue(self._t("ai_models_ready")
-                                    if value else self._t("ai_models_empty"))
+            self._tell(self._t("ai_models_ready" if value else "ai_models_empty"))
         else:
             self._tested_model = model_test_identity(config)
-            self.status.ChangeValue(value)
+            self._tell(value)
 
     def _cancel(self):
         if self._token is not None:

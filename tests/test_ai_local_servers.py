@@ -36,7 +36,7 @@ def test_every_server_is_offered_by_both_features_under_its_name():
 def test_the_usual_addresses_are_on_this_computer_and_already_normalized():
     for server in local_servers.SERVERS:
         if server.url:
-            assert normalize_url(server.url) == server.url == mt.normalized_base(server.url)
+            assert normalize_url(server.url) == server.url
             assert server.url.startswith("http://localhost:")
 
 
@@ -58,7 +58,9 @@ def test_a_server_without_a_usual_address_waits_for_one():
     blank = prefs(models={OTHER: "m"})
     assert config.local_status(blank, OTHER) == "no_url"
     assert config.chain(blank, "image", lambda p: False) == []
-    assert describe(lambda key: key, blank, OTHER) == "ai_local_no_url"
+    assert describe(lambda key: key, blank, OTHER) == "ai_error_local_no_url"
+    # Half typed or wrong is not "none typed".
+    assert describe(lambda key: key, blank, OTHER, "http://local host") == "ai_error_local_url"
     typed = prefs(models={OTHER: "m"}, local_urls={OTHER: "http://localhost:8000/v1"})
     assert config.local_status(typed, OTHER) == "ready"
     assert config.chain(typed, "image", lambda p: False) == [OTHER]
@@ -168,3 +170,159 @@ def test_undoing_an_edit_of_the_address_brings_the_saved_key_back():
     assert key_after_address_change("", "saved", True) == "saved"
     assert key_after_address_change("typed", "saved", True) == "typed"
     assert key_after_address_change("", "", True) == ""
+
+
+# ── the settings window without a window ─────────────────────────────────
+
+class Field:
+    def __init__(self, value=""):
+        self.value = value
+
+    def GetValue(self):
+        return self.value
+
+    def ChangeValue(self, value):
+        self.value = value
+
+    def Enable(self, on=True):
+        pass
+
+
+def local_window(provider, url="", key="", saved=None):
+    """AILocalProviderDialog's own methods on plain fields: (window, spoken)."""
+    from types import SimpleNamespace
+    from ui.dialogs.ai_local_provider_dialog import AILocalProviderDialog
+    spoken = []
+
+    class Stub:
+        def __getattr__(self, name):
+            return getattr(AILocalProviderDialog, name).__get__(self)
+
+    window = Stub()
+    window.__dict__.update(
+        _provider=provider, _alive=True, _probe=None, _probe_generation=0, _result=None,
+        _models_empty_key="ai_local_models_empty", _t=lambda name: name,
+        main_window=SimpleNamespace(output=spoken.append),
+        url=Field(url), key=Field(key), model=Field("m"), enabled=Field(True), status=Field(),
+        get_models=Field(), _saved_key=(saved or {}).get("key", ""),
+        _opened=saved or {"url": "", "key": ""},
+        _initial={"models": {provider: "m"}, "local_urls": {provider: (saved or {}).get("url", "")}},
+        _hide_key=lambda: None, _refresh_model_choices=lambda: None)
+    window._init_model_catalog()
+    return window, spoken
+
+
+@pytest.mark.parametrize("action", ["_test", "_fetch_models"])
+@pytest.mark.parametrize("url, key, sentence", [
+    ("", "", "ai_error_local_no_url"), ("http://x y", "", "ai_error_local_url"),
+    ("http://localhost:8000/v1", "two words", "ai_error_credentials")])
+def test_what_stops_a_request_is_spoken_and_says_which_problem_it_is(action, url, key, sentence):
+    window, spoken = local_window(OTHER, url, key)
+    getattr(window, action)(None)
+    assert spoken == [sentence] and window.status.value == sentence
+
+
+def moved_window(url, key=""):
+    from types import SimpleNamespace
+    window, spoken = local_window(JAN, JAN_URL, "old", {"url": JAN_URL, "key": "old"})
+    event = SimpleNamespace(Skip=lambda: None)
+    window.url.value = url
+    window._url_changed(event)
+    window.key.value = key or window.key.value
+    window._describe()
+    return window, spoken, event
+
+
+def test_a_key_that_leaves_with_its_address_is_shown_and_spoken_on_ok():
+    window, spoken, event = moved_window("http://localhost:2/v1")
+    assert window.key.value == "" and window.status.value == "ai_local_key_removed"
+    assert spoken == []         # not over what is being typed
+    window._ok(event)
+    assert spoken == ["ai_local_key_removed"] and window.values()["key"] == ""
+
+
+@pytest.mark.parametrize("url, key", [(JAN_URL, ""), ("http://localhost:2/v1", "new")])
+def test_nothing_is_said_when_the_address_came_back_or_a_new_key_was_typed(url, key):
+    window, spoken, event = moved_window(url, key)
+    window._ok(event)
+    assert spoken == [] and window.values()["key"] == (key or "old")
+
+
+def test_a_key_saved_before_any_address_stays_when_the_address_is_typed():
+    from types import SimpleNamespace
+    window, spoken = local_window(OTHER, "", "mine", {"url": "", "key": "mine"})
+    window.url.value = "http://localhost:8000/v1"
+    window._url_changed(SimpleNamespace(Skip=lambda: None))
+    window._ok(SimpleNamespace(Skip=lambda: None))
+    assert window.values()["key"] == "mine" and spoken == []
+
+
+def test_a_model_with_no_other_name_is_listed_once():
+    from core.ai_media.model_catalog import ModelOption
+    assert ModelOption("llama3.2:3b", "llama3.2:3b").label == "llama3.2:3b"
+    assert ModelOption("gpt-4.1", "GPT-4.1").label == "GPT-4.1 (gpt-4.1)"
+
+
+# ── message translation through the same servers ─────────────────────────
+
+@pytest.mark.parametrize("url, direct", [
+    ("http://localhost:11434/v1", True), ("http://127.0.0.1:11434/v1", True),
+    ("https://llm.example.org/v1", False)])
+def test_translation_reaches_a_server_on_this_computer_without_a_proxy(monkeypatch, url, direct):
+    """The proxy would see the message and the key."""
+    settings = mt.TranslationSettings("ollama", "m", "Portuguese", url)
+    assert mt.translation_request(settings, "key", "hi")[1].loopback is direct
+    anthropic = mt.TranslationSettings("custom_anthropic", "m", "Portuguese", url)
+    assert mt.translation_request(anthropic, "key", "hi")[1].loopback is direct
+    http = Recorder(FakeResponse(data=b'{"data": [{"id": "m"}]}'))
+    monkeypatch.setattr(local_llm.tls_trust, "create_session", lambda: http)
+    mt.list_models(settings, "key", service.RequestToken())
+    assert http.trust_env is not direct
+
+
+def translation_window(url, provider="custom_openai"):
+    """TranslationSettingsDialog's own request on plain fields: what it said."""
+    from types import SimpleNamespace
+    from ui.dialogs.translation_settings import TranslationSettingsDialog
+    spoken = []
+
+    class Stub:
+        def __getattr__(self, name):
+            return getattr(TranslationSettingsDialog, name).__get__(self)
+
+    window = Stub()
+    window.__dict__.update(
+        _token=None, _alive=True, _t=lambda name: name, status=Field(), url=Field(url), key=Field(),
+        model=Field("m"), language=Field("Portuguese"), region=Field(), automatic=Field(False),
+        limit=Field(0), scope=SimpleNamespace(GetSelection=lambda: 0),
+        age=SimpleNamespace(GetSelection=lambda: 0), display=SimpleNamespace(GetSelection=lambda: 0),
+        _provider=lambda: provider, _local_device=lambda: "", _get_key=lambda name: "",
+        _speak_output=SimpleNamespace(output=spoken.append))
+    return window, spoken
+
+
+@pytest.mark.parametrize("url, sentence", [
+    ("", "ai_error_local_no_url"), ("http://example.test/v1", "ai_error_local_url")])
+def test_the_translation_window_says_which_problem_the_address_has(url, sentence):
+    window, spoken = translation_window(url)
+    window._get_models(None)
+    assert spoken == [sentence] and window.status.value == sentence
+
+
+def test_the_translation_window_reads_a_blank_address_as_the_usual_one_and_speaks_the_result(monkeypatch):
+    from ui.dialogs import translation_settings as module
+    jobs = []
+    monkeypatch.setattr(module, "submit", lambda work, done: jobs.append(done))
+    monkeypatch.setattr(module.wx, "CallAfter", lambda f, *args: f(*args))
+    window, spoken = translation_window("", "ollama")
+    assert window._values()[0].base_url == "http://localhost:11434/v1"
+    window._test(None)
+    jobs[0]("Olá!", None)
+    assert spoken == ["Olá!"] and window.status.value == "Olá!"
+
+
+def test_a_name_no_vault_takes_is_refused_before_anything_is_written(tmp_path):
+    store = CredentialStore(tmp_path)
+    with pytest.raises(CredentialError):
+        apply_with_translation(store, {"openai": "a", "nobody": "b"})
+    assert store.saved() == frozenset()

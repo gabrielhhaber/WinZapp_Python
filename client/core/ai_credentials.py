@@ -397,6 +397,11 @@ def local_credential(provider, base_url):
 TRANSLATION_ONLY_PROVIDERS = frozenset(("grok", "deepl", "google_cloud", "microsoft"))
 
 
+#: Every vault there is: whoever acts on all of them (startup, a reset) reads
+#: this, so a new one cannot be left out.
+VAULTS = (CredentialStore, LocalCredentialStore, TranslationCredentialStore)
+
+
 def store_for_translation(shared_store, provider):
     if CredentialStore._accepts(provider):
         return shared_store
@@ -407,15 +412,15 @@ def apply_with_translation(shared_store, changes, *, reset=False):
     """Write staged keys, each to its vault: the AI providers' keys to the
     store older builds read, the local servers' keys to theirs, Grok's and
     custom endpoints' keys to the translation store (an older build would read
-    them as a damaged store). A reset empties all three."""
-    shared = {provider: key for provider, key in changes.items() if CredentialStore._accepts(provider)}
-    local = {provider: key for provider, key in changes.items() if LocalCredentialStore._accepts(provider)}
-    extra = {provider: key for provider, key in changes.items()
-             if provider not in shared and provider not in local}
-    if shared or reset:
-        shared_store.apply(shared, reset=reset)
-    for kind, own in ((LocalCredentialStore, local), (TranslationCredentialStore, extra)):
-        if own:
+    them as a damaged store). A reset empties all of ``VAULTS``."""
+    if any(not any(kind._accepts(provider) for kind in VAULTS) for provider in changes):
+        raise CredentialError()
+    for kind in VAULTS:
+        own = {provider: key for provider, key in changes.items() if kind._accepts(provider)}
+        if kind is CredentialStore:
+            if own or reset:
+                shared_store.apply(own, reset=reset)
+        elif own:
             kind(shared_store.directory).apply(own, reset=reset)
         elif reset:
             # Always: asking first whether there is anything to discard can

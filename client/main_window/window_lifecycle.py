@@ -904,12 +904,14 @@ class WindowLifecycleMixin:
         returning and db.close() running could still schedule a fresh save
         that loses the same race. Narrows the window, does not close it.
         """
-        # LID mapping writes handed off by the UI thread (identity.py): they
-        # need the database, so they go before it closes. Bounded, like the
-        # rest of shutdown: a database stuck for good must not hold it.
+        # Writes handed off by the UI thread (LID mappings in identity.py, who
+        # may send in each group in groups.py): they need the database, so they
+        # go before it closes. Bounded, like the rest of shutdown: a database
+        # stuck for good must not hold it.
         writer = getattr(self, "_identity_writer", None)
         if writer is not None and not writer.drain(5.0):
-            logging.warning("[shutdown] %d LID mapping write(s) still queued", writer.pending)
+            logging.warning("[shutdown] %d ordered write(s) (LID mappings, group permissions) "
+                            "still queued", writer.pending)
         with self._save_timer_lock:
             pending_chat_save = self._save_timer is not None
             if pending_chat_save:

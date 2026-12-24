@@ -45,6 +45,12 @@ class ModelSelectionMixin:
             self._refresh_model_choices()
             self.status.ChangeValue("")
 
+    def _tell(self, text):
+        """Show *text* in the status and say it: the field is read-only, and
+        the focus stays on the button that was pressed."""
+        self.status.ChangeValue(text)
+        self.main_window.output(text)
+
     def _model_source(self):
         """What lists the models: a function of the cancel token, made from the
         key the window holds. Raises DescriptionError when it cannot be asked.
@@ -70,10 +76,10 @@ class ModelSelectionMixin:
                    lambda result, error: wx.CallAfter(self._models_loaded, generation, provider, result, error))
         except (DescriptionError, CredentialError) as exc:
             self._cancel_model_list()
-            self.status.ChangeValue(self._t(str(exc)))
+            self._tell(self._t(str(exc)))
         except Exception:
             self._cancel_model_list()
-            self.status.ChangeValue(self._t("ai_error_response"))
+            self._tell(self._t("ai_error_response"))
 
     def _models_loaded(self, generation, provider, result, error):
         if not self._alive or generation != self._model_list_generation or provider != self._provider:
@@ -87,16 +93,12 @@ class ModelSelectionMixin:
         self._refresh_model_choices()
         message = error or ("ai_models_ready" if self._model_options
                             else getattr(self, "_models_empty_key", "ai_models_empty"))
-        text = self._t(message)
-        self.status.ChangeValue(text)
-        self.main_window.output(text)
+        self._tell(self._t(message))
 
     def _model_list_timeout(self, generation):
         if self._alive and generation == self._model_list_generation and self._model_list_token:
             self._cancel_model_list()
-            text = self._t("ai_error_timeout")
-            self.status.ChangeValue(text)
-            self.main_window.output(text)
+            self._tell(self._t("ai_error_timeout"))
 
     def _select_model(self, event):
         index = self.model_choice.GetSelection()

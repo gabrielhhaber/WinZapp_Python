@@ -1035,6 +1035,15 @@ msgstr ""
 "de o sesiune nouă."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "ai_error_local_no_url"
+msgid ""
+"This server has no usual address. Type the one it shows when it starts, with"
+" the port, such as http://localhost:5273/v1."
+msgstr ""
+"Acest server nu are o adresă obișnuită. Scrie adresa pe care o afișează la "
+"pornire, cu portul, de exemplu http://localhost:5273/v1."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_error_local_url"
 msgid ""
 "The server address is not valid. Use http://localhost or http://127.0.0.1 "
@@ -1509,6 +1518,15 @@ msgid "API &key (only if the server asks for one)"
 msgstr "&Cheie API (doar dacă serverul o cere)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "ai_local_key_removed"
+msgid ""
+"The saved API key was for the previous address and is removed with it. If "
+"the new server asks for a key, type it in the API key field."
+msgstr ""
+"Cheia API salvată era pentru adresa anterioară și va fi eliminată odată cu "
+"ea. Dacă noul server cere o cheie, scrie-o în câmpul pentru cheia API."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_local_models_empty"
 msgid ""
 "The server reports no models. Install or load one in the server's own "
@@ -1526,15 +1544,6 @@ msgid ""
 msgstr ""
 "Nu este ales niciun model, deci WinZapp nu folosește acest furnizor. "
 "Folosește Obține modelele și alege unul."
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
-msgctxt "ai_local_no_url"
-msgid ""
-"This server has no usual address. Type the one it shows when it starts, with"
-" the port, such as http://localhost:5273/v1."
-msgstr ""
-"Acest server nu are o adresă obișnuită. Scrie adresa pe care o afișează la "
-"pornire, cu portul, de exemplu http://localhost:5273/v1."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_local_provider_note"

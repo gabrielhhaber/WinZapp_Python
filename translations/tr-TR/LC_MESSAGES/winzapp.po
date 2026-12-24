@@ -1031,6 +1031,15 @@ msgstr ""
 "pencereyi kapatın."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "ai_error_local_no_url"
+msgid ""
+"This server has no usual address. Type the one it shows when it starts, with"
+" the port, such as http://localhost:5273/v1."
+msgstr ""
+"Bu sunucunun alışılmış bir adresi yok. Başlarken gösterdiği adresi bağlantı "
+"noktasıyla birlikte yazın, örneğin http://localhost:5273/v1."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_error_local_url"
 msgid ""
 "The server address is not valid. Use http://localhost or http://127.0.0.1 "
@@ -1500,6 +1509,15 @@ msgid "API &key (only if the server asks for one)"
 msgstr "API a&nahtarı (yalnızca sunucu isterse)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "ai_local_key_removed"
+msgid ""
+"The saved API key was for the previous address and is removed with it. If "
+"the new server asks for a key, type it in the API key field."
+msgstr ""
+"Kayıtlı API anahtarı önceki adrese aitti ve onunla birlikte kaldırılır. Yeni"
+" sunucu anahtar isterse API anahtarı alanına yazın."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_local_models_empty"
 msgid ""
 "The server reports no models. Install or load one in the server's own "
@@ -1516,15 +1534,6 @@ msgid ""
 msgstr ""
 "Model seçilmedi, bu yüzden WinZapp bu sağlayıcıyı kullanmaz. Modelleri "
 "getir'i kullanın ve birini seçin."
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
-msgctxt "ai_local_no_url"
-msgid ""
-"This server has no usual address. Type the one it shows when it starts, with"
-" the port, such as http://localhost:5273/v1."
-msgstr ""
-"Bu sunucunun alışılmış bir adresi yok. Başlarken gösterdiği adresi bağlantı "
-"noktasıyla birlikte yazın, örneğin http://localhost:5273/v1."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_local_provider_note"

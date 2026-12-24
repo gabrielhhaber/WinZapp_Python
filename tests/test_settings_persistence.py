@@ -909,17 +909,22 @@ def test_startup_resumes_removals_only_once_the_settings_are_loaded():
     assert source.index("self.i18n.get_language()") < resume
 
 
-def test_startup_takes_a_removed_key_out_of_the_vault(tmp_path):
+@pytest.mark.parametrize("vault, provider", [
+    ("ai_credentials", "openai"), ("translation_credentials", "grok"),
+    ("local_ai_credentials", "local_" + "a" * 64)])
+def test_startup_takes_a_removed_key_out_of_every_vault(tmp_path, vault, provider):
+    from core.ai_credentials import VAULTS
     host = Host()
     directory = str(tmp_path / "global")
     host._app_settings = AppSettings(directory)
-    store = CredentialStore(directory)
-    store.apply({"openai": "secret-key"})
+    assert len(VAULTS) == 3     # a new vault gets its case above
+    store = {kind.basename: kind for kind in VAULTS}[vault](directory)
+    store.apply({provider: "secret-key"})
     with pytest.MonkeyPatch.context() as held:
         held.setattr(write_behind, "on_wx_thread", lambda: True)
         held.setattr(write_behind, "_queues", {})
         held.setattr(write_behind.WriteQueue, "_run", lambda self: None)
-        store.delete("openai")
+        store.delete(provider)
 
     host._resume_pending_changes()
 

@@ -1058,6 +1058,15 @@ msgstr ""
 "aby rozpocząć nową sesję."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "ai_error_local_no_url"
+msgid ""
+"This server has no usual address. Type the one it shows when it starts, with"
+" the port, such as http://localhost:5273/v1."
+msgstr ""
+"Ten serwer nie ma domyślnego adresu. Wpisz adres z portem, który serwer "
+"podaje po uruchomieniu, na przykład http://localhost:5273/v1."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_error_local_url"
 msgid ""
 "The server address is not valid. Use http://localhost or http://127.0.0.1 "
@@ -1532,6 +1541,15 @@ msgid "API &key (only if the server asks for one)"
 msgstr "&Klucz API (tylko jeśli serwer go wymaga)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "ai_local_key_removed"
+msgid ""
+"The saved API key was for the previous address and is removed with it. If "
+"the new server asks for a key, type it in the API key field."
+msgstr ""
+"Zapisany klucz API dotyczył poprzedniego adresu i zostanie usunięty razem z "
+"nim. Jeśli nowy serwer wymaga klucza, wpisz go w polu klucza API."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_local_models_empty"
 msgid ""
 "The server reports no models. Install or load one in the server's own "
@@ -1549,15 +1567,6 @@ msgid ""
 msgstr ""
 "Nie wybrano modelu, więc WinZapp pomija tego dostawcę. Wybierz „Pobierz "
 "listę modeli”, a następnie wybierz model."
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
-msgctxt "ai_local_no_url"
-msgid ""
-"This server has no usual address. Type the one it shows when it starts, with"
-" the port, such as http://localhost:5273/v1."
-msgstr ""
-"Ten serwer nie ma domyślnego adresu. Wpisz adres z portem, który serwer "
-"podaje po uruchomieniu, na przykład http://localhost:5273/v1."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_local_provider_note"
