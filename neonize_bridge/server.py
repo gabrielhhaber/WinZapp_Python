@@ -2884,6 +2884,8 @@ def create_app(folder, fixed=""):
         if kind in ("audio", "video"):
             if kind == "audio":
                 m, field = audio_message.build(c, file, ptt), "audioMessage"
+                if ptt and audio_message.is_status(destination):
+                    audio_message.paint_status(m)
             else:
                 m, field = video_message.build(c, file, caption or None), "videoMessage"
             if ctx is not None:
