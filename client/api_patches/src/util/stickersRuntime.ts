@@ -8,9 +8,10 @@
 // ones its sticker panel uses: WAWebSendStickerAction.sendStickerToChat keeps
 // a sticker's sound (stickerAudio) and uploads nothing it does not have to.
 //
-// A sticker whose file left the server is refused. The Neonize bridge asks the
-// phone for the file of a received one first (neonize_bridge/sticker_files.py);
-// here only WhatsApp Web's own download does, when it chooses to.
+// A sticker whose file left the server is refused before anything is sent
+// ('sticker_file_gone'). The route then asks the phone for the file of a
+// received one and sends it again with the new link (`freshPath`), as the
+// Neonize bridge does (neonize_bridge/sticker_files.py).
 export async function stickersRuntime(request) {
   const wpp = globalThis['WPP'];
   const load = (name) => {
@@ -191,6 +192,16 @@ export async function stickersRuntime(request) {
     return stage == null || stage === 'RESOLVED';
   };
 
+  // WhatsApp Web holds one media object per file and marks the link that failed
+  // as off the server, for every model of that file. Its own answer from the
+  // phone (WAWebMediaObject.rmr) changes the link and the mark; so does this.
+  const renewLink = (model, wanted, directPath) => {
+    const entry = prop(model, 'mediaObject')?.entries?.updateEntry?.({
+      deprecatedMms3Url: text(wanted.deprecatedMms3Url) || undefined,
+      encFilehash: text(wanted.encFilehash), directPath });
+    entry?.markWhetherOnServer?.(true);
+  };
+
   const action = request?.action;
   if (action === 'list') {
     const favoriteList = request.kind === 'favorites';
@@ -249,7 +260,9 @@ export async function stickersRuntime(request) {
     }
     const wanted = request.messageId
       ? describe(await message(request.messageId)) : request.sticker || {};
-    let model = modelFrom(wanted);
+    if (request.freshPath) wanted.directPath = request.freshPath;
+    let model = modelFrom(wanted, Boolean(request.freshPath));
+    if (request.freshPath) renewLink(model, wanted, request.freshPath);
     if (!text(model.filehash) || !text(model.mediaKey)) fail('sticker_invalid');
     // The file must be at hand: WhatsApp Web uploads it again when its keys
     // are old (the panel downloads what it shows). A file the server no
@@ -262,7 +275,7 @@ export async function stickersRuntime(request) {
       model = modelFrom(wanted, true);
       atHand = await fetchFile(model);
     }
-    if (!atHand) fail('sticker_not_sendable');
+    if (!atHand) fail('sticker_file_gone');
     const withSound = Boolean(describe(model).stickerAudio);
     let sentId = '';
     const options: any = {

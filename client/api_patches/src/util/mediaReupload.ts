@@ -34,6 +34,23 @@ export function phoneWait(elapsedMs) {
 }
 
 /**
+ * What the phone answers about a message's file: {directPath, mediaKey, type}
+ * of the new upload, or {reason}. `media` is what the caller knows of it.
+ */
+export async function askPhoneForMedia(client, messageId, media, elapsedMs = 0) {
+  const noPort = messageId.replace(/:\d+@/, '@');
+  const ids = Array.from(new Set([noPort, messageId, noPort.split('_').slice(0, 3).join('_')]));
+  const key = media?.mediaKey;
+  await client.page.evaluate(installMediaReuploadInPage);
+  const asked = await client.page.evaluate(askPhoneForMediaInPage, {
+    ids, mediaKey: key && typeof key !== 'string' ? Buffer.from(key).toString('base64') : key || null,
+    type: String(media?.type || '').replace(/Message$/, ''), waitMs: phoneWait(elapsedMs) });
+  if (!asked?.directPath) return { reason: asked?.reason || 'failed' };
+  // without the slash it would become part of the host's name
+  return String(asked.directPath).startsWith('/') ? asked : { reason: 'failed' };
+}
+
+/**
  * {buffer} of a message's file from the phone, or {reason}. `media` is what the
  * caller knows of it (mediaKey, type). Never throws, never logs an id.
  */
@@ -43,16 +60,8 @@ export async function recoverMediaFromPhone(client, messageId, media, logger, el
     return answer;
   };
   try {
-    const noPort = messageId.replace(/:\d+@/, '@');
-    const ids = Array.from(new Set([noPort, messageId, noPort.split('_').slice(0, 3).join('_')]));
-    const key = media?.mediaKey;
-    await client.page.evaluate(installMediaReuploadInPage);
-    const asked = await client.page.evaluate(askPhoneForMediaInPage, {
-      ids, mediaKey: key && typeof key !== 'string' ? Buffer.from(key).toString('base64') : key || null,
-      type: String(media?.type || '').replace(/Message$/, ''), waitMs: phoneWait(elapsedMs) });
-    if (!asked?.directPath) return done({ reason: asked?.reason || 'failed' });
-    // without the slash it would become part of the host's name
-    if (!String(asked.directPath).startsWith('/')) return done({ reason: 'failed' });
+    const asked: any = await askPhoneForMedia(client, messageId, media, elapsedMs);
+    if (!asked.directPath) return done({ reason: asked.reason });
     const response = await axios.get(`https://mmg.whatsapp.net${asked.directPath}`,
       { responseType: 'arraybuffer', timeout: 120000, headers: { origin: 'https://web.whatsapp.com/' } });
     const buffer = openUploaded(Buffer.from(response.data), asked.mediaKey, asked.type);

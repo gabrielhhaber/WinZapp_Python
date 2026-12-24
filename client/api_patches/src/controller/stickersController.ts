@@ -1,4 +1,5 @@
 import type { Request, Response } from 'express';
+import { askPhoneForMedia } from '../util/mediaReupload';
 import { missingReplyQuoteResponse } from '../util/quotedMessagePreflight';
 import { stickersRuntime } from '../util/stickersRuntime';
 
@@ -17,6 +18,9 @@ const KNOWN_ERRORS = new Set([
   'sticker_invalid', 'sticker_not_sendable', 'sticker_send_failed',
   'sticker_unconfirmed', 'quoted_message_not_found',
 ]);
+
+/** The page's answer when nothing was sent because the file is not at hand. */
+const FILE_GONE = 'sticker_file_gone';
 
 function text(value: unknown, max = 512): string {
   return typeof value === 'string' ? value.slice(0, max) : '';
@@ -80,15 +84,36 @@ function page(req: Request) {
   return value && !value.isClosed() ? value : null;
 }
 
+/**
+ * One action in the page. A received sticker whose file left the server is sent
+ * once more with the link the phone answers: the page refuses it before anything
+ * leaves ('sticker_file_gone'), so no sticker goes twice.
+ */
+async function inPage(req: Request, target: any, request: Record<string, unknown>) {
+  const started = Date.now();
+  try {
+    return await target.evaluate(stickersRuntime, request);
+  } catch (error: any) {
+    if (!String(error?.message || '').includes(FILE_GONE)) throw error;
+    const asked: any = request.messageId
+      ? await askPhoneForMedia(req.client, String(request.messageId), { type: 'sticker' },
+        Date.now() - started).catch(() => ({ reason: 'failed' }))
+      : { reason: 'no message' };
+    (req as any).logger?.info?.(`[stickers] expired file: ${asked.directPath ? 'recovered' : asked.reason}`);
+    if (!asked.directPath) throw new Error('sticker_not_sendable');
+    return target.evaluate(stickersRuntime, { ...request, freshPath: asked.directPath });
+  }
+}
+
 async function run(req: Request, res: Response, request: Record<string, unknown>) {
   const target = page(req);
   if (!target) return res.status(503).json({ status: 'error', code: 'stickers_unavailable' });
   try {
-    const response = await target.evaluate(stickersRuntime, request);
+    const response = await inPage(req, target, request);
     return res.status(200).json({ status: 'success', response });
   } catch (error: any) {
     // Native errors can carry numbers and names: only our own codes go out.
-    const message = String(error?.message || '');
+    const message = String(error?.message || '').replace(FILE_GONE, 'sticker_not_sendable');
     // Anything else during a send (the page went away, say) may have come after
     // the sticker left: nobody knows, and saying "not sent" makes two of it.
     const code = [...KNOWN_ERRORS].find((known) => message.includes(known))
