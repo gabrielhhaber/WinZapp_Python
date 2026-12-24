@@ -17,6 +17,7 @@ from core.message_edit import (
     connection_refused,
     response_not_sent,
 )
+from core.forward_copy import post_forward
 from core.forward_fallback import forward_fallback
 from core.link_preview import message_link_preview
 from core.utils import is_voice_message
@@ -416,7 +417,8 @@ class MessageActionsMixin:
         msg_id = msg_key.get("id", "")
         for attempt in range(2):
             try:
-                r = api_post(url, json=payload, headers=headers, timeout=timeout)
+                r = post_forward(api_post, url, payload, source_msg,
+                                 getattr(self, "key", None), headers=headers, timeout=timeout)
                 if r.status_code in (200, 201):
                     logging.info("[forward_message] forwarded %s -> %s (duration expected: %s)%s",
                                  full_id, target_phone, duration_token is not None,

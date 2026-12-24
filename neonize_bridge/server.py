@@ -3491,7 +3491,13 @@ def create_app(folder, fixed=""):
                     s.message_to_forward, serial, keep_voice, keep_preview, fallback,
                     channel_media.is_channel(destination))
                 if msg is not None and not channel_media.is_channel(destination):
-                    msg = await media_links.ready_to_forward(s, msg, serial, in_thread)
+                    alone = len(ids) == 1       # the client's copy is of one message
+                    msg = await media_links.ready_to_forward(
+                        s, msg, serial, in_thread, alone and bool(body.get("localCopy")),
+                        body.get("copy") if alone else "")
+            except media_links.CopyWanted as wanted:
+                return wanted.status, {"status": "error", "message": str(wanted),
+                                       "code": wanted.code}
             except Exception as error:
                 # plaintext media is downloaded and re-uploaded on the way
                 # out, and so is a file WhatsApp's server no longer has; a

@@ -55,10 +55,11 @@ def phone(monkeypatch):
     return phone
 
 
-def _ready(s, message, serialized=SERIAL):
+def _ready(s, message, serialized=SERIAL, **options):
     async def in_thread(function, *args):
         return function(*args)
-    return asyncio.run(media_links.ready_to_forward(s, message, serialized, in_thread))
+    return asyncio.run(media_links.ready_to_forward(
+        s, message, serialized, in_thread, **options))
 
 
 def _server(monkeypatch, has_it):
@@ -103,6 +104,42 @@ def test_the_other_targets_reuse_the_upload_with_their_own_marks(monkeypatch, ph
     assert len(phone.asked) == len(s.client.uploads) == 1
     assert second.directPath == "/v/new.enc" and second.mediaKey == b"n" * 32
     assert not second.PTT and not second.streamingSidecar
+
+
+def _copied(data):
+    import base64
+    import hashlib
+    return (_media("audioMessage", fileSHA256=hashlib.sha256(data).digest()),
+            base64.b64encode(data).decode())
+
+
+def test_a_copy_of_the_client_is_wanted_only_when_the_file_is_gone(monkeypatch, phone):
+    s = N(client=_Client())
+    _server(monkeypatch, True)
+    _ready(s, _media(), offered=True)
+    _server(monkeypatch, False)
+    with pytest.raises(media_links.CopyWanted):
+        _ready(s, _media(), offered=True)
+    assert phone.asked == [] and s.client.downloads == 0
+
+
+def test_the_clients_copy_is_uploaded_and_the_phone_is_left_alone(monkeypatch, phone):
+    _server(monkeypatch, False)
+    s, (message, copy) = N(client=_Client()), _copied(b"kept here")
+    audio = _ready(s, message, copy=copy).audioMessage
+    assert s.client.uploads == [(b"kept here", "MediaAudio")] and phone.asked == []
+    assert audio.directPath == "/v/new.enc"
+    # the next target needs no copy: the upload is remembered
+    again = _ready(s, _media("audioMessage"), offered=True).audioMessage
+    assert again.directPath == "/v/new.enc" and len(s.client.uploads) == 1
+
+
+@pytest.mark.parametrize("copy", ["b3V0cm8=", "not base64!"])
+def test_a_copy_that_is_not_the_messages_file_is_never_sent(monkeypatch, phone, copy):
+    _server(monkeypatch, False)
+    s = N(client=_Client())
+    _ready(s, _copied(b"kept here")[0], copy=copy)
+    assert [data for data, _ in s.client.uploads] == [b"from the phone"]
 
 
 def test_a_remembered_upload_is_dropped_after_a_while(monkeypatch, phone):

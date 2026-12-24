@@ -10,15 +10,20 @@ received stickers *within* it answered 404 or 410. The date decides nothing;
 the server is asked.
 
 - the server has the file: the message goes as it is, nothing is downloaded;
-- it does not: the account's phone is asked for it (media_retry.py) and it is
-  uploaded again, under a new key;
-- the phone cannot give it: the error is raised and nothing is sent.
+- it does not: the copy the client kept, when it has one, is uploaded again
+  under a new key (`CopyWanted` asks for it; client/core/forward_copy.py);
+- there is no such copy: the account's phone is asked for the file
+  (media_retry.py), which is uploaded the same way. What the phone sends is
+  often encrypted under a key it tells no linked device: 12 of 12 on that
+  account, and WhatsApp Web fails too (issue #1254). Hence the copy first;
+- nobody can give it: the error is raised and nothing is sent.
 
 The stored original keeps its own key and link: the phone encrypts its answer to
 a later request with that key. The new upload is remembered in memory for a
 while instead, for the other targets of the same forward.
 """
 import base64
+import hashlib
 import logging
 import time
 from collections import OrderedDict
@@ -46,6 +51,12 @@ KEYED_FIELDS = (
 
 #: re-uploads remembered per session, and for how long
 KEPT, KEPT_SECONDS = 32, 3600
+
+
+class CopyWanted(Exception):
+    """The file is gone and the client said it kept a copy: it is asked for it."""
+
+    status, code = 409, "media_copy_wanted"
 
 
 def is_gone(error) -> bool:
@@ -124,9 +135,20 @@ def _remembered(s):
     return kept
 
 
-async def ready_to_forward(s, message, serialized, in_thread):
+def same_file(media, copy) -> bytes:
+    """The bytes of `copy` (base64) when they are the file of `media`, else b""."""
+    from chat_sending import base64_data
+    try:
+        data, _ = base64_data(copy)
+    except ValueError:
+        return b""
+    return data if hashlib.sha256(data).digest() == media.fileSHA256 else b""
+
+
+async def ready_to_forward(s, message, serialized, in_thread, offered=False, copy=""):
     """`message` (changed in place), the forward of the stored message
-    `serialized`, pointing to a file that can be downloaded."""
+    `serialized`, pointing to a file that can be downloaded. `offered`: the
+    client has a copy of the file; `copy`: that copy, in base64."""
     field = msgmap.media_field(message)
     media = getattr(message, field) if field in MMS else None
     if media is None or not media.mediaKey or "@newsletter" in serialized:
@@ -142,14 +164,22 @@ async def ready_to_forward(s, message, serialized, in_thread):
         return message
     if await in_thread(served, s.client, field, media):
         return message
-    data, from_phone = await fetch(s, message, serialized, in_thread)
-    if not from_phone:
-        return message
+    data = await in_thread(same_file, media, copy) if copy else b""
+    source = "client's copy"
+    if not data:
+        if copy:
+            log.info("media link: the client's copy is not the message's file")
+        elif offered:
+            raise CopyWanted("the file is gone: send the copy")
+        source = "phone"
+        data, from_phone = await fetch(s, message, serialized, in_thread)
+        if not from_phone:
+            return message
     await in_thread(upload_again, s.client, field, media, data)
-    log.info("media link: %s was gone; uploaded again", MMS[field])
-    copy = type(media)()
-    copy.CopyFrom(media)
-    kept[serialized] = (now, copy)
+    log.info("media link: %s was gone; uploaded again from the %s", MMS[field], source)
+    renewed = type(media)()
+    renewed.CopyFrom(media)
+    kept[serialized] = (now, renewed)
     kept.move_to_end(serialized)
     while len(kept) > KEPT:
         kept.popitem(last=False)

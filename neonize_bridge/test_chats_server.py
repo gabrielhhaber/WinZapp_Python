@@ -854,6 +854,32 @@ async def test_forwarding_a_photo_whose_file_is_gone_uploads_the_phones_copy(
 
 
 @pytest.mark.asyncio
+async def test_forwarding_a_file_that_is_gone_takes_the_copy_the_client_offered(
+        tmp_path, sessions, monkeypatch):
+    import base64
+    import hashlib
+
+    import media_links
+    monkeypatch.setattr(media_links, "served", lambda *a: False)
+    bridge = await _open(tmp_path, sessions)
+    try:
+        body = _old_photo(bridge, "OLD")
+        photo = Message.FromString(bridge.s.db.media_record("OLD"))
+        photo.imageMessage.fileSHA256 = hashlib.sha256(b"kept here").digest()
+        bridge.s.db.set_media_record("OLD", photo.SerializeToString())
+        status, answer = await bridge.post("forward-messages", {**body, "localCopy": True})
+        assert (status, answer["code"]) == (409, "media_copy_wanted")
+        assert bridge.fake.sent == []
+        status, _ = await bridge.post("forward-messages", {
+            **body, "copy": base64.b64encode(b"kept here").decode()})
+        assert status == 200 and bridge.fake.uploads[0][0] == b"kept here"
+        assert bridge.fake.sent[0][1].imageMessage.directPath == "/v/upload/1"
+        assert bridge.fake.downloads == []
+    finally:
+        await bridge.http.close()
+
+
+@pytest.mark.asyncio
 @pytest.mark.parametrize("name,answer", [("MediaGone", (410, "media_gone_from_phone")),
                                          ("PhoneDidNotAnswer", (504, "media_retry_no_answer"))])
 async def test_forwarding_a_file_nobody_has_sends_nothing_and_says_why(
