@@ -13,9 +13,9 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-// WinZapp's copy of the upstream test: a start that fails after its browser
-// opened leaves the browser to the next start, which closes it
-// (launchWithStaleBrowserRecovery() in createSessionUtil.ts).
+// WinZapp's copy of the upstream test: a browser that opened and could not be
+// closed after a failed start does not hold the session in ERROR, because the
+// next start finds it (launchWithStaleBrowserRecovery() in createSessionUtil.ts).
 import CreateSessionUtil from '../../util/createSessionUtil';
 import { clientsArray } from '../../util/sessionUtil';
 
@@ -251,17 +251,46 @@ describe('CreateSessionUtil initialization ownership', () => {
     }
   );
 
-  it('allows a retry when listener setup fails after the browser opened', async () => {
+  const browser = (close = jest.fn().mockResolvedValue(undefined)) => ({
+    page: { on: jest.fn(), evaluate: jest.fn(), browser: () => undefined },
+    close,
+  });
+
+  it.each([
+    ['closes', () => jest.fn().mockResolvedValue(undefined)],
+    ['does not close', () => jest.fn().mockRejectedValue(new Error('Browser close failed'))],
+  ])('a browser that %s when listener setup fails gives way to the next start’s', async (_name, close) => {
     const { create, req, util } = setup();
-    const runtime = { close: jest.fn().mockResolvedValue(undefined) };
-    create.mockResolvedValue(runtime);
-    util.start = jest
-      .fn()
-      .mockRejectedValue(new Error('Listener setup failed'));
+    const first = browser(close());
+    const second = browser();
+    create.mockResolvedValueOnce(first).mockResolvedValueOnce(second);
+    (util.start as jest.Mock).mockRejectedValueOnce(new Error('Listener setup failed'));
     await util.createSessionUtil(req, clientsArray, 'stale');
-    expect((clientsArray as any).stale.status).toBe('CLOSED');
+    expect(first.close).toHaveBeenCalledTimes(1);
+    expect((clientsArray as any).stale).toEqual({ status: null, session: 'stale' });
     await util.createSessionUtil(req, clientsArray, 'stale');
     expect(create).toHaveBeenCalledTimes(2);
+    expect((clientsArray as any).stale.page).toBe(second.page);
+    await (clientsArray as any).stale.close();
+    expect(second.close).toHaveBeenCalledTimes(1);
+    expect(first.close).toHaveBeenCalledTimes(1);
+  });
+
+  it('no other start opens the profile while a failed browser is closing', async () => {
+    const { create, req, util } = setup();
+    let closed: any;
+    const first = browser(jest.fn(() => new Promise((resolve) => { closed = resolve; })) as any);
+    create.mockResolvedValueOnce(first);
+    (util.start as jest.Mock).mockRejectedValueOnce(new Error('Listener setup failed'));
+    const failing = util.createSessionUtil(req, clientsArray, 'stale');
+    while (!closed) await new Promise((resolve) => setImmediate(resolve));
+    await util.createSessionUtil(req, clientsArray, 'stale');
+    expect(create).toHaveBeenCalledTimes(1);
+    // a session closed for good meanwhile is not put back
+    delete (clientsArray as any).stale;
+    closed();
+    await failing;
+    expect((clientsArray as any).stale).toBeUndefined();
   });
 
   it('does not call a session that had connected closed when a listener fails', async () => {
@@ -282,7 +311,9 @@ describe('CreateSessionUtil initialization ownership', () => {
       (clientsArray as any).stale = undefined;
       return lateClient;
     });
-    await util.createSessionUtil(req, clientsArray, 'stale');
+    const res = { headersSent: false, status: jest.fn().mockReturnThis(), json: jest.fn() };
+    await util.createSessionUtil(req, clientsArray, 'stale', res);
+    expect(res.json).toHaveBeenCalledWith(expect.objectContaining({ status: false }));
     expect(lateClient.close).toHaveBeenCalledTimes(1);
     expect((clientsArray as any).stale).toBeUndefined();
     expect(util.start).not.toHaveBeenCalled();
@@ -294,8 +325,8 @@ describe('CreateSessionUtil initialization ownership', () => {
     util.exportPhoneCode = jest.fn();
     const runtime = { close: jest.fn().mockResolvedValue(undefined) };
     create.mockImplementation(async (options: any) => {
-      const owner = { status: 'ERROR', session: 'stale' };
-      (clientsArray as any).stale = owner;
+      const owner = (clientsArray as any).stale;
+      owner.status = 'ERROR';
       options.catchQR('qr', '', 1, 'code');
       options.catchLinkCode('phone-code');
       options.statusFind('autocloseCalled');

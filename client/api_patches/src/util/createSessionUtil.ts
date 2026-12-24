@@ -130,6 +130,26 @@ function forceKillBrowserProcess(page: any, logger?: any): boolean {
   }
 }
 
+/** Closes the browser of a start that failed after it opened. Bounded: a page
+ * that no longer answers must not keep the session from starting again. One
+ * that does not close is killed, and a leftover is found by the next start
+ * (launchWithStaleBrowserRecovery()). */
+async function closeFailedBrowser(client: any, logger?: any): Promise<void> {
+  let timer: any;
+  try {
+    await Promise.race([
+      client.close(),
+      new Promise((_, reject) => {
+        timer = setTimeout(() => reject(new Error('close timed out')), 10000);
+      }),
+    ]);
+  } catch (e) {
+    forceKillBrowserProcess(client.page, logger);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /**
  * Best-effort fallback: kill whatever process (Chrome + its children) has
  * this session's userDataDir on its command line, used when there is no
@@ -925,8 +945,11 @@ export default class CreateSessionUtil {
       // the next one by its number: a browser left over from it must not show
       // its QR code, or its state, as the newer one's.
       const attempt = (client._startAttempt = (client._startAttempt || 0) + 1);
+      // ERROR is what a failed cleanupSession() leaves on this same object: the
+      // session was being closed.
       const isOver = () =>
         client._startAttempt !== attempt ||
+        client.status === 'ERROR' ||
         (clientsArray[session] !== undefined && clientsArray[session] !== client);
       client.status = 'INITIALIZING';
       (client as any).syncing = false;
@@ -1287,13 +1310,19 @@ export default class CreateSessionUtil {
       // The session was closed, or started again, while this browser was
       // opening: it must neither come back to life nor take the newer one's
       // place. Its own browser is the only one closed here.
-      if (clientsArray[session] !== client) {
+      if (clientsArray[session] !== client || client.status === 'ERROR') {
         req.logger?.warn?.(
           `[${session}] this start was cancelled or superseded — closing its browser.`
         );
         try {
           await wppClient.close();
         } catch (e) {}
+        if (res && !res.headersSent) {
+          res.status(200).json({
+            status: false,
+            message: 'Session closed during initialization',
+          });
+        }
         return;
       }
 
@@ -1402,11 +1431,23 @@ export default class CreateSessionUtil {
         clientsArray[session] === failed &&
         failed.status === 'INITIALIZING'
       ) {
-        failed.status = 'CLOSED';
-        failed.qrcode = null;
+        if (typeof failed.close === 'function') {
+          // The browser had opened. Its object must not stay in the slot: the
+          // next start copies what is there over the new browser's, page
+          // included, and every call would go to the dead one. Until it is
+          // closed the status stays, so no other start opens the same profile.
+          // What is left is a session never started (getClient()): one with a
+          // status and no page makes closeAllSessions() refuse a backup.
+          await closeFailedBrowser(failed, req.logger);
+          if (clientsArray[session] !== failed) return;
+          clientsArray[session] = { status: null, session } as any;
+        } else {
+          failed.status = 'CLOSED';
+          failed.qrcode = null;
+        }
         req.logger?.warn?.(
           `[${session}] session start failed before it reached a real state — ` +
-            `status reset to CLOSED so the next /start-session can run.`
+            `status reset so the next /start-session can run.`
         );
       }
     }
