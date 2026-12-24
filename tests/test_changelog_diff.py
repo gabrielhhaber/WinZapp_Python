@@ -165,7 +165,7 @@ NOVITÀ
         assert diff.compare(self.ENGLISH, self.ITALIAN) == ([], [])
 
     def test_nor_when_the_locale_keeps_the_english_headings(self):
-        # as the Arabic notes do
+        # as the Arabic notes did
         after = self.ITALIAN.replace("NOVITÀ", "WHAT'S NEW").replace("CORREZIONI", "FIXES")
         assert diff.compare(self.ENGLISH, after) == ([], [])
 
@@ -178,6 +178,18 @@ NOVITÀ
             (diff.ADDED, "Stickers open again."),
             (diff.REMOVED, "Typing an emoji no longer moves the cursor."),
         }
+
+    def test_an_introduction_rewritten_with_new_items_in_every_list_is_news(self):
+        # the introduction is then the only section with as many items as before
+        old = diff.parse(self.ENGLISH)[0]
+        rewritten = "Highlights: polls, stickers and a new window."
+        after = self.ENGLISH.replace(old.sections[0][1][0], rewritten)
+        added = {}
+        for heading, _items in old.sections[1:]:
+            added[heading] = f"Something else that is new, in {heading.lower()}."
+            after = after.replace(f"{heading}\n", f"{heading}\n\n- {added[heading]}\n", 1)
+        _fresh, changes = diff.compare(self.ENGLISH, after)
+        assert {c.text for c in changes if c.kind != diff.REMOVED} == {rewritten, *added.values()}
 
     def test_what_did_change_in_a_half_translated_version_still_is(self):
         # only the headings were in English; an item was reworded, one is new
