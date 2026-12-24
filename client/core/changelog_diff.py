@@ -129,20 +129,12 @@ def _by_heading(version):
 
 def _translated(old, new) -> bool:
     """Whether `old` is the version still in English and `new` its translation:
-    its headings changed language, or, where the locale keeps them in English,
-    most of all its items did (not only of the ones that can be paired: an
-    introduction rewritten while both lists grew is the only pair left)."""
+    its headings changed language. A locale whose items are translated under
+    headings left in English would read as news: translate both together."""
     before = {heading for heading, _items in old.sections}
     after = {heading for heading, _items in new.sections}
-    if len(old.sections) != len(new.sections) or not before & ENGLISH_HEADINGS:
-        return False
-    if not after & ENGLISH_HEADINGS:
-        return True
-    pairs = [_is_translation(was, now, before, after)
-             for (_old, before), (_new, after) in zip(old.sections, new.sections)
-             if len(before) == len(after)
-             for was, now in zip(before, after)]
-    return sum(pairs) * 2 > sum(len(items) for _heading, items in new.sections)
+    return (len(old.sections) == len(new.sections) and bool(before & ENGLISH_HEADINGS)
+            and not after & ENGLISH_HEADINGS)
 
 
 def _in_the_new_language(old, new):

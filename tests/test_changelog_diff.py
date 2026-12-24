@@ -164,10 +164,15 @@ NOVITÀ
     def test_it_is_not_reported(self):
         assert diff.compare(self.ENGLISH, self.ITALIAN) == ([], [])
 
-    def test_nor_when_the_locale_keeps_the_english_headings(self):
-        # as the Arabic notes did
-        after = self.ITALIAN.replace("NOVITÀ", "WHAT'S NEW").replace("CORREZIONI", "FIXES")
-        assert diff.compare(self.ENGLISH, after) == ([], [])
+    def test_the_english_notes_are_never_taken_for_a_translation(self):
+        # a version just opened: its only item, or all its texts, replaced
+        before = "V2.2.0.0\n\nPolls arrive.\n\nFIXES\n\n- The chat list keeps its place.\n"
+        fix = before.replace("The chat list keeps its place.", "Sounds play once again.")
+        both = fix.replace("Polls arrive.", "Several smaller corrections.")
+        for after, texts in ((fix, {"Sounds play once again."}),
+                             (both, {"Sounds play once again.", "Several smaller corrections."})):
+            _fresh, changes = diff.compare(before, after)
+            assert {c.text for c in changes if c.kind != diff.REMOVED} == texts
 
     def test_an_item_added_on_top_and_one_removed_of_the_english_notes_is_news(self):
         # every item changes place, none changes language
