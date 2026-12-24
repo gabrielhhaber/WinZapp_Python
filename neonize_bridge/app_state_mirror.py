@@ -121,8 +121,10 @@ class Mirror:
                      int(time.time())))
             self._conn.commit()
 
-    def full_sync_starting(self, collection):
-        """Forgets what a full sync that never completed had re-sent."""
+    def full_sync_failed(self, collection):
+        """Forgets what a full sync that did not complete had re-sent. Called when
+        whatsmeow says one failed, and before a download asked for here: one that
+        lacked an app state key ends without saying anything."""
         with self._lock:
             self._full_seen.pop(collection, None)
 
@@ -206,7 +208,7 @@ class _Download:
 
     def run(self):
         try:
-            mirror_of(self._s).full_sync_starting(self._collection)
+            mirror_of(self._s).full_sync_failed(self._collection)
             self.ok = bool(self._s.repair_collection(self._collection, force=True))
         except Exception:
             log.exception("app state: download of %s", self._collection)
@@ -292,6 +294,10 @@ def register_events(cli, s):
             # report of stale labels, lists or settings can be traced to it
             log.warning("app state sync error in collection %s (full sync: %s)",
                         e.Name, bool(e.FullSync))
+            # Whoever asked for it (a repair, whatsmeow itself): what it had
+            # re-sent must not protect an entry removed before the next one.
+            if e.FullSync:
+                mirror.full_sync_failed(e.Name)
 
     @cli.event(nev.AppStateMutationEv)
     def _mutation(c, e):

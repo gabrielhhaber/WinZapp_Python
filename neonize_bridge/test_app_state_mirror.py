@@ -345,6 +345,26 @@ def test_a_collection_that_fails_to_sync_is_logged(monkeypatch, tmp_path, caplog
     assert "regular_low" in caplog.text and "full sync: True" in caplog.text
 
 
+@pytest.mark.parametrize("full, left", [(True, []), (False, [["label_edit", "1"]])])
+def test_a_full_sync_that_failed_protects_nothing_from_the_next(monkeypatch, tmp_path, full, left):
+    """A repair or whatsmeow's own full sync, not only the seeding download. An
+    ordinary sync that failed says nothing about a full one that is running."""
+    events = types.ModuleType("neonize.events")
+    events.AppStateMutationEv = type("AppStateMutationEv", (), {})
+    events.AppStateSyncErrorEv = type("AppStateSyncErrorEv", (), {})
+    package = types.ModuleType("neonize")
+    package.events = events
+    monkeypatch.setitem(sys.modules, "neonize", package)
+    monkeypatch.setitem(sys.modules, "neonize.events", events)
+    cli, s = _Cli(), N(folder=str(tmp_path), name="session")
+    asm.register_events(cli, s)
+    m = asm.mirror_of(s)
+    m.apply("regular", ["label_edit", "1"], 3, False, b"x", full_sync=True)
+    cli.handlers[events.AppStateSyncErrorEv](cli, N(Name="regular", FullSync=full, Error="x"))
+    s.app_state_synced("regular")
+    assert [index for index, _, _ in m.entries("label_edit")] == left
+
+
 def test_an_older_build_registers_nothing(monkeypatch, tmp_path):
     events = types.ModuleType("neonize.events")
     package = types.ModuleType("neonize")

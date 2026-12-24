@@ -18,8 +18,9 @@ download as before and, only when it failed with an expired-link answer,
 asks the phone, waits for its answer (`TIMEOUT`), opens it and downloads again
 from the new path. A phone that no longer has the file answers "not found", and
 the error then carries a 404 so `transfers.status_for_download_error` answers
-410 (the client remembers the media as expired). Any other failure is raised
-as it was. A build without the calls (an older neonize) never retries.
+410 (the client remembers the media as expired). A request that never left (the
+session stopped meanwhile) is `PhoneNotAsked`, a 500: the media may still be on
+the phone. Any other failure is raised as it was. A build without the calls (an older neonize) never retries.
 
 Pure functions at the top (tested in test_media_retry.py). Nothing here logs a
 JID, a name or a key.
@@ -70,6 +71,12 @@ class PhoneDidNotAnswer(RuntimeError):
     the media as expired)."""
 
     code = "media_retry_no_answer"
+
+
+class PhoneNotAsked(RuntimeError):
+    """The request never left: the session stopped, or is not connected. That
+    says nothing about the media, so the route answers 500, never the 410 of
+    the expired link that led here."""
 
 
 class RetriedUnreadable(RuntimeError):
@@ -348,7 +355,7 @@ def ask_phone(client, answers, parsed, media, timeout=TIMEOUT):
     try:
         sent = client.send_media_retry(retry_request(parsed, media_key))
         if sent.get("error"):
-            raise RuntimeError("media retry not sent")
+            raise PhoneNotAsked("media retry not sent")
         if not slot["event"].wait(timeout):
             raise PhoneDidNotAnswer("the phone did not answer the media retry")
         opened = client.decrypt_media_retry(decrypt_request(slot["answer"], media_key))
@@ -369,17 +376,20 @@ def ask_phone(client, answers, parsed, media, timeout=TIMEOUT):
 
 async def _ask(loop, s, answers, parsed, media, error, timeout):
     """`ask_phone` on a worker thread. A failure that is not the phone's own
-    "gone" or "no answer" gives up with the download's original `error`."""
+    "gone" or "no answer", nor a session that is not there to ask, gives up with
+    the download's original `error`."""
     try:
         return await loop.run_in_executor(
             None, ask_phone, s.client, answers, parsed, media, timeout)
     except MediaGone:
         raise
-    except PhoneDidNotAnswer as retry_error:
+    except (PhoneDidNotAnswer, PhoneNotAsked) as retry_error:
         log.info("media retry gave up: %s", retry_error)
         raise
     except Exception as retry_error:
         log.info("media retry gave up: %s", retry_error)
+        if s.client is None or _NO_CLIENT in str(retry_error).lower():
+            raise PhoneNotAsked("the session stopped during the media retry") from error
         raise error
 
 
@@ -399,8 +409,11 @@ async def recover_async(s, message, msgid, download, error):
     answers = getattr(s, "media_retries", None)
     parsed = parse_serialized(msgid)
     media = media_of(message)
-    if (answers is None or parsed is None or media is None
-            or not is_expired_error(error) or not has_retry(s.client)):
+    if answers is None or parsed is None or media is None or not is_expired_error(error):
+        raise error
+    if s.client is None:
+        raise PhoneNotAsked("the session stopped before the media retry") from error
+    if not has_retry(s.client):
         raise error
     log.info("media retry: asking the phone")
     started = _clock()

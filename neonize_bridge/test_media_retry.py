@@ -167,6 +167,27 @@ def test_a_failed_retry_keeps_the_original_error():
         assert raised.value is original
 
 
+@pytest.mark.parametrize("stops", ["before", "raises", "answers", "during"])
+def test_a_session_that_stopped_is_not_an_expired_media(stops):
+    """The client remembers a 410 for good, and nobody asked the phone."""
+    import transfers
+    s, client = session_with({"result": "SUCCESS", "direct_path": "/new"})
+    if stops == "before":
+        s.client = None
+    elif stops == "answers":
+        client.send = {"error": "client not found"}
+    else:
+        def send(request):
+            if stops == "during":
+                s.client = None
+                raise AttributeError("no such client")
+            raise RuntimeError("client not found for the given uuid")
+        client.send_media_retry = send
+    with pytest.raises(media_retry.PhoneNotAsked) as raised:
+        run(s, image(), downloads([RuntimeError("404 not found")]))
+    assert transfers.status_for_download_error(raised.value) == 500
+
+
 def test_a_real_fault_is_not_retried():
     s, client = session_with({"result": "SUCCESS", "direct_path": "/new"})
     with pytest.raises(RuntimeError):
