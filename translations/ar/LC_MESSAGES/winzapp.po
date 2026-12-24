@@ -14302,7 +14302,7 @@ msgstr "إرسال كمستند"
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "pasted_audio_label"
 msgid "Audio files &pasted into the message field (Ctrl+V)"
-msgstr "ملفات صوتية مضغوطة &في حقل الرسالة (Ctrl+V)"
+msgstr "ملفات صوتية ملصقة &في حقل الرسالة (Ctrl+V)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/status_panel.py
 #: client/status_tab/status_voice.py
