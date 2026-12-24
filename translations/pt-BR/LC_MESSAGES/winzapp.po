@@ -20259,7 +20259,8 @@ msgstr "Esta figurinha não pode ser enviada"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "sticker_error_quote_missing"
 msgid "The quoted message was not found, so the sticker was not sent"
-msgstr "A mensagem citada não foi encontrada, por isso a figurinha não foi enviada"
+msgstr ""
+"A mensagem citada não foi encontrada, por isso a figurinha não foi enviada"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "sticker_error_recent"
@@ -20346,6 +20347,11 @@ msgctxt "sticker_pack_count"
 msgid "stickers: {count}"
 msgstr "figurinhas: {count}"
 
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/sticker_picker.py
+msgctxt "sticker_pack_part_animated"
+msgid "animated"
+msgstr "animado"
+
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "sticker_pack_show"
 msgid "See the stickers"
@@ -20356,8 +20362,7 @@ msgctxt "sticker_part_ai"
 msgid "made with AI"
 msgstr "feita com IA"
 
-#: translations/en-US/LC_MESSAGES/winzapp.po client/core/sticker_picker.py
-#: client/core/stickers.py
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/stickers.py
 msgctxt "sticker_part_animated"
 msgid "animated"
 msgstr "animada"

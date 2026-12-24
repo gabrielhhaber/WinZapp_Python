@@ -3,6 +3,9 @@
 import base64
 from urllib.parse import parse_qsl, urlsplit
 
+import pytest
+
+from core import sticker_store
 from core.sticker_store import parse_pack, parse_packs, store_url
 
 KEY32 = base64.b64encode(b"k" * 32).decode()
@@ -24,8 +27,7 @@ def test_the_pack_list_leaves_premium_packs_out():
             {"sticker-pack-id": "Gold", "name": "Gold", "premium_sticker_count": 4},
             {"name": "no id"}, "junk"]
     assert parse_packs(data) == [{"id": "Grumpy", "name": "Grumpy", "publisher": "WhatsApp",
-                                  "description": "", "animated": False, "lottie": True,
-                                  "size": 303735}]
+                                  "description": "", "animated": False, "lottie": True}]
     assert parse_packs({"error": 1}) == []
 
 
@@ -66,3 +68,53 @@ def test_a_store_sticker_with_sound_brings_its_sound():
 def test_a_broken_answer_has_no_stickers():
     assert parse_pack(None) == []
     assert parse_pack([{"stickers": "x"}]) == []
+
+
+class _Web:
+    """requests.get, answering `body` in pieces."""
+
+    def __init__(self, monkeypatch, body):
+        import requests
+        self.urls, self.body, self.read = [], body, 0
+        monkeypatch.setattr(requests, "get", self.get)
+        monkeypatch.setattr(sticker_store, "_packs_kept", (None, 0.0, ()))
+
+    def get(self, url, timeout, stream):
+        self.urls.append(url)
+        return self
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_exc):
+        return False
+
+    def raise_for_status(self):
+        pass
+
+    def iter_content(self, size):
+        for start in range(0, len(self.body), size):
+            self.read += size
+            yield self.body[start:start + size]
+
+
+def test_the_pack_list_is_kept_for_the_next_opening(monkeypatch):
+    web = _Web(monkeypatch, b'[{"sticker-pack-id": "P", "name": "Cats"}]')
+    clock = [1000.0]
+    monkeypatch.setattr(sticker_store.time, "monotonic", lambda: clock[0])
+    first = sticker_store.fetch_packs("pt-BR")
+    first.append("changed by the caller")
+    assert [p["id"] for p in sticker_store.fetch_packs("pt-PT")] == ["P"]
+    assert len(web.urls) == 1
+    sticker_store.fetch_packs("es-ES")
+    clock[0] += sticker_store.PACKS_KEPT_SECONDS + 1
+    sticker_store.fetch_packs("es-ES")
+    assert len(web.urls) == 3
+
+
+def test_an_answer_too_large_is_given_up_before_it_is_all_read(monkeypatch):
+    monkeypatch.setattr(sticker_store, "MAX_ANSWER_BYTES", 100_000)
+    web = _Web(monkeypatch, b" " * 1_000_000)
+    with pytest.raises(ValueError):
+        sticker_store.fetch_packs("en")
+    assert web.read < 200_000

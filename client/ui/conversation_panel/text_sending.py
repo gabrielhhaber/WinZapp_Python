@@ -414,6 +414,18 @@ class TextSendingMixin:
             normalize=getattr(mw, "_normalize_jid", lambda j: j),
             lid_to_phone=getattr(mw, "_lid_to_phone", {}))
 
+    def _append_pending_row(self, virtual_msg: dict):
+        """Show a message chosen in a window as the last row, unless a
+        notification opened another chat behind that window."""
+        if (self.conversation or {}).get("remoteJid") != virtual_msg["key"]["remoteJid"]:
+            return
+        self._clear_empty_placeholder()
+        self._sorted_messages.append(virtual_msg)
+        append_message_row(self, self._render_message_line(virtual_msg))
+        last = message_row_count(self) - 1   # the row just sent, not the typing row
+        if last >= 0:
+            self.messages_list.EnsureVisible(last)
+
     def _register_virtual_msg(self, virtual_msg: dict):
         """
         Add a just-sent virtual message to the chat's records dict so that

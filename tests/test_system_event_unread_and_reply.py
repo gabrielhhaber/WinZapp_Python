@@ -166,6 +166,7 @@ class _Stub:
     _is_system_event = staticmethod(ConversationsPanel._is_system_event)
     _sender_label = ConversationsPanel._sender_label
     _reply_refused = ConversationsPanel._reply_refused
+    _enter_reply_mode = ConversationsPanel._enter_reply_mode
     _reply_label = ConversationsPanel._reply_label
     _refuse_when_send_blocked = ConversationsPanel._refuse_when_send_blocked
     _focus_composer = ConversationsPanel._focus_composer

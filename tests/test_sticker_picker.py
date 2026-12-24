@@ -12,8 +12,9 @@ import main_window.sticker_api as sticker_api
 import ui.conversation_panel.sticker_sending as sticker_sending
 from core.sticker_picker import (
     FAVORITES, RECENT, answer_list, error_key, favorite_hashes, is_favorite, pack_label,
-    source_at, source_key, source_labels, sticker_rows, with_favorite, without,
+    row_to_select, source_at, source_key, source_labels, sticker_rows, with_favorite, without,
 )
+from main_window.sending import SendingMixin
 from main_window.sticker_api import StickerApiMixin, StickerError
 from ui.conversation_panel.sticker_sending import StickerSendingMixin, sticker_menu_keys
 
@@ -40,7 +41,7 @@ PACKS = [{"id": "p1", "name": "Cats", "publisher": "WhatsApp", "animated": True}
 def test_the_sources_are_favorites_recent_then_each_pack():
     assert source_labels(PACKS, I18N) == [
         "sticker_favorites", "sticker_recent",
-        "Cats, by WhatsApp, sticker_part_animated", "sticker_pack"]
+        "Cats, by WhatsApp, sticker_pack_part_animated", "sticker_pack"]
     assert source_at(0, PACKS) == FAVORITES
     assert source_at(1, PACKS) == RECENT
     assert source_at(2, PACKS) is PACKS[0]
@@ -54,6 +55,15 @@ def test_rows_say_the_emojis_or_the_number():
     rows = sticker_rows([_sticker(emojis=["😀"]), _sticker("b")], I18N)
     assert rows[0].startswith("😀")
     assert rows[1].startswith("sticker 2")
+
+
+def test_the_same_sticker_stays_selected_wherever_it_went():
+    rows = [_sticker("a"), _sticker("b"), _sticker("c")]
+    assert row_to_select(rows, _hash("c"), 0) == 2
+    assert row_to_select(rows, _hash("gone"), 1) == 1
+    assert row_to_select(rows, _hash("gone"), 9) == 2
+    assert row_to_select(rows, None, -1) == 0
+    assert row_to_select([], _hash("a"), 4) == 0
 
 
 def test_favorites_follow_each_change():
@@ -100,7 +110,15 @@ class Window(StickerApiMixin):
         return jid.replace("@s.whatsapp.net", "@c.us")
 
     def _serialize_msg_id(self, chat, key, full=None):
+        chat = chat.replace("@s.whatsapp.net", "@c.us")
         return f"{str(key.get('fromMe', False)).lower()}_{chat}_{key['id']}"
+
+    _serialize_quoted_id = SendingMixin._serialize_quoted_id
+    _legacy_phone_for_send = SendingMixin._legacy_phone_for_send
+    _lid_to_phone = {"7@lid": "1@s.whatsapp.net"}
+
+    def _is_self_jid(self, jid):
+        return False
 
 
 class _Calls(list):
@@ -136,6 +154,42 @@ def test_a_descriptor_is_sent_quoting_the_reply(calls):
     assert (method, path) == ("POST", "send")
     assert payload == {"phone": "1@c.us", "isGroup": False, "isNewsletter": False,
                        "sticker": _sticker(), "quotedMessageId": "true_1@c.us_Q1"}
+
+
+def test_a_group_message_quoted_in_a_private_chat_keeps_its_own_chat(calls):
+    """Reply privately: looked up in the private chat it was never found."""
+    quoted = {"key": {"id": "G1", "remoteJid": "1203@g.us", "participant": "1@s.whatsapp.net"}}
+    Window().send_sticker("1@s.whatsapp.net", sticker=_sticker(), quoted=quoted)
+    assert calls[0][2]["quotedMessageId"] == "false_1203@g.us_G1"
+
+
+def _answers(calls, monkeypatch, *answers):
+    waiting = list(answers)
+
+    def post(url, json=None, **_kwargs):
+        calls.append(dict(json))
+        return waiting.pop(0)
+    monkeypatch.setattr(sticker_api, "api_post", post)
+
+
+def test_an_unknown_lid_chat_is_tried_by_its_number(calls, monkeypatch):
+    unknown = _Response(404, {"status": "error", "code": "sticker_chat_not_found"})
+    _answers(calls, monkeypatch, unknown, _Response(200, {"status": "success", "response": {}}))
+    Window().send_sticker("7@lid", sticker=_sticker())
+    assert [body["phone"] for body in calls] == ["7@lid", "1@c.us"]
+
+
+@pytest.mark.parametrize("target,status,code", [
+    ("7@lid", 422, "sticker_not_sendable"), ("7@lid", 503, "sticker_unconfirmed"),
+    ("7@lid", 404, ""),                      # not connected
+    ("9@lid", 404, "sticker_chat_not_found"),       # its number is not known
+    ("1203@g.us", 404, "sticker_chat_not_found"),
+])
+def test_nothing_else_is_sent_twice(calls, monkeypatch, target, status, code):
+    _answers(calls, monkeypatch, _Response(status, {"status": "error", "code": code}))
+    with pytest.raises(StickerError) as raised:
+        Window().send_sticker(target, sticker=_sticker())
+    assert raised.value.code == code and len(calls) == 1
 
 
 def test_a_received_sticker_is_sent_again_by_its_message(calls):
@@ -205,39 +259,126 @@ def inline(monkeypatch):
     monkeypatch.setattr(sticker_sending.wx, "CallAfter", lambda fn, *a: fn(*a))
 
 
+ANA, BRUNO = "1@s.whatsapp.net", "2@s.whatsapp.net"
+REPLY = {"key": {"id": "Q"}}
+
+
 class Panel(StickerSendingMixin):
-    def __init__(self, jid="1@s.whatsapp.net"):
+    def __init__(self, jid=ANA, reply=REPLY):
         self.conversation = {"remoteJid": jid}
-        self._quoted_message = {"key": {"id": "Q"}}
-        self._on_cancel_reply = Mock()
+        self._quoted_message = reply
+        self._refuse_when_send_blocked = Mock(return_value=False)
+        self._focus_composer = Mock()
         self.main_window = SimpleNamespace(i18n=I18N, output=Mock(), send_sticker=Mock(),
                                            sticker_is_favorite=Mock(return_value=False),
                                            set_sticker_favorite=Mock())
 
+    def _leave_reply_mode(self):
+        self._quoted_message = None
 
-def test_sending_quotes_the_reply_and_says_it_was_sent(inline):
+    def _enter_reply_mode(self, msg):
+        self._quoted_message = msg
+
+
+@pytest.fixture
+def picker(monkeypatch):
+    """The picker window, answered by `picker.during(panel)` then Send."""
+    import ui.dialogs.sticker_picker as dialog_module
+    control = SimpleNamespace(during=lambda panel: None, opened=0)
+
+    class Dialog:
+        chosen = _sticker()
+
+        def __init__(self, panel, window):
+            self.panel = panel
+            control.opened += 1
+
+        def ShowModal(self):
+            control.during(self.panel)
+            return sticker_sending.wx.ID_OK
+
+        def Destroy(self):
+            pass
+    monkeypatch.setattr(dialog_module, "StickerPickerDialog", Dialog)
+    return control
+
+
+def test_the_chosen_sticker_goes_with_the_reply_and_back_to_the_text(inline, picker):
     panel = Panel()
-    panel._send_sticker(sticker=_sticker())
+    panel._on_attach_sticker()
     panel.main_window.send_sticker.assert_called_once_with(
-        "1@s.whatsapp.net", sticker=_sticker(), source_jid="", msg_key=None,
-        quoted={"key": {"id": "Q"}})
-    panel._on_cancel_reply.assert_called_once()
+        ANA, sticker=_sticker(), source_jid="", msg_key=None, quoted=REPLY)
     panel.main_window.output.assert_called_once_with("sticker_sent")
+    panel._focus_composer.assert_called_once()
+    assert panel._quoted_message is None
 
 
-def test_a_refused_send_says_why(inline):
+def test_the_sticker_goes_to_the_chat_the_picker_was_opened_from(inline, picker):
+    """A notification opened Bruno's chat behind the window: he got it."""
+    def notification(panel):
+        panel.conversation = {"remoteJid": BRUNO}
+        panel._quoted_message = {"key": {"id": "BRUNO"}}
+    picker.during = notification
     panel = Panel()
     panel.main_window.send_sticker.side_effect = StickerError("sticker_not_sendable")
-    panel._send_sticker(source_msg={"key": {"id": "M", "remoteJid": "2@s.whatsapp.net"}})
-    assert panel.main_window.send_sticker.call_args.kwargs["msg_key"] == {
-        "id": "M", "remoteJid": "2@s.whatsapp.net"}
-    panel.main_window.output.assert_called_once_with("sticker_error_not_sendable")
+    panel._on_attach_sticker()
+    call = panel.main_window.send_sticker.call_args
+    assert (call.args[0], call.kwargs["quoted"]) == (ANA, REPLY)
+    assert panel._quoted_message == {"key": {"id": "BRUNO"}}
+    panel._focus_composer.assert_not_called()
+
+
+def test_a_chat_that_takes_no_message_refuses_before_and_after_the_picker(inline, picker):
+    panel = Panel()
+    panel._refuse_when_send_blocked.return_value = True
+    panel._on_attach_sticker()
+    panel._send_sticker_again({"key": {"id": "M"}})
+    assert picker.opened == 0
+    panel._refuse_when_send_blocked.side_effect = [False, True]
+    panel._on_attach_sticker()                  # closed to members meanwhile
+    panel.main_window.send_sticker.assert_not_called()
+    assert picker.opened == 1 and panel._quoted_message is REPLY
+
+
+def test_sending_again_leaves_the_focus_in_the_message_list(inline):
+    panel = Panel(reply=None)
+    panel._send_sticker_again({"key": {"id": "M", "remoteJid": BRUNO}})
+    call = panel.main_window.send_sticker.call_args
+    assert call.args == (ANA,) and call.kwargs["source_jid"] == BRUNO
+    panel._send_sticker_again({"key": {"id": "OWN"}})       # says no chat of its own
+    assert panel.main_window.send_sticker.call_args.kwargs["source_jid"] == ANA
+    panel._focus_composer.assert_not_called()
+
+
+@pytest.mark.parametrize("error,key,kept", [
+    (StickerError("sticker_not_sendable"), "sticker_error_not_sendable", True),
+    (ConnectionError(), "sticker_error_send", True),
+    (StickerError("sticker_unconfirmed"), "send_not_confirmed_error", False),
+    (StickerError("quoted_message_not_found"), "sticker_error_quote_missing", False),
+])
+def test_a_refused_send_says_why_and_gives_the_reply_back(inline, error, key, kept):
+    panel = Panel()
+    panel.main_window.send_sticker.side_effect = error
+    panel._send_sticker_again({"key": {"id": "M", "remoteJid": BRUNO}})
+    panel.main_window.output.assert_called_once_with(key)
+    assert panel._quoted_message is (REPLY if kept else None)
+
+
+def test_a_reply_started_meanwhile_is_not_replaced(inline):
+    panel, newer = Panel(), {"key": {"id": "NEWER"}}
+
+    def fails(*_args, **_kwargs):
+        panel._quoted_message = newer
+        raise StickerError("sticker_not_sendable")
+    panel.main_window.send_sticker.side_effect = fails
+    panel._send_sticker_again({"key": {"id": "M"}})
+    assert panel._quoted_message is newer
 
 
 def test_no_sticker_goes_to_a_channel(inline):
     panel = Panel("123@newsletter")
     panel.main_window._channel_post_kinds = ()
-    panel._send_sticker(sticker=_sticker())
+    panel._send_sticker_again({"key": {"id": "M"}})
     panel.main_window.send_sticker.assert_not_called()
 
 

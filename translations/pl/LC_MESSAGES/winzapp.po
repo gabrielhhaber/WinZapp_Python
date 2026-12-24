@@ -20345,7 +20345,8 @@ msgstr "Tej naklejki nie można wysłać"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "sticker_error_quote_missing"
 msgid "The quoted message was not found, so the sticker was not sent"
-msgstr "Nie znaleziono cytowanej wiadomości, więc naklejka nie została wysłana"
+msgstr ""
+"Nie znaleziono cytowanej wiadomości, więc naklejka nie została wysłana"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "sticker_error_recent"
@@ -20432,6 +20433,11 @@ msgctxt "sticker_pack_count"
 msgid "stickers: {count}"
 msgstr "naklejki: {count}"
 
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/sticker_picker.py
+msgctxt "sticker_pack_part_animated"
+msgid "animated"
+msgstr "animowany"
+
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "sticker_pack_show"
 msgid "See the stickers"
@@ -20442,8 +20448,7 @@ msgctxt "sticker_part_ai"
 msgid "made with AI"
 msgstr "utworzona przez AI"
 
-#: translations/en-US/LC_MESSAGES/winzapp.po client/core/sticker_picker.py
-#: client/core/stickers.py
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/stickers.py
 msgctxt "sticker_part_animated"
 msgid "animated"
 msgstr "animowana"

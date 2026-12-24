@@ -1831,7 +1831,8 @@ def _slim_quoted_message(quoted):
         # No usable text — preserve a media type marker so the preview can still
         # render a localized label ("Photo", "Audio", …).
         for k in ("imageMessage", "videoMessage", "audioMessage",
-                  "documentMessage", "stickerMessage", "contactMessage"):
+                  "documentMessage", "stickerMessage", "stickerPackMessage",
+                  "contactMessage"):
             if k in quoted:
                 slim[k] = {}
                 # The one flag the label needs: without it a quoted voice note

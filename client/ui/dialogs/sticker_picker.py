@@ -1,16 +1,19 @@
 """The sticker picker: choose a sticker to send to the open conversation.
 
 A source list (favourites, recent, then each pack of WhatsApp's sticker store)
-and the stickers of the chosen source, each read as its emojis or WhatsApp's
-description, then animated / with sound (core/stickers.descriptor_line).
+and the stickers of the chosen source, each read as WhatsApp's description and
+its emojis, then animated / with sound (core/stickers.descriptor_line).
 Enter or Send closes the window with the chosen sticker in `chosen`; the
 conversation sends it (ui/conversation_panel/sticker_sending.py). Add to and
 Remove from favourites, and Remove from recent (also the Delete key in those
 two lists), act at once through the engine and stay in the window.
 
 Everything that reaches the network runs on a worker thread and comes back
-with wx.CallAfter; a source is loaded once per opening of the window. What
-the window shows is decided in core/sticker_picker.py.
+with wx.CallAfter; a source is loaded once per opening of the window, and one
+that failed is asked for again when chosen again. Arrowing over the packs loads
+only where it stops (PACK_DELAY_MS), PACKS_AT_ONCE at most. A list written again
+keeps the same sticker selected, never the same row: Enter sends what is
+selected. What the window shows is decided in core/sticker_picker.py.
 """
 
 import logging
@@ -20,11 +23,15 @@ import wx
 
 from core import sticker_store
 from core.sticker_picker import (
-    FAVORITES, RECENT, error_key, favorite_hashes, is_favorite, source_at, source_key,
-    source_labels, sticker_rows, with_favorite, without,
+    FAVORITES, RECENT, error_key, favorite_hashes, is_favorite, row_to_select, source_at,
+    source_key, source_labels, sticker_rows, with_favorite, without,
 )
 from core.type_ahead_controls import TypeAheadChoice, TypeAheadListBox
 from ui.dialogs.labelled_control import add_labelled
+
+#: How long the source list must rest on a pack before it is downloaded.
+PACK_DELAY_MS = 300
+PACKS_AT_ONCE = 2
 
 
 class StickerPickerDialog(wx.Dialog):
@@ -37,6 +44,9 @@ class StickerPickerDialog(wx.Dialog):
         self._loading = set()      # source keys being read
         self._stickers = []        # what the list shows now
         self._favorites = None     # None until read
+        self._shown = None         # source key of what the list shows
+        self._changing = set()     # filehashes with a change on its way
+        self._pack_timer = None
         self.chosen = None
         super().__init__(parent, title=i18n.t("sticker_picker_title"), size=(560, 460),
                          style=wx.DEFAULT_DIALOG_STYLE | wx.RESIZE_BORDER)
@@ -45,7 +55,8 @@ class StickerPickerDialog(wx.Dialog):
             self, sizer, i18n.t("sticker_source"),
             lambda: TypeAheadChoice(self, choices=source_labels([], i18n)))
         self._source.SetSelection(0)
-        self._source.Bind(wx.EVT_CHOICE, lambda event: self._show_source())
+        self._source.Bind(wx.EVT_CHOICE, lambda event: self._on_source_chosen())
+        self._source.Bind(wx.EVT_CHAR_HOOK, self._on_source_key)
         self._list = add_labelled(self, sizer, i18n.t("sticker_list"),
                                   lambda: TypeAheadListBox(self, style=wx.LB_SINGLE), 1)
         self._list.Bind(wx.EVT_LISTBOX, lambda event: self._update_buttons())
@@ -98,6 +109,9 @@ class StickerPickerDialog(wx.Dialog):
         key = source_key(source)
         if key in self._loaded or key in self._errors or key in self._loading:
             return
+        if isinstance(source, dict) and sum(
+                k.startswith("pack:") for k in self._loading) >= PACKS_AT_ONCE:
+            return              # the one that ends asks for the pack chosen then
         self._loading.add(key)
 
         def done(stickers, error):
@@ -108,10 +122,13 @@ class StickerPickerDialog(wx.Dialog):
                 self._loaded[key] = list(stickers or ())
                 if source == FAVORITES:
                     self._favorites = self._loaded[key]
-            if source_key(self._current_source()) == key:
+            current = self._current_source()
+            if source_key(current) == key:
                 self._show_source()
-            else:
-                self._update_buttons()
+                return
+            if current is not None:
+                self._load(current)
+            self._update_buttons()
         self._in_background(lambda: self._fetch(source), done)
 
     def _load_packs(self):
@@ -133,12 +150,37 @@ class StickerPickerDialog(wx.Dialog):
     def _current_source(self):
         return source_at(self._source.GetSelection(), self._packs)
 
-    def _show_source(self):
+    def _on_source_chosen(self):
+        source = self._current_source()
+        self._errors.pop(source_key(source), None)
+        if self._pack_timer is not None:
+            self._pack_timer.Stop()
+            self._pack_timer = None
+        wait = isinstance(source, dict) and source_key(source) not in self._loaded
+        self._show_source(load=not wait)
+        if wait:
+            self._pack_timer = wx.CallLater(PACK_DELAY_MS, lambda: self and self._show_source())
+
+    def _on_source_key(self, event):
+        """Enter on the source list goes to its stickers: the default button
+        would send the selected one. With the list dropped down it only chooses."""
+        if event.GetKeyCode() in (wx.WXK_RETURN, wx.WXK_NUMPAD_ENTER) \
+                and not self._source.is_dropped_down():
+            self._list.SetFocus()
+            return
+        event.Skip()
+
+    def _show_source(self, load=True):
         source = self._current_source()
         if source is None:
             return
         key = source_key(source)
-        self._load(source)
+        if load:
+            self._load(source)
+        selected, index = {}, 0
+        if key == self._shown:
+            selected, index = self._selected() or {}, self._list.GetSelection()
+        self._shown = key
         self._stickers = list(self._loaded.get(key, ()))
         if self._stickers:
             rows = sticker_rows(self._stickers, self._i18n)
@@ -148,11 +190,10 @@ class StickerPickerDialog(wx.Dialog):
             rows = [self._i18n.t("sticker_list_empty")]
         else:
             rows = [self._i18n.t("loading")]
-        index = max(self._list.GetSelection(), 0)
         self._list.Freeze()
         try:
             self._list.Set(rows)
-            self._list.SetSelection(min(index, len(rows) - 1))
+            self._list.SetSelection(row_to_select(self._stickers, selected.get("filehash"), index))
         finally:
             self._list.Thaw()
         self._update_buttons()
@@ -165,10 +206,16 @@ class StickerPickerDialog(wx.Dialog):
         sticker = self._selected()
         known = self._favorites is not None
         favorite = known and is_favorite(sticker, favorite_hashes(self._favorites))
-        self._send_button.Enable(sticker is not None)
-        self._add_button.Enable(sticker is not None and known and not favorite)
-        self._remove_button.Enable(sticker is not None and known and favorite)
-        self._forget_button.Enable(sticker is not None and self._current_source() == RECENT)
+        states = (
+            (self._send_button, sticker is not None),
+            (self._add_button, sticker is not None and known and not favorite),
+            (self._remove_button, sticker is not None and known and favorite),
+            (self._forget_button, sticker is not None and self._current_source() == RECENT))
+        if any(button.HasFocus() and not enabled for button, enabled in states):
+            # a disabled button drops the focus on whatever comes next (Close)
+            self._list.SetFocus()
+        for button, enabled in states:
+            button.Enable(enabled)
 
     # ── actions ───────────────────────────────────────────────────────────
 
@@ -190,16 +237,28 @@ class StickerPickerDialog(wx.Dialog):
                 return
         event.Skip()
 
+    def _change(self, sticker, work, done, failed):
+        """One change of `sticker` at a time: `done()` when WhatsApp took it,
+        else the reason, or the catalog key `failed`, is spoken."""
+        filehash = sticker.get("filehash", "")
+        if filehash in self._changing:
+            return
+        self._changing.add(filehash)
+
+        def ended(_result, error):
+            self._changing.discard(filehash)
+            if error is not None:
+                self._mw.output(self._i18n.t(error_key(getattr(error, "code", ""), failed)))
+                return
+            done()
+        self._in_background(work, ended)
+
     def _set_favorite(self, favorite):
         sticker = self._selected()
         if sticker is None or self._favorites is None:
             return
 
-        def done(_result, error):
-            if error is not None:
-                self._mw.output(self._i18n.t(error_key(getattr(error, "code", ""),
-                                                       "sticker_error_favorite")))
-                return
+        def done():
             self._favorites = with_favorite(self._favorites, sticker, favorite)
             self._loaded[source_key(FAVORITES)] = self._favorites
             self._mw.output(self._i18n.t("sticker_favorite_added" if favorite
@@ -208,22 +267,20 @@ class StickerPickerDialog(wx.Dialog):
                 self._show_source()
             else:
                 self._update_buttons()
-        self._in_background(lambda: self._mw.set_sticker_favorite(favorite, sticker=sticker), done)
+        self._change(sticker, lambda: self._mw.set_sticker_favorite(favorite, sticker=sticker),
+                     done, "sticker_error_favorite")
 
     def _forget_recent(self):
         sticker = self._selected()
         if sticker is None or self._current_source() != RECENT:
             return
 
-        def done(_result, error):
-            if error is not None:
-                self._mw.output(self._i18n.t(error_key(getattr(error, "code", ""),
-                                                       "sticker_error_recent")))
-                return
+        def done():
             key = source_key(RECENT)
             self._loaded[key] = without(self._loaded.get(key), sticker.get("filehash"))
             self._mw.output(self._i18n.t("sticker_recent_removed"))
             if self._current_source() == RECENT:
                 self._show_source()
-        self._in_background(lambda: self._mw.forget_recent_sticker(sticker.get("filehash", "")),
-                            done)
+        self._change(sticker,
+                     lambda: self._mw.forget_recent_sticker(sticker.get("filehash", "")),
+                     done, "sticker_error_recent")

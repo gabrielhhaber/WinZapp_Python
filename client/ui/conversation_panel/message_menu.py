@@ -327,13 +327,13 @@ class MessageMenuMixin:
             comments_item = menu.Append(wx.ID_ANY, i18n.t("community_comments_title"))
             self.Bind(wx.EVT_MENU, lambda e, m=msg: self._show_announcement_comments(m), comments_item)
 
-        # An order: its items and, for a business account that received it,
-        # the answer (ui/conversation_panel/commerce.py).
         # A sticker: send it again, (un)favourite it; a shared pack: its
         # stickers (ui/conversation_panel/sticker_sending.py).
         if not is_call:
             self._append_sticker_menu_items(menu, msg)
 
+        # An order: its items and, for a business account that received it,
+        # the answer (ui/conversation_panel/commerce.py).
         if self._can_view_order(msg):
             order_item = menu.Append(wx.ID_ANY, i18n.t("commerce_view_pix") if is_pix_key_message(msg)
                                      else i18n.t("commerce_view_order"))
@@ -796,13 +796,16 @@ class MessageMenuMixin:
         """Enter reply mode: change field label, store quoted message, focus field."""
         if self._reply_refused(msg):
             return
-        self._quoted_message = msg
-        label = self._reply_label(msg)
+        self._enter_reply_mode(msg)
+        self.message_field.SetFocus()
 
-        set_shortcut_label(self, self.message_label, 'messages.ID_ALT_FOCUS_FIELD', label)
+    def _enter_reply_mode(self, msg: dict):
+        """What is written next quotes *msg*; the focus stays where it is."""
+        self._quoted_message = msg
+        set_shortcut_label(self, self.message_label, 'messages.ID_ALT_FOCUS_FIELD',
+                           self._reply_label(msg))
         self._remove_quote_btn.Show()
         self.conversation_panel.Layout()
-        self.message_field.SetFocus()
 
     def _on_menu_reply_private(self, msg: dict, participant_jid: str):
         """Open a private conversation with the group participant and cite their message."""

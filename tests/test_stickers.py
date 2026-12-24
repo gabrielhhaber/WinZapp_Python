@@ -3,7 +3,7 @@ both engines send or favourite (core/stickers.py)."""
 
 from core.stickers import (
     clean_descriptor, clean_descriptors, descriptor_line, kind_key, pack_sticker_lines,
-    sticker_details_from_wpp, sticker_line, sticker_pack_from_wpp, sticker_pack_line)
+    sticker_details_from_wpp, sticker_line, sticker_pack_from_wpp, sticker_pack_line, sticker_pack_title)
 
 
 class _I18n:
@@ -12,7 +12,7 @@ class _I18n:
         "sticker_with_sound": "sticker with sound",
         "sticker_animated_with_sound": "animated sticker with sound",
         "sticker_part_avatar": "avatar", "sticker_part_ai": "made with AI",
-        "sticker_part_reaction": "as a reaction", "sticker_part_animated": "animated",
+        "sticker_pack_part_animated": "animated", "sticker_part_reaction": "as a reaction", "sticker_part_animated": "animated",
         "sticker_part_sound": "with sound", "sticker_part_premium": "premium",
         "sticker_numbered": "sticker {number}", "sticker_pack": "sticker pack",
         "sticker_pack_by": "by {publisher}", "sticker_pack_count": "stickers: {count}",
@@ -34,6 +34,7 @@ def test_the_flags_emojis_and_label_of_a_received_sticker_are_kept():
         "isAnimated": True, "isAiSticker": True, "emojis": ["😂", "🎉"],
         "accessibilityLabel": "A cat laughing"}
     assert sticker_details_from_wpp({"emojis": "😀 😃"}) == {"emojis": ["😀", "😃"]}
+    assert sticker_details_from_wpp({"emojis": ["x" * 50000, "👨‍👩‍👧‍👦"]}) == {"emojis": ["👨‍👩‍👧‍👦"]}
     assert sticker_details_from_wpp(None) == {}
 
 
@@ -121,8 +122,9 @@ def test_a_shared_pack_keeps_its_name_author_and_what_each_sticker_shows():
     assert "caption" not in pack
     assert sticker_pack_line(pack, I18N) == (
         "sticker pack Cats, by Ana, stickers: 3, with sound, Funny cats")
+    assert sticker_pack_title(pack, I18N) == "sticker pack Cats, by Ana"
     assert pack_sticker_lines(pack, I18N) == [
-        "😺, Cat waving, with sound", "sticker 2, animated", "sticker 3"]
+        "Cat waving, 😺, with sound", "sticker 2, animated", "sticker 3"]
 
 
 def test_an_empty_pack_still_reads_as_a_pack():

@@ -3172,6 +3172,7 @@
   "sticker_pack": "sticker pack",
   "sticker_pack_by": "by {publisher}",
   "sticker_pack_count": "stickers: {count}",
+  "sticker_pack_part_animated": "animated",
   "sticker_pack_show": "See the stickers",
   "sticker_part_ai": "made with AI",
   "sticker_part_animated": "animated",

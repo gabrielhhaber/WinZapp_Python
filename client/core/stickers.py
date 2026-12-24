@@ -13,8 +13,7 @@ A *descriptor* is one sticker as WhatsApp Web's StickerModel describes it
 plus the flags above and `stickerAudio`). Favourites, recent stickers and
 the WhatsApp sticker store all hand out descriptors; the engines send one
 without uploading anything, because the file is already on WhatsApp's
-servers. The store is read here too (`store_*`), since it is a public
-catalogue that answers the same to either engine.
+servers. The store itself is read by core/sticker_store.py.
 
 A sticker pack shared in a chat (`stickerPackMessage`) is kept by
 `sticker_pack_from_wpp()` and read by `sticker_pack_line()`.
@@ -42,6 +41,10 @@ STICKER_ANNOTATION = "STICKER_ANNOTATION"
 #: WhatsApp's own ceiling for one pack (WAWebStickerPackLimits).
 MAX_STICKERS_PER_PACK = 60
 
+#: Longer than any emoji (a family is 7 characters, a regional flag 7): what
+#: exceeds it was made up by the sender.
+MAX_EMOJI_CHARS = 32
+
 
 def _text(value) -> str:
     return value.strip() if isinstance(value, str) else ""
@@ -54,7 +57,8 @@ def emoji_list(value) -> list:
         value = value.split(" ")
     if not isinstance(value, (list, tuple)):
         return []
-    return [e.strip() for e in value if isinstance(e, str) and e.strip()][:12]
+    emojis = (e.strip() for e in value if isinstance(e, str))
+    return [e for e in emojis if e and len(e) <= MAX_EMOJI_CHARS][:12]
 
 
 def accessibility_label(value) -> str:
@@ -155,12 +159,13 @@ def sticker_line(sticker, i18n) -> str:
 
 def descriptor_line(sticker, number, i18n) -> str:
     """A row of the sticker picker: what the sticker shows first (that is what
-    tells two stickers apart), then its kind; "sticker 3" when it says
-    nothing about itself."""
+    tells two stickers apart; the description before the emojis, so typing its
+    first letters finds it), then its kind; "sticker 3" when it says nothing
+    about itself."""
     sticker = sticker if isinstance(sticker, dict) else {}
     label = accessibility_label(sticker.get("accessibilityLabel"))
     emojis = " ".join(emoji_list(sticker.get("emojis")))
-    head = [p for p in (emojis, label) if p]
+    head = [p for p in (label, emojis) if p]
     if not head:
         head = [i18n.t("sticker_numbered").format(number=number)]
     tail = []
@@ -245,10 +250,6 @@ def sticker_pack_from_wpp(wpp_msg) -> dict:
     if not isinstance(wpp_msg, dict):
         return {}
     stickers = wpp_msg.get("stickers") if isinstance(wpp_msg.get("stickers"), list) else []
-    try:
-        size = int(wpp_msg.get("stickerPackSize") or 0)
-    except (TypeError, ValueError):
-        size = 0
     out = {
         "name": _text(wpp_msg.get("filename") or wpp_msg.get("name")
                       or wpp_msg.get("stickerPackName"))[:200],
@@ -258,19 +259,24 @@ def sticker_pack_from_wpp(wpp_msg) -> dict:
         "packId": _text(wpp_msg.get("stickerPackId"))[:200],
         "stickers": [_pack_sticker(s) for s in stickers[:MAX_STICKERS_PER_PACK]],
     }
-    if size > 0:
-        out["size"] = size
     return {k: v for k, v in out.items() if v not in ("", None)}
+
+
+def sticker_pack_title(pack, i18n) -> str:
+    """A shared pack by its name and author alone."""
+    pack = pack if isinstance(pack, dict) else {}
+    title = i18n.t("sticker_pack")
+    if _text(pack.get("name")):
+        title = f"{title} {pack['name'].strip()}"
+    if _text(pack.get("publisher")):
+        title += ", " + i18n.t("sticker_pack_by").format(publisher=pack["publisher"].strip())
+    return title
 
 
 def sticker_pack_line(pack, i18n) -> str:
     """The message list's words for a stored `stickerPackMessage`."""
     pack = pack if isinstance(pack, dict) else {}
-    parts = [i18n.t("sticker_pack")]
-    if _text(pack.get("name")):
-        parts[0] = f"{parts[0]} {pack['name'].strip()}"
-    if _text(pack.get("publisher")):
-        parts.append(i18n.t("sticker_pack_by").format(publisher=pack["publisher"].strip()))
+    parts = [sticker_pack_title(pack, i18n)]
     stickers = pack.get("stickers") if isinstance(pack.get("stickers"), list) else []
     if stickers:
         parts.append(i18n.t("sticker_pack_count").format(count=len(stickers)))

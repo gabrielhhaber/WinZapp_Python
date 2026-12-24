@@ -97,6 +97,18 @@ def test_related_chat_list_previews_use_translation_keys():
         assert preview.startswith(expected)
 
 
+def test_a_reaction_to_a_sticker_pack_names_the_pack(monkeypatch):
+    chat = _chat_with(_message("stickerPackMessage", {"name": "Cats"}))
+    chat["messages"]["messages"]["records"][0]["key"]["id"] = "P"
+    chat["_last_reaction"] = {"emoji": "x", "target_id": "P", "timestamp": 2, "from_me": True}
+    stub, seen = _MainWindowStub(), []
+    import main_window.chat_list as chat_list
+    monkeypatch.setattr(chat_list, "sticker_pack_title",
+                        lambda pack, i18n: seen.append(pack) or "PACK")
+    assert "PACK" in stub._last_msg_preview(chat)
+    assert seen == [{"name": "Cats"}]
+
+
 def test_interactive_content_reaches_the_row_and_chat_preview():
     panel = _ConversationStub()
     main = _MainWindowStub()

@@ -78,12 +78,24 @@ class StickerApiMixin:
             payload["sticker"] = sticker
         quoted_key = (quoted or {}).get("key") if isinstance(quoted, dict) else None
         if quoted_key and quoted_key.get("id"):
-            payload["quotedMessageId"] = self._serialize_msg_id(
-                payload["phone"], quoted_key, quoted)
+            payload["quotedMessageId"] = self._serialize_quoted_id(quoted, fallback_jid=phone)
             # Neonize may not hold the quoted message (core/quote_fallback.py)
             described = quote_fallback(quoted)
             if described:
                 payload["quotedMessage"] = described
+        try:
+            return self._post_sticker(payload)
+        except StickerError as error:
+            # as every other send: an @lid chat WhatsApp Web has not loaded
+            # yet is refused before anything is sent (_resolve_jid_for_send)
+            legacy = (self._legacy_phone_for_send(phone)
+                      if error.code == "sticker_chat_not_found" and phone.endswith("@lid") else "")
+            if not legacy:
+                raise
+        payload["phone"] = legacy
+        return self._post_sticker(payload)
+
+    def _post_sticker(self, payload: dict) -> dict:
         # The engine may ask the phone for an expired file first (up to 55 s on
         # Neonize, media_retry.BUDGET): giving up before it does would say
         # "not sent" of a sticker that then goes out.

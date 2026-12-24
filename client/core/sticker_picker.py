@@ -2,7 +2,7 @@
 
 The picker lists stickers from one *source* at a time: the favourite stickers,
 the recent ones (both kept by WhatsApp, read through the engine's
-/stickers/ routes, main_window/stickers.py) or one pack of WhatsApp's sticker
+/stickers/ routes, main_window/sticker_api.py) or one pack of WhatsApp's sticker
 store (core/sticker_store.py). A sticker is a descriptor (core/stickers.py).
 """
 
@@ -22,7 +22,7 @@ def pack_label(pack, i18n) -> str:
     if publisher:
         parts.append(i18n.t("sticker_pack_by").format(publisher=publisher))
     if pack.get("animated") or pack.get("lottie"):
-        parts.append(i18n.t("sticker_part_animated"))
+        parts.append(i18n.t("sticker_pack_part_animated"))
     return ", ".join(parts)
 
 
@@ -54,6 +54,16 @@ def source_key(source) -> str:
 def sticker_rows(stickers, i18n) -> list:
     """One row per sticker, numbered from 1."""
     return [descriptor_line(s, n, i18n) for n, s in enumerate(stickers or (), 1)]
+
+
+def row_to_select(stickers, filehash, index) -> int:
+    """The row to select in a list written again: the same sticker, wherever it
+    went; when it is gone, the one now in its place."""
+    stickers = list(stickers or ())
+    for row, sticker in enumerate(stickers):
+        if filehash and sticker.get("filehash") == filehash:
+            return row
+    return max(0, min(index, len(stickers) - 1))
 
 
 def favorite_hashes(favorites) -> set:

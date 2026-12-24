@@ -20303,7 +20303,8 @@ msgstr "Este sticker não pode ser enviado"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "sticker_error_quote_missing"
 msgid "The quoted message was not found, so the sticker was not sent"
-msgstr "A mensagem citada não foi encontrada, pelo que o sticker não foi enviado"
+msgstr ""
+"A mensagem citada não foi encontrada, pelo que o sticker não foi enviado"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "sticker_error_recent"
@@ -20390,6 +20391,11 @@ msgctxt "sticker_pack_count"
 msgid "stickers: {count}"
 msgstr "stickers: {count}"
 
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/sticker_picker.py
+msgctxt "sticker_pack_part_animated"
+msgid "animated"
+msgstr "animado"
+
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "sticker_pack_show"
 msgid "See the stickers"
@@ -20400,8 +20406,7 @@ msgctxt "sticker_part_ai"
 msgid "made with AI"
 msgstr "feito com IA"
 
-#: translations/en-US/LC_MESSAGES/winzapp.po client/core/sticker_picker.py
-#: client/core/stickers.py
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/stickers.py
 msgctxt "sticker_part_animated"
 msgid "animated"
 msgstr "animado"

@@ -570,9 +570,13 @@ class MessageActionsMixin:
 
     def _on_cancel_reply(self, event=None):
         """Leave reply mode without sending."""
+        self._leave_reply_mode()
+        self._focus_composer()
+
+    def _leave_reply_mode(self):
+        """Forget the message being replied to, leaving the focus where it is."""
         self._quoted_message = None
         set_shortcut_label(self, self.message_label, 'messages.ID_ALT_FOCUS_FIELD',
                            self._compose_label())
         self._remove_quote_btn.Hide()
         self.conversation_panel.Layout()
-        self._focus_composer()

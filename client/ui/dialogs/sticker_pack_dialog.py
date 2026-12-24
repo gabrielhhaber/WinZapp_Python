@@ -5,7 +5,7 @@ as one file, so its stickers have no address of their own to send from."""
 
 import wx
 
-from core.stickers import pack_sticker_lines, sticker_pack_line
+from core.stickers import pack_sticker_lines, sticker_pack_title
 from core.type_ahead_controls import TypeAheadListBox
 from ui.dialogs.labelled_control import add_labelled
 
@@ -13,7 +13,7 @@ from ui.dialogs.labelled_control import add_labelled
 class StickerPackDialog(wx.Dialog):
     def __init__(self, parent, main_window, pack):
         i18n = main_window.i18n
-        super().__init__(parent, title=sticker_pack_line(pack, i18n), size=(520, 420),
+        super().__init__(parent, title=sticker_pack_title(pack, i18n), size=(520, 420),
                          style=wx.DEFAULT_DIALOG_STYLE | wx.RESIZE_BORDER)
         sizer = wx.BoxSizer(wx.VERTICAL)
         rows = pack_sticker_lines(pack, i18n) or [i18n.t("sticker_list_empty")]

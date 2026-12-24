@@ -135,15 +135,18 @@ class AttachmentsMixin:
         if refuse_in_channel(self):
             return
         from ui.dialogs.attach_contact_dialog import AttachContactDialog
+
+        # taken now: a notification can open another chat behind the window
+        remote_jid = (self.conversation or {}).get("remoteJid", "")
+        quoted = self._quoted_message
+        if not remote_jid:
+            return
         dlg = AttachContactDialog(self.main_window)
         if dlg.ShowModal() != wx.ID_OK or dlg.selected_contact is None:
             dlg.Destroy()
             return
         contact    = dlg.selected_contact
         dlg.Destroy()
-        remote_jid = self.conversation.get("remoteJid", "")
-        if not remote_jid:
-            return
         local_id = str(uuid.uuid4())
         name = (
             contact.get("pushName")
@@ -161,27 +164,23 @@ class AttachmentsMixin:
                 }
             },
             "messageTimestamp": pending_send_timestamp(
-                time.time(), self._sorted_messages, self._quoted_message),
+                time.time(), self._sorted_messages, quoted),
             "pushName": "",
         }
-        if self._quoted_message:
-            _qk = self._quoted_message.get("key", {})
+        if quoted:
+            _qk = quoted.get("key", {})
             virtual_msg["contextInfo"] = {
                 "stanzaId":      _qk.get("id", ""),
                 "participant":   _qk.get("participant", ""),
-                "quotedMessage": self._quoted_message.get("message") or {},
+                "quotedMessage": quoted.get("message") or {},
             }
-        
-        self._clear_empty_placeholder()
-        self._sorted_messages.append(virtual_msg)
-        append_message_row(self, self._render_message_line(virtual_msg))
-        last = message_row_count(self) - 1   # the row just sent, not the typing row
-        if last >= 0:
-            self.messages_list.EnsureVisible(last)
+
+        self._append_pending_row(virtual_msg)
         pm = PendingMessage(local_id, remote_jid, contact_info=contact,
-                            quoted=self._quoted_message)
+                            quoted=quoted)
         self.main_window.message_queue.enqueue(pm)
-        self._on_cancel_reply()  # clear quoted state after send
+        if (self.conversation or {}).get("remoteJid", "") == remote_jid:
+            self._on_cancel_reply()  # clear quoted state after send
         self.main_window.mark_conversation_as_read(remote_jid)
 
         self._register_virtual_msg(virtual_msg)

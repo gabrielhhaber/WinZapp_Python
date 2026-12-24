@@ -19968,6 +19968,11 @@ msgctxt "sticker_pack_count"
 msgid "stickers: {count}"
 msgstr "الملصقات: {count}"
 
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/sticker_picker.py
+msgctxt "sticker_pack_part_animated"
+msgid "animated"
+msgstr "متحركة"
+
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "sticker_pack_show"
 msgid "See the stickers"
@@ -19978,8 +19983,7 @@ msgctxt "sticker_part_ai"
 msgid "made with AI"
 msgstr "منشأ بالذكاء الاصطناعي"
 
-#: translations/en-US/LC_MESSAGES/winzapp.po client/core/sticker_picker.py
-#: client/core/stickers.py
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/stickers.py
 msgctxt "sticker_part_animated"
 msgid "animated"
 msgstr "متحرك"

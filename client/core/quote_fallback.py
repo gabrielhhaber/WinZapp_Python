@@ -32,6 +32,9 @@ def _content(message: dict):
     extended = message.get("extendedTextMessage")
     if isinstance(extended, dict):
         return "chat", {"body": _text(extended.get("text"))}
+    pack = message.get("stickerPackMessage")
+    if isinstance(pack, dict) and _text(pack.get("name")):
+        return "chat", {"body": _text(pack["name"])}    # no engine quotes a pack from words
     kinds = (("imageMessage", "image"), ("videoMessage", "video"),
              ("documentMessage", "document"), ("stickerMessage", "sticker"),
              ("audioMessage", "audio"))

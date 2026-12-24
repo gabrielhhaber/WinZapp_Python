@@ -16,13 +16,20 @@ country, never the account's number. The pure functions are at the top
 (tests/test_sticker_store.py); `fetch_*` do the HTTP.
 """
 import base64
+import json
 import logging
+import time
 from urllib.parse import urlencode
 
 from core.stickers import LOTTIE_MIMETYPE, clean_descriptor, emoji_list, accessibility_label
 
 STORE_URL = "https://static.whatsapp.net/sticker"
 TIMEOUT = 15
+#: The whole list is about 100 KB: an answer above this is not the store's.
+MAX_ANSWER_BYTES = 8 * 1024 * 1024
+#: How long the pack list is kept, for the next openings of the picker.
+PACKS_KEPT_SECONDS = 3600
+_packs_kept = (None, 0.0, ())      # (language, when, packs): one list, never more
 
 
 def _language(language) -> str:
@@ -56,7 +63,7 @@ def _b64_len(value, size) -> bool:
 
 def parse_packs(data) -> list:
     """The store's pack list -> [{id, name, publisher, description, animated,
-    lottie, premium, size}]. Premium packs (WhatsApp Plus) are left out: they
+    lottie}]. Premium packs (WhatsApp Plus) are left out: they
     can only be sent by a subscriber, from the phone."""
     packs = []
     for item in data if isinstance(data, list) else []:
@@ -71,7 +78,6 @@ def parse_packs(data) -> list:
             "description": str(item.get("description") or "").strip(),
             "animated": item.get("animated") == 1,
             "lottie": item.get("lottie") == 1,
-            "size": _number(item.get("file-size")),
         })
     return packs
 
@@ -126,15 +132,26 @@ def parse_pack(data, pack=None) -> list:
 
 def _get_json(url):
     import requests
-    response = requests.get(url, timeout=TIMEOUT)
-    response.raise_for_status()
-    return response.json()
+    with requests.get(url, timeout=TIMEOUT, stream=True) as response:
+        response.raise_for_status()
+        body = bytearray()
+        for chunk in response.iter_content(65536):
+            body += chunk
+            if len(body) > MAX_ANSWER_BYTES:
+                raise ValueError("sticker store answer too large")
+    return json.loads(bytes(body))
 
 
 def fetch_packs(language) -> list:
     """The store's packs; raises on a network or server failure."""
+    global _packs_kept
+    kept_language, when, kept = _packs_kept
+    if kept and kept_language == _language(language) \
+            and time.monotonic() - when < PACKS_KEPT_SECONDS:
+        return list(kept)
     packs = parse_packs(_get_json(store_url("sticker_store_data", "all", language)))
     logging.info("[stickers] store lists %d pack(s)", len(packs))
+    _packs_kept = (_language(language), time.monotonic(), tuple(packs))
     return packs
 
 
