@@ -22,16 +22,11 @@ def deliver(s, mid="LIST1", sender=SENDER, sender_alt=SENDER_PN, mine=False):
         Info=N(ID=mid, Timestamp=1_700_000_000, Pushname="", MessageSource=source)))
 
 
-def test_a_list_is_not_the_status_board():
-    assert broadcast_lists.is_list(LIST)
-    assert not broadcast_lists.is_list("status@broadcast")
-    assert not broadcast_lists.is_list(SENDER)
-
-
 @pytest.mark.parametrize("known, expected", [
     ((), SENDER), ((SENDER_PN,), SENDER_PN), ((SENDER, SENDER_PN), SENDER)])
 def test_the_sender_conversation_that_exists_wins(known, expected):
-    assert broadcast_lists.sender_chat(known.__contains__, SENDER, SENDER_PN) == expected
+    existing = lambda jid: jid if jid in known else ""
+    assert broadcast_lists.sender_chat(existing, SENDER, SENDER_PN) == expected
 
 
 def test_a_received_list_message_is_stored_in_the_sender_conversation(session):
@@ -52,13 +47,25 @@ def test_it_joins_the_conversation_filed_under_the_number(session):
     assert not session.db.chat_exists(SENDER)
 
 
-def test_reading_it_confirms_to_the_list(session):
+def test_a_known_number_lid_pair_is_found_without_the_alternative_address(session):
+    session.db.chat(SENDER_PN, name="Contact")
+    session.existing_chat = lambda jid: SENDER_PN if jid == SENDER else ""
+    deliver(session, sender_alt="@s.whatsapp.net")
+    assert session.db.unread(SENDER_PN) == 1
+    assert not session.db.chat_exists(SENDER)
+
+
+@pytest.mark.parametrize("filed", [SENDER, SENDER_PN])
+def test_read_and_played_confirm_to_the_list_as_the_sending_address(session, filed):
+    session.db.chat(filed, name="Contact")
     deliver(session)
-    read = []
-    session.client.mark_read = lambda *ids, chat, sender, receipt: read.append(
+    sent = []
+    session.client.mark_read = lambda *ids, chat, sender, receipt: sent.append(
         (ids, f"{chat.User}@{chat.Server}", f"{sender.User}@{sender.Server}"))
-    assert session.read_and_confirm(SENDER) == (1, True)
-    assert read == [(("LIST1",), LIST, SENDER)]
+    assert session.read_and_confirm(filed) == (1, True)
+    remote = session.db.wpp_message("LIST1")["id"]["remote"]
+    assert session.mark_played(f"false_{remote}_LIST1")
+    assert sent == [(("LIST1",), LIST, SENDER)] * 2
 
 
 def test_a_receipt_on_the_list_finds_the_conversation(session):

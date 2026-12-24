@@ -1037,12 +1037,13 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
                     chat = jid_text(o.Chat)
                     if message_rules.is_channel_chat(chat):
                         return      # channel posts are not conversations
-                    via_list = ""
-                    if not o.IsFromMe and broadcast_lists.is_list(chat):
+                    via_list = via_sender = ""
+                    if not o.IsFromMe and chat_listing.is_broadcast(chat):
                         # a contact's broadcast list: the message belongs to our
                         # conversation with them (broadcast_lists.py)
-                        via_list, chat = chat, broadcast_lists.sender_chat(
-                            self.db.chat_exists, jid_text(o.Sender),
+                        via_list, via_sender = chat, jid_text(o.Sender)
+                        chat = broadcast_lists.sender_chat(
+                            self.existing_chat, via_sender,
                             jid_text(getattr(o, "SenderAlt", None))) or chat
                     else:       # a list's message says nothing of the chat's timer
                         try:
@@ -1069,6 +1070,7 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
                         return
                     if via_list:
                         w["broadcastList"] = msgmap.jid_wpp(via_list)
+                        w["broadcastSender"] = msgmap.jid_wpp(via_sender)
                     if w.get("type") == "revoked" and w.get("protocolMessageKey"):
                         original = self.db.wpp_message(w["protocolMessageKey"]["id"])
                         if original and original.get("id"):
@@ -2221,7 +2223,9 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
         if from_me or self.client is None or self.status != "CONNECTED":
             return False
         original = self.db.wpp_message(mid) or {}
-        who = author or msgmap.jid_whatsmeow(original.get("author") or original.get("from") or conversation)
+        who = msgmap.jid_whatsmeow(original["broadcastSender"]) if original.get("broadcastSender") \
+            else author or msgmap.jid_whatsmeow(
+                original.get("author") or original.get("from") or conversation)
         receipt_chat = msgmap.jid_whatsmeow(original.get("broadcastList") or conversation)
         cu, _, csrv = receipt_chat.partition("@")
         qu, _, qsrv = who.partition("@")

@@ -947,7 +947,8 @@ class Store:
                 for row in rows:
                     w = json.loads(row["data"])
                     if not w.get("fromMe") and w.get("type") not in SYSTEM_TYPES:
-                        found.append((w["id"]["id"], w.get("author") or w.get("from") or chat, w["t"],
+                        found.append((w["id"]["id"], w.get("broadcastSender") or w.get("author")
+                                      or w.get("from") or chat, w["t"],
                                       w.get("broadcastList", "")))
                         if len(found) == n:
                             break
