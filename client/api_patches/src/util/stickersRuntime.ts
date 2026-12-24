@@ -9,12 +9,14 @@
 // a sticker's sound (stickerAudio) and uploads nothing it does not have to.
 //
 // A sticker whose file left the server is not sent: the answer is {fileGone,
-// soundPath}. The route then asks the phone for the file of a received one and
+// soundPaths}. The route then asks the phone for the file of a received one and
 // sends it again with the new link (`freshPath`), as the Neonize bridge does
 // (neonize_bridge/sticker_files.py).
 //
 // Nor is one with sound sent before the route knows its sound is still there:
-// the answer is {soundPath}, and the route asks again with `soundChecked`.
+// the answer is {soundPaths, mayBeMute}, every address known of it (the copy
+// WhatsApp Web holds and the sticker asked for can have different ones), and
+// the route asks again with the `soundPath` to use, "" for none.
 // WhatsApp Web looks at the picture only, and the two do not leave the server
 // together (measured on 31 received ones, 2026-12-24: the picture alone was
 // there for 2, the sound alone for 2).
@@ -302,12 +304,23 @@ export async function stickersRuntime(request) {
       model = modelFrom(wanted, true);
       atHand = await fetchFile(model);
     }
-    const soundPath = (audio) => audio?.directPath || audio?.deprecatedMms3Url || '';
-    if (!atHand) return { fileGone: true, soundPath: soundPath(sound(wanted.stickerAudio)) };
+    const address = (audio) => audio.directPath || audio.deprecatedMms3Url;
+    const asked = sound(wanted.stickerAudio);
+    if (!atHand) return { fileGone: true, soundPaths: asked ? [address(asked)] : [] };
     model = withCurrentLink(model);
-    const audio = describe(model).stickerAudio;
-    if (audio && !request.soundChecked) return { soundPath: soundPath(audio) };
-    const withSound = Boolean(audio);
+    const held = describe(model).stickerAudio;
+    const sounds = [held, asked].filter(Boolean);
+    if (sounds.length) {
+      const chosen = sounds.find((audio) => address(audio) === request.soundPath);
+      if (!chosen && request.soundPath !== '') {
+        return { soundPaths: [...new Set(sounds.map(address))], mayBeMute: !asked };
+      }
+      if (chosen !== held) {
+        model = modelFrom({ ...describe(model), stickerAudio: chosen }, true);
+        if (!(await fetchFile(model))) fail('sticker_send_failed');
+      }
+    }
+    const withSound = Boolean(describe(model).stickerAudio);
     let sentId = '';
     const options: any = {
       stickerSendOrigin: 1,

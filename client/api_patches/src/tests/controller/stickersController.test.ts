@@ -124,7 +124,7 @@ describe('a received sticker whose file left the server', () => {
       ? evaluate.mockRejectedValueOnce(a) : evaluate.mockResolvedValueOnce(a)));
     return evaluate;
   };
-  const gone = (soundPath = '') => ({ fileGone: true, soundPath });
+  const gone = (...soundPaths: string[]) => ({ fileGone: true, soundPaths });
   const get = axios.get as jest.Mock;
 
   beforeEach(() => get.mockReset());
@@ -137,12 +137,12 @@ describe('a received sticker whose file left the server', () => {
     expect([res.statusCode, res.body.response.id]).toEqual([200, 'true_1@c.us_NEW']);
     expect(evaluate.mock.calls[2][1].ids[0]).toBe(body.messageId);
     expect(evaluate.mock.calls[3][1]).toEqual({
-      action: 'send', chatId: '1@c.us', messageId: body.messageId, freshPath: '/v/new' });
+      action: 'send', chatId: '1@c.us', messageId: body.messageId, soundPath: '', freshPath: '/v/new' });
   });
 
   it.each([[404], [410], [403]])('one at hand whose sound the server answers %p is not sent mute', async (status) => {
     get.mockResolvedValue({ status });
-    const evaluate = page({ soundPath: '/v/s?oe=1' });
+    const evaluate = page({ soundPaths: ['/v/s?oe=1'] });
     const res = response();
     await sendStickerRoute(request({ phone: '1@c.us', sticker }, evaluate), res);
     expect([res.statusCode, res.body.code]).toEqual([422, 'sticker_not_sendable']);
@@ -153,13 +153,49 @@ describe('a received sticker whose file left the server', () => {
     'one at hand is sent, once, when the server answers %p of its sound', async (answer) => {
       if (answer instanceof Error) get.mockRejectedValue(answer);
       else get.mockResolvedValue(answer);
-      const evaluate = page({ soundPath: '/v/s?oe=1' }, { id: 'X', withSound: true });
+      const evaluate = page({ soundPaths: ['/v/s?oe=1'] }, { id: 'X', withSound: true });
       const res = response();
       await sendStickerRoute(request(body, evaluate), res);
       expect([res.statusCode, res.body.response]).toEqual([200, { id: 'X', withSound: true }]);
-      expect(evaluate.mock.calls.map((call) => call[1].soundChecked)).toEqual([undefined, true]);
-      expect(evaluate).toHaveBeenCalledTimes(2);
+      expect(evaluate.mock.calls.map((call) => call[1].soundPath)).toEqual([undefined, '/v/s?oe=1']);
     });
+
+  // what the server answers of each address
+  const server = (states: Record<string, number>) => get.mockImplementation(
+    async (url: string) => ({ status: states[new URL(url).pathname] }));
+
+  it.each([
+    ['the live one of two', { '/v/old': 404, '/v/live': 200 }, false, '/v/live'],
+    ['the known one rather than the unsure', { '/v/old': 500, '/v/live': 200 }, false, '/v/live'],
+    ['the unsure one rather than none', { '/v/old': 404, '/v/live': 500 }, false, '/v/live'],
+    ['none for a sticker that never had one', { '/v/old': 404, '/v/live': 410 }, true, ''],
+  ])('the sound sent is %s', async (_name, states, mayBeMute, soundPath) => {
+    server(states as any);
+    const evaluate = page({ soundPaths: ['/v/old', '/v/live'], mayBeMute }, { id: 'X' });
+    const res = response();
+    await sendStickerRoute(request(body, evaluate), res);
+    expect(res.statusCode).toBe(200);
+    expect(evaluate.mock.calls[1][1].soundPath).toBe(soundPath);
+  });
+
+  it.each([
+    [[{ soundPaths: ['/v/a'] }, { soundPaths: ['/v/b'] }]],
+    [[gone(), true, { directPath: '/v/new' }, { soundPaths: ['/v/b'] }]],
+  ])('a page that stops again is never told as sent', async (answers) => {
+    get.mockResolvedValue({ status: 200 });
+    const res = response();
+    await sendStickerRoute(request(body, page(...answers)), res);
+    expect([res.statusCode, res.body.code]).toEqual([503, 'sticker_send_failed']);
+  });
+
+  it('one at hand on the first look and gone on the second is asked of the phone', async () => {
+    get.mockResolvedValue({ status: 200 });
+    const evaluate = page({ soundPaths: ['/v/s'] }, gone('/v/s'), true, { directPath: '/v/new' }, { id: 'X' });
+    const res = response();
+    await sendStickerRoute(request(body, evaluate), res);
+    expect(res.statusCode).toBe(200);
+    expect(evaluate.mock.calls[4][1]).toMatchObject({ freshPath: '/v/new', soundPath: '/v/s' });
+  });
 
   it.each([
     [{ reason: 'gone' }, 422, 'sticker_not_sendable'],
@@ -304,7 +340,7 @@ describe('sticker page runtime', () => {
 
   it('sends the favourite WhatsApp Web already holds, not a copy', async () => {
     const { sendStickerToChat } = install();
-    const out = await stickersRuntime({ action: 'send', soundChecked: true, chatId: '1@c.us', sticker: { filehash: HASH } });
+    const out = await stickersRuntime({ action: 'send', soundPath: '/v/s', chatId: '1@c.us', sticker: { filehash: HASH } });
     expect(sendStickerToChat.mock.calls[0][1].directPath).toBe('/v/f');
     expect(out).toEqual({ id: 'true_1@c.us_NEW', withSound: true });
   });
@@ -312,15 +348,36 @@ describe('sticker page runtime', () => {
   it('one with sound waits for the route to look at it, one without does not', async () => {
     const { sendStickerToChat } = install();
     const send = { action: 'send', chatId: '1@c.us' };
-    expect(await stickersRuntime({ ...send, sticker: { filehash: HASH } })).toEqual({ soundPath: '/v/s' });
+    expect(await stickersRuntime({ ...send, sticker: { filehash: HASH } }))
+      .toEqual({ soundPaths: ['/v/s'], mayBeMute: true });
     expect(sendStickerToChat).not.toHaveBeenCalled();
     expect(await stickersRuntime({ ...send, sticker: { filehash: 'MUTE', mediaKey: KEY, directPath: '/v/m' } }))
       .toEqual({ id: 'true_1@c.us_NEW', withSound: false });
   });
 
+  it('the copy WhatsApp Web holds and the one asked for can have different sounds', async () => {
+    const { sendStickerToChat } = install();
+    const live = { directPath: '/v/live', mediaKey: KEY, size: 10 };
+    const send = { action: 'send', chatId: '1@c.us', sticker: { filehash: HASH, mediaKey: KEY,
+      directPath: '/v/f', stickerAudio: live } };
+    expect(await stickersRuntime(send)).toEqual({ soundPaths: ['/v/s', '/v/live'], mayBeMute: false });
+    for (const soundPath of ['/v/live', '/v/s']) await stickersRuntime({ ...send, soundPath });
+    expect(sendStickerToChat.mock.calls.map((call) => call[1].stickerAudio.directPath))
+      .toEqual(['/v/live', '/v/s']);
+    // the picture stays the held one's
+    expect(sendStickerToChat.mock.calls[0][1].directPath).toBe('/v/f');
+  });
+
+  it('a sound the sticker asked for never had is left out when it is gone', async () => {
+    const { sendStickerToChat } = install();
+    expect(await stickersRuntime({ action: 'send', chatId: '1@c.us', messageId: 'false_1@c.us_A',
+      soundPath: '' })).toEqual({ id: 'true_1@c.us_NEW', withSound: false });
+    expect(sendStickerToChat.mock.calls[0][1].stickerAudio).toBeUndefined();
+  });
+
   it('builds a store sticker from its descriptor', async () => {
     const { sendStickerToChat } = install();
-    await stickersRuntime({ action: 'send', soundChecked: true, chatId: '1@c.us',
+    await stickersRuntime({ action: 'send', soundPath: '/v/s', chatId: '1@c.us',
       sticker: { filehash: 'OTHER', mediaKey: KEY, directPath: '/v/store', emojis: ['🥇'], isLottie: true } });
     const model = sendStickerToChat.mock.calls[0][1];
     expect(model.directPath).toBe('/v/store');
@@ -333,7 +390,7 @@ describe('sticker page runtime', () => {
     const silent = new FakeModel({ id: HASH, filehash: HASH, mediaKey: KEY, directPath: '/v/r' });
     modules.WAWebRecentStickerCollectionMd.RecentStickerCollectionMd.get =
       (id: string) => (id === 'RECENT' ? { sticker: silent } : undefined);
-    const out = await stickersRuntime({ action: 'send', soundChecked: true, chatId: '1@c.us', sticker: {
+    const out = await stickersRuntime({ action: 'send', soundPath: '/v/s2', chatId: '1@c.us', sticker: {
       filehash: 'RECENT', mediaKey: KEY, directPath: '/v/store',
       stickerAudio: { directPath: '/v/s2', mediaKey: KEY, size: 10 } } });
     const model = sendStickerToChat.mock.calls[0][1];
@@ -348,11 +405,11 @@ describe('sticker page runtime', () => {
     modules.WAWebStickerModel.StickerModel = class extends FakeModel {
       mediaObject = { downloadStage: 'NEED_POKE' };
     };
-    await expect(stickersRuntime({ action: 'send', soundChecked: true, chatId: '1@c.us', sticker: gone }))
-      .resolves.toEqual({ fileGone: true, soundPath: '' });
-    await expect(stickersRuntime({ action: 'send', soundChecked: true, chatId: '1@c.us',
+    await expect(stickersRuntime({ action: 'send', soundPath: '/v/s', chatId: '1@c.us', sticker: gone }))
+      .resolves.toEqual({ fileGone: true, soundPaths: [] });
+    await expect(stickersRuntime({ action: 'send', soundPath: '/v/s', chatId: '1@c.us',
       sticker: { ...gone, stickerAudio: { directPath: '/v/s', mediaKey: KEY } } }))
-      .resolves.toEqual({ fileGone: true, soundPath: '/v/s' });
+      .resolves.toEqual({ fileGone: true, soundPaths: ['/v/s'] });
     expect(sendStickerToChat).not.toHaveBeenCalled();
   });
 
@@ -371,8 +428,8 @@ describe('sticker page runtime', () => {
     };
     (globalThis as any).WPP.chat.getMessageById.mockResolvedValue({ type: 'sticker', filehash: HASH,
       encFilehash: HASH, mediaKey: KEY, directPath: '/v/m', deprecatedMms3Url: 'https://old.example/m' });
-    const send = { action: 'send', soundChecked: true, chatId: '1@c.us', messageId: 'false_1@c.us_A' };
-    expect(await stickersRuntime(send)).toEqual({ fileGone: true, soundPath: '' });
+    const send = { action: 'send', soundPath: '/v/s', chatId: '1@c.us', messageId: 'false_1@c.us_A' };
+    expect(await stickersRuntime(send)).toEqual({ fileGone: true, soundPaths: [] });
     expect(await stickersRuntime({ ...send, freshPath: '/v/new' })).toEqual({
       id: 'true_1@c.us_NEW', withSound: false });
     expect(entry.directPath).toBe('/v/new');
@@ -416,7 +473,7 @@ describe('sticker page runtime', () => {
   it('a refused send is an error, never a silent success', async () => {
     const { sendStickerToChat } = install();
     sendStickerToChat.mockResolvedValue({ messageSendResult: 'ERROR_CANCELLED' });
-    await expect(stickersRuntime({ action: 'send', soundChecked: true, chatId: '1@c.us', sticker: { filehash: HASH } }))
+    await expect(stickersRuntime({ action: 'send', soundPath: '/v/s', chatId: '1@c.us', sticker: { filehash: HASH } }))
       .rejects.toThrow('sticker_not_sendable');
   });
 
@@ -427,10 +484,10 @@ describe('sticker page runtime', () => {
   ])('a send answered %p is told as %s', async (answer, code) => {
     const { sendStickerToChat } = install();
     sendStickerToChat.mockResolvedValue(answer);
-    await expect(stickersRuntime({ action: 'send', soundChecked: true, chatId: '1@c.us', sticker: { filehash: HASH } }))
+    await expect(stickersRuntime({ action: 'send', soundPath: '/v/s', chatId: '1@c.us', sticker: { filehash: HASH } }))
       .rejects.toThrow(code);
     sendStickerToChat.mockRejectedValue(new Error('page error'));
-    await expect(stickersRuntime({ action: 'send', soundChecked: true, chatId: '1@c.us', sticker: { filehash: HASH } }))
+    await expect(stickersRuntime({ action: 'send', soundPath: '/v/s', chatId: '1@c.us', sticker: { filehash: HASH } }))
       .rejects.toThrow('sticker_unconfirmed');
   });
 
@@ -439,7 +496,7 @@ describe('sticker page runtime', () => {
     const held = modules.WAWebFavoriteStickerCollection.FavoriteStickerCollection.get(HASH).sticker;
     held.mediaObject = { downloadStage: 'NEED_POKE' };
     held.stickerAudio = undefined;
-    await stickersRuntime({ action: 'send', soundChecked: true, chatId: '1@c.us', messageId: 'false_1@c.us_A' });
+    await stickersRuntime({ action: 'send', soundPath: '/v/s', chatId: '1@c.us', messageId: 'false_1@c.us_A' });
     expect(sendStickerToChat.mock.calls[0][1].directPath).toBe('/v/m');
   });
 
@@ -450,7 +507,7 @@ describe('sticker page runtime', () => {
       modules.WAWebStickerModel.StickerModel = class extends FakeModel {
         downloadMedia() { return new Promise<void>(() => undefined); }
       };
-      const sending = expect(stickersRuntime({ action: 'send', soundChecked: true, chatId: '1@c.us',
+      const sending = expect(stickersRuntime({ action: 'send', soundPath: '/v/s', chatId: '1@c.us',
         sticker: { filehash: 'OTHER', mediaKey: KEY, directPath: '/v/slow' } }))
         .rejects.toThrow('sticker_send_failed');
       await jest.advanceTimersByTimeAsync(30000);
@@ -464,7 +521,7 @@ describe('sticker page runtime', () => {
   it('a reply whose quote is not found is not sent without it', async () => {
     const { sendStickerToChat } = install();
     const chat = (globalThis as any).WPP.chat;
-    const reply = { action: 'send', soundChecked: true, chatId: '1@c.us', sticker: { filehash: HASH }, quotedMessageId: 'true_1@c.us_Q' };
+    const reply = { action: 'send', soundPath: '/v/s', chatId: '1@c.us', sticker: { filehash: HASH }, quotedMessageId: 'true_1@c.us_Q' };
     await stickersRuntime(reply);
     expect(sendStickerToChat.mock.calls[0][2].quotedMsg).toBeTruthy();
     chat.getMessageById.mockRejectedValue(Object.assign(new Error('none'), { code: 'msg_not_found' }));
