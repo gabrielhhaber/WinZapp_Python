@@ -56,6 +56,7 @@ describe('sticker routes', () => {
     [{ phone: '1@c.us' }],
     [{ phone: '1@c.us', sticker: { ...sticker, mediaKey: 'short' } }],
     [{ phone: '1@c.us', sticker: { ...sticker, directPath: 'file:///etc' } }],
+    [{ phone: '1@c.us', sticker: { ...sticker, directPath: 'https://mmg.whatsapp.net/v/x' } }],
     [{ phone: '1@c.us', messageId: '1;drop' }],
   ])('refuses unsafe input %p before touching the page', async body => {
     const req = request(body);
@@ -71,6 +72,16 @@ describe('sticker routes', () => {
     await sendStickerRoute(request({ phone: '1@c.us', sticker }, evaluate), res);
     expect(res.statusCode).toBe(422);
     expect(res.body).toEqual({ status: 'error', code: 'sticker_not_sendable' });
+  });
+
+  it.each([
+    ['Execution context was destroyed', 503, 'sticker_unconfirmed'],
+    ['sticker_send_failed', 503, 'sticker_send_failed'],
+    ['quoted_message_not_found', 500, 'quoted_message_not_found'],
+  ])('a send that ends with %p', async (message, status, code) => {
+    const res = response();
+    await sendStickerRoute(request({ phone: '1@c.us', sticker }, jest.fn().mockRejectedValue(new Error(message))), res);
+    expect([res.statusCode, res.body.code]).toEqual([status, code]);
   });
 
   it('favourites and lists go to the page with their action', async () => {
@@ -225,6 +236,60 @@ describe('sticker page runtime', () => {
     sendStickerToChat.mockResolvedValue({ messageSendResult: 'ERROR_CANCELLED' });
     await expect(stickersRuntime({ action: 'send', chatId: '1@c.us', sticker: { filehash: HASH } }))
       .rejects.toThrow('sticker_not_sendable');
+  });
+
+  it.each([
+    [{ messageSendResult: 'ERROR_UPLOAD' }, 'sticker_send_failed'],
+    [{ messageSendResult: 'ERROR_UNKNOWN' }, 'sticker_unconfirmed'],
+    [undefined, 'sticker_unconfirmed'],
+  ])('a send answered %p is told as %s', async (answer, code) => {
+    const { sendStickerToChat } = install();
+    sendStickerToChat.mockResolvedValue(answer);
+    await expect(stickersRuntime({ action: 'send', chatId: '1@c.us', sticker: { filehash: HASH } }))
+      .rejects.toThrow(code);
+    sendStickerToChat.mockRejectedValue(new Error('page error'));
+    await expect(stickersRuntime({ action: 'send', chatId: '1@c.us', sticker: { filehash: HASH } }))
+      .rejects.toThrow('sticker_unconfirmed');
+  });
+
+  it('a held copy with a dead link gives way to the link asked for', async () => {
+    const { sendStickerToChat, modules } = install();
+    const held = modules.WAWebFavoriteStickerCollection.FavoriteStickerCollection.get(HASH).sticker;
+    held.mediaObject = { downloadStage: 'NEED_POKE' };
+    held.stickerAudio = undefined;
+    await stickersRuntime({ action: 'send', chatId: '1@c.us', messageId: 'false_1@c.us_A' });
+    expect(sendStickerToChat.mock.calls[0][1].directPath).toBe('/v/m');
+  });
+
+  it('a file that takes too long ends before anything is sent', async () => {
+    jest.useFakeTimers();
+    try {
+      const { sendStickerToChat, modules } = install();
+      modules.WAWebStickerModel.StickerModel = class extends FakeModel {
+        downloadMedia() { return new Promise<void>(() => undefined); }
+      };
+      const sending = expect(stickersRuntime({ action: 'send', chatId: '1@c.us',
+        sticker: { filehash: 'OTHER', mediaKey: KEY, directPath: '/v/slow' } }))
+        .rejects.toThrow('sticker_send_failed');
+      await jest.advanceTimersByTimeAsync(30000);
+      await sending;
+      expect(sendStickerToChat).not.toHaveBeenCalled();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('a reply whose quote is not found is not sent without it', async () => {
+    const { sendStickerToChat } = install();
+    const chat = (globalThis as any).WPP.chat;
+    const reply = { action: 'send', chatId: '1@c.us', sticker: { filehash: HASH }, quotedMessageId: 'true_1@c.us_Q' };
+    await stickersRuntime(reply);
+    expect(sendStickerToChat.mock.calls[0][2].quotedMsg).toBeTruthy();
+    chat.getMessageById.mockRejectedValue(Object.assign(new Error('none'), { code: 'msg_not_found' }));
+    await expect(stickersRuntime(reply)).rejects.toThrow('quoted_message_not_found');
+    chat.getMessageById.mockRejectedValue(new Error('page error'));
+    await expect(stickersRuntime(reply)).rejects.toThrow('sticker_send_failed');
+    expect(sendStickerToChat).toHaveBeenCalledTimes(1);
   });
 
   it('favourites a received sticker through WhatsApp Web’s own action', async () => {

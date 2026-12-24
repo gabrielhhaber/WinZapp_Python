@@ -76,6 +76,8 @@ def test_an_answer_that_is_not_a_success_is_refused():
 def test_route_codes_become_messages():
     assert error_key("sticker_not_sendable", "x") == "sticker_error_not_sendable"
     assert error_key("", "sticker_error_send") == "sticker_error_send"
+    assert error_key("sticker_unconfirmed", "x") == "send_not_confirmed_error"
+    assert error_key("quoted_message_not_found", "x") == "sticker_error_quote_missing"
     assert error_key(None, "y") == "y"
 
 
@@ -164,7 +166,10 @@ def test_favorite_and_recent_calls(calls):
 
 @pytest.mark.parametrize("answer,code", [
     (_Response(422, {"status": "error", "code": "sticker_not_sendable"}), "sticker_not_sendable"),
-    (_Response(500, ValueError("not json")), ""),
+    (_Response(500, ValueError("not json")), "sticker_unconfirmed"),
+    (_Response(404, ValueError("an engine without the route")), ""),
+    (_Response(500, {"status": "error", "code": "quoted_message_not_found"}),
+     "quoted_message_not_found"),
     (_Response(200, {"status": "error"}), ""),
 ])
 def test_a_refusal_raises_with_its_code(calls, answer, code):
@@ -259,3 +264,31 @@ def test_a_send_outlasts_the_engine_asking_the_phone_for_the_file():
               ).read_text(encoding="utf-8")
     budget = float(re.search(r"^BUDGET = ([\d.]+)", source, re.M)[1])
     assert SEND_TIMEOUT >= budget + 30
+
+
+def test_an_answer_that_never_came_is_not_a_sticker_that_was_not_sent(monkeypatch):
+    """Said to have failed, it is sent again, and the chat gets two."""
+    import requests
+    from urllib3.exceptions import NewConnectionError
+
+    def fails(error):
+        def post(*args, **kwargs):
+            raise error
+        monkeypatch.setattr(sticker_api, "api_post", post)
+
+    for lost in (requests.ReadTimeout(), requests.ConnectionError("aborted")):
+        fails(lost)
+        with pytest.raises(StickerError) as raised:
+            Window().send_sticker("1@s.whatsapp.net", sticker=_sticker())
+        assert raised.value.code == "sticker_unconfirmed"
+    fails(requests.ConnectionError(NewConnectionError(None, "refused")))
+    with pytest.raises(requests.ConnectionError):       # it never left
+        Window().send_sticker("1@s.whatsapp.net", sticker=_sticker())
+
+
+def test_the_quoted_message_goes_described_for_an_engine_that_lacks_it(calls):
+    quoted = {"key": {"id": "Q1", "fromMe": True, "remoteJid": "1@s.whatsapp.net"},
+              "message": {"conversation": "oi"}}
+    Window().send_sticker("1@s.whatsapp.net", sticker=_sticker(), quoted=quoted)
+    described = calls[0][2]["quotedMessage"]
+    assert (described["type"], described["body"], described["fromMe"]) == ("chat", "oi", True)

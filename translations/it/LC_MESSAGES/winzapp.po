@@ -20388,6 +20388,11 @@ msgid "This sticker can't be sent"
 msgstr "Questo adesivo non può essere inviato"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "sticker_error_quote_missing"
+msgid "The quoted message was not found, so the sticker was not sent"
+msgstr "Il messaggio citato non è stato trovato, quindi l'adesivo non è stato inviato"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "sticker_error_recent"
 msgid "Couldn't remove the sticker from recent"
 msgstr "Impossibile rimuovere l'adesivo dai recenti"

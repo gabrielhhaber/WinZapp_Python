@@ -20301,6 +20301,11 @@ msgid "This sticker can't be sent"
 msgstr "Este sticker não pode ser enviado"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "sticker_error_quote_missing"
+msgid "The quoted message was not found, so the sticker was not sent"
+msgstr "A mensagem citada não foi encontrada, pelo que o sticker não foi enviado"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "sticker_error_recent"
 msgid "Couldn't remove the sticker from recent"
 msgstr "Não foi possível remover o sticker dos recentes"

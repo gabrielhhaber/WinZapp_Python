@@ -19879,6 +19879,11 @@ msgid "This sticker can't be sent"
 msgstr "لا يمكن إرسال هذا الملصق"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "sticker_error_quote_missing"
+msgid "The quoted message was not found, so the sticker was not sent"
+msgstr "لم يتم العثور على الرسالة المقتبسة، لذا لم يتم إرسال الملصق"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "sticker_error_recent"
 msgid "Couldn't remove the sticker from recent"
 msgstr "تعذرت إزالة الملصق من الأخيرة"

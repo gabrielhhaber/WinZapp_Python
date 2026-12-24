@@ -108,7 +108,8 @@ class Mirror:
             return
         key = index_key(index)
         with self._lock:
-            if full_sync:
+            if full_sync or collection in self._full_seen:
+                # a change that arrives during a full sync is newer than it
                 self._full_seen.setdefault(collection, set()).add(key)
             if remove:
                 self._conn.execute("DELETE FROM entries WHERE idx=?", (key,))

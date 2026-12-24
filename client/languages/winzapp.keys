@@ -3156,6 +3156,7 @@
   "sticker_error_load": "Couldn't load the stickers",
   "sticker_error_not_found": "The sticker's message was not found",
   "sticker_error_not_sendable": "This sticker can't be sent",
+  "sticker_error_quote_missing": "The quoted message was not found, so the sticker was not sent",
   "sticker_error_recent": "Couldn't remove the sticker from recent",
   "sticker_error_send": "Couldn't send the sticker",
   "sticker_error_unavailable": "Stickers aren't available right now",

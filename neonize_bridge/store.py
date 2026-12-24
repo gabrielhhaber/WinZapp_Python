@@ -5,6 +5,7 @@ import contextlib
 import json
 import sqlite3
 import threading
+import time
 
 
 def _is_channel(jid):
@@ -66,7 +67,9 @@ CREATE TABLE IF NOT EXISTS scheduled_messages(
     due INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'pending');
 CREATE INDEX IF NOT EXISTS scheduled_messages_by_chat ON scheduled_messages(chat, status);
 -- stickers this account sent, from any of its devices: the "Recent" list of
--- the sticker picker (stickers.py), newest first, by the sticker's filehash
+-- the sticker picker (stickers.py), newest first, by the sticker's filehash.
+-- An empty `raw` is one taken out of the list at `ts`: older messages that come
+-- back from the history do not bring it back, a newer send does
 CREATE TABLE IF NOT EXISTS recent_stickers(
     filehash TEXT PRIMARY KEY, ts INTEGER NOT NULL, raw BLOB NOT NULL);
 -- what each sticker seen shows (emojis, label, animated), as JSON, by filehash:
@@ -88,6 +91,8 @@ LEGACY_INDEXES = ("msgs_por_data", "comentarios_por_pai")
 
 #: stickers whose words are kept, the oldest dropped first (~100 bytes each)
 STICKER_WORDS_KEPT = 20000
+#: recent stickers kept, the ones taken out of the list included (30 are shown)
+RECENT_STICKERS_KEPT = 200
 #: what a sticker says about itself beyond its file
 STICKER_WORDS = ("emojis", "accessibilityLabel", "isAnimated", "isAvatar", "isAiSticker")
 
@@ -483,8 +488,15 @@ class Store:
             if sent:
                 self._conn.executemany(
                     "INSERT INTO recent_stickers(filehash, ts, raw) VALUES (?,?,?) "
-                    "ON CONFLICT(filehash) DO UPDATE SET ts=max(ts, excluded.ts), raw=excluded.raw",
+                    # the history brings older messages after newer ones: their
+                    # link is the older one too
+                    "ON CONFLICT(filehash) DO UPDATE SET ts=excluded.ts, raw=excluded.raw "
+                    "WHERE excluded.ts > ts OR (excluded.ts = ts AND length(raw) > 0)",
                     sent)
+                self._conn.execute(
+                    "DELETE FROM recent_stickers WHERE filehash IN (SELECT filehash "
+                    "FROM recent_stickers ORDER BY ts DESC, filehash LIMIT -1 OFFSET ?)",
+                    (RECENT_STICKERS_KEPT,))
             self._keep_sticker_words(sticker_words_rows(rows))
             self._commit()
 
@@ -493,11 +505,13 @@ class Store:
         if not rows:
             return
         self._conn.executemany(
-            "INSERT OR REPLACE INTO sticker_words(filehash, ts, words) VALUES (?,?,?)",
+            "INSERT INTO sticker_words(filehash, ts, words) VALUES (?,?,?) "
+            "ON CONFLICT(filehash) DO UPDATE SET ts=excluded.ts, words=excluded.words "
+            "WHERE excluded.ts >= ts",
             [(filehash, ts, json.dumps(words)) for filehash, ts, words in rows])
         self._conn.execute(
             "DELETE FROM sticker_words WHERE filehash IN (SELECT filehash FROM sticker_words "
-            "ORDER BY ts DESC, filehash LIMIT -1 OFFSET ?)", (STICKER_WORDS_KEPT,))
+            "ORDER BY ts DESC, filehash DESC LIMIT -1 OFFSET ?)", (STICKER_WORDS_KEPT,))
 
     def keep_sticker_words(self, filehash, ts, sticker):
         """Remembers what `sticker` (a descriptor) shows, if it says anything."""
@@ -522,7 +536,8 @@ class Store:
         """[(filehash, raw)] of the stickers this account sent, newest first."""
         with self._lock:
             rows = self._conn.execute(
-                "SELECT filehash, raw FROM recent_stickers ORDER BY ts DESC LIMIT ?",
+                "SELECT filehash, raw FROM recent_stickers WHERE length(raw) > 0 "
+                "ORDER BY ts DESC, filehash LIMIT ?",
                 (int(limit),)).fetchall()
         return [(r["filehash"], bytes(r["raw"])) for r in rows]
 
@@ -530,7 +545,9 @@ class Store:
         """Takes a sticker out of the recent ones; False if it was not there."""
         with self._lock:
             done = self._conn.execute(
-                "DELETE FROM recent_stickers WHERE filehash=?", (filehash,)).rowcount
+                "UPDATE recent_stickers SET raw=x'', ts=max(ts, ?) "
+                "WHERE filehash=? AND length(raw) > 0",
+                (int(time.time()), filehash)).rowcount
             self._commit()
         return bool(done)
 

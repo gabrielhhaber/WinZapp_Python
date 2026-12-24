@@ -20257,6 +20257,11 @@ msgid "This sticker can't be sent"
 msgstr "Esta figurinha não pode ser enviada"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "sticker_error_quote_missing"
+msgid "The quoted message was not found, so the sticker was not sent"
+msgstr "A mensagem citada não foi encontrada, por isso a figurinha não foi enviada"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "sticker_error_recent"
 msgid "Couldn't remove the sticker from recent"
 msgstr "Não foi possível remover a figurinha das recentes"

@@ -87,8 +87,12 @@ def answer_list(body) -> list:
     return clean_descriptors(raw)
 
 
+#: a send that may have gone out: sending it again could make two
+UNCONFIRMED = "sticker_unconfirmed"
 #: The answer codes the /stickers/ routes give, and what WinZapp says for each.
 ERROR_KEYS = {
+    UNCONFIRMED: "send_not_confirmed_error",
+    "quoted_message_not_found": "sticker_error_quote_missing",
     "sticker_not_sendable": "sticker_error_not_sendable",
     "sticker_message_not_found": "sticker_error_not_found",
     "stickers_unavailable": "sticker_error_unavailable",

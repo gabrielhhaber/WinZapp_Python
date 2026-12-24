@@ -164,6 +164,45 @@ def test_the_store_keeps_the_stickers_this_account_sent(tmp_path):
     assert [h for h, _ in db.recent_stickers()] == [other]
 
 
+def _sent(id_, ts, path, filehash=HASH):
+    return ("1@g.us", {"id": {"id": id_}, "t": ts, "type": "sticker", "fromMe": True,
+                       "filehash": filehash}, _raw(_descriptor(directPath=path)))
+
+
+def _recent_paths(db):
+    return [d["directPath"] for d in stickers.recents_of(db.recent_stickers())]
+
+
+def test_an_older_message_from_the_history_does_not_bring_its_old_link(tmp_path):
+    db = Store(str(tmp_path / "bridge.db"))
+    db.messages_in_batch([_sent("NEW", 20, "/v/fresh")])
+    db.messages_in_batch([_sent("OLD", 10, "/v/expired")])
+    assert _recent_paths(db) == ["/v/fresh"]
+    db.messages_in_batch([_sent("NEW", 20, "/v/again")])      # the same message, renewed
+    assert _recent_paths(db) == ["/v/again"]
+
+
+def test_a_sticker_taken_out_of_the_recent_ones_stays_out_until_sent_again(tmp_path):
+    import time
+    db = Store(str(tmp_path / "bridge.db"))
+    db.messages_in_batch([_sent("A", 10, "/v/a")])
+    assert db.remove_recent_sticker(HASH) is True
+    db.messages_in_batch([_sent("A", 10, "/v/a"), _sent("B", 15, "/v/b")])
+    assert db.recent_stickers() == []
+    db.messages_in_batch([_sent("C", int(time.time()) + 5, "/v/c")])
+    assert _recent_paths(db) == ["/v/c"]
+
+
+def test_the_recent_stickers_are_bounded_the_removed_ones_included(tmp_path, monkeypatch):
+    import store
+    monkeypatch.setattr(store, "RECENT_STICKERS_KEPT", 3)
+    db = Store(str(tmp_path / "bridge.db"))
+    for n in (4, 1, 3, 2, 5):
+        db.messages_in_batch([_sent(f"M{n}", n, f"/v/{n}", f"h{n}")])
+    assert [h for h, _ in db.recent_stickers()] == ["h5", "h4", "h3"]
+    assert db._conn.execute("SELECT count(*) FROM recent_stickers").fetchone()[0] == 3
+
+
 def test_recent_sticker_rows_skips_what_is_not_a_sent_sticker():
     raw = b"x"
     rows = [("c", {"type": "sticker", "fromMe": True, "filehash": HASH, "t": 5}, raw),
@@ -231,6 +270,14 @@ def test_the_remembered_words_are_bounded_oldest_first(tmp_path, monkeypatch):
     assert set(db.sticker_words([f"h{n}" for n in range(5)])) == {"h2", "h3", "h4"}
 
 
+def test_an_older_message_does_not_change_what_a_sticker_shows(tmp_path):
+    db = Store(str(tmp_path / "bridge.db"))
+    db.message("1@g.us", _message("A", 5000, emojis=["😀"]), b"")
+    db.message("1@g.us", _message("B", 10, emojis=["🎉"]), b"")
+    assert db.sticker_words([HASH]) == {HASH: {"emojis": ["😀"]}}
+    assert db._conn.execute("SELECT ts FROM sticker_words").fetchone()[0] == 5000
+
+
 def test_words_fill_only_what_the_descriptor_does_not_say():
     words = {HASH: {"emojis": ["😀"], "isAnimated": True}}
     assert stickers.with_words(_descriptor(), words)["emojis"] == ["😀"]
@@ -293,7 +340,14 @@ class _Bridge:
             ok=lambda **body: web.json_response(body),
             destination_of=lambda phone: N(Server="g.us"),
             store_sent=lambda s, d, r: web.json_response({"status": "success"}),
-            announce_copy=lambda s, i: None, quoted_context=lambda s, q: None)
+            announce_copy=lambda s, i: None, quoted_context=self.quoted_context)
+
+    #: ids of the messages that can be quoted
+    stored = ()
+
+    def quoted_context(self, s, quoted, fallback=None):
+        from neonize.proto.waE2E.WAWebProtobufsE2E_pb2 import ContextInfo
+        return ContextInfo(stanzaID=quoted) if quoted in self.stored or fallback else None
 
     def post(self, route, body):
         import asyncio
@@ -403,3 +457,53 @@ def test_favourites_are_listed_with_their_words_after_a_full_sync(tmp_path, monk
     (listed,) = json.loads(answer.body)["response"]
     assert listed["emojis"] == ["😀"] and listed["isAnimated"] is True
     assert asked == [("regular_low", "favoriteSticker")]
+
+
+def test_a_reply_never_loses_its_quote_in_silence(tmp_path):
+    bridge = _Bridge(tmp_path, STILL)
+    body = {"phone": "1@g.us", "sticker": _descriptor(), "quotedMessageId": "Q"}
+    status, answer = bridge.post("send", body)
+    assert (status, answer["code"], answer["sendAttempted"]) == (
+        500, "quoted_message_not_found", False)
+    assert bridge.sent == []
+    # the client's description is enough, and so is a stored message
+    assert bridge.post("send", {**body, "quotedMessage": {"type": "chat", "body": "oi"}})[0] == 200
+    bridge.stored = ("Q",)
+    assert bridge.post("send", body)[0] == 200
+    assert [m.stickerMessage.contextInfo.stanzaID for m in bridge.sent] == ["Q", "Q"]
+
+
+@pytest.mark.parametrize("error,code", [
+    ("timed out waiting for message send response", "sticker_unconfirmed"),
+    ("websocket disconnected before info query returned response", "sticker_unconfirmed"),
+    ("server returned error 479", "sticker_send_failed"),
+    ("websocket not connected", "sticker_send_failed"),
+])
+def test_a_send_nobody_knows_about_is_not_said_to_have_failed(tmp_path, error, code):
+    bridge = _Bridge(tmp_path, STILL)
+
+    def send_message(destination, message):
+        raise RuntimeError(error)
+    bridge.s.client.send_message = send_message
+    status, answer = bridge.post("send", {"phone": "1@g.us", "sticker": _descriptor()})
+    assert (status, answer["code"]) == (503, code)
+
+
+def test_a_direct_path_is_a_path_and_a_url_is_a_url():
+    url = "https://mmg.whatsapp.net/v/x"
+    with pytest.raises(ValueError):
+        stickers.sticker_message(_descriptor(directPath=url, deprecatedMms3Url=""))
+    with pytest.raises(ValueError):
+        stickers.sticker_message(_descriptor(directPath="", deprecatedMms3Url="/v/x"))
+    both = stickers.sticker_message(_descriptor(directPath="/v/x", deprecatedMms3Url=url))
+    assert (both.directPath, both.URL) == ("/v/x", url)
+
+
+def test_a_favourite_whatsapp_took_is_told_as_done_even_if_its_words_are_lost(
+        tmp_path, monkeypatch):
+    import app_state_mirror
+    monkeypatch.setattr(app_state_mirror, "send", lambda s, c, m: None)
+    bridge = _Bridge(tmp_path, STILL)
+    monkeypatch.setattr(bridge.s.db, "keep_sticker_words", lambda *a: 1 / 0)
+    status, _ = bridge.post("favorite", {"favorite": True, "sticker": _descriptor()})
+    assert status == 200

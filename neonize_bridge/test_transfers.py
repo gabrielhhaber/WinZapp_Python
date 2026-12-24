@@ -388,3 +388,5 @@ def test_media_that_cannot_come_back_is_answered_410(text):
 
 def test_a_real_fault_stays_500():
     assert t.status_for_download_error(RuntimeError("connection reset by peer")) == 500
+    assert t.status_for_download_error(RuntimeError(
+        'Get "https://mmg.whatsapp.net/v/404/x.enc": no such host')) == 500

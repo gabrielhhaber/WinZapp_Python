@@ -1,4 +1,5 @@
 import type { Request, Response } from 'express';
+import { missingReplyQuoteResponse } from '../util/quotedMessagePreflight';
 import { stickersRuntime } from '../util/stickersRuntime';
 
 // WinZapp's sticker routes: favourites, recent stickers, and sending a sticker
@@ -9,10 +10,12 @@ import { stickersRuntime } from '../util/stickersRuntime';
 const CHAT = /^\d+(-\d+)?@(c\.us|s\.whatsapp\.net|lid|g\.us|newsletter)$/;
 const MESSAGE = /^(true|false)_[\w.@-]+_[A-Za-z0-9]+(_[\w.@:-]+)?$/;
 const HASH = /^[A-Za-z0-9+/_=-]{16,128}$/;
-const PATH = /^(\/|https:\/\/)[\x21-\x7e]{1,2048}$/;
+const PATH = /^\/[\x21-\x7e]{1,2048}$/;
+const URL_TEXT = /^https:\/\/[\x21-\x7e]{1,2048}$/;
 const KNOWN_ERRORS = new Set([
   'stickers_unavailable', 'sticker_message_not_found', 'sticker_chat_not_found',
   'sticker_invalid', 'sticker_not_sendable', 'sticker_send_failed',
+  'sticker_unconfirmed', 'quoted_message_not_found',
 ]);
 
 function text(value: unknown, max = 512): string {
@@ -28,11 +31,11 @@ export function cleanDescriptor(raw: any): Record<string, unknown> | null {
   const directPath = text(raw.directPath, 2048);
   const url = text(raw.deprecatedMms3Url, 2048);
   if (!HASH.test(filehash) || !HASH.test(mediaKey)) return null;
-  if (!(PATH.test(directPath) || PATH.test(url))) return null;
+  if (!(PATH.test(directPath) || URL_TEXT.test(url))) return null;
   const out: Record<string, unknown> = {
     id: filehash, filehash, mediaKey,
     directPath: PATH.test(directPath) ? directPath : '',
-    deprecatedMms3Url: PATH.test(url) ? url : '',
+    deprecatedMms3Url: URL_TEXT.test(url) ? url : '',
     encFilehash: HASH.test(text(raw.encFilehash, 128)) ? raw.encFilehash : '',
     mimetype: raw.mimetype === 'application/was' ? 'application/was' : 'image/webp',
   };
@@ -52,11 +55,11 @@ export function cleanDescriptor(raw: any): Record<string, unknown> | null {
   }
   const audio = raw.stickerAudio;
   if (audio && typeof audio === 'object' && HASH.test(text(audio.mediaKey, 128))
-      && (PATH.test(text(audio.directPath, 2048)) || PATH.test(text(audio.deprecatedMms3Url, 2048)))) {
+      && (PATH.test(text(audio.directPath, 2048)) || URL_TEXT.test(text(audio.deprecatedMms3Url, 2048)))) {
     const sound: Record<string, unknown> = {
       mediaKey: audio.mediaKey,
       directPath: PATH.test(text(audio.directPath, 2048)) ? audio.directPath : '',
-      deprecatedMms3Url: PATH.test(text(audio.deprecatedMms3Url, 2048)) ? audio.deprecatedMms3Url : '',
+      deprecatedMms3Url: URL_TEXT.test(text(audio.deprecatedMms3Url, 2048)) ? audio.deprecatedMms3Url : '',
       mimetype: /^audio\/[\w.+-]+(; ?codecs=[\w.-]+)?$/.test(text(audio.mimetype, 64))
         ? audio.mimetype : 'audio/ogg; codecs=opus',
     };
@@ -86,7 +89,11 @@ async function run(req: Request, res: Response, request: Record<string, unknown>
   } catch (error: any) {
     // Native errors can carry numbers and names: only our own codes go out.
     const message = String(error?.message || '');
-    const code = [...KNOWN_ERRORS].find((known) => message.includes(known)) || 'stickers_failed';
+    // Anything else during a send (the page went away, say) may have come after
+    // the sticker left: nobody knows, and saying "not sent" makes two of it.
+    const code = [...KNOWN_ERRORS].find((known) => message.includes(known))
+      || (request.action === 'send' ? 'sticker_unconfirmed' : 'stickers_failed');
+    if (code === 'quoted_message_not_found') return missingReplyQuoteResponse(res);
     const status = code === 'sticker_message_not_found' || code === 'sticker_chat_not_found'
       ? 404 : code === 'sticker_not_sendable' || code === 'sticker_invalid' ? 422 : 503;
     return res.status(status).json({ status: 'error', code });

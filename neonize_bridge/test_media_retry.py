@@ -78,6 +78,15 @@ def test_only_an_expired_link_error_is_retried():
     assert not media_retry.is_expired_error(RuntimeError("connection reset"))
 
 
+def test_a_number_in_the_address_of_a_network_fault_is_not_an_expired_link():
+    """It marked the media as expired for good after a DNS failure."""
+    fault = RuntimeError('Get "https://mmg.whatsapp.net/v/t62.404-24/403_410.enc?oe=404": '
+                         'dial tcp: lookup mmg.whatsapp.net: no such host')
+    assert not media_retry.is_expired_error(fault)
+    assert not media_retry.is_expired_error(RuntimeError("read tcp 10.0.0.2:54041: reset"))
+    assert media_retry.is_expired_error(RuntimeError("download failed with status code 404"))
+
+
 class RetryClient:
     """send_media_retry delivers the answer through `answers` like the event."""
 

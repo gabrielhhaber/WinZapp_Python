@@ -9,8 +9,13 @@ WinZapp tells the person). A sent sticker reaches the conversation through
 the socket's echo of the message, as a forward does.
 """
 
+import requests
+
 from core.api_client import api_get, api_post
-from core.sticker_picker import answer_list
+from core.message_edit import connection_refused
+from core.quote_fallback import quote_fallback
+from core.send_contract import send_failure_is_ambiguous
+from core.sticker_picker import UNCONFIRMED, answer_list
 
 
 #: seconds: above the engine's own budget for finding the file and sending it
@@ -18,9 +23,10 @@ SEND_TIMEOUT = 90
 
 
 class StickerError(Exception):
-    def __init__(self, code=""):
+    def __init__(self, code="", status=0):
         super().__init__(code or "sticker_error")
         self.code = code or ""
+        self.status = status
 
 
 class StickerApiMixin:
@@ -41,7 +47,7 @@ class StickerApiMixin:
         if not isinstance(body, dict):
             body = {}
         if response.status_code >= 400 or body.get("status") != "success":
-            raise StickerError(str(body.get("code") or ""))
+            raise StickerError(str(body.get("code") or ""), response.status_code)
         return body
 
     def _sticker_source(self, chat_jid: str, msg_key: dict) -> dict:
@@ -58,7 +64,8 @@ class StickerApiMixin:
     def send_sticker(self, target_jid: str, sticker: dict = None, source_jid: str = "",
                      msg_key: dict = None, quoted: dict = None) -> dict:
         """Send `sticker` (a descriptor) or the sticker of message `msg_key`
-        in `source_jid` to `target_jid`, quoting `quoted` when given."""
+        in `source_jid` to `target_jid`, quoting `quoted` when given. A failure
+        that may have come after the sticker left has the code UNCONFIRMED."""
         phone = self._resolve_jid_for_send(target_jid)
         # WPPConnect's statusConnection looks a recipient up as a phone number
         # unless it is told it is a group or a channel (an @lid it knows).
@@ -72,10 +79,24 @@ class StickerApiMixin:
         if quoted_key and quoted_key.get("id"):
             payload["quotedMessageId"] = self._serialize_msg_id(
                 payload["phone"], quoted_key, quoted)
+            # Neonize may not hold the quoted message (core/quote_fallback.py)
+            described = quote_fallback(quoted)
+            if described:
+                payload["quotedMessage"] = described
         # The engine may ask the phone for an expired file first (up to 55 s on
         # Neonize, media_retry.BUDGET): giving up before it does would say
         # "not sent" of a sticker that then goes out.
-        return self._stickers_call("send", payload, timeout=SEND_TIMEOUT).get("response") or {}
+        try:
+            answer = self._stickers_call("send", payload, timeout=SEND_TIMEOUT)
+        except StickerError as error:
+            if not error.code and send_failure_is_ambiguous(error.status):
+                raise StickerError(UNCONFIRMED, error.status) from error
+            raise
+        except requests.RequestException as error:
+            if connection_refused(error):
+                raise
+            raise StickerError(UNCONFIRMED) from error
+        return answer.get("response") or {}
 
     def set_sticker_favorite(self, favorite: bool, sticker: dict = None,
                              source_jid: str = "", msg_key: dict = None) -> None:

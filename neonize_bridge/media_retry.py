@@ -28,6 +28,7 @@ import asyncio
 import base64
 import logging
 import os
+import re
 import tempfile
 import threading
 import time
@@ -48,7 +49,9 @@ BUDGET = 55.0
 MIN_SECOND_ASK = 5.0
 _clock = time.monotonic
 #: the answers of a link that expired (the others are real faults)
-EXPIRED_MARKS = ("404", "410", "403", "not found", "forbidden")
+EXPIRED_MARKS = re.compile(r"\b(?:403|404|410)\b|not found|forbidden")
+#: a network fault quotes the address, whose path may hold any of those numbers
+_ADDRESS = re.compile(r"https?://\S+")
 MEDIA_FIELDS = ("imageMessage", "videoMessage", "audioMessage", "documentMessage",
                 "stickerMessage", "ptvMessage")
 
@@ -105,8 +108,7 @@ def failure_code(error) -> str:
 
 
 def is_expired_error(error) -> bool:
-    text = str(error).lower()
-    return any(mark in text for mark in EXPIRED_MARKS)
+    return bool(EXPIRED_MARKS.search(_ADDRESS.sub("", str(error).lower())))
 
 
 def parse_serialized(msgid: str):

@@ -47,7 +47,11 @@ FAVORITE_VERSION = 7
 LOTTIE_MIMETYPE = "application/was"
 RECENT_LIMIT = 30
 _HASH = re.compile(r"^[A-Za-z0-9+/_=-]{16,128}$")
-_PATH = re.compile(r"^(/|https://)[\x21-\x7e]{1,2048}$")
+_PATH = re.compile(r"^/[\x21-\x7e]{1,2048}$")
+_URL = re.compile(r"^https://[\x21-\x7e]{1,2048}$")
+#: whatsmeow's errors of a send that did not reach anybody; after any other the
+#: message may have gone out (a timeout waiting for the answer, above all)
+_NOT_SENT = ("server returned error", "websocket not connected")
 
 
 def _b64(datum) -> str:
@@ -61,6 +65,13 @@ def _bytes(text) -> bytes:
         return base64.b64decode(text.replace("-", "+").replace("_", "/"), validate=True)
     except (binascii.Error, ValueError):
         raise ValueError("invalid base64") from None
+
+
+def send_failure_code(error) -> str:
+    """The code of a send that raised `error`: refused, or nobody knows."""
+    text = str(error).lower()
+    return ("sticker_send_failed" if any(mark in text for mark in _NOT_SENT)
+            else "sticker_unconfirmed")
 
 
 def _number(value) -> int:
@@ -115,13 +126,13 @@ def _audio_message(sound):
     """A descriptor's `stickerAudio` as the AudioMessage inside the sticker."""
     from neonize.proto.waE2E.WAWebProtobufsE2E_pb2 import AudioMessage
     path, url = str(sound.get("directPath") or ""), str(sound.get("deprecatedMms3Url") or "")
-    if not (_PATH.match(path) or _PATH.match(url)):
+    if not (_PATH.match(path) or _URL.match(url)):
         raise ValueError("sound without a path")
     audio = AudioMessage(mediaKey=_bytes(sound.get("mediaKey")),
                          mimetype=str(sound.get("mimetype") or "audio/ogg; codecs=opus"))
     if _PATH.match(path):
         audio.directPath = path
-    if _PATH.match(url):
+    if _URL.match(url):
         audio.URL = url
     for field, name in (("fileSHA256", "filehash"), ("fileEncSHA256", "encFilehash")):
         if sound.get(name):
@@ -142,7 +153,7 @@ def sticker_message(descriptor):
     if not isinstance(descriptor, dict):
         raise ValueError("sticker must be an object")
     path, url = str(descriptor.get("directPath") or ""), str(descriptor.get("deprecatedMms3Url") or "")
-    if not (_PATH.match(path) or _PATH.match(url)):
+    if not (_PATH.match(path) or _URL.match(url)):
         raise ValueError("sticker without a path")
     lottie = bool(descriptor.get("isLottie")) or descriptor.get("mimetype") == LOTTIE_MIMETYPE
     sticker = StickerMessage(
@@ -153,7 +164,7 @@ def sticker_message(descriptor):
         height=_number(descriptor.get("height")) or 512)
     if _PATH.match(path):
         sticker.directPath = path
-    if _PATH.match(url):
+    if _URL.match(url):
         sticker.URL = url
     if descriptor.get("encFilehash"):
         sticker.fileEncSHA256 = _bytes(descriptor["encFilehash"])
@@ -406,6 +417,13 @@ def register_routes(r, *, session, ok, destination_of, store_sent, announce_copy
             return error("stickers are not sent to channels from here", 422, "sticker_not_sendable")
         if not connected(s):
             return responses.disconnected()
+        context = None
+        if body.get("quotedMessageId"):
+            context = quoted_context(s, str(body["quotedMessageId"]),
+                                     fallback=body.get("quotedMessage"))
+            if context is None:
+                log.info("quoted message not stored: sticker not sent")
+                return responses.missing_quote()
         try:
             if descriptor is not None:
                 words = await in_thread(known_words, s.db, [_b64(sticker.fileSHA256)])
@@ -418,15 +436,12 @@ def register_routes(r, *, session, ok, destination_of, store_sent, announce_copy
         except Exception as e:
             log.exception("stickers/send: file")
             return error(e, 503, "sticker_send_failed")
-        context = None
-        if body.get("quotedMessageId"):
-            context = quoted_context(s, str(body["quotedMessageId"]))
         message = wrapped(sticker, context)
         try:
             resp = await in_thread(s.client.send_message, destination, message)
         except Exception as e:
             log.exception("stickers/send")
-            return error(e, 503, "sticker_send_failed")
+            return error(e, 503, send_failure_code(e))
         answer = store_sent(s, destination, resp)
         announce_copy(s, resp.ID)
         return answer
@@ -459,7 +474,10 @@ def register_routes(r, *, session, ok, destination_of, store_sent, announce_copy
             log.exception("stickers/favorite")
             return error(e, 503, "stickers_unavailable")
         if want:
-            await in_thread(s.db.keep_sticker_words, mutation[0][1], time.time(), descriptor)
+            try:
+                await in_thread(s.db.keep_sticker_words, mutation[0][1], time.time(), descriptor)
+            except Exception:           # WhatsApp has the favourite already
+                log.exception("stickers/favorite: words not kept")
         return ok(status="success", response={"favorite": want})
 
     async def favorite_state(req):

@@ -7,6 +7,10 @@
 // one received in a chat) go through WhatsApp Web's own modules, the same
 // ones its sticker panel uses: WAWebSendStickerAction.sendStickerToChat keeps
 // a sticker's sound (stickerAudio) and uploads nothing it does not have to.
+//
+// A sticker whose file left the server is refused. The Neonize bridge asks the
+// phone for the file of a received one first (neonize_bridge/sticker_files.py);
+// here only WhatsApp Web's own download does, when it chooses to.
 export async function stickersRuntime(request) {
   const wpp = globalThis['WPP'];
   const load = (name) => {
@@ -133,9 +137,9 @@ export async function stickersRuntime(request) {
   // The StickerModel to send or favourite: the one WhatsApp Web already holds
   // when it is a favourite or a recent sticker, else one built from the
   // descriptor (a store sticker) or from the sticker message.
-  const modelFrom = (descriptor: any) => {
+  const modelFrom = (descriptor: any, fresh = false) => {
     const id = text(descriptor.filehash) || text(descriptor.id);
-    const held = favorites.get?.(id)?.sticker || recents.get?.(id)?.sticker;
+    const held = fresh ? null : favorites.get?.(id)?.sticker || recents.get?.(id)?.sticker;
     // A held copy without a sound must not drop the one the descriptor brings
     // (a sticker sent before without it sits among the recent ones).
     const wanted = sound(descriptor.stickerAudio);
@@ -169,7 +173,23 @@ export async function stickersRuntime(request) {
     }
     return model;
   };
-  const modelFromMessage = (msg) => modelFrom(describe(msg));
+
+  // Has the model its file? Bounded, so that a slow server ends the send before
+  // anything leaves instead of outlasting the client's wait.
+  const fetchFile = async (model) => {
+    let timer: any;
+    const late = new Promise((resolve) => { timer = setTimeout(() => resolve('late'), 30000); });
+    try {
+      if (typeof model.downloadMedia === 'function') {
+        const done = Promise.resolve(model.downloadMedia(false)).catch(() => null);
+        if (await Promise.race([done, late]) === 'late') fail('sticker_send_failed');
+      }
+    } finally {
+      clearTimeout(timer);
+    }
+    const stage = prop(prop(model, 'mediaObject'), 'downloadStage');
+    return stage == null || stage === 'RESOLVED';
+  };
 
   const action = request?.action;
   if (action === 'list') {
@@ -217,38 +237,57 @@ export async function stickersRuntime(request) {
     await ready(recents, 'restoreRecentStickers');
     const chat = await wpp.chat.find(request.chatId).catch(() => null);
     if (!chat) fail('sticker_chat_not_found');
-    const model = request.messageId
-      ? modelFromMessage(await message(request.messageId))
-      : modelFrom(request.sticker || {});
+    let quoted: any = null;
+    if (request.quotedMessageId) {
+      // A reply that lost its quote says something else: it is not sent.
+      try {
+        quoted = await wpp.chat.getMessageById(request.quotedMessageId);
+      } catch (error: any) {
+        if (error?.code !== 'msg_not_found') fail('sticker_send_failed');
+      }
+      if (!quoted) fail('quoted_message_not_found');
+    }
+    const wanted = request.messageId
+      ? describe(await message(request.messageId)) : request.sticker || {};
+    let model = modelFrom(wanted);
     if (!text(model.filehash) || !text(model.mediaKey)) fail('sticker_invalid');
     // The file must be at hand: WhatsApp Web uploads it again when its keys
     // are old (the panel downloads what it shows). A file the server no
     // longer has (an old favourite) leaves the media NEED_POKE, and a send
     // then only makes a message that fails in the chat: refuse it instead.
-    if (typeof model.downloadMedia === 'function') {
-      await Promise.resolve(model.downloadMedia(false)).catch(() => null);
+    let atHand = await fetchFile(model);
+    if (!atHand && text(wanted.directPath) && text(wanted.mediaKey)
+        && describe(model).directPath !== wanted.directPath) {
+      // The copy WhatsApp Web holds has an older link than the one asked for.
+      model = modelFrom(wanted, true);
+      atHand = await fetchFile(model);
     }
-    const stage = prop(prop(model, 'mediaObject'), 'downloadStage');
-    if (stage != null && stage !== 'RESOLVED') fail('sticker_not_sendable');
+    if (!atHand) fail('sticker_not_sendable');
+    const withSound = Boolean(describe(model).stickerAudio);
     let sentId = '';
     const options: any = {
       stickerSendOrigin: 1,
       onMsgKeyCreated: (key) => { sentId = key?._serialized || String(key || ''); },
     };
-    if (request.quotedMessageId && typeof wpp.chat.getMessageById === 'function') {
-      const quoted = await wpp.chat.getMessageById(request.quotedMessageId).catch(() => null);
-      if (quoted) options.quotedMsg = quoted;
+    if (quoted) options.quotedMsg = quoted;
+    // WAWebMediaPrepSendToChat answers {messageSendResult, msg}. From here on a
+    // failure is "not sent" only when WhatsApp Web's answer says so.
+    let result: any = null;
+    try {
+      result = await sendSticker(chat, model, options);
+    } catch (_) {
+      fail('sticker_unconfirmed');
     }
-    // WAWebMediaPrepSendToChat answers {messageSendResult, msg}.
-    const result = await sendSticker(chat, model, options);
     const outcome = String(result?.messageSendResult ?? '');
     if (outcome !== 'OK') {
-      fail(outcome === 'ERROR_CANCELLED' ? 'sticker_not_sendable' : 'sticker_send_failed');
+      const refused = { ERROR_CANCELLED: 'sticker_not_sendable',
+        ERROR_UPLOAD: 'sticker_send_failed', ERROR_EXPIRED: 'sticker_send_failed' };
+      fail(refused[outcome] || 'sticker_unconfirmed');
     }
     const sent = prop(result?.msg, 'id');
     return {
       id: sentId || text(sent?._serialized) || (sent ? String(sent) : ''),
-      withSound: Boolean(describe(model).stickerAudio),
+      withSound,
     };
   }
 

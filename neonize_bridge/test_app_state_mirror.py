@@ -72,6 +72,14 @@ def test_a_full_sync_drops_what_it_did_not_resend(tmp_path):
     assert m.seeded("regular") and not m.seeded("regular_high")
 
 
+def test_a_change_that_arrives_during_a_full_sync_is_not_dropped_with_the_stale(tmp_path):
+    m = asm.Mirror(str(tmp_path / "a.db"))
+    m.apply("regular", ["label_edit", "1"], 3, False, b"snapshot", full_sync=True)
+    m.apply("regular", ["label_edit", "2"], 3, False, b"just now")
+    m.full_sync_completed("regular")
+    assert len(m.entries("label_edit")) == 2
+
+
 def test_a_full_sync_with_nothing_of_ours_empties_that_collection(tmp_path):
     m = asm.Mirror(str(tmp_path / "a.db"))
     m.apply("regular", ["label_edit", "1"], 3, False, b"gone")

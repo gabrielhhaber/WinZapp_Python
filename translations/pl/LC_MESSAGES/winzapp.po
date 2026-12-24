@@ -20343,6 +20343,11 @@ msgid "This sticker can't be sent"
 msgstr "Tej naklejki nie można wysłać"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "sticker_error_quote_missing"
+msgid "The quoted message was not found, so the sticker was not sent"
+msgstr "Nie znaleziono cytowanej wiadomości, więc naklejka nie została wysłana"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "sticker_error_recent"
 msgid "Couldn't remove the sticker from recent"
 msgstr "Nie udało się usunąć naklejki z ostatnich"
