@@ -927,10 +927,12 @@ transcription skips a model chosen explicitly whose cache is off (it would run f
   `ui/dialogs/transcription_segments.py`) shows only for the window of a result just produced
   and longer than 2 minutes. `stored.record_from_result` still keeps no segments, so a stored
   transcription reopened has none. "Listen from here" goes through
-  `ui/conversation_panel/audio_seek.py`, which moves a playback only if that message is the one
-  loaded in the player (starting one would mean the whole of `_toggle_playback()`, and the saved
-  resume position is in bytes of a stream that does not exist yet). Otherwise the window says to
-  play it first. A status's flow offers the list with no "Listen from here"
+  `ui/conversation_panel/audio_seek.py` (`listen_from`): a loaded message is moved; any other one
+  is started through `_toggle_audio_message_playback()`, and the second waits in
+  `_audio_start_at` until the stream exists (positions are in bytes). Any new `_toggle_playback()`
+  drops a waiting second. A loaded stream that cannot be moved is stopped and started again,
+  never toggled (that would only pause it). The button is offered only for `audioMessage`: the
+  conversation's player plays neither videos nor files, and a status's flow has none
   (`_offers_seek = False`).
 
 ## Videos

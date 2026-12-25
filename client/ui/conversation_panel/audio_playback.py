@@ -24,6 +24,7 @@ from core.media_save import has_cache_entry, is_usable_cache_file
 from core import playback_controls
 from core.reply_audio import reply_audio
 from core.spoken_duration import spoken_progress
+from ui.conversation_panel.audio_seek import take_start_position
 
 
 
@@ -150,6 +151,8 @@ class AudioPlaybackMixin:
         Generic play/pause toggle for both audio messages (voice_messages/)
         and video messages (media/).
         """
+        # A newer request replaces a "Listen from here" still waiting.
+        self._audio_start_at = None
         if isinstance(msg, dict) and msg.get("soundSticker"):
             # The row the user activated. A sticker's sound is short and
             # its row is a channel post more often than not: between Enter
@@ -584,6 +587,9 @@ class AudioPlaybackMixin:
         playback_ctrl = self._audio_tempo_ctrl if self._audio_tempo_ctrl is not None else self._audio_stream
         # Restore saved position (e.g. when another audio preempted this one)
         saved_pos = self._audio_positions.pop(msg_id, None)
+        asked = take_start_position(self, msg_id, playback_ctrl)
+        if asked is not None:
+            saved_pos = asked
         if saved_pos:
             try:
                 playback_ctrl.set_position(saved_pos)

@@ -13,6 +13,7 @@ import pytest
 from core import audio_prepare as ap
 from core.audio_prepare import Cancelled, PreparedAudio, prepare_audio
 from ui.conversations import ConversationsPanel
+from ui.conversation_panel.audio_seek import STARTING, listen_from
 
 OGG = b"OggS" + b"\0" * 60
 
@@ -185,12 +186,19 @@ class _Worker:
 class _Stream:
     def __init__(self):
         self.played = 0
+        self.position = None
 
     def play(self):
         self.played += 1
 
     def set_position(self, pos):
-        pass
+        self.position = pos
+
+    def get_length(self):
+        return 1000
+
+    def seconds_to_bytes(self, seconds):
+        return int(seconds * 10)
 
 
 class _Timer:
@@ -624,3 +632,30 @@ def test_any_error_in_the_handler_frees_the_message_to_be_started_again(tmp_path
     panel._on_audio_prepared = boom
     worker.run_window()
     assert panel._audio_preparing_id is None
+
+
+def test_listen_from_starts_an_unloaded_message_at_that_second(tmp_path, worker, made):
+    """Issue 1377: the second asked for is applied once the stream exists, and
+    wins over the position the message was left at."""
+    panel = _Panel()
+    f = _stored(tmp_path)
+    panel._audio_positions["m1"] = 400
+    panel._toggle_audio_message_playback = (
+        lambda msg: panel._toggle_playback("m1", 90, msg, f, ".ogg"))
+    assert listen_from(panel, {"key": {"id": "m1"}}, 61.4) == STARTING
+    worker.run_worker()
+    worker.run_window()
+    stream = panel.opened[0][1]
+    assert stream.position == 614 and stream.played == 1
+    made.append(panel._audio_temp_file)
+
+
+def test_a_newer_playback_request_drops_the_second_asked_for(tmp_path, worker, made):
+    panel = _Panel()
+    panel._toggle_audio_message_playback = lambda msg: None      # e.g. offline
+    listen_from(panel, {"key": {"id": "m1"}}, 61.4)
+    panel._toggle_playback("m1", 90, {}, _stored(tmp_path), ".ogg")
+    worker.run_worker()
+    worker.run_window()
+    assert panel.opened[0][1].position is None
+    made.append(panel._audio_temp_file)
