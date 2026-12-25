@@ -348,7 +348,7 @@ OPRAVY
 - Oznámení: limit oznámení za sekundu se nyní uplatňuje pro každý chat zvlášť a skupiny a soukromé chaty se počítají zvlášť, takže velmi aktivní skupina už neztiší soukromou zprávu. Když dostane zprávy mnoho chatů najednou, zvuk přehrají jen první, několik dalších zobrazí oznámení bez zvuku a ostatní zůstanou v seznamu jako nepřečtené (PR 1380, od tareh7z).
 - Oznámení: když je v systému Windows zapnuto Nerušit, WinZapp ztiší jen vlastní zvuk a hlas, a samotné oznámení nechá na Windows, které ho zobrazí nebo uloží do centra oznámení (PR 1380, od tareh7z).
 - Oznámení: zpráva, kterou synchronizace uložila těsně před jejím živým doručením, nepřehrála zvuk a nezobrazila oznámení. Nyní se ohlásí jako ostatní, jen jednou (PR 1380, od tareh7z).
-- Přepis (issue 1386): na počítačích s kartou NVIDIA už karta nezůstává zapnutá, s běžícími ventilátory, dokud WinZapp nezavřete. Kontrola karty prováděná před přepisem teď běží v samostatném procesu, který hned potom skončí. Po přepisu přímo na kartě pomocí faster-whisper nebo po překladu na ní místním modelem zůstává karta stále zapnutá, dokud WinZapp nezavřete.
+- Přepis (issue 1386): na počítačích s kartou NVIDIA už karta nezůstává zapnutá, s běžícími ventilátory, dokud WinZapp nezavřete. Kontrola karty prováděná před přepisem teď běží v samostatném procesu, který hned potom skončí. Totéž platí pro model faster-whisper nebo místní překladový model, který kartu používá: běží teď v samostatném procesu a karta se znovu uspí, když se model uvolní (po několika minutách nečinnosti; se zapnutým ponecháním modelu v paměti zůstává přepisový model na kartě).
 
 V3.0.1.0
 
