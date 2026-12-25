@@ -958,6 +958,7 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
         media_retry.register_events(cli, self)
         offline_sync.register_events(cli, self)
         channel_events.register_events(cli, self)
+        scheduled_messages.register_events(cli, self)
         app_state_mirror.register_events(cli, self)
         pairing_repair.WATCH.add(self, generation, phone_number)
 
