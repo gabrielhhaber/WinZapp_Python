@@ -34,6 +34,8 @@ WORKER_FLAG = "--model-worker"
 #: "port:authkey-hex:device" handed over in the environment, never argv.
 ENV_ADDRESS = "WINZAPP_MODEL_WORKER"
 
+#: How long a killed child is waited for.
+KILL_SECONDS = 5
 #: Reading a large model from disk into the card.
 LOAD_SECONDS = 600
 #: One segment, or one batch of translated lines.
@@ -75,6 +77,15 @@ class ModelProcess(WorkerProcess):
     def open(self, kind, directory, compute_type):
         try:
             self.launch(worker_command(), ENV_ADDRESS)
+            if _closing:
+                # Closing began while it started, with nothing yet to kill.
+                self.stop()
+                raise RuntimeError("WinZapp is closing")
+        except RuntimeError as exc:
+            if _closing:
+                raise
+            logging.warning("[model_process] could not start: %s", type(exc).__name__)
+            raise Unavailable() from exc
         except Exception as exc:
             logging.warning("[model_process] could not start: %s", type(exc).__name__)
             raise Unavailable() from exc
@@ -93,15 +104,23 @@ class ModelProcess(WorkerProcess):
             raise _rebuild(*reply[1:])
         return reply[1]
 
-    def stop(self, quit_seconds=0):
-        """Killing is enough (the driver cleans up) and never waits on the model."""
-        proc = self._proc
-        if proc is not None and quit_seconds == 0:
+    def stop(self, quit_seconds=KILL_SECONDS):
+        """Kill, not ask (the driver cleans up, and a busy child would not hear),
+        then wait a bounded time: the card's memory and the program files are
+        free only once the process is gone."""
+        proc, self._proc = self._proc, None
+        conn, self._conn = self._conn, None
+        if proc is not None:
             try:
                 proc.kill()
+                proc.wait(quit_seconds)
             except Exception:
                 pass
-        super().stop(quit_seconds)
+        if conn is not None:
+            try:
+                conn.close()
+            except Exception:
+                pass
 
 
 def _rebuild(name, message, code):

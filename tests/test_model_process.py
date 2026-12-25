@@ -1,5 +1,6 @@
 """Models on the card run apart, and releasing one ends its process (#1386)."""
 
+import sys
 import threading
 from types import SimpleNamespace
 
@@ -192,6 +193,7 @@ def test_translation_on_the_card_never_asks_about_cuda_here(monkeypatch):
     monkeypatch.setattr(model_process, "RemoteTranslator", lambda *_args: remote)
     monkeypatch.setattr(local_engine, "_cuda_ready",
                         lambda _c: pytest.fail("CUDA touched here"))
+    monkeypatch.setattr(local_engine, "_card_seen", lambda: True)
     monkeypatch.setattr(local_engine, "_HFTokenizer", lambda _path: object())
     model = SimpleNamespace(tokenizer_file="tokenizer.json", id="m")
 
@@ -202,6 +204,55 @@ def test_translation_on_the_card_never_asks_about_cuda_here(monkeypatch):
     monkeypatch.setattr(local_engine, "_idle_timer", None)
     local_engine.unload()
     assert remote.closed
+
+
+def test_without_a_child_the_next_precision_is_still_tried(monkeypatch):
+    def unavailable(*_args):
+        raise model_process.Unavailable()
+
+    def translator(_directory, device="cpu", compute_type="", **_kwargs):
+        if compute_type == "int8_float16":
+            raise RuntimeError("int8 not supported")
+        return compute_type
+
+    monkeypatch.setattr(model_process, "isolates", lambda: True)
+    monkeypatch.setattr(model_process, "RemoteTranslator", unavailable)
+    monkeypatch.setattr(local_engine, "_card_seen", lambda: True)
+    monkeypatch.setattr(local_engine, "_cuda_ready", lambda _c: True)
+    monkeypatch.setattr(local_engine, "_HFTokenizer", lambda _path: object())
+    monkeypatch.setitem(sys.modules, "ctranslate2", SimpleNamespace(Translator=translator))
+    model = SimpleNamespace(tokenizer_file="tokenizer.json", id="m")
+
+    assert local_engine._open(model, "dir", "cuda")[0] == "float16"
+
+
+def test_no_card_seen_starts_no_child(monkeypatch):
+    monkeypatch.setattr(model_process, "isolates", lambda: True)
+    monkeypatch.setattr(model_process, "RemoteTranslator",
+                        lambda *_args: pytest.fail("started a child"))
+    monkeypatch.setattr(local_engine, "_card_seen", lambda: False)
+    monkeypatch.setattr(local_engine, "_HFTokenizer", lambda _path: object())
+    monkeypatch.setitem(sys.modules, "ctranslate2",
+                        SimpleNamespace(Translator=lambda *_a, **_k: "processor"))
+    model = SimpleNamespace(tokenizer_file="tokenizer.json", id="m")
+
+    assert local_engine._open(model, "dir", "cuda")[::2] == ("processor", "cpu")
+
+
+def test_closing_while_a_child_starts_kills_it(monkeypatch):
+    children = []
+
+    def popen(command, **kwargs):
+        children.append(_Child(command, load=lambda *_args: _Model(), **kwargs))
+        monkeypatch.setattr(model_process, "_closing", True)
+        return children[-1]
+
+    with pytest.raises(RuntimeError, match="closing"):
+        model_process.RemoteWhisperModel(
+            "dir", "float16",
+            process_factory=lambda: model_process.ModelProcess(popen=popen))
+
+    assert children[0].ended.is_set()
 
 
 def test_a_frozen_build_is_its_own_model_worker():

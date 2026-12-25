@@ -228,19 +228,30 @@ def _open(model, directory, device):
     path = os.path.join(directory, model.tokenizer_file)
     tokenizer = _SPTokenizer(path) if _spm(path) else _HFTokenizer(path)
     # On Windows the card is used from a child process (core.model_process),
-    # which asks about CUDA itself: asking here would keep the card awake.
+    # which asks about CUDA itself: asking here would keep the card awake. A
+    # card the probe (cached) does not see starts no child at all.
     isolated = device == DEVICE_CUDA and model_process.isolates()
-    if isolated or (device == DEVICE_CUDA and _cuda_ready(ctranslate2)):
+    if isolated:
+        usable = _card_seen()
+    else:
+        usable = device == DEVICE_CUDA and _cuda_ready(ctranslate2)
+    if usable:
         for compute in ("int8_float16", "float16"):
             try:
-                return _on_card(ctranslate2, directory, compute, isolated), tokenizer, DEVICE_CUDA
-            except model_process.Unavailable:
-                # model_process logged the reason.
-                logging.warning("[translation] the model process did not start, loading here")
-                isolated = False
-                if _cuda_ready(ctranslate2):
-                    return _on_card(ctranslate2, directory, compute, False), tokenizer, DEVICE_CUDA
-                break
+                if isolated:
+                    try:
+                        return (model_process.RemoteTranslator(directory, compute),
+                                tokenizer, DEVICE_CUDA)
+                    except model_process.Unavailable:
+                        # model_process logged the reason.
+                        logging.warning("[translation] the model process did not start, "
+                                        "loading here")
+                        isolated = False
+                        if not _cuda_ready(ctranslate2):
+                            break
+                return (ctranslate2.Translator(directory, device="cuda",
+                                               compute_type=compute),
+                        tokenizer, DEVICE_CUDA)
             except (RuntimeError, ValueError) as exc:
                 logging.info("[translation] %s on the graphics card (%s) failed: %s",
                              model.id, compute, type(exc).__name__)
@@ -249,10 +260,10 @@ def _open(model, directory, device):
     return translator, tokenizer, DEVICE_CPU
 
 
-def _on_card(ctranslate2, directory, compute, isolated):
-    if isolated:
-        return model_process.RemoteTranslator(directory, compute)
-    return ctranslate2.Translator(directory, device="cuda", compute_type=compute)
+def _card_seen():
+    from core.transcription import device as transcription_device
+
+    return transcription_device.cuda_usable(transcription_device.probe_hardware())
 
 
 def _cuda_ready(ctranslate2):
