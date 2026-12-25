@@ -10797,7 +10797,7 @@ msgctxt "incoming_call_silence_button"
 msgid "&Silence alert"
 msgstr "&Silenciar alerta"
 
-#: translations/en-US/LC_MESSAGES/winzapp.po client/main_window/calls.py
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
 msgctxt "incoming_group_call_announcement"
 msgid "Incoming group call in {name}."

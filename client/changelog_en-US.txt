@@ -342,6 +342,7 @@ FIXES
 - Notifications: a chat's notification now goes as soon as the chat is read, even on the phone or another device, and when the message it shows is deleted. Each chat has its own notification, also after WinZapp restarts, and a reply reads as "Name replied to you: text" (PR 1370, by tareh7z).
 - Neonize: after the session restarted, the connection could drop on its own a few minutes later, and WinZapp kept refreshing the chats every few minutes. The new session is no longer brought down by the one that was closed.
 - Updates: Windows Defender could report a Trojan while WinZapp was installing an update, because the installation and the notice of an update installed on exit ran hidden PowerShell scripts. Both are now done by a small program of WinZapp's own, without PowerShell.
+- Group calls (Neonize, issue 1378): when WhatsApp invited you to a group call without saying which group it was, it rang as a private call from whoever started it. Now, as soon as WinZapp finds out the group, the call's alert and window show and speak its name.
 
 V3.0.1.0
 

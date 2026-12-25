@@ -430,8 +430,11 @@ def test_the_group_found_by_the_lobby_reaches_every_place_that_remembers_the_cal
 
     media = Media()
     creator = N(User="100", Device=2, Server="lid")
-    s = N(ringing_calls=pending)
+    emitted = []
+    s = N(ringing_calls=pending, name="main", emit=lambda e, p: emitted.append((e, p["data"])))
     assert calls.resolve_multiparty_group(s, media, {"id": "C1", "isVideo": False}, creator) == "1203@g.us"
+    assert emitted == [("incomingcall", {"id": "C1", "isVideo": False, "event": "group_named",
+                                         "groupJid": "1203@g.us", "isGroup": True})]
     assert seen == [("C1", "100:2@lid"), ("group", "C1", "1203@g.us")]
     assert pending.offer_of("C1")["groupJid"] == "1203@g.us"
     assert media.ongoing_calls.get("C1")["chat"] == "1203@g.us"

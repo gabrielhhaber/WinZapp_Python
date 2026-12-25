@@ -10,6 +10,7 @@ import logging
 import time
 
 import wx
+from core.call_logic import incoming_call_announcement
 from core.conversation_view import ARCHIVED, MAIN
 from main_window.content_panels import hide_side_panels
 
@@ -250,12 +251,9 @@ class ShortcutsMixin:
             if not isinstance(details, dict):
                 continue
             name = details.get("name") or self.i18n.t("unknown_contact")
-            announcement_key = (
-                "incoming_video_call_announcement"
-                if details.get("is_video")
-                else "incoming_call_announcement"
-            )
-            message = self.i18n.t(announcement_key).format(name=name)
+            message = incoming_call_announcement(
+                self.i18n, name, is_group=bool(details.get("is_group")),
+                is_video=bool(details.get("is_video")))
             details["message"] = message
             dialog = dialogs.get(identity)
             refresh = getattr(dialog, "refresh_labels", None)

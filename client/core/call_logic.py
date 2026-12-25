@@ -139,3 +139,13 @@ def first_answerable_call(active_calls, details_map) -> str:
         if incoming_call_can_answer((details_map or {}).get(identity)):
             return identity
     return ""
+
+
+def incoming_call_announcement(i18n, name: str, *, is_group: bool, is_video: bool) -> str:
+    """What a ringing call says: the announcement, popup and bar text."""
+    if is_group:
+        key = "incoming_group_call_announcement"
+    else:
+        key = ("incoming_video_call_announcement" if is_video
+               else "incoming_call_announcement")
+    return i18n.t(key).format(name=name)

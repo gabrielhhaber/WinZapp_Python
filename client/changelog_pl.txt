@@ -342,6 +342,7 @@ POPRAWKI
 - Powiadomienia: powiadomienie czatu znika teraz, gdy tylko czat zostanie przeczytany, także na telefonie lub innym urządzeniu, oraz gdy pokazana wiadomość zostanie usunięta. Każdy czat ma własne powiadomienie, również po ponownym uruchomieniu WinZapp, a odpowiedź jest czytana jako "Odpowiedź od Gustavo do Ciebie: tekst" (PR 1370, tareh7z).
 - Neonize: po ponownym uruchomieniu sesji połączenie mogło samo zerwać się kilka minut później, a WinZapp co kilka minut ponownie odświeżał czaty. Nowa sesja nie jest już zamykana przez tę, która została zakończona.
 - Aktualizacje: Windows Defender mógł zgłaszać trojana podczas instalowania aktualizacji przez WinZapp, ponieważ instalacja i powiadomienie o aktualizacji zainstalowanej przy zamykaniu korzystały z ukrytych skryptów PowerShell. Teraz oba zadania wykonuje mały program samego WinZapp, bez PowerShell.
+- Połączenia grupowe (Neonize, issue 1378): gdy WhatsApp zapraszał do połączenia grupowego bez wskazania grupy, dzwoniło ono jak prywatne połączenie od osoby, która je rozpoczęła. Teraz, gdy tylko WinZapp ustali grupę, powiadomienie i okno połączenia pokazują i odczytują jej nazwę.
 
 V3.0.1.0
 
