@@ -344,6 +344,7 @@ FIXES
 - Updates: Windows Defender could report a Trojan while WinZapp was installing an update, because the installation and the notice of an update installed on exit ran hidden PowerShell scripts. Both are now done by a small program of WinZapp's own, without PowerShell.
 - Group calls (Neonize, issue 1378): when WhatsApp invited you to a group call without saying which group it was, it rang as a private call from whoever started it. Now, as soon as WinZapp finds out the group, the call's alert and window show and speak its name.
 - Channels: when you paste or type a link into an update of a channel you administer, WinZapp now generates the link preview, as in chats, with the "Remove link preview" button.
+- Pairing by phone number (Neonize): when the phone asks for a new code during pairing, WinZapp now shows the new code in the window, with the sound and the screen reader announcement. Before, the old code stayed on screen but no longer worked.
 
 V3.0.1.0
 

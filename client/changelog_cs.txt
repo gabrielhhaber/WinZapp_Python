@@ -344,6 +344,7 @@ OPRAVY
 - Aktualizace: Windows Defender mohl během instalace aktualizace WinZappu hlásit trojského koně, protože instalace a upozornění na aktualizaci nainstalovanou při ukončení používaly skryté skripty PowerShellu. Obojí teď zajišťuje malý program samotného WinZappu, bez PowerShellu.
 - Skupinové hovory (Neonize, issue 1378): když WhatsApp pozval na skupinový hovor a neuvedl skupinu, vyzváněl jako soukromý hovor od toho, kdo ho zahájil. Nyní, jakmile WinZapp skupinu zjistí, upozornění i okno hovoru zobrazí a přečtou její název.
 - Kanály: když do aktualizace kanálu, který spravujete, vložíte nebo napíšete odkaz, WinZapp nyní vytvoří náhled odkazu jako v chatech, s tlačítkem „Odebrat náhled odkazu“.
+- Párování přes telefonní číslo (Neonize): když telefon během párování požádá o nový kód, WinZapp ho ukáže v okně se zvukem a hlášením čtečky obrazovky. Dříve na obrazovce zůstal starý kód, který už nefungoval.
 
 V3.0.1.0
 
