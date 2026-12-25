@@ -349,7 +349,7 @@ DÜZELTMELER
 - Bildirimler: saniyedeki bildirim sınırı artık her sohbet için ayrı uygulanır; gruplar ve özel sohbetler ayrı sayılır, böylece çok etkin bir grup artık özel bir mesajı susturmaz. Çok sayıda sohbet aynı anda mesaj aldığında yalnızca ilk sohbetler ses çalar, birkaçı daha sessiz bildirim gösterir, kalanlar ise listede okunmamış olarak kalır (PR 1380, tareh7z tarafından).
 - Bildirimler: Windows'ta Rahatsız Etmeyin açıkken WinZapp yalnızca kendi sesini ve konuşmasını susturur; bildirimin kendisi Windows'a bırakılır, Windows onu gösterir veya bildirim merkezinde tutar (PR 1380, tareh7z tarafından).
 - Bildirimler: eşitlemenin, canlı olarak gelmeden hemen önce kaydettiği bir mesaj ne ses çalıyor ne de bildirim veriyordu. Artık diğerleri gibi, yalnızca bir kez duyurulur (PR 1380, tareh7z tarafından).
-- Yazıya dökme (issue 1386): NVIDIA kartı olan bilgisayarlarda kart artık WinZapp kapatılana kadar fanlar dönerek açık kalmıyor. Yazıya dökmeden önce yapılan kart denetimi artık hemen ardından kapanan ayrı bir işlemde çalışıyor. faster-whisper ile doğrudan kartta yazıya döktükten veya yerel bir modelle kartta çeviri yaptıktan sonra kart WinZapp kapatılana kadar yine açık kalır.
+- Yazıya dökme (issue 1386): NVIDIA kartı olan bilgisayarlarda kart artık WinZapp kapatılana kadar fanlar dönerek açık kalmıyor. Yazıya dökmeden önce yapılan kart denetimi artık hemen ardından kapanan ayrı bir işlemde çalışıyor. Aynısı kartı kullanan faster-whisper veya yerel çeviri modeli için de geçerli: model artık ayrı bir işlemde çalışıyor ve serbest bırakıldığında kart yeniden uykuya geçiyor (birkaç dakika kullanılmadıktan sonra; modeli bellekte tutma açıksa yazıya dökme modeli kartta kalır).
 
 V3.0.1.0
 

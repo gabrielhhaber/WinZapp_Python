@@ -319,10 +319,16 @@ beats a silent CPU run); if it times out or dies, it does not, and the run says
 the card could not be checked. The answer is reused for
 `probe_worker.REUSE_SECONDS` (dictation and call captions ask several times in a
 row) and dropped when the CUDA libraries change. `stop_for_exit()` kills a
-running child, which would otherwise hold the program files during an update. Still initialising CUDA in
-WinZapp's process, and so keeping the card awake: faster-whisper on the card and
-local translation on the card. Releasing their model does not help; only a
-worker process of their own would.
+running child, which would otherwise hold the program files during an update.
+
+**A model on the card lives in a child too (`client/core/model_process.py`,
+`--model-worker`).** faster-whisper and local translation reach it through
+`RemoteWhisperModel`/`RemoteTranslator`, which answer the calls made on the
+real classes; releasing the model ends the process. The child's exceptions are
+raised again with their type name and text, so `classify_backend_error()` reads
+them as before, and a child that dies becomes `CUDA_UNAVAILABLE` (processor
+offered). If the child cannot start, the model loads in WinZapp. A new call on
+either class needs its request in `model_process.Worker`.
 
 ## Threads and modal dialogs
 

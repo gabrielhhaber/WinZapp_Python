@@ -349,7 +349,7 @@ FIXES
 - Notifications: the limit of notifications per second now applies to each chat, and groups and private chats are counted apart, so a very busy group no longer silences a private message. When many chats receive messages at the same time, only the first ones make a sound, a few more show a notification without sound and the rest stay in the list as unread (PR 1380, by tareh7z).
 - Notifications: with Windows Do Not Disturb on, WinZapp silences only its own sound and speech, and the notification itself is left to Windows, which shows it or keeps it in the notification center (PR 1380, by tareh7z).
 - Notifications: a message that a sync saved just before it arrived live made no sound and no notification. It is now announced like the others, only once (PR 1380, by tareh7z).
-- Transcription (issue 1386): on computers with an NVIDIA card, the card no longer stays powered on, with the fans running, until you close WinZapp. The card check made before transcribing now runs in a separate process that ends right after. After transcribing on the card itself with faster-whisper, or translating on it with a local model, it still stays on until you close WinZapp.
+- Transcription (issue 1386): on computers with an NVIDIA card, the card no longer stays powered on, with the fans running, until you close WinZapp. The card check made before transcribing now runs in a separate process that ends right after. The same goes for a faster-whisper or local translation model that uses the card: it now runs in a separate process, and the card goes back to sleep when the model is released (after a few idle minutes; with keeping the model loaded turned on, the transcription one stays on the card).
 
 V3.0.1.0
 

@@ -49,7 +49,11 @@ class WorkerError(RuntimeError):
 
 
 class WorkerProcess:
-    """One running noise_worker; `popen` and `listen` are replaced in tests."""
+    """One running noise_worker; `popen` and `listen` are replaced in tests.
+    launch() and _ask() are also core.model_process's."""
+
+    #: Named in the errors.
+    what = "the noise reducer's process"
 
     def __init__(self, device, popen=subprocess.Popen, listen=None, log_file=""):
         self.device = device
@@ -68,23 +72,27 @@ class WorkerProcess:
 
     def start(self, model_path):
         """Start the process and load the model; WorkerError when it cannot."""
+        extra = {noise_worker.ENV_LOG: self._log_file} if self._log_file else {}
+        self.launch(worker_command(), noise_worker.ENV_ADDRESS, extra)
+        answer = self._ask(("load", model_path), LOAD_SECONDS)
+        self.provider = answer[1] if len(answer) > 1 else ""
+
+    def launch(self, command, address_variable, extra_env=()):
+        """Start `command` and wait for it to connect back."""
         key = os.urandom(32)
         listener = self._listener(key)
         try:
             port = listener.address[1]
             env = dict(os.environ)
-            env[noise_worker.ENV_ADDRESS] = f"{port}:{key.hex()}:{self.device}"
-            if self._log_file:
-                env[noise_worker.ENV_LOG] = self._log_file
+            env[address_variable] = f"{port}:{key.hex()}:{self.device}"
+            env.update(extra_env)
             self._proc = self._popen(
-                worker_command(), env=env, stdin=subprocess.DEVNULL,
+                command, env=env, stdin=subprocess.DEVNULL,
                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                 creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
             self._conn = self._accept(listener)
         finally:
             listener.close()
-        answer = self._ask(("load", model_path), LOAD_SECONDS)
-        self.provider = answer[1] if len(answer) > 1 else ""
 
     def _accept(self, listener):
         got = {}
@@ -106,7 +114,7 @@ class WorkerProcess:
         if "conn" in got:
             return got["conn"]
         self.stop()
-        raise WorkerError("the noise reducer's process did not connect")
+        raise WorkerError(f"{self.what} did not connect")
 
     def _ask(self, request, timeout):
         conn = self._conn
@@ -122,7 +130,7 @@ class WorkerProcess:
             raise
         except (EOFError, OSError) as exc:
             self.stop()
-            raise WorkerError(f"the noise reducer's process went away ({type(exc).__name__})")
+            raise WorkerError(f"{self.what} went away ({type(exc).__name__})")
         if not answer or answer[0] != "ok":
             raise WorkerError(answer[1] if len(answer) > 1 else "refused")
         return answer
