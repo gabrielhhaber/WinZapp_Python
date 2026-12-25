@@ -110,7 +110,7 @@ from core.transcription import (
 )
 from core.utils import is_phone_like
 from ui.dialogs.transcription_progress import TranscriptionProgressDialog
-from ui.conversation_panel.audio_seek import seek_message_audio
+from ui.conversation_panel.audio_seek import FAILED, listen_from
 from ui.dialogs.transcription_result import TranscriptionResultDialog, default_file_name
 
 #: The phase this layer adds, in the same shape as narration.PHASE_I18N_KEYS.
@@ -1005,13 +1005,21 @@ class MessageTranscriptionFlow:
             return {}
         return {
             "segments": segments, "duration": duration,
-            "seek": self._seek_playback if self._offers_seek else None,
+            "seek": self._seek_playback if self._can_seek() else None,
         }
 
+    def _can_seek(self) -> bool:
+        # The conversation's player plays audio messages; a video or a file
+        # has nothing to move.
+        return self._offers_seek and self._msg.get("messageType") == "audioMessage"
+
     def _seek_playback(self, seconds):
-        """Jump this message's playing audio to `seconds`; False when it is not
-        the one playing (ui/conversation_panel/audio_seek.py)."""
-        return seek_message_audio(self._panel, self._msg_id, seconds)
+        """Play this message's audio from `seconds`; audio_seek's MOVED,
+        STARTING or FAILED. Asked again of the vault and of a revoke: either
+        can happen while the window is open."""
+        if self._hidden_by_vault() or self._withdrawn_now():
+            return FAILED
+        return listen_from(self._panel, self._msg, seconds)
 
     def _title_name(self):
         return title_name(self._panel, self._msg)
