@@ -15,10 +15,10 @@ scheduled_message_reveal and the chat in chat_jid as ID.
  2 files changed, 19 insertions(+), 1 deletion(-)
 
 diff --git a/notification.go b/notification.go
-index 8f5fa56..754afb9 100644
+index e1c1718..47f73b4 100644
 --- a/notification.go
 +++ b/notification.go
-@@ -487,6 +487,10 @@ func (cli *Client) handleMexNotification(ctx context.Context, node *waBinary.Nod
+@@ -508,6 +508,10 @@ func (cli *Client) handleMexNotification(ctx context.Context, node *waBinary.Nod
  
  const newsletterNotifyPrefix = "xwa2_notify_newsletter_"
  
@@ -29,7 +29,7 @@ index 8f5fa56..754afb9 100644
  // newsletterChanges are the channel notifications in a mex update that have no
  // typed event (see events.NewsletterChange). The channel is the payload's "id",
  // or its "newsletter_id" / "jid"; an unparseable one leaves ID empty.
-@@ -500,6 +504,15 @@ func newsletterChanges(data []byte) []*events.NewsletterChange {
+@@ -521,6 +525,15 @@ func newsletterChanges(data []byte) []*events.NewsletterChange {
  	var changes []*events.NewsletterChange
  	for key, raw := range wrapper.Data {
  		op, ok := strings.CutPrefix(key, newsletterNotifyPrefix)
@@ -45,7 +45,7 @@ index 8f5fa56..754afb9 100644
  		if !ok || op == "on_join" || op == "on_leave" || op == "on_mute_change" {
  			continue
  		}
-@@ -507,10 +520,11 @@ func newsletterChanges(data []byte) []*events.NewsletterChange {
+@@ -528,10 +541,11 @@ func newsletterChanges(data []byte) []*events.NewsletterChange {
  			ID           string `json:"id"`
  			NewsletterID string `json:"newsletter_id"`
  			JID          string `json:"jid"`

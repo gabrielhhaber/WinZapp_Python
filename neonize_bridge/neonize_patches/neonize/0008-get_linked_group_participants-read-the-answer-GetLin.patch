@@ -10,10 +10,10 @@ The Go side answers a ReturnFunctionWithError with a JIDArray; the sync client p
  1 file changed, 3 insertions(+), 3 deletions(-)
 
 diff --git a/neonize/client.py b/neonize/client.py
-index 8e51756..8ee6b8a 100644
+index 2e81eb8..57a0fd8 100644
 --- a/neonize/client.py
 +++ b/neonize/client.py
-@@ -3937,7 +3937,7 @@ class NewClient:
+@@ -3948,7 +3948,7 @@ class NewClient:
  
      def get_linked_group_participants(
          self, community: JID
@@ -22,7 +22,7 @@ index 8e51756..8ee6b8a 100644
          """Fetches the participants of a linked group in a community.
  
          :param community: The community in which the linked group belongs.
-@@ -3948,10 +3948,10 @@ class NewClient:
+@@ -3959,10 +3959,10 @@ class NewClient:
          """
          jidbyte = community.SerializeToString()
          protobytes = self.__client.GetLinkedGroupsParticipants(self.uuid, jidbyte, len(jidbyte))

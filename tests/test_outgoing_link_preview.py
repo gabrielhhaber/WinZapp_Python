@@ -387,6 +387,17 @@ class TestLinkPreviewComposerFlow:
         }
         assert stub._remove_link_preview_btn.IsShown() is True
 
+    def test_a_channel_gets_the_preview_and_the_remove_button(self, monkeypatch):
+        stub = _Stub(text="https://example.com")
+        stub.conversation = {"remoteJid": "120363000000000001@newsletter"}
+        _run_fetch_synchronously(monkeypatch)
+        patch_conversations_global(monkeypatch, "fetch_link_preview",
+            lambda url, **kw: {"title": "t", "description": "", "canonicalUrl": url})
+        _run_debounced_check(monkeypatch, stub)
+
+        assert stub._pending_link_preview["title"] == "t"
+        assert stub._remove_link_preview_btn.IsShown() is True
+
     def test_url_with_no_preview_available_does_not_show_the_button(self, monkeypatch):
         stub = _Stub(text="https://example.com")
         _run_fetch_synchronously(monkeypatch)

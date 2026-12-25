@@ -58,7 +58,7 @@ index 0000000..3463364
 +	}
 +}
 diff --git a/notification.go b/notification.go
-index 3ba3a96..8f5fa56 100644
+index 7f06150..e1c1718 100644
 --- a/notification.go
 +++ b/notification.go
 @@ -11,6 +11,7 @@ import (
@@ -68,20 +68,21 @@ index 3ba3a96..8f5fa56 100644
 +	"strings"
  	"time"
  
- 	"google.golang.org/protobuf/proto"
-@@ -475,8 +476,49 @@ func (cli *Client) handleMexNotification(ctx context.Context, node *waBinary.Nod
- 		} else if wrapper.Data.NotifyAccountReachoutTimelock != nil {
- 			wrapper.Data.NotifyAccountReachoutTimelock.Mex = mnd
- 			cli.dispatchEvent(wrapper.Data.NotifyAccountReachoutTimelock)
+ 	"go.mau.fi/util/jsontime"
+@@ -495,11 +496,52 @@ func (cli *Client) handleMexNotification(ctx context.Context, node *waBinary.Nod
+ 			}
+ 			reveal.Mex = mnd
+ 			cancelled = cli.dispatchEvent(reveal) || cancelled
 +		} else {
 +			for _, change := range newsletterChanges(childData) {
 +				change.Mex = mnd
-+				cli.dispatchEvent(change)
++				cancelled = cli.dispatchEvent(change) || cancelled
 +			}
-+		}
-+	}
-+}
-+
+ 		}
+ 	}
+ 	return
+ }
+ 
 +const newsletterNotifyPrefix = "xwa2_notify_newsletter_"
 +
 +// newsletterChanges are the channel notifications in a mex update that have no
@@ -112,15 +113,17 @@ index 3ba3a96..8f5fa56 100644
 +				change.ID = jid
 +				break
 +			}
- 		}
++		}
 +		changes = append(changes, change)
- 	}
++	}
 +	return changes
- }
- 
++}
++
  func (cli *Client) handleStatusNotification(ctx context.Context, node *waBinary.Node) {
+ 	ag := node.AttrGetter()
+ 	child, found := node.GetOptionalChildByTag("set")
 diff --git a/types/events/events.go b/types/events/events.go
-index 5d05c6b..499a5e8 100644
+index 0a94a46..ef5932f 100644
 --- a/types/events/events.go
 +++ b/types/events/events.go
 @@ -697,6 +697,20 @@ type NewsletterMilestone struct {

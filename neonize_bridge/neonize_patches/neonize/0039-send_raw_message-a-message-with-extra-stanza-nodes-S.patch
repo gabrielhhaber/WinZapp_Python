@@ -107,10 +107,10 @@ index 0000000..fd32786
 +	})
 +}
 diff --git a/neonize/_binder.py b/neonize/_binder.py
-index 1186454..0d47a8a 100644
+index 596cf8f..fb583f7 100644
 --- a/neonize/_binder.py
 +++ b/neonize/_binder.py
-@@ -995,6 +995,11 @@ if not os.environ.get("SPHINX"):
+@@ -1023,6 +1023,11 @@ if not os.environ.get("SPHINX"):
          gocode.MediaConn.argtypes = [ctypes.c_char_p, ctypes.c_int]
          gocode.MediaConn.restype = ctypes.c_void_p
          gocode.MediaConn.errcheck = consume_cstring
@@ -123,10 +123,10 @@ index 1186454..0d47a8a 100644
          # Media retry (goneonize/mediaretry.go): JSON in, JSON C string out.
          gocode.SendMediaRetry.argtypes = [ctypes.c_char_p, ctypes.c_char_p]
 diff --git a/neonize/client.py b/neonize/client.py
-index 97a3873..6725404 100644
+index 6ce1eed..d1f7289 100644
 --- a/neonize/client.py
 +++ b/neonize/client.py
-@@ -2932,6 +2932,19 @@ class NewClient:
+@@ -2943,6 +2943,19 @@ class NewClient:
                                        json.dumps(variables).encode(), int(timeout_ms))
          return json.loads(raw.decode() or "{}")
  
