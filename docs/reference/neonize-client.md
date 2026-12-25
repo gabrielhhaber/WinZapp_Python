@@ -53,6 +53,11 @@ WPPConnect typed in at `127.0.0.1:6300` read as Neonize.
 - `MainWindow.wpp_engine` is the engine this process started with. A change
   (Settings, import) needs a restart; `_uses_neonize()` reads it.
 - With Neonize every account's port is the bridge's (`_resolve_wpp_port`).
+- A taken port moves the bridge: `NeonizeBridge.start()` starts it on the next
+  free one (never while this install's own bridge is alive), records it in
+  `run/bridge.port`, and every account of the install joins it there.
+  `MainWindow._follow_bridge_port()` adopts and saves it; a later start tries
+  the configured port again once no bridge of this install is running.
 - Settings export/import never carry the engine of a bundled or Neonize
   install, only a custom server (`settings_transfer.ENGINE_KEYS`); an import
   that would change the engine is saved, not applied, and asks for a restart.

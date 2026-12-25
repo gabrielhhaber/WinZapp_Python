@@ -4694,6 +4694,8 @@ class SettingsDialog(LazyUnitsMixin, InputDeviceChoicesMixin, ShortcutsTabMixin,
             # custom-API switch are install-wide (_apply_install_wide_values()).
             self._flag_restart_if_engine_changed()
             port = read_number(self._port_field, *PORT_RANGE)
+            if self._engine_takes_effect_now():
+                port = engines.port_in_use(self.main_window, port)
             self.main_window.settings.setdefault("connection", {})["wpp_port"] = port
             if self._engine_takes_effect_now():
                 self.main_window.wpp_port = port

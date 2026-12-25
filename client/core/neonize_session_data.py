@@ -73,6 +73,7 @@ def startup_deleter(global_dir: str):
     if engine != engines.NEONIZE:
         return None
     secret = bridge.read_secret(bridge.bridge_dir())
+    port = bridge.running_port(port, bridge.bridge_dir())
     if secret and bridge.port_open(port):
         return bridge_deleter(f"{engines.NEONIZE_SERVER}:{port}", secret)
     return lambda name: False
