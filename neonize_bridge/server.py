@@ -258,6 +258,7 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
         self.pairing_repairs = pairing_repair.Budget()
         self._pair_number = ""      # the number a pairing code was minted for
         self._code_epoch = 0        # the newest pairing code, so an older one's watch ends
+        self._code_lock = threading.Lock()   # one pairing code is minted at a time
         self.urlcode = None
         self.me = ""                # own JID (user@s.whatsapp.net)
         self.lid = ""
@@ -1431,10 +1432,12 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
                     try:
                         pairing_code = cli.PairPhone(number, True, ClientName.WINDOWS,
                                                      ClientType.EDGE)
-                        self._pair_number = number
-                        self._code_epoch += 1
-                        self.emit("phoneCode", {"session": self.name, "data": pairing_code})
-                        self._watch_code(generation, epoch=self._code_epoch)
+                        with self._code_lock:
+                            self._pair_number = number
+                            self._code_epoch += 1
+                            epoch = self._code_epoch
+                            self.emit("phoneCode", {"session": self.name, "data": pairing_code})
+                        self._watch_code(generation, epoch=epoch)
                         return
                     except Exception as error:
                         log.warning("pairing code, attempt %d (form %d of %d): %s",
@@ -1537,20 +1540,31 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
         from neonize.utils.enum import ClientName, ClientType
         number = self._pair_number
         if (not number or not self.lifecycle.current(generation)
-                or self.status != "QRCODE" or not budget.take()):
+                or self.status != "QRCODE"):
             return
+        if not self._code_lock.acquire(blocking=False):
+            return                      # a code is being minted: that one is the newest
         try:
-            code = cli.PairPhone(number, True, ClientName.WINDOWS, ClientType.EDGE)
-        except Exception as error:
-            log.warning("new pairing code: %s", type(error).__name__)
-            if self.lifecycle.current(generation) and self.status == "QRCODE":
-                self.emit("phoneCodeError", {"session": self.name, **pairing.code_error(error)})
-            return
-        if not self.lifecycle.current(generation) or self.status != "QRCODE":
-            return
-        self._code_epoch += 1
-        self.emit("phoneCode", {"session": self.name, "data": code})
-        self._watch_code(generation, epoch=self._code_epoch)
+            if not budget.take():
+                return
+            try:
+                code = cli.PairPhone(number, True, ClientName.WINDOWS, ClientType.EDGE)
+            except Exception as error:
+                log.warning("new pairing code: %s", type(error).__name__)
+                if self.lifecycle.current(generation) and self.status == "QRCODE":
+                    # the phone's old code is dead: its watch must not add a
+                    # second "expired" (and a retry) to this error
+                    self._code_epoch += 1
+                    self.emit("phoneCodeError", {"session": self.name, **pairing.code_error(error)})
+                return
+            if not self.lifecycle.current(generation) or self.status != "QRCODE":
+                return
+            self._code_epoch += 1
+            epoch = self._code_epoch
+            self.emit("phoneCode", {"session": self.name, "data": code})
+        finally:
+            self._code_lock.release()
+        self._watch_code(generation, epoch=epoch)
 
     def _watch_code(self, generation, lifetime=session_lifecycle.CODE_LIFETIME, step=1.0,
                     epoch=None):
