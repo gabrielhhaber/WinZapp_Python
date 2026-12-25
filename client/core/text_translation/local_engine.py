@@ -1,4 +1,4 @@
-"""Translating with an offline model, in this process.
+"""Translating with an offline model (on the card, in a child process).
 
 Decisions worth more than the code:
 
@@ -36,6 +36,7 @@ import os
 import re
 import threading
 
+from core import model_process
 from core.ai_media.errors import DescriptionError
 from core.text_translation import languages, local_catalog, local_store
 
@@ -226,17 +227,32 @@ def _open(model, directory, device):
 
     path = os.path.join(directory, model.tokenizer_file)
     tokenizer = _SPTokenizer(path) if _spm(path) else _HFTokenizer(path)
-    if device == DEVICE_CUDA and _cuda_ready(ctranslate2):
+    # On Windows the card is used from a child process (core.model_process),
+    # which asks about CUDA itself: asking here would keep the card awake.
+    isolated = device == DEVICE_CUDA and model_process.isolates()
+    if isolated or (device == DEVICE_CUDA and _cuda_ready(ctranslate2)):
         for compute in ("int8_float16", "float16"):
             try:
-                return ctranslate2.Translator(directory, device="cuda",
-                                              compute_type=compute), tokenizer, DEVICE_CUDA
+                return _on_card(ctranslate2, directory, compute, isolated), tokenizer, DEVICE_CUDA
+            except model_process.Unavailable:
+                # model_process logged the reason.
+                logging.warning("[translation] the model process did not start, loading here")
+                isolated = False
+                if _cuda_ready(ctranslate2):
+                    return _on_card(ctranslate2, directory, compute, False), tokenizer, DEVICE_CUDA
+                break
             except (RuntimeError, ValueError) as exc:
                 logging.info("[translation] %s on the graphics card (%s) failed: %s",
                              model.id, compute, type(exc).__name__)
     translator = ctranslate2.Translator(directory, device="cpu", compute_type="int8",
                                         inter_threads=1, intra_threads=_threads())
     return translator, tokenizer, DEVICE_CPU
+
+
+def _on_card(ctranslate2, directory, compute, isolated):
+    if isolated:
+        return model_process.RemoteTranslator(directory, compute)
+    return ctranslate2.Translator(directory, device="cuda", compute_type=compute)
 
 
 def _cuda_ready(ctranslate2):
@@ -256,7 +272,8 @@ def _load(model, device, root):
     global _loaded
     directory = local_store.model_path(model, root)
     key = (directory, device)
-    if _loaded is not None and _loaded[0] == key:
+    if (_loaded is not None and _loaded[0] == key
+            and getattr(_loaded[1], "alive", lambda: True)()):
         return _loaded[1], _loaded[2]
     unload()
     try:
@@ -285,7 +302,10 @@ def unload(should_cancel=None):
         if _idle_timer is not None:
             _idle_timer.cancel()
             _idle_timer = None
-        _loaded = None
+        loaded, _loaded = _loaded, None
+        close = getattr(loaded[1], "close", None) if isinstance(loaded, tuple) else None
+        if close is not None:
+            close()
     finally:
         _lock.release()
     return True

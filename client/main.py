@@ -33,6 +33,10 @@ if len(sys.argv) > 1 and sys.argv[1] == "--noise-reducer-worker":
 if len(sys.argv) > 1 and sys.argv[1] == "--hardware-probe-worker":
     from core.transcription.probe_worker import main as _probe_worker_main
     sys.exit(_probe_worker_main())
+# And a model that goes on the graphics card (core/model_process.py).
+if len(sys.argv) > 1 and sys.argv[1] == "--model-worker":
+    from core.model_process import main as _model_worker_main
+    sys.exit(_model_worker_main())
 
 import shutil  # noqa: F401 - reached from tests/test_broken_browser_payload.py
 

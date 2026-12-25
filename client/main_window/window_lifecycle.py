@@ -856,6 +856,11 @@ class WindowLifecycleMixin:
                 probe_worker.stop_for_exit()
             except Exception:
                 logging.warning("[shutdown] stopping the hardware probe failed", exc_info=True)
+            try:
+                from core import model_process
+                model_process.stop_for_exit()
+            except Exception:
+                logging.warning("[shutdown] stopping the model process failed", exc_info=True)
             # Decrypted phone backups the import dialog cached in %TEMP%:
             # their atexit hooks never run either. Only when the importer was
             # loaded this run, otherwise there is nothing to release.
