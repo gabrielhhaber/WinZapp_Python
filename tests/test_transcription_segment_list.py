@@ -1,13 +1,21 @@
 """The `[mm:ss]` list of a long transcription, and the jump to a second.
 
-Pure rules (core/transcription/segment_list.py) and `audio_seek.seek_message_audio`
+Pure rules (core/transcription/segment_list.py) and `ui/conversation_panel/audio_seek.py`
 on a stub panel. The window itself (ui/dialogs/transcription_segments.py) builds
-real controls, so it is not opened here.
+real controls, so only its handler is called, on a stub.
 """
+
+from types import SimpleNamespace
+
+import pytest
 
 from core.transcription import segment_list
 from core.transcription.backend import TranscriptionSegment as Seg
-from ui.conversation_panel.audio_seek import seek_message_audio
+from ui.conversation_panel.audio_seek import (
+    FAILED, MOVED, STARTING, listen_from, seek_message_audio, take_start_position)
+from ui.dialogs.transcription_segments import TranscriptionSegmentList
+from ui.status_transcription_flow import StatusTranscriptionFlow
+from ui.transcription_flow import MessageTranscriptionFlow
 
 
 def _segments():
@@ -122,3 +130,97 @@ class TestSeeking:
     def test_a_rejected_position_is_a_false_not_a_crash(self):
         assert not seek_message_audio(_Panel(_Ctrl(fail=True)), "m1", 3)
         assert not seek_message_audio(_Panel(_Ctrl(total=0)), "m1", 3)
+
+
+def _voice(msg_id="m1", kind="audioMessage"):
+    return {"key": {"id": msg_id}, "messageType": kind}
+
+
+class _Player(_Panel):
+    """A panel whose ordinary "play this message" is recorded."""
+
+    def __init__(self, ctrl=None, current=None):
+        super().__init__(ctrl, current=current, playing=False)
+        self.started = []
+        self._audio_start_at = None
+
+    def _toggle_audio_message_playback(self, msg):
+        self._audio_start_at = None          # what _toggle_playback() does
+        self.started.append(msg)
+
+
+class TestListenFrom:
+    def test_a_loaded_message_is_moved_and_not_started_again(self):
+        ctrl = _Ctrl()
+        panel = _Player(ctrl, current="m1")
+        assert listen_from(panel, _voice(), 3) == MOVED
+        assert ctrl.position == 30 and ctrl.played and panel.started == []
+
+    @pytest.mark.parametrize("ctrl, current", [(None, None), (_Ctrl(), "other")])
+    def test_a_message_not_playing_is_started_from_there(self, ctrl, current):
+        panel = _Player(ctrl, current=current)
+        assert listen_from(panel, _voice(), 61.4) == STARTING
+        assert panel.started == [_voice()]
+        stream = _Ctrl()
+        assert take_start_position(panel, "m1", stream) == 614
+        assert take_start_position(panel, "m1", stream) is None      # used once
+
+    def test_the_request_is_only_for_that_message(self):
+        panel = _Player()
+        listen_from(panel, _voice(), 3)
+        assert take_start_position(panel, "m2", _Ctrl()) is None
+        assert take_start_position(panel, "m1", _Ctrl()) == 30
+
+    def test_never_past_the_end_when_starting(self):
+        panel = _Player()
+        listen_from(panel, _voice(), 9999)
+        assert take_start_position(panel, "m1", _Ctrl(total=100)) == 99
+
+    def test_a_loaded_message_that_cannot_move_is_opened_again(self):
+        panel = _Player(_Ctrl(fail=True), current="m1")
+        stopped = []
+        panel._stop_audio = lambda: stopped.append(True)
+        assert listen_from(panel, _voice(), 3) == STARTING
+        assert stopped and panel.started == [_voice()]
+
+    def test_a_message_with_no_id_starts_nothing(self):
+        panel = _Player()
+        assert listen_from(panel, {"key": {}}, 3) == FAILED
+        assert panel.started == []
+
+
+class TestTheButton:
+    @pytest.mark.parametrize("outcome, said", [
+        (MOVED, ["transcription_segments_playing"]),
+        (STARTING, []),
+        (FAILED, ["audio_playback_failed"]),
+    ])
+    def test_what_each_outcome_says(self, outcome, said):
+        spoken, asked = [], []
+        stub = SimpleNamespace(
+            _segments=_segments(), _list=SimpleNamespace(GetSelection=lambda: 1),
+            _seek=lambda seconds: asked.append(seconds) or outcome,
+            _i18n=SimpleNamespace(t=lambda key: key),
+            _main_window=SimpleNamespace(speak_output=SimpleNamespace(
+                output=lambda text, interrupt=False: spoken.append(text))))
+        TranscriptionSegmentList._on_listen(stub)
+        assert asked == [61.4] and spoken == said
+
+    @pytest.mark.parametrize("flow, kind, offered", [
+        (MessageTranscriptionFlow, "audioMessage", True),
+        (MessageTranscriptionFlow, "videoMessage", False),
+        (MessageTranscriptionFlow, "documentMessage", False),
+        (StatusTranscriptionFlow, "audioMessage", False),
+    ])
+    def test_offered_only_where_the_player_can_play(self, flow, kind, offered):
+        stub = SimpleNamespace(_offers_seek=flow._offers_seek, _msg=_voice(kind=kind))
+        assert flow._can_seek(stub) is offered
+
+    @pytest.mark.parametrize("hidden, withdrawn", [(True, False), (False, True)])
+    def test_nothing_plays_once_locked_away_or_deleted(self, hidden, withdrawn):
+        panel = _Player()
+        stub = SimpleNamespace(_panel=panel, _msg=_voice(),
+                               _hidden_by_vault=lambda: hidden,
+                               _withdrawn_now=lambda: withdrawn)
+        assert MessageTranscriptionFlow._seek_playback(stub, 3) == FAILED
+        assert panel.started == []
