@@ -2,6 +2,14 @@
   "schema": 1,
   "approved": [
     {
+      "version": "2.10.117",
+      "min_pin": "2.10.87"
+    },
+    {
+      "version": "2.10.116",
+      "min_pin": "2.10.87"
+    },
+    {
       "version": "2.10.115",
       "min_pin": "2.10.87"
     },
