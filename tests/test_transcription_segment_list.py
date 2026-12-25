@@ -176,9 +176,16 @@ class TestListenFrom:
         listen_from(panel, _voice(), 9999)
         assert take_start_position(panel, "m1", _Ctrl(total=100)) == 99
 
-    def test_a_loaded_message_that_cannot_move_is_not_toggled(self):
+    def test_a_loaded_message_that_cannot_move_is_opened_again(self):
         panel = _Player(_Ctrl(fail=True), current="m1")
-        assert listen_from(panel, _voice(), 3) == FAILED
+        stopped = []
+        panel._stop_audio = lambda: stopped.append(True)
+        assert listen_from(panel, _voice(), 3) == STARTING
+        assert stopped and panel.started == [_voice()]
+
+    def test_a_message_with_no_id_starts_nothing(self):
+        panel = _Player()
+        assert listen_from(panel, {"key": {}}, 3) == FAILED
         assert panel.started == []
 
 

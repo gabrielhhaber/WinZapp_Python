@@ -67,9 +67,12 @@ def listen_from(panel, msg, seconds) -> str:
     msg_id = (msg.get("key") or {}).get("id", "")
     if seek_message_audio(panel, msg_id, seconds):
         return MOVED
-    # Loaded but not movable: toggling it would only pause it.
-    if not msg_id or _is_loaded(panel, msg_id):
+    if not msg_id:
         return FAILED
+    # Loaded but not movable (a dead stream after the output device went):
+    # toggling it would only pause it, so it is dropped and opened again.
+    if _is_loaded(panel, msg_id):
+        panel._stop_audio()
     panel._toggle_audio_message_playback(msg)
     # After the call: asking for any playback drops an earlier request.
     panel._audio_start_at = (msg_id, seconds)
