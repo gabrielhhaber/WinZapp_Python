@@ -37,6 +37,43 @@ def conversation_in_view(panel) -> bool:
     return True
 
 
+def window_is_active(window) -> bool:
+    """The window is shown, not hidden to the tray or minimized, and has focus.
+
+    The one answer to "is WinZapp in front?" for incoming messages, edits and
+    reactions. A spoken line that must not run while the app closes asks
+    window_is_active_and_running() instead.
+    """
+    return bool(
+        not getattr(window, "_window_hidden", False)
+        and window.IsShown()
+        and not window.IsIconized()
+        and window.IsActive()
+    )
+
+
+def window_is_active_and_running(window) -> bool:
+    """window_is_active() and the app is not shutting down (checked first, so a
+    window being destroyed is never asked)."""
+    return not getattr(window, "_shutting_down", False) and window_is_active(window)
+
+
+def open_chat_matches(panel, remote_jid: str) -> bool:
+    """Whether *remote_jid* is the conversation open and on screen in *panel*.
+
+    A conversation left open behind another panel is not "the current one"
+    (conversation_in_view()). The virtual buffer's chat chosen but not opened
+    yet is a rule of incoming messages only (MainWindow._is_open_conversation,
+    which asks it first and then this); edits and reactions never had it.
+    """
+    if not conversation_in_view(panel):
+        return False
+    if hasattr(panel, "_matches_open_conversation"):
+        return panel._matches_open_conversation(remote_jid)
+    current_jid = panel.conversation.get("remoteJid", "")
+    return bool(current_jid) and current_jid == remote_jid
+
+
 def conversation_visible_in(origin, shown_panel) -> bool:
     """The one rule: an open conversation is on screen only while the panel it
     was opened from (main, archived or locked) is the panel being shown."""

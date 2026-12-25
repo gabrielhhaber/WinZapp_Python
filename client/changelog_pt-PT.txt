@@ -345,6 +345,9 @@ CORREÇÕES
 - Chamadas de grupo (Neonize, issue 1378): quando o WhatsApp convidava para uma chamada de grupo sem indicar o grupo, ela tocava como uma chamada particular de quem a iniciou. Agora, assim que o WinZapp descobre o grupo, o aviso e a janela da chamada passam a mostrar e a anunciar o nome dele.
 - Canais: ao colar ou escrever uma ligação numa atualização de um canal que administra, o WinZapp gera agora a pré-visualização da ligação, como nas conversas, com o botão "Remover pré-visualização do link".
 - Emparelhamento por número (Neonize): quando o telemóvel pede um código novo durante o emparelhamento, o WinZapp mostra o código novo na janela, com o som e o aviso do leitor de ecrã. Antes, o código antigo continuava no ecrã, mas já não servia.
+- Notificações: o limite de notificações por segundo passa a valer para cada conversa, e os grupos e as conversas particulares são contados à parte, por isso um grupo muito ativo deixa de silenciar uma mensagem particular. Quando muitas conversas recebem mensagens ao mesmo tempo, só as primeiras tocam o som, mais algumas mostram a notificação sem som e as restantes ficam na lista como não lidas (PR 1380, de tareh7z).
+- Notificações: com o Não incomodar do Windows ativado, o WinZapp silencia apenas o próprio som e a fala, e a notificação em si fica a cargo do Windows, que a mostra ou a guarda no centro de notificações (PR 1380, de tareh7z).
+- Notificações: uma mensagem que a sincronização guardava um instante antes de ela chegar em direto não tocava som nem notificava. Agora é avisada como as outras, uma única vez (PR 1380, de tareh7z).
 
 V3.0.1.0
 

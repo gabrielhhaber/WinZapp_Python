@@ -13975,8 +13975,8 @@ msgstr "رسالة صوتية"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "notification_burst_limit_label"
-msgid "Ma&ximum notifications per second when many messages arrive at once:"
-msgstr "الحد الأ&قصى للإشعارات في الثانية عند وصول رسائل كثيرة دفعة واحدة:"
+msgid "Ma&ximum notifications per second from one chat:"
+msgstr "الحد الأ&قصى للإشعارات في الثانية من محادثة واحدة:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "notification_content_full"

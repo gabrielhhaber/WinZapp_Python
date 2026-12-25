@@ -46,6 +46,7 @@ from urllib.parse import quote as _url_quote
 from core.api_client import api_get
 from core.disconnect_skips import note_skipped_while_disconnected
 from core.ack_status import carry_over_reached_status
+from core.notification_decision import carry_over_decided
 from core.message_edit import (
     carry_over_edited_marker,
     is_edit_event,
@@ -805,6 +806,7 @@ class ConversationSyncMixin:
             if carried_edits:
                 logging.info("[sync_chat_messages] %s: kept %d edited marker(s)",
                              remote_jid, carried_edits)
+            carry_over_decided(all_messages, local_records)
             # And for any content WinZapp already knows (a text recovered from
             # a quote, a message sent from the other engine) whose server copy
             # is still a ciphertext and would otherwise wipe it.

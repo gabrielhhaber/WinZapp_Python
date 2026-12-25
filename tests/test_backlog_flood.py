@@ -9,7 +9,9 @@ from types import SimpleNamespace
 
 import pytest
 
-from core.notification_burst import NotificationBurstLimiter, notification_allowed
+from core.notification_burst import (
+    BANNER_ONLY, FULL, REFUSED, NotificationBurstLimiter, notification_allowed,
+)
 from main_window import backlog_flood
 from main_window.backlog_flood import (
     BacklogFlood, defer_list_update, held_status, is_late_message,
@@ -319,17 +321,18 @@ def test_notification_allowed_keeps_one_limiter_per_window():
 
 
 @pytest.mark.parametrize("active", [True, False])
-def test_a_burst_of_recent_messages_notifies_three_times(active):
+def test_a_burst_of_recent_messages_from_forty_chats_notifies_six_times(active):
     window = _CountingWindow(open_jid="5521900000000@s.whatsapp.net",
                              window_active=active)
     now = int(time.time())
     for i in range(40):
         window.on_new_message(_message(i, now, jid=f"55119{i:08d}@s.whatsapp.net"))
     if active:
-        assert window.message_foreground_sound.play_count == 3
-        assert len(window.spoken) == 3
+        assert window.message_foreground_sound.play_count == 6
+        assert len(window.spoken) == 6
     else:
-        assert len(window.notification_manager.sent) == 3
+        # six with their sound, then silent banners up to the ceiling of twenty
+        assert len(window.notification_manager.sent) == 6 + 20
     assert len(window.chats) == 40          # nothing dropped, only quiet
 
 
@@ -454,3 +457,120 @@ def test_a_failing_periodic_rebuild_ends_the_flood_cleanly(polls, monkeypatch):
     assert not flood.active and not flood.announced
     assert not defer_list_update(window)
     assert window.statuses[-1] == ""
+
+
+# ── notification burst: per chat ────────────────────────────────────────────
+
+def _limiter(now, limit=3):
+    return NotificationBurstLimiter(limit=limit, window=1.0, clock=lambda: now[0])
+
+
+def test_two_busy_groups_do_not_silence_a_private_message():
+    now = [0.0]
+    limiter = _limiter(now)
+    for i in range(60):                     # two groups at 20 messages a second
+        now[0] = i * 0.025
+        limiter.allow("group-a")
+        limiter.allow("group-b")
+    now[0] += 0.001
+    assert limiter.allow("private")         # its first notification of the second
+    assert limiter.allow("private")         # and the next ones within its own limit
+    assert limiter.allow("private")
+    assert not limiter.allow("private")
+
+
+def test_each_chat_has_its_own_limit_of_three():
+    now = [0.0]
+    limiter = _limiter(now)
+    assert [limiter.allow("a") for _ in range(5)] == [True] * 3 + [False] * 2
+    assert [limiter.allow("b") for _ in range(5)] == [True] * 3 + [False] * 2
+
+
+def test_many_busy_chats_together_stay_bounded():
+    now = [0.0]
+    limiter = _limiter(now)
+    let_through = sum(limiter.allow(f"chat{n}") for n in range(40) for _ in range(5))
+    assert let_through <= 15                # the ceiling over all chats: 5 times the limit
+
+
+def test_a_chat_that_rarely_writes_is_heard_even_after_a_flood():
+    now = [0.0]
+    limiter = _limiter(now)
+    for i in range(300):
+        now[0] = i * 0.01
+        limiter.allow("flood")
+    now[0] += 0.5
+    assert limiter.allow("rare")
+
+
+def test_the_remembered_chats_are_bounded_and_forgotten_when_idle():
+    now = [0.0]
+    limiter = _limiter(now)
+    for n in range(1000):
+        limiter.allow(f"chat{n}")
+    assert len(limiter._chats) <= 256
+    now[0] = 5.0
+    limiter.allow("later")
+    assert len(limiter._chats) == 1
+
+
+def test_notification_allowed_keeps_chats_apart():
+    window = _CountingWindow(open_jid=JID, window_active=False)
+    assert [notification_allowed(window, "a") for _ in range(4)] == [True] * 3 + [False]
+    assert notification_allowed(window, "b")
+
+
+@pytest.mark.parametrize("limit", [1, 3])
+@pytest.mark.parametrize("chats", [10, 20, 50, 100])
+def test_many_chats_at_once_get_sound_for_the_first_few_and_a_banner_up_to_the_ceiling(limit, chats):
+    now = [0.0]
+    limiter = _limiter(now, limit)
+    verdicts = [limiter.decide(f"55{n:010d}@s.whatsapp.net") for n in range(chats)]
+    assert verdicts.count(FULL) == min(chats, limit * 2)
+    assert verdicts.count(BANNER_ONLY) == min(max(0, chats - limit * 2), 20)
+    assert verdicts[:limit * 2] == [FULL] * min(chats, limit * 2)       # the first ones keep their sound
+    assert len(limiter._chats) <= 256
+
+
+@pytest.mark.parametrize("groups", [10, 20, 50, 100, 1000])
+def test_a_private_message_after_any_number_of_groups_is_heard(groups):
+    now = [0.0]
+    limiter = _limiter(now)
+    for n in range(groups):
+        limiter.decide(f"1203{n:010d}@g.us")
+    assert limiter.decide("5511911112222@s.whatsapp.net") == FULL
+
+
+def test_the_seventh_chat_gets_a_silent_banner_and_the_twenty_seventh_none():
+    now = [0.0]
+    limiter = _limiter(now)
+    verdicts = [limiter.decide(f"chat{n}@s.whatsapp.net") for n in range(27)]
+    assert verdicts[5] == FULL and verdicts[6] == BANNER_ONLY
+    assert verdicts[25] == BANNER_ONLY and verdicts[26] == REFUSED
+
+
+def test_the_sixteenth_notification_in_a_second_is_refused():
+    now = [0.0]
+    limiter = _limiter(now)
+    full = 0
+    for round_ in range(5):
+        for n in range(6):
+            full += limiter.decide(f"chat{n}@s.whatsapp.net") == FULL
+    assert full <= 15
+
+
+def test_a_chat_given_a_silent_banner_does_not_get_a_sound_one_message_later():
+    now = [0.0]
+    limiter = _limiter(now)
+    for n in range(7):
+        limiter.decide(f"chat{n}@s.whatsapp.net")
+    assert limiter.decide("chat6@s.whatsapp.net") == BANNER_ONLY
+
+
+def test_after_a_quiet_second_everything_is_heard_again():
+    now = [0.0]
+    limiter = _limiter(now)
+    for n in range(40):
+        limiter.decide(f"chat{n}@s.whatsapp.net")
+    now[0] = 1.5
+    assert limiter.decide("chat0@s.whatsapp.net") == FULL

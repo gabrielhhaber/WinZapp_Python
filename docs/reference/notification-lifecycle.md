@@ -7,6 +7,167 @@ chat has no unread message left, however that became known. The rule is in
 `macos/winzapp_mac/notify_mac.py`; the glue to the window is
 `client/core/notification_sync.py`.
 
+## How a received message becomes a sound, a spoken line and a banner
+
+Everything after the message is stored is decided in one place,
+`IncomingNotificationMixin._notify_incoming()`
+(`client/main_window/incoming_notification.py`), whichever path found the
+message: its live event, or the same event arriving after a sync stored the
+message a moment earlier (`redelivery_is_news()` in
+`client/core/notification_decision.py`). The pure rules are in that module; the
+platform parts stay with their owners: the banner and the background sound are
+`NotificationManager`'s, the sound is `core/sound_system.py`'s, speech goes
+through `MainWindow.speak_output`. Do not add a second place that asks the same
+question.
+
+Whether WinZapp is in front is one function, `window_is_active()` in
+`core/conversation_view.py` (not hidden to the tray, shown, not minimized, has
+focus), with `open_chat_matches()` for the chat open on screen. Incoming messages,
+edits and reactions all use them; the typing indicator and group activity lines use
+`window_is_active_and_running()`, the same answer once the app is not closing.
+`away.py`, `presence_visibility.py` and the message unread count ask something
+different (no focus test, or a personal-chat reader) and keep their own.
+
+The window state decides the route:
+
+- In front, the chat open on screen: the current-chat sound and speech, no banner.
+- In front, any other chat: the foreground sound and speech, no banner. A muted
+  chat (bar a reply or mention), a locked chat that is not the open one for an
+  edit or a reaction, and an archived chat that is not on screen stay silent.
+- Not in front (background, minimized, in the tray, or the chat open in a window
+  without focus): the background sound and the banner. The chat being open
+  behind another window never makes it "the one being read": only
+  `conversation_in_view()` and a window that is shown and active do. A chat that
+  was closed has no conversation, so the 60 seconds its rows are kept
+  (`closed_release.py`) change nothing here.
+
+A silent outcome is always one of these reasons, in this order of asking:
+`NOT_LIVE_YET` (no live event is handled before the first sync),
+`ALREADY_NOTIFIED` (decided once for that chat and id; the last 512 are
+remembered), `STALE_MESSAGE` (sent more than a minute before the connection
+began), `MUTED_CHAT_KEPT_SILENT` (muted, and kept silent even when open),
+`MUTED_CHAT`, `ARCHIVED_CHAT`, `LOCKED_CHAT` (edits and reactions),
+`BACKGROUND_NOTIFICATIONS_OFF`, `BURST_LIMIT` (per chat, Settings > General,
+default 3 a second), `WINDOWS_DO_NOT_DISTURB` (sound and speech only). After the
+decision the banner stage adds `READ_BEFORE_SHOWN` (the chat was read while the
+notification waited), `SILENCED_WHILE_QUEUED`, `NO_SOUND_FILE` and
+`SILENT_SOUND_EVENT` (the sound is off, is the virtual buffer's own, or the burst limiter gave this chat a banner without sound).
+Reactions and edits have their own sound events and share one mute, lock and
+archive rule (`alert_silence`); a reaction does not go through the burst limiter,
+an edit does. Calls have their own rules.
+
+The channels are independent. `NotificationManager._dispatch()` asks for the
+sound first (`_play_sound`, on the main thread) and only then builds the banner,
+so a banner that cannot be built, or no toast system at all, never takes the
+sound with it; the spoken fallback speaks when no banner was shown. Windows'
+Do Not Disturb is answered once per notification, at the top of `_dispatch()`.
+It silences what is WinZapp's own, the sound and the spoken fallback, and
+nothing else: the banner is still handed to Windows, which decides what to show
+(Priority only, Alarms only and Focus rules are its to apply) and keeps it in
+the notification centre. So a wrong reading costs a sound, never a whole
+notification. The virtual buffer, edit and reaction alerts ask Do Not Disturb
+for their own paths; the virtual buffer, when "show toasts" is on, still hands
+its silent banner to Windows. A worker thread that meets an error logs it and goes on.
+
+Edits and reactions share one mute, lock and archive rule with each other
+(`notification_decision.alert_silence`); new messages keep theirs
+(`background_silence`, `foreground_silence`), because a reply or a mention breaks
+through a mute for a message and not for an edit or a reaction.
+
+What was decided is also written into the stored message (`_notice_decided`, set by
+`DECIDED_FLAG`), so a message replayed after a restart is not announced a second
+time and no list of ids grows anywhere.
+
+Coalescing (`_coalesce_pending`): a queued notification is replaced only by a
+newer one of the same chat, within the queue plus a 0.2 second settle window. The
+notifications of other chats wait their turn, each with its banner and sound.
+What reaches the queue is bounded before it by the burst limiter
+(`core/notification_burst.py`, added for a reconnect that replayed 212
+notifications in 13 seconds). It is per chat and per kind of chat. Each chat gets
+the configured number per second (default 3, refused attempts counted). The
+first notification of a chat in a window is held back by no other chat, up to
+twice the limit of such chats, and everything together stays under five times
+the limit. Past that, a chat that has not yet been announced in the second still
+gets its banner, silent (no sound, no speech), up to twenty a second (in a
+crowd, below, twenty in ten seconds); only after
+that is a notification refused. Groups and private chats have separate
+allowances, so a hundred busy groups never use up what a private message is
+owed. Only the chats seen in the last second are remembered (at most 256).
+
+A one-second window cannot see a flood spread over several chats (8 or 60 of
+them at 16 messages a second each stay under their own limit), so a kind of chat
+is also *crowded* while more than 15 of its messages (or five times the limit,
+if larger), from three chats or more, arrived in the last ten seconds with no
+quiet second between them. Only messages within their chat's own limit count,
+and one or two busy conversations are never a crowd. A crowded kind makes no sound or speech, the open chat included;
+chats get one silent banner each, up to twenty in ten seconds. A silent
+banner mark lasts one second, and its follow-up banners count against the
+ceiling. Every
+message is stored and counted, and a refused notification is `BURST_LIMIT` in the
+log.
+
+`_notice_decided` on a stored message means "a decision was taken for it": announced,
+silenced on purpose, or refused by the burst limiter. A technical failure after
+the decision (a banner Windows refused, a sound the audio engine refused) is not
+told apart in the record: it is in the log (`TOAST_FAILED`, `SOUND_PLAYBACK_FAILED`),
+the spoken fallback and the sound retry already cover it, and it is not retried,
+so a replay can never announce a message twice. An exception while deciding, before
+anything was handed over (no sound, speech or banner started), is different: `_notify_incoming`
+takes the mark and the remembered id back, logs `decision failed`, and the redelivery of
+the same message (the sync's copy, a replay after a restart) announces it once. The mark is
+set before the decision on purpose: the stored record must carry it from the first save, or a
+restart between the save and the decision would announce twice. It is not a promise that something was heard, and a sync carries
+it over to the server's copy (`carry_over_decided`). It is a local marker like
+`_edited`; no code path found sends a stored record to a bridge as it is, and updates keep fields that start with an underscore.
+
+"Stay online" (#1159) reads every chat while the computer is in use, so a
+message for a closed chat is marked read at once
+(`MESSAGE_MARKED_READ reason=STAY_ONLINE_COMPUTER_ACTIVE`). The read is made
+before the notification is queued, so the banner and the sound still happen, as
+the issue asked; only a read that comes after the queueing (the chat read on the
+phone, or in WinZapp) drops the notification (`READ_BEFORE_SHOWN`).
+
+### Reading log.log
+
+Every line has the shape `[notif] EVENT id=<six hex> reason=<CODE> key=value`.
+The id is a checksum of the message id, the same in every stage and for a
+message seen twice; it is not the message id. Nothing in these lines is a JID,
+a name or a text. Searching `id=` of one message gives its whole trail:
+
+- `NOTIFICATION_SUPPRESSED reason=...` the message made no notification, and why.
+- `NOTIFICATION_DISPATCHED route=...` a route was chosen (open_chat,
+  other_chat_in_front, background toast, speech only, sound only).
+- `SOUND_SKIPPED`, `SOUND_PLAYBACK_STARTED`, `SOUND_PLAYBACK_FAILED`: the audio
+  engine accepted the stream, or refused it. BASS says no more than that:
+  "started" is not a proof that anything was heard.
+- `TOAST_FAILED reason=...` no banner; the spoken fallback follows.
+- `[quiet_hours] state changed: suppressing=... wnf_profile=... shell_state=...`
+  the Windows readings behind Do Not Disturb, once per change. `wnf_profile` is the
+  undocumented WNF value (0 off, 1 Priority only, 2 Alarms only, by community
+  reverse engineering) and `wnf_stamp` how many times Windows published it.
+  `shell_state` is SHQueryUserNotificationState, which does not report Focus
+  assist or Do Not Disturb at all (its quiet time is the first hour after a first
+  sign-in); it is logged for context and does not overrule WNF.
+- `[sound_system] PLAY_FAILED` / `PLAY_RETRY_FAILED`: a stream could not play;
+  it is replayed on a new one, also inside the recovery's cooldown.
+- `[notif-timing] id=...`: time queued, time dispatching, and the outcome
+  (`toast_shown`, `silenced`, `no_toaster`, `toast_failed`, `sound_only`).
+  Its old wording said "on screen" even when Do Not Disturb had dropped the
+  notification.
+
+`SPEECH_REQUESTED` / `SPEECH_SKIPPED` cover the spoken fallback. The RECEIVED and SOUND_REQUESTED lines are DEBUG: they cost nothing at INFO.
+
+### Differences between platforms and engines
+
+The decision is the same for the WPPConnect and Neonize engines: both deliver
+the same canonical message to `on_new_message`. On Windows the banner and the
+background sound are WinZapp's (`ToastAudio(silent=True)`, the sound played
+through BASS). On the Mac `notify_mac.py` is the adapter of the same manager
+interface (`send`, `send_sound_only`, `_play_sound`), with the same order (sound
+first, then banner) and the same Do Not Disturb rule; the decision above runs
+unchanged, and what the user hears from the system itself there has not been
+observed on a Mac.
+
 ## Why read notifications stayed
 
 - Reading a chat in WinZapp called `clear_for_chat`, but a read on the phone
@@ -246,3 +407,17 @@ for 1000 chats, 1.1 ms for 5000) and hashes them on the worker (4 ms and 20 ms).
 Own processing is well inside 100 ms; the OS removal itself and the WhatsApp
 sync delay were not measured (they need a live account). No timer or thread runs
 while nothing is shown.
+
+## The replacement audio stream
+
+When a sound fails to play, `Sound.play` opens a new stream on the same file
+(`SoundSystem.hold_retry_stream`). It is kept in one slot, and whoever takes it out of
+the slot owns it and frees it, once (`_take_retry_stream`, `_free_once`). The slot
+is swapped under a short lock that is never held across a BASS call, so the GUI
+thread, a device change and the shutdown thread cannot take the same stream. After
+the free the handle is zeroed, because `sound_lib`'s `Channel.__del__` frees the
+handle once more when the object is collected; on handle 0 that fails harmlessly
+instead of freeing a stream BASS has numbered the same since. The stream is released
+when a newer one replaces it, when its sound has ended (checked at the next sound),
+before `BASS_Free()` in `_reinit_output_device`, and at shutdown
+(`window_lifecycle.py`). At most one is held.

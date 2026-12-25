@@ -13,9 +13,13 @@ import time
 
 from core import edit_alerts
 from core.conversation_view import (
-    archived_chat_stays_silent, archived_panel_is_shown, conversation_in_view,
+    archived_chat_stays_silent, archived_panel_is_shown, open_chat_matches,
+    window_is_active,
 )
 from core.notification_burst import notification_allowed
+from core.notification_decision import (
+    SUPPRESSED, alert_silence, correlation_id, log_decision,
+)
 from core.quiet_hours import is_quiet_hours_active
 from core.sound_system import (
     DEFAULT_PACK_ID, Sound, resolve_alert_tone_path, resolve_sound_event_path,
@@ -92,8 +96,8 @@ class EditAlertsMixin:
 
     def _maybe_notify_edit(self, remote_jid: str, record: dict) -> None:
         """Someone else's edit of *record* (already holding the new text) was
-        just applied: sound, speech or notification, by the same rules as a
-        reaction (mute, archive, locked chats, the burst limit)."""
+        just applied: sound, speech or notification, by the same mute, lock
+        and archive rule as a reaction (alert_silence) and the burst limit."""
         try:
             if (record.get("key") or {}).get("fromMe"):
                 return
@@ -103,33 +107,26 @@ class EditAlertsMixin:
             muted = self.is_chat_muted(remote_jid)
             locked = bool(getattr(self, "is_chat_locked", lambda _jid: False)(remote_jid))
             archived = self.is_chat_archived(remote_jid) and not locked
-            if muted and general.get("keep_muted_chats_silent_when_open", True):
-                return
             jid = self._edit_alert_jid(remote_jid)
 
             from core.notification_manager import (
                 format_notification_body, format_notification_title,
             )
             body = format_notification_body(record, self, self.i18n)
-            window_active = (
-                not getattr(self, "_window_hidden", False)
-                and self.IsShown() and not self.IsIconized() and self.IsActive()
-            )
+            window_active = window_is_active(self)
+            is_current = window_active and open_chat_matches(
+                getattr(self, "conversations_panel", None), remote_jid)
+            reason = alert_silence(
+                window_active=window_active, muted=muted, locked=locked,
+                archived=bool(archived), is_current_chat=is_current,
+                archived_stays_silent=bool(archived) and archived_chat_stays_silent(
+                    is_current, archived_panel_is_shown(self)),
+                keep_muted_silent=general.get("keep_muted_chats_silent_when_open", True))
+            if reason:
+                log_decision(SUPPRESSED, correlation_id(record.get("key")), reason, kind="edit")
+                return
             if window_active:
-                cp = getattr(self, "conversations_panel", None)
-                in_view = conversation_in_view(cp)
-                current_jid = cp.conversation.get("remoteJid", "") if in_view else ""
-                is_current = (
-                    cp._matches_open_conversation(remote_jid)
-                    if in_view and hasattr(cp, "_matches_open_conversation")
-                    else (current_jid == remote_jid and bool(current_jid))
-                )
-                if (muted or locked) and not is_current:
-                    return
-                if archived and archived_chat_stays_silent(
-                        is_current, archived_panel_is_shown(self)):
-                    return
-                if not notification_allowed(self):
+                if not notification_allowed(self, remote_jid):
                     return
                 self._play_edit_sound(remote_jid, edit_alerts.FOREGROUND)
                 if edit_alerts.toggle_on(self.settings, jid, edit_alerts.SPEAK_FOREGROUND):
@@ -137,11 +134,9 @@ class EditAlertsMixin:
                     self.output(self.i18n.t("fg_edited_msg").format(name=title) + f": {body}")
                 return
 
-            if muted or archived or locked:
-                return
             if not general.get("notifications_enabled", True):
                 return
-            if not notification_allowed(self):
+            if not notification_allowed(self, remote_jid):
                 return
             if not edit_alerts.toggle_on(self.settings, jid, edit_alerts.NOTIFY_BACKGROUND):
                 # No notification asked for this edit; its sound alone, when on.

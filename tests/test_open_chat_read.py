@@ -3,7 +3,7 @@ from unittest.mock import Mock
 
 import pytest
 
-from main_window import message_events
+from main_window import incoming_notification
 from tests.test_archived_chat_sound_tts import _StubMainWindow
 
 
@@ -66,7 +66,7 @@ def test_stay_online_uses_computer_activity_for_every_chat(
     }
     # WinZapp itself can be idle during computer use, or active at the cutoff.
     window.is_user_away = lambda: idle is not None and not open_chat
-    monkeypatch.setattr(message_events, "system_idle_seconds", lambda: idle)
+    monkeypatch.setattr(incoming_notification, "system_idle_seconds", lambda: idle)
     window.on_new_message({
         "key": {"remoteJid": jid, "id": "live", "fromMe": False},
         "messageType": "conversation", "message": {"conversation": "Hello"},

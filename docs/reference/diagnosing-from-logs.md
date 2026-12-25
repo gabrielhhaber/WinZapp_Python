@@ -44,3 +44,14 @@ How to read it:
 - `storeChats>0` with `raw=0` means the store has chats that `WPP.chat.list` does not return; `firstError` names the failure when there is one.
 
 Ask the tester for `wppconnect.log` AND `log.log`: the Python side's `Chat list still empty after every attempt` warning points here.
+
+## "My phone sounded and WinZapp did not": `[notif]` lines in `log.log`
+
+Ask for `log.log` right after it happens, with the time to the minute. Search the
+message's `[notif] ... id=` trail (`docs/reference/notification-lifecycle.md`,
+"Reading log.log"): no line at all means the event never reached the handler
+(not connected, or before the first sync); `NOTIFICATION_SUPPRESSED` names the
+reason; `SOUND_PLAYBACK_FAILED` or `PLAY_FAILED` points at the audio device;
+`reason=WINDOWS_DO_NOT_DISTURB` with a `[quiet_hours] state changed ... shell_state=5`
+warning beside it is Windows' own state as WinZapp reads it, and the person
+should look at Windows Focus / Do Not Disturb at that time.

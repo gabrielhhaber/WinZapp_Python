@@ -102,12 +102,13 @@ def test_only_the_toast_paths_ask_for_the_toast_order():
     spoken with the window active (fg_new_msg, reaction speech) does not."""
     from pathlib import Path
 
-    src = (Path(__file__).resolve().parents[1] / "client" / "main_window"
-           / "message_events.py").read_text(encoding="utf-8")
+    folder = Path(__file__).resolve().parents[1] / "client" / "main_window"
+    src = (folder / "message_events.py").read_text(encoding="utf-8")
+    decision = (folder / "incoming_notification.py").read_text(encoding="utf-8")
     # The message toast is built by background_message_content (toast=True
-    # inside it); the reaction toast asks for it itself.
+    # inside it), called from the decision; the reaction toast asks for it itself.
     assert src.count("format_notification_title(msg, self, self.i18n, toast=True)") == 1
-    assert "background_message_content(" in src
+    assert "background_message_content(" in decision
     from core import notification_manager
     import inspect
     helper = inspect.getsource(notification_manager.background_message_content)

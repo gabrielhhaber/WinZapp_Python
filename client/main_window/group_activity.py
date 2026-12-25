@@ -16,7 +16,7 @@ import logging
 import time
 
 from core.activity_session import SESSION_SECONDS
-from core.conversation_view import conversation_in_view
+from core.conversation_view import conversation_in_view, window_is_active_and_running
 from core.group_activity import group_activity_text
 
 
@@ -78,9 +78,7 @@ def speech_allowed(window, chat) -> bool:
     return bool(
         is_active_chat(window, chat, open_jid)
         and conversation_in_view(panel)
-        and not getattr(window, "_shutting_down", False)
-        and not getattr(window, "_window_hidden", False)
-        and window.IsShown() and not window.IsIconized() and window.IsActive()
+        and window_is_active_and_running(window)
     )
 
 

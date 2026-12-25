@@ -2196,7 +2196,7 @@
   "notif_template": "📝 Template",
   "notif_unsupported": "Incompatible message",
   "notif_voice_message": "Voice message",
-  "notification_burst_limit_label": "Ma&ximum notifications per second when many messages arrive at once:",
+  "notification_burst_limit_label": "Ma&ximum notifications per second from one chat:",
   "notification_content_full": "Sound, chat or group name, and message text",
   "notification_content_label": "&Background notification content",
   "notification_content_name": "Sound and chat or group name",

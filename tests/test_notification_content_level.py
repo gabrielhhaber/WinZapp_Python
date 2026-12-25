@@ -83,7 +83,7 @@ def test_dispatching_it_plays_the_sound_and_shows_and_says_nothing(direct_callaf
     toaster = _Toaster()
     stub = _Stub(toaster)
     played = []
-    stub._play_sound = lambda jid="": played.append(jid)
+    stub._play_sound = lambda jid="", sound_event=None, tid="-": played.append(jid)
 
     stub._dispatch(None, None, "j@s.whatsapp.net")
 
@@ -96,7 +96,7 @@ def test_do_not_disturb_silences_it_too(monkeypatch, direct_callafter):
     monkeypatch.setattr("core.quiet_hours.is_quiet_hours_active", lambda: True)
     stub = _Stub(_Toaster())
     played = []
-    stub._play_sound = lambda jid="": played.append(jid)
+    stub._play_sound = lambda jid="", sound_event=None, tid="-": played.append(jid)
 
     stub._dispatch(None, None, "j@s.whatsapp.net")
 
@@ -123,9 +123,15 @@ def test_a_full_announcement_is_unchanged(direct_callafter):
 # ── Wiring in MainWindow ─────────────────────────────────────────────────────
 
 
+def _decision_source() -> str:
+    """The incoming message's decision, which moved out of on_new_message."""
+    from main_window.incoming_notification import IncomingNotificationMixin
+    return inspect.getsource(IncomingNotificationMixin._decide_incoming)
+
+
 class TestWiring:
     def test_background_messages_apply_the_level(self):
-        src = main_window_method_source("on_new_message")
+        src = _decision_source()
         assert "notification_content_level(self.settings)" in src
         assert "self.notification_manager.send_sound_only(remote_jid)" in src
         # The level decides inside the helper, which holds the neutral line.
@@ -140,7 +146,7 @@ class TestWiring:
         assert src.index('if level == "sound"') < src.rindex("format_locked_notification(")
 
     def test_the_spoken_fallback_drops_the_neutral_line_at_name(self):
-        src = main_window_method_source("on_new_message")
+        src = _decision_source()
         assert 'spoken_body = "" if (level == "name" and not locked) else body' in src
 
     def test_background_reactions_apply_the_level(self):

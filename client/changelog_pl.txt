@@ -345,6 +345,9 @@ POPRAWKI
 - Połączenia grupowe (Neonize, issue 1378): gdy WhatsApp zapraszał do połączenia grupowego bez wskazania grupy, dzwoniło ono jak prywatne połączenie od osoby, która je rozpoczęła. Teraz, gdy tylko WinZapp ustali grupę, powiadomienie i okno połączenia pokazują i odczytują jej nazwę.
 - Kanały: po wklejeniu lub wpisaniu linku w aktualizacji kanału, którym administrujesz, WinZapp tworzy teraz podgląd linku, tak jak w czatach, z przyciskiem „Usuń podgląd linku”.
 - Parowanie przez numer telefonu (Neonize): gdy telefon poprosi o nowy kod w trakcie parowania, WinZapp pokazuje nowy kod w oknie, z dźwiękiem i komunikatem czytnika ekranu. Wcześniej stary kod zostawał na ekranie, ale już nie działał.
+- Powiadomienia: limit powiadomień na sekundę obowiązuje teraz osobno dla każdego czatu, a grupy i czaty prywatne są liczone osobno, więc bardzo aktywna grupa nie wycisza już wiadomości prywatnej. Gdy wiele czatów dostaje wiadomości w tym samym czasie, tylko pierwsze odtwarzają dźwięk, kilka kolejnych pokazuje powiadomienie bez dźwięku, a reszta zostaje na liście jako nieprzeczytane (PR 1380, autor: tareh7z).
+- Powiadomienia: gdy w systemie Windows włączone jest Nie przeszkadzać, WinZapp wycisza tylko własny dźwięk i mowę, a samo powiadomienie zostaje w gestii systemu Windows, który je pokazuje albo zachowuje w centrum powiadomień (PR 1380, autor: tareh7z).
+- Powiadomienia: wiadomość, którą synchronizacja zapisała tuż przed jej nadejściem na żywo, nie odtwarzała dźwięku ani nie dawała powiadomienia. Teraz jest zgłaszana jak inne, tylko raz (PR 1380, autor: tareh7z).
 
 V3.0.1.0
 

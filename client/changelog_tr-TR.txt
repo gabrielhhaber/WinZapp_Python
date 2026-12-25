@@ -345,6 +345,9 @@ DÜZELTMELER
 - Grup aramaları (Neonize, issue 1378): WhatsApp hangi grup olduğunu belirtmeden bir grup aramasına davet ettiğinde, arama onu başlatan kişiden gelen özel bir arama gibi çalıyordu. Artık WinZapp grubu öğrenir öğrenmez arama uyarısı ve penceresi grubun adını gösteriyor ve sesli olarak söylüyor.
 - Kanallar: yönettiğiniz bir kanalın güncellemesine bağlantı yapıştırdığınızda veya yazdığınızda, WinZapp artık sohbetlerdeki gibi bağlantı önizlemesini oluşturur ve "Bağlantı önizlemesini kaldır" düğmesini gösterir.
 - Telefon numarasıyla eşleştirme (Neonize): eşleştirme sırasında telefon yeni bir kod istediğinde WinZapp yeni kodu pencerede gösterir; ses çalar ve ekran okuyucu duyurur. Önceden eski kod ekranda kalıyordu ama artık çalışmıyordu.
+- Bildirimler: saniyedeki bildirim sınırı artık her sohbet için ayrı uygulanır; gruplar ve özel sohbetler ayrı sayılır, böylece çok etkin bir grup artık özel bir mesajı susturmaz. Çok sayıda sohbet aynı anda mesaj aldığında yalnızca ilk sohbetler ses çalar, birkaçı daha sessiz bildirim gösterir, kalanlar ise listede okunmamış olarak kalır (PR 1380, tareh7z tarafından).
+- Bildirimler: Windows'ta Rahatsız Etmeyin açıkken WinZapp yalnızca kendi sesini ve konuşmasını susturur; bildirimin kendisi Windows'a bırakılır, Windows onu gösterir veya bildirim merkezinde tutar (PR 1380, tareh7z tarafından).
+- Bildirimler: eşitlemenin, canlı olarak gelmeden hemen önce kaydettiği bir mesaj ne ses çalıyor ne de bildirim veriyordu. Artık diğerleri gibi, yalnızca bir kez duyurulur (PR 1380, tareh7z tarafından).
 
 V3.0.1.0
 

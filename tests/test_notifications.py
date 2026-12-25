@@ -114,7 +114,7 @@ class _Stub:
     _dispatch             = NotificationManager._dispatch
     _do_reply             = NotificationManager._do_reply
 
-    def _play_sound(self, remote_jid=""):
+    def _play_sound(self, remote_jid="", sound_event=None, tid="-"):
         pass
 
     def __init__(self, toaster=None, interactable=False, chats=None, locked_jids=None):
@@ -188,15 +188,62 @@ class TestCoalesceSettleWindow:
 
         def _deliver_second_soon():
             time.sleep(0.05)
-            mgr._queue.put(("Bruno", "quase junto", "j2@g.us"))
+            mgr._queue.put(("Bruno", "quase junto", "j1@g.us"))
 
         import threading
         threading.Thread(target=_deliver_second_soon, daemon=True).start()
 
         item, dropped = mgr._coalesce_pending(("Ana", "primeira", "j1@g.us"))
 
-        assert item == ("Bruno", "quase junto", "j2@g.us")
+        assert item == ("Bruno", "quase junto", "j1@g.us")
         assert dropped == 1
+
+    def test_a_notification_of_another_chat_is_not_thrown_away(self):
+        """Five chats at once: only a newer one of the SAME chat supersedes."""
+        mgr = _Stub()
+        mgr._COALESCE_SETTLE_SECONDS = 0.01
+        for name, jid in (("B", "j2@g.us"), ("C", "j3@g.us"), ("A2", "j1@g.us"), ("D", "j4@g.us")):
+            mgr._queue.put((name, "x", jid))
+
+        item, dropped = mgr._coalesce_pending(("A1", "x", "j1@g.us"))
+
+        assert item[0] == "B" and dropped == 1          # the oldest waiting goes first; A1 was replaced by A2
+        left = []
+        while not mgr._queue.empty():
+            left.append(mgr._queue.get_nowait()[0])
+        assert left == ["C", "A2", "D"]                  # still waiting, in order of arrival
+
+    def test_other_chats_wait_in_order_of_arrival_without_a_new_settle_wait(self):
+        mgr = _Stub()
+        mgr._COALESCE_SETTLE_SECONDS = 5.0       # a wait would show as a slow test
+        for name, jid in (("B", "j2@g.us"), ("C", "j3@g.us")):
+            mgr._queue.put((name, "x", jid))
+        started = time.monotonic()
+        item, dropped = mgr._coalesce_pending(("A", "x", "j1@g.us"))
+        assert time.monotonic() - started < 1.0
+        assert item[0] == "A" and dropped == 0
+        assert [mgr._queue.get_nowait()[0], mgr._queue.get_nowait()[0]] == ["B", "C"]
+
+    def test_a_chat_read_while_its_notification_waits_behind_another_is_not_shown(self):
+        from core.notification_manager import _ClearRequest
+        mgr = _Stub()
+        mgr._COALESCE_SETTLE_SECONDS = 0.01
+        mgr._note_clear = lambda held, request: None
+        mgr._is_message_item = lambda item: True
+        mgr._queue.put(("B", "x", "j2@g.us"))
+        mgr._queue.put(_ClearRequest(jid="j2@g.us"))
+        item, _ = mgr._coalesce_pending(("A", "x", "j1@g.us"))
+        assert item[0] == "A" and mgr._queue.empty()
+
+    def test_an_error_while_coalescing_gives_every_waiting_item_back(self):
+        mgr = _Stub()
+        mgr._note_clear = lambda *a: (_ for _ in ()).throw(RuntimeError("boom"))
+        from core.notification_manager import _ClearRequest
+        mgr._queue.put(("B", "x", "j2@g.us"))
+        mgr._queue.put(_ClearRequest.__new__(_ClearRequest))
+        with pytest.raises(RuntimeError):
+            mgr._coalesce_pending(("A", "x", "j1@g.us"))
+        assert sorted([mgr._queue.get_nowait()[0], mgr._queue.get_nowait()[0]]) == ["A", "B"]
 
     def test_nothing_arriving_returns_the_original_item_after_the_window(self):
         mgr = _Stub()
@@ -233,9 +280,9 @@ class TestCoalesceSettleWindow:
 
         def _deliver_two():
             time.sleep(0.04)
-            mgr._queue.put(("Bruno", "segunda", "j2@g.us"))
+            mgr._queue.put(("Bruno", "segunda", "j1@g.us"))
             time.sleep(0.04)
-            mgr._queue.put(("Carla", "terceira", "j3@g.us"))
+            mgr._queue.put(("Carla", "terceira", "j1@g.us"))
 
         import threading
         threading.Thread(target=_deliver_two, daemon=True).start()
@@ -244,7 +291,7 @@ class TestCoalesceSettleWindow:
         item, dropped = mgr._coalesce_pending(("Ana", "primeira", "j1@g.us"))
         elapsed = time.monotonic() - started
 
-        assert item == ("Carla", "terceira", "j3@g.us")
+        assert item == ("Carla", "terceira", "j1@g.us")
         assert dropped == 2
         # Bounded by the single deadline set at call time, not extended by
         # each arrival — well under 2x the settle window.
@@ -811,15 +858,14 @@ class TestDoReply:
         assert mgr.main_window.message_queue.enqueued == []
 
 
-class TestDoNotDisturbSuppressesTheWholeNotification:
-    """Not only the sound. Gating the sound alone left the banner popping up
-    during a Do Not Disturb the user had deliberately turned on, which is the
-    one thing that setting exists to stop.
+class TestDoNotDisturbSilencesWinZappsOwnChannels:
+    """Under Do Not Disturb the sound and the spoken line stay silent: they are
+    WinZapp's own, so nothing else honours the setting for them. The banner is
+    handed to Windows, which decides what to show and keeps the notification in
+    the notification centre.
 
-    The early return has to happen before _dispatch() decides anything else:
-    _announce_unshown() speaks whenever no banner was produced, so skipping
-    only show_toast() would have traded the banner for speech instead of
-    silence.
+    A banner that was not shown must not be traded for speech, so the spoken
+    fallback is silent as well.
     """
 
     class _Manager:
@@ -834,7 +880,7 @@ class TestDoNotDisturbSuppressesTheWholeNotification:
         def _announce_unshown(self, title, body):
             self.announced.append((title, body))
 
-        def _play_sound(self, remote_jid=""):
+        def _play_sound(self, remote_jid="", sound_event=None, tid="-"):
             self.sounds.append(remote_jid)
 
     def _dispatch(self, monkeypatch, quiet):
@@ -848,6 +894,26 @@ class TestDoNotDisturbSuppressesTheWholeNotification:
     def test_nothing_is_announced_under_do_not_disturb(self, monkeypatch):
         mgr = self._dispatch(monkeypatch, quiet=True)
         assert mgr.announced == []
+
+    def test_the_banner_is_still_handed_to_windows(self, monkeypatch):
+        monkeypatch.setattr(wx, "CallAfter", lambda fn, *a, **kw: fn(*a, **kw))
+        from tests.test_background_notification_not_duplicated import _Toaster
+        monkeypatch.setattr("core.quiet_hours.is_quiet_hours_active", lambda: True)
+        toaster = _Toaster()
+        mgr = self._Manager()
+        mgr._toaster = toaster
+        mgr.i18n = _FakeI18n()
+        mgr.main_window = SimpleNamespace(settings={}, output=lambda *a, **k: None)
+        mgr._interactable = False
+        mgr._last_shown_at = None
+        mgr._toast_tag = lambda jid: "t"
+        mgr._toast_group = lambda: "g"
+        mgr._toast_tags = lambda jid: ["t"]
+        mgr._hide_active_banners = lambda tag: None
+        mgr._ledger = NotificationLedger()
+        mgr._chat_key = lambda jid: jid
+        mgr._dispatch("Fulano", "oi", "5511@s.whatsapp.net")
+        assert len(toaster.shown) == 1 and mgr.sounds == [] and mgr.announced == []
 
     def test_no_sound_is_played_under_do_not_disturb(self, monkeypatch):
         mgr = self._dispatch(monkeypatch, quiet=True)

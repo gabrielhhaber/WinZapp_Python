@@ -145,7 +145,7 @@ class _Stub:
     _toast_tags = NotificationManager._toast_tags
     _history_items = lambda self: []
 
-    def _play_sound(self, remote_jid=""):
+    def _play_sound(self, remote_jid="", sound_event=None, tid="-"):
         pass
 
     def __init__(self, toaster=None):

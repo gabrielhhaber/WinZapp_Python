@@ -4,7 +4,8 @@ The virtual buffer's background announcements (issue #1037). While it is on
 and WinZapp is in the background, an incoming message is spoken and sounded
 as it would be with the window in front (open chat vs other chat, Settings >
 Speech honoured), instead of leaving it to a Windows toast. It keeps the
-rules of a toast: silent during Windows Do Not Disturb, and only as much as
+rules of a toast: no sound or speech during Windows Do Not Disturb (the toast,
+when asked for, is left to Windows), and only as much as
 Settings > General > Notifications > Background
 notification content allows ("New message from X"
 without the text, or the sound alone). Key answers are always spoken. The Cycle speech
@@ -20,6 +21,7 @@ import core.quiet_hours as quiet_hours
 from core import virtual_buffer_speech as vbs
 from core.notification_manager import notification_content_level
 from core.notification_burst import log_background_skip, notification_allowed
+from core.notification_decision import BURST_LIMIT, DO_NOT_DISTURB, correlation_id
 
 
 class VirtualBufferSpeechMixin:
@@ -30,21 +32,24 @@ class VirtualBufferSpeechMixin:
         is handled; "toast" when it was spoken and a silent toast is wanted."""
         if not self._virtual_buffer_enabled():
             return None
-        # Do Not Disturb silences a message here as it does a toast.
-        if quiet_hours.is_quiet_hours_active():
-            log_background_skip("do not disturb")
-            return "done"
+        tid = correlation_id(msg.get("key"))
         accessibility = self.settings.get("accessibility", {})
         mode = vbs.speech_mode(accessibility)
         if not vbs.mode_allows(mode, remote_jid.endswith("@g.us"),
                                lambda: self._is_reply_or_mention_of_me(msg, remote_jid)):
-            log_background_skip(f"virtual buffer speech mode {mode}")
+            log_background_skip(f"VIRTUAL_BUFFER_MODE_{str(mode).upper()}", tid)
             return "done"
         # Same burst limit as everywhere: sound, speech and toast alike.
-        if not notification_allowed(self):
-            log_background_skip("burst limit")
+        if not notification_allowed(self, remote_jid):
+            log_background_skip(BURST_LIMIT, tid)
             return "done"
         level = notification_content_level(self.settings)
+        banner = "toast" if accessibility.get("virtual_buffer_show_toasts", False) else "done"
+        # Do Not Disturb silences WinZapp's own sound and speech only; the
+        # banner, when asked for, is left to Windows as everywhere else.
+        if quiet_hours.is_quiet_hours_active():
+            log_background_skip(DO_NOT_DISTURB, tid)
+            return "done" if level == "sound" else banner
         self._sound_and_speak_incoming(
             msg, remote_jid, chat, body, locked=locked,
             is_current_conv=self._is_open_conversation(remote_jid),
@@ -52,7 +57,7 @@ class VirtualBufferSpeechMixin:
             show_body=level == "full")
         if level == "sound":
             return "done"  # sound only: no banner either
-        return "toast" if accessibility.get("virtual_buffer_show_toasts", False) else "done"
+        return banner
 
     def _virtual_buffer_say_incoming(self, text: str):
         # Queued, not interrupting: the answer to a key the user just pressed

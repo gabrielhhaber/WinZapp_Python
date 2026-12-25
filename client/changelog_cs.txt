@@ -345,6 +345,9 @@ OPRAVY
 - Skupinové hovory (Neonize, issue 1378): když WhatsApp pozval na skupinový hovor a neuvedl skupinu, vyzváněl jako soukromý hovor od toho, kdo ho zahájil. Nyní, jakmile WinZapp skupinu zjistí, upozornění i okno hovoru zobrazí a přečtou její název.
 - Kanály: když do aktualizace kanálu, který spravujete, vložíte nebo napíšete odkaz, WinZapp nyní vytvoří náhled odkazu jako v chatech, s tlačítkem „Odebrat náhled odkazu“.
 - Párování přes telefonní číslo (Neonize): když telefon během párování požádá o nový kód, WinZapp ho ukáže v okně se zvukem a hlášením čtečky obrazovky. Dříve na obrazovce zůstal starý kód, který už nefungoval.
+- Oznámení: limit oznámení za sekundu se nyní uplatňuje pro každý chat zvlášť a skupiny a soukromé chaty se počítají zvlášť, takže velmi aktivní skupina už neztiší soukromou zprávu. Když dostane zprávy mnoho chatů najednou, zvuk přehrají jen první, několik dalších zobrazí oznámení bez zvuku a ostatní zůstanou v seznamu jako nepřečtené (PR 1380, od tareh7z).
+- Oznámení: když je v systému Windows zapnuto Nerušit, WinZapp ztiší jen vlastní zvuk a hlas, a samotné oznámení nechá na Windows, které ho zobrazí nebo uloží do centra oznámení (PR 1380, od tareh7z).
+- Oznámení: zpráva, kterou synchronizace uložila těsně před jejím živým doručením, nepřehrála zvuk a nezobrazila oznámení. Nyní se ohlásí jako ostatní, jen jednou (PR 1380, od tareh7z).
 
 V3.0.1.0
 

@@ -802,6 +802,13 @@ class WindowLifecycleMixin:
             if hasattr(self, "call_incoming_sound"):
                 self.call_incoming_sound.stop()
             self._stop_voice_call_audio()
+            try:
+                # The stream of a sound replayed after a device failure, held
+                # so it is not cut off; idempotent, and a handle that is gone
+                # is not an error (SoundSystem.release_retry_stream).
+                self.sound_system.release_retry_stream()
+            except Exception:
+                logging.debug("[shutdown] releasing the replacement stream failed", exc_info=True)
             def _remove_tray_icon():
                 if getattr(self, "tray_icon", None) is not None:
                     try:
