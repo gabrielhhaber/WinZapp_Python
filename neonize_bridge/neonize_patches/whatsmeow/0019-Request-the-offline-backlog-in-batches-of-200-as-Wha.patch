@@ -18,7 +18,7 @@ took 7 minutes. The first stanza of each requested batch asks for the next one
  create mode 100644 offline_batch_test.go
 
 diff --git a/client.go b/client.go
-index fe22d50..40ceb65 100644
+index 7956f93..35d27a5 100644
 --- a/client.go
 +++ b/client.go
 @@ -72,6 +72,8 @@ type Client struct {

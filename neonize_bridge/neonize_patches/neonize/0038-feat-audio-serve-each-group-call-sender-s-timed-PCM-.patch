@@ -442,10 +442,10 @@ index 9009887..1a6f1c2 100644
 +	}
 +}
 diff --git a/neonize/_binder.py b/neonize/_binder.py
-index 64c1c29..1186454 100644
+index f8ebb7f..596cf8f 100644
 --- a/neonize/_binder.py
 +++ b/neonize/_binder.py
-@@ -1034,6 +1034,9 @@ if not os.environ.get("SPHINX"):
+@@ -1062,6 +1062,9 @@ if not os.environ.get("SPHINX"):
      if hasattr(gocode, "CallAudioTransportOpenV2"):
          gocode.CallAudioTransportOpenV2.argtypes = [ctypes.c_char_p, ctypes.c_char_p, ctypes.c_uint64, ctypes.c_uint64, ctypes.c_void_p, ctypes.c_int]
          gocode.CallAudioTransportOpenV2.restype = ctypes.c_int

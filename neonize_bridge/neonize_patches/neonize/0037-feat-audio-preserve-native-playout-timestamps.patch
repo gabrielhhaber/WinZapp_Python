@@ -309,10 +309,10 @@ index 0000000..9009887
 +	}
 +}
 diff --git a/neonize/_binder.py b/neonize/_binder.py
-index 39c8756..64c1c29 100644
+index ac917be..f8ebb7f 100644
 --- a/neonize/_binder.py
 +++ b/neonize/_binder.py
-@@ -1031,6 +1031,9 @@ if not os.environ.get("SPHINX"):
+@@ -1059,6 +1059,9 @@ if not os.environ.get("SPHINX"):
      if hasattr(gocode, "CallResamplePCM48To16"):
          gocode.CallResamplePCM48To16.argtypes = [ctypes.c_char_p, ctypes.c_int, ctypes.c_void_p, ctypes.c_int]
          gocode.CallResamplePCM48To16.restype = ctypes.c_int
