@@ -15,7 +15,8 @@ on a machine that has none gets the CPU and a reason code saying so — being
 told is the point, failing is not, and for a blind user an error dialog in
 place of a transcription is strictly worse than a slower transcription.
 
-**Probe immediately before deciding, and never reuse a probe.**
+**Probe immediately before deciding.** (On Windows the probe is a child
+process and its answer is reused for a minute: probe_worker.REUSE_SECONDS.)
 available_memory_mb() plans against memory that is *free*, so when the probe
 ran is part of the answer. A probe taken at startup is taken before Chromium
 has loaded WhatsApp Web, before the media cache has filled and possibly before
@@ -323,6 +324,10 @@ def resolve_device(preference, probe) -> tuple[str, str]:
             return DEVICE_CPU, REASON_CUDA_DRIVER_ERROR
         return DEVICE_CPU, REASON_CUDA_UNAVAILABLE
 
+    if probe.cuda_probe_error:
+        # The card could not be checked at all (probe_worker), which is not the
+        # same as there being none.
+        return DEVICE_CPU, REASON_CUDA_DRIVER_ERROR
     return DEVICE_CPU, REASON_NO_CUDA_FOUND
 
 
@@ -849,6 +854,12 @@ def forget_cuda_library_answer() -> None:
     """
     with _cuda_library_lock:
         _invalidate_cuda_library_answer()
+
+
+def cuda_library_generation() -> int:
+    """Changes whenever the CUDA libraries on disk may have (probe_worker)."""
+    with _cuda_library_lock:
+        return _cuda_library_generation
 
 
 def cuda_library_directories() -> tuple:

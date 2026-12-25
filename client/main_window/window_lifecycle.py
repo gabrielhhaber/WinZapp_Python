@@ -851,6 +851,11 @@ class WindowLifecycleMixin:
                 noise_worker_host.stop_for_exit()
             except Exception:
                 logging.warning("[shutdown] stopping the noise reducer failed", exc_info=True)
+            try:
+                from core.transcription import probe_worker
+                probe_worker.stop_for_exit()
+            except Exception:
+                logging.warning("[shutdown] stopping the hardware probe failed", exc_info=True)
             # Decrypted phone backups the import dialog cached in %TEMP%:
             # their atexit hooks never run either. Only when the importer was
             # loaded this run, otherwise there is nothing to release.
