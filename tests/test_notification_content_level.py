@@ -126,7 +126,7 @@ def test_a_full_announcement_is_unchanged(direct_callafter):
 def _decision_source() -> str:
     """The incoming message's decision, which moved out of on_new_message."""
     from main_window.incoming_notification import IncomingNotificationMixin
-    return inspect.getsource(IncomingNotificationMixin._notify_incoming)
+    return inspect.getsource(IncomingNotificationMixin._decide_incoming)
 
 
 class TestWiring:

@@ -13267,9 +13267,7 @@ msgstr ""
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "notification_burst_limit_label"
-msgid ""
-"Ma&ximum notifications per second from one chat when many messages arrive at"
-" once:"
+msgid "Ma&ximum notifications per second from one chat:"
 msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
