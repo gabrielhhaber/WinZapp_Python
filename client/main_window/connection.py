@@ -1997,6 +1997,8 @@ class ConnectionMixin:
             # outage is not applicable here.
             self._wa_http_fail_strikes = 0
             if response.status_code in (401, 403):
+                # Also what another install's bridge answers on a port ours left.
+                getattr(self, "_revive_neonize_bridge", lambda: None)()
                 self._handle_local_auth_rejected(response.status_code)
                 return
 

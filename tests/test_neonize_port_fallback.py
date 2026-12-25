@@ -6,6 +6,7 @@ to start its bridge on 6300, found the other copy's bridge there and gave up wit
 free port, and everything that talks to it follows.
 """
 
+import inspect
 import os
 from types import SimpleNamespace
 
@@ -14,6 +15,7 @@ import pytest
 from core import connection_engine as engines
 from core import neonize_bridge_process as nb
 from main_window import neonize_bridge as mixin_module
+from main_window.connection import ConnectionMixin
 from main_window.neonize_bridge import NeonizeBridgeMixin
 
 
@@ -176,6 +178,28 @@ def test_an_account_waits_for_the_bridge_another_one_is_starting(tmp_path,
     handle = machine.handle(my_pid=101)
     assert handle.start() is True
     assert handle.port == 6301 and machine.spawned == []
+
+
+def test_a_bridge_started_elsewhere_while_waiting_for_the_lock_is_joined(tmp_path):
+    """The other account was about to spawn on 6301, with nothing written yet,
+    and whatever held 6300 closed: no second bridge on the free 6300."""
+    machine = _Machine(tmp_path)
+
+    def other_account_finishes():
+        machine.running_bridge(900, 6301)
+        machine.listeners[6301] = 900
+
+    machine.on_lock = other_account_finishes
+    handle = machine.handle(my_pid=101)
+    assert handle.start() is True
+    assert handle.port == 6301 and machine.spawned == []
+
+
+def test_a_rejected_key_also_revives_the_bridge():
+    """Another install's bridge on the port ours left answers 401, not an error."""
+    source = inspect.getsource(ConnectionMixin.check_wa_connection_http)
+    branch = source[source.index("(401, 403)"):source.index("_handle_local_auth_rejected")]
+    assert "_revive_neonize_bridge" in branch
 
 
 def test_the_last_one_out_asks_the_bridge_where_it_is(tmp_path):

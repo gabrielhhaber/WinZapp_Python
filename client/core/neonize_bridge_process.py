@@ -809,6 +809,10 @@ class NeonizeBridge:
         try:
             for attempt in (1, 2):
                 with self._lock(run_dir(self.bridge)):
+                    # while this one waited, another account may have started
+                    # the bridge elsewhere
+                    if self._join_now():
+                        return True
                     if not self._confirmed_open():
                         return self._spawn_and_wait(cmd)
                     if self._listener_is_the_bridge():  # the other client got there first
