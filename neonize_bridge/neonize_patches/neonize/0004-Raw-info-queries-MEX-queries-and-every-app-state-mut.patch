@@ -22,7 +22,7 @@ Subject: [PATCH] Raw info queries, MEX queries and every app state mutation
  create mode 100644 goneonize/rawiq.go
 
 diff --git a/goneonize/Neonize.proto b/goneonize/Neonize.proto
-index 843ca99..5ba86d7 100644
+index f338d6f..daae4aa 100644
 --- a/goneonize/Neonize.proto
 +++ b/goneonize/Neonize.proto
 @@ -559,6 +559,8 @@ message MutationInfo {
@@ -54,7 +54,7 @@ index 843ca99..5ba86d7 100644
      optional string Error = 1;
      repeated GroupParticipant participants = 2;
 diff --git a/goneonize/defproto/Neonize.proto b/goneonize/defproto/Neonize.proto
-index 843ca99..5ba86d7 100644
+index f338d6f..daae4aa 100644
 --- a/goneonize/defproto/Neonize.proto
 +++ b/goneonize/defproto/Neonize.proto
 @@ -559,6 +559,8 @@ message MutationInfo {
@@ -86,7 +86,7 @@ index 843ca99..5ba86d7 100644
      optional string Error = 1;
      repeated GroupParticipant participants = 2;
 diff --git a/goneonize/main.go b/goneonize/main.go
-index 4d82e77..182bf25 100644
+index 1650a2c..68643db 100644
 --- a/goneonize/main.go
 +++ b/goneonize/main.go
 @@ -1523,6 +1523,22 @@ func Neonize(db *C.char, id *C.char, JIDByte *C.uchar, JIDSize C.int, newDevice
@@ -396,10 +396,10 @@ index 8bfd195..65d4f16 100644
  
  func DecodePatchInfo(patchInfo *defproto.PatchInfo) *appstate.PatchInfo {
 diff --git a/neonize/_binder.py b/neonize/_binder.py
-index c57ac4f..938a902 100644
+index 930129e..06c2d4c 100644
 --- a/neonize/_binder.py
 +++ b/neonize/_binder.py
-@@ -974,6 +974,14 @@ if not os.environ.get("SPHINX"):
+@@ -1002,6 +1002,14 @@ if not os.environ.get("SPHINX"):
          ]
          gocode.UploadFile.restype = ctypes.POINTER(Bytes)
          gocode.UploadFile.errcheck = consume_bytes_struct
@@ -415,7 +415,7 @@ index c57ac4f..938a902 100644
          # The call layer (goneonize/calls.go): plain C types, no protobuf; the
          # wrapper is neonize/calls.py.
 diff --git a/neonize/aioze/events.py b/neonize/aioze/events.py
-index 0681c3b..3b5f970 100644
+index d732546..1d03603 100644
 --- a/neonize/aioze/events.py
 +++ b/neonize/aioze/events.py
 @@ -55,6 +55,7 @@ from ..proto.Neonize_pb2 import MediaRetry as MediaRetryEv
@@ -426,7 +426,7 @@ index 0681c3b..3b5f970 100644
  from ..proto.Neonize_pb2 import NewsletterJoin as NewsletterJoinEv
  from ..proto.Neonize_pb2 import NewsletterLeave as NewsletterLeaveEv
  from ..proto.Neonize_pb2 import NewsletterLiveUpdate as NewsletterLiveUpdateEv
-@@ -144,6 +145,7 @@ __all__ = [
+@@ -147,6 +148,7 @@ __all__ = [
      "MessageDeleteForMeEv",
      "MessageEv",
      "MessageStarEv",
@@ -435,7 +435,7 @@ index 0681c3b..3b5f970 100644
      "NewsletterJoinEv",
      "NewsletterLeaveEv",
 diff --git a/neonize/client.py b/neonize/client.py
-index bae6759..9454b3f 100644
+index e35d12e..8c21e92 100644
 --- a/neonize/client.py
 +++ b/neonize/client.py
 @@ -2,6 +2,7 @@ from __future__ import annotations
@@ -446,7 +446,7 @@ index bae6759..9454b3f 100644
  import logging
  import re
  import struct
-@@ -2883,6 +2884,31 @@ class NewClient:
+@@ -2894,6 +2895,31 @@ class NewClient:
          if err:
              raise SendAppStateError(err)
  
@@ -479,7 +479,7 @@ index bae6759..9454b3f 100644
          """Asks the primary device for a recovery snapshot of an app state
          collection that keeps failing with ``mismatching LTHash`` even after a
 diff --git a/neonize/events.py b/neonize/events.py
-index 7eafba8..24f82c0 100644
+index d9c7605..5d4cd1d 100644
 --- a/neonize/events.py
 +++ b/neonize/events.py
 @@ -58,6 +58,7 @@ from .proto.Neonize_pb2 import MediaRetry as MediaRetryEv
@@ -490,10 +490,10 @@ index 7eafba8..24f82c0 100644
  from .proto.Neonize_pb2 import NewsletterJoin as NewsletterJoinEv
  from .proto.Neonize_pb2 import NewsletterLeave as NewsletterLeaveEv
  from .proto.Neonize_pb2 import NewsletterLiveUpdate as NewsletterLiveUpdateEV
-@@ -168,6 +169,7 @@ EVENT_TO_INT: dict[type[Message], int] = {
-     PairPasskeyConfirmationEv: 75,
-     PairPasskeyErrorEv: 76,
+@@ -172,6 +173,7 @@ EVENT_TO_INT: dict[type[Message], int] = {
      PairCodeRefreshEv: 77,
+     ScheduledMessagePostEv: 78,
+     ScheduledMessageRevealEv: 79,
 +    AppStateMutationEv: 100,
  }
  INT_TO_EVENT: dict[int, type[Message]] = {code: ev for ev, code in EVENT_TO_INT.items()}

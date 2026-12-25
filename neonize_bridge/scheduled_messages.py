@@ -45,6 +45,7 @@ import os
 import tempfile
 import time
 import uuid
+from types import SimpleNamespace
 
 from aiohttp import web
 
@@ -223,6 +224,37 @@ def revealed_message(row):
         message = Message.FromString(bytes(payload))
         return message, msgmap.media_record_of(message)
     return inner_message(row["text"], b""), None
+
+
+#: neonize 0.15.0 types the two scheduled-message notifications (whatsmeow
+#: ScheduledMessagePost / ScheduledMessageReveal) before they can reach
+#: NewsletterChange, so each gets its own handler; an older build never sends them.
+TYPED_EVENTS = (("ScheduledMessagePostEv", POST_OP),
+                ("ScheduledMessageRevealEv", "scheduled_message_reveal"))
+
+
+def typed_payload(event):
+    """The payload `notified` reads, built from a typed post/reveal event."""
+    return json.dumps({"rkid": str(getattr(event, "RevealKeyID", "") or ""),
+                       "status": str(getattr(event, "Status", "") or "")})
+
+
+def register_events(cli, s):
+    """Wires neonize's typed scheduled-message events to `notified`."""
+    import neonize.events as nev
+
+    for name, op in TYPED_EVENTS:
+        event_class = getattr(nev, name, None)
+        if event_class is None:
+            continue
+
+        def handler(_client, event, op=op):
+            try:
+                notified(s, op, SimpleNamespace(Payload=typed_payload(event)))
+            except Exception:
+                log.exception("scheduled message event")
+
+        cli.event(event_class)(handler)
 
 
 def notified(s, op, event, jid_text=None):

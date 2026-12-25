@@ -39,10 +39,10 @@ index 0000000..2c2a6c9
 +	}
 +}
 diff --git a/notification.go b/notification.go
-index df50070..3ba3a96 100644
+index 223c3c4..7f06150 100644
 --- a/notification.go
 +++ b/notification.go
-@@ -379,6 +379,7 @@ func (cli *Client) parseNewsletterMessages(node *waBinary.Node) []*types.Newslet
+@@ -380,6 +380,7 @@ func (cli *Client) parseNewsletterMessages(node *waBinary.Node) []*types.Newslet
  			MessageID:       ag.String("id"),
  			Type:            ag.String("type"),
  			Timestamp:       ag.UnixTime("t"),

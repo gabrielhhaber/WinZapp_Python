@@ -15,7 +15,7 @@ media without it, and SendMessage had no way to pass it.
  3 files changed, 48 insertions(+), 1 deletion(-)
 
 diff --git a/goneonize/main.go b/goneonize/main.go
-index 29b9fc3..80bdaae 100644
+index 6ac6ab8..b0b75db 100644
 --- a/goneonize/main.go
 +++ b/goneonize/main.go
 @@ -502,6 +502,21 @@ func TestStruct() *C.struct_BytesReturn {
@@ -50,10 +50,10 @@ index 29b9fc3..80bdaae 100644
  	// fmt.Println("SendMessage: Sending message to WhatsApp")
  	sendresponse, err := client.SendMessage(context.Background(), utils.DecodeJidProto(&neonize_jid), &message, extra)
 diff --git a/neonize/_binder.py b/neonize/_binder.py
-index 90c9939..ecf7596 100644
+index 35be1b0..d33eeee 100644
 --- a/neonize/_binder.py
 +++ b/neonize/_binder.py
-@@ -257,6 +257,15 @@ if not os.environ.get("SPHINX"):
+@@ -285,6 +285,15 @@ if not os.environ.get("SPHINX"):
          ctypes.c_int,
      ]
      gocode.SendMessage.restype = ctypes.POINTER(Bytes)
@@ -70,7 +70,7 @@ index 90c9939..ecf7596 100644
          ctypes.c_char_p,
          ctypes.c_char_p,
 diff --git a/neonize/client.py b/neonize/client.py
-index 8ee6b8a..34739f5 100644
+index 57a0fd8..389e9c0 100644
 --- a/neonize/client.py
 +++ b/neonize/client.py
 @@ -730,6 +730,29 @@ class NewClient:

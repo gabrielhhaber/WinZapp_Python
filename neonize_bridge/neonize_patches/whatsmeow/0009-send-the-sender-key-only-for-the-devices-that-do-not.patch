@@ -29,7 +29,7 @@ mappings cannot be read, every device gets the key.
  create mode 100644 send_senderkey_test.go
 
 diff --git a/client.go b/client.go
-index d604928..fe22d50 100644
+index 6235447..7956f93 100644
 --- a/client.go
 +++ b/client.go
 @@ -149,6 +149,7 @@ type Client struct {

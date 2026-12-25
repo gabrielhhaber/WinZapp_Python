@@ -22,7 +22,7 @@ line on stderr, and goes on.
  create mode 100644 goneonize/utils/encoder_receipt_test.go
 
 diff --git a/goneonize/main.go b/goneonize/main.go
-index 00d8cba..67dbda5 100644
+index 0a946f8..6e9f71b 100644
 --- a/goneonize/main.go
 +++ b/goneonize/main.go
 @@ -888,12 +888,13 @@ func Neonize(db *C.char, id *C.char, JIDByte *C.uchar, JIDSize C.int, newDevice
@@ -71,7 +71,7 @@ index 00d8cba..67dbda5 100644
  			}
  		case *events.UserAbout:
  			if subscribers[62] {
-@@ -3630,8 +3631,13 @@ func CallbackFunction(ctx context.Context, callback C.ptr_to_python_function_byt
+@@ -3662,8 +3663,13 @@ func CallbackFunction(ctx context.Context, callback C.ptr_to_python_function_byt
  			bufPtr := getBuf()
  			buff, err := proto.MarshalOptions{}.MarshalAppend((*bufPtr)[:0], message.message)
  			if err != nil {

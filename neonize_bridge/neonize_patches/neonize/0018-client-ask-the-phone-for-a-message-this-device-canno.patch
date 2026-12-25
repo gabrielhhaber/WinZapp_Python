@@ -10,7 +10,7 @@ AutomaticMessageRerequestFromPhone, off by default in whatsmeow: a group message
  1 file changed, 5 insertions(+)
 
 diff --git a/goneonize/main.go b/goneonize/main.go
-index 2c43076..00d8cba 100644
+index 4ebb426..0a946f8 100644
 --- a/goneonize/main.go
 +++ b/goneonize/main.go
 @@ -700,6 +700,11 @@ func Neonize(db *C.char, id *C.char, JIDByte *C.uchar, JIDSize C.int, newDevice

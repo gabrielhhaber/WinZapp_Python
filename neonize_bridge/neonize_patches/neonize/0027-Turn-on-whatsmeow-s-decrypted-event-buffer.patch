@@ -8,7 +8,7 @@ Subject: [PATCH] Turn on whatsmeow's decrypted event buffer
  1 file changed, 5 insertions(+), 1 deletion(-)
 
 diff --git a/goneonize/main.go b/goneonize/main.go
-index 67dbda5..777b4c3 100644
+index 6e9f71b..97f837d 100644
 --- a/goneonize/main.go
 +++ b/goneonize/main.go
 @@ -516,7 +516,6 @@ func SendNewsletterMessage(id *C.char, JIDByte *C.uchar, JIDSize C.int, messageB
