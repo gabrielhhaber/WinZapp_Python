@@ -135,10 +135,19 @@ def test_background_reaction_respects_notification_switches(setting):
 @pytest.mark.parametrize("kind", ["muted", "archived", "locked"])
 def test_background_reaction_respects_chat_silence(kind):
     window = _StubMainWindow(window_active=False, **{f"{kind}_jids": [JID]})
+    if kind == "archived":
+        window.settings["general"]["archived_notifications"] = "never"
     window.notification_manager = Mock()
     window._maybe_notify_reaction(JID, reaction())
     window.notification_manager.send.assert_not_called()
     window.notification_manager.send_sound_only.assert_not_called()
+
+
+def test_background_reaction_in_an_archived_chat_notifies_by_default():
+    window = _StubMainWindow(window_active=False, archived_jids=[JID])
+    window.notification_manager = Mock()
+    window._maybe_notify_reaction(JID, reaction())
+    window.notification_manager.send.assert_called_once()
 
 
 def manager(toaster=None):
@@ -176,6 +185,10 @@ def test_chat_silenced_while_queued_stays_silent(check, sound_only):
     toaster = _Toaster()
     stub = manager(toaster)
     setattr(stub.main_window, check, lambda jid: True)
+    if check == "is_chat_archived":        # quiet only when Settings says so
+        stub.main_window.is_chat_locked = lambda jid: False
+        stub.main_window.is_chat_muted = lambda jid: False
+        stub.main_window.settings = {"general": {"archived_notifications": "never"}}
     stub._dispatch(None if sound_only else "Name", "Reaction", JID, sound_event="reaction_received")
     stub.main_window.reaction_received_sound.play.assert_not_called()
     assert toaster.shown == []
@@ -305,9 +318,15 @@ def test_mac_late_locked_reaction_shows_and_plays_nothing(mac_dispatch):
 
 @pytest.mark.parametrize("check", ["is_chat_locked", "is_chat_muted", "is_chat_archived"])
 def test_reaction_is_silenced_by_each_late_chat_state(check):
-    window = SimpleNamespace(**{check: lambda jid: jid == JID})
+    window = SimpleNamespace(**{check: lambda jid: jid == JID},
+                             settings={"general": {"archived_notifications": "never"}})
     assert reaction_silenced_now(window, JID)
     assert not reaction_silenced_now(window, "other@s.whatsapp.net")
+
+
+def test_an_archived_chat_is_not_silenced_late_by_default():
+    window = SimpleNamespace(is_chat_archived=lambda jid: True, settings={})
+    assert not reaction_silenced_now(window, JID)
 
 
 def test_reaction_silence_check_tolerates_a_window_without_predicates():

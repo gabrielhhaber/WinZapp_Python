@@ -45,6 +45,7 @@ import time
 import uuid
 import wx
 from app_paths import _is_frozen
+from core.archived_notifications import archived_chat_silenced
 from core.i18n import I18n
 from core.mention_all import says_everyone
 from core.view_once import VIEW_ONCE_UNAVAILABLE_TYPE
@@ -570,13 +571,14 @@ def reaction_notifications_enabled(settings) -> bool:
 
 
 def reaction_silenced_now(main_window, remote_jid: str) -> bool:
-    """Whether a queued reaction's chat was locked, muted or archived while
-    it waited. The predicates only read dicts, so this runs off the wx thread
-    too; Windows' and the Mac's _dispatch share it so they cannot drift."""
+    """Whether a queued reaction's chat was locked or muted while it waited,
+    or is an archived one that must not alert (archived_notifications). The
+    checks only read attributes and dicts, so this runs off the wx thread too;
+    Windows' and the Mac's _dispatch share it so they cannot drift."""
     return any(
         getattr(main_window, check, lambda _jid: False)(remote_jid)
-        for check in ("is_chat_locked", "is_chat_muted", "is_chat_archived")
-    )
+        for check in ("is_chat_locked", "is_chat_muted")
+    ) or archived_chat_silenced(main_window, remote_jid)
 
 
 #: Which name a group toast leads with (Settings > General > Notifications):

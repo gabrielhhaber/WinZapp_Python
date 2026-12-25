@@ -12,9 +12,9 @@ import os
 import time
 
 from core import edit_alerts
+from core.archived_notifications import archived_chat_silenced
 from core.conversation_view import (
-    archived_chat_stays_silent, archived_panel_is_shown, open_chat_matches,
-    window_is_active,
+    open_chat_matches, window_is_active,
 )
 from core.notification_burst import notification_allowed
 from core.notification_decision import (
@@ -106,7 +106,6 @@ class EditAlertsMixin:
             general = self.settings.get("general", {})
             muted = self.is_chat_muted(remote_jid)
             locked = bool(getattr(self, "is_chat_locked", lambda _jid: False)(remote_jid))
-            archived = self.is_chat_archived(remote_jid) and not locked
             jid = self._edit_alert_jid(remote_jid)
 
             from core.notification_manager import (
@@ -118,9 +117,9 @@ class EditAlertsMixin:
                 getattr(self, "conversations_panel", None), remote_jid)
             reason = alert_silence(
                 window_active=window_active, muted=muted, locked=locked,
-                archived=bool(archived), is_current_chat=is_current,
-                archived_stays_silent=bool(archived) and archived_chat_stays_silent(
-                    is_current, archived_panel_is_shown(self)),
+                is_current_chat=is_current,
+                archived_silenced=archived_chat_silenced(
+                    self, remote_jid, is_current_chat=is_current),
                 keep_muted_silent=general.get("keep_muted_chats_silent_when_open", True))
             if reason:
                 log_decision(SUPPRESSED, correlation_id(record.get("key")), reason, kind="edit")

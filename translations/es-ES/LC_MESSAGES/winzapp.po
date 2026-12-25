@@ -3068,6 +3068,31 @@ msgctxt "archived_chats_nav_unread_singular"
 msgid "Archived chats, 1 unread alt+4"
 msgstr "Chats archivados, 1 no leído alt+4"
 
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
+msgctxt "archived_notifications_label"
+msgid "Archi&ved chat notifications"
+msgstr "Notificaciones de chats archi&vados"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "archived_notifications_never"
+msgid "Never notify"
+msgstr "No notificar nunca"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "archived_notifications_unmuted"
+msgid "Notify unless muted"
+msgstr "Notificar salvo si está silenciado"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "archived_notifications_when_in_use"
+msgid ""
+"Notify only while the archived list is selected or the last opened chat is "
+"archived"
+msgstr ""
+"Notificar solo con el panel de archivados seleccionado o si el último chat "
+"abierto es un chat archivado"
+
 #: translations/en-US/LC_MESSAGES/winzapp.po client/main_window/chat_list.py
 #: client/main_window/vb_chat_text.py
 msgctxt "archived_suffix"

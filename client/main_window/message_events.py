@@ -19,9 +19,9 @@ from core.group_jid import is_legacy_hyphenated_group
 from core.profile_names import apply_profile_name
 from core.phone_variants import brazilian_variant_chat_jid
 from core.message_stars import apply_remote_star, merge_star_state
+from core.archived_notifications import archived_chat_silenced
 from core.conversation_view import (
-    archived_chat_stays_silent, archived_panel_is_shown, conversation_in_view,
-    open_chat_matches, window_is_active,
+    conversation_in_view, open_chat_matches, window_is_active,
 )
 from core.quote_recovery import (
     RECOVERED_FROM_QUOTE,
@@ -1865,7 +1865,6 @@ class MessageEventsMixin:
             locked = bool(
                 getattr(self, "is_chat_locked", lambda _jid: False)(remote_jid)
             )
-            archived = self.is_chat_archived(remote_jid) and not locked
 
             from core.notification_manager import format_notification_title
 
@@ -1885,9 +1884,9 @@ class MessageEventsMixin:
             # locked chat is announced only when it is already open.
             reason = alert_silence(
                 window_active=window_active, muted=muted, locked=locked,
-                archived=bool(archived), is_current_chat=is_current_conv,
-                archived_stays_silent=bool(archived) and archived_chat_stays_silent(
-                    is_current_conv, archived_panel_is_shown(self)),
+                is_current_chat=is_current_conv,
+                archived_silenced=archived_chat_silenced(
+                    self, remote_jid, is_current_chat=is_current_conv),
                 keep_muted_silent=self.settings.get("general", {}).get(
                     "keep_muted_chats_silent_when_open", True))
             if reason:

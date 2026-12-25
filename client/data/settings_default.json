@@ -20,6 +20,7 @@
         "announce_edited_messages": false,
         "notify_edited_messages": false,
         "notify_reactions": true,
+        "archived_notifications": "unmuted",
         "discount_archived_from_unread_badge": true,
         "discount_muted_from_unread_badge": true,
         "window_title_unread_position": "after",

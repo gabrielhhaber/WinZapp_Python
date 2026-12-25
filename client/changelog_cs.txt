@@ -4,6 +4,7 @@ Toto vydání přináší opravy oproti verzi 3.0.0.0.
 
 NOVINKY
 
+- Archivované chaty: zprávy z archivovaných chatů teď upozorňují jako ostatní, pokud chat není ztlumený, stejně jako v telefonu. V Nastavení > Obecné > Oznámení můžete v položce "Oznámení archivovaných chatů" zvolit také upozorňování jen při vybraném panelu archivovaných nebo když je naposledy otevřený chat archivovaný, případně neupozorňovat nikdy.
 - Chaty s boty (Meta AI a dalšími): v Informacích o chatu tlačítko "Přejmenovat chat" (Alt+E) dá chatu libovolný název. Název zůstává jen v tomto počítači; v telefonu se nic nemění. Ponecháte-li pole prázdné, vrátí se původní název.
 - Nastavení (issue 1203): na kartě Přepis je automatický přepis hlasových zpráv nyní jeden seznam se třemi volbami: Žádný, Místně s Whisperem nebo Online s poskytovateli AI. Výběr jedné vypne druhou a přepis zpráv libovolného stáří zůstává jen místní.
 - Nastavení (issue 1203): skupina „Co dělat při přepnutí účtu“ nyní uvádí „(všechny účty)“, protože platí pro celou instalaci WinZappu, ne jen pro otevřený účet.

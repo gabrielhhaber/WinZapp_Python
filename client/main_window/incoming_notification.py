@@ -16,9 +16,8 @@ import traceback
 
 
 from core.away_mode import away_enabled, away_minutes, should_mark_open_chat_read, stay_online_enabled
-from core.conversation_view import (
-    archived_chat_stays_silent, archived_panel_is_shown, window_is_active,
-)
+from core.archived_notifications import archived_chat_silenced
+from core.conversation_view import window_is_active
 from core.notification_burst import BANNER_ONLY, REFUSED, notification_allowed, notification_verdict
 from core.notification_decision import (
     ALREADY_NOTIFIED, ALWAYS_SILENT, BURST_LIMIT, DECIDED_FLAG, DISPATCHED, MARKED_READ,
@@ -124,10 +123,6 @@ class IncomingNotificationMixin:
         # focused (setting off) — see the two mute checks below.
         muted = self.is_chat_muted(remote_jid)
         locked = self.is_chat_locked(remote_jid)
-        # A locked chat may also retain WhatsApp's archive flag, but the vault
-        # has its own privacy-preserving notification policy and takes
-        # precedence over archived-chat silence.
-        archived = self.is_chat_archived(remote_jid) and not locked
         priority = muted and self._is_reply_or_mention_of_me(msg, remote_jid)
         # Check if the WinZapp window is currently active/focused
         window_active = window_is_active(self)
@@ -172,14 +167,10 @@ class IncomingNotificationMixin:
             # it's a reply/mention, which always gets through.
             reason = foreground_silence(
                 muted=muted, priority=priority, is_current_chat=is_current_conv,
-                archived_stays_silent=bool(archived) and archived_chat_stays_silent(
-                    is_current_conv, archived_panel_is_shown(self)))
+                archived_silenced=archived_chat_silenced(
+                    self, remote_jid, is_current_chat=is_current_conv))
             if reason:
                 return silent(reason)
-
-            # (An archived chat that is not the open one stays silent too,
-            # unless the archived list is what is on screen: the same
-            # foreground_silence() answer.)
 
             # A burst of messages arriving at once sounds and speaks for its
             # first few only (core/notification_burst.py).
@@ -214,7 +205,8 @@ class IncomingNotificationMixin:
         # Muted, archived or switched off in Settings: the one answer, with
         # its reason, before anything is built (core/notification_decision.py).
         reason = background_silence(
-            muted=muted, priority=priority, archived=bool(archived))
+            muted=muted, priority=priority,
+            archived_silenced=archived_chat_silenced(self, remote_jid))
         if reason:
             return silent(reason)
 
