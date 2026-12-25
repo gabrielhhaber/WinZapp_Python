@@ -14,6 +14,7 @@ import time
 import wx
 from main_window.chat_aliases import learn_snapshot_alias
 from core.jid_alias_guard import retire_cross_self_aliases
+from core.early_live_events import forget as forget_early_live_events
 from core.group_jid import is_legacy_hyphenated_group
 from core.sync_lifecycle import capture_sync_context, sync_context_is_current
 from core.conversation_view import conversation_in_view
@@ -197,6 +198,7 @@ class ChatsStoreMixin:
         # A backfill captures this generation and must not keep querying or
         # writing after F5/logout has emptied the database underneath it.
         self._sync_run_id = getattr(self, "_sync_run_id", 0) + 1
+        forget_early_live_events(self)
         self._backfill_thread = None
         with self._backfill_state_guard():
             self._chats_awaiting_messages.clear()

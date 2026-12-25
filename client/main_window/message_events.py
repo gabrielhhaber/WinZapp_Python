@@ -10,6 +10,7 @@ import time
 import wx
 from core import deleted_chats, old_sticker_packs, ui_latency
 from main_window.identity import write_off_ui_thread
+from core.early_live_events import admit
 from core.own_sent_ids import OwnSentIds
 from core.revoked_record import is_revoked_record
 from main_window.typing_feedback import dismiss_typing_message
@@ -560,6 +561,7 @@ class MessageEventsMixin:
            sync thread is actually running, live events are safe to accept
            again: sync_chat_messages() already merges them with whatever the
            REST fetch returns instead of one silently overwriting the other.
+           The events of that window wait in core/early_live_events.py.
 
            This deliberately does NOT check _sync_completed/_initial_sync_running,
            which is what it used to do.  Both are False in the very common case
@@ -706,11 +708,15 @@ class MessageEventsMixin:
         # carry this straight into the stored record.
         arrived_at = msg.pop("_arrived_at", None)
         # See _live_events_ready() for why this must be checked before
-        # touching self.chats/self.db at all. Safe to drop unconditionally:
-        # the sync that is either about to start or already running fetches
-        # the complete current chat/message state regardless, so nothing
-        # arriving this early is ever actually lost.
-        if not self._live_events_ready():
+        # touching self.chats/self.db at all. Kept, not dropped: the sync brings
+        # new messages, not what a delete, an edit or a reaction does to an
+        # older one (core/early_live_events.py).
+        def again():
+            if arrived_at is not None:
+                msg["_arrived_at"] = arrived_at
+            self.on_new_message(msg)
+
+        if not admit(self, again):
             log_decision(SUPPRESSED, correlation_id(msg.get("key")), NOT_LIVE_YET)
             return
         key        = msg.get("key", {})
@@ -1508,9 +1514,8 @@ class MessageEventsMixin:
         # Raw received-message events carry live-notification timing even when
         # the dispatcher correctly routes them to this silent history path.
         msg.pop("_arrived_at", None)
-        # See _live_events_ready() — same reasoning as on_new_message().
-        # Nothing is lost by dropping it here: the sync that is either about
-        # to start or already running re-fetches all history regardless.
+        # See _live_events_ready(). Dropped, unlike on_new_message(): this is
+        # bulk history, which the sync about to start fetches itself.
         if not self._live_events_ready():
             return
         key        = msg.get("key", {})

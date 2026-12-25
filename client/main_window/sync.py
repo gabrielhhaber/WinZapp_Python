@@ -39,6 +39,7 @@ from core.sync_progress import ProgressThrottle
 from core.resume_message_sync import promote_resume_rechecks
 from ui.dialogs.checkbox_confirm import confirm_with_checkbox
 from app_paths import data_path
+from core.early_live_events import release_soon
 from core.conversation_resync import (
     deletions_to_apply,
     record_fingerprints,
@@ -821,6 +822,7 @@ class SyncMixin:
         # coming to re-fetch anything, so live events are the only source of
         # new data there is — dropping them would be strictly worse.
         self._sync_ever_started = True
+        release_soon(self)
         self._last_sync_attempt_ts = time.time()
         try:
             # Handed down rather than re-read inside (issue #198): a

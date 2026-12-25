@@ -23,6 +23,28 @@ History-cache reconstruction and `main_window/chat_aliases.py` apply the same bo
 
 Event and snapshot entry points retire only the incompatible cached pairs touched by their JIDs, under the existing mapping lock, before cache-based self inference or name lookup. A reverse entry is removed only if it still points to the rejected pair; an unresolved live peer can then enter the ordinary resolution queue. Snapshots without an alternate hint receive the same protection. The merge method also retains its existing phone-to-phone use for an exact Brazilian 8/9-digit variant pair; unrelated phone pairs are refused.
 
+## Events nobody could take yet
+
+WhatsApp hands over once what a device missed. A sync fetches new messages again,
+but not what an event *changes* on something older: a delete, an edit, a reaction,
+a star, a renamed group. Two places hold such events, in order, instead of
+dropping them:
+
+- **`neonize_bridge/pending_events.py`**: the bridge is connected to WhatsApp and
+  no client is in the account's room. The bridge resumes by itself the accounts in
+  `active.json`, which only a clean exit empties, so after a crash or a Windows
+  shutdown it connects first and the window's socket comes seconds later (measured:
+  6 s, with 1,801 items announced). Only the events in `KEPT` wait; a call, "typing"
+  or a login notice would be false later. At most 4,000, oldest dropped, forgotten
+  when the account leaves. In memory only: they do not survive the bridge itself.
+- **`client/core/early_live_events.py`**: the event reached the client before
+  `_live_events_ready()`. The funnels call `admit()`; `start_sync()` releases the
+  queue 20 events per turn of the event loop. At most 2,000, forgotten when the
+  local data is wiped. `on_historical_message()` still drops: that is bulk history,
+  which the sync fetches.
+
+In both, a new event queues behind the ones waiting.
+
 ## A backlog delivered as live events
 
 UI handlers enqueue reaction records, delivery status, contact observations and

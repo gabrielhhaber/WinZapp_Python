@@ -21,6 +21,7 @@ from core.api_client import (
     api_get,
     api_post,
 )
+from core.early_live_events import admit
 from core.number_lookup import lookup_typed_number
 from core.group_membership import membership_from_notification
 from core.group_operations import (
@@ -474,13 +475,12 @@ class GroupsMixin:
         # the event for gp2/subject notifications, which is why the gate lands
         # together with that.
         #
-        # A rename dropped here is recovered by the same gp2 notification
-        # arriving again through history backfill (on_historical_message →
-        # _apply_group_subject_change), not by the sync: nothing re-fetches
-        # /group-info for a group that already has a name, and list-chats
-        # serialises WhatsApp Web's own store, which can still be holding the
-        # old subject (see _apply_group_subject_change's docstring).
-        if not self._live_events_ready():
+        # A rename that comes too early waits (core/early_live_events.py): the
+        # sync would not bring it. Nothing re-fetches /group-info for a group
+        # that already has a name, and list-chats serialises WhatsApp Web's own
+        # store, which can still be holding the old subject (see
+        # _apply_group_subject_change's docstring).
+        if not admit(self, lambda: self.on_group_subject_updated(remote_jid, new_subject)):
             return
         new_name = new_subject.strip()
         if not new_name:

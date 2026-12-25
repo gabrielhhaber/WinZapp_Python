@@ -42,7 +42,8 @@ The window state decides the route:
   (`closed_release.py`) change nothing here.
 
 A silent outcome is always one of these reasons, in this order of asking:
-`NOT_LIVE_YET` (no live event is handled before the first sync),
+`NOT_LIVE_YET` (no live event is handled before the first sync; it is kept and
+handled again when that starts, `core/early_live_events.py`),
 `ALREADY_NOTIFIED` (decided once for that chat and id; the last 512 are
 remembered), `STALE_MESSAGE` (sent more than a minute before the connection
 began), `MUTED_CHAT_KEPT_SILENT` (muted, and kept silent even when open),

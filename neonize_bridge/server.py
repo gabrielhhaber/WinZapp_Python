@@ -62,6 +62,7 @@ import media_links
 import media_placeholder
 import media_retry
 import offline_sync
+import pending_events
 import app_state_mirror
 import app_state_recovery
 import labels
@@ -236,6 +237,7 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
         self.name = name
         self.folder = folder
         self.sio = sio
+        self.pending_events = pending_events.PendingEvents()
         self.loop = loop
         self.client = None
         self.simulate_code = False
@@ -754,9 +756,10 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
     # ------------------------------------------------------------ events
     def emit(self, event, data):
         # only this session's socket (the connect room); without a room, every
-        # connected socket would receive the events of all the accounts
+        # connected socket would receive the events of all the accounts; with
+        # nobody in it, a change waits for the next client (pending_events.py)
         asyncio.run_coroutine_threadsafe(
-            self.sio.emit(event, data, room=self.name), self.loop)
+            self.pending_events.send(self.sio, self.name, event, data), self.loop)
 
     # --------------------------------------------------------- lifecycle
     def _thread_alive(self):
@@ -854,6 +857,7 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
         if changed is None or changed[0] == session_lifecycle.NOT_LOGGED:
             return          # an event of an old session, or the second notice of the same logout
         log.info("account unlinked by the phone")
+        self.pending_events.clear()
         self.me = self.lid = ""
         self.urlcode = None
         # without stop() Go reconnects with no credential and keeps generating QRs with nobody looking
@@ -2385,6 +2389,7 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
             self.me = self.lid = ""
             self.urlcode = None
             self.stop(session_lifecycle.CLOSED)
+        self.pending_events.clear()
 
 
 # ---------------------------------------------------------------- HTTP
@@ -2499,6 +2504,10 @@ def create_app(folder, fixed=""):
         except Exception:
             raise socketio.exceptions.ConnectionRefusedError("no credential")
         log.info("socket connected (%s)", redact(name))
+        s = state["sessions"].get(state["fixed"] or name)
+        if s is not None and len(s.pending_events):
+            # not awaited: the client is told it is connected when this returns
+            sio.start_background_task(s.pending_events.release, sio, s.name)
 
     @sio.event
     async def disconnect(sid, reason=None):
