@@ -23,15 +23,15 @@ def _fresh(monkeypatch):
     monkeypatch.setattr(probe_worker, "_children", set())
 
 
-class _Timer:
-    def __init__(self, seconds, callback):
-        self.seconds, self.daemon, self.state = seconds, False, []
+class _Watchdog:
+    def __init__(self):
+        self.calls = []
 
-    def start(self):
-        self.state.append("started")
+    def dump_traceback_later(self, seconds, exit=False, file=None):
+        self.calls.append(("armed", seconds, exit))
 
-    def cancel(self):
-        self.state.append("cancelled")
+    def cancel_dump_traceback_later(self):
+        self.calls.append("cancelled")
 
 
 class _Child:
@@ -57,7 +57,7 @@ class _Child:
             raise subprocess.TimeoutExpired(self.command, timeout)
         if self._exit_code is not None:
             return self._exit_code
-        return probe_worker.main(self._env, timer=_Timer)
+        return probe_worker.main(self._env, watchdog=_Watchdog())
 
     def kill(self):
         self.killed = True
@@ -146,18 +146,13 @@ def test_closing_kills_the_running_child_and_starts_no_more(monkeypatch):
 
 
 def test_the_child_ends_itself_if_the_driver_hangs(monkeypatch, tmp_path):
-    timers = []
     monkeypatch.setattr(device, "measure_hardware", device.HardwareProbe)
     request = json.dumps({"out": str(tmp_path / "answer.json")})
+    watchdog = _Watchdog()
 
-    def _timer(seconds, callback):
-        timers.append(_Timer(seconds, callback))
-        return timers[-1]
+    probe_worker.main({probe_worker.ENV_REQUEST: request}, watchdog=watchdog)
 
-    probe_worker.main({probe_worker.ENV_REQUEST: request}, timer=_timer)
-
-    assert timers[0].seconds == probe_worker.TIMEOUT_SECONDS
-    assert timers[0].daemon and timers[0].state == ["started", "cancelled"]
+    assert watchdog.calls == [("armed", probe_worker.TIMEOUT_SECONDS, True), "cancelled"]
 
 
 def test_on_windows_nothing_is_measured_in_this_process(monkeypatch):

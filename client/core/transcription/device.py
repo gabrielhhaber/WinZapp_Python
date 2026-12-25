@@ -22,9 +22,8 @@ ran is part of the answer. A probe taken at startup is taken before Chromium
 has loaded WhatsApp Web, before the media cache has filled and possibly before
 the screen reader is even up: it reports the high number this module already
 says is misleading, and auto_select_model() would then pick a model against
-memory that no longer exists by the time it loads. probe_hardware() costs one
-DLL load and three driver calls, which is nothing next to a transcription, so
-call it at the point of decision every time.
+memory that no longer exists by the time it loads. So call probe_hardware() at
+the point of decision every time, and keep no answer of your own.
 """
 
 from __future__ import annotations

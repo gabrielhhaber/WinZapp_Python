@@ -21,6 +21,7 @@ itself after TIMEOUT_SECONDS, so none is left holding the program files.
 from __future__ import annotations
 
 import dataclasses
+import faulthandler
 import json
 import logging
 import os
@@ -87,13 +88,6 @@ def probe(popen=subprocess.Popen, clock=time.monotonic) -> device.HardwareProbe:
         if measured:
             _last = (clock(), generation, answer)
         return answer
-
-
-def forget() -> None:
-    """Drop the reused answer."""
-    global _last
-    with _probe_lock:
-        _last = None
 
 
 def _ask_child(popen):
@@ -180,13 +174,13 @@ def stop_for_exit() -> None:
         _kill(proc)
 
 
-def main(environ=None, timer=threading.Timer) -> int:
+def main(environ=None, watchdog=faulthandler) -> int:
     """The child: measure, write the answer, exit."""
     environ = os.environ if environ is None else environ
     # A stuck driver must not leave this process behind a closed WinZapp.
-    watchdog = timer(TIMEOUT_SECONDS, lambda: os._exit(3))
-    watchdog.daemon = True
-    watchdog.start()
+    # faulthandler's own C thread: a driver call holding the GIL cannot stop it.
+    sink = open(os.devnull, "w")
+    watchdog.dump_traceback_later(TIMEOUT_SECONDS, exit=True, file=sink)
     # Nothing to log to: the parent logs the answer.
     logging.getLogger().addHandler(logging.NullHandler())
     try:
@@ -199,5 +193,6 @@ def main(environ=None, timer=threading.Timer) -> int:
     except Exception:
         return 1
     finally:
-        watchdog.cancel()
+        watchdog.cancel_dump_traceback_later()
+        sink.close()
     return 0
