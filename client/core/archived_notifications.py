@@ -51,12 +51,15 @@ def archived_chat_silenced(main_window, remote_jid: str, *,
     mode = archived_notifications_mode(getattr(main_window, "settings", None))
     if mode == UNMUTED or not _is_archived(main_window, remote_jid):
         return False
-    last_opened = ""
+    panel_shown = last_archived = False
     if mode == WHEN_IN_USE:
+        # IsShown() only reads a flag, so the late check of a queued reaction
+        # may ask it from the notification thread.
+        panel_shown = archived_panel_is_shown(main_window)
         # Kept after the conversation is closed, on purpose.
-        panel = getattr(main_window, "conversations_panel", None)
-        last_opened = getattr(panel, "_last_open_jid", "") or ""
+        conversations = getattr(main_window, "conversations_panel", None)
+        last_opened = getattr(conversations, "_last_open_jid", "") or ""
+        last_archived = bool(last_opened) and _is_archived(main_window, last_opened)
     return silences_archived(
-        mode, is_current_chat=is_current_chat,
-        archived_panel_shown=archived_panel_is_shown(main_window),
-        last_opened_archived=bool(last_opened) and _is_archived(main_window, last_opened))
+        mode, is_current_chat=is_current_chat, archived_panel_shown=panel_shown,
+        last_opened_archived=last_archived)
