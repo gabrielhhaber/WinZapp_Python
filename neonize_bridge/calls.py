@@ -161,6 +161,10 @@ def resolve_multiparty_group(s, media, data, creator):
     ongoing_calls.known(media).remember(
         data["id"], ongoing_calls.device_jid(creator), group, data.get("isVideo"))
     log.info("multiparty call: the lobby named its group")
+    # The client rang it as the caller's private call: this renames that ring
+    # (main_window/call_late_group.py), and only a ring still on screen.
+    s.emit("incomingcall", {"session": s.name, "data": {
+        **data, "event": "group_named", "groupJid": group, "isGroup": True}})
     return group
 
 

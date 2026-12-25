@@ -68,6 +68,7 @@ Where to look (and where new code goes):
     call_captions       live captions of a call (ACC-04): command, window, engine glue
     call_participants   explicit connected-participant views for active/joinable calls
     call_links          call links: create, join (also from a message or Windows), the link call's waiting room
+    call_late_group     a ringing call that turns out to be a group's (function, not a mixin)
     call_hotkeys        answer/decline a ringing call from any window (global keys, only while it rings)
     virtual_buffer      walk the chat and message lists from any program with global keys (Settings > Accessibility)
     virtual_buffer_accounts  the virtual buffer with several accounts: the Accounts buffer, which account holds its keys, passing them over
