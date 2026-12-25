@@ -348,6 +348,7 @@ CORRECCIONES
 - Notificaciones: el límite de notificaciones por segundo ahora se aplica a cada chat, y los grupos y los chats privados se cuentan por separado, así que un grupo muy activo ya no silencia un mensaje privado. Cuando muchos chats reciben mensajes a la vez, solo los primeros suenan, algunos más muestran la notificación sin sonido y el resto queda en la lista como no leído (PR 1380, de tareh7z).
 - Notificaciones: con No molestar de Windows activado, WinZapp silencia solo su propio sonido y la lectura en voz alta, y la notificación en sí queda en manos de Windows, que la muestra o la guarda en el centro de notificaciones (PR 1380, de tareh7z).
 - Notificaciones: un mensaje que la sincronización guardaba un instante antes de que llegara en directo no sonaba ni notificaba. Ahora se avisa como los demás, una sola vez (PR 1380, de tareh7z).
+- Transcripción (issue 1386): en equipos con tarjeta NVIDIA, la tarjeta ya no se queda encendida, con los ventiladores girando, hasta que cierras WinZapp. La comprobación de la tarjeta que se hace antes de transcribir ahora se ejecuta en un proceso aparte que termina enseguida. Al transcribir en la propia tarjeta con faster-whisper o traducir en ella con un modelo local, sigue encendida hasta que cierras WinZapp.
 
 V3.0.1.0
 

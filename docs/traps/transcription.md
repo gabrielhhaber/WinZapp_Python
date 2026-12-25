@@ -308,6 +308,22 @@ reached meanwhile:
 - The Settings tab takes its first probe through
   `management.probe_in_background()`, never on opening the dialog.
 
+**The probe runs in a child process (issue #1386).** Counting CUDA devices
+initialises the NVIDIA driver until the process ends, which kept a laptop's card
+powered, fans running, until WinZapp was closed. On Windows
+`device.probe_hardware()` starts WinZapp with `--hardware-probe-worker`
+(`client/core/transcription/probe_worker.py`) and reads the figures back;
+`measure_hardware()` is the in-process half, never called from WinZapp itself.
+If the child cannot start, the probe falls back to this process (card awake
+beats a silent CPU run); if it times out or dies, it does not, and the run says
+the card could not be checked. The answer is reused for
+`probe_worker.REUSE_SECONDS` (dictation and call captions ask several times in a
+row) and dropped when the CUDA libraries change. `stop_for_exit()` kills a
+running child, which would otherwise hold the program files during an update. Still initialising CUDA in
+WinZapp's process, and so keeping the card awake: faster-whisper on the card and
+local translation on the card. Releasing their model does not help; only a
+worker process of their own would.
+
 ## Threads and modal dialogs
 
 **Callbacks cross only through `wx.CallAfter`.** Run and job callbacks fire on

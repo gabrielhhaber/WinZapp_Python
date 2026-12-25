@@ -28,6 +28,11 @@ if sys.platform == 'win32':
 if len(sys.argv) > 1 and sys.argv[1] == "--noise-reducer-worker":
     from core.cuda_components.noise_worker import main as _noise_worker_main
     sys.exit(_noise_worker_main())
+# The same for the transcription's hardware probe, which runs apart so CUDA is
+# never initialised in this process (core/transcription/probe_worker.py).
+if len(sys.argv) > 1 and sys.argv[1] == "--hardware-probe-worker":
+    from core.transcription.probe_worker import main as _probe_worker_main
+    sys.exit(_probe_worker_main())
 
 import shutil  # noqa: F401 - reached from tests/test_broken_browser_payload.py
 

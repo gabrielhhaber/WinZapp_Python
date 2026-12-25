@@ -348,6 +348,7 @@ CORECTĂRI
 - Notificări: limita de notificări pe secundă se aplică acum fiecărei conversații, iar grupurile și conversațiile private sunt numărate separat, astfel că un grup foarte activ nu mai reduce la tăcere un mesaj privat. Când multe conversații primesc mesaje în același timp, doar primele redau sunetul, câteva în plus afișează notificarea fără sunet, iar restul rămân în listă ca necitite (PR 1380, de tareh7z).
 - Notificări: cu Nu deranja din Windows activat, WinZapp reduce la tăcere doar propriul sunet și vorbirea, iar notificarea în sine rămâne în grija Windows, care o afișează sau o păstrează în centrul de notificări (PR 1380, de tareh7z).
 - Notificări: un mesaj pe care sincronizarea îl salva cu o clipă înainte să sosească în direct nu reda sunet și nu afișa notificare. Acum este anunțat ca celelalte, o singură dată (PR 1380, de tareh7z).
+- Transcriere (issue 1386): pe calculatoarele cu placă NVIDIA, placa nu mai rămâne pornită, cu ventilatoarele în funcțiune, până când închideți WinZapp. Verificarea plăcii făcută înainte de transcriere rulează acum într-un proces separat, care se încheie imediat după. După o transcriere chiar pe placă cu faster-whisper sau o traducere pe ea cu un model local, placa rămâne încă pornită până când închideți WinZapp.
 
 V3.0.1.0
 

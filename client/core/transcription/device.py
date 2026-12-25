@@ -15,15 +15,15 @@ on a machine that has none gets the CPU and a reason code saying so — being
 told is the point, failing is not, and for a blind user an error dialog in
 place of a transcription is strictly worse than a slower transcription.
 
-**Probe immediately before deciding, and never reuse a probe.**
+**Probe immediately before deciding.** (On Windows the probe is a child
+process and its answer is reused for a minute: probe_worker.REUSE_SECONDS.)
 available_memory_mb() plans against memory that is *free*, so when the probe
 ran is part of the answer. A probe taken at startup is taken before Chromium
 has loaded WhatsApp Web, before the media cache has filled and possibly before
 the screen reader is even up: it reports the high number this module already
 says is misleading, and auto_select_model() would then pick a model against
-memory that no longer exists by the time it loads. probe_hardware() costs one
-DLL load and three driver calls, which is nothing next to a transcription, so
-call it at the point of decision every time.
+memory that no longer exists by the time it loads. So call probe_hardware() at
+the point of decision every time, and keep no answer of your own.
 """
 
 from __future__ import annotations
@@ -323,6 +323,10 @@ def resolve_device(preference, probe) -> tuple[str, str]:
             return DEVICE_CPU, REASON_CUDA_DRIVER_ERROR
         return DEVICE_CPU, REASON_CUDA_UNAVAILABLE
 
+    if probe.cuda_probe_error:
+        # The card could not be checked at all (probe_worker), which is not the
+        # same as there being none.
+        return DEVICE_CPU, REASON_CUDA_DRIVER_ERROR
     return DEVICE_CPU, REASON_NO_CUDA_FOUND
 
 
@@ -603,6 +607,21 @@ def device_reason_i18n_key(reason) -> str:
 def probe_hardware() -> HardwareProbe:
     """Ask the machine what it has. Never raises; unknown fields stay None.
 
+    On Windows the asking happens in a short-lived child process: done here, it
+    would keep an NVIDIA card awake until WinZapp is closed (probe_worker).
+    """
+    if not sys.platform.startswith("win"):
+        return measure_hardware()
+    from core.transcription import probe_worker
+    return probe_worker.probe()
+
+
+def measure_hardware() -> HardwareProbe:
+    """probe_hardware()'s measurement, in this process.
+
+    It initialises the CUDA driver for as long as the process lives: WinZapp's
+    own process calls probe_hardware() instead.
+
     Three independent questions, each allowed to fail on its own:
 
     * how many CUDA devices CTranslate2 can drive — ctranslate2 may be missing
@@ -834,6 +853,12 @@ def forget_cuda_library_answer() -> None:
     """
     with _cuda_library_lock:
         _invalidate_cuda_library_answer()
+
+
+def cuda_library_generation() -> int:
+    """Changes whenever the CUDA libraries on disk may have (probe_worker)."""
+    with _cuda_library_lock:
+        return _cuda_library_generation
 
 
 def cuda_library_directories() -> tuple:

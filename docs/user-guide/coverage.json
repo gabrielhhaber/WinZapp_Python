@@ -276,6 +276,7 @@
     "b1e59e2a0fc4": "Pareamento por número (Neonize): quando o celular pede um código novo durante o ",
     "4fb5d11b0f3b": "Notificações: o limite de notificações por segundo agora vale para cada conversa",
     "5a902c210acf": "Notificações: com o Não perturbe do Windows ligado, o WinZapp silencia só o próp",
-    "edebfeedb2c5": "Notificações: uma mensagem que a sincronização salvava um instante antes de ela "
+    "edebfeedb2c5": "Notificações: uma mensagem que a sincronização salvava um instante antes de ela ",
+    "5f2e27be32fe": "Transcrição (issue 1386): em computadores com placa NVIDIA, a placa não fica mai"
   }
 }
