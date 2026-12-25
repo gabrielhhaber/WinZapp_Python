@@ -24719,15 +24719,6 @@ msgid "Listen from here"
 msgstr "Escuchar desde aquí"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-msgctxt "transcription_segments_play_first"
-msgid ""
-"To jump to a moment, first play this voice message, then choose Listen from "
-"here."
-msgstr ""
-"Para saltar a un momento, reproduce primero este mensaje de voz y luego "
-"elige Escuchar desde aquí."
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
 msgctxt "transcription_segments_playing"
 msgid "Playing from {time}."
@@ -28576,6 +28567,14 @@ msgstr "&Sí"
 msgctxt "yesterday_at"
 msgid "Yesterday at {time}"
 msgstr "Ayer a las {time}"
+
+#~ msgctxt "transcription_segments_play_first"
+#~ msgid ""
+#~ "To jump to a moment, first play this voice message, then choose Listen from "
+#~ "here."
+#~ msgstr ""
+#~ "Para saltar a un momento, reproduce primero este mensaje de voz y luego "
+#~ "elige Escuchar desde aquí."
 
 #~ msgctxt "delete_request_sent"
 #~ msgid "Delete request sent. Deletion for everyone could not be confirmed."

@@ -3793,7 +3793,6 @@
   "transcription_segments_copy": "Copy with times",
   "transcription_segments_label": "Moments of the recording (time and text)",
   "transcription_segments_listen": "Listen from here",
-  "transcription_segments_play_first": "To jump to a moment, first play this voice message, then choose Listen from here.",
   "transcription_segments_playing": "Playing from {time}.",
   "transcription_size_accurate": "accurate",
   "transcription_size_balanced": "balanced",
