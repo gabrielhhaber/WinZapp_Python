@@ -16,7 +16,7 @@ or settings changed.
  5 files changed, 37 insertions(+)
 
 diff --git a/goneonize/Neonize.proto b/goneonize/Neonize.proto
-index 43aa10c..65aab74 100644
+index 0fecba3..787b3da 100644
 --- a/goneonize/Neonize.proto
 +++ b/goneonize/Neonize.proto
 @@ -1003,6 +1003,15 @@ message AppStateMutation { //100
@@ -36,7 +36,7 @@ index 43aa10c..65aab74 100644
      optional string Error = 1;
      repeated GroupParticipant participants = 2;
 diff --git a/goneonize/defproto/Neonize.proto b/goneonize/defproto/Neonize.proto
-index 43aa10c..65aab74 100644
+index 0fecba3..787b3da 100644
 --- a/goneonize/defproto/Neonize.proto
 +++ b/goneonize/defproto/Neonize.proto
 @@ -1003,6 +1003,15 @@ message AppStateMutation { //100
@@ -56,7 +56,7 @@ index 43aa10c..65aab74 100644
      optional string Error = 1;
      repeated GroupParticipant participants = 2;
 diff --git a/goneonize/main.go b/goneonize/main.go
-index 80bdaae..2c43076 100644
+index b0b75db..4ebb426 100644
 --- a/goneonize/main.go
 +++ b/goneonize/main.go
 @@ -1404,6 +1404,21 @@ func Neonize(db *C.char, id *C.char, JIDByte *C.uchar, JIDSize C.int, newDevice
@@ -82,7 +82,7 @@ index 80bdaae..2c43076 100644
  			if subscribers[100] {
  				mutation := defproto.AppStateMutation{
 diff --git a/neonize/aioze/events.py b/neonize/aioze/events.py
-index 3b5f970..2ca8be8 100644
+index 1d03603..7d37455 100644
 --- a/neonize/aioze/events.py
 +++ b/neonize/aioze/events.py
 @@ -56,6 +56,7 @@ from ..proto.Neonize_pb2 import Message as MessageEv
@@ -93,7 +93,7 @@ index 3b5f970..2ca8be8 100644
  from ..proto.Neonize_pb2 import NewsletterJoin as NewsletterJoinEv
  from ..proto.Neonize_pb2 import NewsletterLeave as NewsletterLeaveEv
  from ..proto.Neonize_pb2 import NewsletterLiveUpdate as NewsletterLiveUpdateEv
-@@ -146,6 +147,7 @@ __all__ = [
+@@ -149,6 +150,7 @@ __all__ = [
      "MessageEv",
      "MessageStarEv",
      "AppStateMutationEv",
@@ -102,7 +102,7 @@ index 3b5f970..2ca8be8 100644
      "NewsletterJoinEv",
      "NewsletterLeaveEv",
 diff --git a/neonize/events.py b/neonize/events.py
-index 24f82c0..613edf7 100644
+index 5d4cd1d..63b2d3e 100644
 --- a/neonize/events.py
 +++ b/neonize/events.py
 @@ -59,6 +59,7 @@ from .proto.Neonize_pb2 import Message as MessageEv
@@ -113,9 +113,9 @@ index 24f82c0..613edf7 100644
  from .proto.Neonize_pb2 import NewsletterJoin as NewsletterJoinEv
  from .proto.Neonize_pb2 import NewsletterLeave as NewsletterLeaveEv
  from .proto.Neonize_pb2 import NewsletterLiveUpdate as NewsletterLiveUpdateEV
-@@ -170,6 +171,7 @@ EVENT_TO_INT: dict[type[Message], int] = {
-     PairPasskeyErrorEv: 76,
-     PairCodeRefreshEv: 77,
+@@ -174,6 +175,7 @@ EVENT_TO_INT: dict[type[Message], int] = {
+     ScheduledMessagePostEv: 78,
+     ScheduledMessageRevealEv: 79,
      AppStateMutationEv: 100,
 +    NewsletterChangeEv: 101,
  }

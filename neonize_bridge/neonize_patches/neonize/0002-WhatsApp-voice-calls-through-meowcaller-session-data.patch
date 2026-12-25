@@ -559,7 +559,7 @@ index 0000000..3c6309e
 +	return 0
 +}
 diff --git a/goneonize/go.mod b/goneonize/go.mod
-index 11716f2..61b84e7 100644
+index 193c3eb..2e12390 100644
 --- a/goneonize/go.mod
 +++ b/goneonize/go.mod
 @@ -10,6 +10,17 @@ require (
@@ -599,7 +599,7 @@ index 11716f2..61b84e7 100644
 +
 +replace github.com/purpshell/meowcaller => ../../meowcaller
 diff --git a/goneonize/go.sum b/goneonize/go.sum
-index b1b48e1..493883d 100644
+index d516d34..493883d 100644
 --- a/goneonize/go.sum
 +++ b/goneonize/go.sum
 @@ -14,6 +14,9 @@ github.com/google/go-cmp v0.7.0 h1:wk8382ETsv4JYUZwIsn6YpYiWiBsYLSJiTsyBybVuN8=
@@ -637,8 +637,8 @@ index b1b48e1..493883d 100644
  go.mau.fi/libsignal v0.2.3/go.mod h1:FyLu6+l3LSljimq16QFkLnC6PHsPYtn+B80R6JkTH70=
  go.mau.fi/util v0.12.0 h1:SJ25LGT2bpPzQoEnUtiDfDetX4jecQnXTMKtSSFHM/s=
  go.mau.fi/util v0.12.0/go.mod h1:vTMsJgSmfkF4nGZv8J/J+i4d+T5DfODM0ny/h2APgJ8=
--go.mau.fi/whatsmeow v0.0.0-20261221143223-c25a93527915 h1:8OcdpiVGuL2qiR3moOd3D/xVX56gZYu8sux9yaVWSKY=
--go.mau.fi/whatsmeow v0.0.0-20261221143223-c25a93527915/go.mod h1:A3ZEl7M0cfw4/5luvHUeVwCpz0KdkhJ/ivOdzx3W2LU=
+-go.mau.fi/whatsmeow v0.0.0-20261222190848-64f7de68a738 h1:CMRBw3fJePgvLuXrCs5D7KG/QmenNmuPnjqgZIUH3jI=
+-go.mau.fi/whatsmeow v0.0.0-20261222190848-64f7de68a738/go.mod h1:A3ZEl7M0cfw4/5luvHUeVwCpz0KdkhJ/ivOdzx3W2LU=
  go.yaml.in/yaml/v3 v3.0.5 h1:N6y/pJk8buWs9NY5ERU2HSMfm+IuD/OtfdAnq6kESPw=
  go.yaml.in/yaml/v3 v3.0.5/go.mod h1:HVTZu1O7/Vkt2N+BFy8Zza+lnLsABggaTM2ZpNIGuKg=
  golang.org/x/crypto v0.62.0 h1:fnfBGeDTM7ALeYoo88VbAksoKfWscObCOiUvImAbwZo=
@@ -656,7 +656,7 @@ index b1b48e1..493883d 100644
  google.golang.org/protobuf v1.36.12 h1:pJOKDDOyeXErUroCihFAd5LQuwXBSpVnKGrj5o/fwxc=
  google.golang.org/protobuf v1.36.12/go.mod h1:HTf+CrKn2C3g5S8VImy6tdcUvCska2kB7j23XfzDpco=
 diff --git a/goneonize/main.go b/goneonize/main.go
-index 28c0189..4d82e77 100644
+index d8c2297..1650a2c 100644
 --- a/goneonize/main.go
 +++ b/goneonize/main.go
 @@ -55,7 +55,7 @@ type MessageEvent struct {

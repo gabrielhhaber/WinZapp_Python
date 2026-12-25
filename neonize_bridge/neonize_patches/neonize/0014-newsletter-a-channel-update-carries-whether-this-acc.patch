@@ -14,7 +14,7 @@ updates as sent, as WhatsApp does.
  3 files changed, 4 insertions(+)
 
 diff --git a/goneonize/Neonize.proto b/goneonize/Neonize.proto
-index 5984229..43aa10c 100644
+index 9df5008..0fecba3 100644
 --- a/goneonize/Neonize.proto
 +++ b/goneonize/Neonize.proto
 @@ -417,6 +417,7 @@ message NewsletterMessage {
@@ -26,7 +26,7 @@ index 5984229..43aa10c 100644
  
  message GetNewsletterMessageUpdateReturnFunction {
 diff --git a/goneonize/defproto/Neonize.proto b/goneonize/defproto/Neonize.proto
-index 5984229..43aa10c 100644
+index 9df5008..0fecba3 100644
 --- a/goneonize/defproto/Neonize.proto
 +++ b/goneonize/defproto/Neonize.proto
 @@ -417,6 +417,7 @@ message NewsletterMessage {

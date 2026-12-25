@@ -2,9 +2,9 @@ From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Fri, 20 Nov 2026 16:50:33 +0000
 Subject: [PATCH] build: follow neonize's whatsmeow pin
- (v0.0.0-20261221143223-c25a93527915)
+ (v0.0.0-20261222190848-64f7de68a738)
 
-go.mod and go.sum take whatsmeow at the pin of neonize 0.13.0 and the
+go.mod and go.sum take whatsmeow at the pin of neonize 0.15.0 and the
 dependencies it brings.
 ---
  go.mod | 19 +++++++------
@@ -12,7 +12,7 @@ dependencies it brings.
  2 files changed, 40 insertions(+), 63 deletions(-)
 
 diff --git a/go.mod b/go.mod
-index d5a1ef3..c8fbe55 100644
+index d5a1ef3..3ae2248 100644
 --- a/go.mod
 +++ b/go.mod
 @@ -10,27 +10,26 @@ require (
@@ -20,7 +20,7 @@ index d5a1ef3..c8fbe55 100644
  	github.com/pion/sctp v1.9.4
  	github.com/rs/zerolog v1.35.1
 -	go.mau.fi/whatsmeow v0.0.0-20260921121126-35ae40906e74
-+	go.mau.fi/whatsmeow v0.0.0-20261221143223-c25a93527915
++	go.mau.fi/whatsmeow v0.0.0-20261222190848-64f7de68a738
  	google.golang.org/protobuf v1.36.12
  )
  
@@ -53,7 +53,7 @@ index d5a1ef3..c8fbe55 100644
 +	golang.org/x/text v0.45.0 // indirect
  )
 diff --git a/go.sum b/go.sum
-index fc5688a..f6ab8a9 100644
+index fc5688a..17c2eaf 100644
 --- a/go.sum
 +++ b/go.sum
 @@ -1,11 +1,13 @@
@@ -142,8 +142,8 @@ index fc5688a..f6ab8a9 100644
 +go.mau.fi/libsignal v0.2.3/go.mod h1:FyLu6+l3LSljimq16QFkLnC6PHsPYtn+B80R6JkTH70=
 +go.mau.fi/util v0.12.0 h1:SJ25LGT2bpPzQoEnUtiDfDetX4jecQnXTMKtSSFHM/s=
 +go.mau.fi/util v0.12.0/go.mod h1:vTMsJgSmfkF4nGZv8J/J+i4d+T5DfODM0ny/h2APgJ8=
-+go.mau.fi/whatsmeow v0.0.0-20261221143223-c25a93527915 h1:8OcdpiVGuL2qiR3moOd3D/xVX56gZYu8sux9yaVWSKY=
-+go.mau.fi/whatsmeow v0.0.0-20261221143223-c25a93527915/go.mod h1:A3ZEl7M0cfw4/5luvHUeVwCpz0KdkhJ/ivOdzx3W2LU=
++go.mau.fi/whatsmeow v0.0.0-20261222190848-64f7de68a738 h1:CMRBw3fJePgvLuXrCs5D7KG/QmenNmuPnjqgZIUH3jI=
++go.mau.fi/whatsmeow v0.0.0-20261222190848-64f7de68a738/go.mod h1:A3ZEl7M0cfw4/5luvHUeVwCpz0KdkhJ/ivOdzx3W2LU=
 +go.yaml.in/yaml/v3 v3.0.5 h1:N6y/pJk8buWs9NY5ERU2HSMfm+IuD/OtfdAnq6kESPw=
 +go.yaml.in/yaml/v3 v3.0.5/go.mod h1:HVTZu1O7/Vkt2N+BFy8Zza+lnLsABggaTM2ZpNIGuKg=
 +golang.org/x/crypto v0.62.0 h1:fnfBGeDTM7ALeYoo88VbAksoKfWscObCOiUvImAbwZo=

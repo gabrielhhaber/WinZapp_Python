@@ -291,8 +291,6 @@ class ComposerMixin:
     def _schedule_link_preview_check(self):
         """Debounce URL detection: re-checked shortly after typing pauses,
         not on every keystroke — a preview fetch is a real HTTP request."""
-        if (getattr(self, "conversation", None) or {}).get("remoteJid", "").endswith("@newsletter"):
-            return      # a channel update carries no link card (sending.py)
         if self._link_preview_debounce_timer is not None:
             self._link_preview_debounce_timer.Stop()
         self._link_preview_debounce_timer = wx.CallLater(
