@@ -12,7 +12,7 @@ from core.conversation_view import archived_panel_is_shown
 UNMUTED = "unmuted"          # like any other chat: notifies unless muted
 WHEN_IN_USE = "when_in_use"  # only while the user is busy with archived chats
 NEVER = "never"
-MODES = (UNMUTED, WHEN_IN_USE, NEVER)
+MODES = (NEVER, UNMUTED, WHEN_IN_USE)
 SETTING_KEY = "archived_notifications"
 
 

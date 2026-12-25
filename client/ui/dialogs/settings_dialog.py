@@ -271,9 +271,9 @@ GROUP_TOAST_ORDER_LABEL_KEYS = (
 
 #: In the order of core.archived_notifications.MODES.
 ARCHIVED_NOTIFICATION_LABEL_KEYS = (
+    "archived_notifications_never",
     "archived_notifications_unmuted",
     "archived_notifications_when_in_use",
-    "archived_notifications_never",
 )
 
 
