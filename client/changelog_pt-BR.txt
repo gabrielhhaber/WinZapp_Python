@@ -342,6 +342,7 @@ CORREÇÕES
 - Notificações: a notificação de uma conversa agora some assim que ela é lida, mesmo no celular ou em outro aparelho, e quando a mensagem mostrada é apagada. Cada conversa tem a sua notificação, inclusive depois de reiniciar o WinZapp, e uma resposta é lida como "Fulano respondeu a você: texto" (PR 1370, de tareh7z).
 - Neonize: depois de a sessão ser reiniciada, a conexão podia cair sozinha alguns minutos depois, e o WinZapp voltava a atualizar as conversas a cada poucos minutos. A sessão nova não é mais derrubada pela que foi encerrada.
 - Atualizações: o Windows Defender podia acusar um cavalo de Troia enquanto o WinZapp instalava uma atualização, porque a instalação e o aviso de atualização instalada ao sair usavam scripts ocultos do PowerShell. Agora os dois são feitos por um pequeno programa do próprio WinZapp, sem PowerShell.
+- Ligações em grupo (Neonize, issue 1378): quando o WhatsApp convidava para uma ligação em grupo sem dizer qual era o grupo, ela tocava como uma ligação particular de quem iniciou. Agora, assim que o WinZapp descobre o grupo, o aviso e a janela da ligação passam a mostrar e falar o nome dele.
 
 V3.0.1.0
 

@@ -270,6 +270,7 @@
     "01f525fb7401": "Lista de mensagens: na linha de uma mensagem com reações, não há mais um espaço ",
     "d8583e6afc8f": "Notificações: a notificação de uma conversa agora some assim que ela é lida, mes",
     "995903b2120c": "Neonize: depois de a sessão ser reiniciada, a conexão podia cair sozinha alguns ",
-    "fbdb88eb0d8a": "Atualizações: o Windows Defender podia acusar um cavalo de Troia enquanto o WinZ"
+    "fbdb88eb0d8a": "Atualizações: o Windows Defender podia acusar um cavalo de Troia enquanto o WinZ",
+    "6e2aa2ac317c": "Ligações em grupo (Neonize, issue 1378): quando o WhatsApp convidava para uma li"
   }
 }

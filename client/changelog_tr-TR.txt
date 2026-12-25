@@ -342,6 +342,7 @@ DÜZELTMELER
 - Bildirimler: bir sohbetin bildirimi artık sohbet okunur okunmaz (telefonda veya başka bir cihazda bile) ve gösterilen ileti silindiğinde kaybolur. WinZapp yeniden başlatıldıktan sonra da her sohbetin kendi bildirimi vardır ve bir yanıt "Ad size yanıt verdi: metin" biçiminde okunur (PR 1370, tareh7z).
 - Neonize: oturum yeniden başlatıldıktan sonra bağlantı birkaç dakika içinde kendiliğinden kopabiliyor ve WinZapp sohbetleri birkaç dakikada bir yeniden yeniliyordu. Yeni oturum artık kapatılan oturum yüzünden düşmüyor.
 - Güncellemeler: WinZapp bir güncellemeyi yüklerken Windows Defender truva atı uyarısı verebiliyordu, çünkü yükleme ve çıkışta yüklenen güncelleme bildirimi gizli PowerShell betikleri kullanıyordu. Artık ikisini de WinZapp'in kendi küçük programı, PowerShell olmadan yapıyor.
+- Grup aramaları (Neonize, issue 1378): WhatsApp hangi grup olduğunu belirtmeden bir grup aramasına davet ettiğinde, arama onu başlatan kişiden gelen özel bir arama gibi çalıyordu. Artık WinZapp grubu öğrenir öğrenmez arama uyarısı ve penceresi grubun adını gösteriyor ve sesli olarak söylüyor.
 
 V3.0.1.0
 

@@ -10,6 +10,7 @@ import threading
 import time
 import wx
 from main_window.typing_feedback import stop_typing_for_capture
+from main_window.call_late_group import name_ringing_call_group
 from ui.conversation_panel.call_capabilities import refresh_call_controls
 from main_window.call_desktop_audio import call_desktop_share_settings, stop_call_desktop_audio
 from main_window.call_translation import stop_call_translation
@@ -1084,6 +1085,10 @@ class CallsMixin:
                     if not self._start_voice_call_audio(identity, details, expected_call=expected_call):
                         return
                     if getattr(self, '_active_voice_call', None) is not expected_call:
+                        # Without this line a log shows an Answer that sent
+                        # nothing, with no cause (issue 1378).
+                        logging.info("[call] answer not sent: the call ended or changed "
+                                     "while its audio was opening id=%s", identity)
                         return
                     self._raise_for_call_response(
                         self._post_call_control("accept", payload), "accept"
@@ -2586,6 +2591,12 @@ class CallsMixin:
         group_jid = self._normalize_jid(str(event.get("groupJid") or ""))
         if not group_jid and peer_jid.endswith("@g.us"):
             group_jid = peer_jid
+
+        # Only renames a call already ringing: it must never start the ring
+        # again after the user silenced, rejected or answered it.
+        if event_name == "group_named":
+            name_ringing_call_group(self, call_id or peer_jid, group_jid)
+            return
 
         # State changes away from INCOMING_RING mean the call was answered on
         # another device, rejected, missed, failed, or otherwise ended.
