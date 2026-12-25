@@ -131,8 +131,9 @@ class TranscriptionResultDialog(wx.Dialog):
                  spoken="", default_file="", can_insert=True,
                  segments=(), duration=None, seek=None):
         # `segments`/`duration`: only a result that has just been transcribed
-        # has them (transcription_segments.py). `seek(seconds) -> bool` jumps
-        # the playing voice message; None offers no "Listen from here".
+        # has them (transcription_segments.py). `seek(seconds)` plays the voice
+        # message from there and answers audio_seek's MOVED, STARTING or
+        # FAILED; None offers no "Listen from here".
         self._segments = tuple(segments or ())
         self._duration = duration
         self._seek = seek
