@@ -36,6 +36,7 @@ import call_links
 import call_media
 import call_trace
 import calls
+import pair_code_refresh
 import session_lifecycle
 import video_message
 import comments
@@ -255,6 +256,8 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
         # back to "enviada" after WhatsApp already confirmed delivery.
         self._acked_ids = {}
         self.pairing_repairs = pairing_repair.Budget()
+        self._pair_number = ""      # the number a pairing code was minted for
+        self._code_epoch = 0        # the newest pairing code, so an older one's watch ends
         self.urlcode = None
         self.me = ""                # own JID (user@s.whatsapp.net)
         self.lid = ""
@@ -1396,6 +1399,10 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
                                  "data": qr_data_url(code)})
 
         if phone_number:
+            budget = pair_code_refresh.Budget()
+            pair_code_refresh.register_events(
+                cli, lambda: self._refresh_code(cli, generation, budget))
+
             def _phone_code():
                 from neonize.utils.enum import ClientName, ClientType
                 # waits for the connection to decide: already paired (CONNECTED) needs no code
@@ -1424,8 +1431,10 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
                     try:
                         pairing_code = cli.PairPhone(number, True, ClientName.WINDOWS,
                                                      ClientType.EDGE)
+                        self._pair_number = number
+                        self._code_epoch += 1
                         self.emit("phoneCode", {"session": self.name, "data": pairing_code})
-                        self._watch_code(generation)
+                        self._watch_code(generation, epoch=self._code_epoch)
                         return
                     except Exception as error:
                         log.warning("pairing code, attempt %d (form %d of %d): %s",
@@ -1520,7 +1529,31 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
         self.stop(session_lifecycle.TERMINAL)
         self.emit("phoneCodeError", pairing_repair.give_up_notice(self.name, message))
 
-    def _watch_code(self, generation, lifetime=session_lifecycle.CODE_LIFETIME, step=1.0):
+    def _refresh_code(self, cli, generation, budget):
+        """The phone asked for a new pairing code (PairCodeRefreshEv): mints it
+        for the number that worked and sends it as a `phoneCode`, which the
+        dialog shows in place of the old one. Only while this very pairing is
+        waiting for its code and the phone's requests are within the budget."""
+        from neonize.utils.enum import ClientName, ClientType
+        number = self._pair_number
+        if (not number or not self.lifecycle.current(generation)
+                or self.status != "QRCODE" or not budget.take()):
+            return
+        try:
+            code = cli.PairPhone(number, True, ClientName.WINDOWS, ClientType.EDGE)
+        except Exception as error:
+            log.warning("new pairing code: %s", type(error).__name__)
+            if self.lifecycle.current(generation) and self.status == "QRCODE":
+                self.emit("phoneCodeError", {"session": self.name, **pairing.code_error(error)})
+            return
+        if not self.lifecycle.current(generation) or self.status != "QRCODE":
+            return
+        self._code_epoch += 1
+        self.emit("phoneCode", {"session": self.name, "data": code})
+        self._watch_code(generation, epoch=self._code_epoch)
+
+    def _watch_code(self, generation, lifetime=session_lifecycle.CODE_LIFETIME, step=1.0,
+                    epoch=None):
         """After the phoneCode: if the code expires without pairing, tells the client
         (LinkCodeExpired) so the user is not left with a dead code. Does not
         generate another code: with nobody asking, that spends the per-number
@@ -1529,8 +1562,11 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
         while time.monotonic() < end:
             if not self.lifecycle.current(generation) or self.status != "QRCODE":
                 return                  # paired, closed or restarted: nothing to warn about
+            if epoch is not None and epoch != self._code_epoch:
+                return                  # a newer code replaced this one: it has its own watch
             time.sleep(min(step, max(0.0, end - time.monotonic())))
-        if self.lifecycle.current(generation) and self.status == "QRCODE":
+        if (self.lifecycle.current(generation) and self.status == "QRCODE"
+                and (epoch is None or epoch == self._code_epoch)):
             self.emit("phoneCodeError", session_lifecycle.code_expired_notice(self.name))
 
     def _store_history(self, data):
