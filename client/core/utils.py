@@ -1106,7 +1106,7 @@ DEFAULT_SETTINGS = {
         "notify_reactions": True,
         # When an archived chat's message notifies: "unmuted", "when_in_use"
         # or "never" (core.archived_notifications.MODES).
-        "archived_notifications": "unmuted",
+        "archived_notifications": "never",
         "discount_archived_from_unread_badge": True,
         "discount_muted_from_unread_badge": True,
         # Window title: count after ("WinZapp (1)") or before ("1) WinZapp")

@@ -4,7 +4,7 @@ Esta versão traz correções sobre a 3.0.0.0.
 
 NOVIDADES
 
-- Conversas arquivadas: as mensagens de conversas arquivadas agora notificam como as restantes, a menos que a conversa esteja silenciada, como no telemóvel. Em Definições > Geral > Notificações, "Notificações de conversas arquivadas" permite também notificar apenas com o painel de arquivadas selecionado ou quando a última conversa aberta for arquivada, ou nunca notificar.
+- Conversas arquivadas: nova opção "Notificações de conversas arquivadas" em Definições > Geral > Notificações. Por predefinição o WinZapp nunca notifica as arquivadas, como o WhatsApp; pode mudar para notificar, a menos que a conversa esteja silenciada, ou apenas com o painel de arquivadas selecionado ou quando a última conversa aberta for arquivada.
 - Conversas com robots (Meta AI e outros): nos Detalhes da conversa, o botão "Mudar o nome da conversa" (Alt+M) dá à conversa o nome que quiser. O nome fica apenas neste computador; no telemóvel nada muda. Deixe o campo em branco para voltar ao nome original.
 - Definições (issue 1203): no separador Transcrição, a transcrição automática de mensagens de voz passa a ser uma única lista com três opções: Nenhuma, Local com o Whisper ou Online com os fornecedores de IA. Escolher uma desliga a outra e a opção de transcrever mensagens de qualquer idade continua só para a local.
 - Definições (issue 1203): o grupo "Ao mudar de conta, o que fazer" passa a indicar "(todas as contas)", porque vale para toda a instalação do WinZapp, não só para a conta aberta.

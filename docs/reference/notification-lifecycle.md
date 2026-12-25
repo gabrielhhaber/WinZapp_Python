@@ -33,7 +33,9 @@ The window state decides the route:
 - In front, the chat open on screen: the current-chat sound and speech, no banner.
 - In front, any other chat: the foreground sound and speech, no banner. A muted
   chat (bar a reply or mention), a locked chat that is not the open one for an
-  edit or a reaction, and an archived chat that is not on screen stay silent.
+  edit or a reaction, and an archived chat that is not on screen stay silent
+  (the latter unless Settings > Notifications > Archived chat notifications says
+  otherwise: `core/archived_notifications.py`).
 - Not in front (background, minimized, in the tray, or the chat open in a window
   without focus): the background sound and the banner. The chat being open
   behind another window never makes it "the one being read": only

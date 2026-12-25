@@ -4,7 +4,7 @@ Această versiune aduce corectări față de 3.0.0.0.
 
 NOUTĂȚI
 
-- Conversații arhivate: mesajele din conversațiile arhivate notifică acum ca toate celelalte, dacă nu este dezactivată conversația, ca pe telefon. În Setări > General > Notificări, "Notificările conversațiilor arhivate" permite și să notifice doar când panoul conversațiilor arhivate este selectat sau ultima conversație deschisă este arhivată, ori să nu notifice niciodată.
+- Conversații arhivate: opțiune nouă, "Notificările conversațiilor arhivate", în Setări > General > Notificări. Implicit, WinZapp nu notifică niciodată conversațiile arhivate, ca WhatsApp; puteți alege să notifice dacă nu este dezactivată conversația sau doar când panoul conversațiilor arhivate este selectat ori ultima conversație deschisă este arhivată.
 - Conversații cu boți (Meta AI și alții): în Informații despre conversație, butonul "Redenumiți conversația" (Alt+M) dă conversației numele dorit. Numele rămâne doar pe acest computer; pe telefon nu se schimbă nimic. Lăsați câmpul gol pentru a reveni la numele inițial.
 - Setări (issue 1203): în fila Transcriere, transcrierea automată a mesajelor vocale este acum o singură listă cu trei opțiuni: Niciuna, Local cu Whisper sau Online cu furnizorii de IA. Alegerea uneia o dezactivează pe cealaltă, iar transcrierea mesajelor de orice vechime rămâne doar locală.
 - Setări (issue 1203): grupul „Când schimbați conturile, ce trebuie să faceți” indică acum „(toate conturile)”, deoarece se aplică întregii instalări WinZapp, nu doar contului deschis.

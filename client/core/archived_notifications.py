@@ -2,8 +2,8 @@
 
 The one rule, asked by every alert: a new message, an edit, a reaction, and a
 queued one being checked again before it shows. A muted chat is decided by the
-mute rules, not here: the default treats an archived chat like any other, as the
-phone does.
+mute rules, not here. The default never notifies an archived chat, which is
+WhatsApp's own default.
 """
 
 from core.conversation_view import archived_panel_is_shown
@@ -12,14 +12,14 @@ from core.conversation_view import archived_panel_is_shown
 UNMUTED = "unmuted"          # like any other chat: notifies unless muted
 WHEN_IN_USE = "when_in_use"  # only while the user is busy with archived chats
 NEVER = "never"
-MODES = (UNMUTED, WHEN_IN_USE, NEVER)
+MODES = (NEVER, UNMUTED, WHEN_IN_USE)
 SETTING_KEY = "archived_notifications"
 
 
 def archived_notifications_mode(settings) -> str:
     """The configured mode; anything unknown reads as the default."""
     value = ((settings or {}).get("general") or {}).get(SETTING_KEY)
-    return value if value in MODES else UNMUTED
+    return value if value in MODES else NEVER
 
 
 def silences_archived(mode: str, *, is_current_chat: bool, archived_panel_shown: bool,

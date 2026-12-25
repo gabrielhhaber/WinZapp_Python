@@ -235,8 +235,6 @@ def test_private_and_group_chats_notify_the_same_way(monkeypatch, chat):
 ])
 def test_a_muted_or_archived_chat_stays_silent_in_the_background(monkeypatch, caplog, chat, window_kwargs):
     window, manager, toaster = build(monkeypatch, **window_kwargs)
-    if chat == "archived":            # by default it would notify
-        window.settings["general"]["archived_notifications"] = "never"
     with caplog.at_level(logging.INFO):
         window.on_new_message(message("M1"))
         manager.pump()
@@ -245,8 +243,9 @@ def test_a_muted_or_archived_chat_stays_silent_in_the_background(monkeypatch, ca
     assert ("MUTED_CHAT" if chat == "muted" else "ARCHIVED_CHAT") in caplog.text
 
 
-def test_an_archived_chat_notifies_by_default_like_on_the_phone(monkeypatch):
+def test_an_archived_chat_notifies_when_set_to_unless_muted(monkeypatch):
     window, manager, toaster = build(monkeypatch, archived_jids=[PRIVATE])
+    window.settings["general"]["archived_notifications"] = "unmuted"
     window.on_new_message(message("M1"))
     manager.pump()
     assert heard(window)["background"] == 1
