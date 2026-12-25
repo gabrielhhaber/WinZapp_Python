@@ -10,7 +10,9 @@ core/sound_system.py's, speech goes through MainWindow.speak_output.
 """
 
 import logging
+import os
 import time
+import traceback
 
 
 from core.away_mode import away_enabled, away_minutes, should_mark_open_chat_read, stay_online_enabled
@@ -66,8 +68,13 @@ class IncomingNotificationMixin:
                 arrived_at=arrived_at, source=source, handed_over=handed_over)
             return True
         except Exception as exc:
-            logging.warning("[notif] id=%s decision failed with %s (handed over: %s)",
-                            correlation_id(key), type(exc).__name__, bool(handed_over))
+            # Where it failed, as file:line only: a traceback's last line can
+            # carry message text or a JID.
+            where = " < ".join(
+                f"{os.path.basename(f.filename)}:{f.lineno}"
+                for f in reversed(traceback.extract_tb(exc.__traceback__)[-4:]))
+            logging.warning("[notif] id=%s decision failed with %s (handed over: %s) at %s",
+                            correlation_id(key), type(exc).__name__, bool(handed_over), where)
             if handed_over:
                 return True
             msg.pop(DECIDED_FLAG, None)

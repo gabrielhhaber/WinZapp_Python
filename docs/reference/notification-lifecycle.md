@@ -54,9 +54,7 @@ notification waited), `SILENCED_WHILE_QUEUED`, `NO_SOUND_FILE` and
 `SILENT_SOUND_EVENT` (the sound is off, is the virtual buffer's own, or the burst limiter gave this chat a banner without sound).
 Reactions and edits have their own sound events and share one mute, lock and
 archive rule (`alert_silence`); a reaction does not go through the burst limiter,
-an edit does. Calls have their own rules. The window-state computation (active,
-open chat) is still written out in three places: incoming messages, edits and
-reactions.
+an edit does. Calls have their own rules.
 
 The channels are independent. `NotificationManager._dispatch()` asks for the
 sound first (`_play_sound`, on the main thread) and only then builds the banner,
@@ -68,7 +66,8 @@ nothing else: the banner is still handed to Windows, which decides what to show
 (Priority only, Alarms only and Focus rules are its to apply) and keeps it in
 the notification centre. So a wrong reading costs a sound, never a whole
 notification. The virtual buffer, edit and reaction alerts ask Do Not Disturb
-for their own paths. A worker thread that meets an error logs it and goes on.
+for their own paths; the virtual buffer, when "show toasts" is on, still hands
+its silent banner to Windows. A worker thread that meets an error logs it and goes on.
 
 Edits and reactions share one mute, lock and archive rule with each other
 (`notification_decision.alert_silence`); new messages keep theirs
@@ -92,7 +91,16 @@ the limit. Past that, a chat that has not yet been announced in the second still
 gets its banner, silent (no sound, no speech), up to twenty a second; only after
 that is a notification refused. Groups and private chats have separate
 allowances, so a hundred busy groups never use up what a private message is
-owed. Only the chats seen in the last second are remembered (at most 256). Every
+owed. Only the chats seen in the last second are remembered (at most 256).
+
+A one-second window cannot see a flood spread thinly over many chats (60 chats
+at 16 messages a second each look quiet), so a kind of chat is also *crowded*
+while more than 9 different chats (or three times the limit, if larger) wrote
+in the last ten seconds. A crowded kind makes no sound or speech and gets at
+most twice the limit of silent banners per ten seconds, one per chat. It ends
+when fewer chats are writing; one busy chat alone never makes a crowd. A silent
+banner mark lasts one second, and its follow-up banners count against the
+ceiling. Every
 message is stored and counted, and a refused notification is `BURST_LIMIT` in the
 log.
 
@@ -153,7 +161,8 @@ The decision is the same for the WPPConnect and Neonize engines: both deliver
 the same canonical message to `on_new_message`. On Windows the banner and the
 background sound are WinZapp's (`ToastAudio(silent=True)`, the sound played
 through BASS). On the Mac `notify_mac.py` is the adapter of the same manager
-interface (`send`, `send_sound_only`, `_play_sound`); the decision above runs
+interface (`send`, `send_sound_only`, `_play_sound`), with the same order (sound
+first, then banner) and the same Do Not Disturb rule; the decision above runs
 unchanged, and what the user hears from the system itself there has not been
 observed on a Mac.
 

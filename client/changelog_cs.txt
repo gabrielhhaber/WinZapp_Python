@@ -342,8 +342,9 @@ OPRAVY
 - Oznámení: oznámení chatu nyní zmizí, jakmile je chat přečten, i na telefonu nebo jiném zařízení, a také když je zobrazená zpráva smazána. Každý chat má vlastní oznámení, i po restartu WinZappu, a odpověď se čte jako "Odpověď od Gustavo pro vás: text" (PR 1370, od tareh7z).
 - Neonize: po restartu relace se připojení mohlo o několik minut později samo přerušit a WinZapp každých pár minut znovu obnovoval chaty. Novou relaci už neukončí ta, která byla zavřena.
 - Aktualizace: Windows Defender mohl během instalace aktualizace WinZappu hlásit trojského koně, protože instalace a upozornění na aktualizaci nainstalovanou při ukončení používaly skryté skripty PowerShellu. Obojí teď zajišťuje malý program samotného WinZappu, bez PowerShellu.
-- Oznámení: limit oznámení za sekundu se nyní uplatňuje pro každý chat zvlášť a skupiny a soukromé chaty se počítají zvlášť: když zprávu dostane mnoho chatů najednou, první si ponechají zvuk a ostatní dostanou oznámení bez zvuku a velmi aktivní skupina už neztiší soukromou zprávu.
-- Oznámení: když je v systému Windows zapnuto Nerušit, WinZapp ztiší jen vlastní zvuk a hlas, a samotné oznámení nechá na Windows, které ho zobrazí nebo uloží do centra oznámení.
+- Oznámení: limit oznámení za sekundu se nyní uplatňuje pro každý chat zvlášť a skupiny a soukromé chaty se počítají zvlášť, takže velmi aktivní skupina už neztiší soukromou zprávu. Když dostane zprávy mnoho chatů najednou, zvuk přehrají jen první, několik dalších zobrazí oznámení bez zvuku a ostatní zůstanou v seznamu jako nepřečtené (PR 1380, od tareh7z).
+- Oznámení: když je v systému Windows zapnuto Nerušit, WinZapp ztiší jen vlastní zvuk a hlas, a samotné oznámení nechá na Windows, které ho zobrazí nebo uloží do centra oznámení (PR 1380, od tareh7z).
+- Oznámení: zpráva, kterou synchronizace uložila těsně před jejím živým doručením, nepřehrála zvuk a nezobrazila oznámení. Nyní se ohlásí jako ostatní, jen jednou (PR 1380, od tareh7z).
 
 V3.0.1.0
 

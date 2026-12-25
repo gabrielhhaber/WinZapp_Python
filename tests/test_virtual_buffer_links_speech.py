@@ -463,14 +463,20 @@ def test_the_burst_limit_still_applies_and_counts_once():
     assert len(mw.notification_manager.sent) == 3
 
 
-def test_do_not_disturb_silences_messages_but_not_the_keys(monkeypatch):
+@pytest.mark.parametrize("toasts, level, banners", [
+    (True, "full", 1),     # asked for: left to Windows, as without the buffer
+    (False, "full", 0),
+    (True, "sound", 0),    # "sound only" has no banner at all
+])
+def test_do_not_disturb_silences_messages_but_not_the_keys(monkeypatch, toasts, level, banners):
     import core.quiet_hours as quiet_hours
     monkeypatch.setattr(quiet_hours, "is_quiet_hours_active", lambda: True)
-    mw = _BufferWindow(toasts=True)
+    mw = _BufferWindow(toasts=toasts)
+    mw.settings["general"] = {"notification_content": level}
     mw.on_new_message(_msg(PERSON, "Bom dia"))
     assert mw.heard() == []
     assert mw.message_foreground_sound.play_count == 0
-    assert mw.notification_manager.sent == []
+    assert len(mw.notification_manager.sent) == banners
     assert mw.notification_manager.sound_only == []
     # A key's own answer is still spoken.
     keys = _ModeWindow()

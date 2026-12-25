@@ -272,6 +272,7 @@
     "995903b2120c": "Neonize: depois de a sessão ser reiniciada, a conexão podia cair sozinha alguns ",
     "fbdb88eb0d8a": "Atualizações: o Windows Defender podia acusar um cavalo de Troia enquanto o WinZ",
     "4fb5d11b0f3b": "Notificações: o limite de notificações por segundo agora vale para cada conversa",
-    "5a902c210acf": "Notificações: com o Não perturbe do Windows ligado, o WinZapp silencia só o próp"
+    "5a902c210acf": "Notificações: com o Não perturbe do Windows ligado, o WinZapp silencia só o próp",
+    "edebfeedb2c5": "Notificações: uma mensagem que a sincronização salvava um instante antes de ela "
   }
 }

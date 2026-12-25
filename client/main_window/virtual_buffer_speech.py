@@ -32,10 +32,6 @@ class VirtualBufferSpeechMixin:
         if not self._virtual_buffer_enabled():
             return None
         tid = correlation_id(msg.get("key"))
-        # Do Not Disturb silences a message here as it does a toast.
-        if quiet_hours.is_quiet_hours_active():
-            log_background_skip(DO_NOT_DISTURB, tid)
-            return "done"
         accessibility = self.settings.get("accessibility", {})
         mode = vbs.speech_mode(accessibility)
         if not vbs.mode_allows(mode, remote_jid.endswith("@g.us"),
@@ -47,6 +43,12 @@ class VirtualBufferSpeechMixin:
             log_background_skip(BURST_LIMIT, tid)
             return "done"
         level = notification_content_level(self.settings)
+        banner = "toast" if accessibility.get("virtual_buffer_show_toasts", False) else "done"
+        # Do Not Disturb silences WinZapp's own sound and speech only; the
+        # banner, when asked for, is left to Windows as everywhere else.
+        if quiet_hours.is_quiet_hours_active():
+            log_background_skip(DO_NOT_DISTURB, tid)
+            return "done" if level == "sound" else banner
         self._sound_and_speak_incoming(
             msg, remote_jid, chat, body, locked=locked,
             is_current_conv=self._is_open_conversation(remote_jid),
@@ -54,7 +56,7 @@ class VirtualBufferSpeechMixin:
             show_body=level == "full")
         if level == "sound":
             return "done"  # sound only: no banner either
-        return "toast" if accessibility.get("virtual_buffer_show_toasts", False) else "done"
+        return banner
 
     def _virtual_buffer_say_incoming(self, text: str):
         # Queued, not interrupting: the answer to a key the user just pressed

@@ -112,24 +112,36 @@ def _register_categories(mgr):
 def _dispatch(self, title, body, remote_jid, msg_key=None, *, sound_event=None):
     """Mirror of NotificationManager._dispatch for the Mac notifier."""
     from core.quiet_hours import is_quiet_hours_active
+    from core.notification_decision import (
+        DO_NOT_DISTURB, SILENCED_WHILE_QUEUED, SOUND_FAILED, SUPPRESSED, TOAST_FAILED,
+        correlation_id, log_decision,
+    )
     from core.notification_manager import (
-        EDIT_SOUND_EVENT, REACTION_SOUND_EVENT, format_locked_notification,
+        EDIT_SOUND_EVENT, REACTION_SOUND_EVENT, SILENT_SOUND_EVENT, format_locked_notification,
         format_toast_unread_suffix, reaction_silenced_now,
     )
     from core.utils import effective_unread_count
     # A Focus silences WinZapp's own sound, but the notification is still
     # posted: macOS files it quietly or lets it through if the Focus allows
-    # WinZapp or this person (Windows' Do Not Disturb drops it instead).
+    # WinZapp or this person (Windows' _dispatch leaves the banner to Windows
+    # the same way).
+    tid = correlation_id(msg_key)
     quiet = is_quiet_hours_active()
+    if quiet:
+        log_decision(SUPPRESSED, tid, DO_NOT_DISTURB, channel="sound_and_speech")
     mw = getattr(self, "main_window", None)
     if (sound_event in (REACTION_SOUND_EVENT, EDIT_SOUND_EVENT)
             and reaction_silenced_now(mw, remote_jid)):
-        return
-    sound_args = (remote_jid,) if sound_event is None else (remote_jid, sound_event)
+        log_decision(SUPPRESSED, tid, SILENCED_WHILE_QUEUED)
+        return "silenced"
+    # The sound is its own channel, asked for before anything the banner needs.
+    if not quiet:
+        try:
+            wx.CallAfter(self._play_sound, remote_jid, sound_event, tid)
+        except Exception as exc:   # the app is shutting down: no main loop to ask
+            log_decision(SOUND_FAILED, tid, type(exc).__name__)
     if title is None:
-        if not quiet:
-            wx.CallAfter(self._play_sound, *sound_args)
-        return
+        return "sound_only"
     get_chat = getattr(mw, "get_chat", None)
     chat = get_chat(remote_jid) if callable(get_chat) else getattr(mw, "chats", {}).get(remote_jid)
     locked = bool(getattr(mw, "is_chat_locked", lambda _j: False)(remote_jid))
@@ -143,8 +155,6 @@ def _dispatch(self, title, body, remote_jid, msg_key=None, *, sound_event=None):
         suffix = ""
         if not locked and chat is not None and not chat.get("_unread_count_unsynced"):
             suffix = format_toast_unread_suffix(effective_unread_count(chat), self.i18n)
-        if not quiet:
-            wx.CallAfter(self._play_sound, *sound_args)
         content = UN.UNMutableNotificationContent.alloc().init()
         content.setTitle_(str(title))
         content.setBody_(f"{body}\n{suffix}".strip() if suffix else str(body))
@@ -161,10 +171,13 @@ def _dispatch(self, title, body, remote_jid, msg_key=None, *, sound_event=None):
         self._last_shown_at = time.monotonic()
         if suffix and chat is not None:
             self._ledger.note_shown_unread(chat_key, effective_unread_count(chat))
+        return "toast_shown"
     except Exception:
         logging.exception("[notify_mac] could not post a notification")
-        if not quiet:
+        log_decision(TOAST_FAILED, tid, "POST_FAILED")
+        if not quiet and sound_event != SILENT_SOUND_EVENT:
             self._announce_unshown(title, body)
+        return "toast_failed"
 
 
 def _remove_for_chat(self, jid):
