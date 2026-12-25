@@ -22,12 +22,17 @@
         "version": "0.13.0",
         "commit": "8a52abd81e1fde244faf1919c741365aa718a221",
         "approved_on": "2026-12-22"
+      },
+      {
+        "version": "0.15.0",
+        "commit": "d6b8fcd7065f38a0842441a82ed99b57bc8c1cd6",
+        "approved_on": "2026-12-25"
       }
     ]
   },
   "whatsmeow": {
     "module": "go.mau.fi/whatsmeow",
-    "version": "v0.0.0-20261221143223-c25a93527915"
+    "version": "v0.0.0-20261222190848-64f7de68a738"
   },
   "meowcaller": {
     "repository": "https://github.com/purpshell/meowcaller.git",
