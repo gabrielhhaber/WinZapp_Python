@@ -8,6 +8,7 @@ init_UI is available here.
 import logging
 import wx
 from core.api_client import api_get
+from core.status_revokes import revoked_ids
 from core.transcription import statuses as transcription_statuses
 from core.utils import format_number
 
@@ -198,6 +199,12 @@ class StatusLoadingMixin:
                 except Exception as exc:
                     logging.warning("[status_panel] failed to normalize API status: %s", exc)
             records.append(wm)
+        # A deletion that arrived while WinZapp was closed, or before it was
+        # ready for live events, is only told here. Before the merge with the
+        # cache, which would list the status again.
+        gone = revoked_ids(data, records)
+        if gone:
+            mw.revoke_status_updates(gone)
         self._last_status_api_ok = True
         # New APIs distinguish "loaded and genuinely empty" from "not ready".
         # Non-empty responses remain authoritative for backward compatibility.

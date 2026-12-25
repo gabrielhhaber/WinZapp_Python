@@ -21,6 +21,8 @@ from core.chat_contact_names import learn_chat_names
 from core.channel_chats import add_followed_channels
 from core.ordered_db_writes import save_metadata
 from core.listed_chats import channels_listed, is_listed_chat
+from core.revoked_record import is_revoked_record
+from core.status_revokes import mark_statuses_revoked
 from core.unsaved_contact_marker import mark_unsaved_name
 from core.pinned_chat_order import keep_pinned_order, reset_pinned_order, sync_pinned_order
 from main_window.log_files import (
@@ -88,6 +90,12 @@ class ChatsStoreMixin:
             self._status_updates = {}
         bucket = self._status_updates.setdefault(participant, [])
         msg_id = key.get("id", "")
+        # A deletion carries the id of the status it withdraws, so it has to be
+        # seen before the duplicate check. One that finds nothing to withdraw is
+        # stored below: the original, if it comes later, is then the duplicate.
+        if is_revoked_record(msg) and self.revoke_status_updates({msg_id}):
+            self._refresh_shown_status_tab()
+            return
         if msg_id and any(m.get("key", {}).get("id") == msg_id for m in bucket):
             return  # deduplicate
         bucket.append(msg)
@@ -101,7 +109,10 @@ class ChatsStoreMixin:
         threading.Thread(target=_save_status, daemon=True, name="chats_store-save_status").start()
         # Transcribed on arrival when the setting asks for it (off by default).
         self._maybe_auto_transcribe_status(msg)
-        # Refresh the Status tab if it is currently visible
+        self._refresh_shown_status_tab()
+
+    def _refresh_shown_status_tab(self) -> None:
+        """Reload the Status tab if it is currently visible."""
         try:
             if hasattr(self, "navigation_panel"):
                 sp = getattr(self.navigation_panel, "status_panel", None)
@@ -109,6 +120,16 @@ class ChatsStoreMixin:
                     wx.CallAfter(lambda: threading.Thread(target=sp._load_statuses, daemon=True, name="chats_store-load_statuses").start())
         except Exception:
             pass
+
+    def revoke_status_updates(self, ids) -> bool:
+        """The posters deleted these statuses: their cached records become
+        tombstones, in memory now and in the database off this thread. Answers
+        whether any was cached. The caller refreshes the tab."""
+        changed = mark_statuses_revoked(getattr(self, "_status_updates", {}), ids)
+        if changed:
+            logging.info("[status] %d cached status(es) deleted by the poster", len(changed))
+            self._persist_status_records(changed)
+        return bool(changed)
 
     def remove_failed_status_update(self, message_id: str, refresh: bool = True) -> None:
         """Remove a rejected or reconciled own status from memory and SQLite."""

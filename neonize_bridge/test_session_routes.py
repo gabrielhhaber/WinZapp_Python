@@ -200,6 +200,29 @@ async def test_statuses_empty_database_is_not_whatsapps_final_word(tmp_path, ses
 
 
 @pytest.mark.asyncio
+async def test_statuses_name_the_deleted_ones_without_listing_them(tmp_path, sessions):
+    """The app may hold a copy of a status whose deletion it never received
+    (closed, or still starting). An own deleted one is not proof that the
+    account's list is complete."""
+    client, token, _ = await _bridge(tmp_path)
+    try:
+        await client.get(f"/api/{token}/statuses")
+        db = sessions["account1"].db
+        for id_, from_me in (("OTHER", False), ("KEPT", False), ("MINE", True)):
+            db.message("status@broadcast", _status(id_, from_me))
+        for id_, from_me in (("OTHER", False), ("MINE", True)):
+            notice = _status("NOTICE-" + id_, from_me)
+            notice.update(type="revoked", protocolMessageKey={"id": id_})
+            assert db.revocation("status@broadcast", notice)
+        answer = (await (await client.get(f"/api/{token}/statuses")).json())["response"]
+        assert answer["revoked"] == ["MINE", "OTHER"]
+        assert [m["id"]["id"] for c in answer["contacts"] for m in c["msgs"]] == ["KEPT"]
+        assert answer["myStatus"] == [] and answer["myStatusReady"] is False
+    finally:
+        await client.close()
+
+
+@pytest.mark.asyncio
 async def test_deleting_a_status_that_does_not_exist_or_is_not_mine_answers_not_found(tmp_path, sessions):
     client, token, _ = await _bridge(tmp_path)
     try:

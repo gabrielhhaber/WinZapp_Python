@@ -338,9 +338,14 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
         """Response of GET /statuses: the statuses of the last 24 h stored,
         mine and the contacts' grouped by who posted."""
         limit = time.time() - 86400
-        mine, by_author = [], {}
+        mine, by_author, revoked = [], {}, set()
         for w in self.db.messages("status@broadcast", 1000):
-            if w["t"] < limit or w.get("type") in ("revoked", "protocol"):
+            if w["t"] < limit or w.get("type") == "protocol":
+                continue
+            if w.get("type") == "revoked":
+                # the notice names the status it deletes; the status itself is
+                # marked too. The client may hold a copy it was not told about.
+                revoked.add((w.get("protocolMessageKey") or w["id"]).get("id"))
                 continue
             if w.get("fromMe"):
                 mine.append(w)
@@ -352,7 +357,8 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
         # word (it erases the cached stories that are not in it). The store only
         # has what the bridge saw: empty does not prove there are no stories.
         return {"myStatus": mine, "myStatusReady": bool(mine),
-                "contacts": [{"jid": a, "msgs": ms} for a, ms in by_author.items()]}
+                "contacts": [{"jid": a, "msgs": ms} for a, ms in by_author.items()],
+                "revoked": sorted(i for i in revoked if i)}
 
     def mark_status_seen(self, status_id):
         """Sends the READ receipt of someone else's status, which is what makes
