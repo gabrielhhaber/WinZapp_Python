@@ -4,7 +4,7 @@ This release brings fixes on top of 3.0.0.0.
 
 WHAT'S NEW
 
-- Archived chats: messages in archived chats now notify like any other, unless the chat is muted, as on the phone. In Settings > General > Notifications, "Archived chat notifications" also lets you notify only while the archived list is selected or the last opened chat is archived, or never notify.
+- Archived chats: new option "Archived chat notifications" in Settings > General > Notifications. By default WinZapp never notifies archived chats, like WhatsApp; you can change it to notify unless the chat is muted, or only while the archived list is selected or the last opened chat is archived.
 - Chats with bots (Meta AI and others): in Chat info, the "Rename chat" button (Alt+R) gives the chat any name you like. The name stays on this computer only; nothing changes on your phone. Leave the field blank to go back to the original name.
 - Settings (issue 1203): on the Transcription tab, the automatic transcription of voice messages is now a single list with three choices: None, Local with Whisper, or Online with the AI providers. Picking one turns the other off, and transcribing messages of any age stays local-only.
 - Settings (issue 1203): the "When switching accounts, what to do" group now says "(all accounts)", because it applies to the whole WinZapp install, not only the open account.

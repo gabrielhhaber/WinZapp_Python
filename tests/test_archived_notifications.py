@@ -21,7 +21,7 @@ def silences(mode, *, current=False, panel=False, last=False):
 
 @pytest.mark.parametrize("panel", [False, True])
 @pytest.mark.parametrize("last", [False, True])
-def test_the_default_never_silences(panel, last):
+def test_notify_unless_muted_never_silences(panel, last):
     assert not silences(an.UNMUTED, panel=panel, last=last)
 
 
@@ -43,13 +43,13 @@ def test_the_conversation_being_read_is_never_silenced(mode):
 @pytest.mark.parametrize("settings", [None, {}, {"general": {}},
                                       {"general": {an.SETTING_KEY: "sometimes"}}])
 def test_an_unset_or_unknown_value_is_the_default(settings):
-    assert an.archived_notifications_mode(settings) == an.UNMUTED
+    assert an.archived_notifications_mode(settings) == an.NEVER
 
 
-def test_the_shipped_default_is_to_notify_unless_muted():
+def test_the_shipped_default_is_never_to_notify():
     shipped = json.loads((Path(__file__).parent.parent / "client" / "data"
                           / "settings_default.json").read_text(encoding="utf-8"))
-    assert shipped["general"][an.SETTING_KEY] == an.UNMUTED
+    assert shipped["general"][an.SETTING_KEY] == an.NEVER
 
 
 def window(mode, *, panel=False, last="", locked=()):

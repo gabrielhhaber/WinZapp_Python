@@ -297,13 +297,14 @@ class TestArchivedChatSoundAndTTS(unittest.TestCase):
         self.assertIn("Olá, tudo bem?", stub.spoken[0])
         self.assertEqual(len(stub.notification_manager.sent), 0)
 
-    def test_closed_archived_chat_is_announced_by_default(self):
-        """Like the phone: an unmuted archived chat announces from any panel."""
+    def test_closed_archived_chat_is_announced_when_set_to_unless_muted(self):
+        """"Notify unless muted": an archived chat announces from any panel."""
         stub = _StubMainWindow(
             open_jid="5511999990000@s.whatsapp.net",
             archived_jids=[self.ARCHIVED_JID],
             window_active=True,
         )
+        stub.settings["general"]["archived_notifications"] = "unmuted"
         stub.on_new_message({
             "key": {"remoteJid": self.ARCHIVED_JID, "id": "MSG_D", "fromMe": False},
             "messageType": "conversation",
@@ -315,14 +316,13 @@ class TestArchivedChatSoundAndTTS(unittest.TestCase):
         self.assertEqual(stub.message_foreground_sound.play_count, 1)
         self.assertEqual(len(stub.spoken), 1)
 
-    def test_closed_archived_chat_stays_silent_when_set_to_never(self):
-        """When an archived conversation is NOT open, "never" keeps it quiet even with the window active."""
+    def test_closed_archived_chat_stays_silent_by_default(self):
+        """When an archived conversation is NOT open, the default keeps it quiet even with the window active."""
         stub = _StubMainWindow(
             open_jid="5511999990000@s.whatsapp.net",
             archived_jids=[self.ARCHIVED_JID],
             window_active=True,
         )
-        stub.settings["general"]["archived_notifications"] = "never"
         msg = {
             "key": {
                 "remoteJid": self.ARCHIVED_JID,
@@ -342,14 +342,13 @@ class TestArchivedChatSoundAndTTS(unittest.TestCase):
         self.assertEqual(len(stub.spoken), 0)
         self.assertEqual(len(stub.notification_manager.sent), 0)
 
-    def test_archived_chat_in_background_does_not_notify_when_set_to_never(self):
-        """"Never": no toast and no speech from the background."""
+    def test_archived_chat_in_background_does_not_notify_by_default(self):
+        """The default: no toast and no speech from the background."""
         stub = _StubMainWindow(
             open_jid=self.ARCHIVED_JID,
             archived_jids=[self.ARCHIVED_JID],
             window_active=False,
         )
-        stub.settings["general"]["archived_notifications"] = "never"
         msg = {
             "key": {
                 "remoteJid": self.ARCHIVED_JID,
