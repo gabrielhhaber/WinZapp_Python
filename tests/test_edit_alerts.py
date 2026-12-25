@@ -212,6 +212,8 @@ def test_silenced_chats_stay_silent_in_the_background(muted, archived, locked):
                        locked_jids=[JID] if locked else [])
     window.notification_manager = MagicMock()
     window.settings["general"]["notify_edited_messages"] = True
+    if archived:                      # by default it would notify
+        window.settings["general"]["archived_notifications"] = "never"
     window._maybe_notify_edit(JID, edited())
     assert window.played == []
     window.notification_manager.send.assert_not_called()

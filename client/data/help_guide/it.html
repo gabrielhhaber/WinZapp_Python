@@ -473,7 +473,7 @@
 <p>Negli elenchi delle chat (normali, archiviate e bloccate), Esc azzera la ricerca e i filtri, e lo screen reader dice "Filtri azzerati". Con delle chat selezionate, il primo Esc si limita a deselezionare e il secondo azzera la ricerca e i filtri. L'opzione "Quando si preme Esc, vengono azzerati la ricerca e i filtri di un elenco di chat" si può disattivare in Impostazioni &gt; Interfaccia &gt; Chat. Esc azzera la ricerca e i filtri anche dai filtri, dalla ricerca e dagli altri controlli del pannello delle chat; dentro una chat aperta, Esc continua a chiudere la chat o a deselezionare prima i messaggi.</p>
 
 <h3>Chat archiviate</h3>
-<p>Alt+4 apre le chat archiviate. Hanno una propria ricerca (Ctrl+F), la stessa selezione e le stesse azioni. Una chat archiviata non viene annunciata a voce quando arriva un nuovo messaggio mentre l'elenco delle archiviate non è sullo schermo. Con Neonize, se l'opzione di WhatsApp "Mantieni le chat archiviate" è disattivata, una chat archiviata torna nell'elenco delle chat quando arriva un nuovo messaggio, come sul telefono.</p>
+<p>Alt+4 apre le chat archiviate. Hanno una propria ricerca (Ctrl+F), la stessa selezione e le stesse azioni. Una chat archiviata annuncia i nuovi messaggi come le altre, a meno che non sia silenziata, come sul telefono. In Impostazioni &gt; Generale &gt; Notifiche, "Notifiche delle chat archiviate" offre: "Notifica a meno che la chat non sia silenziata" (predefinito), "Notifica solo quando è selezionato il pannello delle chat archiviate o l'ultima chat aperta è archiviata" e "Non notificare mai". La conversazione aperta sullo schermo viene letta in tutti e tre i casi. Con Neonize, se l'opzione di WhatsApp "Mantieni le chat archiviate" è disattivata, una chat archiviata torna nell'elenco delle chat quando arriva un nuovo messaggio, come sul telefono.</p>
 
   </section>
 
@@ -2124,6 +2124,7 @@
   <tr><td class="field-name">3.1.0.0</td><td>Neonize: con la porta del ponte occupata, per esempio da un'altra copia di WinZapp aperta, il ponte ora si avvia sulla porta libera successiva e WinZapp si collega normalmente.</td></tr>
   <tr><td class="field-name">3.1.0.0</td><td>Canali: quando incolli o scrivi un link in un aggiornamento di un canale che amministri, WinZapp ora genera l'anteprima del link, come nelle chat, con il pulsante "Rimuovi l'anteprima del link".</td></tr>
   <tr><td class="field-name">3.1.0.0</td><td>Trascrizione (issue 1386): sui computer con scheda NVIDIA, la scheda non resta più accesa, con le ventole in funzione, finché non chiudi WinZapp. Il controllo della scheda fatto prima di trascrivere ora viene eseguito in un processo separato che termina subito dopo. Dopo aver trascritto sulla scheda stessa con faster-whisper, o tradotto su di essa con un modello locale, resta ancora accesa finché non chiudi WinZapp.</td></tr>
+  <tr><td class="field-name">3.1.0.0</td><td>Chat archiviate: i messaggi delle chat archiviate ora generano notifiche come gli altri, a meno che la chat non sia silenziata, come sul telefono. In Impostazioni &gt; Generale &gt; Notifiche, "Notifiche delle chat archiviate" permette anche di notificare solo quando è selezionato il pannello delle chat archiviate o l'ultima chat aperta è archiviata, oppure di non notificare mai.</td></tr>
 </table>
 
   </section>

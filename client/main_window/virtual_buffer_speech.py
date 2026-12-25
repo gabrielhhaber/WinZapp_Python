@@ -14,7 +14,8 @@ mode key picks which messages that covers (``core/virtual_buffer_speech.py``).
 The toast is shown too only when Settings > Accessibility asks for it, and
 then silently: its sound and its words would repeat what was just heard.
 What is silent anyway stays silent before this is reached: a chat muted in
-WhatsApp (bar a reply or a mention), an archived one, an old message.
+WhatsApp (bar a reply or a mention), an archived one the Settings choice keeps
+quiet, an old message.
 """
 
 import core.quiet_hours as quiet_hours

@@ -4,6 +4,7 @@ W tej wersji dodano tłumaczenie wiadomości głosowych, dyktowanie, napisy na �
 
 NOWOŚCI
 
+- Zarchiwizowane czaty: wiadomości z zarchiwizowanych czatów powiadamiają teraz jak pozostałe, chyba że czat jest wyciszony, tak jak na telefonie. W Ustawienia > Ogólne > Powiadomienia opcja "Powiadomienia z zarchiwizowanych czatów" pozwala też powiadamiać tylko, gdy wybrany jest panel zarchiwizowanych lub ostatnio otwarty czat jest zarchiwizowany, albo nigdy nie powiadamiać.
 - Czaty z botami (Meta AI i innymi): w Informacjach o czacie przycisk "Zmień nazwę czatu" (Alt+M) nadaje czatowi dowolną nazwę. Nazwa pozostaje tylko na tym komputerze; w telefonie nic się nie zmienia. Pozostaw pole puste, aby wrócić do pierwotnej nazwy.
 - Ustawienia (issue 1203): na karcie Transkrypcja automatyczna transkrypcja wiadomości głosowych jest teraz jedną listą z trzema wyborami: Brak, Lokalnie za pomocą Whispera lub Online za pomocą usług AI. Wybór jednej wyłącza drugą, a transkrypcja wiadomości w dowolnym wieku pozostaje tylko lokalna.
 - Ustawienia (issue 1203): grupa „Co zrobić podczas przełączania kont” ma teraz dopisek „(wszystkie konta)”, bo dotyczy całej instalacji WinZapp, a nie tylko otwartego konta.

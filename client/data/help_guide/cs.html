@@ -473,7 +473,7 @@
 <p>V seznamech chatů (běžném, archivovaných a zamčených) Esc vymaže hledání a filtry a čtečka obrazovky řekne "Filtry vymazány". Když jsou vybrané chaty, první Esc jen zruší výběr a druhý vymaže hledání a filtry. Volbu "Esc vymaže hledání a filtry v seznamu chatů" lze vypnout v Nastavení &gt; Rozhraní &gt; Chaty. Esc vymaže hledání a filtry také z filtrů, z hledání a z ostatních ovládacích prvků panelu chatů; uvnitř otevřeného chatu Esc stále nejdřív zavře chat nebo zruší výběr zpráv.</p>
 
 <h3>Archivované chaty</h3>
-<p>Alt+4 otevře archivované chaty. Mají vlastní hledání (Ctrl+F), stejný výběr a stejné akce. Archivovaný chat se nahlas neoznámí, když přijde nová zpráva, zatímco je seznam archivovaných mimo obrazovku. U Neonize, pokud je volba WhatsAppu "Ponechat chaty archivované" vypnutá, se archivovaný chat po příchodu nové zprávy vrátí do seznamu chatů, stejně jako v telefonu.</p>
+<p>Alt+4 otevře archivované chaty. Mají vlastní hledání (Ctrl+F), stejný výběr a stejné akce. Archivovaný chat ohlašuje nové zprávy jako ostatní, pokud není ztlumený, stejně jako v telefonu. V Nastavení &gt; Obecné &gt; Oznámení nabízí položka "Oznámení archivovaných chatů": "Upozorňovat, pokud chat není ztlumený" (výchozí), "Upozorňovat jen při vybraném panelu archivovaných nebo když je naposledy otevřený chat archivovaný" a "Nikdy neupozorňovat". Chat otevřený na obrazovce se čte ve všech třech případech. U Neonize, pokud je volba WhatsAppu "Ponechat chaty archivované" vypnutá, se archivovaný chat po příchodu nové zprávy vrátí do seznamu chatů, stejně jako v telefonu.</p>
 
   </section>
 
@@ -2124,6 +2124,7 @@
   <tr><td class="field-name">3.1.0.0</td><td>Neonize: když je port mostu obsazený, například jinou otevřenou kopií WinZappu, most se nyní spustí na dalším volném portu a WinZapp se normálně připojí.</td></tr>
   <tr><td class="field-name">3.1.0.0</td><td>Kanály: když do aktualizace kanálu, který spravujete, vložíte nebo napíšete odkaz, WinZapp nyní vytvoří náhled odkazu jako v chatech, s tlačítkem „Odebrat náhled odkazu“.</td></tr>
   <tr><td class="field-name">3.1.0.0</td><td>Přepis (issue 1386): na počítačích s kartou NVIDIA už karta nezůstává zapnutá, s běžícími ventilátory, dokud WinZapp nezavřete. Kontrola karty prováděná před přepisem teď běží v samostatném procesu, který hned potom skončí. Po přepisu přímo na kartě pomocí faster-whisper nebo po překladu na ní místním modelem zůstává karta stále zapnutá, dokud WinZapp nezavřete.</td></tr>
+  <tr><td class="field-name">3.1.0.0</td><td>Archivované chaty: zprávy z archivovaných chatů teď upozorňují jako ostatní, pokud chat není ztlumený, stejně jako v telefonu. V Nastavení &gt; Obecné &gt; Oznámení můžete v položce "Oznámení archivovaných chatů" zvolit také upozorňování jen při vybraném panelu archivovaných nebo když je naposledy otevřený chat archivovaný, případně neupozorňovat nikdy.</td></tr>
 </table>
 
   </section>

@@ -65,28 +65,28 @@ class TestIsStale:
 
 class TestSilenceRules:
     def test_a_muted_chat_is_silent_in_the_background(self):
-        assert nd.background_silence(muted=True, priority=False, archived=False) == nd.MUTED
+        assert nd.background_silence(muted=True, priority=False, archived_silenced=False) == nd.MUTED
 
     def test_a_reply_breaks_through_the_mute(self):
-        assert nd.background_silence(muted=True, priority=True, archived=False) is None
+        assert nd.background_silence(muted=True, priority=True, archived_silenced=False) is None
 
     def test_an_archived_chat_is_silent_in_the_background(self):
-        assert nd.background_silence(muted=False, priority=False, archived=True) == nd.ARCHIVED
+        assert nd.background_silence(muted=False, priority=False, archived_silenced=True) == nd.ARCHIVED
 
     def test_an_ordinary_chat_is_not_silenced_here(self):
-        assert nd.background_silence(muted=False, priority=False, archived=False) is None
+        assert nd.background_silence(muted=False, priority=False, archived_silenced=False) is None
 
     def test_a_muted_chat_in_front_is_silent_unless_it_is_the_open_one(self):
         assert nd.foreground_silence(muted=True, priority=False, is_current_chat=False,
-                                     archived_stays_silent=False) == nd.MUTED
+                                     archived_silenced=False) == nd.MUTED
         assert nd.foreground_silence(muted=True, priority=False, is_current_chat=True,
-                                     archived_stays_silent=False) is None
+                                     archived_silenced=False) is None
 
-    def test_an_archived_chat_in_front_follows_the_panel_rule(self):
+    def test_an_archived_chat_in_front_follows_the_settings_choice(self):
         assert nd.foreground_silence(muted=False, priority=False, is_current_chat=False,
-                                     archived_stays_silent=True) == nd.ARCHIVED
+                                     archived_silenced=True) == nd.ARCHIVED
         assert nd.foreground_silence(muted=False, priority=False, is_current_chat=False,
-                                     archived_stays_silent=False) is None
+                                     archived_silenced=False) is None
 
 
 def _text(body):
@@ -153,8 +153,8 @@ class TestRecentlyNotified:
 
 
 class TestAlertSilence:
-    BASE = dict(window_active=False, muted=False, locked=False, archived=False,
-                is_current_chat=False, archived_stays_silent=False, keep_muted_silent=True)
+    BASE = dict(window_active=False, muted=False, locked=False,
+                is_current_chat=False, archived_silenced=False, keep_muted_silent=True)
 
     def ask(self, **change):
         return nd.alert_silence(**dict(self.BASE, **change))
@@ -180,10 +180,9 @@ class TestAlertSilence:
         assert self.ask(locked=True, window_active=True) == nd.LOCKED
         assert self.ask(locked=True) == nd.LOCKED
 
-    def test_archived_follows_the_panel_rule_in_front_and_is_silent_behind(self):
-        assert self.ask(archived=True, window_active=True, archived_stays_silent=True) == nd.ARCHIVED
-        assert self.ask(archived=True, window_active=True) is None
-        assert self.ask(archived=True) == nd.ARCHIVED
+    def test_a_silenced_archived_chat_is_quiet_in_front_and_behind(self):
+        assert self.ask(window_active=True, archived_silenced=True) == nd.ARCHIVED
+        assert self.ask(archived_silenced=True) == nd.ARCHIVED
 
 
 class TestCarryOverDecided:

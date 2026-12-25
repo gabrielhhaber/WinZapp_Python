@@ -4,6 +4,7 @@ Bu sürüm 3.0.0.0 üzerine düzeltmeler getirir.
 
 YENİLİKLER
 
+- Arşivlenmiş sohbetler: arşivlenmiş sohbetlerdeki mesajlar artık, sohbet sessize alınmadıkça, telefonda olduğu gibi diğerleri gibi bildirim veriyor. Ayarlar > Genel > Bildirimler altındaki "Arşivlenmiş sohbet bildirimleri" ile yalnızca arşivlenmiş paneli seçiliyken veya son açılan sohbet arşivlenmişse bildirim almayı ya da hiç bildirim almamayı da seçebilirsiniz.
 - Botlarla sohbetler (Meta AI ve diğerleri): Sohbet bilgisi içindeki "Sohbeti yeniden adlandır" (Alt+A) düğmesi sohbete istediğiniz adı verir. Ad yalnızca bu bilgisayarda kalır; telefonda hiçbir şey değişmez. Özgün ada dönmek için alanı boş bırakın.
 - Ayarlar (issue 1203): Döküm sekmesinde sesli mesajların otomatik dökümü artık üç seçenekli tek bir liste: Yok, Whisper ile yerel veya yapay zekâ sağlayıcılarıyla çevrimiçi. Birini seçmek diğerini kapatır ve her yaştaki mesajı dökme seçeneği yalnızca yerel için kalır.
 - Ayarlar (issue 1203): "Hesap değiştirirken yapılacak işlem" grubu artık "(tüm hesaplar)" ibaresini taşıyor; çünkü yalnızca açık hesabı değil, tüm WinZapp kurulumunu etkiler.

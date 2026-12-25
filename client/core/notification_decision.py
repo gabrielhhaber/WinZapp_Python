@@ -106,7 +106,7 @@ def is_stale(timestamp, connected_at: float, now: float) -> bool:
         return False
 
 
-def background_silence(*, muted: bool, priority: bool, archived: bool):
+def background_silence(*, muted: bool, priority: bool, archived_silenced: bool):
     """Why a message, with the window not in front, stays silent for its chat.
 
     A muted chat is never "open" from here, and a reply or mention still gets
@@ -116,17 +116,17 @@ def background_silence(*, muted: bool, priority: bool, archived: bool):
     """
     if muted and not priority:
         return MUTED
-    if archived:
+    if archived_silenced:
         return ARCHIVED
     return None
 
 
 def foreground_silence(*, muted: bool, priority: bool, is_current_chat: bool,
-                       archived_stays_silent: bool):
+                       archived_silenced: bool):
     """Why a message stays silent while the window is in front, or None."""
     if muted and not priority and not is_current_chat:
         return MUTED
-    if archived_stays_silent:
+    if archived_silenced:
         return ARCHIVED
     return None
 
@@ -173,15 +173,16 @@ def redelivery_is_news(existing: dict, incoming: dict, now: float) -> bool:
     return bool(timestamp) and now - timestamp <= STALE_AFTER_SECONDS
 
 
-def alert_silence(*, window_active: bool, muted: bool, locked: bool, archived: bool,
-                  is_current_chat: bool, archived_stays_silent: bool,
+def alert_silence(*, window_active: bool, muted: bool, locked: bool,
+                  is_current_chat: bool, archived_silenced: bool,
                   keep_muted_silent: bool):
     """Why an edit or a reaction stays silent for its chat, or None.
 
     One rule for both: they are about something that is already in a chat the
     user has, so a muted chat stays silent (when "keep muted chats silent" is
     on, wherever it is), a locked chat says nothing unless it is the open one
-    (nothing about it may leak), and an archived one follows the panel rule.
+    (nothing about it may leak), and an archived one follows the Settings
+    choice (core/archived_notifications.py).
     Unlike a new message there is no reply or mention that breaks through.
     """
     if muted and keep_muted_silent:
@@ -191,12 +192,12 @@ def alert_silence(*, window_active: bool, muted: bool, locked: bool, archived: b
             return MUTED
         if locked and not is_current_chat:
             return LOCKED
-        return ARCHIVED if archived and archived_stays_silent else None
+        return ARCHIVED if archived_silenced else None
     if muted:
         return MUTED
     if locked:
         return LOCKED
-    return ARCHIVED if archived else None
+    return ARCHIVED if archived_silenced else None
 
 
 def carry_over_decided(new_msgs, old_msgs) -> int:

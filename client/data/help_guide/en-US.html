@@ -473,7 +473,7 @@
 <p>In the chat lists (regular, archived and locked), Esc clears the search and the filters, and the screen reader says "Filters cleared". With chats selected, the first Esc only deselects and the second clears the search and the filters. The option "Esc clears the search and the filters in a list of chats" can be turned off in Settings &gt; Interface &gt; Chats. Esc also clears the search and the filters from the filters, the search and the other controls of the chat panel; inside an open chat, Esc still closes the chat or deselects the messages first.</p>
 
 <h3>Archived chats</h3>
-<p>Alt+4 opens the archived chats. They have their own search (Ctrl+F), the same selection and the same actions. An archived chat is not announced aloud when a new message arrives while the archived list is off screen. With Neonize, if WhatsApp's "Keep chats archived" option is off, an archived chat goes back to the chat list when a new message arrives, as on the phone.</p>
+<p>Alt+4 opens the archived chats. They have their own search (Ctrl+F), the same selection and the same actions. An archived chat announces new messages like any other, unless it is muted, as on the phone. In Settings &gt; General &gt; Notifications, "Archived chat notifications" offers: "Notify unless muted" (default), "Notify only while the archived list is selected or the last opened chat is archived" and "Never notify". The conversation open on screen is still read out in all three. With Neonize, if WhatsApp's "Keep chats archived" option is off, an archived chat goes back to the chat list when a new message arrives, as on the phone.</p>
 
   </section>
 
@@ -2125,6 +2125,7 @@
   <tr><td class="field-name">3.1.0.0</td><td>Neonize: when the bridge's port is taken, for example by another open copy of WinZapp, the bridge now starts on the next free port and WinZapp connects normally.</td></tr>
   <tr><td class="field-name">3.1.0.0</td><td>Channels: when you paste or type a link into an update of a channel you administer, WinZapp now generates the link preview, as in chats, with the "Remove link preview" button.</td></tr>
   <tr><td class="field-name">3.1.0.0</td><td>Transcription (issue 1386): on computers with an NVIDIA card, the card no longer stays powered on, with the fans running, until you close WinZapp. The card check made before transcribing now runs in a separate process that ends right after. After transcribing on the card itself with faster-whisper, or translating on it with a local model, it still stays on until you close WinZapp.</td></tr>
+  <tr><td class="field-name">3.1.0.0</td><td>Archived chats: messages in archived chats now notify like any other, unless the chat is muted, as on the phone. In Settings &gt; General &gt; Notifications, "Archived chat notifications" also lets you notify only while the archived list is selected or the last opened chat is archived, or never notify.</td></tr>
 </table>
 
   </section>

@@ -2,6 +2,9 @@ import os
 import sys
 import wx
 from ui.optional_button import OptionalButton
+from core.archived_notifications import (
+    MODES as ARCHIVED_MODES, SETTING_KEY as ARCHIVED_SETTING_KEY, archived_notifications_mode,
+)
 from core.chat_row_text import AFTER as UNREAD_AFTER, BEFORE as UNREAD_BEFORE
 from core.link_preview_reading import (
     STYLE_LABEL_KEYS as LINK_PREVIEW_STYLE_LABEL_KEYS,
@@ -264,6 +267,13 @@ NOTIFICATION_CONTENT_LABEL_KEYS = (
 GROUP_TOAST_ORDER_LABEL_KEYS = (
     "group_toast_order_participant",
     "group_toast_order_group",
+)
+
+#: In the order of core.archived_notifications.MODES.
+ARCHIVED_NOTIFICATION_LABEL_KEYS = (
+    "archived_notifications_unmuted",
+    "archived_notifications_when_in_use",
+    "archived_notifications_never",
 )
 
 
@@ -773,6 +783,17 @@ class SettingsDialog(LazyUnitsMixin, InputDeviceChoicesMixin, ShortcutsTabMixin,
             self._notifications_page, label=i18n.t("keep_muted_chats_silent_when_open_label")
         )
         notif_sizer.Add(self._keep_muted_silent_check, 0, wx.ALL, 8)
+
+        # Archived chats (core/archived_notifications.py). Sounds and speech
+        # in the app follow it too, so it stays enabled with notifications off.
+        self._archived_notifications_radio = wx.RadioBox(
+            self._notifications_page,
+            label=i18n.t("archived_notifications_label"),
+            choices=[i18n.t(key) for key in ARCHIVED_NOTIFICATION_LABEL_KEYS],
+            majorDimension=1,
+            style=wx.RA_SPECIFY_COLS,
+        )
+        notif_sizer.Add(self._archived_notifications_radio, 0, wx.EXPAND | wx.ALL, 8)
 
         # Someone else's edit of a message (core/edit_alerts.py): spoken with
         # the window active, notified with it in the background. Each
@@ -2738,6 +2759,8 @@ class SettingsDialog(LazyUnitsMixin, InputDeviceChoicesMixin, ShortcutsTabMixin,
         )
         if wanted(unit, "notifications"):
             self._keep_muted_silent_check.SetValue(keep_muted_silent)
+            self._archived_notifications_radio.SetSelection(ARCHIVED_MODES.index(
+                archived_notifications_mode(self.main_window.settings)))
             self._announce_edits_check.SetValue(announce_edits is True)
             self._notify_edits_check.SetValue(notify_edits is True)
             self._notify_reactions_check.SetValue(notify_reactions is not False)
@@ -4747,6 +4770,9 @@ class SettingsDialog(LazyUnitsMixin, InputDeviceChoicesMixin, ShortcutsTabMixin,
             self.main_window.settings.setdefault("general", {})["keep_muted_chats_silent_when_open"] = (
                 self._keep_muted_silent_check.GetValue()
             )
+            self.main_window.settings.setdefault("general", {})[ARCHIVED_SETTING_KEY] = (
+                ARCHIVED_MODES[self._archived_notifications_radio.GetSelection()]
+            )
             self.main_window.settings.setdefault("general", {})["announce_edited_messages"] = (
                 self._announce_edits_check.GetValue()
             )
@@ -5230,6 +5256,9 @@ class SettingsDialog(LazyUnitsMixin, InputDeviceChoicesMixin, ShortcutsTabMixin,
             self._relabel_neteq_component_button()
         if ready(self, "notifications"):
             self._keep_muted_silent_check.SetLabel(i18n.t("keep_muted_chats_silent_when_open_label"))
+            self._archived_notifications_radio.SetLabel(i18n.t("archived_notifications_label"))
+            for _i, _key in enumerate(ARCHIVED_NOTIFICATION_LABEL_KEYS):
+                self._archived_notifications_radio.SetItemLabel(_i, i18n.t(_key))
             self._announce_edits_check.SetLabel(i18n.t("announce_edited_messages_label"))
             self._notify_edits_check.SetLabel(i18n.t("notify_edited_messages_label"))
             self._notify_reactions_check.SetLabel(i18n.t("notify_reactions_label"))

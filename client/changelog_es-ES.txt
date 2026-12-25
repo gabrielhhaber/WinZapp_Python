@@ -4,6 +4,7 @@ Esta versión trae correcciones sobre la 3.0.0.0.
 
 NOVEDADES
 
+- Chats archivados: los mensajes de chats archivados ahora notifican como los demás, salvo si el chat está silenciado, como en el teléfono. En Ajustes > General > Notificaciones, "Notificaciones de chats archivados" también permite notificar solo con el panel de archivados seleccionado o si el último chat abierto es un chat archivado, o no notificar nunca.
 - Chats con bots (Meta AI y otros): en Datos del chat, el botón "Cambiar nombre del chat" (Alt+N) pone al chat el nombre que quieras. El nombre solo se guarda en este ordenador; en el teléfono no cambia nada. Deja el campo en blanco para volver al nombre original.
 - Ajustes (issue 1203): en la pestaña Transcripción, la transcripción automática de mensajes de voz es ahora una única lista con tres opciones: Ninguna, Local con Whisper u Online con los proveedores de IA. Elegir una desactiva la otra y transcribir mensajes de cualquier antigüedad sigue siendo solo local.
 - Ajustes (issue 1203): el grupo "Al cambiar de cuenta, qué hacer" ahora indica "(todas las cuentas)", porque vale para toda la instalación de WinZapp y no solo para la cuenta abierta.

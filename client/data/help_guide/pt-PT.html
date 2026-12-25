@@ -473,7 +473,7 @@
 <p>Nas listas de conversas (normal, arquivadas e bloqueadas), o Esc limpa a pesquisa e os filtros, e o leitor de ecrã diz "Filtros limpos". Com conversas marcadas, o primeiro Esc só desmarca e o segundo limpa a pesquisa e os filtros. A opção "Esc limpa a pesquisa e os filtros numa lista de conversas" pode ser desligada em Definições &gt; Interface &gt; Conversas. O Esc também limpa a pesquisa e os filtros a partir dos filtros, da pesquisa e dos restantes controlos do painel de conversas; dentro de uma conversa aberta, o Esc continua a fechar a conversa ou a desmarcar as mensagens primeiro.</p>
 
 <h3>Conversas arquivadas</h3>
-<p>Alt+4 abre as arquivadas. Elas têm pesquisa própria (Ctrl+F), a mesma seleção e as mesmas ações. Uma conversa arquivada não é anunciada em voz alta quando chega mensagem nova com a lista de arquivadas fora do ecrã. Com o Neonize, se a opção do WhatsApp "Manter conversas arquivadas" estiver desligada, uma conversa arquivada volta à lista de conversas quando chega uma mensagem nova, como no telemóvel.</p>
+<p>Alt+4 abre as arquivadas. Elas têm pesquisa própria (Ctrl+F), a mesma seleção e as mesmas ações. Uma conversa arquivada avisa a chegada de mensagem como as restantes, a menos que esteja silenciada, como no telemóvel. Em Definições &gt; Geral &gt; Notificações, "Notificações de conversas arquivadas" oferece: "Notificar, a menos que esteja silenciada" (predefinição), "Notificar apenas com o painel de arquivadas selecionado ou quando a última conversa aberta for arquivada" e "Nunca notificar". A conversa aberta no ecrã continua a ser lida nas três opções. Com o Neonize, se a opção do WhatsApp "Manter conversas arquivadas" estiver desligada, uma conversa arquivada volta à lista de conversas quando chega uma mensagem nova, como no telemóvel.</p>
 
   </section>
 
@@ -2125,6 +2125,7 @@
   <tr><td class="field-name">3.1.0.0</td><td>Neonize: com a porta da ponte ocupada, por exemplo por outra cópia do WinZapp aberta, a ponte passa a ser iniciada na porta livre seguinte e o WinZapp liga-se normalmente.</td></tr>
   <tr><td class="field-name">3.1.0.0</td><td>Canais: ao colar ou escrever uma ligação numa atualização de um canal que administra, o WinZapp gera agora a pré-visualização da ligação, como nas conversas, com o botão "Remover pré-visualização do link".</td></tr>
   <tr><td class="field-name">3.1.0.0</td><td>Transcrição (issue 1386): em computadores com placa NVIDIA, a placa já não fica ligada, com as ventoinhas a rodar, até fechar o WinZapp. A verificação da placa feita antes de transcrever corre agora num processo separado que termina logo a seguir. Ao transcrever na própria placa com o faster-whisper ou ao traduzir nela com um modelo local, a placa ainda fica ligada até fechar o WinZapp.</td></tr>
+  <tr><td class="field-name">3.1.0.0</td><td>Conversas arquivadas: as mensagens de conversas arquivadas agora notificam como as restantes, a menos que a conversa esteja silenciada, como no telemóvel. Em Definições &gt; Geral &gt; Notificações, "Notificações de conversas arquivadas" permite também notificar apenas com o painel de arquivadas selecionado ou quando a última conversa aberta for arquivada, ou nunca notificar.</td></tr>
 </table>
 
   </section>
