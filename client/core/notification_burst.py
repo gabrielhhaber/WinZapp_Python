@@ -8,8 +8,8 @@ reported as the notification sound repeating more than ten times in a row
 The limiter counts every *attempt*, refused ones included. So one chat's burst
 gets its first ``limit`` notifications and then stays quiet until its arrivals
 slow down, instead of clicking three times a second for as long as it lasts.
-A burst spread over many chats is stopped by the number of different chats seen
-(the crowd, below). Nothing else is lost: the messages are stored, counted as
+A burst spread over several chats is stopped by how many messages of one kind
+of chat keep arriving (the crowd, below). Nothing else is lost: the messages are stored, counted as
 unread and shown in the chat list.
 """
 
@@ -47,16 +47,16 @@ REFUSED = "refused"
 #: the sound ceiling is reached: a reconnect handing over a hundred chats still
 #: stays a score of banners, and the rest are in the list as unread.
 BANNER_ONLY_CEILING = BURST_LIMIT_MAX
-#: A kind of chat is crowded while more different chats than this wrote within
-#: CROWD_WINDOW_SECONDS: the larger of CROWD_CHATS_MIN and CROWD_FACTOR times
-#: the limit. A one-second window cannot see a flood spread thinly over many
-#: chats (60 chats at 16 messages a second look like 60 quiet ones).
+#: A kind of chat is crowded while more messages of it than this arrived within
+#: CROWD_WINDOW_SECONDS without a quiet window between them: the larger of
+#: CROWD_MIN and CROWD_FACTOR times the limit, from CROWD_CHATS chats or more:
+#: one or two busy conversations are never a crowd (each already has its own
+#: limit). Only messages within their chat's limit are counted. A per-second window cannot see this: 8 or 60 chats at 16 messages a second
+#: each stay under their own limit.
 CROWD_WINDOW_SECONDS = 10.0
-CROWD_CHATS_MIN = 9
-CROWD_FACTOR = 3
-#: Silent banners a crowded kind of chat still gets per CROWD_WINDOW_SECONDS,
-#: as a multiple of the per-chat limit.
-CROWD_BANNER_FACTOR = 2
+CROWD_MIN = 15
+CROWD_FACTOR = 5
+CROWD_CHATS = 3
 
 
 class NotificationBurstLimiter:
@@ -74,16 +74,15 @@ class NotificationBurstLimiter:
       other chats did, up to ``FIRST_NOTICE_FACTOR`` times the limit of such chats in that window, so a
       chat that rarely writes is never starved;
     - nothing exceeds ``GLOBAL_FACTOR + FIRST_NOTICE_FACTOR`` times the limit in
-      all for one kind of chat (15 a second with the default of 3, counted
-      apart for groups and private chats), the most a flood over many chats
-      can make; a first notice refused at the ceiling still counts as an
-      attempt of its chat;
+      all for one kind of chat in one window (15 with the default of 3, counted
+      apart for groups and private chats); a first notice refused at the ceiling
+      still counts as an attempt of its chat;
     - the second and later ones of any chat also share ``GLOBAL_FACTOR`` times the
       limit in all, counted for the ones let through only;
     - while a kind of chat is crowded (see CROWD_WINDOW_SECONDS) nothing of
-      that kind sounds or speaks, and only a few silent banners come, until
-      fewer chats are writing. Counted in chats, so one busy chat alone never
-      makes a crowd.
+      that kind sounds or speaks; chats still get a silent banner, one each, up
+      to BANNER_ONLY_CEILING in CROWD_WINDOW_SECONDS. It ends once a whole
+      window passes with no message of that kind, or they arrive slowly enough.
     """
 
     def __init__(self, limit: int = BURST_LIMIT,
@@ -96,7 +95,7 @@ class NotificationBurstLimiter:
         self._pools = {}                 # kind -> {"granted", "firsts", "banners"} deques
         self._refusing = set()
         self._banner_only = {}           # chat -> when it was given only a silent banner
-        self._crowd = {}                 # kind -> OrderedDict(chat -> last attempt)
+        self._crowd = {}                 # kind -> deque of recent (time, chat)
         self._crowd_banners = {}         # kind -> deque of (time, chat)
         self.set_limit(limit)
 
@@ -124,23 +123,31 @@ class NotificationBurstLimiter:
             self._refusing.discard(oldest)
             self._banner_only.pop(oldest, None)
 
-    def _crowded(self, kind: str, chat: str, now: float) -> bool:
-        seen = self._crowd.setdefault(kind, OrderedDict())
-        seen[chat] = now
-        seen.move_to_end(chat)
-        while seen and (now - next(iter(seen.values())) >= CROWD_WINDOW_SECONDS
-                        or len(seen) > MAX_TRACKED_CHATS):
-            seen.popitem(last=False)
-        return len(seen) > max(CROWD_CHATS_MIN, self.limit * CROWD_FACTOR)
+    def _crowded(self, kind: str, chat: str, counted: bool, now: float) -> bool:
+        arrivals = self._crowd.setdefault(kind, deque())
+        if arrivals and now - arrivals[-1][0] >= self.window:
+            arrivals.clear()                     # it went quiet: the crowd ended
+            self._crowd_banners.pop(kind, None)
+        if counted:
+            arrivals.append((now, chat))
+        threshold = max(CROWD_MIN, self.limit * CROWD_FACTOR)
+        while arrivals and (now - arrivals[0][0] >= CROWD_WINDOW_SECONDS
+                            or len(arrivals) > threshold + 1):
+            arrivals.popleft()
+        return (len(arrivals) > threshold
+                and len({who for _, who in arrivals}) >= CROWD_CHATS)
 
-    def _crowd_verdict(self, kind: str, chat: str, now: float) -> str:
-        banners = self._crowd_banners.setdefault(kind, deque())
+    def _silent_banners(self, kind: str, now: float) -> deque:
+        """(time, chat) of the kind's silent banners of the last crowd window."""
+        banners = self._crowd_banners.setdefault(kind, deque(maxlen=BANNER_ONLY_CEILING))
         while banners and now - banners[0][0] >= CROWD_WINDOW_SECONDS:
             banners.popleft()
-        if (len(banners) >= self.limit * CROWD_BANNER_FACTOR
-                or any(shown == chat for _, shown in banners)):
+        return banners
+
+    def _crowd_verdict(self, kind: str, chat: str, now: float) -> str:
+        banners = self._silent_banners(kind, now)
+        if len(banners) >= BANNER_ONLY_CEILING or any(shown == chat for _, shown in banners):
             return REFUSED
-        banners.append((now, chat))
         return BANNER_ONLY
 
     def allow(self, chat: str = "") -> bool:
@@ -167,7 +174,7 @@ class NotificationBurstLimiter:
         kind = "group" if str(chat).endswith("@g.us") else "direct"
         pool = self._pools.setdefault(
             kind, {"granted": deque(), "firsts": deque(), "banners": deque()})
-        crowded = self._crowded(kind, chat, now)
+        crowded = self._crowded(kind, chat, within_chat, now)
         since = self._banner_only.get(chat)
         if since is not None and now - since >= self.window:
             del self._banner_only[chat]          # the mark lasts its window only
@@ -194,6 +201,7 @@ class NotificationBurstLimiter:
         elif len(pool["granted"]) < self.limit * GLOBAL_FACTOR:
             verdict = FULL
         if verdict == BANNER_ONLY:
+            self._silent_banners(kind, now).append((now, chat))
             self._banner_only.setdefault(chat, now)
         else:
             self._banner_only.pop(chat, None)

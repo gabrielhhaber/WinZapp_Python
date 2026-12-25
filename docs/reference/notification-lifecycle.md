@@ -88,17 +88,19 @@ the configured number per second (default 3, refused attempts counted). The
 first notification of a chat in a window is held back by no other chat, up to
 twice the limit of such chats, and everything together stays under five times
 the limit. Past that, a chat that has not yet been announced in the second still
-gets its banner, silent (no sound, no speech), up to twenty a second; only after
+gets its banner, silent (no sound, no speech), up to twenty a second (in a
+crowd, below, twenty in ten seconds); only after
 that is a notification refused. Groups and private chats have separate
 allowances, so a hundred busy groups never use up what a private message is
 owed. Only the chats seen in the last second are remembered (at most 256).
 
-A one-second window cannot see a flood spread thinly over many chats (60 chats
-at 16 messages a second each look quiet), so a kind of chat is also *crowded*
-while more than 9 different chats (or three times the limit, if larger) wrote
-in the last ten seconds. A crowded kind makes no sound or speech and gets at
-most twice the limit of silent banners per ten seconds, one per chat. It ends
-when fewer chats are writing; one busy chat alone never makes a crowd. A silent
+A one-second window cannot see a flood spread over several chats (8 or 60 of
+them at 16 messages a second each stay under their own limit), so a kind of chat
+is also *crowded* while more than 15 of its messages (or five times the limit,
+if larger), from three chats or more, arrived in the last ten seconds with no
+quiet second between them. Only messages within their chat's own limit count,
+and one or two busy conversations are never a crowd. A crowded kind makes no sound or speech, the open chat included;
+chats get one silent banner each, up to twenty in ten seconds. A silent
 banner mark lasts one second, and its follow-up banners count against the
 ceiling. Every
 message is stored and counted, and a refused notification is `BURST_LIMIT` in the

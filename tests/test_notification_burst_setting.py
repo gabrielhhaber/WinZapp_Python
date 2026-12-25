@@ -8,7 +8,7 @@ from types import SimpleNamespace
 import pytest
 
 from core.notification_burst import (
-    BURST_LIMIT, BURST_LIMIT_MAX, BURST_LIMIT_MIN, CROWD_CHATS_MIN,
+    BANNER_ONLY_CEILING, BURST_LIMIT, BURST_LIMIT_MAX, BURST_LIMIT_MIN, CROWD_MIN,
     CROWD_WINDOW_SECONDS, SETTINGS_KEY,
     NotificationBurstLimiter, burst_limit, notification_allowed,
 )
@@ -85,8 +85,8 @@ def test_a_flood_spread_thinly_over_many_chats_stays_bounded():
     # 212 notifications in 13 s, over 60 chats: each chat is under its own limit.
     now = [0.0]
     verdicts = _flood(NotificationBurstLimiter(clock=lambda: now[0]), now, 60, 212 / 13, 13)
-    assert verdicts.count("full") <= 2 * CROWD_CHATS_MIN
-    assert verdicts.count("banner_only") <= 32
+    assert verdicts.count("full") <= 2 * CROWD_MIN
+    assert verdicts.count("banner_only") <= 4 * BANNER_ONLY_CEILING   # 2 kinds, 13 s
     assert set(verdicts[60:]) <= {"refused", "banner_only"}
 
 
@@ -125,3 +125,28 @@ def test_a_silent_banner_does_not_keep_a_chat_silent_after_its_window():
         now[0] = step * 0.7
         answers.append(limiter.decide("x@s.whatsapp.net"))
     assert answers[1:] == ["full"] * 4
+
+
+@pytest.mark.parametrize("chats", [6, 8, 9, 12, 18])
+@pytest.mark.parametrize("kinds", [("g.us",), ("s.whatsapp.net",)])
+def test_a_long_flood_over_a_few_chats_goes_quiet(chats, kinds):
+    now = [0.0]
+    verdicts = _flood(NotificationBurstLimiter(clock=lambda: now[0]), now, chats, 16, 60,
+                      kinds=kinds)
+    assert verdicts.count("full") <= CROWD_MIN
+    assert set(verdicts[100:]) <= {"refused", "banner_only"}
+
+
+def test_nine_groups_writing_once_a_second_each_go_quiet():
+    now = [0.0]
+    verdicts = _flood(NotificationBurstLimiter(clock=lambda: now[0]), now, 9, 9, 600,
+                      kinds=("g.us",))
+    assert verdicts.count("full") <= CROWD_MIN
+
+
+@pytest.mark.parametrize("chats", [1, 2])
+def test_one_or_two_busy_conversations_are_not_a_crowd(chats):
+    now = [0.0]
+    verdicts = _flood(NotificationBurstLimiter(clock=lambda: now[0]), now, chats,
+                      2 * chats, 60, kinds=("s.whatsapp.net",))
+    assert set(verdicts) == {"full"}

@@ -4,7 +4,8 @@ The virtual buffer's background announcements (issue #1037). While it is on
 and WinZapp is in the background, an incoming message is spoken and sounded
 as it would be with the window in front (open chat vs other chat, Settings >
 Speech honoured), instead of leaving it to a Windows toast. It keeps the
-rules of a toast: silent during Windows Do Not Disturb, and only as much as
+rules of a toast: no sound or speech during Windows Do Not Disturb (the toast,
+when asked for, is left to Windows), and only as much as
 Settings > General > Notifications > Background
 notification content allows ("New message from X"
 without the text, or the sound alone). Key answers are always spoken. The Cycle speech
