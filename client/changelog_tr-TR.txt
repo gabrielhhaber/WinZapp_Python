@@ -344,6 +344,7 @@ DÜZELTMELER
 - Güncellemeler: WinZapp bir güncellemeyi yüklerken Windows Defender truva atı uyarısı verebiliyordu, çünkü yükleme ve çıkışta yüklenen güncelleme bildirimi gizli PowerShell betikleri kullanıyordu. Artık ikisini de WinZapp'in kendi küçük programı, PowerShell olmadan yapıyor.
 - Grup aramaları (Neonize, issue 1378): WhatsApp hangi grup olduğunu belirtmeden bir grup aramasına davet ettiğinde, arama onu başlatan kişiden gelen özel bir arama gibi çalıyordu. Artık WinZapp grubu öğrenir öğrenmez arama uyarısı ve penceresi grubun adını gösteriyor ve sesli olarak söylüyor.
 - Kanallar: yönettiğiniz bir kanalın güncellemesine bağlantı yapıştırdığınızda veya yazdığınızda, WinZapp artık sohbetlerdeki gibi bağlantı önizlemesini oluşturur ve "Bağlantı önizlemesini kaldır" düğmesini gösterir.
+- Telefon numarasıyla eşleştirme (Neonize): eşleştirme sırasında telefon yeni bir kod istediğinde WinZapp yeni kodu pencerede gösterir; ses çalar ve ekran okuyucu duyurur. Önceden eski kod ekranda kalıyordu ama artık çalışmıyordu.
 
 V3.0.1.0
 

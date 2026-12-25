@@ -272,6 +272,7 @@
     "995903b2120c": "Neonize: depois de a sessão ser reiniciada, a conexão podia cair sozinha alguns ",
     "fbdb88eb0d8a": "Atualizações: o Windows Defender podia acusar um cavalo de Troia enquanto o WinZ",
     "6e2aa2ac317c": "Ligações em grupo (Neonize, issue 1378): quando o WhatsApp convidava para uma li",
-    "a3b637d027c7": "Canais: ao colar ou digitar um link numa atualização de um canal que você admini"
+    "a3b637d027c7": "Canais: ao colar ou digitar um link numa atualização de um canal que você admini",
+    "b1e59e2a0fc4": "Pareamento por número (Neonize): quando o celular pede um código novo durante o "
   }
 }

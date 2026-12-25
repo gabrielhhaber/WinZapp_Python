@@ -344,6 +344,7 @@ CORRECCIONES
 - Actualizaciones: Windows Defender podía detectar un troyano mientras WinZapp instalaba una actualización, porque la instalación y el aviso de actualización instalada al salir usaban scripts ocultos de PowerShell. Ahora los dos los hace un pequeño programa del propio WinZapp, sin PowerShell.
 - Llamadas de grupo (Neonize, issue 1378): cuando WhatsApp invitaba a una llamada de grupo sin indicar de qué grupo era, sonaba como una llamada privada de quien la había iniciado. Ahora, en cuanto WinZapp averigua el grupo, el aviso y la ventana de la llamada muestran y anuncian su nombre.
 - Canales: al pegar o escribir un enlace en una novedad de un canal que administras, WinZapp ahora genera la vista previa del enlace, como en los chats, con el botón "Eliminar vista previa del enlace".
+- Emparejamiento por número (Neonize): cuando el teléfono pide un código nuevo durante el emparejamiento, WinZapp muestra el código nuevo en la ventana, con el sonido y el aviso del lector de pantalla. Antes, el código antiguo seguía en pantalla, pero ya no servía.
 
 V3.0.1.0
 
