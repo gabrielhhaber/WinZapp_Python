@@ -603,6 +603,21 @@ def device_reason_i18n_key(reason) -> str:
 def probe_hardware() -> HardwareProbe:
     """Ask the machine what it has. Never raises; unknown fields stay None.
 
+    On Windows the asking happens in a short-lived child process: done here, it
+    would keep an NVIDIA card awake until WinZapp is closed (probe_worker).
+    """
+    if not sys.platform.startswith("win"):
+        return measure_hardware()
+    from core.transcription import probe_worker
+    return probe_worker.probe()
+
+
+def measure_hardware() -> HardwareProbe:
+    """probe_hardware()'s measurement, in this process.
+
+    It initialises the CUDA driver for as long as the process lives: WinZapp's
+    own process calls probe_hardware() instead.
+
     Three independent questions, each allowed to fail on its own:
 
     * how many CUDA devices CTranslate2 can drive — ctranslate2 may be missing

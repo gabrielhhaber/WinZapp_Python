@@ -456,7 +456,7 @@ class TestTheProbeAsksCTranslate2:
 
     def test_the_processor_only_when_no_card_was_counted(self, monkeypatch, no_driver):
         asked = self._fake(monkeypatch, 0, lambda d: {"int8", "float32"})
-        probe = device.probe_hardware()
+        probe = device.measure_hardware()
         assert asked == [device.DEVICE_CPU]
         assert probe.cpu_compute_types == ("float32", "int8")
         assert probe.cuda_compute_types is None
@@ -464,7 +464,7 @@ class TestTheProbeAsksCTranslate2:
     def test_both_when_a_card_was_counted(self, monkeypatch, no_driver):
         self._fake(monkeypatch, 1, lambda d: {"float16", "float32"} if d == "cuda"
                    else {"int8"})
-        probe = device.probe_hardware()
+        probe = device.measure_hardware()
         assert probe.cpu_compute_types == ("int8",)
         assert probe.cuda_compute_types == ("float16", "float32")
 
@@ -473,7 +473,7 @@ class TestTheProbeAsksCTranslate2:
             raise RuntimeError("cuda said no")
 
         self._fake(monkeypatch, 1, _boom)
-        probe = device.probe_hardware()
+        probe = device.measure_hardware()
         assert probe.cpu_compute_types is None and probe.cuda_compute_types is None
         assert "cuda said no" in probe.driver_error
         # Never the driver-fault field: the card was described fine.
