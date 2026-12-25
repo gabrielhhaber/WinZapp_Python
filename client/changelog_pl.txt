@@ -343,6 +343,7 @@ POPRAWKI
 - Neonize: po ponownym uruchomieniu sesji połączenie mogło samo zerwać się kilka minut później, a WinZapp co kilka minut ponownie odświeżał czaty. Nowa sesja nie jest już zamykana przez tę, która została zakończona.
 - Aktualizacje: Windows Defender mógł zgłaszać trojana podczas instalowania aktualizacji przez WinZapp, ponieważ instalacja i powiadomienie o aktualizacji zainstalowanej przy zamykaniu korzystały z ukrytych skryptów PowerShell. Teraz oba zadania wykonuje mały program samego WinZapp, bez PowerShell.
 - Połączenia grupowe (Neonize, issue 1378): gdy WhatsApp zapraszał do połączenia grupowego bez wskazania grupy, dzwoniło ono jak prywatne połączenie od osoby, która je rozpoczęła. Teraz, gdy tylko WinZapp ustali grupę, powiadomienie i okno połączenia pokazują i odczytują jej nazwę.
+- Kanały: po wklejeniu lub wpisaniu linku w aktualizacji kanału, którym administrujesz, WinZapp tworzy teraz podgląd linku, tak jak w czatach, z przyciskiem „Usuń podgląd linku”.
 
 V3.0.1.0
 

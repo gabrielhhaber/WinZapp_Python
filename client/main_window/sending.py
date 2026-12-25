@@ -499,9 +499,9 @@ class SendingMixin:
         logging.info("[send_text_message] destination resolved to %s (isLid=%s)", remote_jid, is_lid_target)
         is_channel = remote_jid.endswith("@newsletter")
         if is_channel:
-            # A channel update is plain text: WhatsApp has no quote, mention or
-            # link card there (wa-js sends a channel "chat" message only).
-            quoted, mentioned_jids, link_preview = None, None, None
+            # A channel update has no quote or mention; its link card goes
+            # as in any other chat.
+            quoted, mentioned_jids = None, None
 
         headers = {
             "Authorization": f"Bearer {self.token}",
