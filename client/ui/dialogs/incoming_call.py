@@ -236,12 +236,6 @@ class IncomingCallDialog(wx.Dialog):
             except Exception:
                 pass
 
-    def update_message(self, message: str):
-        """The ringing call's text changed (a group named after it began)."""
-        self._message.SetLabel(message)
-        self._message.SetName(message)
-        self.Fit()
-
     def close_from_call_lifecycle(self):
         """Close without reporting a user dismissal back to the owner."""
         if self._closing:

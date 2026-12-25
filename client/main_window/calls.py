@@ -17,6 +17,7 @@ from main_window.call_translation import stop_call_translation
 from main_window.call_captions import stop_call_captions
 from urllib.parse import quote as _url_quote
 from core.call_logic import (
+    incoming_call_announcement,
     active_call_label_key,
     engine_refuses_call,
     incoming_call_can_answer,
@@ -2673,18 +2674,14 @@ class CallsMixin:
             )
         if is_group:
             caller_name = self._group_display_name(group_jid)
-            message = self.i18n.t("incoming_group_call_announcement").format(name=caller_name)
         else:
             # Keep the proven one-to-one call path unchanged: peerJid is the
             # caller and resolves through the existing contact-name machinery.
             caller_name = self._preview_sender_from_jid(peer_jid) if peer_jid else ""
             if not caller_name:
                 caller_name = self.i18n.t("unknown_contact")
-            announcement_key = (
-                "incoming_video_call_announcement" if event.get("isVideo")
-                else "incoming_call_announcement"
-            )
-            message = self.i18n.t(announcement_key).format(name=caller_name)
+        message = incoming_call_announcement(
+            self.i18n, caller_name, is_group=is_group, is_video=bool(event.get("isVideo")))
         self._active_incoming_calls[identity] = peer_jid
         self._incoming_call_details[identity] = {
             "call_id": call_id,

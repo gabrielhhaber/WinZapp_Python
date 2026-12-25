@@ -989,13 +989,6 @@ def test_terminal_callstate_of_another_call_leaves_the_ring_alone():
     assert stub.announcements == []
 
 
-class _RenamedDialog(_Dialog):
-    message = ""
-
-    def update_message(self, message):
-        self.message = message
-
-
 def _ringing_private_call(monkeypatch):
     """A group call invited without its group: it rings as the caller's."""
     main = _MainStub()
@@ -1016,13 +1009,13 @@ _NAMED = {"event": "group_named", "state": "INCOMING_RING", "id": "C1",
 
 def test_a_ringing_call_takes_the_group_named_after_it(monkeypatch):
     main = _ringing_private_call(monkeypatch)
-    dialog = main._incoming_call_dialogs["C1"] = _RenamedDialog()
+    dialog = main._incoming_call_dialogs["C1"] = _Dialog()
     main.on_incoming_call_event(dict(_NAMED))
 
     details = main._incoming_call_details["C1"]
     assert details["is_group"] and details["group_jid"] == "1203@g.us"
     assert details["name"] == "Devs"
-    assert dialog.message == "Chamada em grupo recebida no grupo Devs."
+    assert dialog.refreshed_messages == ["Chamada em grupo recebida no grupo Devs."]
     assert main.announcements[-1] == ("Chamada em grupo recebida no grupo Devs.", False)
     assert main.call_incoming_sound.play_calls == 1
     # Sent twice (or the group already known): nothing more is said.
@@ -1040,3 +1033,11 @@ def test_a_late_group_name_never_starts_a_ring_again(monkeypatch):
     assert main._active_incoming_calls == {}
     assert len(main.announcements) == spoken
     assert main.call_incoming_sound.play_calls == 1
+
+
+def test_a_language_switch_keeps_a_group_call_worded_as_one(monkeypatch):
+    main = _ringing_private_call(monkeypatch)
+    main.on_incoming_call_event(dict(_NAMED))
+    main._refresh_call_language_surfaces()
+
+    assert main.incoming_call_label.text == "Chamada em grupo recebida no grupo Devs."

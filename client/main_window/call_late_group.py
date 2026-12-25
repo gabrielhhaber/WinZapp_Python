@@ -7,6 +7,8 @@ again, and the ring already on screen takes the group's name.
 """
 import logging
 
+from core.call_logic import incoming_call_announcement
+
 
 def name_ringing_call_group(window, identity: str, group_jid: str) -> bool:
     """Turns the ringing call ``identity`` into ``group_jid``'s call: its
@@ -19,12 +21,12 @@ def name_ringing_call_group(window, identity: str, group_jid: str) -> bool:
     if not details or details.get("is_group"):
         return False
     name = window._group_display_name(group_jid)
-    message = window.i18n.t("incoming_group_call_announcement").format(name=name)
+    message = incoming_call_announcement(window.i18n, name, is_group=True, is_video=False)
     details.update(group_jid=group_jid, is_group=True, name=name, message=message)
     dialog = getattr(window, "_incoming_call_dialogs", {}).get(identity)
     if dialog is not None:
-        dialog.update_message(message)
-    window._sync_incoming_call_bar(message)
+        dialog.refresh_labels(message=message)
+    window._sync_incoming_call_bar()
     # Not interrupting: the user may be in the middle of the popup's buttons.
     window.output(message, interrupt=False)
     logging.info("[incoming_call] group named after the ring began id=%s", identity)
